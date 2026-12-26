@@ -10,9 +10,12 @@
  * serial@11001000, GIC_SPI 761, mediatek,mt6577-uart -- the same
  * compatible the 7.3 tree already binds in 8250_mtk.c, including its
  * OF_EARLYCON_DECLARE).  uart1-uart3, apdma and pericfg_ao_clk stay
- * explicitly disabled below; every other SoC block is simply not
- * described yet.  Do not flip any of them to "okay" without its driver
- * ported and measured on the deivihome build first.
+ * explicitly disabled below; storage (mmc1, mmc2, ufsphy, ufshci and
+ * the ufscfg syscons, mt6899-storage.dtsi) is described but likewise
+ * explicitly disabled -- UFS is the boot storage and 7.3 must not
+ * touch it.  Every other SoC block is simply not described yet.  Do
+ * not flip any of them to "okay" without its driver ported and
+ * measured on the deivihome build first.
  *
  * Memory: vendor mt6899.dts ships memory@40000000 = 1 GiB as a
  * placeholder the bootloader patches with the real size (12 GiB on
@@ -23,6 +26,7 @@
 /dts-v1/;
 
 #include "mt6899.dtsi"
+#include "mt6899-storage.dtsi"
 
 / {
 	model = "Xiaomi POCO X7 Pro (rodin)";
@@ -63,5 +67,31 @@
 };
 
 &pericfg_ao_clk {
+	status = "disabled";
+};
+
+/* Storage explicitly off -- redundant with mt6899-storage.dtsi on
+ * purpose.  Verify with scripts/check-rodin-storage-disabled.sh. */
+&mmc1 {
+	status = "disabled";
+};
+
+&mmc2 {
+	status = "disabled";
+};
+
+&ufsphy {
+	status = "disabled";
+};
+
+&ufshci {
+	status = "disabled";
+};
+
+&ufscfg_ao_clk {
+	status = "disabled";
+};
+
+&ufscfg_pdn_clk {
 	status = "disabled";
 };
