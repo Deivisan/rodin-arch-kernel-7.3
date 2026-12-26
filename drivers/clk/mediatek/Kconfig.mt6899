@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# MT6899 clock Kconfig fragment for the rodin 7.3 tree.
+# Merge into drivers/clk/mediatek/Kconfig when lanes
+# consolidate; opt-in only, no default. NAO-FLASHABLE:
+# every DT node ships disabled until rates are measured.
+
+config COMMON_CLK_MT6899
+	tristate "Clock driver for MediaTek MT6899"
+	depends on ARM64 || COMPILE_TEST
+	select COMMON_CLK_MEDIATEK
+	select COMMON_CLK_MEDIATEK_PLL
+	select COMMON_CLK_MEDIATEK_PLLFHCTL
+	select REGMAP_MMIO
+	help
+	  This driver supports MediaTek MT6899 topckgen mux
+	  clocks, apmixedsys PLLs (PLL_SETCLR plus HW-voter
+	  mainpll/univpll/mmpll/imgpll/tvdpll) and vlp_cksys
+	  mux clocks. The HW-voter PLLs stay unregistered
+	  without a mediatek,hardware-voter phandle. Opt-in
+	  only until the DT nodes can be enabled safely.
