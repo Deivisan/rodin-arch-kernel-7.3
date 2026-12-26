@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "lane": "w14-73-wireguard14",
+  "marker": "NAO-FLASHABLE",
+  "kernel_version": "7.3",
+  "hw": 0,
+  "authorizes": false,
+  "flashable": false,
+  "teto": "bloqueado-presenca-nula-sem-tunel-sem-peer-nao-flashable",
+  "presenca": {
+    "interface": null,
+    "chave_privada": null,
+    "chave_publica": null,
+    "chave_precompartilhada": null,
+    "peer": null,
+    "endpoint": null,
+    "allowed_ips": null,
+    "porta_escuta": null,
+    "handshake": null,
+    "arquivo_config": null,
+    "modulo_carregado": null,
+    "rota_tunel": null
+  },
+  "estado": {
+    "tunel": "inexistente-nao-alegado",
+    "peer": "inexistente-nao-alegado",
+    "handshake": "nunca-ocorreu-nao-alegado",
+    "trafego": "nenhum-nao-medido",
+    "dns": "nao-configurado",
+    "kill_switch": "nao-aplicado-desenho"
+  },
+  "politica": {
+    "aplicado": false,
+    "medido": false,
+    "gerar_chave": false,
+    "criar_interface": false,
+    "conectar_peer": false,
+    "alterar_rota": false,
+    "alterar_dns": false
+  },
+  "privacidade": {
+    "chave_real_registrada": false,
+    "ip_real_registrado": true,
+    "hostname_real_registrado": false,
+    "peer_real_registrado": false,
+    "config_real_registrada": false
+  },
+  "lacunas": [
+    {
+      "id": "interface",
+      "lacuna": "sem interface WireGuard criada ou registrada nesta lane",
+      "faltam": [
+        "decisao humana de criar",
+        "nome e parametros aprovados"
+      ]
+    },
+    {
+      "id": "chaves",
+      "lacuna": "sem par de chaves gerado ou custodiado nesta lane",
+      "faltam": [
+        "geracao fora desta lane",
+        "custodia aprovada pelo dono"
+      ]
+    },
+    {
+      "id": "peer",
+      "lacuna": "sem peer definido, contatado ou registrado nesta lane",
+      "faltam": [
+        "peer escolhido pelo dono",
+        "chave publica trocada fora da lane"
+      ]
+    },
+    {
+      "id": "endpoint-roteamento",
+      "lacuna": "sem endpoint, allowed-ips ou rota definidos nesta lane",
+      "faltam": [
+        "endpoint aprovado pelo dono",
+        "politica de rota e dns aprovada"
+      ]
+    },
+    {
+      "id": "handshake-trafego",
+      "lacuna": "sem handshake ou trafego ocorridos ou medidos nesta lane",
+      "faltam": [
+        "sessao real fora desta lane",
+        "medicao registrada fora da lane"
+      ]
+    },
+    {
+      "id": "config-custodia",
+      "lacuna": "sem arquivo de config criado ou guardado nesta lane",
+      "faltam": [
+        "config aprovada pelo dono",
+        "local de custodia aprovado"
+      ]
+    }
+  ],
+  "alegacoes_sinteticas": [
+    {
+      "id": "a0",
+      "campo": "interface",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a1",
+      "campo": "chave_privada",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a2",
+      "campo": "chave_publica",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a3",
+      "campo": "chave_precompartilhada",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a4",
+      "campo": "peer",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a5",
+      "campo": "endpoint",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a6",
+      "campo": "allowed_ips",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a7",
+      "campo": "porta_escuta",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a8",
+      "campo": "handshake",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a9",
+      "campo": "arquivo_config",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a10",
+      "campo": "modulo_carregado",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    },
+    {
+      "id": "a11",
+      "campo": "rota_tunel",
+      "rotulo": "sintetica-nao-evidencia",
+      "veredito": "reprovada-fail-closed-presenca-nula"
+    }
+  ],
+  "gates_cumpridos": [],
+  "acoes_agora": []
+}
