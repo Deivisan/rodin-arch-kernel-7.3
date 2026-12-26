@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-zram9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "ALGORITMO_SELECIONADO_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "algoritmos.algoritmos.3.selecionado",
+  "valor": true
+ }
+}

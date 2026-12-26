@@ -1,0 +1,61 @@
+{
+ "lane": "w9-73-zram9",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_ZRAM9",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "tamanho_afirmado_rodin": false,
+ "writeback_permitido": false,
+ "notas": "Cenarios sao intervalos de fracao sobre base abstrata de 100 unidades; nenhum tamanho e afirmado para o aparelho e nenhum cenario e recomendacao.",
+ "base_abstrata_unidades": 100,
+ "unidade": "unidades_abstratas",
+ "ram_aparelho_afirmada": null,
+ "disksize_rodin": null,
+ "cenarios": [
+  {
+   "codigo": "conservador",
+   "fracao_min": 0.125,
+   "fracao_max": 0.25,
+   "resultante_min": 12.5,
+   "resultante_max": 25.0,
+   "afirmado_para_rodin": false,
+   "recomendado": false,
+   "aplicado": false
+  },
+  {
+   "codigo": "moderado",
+   "fracao_min": 0.25,
+   "fracao_max": 0.5,
+   "resultante_min": 25.0,
+   "resultante_max": 50.0,
+   "afirmado_para_rodin": false,
+   "recomendado": false,
+   "aplicado": false
+  },
+  {
+   "codigo": "agressivo",
+   "fracao_min": 0.5,
+   "fracao_max": 0.75,
+   "resultante_min": 50.0,
+   "resultante_max": 75.0,
+   "afirmado_para_rodin": false,
+   "recomendado": false,
+   "aplicado": false
+  },
+  {
+   "codigo": "extremo_modelado",
+   "fracao_min": 0.75,
+   "fracao_max": 1.0,
+   "resultante_min": 75.0,
+   "resultante_max": 100.0,
+   "afirmado_para_rodin": false,
+   "recomendado": false,
+   "aplicado": false
+  }
+ ]
+}

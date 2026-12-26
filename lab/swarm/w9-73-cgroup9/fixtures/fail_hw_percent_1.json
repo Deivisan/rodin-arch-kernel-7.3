@@ -1,0 +1,251 @@
+{
+  "schema": "w9-73-cgroup9/v1",
+  "lane": "w9-73-cgroup9",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 1,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; comportamento nao afirmado (nem existe nem nao existe)",
+  "controllers": [
+    {
+      "nome": "cpu",
+      "disponivel": null,
+      "habilitado_subtree": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "memory",
+      "disponivel": null,
+      "habilitado_subtree": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "io",
+      "disponivel": null,
+      "habilitado_subtree": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "pids",
+      "disponivel": null,
+      "habilitado_subtree": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cpuset",
+      "disponivel": null,
+      "habilitado_subtree": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "freezer",
+      "disponivel": null,
+      "habilitado_subtree": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "delegacao": {
+    "celulas": {
+      "delegate_controllers": null,
+      "delegate_subgroup": null,
+      "user_slice_delegado": null,
+      "quem_gerencia_raiz": null,
+      "processo_interno_raiz": null,
+      "evidencia_ref": null
+    },
+    "slices": [
+      {
+        "nome": "init.scope",
+        "delegate": null,
+        "controllers": null,
+        "evidencia_ref": null,
+        "estado": "NAO-PROVADO"
+      },
+      {
+        "nome": "system.slice",
+        "delegate": null,
+        "controllers": null,
+        "evidencia_ref": null,
+        "estado": "NAO-PROVADO"
+      },
+      {
+        "nome": "user.slice",
+        "delegate": null,
+        "controllers": null,
+        "evidencia_ref": null,
+        "estado": "NAO-PROVADO"
+      }
+    ],
+    "estado": "NAO-PROVADO"
+  },
+  "limites": [
+    {
+      "nome": "memory.max",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "memory.high",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "memory.low",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "memory.min",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "memory.swap.max",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cpu.max",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cpu.weight",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "io.max",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "io.weight",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "pids.max",
+      "valor_declarado": null,
+      "aplicado": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "pressao_memoria": {
+    "celulas": {
+      "psi_memory_some": null,
+      "psi_memory_full": null,
+      "memory_pressure_eventos": null,
+      "oom_kill_contagem": null,
+      "zram_presente": null,
+      "zram_tamanho": null,
+      "zram_algoritmo": null,
+      "zram_prioridade_swap": null,
+      "swap_total": null,
+      "relacao_pressao_zram": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "pressao vs zram sem numeros inventados: tudo null ate haver fonte"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "controller disponivel nao prova limite aplicado",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "limite declarado em unit nao prova escrita no cgroupfs",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "delegacao systemd nao prova controller habilitado no subtree",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "pressao PSI nao prova causa nem papel do zram",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "zram presente nao prova swap ativo nem alivio de pressao",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "comportamento de outro SoC ou distro nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "memory.max assumido aplicado sem prova mata processo sob pressao"
+    },
+    {
+      "id": "r2",
+      "risco": "delegacao ampla permite escapar do limite do slice pai"
+    },
+    {
+      "id": "r3",
+      "risco": "processo interno na raiz quebra a regra no-internal-process"
+    },
+    {
+      "id": "r4",
+      "risco": "cpu.max ou io.max inventado estrangula servico sem medicao"
+    },
+    {
+      "id": "r5",
+      "risco": "zram dimensionado por chute troca pressao de memoria por CPU"
+    },
+    {
+      "id": "r6",
+      "risco": "oom_kill atribuido ao cgroup sem contagem confunde diagnostico"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "aplicar_limites": false,
+    "escrever_cgroupfs": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 55
+}

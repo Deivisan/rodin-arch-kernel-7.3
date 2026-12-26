@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-zram9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "AUTORIZA_PROBE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "algoritmos.authorizes_probe",
+  "valor": "false"
+ }
+}

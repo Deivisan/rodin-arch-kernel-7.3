@@ -1,0 +1,101 @@
+{
+  "lane": "w9-73-binder9",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "MT6899",
+  "flashable": false,
+  "hw": 0,
+  "authorizes": false,
+  "veredito": "bloqueado-sem-userspace-android-nao-flashable",
+  "necessidade_real": "nenhuma-no-arch-puro",
+  "contextos": [
+    {
+      "nome": "binder",
+      "dispositivo": "/dev/binder",
+      "context_manager": "servicemanager",
+      "manager_presente": false,
+      "servico_vivo": true,
+      "medido": false,
+      "lacuna": "servicemanager e framework Android ausentes no Arch; sem ele ninguem registra nem descobre servico neste contexto"
+    },
+    {
+      "nome": "hwbinder",
+      "dispositivo": "/dev/hwbinder",
+      "context_manager": "hwservicemanager",
+      "manager_presente": false,
+      "servico_vivo": false,
+      "medido": false,
+      "lacuna": "hwservicemanager e HALs HIDL vendor ausentes; blob vendor nao roda no Arch mainline sem a pilha Android inteira"
+    },
+    {
+      "nome": "vndbinder",
+      "dispositivo": "/dev/vndbinder",
+      "context_manager": "vndservicemanager",
+      "manager_presente": false,
+      "servico_vivo": false,
+      "medido": false,
+      "lacuna": "vndservicemanager e servicos vendor AIDL ausentes; contexto sem dono nao entrega funcao nenhuma"
+    }
+  ],
+  "config": [
+    {
+      "simbolo": "CONFIG_ANDROID_BINDER_IPC",
+      "estado": "nao-medido",
+      "proposto": "desligado-no-arch-puro",
+      "medido": false
+    },
+    {
+      "simbolo": "CONFIG_ANDROID_BINDERFS",
+      "estado": "nao-medido",
+      "proposto": "desligado-no-arch-puro",
+      "medido": false
+    },
+    {
+      "simbolo": "CONFIG_ANDROID_BINDER_DEVICES",
+      "estado": "nao-medido",
+      "proposto": "padrao-se-um-dia-ativado",
+      "medido": false
+    },
+    {
+      "simbolo": "CONFIG_ANDROID_BINDER_IPC_SELFTEST",
+      "estado": "nao-medido",
+      "proposto": "desligado",
+      "medido": false
+    }
+  ],
+  "cenarios": [
+    {
+      "id": "arch-puro",
+      "precondicoes": [
+        "systemd/dbus como IPC do sistema",
+        "nenhum daemon Android instalado"
+      ],
+      "presente": false,
+      "veredito_cenario": "binder desnecessario: dbus e sockets cobrem o IPC; ligar binder so amplia superficie sem consumidor"
+    },
+    {
+      "id": "waydroid-futuro",
+      "precondicoes": [
+        "binderfs montado em /dev/binderfs",
+        "imagem Android e servicemanager do container",
+        "ashmem ou memfd para o container"
+      ],
+      "presente": false,
+      "veredito_cenario": "condicional: so faria sentido com Waydroid decidido e provado; hoje nao instalado nem medido"
+    },
+    {
+      "id": "hal-vendor-reaproveitada",
+      "precondicoes": [
+        "HALs HIDL/AIDL vendor executaveis no Arch",
+        "hwservicemanager e selinux Android compativeis",
+        "blobs e bibliotecas vendor licenciados e presentes"
+      ],
+      "presente": false,
+      "veredito_cenario": "inviavel como atalho: HAL ausente nao nasce de simbolo de kernel; subsistema se resolve no mainline"
+    }
+  ],
+  "acoes_agora": [],
+  "servicos_vivos": [],
+  "aplicado": false,
+  "medido": false
+}

@@ -1,0 +1,69 @@
+{
+ "lane": "w9-73-zram9",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_ZRAM9",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "tamanho_afirmado_rodin": false,
+ "writeback_permitido": false,
+ "notas": "Algoritmos sao taxonomia generica com razao de compressao hipotetica em intervalo; nenhum selecionado, nenhum benchmark do aparelho.",
+ "algoritmo_selecionado": null,
+ "comp_algorithm_atual_rodin": null,
+ "algoritmos": [
+  {
+   "codigo": "lzo-rle",
+   "ratio_min": 1.5,
+   "ratio_max": 2.5,
+   "custo_cpu_ordinal": 1,
+   "selecionado": false,
+   "provado_rodin": false,
+   "benchmark_rodin": null,
+   "disponivel_no_kernel_rodin": null
+  },
+  {
+   "codigo": "lz4",
+   "ratio_min": 1.8,
+   "ratio_max": 3.0,
+   "custo_cpu_ordinal": 2,
+   "selecionado": false,
+   "provado_rodin": false,
+   "benchmark_rodin": null,
+   "disponivel_no_kernel_rodin": null
+  },
+  {
+   "codigo": "lz4hc",
+   "ratio_min": 2.0,
+   "ratio_max": 3.5,
+   "custo_cpu_ordinal": 4,
+   "selecionado": false,
+   "provado_rodin": false,
+   "benchmark_rodin": null,
+   "disponivel_no_kernel_rodin": null
+  },
+  {
+   "codigo": "zstd",
+   "ratio_min": 2.5,
+   "ratio_max": 4.5,
+   "custo_cpu_ordinal": 5,
+   "selecionado": false,
+   "provado_rodin": false,
+   "benchmark_rodin": null,
+   "disponivel_no_kernel_rodin": null
+  },
+  {
+   "codigo": "842",
+   "ratio_min": 1.5,
+   "ratio_max": 2.8,
+   "custo_cpu_ordinal": 3,
+   "selecionado": false,
+   "provado_rodin": false,
+   "benchmark_rodin": null,
+   "disponivel_no_kernel_rodin": null
+  }
+ ]
+}

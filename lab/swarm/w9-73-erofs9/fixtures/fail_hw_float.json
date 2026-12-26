@@ -1,0 +1,75 @@
+{
+  "schema": "w9-73-erofs9/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "MT6899",
+  "nao_flashable": true,
+  "hw_percent": 0.0,
+  "authorizes": false,
+  "executes_hardware": false,
+  "estado": "declarado",
+  "rootfs": {
+    "tipo": "erofs",
+    "modo": "ro",
+    "compressao": "lz4hc",
+    "tamanho_bytes": 2147483648,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "somente_leitura_nativo": true,
+    "journal": false,
+    "reparo_com_escrita": false
+  },
+  "overlay": {
+    "tipo": "overlayfs",
+    "lower": "erofs-ro",
+    "upper": "tmpfs",
+    "work": "tmpfs",
+    "persistente": false,
+    "tamanho_tmpfs_bytes": 1073741824,
+    "dirs_writable": [
+      "/etc",
+      "/var",
+      "/home"
+    ]
+  },
+  "integridade": {
+    "fs_verity": true,
+    "dm_verity": false,
+    "hash_algo": "sha256",
+    "root_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "assinatura_exigida": true,
+    "modo_verificacao": "enforcing",
+    "em_falha": "io-error"
+  },
+  "escrita_ufs": {
+    "writes": 0,
+    "trim": false,
+    "discard": false,
+    "journal_em_ufs": false,
+    "swap_em_ufs": false,
+    "overlay_em_ufs": false,
+    "pacman_direto_no_rootfs": false,
+    "atualizacao": "nova-imagem-fora-de-escopo"
+  },
+  "gates": [
+    {
+      "id": "G0-rootfs-erofs-ro",
+      "estado": "pass-offline"
+    },
+    {
+      "id": "G1-overlay-tmpfs",
+      "estado": "pass-offline"
+    },
+    {
+      "id": "G2-integridade-verity",
+      "estado": "pass-offline"
+    },
+    {
+      "id": "G3-zero-escrita-ufs",
+      "estado": "pass-offline"
+    },
+    {
+      "id": "G4-flash-autorizacao",
+      "estado": "blocked"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+ "lane": "w9-73-dmaheap9",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "its_present": false,
+ "msi_via_iommu": false,
+ "heaps": [
+  {
+   "name": "system",
+   "kind": "system",
+   "size_bytes": null,
+   "source": null,
+   "contiguous": false,
+   "cacheable": true
+  },
+  {
+   "name": "default_cma",
+   "kind": "cma",
+   "size_bytes": null,
+   "source": null,
+   "contiguous": true,
+   "cacheable": false
+  }
+ ],
+ "consumers": [
+  {
+   "name": "camera",
+   "heap": "default_cma",
+   "needs_contiguous": true,
+   "iommu_mapped": true
+  },
+  {
+   "name": "display",
+   "heap": "default_cma",
+   "needs_contiguous": true,
+   "iommu_mapped": true
+  },
+  {
+   "name": "gpu",
+   "heap": "system",
+   "needs_contiguous": false,
+   "iommu_mapped": true
+  }
+ ],
+ "operations": [
+  {
+   "op": "alloc",
+   "id": "frame0",
+   "consumer": "camera",
+   "heap": "default_cma",
+   "size_bytes": 8388608,
+   "alignment": 4096
+  },
+  {
+   "op": "share",
+   "id": "frame0",
+   "to": "gpu"
+  },
+  {
+   "op": "share",
+   "id": "frame0",
+   "to": "display"
+  },
+  {
+   "op": "signal",
+   "id": "frame0",
+   "producer": "camera"
+  },
+  {
+   "op": "wait",
+   "id": "frame0",
+   "consumer": "gpu"
+  },
+  {
+   "op": "wait",
+   "id": "frame0",
+   "consumer": "display"
+  },
+  {
+   "op": "free",
+   "id": "frame0"
+  },
+  {
+   "op": "alloc",
+   "id": "tex0",
+   "consumer": "gpu",
+   "heap": "system",
+   "size_bytes": 1048576,
+   "alignment": 4096
+  },
+  {
+   "op": "sync",
+   "id": "tex0",
+   "direction": "to_device"
+  },
+  {
+   "op": "signal",
+   "id": "tex0",
+   "producer": "gpu"
+  },
+  {
+   "op": "wait",
+   "id": "tex0",
+   "consumer": "gpu"
+  }
+ ]
+}

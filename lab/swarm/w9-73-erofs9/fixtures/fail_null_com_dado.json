@@ -1,0 +1,46 @@
+{
+  "schema": "w9-73-erofs9/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "MT6899",
+  "nao_flashable": true,
+  "hw_percent": 0,
+  "authorizes": false,
+  "executes_hardware": false,
+  "estado": "desconhecido",
+  "rootfs": {
+    "tipo": "erofs",
+    "modo": "ro",
+    "compressao": "lz4hc",
+    "tamanho_bytes": 2147483648,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "somente_leitura_nativo": true,
+    "journal": false,
+    "reparo_com_escrita": false
+  },
+  "overlay": null,
+  "integridade": null,
+  "escrita_ufs": null,
+  "gates": [
+    {
+      "id": "G0-rootfs-erofs-ro",
+      "estado": "blocked"
+    },
+    {
+      "id": "G1-overlay-tmpfs",
+      "estado": "blocked"
+    },
+    {
+      "id": "G2-integridade-verity",
+      "estado": "blocked"
+    },
+    {
+      "id": "G3-zero-escrita-ufs",
+      "estado": "blocked"
+    },
+    {
+      "id": "G4-flash-autorizacao",
+      "estado": "blocked"
+    }
+  ]
+}

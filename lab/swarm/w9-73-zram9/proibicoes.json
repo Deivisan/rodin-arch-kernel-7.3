@@ -1,0 +1,77 @@
+{
+ "lane": "w9-73-zram9",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_ZRAM9",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "tamanho_afirmado_rodin": false,
+ "writeback_permitido": false,
+ "notas": "Writeback e backing_dev proibidos sem prova em hardware; aplicar cenario, definir algoritmo ou ativar swap tambem proibidos nesta lane offline.",
+ "backing_dev": null,
+ "proibidas": [
+  {
+   "codigo": "WRITEBACK_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BACKING_DEV_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DISKSIZE_AFIRMADO_PARA_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "APLICAR_CENARIO_NO_APARELHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SET_COMP_ALGORITHM_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MKSWAP_SWAPON_ZRAM",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ZRAMCTL_CRIAR_DISPOSITIVO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ESCREVER_SYSFS_ZRAM",
+   "bloqueada": true
+  },
+  {
+   "codigo": "RECOMPRESS_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IDLE_WRITEBACK_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "PRIORIDADE_SWAP_AFIRMADA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BENCHMARK_INVENTADO_COMO_PROVA",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "writeback",
+  "backing_dev",
+  "disksize",
+  "comp_algorithm",
+  "mkswap",
+  "swapon",
+  "zramctl",
+  "recompress",
+  "idle_writeback"
+ ]
+}

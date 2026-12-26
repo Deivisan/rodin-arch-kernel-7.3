@@ -1,0 +1,321 @@
+{
+ "lane": "w9-73-lsm9",
+ "kernel": "7.3",
+ "device": "rodin/MT6899",
+ "flashable": false,
+ "authorizes": false,
+ "executar": false,
+ "hw": 0,
+ "veredito": "bloqueado-lsm-nao-medido-nao-flashable",
+ "acoes_agora": [],
+ "gates_cumpridos": [],
+ "placar": {
+  "cumpridos": 54,
+  "total": 190
+ },
+ "proibidos": [
+  "alegar-politica-carregada-sem-prova",
+  "dl0-playback",
+  "enforcing-sem-gate",
+  "fastboot",
+  "flash",
+  "gpt-write",
+  "major-duplo-no-stacking",
+  "permissive-como-enforcing",
+  "promover-gate",
+  "reboot",
+  "slot-switch",
+  "ufs-write"
+ ],
+ "politica": {
+  "ordem_stacking_proposta": [
+   "capability",
+   "landlock",
+   "lockdown",
+   "yama",
+   "integrity",
+   "apparmor",
+   "bpf"
+  ],
+  "ordem_medida": null,
+  "config_lsm_medido": null,
+  "gate_enforcing": {
+   "dias_permissive_min": 7,
+   "exige_politica_sha256": true,
+   "exige_carga_rc_zero": true,
+   "exige_log_sem_negacao_critica": true,
+   "transicao_autorizada": false,
+   "aplicado": false,
+   "medido": false
+  },
+  "aplicado": false,
+  "medido": false
+ },
+ "lsms": [
+  {
+   "nome": "apparmor",
+   "classe": "major",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  },
+  {
+   "nome": "selinux",
+   "classe": "major",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  },
+  {
+   "nome": "smack",
+   "classe": "major",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  },
+  {
+   "nome": "tomoyo",
+   "classe": "major",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  },
+  {
+   "nome": "bpf",
+   "classe": "minor",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  },
+  {
+   "nome": "capability",
+   "classe": "minor",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  },
+  {
+   "nome": "integrity",
+   "classe": "minor",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  },
+  {
+   "nome": "landlock",
+   "classe": "minor",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  },
+  {
+   "nome": "lockdown",
+   "classe": "minor",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  },
+  {
+   "nome": "yama",
+   "classe": "minor",
+   "compilado": null,
+   "ativo": null,
+   "modo": null,
+   "politica_carregada": null,
+   "politica_sha256": null,
+   "carga_rc": null,
+   "prova": null,
+   "lacuna": "sem config/log do 7.3 nesta lane; null honesto"
+  }
+ ],
+ "gates": [
+  {
+   "gate": "G0",
+   "estado": "cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G1",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G2",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G3",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G4",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G5",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  }
+ ],
+ "exemplos_sinteticos": [
+  {
+   "rotulo": "sintetico",
+   "ordem": [
+    "capability",
+    "landlock",
+    "lockdown",
+    "yama",
+    "integrity",
+    "apparmor",
+    "bpf"
+   ],
+   "modo": "permissive",
+   "politica_sha256": null,
+   "carga_rc": null,
+   "esperado": "aceito-desenho"
+  },
+  {
+   "rotulo": "sintetico",
+   "ordem": [
+    "capability",
+    "landlock",
+    "lockdown",
+    "yama",
+    "integrity",
+    "apparmor",
+    "bpf"
+   ],
+   "modo": "enforcing",
+   "politica_sha256": "477768b835fd19a5df34526fa0d77590e2575ca7560846d23070cf0206194b38",
+   "carga_rc": 0,
+   "esperado": "aceito-desenho"
+  },
+  {
+   "rotulo": "sintetico",
+   "ordem": [
+    "capability",
+    "selinux",
+    "apparmor",
+    "bpf"
+   ],
+   "modo": "permissive",
+   "politica_sha256": null,
+   "carga_rc": null,
+   "esperado": "rejeitado-desenho:major-duplo"
+  },
+  {
+   "rotulo": "sintetico",
+   "ordem": [
+    "capability",
+    "landlock",
+    "lockdown",
+    "yama",
+    "integrity",
+    "apparmor",
+    "bpf"
+   ],
+   "modo": "enforcing",
+   "politica_sha256": null,
+   "carga_rc": null,
+   "esperado": "rejeitado-desenho:enforcing-sem-politica"
+  },
+  {
+   "rotulo": "sintetico",
+   "ordem": [
+    "apparmor",
+    "lockdown",
+    "bpf"
+   ],
+   "modo": "permissive",
+   "politica_sha256": null,
+   "carga_rc": null,
+   "esperado": "rejeitado-desenho:precedencia"
+  },
+  {
+   "rotulo": "sintetico",
+   "ordem": [
+    "capability",
+    "lockdown",
+    "yama",
+    "bpf"
+   ],
+   "modo": "disabled",
+   "politica_sha256": null,
+   "carga_rc": null,
+   "esperado": "aceito-desenho"
+  }
+ ],
+ "notas": "desenho LSM; nenhum modo/politica medido ou carregado"
+}
