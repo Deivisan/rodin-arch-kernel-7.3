@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 CPU OPP / cpufreq -- Linux 7.3 (rodin), NAO-FLASHABLE.
+ *
+ * Honest finding, read from the vendor source on deivihome
+ * (kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts):
+ * the vendor CPU nodes carry NO operating-points-v2 table and NO
+ * opp-hz/opp-microvolt anywhere for CPUs.  Frequency/voltage scaling
+ * is owned by firmware: the "mediatek,cpufreq-hw" performance
+ * controller (mainline ARM_MEDIATEK_CPUFREQ_HW) plus the vendor-only
+ * "mediatek,cpufreq-hybrid" cpuhvfs block.  The opp-table-* nodes in
+ * the vendor file are for mminfra/venc/vdec/cam/img/disp/vote, not
+ * CPUs, and are not copied here.
+ *
+ * Therefore this fragment invents NO OPP table.  Adding
+ * operating-points-v2 with guessed Hz/uV pairs would be fabrication
+ * and could over-volt the SoC.  CPUFREQ_DT stays off in the config
+ * fragment for the same reason.
+ *
+ * Everything below is status = "disabled", fail-closed: no driver
+ * probes, no frequency is requested, no regulator is touched.
+ * Flip to "okay" only after the cpufreq-hw firmware interface is
+ * measured on hardware with Deivison's explicit OK.
+ *
+ * Vendor CPU -> performance-domain mapping (dropped from the cpu
+ * nodes in mt6899.dtsi while the provider is disabled, recorded
+ * here so it is not lost):
+ *   cpu0-cpu3 (L, capacity 1024) -> <&performance 0>
+ *   cpu4-cpu6 (M, capacity 955)  -> <&performance 1>
+ *   cpu7      (B, capacity 971)  -> <&performance 2>
+ *
+ * Omitted on purpose (providers not ported to 7.3, referencing them
+ * would defer or half-probe): cpuhvfs apmixedsys=<&cpu_pll>,
+ * clk-div-base=<&cpu_mcucfg>, csram-sys-base=<&csram_sys>,
+ * curve-adj-base=<&curve_adj> and proc1..4-supply
+ * (mt6319_7_vbuck1 / mt6319_8_vbuck1 / mt6319_6_vbuck3 /
+ * mt6319_7_vbuck1 for L/M/B/DSU).
+ */
+
+/*
+ * Vendor: performance-controller@c0dd360, 3 domains of 0x120.
+ * SoC-specific compatible: the base mediatek,cpufreq-hw binding
+ * allows at most 2 reg entries and its driver data reads
+ * REG_FREQ_LATENCY at 0x110, while MT6899 has 3 domains and the
+ * vendor driver reads latency at 0x114 and writes target
+ * frequencies (not LUT indices) to PERF_STATE.  See
+ * drivers/cpufreq/mediatek-cpufreq-hw.c cpufreq_mtk_mt6899_variant
+ * and Documentation/devicetree/bindings/cpufreq/
+ * mediatek,mt6899-cpufreq-hw.yaml.
+ */
+performance: performance-controller@c0dd360 {
+	compatible = "mediatek,mt6899-cpufreq-hw";
+	reg = <0 0x0c0dd360 0 0x120>,
+	      <0 0x0c0dd480 0 0x120>,
+	      <0 0x0c0dd5a0 0 0x120>;
+	reg-names = "performance-domain0",
+		    "performance-domain1",
+		    "performance-domain2";
+	#performance-domain-cells = <1>;
+	status = "disabled";
+};
+
+/*
+ * Vendor cpuhvfs (cpufreq-hybrid).  Note the vendor ships 4 reg
+ * windows but only 3 reg-names (USRAM/CSRAM/ESRAM); kept verbatim
+ * and flagged here rather than silently "fixed" with a guessed
+ * fourth name.
+ */
+cpuhvfs: cpuhvfs@c0de750 {
+	compatible = "mediatek,cpufreq-hybrid";
+	reg = <0 0x0c0de750 0 0xc00>,
+	      <0 0x0c0dd350 0 0x1400>,
+	      <0 0x0c0d3800 0 0x3b0>,
+	      <0 0x0c0df290 0 0xc0>;
+	reg-names = "USRAM", "CSRAM", "ESRAM";
+	cslog-range = <0x03d0>, <0x0fa0>;
+	tbl-off = <4>, <76>, <148>, <220>;
+	mcucfg-ver = <0>;
+	pll-con = <0x40c>, <0x80c>, <0xc0c>, <0x00c>;
+	clk-div = <0x10c>, <0x118>, <0x124>, <0x100>;
+	status = "disabled";
+};
+
+/* Vendor syscon windows cpuhvfs points at; disabled, no driver. */
+cpu_mcucfg: mcusys-ao-cfg@c000000 {
+	reg = <0 0x0c000000 0 0x10000>;
+	status = "disabled";
+};
+
+cpu_pll: mcusys-pll1u-top@c030000 {
+	reg = <0 0x0c030000 0 0x1000>;
+	status = "disabled";
+};
+
+csram_sys: csram-sysram@11bc00 {
+	reg = <0 0x0011bc00 0 0x1400>;
+	status = "disabled";
+};
+
+curve_adj: curve-adjust@c0dfd80 {
+	reg = <0 0x0c0dfd80 0 0x280>;
+	status = "disabled";
+};
+
+/*
+ * Vendor FDVFS block, separate from the performance controller
+ * (unlike MT8196, where it is the first reg of that node).
+ * reg[0]: per-CPU FDVFS request registers (cpu * 4, freq / 26000)
+ * reg[1]: CCI FDVFS request register
+ * reg[2]: support register, magic 0xABCD0001 when FDVFS is live
+ * (vendor mediatek-cpufreq-hw_fdvfs.{c,h}: FDVFS_REG/FDVFS_CCI_REG/
+ * FDVFS_SUPPORT).  Whether the magic is present on rodin is a
+ * hardware question that has not been measured; until it is, this
+ * stays disabled and the driver uses the PERF_STATE frequency
+ * path.  No upstream binding/driver consumes this node yet.
+ */
+fdvfs: fdvfs@c068200 {
+	compatible = "mediatek,fdvfs";
+	reg = <0 0x0c068200 0 0x20>,
+	      <0 0x0c068220 0 0x4>,
+	      <0 0x0c0de474 0 0x4>;
+	status = "disabled";
+};
