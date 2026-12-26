@@ -1,0 +1,305 @@
+{
+  "schema": "w16-73-pipe16/v1",
+  "lane": "w16-73-pipe16",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 1,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhum fd pipe alegado",
+  "superficies": [
+    {
+      "nome": "proc_sys_fs_pipe_max_size",
+      "vocabulario": "/proc/sys/fs/pipe-max-size",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_sys_fs_pipe_user_pages",
+      "vocabulario": "/proc/sys/fs/pipe-user-pages-soft e pipe-user-pages-hard",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_fd_pipe",
+      "vocabulario": "entrada pipe:[...] candidata em /proc/<pid>/fd",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_config",
+      "vocabulario": "/proc/config.gz",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "dmesg_pipe",
+      "vocabulario": "linha de pipe no log do kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "simbolos_pipe",
+      "vocabulario": "simbolos pipe/pipe2 candidatos no kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_suporte_pipe_candidato": null,
+      "config_pipe_packet_candidato": null,
+      "config_user_ns_pipe_candidato": null,
+      "config_debug_pipe_candidato": null,
+      "config_splice_candidato": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config candidata e pergunta: presenca null, sem fonte"
+  },
+  "canais": [
+    {
+      "nome": "canal_pipe_anonimo",
+      "presenca": null,
+      "fd_leitura": null,
+      "fd_escrita": null,
+      "capacidade": null,
+      "tamanho_buffer": null,
+      "modo": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "canal_pipe2_candidato",
+      "presenca": null,
+      "fd_leitura": null,
+      "fd_escrita": null,
+      "capacidade": null,
+      "tamanho_buffer": null,
+      "modo": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "canal_fifo_nomeado_candidato",
+      "presenca": null,
+      "fd_leitura": null,
+      "fd_escrita": null,
+      "capacidade": null,
+      "tamanho_buffer": null,
+      "modo": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "canal_packet_candidato",
+      "presenca": null,
+      "fd_leitura": null,
+      "fd_escrita": null,
+      "capacidade": null,
+      "tamanho_buffer": null,
+      "modo": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "canal_cloexec_candidato",
+      "presenca": null,
+      "fd_leitura": null,
+      "fd_escrita": null,
+      "capacidade": null,
+      "tamanho_buffer": null,
+      "modo": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "canal_nonblock_candidato",
+      "presenca": null,
+      "fd_leitura": null,
+      "fd_escrita": null,
+      "capacidade": null,
+      "tamanho_buffer": null,
+      "modo": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "metricas": [
+    {
+      "nome": "capacidade_padrao",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "pipe_max_size",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "paginas_usuario_soft",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "paginas_usuario_hard",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "buffers_ativos",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "falhas_criacao",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "bytes_em_transito",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": {
+    "celulas": {
+      "pipe": null,
+      "pipe2": null,
+      "mkfifo_candidato": null,
+      "fcntl_f_setpipe_sz_candidato": null,
+      "fcntl_f_getpipe_sz_candidato": null,
+      "splice_candidato": null,
+      "tee_candidato": null,
+      "evidencia_ref": null
+    },
+    "executado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de operacao apenas: sem fd alegado, nenhum pipe criado nem executado alegado"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova presenca de pipe no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "campo pipe-max-size listado nao prova capacidade medida",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "canal desenhado nao prova fd, capacidade ou modo reais",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "operacao desenhada nao prova pipe criado nem sucesso",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "config candidata nao prova valor compilado nem simbolo presente",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "pipe de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "fd inventado vira canal falso tratado como aberto"
+    },
+    {
+      "id": "r2",
+      "risco": "capacidade chutada dimensiona buffer sem fonte primaria"
+    },
+    {
+      "id": "r3",
+      "risco": "limite assumido mascara bloqueio e falha de escrita"
+    },
+    {
+      "id": "r4",
+      "risco": "modo packet assumido promete semantica nao provada"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de pipe fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "pipe de outro aparelho tratado como leitura do rodin"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_pipe_hw": false,
+    "criar_pipe": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 82
+}

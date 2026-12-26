@@ -1,0 +1,474 @@
+{
+  "schema": "w16-73-timer16/v1",
+  "lane": "w16-73-timer16",
+  "verdict": "NO_GO_PRESENCA_TIMER_HRTIMER",
+  "nao_flashable": true,
+  "authorizes": "false",
+  "authorizes_flash": false,
+  "authorizes_hw_write": false,
+  "prova_hw": 0,
+  "hw": 0,
+  "latencia": {
+    "alegada": false,
+    "valor": null,
+    "fonte": null
+  },
+  "matriz": [
+    {
+      "id": "hrtimer-base-monotonic",
+      "categoria": "hrtimer",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "bases-hrtimer-fonte-7.3",
+      "consequencia_ausencia": "sem-base-para-expiracao-monotonica",
+      "depende_de": []
+    },
+    {
+      "id": "hrtimer-base-realtime",
+      "categoria": "hrtimer",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "bases-hrtimer-fonte-7.3",
+      "consequencia_ausencia": "sem-expiracao-em-relogio-de-parede",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "hrtimer-base-boottime",
+      "categoria": "hrtimer",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "bases-hrtimer-fonte-7.3",
+      "consequencia_ausencia": "suspend-nao-conta-na-expiracao",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "hrtimer-base-tai",
+      "categoria": "hrtimer",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "bases-hrtimer-fonte-7.3",
+      "consequencia_ausencia": "sem-base-tai-para-consumidores",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "hrtimer-contexto-hard-irq",
+      "categoria": "hrtimer",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "contexto-hard-soft-config-7.3",
+      "consequencia_ausencia": "callback-nao-roda-em-hard-irq",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "hrtimer-contexto-soft-irq",
+      "categoria": "hrtimer",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "contexto-hard-soft-config-7.3",
+      "consequencia_ausencia": "callback-soft-sem-caminho-proprio",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "hrtimer-reprogramacao-expiracao",
+      "categoria": "hrtimer",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "reprogramacao-fonte-7.3",
+      "consequencia_ausencia": "proxima-expiracao-nao-rearma-sozinha",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "timer-wheel-baixa-resolucao",
+      "categoria": "timer-wheel",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "wheel-fonte-7.3",
+      "consequencia_ausencia": "timers-de-baixa-resolucao-sem-casa",
+      "depende_de": []
+    },
+    {
+      "id": "timer-deferrable",
+      "categoria": "timer-wheel",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "flags-timer-fonte-7.3",
+      "consequencia_ausencia": "timer-acorda-cpu-ociosa-sem-necessidade",
+      "depende_de": [
+        "timer-wheel-baixa-resolucao"
+      ]
+    },
+    {
+      "id": "timer-irqsafe",
+      "categoria": "timer-wheel",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "flags-timer-fonte-7.3",
+      "consequencia_ausencia": "callback-sem-garantia-de-contexto-irq",
+      "depende_de": [
+        "timer-wheel-baixa-resolucao"
+      ]
+    },
+    {
+      "id": "timer-pinned-migracao-hotplug",
+      "categoria": "timer-wheel",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "migracao-hotplug-fonte-7.3",
+      "consequencia_ausencia": "timer-orfa-no-hotplug-de-cpu",
+      "depende_de": [
+        "timer-wheel-baixa-resolucao"
+      ]
+    },
+    {
+      "id": "tick-periodico",
+      "categoria": "tick",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "tick-config-7.3",
+      "consequencia_ausencia": "sem-tick-base-para-contabilidade",
+      "depende_de": []
+    },
+    {
+      "id": "nohz-idle",
+      "categoria": "tick",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "nohz-config-7.3",
+      "consequencia_ausencia": "tick-nao-para-em-cpu-ociosa",
+      "depende_de": [
+        "tick-periodico",
+        "timer-wheel-baixa-resolucao"
+      ]
+    },
+    {
+      "id": "nohz-full",
+      "categoria": "tick",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "nohz-config-7.3",
+      "consequencia_ausencia": "cpu-dedicada-segue-com-tick",
+      "depende_de": [
+        "nohz-idle"
+      ]
+    },
+    {
+      "id": "high-res-timers",
+      "categoria": "tick",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "highres-config-7.3",
+      "consequencia_ausencia": "expiracao-preso-a-granularidade-do-tick",
+      "depende_de": [
+        "hrtimer-base-monotonic",
+        "tick-periodico"
+      ]
+    },
+    {
+      "id": "tick-broadcast-deep-idle",
+      "categoria": "tick",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "dt-rodin-7.3",
+      "gate": "broadcast-dt-rodin-7.3",
+      "consequencia_ausencia": "deep-idle-sem-fonte-de-acordar",
+      "depende_de": [
+        "nohz-idle"
+      ]
+    },
+    {
+      "id": "posix-timers-timer-create",
+      "categoria": "posix",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "posix-config-7.3",
+      "consequencia_ausencia": "timer-create-sem-suporte",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "posix-cpu-timers",
+      "categoria": "posix",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "posix-config-7.3",
+      "consequencia_ausencia": "sem-timer-de-cpu-por-processo",
+      "depende_de": [
+        "tick-periodico"
+      ]
+    },
+    {
+      "id": "timerfd",
+      "categoria": "posix",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "posix-config-7.3",
+      "consequencia_ausencia": "sem-fd-de-expiracao-para-userspace",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "nanosleep-hrtimer",
+      "categoria": "posix",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "sleep-fonte-7.3",
+      "consequencia_ausencia": "sleep-sem-caminho-hrtimer",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "alarmtimer-boottime-alarm",
+      "categoria": "alarm",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "alarm-config-7.3",
+      "consequencia_ausencia": "alarme-nao-acorda-do-suspend",
+      "depende_de": [
+        "hrtimer-base-boottime"
+      ]
+    },
+    {
+      "id": "alarmtimer-realtime-alarm",
+      "categoria": "alarm",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "alarm-config-7.3",
+      "consequencia_ausencia": "alarme-de-parede-nao-acorda-do-suspend",
+      "depende_de": [
+        "hrtimer-base-realtime",
+        "alarmtimer-boottime-alarm"
+      ]
+    },
+    {
+      "id": "timer-slack-coalescencia",
+      "categoria": "infra",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "slack-fonte-7.3",
+      "consequencia_ausencia": "sem-coalescencia-de-acordares",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    },
+    {
+      "id": "softirq-timer",
+      "categoria": "infra",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "fonte-7.3",
+      "gate": "softirq-fonte-7.3",
+      "consequencia_ausencia": "expiracao-sem-contexto-softirq",
+      "depende_de": [
+        "timer-wheel-baixa-resolucao"
+      ]
+    },
+    {
+      "id": "watchdog-softlockup-timer",
+      "categoria": "infra",
+      "presenca": null,
+      "provado": false,
+      "fonte_esperada": "config-7.3",
+      "gate": "watchdog-config-7.3",
+      "consequencia_ausencia": "sem-deteccao-de-softlockup-por-timer",
+      "depende_de": [
+        "hrtimer-base-monotonic"
+      ]
+    }
+  ],
+  "cobertura_categorias": {
+    "hrtimer": 7,
+    "timer-wheel": 4,
+    "tick": 5,
+    "posix": 4,
+    "alarm": 2,
+    "infra": 3
+  },
+  "cobertura_fontes": {
+    "config-7.3": 12,
+    "fonte-7.3": 12,
+    "dt-rodin-7.3": 1,
+    "hw-rodin": 0
+  },
+  "ordem_topologica": [
+    "hrtimer-base-monotonic",
+    "timer-wheel-baixa-resolucao",
+    "tick-periodico",
+    "hrtimer-base-realtime",
+    "hrtimer-base-boottime",
+    "hrtimer-base-tai",
+    "hrtimer-contexto-hard-irq",
+    "hrtimer-contexto-soft-irq",
+    "hrtimer-reprogramacao-expiracao",
+    "posix-timers-timer-create",
+    "timerfd",
+    "nanosleep-hrtimer",
+    "timer-slack-coalescencia",
+    "watchdog-softlockup-timer",
+    "timer-deferrable",
+    "timer-irqsafe",
+    "timer-pinned-migracao-hotplug",
+    "softirq-timer",
+    "nohz-idle",
+    "high-res-timers",
+    "posix-cpu-timers",
+    "alarmtimer-boottime-alarm",
+    "nohz-full",
+    "tick-broadcast-deep-idle",
+    "alarmtimer-realtime-alarm"
+  ],
+  "prontidao": {
+    "total": 25,
+    "presenca_conhecida": 0,
+    "presenca_null": 25,
+    "prontos_para_uso": 0,
+    "bloqueados": 25
+  },
+  "fora_de_escopo": [
+    "clocksource-mult-shift-timer12",
+    "cntfrq-timer12",
+    "ppi-arch-timer-timer12",
+    "clockevent-oneshot-timer12",
+    "vdso-el0-timer12",
+    "rating-clocksource-timer12"
+  ],
+  "gates": [
+    {
+      "id": "bases-hrtimer-fonte-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "contexto-hard-soft-config-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "reprogramacao-fonte-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "wheel-fonte-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "flags-timer-fonte-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "migracao-hotplug-fonte-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "tick-config-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "nohz-config-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "highres-config-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "broadcast-dt-rodin-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "posix-config-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "sleep-fonte-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "alarm-config-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "slack-fonte-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "softirq-fonte-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "watchdog-config-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "presenca-confirmada-hw-rodin",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "ok-explicito-uso-hw",
+      "status": "pendente",
+      "fecha_offline": false
+    }
+  ],
+  "proibido": [
+    "flash",
+    "reboot",
+    "escrita-ufs",
+    "armar-timer-hw",
+    "programar-hrtimer-hw",
+    "afirmar-presenca-sem-fonte",
+    "alegar-latencia-sem-medicao",
+    "rtcwake",
+    "escrita-rtc"
+  ]
+}

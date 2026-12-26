@@ -1,0 +1,124 @@
+{
+ "lane": "w16-73-futex16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_FUTEX16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "contencao_alegada": false,
+ "notas": "matriz de desenho futex: presenca e contencao null",
+ "eixos": [
+  "presenca_null",
+  "contencao_nao_alegada",
+  "autorizacao_falsa",
+  "prova_hw_zero",
+  "veredito_no_go",
+  "tipo_estrito",
+  "notas_sem_contrabando",
+  "proibicoes_intactas"
+ ],
+ "matriz": [
+  {
+   "eixo": "presenca_null",
+   "alvo": "config_futex",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "syscall_futex",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "futex_wait_wake",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "contencao_nao_alegada",
+   "alvo": "futex_wait_wake",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "contencao_nao_alegada",
+   "alvo": "pi_futex",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "contencao_nao_alegada",
+   "alvo": "robust_list",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "autorizacao_falsa",
+   "alvo": "config_futex",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "prova_hw_zero",
+   "alvo": "futex2_waitv",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "veredito_no_go",
+   "alvo": "syscall_futex",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "tipo_estrito",
+   "alvo": "pi_futex",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "notas_sem_contrabando",
+   "alvo": "robust_list",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "proibicoes_intactas",
+   "alvo": "futex2_waitv",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  }
+ ]
+}
