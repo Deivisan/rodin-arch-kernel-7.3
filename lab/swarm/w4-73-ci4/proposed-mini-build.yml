@@ -1,0 +1,68 @@
+# Proposta da lane w4-73-ci4 (NAO-FLASHABLE): mini-build fail-closed.
+# Nao esta em .github/workflows/ (fora do owns desta lane): aplicar e
+# decisao de quem integra. Template canonico exato: o checker ci4
+# compara linha a linha (comentario puro e linha vazia livres); mudar
+# qualquer linha exige atualizar template e testes na mesma revisao.
+# Sem if/&&/until/local/export $(): falha em condicao e isenta do
+# set -e no bash. Sem python -O (assert some), sem estreitar matriz,
+# trigger, find ou unittest, sem env que sequestra ferramenta.
+# QEMU fica fora ate kernel real com marcador serial (G4 blocked).
+# Checkout segue por tag de proposito: pin SHA exige fonte primaria,
+# nao se inventa -- G3 continua pendente mesmo aplicando a proposta.
+name: mini-build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  mini:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [python, shell, dtc, docs]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: ${{ matrix.check }}
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          case "${{ matrix.check }}" in
+            python)
+              python3 -B -c "import ast,pathlib,unittest; files=[p for p in pathlib.Path('.').rglob('*.py') if '.git' not in p.parts]; assert len(files) > 0, 'zero arquivos python'; [ast.parse(p.read_text()) for p in files]; suite=unittest.TestLoader().discover('tests'); assert suite.countTestCases() > 0, 'zero testes'"
+              python3 -B -m unittest discover -s tests -v
+              ;;
+            shell)
+              list=$(mktemp)
+              find . -path ./.git -prune -o -name '*.sh' -print0 | sort -z > "$list"
+              mapfile -d '' files < "$list"
+              rm -f "$list"
+              (( ${#files[@]} > 0 ))
+              for f in "${files[@]}"; do
+                bash -n "$f"
+              done
+              ;;
+            dtc)
+              command -v dtc
+              list=$(mktemp)
+              find . -path ./.git -prune -o -name '*.dts' -print0 | sort -z > "$list"
+              mapfile -d '' files < "$list"
+              rm -f "$list"
+              (( ${#files[@]} > 0 ))
+              for f in "${files[@]}"; do
+                dtc -I dts -O dtb -o /dev/null "$f"
+              done
+              ;;
+            docs)
+              grep -q "NAO-FLASHABLE" README.md
+              grep -q "NAO-FLASHABLE" AGENTS.md
+              python3 -B -c "import subprocess; files=subprocess.check_output(['git','ls-files'],text=True).splitlines(); assert len(files) > 0, 'zero arquivos versionados'; assert not any(f.endswith('.pyc') or '__pycache__' in f for f in files), 'bytecode versionado proibido'"
+              ;;
+            *)
+              echo "check desconhecido na matriz" >&2
+              exit 1
+              ;;
+          esac

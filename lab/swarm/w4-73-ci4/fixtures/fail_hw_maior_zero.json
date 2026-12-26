@@ -1,0 +1,239 @@
+{
+  "authorizes_flash": false,
+  "baseline": {
+    "checkout": "actions/checkout@v4",
+    "checkout_pinned": false,
+    "matrix": [
+      "python",
+      "shell",
+      "dtc",
+      "docs"
+    ],
+    "permissions": "contents-read-only",
+    "persist_credentials": false,
+    "qemu": "absent-no-real-kernel",
+    "ref": "lab/swarm/w3-73-ci3/proposed-mini-build.yml",
+    "scanner": "w3-73-ci3",
+    "triggers": [
+      "push",
+      "pull_request",
+      "workflow_dispatch"
+    ]
+  },
+  "checks": [
+    {
+      "command_kind": "py-compile-unittest",
+      "id": "python",
+      "required": true,
+      "timeout_minutes": 5
+    },
+    {
+      "command_kind": "bash-n",
+      "id": "shell",
+      "required": true,
+      "timeout_minutes": 5
+    },
+    {
+      "command_kind": "dtc-compile",
+      "id": "dtc",
+      "required": true,
+      "timeout_minutes": 5
+    },
+    {
+      "command_kind": "grep-nao-flashable",
+      "id": "docs",
+      "required": true,
+      "timeout_minutes": 5
+    }
+  ],
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w4-73-ci4.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w4-73-ci4.md",
+          "sha256": null
+        }
+      ],
+      "id": "G1",
+      "name": "adversarial-matrix",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "fail-closed",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "permissions-pinning",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "qemu-smoke-real",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "kernel_target": "7.3",
+  "lane": "w4-73-ci4",
+  "score": {
+    "hw_percent": 10,
+    "offline_percent": 70
+  },
+  "vectors": [
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "matrix-or-trigger-shrink",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "required-check-identity",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "condition-exempt-masking",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "errexit-pipefail-downgrade",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "assert-strip-optimize",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "guard-as-text",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "noop-or-missing-check-command",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "test-or-find-narrowing",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "tool-flag-suppression",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "dynamic-exec-or-shadow",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "env-hijack",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "context-injection",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "checkout-scope-hijack",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "workflow-shape-drift",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "egress-or-writeback",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "stderr-or-pipe-filter",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G3",
+      "id": "unpinned-action",
+      "proposed": "open"
+    },
+    {
+      "baseline": "open",
+      "gate": "G3",
+      "id": "permissions-extra-scope",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "closed",
+      "gate": "G3",
+      "id": "persist-credentials-default",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G4",
+      "id": "qemu-absent-no-marker",
+      "proposed": "open"
+    }
+  ]
+}
