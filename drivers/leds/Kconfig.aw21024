@@ -1,0 +1,13 @@
+# Fragmento pra quando a árvore real pousar: colar em drivers/leds/Kconfig
+# (junto dos outros LEDS_AW*) e a linha do Makefile.aw21024 no Makefile.
+config LEDS_AW21024
+	tristate "LED support for Awinic AW21024"
+	depends on LEDS_CLASS && I2C
+	select REGMAP_I2C
+	help
+	  This option enables support for the Awinic AW21024 RGB LED
+	  controller connected through I2C (rodin: aw21024_led@30 on
+	  i2c11, node stays disabled until pinctrl/clocks are ported).
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called leds-aw21024.
