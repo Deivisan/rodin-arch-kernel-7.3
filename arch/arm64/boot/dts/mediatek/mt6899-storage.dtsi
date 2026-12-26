@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 storage (MMC + UFS) -- Linux 7.3 bring-up (rodin).
+ *
+ * NAO-FLASHABLE: every node below is status = "disabled".  This file
+ * authorises no flash, reboot, slot switch or UFS write, and no node
+ * here may be flipped to "okay" until its clock/reset/regulator/
+ * pinctrl providers are ported to 7.3 and measured on a deivihome
+ * build first.  UFS is the rodin boot storage: describing it disabled
+ * is deliberate, so an early 7.3 boot cannot touch it at all.
+ *
+ * Addresses, interrupts and board caps were read from the vendor
+ * source on deivihome (kleaf-166-v2):
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
+ *     ufscfg_ao_clk syscon@112b8000, ufscfg_pdn_clk syscon@112bb000
+ *     mmc1 mmc@11240000 (+0x11ec0000) GIC_SPI 705
+ *     mmc2 mmc@11242000 (+0x11e60000) GIC_SPI 706
+ *     ufsphy ufsphy@112a0000, ufshci ufshci@112b0000
+ *       GIC_SPI 707, 716-723
+ *   .../mediatek/cust_mt6899_msdc.dtsi
+ *     mmc1: host-index 1, bus-width 4, max-frequency 200 MHz,
+ *           sd-uhs-*, no-mmc, no-sdio, status disabled (vendor too)
+ *     mmc2: host-index 2, bus-width 4, max-frequency 200 MHz,
+ *           sd-uhs-*, no-mmc, no-sd, cap-sdio-irq, non-removable,
+ *           status disabled (vendor too)
+ *   rodin.dts has no mmc/ufs override: vendor UFS is enabled there,
+ *   vendor MMC is not.  Here all of it is disabled (see above).
+ *
+ * Deliberate omissions, all fail-closed (providers not in 7.3 yet;
+ * referencing them would only defer or, worse, half-probe storage):
+ *  - clocks: vendor topckgen/pericfg_ao (mmc), topckgen/ufscfg_ao/
+ *    ufscfg_pdn (ufshci) clock specifiers and clock-names.
+ *  - resets: ufscfgpdn_rst (unipro/crypto/hci) and the ti,syscon-reset
+ *    children of the ufscfg syscons (need ASSERT_SET & friends).
+ *  - supplies: mt6368_vmch_eint_high/mt6368_vmc (mmc1),
+ *    mt6368_vmch_eint_high/mt6363_vio18 (mmc2), mt6363_vemc and
+ *    dvfsrc-vcore (ufshci).
+ *  - pinctrl/gpio: mmc1/mmc2 pin states, cd-gpios (pio 113),
+ *    eint-gpios (pio 81).
+ *  - vendor-only ufshci props: bootmode, freq-table-hz,
+ *    clk-scale-up-vcore-min, mediatek,ufs-{rtff-mtcmos,qos,
+ *    pmc-via-fastauto,mphy-debug,tx-skew-fix}; ufsphy bootmode and
+ *    its empty ranges.
+ *  - interrupts are 3-cell (upstream arm,gic-v3, as in mt6899.dtsi);
+ *    the vendor 4th cell (ppi-partitions, always 0 here) is dropped.
+ */
+
+#ifndef GIC_SPI
+#define GIC_SPI			0
+#endif
+#ifndef IRQ_TYPE_LEVEL_HIGH
+#define IRQ_TYPE_LEVEL_HIGH	4
+#endif
+
+/ {
+	soc {
+		/* Vendor UFS clock syscons.  Disabled: no mt6899 ufscfg
+		 * clock/reset driver in 7.3 yet. */
+		ufscfg_ao_clk: syscon@112b8000 {
+			compatible = "mediatek,mt6899-ufscfg_ao", "syscon";
+			reg = <0 0x112b8000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		ufscfg_pdn_clk: syscon@112bb000 {
+			compatible = "mediatek,mt6899-ufscfg_pdn", "syscon";
+			reg = <0 0x112bb000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		/* SD slot (vendor cust_mt6899_msdc: disabled there too). */
+		mmc1: mmc@11240000 {
+			compatible = "mediatek,mt6899-mmc";
+			reg = <0 0x11240000 0 0x1000>,
+			      <0 0x11ec0000 0 0x1000>;
+			interrupts = <GIC_SPI 705 IRQ_TYPE_LEVEL_HIGH>;
+			host-index = <1>;
+			bus-width = <4>;
+			max-frequency = <200000000>;
+			ocr-voltage = <0x00070000>;
+			cap-sd-highspeed;
+			sd-uhs-sdr12;
+			sd-uhs-sdr25;
+			sd-uhs-sdr50;
+			sd-uhs-sdr104;
+			sd-uhs-ddr50;
+			no-mmc;
+			no-sdio;
+			status = "disabled";
+		};
+
+		/* SDIO (vendor cust_mt6899_msdc: disabled there too). */
+		mmc2: mmc@11242000 {
+			compatible = "mediatek,mt6899-mmc";
+			reg = <0 0x11242000 0 0x1000>,
+			      <0 0x11e60000 0 0x1000>;
+			interrupts = <GIC_SPI 706 IRQ_TYPE_LEVEL_HIGH>;
+			host-index = <2>;
+			bus-width = <4>;
+			max-frequency = <200000000>;
+			cap-sd-highspeed;
+			sd-uhs-sdr12;
+			sd-uhs-sdr25;
+			sd-uhs-sdr50;
+			sd-uhs-sdr104;
+			sd-uhs-ddr50;
+			no-mmc;
+			no-sd;
+			cap-sdio-irq;
+			non-removable;
+			status = "disabled";
+		};
+
+		ufsphy: ufsphy@112a0000 {
+			compatible = "mediatek,mt8183-ufsphy";
+			reg = <0 0x112a0000 0 0x10000>;
+			#phy-cells = <0>;
+			mphy-ver = <1>;
+			status = "disabled";
+		};
+
+		/* Rodin boot storage.  Disabled on purpose: NAO-FLASHABLE,
+		 * zero UFS access from 7.3 until gates close. */
+		ufshci: ufshci@112b0000 {
+			compatible = "mediatek,mt8183-ufshci";
+			reg = <0 0x112b0000 0 0x2a00>;
+			interrupts = <GIC_SPI 707 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 716 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 717 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 718 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 719 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 720 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 721 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 722 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 723 IRQ_TYPE_LEVEL_HIGH>;
+			phys = <&ufsphy>;
+			phy-names = "ufsphy";
+			status = "disabled";
+		};
+	};
+};
