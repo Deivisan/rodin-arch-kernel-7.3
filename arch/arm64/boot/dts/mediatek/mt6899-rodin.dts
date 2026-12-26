@@ -561,7 +561,8 @@
  * until its provider is ported.  Verify with
  * scripts/check-rodin-apu-iommu-power.py (source) and
  * scripts/check-rodin-apu-iommu-power-disabled.sh (DTB).
- * NAO-FLASHABLE, HW=0. */
+ * NAO-FLASHABLE, HW=0.
+ */
 &apusys_rv {
 	status = "disabled";
 };
