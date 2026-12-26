@@ -424,5 +424,424 @@
 			uart-line = <3>;
 			status = "disabled";
 		};
+		/*
+		 * Vendor LVTS thermal sensor (mt6899.dts lvts@10315000).
+		 * Disabled: no mediatek,mt6899-lvts driver ported to 7.3 yet,
+		 * and the vendor nvmem calibration cells (lvts_e_data1..9 in
+		 * the efuse node) are not described here -- referencing them
+		 * without the efuse provider would only defer.  Interrupts
+		 * are the vendor SPIs 892/893/290/656 in upstream 3-cell
+		 * form (vendor 4th cell dropped, see header note).
+		 */
+		lvts: thermal-sensor@10315000 {
+			compatible = "mediatek,mt6899-lvts";
+			#thermal-sensor-cells = <1>;
+			reg = <0 0x10315000 0 0x1000>,
+			      <0 0x10316000 0 0x1000>,
+			      <0 0x19004000 0 0x1000>,
+			      <0 0x13ff0000 0 0x1000>;
+			interrupts = <GIC_SPI 892 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 893 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 290 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 656 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+	};
+
+	/*
+	 * Vendor thermal zones (mt6899.dts thermal-zones, LVTS
+	 * channels 0-28): every trip is the vendor 119000 mC /
+	 * 2000 mC hysteresis, soc-max critical, the rest passive,
+	 * polling delays 0 as shipped.
+	 *
+	 * Deliberately NO cooling-maps and NO cooling device: the
+	 * vendor tree ships cooling-maps = 0 (measured on the live
+	 * 6.6 DT), and inventing a cooler/trip binding here would
+	 * fabricate throttling behaviour nobody has proven.  A
+	 * passive trip with no cooling-map is inert until a real
+	 * cpufreq/devfreq cooler is ported and measured; soc-max
+	 * critical is the vendor shutdown guard.  Board-level
+	 * zones (tboard NTC, consys, PMIC) are not described: their
+	 * sensor providers are not ported yet.
+	 */
+	thermal-zones {
+
+		soc-max {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 0>;
+			trips {
+				soc-max-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
+			};
+		};
+
+		cpu-little-core0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 1>;
+			trips {
+				cpu-little-core0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-little-core1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 2>;
+			trips {
+				cpu-little-core1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-little-core2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 3>;
+			trips {
+				cpu-little-core2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-little-core3 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 4>;
+			trips {
+				cpu-little-core3-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core4-0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 5>;
+			trips {
+				cpu-medium-core4-0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core4-1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 6>;
+			trips {
+				cpu-medium-core4-1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core5-0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 7>;
+			trips {
+				cpu-medium-core5-0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core5-1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 8>;
+			trips {
+				cpu-medium-core5-1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core6-0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 9>;
+			trips {
+				cpu-medium-core6-0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core6-1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 10>;
+			trips {
+				cpu-medium-core6-1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-big-core7-0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 11>;
+			trips {
+				cpu-big-core7-0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-big-core7-1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 12>;
+			trips {
+				cpu-big-core7-1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-dsu0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 13>;
+			trips {
+				cpu-dsu0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-dsu1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 14>;
+			trips {
+				cpu-dsu1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-dsu2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 15>;
+			trips {
+				cpu-dsu2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-dsu3 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 16>;
+			trips {
+				cpu-dsu3-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-top0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 17>;
+			trips {
+				soc-top0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-top1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 18>;
+			trips {
+				soc-top1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-top2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 19>;
+			trips {
+				soc-top2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-top3 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 20>;
+			trips {
+				soc-top3-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-bot0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 21>;
+			trips {
+				soc-bot0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-bot1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 22>;
+			trips {
+				soc-bot1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-bot2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 23>;
+			trips {
+				soc-bot2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-bot3 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 24>;
+			trips {
+				soc-bot3-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		apu-a0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 25>;
+			trips {
+				apu-a0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		gpu0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 26>;
+			trips {
+				gpu0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		gpu1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 27>;
+			trips {
+				gpu1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		gpu2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 28>;
+			trips {
+				gpu2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
 	};
 };
