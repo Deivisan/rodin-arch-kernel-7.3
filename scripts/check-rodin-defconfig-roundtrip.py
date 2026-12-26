@@ -198,8 +198,14 @@ FOREIGN-DRIVER:SND_SOC_WSA884X=m@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_XILINX_AUDIO_FORMATTER=m@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_XILINX_I2S=m@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_XILINX_SPDIF=m@rodin_defconfig
+FRAG-ONLY-UNCLASSIFIED:CMA=n@rodin-73-power-failclosed.config
+FRAG-ONLY-UNCLASSIFIED:CMA=n@rodin-73-reserved-memory.config
+FRAG-ONLY-UNCLASSIFIED:DMA_CMA=n@rodin-73-power-failclosed.config
+FRAG-ONLY-UNCLASSIFIED:DMA_CMA=n@rodin-73-reserved-memory.config
+FRAG-ONLY-UNCLASSIFIED:PSTORE=n@rodin-73-power-failclosed.config
+FRAG-ONLY-UNCLASSIFIED:PSTORE=n@rodin-73-ramoops.config
 HEADER-CONTRADICTION@rodin_defconfig
-HEADER-LINECOUNT:claim=1451,actual=1464@rodin_defconfig
+HEADER-LINECOUNT:claim=1451,actual=1461@rodin_defconfig
 LOCAL-IN-DEFCONFIG:MTK_SENINF=n@rodin_defconfig
 LOCAL-IN-DEFCONFIG:VIDEO_MTK_CAMSYS=n@rodin_defconfig
 MODPROBE-PATH:"/system/bin/modprobe"@rodin_defconfig

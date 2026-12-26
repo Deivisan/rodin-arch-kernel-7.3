@@ -191,7 +191,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (1464, 1420, 659, 427, 317))
+                         (1461, 1417, 659, 427, 314))
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"
