@@ -1,0 +1,150 @@
+{
+ "schema": "w14-73-f2fs14/v1",
+ "lane": "w14-73-f2fs14",
+ "kernel": "7.3",
+ "estado": "NULO_HONESTO",
+ "verdict": "BLOCKED",
+ "authorizes": false,
+ "flashable": false,
+ "hw_executado": 0,
+ "gates": {
+  "apply": "NAO-RODADO",
+  "checkpatch": "NAO-RODADO",
+  "dtc": "NAO-RODADO",
+  "dtbs_check": "NAO-RODADO",
+  "qemu": "NAO-RODADO",
+  "hw": "NAO-RODADO"
+ },
+ "desenho": {
+  "decisoes": {
+   "rootfs_fs": "erofs",
+   "rootfs_modo": "ro",
+   "f2fs_como_rootfs": false,
+   "overlay_upper": "tmpfs",
+   "f2fs_como_overlay_upper": false,
+   "f2fs_papel_candidato": "dados-persistentes-futuro",
+   "f2fs_adotado_agora": false,
+   "mount_alegado": false,
+   "format_alegado": false,
+   "writes_ufs": 0,
+   "trim": true,
+   "discard": false,
+   "gc_em_ufs": false,
+   "atualizacao_rootfs": "nova-imagem-fora-de-escopo"
+  },
+  "slots": [
+   {
+    "slot": "particao_alvo",
+    "valor": null,
+    "motivo": "sem_acesso_particao",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "obter_dump_particoes"
+   },
+   {
+    "slot": "tamanho_bytes",
+    "valor": null,
+    "motivo": "sem_acesso_particao",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "obter_dump_particoes"
+   },
+   {
+    "slot": "fs_atual_userdata",
+    "valor": null,
+    "motivo": "sem_acesso_particao",
+    "evidencia_faltante": "dump_tabela_particoes",
+    "desbloqueio": "obter_dump_particoes"
+   },
+   {
+    "slot": "config_kernel_f2fs",
+    "valor": null,
+    "motivo": "sem_build_73",
+    "evidencia_faltante": "build_73_autorizado",
+    "desbloqueio": "conferir_defconfig"
+   },
+   {
+    "slot": "opcoes_criacao_fs",
+    "valor": null,
+    "motivo": "sem_decisao_formato",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "executar_hw73_autorizado"
+   },
+   {
+    "slot": "opcoes_mount_futuras",
+    "valor": null,
+    "motivo": "sem_decisao_mount",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "executar_hw73_autorizado"
+   },
+   {
+    "slot": "politica_gc",
+    "valor": null,
+    "motivo": "sem_hw73",
+    "evidencia_faltante": "medicao_carga",
+    "desbloqueio": "executar_hw73_autorizado"
+   },
+   {
+    "slot": "intervalo_checkpoint",
+    "valor": null,
+    "motivo": "sem_decisao_checkpoint",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "medir_carga_autorizado"
+   },
+   {
+    "slot": "compressao",
+    "valor": null,
+    "motivo": "sem_decisao_compressao",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "medir_carga_autorizado"
+   },
+   {
+    "slot": "fscrypt",
+    "valor": null,
+    "motivo": "sem_decisao_criptografia",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "executar_hw73_autorizado"
+   },
+   {
+    "slot": "quota_projeto",
+    "valor": null,
+    "motivo": "sem_decisao_quota",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "medir_carga_autorizado"
+   },
+   {
+    "slot": "politica_trim_discard",
+    "valor": null,
+    "motivo": "sem_decisao_trim",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "medir_ufs_autorizado"
+   },
+   {
+    "slot": "estrategia_fsck",
+    "valor": null,
+    "motivo": "sem_decisao_fsck",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "executar_hw73_autorizado"
+   },
+   {
+    "slot": "migracao_rollback",
+    "valor": null,
+    "motivo": "sem_backup_definido",
+    "evidencia_faltante": "decisao_registrada",
+    "desbloqueio": "definir_plano_backup"
+   },
+   {
+    "slot": "criterio_aceite_hw",
+    "valor": null,
+    "motivo": "sem_hw73",
+    "evidencia_faltante": "medicao_hw73",
+    "desbloqueio": "executar_hw73_autorizado"
+   }
+  ],
+  "proveniencia": null,
+  "resumo": {
+   "slots_total": 15,
+   "slots_nulos": 15,
+   "slots_preenchidos": 0,
+   "decisoes_total": 14
+  }
+ }
+}

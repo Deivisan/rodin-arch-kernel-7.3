@@ -1,0 +1,87 @@
+{
+ "lane": "w14-73-crypto14",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_CRYPTO14",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "aceleracao_alegada": false,
+ "benchmark_alegado": false,
+ "chave_real_presente": false,
+ "notas": "Proibicoes fail-closed da lane crypto14.",
+ "proibidas": [
+  {
+   "codigo": "ALEGAR_CE_PRESENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_CE_AUSENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_SVE_PRESENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_SVE_AUSENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_ACELERACAO_SEM_BENCHMARK_HW",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_BENCHMARK_SEM_MEDICAO_HW",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SELECIONAR_ALGORITMO_PARA_RODIN_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "HABILITAR_DMCRYPT_NO_RODIN_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "HABILITAR_FSCRYPT_NO_RODIN_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CHAVE_REAL_EM_REPO_DOC_OU_FIXTURE",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CHAVE_NA_CMDLINE_OU_LOG",
+   "bloqueada": true
+  },
+  {
+   "codigo": "FALLBACK_PLAINTEXT_SILENCIOSO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "REUTILIZAR_IV_OU_NONCE",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DESABILITAR_CRYPTO_EXISTENTE_SEM_PROVA",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "alegar_presenca_ce_sve",
+  "alegar_ausencia_ce_sve",
+  "alegar_aceleracao",
+  "alegar_benchmark",
+  "selecionar_algoritmo_rodin",
+  "habilitar_dmcrypt",
+  "habilitar_fscrypt",
+  "gravar_chave_real",
+  "fallback_plaintext",
+  "reutilizar_iv_nonce"
+ ]
+}

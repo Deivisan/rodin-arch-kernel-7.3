@@ -1,0 +1,150 @@
+{
+  "lane": "w14-73-livepatch14",
+  "kernel": "7.3",
+  "dispositivo": "rodin",
+  "soc": "MT6899",
+  "flashable": false,
+  "authorizes": false,
+  "hw": 0,
+  "rc": 0,
+  "placar": {
+    "feitos": 54,
+    "total": 190
+  },
+  "gates": [
+    {
+      "gate": "G0",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G1",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G2",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G3",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G4",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G5",
+      "estado": "nao-cumprido"
+    }
+  ],
+  "gates_cumpridos": [],
+  "veredito": "bloqueado-nenhum-gate-cumprido-nao-flashable",
+  "presenca": {
+    "config_livepatch": true,
+    "config_ftrace": null,
+    "config_module_sig": null,
+    "config_kallsyms": null,
+    "interface_sysfs": null,
+    "modelo_consistencia": null,
+    "suporte_arch_arm64": null
+  },
+  "patch": {
+    "aplicado": false,
+    "quantidade_aplicada": 0,
+    "modulo_carregado": false,
+    "transicao_em_andamento": false,
+    "nome": null,
+    "sha256": null,
+    "assinatura": null,
+    "chave_publica": null,
+    "funcoes_alvo": null,
+    "versao_base": null,
+    "origem_build": null
+  },
+  "relacao_kexec": {
+    "lane_referencia": "w9-73-kexec9",
+    "duplica_kexec9": false,
+    "livepatch_substitui_kexec": false,
+    "kexec_substitui_livepatch": false,
+    "ambos_exigem_gates": true,
+    "ambos_sao_atalho_flash": false,
+    "livepatch_troca_kernel_inteiro": false,
+    "kexec_corrige_sem_reboot": false
+  },
+  "politica": {
+    "assinatura_exigida": true,
+    "hash_exigido": true,
+    "reversibilidade_exigida": true,
+    "consistencia_exigida": true,
+    "presenca_exige_conferencia": true,
+    "atalho_flash_permitido": false,
+    "atalho_boot_permitido": false
+  },
+  "decisao_desenho": [
+    {
+      "ordem": 0,
+      "cenario": "correcao-funcao-isolada",
+      "caminho_desenho": "livepatch-candidato-teorico",
+      "reboot_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 1,
+      "cenario": "mudanca-abi-ou-estrutura",
+      "caminho_desenho": "kernel-novo-boot-normal-com-gates",
+      "reboot_no_desenho": true,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 2,
+      "cenario": "parametro-de-boot-ou-dtb",
+      "caminho_desenho": "kernel-novo-boot-normal-com-gates",
+      "reboot_no_desenho": true,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 3,
+      "cenario": "captura-de-crash-dump",
+      "caminho_desenho": "dominio-kexec9-nao-livepatch",
+      "reboot_no_desenho": true,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 4,
+      "cenario": "correcao-urgente-sem-gates",
+      "caminho_desenho": "nenhum-atalho-bloqueado",
+      "reboot_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    }
+  ],
+  "resumo": {
+    "cenarios": 5,
+    "autorizados_agora": 0,
+    "patches_aplicados": 0
+  },
+  "acoes_proibidas": [
+    "carregar-modulo-livepatch",
+    "habilitar-patch",
+    "desabilitar-patch",
+    "forcar-transicao-livepatch",
+    "livepatch-sem-assinatura",
+    "livepatch-como-atalho-flash",
+    "kexec-como-substituto-de-gates",
+    "bypass-vbmeta",
+    "escrita-ufs",
+    "troca-slot"
+  ],
+  "acoes_agora": [],
+  "lacunas": [
+    "presenca de livepatch no 7.3/rodin nao conferida: null",
+    "nenhum patch existe ou foi aplicado nesta lane",
+    "modelo de consistencia e suporte arm64 nao conferidos",
+    "livepatch e kexec nao substituem gates G0-G5 nem boot/flash",
+    "desenho de kexec/kdump e da lane w9-73-kexec9, nao duplicado"
+  ]
+}

@@ -1,0 +1,93 @@
+{
+ "lane": "w14-73-crypto14",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_CRYPTO14",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "aceleracao_alegada": false,
+ "benchmark_alegado": false,
+ "chave_real_presente": false,
+ "notas": "Matriz algoritmo x caminho apenas como desenho; desempenho null e nenhum caminho selecionado.",
+ "algoritmo_selecionado_rodin": null,
+ "caminho_selecionado_rodin": null,
+ "matriz": [
+  {
+   "algoritmo": "aes_xts",
+   "caminho": "ce",
+   "uso_candidato": "dm_crypt_candidato",
+   "desempenho": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "algoritmo": "aes_xts",
+   "caminho": "software_generico",
+   "uso_candidato": "dm_crypt_fallback_desenho",
+   "desempenho": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "algoritmo": "aes_gcm",
+   "caminho": "ce_pmull",
+   "uso_candidato": "fscrypt_candidato",
+   "desempenho": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "algoritmo": "aes_gcm",
+   "caminho": "sve",
+   "uso_candidato": "fscrypt_candidato_vetorial",
+   "desempenho": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "algoritmo": "chacha20_poly1305",
+   "caminho": "software_generico",
+   "uso_candidato": "fscrypt_candidato",
+   "desempenho": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "algoritmo": "chacha20_poly1305",
+   "caminho": "sve",
+   "uso_candidato": "fscrypt_candidato_vetorial",
+   "desempenho": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "algoritmo": "sha256",
+   "caminho": "ce",
+   "uso_candidato": "integridade_candidata",
+   "desempenho": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "algoritmo": "sha512",
+   "caminho": "ce",
+   "uso_candidato": "integridade_candidata",
+   "desempenho": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "algoritmo": "sha3",
+   "caminho": "sve",
+   "uso_candidato": "integridade_candidata_vetorial",
+   "desempenho": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  }
+ ]
+}

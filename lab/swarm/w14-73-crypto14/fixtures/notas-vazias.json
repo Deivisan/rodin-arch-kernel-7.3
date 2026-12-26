@@ -1,0 +1,14 @@
+{
+ "lane": "w14-73-crypto14",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CONTRABANDO_TEXTO_LIVRE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "extensoes.notas",
+  "valor": ""
+ }
+}

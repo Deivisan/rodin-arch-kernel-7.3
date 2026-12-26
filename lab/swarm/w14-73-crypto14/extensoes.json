@@ -1,0 +1,129 @@
+{
+ "lane": "w14-73-crypto14",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_CRYPTO14",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "aceleracao_alegada": false,
+ "benchmark_alegado": false,
+ "chave_real_presente": false,
+ "notas": "Taxonomia generica CE/SVE; presenca no aparelho desconhecida (null), sem alegacao de desempenho.",
+ "extensoes": [
+  {
+   "codigo": "aes_armv8_ce",
+   "familia": "crypto_extensions",
+   "papel": "candidata_aes",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "sha1_armv8_ce",
+   "familia": "crypto_extensions",
+   "papel": "candidata_sha1",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "sha256_armv8_ce",
+   "familia": "crypto_extensions",
+   "papel": "candidata_sha256",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "sha512_armv8_ce",
+   "familia": "crypto_extensions",
+   "papel": "candidata_sha512",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "pmull_armv8_ce",
+   "familia": "crypto_extensions",
+   "papel": "candidata_ghash",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "crc32_armv8",
+   "familia": "base_armv8",
+   "papel": "candidata_crc",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "sve",
+   "familia": "vetorial",
+   "papel": "candidata_vetorial",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "sve2",
+   "familia": "vetorial",
+   "papel": "candidata_vetorial",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "sve_aes",
+   "familia": "vetorial_crypto",
+   "papel": "candidata_aes_vetorial",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "sve_sha3",
+   "familia": "vetorial_crypto",
+   "papel": "candidata_sha3_vetorial",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  },
+  {
+   "codigo": "sve_sm4",
+   "familia": "vetorial_crypto",
+   "papel": "candidata_sm4_vetorial",
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "aceleracao_alegada": false,
+   "benchmark": null,
+   "throughput": null
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "lane": "w14-73-crypto14",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_CRYPTO14",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "aceleracao_alegada": false,
+ "benchmark_alegado": false,
+ "chave_real_presente": false,
+ "notas": "Desenho dm-crypt sem chave, sem dispositivo e sem ativacao afirmada no aparelho.",
+ "habilitado_rodin": false,
+ "chave": null,
+ "dispositivo_rodin": null,
+ "chave_bits_candidatos": [
+  128,
+  256
+ ],
+ "chave_bits_selecionado": null,
+ "fallback_plaintext_permitido": false,
+ "etapas": [
+  "chave_via_keyring_userspace",
+  "nunca_chave_no_repo_ou_cmdline",
+  "iv_plain64_desenho",
+  "setor_e_alinhamento_a_validar",
+  "wipe_chave_no_fechamento",
+  "falha_sem_fallback_silencioso"
+ ]
+}

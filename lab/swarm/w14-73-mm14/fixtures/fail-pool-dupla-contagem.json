@@ -1,0 +1,103 @@
+{
+  "lane": "w14-73-mm14",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "device": "rodin",
+  "flashable": false,
+  "authorizes": false,
+  "hw_evidence": 0,
+  "verdict": "NO_GO_MM14",
+  "page_size_bytes": null,
+  "page_size_source": null,
+  "memory": {
+    "dt_total_gib": 12,
+    "free_bytes": null,
+    "measured_bytes": null,
+    "available_bytes": null,
+    "claim_free": false,
+    "claim_measured": false
+  },
+  "zram_scope": "out-of-scope-zram9",
+  "regions": [
+    {
+      "name": "pool_cma_camera",
+      "kind": "cma",
+      "size_bytes": null,
+      "source": null,
+      "contiguous": true,
+      "backed_by": null,
+      "status": "designed"
+    },
+    {
+      "name": "reserved_firmware",
+      "kind": "reserved",
+      "size_bytes": null,
+      "source": null,
+      "contiguous": true,
+      "backed_by": null,
+      "status": "unknown"
+    },
+    {
+      "name": "ion_legado",
+      "kind": "ion-legacy",
+      "size_bytes": null,
+      "source": null,
+      "contiguous": false,
+      "backed_by": null,
+      "status": "legacy-migrate"
+    },
+    {
+      "name": "heap_system",
+      "kind": "dmaheap-system",
+      "size_bytes": null,
+      "source": null,
+      "contiguous": false,
+      "backed_by": null,
+      "status": "designed"
+    },
+    {
+      "name": "heap_cma",
+      "kind": "dmaheap-cma",
+      "size_bytes": null,
+      "source": null,
+      "contiguous": true,
+      "backed_by": "pool_cma_camera",
+      "status": "designed"
+    },
+    {
+      "name": "heap_cma2",
+      "kind": "dmaheap-cma",
+      "size_bytes": null,
+      "source": null,
+      "contiguous": true,
+      "backed_by": "pool_cma_camera",
+      "status": "designed"
+    }
+  ],
+  "relations": [
+    {
+      "from": "pool_cma_camera",
+      "to": "heap_cma",
+      "kind": "backs",
+      "exclusive": true
+    },
+    {
+      "from": "ion_legado",
+      "to": "heap_cma",
+      "kind": "migrates-to",
+      "exclusive": false
+    },
+    {
+      "from": "pool_cma_camera",
+      "to": "reserved_firmware",
+      "kind": "must-not-overlap",
+      "exclusive": false
+    },
+    {
+      "from": "pool_cma_camera",
+      "to": "heap_cma2",
+      "kind": "backs",
+      "exclusive": true
+    }
+  ]
+}
