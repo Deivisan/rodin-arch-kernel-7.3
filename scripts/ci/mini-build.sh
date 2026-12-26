@@ -31,6 +31,8 @@ test -s "$DEFCONFIG"
 test -s "$DTS"
 grep -q "NAO-FLASHABLE" "$DEFCONFIG"
 grep -q "NAO-FLASHABLE" "$DTS"
+# Audio AFE: 6 nos disabled, zero dai-link/DL0/FS19xx/IPIC/playback.
+python3 "$ROOT/scripts/check-rodin-audio-afe-disabled.py" --root "$ROOT"
 
 if [ ! -e "$TREE/.git" ]; then # dir ou arquivo (worktree)
 	mkdir -p "$TREE"

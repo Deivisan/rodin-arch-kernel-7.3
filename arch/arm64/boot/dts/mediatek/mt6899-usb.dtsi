@@ -16,6 +16,8 @@
  * vendor values verbatim (IRQ specifiers converted to upstream
  * 3-cell GIC form, dropping vendor's 4th ppi-partition cell).
  * Do not flip to "okay" without those providers + build proof.
+ * Enforced fail-closed by scripts/check-rodin-usb-disabled.py
+ * (rejects DWC3, any "okay", and invented provider refs).
  */
 
 / {

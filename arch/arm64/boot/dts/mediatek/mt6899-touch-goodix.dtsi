@@ -38,54 +38,38 @@
  *  - Vendor &odm xiaomi_touch node (panel phandles to the two O10
  *    DSC panels) is omitted: panels are disabled/blocked in 7.3.
  *
- * Merge note: lane swarm/73-real-i2c-spi also describes the spi1
- * bus node.  When both merge, keep one spi1 bus and move the
- * goodix_touch child under it; do not keep two spi@11011800 nodes.
+ * Merge note (drivers-extra 04): mt6899-i2c-spi.dtsi is the single
+ * definition of the spi1 bus (spi@11011800, incl. vendor pad/
+ * reset/tickdly/pericfg reg); this file only attaches the
+ * goodix_touch child via &spi1.  Do not redefine spi@11011800
+ * here -- two source definitions merge silently in dtc and the
+ * later one wins property by property.
  * Do not flip anything here to "okay" without the pinctrl/clock/
  * regulator providers ported, a deivihome build proof, the IRQ
  * storm root-caused and Deivison's explicit OK.
  */
 
-/ {
-	soc {
-		/* Vendor spi1 (touch bus), mt6899.dts:15057. */
-		/* label spi1 already defined by mt6899-i2c-spi.dtsi; node merges */
-		spi@11011800 {
-			compatible = "mediatek,mt6899-spi";
-			mediatek,pad-select = <0>;
-			mediatek,reset-bit = <17>;
-			mediatek,tickdly = <20>, <0>;
-			reg = <0 0x11011800 0 0x100>,
-			      <0 0x11036000 0 0x10>;
-			/* Vendor 4th ppi-partition cell dropped, 3-cell GIC. */
-			interrupts = <GIC_SPI 753 IRQ_TYPE_LEVEL_HIGH>;
-			clock-source-type = "univpll";
-			/* Vendor board: fifo_no_irq_support, autosuspend 10. */
-			#address-cells = <1>;
-			#size-cells = <0>;
-			status = "disabled";
 
-			/* Vendor xiaomi_touch@0, Goodix gt9916r set. */
-			goodix_touch: touch@0 {
-				compatible = "xiaomi,touch-spi";
-				reg = <0x0>;
-				spi-max-frequency = <15000000>;
+&spi1 {
+	/* Vendor xiaomi_touch@0, Goodix gt9916r set. */
+	goodix_touch: touch@0 {
+		compatible = "xiaomi,touch-spi";
+		reg = <0x0>;
+		spi-max-frequency = <15000000>;
 
-				goodix,iovdd-name = "iovdd";
-				goodix,irq-flags = <2>;
-				goodix,panel-max-x = <121999>;
-				goodix,panel-max-y = <271199>;
-				goodix,super-resolution-factor = <100>;
-				goodix,panel-max-w = <255>;
-				goodix,panel-max-p = <4096>;
-				goodix,firmware-name = "goodix_firmware_rodin";
-				goodix,config-name = "goodix_cfg_group_rodin";
-				goodix,touch-expert-array = <2 3 2 2
-							     4 3 3 2
-							     3 3 4 2>;
+		goodix,iovdd-name = "iovdd";
+		goodix,irq-flags = <2>;
+		goodix,panel-max-x = <121999>;
+		goodix,panel-max-y = <271199>;
+		goodix,super-resolution-factor = <100>;
+		goodix,panel-max-w = <255>;
+		goodix,panel-max-p = <4096>;
+		goodix,firmware-name = "goodix_firmware_rodin";
+		goodix,config-name = "goodix_cfg_group_rodin";
+		goodix,touch-expert-array = <2 3 2 2
+					     4 3 3 2
+					     3 3 4 2>;
 
-				status = "disabled";
-			};
-		};
+		status = "disabled";
 	};
 };

@@ -13,6 +13,24 @@ command -v fdtget >/dev/null 2>&1 || {
 	echo "FAIL: fdtget not found, cannot prove storage disabled" >&2
 	exit 1
 }
+# Exact-path checks below are not enough: an extra mmc@/ufshci@ node at
+# another path, an overlay fragment, or status="ok" would slip past.
+# Require fdtdump + the guard's whole-tree scan, fail-closed.
+command -v fdtdump >/dev/null 2>&1 || {
+	echo "FAIL: fdtdump not found, cannot prove no extra storage node" >&2
+	exit 1
+}
+command -v python3 >/dev/null 2>&1 || {
+	echo "FAIL: python3 not found, cannot run storage guard" >&2
+	exit 1
+}
+guard="$(dirname "$0")/check-rodin-storage-guard.py"
+[ -f "$guard" ] || { echo "FAIL: guard missing: $guard" >&2; exit 1; }
+dump=$(mktemp)
+trap 'rm -f "$dump"' EXIT INT TERM
+fdtdump "$dtb" > "$dump" || { echo "FAIL: fdtdump failed on $dtb" >&2; exit 1; }
+[ -s "$dump" ] || { echo "FAIL: empty fdtdump for $dtb" >&2; exit 1; }
+python3 "$guard" --dtb-dump "$dump" || exit 1
 
 for path in \
 	/soc/syscon@112b8000 \

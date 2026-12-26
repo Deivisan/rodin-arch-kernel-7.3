@@ -132,12 +132,38 @@ bool mtk_connsys_mt6899_emi_valid(const struct mtk_connsys_emi_layout *emi)
 }
 EXPORT_SYMBOL_GPL(mtk_connsys_mt6899_emi_valid);
 
+/* DT property -> driver-data EMI field, all of them. */
+struct mtk_connsys_emi_prop {
+	const char *prop;
+	size_t offset;
+};
+
+static const struct mtk_connsys_emi_prop mt6899_emi_props[] = {
+	{ "emi-size", offsetof(struct mtk_connsys_emi_layout,
+			       emi_size) },
+	{ "ro-bt-emi-size", offsetof(struct mtk_connsys_emi_layout,
+				     ro_bt_size) },
+	{ "ro-gps-emi-size", offsetof(struct mtk_connsys_emi_layout,
+				      ro_gps_size) },
+	{ "ro-wifi-emi-size", offsetof(struct mtk_connsys_emi_layout,
+				       ro_wifi_size) },
+	{ "ro-emi-size", offsetof(struct mtk_connsys_emi_layout,
+				  ro_size) },
+	{ "rw-emi-size", offsetof(struct mtk_connsys_emi_layout,
+				  rw_size) },
+	{ "emi-alignment", offsetof(struct mtk_connsys_emi_layout,
+				    alignment) },
+	{ "emi-max-addr", offsetof(struct mtk_connsys_emi_layout,
+				   max_addr) },
+	{ "ppb-emi-offset", offsetof(struct mtk_connsys_emi_layout,
+				     ppb_offset) },
+};
+
 static int mtk_connsys_mt6899_validate_dt(struct platform_device *pdev,
 					  const struct mtk_connsys_soc_data *data)
 {
 	struct device *dev = &pdev->dev;
 	struct device_node *np = dev->of_node;
-	u32 emi_size, ro_size, rw_size;
 	unsigned int i;
 	int ret;
 
@@ -167,15 +193,36 @@ static int mtk_connsys_mt6899_validate_dt(struct platform_device *pdev,
 		}
 	}
 
-	ret = of_property_read_u32(np, "emi-size", &emi_size);
-	if (ret || emi_size != data->emi.emi_size)
+	/* A 26th window is not vendor data; refuse to guess at it. */
+	if (platform_get_resource(pdev, IORESOURCE_MEM, data->num_regs))
 		return -EINVAL;
-	ret = of_property_read_u32(np, "ro-emi-size", &ro_size);
-	if (ret || ro_size != data->emi.ro_size)
-		return -EINVAL;
-	ret = of_property_read_u32(np, "rw-emi-size", &rw_size);
-	if (ret || rw_size != data->emi.rw_size)
-		return -EINVAL;
+
+	for (i = 0; i < ARRAY_SIZE(mt6899_emi_props); i++) {
+		u32 val, expect;
+
+		expect = *(const u32 *)((const char *)&data->emi +
+					mt6899_emi_props[i].offset);
+		ret = of_property_read_u32(np, mt6899_emi_props[i].prop, &val);
+		if (ret || val != expect) {
+			dev_err(dev, "%s mismatch: DT %#x data %#x\n",
+				mt6899_emi_props[i].prop, ret ? 0 : val, expect);
+			return -EINVAL;
+		}
+	}
+
+	/*
+	 * emi-addr is the vendor placeholder the bootloader/driver
+	 * patches with the real carveout.  A nonzero value here means
+	 * someone wired an EMI region this skeleton cannot validate;
+	 * fail closed instead of silently ignoring it.
+	 */
+	{
+		u32 emi_addr;
+
+		ret = of_property_read_u32(np, "emi-addr", &emi_addr);
+		if (ret || emi_addr)
+			return -EINVAL;
+	}
 
 	return 0;
 }

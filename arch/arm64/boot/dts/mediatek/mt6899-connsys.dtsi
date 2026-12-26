@@ -21,8 +21,9 @@
  *
  * Deliberate fail-closed deviations from vendor:
  *  - power-domains = <&scpsys MT6899_POWER_DOMAIN_CONN> omitted: the
- *    mt6899 scpsys provider is not ported to 7.3; a dangling phandle
- *    would defer/probe the combo half-powered.  Same for the
+ *    CONN domain is described in mt6899-scpsys.dtsi but that
+ *    controller is status = "disabled" with no clocks/bus-prot yet;
+ *    a phandle into it would defer/probe the combo half-powered.  Same for the
  *    mt6685-consys child of the PMIC MFD (mediatek,mt6685-consys):
  *    no SPMI/MFD driver in 7.3, so it is not described at all.
  *  - connfem pinctrl-names/pinctrl-0..2 and the ANTSEL pinmux groups
@@ -54,6 +55,9 @@
  * Flip any node to "okay" only after the connsys driver
  * (MTK_COMBO_CHIP_CONSYS_6899), scpsys CONN domain, pinctrl ANTSEL
  * groups and firmware loading are ported and measured.
+ * scripts/check-rodin-connsys-disabled.py rejects a flip (node,
+ * rodin.dts override, FEM child or combo/wifi/bt config) while any
+ * of those providers/firmware is absent.
  */
 
 consys: consys@18000000 {
@@ -122,31 +126,37 @@ consys: consys@18000000 {
 		nofem: nofem {
 			vid = <0>;
 			pid = <0>;
+			status = "disabled";
 		};
 
 		wlan7207h: wlan7207h {
 			vid = <2>;
 			pid = <4>;
+			status = "disabled";
 		};
 
 		wlan7207c: wlan7207c {
 			vid = <2>;
 			pid = <7>;
+			status = "disabled";
 		};
 
 		qm42195: qm42195 {
 			vid = <3>;
 			pid = <1>;
+			status = "disabled";
 		};
 
 		qm45197: qm45197 {
 			vid = <3>;
 			pid = <2>;
+			status = "disabled";
 		};
 
 		vc536411: vc536411 {
 			vid = <5>;
 			pid = <1>;
+			status = "disabled";
 		};
 	};
 };

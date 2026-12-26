@@ -13,6 +13,14 @@ outdir=${1:-"$root/out"}
 dtc=${DTC:-dtc}
 cpp=${CPP:-cpp}
 
+# Fingerprint guard first: xiaomi/goodix/spi2 disabled, no duplicate,
+# no enroll/TEE wiring (fail closed before compiling anything).
+python3 "$root/scripts/check_fingerprint_disabled.py" \
+	"$dtsdir/mt6899-rodin.dts"
+# Audio AFE fail-closed at source level too: zero dai-link/DL0/
+# FS19xx/IPIC/playback and all 6 nodes disabled (SoC + board).
+python3 "$root/scripts/check-rodin-audio-afe-disabled.py" --root "$root"
+
 mkdir -p "$outdir"
 pre="$outdir/mt6899-rodin.pre.dts"
 dtb="$outdir/mt6899-rodin.dtb"
@@ -45,3 +53,4 @@ echo "/reserved-memory/pmsg@6ec00000 reg=$reg"
 if fdtget "$dtb" /soc/spmi@1cc04000/second-pmic@5/regulators/vusb regulator-always-on >/dev/null 2>&1; then echo "FAIL: regulator-always-on present" >&2; exit 1; fi
 echo "verify OK: exactly 1 okay node (uart0), rest disabled (total coverage)"
 "$root/scripts/check-rodin-pinmux-disabled.sh" "$dtb"
+"$root/scripts/check-rodin-audio-afe-disabled.sh" "$dtb"

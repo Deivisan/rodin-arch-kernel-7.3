@@ -502,3 +502,28 @@
 #include "mt6899-scp-sensorhub.dtsi"
 #include "mt6899-pinmux.dtsi"
 #include "mt6899-touch-focaltech.dtsi"
+
+/* USB explicitly off -- redundant with mt6899-usb.dtsi on purpose
+ * (MTU3 + mtk-xhci + xsphy, NOT DWC3), so no board edit can
+ * silently enable it before phys/clocks/power-domain/vusb33/
+ * role-switch providers are ported and proven.  Verify with
+ * scripts/check-rodin-usb-disabled.py.  NAO-FLASHABLE. */
+&ssusb {
+	status = "disabled";
+};
+
+&usb_host {
+	status = "disabled";
+};
+
+&u3phy {
+	status = "disabled";
+};
+
+&u2port0 {
+	status = "disabled";
+};
+
+&u3port0 {
+	status = "disabled";
+};
