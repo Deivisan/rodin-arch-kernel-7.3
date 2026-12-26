@@ -48,10 +48,15 @@ unevaluatedProperties: false
 
 examples:
   - |
-    apusys_apummu: apusys-apummu {
+    soc {
         #address-cells = <2>;
         #size-cells = <2>;
-        compatible = "mediatek,rv-apummu-mt6899";
-        dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
-        status = "disabled";
+
+        apusys_apummu: apusys-apummu {
+            #address-cells = <2>;
+            #size-cells = <2>;
+            compatible = "mediatek,rv-apummu-mt6899";
+            dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
+            status = "disabled";
+        };
     };
