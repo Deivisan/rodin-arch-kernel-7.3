@@ -1,0 +1,244 @@
+{
+ "acoes_agora": [],
+ "autorizacoes": {
+  "compatible": false,
+  "flash": false,
+  "fw_hw": false,
+  "irq_hw": false,
+  "limiar": false,
+  "push": false,
+  "spi_real": false
+ },
+ "diagnosticos": [
+  "ack_sob_storm",
+  "frame_zero_sob_storm",
+  "irq_storm",
+  "quarentena_entrada",
+  "quarentena_saida",
+  "reentrada_storm"
+ ],
+ "estado": "FLASHABLE",
+ "flags": {
+  "authorizes": false,
+  "declares_fix": false,
+  "executar": false,
+  "hypothesis_only": true
+ },
+ "hw": 0,
+ "itens": [
+  {
+   "acoes_permitidas": [],
+   "depende_de": [],
+   "estado": "desenho",
+   "evidencia": "evidencia offline heranca_w1_w6",
+   "gate": "gate heranca_w1_w6 com fonte",
+   "id": "heranca_w1_w6"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "heranca_w1_w6"
+   ],
+   "estado": "desenho",
+   "evidencia": "evidencia offline sintoma_135_nao_limiar",
+   "gate": "gate sintoma_135_nao_limiar com fonte",
+   "id": "sintoma_135_nao_limiar"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "sintoma_135_nao_limiar"
+   ],
+   "estado": "desenho",
+   "evidencia": "evidencia offline deteccao_storm_sintetica",
+   "gate": "gate deteccao_storm_sintetica com fonte",
+   "id": "deteccao_storm_sintetica"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "deteccao_storm_sintetica"
+   ],
+   "estado": "quarentena",
+   "evidencia": "evidencia offline janela_deslizante_nula",
+   "gate": "gate janela_deslizante_nula com fonte",
+   "id": "janela_deslizante_nula"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "janela_deslizante_nula"
+   ],
+   "estado": "quarentena",
+   "evidencia": "evidencia offline histerese_quarentena",
+   "gate": "gate histerese_quarentena com fonte",
+   "id": "histerese_quarentena"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "deteccao_storm_sintetica"
+   ],
+   "estado": "desenho",
+   "evidencia": "evidencia offline mascara_irq_desenho",
+   "gate": "gate mascara_irq_desenho com fonte",
+   "id": "mascara_irq_desenho"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "mascara_irq_desenho"
+   ],
+   "estado": "desenho",
+   "evidencia": "evidencia offline ack_sob_storm",
+   "gate": "gate ack_sob_storm com fonte",
+   "id": "ack_sob_storm"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "ack_sob_storm"
+   ],
+   "estado": "quarentena",
+   "evidencia": "evidencia offline coalescing_sob_storm",
+   "gate": "gate coalescing_sob_storm com fonte",
+   "id": "coalescing_sob_storm"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "histerese_quarentena",
+    "coalescing_sob_storm"
+   ],
+   "estado": "quarentena",
+   "evidencia": "evidencia offline backoff_quarentena",
+   "gate": "gate backoff_quarentena com fonte",
+   "id": "backoff_quarentena"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "backoff_quarentena"
+   ],
+   "estado": "desenho",
+   "evidencia": "evidencia offline saida_quarentena_criterio",
+   "gate": "gate saida_quarentena_criterio com fonte",
+   "id": "saida_quarentena_criterio"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "saida_quarentena_criterio"
+   ],
+   "estado": "desenho",
+   "evidencia": "evidencia offline reentrada_storm",
+   "gate": "gate reentrada_storm com fonte",
+   "id": "reentrada_storm"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "heranca_w1_w6"
+   ],
+   "estado": "quarentena",
+   "evidencia": "evidencia offline compatible_nulo",
+   "gate": "gate compatible_nulo com fonte",
+   "id": "compatible_nulo"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "compatible_nulo"
+   ],
+   "estado": "quarentena",
+   "evidencia": "evidencia offline chip_nulo",
+   "gate": "gate chip_nulo com fonte",
+   "id": "chip_nulo"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "compatible_nulo",
+    "chip_nulo"
+   ],
+   "estado": "desenho",
+   "evidencia": "evidencia offline dt_sem_touch_node",
+   "gate": "gate dt_sem_touch_node com fonte",
+   "id": "dt_sem_touch_node"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "reentrada_storm",
+    "dt_sem_touch_node"
+   ],
+   "estado": "desenho",
+   "evidencia": "evidencia offline diagnostico_sem_coordenada",
+   "gate": "gate diagnostico_sem_coordenada com fonte",
+   "id": "diagnostico_sem_coordenada"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "diagnostico_sem_coordenada"
+   ],
+   "estado": "desenho",
+   "evidencia": "evidencia offline teto_pedir_revisao",
+   "gate": "gate teto_pedir_revisao com fonte",
+   "id": "teto_pedir_revisao"
+  }
+ ],
+ "lane": "w12-73-touch12",
+ "parametros": {
+  "backoff_base_s": null,
+  "backoff_teto_s": null,
+  "chip": null,
+  "coalescing_janela_s": null,
+  "compatible": null,
+  "histerese_saida_por_s": null,
+  "janela_storm_s": null,
+  "limiar_storm_por_s": null,
+  "max_reentradas": null,
+  "taxa_esperada_por_s": null,
+  "tempo_quarentena_s": null
+ },
+ "proibidos": [
+  "assertar_chip",
+  "assertar_compatible",
+  "assertar_limiar_storm",
+  "carregar_fw",
+  "coordenada_real",
+  "dt_em_hw",
+  "escrita_spi_real",
+  "escrita_ufs",
+  "evdev_em_hw",
+  "fastboot",
+  "flash",
+  "irq_em_hw",
+  "mascarar_irq_em_hw",
+  "probe_em_hw",
+  "push",
+  "raw_forcado",
+  "reboot",
+  "reset_real",
+  "trace_real"
+ ],
+ "sequencia": [
+  "heranca_w1_w6",
+  "sintoma_135_nao_limiar",
+  "deteccao_storm_sintetica",
+  "janela_deslizante_nula",
+  "histerese_quarentena",
+  "mascara_irq_desenho",
+  "ack_sob_storm",
+  "coalescing_sob_storm",
+  "backoff_quarentena",
+  "saida_quarentena_criterio",
+  "reentrada_storm",
+  "compatible_nulo",
+  "chip_nulo",
+  "dt_sem_touch_node",
+  "diagnostico_sem_coordenada",
+  "teto_pedir_revisao"
+ ]
+}

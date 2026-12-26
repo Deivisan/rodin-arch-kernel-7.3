@@ -1,0 +1,61 @@
+{
+  "schema": "rodin-therm12-zonas-desenho/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "MT6899",
+  "lane": "w12-73-therm12",
+  "nao_flashable": true,
+  "flashable": false,
+  "authorizes": false,
+  "authorizes_flip": false,
+  "hw_prova": 0,
+  "cooling_maps": [],
+  "cooling_maps_count": 0,
+  "zonas": [
+    {
+      "type": "cpu-thermal",
+      "status": "disabled",
+      "papel": "folha",
+      "sensor_ref": "placeholder-canal-0",
+      "canal_placeholder": 0,
+      "agrega": [],
+      "pai": null,
+      "trips": [],
+      "cur_state": 0
+    },
+    {
+      "type": "gpu-thermal",
+      "status": "disabled",
+      "papel": "folha",
+      "sensor_ref": "placeholder-canal-1",
+      "canal_placeholder": 1,
+      "agrega": [],
+      "pai": null,
+      "trips": []
+    }
+  ],
+  "topologia": {
+    "modelo": "folhas-independentes-sem-hierarquia",
+    "cardinalidade_esperada": 2,
+    "zona_agregada": false,
+    "zona_sintetica": false,
+    "zona_fantasma": false,
+    "hierarquia_pai_filho": false,
+    "compartilhar_sensor": false,
+    "compartilhar_canal": false,
+    "sensor_sem_zona": false,
+    "zona_sem_sensor": false
+  },
+  "politica": "desenho-duas-folhas-independentes-fail-closed",
+  "decisao": {
+    "flip": false,
+    "enable": false,
+    "authorizes": false,
+    "authorizes_flip": false
+  },
+  "flip_blockers": [
+    "hw0_lane_never_authorizes_flip",
+    "sem_coleta_hw_aprovada",
+    "cooling_maps_zero_sem_cooler_registrado"
+  ]
+}
