@@ -956,8 +956,8 @@ CONFIG_PPPOL2TP=m
 CONFIG_INPUT_EVDEV=y
 # CONFIG_INPUT_KUNIT_TEST is not set
 # CONFIG_KEYBOARD_ADC is not set
-CONFIG_KEYBOARD_GPIO=y
-CONFIG_KEYBOARD_GPIO_POLLED=m
+# CONFIG_KEYBOARD_GPIO is not set
+# CONFIG_KEYBOARD_GPIO_POLLED is not set
 # Input ext estrangeiro off (L1835): sem no DTS rodin; checker
 # scripts/check-rodin-input-ext-disabled.py (mini-build). HW=0.
 # CONFIG_KEYBOARD_CROS_EC is not set
@@ -1587,7 +1587,7 @@ CONFIG_LEDS_CLASS_MULTICOLOR=y
 # AW21024 local (overlay mini-build): =m so prova compilacao;
 # no led@30/i2c11 segue status=disabled, sem probe. NAO-FLASHABLE.
 CONFIG_LEDS_AW21024=m
-CONFIG_LEDS_GPIO=y
+# CONFIG_LEDS_GPIO is not set
 # CONFIG_LEDS_PWM is not set
 CONFIG_LEDS_SYSCON=y
 # CONFIG_LEDS_PWM_MULTICOLOR is not set
@@ -1917,7 +1917,7 @@ CONFIG_PWM=y
 # XILINX_INTC off (lane1853): irqchip estrangeiro bool =y linkava no
 # Image sem no xlnx,*intc no MT6899 (controlador e arm,gic-v3); pin
 # explicito + negativo no .config do mini-build, nunca select oculto.
-CONFIG_RESET_GPIO=m
+# CONFIG_RESET_GPIO is not set
 # CONFIG_PHY_CAN_TRANSCEIVER is not set
 # CONFIG_PHY_NXP_PTN3222 is not set
 # CONFIG_PHY_CADENCE_TORRENT is not set
