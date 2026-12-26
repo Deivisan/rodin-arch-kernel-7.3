@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment to merge into drivers/pinctrl/mediatek/Kconfig when the
+# rodin 7.3 tree is assembled.  Kept as a fragment because this repo
+# is not a full kernel tree; do not source it as-is.
+config PINCTRL_MT6899
+	tristate "MediaTek MT6899 pin control"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	help
+	  Pin control driver for the MediaTek MT6899 SoC (rodin).
+	  Fail-closed skeleton: validates the DT description and
+	  refuses probe until the vendor pin/function table and the
+	  EINT binding are ported.  The DTS node ships disabled.
+	  Say M if unsure; it touches no hardware.
