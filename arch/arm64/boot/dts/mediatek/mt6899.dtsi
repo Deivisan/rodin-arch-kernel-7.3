@@ -444,6 +444,8 @@
 				     <GIC_SPI 893 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 290 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 656 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
 
 		/*
 		 * Audio (lane Q): described from vendor mt6899.dts
@@ -492,7 +494,6 @@
 			status = "disabled";
 		};
 
-	};
 
 	/*
 	 * Vendor thermal zones (mt6899.dts thermal-zones, LVTS
@@ -510,6 +511,332 @@
 	 * zones (tboard NTC, consys, PMIC) are not described: their
 	 * sensor providers are not ported yet.
 	 */
+#include "mt6899-iommu-smi.dtsi"
+
+	/* Vendor feature-enable words omitted: they arm DSP
+	 * playback/capture features and must not ride along
+	 * while the node is disabled. */
+
+		/*
+		 * Vendor watchdog (mt6899.dts: watchdog@1c00b000, reg
+		 * 0x1c00b000/0x100, no interrupts/clocks in vendor node).
+		 * Disabled, fail-closed: never arm, pet or set
+		 * timeout/pretimeout/nowayout from this description.
+		 * Bootloader handoff (armed or not, timeout) is unknown,
+		 * nowayout is undecided, and no pet path is proven on
+		 * 7.3 -- an implicit/enabled node here could reset the
+		 * board with no warning.  The vendor reboot-mode child
+		 * (syscon-reboot-mode, offset 0x24, mask 0xf, BOOT_*
+		 * modes) is omitted until its mode values are ported
+		 * from the vendor binding; guessing them would corrupt
+		 * reboot reasons.  Do not flip to "okay" without clocks/
+		 * timeout/nowayout from a primary source, a proven pet
+		 * path and explicit authorisation for hardware work.
+		 */
+		watchdog: watchdog@1c00b000 {
+			compatible = "mediatek,mt6899-wdt",
+				     "mediatek,mt6589-wdt",
+				     "syscon", "simple-mfd";
+			reg = <0 0x1c00b000 0 0x100>;
+			status = "disabled";
+		};
+
+		/*
+		 * Vendor SPMI bus (mt6899.dts: spmi@1cc04000, six reg
+		 * windows below) carrying the MT6685 PMIC MFD and its
+		 * RTC (mediatek/mt6685.dtsi: mt6685_mfd reg <0x9
+		 * SPMI_USID>, mt6685_rtc base 0x580, IRQ 9).  The whole
+		 * chain is disabled: no mt6899 SPMI, MT6685 MFD or
+		 * MT6685 RTC driver is ported to 7.3 yet, so nothing
+		 * here may probe, read or write the PMIC -- no
+		 * set_time/set_alarm/wakealarm, no ext_32k toggle.
+		 * Vendor interrupts-extended (pio 253/255 + GIC SPI
+		 * 833/832/957/958/865/864, 4-cell) and irq-event-en*
+		 * are omitted: pinctrl is not described here yet and
+		 * the vendor 4th cell is not ported (see header note).
+		 * SPMI_USID is 0 and IRQ_TYPE_NONE is 0
+		 * (dt-bindings/spmi/spmi.h, irq.h), spelled out so this
+		 * file stays self-contained for dtc.  Vendor enables
+		 * the RTC in mt6899.dts (&mt6685_rtc status = "okay");
+		 * that is deliberately NOT copied.  Node names gain
+		 * unit addresses (mt6685@9, fg-init@0, ...) and the
+		 * MFD is modelled as the RTC's interrupt-parent with
+		 * #interrupt-cells = <2>, so IRQ 9 is not misread as a
+		 * GIC specifier; labels keep the vendor names.
+
+		/*
+		 * Vendor SPMI bus (mt6899.dts spmi@1cc04000,
+		 * mediatek,mt6899-spmi) + MT6368 sub-PMIC regulators
+		 * (mt6368.dtsi second_pmic@5, reg <0x5 SPMI_USID>,
+		 * SPMI_USID=0 per dt-bindings/spmi/spmi.h).
+		 *
+		 * DISABLED, fail-closed: no mt6899-spmi / mt6368 regulator
+		 * driver ported to 7.3 yet, and rails must never be
+		 * touched before that port is measured.  Vendor
+		 * regulator-always-on on VUSB/VANT18 is deliberately
+		 * dropped; nothing here may power a rail.  Vendor SPMI
+		 * interrupts-extended via &pio (253/255) omitted (pio not
+		 * described); GIC SPIs kept 3-cell.  MT6685 main PMIC
+		 * (USID 0x9) has no regulator node in vendor DTS (clkbuf/
+		 * rtc only) and is not described here.
+		 */
+		spmi: spmi@1cc04000 {
+			compatible = "mediatek,mt6899-spmi";
+			reg = <0 0x1cc04000 0 0x0008ff>,
+			      <0 0x1cc01000 0 0x000100>,
+			      <0 0x1c020000 0 0x0008ff>,
+			      <0 0x1cc01800 0 0x000100>,
+			      <0 0x1c014000 0 0x0008ff>,
+			      <0 0x1cc08000 0 0x000100>;
+			reg-names = "pmif", "spmimst", "pmif-m2",
+				    "spmimst-m2", "pmif-p", "spmimst-p";
+			#address-cells = <2>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			mt6685_mfd: mt6685@9 {
+				compatible = "mediatek,mt6685";
+				reg = <0x9 0>; /* <slave-id SPMI_USID> */
+				interrupt-controller;
+				#interrupt-cells = <2>;
+				status = "disabled";
+
+				mt6685_rtc: mt6685_rtc {
+					compatible = "mediatek,mt6685-rtc";
+					interrupt-parent = <&mt6685_mfd>;
+					interrupts = <0x9 0>; /* IRQ_TYPE_NONE */
+					interrupt-names = "rtc";
+					base = <0x580>;
+					#address-cells = <1>;
+					#size-cells = <1>;
+					status = "disabled";
+
+					fg_init: fg-init@0 {
+						reg = <0 0x1>;
+					};
+
+					fg_soc: fg-soc@1 {
+						reg = <1 0x1>;
+					};
+
+					ext_32k: ext-32k@2 {
+						reg = <2 0x1>;
+						bits = <6 1>;
+					};
+				};
+			};
+
+			mt6368: second-pmic@5 {
+				compatible = "mediatek,mt6368";
+				reg = <0x5 0>; /* <USID SPMI_USID> */
+				interrupts = <5>;
+				#address-cells = <0>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+				status = "disabled";
+
+				regulators {
+				mt6368_vbuck1: vbuck1 {
+					regulator-compatible = "VBUCK1";
+					regulator-name = "mt6368_vbuck1";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <200>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck2: vbuck2 {
+					regulator-compatible = "VBUCK2";
+					regulator-name = "mt6368_vbuck2";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <200>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck3: vbuck3 {
+					regulator-compatible = "VBUCK3";
+					regulator-name = "mt6368_vbuck3";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <180>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck4: vbuck4 {
+					regulator-compatible = "VBUCK4";
+					regulator-name = "mt6368_vbuck4";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <180>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck5: vbuck5 {
+					regulator-compatible = "VBUCK5";
+					regulator-name = "mt6368_vbuck5";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <180>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck6: vbuck6 {
+					regulator-compatible = "VBUCK6";
+					regulator-name = "mt6368_vbuck6";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <180>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vusb: vusb {
+					regulator-compatible = "VUSB";
+					regulator-name = "mt6368_vusb";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vaux18: vaux18 {
+					regulator-compatible = "VAUX18";
+					regulator-name = "mt6368_vaux18";
+					regulator-min-microvolt = <1800000>;
+					regulator-max-microvolt = <3300000>;
+					regulator-enable-ramp-delay = <240>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vrf13_aif: vrf13-aif {
+					regulator-compatible = "VRF13_AIF";
+					regulator-name = "mt6368_vrf13_aif";
+					regulator-min-microvolt = <600000>;
+					regulator-max-microvolt = <2100000>;
+					regulator-enable-ramp-delay = <200>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vrf18_aif: vrf18-aif {
+					regulator-compatible = "VRF18_AIF";
+					regulator-name = "mt6368_vrf18_aif";
+					regulator-min-microvolt = <600000>;
+					regulator-max-microvolt = <2100000>;
+					regulator-enable-ramp-delay = <200>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vant18: vant18 {
+					regulator-compatible = "VANT18";
+					regulator-name = "mt6368_vant18";
+					regulator-min-microvolt = <600000>;
+					regulator-max-microvolt = <2100000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vibr: vibr {
+					regulator-compatible = "VIBR";
+					regulator-name = "mt6368_vibr";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vio28: vio28 {
+					regulator-compatible = "VIO28";
+					regulator-name = "mt6368_vio28";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vfp: vfp {
+					regulator-compatible = "VFP";
+					regulator-name = "mt6368_vfp";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vtp: vtp {
+					regulator-compatible = "VTP";
+					regulator-name = "mt6368_vtp";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vmch: vmch {
+					regulator-compatible = "VMCH";
+					regulator-name = "mt6368_vmch";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vmc: vmc {
+					regulator-compatible = "VMC";
+					regulator-name = "mt6368_vmc";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vaud18: vaud18 {
+					regulator-compatible = "VAUD18";
+					regulator-name = "mt6368_vaud18";
+					regulator-min-microvolt = <600000>;
+					regulator-max-microvolt = <2100000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vcn33_1: vcn33-1 {
+					regulator-compatible = "VCN33_1";
+					regulator-name = "mt6368_vcn33_1";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vcn33_2: vcn33-2 {
+					regulator-compatible = "VCN33_2";
+					regulator-name = "mt6368_vcn33_2";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vefuse: vefuse {
+					regulator-compatible = "VEFUSE";
+					regulator-name = "mt6368_vefuse";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vmch_eint_high: vmch-eint-high {
+					regulator-compatible = "VMCH_EINT_HIGH";
+					regulator-name = "mt6368_vmch_eint_high";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vmch_eint_low: vmch-eint-low {
+					regulator-compatible = "VMCH_EINT_LOW";
+					regulator-name = "mt6368_vmch_eint_low";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				};
+			};
+		};
+	};
+
+	sound: sound {
+		compatible = "mediatek,mt6899-mt6368-sound";
+		mediatek,platform = <&afe>;
+		mediatek,ipm = <1>;
+		status = "disabled";
+	};
+
+	snd_audio_dsp: snd-audio-dsp {
+		compatible = "mediatek,snd-audio-dsp";
+		status = "disabled";
+	};
+
 	thermal-zones {
 
 		soc-max {
@@ -885,336 +1212,6 @@
 					temperature = <119000>;
 					hysteresis = <2000>;
 					type = "passive";
-				};
-			};
-		};
-
-#include "mt6899-iommu-smi.dtsi"
-	sound: sound {
-		compatible = "mediatek,mt6899-mt6368-sound";
-		mediatek,platform = <&afe>;
-		mediatek,ipm = <1>;
-		status = "disabled";
-	};
-
-	/* Vendor feature-enable words omitted: they arm DSP
-	 * playback/capture features and must not ride along
-	 * while the node is disabled. */
-	snd_audio_dsp: snd-audio-dsp {
-		compatible = "mediatek,snd-audio-dsp";
-		status = "disabled";
-
-		/*
-		 * Vendor watchdog (mt6899.dts: watchdog@1c00b000, reg
-		 * 0x1c00b000/0x100, no interrupts/clocks in vendor node).
-		 * Disabled, fail-closed: never arm, pet or set
-		 * timeout/pretimeout/nowayout from this description.
-		 * Bootloader handoff (armed or not, timeout) is unknown,
-		 * nowayout is undecided, and no pet path is proven on
-		 * 7.3 -- an implicit/enabled node here could reset the
-		 * board with no warning.  The vendor reboot-mode child
-		 * (syscon-reboot-mode, offset 0x24, mask 0xf, BOOT_*
-		 * modes) is omitted until its mode values are ported
-		 * from the vendor binding; guessing them would corrupt
-		 * reboot reasons.  Do not flip to "okay" without clocks/
-		 * timeout/nowayout from a primary source, a proven pet
-		 * path and explicit authorisation for hardware work.
-		 */
-		watchdog: watchdog@1c00b000 {
-			compatible = "mediatek,mt6899-wdt",
-				     "mediatek,mt6589-wdt",
-				     "syscon", "simple-mfd";
-			reg = <0 0x1c00b000 0 0x100>;
-			status = "disabled";
-		};
-
-		/*
-		 * Vendor SPMI bus (mt6899.dts: spmi@1cc04000, six reg
-		 * windows below) carrying the MT6685 PMIC MFD and its
-		 * RTC (mediatek/mt6685.dtsi: mt6685_mfd reg <0x9
-		 * SPMI_USID>, mt6685_rtc base 0x580, IRQ 9).  The whole
-		 * chain is disabled: no mt6899 SPMI, MT6685 MFD or
-		 * MT6685 RTC driver is ported to 7.3 yet, so nothing
-		 * here may probe, read or write the PMIC -- no
-		 * set_time/set_alarm/wakealarm, no ext_32k toggle.
-		 * Vendor interrupts-extended (pio 253/255 + GIC SPI
-		 * 833/832/957/958/865/864, 4-cell) and irq-event-en*
-		 * are omitted: pinctrl is not described here yet and
-		 * the vendor 4th cell is not ported (see header note).
-		 * SPMI_USID is 0 and IRQ_TYPE_NONE is 0
-		 * (dt-bindings/spmi/spmi.h, irq.h), spelled out so this
-		 * file stays self-contained for dtc.  Vendor enables
-		 * the RTC in mt6899.dts (&mt6685_rtc status = "okay");
-		 * that is deliberately NOT copied.  Node names gain
-		 * unit addresses (mt6685@9, fg-init@0, ...) and the
-		 * MFD is modelled as the RTC's interrupt-parent with
-		 * #interrupt-cells = <2>, so IRQ 9 is not misread as a
-		 * GIC specifier; labels keep the vendor names.
-
-		/*
-		 * Vendor SPMI bus (mt6899.dts spmi@1cc04000,
-		 * mediatek,mt6899-spmi) + MT6368 sub-PMIC regulators
-		 * (mt6368.dtsi second_pmic@5, reg <0x5 SPMI_USID>,
-		 * SPMI_USID=0 per dt-bindings/spmi/spmi.h).
-		 *
-		 * DISABLED, fail-closed: no mt6899-spmi / mt6368 regulator
-		 * driver ported to 7.3 yet, and rails must never be
-		 * touched before that port is measured.  Vendor
-		 * regulator-always-on on VUSB/VANT18 is deliberately
-		 * dropped; nothing here may power a rail.  Vendor SPMI
-		 * interrupts-extended via &pio (253/255) omitted (pio not
-		 * described); GIC SPIs kept 3-cell.  MT6685 main PMIC
-		 * (USID 0x9) has no regulator node in vendor DTS (clkbuf/
-		 * rtc only) and is not described here.
-		 */
-		spmi: spmi@1cc04000 {
-			compatible = "mediatek,mt6899-spmi";
-			reg = <0 0x1cc04000 0 0x0008ff>,
-			      <0 0x1cc01000 0 0x000100>,
-			      <0 0x1c020000 0 0x0008ff>,
-			      <0 0x1cc01800 0 0x000100>,
-			      <0 0x1c014000 0 0x0008ff>,
-			      <0 0x1cc08000 0 0x000100>;
-			reg-names = "pmif", "spmimst", "pmif-m2",
-				    "spmimst-m2", "pmif-p", "spmimst-p";
-			#address-cells = <2>;
-			#size-cells = <0>;
-			status = "disabled";
-
-			mt6685_mfd: mt6685@9 {
-				compatible = "mediatek,mt6685";
-				reg = <0x9 0>; /* <slave-id SPMI_USID> */
-			interrupts = <GIC_SPI 833 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 832 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 957 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 958 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 865 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 864 IRQ_TYPE_LEVEL_HIGH>;
-			interrupt-names = "pmif_irq", "spmi_nack_irq",
-					  "pmif_m2_irq", "spmi_m2_nack_irq",
-					  "pmif_p_irq", "spmi_p_nack_irq";
-			interrupt-controller;
-			#interrupt-cells = <1>;
-			#address-cells = <1>;
-			#size-cells = <0>;
-			status = "disabled";
-
-			mt6368: second-pmic@5 {
-				compatible = "mediatek,mt6368";
-				reg = <0x5 0>; /* <USID SPMI_USID> */
-				interrupts = <5>;
-				#address-cells = <0>;
-				interrupt-controller;
-				#interrupt-cells = <2>;
-				status = "disabled";
-
-				mt6685_rtc: mt6685_rtc {
-					compatible = "mediatek,mt6685-rtc";
-					interrupt-parent = <&mt6685_mfd>;
-					interrupts = <0x9 0>; /* IRQ_TYPE_NONE */
-					interrupt-names = "rtc";
-					base = <0x580>;
-					#address-cells = <1>;
-					#size-cells = <1>;
-					status = "disabled";
-
-					fg_init: fg-init@0 {
-						reg = <0 0x1>;
-					};
-
-					fg_soc: fg-soc@1 {
-						reg = <1 0x1>;
-					};
-
-					ext_32k: ext-32k@2 {
-						reg = <2 0x1>;
-						bits = <6 1>;
-					};
-				regulators {
-				mt6368_vbuck1: vbuck1 {
-					regulator-compatible = "VBUCK1";
-					regulator-name = "mt6368_vbuck1";
-					regulator-min-microvolt = <300000>;
-					regulator-max-microvolt = <1193750>;
-					regulator-enable-ramp-delay = <200>;
-					regulator-allowed-modes = <0 1 2>;
-				};
-				mt6368_vbuck2: vbuck2 {
-					regulator-compatible = "VBUCK2";
-					regulator-name = "mt6368_vbuck2";
-					regulator-min-microvolt = <300000>;
-					regulator-max-microvolt = <1193750>;
-					regulator-enable-ramp-delay = <200>;
-					regulator-allowed-modes = <0 1 2>;
-				};
-				mt6368_vbuck3: vbuck3 {
-					regulator-compatible = "VBUCK3";
-					regulator-name = "mt6368_vbuck3";
-					regulator-min-microvolt = <300000>;
-					regulator-max-microvolt = <1193750>;
-					regulator-enable-ramp-delay = <180>;
-					regulator-allowed-modes = <0 1 2>;
-				};
-				mt6368_vbuck4: vbuck4 {
-					regulator-compatible = "VBUCK4";
-					regulator-name = "mt6368_vbuck4";
-					regulator-min-microvolt = <300000>;
-					regulator-max-microvolt = <1193750>;
-					regulator-enable-ramp-delay = <180>;
-					regulator-allowed-modes = <0 1 2>;
-				};
-				mt6368_vbuck5: vbuck5 {
-					regulator-compatible = "VBUCK5";
-					regulator-name = "mt6368_vbuck5";
-					regulator-min-microvolt = <300000>;
-					regulator-max-microvolt = <1193750>;
-					regulator-enable-ramp-delay = <180>;
-					regulator-allowed-modes = <0 1 2>;
-				};
-				mt6368_vbuck6: vbuck6 {
-					regulator-compatible = "VBUCK6";
-					regulator-name = "mt6368_vbuck6";
-					regulator-min-microvolt = <300000>;
-					regulator-max-microvolt = <1193750>;
-					regulator-enable-ramp-delay = <180>;
-					regulator-allowed-modes = <0 1 2>;
-				};
-				mt6368_vusb: vusb {
-					regulator-compatible = "VUSB";
-					regulator-name = "mt6368_vusb";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vaux18: vaux18 {
-					regulator-compatible = "VAUX18";
-					regulator-name = "mt6368_vaux18";
-					regulator-min-microvolt = <1800000>;
-					regulator-max-microvolt = <3300000>;
-					regulator-enable-ramp-delay = <240>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vrf13_aif: vrf13-aif {
-					regulator-compatible = "VRF13_AIF";
-					regulator-name = "mt6368_vrf13_aif";
-					regulator-min-microvolt = <600000>;
-					regulator-max-microvolt = <2100000>;
-					regulator-enable-ramp-delay = <200>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vrf18_aif: vrf18-aif {
-					regulator-compatible = "VRF18_AIF";
-					regulator-name = "mt6368_vrf18_aif";
-					regulator-min-microvolt = <600000>;
-					regulator-max-microvolt = <2100000>;
-					regulator-enable-ramp-delay = <200>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vant18: vant18 {
-					regulator-compatible = "VANT18";
-					regulator-name = "mt6368_vant18";
-					regulator-min-microvolt = <600000>;
-					regulator-max-microvolt = <2100000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vibr: vibr {
-					regulator-compatible = "VIBR";
-					regulator-name = "mt6368_vibr";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vio28: vio28 {
-					regulator-compatible = "VIO28";
-					regulator-name = "mt6368_vio28";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vfp: vfp {
-					regulator-compatible = "VFP";
-					regulator-name = "mt6368_vfp";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vtp: vtp {
-					regulator-compatible = "VTP";
-					regulator-name = "mt6368_vtp";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vmch: vmch {
-					regulator-compatible = "VMCH";
-					regulator-name = "mt6368_vmch";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vmc: vmc {
-					regulator-compatible = "VMC";
-					regulator-name = "mt6368_vmc";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vaud18: vaud18 {
-					regulator-compatible = "VAUD18";
-					regulator-name = "mt6368_vaud18";
-					regulator-min-microvolt = <600000>;
-					regulator-max-microvolt = <2100000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vcn33_1: vcn33-1 {
-					regulator-compatible = "VCN33_1";
-					regulator-name = "mt6368_vcn33_1";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vcn33_2: vcn33-2 {
-					regulator-compatible = "VCN33_2";
-					regulator-name = "mt6368_vcn33_2";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vefuse: vefuse {
-					regulator-compatible = "VEFUSE";
-					regulator-name = "mt6368_vefuse";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vmch_eint_high: vmch-eint-high {
-					regulator-compatible = "VMCH_EINT_HIGH";
-					regulator-name = "mt6368_vmch_eint_high";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
-				mt6368_vmch_eint_low: vmch-eint-low {
-					regulator-compatible = "VMCH_EINT_LOW";
-					regulator-name = "mt6368_vmch_eint_low";
-					regulator-min-microvolt = <1200000>;
-					regulator-max-microvolt = <3500000>;
-					regulator-enable-ramp-delay = <680>;
-					regulator-allowed-modes = <0 2>;
-				};
 				};
 			};
 		};

@@ -33,6 +33,10 @@
 
 #include "mt6899.dtsi"
 #include "mt6899-storage.dtsi"
+#include "mt6899-camera.dtsi"
+#include "mt6899-gpio-eint.dtsi"
+#include "mt6899-i2c-spi.dtsi"
+#include "mt6899-usb.dtsi"
 
 / {
 	model = "Xiaomi POCO X7 Pro (rodin)";
@@ -164,6 +168,9 @@
 				};
 			};
 		};
+	};
+};
+
 /* Audio stays off at board level too (lane Q): no DL0 playback and
  * no FS19xx amp until Deivison re-authorises that path by name. */
 &afe_clk {
@@ -187,6 +194,9 @@
 };
 
 &snd_audio_dsp {
+	status = "disabled";
+};
+
 /* Watchdog: described in mt6899.dtsi, never armed from here.  Vendor
  * enables it implicitly (no status); that is deliberately not copied
  * until handoff/timeout/nowayout/pet are proven. */
@@ -211,6 +221,8 @@
 
 &mt6685_rtc {
 	status = "disabled";
+};
+
 &mt6368 {
 	status = "disabled";
 };
