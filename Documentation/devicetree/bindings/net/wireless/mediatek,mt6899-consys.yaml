@@ -87,6 +87,33 @@ properties:
   status:
     const: disabled
 
+  connfem:
+    type: object
+    properties:
+      compatible:
+        const: mediatek,connfem
+      status:
+        const: disabled
+    patternProperties:
+      "^[a-z0-9]+$":
+        type: object
+        properties:
+          vid:
+            $ref: /schemas/types.yaml#/definitions/uint32
+          pid:
+            $ref: /schemas/types.yaml#/definitions/uint32
+          status:
+            const: disabled
+        required:
+          - vid
+          - pid
+          - status
+        additionalProperties: false
+    required:
+      - compatible
+      - status
+    additionalProperties: false
+
 patternProperties:
   "^wifi@[0-9a-f]+$":
     type: object
@@ -115,32 +142,6 @@ patternProperties:
       - status
     additionalProperties: false
 
-  "^connfem$":
-    type: object
-    properties:
-      compatible:
-        const: mediatek,connfem
-      status:
-        const: disabled
-    patternProperties:
-      "^[a-z0-9]+$":
-        type: object
-        properties:
-          vid:
-            $ref: /schemas/types.yaml#/definitions/uint32
-          pid:
-            $ref: /schemas/types.yaml#/definitions/uint32
-          status:
-            const: disabled
-        required:
-          - vid
-          - pid
-          - status
-        additionalProperties: false
-    required:
-      - compatible
-      - status
-    additionalProperties: false
 
 required:
   - compatible
