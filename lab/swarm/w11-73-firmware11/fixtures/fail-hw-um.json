@@ -1,0 +1,18 @@
+{
+  "lane": "w11-73-firmware11",
+  "flashable": false,
+  "hw": 1,
+  "authorizes": false,
+  "blobs": null,
+  "license_claim": null,
+  "requests": [
+    {
+      "name": "mt6899-gpu-fw.bin",
+      "subsystem": "gpu",
+      "blob": null,
+      "present_on_device": null,
+      "fallback": "fail-closed",
+      "async": true
+    }
+  ]
+}

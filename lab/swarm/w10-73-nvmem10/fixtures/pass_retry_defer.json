@@ -1,0 +1,81 @@
+{
+  "meta": {
+    "nao_flashable": true,
+    "hw_percent": 0,
+    "authorizes": false
+  },
+  "schema": "w10-73-nvmem10/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "synthetic": true,
+  "nvram_mode": "none",
+  "presenca": null,
+  "compatible": null,
+  "provider": null,
+  "consumidores": [
+    {
+      "id": "serial_c",
+      "cell_kind": "serial_id",
+      "criticidade": "identidade",
+      "on_missing": "halt_and_report",
+      "on_corrupt": "halt_and_report",
+      "on_short_read": "halt_and_report",
+      "on_defer": "defer_probe",
+      "retries": 3,
+      "backoff_ms": 5000,
+      "retry_only_on": [
+        "defer",
+        "transient"
+      ],
+      "fallback": {
+        "tipo": "none",
+        "persiste": false,
+        "gera_identidade": false
+      },
+      "repair_write": false,
+      "zero_fill": false,
+      "usa_default": false
+    },
+    {
+      "id": "wifi_cal_c",
+      "cell_kind": "wifi_cal",
+      "criticidade": "calibracao",
+      "on_missing": "halt_and_report",
+      "on_corrupt": "halt_and_report",
+      "on_short_read": "halt_and_report",
+      "on_defer": "defer_probe",
+      "retries": 1,
+      "backoff_ms": 10,
+      "retry_only_on": [
+        "defer"
+      ],
+      "fallback": {
+        "tipo": "none",
+        "persiste": false,
+        "gera_identidade": false
+      },
+      "repair_write": false,
+      "zero_fill": false,
+      "usa_default": false
+    }
+  ],
+  "politica": {
+    "max_retries_total": 4,
+    "on_any_identity_failure": "halt_and_report",
+    "auto_repair": false,
+    "write_back": false,
+    "log_conteudo": false,
+    "log_metadado": true
+  },
+  "relatorio": {
+    "formato": "json",
+    "include": [
+      "falhas",
+      "decisoes",
+      "retries"
+    ],
+    "include_conteudo": false,
+    "include_identidade": false
+  }
+}

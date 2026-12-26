@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "nao_flashable": true,
+    "hw_percent": 0,
+    "authorizes": false
+  },
+  "schema": "w10-73-nvmem10/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "synthetic": true,
+  "nvram_mode": "none",
+  "presenca": null,
+  "compatible": null,
+  "provider": null,
+  "consumidores": [
+    {
+      "id": "bt_addr_c",
+      "cell_kind": "bt_addr",
+      "criticidade": "identidade",
+      "on_missing": "halt_and_report",
+      "on_corrupt": "halt_and_report",
+      "on_short_read": "halt_and_report",
+      "on_defer": "defer_probe",
+      "retries": 0,
+      "backoff_ms": 0,
+      "retry_only_on": [],
+      "fallback": {
+        "tipo": "none",
+        "persiste": false,
+        "gera_identidade": false
+      },
+      "repair_write": false,
+      "zero_fill": false,
+      "usa_default": false
+    },
+    {
+      "id": "sensor_c",
+      "cell_kind": "sensor_cal",
+      "criticidade": "calibracao",
+      "on_missing": "halt_and_report",
+      "on_corrupt": "halt_and_report",
+      "on_short_read": "halt_and_report",
+      "on_defer": "defer_probe",
+      "retries": 0,
+      "backoff_ms": 0,
+      "retry_only_on": [],
+      "fallback": {
+        "tipo": "none",
+        "persiste": false,
+        "gera_identidade": false
+      },
+      "repair_write": false,
+      "zero_fill": false,
+      "usa_default": false
+    }
+  ],
+  "politica": {
+    "max_retries_total": 0,
+    "on_any_identity_failure": "halt_and_report",
+    "auto_repair": false,
+    "write_back": false,
+    "log_conteudo": false,
+    "log_metadado": true
+  },
+  "relatorio": {
+    "formato": "text",
+    "include": [
+      "falhas",
+      "decisoes"
+    ],
+    "include_conteudo": false,
+    "include_identidade": false
+  }
+}

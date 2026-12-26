@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "nao_flashable": false,
+    "hw_percent": 0,
+    "authorizes": false
+  },
+  "schema": "w10-73-nvmem10/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "synthetic": true,
+  "nvram_mode": "none",
+  "presenca": null,
+  "compatible": null,
+  "provider": null,
+  "consumidores": [
+    {
+      "id": "wifi_mac",
+      "cell_kind": "mac_addr",
+      "criticidade": "identidade",
+      "on_missing": "halt_and_report",
+      "on_corrupt": "halt_and_report",
+      "on_short_read": "halt_and_report",
+      "on_defer": "defer_probe",
+      "retries": 0,
+      "backoff_ms": 0,
+      "retry_only_on": [],
+      "fallback": {
+        "tipo": "none",
+        "persiste": false,
+        "gera_identidade": false
+      },
+      "repair_write": false,
+      "zero_fill": false,
+      "usa_default": false
+    },
+    {
+      "id": "rf_cal",
+      "cell_kind": "calibracao_rf",
+      "criticidade": "calibracao",
+      "on_missing": "defer_probe",
+      "on_corrupt": "halt_and_report",
+      "on_short_read": "halt_and_report",
+      "on_defer": "defer_probe",
+      "retries": 2,
+      "backoff_ms": 100,
+      "retry_only_on": [
+        "transient"
+      ],
+      "fallback": {
+        "tipo": "none",
+        "persiste": false,
+        "gera_identidade": false
+      },
+      "repair_write": false,
+      "zero_fill": false,
+      "usa_default": false
+    },
+    {
+      "id": "otp_opts",
+      "cell_kind": "otp_flags",
+      "criticidade": "opcional",
+      "on_missing": "degraded_without_feature",
+      "on_corrupt": "halt_and_report",
+      "on_short_read": "halt_and_report",
+      "on_defer": "defer_probe",
+      "retries": 0,
+      "backoff_ms": 0,
+      "retry_only_on": [],
+      "fallback": {
+        "tipo": "degraded_sem_identidade",
+        "persiste": false,
+        "gera_identidade": false
+      },
+      "repair_write": false,
+      "zero_fill": false,
+      "usa_default": false
+    }
+  ],
+  "politica": {
+    "max_retries_total": 2,
+    "on_any_identity_failure": "halt_and_report",
+    "auto_repair": false,
+    "write_back": false,
+    "log_conteudo": false,
+    "log_metadado": true
+  },
+  "relatorio": {
+    "formato": "json",
+    "include": [
+      "falhas",
+      "decisoes",
+      "retries"
+    ],
+    "include_conteudo": false,
+    "include_identidade": false
+  }
+}
