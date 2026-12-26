@@ -100,7 +100,7 @@ class UsbBindings(unittest.TestCase):
 
     def test_missing_schema_fails(self):
         texts = load_texts()
-        del texts[f"{chk.B}/phy/mediatek,xsphy.yaml"]
+        del texts[f"{chk.B}/phy/mediatek,mt6899-xsphy.yaml"]
         errs = chk.validate(texts)
         self.assertTrue(any("missing schema" in e for e in errs), errs)
 

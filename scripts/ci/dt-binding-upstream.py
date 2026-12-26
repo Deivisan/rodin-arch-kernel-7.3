@@ -78,11 +78,21 @@ def copy_checked(src, dst, label):
 
 def cmd_overlay(root, tree):
     rels = expected_bindings(root)
+    collisions = []
     for rel in rels:
-        copy_checked(root / BINDINGS / rel, tree / BINDINGS / rel,
-                     f"{BINDINGS}/{rel}")
+        try:
+            copy_checked(root / BINDINGS / rel, tree / BINDINGS / rel,
+                         f"{BINDINGS}/{rel}")
+        except ValueError as e:
+            collisions.append(str(e))
     for rel in OVERLAY_FIXED:
-        copy_checked(root / rel, tree / rel, rel)
+        try:
+            copy_checked(root / rel, tree / rel, rel)
+        except ValueError as e:
+            collisions.append(str(e))
+    if collisions:
+        raise ValueError("overlay: %d colisao(oes): %s" % (
+            len(collisions), "; ".join(collisions)))
     dts = sorted((root / DTS_DIR).glob("mt6899*.dts*"))
     if not dts:
         raise ValueError(f"overlay: nenhum mt6899*.dts* em {DTS_DIR}")

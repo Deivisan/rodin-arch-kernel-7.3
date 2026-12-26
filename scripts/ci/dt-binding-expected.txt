@@ -40,7 +40,7 @@ nfc/nxp,p61.yaml
 nfc/qcom,nq-nci.yaml
 phy/mediatek,mt6899-mipi-tx.yaml
 phy/mediatek,mt6899-ufsphy.yaml
-phy/mediatek,xsphy.yaml
+phy/mediatek,mt6899-xsphy.yaml
 pinctrl/mediatek,mt6899-pinctrl.yaml
 pinctrl/mediatek,mt6983-eint.yaml
 power/mediatek,mt6899-power-controller.yaml

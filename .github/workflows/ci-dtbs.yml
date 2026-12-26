@@ -84,7 +84,7 @@ jobs:
     # pinada (mesmo PIN do mini-build), dtschema+yamllint pinados
     # com hash em venv, dt_binding_check DT_SCHEMA_FILES=60 +
     # CHECK_DTBS=y so mt6899-rodin.dtb. Makefile upstream mascara
-    # rc (|| true): o script roda checkers direto, exige stamps e
+    # rc mascarado: o script roda checkers direto, exige stamps e
     # compara violacoes com baseline ratchet. NAO-FLASHABLE, HW=0.
     runs-on: ubuntu-24.04 # pinado, igual aos demais jobs
     timeout-minutes: 30

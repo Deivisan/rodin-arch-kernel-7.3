@@ -46,7 +46,7 @@ SCHEMAS = {
         {"compatible", "reg", "reg-names", "interrupts", "status"},
         {"clocks", "clock-names", "phys", "phy-names",
          "power-domains"}),
-    f"{B}/phy/mediatek,xsphy.yaml": (
+    f"{B}/phy/mediatek,mt6899-xsphy.yaml": (
         ["mediatek,xsphy"],
         {"compatible", "reg", "#address-cells", "#size-cells",
          "ranges", "clocks", "clock-names", "power-domains",
