@@ -1,0 +1,291 @@
+{
+  "schema": "rodin-73-placar-ledger/v2",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "MT6899",
+  "repo_head": "2cab468788ebbfae67cf09967f7ef2d257c3a947",
+  "verdict": "NAO-FLASHABLE",
+  "flashable": false,
+  "authorizes_flash": false,
+  "executes_hardware": false,
+  "credit_cells_this_lane": 0,
+  "deltas_recorded": 0,
+  "score": {
+    "denominator": 190,
+    "offline_numerator": 54,
+    "offline_percent_2dp": 28.42,
+    "hw_numerator": 0,
+    "hw_percent_2dp": 0.0,
+    "complement_cells": 136,
+    "complement_percent_2dp": 71.58,
+    "one_cell_pp_2dp": 0.53
+  },
+  "decomposition": {
+    "denominator": {
+      "total": 190,
+      "itemized_cells": 0,
+      "unallocated_opaque": 190,
+      "note": "nenhuma fonte estreita aloca celulas por subsistema; 21 subsistemas sem peso"
+    },
+    "offline_numerator": {
+      "total": 54,
+      "itemized_cell_ids": 0,
+      "opaque_aggregate": 54,
+      "note": "54=0 nomeadas+54 agregado opaco (preserved-7.3-staging-inventory, 277 stagings); sem prova integrada nova, credito novo 0"
+    },
+    "complement": {
+      "total": 136,
+      "itemized_cell_ids": 0,
+      "opaque_aggregate": 136
+    },
+    "hw": {
+      "total": 0,
+      "itemized_cell_ids": 0,
+      "opaque_aggregate": 0
+    }
+  },
+  "subsystems": [
+    {
+      "id": "boot-dt",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "clocks",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "pinctrl",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "iommu-smi",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "display",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "gpu",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "touch",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "audio",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "modem-ccci",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "wifi-bt",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "camera",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "sensores",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "termica-lvts",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "charger",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "usb",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "ufs",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "suspend",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "opp-cpufreq",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "nfc",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "fingerprint",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    },
+    {
+      "id": "gps-connsys",
+      "status": "not-reaudited",
+      "allocated_cells": null,
+      "credited_offline_cells": null,
+      "credited_hw_cells": 0,
+      "evidence": []
+    }
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "status": "pass-offline"
+    },
+    {
+      "id": "G1",
+      "status": "pending"
+    },
+    {
+      "id": "G2",
+      "status": "pending"
+    },
+    {
+      "id": "G3",
+      "status": "pending"
+    },
+    {
+      "id": "G4",
+      "status": "pending"
+    },
+    {
+      "id": "G5",
+      "status": "blocked"
+    }
+  ],
+  "not_cells": {
+    "docs_swarm_md": 296,
+    "lab_swarm_dirs": 298,
+    "tests_files": 372,
+    "patches_rodin_patch_files": 127,
+    "stagings_preserved_claimed": 277,
+    "note": "artefato nao e celula; converter 1:1 seria double-count/inflacao; contagens remedidas em 2cab468"
+  },
+  "sources": [
+    {
+      "ref": "README.md",
+      "sha256": "a77102fdb73f9b9b273b0f6a35ee165fe100518678b4e8f78ba3bb55996bdf27"
+    },
+    {
+      "ref": "docs/swarm/w1-73-placar.md",
+      "sha256": "386fdf9e193ee40fd3846b3eba08a38ed2205cd56fc46ec69163802ea7db012a"
+    },
+    {
+      "ref": "docs/swarm/w3-73-placar3.md",
+      "sha256": "fffe69495ed13745e41a41717dd5411f462fa13e705577938a13c218c2875cce"
+    },
+    {
+      "ref": "docs/swarm/w5-73-placar5.md",
+      "sha256": "553b7e744135917b0bd0e0342462c1e2226b7b6d4de0b42eaa5b1073dde13654"
+    },
+    {
+      "ref": "docs/swarm/w8-73-placar8.md",
+      "sha256": "5c70683e805e953f2af5899485655cf59ef4881f3a00c31896e805d8f5447ebb"
+    },
+    {
+      "ref": "docs/swarm/w12-73-placar12.md",
+      "sha256": "2a70292100fbaff035367fa8f83fc8132342555ca78f6d3e3f457bb3dd574e05"
+    },
+    {
+      "ref": "lab/swarm/w1-73-placar/manifest.json",
+      "sha256": "f7930732c06bddcecdbd25ad209f0962375aeb229f411bb54d8dff68daa1d1a5"
+    },
+    {
+      "ref": "lab/swarm/w3-73-placar3/manifest.json",
+      "sha256": "cde9154ad03c8d3784a88534e8c9dde2c51483eab71ee6db8457b250ef1cb172"
+    }
+  ],
+  "unlock_delta_honesto": [
+    "1-definir taxonomia celula (subsistema x tipo-de-prova) e alocar 190 com cell_id unicos antes de creditar",
+    "2-reauditar as 54 opacas: cell_id+evidencia(rc=0,sha256 completo,ref relativa)+lane-fonte!=reauditor, ou retracao com motivo (placar pode cair)",
+    "3-so entao delta: +1=55/190=28,95% (+0,53pp); +3=57/190=30,00%; HW 0 ate prova no aparelho+G5/OK Deivison",
+    "4-atualizar baseline+score+ledger(w3)+hash-chain(w8) juntos; nunca so o percentual"
+  ]
+}
