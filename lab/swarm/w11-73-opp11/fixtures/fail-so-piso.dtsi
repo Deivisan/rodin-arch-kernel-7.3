@@ -1,0 +1,11 @@
+opp_table: operating-points-v2 {
+    compatible = "operating-points-v2";
+    opp-shared;
+    status = "disabled";
+    
+    opp-300000000 {
+        opp-hz = /bits/ 64 <300000000>;
+        
+    };
+    
+};

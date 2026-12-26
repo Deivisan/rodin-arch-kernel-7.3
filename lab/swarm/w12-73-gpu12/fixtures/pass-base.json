@@ -1,0 +1,114 @@
+{
+  "schema": "gpu12-manifest-v1",
+  "lane": "w12-73-gpu12",
+  "verdict": "NAO-FLASHABLE",
+  "flashable": false,
+  "authorizes_flash": false,
+  "executes_hardware": false,
+  "hw_percent": 0,
+  "offline_percent": 8,
+  "target": {
+    "device": "rodin",
+    "soc": "MT6899",
+    "design_kernel": "7.3",
+    "gpu_reference": "Mali-G720",
+    "reference_kernel": "6.6"
+  },
+  "firmware": null,
+  "driver_design": {
+    "panfrost_status": "unverified",
+    "panvk_status": "unverified",
+    "applicability": "undecided",
+    "fallback": "panthor-reference-6.6-only"
+  },
+  "subsystems": [
+    {
+      "id": "panfrost-scope",
+      "status": "unknown",
+      "evidence": null,
+      "numeric_claims": []
+    },
+    {
+      "id": "panvk-scope",
+      "status": "unknown",
+      "evidence": null,
+      "numeric_claims": []
+    },
+    {
+      "id": "generation-fit",
+      "status": "unknown",
+      "evidence": null,
+      "numeric_claims": []
+    },
+    {
+      "id": "kernel-uapi-fit",
+      "status": "unknown",
+      "evidence": null,
+      "numeric_claims": []
+    },
+    {
+      "id": "mesa-build-config",
+      "status": "unknown",
+      "evidence": null,
+      "numeric_claims": []
+    },
+    {
+      "id": "shader-compiler-fit",
+      "status": "unknown",
+      "evidence": null,
+      "numeric_claims": []
+    },
+    {
+      "id": "firmware-null-policy",
+      "status": "unknown",
+      "evidence": null,
+      "numeric_claims": []
+    },
+    {
+      "id": "fallback-reference",
+      "status": "unknown",
+      "evidence": null,
+      "numeric_claims": []
+    }
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "name": "inventory-panfrost-panvk-design",
+      "status": "pass-offline"
+    },
+    {
+      "id": "G1",
+      "name": "panfrost-generation-source",
+      "status": "pending"
+    },
+    {
+      "id": "G2",
+      "name": "panvk-uapi-source",
+      "status": "blocked"
+    },
+    {
+      "id": "G3",
+      "name": "mesa-shader-source",
+      "status": "blocked"
+    },
+    {
+      "id": "G4",
+      "name": "firmware-null-fallback",
+      "status": "pending"
+    },
+    {
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "locks": {
+    "no_flash": true,
+    "no_reboot": true,
+    "no_ufs_write": true,
+    "no_playback_dl0": true,
+    "firmware_null": true,
+    "g720_reference_only_6_6": true
+  }
+}
