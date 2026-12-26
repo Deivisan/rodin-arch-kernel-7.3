@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 SCPSYS/HFRPSYS power controllers -- fragment for
+ * inclusion inside the soc node of mt6899.dtsi.
+ *
+ * NAO-FLASHABLE: both controllers are status = "disabled".  The
+ * generic upstream driver (drivers/pmdomain/mediatek/mtk-pm-domains.c
+ * + mt6899-pm-domains.h) compiles against this description, but
+ * nothing probes until bus protection, VCP-ready checks and the
+ * topckgen/camsys clock providers are ported and measured.  No
+ * flash, reboot, slot switch or UFS write is authorised here.
+ *
+ * Vendor facts (mt6899.dts, kernel_device_modules-6.6, deivihome):
+ *  - scpsys: power-controller@1c001000, reg 0x1c001000/0x1000,
+ *    clocks peri_audio/adsp_ao from topckgen (omitted: no driver),
+ *    bus-prot regmap phandles infra-ifrbus-ao / emi-*-ao / vlpcfg
+ *    (omitted: blocks not described in 7.3 yet).
+ *  - hfrpsys: vendor node is power-controller@1ec3e000 but its reg
+ *    says 0x1163e000/0x1000 -- unit address and reg disagree in the
+ *    vendor source.  reg is kept verbatim and the unit address made
+ *    to match it; which base the ctl_offs 0xE40.. are relative to
+ *    must be confirmed on hardware before enabling.
+ *  - Compatible strings use the upstream -power-controller naming;
+ *    vendor used mediatek,mt6899-scpsys / mediatek,mt6899-hfrpsys.
+ *
+ * Child power-domain nodes follow the upstream binding
+ * (mediatek,power-controller.yaml): reg is the domain ID from
+ * dt-bindings/power/mediatek,mt6899-power.h.  Only direct-control
+ * domains are listed; HW-voter domains (isp-vcore, vde*, ven*,
+ * cam-vcore, dis1-shutdown, mm-infra) need the mm-hw-ccf /
+ * mminfra-hwv regmap nodes first and are deliberately absent, so
+ * referencing them fails closed instead of probing half-powered.
+ */
+
+scpsys: power-controller@1c001000 {
+	compatible = "mediatek,mt6899-power-controller";
+	reg = <0 0x1c001000 0 0x1000>;
+	#power-domain-cells = <1>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "disabled";
+
+	power-domain@0 {
+		reg = <0>;	/* md */
+	};
+
+	power-domain@1 {
+		reg = <1>;	/* conn */
+	};
+
+	power-domain@2 {
+		reg = <2>;	/* peri-usb0 */
+	};
+
+	power-domain@3 {
+		reg = <3>;	/* peri-audio */
+	};
+
+	/* Vendor subdomain chain: adsp-ao > adsp-infra >
+	 * adsp-top-dormant, expressed as nesting.
+	 */
+	power-domain@4 {
+		reg = <4>;	/* adsp-ao */
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		power-domain@5 {
+			reg = <5>;	/* adsp-infra */
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			power-domain@6 {
+				reg = <6>;	/* adsp-top-dormant */
+			};
+		};
+	};
+};
+
+hfrpsys: power-controller@1163e000 {
+	compatible = "mediatek,mt6899-hfrp-power-controller";
+	reg = <0 0x1163e000 0 0x1000>;
+	#power-domain-cells = <1>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "disabled";
+
+	power-domain@2 {
+		reg = <2>;	/* isp-main */
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		power-domain@3 {
+			reg = <3>;	/* isp-traw */
+		};
+
+		power-domain@4 {
+			reg = <4>;	/* isp-dip1 */
+		};
+	};
+
+	power-domain@a {
+		reg = <10>;	/* cam-main */
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		power-domain@b {
+			reg = <11>;	/* cam-mraw */
+		};
+
+		power-domain@c {
+			reg = <12>;	/* cam-suba */
+		};
+
+		power-domain@d {
+			reg = <13>;	/* cam-subb */
+		};
+
+		power-domain@e {
+			reg = <14>;	/* cam-subc */
+		};
+	};
+
+	power-domain@f {
+		reg = <15>;	/* cam-ccu */
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		power-domain@10 {
+			reg = <16>;	/* cam-ccu-ao */
+		};
+	};
+
+	power-domain@11 {
+		reg = <17>;	/* disp-vcore; dis1 chain is HWV, absent */
+	};
+
+	power-domain@13 {
+		reg = <19>;	/* mml0-shutdown */
+	};
+
+	power-domain@14 {
+		reg = <20>;	/* mml1-shutdown */
+	};
+
+	power-domain@15 {
+		reg = <21>;	/* dis0-shutdown */
+	};
+
+	power-domain@16 {
+		reg = <22>;	/* ovl0-shutdown */
+	};
+
+	power-domain@17 {
+		reg = <23>;	/* dp-tx */
+	};
+
+	power-domain@18 {
+		reg = <24>;	/* csi-rx */
+	};
+};
