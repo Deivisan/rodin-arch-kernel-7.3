@@ -127,11 +127,16 @@ find "$BIND_OUT" -name '*.example.dtb' | sort >"$DTBS_OUT/examples.txt"
 NEX="$(wc -l <"$DTBS_OUT/examples.txt")"
 [ "$NEX" -eq "$NSCHEMA" ] || {
 	echo "FAIL: examples $NEX != bindings $NSCHEMA" >&2; exit 1; }
+# rc do dt-validate nao e o gate: violacoes vao p/ baseline exata
+# abaixo (nova/obsoleta = FAIL). Expor log p/ diagnostico no CI.
+vrc=0
 dt-validate -l "$SCHEMA_FILES" \
 	-u "$TREE/Documentation/devicetree/bindings" \
 	-p "$BIND_OUT/processed-schema.json" \
 	$(cat "$DTBS_OUT/examples.txt") \
-	>"$DTBS_OUT/dt-validate-examples.log" 2>&1
+	>"$DTBS_OUT/dt-validate-examples.log" 2>&1 || vrc=$?
+echo "dt-validate examples rc=$vrc (baseline exata decide)"
+cat "$DTBS_OUT/dt-validate-examples.log"
 echo "dt_binding_check: OK (stamps + $NEX examples)" \
 	| tee -a "$DTBS_OUT/resumo.txt"
 
@@ -141,12 +146,15 @@ build_dtb() {
 		mediatek/mt6899-rodin.dtb >>"$DTBS_OUT/dtbs_check.log" 2>&1
 	test -s "$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
 }
-validate_dtb() { # $1 = log
+validate_dtb() { # $1 = log; rc nao e gate, baseline exata decide
+	local vrc=0
 	dt-validate -l "$SCHEMA_FILES" \
 		-u "$TREE/Documentation/devicetree/bindings" \
 		-p "$BIND_OUT/processed-schema.json" \
 		"$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb" \
-		>"$1" 2>&1
+		>"$1" 2>&1 || vrc=$?
+	echo "dt-validate dtb rc=$vrc (baseline exata decide)"
+	cat "$1"
 }
 : >"$DTBS_OUT/dtbs_check.log"
 build_dtb
