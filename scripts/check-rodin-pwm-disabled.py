@@ -15,7 +15,8 @@
 # PWM, entao um flip futuro de status ou de simbolo passava verde.
 #
 # Regra: so o core fica (CONFIG_PWM=y, BACKLIGHT_CLASS_DEVICE=y,
-# COMMON_CLK_PWM=y: infra sem toque em HW). Todo provedor/consumidor
+# COMMON_CLK_PWM off pinado (F7: pwm-clock sem no no DTS).
+# Todo provedor/consumidor
 # PWM/backlight fica "# ... is not set" explicito, exatamente uma
 # vez (duplicado = last-wins escondendo valor, FAIL), e qualquer
 # outro CONFIG_*PWM*/CONFIG_BACKLIGHT_* =y/=m fora da allowlist
@@ -40,9 +41,9 @@ OFF = (
     "CONFIG_BACKLIGHT_QCOM_WLED", "CONFIG_BACKLIGHT_LP855X",
     "CONFIG_LEDS_PWM", "CONFIG_LEDS_PWM_MULTICOLOR",
     "CONFIG_INPUT_PWM_BEEPER", "CONFIG_INPUT_PWM_VIBRA",
+    "CONFIG_COMMON_CLK_PWM",
 )
-CORE_Y = ("CONFIG_PWM", "CONFIG_BACKLIGHT_CLASS_DEVICE",
-          "CONFIG_COMMON_CLK_PWM")
+CORE_Y = ("CONFIG_PWM", "CONFIG_BACKLIGHT_CLASS_DEVICE")
 ALLOW_ON = frozenset(CORE_Y)
 DTS_DIR = "arch/arm64/boot/dts/mediatek"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"

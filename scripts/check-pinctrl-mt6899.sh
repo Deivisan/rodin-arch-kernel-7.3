@@ -8,11 +8,13 @@ set -eu
 root=${1:-.}
 c="$root/drivers/pinctrl/mediatek/pinctrl-mt6899.c"
 h="$root/drivers/pinctrl/mediatek/pinctrl-mt6899.h"
+mask="$root/drivers/pinctrl/mediatek/pinctrl-mt6899-pinfunc.h"
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 
 [ -f "$c" ] || fail "missing $c"
 [ -f "$h" ] || fail "missing $h"
+[ -f "$mask" ] || fail "missing $mask"
 
 grep -q '"mediatek,mt6899-pinctrl"' "$c" || fail "compatible missing"
 grep -Eq '^#define MT6899_NPINS[[:space:]]+235$' "$h" || fail "npins drifted from vendor 235"
@@ -27,6 +29,16 @@ grep -q 'MT6899_EINT_GAP_LAST.*234' "$h" || fail "eint gap last drifted from 234
 grep -q 'of_property_count_u32_elems' "$c" || fail "gpio-ranges length guard gone"
 grep -q 'of_parse_phandle' "$c" || fail "gpio-ranges phandle guard gone"
 grep -q 'IORESOURCE_MEM, MT6899_NBASES' "$c" || fail "extra reg window guard gone"
+
+# Pinmux-group validation: groups carry no compatible, so without
+# these guards a bogus (pin, mux), a double claim or an unmeasured
+# bias/drive property passes probe as "DT validated".
+for guard in mt6899_pinctrl_check_pinmux_groups mt6899_pin_func_mask \
+	    for_each_property_of_node test_and_set_bit 'mux > 7'; do
+	grep -q "$guard" "$c" || fail "pinmux group guard gone: $guard"
+done
+grep -q 'mt6899_pin_func_mask\[MT6899_NPINS\]' "$mask" \
+	|| fail "pinfunc mask array shape drifted"
 
 # No hardware access until the pin table is ported and reviewed.
 for sym in ioremap ioremap_wc ioremap_uc devm_ioremap \

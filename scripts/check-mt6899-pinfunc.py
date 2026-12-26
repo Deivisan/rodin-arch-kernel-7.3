@@ -24,6 +24,12 @@ GPIO12/13).  Their mux values are unknown, so they must not be invented
 here; if a future header defines one, this checker fails so a human
 reviews the new value against the vendor source first.
 
+The driver-side existence mask (drivers/pinctrl/mediatek/
+pinctrl-mt6899-pinfunc.h, bit <mux> of entry <pin>) is re-derived
+from this table and compared byte for byte: a mask bit the vendor
+header does not offer, or a missing one, fails here instead of
+letting probe validate pinmux groups against invented data.
+
 NAO-FLASHABLE: offline validation only.  Describing a pin function does
 not authorise enabling the pinctrl node, which stays status="disabled"
 until the mt6899 pinctrl + EINT drivers are ported and proven.
@@ -104,6 +110,11 @@ def check(text):
                 "value against vendor source before accepting"
             )
 
+    mask = [0] * len(EXPECTED_PINS)
+    for _name, _np, _func, pin_no, mux in rows:
+        if pin_no in EXPECTED_PINS and 0 <= mux <= 7:
+            mask[pin_no] |= 1 << mux
+
     summary = {
         "defines": len(rows),
         "pins": len(pins),
@@ -111,21 +122,43 @@ def check(text):
         "mux_counts": {str(m): sum(1 for r in rows if r[4] == m) for m in range(8)},
         "known_vendor_gaps_undefined": list(KNOWN_VENDOR_GAPS),
         "errors": errors,
+        "_mask": mask,
     }
     return summary
 
 
+MASK_RE = re.compile(r"0x([0-9a-fA-F]{2})")
+
+
+def check_mask(mask, text):
+    """Driver mask header must equal the re-derived vendor mask."""
+    body = text.split("mt6899_pin_func_mask", 1)
+    if len(body) != 2:
+        return ["mask header: mt6899_pin_func_mask array missing"]
+    entries = [int(v, 16) for v in MASK_RE.findall(body[1])]
+    if len(entries) != len(mask):
+        return [f"mask header: {len(entries)} entries, want {len(mask)}"]
+    return [
+        f"mask header: GPIO{pin} mask 0x{got:02x}, vendor table "
+        f"says 0x{want:02x}"
+        for pin, (got, want) in enumerate(zip(entries, mask))
+        if got != want
+    ]
+
+
 def main(argv):
-    if len(argv) > 2:
-        print("usage: check-mt6899-pinfunc.py [mt6899-pinfunc.h]", file=sys.stderr)
+    if len(argv) > 3:
+        print("usage: check-mt6899-pinfunc.py [mt6899-pinfunc.h "
+              "[pinctrl-mt6899-pinfunc.h]]", file=sys.stderr)
         return 2
-    if len(argv) == 2:
+    root = Path(__file__).resolve().parent.parent
+    if len(argv) >= 2:
         path = Path(argv[1])
+        mask_path = Path(argv[2]) if len(argv) == 3 else None
     else:
-        path = (
-            Path(__file__).resolve().parent.parent
-            / "include/dt-bindings/pinctrl/mt6899-pinfunc.h"
-        )
+        path = root / "include/dt-bindings/pinctrl/mt6899-pinfunc.h"
+        mask_path = (root / "drivers/pinctrl/mediatek"
+                     / "pinctrl-mt6899-pinfunc.h")
     try:
         text = path.read_text()
     except OSError as exc:
@@ -135,6 +168,15 @@ def main(argv):
         print(f"FAIL: {path} is empty", file=sys.stderr)
         return 1
     summary = check(text)
+    mask = summary.pop("_mask")
+    if mask_path is not None:
+        try:
+            mask_text = mask_path.read_text()
+        except OSError as exc:
+            summary["errors"].append(f"cannot read mask {mask_path}: {exc}")
+        else:
+            summary["errors"].extend(check_mask(mask, mask_text))
+            summary["mask_entries"] = len(mask)
     print(json.dumps(summary, indent=2, sort_keys=True))
     if summary["errors"]:
         print("FAIL: mt6899 pinfunc table inconsistent", file=sys.stderr)

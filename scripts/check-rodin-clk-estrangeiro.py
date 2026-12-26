@@ -16,10 +16,13 @@ import re
 import sys
 from pathlib import Path
 
-BANNED = ("COMMON_CLK_CS2000_CP", "COMMON_CLK_RS9_PCIE",
-          "COMMON_CLK_VC3", "COMMON_CLK_VC5", "COMMON_CLK_XLNX_CLKWZRD")
+BANNED = ("COMMON_CLK_SCMI", "COMMON_CLK_SCPI",
+          "COMMON_CLK_CS2000_CP", "COMMON_CLK_PWM",
+          "COMMON_CLK_RS9_PCIE", "COMMON_CLK_VC3",
+          "COMMON_CLK_VC5", "COMMON_CLK_XLNX_CLKWZRD")
 PINNED = ("arch/arm64/configs/rodin_defconfig",
-          "arch/arm64/configs/seed-off.config")
+          "arch/arm64/configs/seed-off.config",
+          "arch/arm64/configs/rodin-73-clk-ext.config")
 
 
 def lines_of(path):
@@ -67,7 +70,8 @@ def main():
         print(f"FAIL clk-estrangeiro: {f}", file=sys.stderr)
     if fails:
         return 1
-    print("clk-estrangeiro OK: 6 providers off pinados, MT6899=y")
+    print(f"clk-estrangeiro OK: {len(BANNED)} providers off "
+          "pinados x3 espelhos, MT6899=y")
     return 0
 
 

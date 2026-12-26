@@ -1,9 +1,10 @@
 """Lane15: clk provider phandles + safe order (NAO-FLASHABLE, HW=0).
 
 Order: hw_ccf/mm_hw_ccf syscons (mt6899.dtsi soc) -> apmixedsys
-(only hardware-voter phandle, <&hw_ccf>) -> topckgen (no voter
-phandle, binding forbids it) -> infra/pericfg consumers.
-Nothing flips to okay here; a lone apmixed flip may vote blind
+(CG_9) + topckgen (spi0_b_sel CG_3), the only two nodes allowed
+a mediatek,hardware-voter phandle (<&hw_ccf>, binding-enforced)
+-> infra/pericfg consumers (voter forbidden, no driver).
+Nothing flips to okay here; a lone apmixed/topckgen flip may vote blind
 because syscon regmap lookup ignores status.
 """
 import pathlib
@@ -53,11 +54,12 @@ def violations(clocks=CLOCKS, voter=VOTER, rodin=RODIN):
             bad.append(lbl + ":cells")
         if 'status = "disabled";' not in n or '"okay"' in n:
             bad.append(lbl + ":status")
-    if clocks.count("mediatek,hardware-voter =") != 1:
+    if clocks.count("mediatek,hardware-voter =") != 2:
         bad.append("voter:count")
-    if "mediatek,hardware-voter = <&hw_ccf>;" not in node(
-            clocks, "apmixedsys_clk"):
-        bad.append("voter:target")
+    for lbl in ("apmixedsys_clk", "topckgen_clk"):
+        if "mediatek,hardware-voter = <&hw_ccf>;" not in node(
+                clocks, lbl):
+            bad.append("voter:target:" + lbl)
     for lbl in PROVIDERS + SYSCONS:
         if not re.search(r"&" + lbl + r" \{\s*status = \"disabled\";",
                          rodin):
@@ -76,11 +78,14 @@ class TestClkProvidersOrder(unittest.TestCase):
     def test_providers_syscons_disabled_and_redisabled(self):
         self.assertEqual(violations(), [])
 
-    def test_binding_forbids_voter_off_apmixed(self):
+    def test_binding_forbids_voter_off_topckgen_apmixed(self):
         self.assertIn("mediatek,hardware-voter: false", BIND)
-        for lbl in ("topckgen_clk", "infra_infracfg_ao_reg_clk",
-                    "pericfg_ao_clk"):
+        self.assertIn("mediatek,mt6899-topckgen", BIND)
+        for lbl in ("infra_infracfg_ao_reg_clk", "pericfg_ao_clk"):
             self.assertNotIn("hardware-voter", node(CLOCKS, lbl))
+        for lbl in ("topckgen_clk", "apmixedsys_clk"):
+            self.assertIn("mediatek,hardware-voter = <&hw_ccf>;",
+                          node(CLOCKS, lbl))
 
     def test_no_consumer_clocks_phandle_to_syscon(self):
         for f in D.glob("mt6899*.dts*"):

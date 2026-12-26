@@ -19,7 +19,13 @@
  *  - pin -> IOCFG window map for all 235 pins, vendor verbatim
  *    (pinctrl-mt6899-iocfg.h), validated in probe;
  *  - EINT coverage facts (152 pins, gap 131..234) recorded in the
- *    header, with no interrupt controller registered.
+ *    header, with no interrupt controller registered;
+ *  - every pinmux child group validated against the vendor
+ *    pin/function table (pinctrl-mt6899-pinfunc.h existence mask):
+ *    pin in range, mux 0..7 with no reserved bits, (pin, mux)
+ *    actually offered by the vendor header, no pin claimed twice,
+ *    and no bias/drive/slew property -- those vendor values are
+ *    unmeasured, so describing one is refused, not applied.
  *
  * What is deliberately missing (blockers G2/G3, in order):
  *  1. paris pin descriptor table: pin names and function groups
@@ -37,6 +43,8 @@
  */
 
 #include <linux/array_size.h>
+#include <linux/bitmap.h>
+#include <linux/bitops.h>
 #include <linux/err.h>
 #include <linux/ioport.h>
 #include <linux/module.h>
@@ -47,6 +55,7 @@
 
 #include "pinctrl-mt6899.h"
 #include "pinctrl-mt6899-iocfg.h"
+#include "pinctrl-mt6899-pinfunc.h"
 
 /*
  * Validate one DT register window against the vendor table.  A
@@ -145,6 +154,110 @@ static int mt6899_pinctrl_check_gpio_ranges(struct platform_device *pdev)
 		return -EINVAL;
 	}
 
+	return 0;
+}
+
+/*
+ * Validate every pinmux child group against the vendor pin/function
+ * table.  Groups carry no compatible, so the double-claim guard in
+ * probe never looked at them: a group naming pin 999, mux 8, a
+ * (pin, mux) pair the vendor header does not offer, a pin already
+ * claimed by another group, or an unmeasured bias/drive property
+ * would have passed as "DT validated".  Refuse all of those here.
+ * This still muxes nothing; probe returns -ENODEV afterwards.
+ */
+static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
+{
+	DECLARE_BITMAP(claimed, MT6899_NPINS);
+	struct device_node *child;
+
+	bitmap_zero(claimed, MT6899_NPINS);
+	for_each_child_of_node(pdev->dev.of_node, child) {
+		struct property *prop;
+		int count, i;
+
+		/*
+		 * Compatible children are not pinmux groups; the
+		 * enabled-child double-claim guard in probe owns them.
+		 */
+		if (of_property_present(child, "compatible"))
+			continue;
+
+		/*
+		 * Whitelist, not blacklist: pinmux plus the phandle
+		 * plumbing dtc adds for a referenced label.  Anything
+		 * else (bias-*, drive-strength, slew-rate,
+		 * input-enable, output-*, mediatek,*) describes an
+		 * electrical setting no lane has measured on rodin.
+		 */
+		for_each_property_of_node(child, prop) {
+			if (!strcmp(prop->name, "pinmux") ||
+			    !strcmp(prop->name, "phandle") ||
+			    !strcmp(prop->name, "linux,phandle") ||
+			    !strcmp(prop->name, "name"))
+				continue;
+			dev_err(&pdev->dev,
+				"pinmux group %pOF: unmeasured property \"%s\", refusing\n",
+				child, prop->name);
+			of_node_put(child);
+			return -EINVAL;
+		}
+
+		count = of_property_count_u32_elems(child, "pinmux");
+		if (count <= 0) {
+			dev_err(&pdev->dev,
+				"pinmux group %pOF: pinmux missing/empty/malformed (%d)\n",
+				child, count);
+			of_node_put(child);
+			return -EINVAL;
+		}
+
+		for (i = 0; i < count; i++) {
+			u32 val, pin, mux;
+			int ret;
+
+			ret = of_property_read_u32_index(child, "pinmux",
+							 i, &val);
+			if (ret) {
+				dev_err(&pdev->dev,
+					"pinmux group %pOF: cell %d unreadable: %d\n",
+					child, i, ret);
+				of_node_put(child);
+				return ret;
+			}
+
+			/*
+			 * Encoding is MTK_PIN_NO(pin) | mux =
+			 * (pin << 8) | mux with mux in 0..7; bits
+			 * 3..7 are reserved and must be zero, or
+			 * MTK_GET_PIN_FUNC()'s 0xf mask would alias
+			 * e.g. mux 8 onto a real function.
+			 */
+			pin = val >> 8;
+			mux = val & 0xff;
+			if (mux > 7 || pin >= MT6899_NPINS) {
+				dev_err(&pdev->dev,
+					"pinmux group %pOF: cell %#x pin %u mux %u out of range\n",
+					child, val, pin, mux);
+				of_node_put(child);
+				return -EINVAL;
+			}
+			if (!(mt6899_pin_func_mask[pin] & BIT(mux))) {
+				dev_err(&pdev->dev,
+					"pinmux group %pOF: GPIO%u mux %u not in vendor pinfunc table\n",
+					child, pin, mux);
+				of_node_put(child);
+				return -EINVAL;
+			}
+			if (test_and_set_bit(pin, claimed)) {
+				dev_err(&pdev->dev,
+					"pinmux group %pOF: GPIO%u claimed twice\n",
+					child, pin);
+				of_node_put(child);
+				return -EINVAL;
+			}
+		}
+	}
 	return 0;
 }
 
@@ -261,6 +374,10 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 			}
 		}
 	}
+
+	ret = mt6899_pinctrl_check_pinmux_groups(pdev);
+	if (ret)
+		return ret;
 
 	/*
 	 * DT matches the vendor description, but the paris pin

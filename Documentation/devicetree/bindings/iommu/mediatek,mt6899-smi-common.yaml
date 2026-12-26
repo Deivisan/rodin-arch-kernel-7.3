@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/iommu/mediatek,mt6899-smi-common.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 SMI common (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  The 3 described SMI-common nodes (disp/mdp/sysram) in
+  mt6899-iommu-smi.dtsi; vendor has 25, only these are
+  described. NAO-FLASHABLE, HW=0: status = "disabled",
+  no driver data, no clocks/power-domains/smi-supply.
+  sysram keeps the vendor mediatek,mt6991-smi-common
+  compatible (do not rename); it is enumerated here so
+  the census is closed, not as a fallback for the others.
+  additionalProperties stays false and status only
+  allows "disabled" until hardware validation.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6899-smi-common
+      - mediatek,mt6991-smi-common
+
+  reg:
+    maxItems: 1
+
+  mediatek,common-id:
+    enum: [0, 1, 2]
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - mediatek,common-id
+  - status
+
+additionalProperties: false
+
+examples:
+  - |
+    smi_disp_common: smi-disp-comm@1e801000 {
+        compatible = "mediatek,mt6899-smi-common";
+        reg = <0x0 0x1e801000 0x0 0x1000>;
+        mediatek,common-id = <0>;
+        status = "disabled";
+    };

@@ -79,7 +79,14 @@ UART0_LABEL, UART0_NAME = "uart0", "serial@11001000"
 
 # A fingerprint-looking node that is not one of REQUIRED is a duplicate.
 SCOPE_RE = re.compile(
-    r"(?i)fingerprint|goodix-fp|xiaomi-fp|spi2@|spi@11012800")
+    r"(?i)fingerprint|goodix-fp|xiaomi-fp|spi2@|spi@11012800"
+    # Vendor/model aliases of the same sensor class: a second node
+    # named innocuously (sensor@0) with a Goodix GF / Egis / Silead
+    # or short ",fp" compatible is still a duplicate sensor, even
+    # disabled.  Touch compatibles (goodix,gt*/berlin) do not match.
+    r"|(?:egis|egistec|silead),|goodix,gf\d"
+    r"|,[a-z0-9_-]*[-_]fp(?:[-_][a-z0-9_-]*)?(?:\s|$)"
+    r"|,fp(?:[-_][a-z0-9_-]*)?(?:\s|$)")
 FORBIDDEN = [
     ("enroll", re.compile(r"(?i)enrol")),
     ("DL0", re.compile(r"(?i)\bdl0\b")),
@@ -116,10 +123,21 @@ EXPECTED = {
         "status": 'status = "disabled"',
     }),
 }
-DRIVER_RE = re.compile(r"(?i)xiaomi-fp|goodix-fp|enrol|\bmitee\b")
+DRIVER_RE = re.compile(
+    r"(?i)xiaomi-fp|goodix-fp|enrol|\bmitee\b|egistec|silead"
+    r"|\begis,|goodix,gf\d"
+    r"|,[a-z0-9_-]*[-_]fp(?:[-_][a-z0-9_-]*)?[\"\s]"
+    r"|,fp(?:[-_][a-z0-9_-]*)?[\"\s]")
 CONFIG_RE = re.compile(
     r"^CONFIG_([A-Z0-9_]*(FINGERPRINT|BIOMETRIC)[A-Z0-9_]*|"
-    r"TEE|OPTEE|ARM_FFA_TRANSPORT)=[ym]$")
+    # Short/foreign names arm the same path: *_FP, MITEE, TEE_*,
+    # OPTEE_* and the fp vendors.  Exact-segment only, so
+    # NETFILTER_XT_TARGET_TEE (iptables) and OF_FPGA_REGION stay
+    # legal, as does TOUCHSCREEN_GOODIX_BERLIN_SPI (touch).
+    r"TEE(_[A-Z0-9]+)*|OPTEE(_[A-Z0-9]+)*|ARM_FFA_TRANSPORT|"
+    r"MITEE(_[A-Z0-9]+)*|[A-Z0-9]+_FP(_[A-Z0-9]+)*|"
+    r"FP_(?!GA)[A-Z0-9_]+|GOODIX_GF[A-Z0-9_]*|"
+    r"EGIS[A-Z0-9_]*|SILEAD[A-Z0-9_]*)=[ym]$")
 # Exact symbols only (substring traps stay legal, see docstring).
 # Default-y/m upstream (pinado 5e357b17): TEE_DMABUF_HEAPS=y,
 # OPTEE_STATIC_PROTMEM_POOL=y, TRUSTED_KEYS_TEE=y, AMDTEE=m,
@@ -546,8 +564,8 @@ def check_driver_config(dts_path):
         if not base.is_dir():
             continue
         for f in sorted(base.rglob("*")):
-            if f.suffix not in (".c", ".h") and f.name not in (
-                    "Kconfig", "Makefile"):
+            if f.suffix not in (".c", ".h", ".rs") and not (
+                    f.name.startswith(("Kconfig", "Makefile"))):
                 continue
             try:
                 text = f.read_text(encoding="utf-8", errors="strict")

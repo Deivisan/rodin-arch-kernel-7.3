@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/iommu/mediatek,mt6899-iommu.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 IOMMU (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  disp/mdp/apu0/apu1 IOMMU nodes in mt6899-iommu-smi.dtsi.
+  NAO-FLASHABLE, HW=0: every node is status = "disabled",
+  CONFIG_MTK_IOMMU is pinned off and no mt6899 driver data
+  exists in 7.3. No fallback compatible is claimed: a
+  fallback (e.g. mediatek,mtk-iommu) would let an
+  unvalidated driver bind. Clocks, power-domains,
+  mediatek,smi-supply and bank properties from vendor are
+  deliberately not defined: additionalProperties stays
+  false so they cannot be copied in silently and make a
+  node look probe-ready. status only allows "disabled"
+  until hardware validation is a reviewed binding change.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6899-disp-iommu
+      - mediatek,mt6899-mdp-iommu
+      - mediatek,mt6899-apu-iommu0
+      - mediatek,mt6899-apu-iommu1
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  "#iommu-cells":
+    const: 1
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - "#iommu-cells"
+  - status
+
+additionalProperties: false
+
+examples:
+  - |
+    disp_iommu: iommu@1e816000 {
+        compatible = "mediatek,mt6899-disp-iommu";
+        reg = <0x0 0x1e816000 0x0 0x1000>;
+        interrupts = <0 672 4>;
+        #iommu-cells = <1>;
+        status = "disabled";
+    };

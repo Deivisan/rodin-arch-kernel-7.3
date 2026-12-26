@@ -33,9 +33,31 @@ properties:
   reg:
     minItems: 16
     maxItems: 16
-    description:
+    description: |
       GPIO window followed by the 15 IOCFG windows, in
       reg-names order. Each window is 4 KiB on MT6899.
+      Addresses are const (2-cell form, as in mt6899.dtsi
+      under soc #address-cells/#size-cells = <2>): a DT
+      pointing a window elsewhere is not this SoC, and
+      scripts/check-rodin-pinctrl-binding-dt.py pins these
+      consts to the DT and to the driver base table.
+    items:
+      - const: [0, 0x10005000, 0, 0x1000]
+      - const: [0, 0x11b30000, 0, 0x1000]
+      - const: [0, 0x11b40000, 0, 0x1000]
+      - const: [0, 0x11b50000, 0, 0x1000]
+      - const: [0, 0x11c30000, 0, 0x1000]
+      - const: [0, 0x11d40000, 0, 0x1000]
+      - const: [0, 0x11d50000, 0, 0x1000]
+      - const: [0, 0x11d60000, 0, 0x1000]
+      - const: [0, 0x11d70000, 0, 0x1000]
+      - const: [0, 0x11e10000, 0, 0x1000]
+      - const: [0, 0x11e20000, 0, 0x1000]
+      - const: [0, 0x11e50000, 0, 0x1000]
+      - const: [0, 0x11eb0000, 0, 0x1000]
+      - const: [0, 0x11f20000, 0, 0x1000]
+      - const: [0, 0x11f50000, 0, 0x1000]
+      - const: [0, 0x11f60000, 0, 0x1000]
 
   reg-names:
     minItems: 16
@@ -83,6 +105,14 @@ properties:
   "#size-cells":
     const: 2
 
+  status:
+    const: disabled
+    description: |
+      Fail-closed: pin/function table and EINT wiring are
+      not ported and the driver refuses probe with -ENODEV.
+      Flipping to "okay" requires changing this binding in
+      the same commit as that port plus hardware proof.
+
 patternProperties:
   "-pins$":
     type: object
@@ -110,6 +140,8 @@ patternProperties:
         const: mediatek,gpio
       reg:
         maxItems: 1
+        items:
+          - const: [0, 0x10005000, 0, 0x1000]
       status:
         const: disabled
     required:
@@ -127,6 +159,9 @@ required:
   - gpio-ranges
   - interrupt-controller
   - "#interrupt-cells"
+  - "#address-cells"
+  - "#size-cells"
+  - status
 
 unevaluatedProperties: false
 
@@ -136,14 +171,16 @@ examples:
 
     pio: pinctrl@10005000 {
         compatible = "mediatek,mt6899-pinctrl";
-        reg = <0x10005000 0x1000>, <0x11b30000 0x1000>,
-              <0x11b40000 0x1000>, <0x11b50000 0x1000>,
-              <0x11c30000 0x1000>, <0x11d40000 0x1000>,
-              <0x11d50000 0x1000>, <0x11d60000 0x1000>,
-              <0x11d70000 0x1000>, <0x11e10000 0x1000>,
-              <0x11e20000 0x1000>, <0x11e50000 0x1000>,
-              <0x11eb0000 0x1000>, <0x11f20000 0x1000>,
-              <0x11f50000 0x1000>, <0x11f60000 0x1000>;
+        reg = <0 0x10005000 0 0x1000>, <0 0x11b30000 0 0x1000>,
+              <0 0x11b40000 0 0x1000>, <0 0x11b50000 0 0x1000>,
+              <0 0x11c30000 0 0x1000>, <0 0x11d40000 0 0x1000>,
+              <0 0x11d50000 0 0x1000>, <0 0x11d60000 0 0x1000>,
+              <0 0x11d70000 0 0x1000>, <0 0x11e10000 0 0x1000>,
+              <0 0x11e20000 0 0x1000>, <0 0x11e50000 0 0x1000>,
+              <0 0x11eb0000 0 0x1000>, <0 0x11f20000 0 0x1000>,
+              <0 0x11f50000 0 0x1000>, <0 0x11f60000 0 0x1000>;
+        #address-cells = <2>;
+        #size-cells = <2>;
         reg-names = "gpio", "iocfg_rt1", "iocfg_rt2",
                     "iocfg_rt3", "iocfg_rb", "iocfg_bl",
                     "iocfg_bm1", "iocfg_br", "iocfg_bm2",

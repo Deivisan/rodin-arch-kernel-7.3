@@ -77,8 +77,36 @@ class TestClkMt6899(unittest.TestCase):
             seen.setdefault(reg, set()).update(bits)
 
     def test_dts_all_disabled(self):
-        self.assertEqual(DTS.count('status = "disabled"'), 4)
+        # 4 vendor controllers + 3 display (mmsys0/mmsys1/
+        # ovlsys_config) nodes; the old count of 4 went stale
+        # when the display providers were described.
+        self.assertEqual(DTS.count('status = "disabled"'), 7)
         self.assertNotIn('status = "okay"', DTS)
+        self.assertEqual(DTS.count("mediatek,hardware-voter ="), 1)
+
+    def test_probe_registers_each_table_once(self):
+        # Regression: probe once carried a duplicated
+        # hwv/alloc/factors/muxes block -- second alloc leaked
+        # the first clk_data with clocks already registered in
+        # it, and spi0_b_sel/factors/muxes registered twice.
+        probe = DRV[DRV.index("clk_mt6899_top_probe"):]
+        for token in ("mtk_alloc_clk_data(CLK_TOP_NR_CLK)",
+                      "mtk_clk_register_factors(top_divs",
+                      "mtk_clk_register_muxes(dev, top_muxes",
+                      "mtk_clk_register_muxes(dev, top_hwv_muxes",
+                      "of_clk_add_hw_provider("):
+            self.assertEqual(probe.count(token), 1, token)
+        self.assertLess(probe.index("-EPROBE_DEFER"),
+                        probe.index("mtk_alloc_clk_data"))
+
+    def test_apmixed_ids_unique_and_bounded(self):
+        nr = int(re.search(r"#define CLK_APMIXED_NR_CLK\s+(\d+)",
+                           HDR).group(1))
+        self.assertEqual(nr, 11)
+        ids = [int(v) for k, v in
+               re.findall(r"#define (CLK_APMIXED_\w+)\s+(\d+)", HDR)
+               if k != "CLK_APMIXED_NR_CLK"]
+        self.assertEqual(sorted(ids), list(range(nr)))
 
     def test_no_hw_side_effects(self):
         for bad in ("writel", "regmap_write", "clk_prepare_enable"):

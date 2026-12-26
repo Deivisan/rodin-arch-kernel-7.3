@@ -46,6 +46,8 @@
 #include <string.h>
 #endif
 
+#include "mt6899-lvts-gate.h"
+
 /* Channels described by the 29 thermal-zones: 0..28, no more. */
 #define MT6899_LVTS_NUM_CHANNELS 29U
 /* Vendor calibration cells named in the DTS comment only. */
@@ -107,6 +109,20 @@ mt6899_lvts_probe_guard(const struct mt6899_lvts_data *data,
 {
 	if (!data || !dt)
 		return -ENODEV;
+	{
+		const struct mt6899_lvts_gate_data gate = {
+			.compatible = data->compatible,
+			.num_reg_windows = data->num_reg_windows,
+			.num_channels = data->num_channels,
+			.hw_validated = data->hw_validated,
+			.calibration_described = data->calibration_described,
+			.providers_described = data->providers_described,
+			.cooling_allowed = data->cooling_allowed,
+		};
+
+		if (mt6899_lvts_identity_gate(&gate) == -EINVAL)
+			return -ENODEV;
+	}
 	if (!data->hw_validated || !data->calibration_described ||
 	    !data->providers_described || data->cooling_allowed)
 		return -ENODEV;

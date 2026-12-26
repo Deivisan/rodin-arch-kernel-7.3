@@ -16,15 +16,20 @@
  * mt6899-hw-ccf-voter.dtsi inside soc{}, defining &hw_ccf /
  * &mm_hw_ccf), then this file, then consumers (i2c-spi uses
  * &pericfg_ao_clk). Dependency order for any future flip:
- * (1) hw_ccf syscon, (2) apmixedsys -- the ONLY node allowed
- * a mediatek,hardware-voter phandle (binding), pointing at
- * &hw_ccf, (3) topckgen -- NO voter phandle (binding forbids
- * it; spi0_b_sel id27 stays an unregistered hole), its
- * mainpll/univpll parents register only via (2), (4)
- * infra/pericfg (no 7.3 driver yet). Syscon regmap lookup
- * does not honour status, so flipping apmixedsys alone may
- * vote through a disabled hw_ccf: (1)+(2) flip together or
- * not at all, measured, with Deivison OK.
+ * (1) hw_ccf syscon, (2) apmixedsys (CG_9 voter PLLs) and
+ * (3) topckgen (spi0_b_sel id27, CG_3) -- the only two
+ * nodes allowed a mediatek,hardware-voter phandle
+ * (binding), both pointing at &hw_ccf, as both drivers
+ * resolve it via mtk_clk_get_hwv_regmap() before
+ * registering anything; without it those clocks stay
+ * unregistered holes, never plain muxes. topckgen's
+ * mainpll/univpll parents register only via (2). (4)
+ * infra/pericfg (no 7.3 driver, voter phandle forbidden
+ * by the binding). Syscon regmap lookup does not honour
+ * status, so flipping (2) or (3) alone may vote through a
+ * disabled hw_ccf: (1)+(2)+(3) flip together or not at
+ * all, measured, with Deivison OK. The phandles below are
+ * inert while every node stays disabled.
  */
 
 / {
@@ -35,16 +40,19 @@
 			#clock-cells = <1>;
 			/*
 			 * spi0_b_sel (id 27) is a vendor HW-voter mux
-			 * gate voting through hw_ccf CG_3; without
-			 * this phandle it stays an unregistered hole,
-			 * never a plain mux. Node stays disabled
-			 * (NAO-FLASHABLE): do NOT flip topckgen alone,
-			 * syscon regmap lookup ignores status, so a
-			 * lone flip could vote blind. Flip together
-			 * with hw_ccf + apmixedsys, measured, with
-			 * Deivison OK. Binding forbids the voter
-			 * phandle on topckgen, so it is not present.
+			 * gate voting through hw_ccf CG_3;
+			 * clk-mt6899.c resolves this phandle via
+			 * mtk_clk_get_hwv_regmap() before registering
+			 * anything, and without it spi0_b_sel stays
+			 * an unregistered hole, never a plain mux.
+			 * Node stays disabled (NAO-FLASHABLE), so the
+			 * phandle is inert: do NOT flip topckgen
+			 * alone, syscon regmap lookup ignores
+			 * status, so a lone flip could vote blind.
+			 * Flip together with hw_ccf + apmixedsys,
+			 * measured, with Deivison OK.
 			 */
+			mediatek,hardware-voter = <&hw_ccf>;
 			status = "disabled";
 		};
 

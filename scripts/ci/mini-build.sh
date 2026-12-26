@@ -435,6 +435,11 @@ python3 "$ROOT/scripts/check-rodin-camera-disabled.py" "$ROOT"
 # IOMMU/SMI: 42 nos disabled x2 (fragmento+placa), zero iommus/
 # mediatek,larb, MTK_IOMMU off (sem driver data mt6899 no 7.3).
 python3 "$ROOT/scripts/check-rodin-iommu-smi-disabled.py" --root "$ROOT"
+# IOMMU binding+DT (lane F6): 3 bindings fecham os 7 compatibles
+# dos 42 nos; sem isto nao havia binding nenhum p/ dt-schema e um
+# fallback/vendor prop entrava silencioso. Fail-closed, HW=0.
+test -s "$ROOT/scripts/check-rodin-iommu-binding.py"
+python3 "$ROOT/scripts/check-rodin-iommu-binding.py" --root "$ROOT"
 # Clocks infra/topckgen/apmixed/pericfg: pais/fatores/ids exatos,
 # 4 nos disabled, voter so no apmixedsys. Checker existia orfao:
 # workflow so faz sintaxe de scripts/*.py e roda test_73_real_*.
@@ -480,6 +485,9 @@ python3 "$ROOT/scripts/check-rodin-defconfig-power.py"
 python3 "$ROOT/scripts/check_rodin_i2c_spi_disabled.py" --root "$ROOT"
 # Memoria: zram RAM-only, sem writeback/zswap/CMA (lane1803).
 python3 "$ROOT/scripts/check-rodin-memory-failclosed.py" --root "$ROOT"
+# Pinctrl binding==DT==driver (F5): reg/nomes const, 235 pins,
+# disabled, sem mediatek,eint/pinctrl-0; mutacao em qualquer lado FAIL.
+python3 "$ROOT/scripts/check-rodin-pinctrl-binding-dt.py" --root "$ROOT"
 # PWM/backlight: zero provedor/consumidor sem no DTS (lane1804).
 python3 "$ROOT/scripts/check-rodin-pwm-disabled.py" --root "$ROOT"
 # USB/HID (lane1810): checker existia mas ninguem invocava no CI
@@ -532,6 +540,9 @@ python3 "$ROOT/scripts/check-rodin-defconfig-power.py" --fragments "$ROOT/arch/a
 # ligado ou pin apagado/comentado (HW=0).
 # Clk estrangeiro: CS2000/PWM/RS9/VC3/VC5/XLNX off pinado, MT6899=y.
 python3 "$ROOT/scripts/check-rodin-clk-estrangeiro.py" --root "$ROOT"
+# Providers clk/pinctrl/iommu fail-closed (F7): censo fechado nos
+# espelhos/fragmentos/allowlist; estrangeiro religado = FAIL.
+python3 "$ROOT/scripts/check-rodin-providers-defconfig.py" --root "$ROOT"
 # DMA estrangeiro (FSL/MV/PL330/Xilinx/Qcom/DW) off, pin no defconfig+seed.
 python3 "$ROOT/scripts/check-rodin-dma-ext-disabled.py" --root "$ROOT"
 # TPM estrangeiro/HWRNG: 7 OFF pinados, zero no tpm/cr50/infineon.

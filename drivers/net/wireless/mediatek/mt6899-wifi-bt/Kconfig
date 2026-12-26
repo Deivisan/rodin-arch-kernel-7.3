@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 Wi-Fi/BT child skeleton -- Linux 7.3 rodin, NAO-FLASHABLE.
+# Default off; probe() refuses to bind (-EOPNOTSUPP) and the DTS
+# nodes are status="disabled" until connsys power/clock/firmware
+# are ported and measured.
+
+config MTK_WIFI_BT_MT6899
+	tristate "MediaTek MT6899 Wi-Fi/BT child skeleton (fail-closed)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on OF
+	help
+	  Vendor reg/IRQ tables for the MT6899 wifi@18000000 and
+	  bt@18800000 child nodes, with DT validation and a probe
+	  that always refuses to bind.  Provides no Wi-Fi, no
+	  Bluetooth, no firmware loading and no RF state.
+
+	  If unsure, say N.

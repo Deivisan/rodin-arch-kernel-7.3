@@ -116,7 +116,8 @@ for bad in ("writel(", "regmap_write(", "clk_prepare_enable("):
     check(bad not in code, f"sem efeito HW direto no driver: {bad}")
 
 # --- DTS: tudo disabled, voter em topckgen+apmixed, nunca flip solo ---
-check(dtsi.count('status = "disabled";') == 4, "4 nos disabled")
+check(dtsi.count('status = "disabled";') == 7,
+      "7 nos disabled (4 clock + 3 mmsys)")
 check('status = "okay"' not in dtsi, "nenhum status okay")
 check(dtsi.count("mediatek,hardware-voter = <&hw_ccf>;") == 2,
       "hardware-voter em topckgen + apmixedsys")

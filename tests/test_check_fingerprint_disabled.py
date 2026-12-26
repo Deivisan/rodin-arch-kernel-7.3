@@ -251,6 +251,35 @@ class CheckerTest(unittest.TestCase):
         shutil.rmtree(self.tmp / "drivers")
         self.assert_rejected("drivers/ missing = unprovable, fail closed")
 
+    def test_vendor_alias_sensor_driver_config_rejected(self):
+        # Same sensor class under vendor/model or short names must
+        # not slip past as an innocuous disabled node/driver/config.
+        for compat in ("goodix,gf3626", "egistec,et713",
+                       "silead,slfp", "xiaomi,fp"):
+            with self.subTest(compat=compat):
+                self.setUp()
+                self.append_rodin(
+                    f'\n/ {{\n\tsensor@0 {{\n\t\tcompatible = '
+                    f'"{compat}";\n\t\tstatus = "disabled";'
+                    '\n\t};\n};\n')
+                self.assert_rejected(f"alias sensor {compat}")
+        for name, text in (("fp.c", '{ .compatible = "goodix,gf3626" }'),
+                           ("fp.rs", 'compatible = "egistec,et713"')):
+            with self.subTest(driver=name):
+                self.setUp()
+                drv = self.tmp / "drivers" / "input" / name
+                drv.parent.mkdir(parents=True)
+                drv.write_text(text + "\n")
+                self.assert_rejected(f"alias driver {name}")
+        for sym in ("CONFIG_GOODIX_FP=y", "CONFIG_XIAOMI_FP=m",
+                    "CONFIG_MITEE=y", "CONFIG_TEE_DRIVERS=y"):
+            with self.subTest(sym=sym):
+                self.setUp()
+                cfg = (self.tmp / "arch" / "arm64" / "configs"
+                       / "rodin_defconfig")
+                cfg.write_text(cfg.read_text() + sym + "\n")
+                self.assert_rejected(sym)
+
     def test_empty_and_missing_input_rejected(self):
         empty = self.tmp / "empty.dts"
         empty.write_text("")

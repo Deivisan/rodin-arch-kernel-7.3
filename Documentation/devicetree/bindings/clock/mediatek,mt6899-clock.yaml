@@ -56,13 +56,20 @@ properties:
     $ref: /schemas/types.yaml#/definitions/phandle
     description: |
       Phandle to the hw_ccf hardware-voter syscon, only valid
-      for mediatek,mt6899-apmixedsys (enforced below). The mainpll,
+      for mediatek,mt6899-topckgen and
+      mediatek,mt6899-apmixedsys (enforced below); forbidden
+      on infra_infracfg_ao_reg and pericfg_ao, which have no
+      driver and no voter path. On apmixedsys the mainpll,
       univpll, mmpll, imgpll and tvdpll PLLs vote through
-      CG_9 of that region. topckgen must not carry it:
-      spi0_b_sel (id 27) stays an unregistered hole, never a
-      plain mux. Without this phandle those five PLLs stay
-      unregistered; they are never enabled through a plain
-      set/clr path or exposed as an ungated mux.
+      CG_9 of that region; on topckgen spi0_b_sel (id 27)
+      votes through CG_3. Both drivers resolve this phandle
+      via mtk_clk_get_hwv_regmap() before registering any
+      clock. Without it the five apmixedsys PLLs and
+      spi0_b_sel stay unregistered holes; they are never
+      enabled through a plain set/clr path or exposed as an
+      ungated mux. Carrying the phandle does not enable
+      anything: both nodes stay status = "disabled"
+      (NAO-FLASHABLE) until rates are measured.
 
 required:
   - compatible
@@ -85,6 +92,7 @@ allOf:
           not:
             contains:
               enum:
+                - mediatek,mt6899-topckgen
                 - mediatek,mt6899-apmixedsys
     then:
       properties:
@@ -95,8 +103,23 @@ additionalProperties: false
 examples:
   - |
     #include <dt-bindings/clock/mt6899-clk.h>
+    hw_ccf: syscon@10320000 {
+        compatible = "syscon";
+        reg = <0x0 0x10320000 0x0 0x1000>;
+    };
+
     apmixedsys: clock-controller@1000c000 {
         compatible = "mediatek,mt6899-apmixedsys";
-        reg = <0x1000c000 0x1000>;
+        reg = <0x0 0x1000c000 0x0 0x1000>;
         #clock-cells = <1>;
+        mediatek,hardware-voter = <&hw_ccf>;
+        status = "disabled";
+    };
+
+    topckgen: clock-controller@10000000 {
+        compatible = "mediatek,mt6899-topckgen";
+        reg = <0x0 0x10000000 0x0 0x1000>;
+        #clock-cells = <1>;
+        mediatek,hardware-voter = <&hw_ccf>;
+        status = "disabled";
     };

@@ -13,8 +13,9 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "scripts/check-rodin-clk-estrangeiro.py"
-BANNED = ("COMMON_CLK_CS2000_CP", "COMMON_CLK_RS9_PCIE",
-          "COMMON_CLK_VC3", "COMMON_CLK_VC5", "COMMON_CLK_XLNX_CLKWZRD")
+BANNED = ("COMMON_CLK_SCMI", "COMMON_CLK_SCPI", "COMMON_CLK_CS2000_CP",
+          "COMMON_CLK_PWM", "COMMON_CLK_RS9_PCIE", "COMMON_CLK_VC3",
+          "COMMON_CLK_VC5", "COMMON_CLK_XLNX_CLKWZRD")
 
 
 def run(root):
@@ -28,7 +29,8 @@ class TestClkEstrangeiro(unittest.TestCase):
         mini = (ROOT / "scripts/ci/mini-build.sh").read_text()
         self.assertIn("check-rodin-clk-estrangeiro.py", mini)
         for rel in ("arch/arm64/configs/rodin_defconfig",
-                    "arch/arm64/configs/seed-off.config"):
+                    "arch/arm64/configs/seed-off.config",
+                    "arch/arm64/configs/rodin-73-clk-ext.config"):
             lines = (ROOT / rel).read_text().splitlines()
             for sym in BANNED:
                 self.assertEqual(lines.count(f"# CONFIG_{sym} is not set"), 1)

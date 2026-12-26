@@ -13,7 +13,7 @@ OFF = ("PWM_MEDIATEK PWM_MTK_DISP PWM_CROS_EC PWM_XILINX BACKLIGHT_PWM "
        "BACKLIGHT_GPIO BACKLIGHT_QCOM_WLED BACKLIGHT_LP855X LEDS_PWM "
        "LEDS_PWM_MULTICOLOR INPUT_PWM_BEEPER INPUT_PWM_VIBRA").split()
 DEFCONFIG = ("CONFIG_PWM=y\nCONFIG_BACKLIGHT_CLASS_DEVICE=y\n"
-             "CONFIG_COMMON_CLK_PWM=y\n" + "".join(
+             "# CONFIG_COMMON_CLK_PWM is not set\n" + "".join(
                  f"# CONFIG_{s} is not set\n" for s in OFF))
 SENSORS = ('/ {\n\tirtx_pwm: irtx-pwm {\n'
            '\t\tcompatible = "mediatek,irtx-pwm";\n'

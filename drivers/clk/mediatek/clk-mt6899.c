@@ -258,38 +258,11 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 					   dev->of_node,
 					   &mt6899_top_lock, clk_data);
 		if (r)
-			goto unregister_muxes;
+			goto unregister_hwv_muxes;
 	} else {
 		dev_warn(dev,
 			 "no hardware-voter: spi0_b_sel unregistered\n");
 	}
-
-	if (hwv_regmap) {
-		r = mtk_clk_register_muxes(dev, top_hwv_muxes,
-					   ARRAY_SIZE(top_hwv_muxes),
-					   dev->of_node,
-					   &mt6899_top_lock, clk_data);
-		if (r)
-			goto unregister_muxes;
-	} else {
-		dev_warn(dev,
-			 "no hardware-voter: spi0_b_sel unregistered\n");
-	}
-
-	clk_data = mtk_alloc_clk_data(CLK_TOP_NR_CLK);
-	if (!clk_data)
-		return -ENOMEM;
-
-	r = mtk_clk_register_factors(top_divs, ARRAY_SIZE(top_divs),
-				     clk_data);
-	if (r)
-		goto free_clk_data;
-
-	r = mtk_clk_register_muxes(dev, top_muxes, ARRAY_SIZE(top_muxes),
-				   dev->of_node, &mt6899_top_lock,
-				   clk_data);
-	if (r)
-		goto unregister_factors;
 
 	r = of_clk_add_hw_provider(dev->of_node, of_clk_hw_onecell_get,
 				   clk_data);
