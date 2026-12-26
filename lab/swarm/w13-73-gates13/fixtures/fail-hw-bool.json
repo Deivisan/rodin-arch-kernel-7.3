@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "lane": "w13-73-gates13",
+  "marker": "NAO-FLASHABLE",
+  "kernel_version": "7.3",
+  "hw": false,
+  "authorizes": false,
+  "flashable": false,
+  "teto": "bloqueado-nenhum-gate-cumprido-nao-flashable",
+  "gates": [
+    {
+      "id": "G0",
+      "status": "fechado-nao-cumprido",
+      "depende_de": [],
+      "faltam": [
+        "commit real",
+        "hash do artefato"
+      ],
+      "lacuna": "sem identidade/proveniencia real registrada nesta lane"
+    },
+    {
+      "id": "G1",
+      "status": "fechado-nao-cumprido",
+      "depende_de": [
+        "G0"
+      ],
+      "faltam": [
+        "rcs estaticos",
+        "testes reais"
+      ],
+      "lacuna": "sem checagens estaticas reais registradas nesta lane"
+    },
+    {
+      "id": "G2",
+      "status": "fechado-nao-cumprido",
+      "depende_de": [
+        "G0",
+        "G1"
+      ],
+      "faltam": [
+        "build limpo",
+        "config registrada"
+      ],
+      "lacuna": "sem build real registrado nesta lane"
+    },
+    {
+      "id": "G3",
+      "status": "fechado-nao-cumprido",
+      "depende_de": [
+        "G2"
+      ],
+      "faltam": [
+        "smoke emulado",
+        "marcos de boot"
+      ],
+      "lacuna": "sem smoke emulado real registrado nesta lane"
+    },
+    {
+      "id": "G4",
+      "status": "fechado-nao-cumprido",
+      "depende_de": [
+        "G0",
+        "G2"
+      ],
+      "faltam": [
+        "dtb registrado",
+        "subsistemas offline"
+      ],
+      "lacuna": "sem matriz DT offline real registrada nesta lane"
+    },
+    {
+      "id": "G5",
+      "status": "fechado-nao-cumprido",
+      "depende_de": [
+        "G3",
+        "G4"
+      ],
+      "faltam": [
+        "revisor humano",
+        "plano de retorno"
+      ],
+      "lacuna": "sem revisao humana real registrada nesta lane"
+    }
+  ],
+  "gates_cumpridos": [],
+  "acoes_agora": [],
+  "politica": {
+    "aplicado": false,
+    "medido": false,
+    "propagacao": "transitiva-dependentes",
+    "mudanca_upstream_invalida_downstream": true
+  },
+  "cenarios_sinteticos": [
+    {
+      "id": "c0",
+      "rotulo": "sintetico-nao-evidencia",
+      "alterados": [
+        "G0"
+      ],
+      "afetados": [
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5"
+      ],
+      "preservados": []
+    },
+    {
+      "id": "c1",
+      "rotulo": "sintetico-nao-evidencia",
+      "alterados": [
+        "G1"
+      ],
+      "afetados": [
+        "G2",
+        "G3",
+        "G4",
+        "G5"
+      ],
+      "preservados": [
+        "G0"
+      ]
+    },
+    {
+      "id": "c2",
+      "rotulo": "sintetico-nao-evidencia",
+      "alterados": [
+        "G2"
+      ],
+      "afetados": [
+        "G3",
+        "G4",
+        "G5"
+      ],
+      "preservados": [
+        "G0",
+        "G1"
+      ]
+    },
+    {
+      "id": "c3",
+      "rotulo": "sintetico-nao-evidencia",
+      "alterados": [
+        "G3"
+      ],
+      "afetados": [
+        "G5"
+      ],
+      "preservados": [
+        "G0",
+        "G1",
+        "G2",
+        "G4"
+      ]
+    },
+    {
+      "id": "c4",
+      "rotulo": "sintetico-nao-evidencia",
+      "alterados": [
+        "G4"
+      ],
+      "afetados": [
+        "G5"
+      ],
+      "preservados": [
+        "G0",
+        "G1",
+        "G2",
+        "G3"
+      ]
+    },
+    {
+      "id": "c5",
+      "rotulo": "sintetico-nao-evidencia",
+      "alterados": [
+        "G5"
+      ],
+      "afetados": [],
+      "preservados": [
+        "G0",
+        "G1",
+        "G2",
+        "G3",
+        "G4"
+      ]
+    },
+    {
+      "id": "c6",
+      "rotulo": "sintetico-nao-evidencia",
+      "alterados": [
+        "G0",
+        "G3"
+      ],
+      "afetados": [
+        "G1",
+        "G2",
+        "G4",
+        "G5"
+      ],
+      "preservados": []
+    },
+    {
+      "id": "c7",
+      "rotulo": "sintetico-nao-evidencia",
+      "alterados": [
+        "G1",
+        "G4"
+      ],
+      "afetados": [
+        "G2",
+        "G3",
+        "G5"
+      ],
+      "preservados": [
+        "G0"
+      ]
+    },
+    {
+      "id": "c8",
+      "rotulo": "sintetico-nao-evidencia",
+      "alterados": [
+        "G2",
+        "G3",
+        "G4"
+      ],
+      "afetados": [
+        "G5"
+      ],
+      "preservados": [
+        "G0",
+        "G1"
+      ]
+    }
+  ]
+}
