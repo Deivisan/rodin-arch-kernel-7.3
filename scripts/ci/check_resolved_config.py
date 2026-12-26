@@ -80,6 +80,12 @@ VOLATILE_EXATOS = {
     "CONFIG_ARM64_BTI_KERNEL",
     "CONFIG_ARM64_LSUI",
     "CONFIG_WARN_CONTEXT_ANALYSIS",
+    # Probe de toolchain sem prefixo volatil (lane E10): as-instr
+    # (arch/arm64/Kconfig), ld-option e success NM/AR (init/arch
+    # Kconfig) variam com binutils/clang/lld, nao com driver.
+    "CONFIG_ARM64_AS_HAS_MTE",
+    "CONFIG_LD_ORPHAN_WARN",
+    "CONFIG_HAS_LTO_CLANG",
 }
 
 RE_ASSIGN = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$")
