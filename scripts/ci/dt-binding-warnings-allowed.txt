@@ -1,6 +1,10 @@
 # Warnings upstream conhecidos do dt-mk-schema (fase B), conjunto EXATO:
 # warning novo ou obsoleto = FAIL (dt-binding-upstream.py warnings).
 # Motivo: compatible fallback/arm e compatible ja descrito upstream
+# (mali/audio) + fallbacks mt6589-wdt/mtk-xhci/mtu3/xsphy descritos
+# upstream e reivindicados pelos schemas locais disabled-only
+# renomeados mt6899-xhci/mt6899-xsphy p/ nao colidir no overlay;
+# dt-validate casa os dois (mais estrito). Revisar ate 2027-01-31.
 # tambem constam nos schemas locais (mali: arm,mali-valhall-csf e o
 # fallback do example/DT; audio: mediatek,mtk-btcvsd-snd e um dos nos
 # do binding local). dt-validate casa os dois schemas (mais estrito,
@@ -8,3 +12,7 @@
 # nao reivindicar compatible alheio ou documentar dono.
 Warning: Duplicate compatible "arm,mali-valhall-csf" found in schemas matching "$id":
 Warning: Duplicate compatible "mediatek,mtk-btcvsd-snd" found in schemas matching "$id":
+Warning: Duplicate compatible "mediatek,mt6589-wdt" found in schemas matching "$id":
+Warning: Duplicate compatible "mediatek,mtk-xhci" found in schemas matching "$id":
+Warning: Duplicate compatible "mediatek,mtu3" found in schemas matching "$id":
+Warning: Duplicate compatible "mediatek,xsphy" found in schemas matching "$id":
