@@ -43,7 +43,7 @@ class IommuBindingGate(unittest.TestCase):
     def test_tree_passes(self):
         r = run(ROOT)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("3 bindings, 7 compatibles, 42 nos", r.stdout)
+        self.assertIn("4 bindings, 8 compatibles, 42 nos", r.stdout)
 
     def test_binding_removed_fails(self):
         self.assertNotEqual(self.mutated(FILES[1], None, None).returncode, 0)

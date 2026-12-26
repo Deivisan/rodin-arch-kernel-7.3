@@ -82,27 +82,35 @@ echo "DT_SCHEMA_FILES: $NSCHEMA bindings" | tee -a "$DTBS_OUT/resumo.txt"
 # lista @arquivo p/ checkers diretos (paths na arvore)
 sed "s|^|$TREE/|" "$DTBS_OUT/schema-files.txt" >"$DTBS_OUT/schema-paths.txt"
 
-# --- checkers diretos fail-closed (rc real, sem o || true do make) ---
-dt-doc-validate -n -u "$TREE/Documentation/devicetree/bindings" \
-	@"$DTBS_OUT/schema-paths.txt" >"$DTBS_OUT/dt-doc-validate.log" 2>&1
-yamllint -f parsable \
+# --- checkers diretos fail-closed (rc real, sem mascaramento) ---
+# Falha expoe o log no stdout do CI (artifact so sobe em verde).
+run_logged() { # $1=log, resto=comando
+	local log="$1"; shift
+	"$@" >"$log" 2>&1 || { cat "$log" >&2; return 1; }
+}
+run_logged "$DTBS_OUT/dt-doc-validate.log" \
+	dt-doc-validate -n -u "$TREE/Documentation/devicetree/bindings" \
+	@"$DTBS_OUT/schema-paths.txt"
+run_logged "$DTBS_OUT/yamllint.log" \
+	yamllint -f parsable \
 	-c "$TREE/Documentation/devicetree/bindings/.yamllint" \
-	$(cat "$DTBS_OUT/schema-paths.txt") >"$DTBS_OUT/yamllint.log" 2>&1
-python3 "$TREE/scripts/dtc/dt-check-style" \
-	@"$DTBS_OUT/schema-paths.txt" >"$DTBS_OUT/dt-check-style.log" 2>&1
+	$(cat "$DTBS_OUT/schema-paths.txt")
+run_logged "$DTBS_OUT/dt-check-style.log" \
+	python3 "$TREE/scripts/dtc/dt-check-style" \
+	@"$DTBS_OUT/schema-paths.txt"
 echo "dt-doc-validate/yamllint/dt-check-style: OK ($NSCHEMA)" \
 	| tee -a "$DTBS_OUT/resumo.txt"
 
 MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64 "LLVM=${LLVM_SUFFIX:-1}"
 	CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}" -j"$JOBS")
 mkdir -p "$OUT"
-"${MAKE[@]}" rodin_defconfig >"$DTBS_OUT/defconfig.log" 2>&1
+run_logged "$DTBS_OUT/defconfig.log" "${MAKE[@]}" rodin_defconfig
 test -s "$OUT/.config"
 
 # --- dt_binding_check upstream (schemas + examples) ---
 # rc do make nao basta (|| true interno): stamps obrigatorios abaixo.
-"${MAKE[@]}" dt_binding_check DT_SCHEMA_FILES="$SCHEMA_FILES" \
-	>"$DTBS_OUT/dt_binding_check.log" 2>&1
+run_logged "$DTBS_OUT/dt_binding_check.log" \
+	"${MAKE[@]}" dt_binding_check DT_SCHEMA_FILES="$SCHEMA_FILES"
 BIND_OUT="$OUT/Documentation/devicetree/bindings"
 for stamp in .dt-binding.checked .yamllint.checked .dt-style.checked; do
 	test -e "$BIND_OUT/$stamp" || {
