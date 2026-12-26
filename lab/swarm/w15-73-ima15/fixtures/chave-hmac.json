@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-ima15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CHAVE_REAL_PRESENTE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "evm.chave_hmac",
+  "valor": "x"
+ }
+}

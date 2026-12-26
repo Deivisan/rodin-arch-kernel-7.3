@@ -1,0 +1,112 @@
+{
+ "lane": "w15-73-ima15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_IMA15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "medicao_alegada": false,
+ "appraisal_alegado": false,
+ "hash_real_presente": false,
+ "notas": "Matriz objeto x acao apenas como desenho; hash null e nenhuma acao selecionada.",
+ "politica_selecionada_rodin": null,
+ "hash_algo_selecionado_rodin": null,
+ "template_selecionado_rodin": null,
+ "matriz": [
+  {
+   "objeto": "executavel",
+   "acao_candidata": "measure_candidato",
+   "template_candidato": "ima_ng_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "objeto": "executavel",
+   "acao_candidata": "appraise_candidato",
+   "template_candidato": "ima_sig_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "objeto": "biblioteca_mmap_exec",
+   "acao_candidata": "measure_candidato",
+   "template_candidato": "ima_ng_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "objeto": "modulo_kernel",
+   "acao_candidata": "appraise_candidato",
+   "template_candidato": "ima_sig_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "objeto": "firmware",
+   "acao_candidata": "measure_candidato",
+   "template_candidato": "ima_ng_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "objeto": "arquivo_critico",
+   "acao_candidata": "hash_candidato",
+   "template_candidato": "ima_ng_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "objeto": "dado_critico_kernel",
+   "acao_candidata": "measure_candidato",
+   "template_candidato": "ima_buf_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "objeto": "metadados_arquivo",
+   "acao_candidata": "evm_proteger_candidato",
+   "template_candidato": "evm_sig_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "objeto": "metadados_arquivo",
+   "acao_candidata": "evm_hmac_candidato",
+   "template_candidato": "evm_hmac_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "objeto": "boot_aggregate",
+   "acao_candidata": "measure_candidato",
+   "template_candidato": "ima_ng_candidato",
+   "hash": null,
+   "medicao": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  }
+ ]
+}

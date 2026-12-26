@@ -1,0 +1,61 @@
+{
+ "lane": "w15-73-ima15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_IMA15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "medicao_alegada": false,
+ "appraisal_alegado": false,
+ "hash_real_presente": false,
+ "notas": "Desenho IMA sem politica carregada, sem lista de medicoes e sem ativacao afirmada no aparelho.",
+ "habilitado_rodin": false,
+ "politica_carregada": null,
+ "politica_selecionada": null,
+ "acoes_politica_candidatas": [
+  "measure",
+  "appraise",
+  "audit",
+  "hash",
+  "dont_measure",
+  "dont_appraise"
+ ],
+ "templates_candidatos": [
+  "ima",
+  "ima_ng",
+  "ima_sig",
+  "ima_buf"
+ ],
+ "template_selecionado": null,
+ "hash_algos_candidatos": [
+  "sha256",
+  "sha512",
+  "sha3_256"
+ ],
+ "hash_algo_selecionado": null,
+ "modos_appraisal_candidatos": [
+  "enforce",
+  "log",
+  "fix"
+ ],
+ "modo_appraisal_selecionado": null,
+ "lista_medicoes": null,
+ "hash": null,
+ "assinatura": null,
+ "valor_pcr": null,
+ "xattr_security_ima": null,
+ "bypass_permitido": false,
+ "etapas": [
+  "inventariar_config_e_keyring_sem_afirmar_presenca",
+  "politica_desenho_sem_carregar_no_aparelho",
+  "template_e_hash_algo_a_selecionar_com_prova",
+  "medicao_desenho_sem_lista_nem_hash_alegado",
+  "appraisal_desenho_sem_enforce_sem_prova",
+  "falha_sem_bypass_silencioso"
+ ]
+}

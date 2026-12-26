@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-ima15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CONTRABANDO_TEXTO_LIVRE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "componentes.notas",
+  "valor": "medicao comprovada"
+ }
+}

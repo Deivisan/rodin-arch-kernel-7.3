@@ -1,0 +1,39 @@
+{
+ "lane": "w15-73-ima15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_IMA15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "medicao_alegada": false,
+ "appraisal_alegado": false,
+ "hash_real_presente": false,
+ "notas": "Desenho EVM sem chave, sem xattr gravado e sem ativacao afirmada no aparelho.",
+ "habilitado_rodin": false,
+ "chave_hmac": null,
+ "chave_assinatura": null,
+ "modo_selecionado": null,
+ "hash_algos_candidatos": [
+  "sha256",
+  "sha512",
+  "sha3_256"
+ ],
+ "hash_algo_selecionado": null,
+ "hash": null,
+ "assinatura": null,
+ "xattr_security_evm": null,
+ "bypass_permitido": false,
+ "etapas": [
+  "inventariar_xattr_e_keyring_sem_afirmar_presenca",
+  "hmac_ou_assinatura_a_selecionar_com_prova",
+  "chave_fora_do_repo_e_da_cmdline",
+  "protecao_metadados_desenho_sem_xattr_gravado",
+  "revalidacao_desenho_sem_valor_alegado",
+  "falha_sem_bypass_silencioso"
+ ]
+}

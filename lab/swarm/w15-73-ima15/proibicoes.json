@@ -1,0 +1,93 @@
+{
+ "lane": "w15-73-ima15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_IMA15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "medicao_alegada": false,
+ "appraisal_alegado": false,
+ "hash_real_presente": false,
+ "notas": "Proibicoes fail-closed da lane ima15.",
+ "proibidas": [
+  {
+   "codigo": "ALEGAR_IMA_PRESENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_IMA_AUSENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_EVM_PRESENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_EVM_AUSENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_MEDICAO_SEM_LISTA_E_HASH_HW",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_APPRAISAL_ENFORCE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_PCR_EXTEND_SEM_TPM_PROVADO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SELECIONAR_POLITICA_PARA_RODIN_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SELECIONAR_HASH_ALGO_PARA_RODIN_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "HABILITAR_IMA_NO_RODIN_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "HABILITAR_EVM_NO_RODIN_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CHAVE_OU_ASSINATURA_REAL_EM_REPO_DOC_OU_FIXTURE",
+   "bloqueada": true
+  },
+  {
+   "codigo": "GRAVAR_XATTR_SECURITY_IMA_OU_EVM_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BYPASS_APPRAISAL_SILENCIOSO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DESABILITAR_INTEGRIDADE_EXISTENTE_SEM_PROVA",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "alegar_presenca_ima_evm",
+  "alegar_ausencia_ima_evm",
+  "alegar_medicao",
+  "alegar_appraisal_enforce",
+  "alegar_pcr_extend",
+  "selecionar_politica_rodin",
+  "selecionar_hash_algo_rodin",
+  "habilitar_ima",
+  "habilitar_evm",
+  "gravar_chave_ou_assinatura",
+  "gravar_xattr_integridade",
+  "bypass_appraisal"
+ ]
+}
