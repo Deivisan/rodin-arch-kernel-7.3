@@ -23,4 +23,8 @@ jobs:
             exit 1
           fi
           bash -n scripts/qemu-smoke-rodin.sh
-          bash scripts/qemu-smoke-rodin.sh --self-test
+          # self-test prova so os negativos; boot real e no job kernel-mini
+          # do mini-build.yml. Verde aqui NAO e prova de boot.
+          bash scripts/qemu-smoke-rodin.sh --self-test | tee /tmp/qemu-selftest.log
+          grep -q "QEMU_SMOKE_SELFTEST_OK" /tmp/qemu-selftest.log
+          echo "NOTA: self-test apenas; sem Image bootada neste workflow"

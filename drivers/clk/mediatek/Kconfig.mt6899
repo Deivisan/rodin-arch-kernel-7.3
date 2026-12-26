@@ -8,8 +8,7 @@ config COMMON_CLK_MT6899
 	tristate "Clock driver for MediaTek MT6899"
 	depends on ARM64 || COMPILE_TEST
 	select COMMON_CLK_MEDIATEK
-	select COMMON_CLK_MEDIATEK_PLL
-	select COMMON_CLK_MEDIATEK_PLLFHCTL
+	select COMMON_CLK_MEDIATEK_FHCTL
 	select REGMAP_MMIO
 	help
 	  This driver supports MediaTek MT6899 topckgen mux

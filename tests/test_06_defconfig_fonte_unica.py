@@ -35,8 +35,7 @@ class TestFonteUnica(unittest.TestCase):
 
     def test_kconfig_select_e_builtin(self):
         clk = (ROOT / "drivers/clk/mediatek/Kconfig.mt6899").read_text()
-        for sel in ("COMMON_CLK_MEDIATEK", "COMMON_CLK_MEDIATEK_PLL",
-                    "COMMON_CLK_MEDIATEK_PLLFHCTL"):
+        for sel in ("COMMON_CLK_MEDIATEK", "COMMON_CLK_MEDIATEK_FHCTL"):
             self.assertIn(f"select {sel}", clk)
         pin = (ROOT / "drivers/pinctrl/mediatek/Kconfig.mt6899").read_text()
         self.assertNotIn("Say M if unsure", pin)

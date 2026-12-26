@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Expanded fail-closed DTB/DTS status checker for rodin (MT6899), kernel 7.3.
+
+NAO-FLASHABLE, HW=0: offline validation only; authorises no flash, reboot,
+slot switch or UFS write.
+
+Why this exists (lane05 audit of scripts/build-rodin-dtb.sh):
+  The build script claims "exactly 1 okay node (uart0)" but only samples a
+  hardcoded list of 58 paths.  The preprocessed rodin DTS has 159 unique
+  nodes carrying a status property (158 disabled + 1 okay), so 101 nodes
+  (88 with no disabled ancestor) could flip to "okay" and the script would
+  still pass -- including ufsphy@112a0000, mmc@11242000, scp@1c400000,
+  pcie@16910000/16940000, the i2c buses that parent checked children, and
+  spmi main-pmic@4.  It also never checks that the single counted "okay"
+  actually is uart0, treats legacy status="ok" (also "available" to
+  of_device_is_available()) as not-okay, ignores nodes with no status at
+  all (implicitly available), and checks regulator-always-on on exactly
+  one of ~70 regulator nodes.
+
+This checker enumerates *every* node instead of sampling:
+  R1  exactly one explicit status="okay", and it is /soc/serial@11001000
+      (uart0); uart1-uart3 present and disabled.
+  R2  every other explicit status is exactly "disabled" ("ok", "fail",
+      "", anything else fails closed).
+  R3  implicit-okay guard: a node with both compatible and reg, no status,
+      and no disabled ancestor is probeable by the kernel -> fail, unless
+      it matches the structural allowlist (cpus, GIC, timer/psci/clocks).
+  R4  reserved-memory: the four vendor dynamic pools present+disabled,
+      pmsg@6ec00000 reg exact, and no LK-owned region described
+      (scp_share / atf / tee / videolfb / framebuffer) -- the rule the
+      build script comments on but never checks.
+  R5  no regulator-always-on / regulator-boot-on anywhere in the tree.
+  R6  chosen stdout-path/bootargs still point at uart0 (serial0 /
+      0x11001000), when a chosen node is present.
+
+Inputs (no dtc/fdtget dependency -- this VM has neither):
+  *.dtb   parsed as a raw FDT blob (magic/bounds/tokens validated).
+  *.dts   preprocessed DTS text (cpp output, e.g. mt6899-rodin.pre.dts);
+          labels and &label overrides are resolved, last status wins,
+          matching dtc merge semantics for status purposes.
+  --audit-script PATH   additionally diff a build script's hardcoded
+          fdtget path list against the real status-node census and fail
+          if any status node is unchecked or any listed path is stale.
+
+Exit 0 = pass, 1 = any violation / unreadable / malformed input.
+"""
+import argparse
+import re
+import struct
+import sys
+
+UART0 = "/soc/serial@11001000"
+UARTS = ["/soc/serial@1100%d000" % i for i in range(1, 5)]
+RESERVED_POOLS = [
+    "/reserved-memory/mkp-kernel-code-protection-memory",
+    "/reserved-memory/ccci-dpmaif-cache-memory",
+    "/reserved-memory/ccci-dpmaif-nocache-memory",
+    "/reserved-memory/ssmr-reserved-cma-memory",
+]
+PMSG = "/reserved-memory/pmsg@6ec00000"
+PMSG_REG = (0, 0x6EC00000, 0, 0x410000)
+LK_RESERVED_HINTS = ("scp_share", "scp-share", "atf", "tee", "videolfb",
+                     "framebuffer", "lk-")
+# Structural nodes that are legitimately available without a status:
+# CPUs, the GIC, architected timer, PSCI, fixed clocks, root/soc/odm.
+IMPLICIT_OK_ALLOW = [
+    re.compile(r"^/$"), re.compile(r"^/soc$"), re.compile(r"^/odm$"),
+    re.compile(r"^/cpus(/|$)"), re.compile(r"^/interrupt-controller@"),
+    re.compile(r"^/timer$"), re.compile(r"^/psci$"),
+    re.compile(r"^/clk(13|26)m$"), re.compile(r"^/aliases$"),
+    re.compile(r"^/chosen$"), re.compile(r"^/memory@"),
+    re.compile(r"^/reserved-memory(/|$)"), re.compile(r"^/thermal-zones(/|$)"),
+    re.compile(r"^/__symbols__$"), re.compile(r"^/__fixups__$"),
+    re.compile(r"^/__local_fixups__(/|$)"),
+]
+
+
+class Fail(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- FDT input
+def parse_dtb(data):
+    if not isinstance(data, (bytes, bytearray)) or len(data) < 40:
+        raise Fail("dtb: empty or shorter than FDT header")
+    magic, totalsize, off_struct, off_strings, _off_rsv, _ver, _compat, \
+        _boot_cpuid, size_strings, size_struct = struct.unpack(
+            ">10I", bytes(data[:40]))
+    if magic != 0xD00DFEED:
+        raise Fail("dtb: bad magic %#010x" % magic)
+    if totalsize > len(data) or totalsize < 40:
+        raise Fail("dtb: totalsize %d vs file %d" % (totalsize, len(data)))
+    if off_struct + size_struct > totalsize or \
+            off_strings + size_strings > totalsize:
+        raise Fail("dtb: struct/strings block out of bounds")
+    strings = bytes(data[off_strings:off_strings + size_strings])
+
+    def prop_name(off):
+        if off >= len(strings):
+            raise Fail("dtb: property name offset out of bounds")
+        end = strings.find(b"\0", off)
+        if end < 0:
+            raise Fail("dtb: unterminated property name")
+        return strings[off:end].decode("utf-8", "strict")
+
+    nodes = {}
+    stack = []
+    pos, end_struct = off_struct, off_struct + size_struct
+    seen_end = False
+    while pos + 4 <= end_struct:
+        (token,) = struct.unpack(">I", bytes(data[pos:pos + 4]))
+        pos += 4
+        if token == 1:  # BEGIN_NODE
+            end = data.find(b"\0", pos, end_struct)
+            if end < 0:
+                raise Fail("dtb: unterminated node name")
+            name = bytes(data[pos:end]).decode("utf-8", "strict")
+            pos = (end + 4) & ~3
+            if not stack:
+                path = "/"
+                if name not in ("", "/"):
+                    raise Fail("dtb: root node named %r" % name)
+            else:
+                if not name or "/" in name:
+                    raise Fail("dtb: bad node name %r" % name)
+                path = stack[-1].rstrip("/") + "/" + name
+            if path in nodes:
+                raise Fail("dtb: duplicate node %s" % path)
+            nodes[path] = {}
+            stack.append(path)
+        elif token == 2:  # END_NODE
+            if not stack:
+                raise Fail("dtb: END_NODE with empty stack")
+            stack.pop()
+        elif token == 3:  # PROP
+            if not stack or pos + 8 > end_struct:
+                raise Fail("dtb: PROP outside node / truncated")
+            length, name_off = struct.unpack(
+                ">2I", bytes(data[pos:pos + 8]))
+            pos += 8
+            if pos + length > end_struct:
+                raise Fail("dtb: PROP value out of bounds")
+            nodes[stack[-1]][prop_name(name_off)] = bytes(data[pos:pos + length])
+            pos = (pos + length + 3) & ~3
+        elif token == 4:  # NOP
+            continue
+        elif token == 9:  # END
+            seen_end = True
+            break
+        else:
+            raise Fail("dtb: unknown token %d" % token)
+    if not seen_end or stack or "/" not in nodes:
+        raise Fail("dtb: truncated structure block")
+    return nodes
+
+
+def _dtb_str(raw):
+    return raw.split(b"\0")[0].decode("utf-8", "strict")
+
+
+def _dtb_cells(raw):
+    if len(raw) % 4:
+        raise Fail("dtb: cell property not multiple of 4 bytes")
+    return struct.unpack(">%dI" % (len(raw) // 4), raw) if raw else ()
+
+
+def normalise_dtb(nodes):
+    out = {}
+    for path, props in nodes.items():
+        rec = {"props": set(props)}
+        if "status" in props:
+            rec["status"] = _dtb_str(props["status"])
+        if "reg" in props:
+            rec["reg"] = _dtb_cells(props["reg"])
+        for key in ("stdout-path", "bootargs"):
+            if key in props:
+                rec[key] = _dtb_str(props[key])
+        out[path] = rec
+    return out
+
+
+# ---------------------------------------------------------------- DTS input
+def parse_dts(text):
+    if not isinstance(text, str) or not text.strip():
+        raise Fail("dts: empty input")
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"^#.*$", "", text, flags=re.M)
+    parts, cur, inq = [], "", False
+    for ch in text:
+        if ch == '"':
+            inq = not inq
+        if not inq and ch in "{};":
+            parts.append((cur.strip(), ch))
+            cur = ""
+        else:
+            cur += ch
+    if inq:
+        raise Fail("dts: unterminated string")
+    nodes, labels, stack = {}, {}, []
+    for stmt, delim in parts:
+        if delim == "{":
+            s = stmt.split(";")[-1].strip()
+            if s == "/" or s.endswith("/dts-v1/"):
+                stack.append("/")
+                nodes.setdefault("/", {"props": set()})
+            elif s.startswith("&"):
+                lab = s[1:].strip()
+                if lab not in labels:
+                    raise Fail("dts: override of unknown label &%s" % lab)
+                stack.append(labels[lab])
+                nodes.setdefault(labels[lab], {"props": set()})
+            else:
+                m = re.match(r"(?:([\w-]+)\s*:\s*)?([\w@,.\-+]+)$", s)
+                if not m:
+                    raise Fail("dts: unparsable node header %r" % s[:80])
+                lab, name = m.groups()
+                parent = stack[-1] if stack else "/"
+                path = parent.rstrip("/") + "/" + name
+                stack.append(path)
+                nodes.setdefault(path, {"props": set()})
+                if lab:
+                    labels[lab] = path
+        elif delim == "}":
+            if not stack:
+                raise Fail("dts: unbalanced closing brace")
+            stack.pop()
+        else:  # ';'
+            if not stack or not stmt:
+                continue
+            rec = nodes.setdefault(stack[-1], {"props": set()})
+            m = re.match(r"([\w,.\-+]+)\s*(?:=(.*))?$", stmt, flags=re.S)
+            if not m:
+                continue
+            prop, val = m.group(1), (m.group(2) or "").strip()
+            rec["props"].add(prop)
+            if prop == "status":
+                sm = re.fullmatch(r'"([^"]*)"', val)
+                if not sm:
+                    raise Fail("dts: non-string status at %s" % stack[-1])
+                rec["status"] = sm.group(1)  # last assignment wins
+            elif prop == "reg":
+                cells = re.findall(r"0[xX][0-9a-fA-F]+|\d+", val)
+                rec["reg"] = tuple(int(c, 0) for c in cells)
+            elif prop in ("stdout-path", "bootargs"):
+                sm = re.search(r'"([^"]*)"', val)
+                if sm:
+                    rec[prop] = sm.group(1)
+    if stack or "/" not in nodes:
+        raise Fail("dts: unbalanced braces / no root node")
+    return nodes
+
+
+# ------------------------------------------------------------------- checks
+def check(nodes):
+    """Return list of violation strings (empty = pass)."""
+    bad = []
+    status = {p: r["status"] for p, r in nodes.items() if "status" in r}
+    okay = sorted(p for p, s in status.items() if s == "okay")
+    if okay != [UART0]:
+        bad.append("R1 explicit okay nodes %r, want exactly [%s]"
+                   % (okay, UART0))
+    for path in UARTS:
+        if path not in nodes:
+            bad.append("R1 uart node missing: %s" % path)
+        elif path != UART0 and status.get(path) != "disabled":
+            bad.append("R1 %s status=%r, want disabled"
+                       % (path, status.get(path)))
+    for path, st in sorted(status.items()):
+        if st not in ("okay", "disabled"):
+            bad.append("R2 %s status=%r (only okay/disabled allowed; "
+                       "'ok' also probes)" % (path, st))
+
+    def ancestor_disabled(path):
+        parts = path.split("/")
+        return any(status.get("/".join(parts[:i])) == "disabled"
+                   for i in range(2, len(parts)))
+
+    for path, rec in sorted(nodes.items()):
+        if "status" in rec or ancestor_disabled(path):
+            continue
+        if {"compatible", "reg"} <= rec["props"] and not any(
+                rx.search(path) for rx in IMPLICIT_OK_ALLOW):
+            bad.append("R3 implicit-okay probeable node (compatible+reg, "
+                       "no status): %s" % path)
+        for prop in ("regulator-always-on", "regulator-boot-on"):
+            if prop in rec["props"]:
+                bad.append("R5 %s present on %s" % (prop, path))
+    # R5 also under disabled parents: the property must not exist at all,
+    # so a later parent flip cannot silently power a rail.
+    for path, rec in sorted(nodes.items()):
+        if ancestor_disabled(path) or "status" in rec:
+            for prop in ("regulator-always-on", "regulator-boot-on"):
+                if prop in rec["props"]:
+                    bad.append("R5 %s present on %s" % (prop, path))
+    for pool in RESERVED_POOLS:
+        if status.get(pool) != "disabled":
+            bad.append("R4 reserved pool %s status=%r, want disabled"
+                       % (pool, status.get(pool)))
+    if PMSG not in nodes:
+        bad.append("R4 %s missing" % PMSG)
+    elif tuple(nodes[PMSG].get("reg", ())) != PMSG_REG:
+        bad.append("R4 %s reg=%r, want %r"
+                   % (PMSG, nodes[PMSG].get("reg"), PMSG_REG))
+    for path in nodes:
+        if path.startswith("/reserved-memory/") and path != PMSG and \
+                any(h in path.rsplit("/", 1)[-1] for h in LK_RESERVED_HINTS):
+            bad.append("R4 LK-owned reserved region described: %s" % path)
+    chosen = nodes.get("/chosen", {})
+    if "stdout-path" in chosen and \
+            not chosen["stdout-path"].startswith(("serial0", UART0)):
+        bad.append("R6 chosen stdout-path=%r, want serial0/uart0"
+                   % chosen["stdout-path"])
+    if "bootargs" in chosen and "0x11001000" not in chosen["bootargs"]:
+        bad.append("R6 chosen bootargs lacks uart0 earlycon 0x11001000: %r"
+                   % chosen["bootargs"])
+    return bad
+
+
+def audit_script(script_text, nodes):
+    """Diff a build script's hardcoded fdtget list vs the status census."""
+    status_paths = {p for p, r in nodes.items() if "status" in r}
+    listed = set()
+    for m in re.finditer(r"for path in ([^;]+); do", script_text, re.S):
+        listed.update(t for t in m.group(1).split() if t.startswith("/"))
+    # uart loop + reserved-memory loop are spelled differently in the script
+    if "serial@1100" in script_text:
+        listed.update(UARTS)
+    listed.update(p for p in RESERVED_POOLS if p in script_text)
+    unchecked = sorted(status_paths - listed)
+    stale = sorted(listed - status_paths)
+    return listed, unchecked, stale
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("input", help="compiled .dtb or preprocessed .dts")
+    ap.add_argument("--audit-script", metavar="PATH",
+                    help="also fail if this script's hardcoded path list "
+                         "does not cover every status node")
+    args = ap.parse_args(argv)
+    try:
+        with open(args.input, "rb") as fh:
+            data = fh.read()
+        if data[:4] == b"\xd0\x0d\xfe\xed" or args.input.endswith(".dtb"):
+            nodes = normalise_dtb(parse_dtb(data))
+            kind = "dtb"
+        else:
+            nodes = parse_dts(data.decode("utf-8", "strict"))
+            kind = "dts"
+    except (OSError, UnicodeDecodeError, Fail) as exc:
+        print("FAIL: %s" % exc, file=sys.stderr)
+        return 1
+    status = {p: r["status"] for p, r in nodes.items() if "status" in r}
+    print("%s: %d nodes, %d with status (%d disabled, %d okay)"
+          % (kind, len(nodes), len(status),
+             sum(1 for s in status.values() if s == "disabled"),
+             sum(1 for s in status.values() if s == "okay")))
+    bad = check(nodes)
+    if args.audit_script:
+        try:
+            with open(args.audit_script) as fh:
+                listed, unchecked, stale = audit_script(fh.read(), nodes)
+        except OSError as exc:
+            print("FAIL: %s" % exc, file=sys.stderr)
+            return 1
+        print("audit: script lists %d paths, census %d status nodes, "
+              "unchecked %d, stale %d"
+              % (len(listed), len(status), len(unchecked), len(stale)))
+        for path in unchecked:
+            bad.append("COVERAGE status node not checked by script: %s" % path)
+        for path in stale:
+            bad.append("COVERAGE script lists non-status/missing node: %s"
+                       % path)
+    for line in bad:
+        print("FAIL: %s" % line, file=sys.stderr)
+    if bad:
+        return 1
+    print("verify OK: exactly 1 okay node (%s), all %d other status nodes "
+          "disabled, no implicit-okay/regulator/reserved violations"
+          % (UART0, len(status) - 1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -96,7 +96,7 @@ class QemuSmokeRodinTest(unittest.TestCase):
         r = subprocess.run(["bash", str(SCRIPT), "--self-test"],
                            capture_output=True, text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("11/11", r.stdout)
+        self.assertIn("25/25", r.stdout)
 
     def test_virt_mode_omits_dtb_and_uses_pl011_earlycon(self):
         with tempfile.TemporaryDirectory() as t:
@@ -120,6 +120,42 @@ class QemuSmokeRodinTest(unittest.TestCase):
             r = self.run_smoke(d, stub, "Linux version 7.3.11\nInternal error: synchronous external abort\npc : gic_of_init+0x78\nKernel panic - not syncing: Attempted to kill the idle task!")
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("gic_of_init", r.stderr)
+
+    def test_fail_stale_log_not_reused(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, "exit 1\n")
+            (d / "stale.log").write_text("Linux version 7.3\nRun /init\n")
+            r = self.run_smoke(d, stub, "", extra_env={"QEMU_SMOKE_LOG": str(d / "stale.log")})
+            self.assertNotEqual(r.returncode, 0)
+
+    def test_fail_initramfs_without_run_init(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            (d / "initrd").write_bytes(b"070701" + b"0" * 104)
+            stub = make_stub(d, STUB_LOG)
+            env = dict(os.environ, QEMU_BIN=str(stub), QEMU_SMOKE_TIMEOUT="3",
+                       STUB_LINES="Linux version 7.3\nKernel panic: VFS: Unable to mount root fs",
+                       STUB_RC="0")
+            r = subprocess.run(["bash", str(SCRIPT), str(d / "Image"),
+                                str(d / "rodin.dtb"), str(d / "initrd")],
+                               capture_output=True, text=True, timeout=30, env=env)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("Run /init", r.stderr)
+
+    def test_fail_gic_abort_even_with_vfs_marker(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            r = self.run_smoke(d, stub, "Linux version 7.3\nsynchronous external abort\ngic_of_init\nKernel panic: VFS: Unable to mount root fs")
+            self.assertNotEqual(r.returncode, 0)
+
+    def test_fail_panic_before_late_marker(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            r = self.run_smoke(d, stub, "Linux version 7.3\nKernel panic - not syncing: early\nRun /init")
+            self.assertNotEqual(r.returncode, 0)
 
     def test_timeout_over_60_rejected(self):
         with tempfile.TemporaryDirectory() as t:

@@ -7,6 +7,9 @@ simbolo em silencio) e o mini-build tem que provar simbolo no
 System.map do Image sem gerar .ko. Prova de compilacao e do CI.
 """
 import pathlib
+import subprocess
+import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -54,6 +57,44 @@ class TestClkPinctrlImage(unittest.TestCase):
         self.assertIn("return -ENODEV", pin)
         dtsi = read("arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi")
         self.assertNotIn('status = "okay"', dtsi)
+
+    def test_injetor_todas_linhas_obj_idempotente(self):
+        # Regressao CI cce2bc1: fragmento pinctrl ganhou 2a linha
+        # obj- (EINT data-only) e o injetor exigia exatamente 1,
+        # derrubando o mini-build antes do defconfig.
+        pin_mk = read("drivers/pinctrl/mediatek/Makefile.mt6899")
+        obj = [ln for ln in pin_mk.splitlines()
+               if ln.startswith("obj-")]
+        self.assertEqual(len(obj), 2)
+        self.assertIn("obj-$(CONFIG_EINT_MTK_MT6899) "
+                      "+= mtk-eint-mt6899.o", obj)
+        script = read("scripts/ci/mini-build.sh")
+        self.assertIn("inject_mt6899_overlay.py", script)
+        self.assertIn("mtk-eint-mt6899.c", script)
+        self.assertIn("mtk-eint-mt6899.h", script)
+        with tempfile.TemporaryDirectory() as td:
+            tree = pathlib.Path(td)
+            for rel in ("drivers/clk/mediatek",
+                        "drivers/pinctrl/mediatek"):
+                (tree / rel).mkdir(parents=True)
+                (tree / rel / "Kconfig").write_text(
+                    'menu "x"\n\nendmenu\n')
+                (tree / rel / "Makefile").write_text("# base\n")
+            cmd = [sys.executable,
+                   str(ROOT / "scripts/ci/inject_mt6899_overlay.py"),
+                   str(ROOT), td]
+            for _ in range(2):  # idempotente: 2a vez nao duplica
+                r = subprocess.run(cmd, capture_output=True,
+                                   text=True, timeout=30)
+                self.assertEqual(r.returncode, 0, r.stderr)
+            mk = (tree / "drivers/pinctrl/mediatek"
+                  / "Makefile").read_text().splitlines()
+            for line in obj:
+                self.assertEqual(mk.count(line), 1, line)
+            kcfg = (tree / "drivers/pinctrl/mediatek"
+                    / "Kconfig").read_text()
+            self.assertEqual(kcfg.count("config PINCTRL_MT6899"), 1)
+            self.assertEqual(kcfg.count("config EINT_MTK_MT6899"), 1)
 
     def test_mini_build_linka_image(self):
         text = read("scripts/ci/mini-build.sh")
