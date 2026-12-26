@@ -1,0 +1,14 @@
+{
+  "expect": "E_RETRY_SUM",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "retry_policy",
+        "total_backoff_ms"
+      ],
+      6999
+    ]
+  ],
+  "delete": []
+}

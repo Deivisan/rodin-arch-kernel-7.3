@@ -1,0 +1,13 @@
+{
+  "expect": "E_DECISION_TABLE",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "decision_table"
+      ],
+      []
+    ]
+  ],
+  "delete": []
+}

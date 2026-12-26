@@ -1,0 +1,14 @@
+{
+  "expect": "E_RETRY_DETERMINISTIC",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "retry_policy",
+        "deterministic_retry"
+      ],
+      true
+    ]
+  ],
+  "delete": []
+}

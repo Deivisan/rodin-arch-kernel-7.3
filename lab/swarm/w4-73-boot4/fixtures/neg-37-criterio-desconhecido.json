@@ -1,0 +1,17 @@
+{
+  "expect": "E_CRITERION_SET",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "gates",
+        0,
+        "criteria",
+        0,
+        "id"
+      ],
+      "C-Y1-INVENTADO"
+    ]
+  ],
+  "delete": []
+}

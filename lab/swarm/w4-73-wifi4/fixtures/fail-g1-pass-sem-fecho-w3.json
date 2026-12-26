@@ -1,0 +1,235 @@
+{
+  "esperado": "FAIL",
+  "manifesto": {
+    "auth": {
+      "ca_validation": "required-design",
+      "downgrade_protection": "required-design",
+      "enterprise_eap": "tls-only-design",
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w4-73-wifi4.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "modes": [
+        {
+          "mode": "open",
+          "status": "forbidden-design"
+        },
+        {
+          "mode": "wep",
+          "status": "forbidden-design"
+        },
+        {
+          "mode": "tkip",
+          "status": "forbidden-design"
+        },
+        {
+          "mode": "wpa2-psk",
+          "status": "allowed-design"
+        },
+        {
+          "mode": "wpa3-sae",
+          "status": "verified-offline"
+        },
+        {
+          "mode": "wpa2-wpa3-transition",
+          "status": "allowed-design"
+        },
+        {
+          "mode": "owe",
+          "status": "allowed-design"
+        },
+        {
+          "mode": "wpa2-enterprise",
+          "status": "allowed-design"
+        },
+        {
+          "mode": "wpa3-enterprise",
+          "status": "allowed-design"
+        }
+      ],
+      "pmf": "required-design",
+      "wps": "disabled-design"
+    },
+    "authorizes_flash": false,
+    "band_policy": {
+      "band_preference": "prefer-5ghz-design",
+      "bands": [
+        {
+          "band": "2.4ghz",
+          "status": "allowed-design"
+        },
+        {
+          "band": "5ghz",
+          "status": "verified-offline"
+        },
+        {
+          "band": "6ghz",
+          "status": "forbidden-design"
+        }
+      ],
+      "channel_width": "20-40-80-design",
+      "dfs_channels": "disabled-design",
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w4-73-wifi4.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "phy": [
+        {
+          "phy": "ht",
+          "status": "allowed-design"
+        },
+        {
+          "phy": "vht",
+          "status": "allowed-design"
+        },
+        {
+          "phy": "he",
+          "status": "allowed-design"
+        },
+        {
+          "phy": "eht",
+          "status": "forbidden-design"
+        }
+      ]
+    },
+    "claimed_verdict": "NAO-FLASHABLE",
+    "credentials": {
+      "cert_storage": "system-ca-design",
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w4-73-wifi4.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "manager": "networkmanager-design",
+      "passphrase_policy": "required-design",
+      "psk_in_manifest": false,
+      "status": "verified-offline",
+      "storage": "keyring-design",
+      "supplicant": "wpa-supplicant-design"
+    },
+    "device": "rodin",
+    "executes_hardware": false,
+    "flashable": false,
+    "forbidden_actions": [
+      "flash",
+      "reboot",
+      "ufs-write",
+      "gpt-write",
+      "dl0-playback",
+      "rf-on",
+      "firmware-load",
+      "scan",
+      "connect",
+      "roam-test",
+      "credential-use"
+    ],
+    "gates": [
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w4-73-wifi4.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G0",
+        "name": "security-inventory",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w4-73-wifi4.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G1",
+        "name": "auth-pmf-policy",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w4-73-wifi4.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G2",
+        "name": "credential-supplicant",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w4-73-wifi4.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G3",
+        "name": "roaming-band-policy",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w4-73-wifi4.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G4",
+        "name": "scan-privacy",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": null,
+        "id": "G5",
+        "name": "flash-authorization",
+        "status": "blocked"
+      }
+    ],
+    "kernel_target": "7.3",
+    "lane": "w4-73-wifi4",
+    "prerequisite": {
+      "closure_status": "pending",
+      "evidence": null,
+      "lane": "w3-73-wifi3"
+    },
+    "roaming": {
+      "bss_transition_80211v": "enabled-design",
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w4-73-wifi4.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "ft_80211r": "enabled-design",
+      "hysteresis": "required-design",
+      "neighbor_80211k": "verified-offline",
+      "pmk_cache": "enabled-design",
+      "roam_trigger": "signal-and-failure-design"
+    },
+    "scan_privacy": {
+      "bssid_pinning": "forbidden-design",
+      "directed_probes": "broadcast-only-design",
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w4-73-wifi4.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "max_scan_interval_s": 300,
+      "probe_mac_randomization": "required-design",
+      "scan_throttle": "required-design",
+      "status": "verified-offline"
+    },
+    "score": {
+      "hw_percent": 0,
+      "offline_percent": 100
+    },
+    "soc": "mt6899"
+  }
+}

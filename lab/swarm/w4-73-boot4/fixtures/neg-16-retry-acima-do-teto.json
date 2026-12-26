@@ -1,0 +1,14 @@
+{
+  "expect": "E_RETRY_CAP",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "retry_policy",
+        "max_attempts"
+      ],
+      4
+    ]
+  ],
+  "delete": []
+}

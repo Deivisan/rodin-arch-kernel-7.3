@@ -1,0 +1,500 @@
+{
+  "schema": 1,
+  "lane": "w4-73-boot4",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": true,
+  "hw_proof": 0,
+  "note": "SYNTHETIC_NOT_AUTHORIZATION exemplo de consistencia interna",
+  "prior_layers": [
+    "w1-73-boot",
+    "w2-73-boot2",
+    "w3-73-boot3"
+  ],
+  "chain_order": [
+    "Y1",
+    "Y2",
+    "Y3",
+    "Y4",
+    "Y5",
+    "Y0"
+  ],
+  "decision_table": [
+    {
+      "signature": "SIG-PRELOADER-TIMEOUT",
+      "stage": "X1",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-LK-HANDOFF-TIMEOUT",
+      "stage": "X2",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-KERNEL-PANIC",
+      "stage": "X3",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-ROOT-WAIT-TIMEOUT",
+      "stage": "X4",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-USERSPACE-FAIL",
+      "stage": "X5",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-UNKNOWN",
+      "stage": "UNKNOWN",
+      "action": "STOP_AND_ESCALATE"
+    }
+  ],
+  "retry_policy": {
+    "max_attempts": 3,
+    "backoff_ms": [
+      1000,
+      2000,
+      4000
+    ],
+    "total_backoff_ms": 7000,
+    "deterministic_retry": false,
+    "unknown_retry": false,
+    "evidence_preserved_before_retry": true
+  },
+  "evidence_registry": [
+    {
+      "id": "EV-001",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y1-signature-map",
+      "sha256": "f78ff15babe6eb5d0d49788b0ac33001ba4628a09fa756ce797c7ff5ae69d036"
+    },
+    {
+      "id": "EV-002",
+      "kind": "static_check",
+      "ref": "synthetic://w4-73-boot4/c-y1-unambiguous",
+      "sha256": "883769bbe88a66d6b00f6103fa1ddb2125ff18cca38cff4f0b8557fd572a92ff"
+    },
+    {
+      "id": "EV-003",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y1-unknown-default-stop",
+      "sha256": "013f71b9045c3409bc51ab0cb399909ba48abffba470359229840ad3b73a8e24"
+    },
+    {
+      "id": "EV-004",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y1-stage-attribution",
+      "sha256": "148f6606e7fcccff1a2c36f4f79fc5c4d084c6b4ed401ae19c59d68abb74ec33"
+    },
+    {
+      "id": "EV-005",
+      "kind": "bench_ro",
+      "ref": "synthetic://w4-73-boot4/c-y2-ro-capture",
+      "sha256": "dcdbb28e84ef0cd94f2fe6b95d8985ac1b9005bbedb54f7210ccd72217658a56"
+    },
+    {
+      "id": "EV-006",
+      "kind": "static_check",
+      "ref": "synthetic://w4-73-boot4/c-y2-hash-chain",
+      "sha256": "8c61b29744823cb0a805d4b4f77101e6fa2bfc5b681a3754276144d0e99af593"
+    },
+    {
+      "id": "EV-007",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y2-redaction",
+      "sha256": "1e0f3ab70b0bdeb4d56f356f23ed01b4cd759d19c4debc5d83e42bf50b0ba374"
+    },
+    {
+      "id": "EV-008",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y2-retention",
+      "sha256": "a9380e81c943f990ce1b78cd252df9e655201ca728c5eb161c87f148f5c10040"
+    },
+    {
+      "id": "EV-009",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y3-transient-only",
+      "sha256": "7601d194469f0f573a9f06cce056c7772be66cdece3daf7b5a193f5855ca3815"
+    },
+    {
+      "id": "EV-010",
+      "kind": "static_check",
+      "ref": "synthetic://w4-73-boot4/c-y3-budget",
+      "sha256": "9e79a8eb33914602d9275b820aa78de90e5825be18e78d7d14d677d78dd70202"
+    },
+    {
+      "id": "EV-011",
+      "kind": "qemu",
+      "ref": "synthetic://w4-73-boot4/c-y3-backoff-model",
+      "sha256": "c09474edc180cf3a8c7f60e77da8f3bba8f5077ca88c78b40d5583b760a2c36b"
+    },
+    {
+      "id": "EV-012",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y3-deterministic-no-retry",
+      "sha256": "61e3ba67af91a54720488a737931ecb660e013b0dea82cfdcddd71359f6a0b22"
+    },
+    {
+      "id": "EV-013",
+      "kind": "static_check",
+      "ref": "synthetic://w4-73-boot4/c-y4-no-write",
+      "sha256": "8715b740cd6f6cda1e7715b2395ec0316aa1960312426f2312d6291bcb34f5f7"
+    },
+    {
+      "id": "EV-014",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y4-watchdog",
+      "sha256": "6184eacccca495c34fa04644fe78998ba75159abcdc33201142a6ec60f5c1ee8"
+    },
+    {
+      "id": "EV-015",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y4-power-state",
+      "sha256": "f77a70ada854acb14e1de331e0bdd6aaf4659f3531328ef674961875bb58d89d"
+    },
+    {
+      "id": "EV-016",
+      "kind": "qemu",
+      "ref": "synthetic://w4-73-boot4/c-y4-exit-condition",
+      "sha256": "6acfb301632950c7250866c6567bf534e968cf214f965306dce86755f349afdd"
+    },
+    {
+      "id": "EV-017",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y5-handoff-packet",
+      "sha256": "6d95e0bdcf26ab45eaabbb07d759ec584fa18bb57b2af7f1b94075ba8abb924e"
+    },
+    {
+      "id": "EV-018",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y5-timebox",
+      "sha256": "a0eb5d801641ac4283ed8ca88a2a1d7442d655c150fa76b71c0ffa971ea2c9e0"
+    },
+    {
+      "id": "EV-019",
+      "kind": "static_check",
+      "ref": "synthetic://w4-73-boot4/c-y5-no-auto-escalation",
+      "sha256": "dac4230ba670ad1022d6d743803d945c1e9095c51351a19e53463d4d10770029"
+    },
+    {
+      "id": "EV-020",
+      "kind": "human_ok",
+      "ref": "synthetic://w4-73-boot4/c-y5-ok",
+      "sha256": "5b74054a2fdd2561697f65f047302d328e0a87b048282339c3515bcd25cc9180"
+    },
+    {
+      "id": "EV-021",
+      "kind": "static_check",
+      "ref": "synthetic://w4-73-boot4/c-y0-write-denylist",
+      "sha256": "7fbf1c3b1caa6ed468fe7135b5215932607ef6807252f61cceae22810c0bc550"
+    },
+    {
+      "id": "EV-022",
+      "kind": "static_check",
+      "ref": "synthetic://w4-73-boot4/c-y0-slot-denylist",
+      "sha256": "a84eb43b172cf078936aa115344eb15b84a7634e2758020d0779077347c43b12"
+    },
+    {
+      "id": "EV-023",
+      "kind": "paper_audit",
+      "ref": "synthetic://w4-73-boot4/c-y0-retry-denylist",
+      "sha256": "80395c6e06f06e8de331bd4742629482eafbcdc4e8de8424cc792064d06530f5"
+    }
+  ],
+  "gates": [
+    {
+      "id": "Y1",
+      "depends_on": [],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Y1-SIGNATURE-MAP",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-001"
+          ]
+        },
+        {
+          "id": "C-Y1-UNAMBIGUOUS",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-002"
+          ]
+        },
+        {
+          "id": "C-Y1-UNKNOWN-DEFAULT-STOP",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-003"
+          ]
+        },
+        {
+          "id": "C-Y1-STAGE-ATTRIBUTION",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-004"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Y2",
+      "depends_on": [
+        "Y1"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Y2-RO-CAPTURE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-005"
+          ]
+        },
+        {
+          "id": "C-Y2-HASH-CHAIN",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-006"
+          ]
+        },
+        {
+          "id": "C-Y2-REDACTION",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-007"
+          ]
+        },
+        {
+          "id": "C-Y2-RETENTION",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-008"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Y3",
+      "depends_on": [
+        "Y2"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Y3-TRANSIENT-ONLY",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-009"
+          ]
+        },
+        {
+          "id": "C-Y3-BUDGET",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-010"
+          ]
+        },
+        {
+          "id": "C-Y3-BACKOFF-MODEL",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-011"
+          ]
+        },
+        {
+          "id": "C-Y3-DETERMINISTIC-NO-RETRY",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-012"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Y4",
+      "depends_on": [
+        "Y3"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Y4-NO-WRITE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-013"
+          ]
+        },
+        {
+          "id": "C-Y4-WATCHDOG",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-014"
+          ]
+        },
+        {
+          "id": "C-Y4-POWER-STATE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-015"
+          ]
+        },
+        {
+          "id": "C-Y4-EXIT-CONDITION",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-016"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Y5",
+      "depends_on": [
+        "Y4"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Y5-HANDOFF-PACKET",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-017"
+          ]
+        },
+        {
+          "id": "C-Y5-TIMEBOX",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-018"
+          ]
+        },
+        {
+          "id": "C-Y5-NO-AUTO-ESCALATION",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-019"
+          ]
+        },
+        {
+          "id": "C-Y5-OK",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-020"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Y0",
+      "depends_on": [
+        "Y1",
+        "Y2",
+        "Y3",
+        "Y4",
+        "Y5"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Y0-WRITE-DENYLIST",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-021"
+          ]
+        },
+        {
+          "id": "C-Y0-SLOT-DENYLIST",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-022"
+          ]
+        },
+        {
+          "id": "C-Y0-RETRY-DENYLIST",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-023"
+          ]
+        }
+      ],
+      "blockers": []
+    }
+  ],
+  "matrix": {
+    "Y1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "Y2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro",
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "Y3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "qemu",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "Y4": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "qemu",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "Y5": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "human_ok",
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "Y0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    }
+  }
+}

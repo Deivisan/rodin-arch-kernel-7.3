@@ -1,0 +1,17 @@
+{
+  "expect": "E_CLAIMED_MISMATCH",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        0,
+        "blockers"
+      ],
+      [
+        "B-Y1-NO-SIGNATURE-MAP"
+      ]
+    ]
+  ],
+  "delete": []
+}

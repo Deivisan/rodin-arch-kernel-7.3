@@ -1,0 +1,19 @@
+{
+  "expect": "E_EVIDENCE_REUSE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        0,
+        "criteria",
+        1,
+        "evidence_ids"
+      ],
+      [
+        "EV-001"
+      ]
+    ]
+  ],
+  "delete": []
+}

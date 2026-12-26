@@ -1,0 +1,203 @@
+{
+ "acoes_proibidas": [
+  "abrir_mtk_ccd",
+  "alternar_gpio_agora",
+  "assumir_sinal_igual_entre_sensores",
+  "ativar_flash_no_piloto",
+  "bind_probe_sensor",
+  "captura_stream",
+  "carga_sem_ok_explicito",
+  "energizar_sensor_agora",
+  "energizar_wide_e_front_simultaneo",
+  "escrita_gpt",
+  "escrita_ufs",
+  "fechar_b1_nesta_lane",
+  "fixar_pai_wide_sem_s1",
+  "flash",
+  "i2c_raw",
+  "i2cdetect",
+  "inventar_chip_id_ou_timing",
+  "inventar_clock_ou_interrupcao_de_sensor",
+  "inventar_eeprom_ou_flash_led",
+  "inventar_gpio_reset_ou_pwdn",
+  "inventar_mclk_fonte_ou_frequencia",
+  "inventar_no_seninf_camsys_ccu",
+  "inventar_pinctrl_de_sensor",
+  "inventar_polaridade_ou_delay_de_sinal",
+  "ler_eeprom_calibracao",
+  "ligar_mclk_agora",
+  "mover_af_no_piloto",
+  "playback_dl0",
+  "reboot",
+  "status_okay_sem_driver_dtbs_check",
+  "toggle_reset_pwdn_agora",
+  "tres_sensores_no_primeiro_ensaio",
+  "troca_de_slot"
+ ],
+ "authorizes_bind": false,
+ "authorizes_capture": false,
+ "authorizes_load": false,
+ "authorizes_power": false,
+ "authorizes_signals": true,
+ "base_fontes": [
+  "w1-73-cam: wide IMX882 0x10 CSI2 pai null (B1), front OV20B 0x10 CSI0 i2c@11d10000, ultrawide SC820CS 0x36 CSI4 i2c@11b70000, todos disabled, chip-ID null (B5), VCM mediatek,main_vcm @0x0c disabled",
+  "w2-73-cam2: gates E0-E6, piloto unico sem flash/AF, sensor piloto nao selecionado",
+  "w3-73-cam3: alimentacao/B6 WL2866D compartilhado wide/front, 0 sensores energizados autorizados agora"
+ ],
+ "bloqueadores": [
+  {
+   "id": "B1",
+   "status": "open",
+   "trava": "pai I2C do wide; fragmento wide sem pai fixado"
+  },
+  {
+   "id": "B2",
+   "status": "open",
+   "trava": "kit pareado/CRC; carga"
+  },
+  {
+   "id": "B3",
+   "status": "open",
+   "trava": "CCD/CCU; pipeline completo"
+  },
+  {
+   "id": "B4",
+   "status": "open",
+   "trava": "sem seninf/camsys/CCU upstream mt6899 ISP8; binding de sensor nao da pipeline"
+  },
+  {
+   "id": "B5",
+   "status": "open",
+   "trava": "chip-ID/timings sem fonte; identidade eletrica"
+  },
+  {
+   "id": "B6",
+   "status": "open",
+   "trava": "WL2866D compartilhado wide/front; energizar simultaneo"
+  }
+ ],
+ "camera_hardware_ready": false,
+ "eeprom": {
+  "endereco": null,
+  "estado": "nao_verificado",
+  "ler_agora": false,
+  "relacao_sensor": null
+ },
+ "escopo": "NAO-FLASHABLE offline; contrato de sinais de controle da camera 7.3 (MCLK/reset/pwdn/GPIO/pinctrl/clocks/interrupcao/EEPROM/flash LED null); zero aparelho/flash/reboot/UFS/DL0/gpio/mclk/energizar/carga/bind/captura/i2c",
+ "flash_led": {
+  "alimentacao": null,
+  "estado": "nao_verificado",
+  "gpio": null,
+  "relacao_sensor": null,
+  "usar_no_piloto": false
+ },
+ "flashable": false,
+ "hw": 0,
+ "k05_pass": false,
+ "kernel_alvo": "linux-7.3",
+ "lane": "w4-73-cam4",
+ "marker": "NAO-FLASHABLE",
+ "nao_inventado": [
+  "MCLK: fonte e frequencia por sensor (nao assumir igual entre sensores)",
+  "GPIO de reset e de powerdown, polaridade e delays por sensor",
+  "pinctrl, clocks e interrupcao por sensor",
+  "chip-ID por sensor (B5) e pai I2C do wide (B1)",
+  "EEPROM de calibracao: endereco, relacao com sensor, conteudo",
+  "flash LED: GPIO, alimentacao e relacao com sensor; fora do piloto",
+  "GPIO do VCM @0x0c e relacao com afvdd do wide",
+  "ordem entre sinais e alimentacao (B5/B6, ver w3-73-cam3)"
+ ],
+ "pipeline_ready": false,
+ "regras_sinais": {
+  "af_vcm_no_piloto": false,
+  "alternar_gpio_autorizado_agora": false,
+  "fechar_b1_nesta_lane": false,
+  "flash_no_piloto": false,
+  "ler_eeprom_autorizado_agora": false,
+  "ligar_mclk_autorizado_agora": false,
+  "ok_explicito_deivison_para_sinais": true,
+  "revisao_humana_obrigatoria": true,
+  "status_antes_do_gate": "disabled",
+  "toggle_reset_pwdn_autorizado_agora": false
+ },
+ "schema": "rodin-swarm-w4-73-cam4-signals/1",
+ "sensores_sinais": [
+  {
+   "chip": "Sony IMX882",
+   "chip_id": null,
+   "clocks": null,
+   "csi": "CSI2",
+   "eeprom_calibracao": null,
+   "flash_led_relacao": null,
+   "i2c_parent": null,
+   "interrupcao": null,
+   "mclk_fonte": null,
+   "mclk_frequencia_hz": null,
+   "papel": "wide",
+   "pinctrl_estado": null,
+   "pwdn_delay_us": null,
+   "pwdn_gpio": null,
+   "pwdn_polaridade": null,
+   "reg": "0x10",
+   "reset_delay_us": null,
+   "reset_gpio": null,
+   "reset_polaridade": null,
+   "sinais_estado": "nao_verificado",
+   "status_proposto": "disabled"
+  },
+  {
+   "chip": "OmniVision OV20B",
+   "chip_id": null,
+   "clocks": null,
+   "csi": "CSI0",
+   "eeprom_calibracao": null,
+   "flash_led_relacao": null,
+   "i2c_parent": "i2c@11d10000",
+   "interrupcao": null,
+   "mclk_fonte": null,
+   "mclk_frequencia_hz": null,
+   "papel": "front",
+   "pinctrl_estado": null,
+   "pwdn_delay_us": null,
+   "pwdn_gpio": null,
+   "pwdn_polaridade": null,
+   "reg": "0x10",
+   "reset_delay_us": null,
+   "reset_gpio": null,
+   "reset_polaridade": null,
+   "sinais_estado": "nao_verificado",
+   "status_proposto": "disabled"
+  },
+  {
+   "chip": "SmartSens SC820CS",
+   "chip_id": null,
+   "clocks": null,
+   "csi": "CSI4",
+   "eeprom_calibracao": null,
+   "flash_led_relacao": null,
+   "i2c_parent": "i2c@11b70000",
+   "interrupcao": null,
+   "mclk_fonte": null,
+   "mclk_frequencia_hz": null,
+   "papel": "ultrawide",
+   "pinctrl_estado": null,
+   "pwdn_delay_us": null,
+   "pwdn_gpio": null,
+   "pwdn_polaridade": null,
+   "reg": "0x36",
+   "reset_delay_us": null,
+   "reset_gpio": null,
+   "reset_polaridade": null,
+   "sinais_estado": "nao_verificado",
+   "status_proposto": "disabled"
+  }
+ ],
+ "vcm": {
+  "compatible": "mediatek,main_vcm",
+  "estado": "no_separado_disabled",
+  "gpio": null,
+  "mover_no_piloto": false,
+  "reg": "0x0c",
+  "relacao_com_afvdd": null
+ }
+}

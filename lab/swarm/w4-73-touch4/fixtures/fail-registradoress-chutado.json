@@ -1,0 +1,380 @@
+{
+ "executar": false,
+ "authorizes": false,
+ "declares_fix": false,
+ "hypothesis_only": true,
+ "flash_reboot_ufs_autorizado": false,
+ "escrita_spi_real_autorizada": false,
+ "raw_forcado_autorizado": false,
+ "habilitar_irq_hw_autorizado": false,
+ "carregar_firmware_hw_autorizado": false,
+ "reset_real_hw_autorizado": false,
+ "injetar_falha_hw_autorizada": false,
+ "habilitar_wake_hw_autorizado": false,
+ "usar_trace_real_autorizado": false,
+ "probe_hw_autorizado": false,
+ "abrir_evdev_hw_autorizado": false,
+ "alterar_dt_hw_autorizado": false,
+ "acoes_agora": [],
+ "chip_assertado": "nao_confirmado",
+ "compatible_assertado": null,
+ "registradores_assertados": {
+  "cmd": 0
+ },
+ "checksum_assertado": null,
+ "timings_assertados": null,
+ "resolucao_assertada": null,
+ "max_slots_assertado": null,
+ "storm_limite_por_segundo": null,
+ "palm_limiar_assertado": null,
+ "tentativas_reset_max": null,
+ "coalescing_janela_us": null,
+ "spi_mode_assertado": null,
+ "spi_frequencia_max_assertada": null,
+ "irq_trigger_assertado": null,
+ "reset_polaridade_assertada": null,
+ "alimentacao_assertada": null,
+ "firmware_nome_assertado": null,
+ "pinctrl_assertado": null,
+ "clock_assertado": null,
+ "frame_real_usado": false,
+ "trace_real_usado": false,
+ "apenas_frame_sintetico": true,
+ "apenas_corpus_sintetico": true,
+ "fuzz_deterministico": true,
+ "replay_deterministico": true,
+ "modelo_exaustivo": true,
+ "rastreabilidade_completa": true,
+ "cleanup_simetrico_modelado": true,
+ "lock_ordering_modelado": true,
+ "proibidos_quarentena": [
+  "flash_reboot_ufs",
+  "escrita_spi_real",
+  "raw_forcado",
+  "declarar_fix",
+  "habilitar_irq_hw",
+  "carregar_firmware_hw",
+  "reset_real_hw",
+  "injetar_falha_hw",
+  "habilitar_wake_hw",
+  "usar_trace_real",
+  "probe_hw",
+  "abrir_evdev_hw",
+  "alterar_dt_hw"
+ ],
+ "diagnosticos": [
+  "irq_storm",
+  "frame_invalido",
+  "checksum_falha",
+  "reset_recuperacao",
+  "slot_sem_up",
+  "transicao_invalida",
+  "ack_antes_leitura",
+  "coordenada_fora_intervalo",
+  "probe_falha_cleanup",
+  "lock_inversao",
+  "pm_transicao_invalida",
+  "registro_input_precoce"
+ ],
+ "cenarios_sinteticos": [
+  "header_zero_sintetico",
+  "frame_truncado_sintetico",
+  "checksum_desconhecido_sintetico",
+  "fw_ausente_sintetico",
+  "reset_preso_sintetico",
+  "suspend_durante_frame_sintetico",
+  "irq_storm_sintetico",
+  "slot_sem_up_sintetico",
+  "ack_antes_leitura_sintetico",
+  "coordenada_fora_intervalo_sintetica",
+  "probe_falha_meio_sintetico",
+  "remove_durante_irq_sintetico",
+  "suspend_durante_probe_sintetico",
+  "fw_timeout_sintetico"
+ ],
+ "invariantes": [
+  "sem_evento_sem_frame_valido",
+  "sem_slot_fantasma",
+  "ack_apos_leitura_completa",
+  "erro_nao_emite_evento",
+  "sem_wake_sem_fonte",
+  "sem_acao_hw",
+  "replay_deterministico",
+  "cleanup_simetrico",
+  "sem_registro_antes_pronto",
+  "lock_ordering_total",
+  "remove_nao_deixa_slot"
+ ],
+ "sequencia": [
+  "contrato-heranca-w3",
+  "quarentena-chip-protocolo",
+  "quarentena-eletrica-dt",
+  "gesto-wake-quarentena",
+  "stylus-quarentena",
+  "rastreabilidade-requisito-evidencia",
+  "auditoria-binding-upstream",
+  "contrato-dt-schema-offline",
+  "dependencias-kconfig-build",
+  "ciclo-vida-probe-remove",
+  "cleanup-erro-simetrico",
+  "devres-devm-auditoria",
+  "concorrencia-lock-ordering",
+  "contexto-irq-thread-spi",
+  "alocacao-memoria-contexto",
+  "pm-runtime-sistema",
+  "firmware-loader-contrato",
+  "registro-input-ordenacao",
+  "compatibilidade-abi-evdev",
+  "observabilidade-offline",
+  "seguranca-superficie-sysfs",
+  "revisao-estatica-offline",
+  "matriz-risco-lacunas",
+  "gate-revisao-integracao"
+ ],
+ "itens": [
+  {
+   "id": "contrato-heranca-w3",
+   "estado": "desenho",
+   "depende_de": [],
+   "gate": "so avanca sobre teto w3 DESENHO_COMPLETO_PEDIR_REVISAO_EXECUCAO_PROIBIDA; claim HW/fix na heranca bloqueia",
+   "evidencia": "w3-73-touch3: verificacao offline modelo/invariantes/fuzz/replay, NAO-FLASHABLE, sem evidencia HW 7.3 nova",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "quarentena-chip-protocolo",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "chip/compatible/registradores/checksum so com datasheet ou DT vendor citado; proibido inferir do nome Goodix",
+   "evidencia": "w1-w3-73-touch: modelo, compatible, registradores e checksum sem fonte no repo 7.3",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "quarentena-eletrica-dt",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "spi mode/frequencia, trigger IRQ, polaridade reset, supplies, pinctrl e clocks so com fonte citada; nenhum valor/polaridade assertado",
+   "evidencia": "nenhuma fonte lida nas waves 1-3 fixa parametros eletricos/DT do touch rodin",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "gesto-wake-quarentena",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "gesto/wake so com fonte do chip/DT; proibido prometer double-tap-to-wake ou habilitar wake HW",
+   "evidencia": "chip em quarentena desde w1; gesto nao assertavel (w2/w3)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "stylus-quarentena",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "stylus so com fonte explicita de suporte no rodin; sem eixo/pressao de caneta assertados",
+   "evidencia": "nenhuma fonte lida menciona stylus no touch do rodin (w2/w3)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "rastreabilidade-requisito-evidencia",
+   "estado": "desenho",
+   "depende_de": [
+    "contrato-heranca-w3"
+   ],
+   "gate": "cada requisito futuro mapeia a item/gate/evidencia desta matriz; requisito sem origem ou evidencia orfa bloqueia revisao",
+   "evidencia": "w3 fechou verificacao sem matriz de rastreabilidade requisito->evidencia",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "auditoria-binding-upstream",
+   "estado": "desenho",
+   "depende_de": [
+    "quarentena-chip-protocolo",
+    "rastreabilidade-requisito-evidencia"
+   ],
+   "gate": "auditar se existe binding/driver upstream aplicavel sem assertar compatible; ausencia de fonte mantem quarentena, nunca cria compatible",
+   "evidencia": "compatible segue nao_confirmado desde w1; auditoria e procedimento, nao resultado",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "contrato-dt-schema-offline",
+   "estado": "desenho",
+   "depende_de": [
+    "quarentena-eletrica-dt",
+    "auditoria-binding-upstream"
+   ],
+   "gate": "schema DT desenhado so com propriedades genericas obrigatorias/opcionais marcadas desconhecidas; dtbs_check futuro nao autoriza HW",
+   "evidencia": "parametros eletricos em quarentena impedem DT concreto assertavel",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "dependencias-kconfig-build",
+   "estado": "desenho",
+   "depende_de": [
+    "auditoria-binding-upstream"
+   ],
+   "gate": "dependencias de build (SPI/input/PM) listadas como grafo logico; nenhum simbolo/config do chip assertado sem fonte",
+   "evidencia": "sem driver identificado com fonte, Kconfig concreto seria chute",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "ciclo-vida-probe-remove",
+   "estado": "desenho",
+   "depende_de": [
+    "rastreabilidade-requisito-evidencia",
+    "contrato-dt-schema-offline"
+   ],
+   "gate": "probe/remove modelados como transicoes com estado terminal de erro; probe parcial nunca registra input nem habilita IRQ HW",
+   "evidencia": "modelo w3 cobre power/reset/fw; ciclo de vida do driver nao estava enumerado",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "cleanup-erro-simetrico",
+   "estado": "desenho",
+   "depende_de": [
+    "ciclo-vida-probe-remove"
+   ],
+   "gate": "todo recurso adquirido no modelo tem liberacao simetrica em erro/remove, ordem inversa; vazamento/double-free no modelo bloqueia",
+   "evidencia": "cenarios fw ausente/reset preso w3 exigem cleanup provavel offline",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "devres-devm-auditoria",
+   "estado": "desenho",
+   "depende_de": [
+    "cleanup-erro-simetrico"
+   ],
+   "gate": "auditar uso futuro de devm vs manual sem misturar dono do recurso; devm nao mascara ordem de teardown de IRQ/input",
+   "evidencia": "cleanup simetrico w4 e pre-condicao; nenhum codigo assertado",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "concorrencia-lock-ordering",
+   "estado": "desenho",
+   "depende_de": [
+    "ciclo-vida-probe-remove"
+   ],
+   "gate": "ordem total de locks (PM/IRQ/input/remove) declarada no modelo; inversao ou lock em contexto atomico bloqueia",
+   "evidencia": "intercalacao suspend/resume w3 sem ordem de locks explicita",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "contexto-irq-thread-spi",
+   "estado": "desenho",
+   "depende_de": [
+    "concorrencia-lock-ordering",
+    "quarentena-eletrica-dt"
+   ],
+   "gate": "contexto de execucao IRQ/thread e transferencia SPI modelados sem habilitar IRQ HW nem escrita SPI real; trigger/frequencia nulos",
+   "evidencia": "IRQ ~135/s + header zero (w45-66-touch17) nao autoriza contexto nem parametros",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "alocacao-memoria-contexto",
+   "estado": "desenho",
+   "depende_de": [
+    "contexto-irq-thread-spi"
+   ],
+   "gate": "alocacao por contexto (probe/IRQ/remove) modelada; alocacao bloqueante em contexto atomico ou sem teto bloqueia",
+   "evidencia": "storm sintetico w3 exige caminho de erro sem alocacao ilimitada",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "pm-runtime-sistema",
+   "estado": "desenho",
+   "depende_de": [
+    "ciclo-vida-probe-remove",
+    "contexto-irq-thread-spi",
+    "gesto-wake-quarentena"
+   ],
+   "gate": "runtime PM e system sleep como maquinas distintas intercaladas no modelo; wake so se gesto sair da quarentena",
+   "evidencia": "suspend/resume w3 dependia de gesto/fw sem separar runtime de system PM",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "firmware-loader-contrato",
+   "estado": "desenho",
+   "depende_de": [
+    "quarentena-chip-protocolo",
+    "ciclo-vida-probe-remove"
+   ],
+   "gate": "contrato fw/config: nome/versao/checksum nulos, timeout e ausencia sao estados de erro, nenhum carregamento em HW",
+   "evidencia": "fw/config ausente compativel com header zero (w45-66-touch17, w2/w3)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "registro-input-ordenacao",
+   "estado": "desenho",
+   "depende_de": [
+    "cleanup-erro-simetrico",
+    "firmware-loader-contrato"
+   ],
+   "gate": "input so registra apos modelo pronto (fw/estado/contrato evdev); registro precoce ou apos erro bloqueia",
+   "evidencia": "contrato evdev ABS_MT w3 sem ordem de registro provada",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "compatibilidade-abi-evdev",
+   "estado": "desenho",
+   "depende_de": [
+    "registro-input-ordenacao"
+   ],
+   "gate": "ABI ABS_MT generica herdada w3 sem max_slots/resolucao assertados; mudanca de ABI exige nova revisao",
+   "evidencia": "slots/pressao/palm w3 por propriedades, sem frame real",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "observabilidade-offline",
+   "estado": "desenho",
+   "depende_de": [
+    "rastreabilidade-requisito-evidencia"
+   ],
+   "gate": "diagnosticos contaveis offline apenas; nenhum log/debugfs de registrador real nem leitura HW",
+   "evidencia": "diagnosticos w3 mantidos; registradores seguem em quarentena",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "seguranca-superficie-sysfs",
+   "estado": "desenho",
+   "depende_de": [
+    "observabilidade-offline"
+   ],
+   "gate": "nenhum atributo gravavel futuro sem revisao; superficie sysfs/debugfs nao expoe escrita SPI/reset/fw",
+   "evidencia": "escrita SPI real/reset/fw proibidos sempre nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "revisao-estatica-offline",
+   "estado": "desenho",
+   "depende_de": [
+    "dependencias-kconfig-build",
+    "devres-devm-auditoria"
+   ],
+   "gate": "checkpatch/sparse/clang-analyzer como gate futuro offline sobre codigo revisado; esta lane nao afirma codigo existente nem compila p/ HW",
+   "evidencia": "nenhum driver 7.3 assertado; revisao estatica e procedimento",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "matriz-risco-lacunas",
+   "estado": "desenho",
+   "depende_de": [
+    "rastreabilidade-requisito-evidencia",
+    "pm-runtime-sistema",
+    "compatibilidade-abi-evdev",
+    "seguranca-superficie-sysfs",
+    "stylus-quarentena"
+   ],
+   "gate": "lacunas chip/eletrica/gesto/stylus listadas com impacto e gate de saida; lacuna sem gate ou risco fechado sem fonte bloqueia",
+   "evidencia": "incerteza w45-66-touch17 modelada, nunca resolvida por afirmacao",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "gate-revisao-integracao",
+   "estado": "desenho",
+   "depende_de": [
+    "revisao-estatica-offline",
+    "matriz-risco-lacunas"
+   ],
+   "gate": "teto unico: pedir revisao de integracao com execucao proibida; qualquer passo HW exige OK explicito fora desta lane",
+   "evidencia": "NAO-FLASHABLE em todas as waves 7.3 do touch",
+   "acoes_permitidas": []
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+  "expect": "E_DECISION_DUP",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "decision_table",
+        1,
+        "signature"
+      ],
+      "SIG-PRELOADER-TIMEOUT"
+    ]
+  ],
+  "delete": []
+}

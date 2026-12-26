@@ -1,0 +1,13 @@
+{
+  "expect": "E_HW_PROOF",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "hw_proof"
+      ],
+      1
+    ]
+  ],
+  "delete": []
+}

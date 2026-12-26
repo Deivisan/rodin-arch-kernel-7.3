@@ -1,0 +1,23 @@
+{
+  "expect": "E_EVIDENCE_WEAK",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        1,
+        "kind"
+      ],
+      "doc"
+    ],
+    [
+      [
+        "evidence_registry",
+        1,
+        "sha256"
+      ],
+      ""
+    ]
+  ],
+  "delete": []
+}

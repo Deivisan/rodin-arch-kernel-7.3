@@ -1,0 +1,16 @@
+{
+  "expect": "E_PRIOR_LAYERS",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "prior_layers"
+      ],
+      [
+        "w1-73-boot",
+        "w2-73-boot2"
+      ]
+    ]
+  ],
+  "delete": []
+}

@@ -1,0 +1,14 @@
+{
+  "expect": "E_RETRY_TYPE",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "retry_policy",
+        "max_attempts"
+      ],
+      true
+    ]
+  ],
+  "delete": []
+}

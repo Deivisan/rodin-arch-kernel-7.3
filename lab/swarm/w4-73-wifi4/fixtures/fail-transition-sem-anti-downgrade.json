@@ -1,0 +1,190 @@
+{
+  "esperado": "FAIL",
+  "manifesto": {
+    "auth": {
+      "ca_validation": "unknown",
+      "downgrade_protection": "unknown",
+      "enterprise_eap": "unknown",
+      "evidence": null,
+      "modes": [
+        {
+          "mode": "open",
+          "status": "forbidden-design"
+        },
+        {
+          "mode": "wep",
+          "status": "forbidden-design"
+        },
+        {
+          "mode": "tkip",
+          "status": "forbidden-design"
+        },
+        {
+          "mode": "wpa2-psk",
+          "status": "unknown"
+        },
+        {
+          "mode": "wpa3-sae",
+          "status": "unknown"
+        },
+        {
+          "mode": "wpa2-wpa3-transition",
+          "status": "allowed-design"
+        },
+        {
+          "mode": "owe",
+          "status": "unknown"
+        },
+        {
+          "mode": "wpa2-enterprise",
+          "status": "unknown"
+        },
+        {
+          "mode": "wpa3-enterprise",
+          "status": "unknown"
+        }
+      ],
+      "pmf": "required-design",
+      "wps": "unknown"
+    },
+    "authorizes_flash": false,
+    "band_policy": {
+      "band_preference": "unknown",
+      "bands": [
+        {
+          "band": "2.4ghz",
+          "status": "unknown"
+        },
+        {
+          "band": "5ghz",
+          "status": "unknown"
+        },
+        {
+          "band": "6ghz",
+          "status": "unknown"
+        }
+      ],
+      "channel_width": "unknown",
+      "dfs_channels": "unknown",
+      "evidence": null,
+      "phy": [
+        {
+          "phy": "ht",
+          "status": "unknown"
+        },
+        {
+          "phy": "vht",
+          "status": "unknown"
+        },
+        {
+          "phy": "he",
+          "status": "unknown"
+        },
+        {
+          "phy": "eht",
+          "status": "unknown"
+        }
+      ]
+    },
+    "claimed_verdict": "NAO-FLASHABLE",
+    "credentials": {
+      "cert_storage": "unknown",
+      "evidence": null,
+      "manager": "unknown",
+      "passphrase_policy": "unknown",
+      "psk_in_manifest": false,
+      "status": "unknown",
+      "storage": "unknown",
+      "supplicant": "unknown"
+    },
+    "device": "rodin",
+    "executes_hardware": false,
+    "flashable": false,
+    "forbidden_actions": [
+      "flash",
+      "reboot",
+      "ufs-write",
+      "gpt-write",
+      "dl0-playback",
+      "rf-on",
+      "firmware-load",
+      "scan",
+      "connect",
+      "roam-test",
+      "credential-use"
+    ],
+    "gates": [
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w4-73-wifi4.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G0",
+        "name": "security-inventory",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": null,
+        "id": "G1",
+        "name": "auth-pmf-policy",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G2",
+        "name": "credential-supplicant",
+        "status": "blocked"
+      },
+      {
+        "evidence": null,
+        "id": "G3",
+        "name": "roaming-band-policy",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G4",
+        "name": "scan-privacy",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G5",
+        "name": "flash-authorization",
+        "status": "blocked"
+      }
+    ],
+    "kernel_target": "7.3",
+    "lane": "w4-73-wifi4",
+    "prerequisite": {
+      "closure_status": "blocked-runtime",
+      "evidence": null,
+      "lane": "w3-73-wifi3"
+    },
+    "roaming": {
+      "bss_transition_80211v": "unknown",
+      "evidence": null,
+      "ft_80211r": "unknown",
+      "hysteresis": "unknown",
+      "neighbor_80211k": "unknown",
+      "pmk_cache": "unknown",
+      "roam_trigger": "unknown"
+    },
+    "scan_privacy": {
+      "bssid_pinning": "unknown",
+      "directed_probes": "unknown",
+      "evidence": null,
+      "max_scan_interval_s": null,
+      "probe_mac_randomization": "unknown",
+      "scan_throttle": "unknown",
+      "status": "unknown"
+    },
+    "score": {
+      "hw_percent": 0,
+      "offline_percent": 20
+    },
+    "soc": "mt6899"
+  }
+}

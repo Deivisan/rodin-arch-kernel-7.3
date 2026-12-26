@@ -1,0 +1,24 @@
+{
+  "expect": "E_RETRY_BACKOFF_LEN",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "retry_policy",
+        "backoff_ms"
+      ],
+      [
+        1000,
+        2000
+      ]
+    ],
+    [
+      [
+        "retry_policy",
+        "total_backoff_ms"
+      ],
+      3000
+    ]
+  ],
+  "delete": []
+}

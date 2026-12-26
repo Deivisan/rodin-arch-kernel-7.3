@@ -1,0 +1,14 @@
+{
+  "expect": "E_RETRY_PRESERVE",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "retry_policy",
+        "evidence_preserved_before_retry"
+      ],
+      false
+    ]
+  ],
+  "delete": []
+}

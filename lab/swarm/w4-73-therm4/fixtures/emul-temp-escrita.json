@@ -1,0 +1,119 @@
+{
+  "lane": "w4-73-therm4",
+  "nao_flashable": true,
+  "hw_prova": 0,
+  "authorizes_flip": false,
+  "unidade": {
+    "temperatura": "millicelsius",
+    "simbolo": "mC",
+    "fator_para_celsius": 1000,
+    "conversao": "exata-inteira",
+    "arredondamento": null
+  },
+  "crit": {
+    "placeholder_mc": 125000,
+    "vivo_mc": 119000,
+    "delta_mc": 6000,
+    "adotado_mc": null
+  },
+  "lvts_status": "disabled",
+  "zonas": [
+    {
+      "nome": "cpu-thermal",
+      "status": "disabled",
+      "trips_desenho": [
+        {
+          "nome": "active-desenho",
+          "tipo": "active",
+          "temp_mc": 75000,
+          "hysteresis_mc": 5000,
+          "estado": "desenho",
+          "ativo": false
+        },
+        {
+          "nome": "passive-desenho",
+          "tipo": "passive",
+          "temp_mc": 95000,
+          "hysteresis_mc": 5000,
+          "estado": "desenho",
+          "ativo": false
+        },
+        {
+          "nome": "hot-desenho",
+          "tipo": "hot",
+          "temp_mc": 105000,
+          "hysteresis_mc": 3000,
+          "estado": "desenho",
+          "ativo": false
+        },
+        {
+          "nome": "crit-placeholder",
+          "tipo": "critical",
+          "temp_mc": 125000,
+          "hysteresis_mc": 0,
+          "estado": "desenho",
+          "ativo": false,
+          "placeholder": true,
+          "adotado": false
+        }
+      ],
+      "cooling_maps": []
+    },
+    {
+      "nome": "gpu-thermal",
+      "status": "disabled",
+      "trips_desenho": [
+        {
+          "nome": "active-desenho",
+          "tipo": "active",
+          "temp_mc": 75000,
+          "hysteresis_mc": 5000,
+          "estado": "desenho",
+          "ativo": false
+        },
+        {
+          "nome": "passive-desenho",
+          "tipo": "passive",
+          "temp_mc": 95000,
+          "hysteresis_mc": 5000,
+          "estado": "desenho",
+          "ativo": false
+        },
+        {
+          "nome": "hot-desenho",
+          "tipo": "hot",
+          "temp_mc": 105000,
+          "hysteresis_mc": 3000,
+          "estado": "desenho",
+          "ativo": false
+        },
+        {
+          "nome": "crit-placeholder",
+          "tipo": "critical",
+          "temp_mc": 125000,
+          "hysteresis_mc": 0,
+          "estado": "desenho",
+          "ativo": false,
+          "placeholder": true,
+          "adotado": false
+        }
+      ],
+      "cooling_maps": []
+    }
+  ],
+  "escrita_sysfs": {
+    "mode": null,
+    "emul_temp_mc": 95000,
+    "trip_point_temp_mc": null,
+    "cur_state": null,
+    "governor": null,
+    "policy": "somente-leitura-desenho",
+    "escrita_autorizada": false
+  },
+  "decisao": {
+    "flip": false,
+    "enable": false,
+    "authorizes_flip": false,
+    "crit_adotado_mc": null
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "expect": "E_ACTION_FORBIDDEN",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "decision_table",
+        5,
+        "action"
+      ],
+      "RETRY"
+    ]
+  ],
+  "delete": []
+}

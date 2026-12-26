@@ -1,0 +1,14 @@
+{
+  "expect": "E_RETRY_UNKNOWN",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "retry_policy",
+        "unknown_retry"
+      ],
+      true
+    ]
+  ],
+  "delete": []
+}

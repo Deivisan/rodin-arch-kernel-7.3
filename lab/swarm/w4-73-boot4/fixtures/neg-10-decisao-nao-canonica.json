@@ -1,0 +1,15 @@
+{
+  "expect": "E_DECISION_TABLE",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "decision_table",
+        0,
+        "action"
+      ],
+      "STOP_AND_ESCALATE"
+    ]
+  ],
+  "delete": []
+}

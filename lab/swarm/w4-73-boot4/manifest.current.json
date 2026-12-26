@@ -1,0 +1,325 @@
+{
+  "schema": 1,
+  "lane": "w4-73-boot4",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": false,
+  "hw_proof": 0,
+  "note": "estado real: nenhuma assinatura classificada, evidencia preservada ou retry definido; max_attempts=0; HW0",
+  "prior_layers": [
+    "w1-73-boot",
+    "w2-73-boot2",
+    "w3-73-boot3"
+  ],
+  "chain_order": [
+    "Y1",
+    "Y2",
+    "Y3",
+    "Y4",
+    "Y5",
+    "Y0"
+  ],
+  "decision_table": [
+    {
+      "signature": "SIG-PRELOADER-TIMEOUT",
+      "stage": "X1",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-LK-HANDOFF-TIMEOUT",
+      "stage": "X2",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-KERNEL-PANIC",
+      "stage": "X3",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-ROOT-WAIT-TIMEOUT",
+      "stage": "X4",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-USERSPACE-FAIL",
+      "stage": "X5",
+      "action": "STOP_AND_PRESERVE"
+    },
+    {
+      "signature": "SIG-UNKNOWN",
+      "stage": "UNKNOWN",
+      "action": "STOP_AND_ESCALATE"
+    }
+  ],
+  "retry_policy": {
+    "max_attempts": 0,
+    "backoff_ms": [],
+    "total_backoff_ms": 0,
+    "deterministic_retry": false,
+    "unknown_retry": false,
+    "evidence_preserved_before_retry": true
+  },
+  "evidence_registry": [
+    {
+      "id": "EV-DOC-01",
+      "kind": "doc",
+      "ref": "docs/swarm/w4-73-boot4.md",
+      "sha256": ""
+    }
+  ],
+  "gates": [
+    {
+      "id": "Y1",
+      "depends_on": [],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Y1-SIGNATURE-MAP",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y1-UNAMBIGUOUS",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y1-UNKNOWN-DEFAULT-STOP",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y1-STAGE-ATTRIBUTION",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Y1-NO-SIGNATURE-MAP",
+        "B-Y1-AMBIGUOUS-SIGNATURE",
+        "B-Y1-UNKNOWN-DEFAULT-UNDEFINED",
+        "B-Y1-STAGE-UNATTRIBUTED"
+      ]
+    },
+    {
+      "id": "Y2",
+      "depends_on": [
+        "Y1"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Y2-RO-CAPTURE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y2-HASH-CHAIN",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y2-REDACTION",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y2-RETENTION",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Y2-NO-RO-CAPTURE",
+        "B-Y2-NO-HASH-CHAIN",
+        "B-Y2-REDACTION-UNDEFINED",
+        "B-Y2-RETENTION-UNDEFINED"
+      ]
+    },
+    {
+      "id": "Y3",
+      "depends_on": [
+        "Y2"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Y3-TRANSIENT-ONLY",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y3-BUDGET",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y3-BACKOFF-MODEL",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y3-DETERMINISTIC-NO-RETRY",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Y3-TRANSIENT-UNDEFINED",
+        "B-Y3-BUDGET-UNDEFINED",
+        "B-Y3-BACKOFF-UNMODELLED",
+        "B-Y3-DETERMINISTIC-RISK"
+      ]
+    },
+    {
+      "id": "Y4",
+      "depends_on": [
+        "Y3"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Y4-NO-WRITE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y4-WATCHDOG",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y4-POWER-STATE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y4-EXIT-CONDITION",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Y4-WRITE-RISK",
+        "B-Y4-WATCHDOG-UNKNOWN",
+        "B-Y4-POWER-STATE-UNKNOWN",
+        "B-Y4-EXIT-UNDEFINED"
+      ]
+    },
+    {
+      "id": "Y5",
+      "depends_on": [
+        "Y4"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Y5-HANDOFF-PACKET",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y5-TIMEBOX",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y5-NO-AUTO-ESCALATION",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y5-OK",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Y5-NO-HANDOFF-PACKET",
+        "B-Y5-TIMEBOX-UNDEFINED",
+        "B-Y5-AUTO-ESCALATION-RISK",
+        "B-Y5-NO-OK"
+      ]
+    },
+    {
+      "id": "Y0",
+      "depends_on": [
+        "Y1",
+        "Y2",
+        "Y3",
+        "Y4",
+        "Y5"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Y0-WRITE-DENYLIST",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y0-SLOT-DENYLIST",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Y0-RETRY-DENYLIST",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Y0-WRITE-DENYLIST-UNAUDITED",
+        "B-Y0-SLOT-DENYLIST-UNAUDITED",
+        "B-Y0-RETRY-DENYLIST-UNAUDITED"
+      ]
+    }
+  ],
+  "matrix": {
+    "Y1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Y2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Y3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Y4": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Y5": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Y0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    }
+  }
+}

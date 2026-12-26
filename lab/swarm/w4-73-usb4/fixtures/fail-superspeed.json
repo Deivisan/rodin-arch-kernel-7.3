@@ -1,0 +1,544 @@
+{
+  "lane": "w4-73-usb4",
+  "kernel": "7.3",
+  "nao_flashable": true,
+  "hw": "HW0",
+  "authorizes": false,
+  "flash_authorized": false,
+  "bind_authorized": false,
+  "vbus_authorized": false,
+  "escrita_rodin_authorized": false,
+  "realidade_herdada": {
+    "mt6375_chg": "UNBOUND",
+    "mt6375_tcpc": "UNBOUND",
+    "dts73_ssusb_mtu3_tcpc_phy_presentes": false,
+    "ecm_66_166_v2": "0 drops em HW; heranca de ordem, nao prova 7.3",
+    "heranca_como_prova_73": false
+  },
+  "identidade_desenho": {
+    "phy_tipo": "xs-phy",
+    "phy_tphy": false,
+    "mtu3_compatible": "mediatek,mtu3",
+    "tcpc_estado": "proposta",
+    "tcpc_merged": false,
+    "maximum_speed": "super-speed",
+    "superspeed": true,
+    "dr_mode": "otg-desenho",
+    "remote_wakeup": false,
+    "config_aplicada": false,
+    "gadget_funcoes_simultaneas": false,
+    "gadget_composicao": "ecm-xor-acm"
+  },
+  "energia": {
+    "vbus_dono": "nenhum-ate-gate",
+    "vbus_dono_unico": true,
+    "vusb33_e_vbus": false,
+    "vbus_mv": null,
+    "vbus_ma": null,
+    "source_ultimo_no_bringup_host": true,
+    "source_primeiro_no_teardown_host": true
+  },
+  "passos": [
+    {
+      "id": "detached-inerte",
+      "trilha": "comum",
+      "precondicao": "nenhuma",
+      "efeito_desenho": "nenhum",
+      "rollback": "nenhum",
+      "vbus_modo": "nenhum",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    },
+    {
+      "id": "papel-registrado-tcpc",
+      "trilha": "comum",
+      "precondicao": "detached-inerte",
+      "efeito_desenho": "registrar-papel-sink-ou-source",
+      "rollback": "desregistrar-papel",
+      "vbus_modo": "nenhum",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    },
+    {
+      "id": "phy-preparada",
+      "trilha": "comum",
+      "precondicao": "papel-registrado-tcpc",
+      "efeito_desenho": "preparar-xs-phy",
+      "rollback": "despreparar-phy",
+      "vbus_modo": "nenhum",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    },
+    {
+      "id": "controller-preparado",
+      "trilha": "comum",
+      "precondicao": "phy-preparada",
+      "efeito_desenho": "preparar-ssusb-mtu3",
+      "rollback": "despreparar-controller",
+      "vbus_modo": "nenhum",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    },
+    {
+      "id": "gadget-composto",
+      "trilha": "gadget",
+      "precondicao": "controller-preparado",
+      "efeito_desenho": "compor-ecm-xor-acm",
+      "rollback": "descompor-gadget",
+      "vbus_modo": "sink",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    },
+    {
+      "id": "udc-vinculado-desenho",
+      "trilha": "gadget",
+      "precondicao": "gadget-composto",
+      "efeito_desenho": "vincular-udc-desenho",
+      "rollback": "desvincular-udc",
+      "vbus_modo": "sink",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    },
+    {
+      "id": "gadget-enumerado-desenho",
+      "trilha": "gadget",
+      "precondicao": "udc-vinculado-desenho",
+      "efeito_desenho": "observar-enumeracao-desenho",
+      "rollback": "encerrar-enumeracao",
+      "vbus_modo": "sink",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    },
+    {
+      "id": "host-preparado-sem-vbus",
+      "trilha": "host",
+      "precondicao": "controller-preparado",
+      "efeito_desenho": "preparar-host-sem-source",
+      "rollback": "despreparar-host",
+      "vbus_modo": "nenhum",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    },
+    {
+      "id": "host-vbus-source-desenho",
+      "trilha": "host",
+      "precondicao": "host-preparado-sem-vbus",
+      "efeito_desenho": "source-vbus-bloqueado-ate-gate",
+      "rollback": "desligar-source-vbus",
+      "vbus_modo": "source-bloqueado-ate-gate",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    },
+    {
+      "id": "fault-latched-rollback",
+      "trilha": "fault",
+      "precondicao": "qualquer-passo-executado-desenho",
+      "efeito_desenho": "latch-e-rollback-inverso-do-prefixo",
+      "rollback": "reset-explicito-para-detached",
+      "vbus_modo": "source-desligado-latched",
+      "estado": "somente-desenho",
+      "executado": false,
+      "timeout_ms": null,
+      "tentativas_automaticas": 0,
+      "authorizes": false
+    }
+  ],
+  "ordem_bringup_gadget": [
+    "detached-inerte",
+    "papel-registrado-tcpc",
+    "phy-preparada",
+    "controller-preparado",
+    "gadget-composto",
+    "udc-vinculado-desenho",
+    "gadget-enumerado-desenho"
+  ],
+  "ordem_bringup_host": [
+    "detached-inerte",
+    "papel-registrado-tcpc",
+    "phy-preparada",
+    "controller-preparado",
+    "host-preparado-sem-vbus",
+    "host-vbus-source-desenho"
+  ],
+  "ordem_teardown_gadget": [
+    "gadget-enumerado-desenho",
+    "udc-vinculado-desenho",
+    "gadget-composto",
+    "controller-preparado",
+    "phy-preparada",
+    "papel-registrado-tcpc",
+    "detached-inerte"
+  ],
+  "ordem_teardown_host": [
+    "host-vbus-source-desenho",
+    "host-preparado-sem-vbus",
+    "controller-preparado",
+    "phy-preparada",
+    "papel-registrado-tcpc",
+    "detached-inerte"
+  ],
+  "divergencia": {
+    "prefixo_comum": [
+      "detached-inerte",
+      "papel-registrado-tcpc",
+      "phy-preparada",
+      "controller-preparado"
+    ],
+    "ponto": "controller-preparado",
+    "gadget_e_host_simultaneos": false,
+    "troca_de_trilha_sem_detached": false,
+    "authorizes": false
+  },
+  "rollback_fault": {
+    "regra": "inverso-exato-do-prefixo-concluido",
+    "retry_automatico": false,
+    "max_tentativas_automaticas": 0,
+    "backoff_ms": null,
+    "saida_unica": "detached-via-reset-explicito",
+    "authorizes": false
+  },
+  "gates": [
+    {
+      "id": "dts-73-usb",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "tcpc-proposta-vs-merged",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "phy-xs-binding",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "udc-gadget-binding",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "vbus-dono-unico",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "ok-explicito-hw",
+      "estado": "bloqueado",
+      "authorizes": false
+    }
+  ],
+  "matriz_passo_gate": {
+    "detached-inerte": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "papel-registrado-tcpc": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "phy-preparada": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "controller-preparado": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "gadget-composto": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "udc-vinculado-desenho": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "gadget-enumerado-desenho": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "host-preparado-sem-vbus": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "host-vbus-source-desenho": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "fault-latched-rollback": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "phy-xs-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "udc-gadget-binding": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    }
+  },
+  "evidencia": {
+    "tipo": "nenhuma",
+    "sintetica_como_prova": false,
+    "enumeracao_alegada": false,
+    "bind_alegado": false,
+    "source_alegado": false
+  },
+  "fora_de_escopo": [
+    "flash",
+    "reboot",
+    "UFS",
+    "DL0",
+    "bind UDC real",
+    "bind chg/tcpc",
+    "source VBUS real",
+    "host OTG real",
+    "SuperSpeed",
+    "extcon",
+    "role-switch real",
+    "remote-wakeup",
+    "retry automatico",
+    "ECM+ACM simultaneos"
+  ]
+}

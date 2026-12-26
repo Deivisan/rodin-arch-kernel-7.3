@@ -1,0 +1,19 @@
+{
+  "expect": "E_BENCH_KIND_GATE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        0,
+        "criteria",
+        0,
+        "evidence_ids"
+      ],
+      [
+        "EV-005"
+      ]
+    ]
+  ],
+  "delete": []
+}

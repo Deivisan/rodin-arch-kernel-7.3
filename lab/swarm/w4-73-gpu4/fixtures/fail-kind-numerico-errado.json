@@ -1,0 +1,147 @@
+{
+  "authorizes_flash": false,
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w4-73-gpu4.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory-userspace",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w4-73-gpu4/manifest.json",
+          "sha256": "abc"
+        }
+      ],
+      "id": "G1",
+      "name": "mesa-stack-source",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "api-conformance-source",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "sync-buffer-sharing",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "memory-crash-observability",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "gpu": {
+    "device": "rodin",
+    "driver_support_status": "unverified",
+    "kernel_driver_candidate": "panthor",
+    "model": "Mali-G720",
+    "soc": "MT6899"
+  },
+  "kernel_target": "7.3",
+  "lane": "w4-73-gpu4",
+  "score": {
+    "hw_percent": 0,
+    "offline_percent": 31
+  },
+  "userspace": {
+    "crash-dump-capture": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "dma-buf-gbm-sharing": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "fence-syncobj-semantics": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "memory-allocation-budget": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "mesa-driver-selection": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w4-73-gpu4/manifest.json",
+          "sha256": "abc"
+        }
+      ],
+      "numeric_claims": [],
+      "status": "verified-offline"
+    },
+    "opengl-gles-conformance": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "shader-compiler-pipeline": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w4-73-gpu4/manifest.json",
+          "sha256": "abc"
+        }
+      ],
+      "numeric_claims": [
+        {
+          "kind": "budget-bytes",
+          "unit": "bytes",
+          "value": 1024
+        }
+      ],
+      "status": "verified-offline"
+    },
+    "vulkan-feature-conformance": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    }
+  },
+  "userspace_plan": {
+    "api_target": "undecided",
+    "conformance_policy": "undecided",
+    "evidence": [],
+    "mesa_driver_candidate": "panvk",
+    "stack_status": "unknown"
+  }
+}

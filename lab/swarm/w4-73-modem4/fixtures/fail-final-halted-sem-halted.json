@@ -1,0 +1,69 @@
+{
+  "name": "fail-final-halted-sem-halted",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w4-73-modem4/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_reset": false,
+    "authorizes_power": false,
+    "synthetic": true,
+    "comparison": {
+      "mode": "baseline_vs_candidate",
+      "same_device_profile": true,
+      "same_window_params": true,
+      "min_samples_each": 10
+    },
+    "snapshots": [
+      {
+        "role": "baseline",
+        "final_state": "ready",
+        "sample_count": 30,
+        "exception_count": 1,
+        "ready_samples": 28,
+        "halted_samples": 0
+      },
+      {
+        "role": "candidate",
+        "final_state": "halted",
+        "sample_count": 30,
+        "exception_count": 2,
+        "ready_samples": 27,
+        "halted_samples": 0
+      }
+    ],
+    "tolerances": {
+      "max_exception_delta": 2,
+      "max_ready_ratio_drop_permille": 100,
+      "allow_final_state_regression": false,
+      "allow_new_halted": false
+    },
+    "verdict": {
+      "declared_outcome": "regression",
+      "on_regression": "halt_and_report",
+      "on_pass": "archive_metadata_only",
+      "auto_action": "none",
+      "max_auto_resets": 0,
+      "wake_lock": false,
+      "power_vote": false
+    },
+    "retention": {
+      "retain_days": 30,
+      "store": "metadata_only",
+      "redaction_profile": "strict",
+      "export_format": "json",
+      "include": [
+        "deltas",
+        "verdict",
+        "final_states"
+      ],
+      "include_raw": false,
+      "include_identity": false,
+      "include_location": false
+    }
+  }
+}

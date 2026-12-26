@@ -1,0 +1,15 @@
+{
+  "expect": "E_PRIVATE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        0,
+        "ref"
+      ],
+      "/home/alguem/log.txt"
+    ]
+  ],
+  "delete": []
+}

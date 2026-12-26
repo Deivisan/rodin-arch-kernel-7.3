@@ -1,0 +1,19 @@
+{
+  "expect": "E_HUMAN_OK_UNVERIFIED",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "synthetic"
+      ],
+      false
+    ],
+    [
+      [
+        "note"
+      ],
+      "estado real"
+    ]
+  ],
+  "delete": []
+}

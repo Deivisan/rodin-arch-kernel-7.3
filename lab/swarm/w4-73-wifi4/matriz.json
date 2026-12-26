@@ -1,0 +1,103 @@
+{
+  "authorizes": false,
+  "bandas": [
+    "2.4ghz",
+    "5ghz",
+    "6ghz"
+  ],
+  "estado_honesto": {
+    "desconhecido": [
+      "pmf",
+      "wps",
+      "enterprise_eap",
+      "supplicant",
+      "roaming-rkv",
+      "banda-6ghz",
+      "phy-he-eht",
+      "largura-canal",
+      "dfs",
+      "scan-privacy"
+    ],
+    "gates_pass": "1/5",
+    "offline_percent": 20
+  },
+  "flashable": false,
+  "gates": [
+    {
+      "id": "G0",
+      "name": "security-inventory"
+    },
+    {
+      "id": "G1",
+      "name": "auth-pmf-policy"
+    },
+    {
+      "id": "G2",
+      "name": "credential-supplicant"
+    },
+    {
+      "id": "G3",
+      "name": "roaming-band-policy"
+    },
+    {
+      "id": "G4",
+      "name": "scan-privacy"
+    },
+    {
+      "id": "G5",
+      "name": "flash-authorization"
+    }
+  ],
+  "hw_percent": 0,
+  "invariantes": [
+    "wps nunca enabled-design",
+    "enterprise_eap nunca insecure-design",
+    "ca_validation nunca disabled-design",
+    "downgrade_protection nunca disabled-design",
+    "storage nunca plaintext-design; psk_in_manifest=false",
+    "probe_mac_randomization nunca disabled-design",
+    "directed_probes nunca unrestricted-design",
+    "scan_throttle nunca disabled-design",
+    "transition allowed exige pmf + anti-downgrade",
+    "802.11r/v enabled exige 802.11k; 802.11r exige pmf required",
+    "roaming enabled exige hysteresis + trigger nao-timer",
+    "320MHz exige eht+6ghz; 160 exige he/eht; 80 exige vht+",
+    "dfs enabled exige 5ghz + G3 pass",
+    "G1-G4 pass exige w3 complete-offline com evidencia",
+    "G5 nunca passa offline; hw_percent sempre 0"
+  ],
+  "kernel_target": "7.3",
+  "lane": "w4-73-wifi4",
+  "modos_auth": [
+    "open",
+    "wep",
+    "tkip",
+    "wpa2-psk",
+    "wpa3-sae",
+    "wpa2-wpa3-transition",
+    "owe",
+    "wpa2-enterprise",
+    "wpa3-enterprise"
+  ],
+  "modos_exigem_pmf_required": [
+    "owe",
+    "wpa3-enterprise",
+    "wpa3-sae"
+  ],
+  "modos_legado_proibidos": [
+    "open",
+    "wep",
+    "tkip"
+  ],
+  "phy": [
+    "ht",
+    "vht",
+    "he",
+    "eht"
+  ],
+  "pre_requisito": {
+    "estado_hoje": "blocked-runtime",
+    "lane": "w3-73-wifi3"
+  },
+  "verdict": "NAO-FLASHABLE"
+}
