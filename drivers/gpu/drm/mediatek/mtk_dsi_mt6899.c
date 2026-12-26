@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * MediaTek MT6899 DSI host driver skeleton -- rodin Linux 7.3.
+ *
+ * NAO-FLASHABLE, fail-closed by design:
+ *  - the DTS node (dsi@1420a000, "mediatek,mt6899-dsi") is
+ *    status="disabled", so probe normally never runs;
+ *  - if somebody flips it to "okay" early, probe validates the
+ *    vendor-described resources (reg size, IRQ, engine/digital/hs
+ *    clocks, dphy) and then still refuses with -ENODEV, because
+ *    the display pipeline it must attach to (0119 syscons, 0120
+ *    mutex/ovl/dsc, 0121 clocks/phys/supplies, 0122 gate) is not
+ *    ported yet.  No register is ever written, no clock enabled,
+ *    no PHY powered from this skeleton.
+ *
+ * What is real here: the compatible, the resource contract and the
+ * vendor driver_data (see mtk_dsi_mt6899.h).  What is deliberately
+ * absent: modeset, bridge attach, DCS command path, IRQ handling
+ * and panel sequencing for the two O10 DSC panels -- all of that
+ * lands with 0119-0122, measured on the deivihome build first.
+ */
+
+#include <linux/clk.h>
+#include <linux/err.h>
+#include <linux/ioport.h>
+#include <linux/module.h>
+#include <linux/of.h>
+#include <linux/phy/phy.h>
+#include <linux/platform_device.h>
+
+#include "mtk_dsi_mt6899.h"
+
+const struct mtk_dsi_mt6899_data mt6899_dsi_data = {
+	.reg_cmdq0_ofs = MT6899_DSI_REG_CMDQ0,
+	.reg_cmdq1_ofs = MT6899_DSI_REG_CMDQ1,
+	.reg_vm_cmd_con_ofs = MT6899_DSI_REG_VM_CMD_CON,
+	.reg_vm_cmd_data_ofs = {
+		MT6899_DSI_REG_VM_CMD_DATA0,
+		MT6899_DSI_REG_VM_CMD_DATA10,
+		MT6899_DSI_REG_VM_CMD_DATA20,
+		MT6899_DSI_REG_VM_CMD_DATA30,
+	},
+	.dsi_buffer = true,
+	.smi_dbg_disable = true,
+	.support_shadow = false,
+	.need_bypass_shadow = false,
+	.need_wait_fifo = false,
+	.require_phy_reset = true,
+	.buffer_unit = 32,
+	.sram_unit = 32,
+	.urgent_lo_fifo_us = 14,
+	.urgent_hi_fifo_us = 15,
+	.max_vfp = 0x7ffe,
+	.bubble_rate = 115,
+};
+EXPORT_SYMBOL_GPL(mt6899_dsi_data);
+
+struct mtk_dsi_mt6899 {
+	struct device *dev;
+	const struct mtk_dsi_mt6899_data *data;
+	struct clk *engine_clk;
+	struct clk *digital_clk;
+	struct clk *hs_clk;
+	struct phy *dphy;
+	int irq;
+};
+
+static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
+{
+	struct device *dev = &pdev->dev;
+	struct mtk_dsi_mt6899 *dsi;
+	struct resource *res;
+
+	dsi = devm_kzalloc(dev, sizeof(*dsi), GFP_KERNEL);
+	if (!dsi)
+		return -ENOMEM;
+	dsi->dev = dev;
+	dsi->data = of_device_get_match_data(dev);
+	if (!dsi->data)
+		return -ENODEV;
+
+	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+	if (!res || resource_size(res) != MT6899_DSI_REG_SIZE) {
+		dev_err(dev, "reg must be the vendor 0x%x-byte block\n",
+			MT6899_DSI_REG_SIZE);
+		return -EINVAL;
+	}
+
+	dsi->irq = platform_get_irq(pdev, 0);
+	if (dsi->irq < 0)
+		return dsi->irq;
+
+	/*
+	 * Vendor clock/phy contract: "engine", "digital", "hs" and
+	 * phys "dphy".  Providers (dispsys1_config_clk, mipi_tx) are
+	 * part of blocked series 0119/0121, so these lookups are
+	 * expected to defer/fail today -- that is the fail-closed
+	 * behaviour, not a bug to paper over with optional clocks.
+	 */
+	dsi->engine_clk = devm_clk_get(dev, "engine");
+	if (IS_ERR(dsi->engine_clk))
+		return PTR_ERR(dsi->engine_clk);
+	dsi->digital_clk = devm_clk_get(dev, "digital");
+	if (IS_ERR(dsi->digital_clk))
+		return PTR_ERR(dsi->digital_clk);
+	dsi->hs_clk = devm_clk_get(dev, "hs");
+	if (IS_ERR(dsi->hs_clk))
+		return PTR_ERR(dsi->hs_clk);
+	dsi->dphy = devm_phy_get(dev, "dphy");
+	if (IS_ERR(dsi->dphy))
+		return PTR_ERR(dsi->dphy);
+
+	/*
+	 * Resources check out but there is still no pipeline to
+	 * attach a bridge/panel to.  Refuse instead of half-probing:
+	 * a bound-but-dead DSI host would invite modeset attempts
+	 * against unpowered hardware.
+	 */
+	dev_err(dev,
+		"MT6899 DSI skeleton: pipeline 0119-0122 not ported, refusing to drive hardware (NAO-FLASHABLE)\n");
+	return -ENODEV;
+}
+
+static const struct of_device_id mtk_dsi_mt6899_of_match[] = {
+	{ .compatible = "mediatek,mt6899-dsi", .data = &mt6899_dsi_data },
+	{ /* sentinel */ }
+};
+MODULE_DEVICE_TABLE(of, mtk_dsi_mt6899_of_match);
+
+static struct platform_driver mtk_dsi_mt6899_driver = {
+	.probe = mtk_dsi_mt6899_probe,
+	.driver = {
+		.name = "mtk-dsi-mt6899",
+		.of_match_table = mtk_dsi_mt6899_of_match,
+	},
+};
+module_platform_driver(mtk_dsi_mt6899_driver);
+
+MODULE_DESCRIPTION("MediaTek MT6899 DSI host skeleton (rodin, NAO-FLASHABLE)");
+MODULE_LICENSE("GPL");
