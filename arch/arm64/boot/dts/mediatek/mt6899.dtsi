@@ -619,15 +619,18 @@
 
 					fg_init: fg-init@0 {
 						reg = <0 0x1>;
+						status = "disabled";
 					};
 
 					fg_soc: fg-soc@1 {
 						reg = <1 0x1>;
+						status = "disabled";
 					};
 
 					ext_32k: ext-32k@2 {
 						reg = <2 0x1>;
 						bits = <6 1>;
+						status = "disabled";
 					};
 				};
 			};
@@ -842,6 +845,7 @@
 #include "mt6899-opp-cpufreq.dtsi"
 #include "mt6899-pcie.dtsi"
 #include "mt6899-scpsys.dtsi"
+#include "mt6899-mt6363.dtsi"
 	};
 
 	sound: sound {

@@ -314,6 +314,20 @@
 	status = "disabled";
 };
 
+/* RTC children: implicit-enabled no vendor; explicit off here too,
+ * so a future parent flip cannot probe fg/ext-32k by accident. */
+&fg_init {
+	status = "disabled";
+};
+
+&fg_soc {
+	status = "disabled";
+};
+
+&ext_32k {
+	status = "disabled";
+};
+
 &mt6368 {
 	status = "disabled";
 };

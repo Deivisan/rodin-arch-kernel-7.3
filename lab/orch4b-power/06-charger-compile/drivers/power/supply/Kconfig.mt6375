@@ -1,0 +1,22 @@
+# Fragment for drivers/power/supply/Kconfig when the real 7.3
+# tree lands.  NAO-FLASHABLE, HW=0.
+#
+# Default is n on purpose: the DTS nodes are disabled, and even
+# built-in this driver only refuses probe with -ENODEV.  Do not
+# add a "default y/m" here; enabling charging hardware is a
+# separate, reviewed decision (see charger-mt6375.h gates).
+config CHARGER_MT6375
+	tristate "MediaTek MT6375 charger (rodin, fail-closed skeleton)"
+	depends on POWER_SUPPLY
+	help
+	  Skeleton for the charger child (mediatek,mt6375-chg) of
+	  the MT6375 MFD on the POCO X7 Pro (rodin, MT6899).
+
+	  This driver performs no register access and no charging
+	  actuation of any kind: probe always fails with -ENODEV
+	  because the register map has not been proven or
+	  HW-validated.  It exists so the compatible is claimed by
+	  an explicit refusal instead of silently falling through
+	  to a vendor module.
+
+	  If unsure, say N.

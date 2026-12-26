@@ -1,0 +1,1055 @@
+diff --git a/arch/arm64/configs/rodin-73-pcie.config b/arch/arm64/configs/rodin-73-pcie.config
+index 722ec8a..5fc5158 100644
+--- a/arch/arm64/configs/rodin-73-pcie.config
++++ b/arch/arm64/configs/rodin-73-pcie.config
+@@ -1,4 +1,10 @@
+-# rodin 7.3 PCIe: host/PHY described disabled in mt6899-pcie.dtsi.
+-# No mt6991-pcie driver in 7.3 yet; keep PCI host off fail-closed.
+-# CONFIG_PCI is not set
++# rodin 7.3 PCIe -- corrigido orch4b lane 01, NAO-FLASHABLE, HW=0.
++# A versao anterior (PCI=n) conflitava com rodin-73-pcie-host.config
++# (PCI=y + PCIE_MEDIATEK_GEN3=m, skeleton 0125 com power_up
++# fail-closed -EOPNOTSUPP) e com o rodin_defconfig: merge order
++# decidia o resultado. Agora os dois fragmentos concordam; fundir
++# um, outro ou ambos da o mesmo. Nos DTS seguem disabled, nenhum
++# provider (pextpcfg/pmrc, clkbuf, scpsys PEXTP) provado.
++CONFIG_PCI=y
++CONFIG_PCIE_MEDIATEK_GEN3=m
+ # CONFIG_PCIE_MEDIATEK is not set
+diff --git a/arch/arm64/configs/rodin-73-power-failclosed.config b/arch/arm64/configs/rodin-73-power-failclosed.config
+new file mode 100644
+index 0000000..9c08a10
+--- /dev/null
++++ b/arch/arm64/configs/rodin-73-power-failclosed.config
+@@ -0,0 +1,157 @@
++# rodin MT6899 power fail-closed fragment -- Linux 7.3, NAO-FLASHABLE, HW=0.
++# Merge LAST (scripts/kconfig/merge_config.sh) onto rodin_defconfig.
++# Espelho do purge ja aplicado no rodin_defconfig desta lane: se a base
++# regredir, este fragmento volta a desligar atuacao sem provider/prova.
++# Nada aqui autoriza flash/probe; flip exige provider medido + OK Deivison.
++CONFIG_CPU_FREQ=y
++CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y
++CONFIG_BATTERY_BQ27XXX=m
++CONFIG_BATTERY_BQ27XXX_I2C=m
++# CONFIG_ACPI_CPPC_CPUFREQ is not set
++# CONFIG_ARM_MEDIATEK_CCI_DEVFREQ is not set
++# CONFIG_ARM_MEDIATEK_CPUFREQ is not set
++# CONFIG_ARM_SBSA_WATCHDOG is not set
++# CONFIG_ARM_SCMI_CPUFREQ is not set
++# CONFIG_ARM_SCMI_PROTOCOL is not set
++# CONFIG_ARM_SCMI_TRANSPORT_VIRTIO is not set
++# CONFIG_ARM_SCPI_CPUFREQ is not set
++# CONFIG_ARM_SCPI_PROTOCOL is not set
++# CONFIG_ARM_SMC_WATCHDOG is not set
++# CONFIG_ARM_SP805_WATCHDOG is not set
++# CONFIG_BATTERY_MAX17042 is not set
++# CONFIG_BATTERY_SBS is not set
++# CONFIG_BT is not set
++# CONFIG_BT_HCIBTSDIO is not set
++# CONFIG_BT_HCIBTUSB is not set
++# CONFIG_BT_HCIBTUSB_MTK is not set
++# CONFIG_BT_HCIUART is not set
++# CONFIG_BT_HCIUART_BCM is not set
++# CONFIG_BT_HCIUART_LL is not set
++# CONFIG_BT_HCIUART_MRVL is not set
++# CONFIG_BT_HCIUART_QCA is not set
++# CONFIG_BT_HIDP is not set
++# CONFIG_BT_LEDS is not set
++# CONFIG_BT_MRVL is not set
++# CONFIG_BT_MRVL_SDIO is not set
++# CONFIG_BT_NXPUART is not set
++# CONFIG_BT_RFCOMM is not set
++# CONFIG_BT_RFCOMM_TTY is not set
++# CONFIG_CFG80211 is not set
++# CONFIG_CHARGER_BQ25890 is not set
++# CONFIG_CHARGER_BQ25980 is not set
++# CONFIG_CHARGER_MT6360 is not set
++# CONFIG_CHARGER_RK817 is not set
++# CONFIG_CMA is not set
++# CONFIG_CMA_DEBUGFS is not set
++# CONFIG_COMMON_CLK_SCMI is not set
++# CONFIG_COMMON_CLK_SCPI is not set
++# CONFIG_CPUFREQ_DT is not set
++# CONFIG_CPUFREQ_DT_PLATDEV is not set
++# CONFIG_CPU_FREQ_GOV_USERSPACE is not set
++# CONFIG_CPU_IDLE_THERMAL is not set
++# CONFIG_CPU_THERMAL is not set
++# CONFIG_DEVFREQ_GOV_USERSPACE is not set
++# CONFIG_DEVFREQ_THERMAL is not set
++# CONFIG_DMABUF_HEAPS_CMA is not set
++# CONFIG_DMA_CMA is not set
++# CONFIG_DTPM is not set
++# CONFIG_DTPM_CPU is not set
++# CONFIG_DTPM_DEVFREQ is not set
++# CONFIG_DW_WATCHDOG is not set
++# CONFIG_HIBERNATION is not set
++# CONFIG_I2C_CHARDEV is not set
++# CONFIG_IDLE_INJECT is not set
++# CONFIG_KEYBOARD_MTK_PMIC is not set
++# CONFIG_MAC80211 is not set
++# CONFIG_MAC80211_LEDS is not set
++# CONFIG_MFD_ACT8945A is not set
++# CONFIG_MFD_ADP5585 is not set
++# CONFIG_MFD_AXP20X_I2C is not set
++# CONFIG_MFD_BD9571MWV is not set
++# CONFIG_MFD_DA9062 is not set
++# CONFIG_MFD_HI6421_PMIC is not set
++# CONFIG_MFD_MAX77620 is not set
++# CONFIG_MFD_MAX77759 is not set
++# CONFIG_MFD_MT6360 is not set
++# CONFIG_MFD_MT6397 is not set
++# CONFIG_MFD_QCOM_PM8008 is not set
++# CONFIG_MFD_RK8XX_I2C is not set
++# CONFIG_MFD_RK8XX_SPI is not set
++# CONFIG_MFD_ROHM_BD718XX is not set
++# CONFIG_MFD_SEC_I2C is not set
++# CONFIG_MFD_TI_LP873X is not set
++# CONFIG_MFD_TPS65219 is not set
++# CONFIG_MFD_TPS6594_I2C is not set
++# CONFIG_MFD_WCD934X is not set
++# CONFIG_MTK_PMIC_WRAP is not set
++# CONFIG_MTK_SCP is not set
++# CONFIG_MTK_SVS is not set
++# CONFIG_NVMEM_REBOOT_MODE is not set
++# CONFIG_PM_USERSPACE_AUTOSLEEP is not set
++# CONFIG_PM_WAKELOCKS is not set
++# CONFIG_POWERCAP is not set
++# CONFIG_POWER_RESET_GPIO is not set
++# CONFIG_POWER_RESET_GPIO_RESTART is not set
++# CONFIG_POWER_RESET_SYSCON is not set
++# CONFIG_POWER_RESET_SYSCON_POWEROFF is not set
++# CONFIG_POWER_RESET_XGENE is not set
++# CONFIG_PSTORE is not set
++# CONFIG_PSTORE_CONSOLE is not set
++# CONFIG_PSTORE_PMSG is not set
++# CONFIG_PSTORE_RAM is not set
++# CONFIG_REGULATOR_AXP20X is not set
++# CONFIG_REGULATOR_BD718XX is not set
++# CONFIG_REGULATOR_BD9571MWV is not set
++# CONFIG_REGULATOR_CROS_EC is not set
++# CONFIG_REGULATOR_DA9211 is not set
++# CONFIG_REGULATOR_FAN53555 is not set
++# CONFIG_REGULATOR_FIXED_VOLTAGE is not set
++# CONFIG_REGULATOR_GPIO is not set
++# CONFIG_REGULATOR_HI6421V530 is not set
++# CONFIG_REGULATOR_LP873X is not set
++# CONFIG_REGULATOR_MAX20411 is not set
++# CONFIG_REGULATOR_MAX77620 is not set
++# CONFIG_REGULATOR_MAX8973 is not set
++# CONFIG_REGULATOR_MP8859 is not set
++# CONFIG_REGULATOR_MT6315 is not set
++# CONFIG_REGULATOR_MT6357 is not set
++# CONFIG_REGULATOR_MT6358 is not set
++# CONFIG_REGULATOR_MT6359 is not set
++# CONFIG_REGULATOR_MT6360 is not set
++# CONFIG_REGULATOR_MT6397 is not set
++# CONFIG_REGULATOR_PCA9450 is not set
++# CONFIG_REGULATOR_PF8X00 is not set
++# CONFIG_REGULATOR_PFUZE100 is not set
++# CONFIG_REGULATOR_PWM is not set
++# CONFIG_REGULATOR_QCOM_PM8008 is not set
++# CONFIG_REGULATOR_QCOM_SPMI is not set
++# CONFIG_REGULATOR_QCOM_USB_VBUS is not set
++# CONFIG_REGULATOR_RAA215300 is not set
++# CONFIG_REGULATOR_RK808 is not set
++# CONFIG_REGULATOR_S2MPS11 is not set
++# CONFIG_REGULATOR_TPS65132 is not set
++# CONFIG_REGULATOR_TPS65219 is not set
++# CONFIG_REGULATOR_VCTRL is not set
++# CONFIG_REMOTEPROC is not set
++# CONFIG_REMOTEPROC_CDEV is not set
++# CONFIG_RPMSG_CHAR is not set
++# CONFIG_RPMSG_CTRL is not set
++# CONFIG_RTC_DRV_MT6397 is not set
++# CONFIG_SPI_SPIDEV is not set
++# CONFIG_SPMI is not set
++# CONFIG_SPMI_MTK_PMIF is not set
++# CONFIG_SYSCON_REBOOT_MODE is not set
++# CONFIG_THERMAL_EMULATION is not set
++# CONFIG_THERMAL_GOV_BANG_BANG is not set
++# CONFIG_THERMAL_GOV_POWER_ALLOCATOR is not set
++# CONFIG_THERMAL_GOV_USER_SPACE is not set
++# CONFIG_THERMAL_NETLINK is not set
++# CONFIG_TOUCHSCREEN_GOODIX is not set
++# CONFIG_TYPEC_MT6360 is not set
++# CONFIG_UIO is not set
++# CONFIG_USB_DWC2 is not set
++# CONFIG_USB_DWC3 is not set
++# CONFIG_VFIO is not set
++# CONFIG_VFIO_PCI is not set
++# CONFIG_XILINX_WATCHDOG is not set
++# CONFIG_XILINX_WINDOW_WATCHDOG is not set
+diff --git a/arch/arm64/configs/rodin_defconfig b/arch/arm64/configs/rodin_defconfig
+index 85becde..f3f5e0c 100644
+--- a/arch/arm64/configs/rodin_defconfig
++++ b/arch/arm64/configs/rodin_defconfig
+@@ -8,6 +8,15 @@
+ # Arch userspace, nao Android: binder/KASAN/UBSAN/debug-info desligados.
+ # HW=0, sem flash/reboot/UFS. Detalhe: docs/real/73-defconfig-full.md
+ # Explicito (default do Kconfig, savedefconfig omite; CI/teste exigem):
++# PURGE power fail-closed (orch4b lane 01, HW=0): atuacao sem provider/
++# prova desligada explicitamente (thermal emulation/userspace, charger
++# BQ25980!=BQ25985 vendor, cpufreq DT/SCMI/SCPI sem OPP, remoteproc/
++# pstore, BT/wifi connsys, powercap/idle-inject/DTPM, SVS/PMIC_WRAP,
++# reguladores/MFD estrangeiros, CMA, DWC2/3, GOODIX legado, chardev/
++# spidev/UIO/VFIO). Gauge BQ27XXX=m+_I2C=m (fragmento charger-battery).
++# NAO e savedefconfig canonico: e seed; regerar olddefconfig->
++# savedefconfig na arvore pinada (deivihome) antes de consolidar e
++# atualizar contagens/sha. Checker: scripts/check-rodin-defconfig-power.py
+ CONFIG_MEDIATEK_WATCHDOG=y
+ # clk/pinctrl MT6899 built-in (=y, nunca =m): provider de clock e
+ # pinmux sao infra de boot (arch_initcall no pinctrl, sem module_exit);
+@@ -96,11 +105,9 @@ CONFIG_RANDOMIZE_BASE=y
+ CONFIG_UNWIND_PATCH_PAC_INTO_SCS=y
+ CONFIG_CMDLINE="console=ttynull stack_depot_disable=on cgroup_disable=pressure kasan.stacktrace=off kvm-arm.mode=protected bootconfig ioremap_guard"
+ # CONFIG_DMI is not set
+-CONFIG_HIBERNATION=y
+-CONFIG_PM_USERSPACE_AUTOSLEEP=y
+-CONFIG_PM_WAKELOCKS=y
+-CONFIG_PM_WAKELOCKS_LIMIT=0
+-# CONFIG_PM_WAKELOCKS_GC is not set
++# CONFIG_HIBERNATION is not set
++# CONFIG_PM_USERSPACE_AUTOSLEEP is not set
++# CONFIG_PM_WAKELOCKS is not set
+ CONFIG_PM_DEBUG=y
+ CONFIG_PM_ADVANCED_DEBUG=y
+ CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y
+@@ -110,15 +117,17 @@ CONFIG_CPU_IDLE_GOV_TEO=y
+ CONFIG_ARM_PSCI_CPUIDLE=y
+ CONFIG_CPU_FREQ=y
+ CONFIG_CPU_FREQ_STAT=y
++CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y
+ CONFIG_CPU_FREQ_GOV_POWERSAVE=y
+-CONFIG_CPU_FREQ_GOV_USERSPACE=y
++# CONFIG_CPU_FREQ_GOV_USERSPACE is not set
+ CONFIG_CPU_FREQ_GOV_ONDEMAND=y
+ CONFIG_CPU_FREQ_GOV_CONSERVATIVE=y
+-CONFIG_CPUFREQ_DT=y
+-CONFIG_ARM_SCPI_CPUFREQ=y
+-CONFIG_ARM_MEDIATEK_CPUFREQ=y
+-CONFIG_ARM_SCMI_CPUFREQ=y
+-CONFIG_ACPI_CPPC_CPUFREQ=m
++# CONFIG_CPUFREQ_DT is not set
++# CONFIG_CPUFREQ_DT_PLATDEV is not set
++# CONFIG_ARM_SCPI_CPUFREQ is not set
++# CONFIG_ARM_MEDIATEK_CPUFREQ is not set
++# CONFIG_ARM_SCMI_CPUFREQ is not set
++# CONFIG_ACPI_CPPC_CPUFREQ is not set
+ CONFIG_ACPI=y
+ CONFIG_ACPI_HOTPLUG_MEMORY=y
+ CONFIG_ACPI_HMAT=y
+@@ -157,8 +166,9 @@ CONFIG_DEFAULT_MMAP_MIN_ADDR=32768
+ CONFIG_MEMORY_FAILURE=y
+ CONFIG_TRANSPARENT_HUGEPAGE=y
+ CONFIG_TRANSPARENT_HUGEPAGE_MADVISE=y
+-CONFIG_CMA_DEBUGFS=y
+-CONFIG_CMA_AREAS=16
++# CONFIG_CMA_DEBUGFS is not set
++# CONFIG_CMA is not set
++# CONFIG_DMA_CMA is not set
+ # CONFIG_ZONE_DMA is not set
+ CONFIG_ANON_VMA_NAME=y
+ CONFIG_USERFAULTFD=y
+@@ -316,27 +326,27 @@ CONFIG_VIRTIO_VSOCKETS=m
+ CONFIG_HSR=m
+ CONFIG_CGROUP_NET_PRIO=y
+ CONFIG_CAN=m
+-CONFIG_BT=m
+-CONFIG_BT_RFCOMM=m
+-CONFIG_BT_RFCOMM_TTY=y
+-CONFIG_BT_HIDP=m
++# CONFIG_BT is not set
++# CONFIG_BT_RFCOMM is not set
++# CONFIG_BT_RFCOMM_TTY is not set
++# CONFIG_BT_HIDP is not set
+ # CONFIG_BT_LE is not set
+-CONFIG_BT_LEDS=y
++# CONFIG_BT_LEDS is not set
+ # CONFIG_BT_DEBUGFS is not set
+-CONFIG_BT_HCIBTUSB=m
+-CONFIG_BT_HCIBTUSB_MTK=y
+-CONFIG_BT_HCIBTSDIO=m
+-CONFIG_BT_HCIUART=m
+-CONFIG_BT_HCIUART_LL=y
+-CONFIG_BT_HCIUART_BCM=y
+-CONFIG_BT_HCIUART_QCA=y
+-CONFIG_BT_HCIUART_MRVL=y
+-CONFIG_BT_MRVL=m
+-CONFIG_BT_MRVL_SDIO=m
+-CONFIG_BT_NXPUART=m
+-CONFIG_CFG80211=m
+-CONFIG_MAC80211=m
+-CONFIG_MAC80211_LEDS=y
++# CONFIG_BT_HCIBTUSB is not set
++# CONFIG_BT_HCIBTUSB_MTK is not set
++# CONFIG_BT_HCIBTSDIO is not set
++# CONFIG_BT_HCIUART is not set
++# CONFIG_BT_HCIUART_LL is not set
++# CONFIG_BT_HCIUART_BCM is not set
++# CONFIG_BT_HCIUART_QCA is not set
++# CONFIG_BT_HCIUART_MRVL is not set
++# CONFIG_BT_MRVL is not set
++# CONFIG_BT_MRVL_SDIO is not set
++# CONFIG_BT_NXPUART is not set
++# CONFIG_CFG80211 is not set
++# CONFIG_MAC80211 is not set
++# CONFIG_MAC80211_LEDS is not set
+ CONFIG_RFKILL=m
+ CONFIG_RFKILL_GPIO=m
+ CONFIG_NET_9P=m
+@@ -374,9 +384,9 @@ CONFIG_DEVTMPFS_MOUNT=y
+ CONFIG_FW_LOADER_USER_HELPER=y
+ CONFIG_REGMAP_KUNIT=m
+ CONFIG_CONNECTOR=y
+-CONFIG_ARM_SCMI_PROTOCOL=y
+-CONFIG_ARM_SCMI_TRANSPORT_VIRTIO=y
+-CONFIG_ARM_SCPI_PROTOCOL=y
++# CONFIG_ARM_SCMI_PROTOCOL is not set
++# CONFIG_ARM_SCMI_TRANSPORT_VIRTIO is not set
++# CONFIG_ARM_SCPI_PROTOCOL is not set
+ CONFIG_MTK_ADSP_IPC=m
+ CONFIG_GOOGLE_FIRMWARE=y
+ CONFIG_GOOGLE_CBMEM=m
+@@ -610,14 +620,14 @@ CONFIG_KEYBOARD_ADC=m
+ CONFIG_KEYBOARD_GPIO=y
+ CONFIG_KEYBOARD_GPIO_POLLED=m
+ CONFIG_KEYBOARD_CROS_EC=y
+-CONFIG_KEYBOARD_MTK_PMIC=m
++# CONFIG_KEYBOARD_MTK_PMIC is not set
+ # CONFIG_MOUSE_PS2 is not set
+ CONFIG_MOUSE_ELAN_I2C=m
+ CONFIG_INPUT_JOYSTICK=y
+ CONFIG_JOYSTICK_XPAD=y
+ CONFIG_INPUT_TOUCHSCREEN=y
+ CONFIG_TOUCHSCREEN_ATMEL_MXT=m
+-CONFIG_TOUCHSCREEN_GOODIX=y
++# CONFIG_TOUCHSCREEN_GOODIX is not set
+ CONFIG_TOUCHSCREEN_GOODIX_BERLIN_SPI=m
+ CONFIG_TOUCHSCREEN_ILI210X=m
+ CONFIG_TOUCHSCREEN_ELAN=m
+@@ -675,7 +685,7 @@ CONFIG_TCG_TIS_SPI=m
+ CONFIG_TCG_TIS_SPI_CR50=y
+ CONFIG_TCG_TIS_I2C_CR50=m
+ CONFIG_TCG_TIS_I2C_INFINEON=y
+-CONFIG_I2C_CHARDEV=y
++# CONFIG_I2C_CHARDEV is not set
+ CONFIG_I2C_MUX=y
+ CONFIG_I2C_MUX_PINCTRL=m
+ # CONFIG_I2C_HELPER_AUTO is not set
+@@ -697,10 +707,10 @@ CONFIG_SPI_MTK_NOR=m
+ CONFIG_SPI_PL022=y
+ CONFIG_SPI_XILINX=m
+ CONFIG_SPI_ZYNQMP_GQSPI=m
+-CONFIG_SPI_SPIDEV=m
++# CONFIG_SPI_SPIDEV is not set
+ CONFIG_SPI_SLAVE=y
+-CONFIG_SPMI=y
+-CONFIG_SPMI_MTK_PMIF=m
++# CONFIG_SPMI is not set
++# CONFIG_SPMI_MTK_PMIF is not set
+ CONFIG_PTP_1588_CLOCK=m
+ CONFIG_PINCTRL_DA9062=m
+ CONFIG_PINCTRL_MAX77620=y
+@@ -727,94 +737,95 @@ CONFIG_GPIO_ADP5585=m
+ CONFIG_GPIO_BD9571MWV=m
+ CONFIG_GPIO_MAX77620=y
+ CONFIG_GPIO_AGGREGATOR=m
+-CONFIG_POWER_RESET_GPIO=y
+-CONFIG_POWER_RESET_GPIO_RESTART=y
+-CONFIG_POWER_RESET_XGENE=y
+-CONFIG_POWER_RESET_SYSCON=y
+-CONFIG_POWER_RESET_SYSCON_POWEROFF=y
+-CONFIG_SYSCON_REBOOT_MODE=y
+-CONFIG_NVMEM_REBOOT_MODE=m
++# CONFIG_POWER_RESET_GPIO is not set
++# CONFIG_POWER_RESET_GPIO_RESTART is not set
++# CONFIG_POWER_RESET_XGENE is not set
++# CONFIG_POWER_RESET_SYSCON is not set
++# CONFIG_POWER_RESET_SYSCON_POWEROFF is not set
++# CONFIG_SYSCON_REBOOT_MODE is not set
++# CONFIG_NVMEM_REBOOT_MODE is not set
+ CONFIG_POWER_SEQUENCING_PCIE_M2=m
+-CONFIG_BATTERY_SBS=m
+-CONFIG_BATTERY_BQ27XXX=y
+-CONFIG_BATTERY_MAX17042=m
+-CONFIG_CHARGER_MT6360=m
+-CONFIG_CHARGER_BQ25890=m
+-CONFIG_CHARGER_BQ25980=y
+-CONFIG_CHARGER_RK817=m
++# CONFIG_BATTERY_SBS is not set
++CONFIG_BATTERY_BQ27XXX=m
++CONFIG_BATTERY_BQ27XXX_I2C=m
++# CONFIG_BATTERY_MAX17042 is not set
++# CONFIG_CHARGER_MT6360 is not set
++# CONFIG_CHARGER_BQ25890 is not set
++# CONFIG_CHARGER_BQ25980 is not set
++# CONFIG_CHARGER_RK817 is not set
+ # CONFIG_HWMON is not set
+-CONFIG_THERMAL_NETLINK=y
++# CONFIG_THERMAL_NETLINK is not set
+ CONFIG_THERMAL_STATISTICS=y
+ CONFIG_THERMAL_EMERGENCY_POWEROFF_DELAY_MS=100
+-CONFIG_THERMAL_GOV_BANG_BANG=y
+-CONFIG_THERMAL_GOV_USER_SPACE=y
+-CONFIG_THERMAL_GOV_POWER_ALLOCATOR=y
+-CONFIG_CPU_THERMAL=y
+-CONFIG_CPU_IDLE_THERMAL=y
+-CONFIG_DEVFREQ_THERMAL=y
+-CONFIG_THERMAL_EMULATION=y
++# CONFIG_THERMAL_GOV_BANG_BANG is not set
++# CONFIG_THERMAL_GOV_USER_SPACE is not set
++# CONFIG_THERMAL_GOV_POWER_ALLOCATOR is not set
++# CONFIG_CPU_THERMAL is not set
++# CONFIG_CPU_IDLE_THERMAL is not set
++# CONFIG_DEVFREQ_THERMAL is not set
++# CONFIG_THERMAL_EMULATION is not set
+ CONFIG_MTK_THERMAL=m
+ CONFIG_MTK_LVTS_THERMAL=m
+ CONFIG_GENERIC_ADC_THERMAL=m
+ CONFIG_WATCHDOG=y
+-CONFIG_XILINX_WATCHDOG=m
+-CONFIG_XILINX_WINDOW_WATCHDOG=m
+-CONFIG_ARM_SP805_WATCHDOG=y
+-CONFIG_ARM_SBSA_WATCHDOG=y
+-CONFIG_DW_WATCHDOG=y
+-CONFIG_ARM_SMC_WATCHDOG=y
+-CONFIG_MFD_ADP5585=m
+-CONFIG_MFD_ACT8945A=y
+-CONFIG_MFD_BD9571MWV=y
+-CONFIG_MFD_AXP20X_I2C=y
+-CONFIG_MFD_DA9062=m
+-CONFIG_MFD_HI6421_PMIC=y
+-CONFIG_MFD_MAX77620=y
+-CONFIG_MFD_MAX77759=m
+-CONFIG_MFD_MT6360=y
+-CONFIG_MFD_MT6397=y
+-CONFIG_MFD_RK8XX_I2C=y
+-CONFIG_MFD_RK8XX_SPI=y
+-CONFIG_MFD_SEC_I2C=y
+-CONFIG_MFD_TI_LP873X=m
+-CONFIG_MFD_TPS65219=y
+-CONFIG_MFD_TPS6594_I2C=m
+-CONFIG_MFD_ROHM_BD718XX=y
+-CONFIG_MFD_WCD934X=m
+-CONFIG_MFD_QCOM_PM8008=m
+-CONFIG_REGULATOR_FIXED_VOLTAGE=y
+-CONFIG_REGULATOR_AXP20X=y
+-CONFIG_REGULATOR_BD718XX=y
+-CONFIG_REGULATOR_BD9571MWV=y
+-CONFIG_REGULATOR_CROS_EC=y
+-CONFIG_REGULATOR_DA9211=m
+-CONFIG_REGULATOR_FAN53555=y
+-CONFIG_REGULATOR_GPIO=y
+-CONFIG_REGULATOR_HI6421V530=y
+-CONFIG_REGULATOR_LP873X=m
+-CONFIG_REGULATOR_MAX77620=y
+-CONFIG_REGULATOR_MAX8973=y
+-CONFIG_REGULATOR_MAX20411=m
+-CONFIG_REGULATOR_MP8859=y
+-CONFIG_REGULATOR_MT6315=m
+-CONFIG_REGULATOR_MT6357=y
+-CONFIG_REGULATOR_MT6358=y
+-CONFIG_REGULATOR_MT6359=y
+-CONFIG_REGULATOR_MT6360=y
+-CONFIG_REGULATOR_MT6397=y
+-CONFIG_REGULATOR_PCA9450=y
+-CONFIG_REGULATOR_PF8X00=y
+-CONFIG_REGULATOR_PFUZE100=y
+-CONFIG_REGULATOR_PWM=y
+-CONFIG_REGULATOR_QCOM_PM8008=m
+-CONFIG_REGULATOR_QCOM_SPMI=y
+-CONFIG_REGULATOR_QCOM_USB_VBUS=m
+-CONFIG_REGULATOR_RAA215300=y
+-CONFIG_REGULATOR_RK808=y
+-CONFIG_REGULATOR_S2MPS11=y
+-CONFIG_REGULATOR_TPS65132=m
+-CONFIG_REGULATOR_TPS65219=y
+-CONFIG_REGULATOR_VCTRL=m
++# CONFIG_XILINX_WATCHDOG is not set
++# CONFIG_XILINX_WINDOW_WATCHDOG is not set
++# CONFIG_ARM_SP805_WATCHDOG is not set
++# CONFIG_ARM_SBSA_WATCHDOG is not set
++# CONFIG_DW_WATCHDOG is not set
++# CONFIG_ARM_SMC_WATCHDOG is not set
++# CONFIG_MFD_ADP5585 is not set
++# CONFIG_MFD_ACT8945A is not set
++# CONFIG_MFD_BD9571MWV is not set
++# CONFIG_MFD_AXP20X_I2C is not set
++# CONFIG_MFD_DA9062 is not set
++# CONFIG_MFD_HI6421_PMIC is not set
++# CONFIG_MFD_MAX77620 is not set
++# CONFIG_MFD_MAX77759 is not set
++# CONFIG_MFD_MT6360 is not set
++# CONFIG_MFD_MT6397 is not set
++# CONFIG_MFD_RK8XX_I2C is not set
++# CONFIG_MFD_RK8XX_SPI is not set
++# CONFIG_MFD_SEC_I2C is not set
++# CONFIG_MFD_TI_LP873X is not set
++# CONFIG_MFD_TPS65219 is not set
++# CONFIG_MFD_TPS6594_I2C is not set
++# CONFIG_MFD_ROHM_BD718XX is not set
++# CONFIG_MFD_WCD934X is not set
++# CONFIG_MFD_QCOM_PM8008 is not set
++# CONFIG_REGULATOR_FIXED_VOLTAGE is not set
++# CONFIG_REGULATOR_AXP20X is not set
++# CONFIG_REGULATOR_BD718XX is not set
++# CONFIG_REGULATOR_BD9571MWV is not set
++# CONFIG_REGULATOR_CROS_EC is not set
++# CONFIG_REGULATOR_DA9211 is not set
++# CONFIG_REGULATOR_FAN53555 is not set
++# CONFIG_REGULATOR_GPIO is not set
++# CONFIG_REGULATOR_HI6421V530 is not set
++# CONFIG_REGULATOR_LP873X is not set
++# CONFIG_REGULATOR_MAX77620 is not set
++# CONFIG_REGULATOR_MAX8973 is not set
++# CONFIG_REGULATOR_MAX20411 is not set
++# CONFIG_REGULATOR_MP8859 is not set
++# CONFIG_REGULATOR_MT6315 is not set
++# CONFIG_REGULATOR_MT6357 is not set
++# CONFIG_REGULATOR_MT6358 is not set
++# CONFIG_REGULATOR_MT6359 is not set
++# CONFIG_REGULATOR_MT6360 is not set
++# CONFIG_REGULATOR_MT6397 is not set
++# CONFIG_REGULATOR_PCA9450 is not set
++# CONFIG_REGULATOR_PF8X00 is not set
++# CONFIG_REGULATOR_PFUZE100 is not set
++# CONFIG_REGULATOR_PWM is not set
++# CONFIG_REGULATOR_QCOM_PM8008 is not set
++# CONFIG_REGULATOR_QCOM_SPMI is not set
++# CONFIG_REGULATOR_QCOM_USB_VBUS is not set
++# CONFIG_REGULATOR_RAA215300 is not set
++# CONFIG_REGULATOR_RK808 is not set
++# CONFIG_REGULATOR_S2MPS11 is not set
++# CONFIG_REGULATOR_TPS65132 is not set
++# CONFIG_REGULATOR_TPS65219 is not set
++# CONFIG_REGULATOR_VCTRL is not set
+ CONFIG_RC_CORE=y
+ CONFIG_BPF_LIRC_MODE2=y
+ CONFIG_LIRC=y
+@@ -1032,8 +1043,8 @@ CONFIG_USB_CDNS3_HOST=y
+ CONFIG_USB_CDNS3_GADGET=y
+ CONFIG_USB_MTU3=y
+ CONFIG_USB_MUSB_HDRC=y
+-CONFIG_USB_DWC3=y
+-CONFIG_USB_DWC2=y
++# CONFIG_USB_DWC3 is not set
++# CONFIG_USB_DWC2 is not set
+ CONFIG_USB_CHIPIDEA=y
+ CONFIG_USB_CHIPIDEA_UDC=y
+ CONFIG_USB_CHIPIDEA_HOST=y
+@@ -1067,7 +1078,7 @@ CONFIG_TYPEC=y
+ CONFIG_TYPEC_TCPM=y
+ CONFIG_TYPEC_TCPCI=y
+ CONFIG_TYPEC_RT1711H=m
+-CONFIG_TYPEC_MT6360=m
++# CONFIG_TYPEC_MT6360 is not set
+ CONFIG_TYPEC_TCPCI_MAXIM=m
+ CONFIG_TYPEC_FUSB302=m
+ CONFIG_TYPEC_UCSI=y
+@@ -1152,7 +1163,7 @@ CONFIG_RTC_DRV_ZYNQMP=m
+ CONFIG_RTC_DRV_CROS_EC=y
+ CONFIG_RTC_DRV_PL030=y
+ CONFIG_RTC_DRV_PL031=y
+-CONFIG_RTC_DRV_MT6397=y
++# CONFIG_RTC_DRV_MT6397 is not set
+ CONFIG_DMADEVICES=y
+ CONFIG_FSL_EDMA=y
+ CONFIG_MV_XOR_V2=y
+@@ -1167,10 +1178,10 @@ CONFIG_DW_EDMA=m
+ CONFIG_UDMABUF=y
+ CONFIG_DMABUF_HEAPS=y
+ CONFIG_DMABUF_HEAPS_SYSTEM=m
+-CONFIG_DMABUF_HEAPS_CMA=m
+-CONFIG_UIO=y
+-CONFIG_VFIO=y
+-CONFIG_VFIO_PCI=y
++# CONFIG_DMABUF_HEAPS_CMA is not set
++# CONFIG_UIO is not set
++# CONFIG_VFIO is not set
++# CONFIG_VFIO_PCI is not set
+ CONFIG_VIRT_DRIVERS=y
+ CONFIG_VIRTIO_PCI=m
+ CONFIG_VIRTIO_BALLOON=m
+@@ -1191,8 +1202,8 @@ CONFIG_CROS_EC_SPI=y
+ CONFIG_CROS_KBD_LED_BACKLIGHT=m
+ CONFIG_CROS_EC_CHARDEV=m
+ CONFIG_COMMON_CLK_RK808=y
+-CONFIG_COMMON_CLK_SCMI=y
+-CONFIG_COMMON_CLK_SCPI=y
++# CONFIG_COMMON_CLK_SCMI is not set
++# CONFIG_COMMON_CLK_SCPI is not set
+ CONFIG_COMMON_CLK_CS2000_CP=y
+ CONFIG_COMMON_CLK_S2MPS11=y
+ CONFIG_COMMON_CLK_PWM=y
+@@ -1211,11 +1222,11 @@ CONFIG_MTK_ADSP_MBOX=m
+ CONFIG_ARM_SMMU=y
+ CONFIG_ARM_SMMU_V3=y
+ CONFIG_MTK_IOMMU=y
+-CONFIG_REMOTEPROC=y
+-CONFIG_REMOTEPROC_CDEV=y
+-CONFIG_MTK_SCP=m
+-CONFIG_RPMSG_CHAR=y
+-CONFIG_RPMSG_CTRL=m
++# CONFIG_REMOTEPROC is not set
++# CONFIG_REMOTEPROC_CDEV is not set
++# CONFIG_MTK_SCP is not set
++# CONFIG_RPMSG_CHAR is not set
++# CONFIG_RPMSG_CTRL is not set
+ CONFIG_RPMSG_QCOM_GLINK_RPM=y
+ CONFIG_RPMSG_VIRTIO=y
+ CONFIG_SOUNDWIRE=m
+@@ -1223,15 +1234,15 @@ CONFIG_SOUNDWIRE_QCOM=m
+ CONFIG_FSL_RCPM=y
+ CONFIG_MTK_CMDQ=m
+ CONFIG_MTK_DEVAPC=m
+-CONFIG_MTK_PMIC_WRAP=y
+-CONFIG_MTK_SVS=m
++# CONFIG_MTK_PMIC_WRAP is not set
++# CONFIG_MTK_SVS is not set
+ # CONFIG_ARM_SCMI_POWER_DOMAIN is not set
+ # CONFIG_ARM_SCPI_POWER_DOMAIN is not set
+ CONFIG_DEVFREQ_GOV_PERFORMANCE=y
+ CONFIG_DEVFREQ_GOV_POWERSAVE=y
+-CONFIG_DEVFREQ_GOV_USERSPACE=y
++# CONFIG_DEVFREQ_GOV_USERSPACE is not set
+ CONFIG_DEVFREQ_GOV_PASSIVE=y
+-CONFIG_ARM_MEDIATEK_CCI_DEVFREQ=m
++# CONFIG_ARM_MEDIATEK_CCI_DEVFREQ is not set
+ CONFIG_PM_DEVFREQ_EVENT=y
+ CONFIG_EXTCON_PTN5150=m
+ CONFIG_EXTCON_USB_GPIO=y
+@@ -1276,11 +1287,11 @@ CONFIG_PHY_MTK_HDMI=m
+ CONFIG_PHY_MTK_MIPI_DSI=m
+ CONFIG_PHY_MTK_DP=m
+ CONFIG_PHY_QCOM_USB_HS=m
+-CONFIG_POWERCAP=y
+-CONFIG_IDLE_INJECT=y
+-CONFIG_DTPM=y
+-CONFIG_DTPM_CPU=y
+-CONFIG_DTPM_DEVFREQ=y
++# CONFIG_POWERCAP is not set
++# CONFIG_IDLE_INJECT is not set
++# CONFIG_DTPM is not set
++# CONFIG_DTPM_CPU is not set
++# CONFIG_DTPM_DEVFREQ is not set
+ CONFIG_ARM_CCI_PMU=m
+ CONFIG_ARM_CCN=m
+ CONFIG_ARM_CMN=m
+@@ -1343,9 +1354,10 @@ CONFIG_HUGETLBFS=y
+ # CONFIG_EFIVAR_FS is not set
+ CONFIG_UBIFS_FS=m
+ CONFIG_SQUASHFS=y
+-CONFIG_PSTORE_CONSOLE=y
+-CONFIG_PSTORE_PMSG=y
+-CONFIG_PSTORE_RAM=y
++# CONFIG_PSTORE is not set
++# CONFIG_PSTORE_CONSOLE is not set
++# CONFIG_PSTORE_PMSG is not set
++# CONFIG_PSTORE_RAM is not set
+ CONFIG_EROFS_FS=y
+ CONFIG_EROFS_FS_PCPU_KTHREAD=y
+ CONFIG_NFS_FS=y
+@@ -1437,7 +1449,6 @@ CONFIG_CRYPTO_DEV_HISI_ZIP=m
+ CONFIG_CRYPTO_DEV_HISI_HPRE=m
+ CONFIG_SWIOTLB_DYNAMIC=y
+ CONFIG_DMA_RESTRICTED_POOL=y
+-CONFIG_CMA_SIZE_MBYTES=32
+ CONFIG_PRINTK_TIME=y
+ CONFIG_PRINTK_CALLER=y
+ CONFIG_STACKTRACE_BUILD_ID=y
+diff --git a/scripts/check-rodin-defconfig-power.py b/scripts/check-rodin-defconfig-power.py
+new file mode 100755
+index 0000000..cc92bc8
+--- /dev/null
++++ b/scripts/check-rodin-defconfig-power.py
+@@ -0,0 +1,240 @@
++#!/usr/bin/env python3
++# Fail-closed checker: rodin (MT6899) 7.3 defconfig power actuation.
++# NAO-FLASHABLE, HW=0. No allowlist and no proof-file bypass: while
++# HW=0, actuation without a measured provider is a hard FAIL. A
++# future lane that proves a provider edits this checker and the
++# defconfig together, in the open -- it never passes a flag.
++#
++# Usage:
++#   check-rodin-defconfig-power.py [defconfig] [--fragments DIR]
++# Defaults: arch/arm64/configs/rodin_defconfig relative to repo root
++# (parent of scripts/). Exit 0 = PASS, 1 = FAIL, 2 = usage/IO error.
++# Warnings (known non-power fragment divergences) never mask a FAIL.
++import pathlib
++import re
++import sys
++
++# Exact symbols that must be explicitly off (=y/=m is FAIL; absent is
++# FAIL too for the defconfig itself -- explicit "is not set" is the
++# audit trail, savedefconfig may drop it only after olddefconfig
++# regen proves the resolved .config keeps it off).
++HARD_OFF = frozenset("""
++THERMAL_EMULATION THERMAL_GOV_USER_SPACE THERMAL_GOV_BANG_BANG
++THERMAL_GOV_POWER_ALLOCATOR THERMAL_NETLINK CPU_THERMAL
++CPU_IDLE_THERMAL DEVFREQ_THERMAL CPU_FREQ_GOV_USERSPACE
++DEVFREQ_GOV_USERSPACE ARM_MEDIATEK_CCI_DEVFREQ PM_USERSPACE_AUTOSLEEP
++PM_WAKELOCKS HIBERNATION POWERCAP IDLE_INJECT DTPM DTPM_CPU
++DTPM_DEVFREQ BATTERY_SBS BATTERY_MAX17042 CPUFREQ_DT
++CPUFREQ_DT_PLATDEV ARM_SCPI_CPUFREQ ARM_MEDIATEK_CPUFREQ
++ARM_SCMI_CPUFREQ ACPI_CPPC_CPUFREQ REMOTEPROC REMOTEPROC_CDEV
++MTK_SCP RPMSG_CHAR RPMSG_CTRL PSTORE PSTORE_CONSOLE PSTORE_PMSG
++PSTORE_RAM BT CFG80211 MAC80211 MAC80211_LEDS SYSCON_REBOOT_MODE
++NVMEM_REBOOT_MODE SPMI SPMI_MTK_PMIF MTK_PMIC_WRAP MTK_SVS
++KEYBOARD_MTK_PMIC TYPEC_MT6360 RTC_DRV_MT6397 ARM_SCMI_PROTOCOL
++ARM_SCMI_TRANSPORT_VIRTIO ARM_SCPI_PROTOCOL COMMON_CLK_SCMI
++COMMON_CLK_SCPI CMA DMA_CMA CMA_DEBUGFS DMABUF_HEAPS_CMA
++TOUCHSCREEN_GOODIX USB_DWC3 USB_DWC2 I2C_CHARDEV SPI_SPIDEV UIO
++VFIO VFIO_PCI
++""".split())
++
++# Families: any member =y/=m is FAIL, including symbols added later
++# (a new CHARGER_*/REGULATOR_*/MFD_*/BT_* part is actuation until a
++# provider is proven). Explicit-off lines for known members are
++# required by HARD_OFF / the purge fragment, not for every future
++# member, so family members may be absent.
++FAMILY_PREFIXES = ("CHARGER_", "REGULATOR_", "MFD_", "BT_",
++                   "POWER_RESET_", "THERMAL_GOV_", "PSTORE_",
++                   "REMOTEPROC_")
++# Foreign watchdogs: only the MediaTek one is the rodin provider.
++WATCHDOG_OK = frozenset({"WATCHDOG", "MEDIATEK_WATCHDOG",
++                         "WQ_WATCHDOG"})
++# Local (non-vanilla) symbols: module-only if present, never =y.
++MODULE_ONLY = frozenset("""
++ARM_MEDIATEK_CPUFREQ_HW MTK_SCP_MT6899 LEDS_AW21024
++TOUCHSCREEN_FOCALTECH_FT3683G MTK_CONNSYS_MT6899
++DRM_MEDIATEK_DSI_MT6899 PHY_MTK_MIPI_DPHY_MT6899
++""".split())
++REQUIRED = {
++    "ARCH_MEDIATEK": "y", "MEDIATEK_WATCHDOG": "y", "WATCHDOG": "y",
++    "COMMON_CLK_MT6899": "y", "PINCTRL_MT6899": "y",
++    "CPU_FREQ": "y", "CPU_FREQ_GOV_SCHEDUTIL": "y",
++    # Read-only gauge, fragment charger-battery: core+transport as
++    # modules. Core =y without _I2C (old defconfig) probes nothing
++    # useful and hides the missing transport; _I2C alone is orphan.
++    "BATTERY_BQ27XXX": "m", "BATTERY_BQ27XXX_I2C": "m",
++    "TOUCHSCREEN_GOODIX_BERLIN_SPI": "m",
++}
++# Parent off => child =y/=m is an orphan Kconfig would silently
++# drop (or worse, resurrect via select): FAIL, do not rely on drop.
++ORPHAN_CHILDREN = {
++    "BT": ("BT_",), "MAC80211": ("MAC80211_",), "DTPM": ("DTPM_",),
++    "PSTORE": ("PSTORE_",), "REMOTEPROC": ("REMOTEPROC_",),
++    "CMA": ("CMA_", "DMABUF_HEAPS_CMA"), "CPUFREQ_DT": ("CPUFREQ_DT_",),
++}
++# Fragment-vs-defconfig divergences that are NOT power actuation and
++# are already owned by other lanes (infra =y vs =m, media/IIO core).
++# Reported as WARN so they stay visible; anything not listed here
++# and not already a hard FAIL is also a WARN, never silently OK.
++KNOWN_WARN = frozenset("""
++MEDIA_SUPPORT IIO IIO_BUFFER IIO_KFIFO_BUF MAILBOX PCI
++PCIE_MEDIATEK_GEN3 USB USB_XHCI_HCD USB_XHCI_MTK USB_MTU3
++USB_MTU3_DUAL_ROLE USB_ROLE_SWITCH PHY_MTK_TPHY PHY_MTK_XSPHY
++TYPEC I2C I2C_MT65XX SPI SPI_MT65XX PINCTRL PINCTRL_MTK
++PINCTRL_MTK_V2 GPIOLIB COMMON_CLK CLKDEV_LOOKUP PM
++PM_GENERIC_DOMAINS MTK_SCPSYS_PM_DOMAINS PM_OPP POWER_SUPPLY
++GENERIC_PHY GENERIC_PHY_MIPI_DPHY INPUT_TOUCHSCREEN
++TOUCHSCREEN_GOODIX_BERLIN_CORE TOUCHSCREEN_GOODIX_BERLIN_I2C
++""".split())
++
++SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.+)$")
++OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
++
++
++def parse(text, label, errors):
++    """Return {sym: value}; malformed/duplicate lines are errors."""
++    cfg = {}
++    if not text.strip():
++        errors.append(f"{label}: empty file")
++        return cfg
++    for lineno, line in enumerate(text.splitlines(), 1):
++        line = line.strip()
++        if not line or (line.startswith("#") and not OFF_RE.match(line)):
++            continue
++        m = SET_RE.match(line) or OFF_RE.match(line)
++        if not m:
++            errors.append(f"{label}:{lineno}: malformed line: {line!r}")
++            continue
++        sym = m.group(1)
++        val = m.group(2).strip() if SET_RE.match(line) else "n"
++        if sym in cfg:
++            errors.append(f"{label}:{lineno}: duplicate CONFIG_{sym}")
++        if val in ("y", "m", "n"):
++            pass
++        elif re.fullmatch(r'"[^"]*"|-?[0-9]+|0x[0-9a-fA-F]+', val):
++            pass
++        else:  # "false", "yes", bool-as-int games, empty, junk
++            errors.append(f"{label}:{lineno}: bad value CONFIG_{sym}={val!r}")
++        cfg[sym] = val
++    return cfg
++
++
++def check_cfg(cfg, label, errors, require_explicit_off):
++    for sym in sorted(HARD_OFF):
++        val = cfg.get(sym)
++        if val in ("y", "m"):
++            errors.append(f"{label}: CONFIG_{sym}={val} actuation "
++                          "without provider/proof (HW=0)")
++        elif val is None and require_explicit_off:
++            errors.append(f"{label}: CONFIG_{sym} absent, want "
++                          "explicit 'is not set'")
++    for sym, val in sorted(cfg.items()):
++        if val not in ("y", "m"):
++            continue
++        if sym.startswith(FAMILY_PREFIXES):
++            errors.append(f"{label}: CONFIG_{sym}={val} in purged "
++                          "family (charger/regulator/mfd/bt/"
++                          "power-reset/thermal-gov/pstore/remoteproc)")
++        if sym.endswith("_WATCHDOG") and sym not in WATCHDOG_OK:
++            errors.append(f"{label}: CONFIG_{sym}={val} foreign "
++                          "watchdog, only MEDIATEK_WATCHDOG is rodin")
++        if sym in MODULE_ONLY and val == "y":
++            errors.append(f"{label}: CONFIG_{sym}=y local symbol "
++                          "must be =m or off, never built-in")
++    for parent, prefixes in ORPHAN_CHILDREN.items():
++        if cfg.get(parent) in ("y", "m"):
++            continue
++        for sym, val in sorted(cfg.items()):
++            if val in ("y", "m") and sym != parent and \
++                    sym.startswith(prefixes):
++                errors.append(f"{label}: CONFIG_{sym}={val} orphan "
++                              f"under CONFIG_{parent} off/absent")
++    # Gauge pair, wherever either half appears.
++    core, i2c = cfg.get("BATTERY_BQ27XXX"), cfg.get("BATTERY_BQ27XXX_I2C")
++    if (core is None) != (i2c is None):
++        errors.append(f"{label}: gauge pair split "
++                      f"(BQ27XXX={core}, BQ27XXX_I2C={i2c})")
++    elif core is not None and (core, i2c) != ("m", "m"):
++        errors.append(f"{label}: gauge must be =m+=m, got "
++                      f"{core}+{i2c}")
++
++
++def main(argv):
++    args = [a for a in argv[1:] if not a.startswith("--")]
++    frag_dir = None
++    if "--fragments" in argv:
++        i = argv.index("--fragments")
++        if i + 1 >= len(argv):
++            print("FAIL: --fragments needs a directory", file=sys.stderr)
++            return 2
++        frag_dir = pathlib.Path(argv[i + 1])
++        args = [a for a in args if a != argv[i + 1]]
++    if len(args) > 1 or any(a.startswith("--") for a in argv[1:]
++                            if a != "--fragments"):
++        print(__doc__, file=sys.stderr)
++        return 2
++    root = pathlib.Path(__file__).resolve().parent.parent
++    defconfig = pathlib.Path(args[0]) if args else \
++        root / "arch/arm64/configs/rodin_defconfig"
++    errors, warnings = [], []
++    try:
++        text = defconfig.read_text()
++    except OSError as exc:
++        print(f"FAIL: cannot read defconfig: {exc}", file=sys.stderr)
++        return 2
++    if "NAO-FLASHABLE" not in text:
++        errors.append("defconfig: NAO-FLASHABLE header missing")
++    cfg = parse(text, defconfig.name, errors)
++    check_cfg(cfg, defconfig.name, errors, require_explicit_off=True)
++    for sym, want in sorted(REQUIRED.items()):
++        if cfg.get(sym) != want:
++            errors.append(f"defconfig: CONFIG_{sym}={cfg.get(sym)} "
++                          f"want ={want}")
++    if cfg.get("LOCALVERSION") != '"-rodin-7.3-nao-flashable"':
++        errors.append("defconfig: LOCALVERSION is not "
++                      "-rodin-7.3-nao-flashable")
++    if frag_dir is not None:
++        if not frag_dir.is_dir():
++            print(f"FAIL: fragments dir missing: {frag_dir}",
++                  file=sys.stderr)
++            return 2
++        frags = sorted(frag_dir.glob("*.config"))
++        if not frags:
++            errors.append(f"fragments: no *.config in {frag_dir}")
++        seen = {}
++        for frag in frags:
++            fcfg = parse(frag.read_text(), frag.name, errors)
++            # A fragment may not resurrect purged actuation, and
++            # fragments may not disagree with each other (merge
++            # order must never decide the result).
++            check_cfg(fcfg, frag.name, errors,
++                      require_explicit_off=False)
++            for sym, val in sorted(fcfg.items()):
++                if sym in seen and seen[sym][1] != val:
++                    errors.append(
++                        f"fragments: CONFIG_{sym}={seen[sym][1]} in "
++                        f"{seen[sym][0]} vs ={val} in {frag.name}")
++                seen.setdefault(sym, (frag.name, val))
++                if sym in cfg and cfg[sym] != val:
++                    msg = (f"fragment {frag.name}: CONFIG_{sym}={val}"
++                           f" vs defconfig ={cfg[sym]}")
++                    if sym in HARD_OFF or \
++                            sym.startswith(FAMILY_PREFIXES):
++                        errors.append(msg + " (power actuation)")
++                    else:
++                        warnings.append(msg + (" [known non-power]"
++                                         if sym in KNOWN_WARN else
++                                         " [unclassified]"))
++    for w in warnings:
++        print(f"WARN: {w}")
++    if errors:
++        for e in errors:
++            print(f"FAIL: {e}", file=sys.stderr)
++        print(f"FAIL: {len(errors)} error(s), {len(warnings)} warn(s)")
++        return 1
++    print(f"PASS: defconfig power fail-closed "
++          f"({len(cfg)} symbols, {len(warnings)} warn(s))")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv))
+diff --git a/tests/test_rodin_defconfig_power.py b/tests/test_rodin_defconfig_power.py
+new file mode 100644
+index 0000000..c1171db
+--- /dev/null
++++ b/tests/test_rodin_defconfig_power.py
+@@ -0,0 +1,144 @@
++"""Fail-closed tests: rodin defconfig power purge (NAO-FLASHABLE, HW=0).
++
++Positive: staging defconfig passes, alone and with the full
++fragment set (original fragments + corrected pcie/power overlay
++simulated in a tmp dir by the caller via RODIN_FRAGMENTS_SRC).
++Negative: every mutation below must FAIL -- a checker that only
++passes the good file proves nothing.
++"""
++import os
++import pathlib
++import shutil
++import subprocess
++import sys
++import tempfile
++import unittest
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++CHECKER = ROOT / "scripts/check-rodin-defconfig-power.py"
++DEFCONFIG = ROOT / "arch/arm64/configs/rodin_defconfig"
++GOOD = DEFCONFIG.read_text()
++
++
++def run(defconfig_text=None, fragments=None):
++    with tempfile.TemporaryDirectory() as td:
++        td = pathlib.Path(td)
++        dc = td / "rodin_defconfig"
++        dc.write_text(GOOD if defconfig_text is None else defconfig_text)
++        cmd = [sys.executable, str(CHECKER), str(dc)]
++        if fragments is not None:
++            fdir = td / "frags"
++            fdir.mkdir()
++            for name, text in fragments.items():
++                (fdir / name).write_text(text)
++            cmd += ["--fragments", str(fdir)]
++        r = subprocess.run(cmd, capture_output=True, text=True,
++                           timeout=30)
++        return r.returncode, r.stdout + r.stderr
++
++
++def mutate(old, new):
++    assert old in GOOD, old
++    return GOOD.replace(old, new, 1)
++
++
++class TestPowerPurge(unittest.TestCase):
++    def test_good_defconfig_passes(self):
++        rc, out = run()
++        self.assertEqual(rc, 0, out)
++        self.assertIn("PASS", out)
++
++    def test_staging_fragments_pass(self):
++        frags = {p.name: p.read_text() for p in
++                 (ROOT / "arch/arm64/configs").glob("*.config")}
++        self.assertIn("rodin-73-power-failclosed.config", frags)
++        self.assertIn("rodin-73-pcie.config", frags)
++        rc, out = run(fragments=frags)
++        self.assertEqual(rc, 0, out)
++
++    def test_full_fragment_set_if_provided(self):
++        src = os.environ.get("RODIN_FRAGMENTS_SRC")
++        if not src:
++            self.skipTest("RODIN_FRAGMENTS_SRC not set")
++        frags = {p.name: p.read_text()
++                 for p in pathlib.Path(src).glob("*.config")}
++        # Overlay corrected fragments (path-final staging wins).
++        for p in (ROOT / "arch/arm64/configs").glob("*.config"):
++            frags[p.name] = p.read_text()
++        rc, out = run(fragments=frags)
++        self.assertEqual(rc, 0, out)
++        self.assertIn("WARN", out)  # infra divergences stay visible
++
++    def test_each_actuation_resurrection_fails(self):
++        for sym in ("THERMAL_EMULATION", "THERMAL_GOV_USER_SPACE",
++                    "CHARGER_BQ25980", "CPUFREQ_DT", "REMOTEPROC",
++                    "REMOTEPROC_CDEV", "PSTORE_RAM", "BT", "CFG80211",
++                    "MAC80211", "POWERCAP", "IDLE_INJECT", "MTK_SVS",
++                    "MTK_PMIC_WRAP", "I2C_CHARDEV", "SPI_SPIDEV",
++                    "UIO", "CMA", "USB_DWC3", "TOUCHSCREEN_GOODIX",
++                    "CPU_FREQ_GOV_USERSPACE", "PM_USERSPACE_AUTOSLEEP",
++                    "HIBERNATION", "REGULATOR_MT6359", "MFD_MT6360",
++                    "ARM_SCMI_CPUFREQ", "ARM_MEDIATEK_CPUFREQ"):
++            with self.subTest(sym=sym):
++                rc, out = run(mutate(f"# CONFIG_{sym} is not set",
++                                     f"CONFIG_{sym}=y"))
++                self.assertEqual(rc, 1, out)
++
++    def test_new_family_member_fails(self):
++        # A charger/regulator part nobody listed yet is still FAIL.
++        for sym in ("CHARGER_BQ25985", "REGULATOR_MT6375",
++                    "BT_HCIUART_MTK", "POWER_RESET_MTK"):
++            with self.subTest(sym=sym):
++                rc, out = run(GOOD + f"CONFIG_{sym}=m\n")
++                self.assertEqual(rc, 1, out)
++
++    def test_gauge_without_transport_fails(self):
++        rc, out = run(mutate("CONFIG_BATTERY_BQ27XXX=m",
++                             "CONFIG_BATTERY_BQ27XXX=y"))
++        self.assertEqual(rc, 1, out)
++        rc, out = run(mutate("CONFIG_BATTERY_BQ27XXX_I2C=m\n", ""))
++        self.assertEqual(rc, 1, out)
++
++    def test_absent_hard_off_fails(self):
++        rc, out = run(mutate("# CONFIG_THERMAL_EMULATION is not set\n",
++                             ""))
++        self.assertEqual(rc, 1, out)
++
++    def test_orphan_child_fails(self):
++        rc, out = run(GOOD + "CONFIG_BT_RFCOMM=m\n")
++        self.assertEqual(rc, 1, out)
++
++    def test_local_symbol_built_in_fails(self):
++        rc, out = run(GOOD + "CONFIG_ARM_MEDIATEK_CPUFREQ_HW=y\n")
++        self.assertEqual(rc, 1, out)
++        rc, out = run(GOOD + "CONFIG_ARM_MEDIATEK_CPUFREQ_HW=m\n")
++        self.assertEqual(rc, 0, out)
++
++    def test_malformed_duplicate_empty_fail(self):
++        for bad in ("", "  \n", GOOD + "CONFIG_BT=false\n",
++                    GOOD + "CONFIG_BT=2\n", GOOD + "CONFIG_BT\n",
++                    GOOD + "CONFIG_CPU_FREQ=y\n",
++                    GOOD.replace("NAO-FLASHABLE", "FLASHABLE", 1)):
++            with self.subTest(bad=bad[:40]):
++                rc, out = run(bad)
++                self.assertEqual(rc, 1, out)
++
++    def test_fragment_resurrection_and_conflict_fail(self):
++        rc, out = run(fragments={"x.config": "CONFIG_BT=m\n"})
++        self.assertEqual(rc, 1, out)
++        rc, out = run(fragments={
++            "a.config": "CONFIG_PCI=y\n",
++            "b.config": "# CONFIG_PCI is not set\n"})
++        self.assertEqual(rc, 1, out)  # merge order must not decide
++
++    def test_missing_inputs_fail_closed(self):
++        r = subprocess.run([sys.executable, str(CHECKER),
++                            "/nonexistent/rodin_defconfig"],
++                           capture_output=True, text=True, timeout=30)
++        self.assertEqual(r.returncode, 2)
++        rc, out = run(fragments={})
++        self.assertEqual(rc, 1, out)
++
++
++if __name__ == "__main__":
++    unittest.main()

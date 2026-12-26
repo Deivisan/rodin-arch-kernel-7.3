@@ -1,0 +1,29 @@
+# Fragment for drivers/thermal/Kconfig when the real 7.3 tree
+# lands.  NAO-FLASHABLE, HW=0.
+#
+# Distinct from upstream MTK_LVTS_THERMAL (lvts_thermal.c, other
+# SoCs, no mediatek,mt6899-lvts match): this symbol must not be
+# folded into it by copying another SoC's compatible or data.
+# Default is n on purpose: the DTS node is disabled, and even
+# built-in this driver only refuses probe with -ENODEV.  Do not
+# add a "default y/m" here; enabling a thermal sensor that can
+# feed a critical trip is a separate, reviewed decision (see
+# mt6899-lvts.h gates).
+config MTK_MT6899_LVTS_THERMAL
+	tristate "MediaTek MT6899 LVTS thermal sensor (rodin, fail-closed skeleton)"
+	depends on THERMAL_OF && OF
+	help
+	  Skeleton for the LVTS thermal sensor
+	  (mediatek,mt6899-lvts) on the POCO X7 Pro (rodin,
+	  MT6899).  The DTS describes 29 thermal-zone channels
+	  but no clocks, resets, power-domains or nvmem
+	  calibration cells, and no register map has been
+	  proven or HW-validated.
+
+	  This driver performs no register access, registers
+	  no thermal zone or cooling device, and reports no
+	  temperature: probe always fails with -ENODEV.  It
+	  exists so the compatible is claimed by an explicit
+	  refusal instead of silently falling through.
+
+	  If unsure, say N.

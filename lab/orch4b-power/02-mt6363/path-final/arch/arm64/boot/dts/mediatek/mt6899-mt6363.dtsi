@@ -1,0 +1,381 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6363 main PMIC -- Linux 7.3 bring-up (rodin, MT6899).
+ * NAO-FLASHABLE, HW=0: offline dtc validation only.  No flash,
+ * reboot, slot switch or UFS write is authorised by this file.
+ *
+ * Why: MT6363 was absent from the 7.3 DTS, so every consumer that
+ * needs its rails could only name them in comments -- APU
+ * (vsram/vcore), fingerprint (vufs18) and UFS/MMC (vemc/vio18).
+ * This fragment defines the labels, disabled, so a later lane can
+ * wire supplies against real labels instead of dangling phandles.
+ * It wires NO supply itself.
+ *
+ * Vendor source (deivihome, kleaf-166-v2, read-only):
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/
+ *     mt6363.dtsi  (489 lines, sha256 44313212ceb7f54a...)
+ *     mt6899.dts:18339 includes it; :18343-18399 adds
+ *       regulator-always-on overrides; :18419-18421 deletes the
+ *       three *_sshub rails; :18424-18435 adds pmic-lvsys-notify
+ *       under &main_pmic.  rodin.dts:1453 overrides &mt6363keys.
+ * Vendor node is "main_pmic: pmic@4" -- MT6363 is the MAIN PMIC
+ * (SPMI slave 4), not a sub-PMIC: mt6368 is second-pmic@5 and
+ * mt6685 is @9, both already in mt6899.dtsi.  Label/node renamed
+ * to mt6363/main-pmic@4 following the mt6368 precedent there.
+ * reg <0x4 0>: vendor <0x4 SPMI_USID>, SPMI_USID=0 (as already
+ * recorded for mt6368 in mt6899.dtsi).  interrupts <4> verbatim.
+ *
+ * Rails: all 36 vendor regulators verbatim (compatible/name/
+ * min/max/ramp/modes/allow-set-load), except:
+ *  - regulator-always-on dropped everywhere: 11 in mt6363.dtsi
+ *    (vs2, vs1, vs3, vemc, vtref18, vaux18, vio18, va15,
+ *    vio075, va12_1, va12_2) and the 14 mt6899.dts overrides
+ *    (vbuck1/2/4/5/6, vm18, vufs12, vcn15, vrf12, vsram_cpul,
+ *    vsram_modem, vsram_apu, vsram_digrf, vsram_mdfe) are NOT
+ *    copied.  Nothing here may power a rail (mt6368 precedent).
+ *  - vbuck1/2/4-sshub omitted: vendor mt6899.dts deletes them.
+ *  - isink_load has no min/max in vendor; none invented.
+ *
+ * Deliberately omitted, fail-closed (no driver ported to 7.3;
+ * describing them would fake providers): mtk-spmi-pmic-debug,
+ * mt6363-auxadc (needs AUXADC_* dt-bindings not in this tree),
+ * mt6363-efuse + thermal efuse cell, mt6363-consys, mt6363keys
+ * (wakeup-source power key), mt6363-pinctrl, pmic-lvsys-notify
+ * and the mt6363-temp thermal node in mt6899.dts.  Each is its
+ * own lane; none blocks the rail labels below.
+ *
+ * Consumers waiting on these labels (vendor, verbatim):
+ *  - APU apu_top_3 (mt6899.dts:14070): vsram-supply =
+ *    <&mt6363_vsram_apu>, vcore-supply = <&mt6363_vbuck2>
+ *    (vapu is mt6368_vbuck2, already defined).
+ *  - Fingerprint (xiaomi_rodin_mt6899_fingerprint.dtsi:15):
+ *    vufs18-supply = <&mt6363_vufs18>.  NO ENROLL.
+ *  - UFS ufshci (mt6899.dts:15806): vcc-supply =
+ *    <&mt6363_vemc>; MMC2 (cust_mt6899_msdc.dtsi:47):
+ *    vqmmc-supply = <&mt6363_vio18>.  UFS is boot storage.
+ * Wiring any of those is a separate lane, only with the SPMI +
+ * regulator drivers ported, measured on deivihome, consumers
+ * still disabled and Deivison's explicit OK.
+ *
+ * Include AFTER mt6899.dtsi (defines &spmi, itself disabled).
+ * Verify with scripts/check-rodin-mt6363-disabled.py.
+ */
+
+&spmi {
+	mt6363: main-pmic@4 {
+		compatible = "mediatek,mt6363";
+		reg = <0x4 0>; /* <USID SPMI_USID> */
+		interrupts = <4>;
+		#address-cells = <0>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		status = "disabled";
+
+		regulators {
+			mt6363_vs2: vs2 {
+				regulator-compatible = "VS2";
+				regulator-name = "mt6363_vs2";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1600000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 1 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vbuck1: vbuck1 {
+				regulator-compatible = "VBUCK1";
+				regulator-name = "mt6363_vbuck1";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+			mt6363_vbuck2: vbuck2 {
+				regulator-compatible = "VBUCK2";
+				regulator-name = "mt6363_vbuck2";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <200>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+			mt6363_vbuck3: vbuck3 {
+				regulator-compatible = "VBUCK3";
+				regulator-name = "mt6363_vbuck3";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <200>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+			mt6363_vbuck4: vbuck4 {
+				regulator-compatible = "VBUCK4";
+				regulator-name = "mt6363_vbuck4";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <200>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+			mt6363_vbuck5: vbuck5 {
+				regulator-compatible = "VBUCK5";
+				regulator-name = "mt6363_vbuck5";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <200>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+			mt6363_vbuck6: vbuck6 {
+				regulator-compatible = "VBUCK6";
+				regulator-name = "mt6363_vbuck6";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <300>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+			mt6363_vbuck7: vbuck7 {
+				regulator-compatible = "VBUCK7";
+				regulator-name = "mt6363_vbuck7";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <300>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+			mt6363_vs1: vs1 {
+				regulator-compatible = "VS1";
+				regulator-name = "mt6363_vs1";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <2200000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 1 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vs3: vs3 {
+				regulator-compatible = "VS3";
+				regulator-name = "mt6363_vs3";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 1 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vsram_digrf: vsram-digrf {
+				regulator-compatible = "VSRAM_DIGRF";
+				regulator-name = "mt6363_vsram_digrf";
+				regulator-min-microvolt = <400000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+			};
+			mt6363_vsram_mdfe: vsram-mdfe {
+				regulator-compatible = "VSRAM_MDFE";
+				regulator-name = "mt6363_vsram_mdfe";
+				regulator-min-microvolt = <400000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+			};
+			mt6363_vsram_modem: vsram-modem {
+				regulator-compatible = "VSRAM_MODEM";
+				regulator-name = "mt6363_vsram_modem";
+				regulator-min-microvolt = <400000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+			};
+			mt6363_vsram_cpub: vsram-cpub {
+				regulator-compatible = "VSRAM_CPUB";
+				regulator-name = "mt6363_vsram_cpub";
+				regulator-min-microvolt = <400000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+			};
+			mt6363_vsram_cpum: vsram-cpum {
+				regulator-compatible = "VSRAM_CPUM";
+				regulator-name = "mt6363_vsram_cpum";
+				regulator-min-microvolt = <400000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+			};
+			mt6363_vsram_cpul: vsram-cpul {
+				regulator-compatible = "VSRAM_CPUL";
+				regulator-name = "mt6363_vsram_cpul";
+				regulator-min-microvolt = <400000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+			};
+			mt6363_vsram_apu: vsram-apu {
+				regulator-compatible = "VSRAM_APU";
+				regulator-name = "mt6363_vsram_apu";
+				regulator-min-microvolt = <400000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+			};
+			mt6363_vemc: vemc {
+				regulator-compatible = "VEMC";
+				regulator-name = "mt6363_vemc";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <3500000>;
+				regulator-enable-ramp-delay = <680>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vcn13: vcn13 {
+				regulator-compatible = "VCN13";
+				regulator-name = "mt6363_vcn13";
+				regulator-min-microvolt = <900000>;
+				regulator-max-microvolt = <1810000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vtref18: vtref18 {
+				regulator-compatible = "VTREF18";
+				regulator-name = "mt6363_vtref18";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-enable-ramp-delay = <240>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vaux18: vaux18 {
+				regulator-compatible = "VAUX18";
+				regulator-name = "mt6363_vaux18";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-enable-ramp-delay = <240>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vcn15: vcn15 {
+				regulator-compatible = "VCN15";
+				regulator-name = "mt6363_vcn15";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <2100000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vufs18: vufs18 {
+				regulator-compatible = "VUFS18";
+				regulator-name = "mt6363_vufs18";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <2100000>;
+				regulator-enable-ramp-delay = <680>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vio18: vio18 {
+				regulator-compatible = "VIO18";
+				regulator-name = "mt6363_vio18";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <2100000>;
+				regulator-enable-ramp-delay = <680>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vm18: vm18 {
+				regulator-compatible = "VM18";
+				regulator-name = "mt6363_vm18";
+				regulator-min-microvolt = <550000>;
+				regulator-max-microvolt = <1850000>;
+				regulator-enable-ramp-delay = <280>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_va15: va15 {
+				regulator-compatible = "VA15";
+				regulator-name = "mt6363_va15";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <2100000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vrf18: vrf18 {
+				regulator-compatible = "VRF18";
+				regulator-name = "mt6363_vrf18";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <2100000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vrfio18: vrfio18 {
+				regulator-compatible = "VRFIO18";
+				regulator-name = "mt6363_vrfio18";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <2100000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vio075: vio075 {
+				regulator-compatible = "VIO075";
+				regulator-name = "mt6363_vio075";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <800000>;
+				regulator-enable-ramp-delay = <3000>;
+				regulator-allowed-modes = <0 2>;
+			};
+			mt6363_vufs12: vufs12 {
+				regulator-compatible = "VUFS12";
+				regulator-name = "mt6363_vufs12";
+				regulator-min-microvolt = <550000>;
+				regulator-max-microvolt = <1850000>;
+				regulator-enable-ramp-delay = <280>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_va12_1: va12-1 {
+				regulator-compatible = "VA12_1";
+				regulator-name = "mt6363_va12_1";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <2100000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_va12_2: va12-2 {
+				regulator-compatible = "VA12_2";
+				regulator-name = "mt6363_va12_2";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <2100000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vrf12: vrf12 {
+				regulator-compatible = "VRF12";
+				regulator-name = "mt6363_vrf12";
+				regulator-min-microvolt = <600000>;
+				regulator-max-microvolt = <2100000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vrf13: vrf13 {
+				regulator-compatible = "VRF13";
+				regulator-name = "mt6363_vrf13";
+				regulator-min-microvolt = <900000>;
+				regulator-max-microvolt = <1810000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_vrf09: vrf09 {
+				regulator-compatible = "VRF09";
+				regulator-name = "mt6363_vrf09";
+				regulator-min-microvolt = <900000>;
+				regulator-max-microvolt = <1810000>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+			mt6363_isink_load: isink-load {
+				regulator-compatible = "isink_load";
+				regulator-name = "mt6363_isink_load";
+			};
+		};
+	};
+};
