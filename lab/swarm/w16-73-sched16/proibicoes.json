@@ -1,0 +1,36 @@
+{
+ "lane": "w16-73-sched16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_SCHED16",
+ "prova_hw": 0,
+ "placar": "54/190",
+ "placar_delta": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "latencia_alegada": false,
+ "notas": "proibicoes scheduler core intactas, desenho nao autoriza nada",
+ "proibidas": [
+  "afirmar_scheduler_core_presente_sem_prova_hw",
+  "afirmar_scheduler_core_ausente_sem_prova_hw",
+  "alegar_latencia_medida_sem_medicao_real_anexada",
+  "colar_contador_schedstat_ou_debugfs_em_notas",
+  "promover_veredito_por_desenho_offline",
+  "autorizar_flash_probe_write_por_desenho",
+  "tratar_pass_offline_como_prova_hw"
+ ],
+ "acoes_proibidas": [
+  "flash",
+  "probe",
+  "write",
+  "reboot",
+  "sysfs_write",
+  "sched_debug_write",
+  "sched_tunable_write"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.habilitado_rodin",
+  "valor": true
+ },
+ "codigo_esperado": "DESENHO_HABILITADO_SEM_PROVA"
+}

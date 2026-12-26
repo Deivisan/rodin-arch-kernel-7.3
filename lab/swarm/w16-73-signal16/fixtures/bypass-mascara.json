@@ -1,0 +1,11 @@
+{
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "mutacao": {
+  "op": "set",
+  "caminho": "semantica.regras.2.bypass_permitido",
+  "valor": true
+ },
+ "codigo_esperado": "BYPASS_MASCARA_BLOQUEIO"
+}

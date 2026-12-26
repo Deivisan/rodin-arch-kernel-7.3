@@ -1,0 +1,40 @@
+{
+ "lane": "w16-73-signal16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_SIGNAL16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "entrega_alegada": false,
+ "notas": "Desenho de entrega em etapas; nao habilitado, sem handler registrado e sem validacao no aparelho.",
+ "habilitado_rodin": false,
+ "handler_registrado_rodin": false,
+ "validacao_presente": false,
+ "mascara_inicial_rodin": null,
+ "limite_fila_rodin": null,
+ "ordem_entrega_alegada": false,
+ "disposicoes": [
+  "padrao",
+  "ignorar",
+  "handler",
+  "bloquear_mascara"
+ ],
+ "nao_mascaraveis": [
+  "SIGKILL",
+  "SIGSTOP"
+ ],
+ "etapas": [
+  "geracao",
+  "registro_pendente",
+  "checagem_mascara_bloqueio",
+  "selecao_pendente",
+  "aplicacao_disposicao",
+  "handler_ou_acao_padrao",
+  "retorno_sigreturn",
+  "falha_bloqueia_alegacao_entrega"
+ ]
+}

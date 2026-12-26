@@ -1,0 +1,313 @@
+{
+ "schema": "w16-73-socket16/v1",
+ "lane": "w16-73-socket16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "verdict": "BLOCKED",
+ "flashable": "NAO-FLASHABLE",
+ "hw_percent": 0,
+ "authorizes": false,
+ "placar": {
+  "provados": 54,
+  "total": 190
+ },
+ "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhuma conexao alegada, sem endereco e sem porta",
+ "superficies": [
+  {
+   "nome": "syscall_socket",
+   "vocabulario": "socket(2)",
+   "presenca": null,
+   "utilizavel": null,
+   "semantica_confirmada": null,
+   "endereco": null,
+   "porta": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "familia_af_unix",
+   "vocabulario": "AF_UNIX",
+   "presenca": null,
+   "utilizavel": null,
+   "semantica_confirmada": null,
+   "endereco": null,
+   "porta": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "familia_af_inet",
+   "vocabulario": "AF_INET",
+   "presenca": null,
+   "utilizavel": null,
+   "semantica_confirmada": null,
+   "endereco": null,
+   "porta": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "familia_af_inet6",
+   "vocabulario": "AF_INET6",
+   "presenca": null,
+   "utilizavel": null,
+   "semantica_confirmada": null,
+   "endereco": null,
+   "porta": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "familia_af_netlink",
+   "vocabulario": "AF_NETLINK",
+   "presenca": null,
+   "utilizavel": null,
+   "semantica_confirmada": null,
+   "endereco": null,
+   "porta": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "socketpair",
+   "vocabulario": "socketpair(2)",
+   "presenca": null,
+   "utilizavel": null,
+   "semantica_confirmada": null,
+   "endereco": null,
+   "porta": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  }
+ ],
+ "configuracao": {
+  "celulas": {
+   "config_net": null,
+   "config_unix": null,
+   "config_inet": null,
+   "config_ipv6": null,
+   "config_netlink": null,
+   "seccomp_socket": null,
+   "evidencia_ref": null
+  },
+  "estado": "NAO-PROVADO",
+  "nota": "config e politica sao perguntas: presenca null, sem fonte"
+ },
+ "opcoes": [
+  {
+   "nome": "so_reuseaddr",
+   "suportada": null,
+   "efeito_confirmado": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "so_keepalive",
+   "suportada": null,
+   "efeito_confirmado": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "so_rcvbuf",
+   "suportada": null,
+   "efeito_confirmado": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "tcp_nodelay",
+   "suportada": null,
+   "efeito_confirmado": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "so_passcred",
+   "suportada": null,
+   "efeito_confirmado": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "msg_nosignal",
+   "suportada": null,
+   "efeito_confirmado": null,
+   "evidencia_ref": null,
+   "conexao": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  }
+ ],
+ "operacoes": [
+  {
+   "nome": "criar_socket",
+   "presenca": null,
+   "semantica_confirmada": null,
+   "evidencia_ref": null,
+   "executada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "bind",
+   "presenca": null,
+   "semantica_confirmada": null,
+   "evidencia_ref": null,
+   "executada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "listen",
+   "presenca": null,
+   "semantica_confirmada": null,
+   "evidencia_ref": null,
+   "executada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "accept",
+   "presenca": null,
+   "semantica_confirmada": null,
+   "evidencia_ref": null,
+   "executada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "connect",
+   "presenca": null,
+   "semantica_confirmada": null,
+   "evidencia_ref": null,
+   "executada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "sendmsg_recvmsg",
+   "presenca": null,
+   "semantica_confirmada": null,
+   "evidencia_ref": null,
+   "executada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "shutdown",
+   "presenca": null,
+   "semantica_confirmada": null,
+   "evidencia_ref": null,
+   "executada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  }
+ ],
+ "consumidores": [
+  {
+   "nome": "systemd_socket_activation",
+   "presenca": null,
+   "usa_socket": null,
+   "evidencia_ref": null,
+   "acao_tomada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "dbus",
+   "presenca": null,
+   "usa_socket": null,
+   "evidencia_ref": null,
+   "acao_tomada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "pipewire",
+   "presenca": null,
+   "usa_socket": null,
+   "evidencia_ref": null,
+   "acao_tomada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  },
+  {
+   "nome": "navegador_chromium",
+   "presenca": null,
+   "usa_socket": null,
+   "evidencia_ref": null,
+   "acao_tomada": "NAO-ALEGADO",
+   "estado": "NAO-PROVADO"
+  }
+ ],
+ "regras_nao_transferencia": [
+  {
+   "id": "s1",
+   "regra": "superficie listada nao prova syscall nem familia no rodin",
+   "transferencia_permitida": false
+  },
+  {
+   "id": "s2",
+   "regra": "opcao listada nao prova suporte nem efeito da opcao",
+   "transferencia_permitida": false
+  },
+  {
+   "id": "s3",
+   "regra": "socket desenhado nao prova conexao, endereco nem porta",
+   "transferencia_permitida": false
+  },
+  {
+   "id": "s4",
+   "regra": "bind/listen desenhados nao provam servico escutando",
+   "transferencia_permitida": false
+  },
+  {
+   "id": "s5",
+   "regra": "consumidor listado nao prova uso de socket nem conexao",
+   "transferencia_permitida": false
+  },
+  {
+   "id": "s6",
+   "regra": "socket de outro SoC, distro ou Android nao transfere ao rodin",
+   "transferencia_permitida": false
+  }
+ ],
+ "riscos": [
+  {
+   "id": "r1",
+   "risco": "conexao inventada vira prova falsa de rede ou IPC no rodin"
+  },
+  {
+   "id": "r2",
+   "risco": "endereco ou porta assumidos apontam servico que nao existe"
+  },
+  {
+   "id": "r3",
+   "risco": "escuta assumida expoe superficie de ataque nao provada"
+  },
+  {
+   "id": "r4",
+   "risco": "keepalive/nodelay assumidos dimensionam latencia sem prova"
+  },
+  {
+   "id": "r5",
+   "risco": "ausencia assumida de socket fecha investigacao que nem abriu"
+  },
+  {
+   "id": "r6",
+   "risco": "credencial via socket assumida vira confianca sem prova"
+  }
+ ],
+ "travamento": {
+  "flip_permitido": false,
+  "ok_explicito_deivison": false,
+  "abrir_socket_hw": false,
+  "conectar_hw": false,
+  "executar_hw": false,
+  "bloco_unico": null,
+  "acao_nomeada": null,
+  "data_ok": null
+ },
+ "cobertura": true
+}

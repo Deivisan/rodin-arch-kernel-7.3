@@ -1,0 +1,12 @@
+{
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "proibicoes.proibidas",
+  "campo": "codigo",
+  "valor": "BYPASS_MASCARA_BLOQUEIO"
+ },
+ "codigo_esperado": "PROIBIDAS_INCOMPLETAS"
+}

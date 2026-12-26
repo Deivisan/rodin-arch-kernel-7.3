@@ -1,0 +1,11 @@
+{
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "mutacao": {
+  "op": "remove_valor",
+  "caminho": "desenho.etapas",
+  "valor": "checagem_mascara_bloqueio"
+ },
+ "codigo_esperado": "ETAPAS_ENTREGA_DIVERGENTES"
+}

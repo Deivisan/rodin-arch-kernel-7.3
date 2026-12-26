@@ -1,0 +1,11 @@
+{
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.classes.0.presente_rodin",
+  "valor": true
+ },
+ "codigo_esperado": "CLASSE_PRESENTE_AFIRMADA_SEM_PROVA"
+}

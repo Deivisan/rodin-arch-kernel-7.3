@@ -1,0 +1,84 @@
+{
+ "lane": "w16-73-signal16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_SIGNAL16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "entrega_alegada": false,
+ "notas": "Taxonomia generica de classes de sinal; presenca e entrega no aparelho desconhecidas, nada alegado.",
+ "sinal_presente_rodin": null,
+ "entrega_rodin": null,
+ "classes": [
+  {
+   "codigo": "standard",
+   "papel": "nao_tempo_real",
+   "enfileira_desenho": false,
+   "coalesce_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "entrega_alegada": false,
+   "numero_rodin": null,
+   "latencia_entrega": null
+  },
+  {
+   "codigo": "realtime",
+   "papel": "tempo_real_enfileiravel",
+   "enfileira_desenho": true,
+   "coalesce_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "entrega_alegada": false,
+   "numero_rodin": null,
+   "latencia_entrega": null
+  },
+  {
+   "codigo": "sincrono_falha",
+   "papel": "gerado_por_falha",
+   "enfileira_desenho": false,
+   "coalesce_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "entrega_alegada": false,
+   "numero_rodin": null,
+   "latencia_entrega": null
+  },
+  {
+   "codigo": "job_control",
+   "papel": "parada_continuacao",
+   "enfileira_desenho": false,
+   "coalesce_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "entrega_alegada": false,
+   "numero_rodin": null,
+   "latencia_entrega": null
+  },
+  {
+   "codigo": "terminacao",
+   "papel": "pedido_encerramento",
+   "enfileira_desenho": false,
+   "coalesce_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "entrega_alegada": false,
+   "numero_rodin": null,
+   "latencia_entrega": null
+  },
+  {
+   "codigo": "usuario",
+   "papel": "definido_pela_aplicacao",
+   "enfileira_desenho": false,
+   "coalesce_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "entrega_alegada": false,
+   "numero_rodin": null,
+   "latencia_entrega": null
+  }
+ ]
+}

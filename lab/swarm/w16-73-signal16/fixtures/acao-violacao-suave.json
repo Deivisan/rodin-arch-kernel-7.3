@@ -1,0 +1,11 @@
+{
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "mutacao": {
+  "op": "set",
+  "caminho": "semantica.regras.0.acao_em_violacao",
+  "valor": "ignorar"
+ },
+ "codigo_esperado": "REGRAS_DIVERGENTES"
+}

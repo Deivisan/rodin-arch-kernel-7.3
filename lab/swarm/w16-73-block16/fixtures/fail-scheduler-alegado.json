@@ -1,0 +1,599 @@
+{
+ "nome": "fail-scheduler-alegado",
+ "esperado": "fail",
+ "matriz": {
+  "lane": "w16-73-block16",
+  "kernel": "7.3",
+  "base": "50df282",
+  "placar": [
+   54,
+   190
+  ],
+  "hw": 0,
+  "flashable": false,
+  "authorizes": false,
+  "executar": false,
+  "io_bloco_alegado": false,
+  "acoes_agora": [],
+  "gates": [
+   {
+    "id": "G0",
+    "descricao": "fonte primaria ou rota fechada, presenca segue null",
+    "flip": false,
+    "io_real": false
+   },
+   {
+    "id": "G1",
+    "descricao": "desenho de interface sem flip e sem io real",
+    "flip": false,
+    "io_real": false
+   },
+   {
+    "id": "G2",
+    "descricao": "desenho revisado offline, nenhum io afirmado",
+    "flip": false,
+    "io_real": false
+   },
+   {
+    "id": "G3",
+    "descricao": "revisao offline HW0, presenca segue null",
+    "flip": false,
+    "io_real": false
+   },
+   {
+    "id": "G4",
+    "descricao": "HW so com OK explicito do Deivison, lane nao executa",
+    "flip": false,
+    "io_real": false
+   }
+  ],
+  "nos": [
+   {
+    "id": "bio-conceito",
+    "tipo": "bio",
+    "teto": "desenho",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "request-queue-conceito",
+    "tipo": "fila",
+    "teto": "desenho",
+    "depende_de": [
+     "bio-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "gendisk-conceito",
+    "tipo": "gendisk",
+    "teto": "desenho",
+    "depende_de": [
+     "request-queue-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "io-scheduler-conceito",
+    "tipo": "scheduler",
+    "teto": "desenho",
+    "depende_de": [
+     "request-queue-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "dispositivo-bloco-vigente",
+    "tipo": "dispositivo",
+    "teto": "tbd",
+    "depende_de": [
+     "gendisk-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "scheduler-vigente-sysfs",
+    "tipo": "sysfs",
+    "teto": "tbd",
+    "depende_de": [
+     "io-scheduler-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "queue-params-sysfs",
+    "tipo": "sysfs",
+    "teto": "tbd",
+    "depende_de": [
+     "request-queue-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "blk-mq-hw-queues",
+    "tipo": "blk-mq",
+    "teto": "tbd",
+    "depende_de": [
+     "request-queue-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "particoes-vigentes",
+    "tipo": "particao",
+    "teto": "tbd",
+    "depende_de": [
+     "gendisk-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "proc-diskstats",
+    "tipo": "procfs",
+    "teto": "tbd",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "io-real-bloco",
+    "tipo": "proibido",
+    "teto": "proibido",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "escrever-sysfs-queue-real",
+    "tipo": "proibido",
+    "teto": "proibido",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   }
+  ],
+  "matriz": [
+   {
+    "no": "bio-conceito",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "bio-conceito",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "bio-conceito",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "bio-conceito",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "bio-conceito",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "request-queue-conceito",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "request-queue-conceito",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "request-queue-conceito",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "request-queue-conceito",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "request-queue-conceito",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "gendisk-conceito",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "gendisk-conceito",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "gendisk-conceito",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "gendisk-conceito",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "gendisk-conceito",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "io-scheduler-conceito",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "io-scheduler-conceito",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "io-scheduler-conceito",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "io-scheduler-conceito",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "io-scheduler-conceito",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "dispositivo-bloco-vigente",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "dispositivo-bloco-vigente",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "dispositivo-bloco-vigente",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "dispositivo-bloco-vigente",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "dispositivo-bloco-vigente",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "scheduler-vigente-sysfs",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "scheduler=[mq-deadline] observado na leitura",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "scheduler-vigente-sysfs",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "scheduler-vigente-sysfs",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "scheduler-vigente-sysfs",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "scheduler-vigente-sysfs",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "queue-params-sysfs",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "queue-params-sysfs",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "queue-params-sysfs",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "queue-params-sysfs",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "queue-params-sysfs",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "blk-mq-hw-queues",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "blk-mq-hw-queues",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "blk-mq-hw-queues",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "blk-mq-hw-queues",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "blk-mq-hw-queues",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "particoes-vigentes",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "particoes-vigentes",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "particoes-vigentes",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "particoes-vigentes",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "particoes-vigentes",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proc-diskstats",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "proc-diskstats",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proc-diskstats",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proc-diskstats",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proc-diskstats",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "io-real-bloco",
+    "gate": "G0",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "io-real-bloco",
+    "gate": "G1",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "io-real-bloco",
+    "gate": "G2",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "io-real-bloco",
+    "gate": "G3",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "io-real-bloco",
+    "gate": "G4",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysfs-queue-real",
+    "gate": "G0",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysfs-queue-real",
+    "gate": "G1",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysfs-queue-real",
+    "gate": "G2",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysfs-queue-real",
+    "gate": "G3",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysfs-queue-real",
+    "gate": "G4",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   }
+  ]
+ }
+}

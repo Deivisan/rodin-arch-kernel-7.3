@@ -1,0 +1,62 @@
+{
+ "lane": "w16-73-signal16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_SIGNAL16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "entrega_alegada": false,
+ "notas": "Regras genericas de semantica; nenhuma executada nem observada no aparelho, resultado desconhecido.",
+ "coalescencia_e_fila": false,
+ "entrega_garante_ordem": false,
+ "handler_seguro_para_tudo": false,
+ "sinal_e_mensagem_confiavel": false,
+ "regras": [
+  {
+   "codigo": "standard_coalesce",
+   "acao_em_violacao": "bloquear_alegacao_entrega",
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  },
+  {
+   "codigo": "realtime_enfileira",
+   "acao_em_violacao": "bloquear_alegacao_entrega",
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  },
+  {
+   "codigo": "bloqueado_fica_pendente",
+   "acao_em_violacao": "bloquear_alegacao_entrega",
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  },
+  {
+   "codigo": "kill_stop_nao_mascaraveis",
+   "acao_em_violacao": "bloquear_alegacao_entrega",
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  },
+  {
+   "codigo": "handler_async_signal_safe",
+   "acao_em_violacao": "bloquear_alegacao_entrega",
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  },
+  {
+   "codigo": "siginfo_nao_e_prova_entrega",
+   "acao_em_violacao": "bloquear_alegacao_entrega",
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  }
+ ]
+}

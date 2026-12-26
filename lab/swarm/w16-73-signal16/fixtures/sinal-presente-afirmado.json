@@ -1,0 +1,11 @@
+{
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.sinal_presente_rodin",
+  "valor": true
+ },
+ "codigo_esperado": "SINAL_PRESENTE_AFIRMADO_SEM_PROVA"
+}

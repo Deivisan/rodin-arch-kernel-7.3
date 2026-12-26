@@ -1,0 +1,11 @@
+{
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.classes.0.latencia_entrega",
+  "valor": 1
+ },
+ "codigo_esperado": "LATENCIA_ENTREGA_INVENTADA"
+}

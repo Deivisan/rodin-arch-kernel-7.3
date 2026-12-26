@@ -1,0 +1,14 @@
+{
+ "lane": "w16-73-sched16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "REGRAS_DIVERGEM",
+ "mutacao": {
+  "op": "remove_valor",
+  "caminho": "desenho.regras",
+  "valor": "latencia_nunca_alegada_sem_medicao_real_anexada"
+ }
+}

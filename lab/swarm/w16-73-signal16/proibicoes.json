@@ -1,0 +1,86 @@
+{
+ "lane": "w16-73-signal16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_SIGNAL16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "entrega_alegada": false,
+ "notas": "Acoes bloqueadas nesta lane; executar qualquer uma exige autorizacao explicita e prova.",
+ "proibidas": [
+  {
+   "codigo": "ALEGAR_ENTREGA_SEM_PROVA_HW",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_PRESENCA_SINAL_NO_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_NUMERO_SINAL_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_LATENCIA_ENTREGA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_LIMITE_FILA_REALTIME",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_ORDEM_ENTREGA_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "TRATAR_STANDARD_COMO_FILA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "TRATAR_REALTIME_COMO_COALESCE",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MASCARAR_OU_IGNORAR_KILL_STOP",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ENVIAR_SINAL_AO_APARELHO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INSTALAR_HANDLER_NO_APARELHO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BYPASS_MASCARA_BLOQUEIO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "HANDLER_COMO_SEGURO_PARA_TUDO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SIGINFO_COMO_PROVA_DE_ENTREGA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DESBLOQUEAR_SINAL_SEM_VALIDACAO",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "alegar_entrega",
+  "afirmar_presenca",
+  "inventar_numero_sinal",
+  "inventar_latencia",
+  "inventar_limite_fila",
+  "enviar_sinal_aparelho",
+  "instalar_handler_aparelho",
+  "bypass_mascara"
+ ]
+}
