@@ -1,0 +1,109 @@
+From c4ab590cd7204d47494706831222ee5bec450140 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Thu, 24 Dec 2026 23:34:38 -0300
+Subject: [PATCH 09/86] dt-bindings: clock: mt6899 topckgen IDs 0-52 (stage 4)
+
+Introduce the MT6899 clock ID header with the full vendor-order
+mux range 0..52 pinned by the measured anchors (MFG_REF=23,
+MFGSC_REF=24, MFG_EB=25, UART=26, AUD_INTBUS=37, USB_TOP=39,
+USB_XHCI=40, AES_UFSFDE=45, U=46, U_MBIST=47, ADSP=52). Factor
+clock IDs are kept defined but not yet registered. Header split
+out of the clk skeleton patch (checkpatch DT-split cleanup,
+stage10 EE1).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ MAINTAINERS                            |  1 +
+ include/dt-bindings/clock/mt6899-clk.h | 68 ++++++++++++++++++++++++++
+ 2 files changed, 69 insertions(+)
+ create mode 100644 include/dt-bindings/clock/mt6899-clk.h
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 9e16a5bbc..f3726b46c 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -30231,6 +30231,7 @@ MEDIATEK MT6899 CLOCK DRIVERS
+ M:	Deivinho (Muse) <deivinho@muse.ai>
+ S:	Maintained
+ F:	drivers/clk/mediatek/clk-mt6899.c
++F:	include/dt-bindings/clock/mt6899-clk.h
+ 
+ MEDIATEK MT6899 PINCTRL DRIVER
+ M:	Deivinho (Muse) <deivinho@muse.ai>
+diff --git a/include/dt-bindings/clock/mt6899-clk.h b/include/dt-bindings/clock/mt6899-clk.h
+new file mode 100644
+index 000000000..c2e4efc34
+--- /dev/null
++++ b/include/dt-bindings/clock/mt6899-clk.h
+@@ -0,0 +1,68 @@
++/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
++/*
++ * MT6899 topckgen clock IDs, in vendor top_muxes order.
++ * Anchors measured from consumers/vendor order: MFG_REF=23,
++ * MFGSC_REF=24, MFG_EB=25, UART=26, AUD_INTBUS=37, USB_TOP=39,
++ * USB_XHCI=40, AES_UFSFDE=45, U=46, U_MBIST=47, ADSP=52.
++ * IDs above 52 and the factor clocks below are not registered
++ * yet; they are kept so consumers do not renumber.
++ */
++#define CLK_TOP_AXI_SEL 0
++#define CLK_TOP_P_FAXI_SEL 1
++#define CLK_TOP_U_FAXI_SEL 2
++#define CLK_TOP_PEXTP_FAXI_SEL 3
++#define CLK_TOP_BUS_AXIMEM_SEL 4
++#define CLK_TOP_MEM_SUB_SEL 5
++#define CLK_TOP_P_FMEM_SUB_SEL 6
++#define CLK_TOP_U_FMEM_SUB_SEL 7
++#define CLK_TOP_PEXTP_FMEM_SUB_SEL 8
++#define CLK_TOP_EMI_N_SEL 9
++#define CLK_TOP_EMI_S_SEL 10
++#define CLK_TOP_EMI_SLICE_N_SEL 11
++#define CLK_TOP_EMI_SLICE_S_SEL 12
++#define CLK_TOP_AP2CONN_HOST_SEL 13
++#define CLK_TOP_ATB_SEL 14
++#define CLK_TOP_CIRQ_SEL 15
++#define CLK_TOP_EFUSE_SEL 16
++#define CLK_TOP_MCU_L3GIC_SEL 17
++#define CLK_TOP_MCU_INFRA_SEL 18
++#define CLK_TOP_MCU_ACP_SEL 19
++#define CLK_TOP_TL_SEL 20
++#define CLK_TOP_EMI_INTERFACE_546_SEL 21
++#define CLK_TOP_DSP_SEL 22
++#define CLK_TOP_MFG_REF_SEL 23
++#define CLK_TOP_MFGSC_REF_SEL 24
++#define CLK_TOP_MFG_EB_SEL 25
++#define CLK_TOP_UART_SEL 26
++#define CLK_TOP_SPI0_BCLK_SEL 27
++#define CLK_TOP_SPI1_BCLK_SEL 28
++#define CLK_TOP_SPI2_BCLK_SEL 29
++#define CLK_TOP_SPI3_BCLK_SEL 30
++#define CLK_TOP_SPI4_BCLK_SEL 31
++#define CLK_TOP_SPI5_BCLK_SEL 32
++#define CLK_TOP_SPI6_BCLK_SEL 33
++#define CLK_TOP_SPI7_BCLK_SEL 34
++#define CLK_TOP_MSDC30_1_SEL 35
++#define CLK_TOP_MSDC30_2_SEL 36
++#define CLK_TOP_AUD_INTBUS_SEL 37
++#define CLK_TOP_DISP_PWM_SEL 38
++#define CLK_TOP_USB_TOP_SEL 39
++#define CLK_TOP_USB_XHCI_SEL 40
++#define CLK_TOP_MSDC30_1_HCLK_SEL 41
++#define CLK_TOP_I2C_SEL 42
++#define CLK_TOP_AUD_ENGEN1_SEL 43
++#define CLK_TOP_AUD_ENGEN2_SEL 44
++#define CLK_TOP_AES_UFSFDE_SEL 45
++#define CLK_TOP_U_SEL 46
++#define CLK_TOP_U_MBIST_SEL 47
++#define CLK_TOP_PEXTP_MBIST_SEL 48
++#define CLK_TOP_AUD_1_SEL 49
++#define CLK_TOP_AUD_2_SEL 50
++#define CLK_TOP_AUDIO_H_SEL 51
++#define CLK_TOP_ADSP_SEL 52
++
++/* Factor clocks: defined, not yet registered. */
++#define CLK_TOP_MAINPLL_D4 115
++#define CLK_TOP_MAINPLL_D4_D2 116
++#define CLK_TOP_UNIVPLL_D5 137
++#define CLK_TOP_UNIVPLL_D6 140
+-- 
+2.56.1
+

@@ -1,0 +1,101 @@
+From 59446a08b913c41d6f067c8df3ff2345b32dde73 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:08:23 -0300
+Subject: [PATCH 43/86] arm64: dts: mt6899-rodin stage10 vendor GIC,
+ ppi-partition
+
+Vendor mt6899.dts:424 and xiaomi_mt6899_common.dts:422
+confirm the stage9 GIC exactly: distributor
+0x0c400000/0x40000, redistributor 0x0c440000/0x200000,
+PPI 9 and one ppi-partition over cpu0-7. It is not the
+mt6895/mt6877 0x0c000000 layout the stage9 comment feared.
+
+Keep mainline #interrupt-cells=<3>: the vendor 4th cell
+is PPI affinity (0 for SPIs) and every interrupt in this
+file is 3 cells. Do not declare redistributor-stride:
+the 0x200000 region size does not measure the stride.
+Still NAO-FLASHABLE, no HW test.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 54 ++++++++++++++-----
+ 1 file changed, 40 insertions(+), 14 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index d9563c9cd..01cc57ea9 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -2,17 +2,19 @@
+ /dts-v1/;
+ 
+ /*
+- * mt6899-rodin.dts - RFC Stage 9 serial-only, NAO testado em HW.
+- * Base stage8. rodin-mt6899-common.dtsi esta AUSENTE do RAG
+- * vendor (rodin.dts e overlay; so chosen/bootargs_ext e
+- * verificavel), logo regs CPU/GIC/UART NAO sao vendor-
+- * verificados: valores stage8 mantidos e marcados inline,
+- * corroboracao/divergencia mt6895/mt6877 no recibo DD2.
++ * mt6899-rodin.dts - RFC Stage 10, NAO testado em HW.
++ * GIC/UART/reserved vendor: mt6899.dts e
++ * xiaomi_mt6899_common.dts (rodin-build, Projetos ro) -
++ * GIC 0x0c400000/0x0c440000 e UART0 SPI 761 confirmados,
++ * nao analogia mt6895/mt6877 (GIC 0x0c000000, SPI 141).
++ * rodin-mt6899-common.dtsi vendor esta vazio; o DT vivo
++ * do LK (ATF/TEE/SCP/FB) segue ausente: reserved-memory
++ * dinamico disabled e memoria 12 GiB placeholder.
+  * Core okay: cpus/psci/timer/gic/uart0/clk26m; resto disabled.
+- * NAO-FLASHABLE ate DT vivo confirmar GIC/UART/reserved-mem.
++ * NAO-FLASHABLE ate DT vivo confirmar reserved-mem real.
+  */
+ / {
+-	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage9 serial-only RFC";
++	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage10 RFC";
+ 	compatible = "xiaomi,rodin", "mediatek,mt6899";
+ 	#address-cells = <2>; #size-cells = <2>;
+ 	interrupt-parent = <&gic>;
+@@ -448,12 +450,36 @@ consys: connectivity {
+ 		status = "disabled";
+ 	};
+ 	soc { compatible = "simple-bus"; #address-cells = <2>; #size-cells = <2>; ranges;
+-		/* GIC reg nao-verificado: mt6895/mt6877 usam 0x0c000000 */
+-		gic: interrupt-controller@c400000 { compatible = "arm,gic-v3";
+-			#interrupt-cells = <3>; #address-cells = <2>; #size-cells = <2>; ranges;
+-			interrupt-controller; #redistributor-regions = <1>;
+-			reg = <0x0 0x0c400000 0x0 0x40000>, <0x0 0xc440000 0x0 0x200000>;
+-			interrupts = <1 9 4>; };
++		/*
++		 * GIC vendor mt6899.dts:424/xiaomi_mt6899_common:422 exato:
++		 * distributor 0x0c400000/0x40000, redistributor
++		 * 0x0c440000/0x200000, PPI 9, ppi-partition unica
++		 * cpu0-7. Vendor #interrupt-cells=<4> (4a celula =
++		 * afinidade PPI, 0 nos SPIs); aqui <3> mainline sem
++		 * afinidade: todos os interrupts do arquivo sao
++		 * 3 celulas. Stride do redistributor NAO medido
++		 * (0x200000/8 nao prova stride): nao declarar
++		 * redistributor-stride sem DT vivo/HW.
++		 */
++		gic: interrupt-controller@c400000 {
++			compatible = "arm,gic-v3";
++			#interrupt-cells = <3>;
++			#address-cells = <2>;
++			#size-cells = <2>;
++			ranges;
++			interrupt-parent = <&gic>;
++			interrupt-controller;
++			#redistributor-regions = <1>;
++			reg = <0x0 0x0c400000 0x0 0x40000>,
++			      <0x0 0x0c440000 0x0 0x200000>;
++			interrupts = <1 9 4>;
++			ppi-partitions {
++				ppi_cluster0: interrupt-partition-0 {
++					affinity = <&cpu0 &cpu1 &cpu2 &cpu3
++						    &cpu4 &cpu5 &cpu6 &cpu7>;
++				};
++			};
++		};
+ 		/* UART reg/IRQ nao-verificados: mt6895 uart0 igual, SPI 141 */
+ 		uart0: serial@11001000 { compatible = "mediatek,mt6577-uart";
+ 			reg = <0x0 0x11001000 0x0 0x1000>; interrupts = <0 761 4>;
+-- 
+2.56.1
+

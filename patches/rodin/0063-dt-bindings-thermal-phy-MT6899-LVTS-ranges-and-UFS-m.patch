@@ -1,0 +1,53 @@
+From f4ceb74f5236243729350f1cb5ec161d82ec01a1 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:31:53 -0300
+Subject: [PATCH 63/86] dt-bindings: thermal/phy: MT6899 LVTS ranges and UFS
+ mphy-ver
+
+FF1: LVTS vendor node has 4 regs and 4 IRQs.
+FF2: vendor UFS PHY carries mphy-ver 1.
+Binding only, nodes stay disabled.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml | 4 ++++
+ .../devicetree/bindings/thermal/mediatek,lvts-thermal.yaml  | 6 ++++--
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml b/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
+index 311f916af..7b84a041d 100644
+--- a/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
++++ b/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
+@@ -19,6 +19,10 @@ description: |
+   contain a phandle reference to UFS M-PHY node.
+ 
+ properties:
++  mediatek,mphy-ver:
++    description: Vendor MPHY version (MT6899 vendor DTS uses 1).
++    $ref: /schemas/types.yaml#/definitions/uint32
++
+   $nodename:
+     pattern: "^ufs-phy@[0-9a-f]+$"
+ 
+diff --git a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
+index 91ea3d8fe..43676dccf 100644
+--- a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
++++ b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
+@@ -32,10 +32,12 @@ properties:
+       - mediatek,mt6899-lvts
+ 
+   reg:
+-    maxItems: 1
++    minItems: 1
++    maxItems: 4
+ 
+   interrupts:
+-    maxItems: 1
++    minItems: 1
++    maxItems: 4
+ 
+   clocks:
+     maxItems: 1
+-- 
+2.56.1
+

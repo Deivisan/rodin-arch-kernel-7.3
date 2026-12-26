@@ -1,0 +1,59 @@
+From 0b3f03a61e8ba6c986ef34327f8c97ab8d858a9c Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:59:02 -0300
+Subject: [PATCH 38/86] dt-bindings: remoteproc/mailbox: add MT6899 SCP and GCE
+
+Stage 9C (Onda 11 DD4): vendor mt6899.dts scp@1c400000
+(dual-core mask 0x5, 25 reg ranges incl. mbox0-4, wider
+than this binding) and gce@1e980000/gce@1e990000 with
+vendor #mbox-cells = <3>. Compatibles reserved only.
+Also add the mediatek,mt6899-gpueb-mbox compatible that the
+stage9C DTS patch originally carried, so DT bindings stay in a
+separate patch (checkpatch DT-split cleanup, stage10 EE1).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml        | 1 +
+ .../devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml  | 1 +
+ Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml        | 1 +
+ 3 files changed, 3 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml b/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
+index 587126d03..b8ff7145f 100644
+--- a/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
++++ b/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
+@@ -26,6 +26,7 @@ properties:
+           - mediatek,mt8192-gce
+           - mediatek,mt8195-gce
+           - mediatek,mt8196-gce
++          - mediatek,mt6899-gce
+       - items:
+           - const: mediatek,mt6795-gce
+           - const: mediatek,mt8173-gce
+diff --git a/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml b/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
+index ab5b780cb..29e115faf 100644
+--- a/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
++++ b/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
+@@ -13,6 +13,7 @@ properties:
+   compatible:
+     enum:
+       - mediatek,mt8196-gpueb-mbox
++      - mediatek,mt6899-gpueb-mbox
+ 
+   reg:
+     items:
+diff --git a/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml b/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml
+index bdbb12118..0d6bf3e86 100644
+--- a/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml
++++ b/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml
+@@ -23,6 +23,7 @@ properties:
+       - mediatek,mt8192-scp
+       - mediatek,mt8195-scp
+       - mediatek,mt8195-scp-dual
++      - mediatek,mt6899-scp
+ 
+   reg:
+     description:
+-- 
+2.56.1
+

@@ -1,0 +1,58 @@
+From df96f3957de11b1aa85ce30cffc0c78833c1be46 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:38:18 -0300
+Subject: [PATCH 79/86] arm64: dts: mt6899-rodin: add vendor clock syscons
+ disabled
+
+mm_hw_ccf, mminfra_hwv, infra_infracfg_ao and vlpcfg_bus carry
+
+exact vendor reg ranges (mt6899.dts) but no driver data yet.
+
+topckgen votes through mm_hw_ccf in vendor and vlpcfg_bus
+
+gates the VLP domain, so clock enable order cannot be
+
+modelled without these nodes. All disabled, fail-closed;
+
+no hardware behaviour change.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 21 +++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index dda45f559..1e2aaad01 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -280,6 +280,27 @@ pmsg@6ec00000 {
+ 	/* Clocks: enderecos medidos, sem driver 7.3 (RFC 0007) */
+ 	hw_ccf: syscon@10320000 { compatible = "mediatek,mt6899-hw_ccf", "syscon";
+ 		reg = <0x0 0x10320000 0x0 0x2000>; status = "disabled"; };
++	/*
++	 * Stage13: remaining vendor clock syscons, exact regs
++	 * (mt6899.dts:1736-1760,2094-2097), no driver data yet.
++	 * topckgen votes through mm_hw_ccf in vendor
++	 * (mm-hw-ccf-regmap) and vlpcfg_bus gates the VLP
++	 * domain; without these nodes clock enable order
++	 * cannot be modelled. Disabled, fail-closed.
++	 */
++	mm_hw_ccf: syscon@1163a000 {
++		compatible = "mediatek,mt6899-mm_hw_ccf", "syscon";
++		reg = <0x0 0x1163a000 0x0 0x2000>; status = "disabled"; };
++	mminfra_hwv: syscon@1c000000 {
++		compatible = "mediatek,mt6899-mminfra_hwv", "syscon";
++		reg = <0x0 0x1c000000 0x0 0x1000>; status = "disabled"; };
++	infra_infracfg_ao_clk: syscon@10001000 {
++		compatible = "mediatek,mt6899-infra_infracfg_ao_reg", "syscon";
++		reg = <0x0 0x10001000 0x0 0x1000>; #clock-cells = <1>;
++		status = "disabled"; };
++	vlpcfg_bus: syscon@1c00c000 {
++		compatible = "mediatek,mt6899-vlpcfg_bus", "syscon";
++		reg = <0x0 0x1c00c000 0x0 0x1000>; status = "disabled"; };
+ 	/* Stage10: hw_ccf votes HW-voter PLLs (CG_9) e SPI (CG_3/4/5). */
+ 	topckgen_clk: syscon@10000000 { compatible = "mediatek,mt6899-topckgen", "syscon";
+ 		reg = <0x0 0x10000000 0x0 0x1000>; #clock-cells = <1>;
+-- 
+2.56.1
+

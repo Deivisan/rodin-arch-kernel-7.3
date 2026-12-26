@@ -1,0 +1,42 @@
+From 707277991075dea8846419dd092facbf5b91a8dc Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:31:52 -0300
+Subject: [PATCH 62/86] iommu: mtk: fix MT6899 IOVA size integer overflow
+
+SZ_4G * 4 and SZ_1G * 3 overflowed int (clang
+-Winteger-overflow, the only Stage10 build warning).
+Use SZ_16G and 3ULL * SZ_1G.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/iommu/mtk_iommu.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
+index 8580295a1..04a0dfdd1 100644
+--- a/drivers/iommu/mtk_iommu.c
++++ b/drivers/iommu/mtk_iommu.c
+@@ -1572,7 +1572,7 @@ static const struct dev_pm_ops mtk_iommu_pm_ops = {
+  */
+ static const struct mtk_iommu_iova_region mt6899_multi_dom_mm[] __maybe_unused = {
+ #if IS_ENABLED(CONFIG_ARCH_DMA_ADDR_T_64BIT)
+-	{ .iova_base = SZ_4K,		.size = SZ_4G * 4 - SZ_4K },
++	{ .iova_base = SZ_4K,		.size = SZ_16G - SZ_4K },
+ 	{ .iova_base = 0x106000000ULL,	.size = SZ_32M }, /* LK_RESV */
+ 	{ .iova_base = 0x108000000ULL,	.size = SZ_64M }, /* CCU0 */
+ 	{ .iova_base = 0x10c000000ULL,	.size = SZ_64M }, /* CCU1 */
+@@ -1583,9 +1583,9 @@ static const struct mtk_iommu_iova_region mt6899_multi_dom_mm[] __maybe_unused =
+ 
+ static const struct mtk_iommu_iova_region mt6899_multi_dom_apu[] __maybe_unused = {
+ #if IS_ENABLED(CONFIG_ARCH_DMA_ADDR_T_64BIT)
+-	{ .iova_base = SZ_4K,		.size = SZ_4G * 4 - SZ_4K },
++	{ .iova_base = SZ_4K,		.size = SZ_16G - SZ_4K },
+ 	{ .iova_base = SZ_4K,		.size = SZ_512M - SZ_4K }, /* SECURE */
+-	{ .iova_base = SZ_1G,		.size = SZ_1G * 3 }, /* APU_CODE */
++	{ .iova_base = SZ_1G,		.size = 3ULL * SZ_1G }, /* APU_CODE */
+ 	{ .iova_base = 0x106000000ULL,	.size = SZ_32M }, /* LK_RESV */
+ 	{ .iova_base = SZ_512M,		.size = SZ_512M }, /* APU_INVALID */
+ #endif
+-- 
+2.56.1
+

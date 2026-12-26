@@ -1,0 +1,60 @@
+From c6f5ec116b8ade7c4c74ff28f6dc2cd77a4a31d7 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:46:49 -0300
+Subject: [PATCH 089/102] arm64: dts: mt6899-rodin: describe disabled GT9916R
+ touch
+
+Vendor DT fragment@60 measured: spi1 chip-select 0, IRQ GPIO9,
+reset GPIO134, 15 MHz SPI and logical 1220x2712. Keep the node
+disabled: no live SPI parent, no mt6368_vtp/avdd supply label and
+the /odm firmware/config are not redistributable.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 23 +++++++++++++++----
+ 1 file changed, 19 insertions(+), 4 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 4402492fd..16835662a 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -558,10 +558,13 @@ lvts: lvts@10315000 {
+ 		#thermal-sensor-cells = <1>;
+ 		status = "disabled";
+ 	};
+-	touchscreen {
+-		compatible = "goodix,gt9916r";
+-		status = "disabled";
+-	};
++	/*
++	 * Touch GT9916R medido no DT vendor (fragment@60, spi1@11011800):
++	 * reg 0, IRQ GPIO9, reset GPIO134, avdd GPIO73, iovdd mt6368_vtp
++	 * 1.8V, spi-max 15MHz, logico 1220x2712 (panel-max 100x).
++	 * Pai spi1 disabled (hh11), sem label vtp/avdd-supply e
++	 * firmware/config /odm nao redistribuivel: disabled, nao probe.
++	 */
+ 	afe: audio-controller {
+ 		compatible = "mediatek,mt6899-afe";
+ 		status = "disabled";
+@@ -1210,6 +1213,18 @@ spi1: spi@11011800 {
+ 		#address-cells = <1>;
+ 		#size-cells = <0>;
+ 		status = "disabled";
++
++		touchscreen@0 {
++			compatible = "goodix,gt9916r";
++			reg = <0>;
++			interrupt-parent = <&pio>;
++			interrupts = <9 0x2008>;
++			reset-gpios = <&pio 134 0>;
++			spi-max-frequency = <15000000>;
++			touchscreen-size-x = <1220>;
++			touchscreen-size-y = <2712>;
++			status = "disabled";
++		};
+ 	};
+ 	spi3: spi@11013800 {
+ 		compatible = "mediatek,mt6899-spi";
+-- 
+2.56.1
+

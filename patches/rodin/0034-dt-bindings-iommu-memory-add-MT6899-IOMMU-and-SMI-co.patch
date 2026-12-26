@@ -1,0 +1,81 @@
+From 776daea9f7e518e3a9162eb20504dbb9e0c0ad34 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:58:38 -0300
+Subject: [PATCH 34/86] dt-bindings: iommu/memory: add MT6899 IOMMU and SMI
+ compatibles
+
+Stage 9A (Onda 11 DD2): vendor mt6899.dts exposes banked
+disp/mdp/apu0/apu1 IOMMUs, 25 mt6899-smi-common nodes and
+35 SMI LARBs. Reserve the compatibles only; no driver data,
+clocks, power domains or larb ports are claimed here.
+Also include the generic mediatek,mt6899-iommu compatible and
+the larb gals/larb-id rules that the fail-closed guards patch
+originally carried, so DT bindings stay in a separate patch
+(checkpatch DT-split cleanup, stage10 EE1).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml  | 5 +++++
+ .../bindings/memory-controllers/mediatek,smi-common.yaml     | 1 +
+ .../bindings/memory-controllers/mediatek,smi-larb.yaml       | 3 +++
+ 3 files changed, 9 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml b/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
+index 79c573c47..711c1061c 100644
+--- a/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
++++ b/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
+@@ -75,6 +75,11 @@ properties:
+           - mediatek,mt6779-m4u  # generation two
+           - mediatek,mt6795-m4u  # generation two
+           - mediatek,mt6893-iommu-mm         # generation two
++          - mediatek,mt6899-iommu
++          - mediatek,mt6899-disp-iommu       # generation two, banked
++          - mediatek,mt6899-mdp-iommu        # generation two, banked
++          - mediatek,mt6899-apu-iommu0       # generation two, banked
++          - mediatek,mt6899-apu-iommu1       # generation two, banked
+           - mediatek,mt8167-m4u  # generation two
+           - mediatek,mt8173-m4u  # generation two
+           - mediatek,mt8183-m4u  # generation two
+diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
+index 0762e0ff6..f262cba26 100644
+--- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
++++ b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
+@@ -34,6 +34,7 @@ properties:
+           - mediatek,mt6779-smi-common
+           - mediatek,mt6795-smi-common
+           - mediatek,mt6893-smi-common
++          - mediatek,mt6899-smi-common
+           - mediatek,mt8167-smi-common
+           - mediatek,mt8173-smi-common
+           - mediatek,mt8183-smi-common
+diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+index 2e7fac4b5..50125064d 100644
+--- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
++++ b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+@@ -22,6 +22,7 @@ properties:
+           - mediatek,mt6779-smi-larb
+           - mediatek,mt6795-smi-larb
+           - mediatek,mt6893-smi-larb
++          - mediatek,mt6899-smi-larb
+           - mediatek,mt8167-smi-larb
+           - mediatek,mt8173-smi-larb
+           - mediatek,mt8183-smi-larb
+@@ -82,6 +83,7 @@ allOf:
+       properties:
+         compatible:
+           enum:
++            - mediatek,mt6899-smi-larb
+             - mediatek,mt8183-smi-larb
+             - mediatek,mt8186-smi-larb
+             - mediatek,mt8188-smi-larb
+@@ -117,6 +119,7 @@ allOf:
+               - mediatek,mt2701-smi-larb
+               - mediatek,mt2712-smi-larb
+               - mediatek,mt6779-smi-larb
++              - mediatek,mt6899-smi-larb
+               - mediatek,mt8186-smi-larb
+               - mediatek,mt8188-smi-larb
+               - mediatek,mt8192-smi-larb
+-- 
+2.56.1
+

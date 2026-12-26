@@ -1,0 +1,36 @@
+From 7694d9af05e32cc9d627051cc23dbe8c451c0a14 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 05:31:10 -0300
+Subject: [PATCH 82/86] dt-bindings: memory: mtk: raise MTK_LARB_NR_MAX to 64
+
+MT6899 uses larb ids up to 38, above the current 32 limit, and
+MTK_M4U_TO_LARB masks the larb id to 5 bits so ids >= 32 alias
+(id 38 decodes as 6). Raise the limit to the vendor value 64
+and widen the decode mask to 6 bits. Encoding for larb < 32 is
+unchanged, so existing DTS using MTK_M4U_ID are unaffected.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ include/dt-bindings/memory/mtk-memory-port.h | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/include/dt-bindings/memory/mtk-memory-port.h b/include/dt-bindings/memory/mtk-memory-port.h
+index 2f68a0511..fc47fcfc0 100644
+--- a/include/dt-bindings/memory/mtk-memory-port.h
++++ b/include/dt-bindings/memory/mtk-memory-port.h
+@@ -6,10 +6,10 @@
+ #ifndef __DT_BINDINGS_MEMORY_MTK_MEMORY_PORT_H_
+ #define __DT_BINDINGS_MEMORY_MTK_MEMORY_PORT_H_
+ 
+-#define MTK_LARB_NR_MAX			32
++#define MTK_LARB_NR_MAX			64
+ 
+ #define MTK_M4U_ID(larb, port)		(((larb) << 5) | (port))
+-#define MTK_M4U_TO_LARB(id)		(((id) >> 5) & 0x1f)
++#define MTK_M4U_TO_LARB(id)		(((id) >> 5) & 0x3f)
+ #define MTK_M4U_TO_PORT(id)		((id) & 0x1f)
+ 
+ #define MTK_IFAIOMMU_PERI_ID(port)	MTK_M4U_ID(0, port)
+-- 
+2.56.1
+

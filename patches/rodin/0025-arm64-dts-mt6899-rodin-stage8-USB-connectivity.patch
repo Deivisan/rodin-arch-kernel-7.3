@@ -1,0 +1,58 @@
+From 91da58f792bdd8225976eb37432bc3606da34ec3 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:40:30 -0300
+Subject: [PATCH 25/86] arm64: dts: mt6899-rodin stage8 USB/connectivity
+
+Add disabled ssusb (mt6899-mtu3) and consys (connv2) nodes on
+top of Stage 7 with only measured vendor facts: rodin.dts
+references ssusb_mux/mt6375_typec and AA2 measured vendor
+consys@18000000. No register, clock or phy is invented; the
+common dtsi extraction gates enabling. GPU Mali node already
+exists disabled in soc and stays so until MFG is safe.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 20 ++++++++++++++++++-
+ 1 file changed, 19 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 16af541cd..f9dfc0538 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -9,7 +9,7 @@
+  * enderecos medidos. Nao-verificado marcado inline. Sem flash/UFS.
+  */
+ / {
+-	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage7 RFC";
++	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage8 RFC";
+ 	compatible = "xiaomi,rodin", "mediatek,mt6899";
+ 	#address-cells = <2>; #size-cells = <2>;
+ 	interrupt-parent = <&gic>;
+@@ -133,6 +133,24 @@ afe: audio-controller {
+ 		compatible = "mediatek,mt6899-afe";
+ 		status = "disabled";
+ 	};
++
++	/*
++	 * Stage 8 USB/connectivity: tudo disabled, sem reg
++	 * inventado. Vendor rodin.dts (RAG) referencia ssusb_mux
++	 * e mt6375_typec, mas rodin-mt6899-common.dtsi (regs/
++	 * clocks/phy do ssusb) nao esta no RAG. Consys connv2
++	 * vendor em consys@18000000 (AA2), tamanho/clocks/
++	 * supplies nao extraidos. GPU Mali ja existe disabled
++	 * no soc (panthor mt6899, MFG/GPUEB nao seguro, W).
++	 */
++	ssusb: usb {
++		compatible = "mediatek,mt6899-mtu3", "mediatek,mtu3";
++		status = "disabled";
++	};
++	consys: connectivity {
++		compatible = "mediatek,mt6899-consys";
++		status = "disabled";
++	};
+ 	soc { compatible = "simple-bus"; #address-cells = <2>; #size-cells = <2>; ranges;
+ 		gic: interrupt-controller@c400000 { compatible = "arm,gic-v3";
+ 			#interrupt-cells = <3>; #address-cells = <2>; #size-cells = <2>; ranges;
+-- 
+2.56.1
+

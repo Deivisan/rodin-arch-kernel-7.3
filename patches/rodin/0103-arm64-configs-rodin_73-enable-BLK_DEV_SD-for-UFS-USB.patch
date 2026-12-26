@@ -1,0 +1,31 @@
+From 644ef80ea6d721efba9eb99a56db9f67199836cb Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 09:56:55 -0300
+Subject: [PATCH 103/104] arm64: configs: rodin_73: enable BLK_DEV_SD for
+ UFS/USB LUNs
+
+SCSI_UFSHCD and USB_STORAGE are LLDDs; without the sd driver a
+UFS or USB-storage LUN never becomes a block device. The UFS
+node stays disabled in the DT, so this is inert until enable
+is measured on hardware (II153-DY, fila II177-EW bloco 1).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/configs/rodin_73_defconfig | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index ca6fc5f39..7dd6a554b 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -123,6 +123,7 @@ CONFIG_SOFTLOCKUP_DETECTOR=y
+ # --- storage: UFS 512GB built-in; sem MMC/NVMe ---
+ CONFIG_SCSI=y
+ CONFIG_SCSI_UFSHCD=y
++CONFIG_BLK_DEV_SD=y
+ CONFIG_SCSI_UFS_MEDIATEK=y
+ CONFIG_SCSI_UFS_CRYPTO=y
+ CONFIG_PHY_MTK_UFS=y
+-- 
+2.56.1
+

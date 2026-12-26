@@ -1,0 +1,42 @@
+From a82cfd5a9cbc04a9493cd052cca3e5930e688d40 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:47:35 -0300
+Subject: [PATCH 096/102] arm64: dts: mt6899-rodin: document IOMMU/SMI enable
+ plan
+
+HH22 audit: nodes stay disabled. Enable is blocked on
+MTK_LARB_NR_MAX (ids to 38), GEN3 smi-common probe path,
+clock/power-domain/smi-supply providers and registering
+the measured mt6899 plat data (banks_num still 0).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 36db676ef..f99445cf3 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -848,6 +848,18 @@ gpu: gpu@13000000 {
+ 	 * (so os 3 principais abaixo) e 35 LARBs (todos).
+ 	 * Clocks/power-domains/smi-supply/larb ports omitidos:
+ 	 * providers upstream nao existem; sem driver data.
++	 *
++	 * Enable plan (HH22 audit, keep disabled until all):
++	 * 1. Raise MTK_LARB_NR_MAX past 38 or remap larb ids
++	 *    (35 larbs, ids to 38; direct 6/10/24/31).
++	 * 2. GEN3 smi-common probe path + GALS/bwl/p2_ostdl,
++	 *    clocks, power-domains and smi-supply hierarchy
++	 *    (26 commons, ids 0-14/19-29, id2 is mt6991).
++	 * 3. Register mt6899 plat data (iommu disp/mdp/apu,
++	 *    banks_num still 0) and larb/common data; only
++	 *    then add clocks/power-domains/iommus consumers.
++	 * 4. Enable order: smi-common -> larb -> iommu ->
++	 *    one consumer (disp) with LK framebuffer fallback.
+ 	 */
+ 	smi_disp_common: smi-disp-comm@1e801000 {
+ 		compatible = "mediatek,mt6899-smi-common";
+-- 
+2.56.1
+

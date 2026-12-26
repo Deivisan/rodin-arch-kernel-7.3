@@ -1,0 +1,51 @@
+From 80b8d56cb1785991a63f6b68a74cd4f4e1c14edd Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:47:25 -0300
+Subject: [PATCH 095/102] arm64: dts: mt6899-rodin: document GPU enablement
+ gaps
+
+Expand the disabled Mali-G720 node and record why it must
+stay disabled: the arm,mali-valhall-csf binding requires
+clocks that are not described yet, and power-domains
+(mtk-mfg/GPUEB), iommus and mali_csffw.bin firmware are
+missing. No functional change.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 18 +++++++++++++++---
+ 1 file changed, 15 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 6c5a3122a..36db676ef 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -822,11 +822,23 @@ ufsphy: ufs-phy@112a0000 {
+ 			vcc-supply = <&mt6363_vemc>;
+ 			status = "disabled"; };
+ 
+-		/* GPU: nao instanciar ate mtk-mfg seguro (cer4cc) */
+-		gpu: gpu@13000000 { compatible = "mediatek,mt6899-mali", "arm,mali-valhall-csf";
++		/*
++		 * GPU Mali-G720 (panthor): keep disabled. Binding
++		 * arm,mali-valhall-csf requires clocks, which are not
++		 * described yet (mfgpll/mfgscpll providers unmeasured),
++		 * and power-domains (mtk-mfg/GPUEB, bloco W/cer4cc),
++		 * iommus and mali_csffw.bin firmware are all missing.
++		 * Enabling before MFG power sequencing is safe risks
++		 * a hang on probe; do not flip status without them.
++		 */
++		gpu: gpu@13000000 {
++			compatible = "mediatek,mt6899-mali",
++				     "arm,mali-valhall-csf";
+ 			reg = <0x0 0x13000000 0x0 0x480000>;
+ 			interrupts = <0 648 4>, <0 647 4>, <0 646 4>;
+-			interrupt-names = "job", "mmu", "gpu"; status = "disabled"; };
++			interrupt-names = "job", "mmu", "gpu";
++			status = "disabled";
++		};
+ 	};
+ 
+ 	/*
+-- 
+2.56.1
+

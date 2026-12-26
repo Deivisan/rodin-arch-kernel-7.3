@@ -1,0 +1,67 @@
+From 1f80f6b467033ac0c28326ad526d4e043b2a80ed Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:27:28 -0300
+Subject: [PATCH 20/86] drm/thermal/input: mt6899 guards, gt9916r compatible
+
+Do not register mt6899 DSI or LVTS driver data copied from another
+SoC: that would invent register maps. Register goodix,gt9916r on
+the Berlin SPI driver with gt9916 data, declared not hardware
+verified; the rodin node stays disabled.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c            | 7 ++++++-
+ drivers/input/touchscreen/goodix_berlin_spi.c | 4 ++++
+ drivers/thermal/mediatek/lvts_thermal.c       | 3 +++
+ 3 files changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index 1376a9b78..af61c496e 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -1323,7 +1323,12 @@ static const struct of_device_id mtk_dsi_of_match[] = {
+ 	{ .compatible = "mediatek,mt8183-dsi", .data = &mt8183_dsi_driver_data },
+ 	{ .compatible = "mediatek,mt8186-dsi", .data = &mt8186_dsi_driver_data },
+ 	{ .compatible = "mediatek,mt8188-dsi", .data = &mt8188_dsi_driver_data },
+-	/* mediatek,mt6899-dsi: not registered, disp/dsi map unverified. */
++	/*
++	 * mediatek,mt6899-dsi: not registered, disp/dsi map unverified.
++	 * Vendor rodin.dts: dsi0/dsi1, TE GPIO43/GPIO42, O10 DSC panels
++	 * (see xiaomi,rodin-o10 binding). Registering driver data copied
++	 * from another SoC would invent the register map; do not.
++	 */
+ 	{ /* sentinel */ }
+ };
+ MODULE_DEVICE_TABLE(of, mtk_dsi_of_match);
+diff --git a/drivers/input/touchscreen/goodix_berlin_spi.c b/drivers/input/touchscreen/goodix_berlin_spi.c
+index 01f850f48..ec9dc1294 100644
+--- a/drivers/input/touchscreen/goodix_berlin_spi.c
++++ b/drivers/input/touchscreen/goodix_berlin_spi.c
+@@ -182,6 +182,10 @@ MODULE_DEVICE_TABLE(spi, goodix_berlin_spi_ids);
+ static const struct of_device_id goodix_berlin_spi_of_match[] = {
+ 	{ .compatible = "goodix,gt9897", .data = &gt9897_data },
+ 	{ .compatible = "goodix,gt9916", .data = &gt9916_data },
++	/* rodin GT9916R (vendor SPI, gt9916-2025.07.24-01): same Berlin
++	 * family; ic_data equivalence not hardware verified, node disabled.
++	 */
++	{ .compatible = "goodix,gt9916r", .data = &gt9916_data },
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(of, goodix_berlin_spi_of_match);
+diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
+index 52f99f3e6..2261fe771 100644
+--- a/drivers/thermal/mediatek/lvts_thermal.c
++++ b/drivers/thermal/mediatek/lvts_thermal.c
+@@ -2195,6 +2195,9 @@ static const struct of_device_id lvts_of_match[] = {
+ 	{ .compatible = "mediatek,mt8195-lvts-mcu", .data = &mt8195_lvts_mcu_data },
+ 	{ .compatible = "mediatek,mt8195-lvts-ap", .data = &mt8195_lvts_ap_data },
+ 	{ .compatible = "mediatek,mt8196-lvts-mcu", .data = &mt8196_lvts_mcu_data },
++	/* mediatek,mt6899-lvts: binding only, sensor/eFuse map unverified,
++	 * not registered; copying another SoC data would invent it.
++	 */
+ 	{ .compatible = "mediatek,mt8196-lvts-ap", .data = &mt8196_lvts_ap_data },
+ 	{},
+ };
+-- 
+2.56.1
+

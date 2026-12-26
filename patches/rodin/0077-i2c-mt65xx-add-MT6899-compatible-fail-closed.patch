@@ -1,0 +1,52 @@
+From 2cc64d25bccd5a07680ceb1e2e57a74c500da1fb Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:40:15 -0300
+Subject: [PATCH 77/86] i2c: mt65xx: add MT6899 compatible, fail-closed
+
+Register "mediatek,mt6899-i2c" without compat data and refuse to
+probe it (-ENODEV, before any MMIO) until the vendor mt6989-i2c
+register layout, DMA behaviour and timing are measured on rodin
+hardware. Other SoCs are unaffected. Adding measured compat data
+and removing the guard is the explicit enable step.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/i2c/busses/i2c-mt65xx.c | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/drivers/i2c/busses/i2c-mt65xx.c b/drivers/i2c/busses/i2c-mt65xx.c
+index 0964cae99..5b02e8fa1 100644
+--- a/drivers/i2c/busses/i2c-mt65xx.c
++++ b/drivers/i2c/busses/i2c-mt65xx.c
+@@ -527,6 +527,7 @@ static const struct of_device_id mtk_i2c_of_match[] = {
+ 	{ .compatible = "mediatek,mt2712-i2c", .data = &mt2712_compat },
+ 	{ .compatible = "mediatek,mt6577-i2c", .data = &mt6577_compat },
+ 	{ .compatible = "mediatek,mt6589-i2c", .data = &mt6589_compat },
++	{ .compatible = "mediatek,mt6899-i2c" },
+ 	{ .compatible = "mediatek,mt7622-i2c", .data = &mt7622_compat },
+ 	{ .compatible = "mediatek,mt7981-i2c", .data = &mt7981_compat },
+ 	{ .compatible = "mediatek,mt7986-i2c", .data = &mt7986_compat },
+@@ -1386,6 +1387,20 @@ static int mtk_i2c_probe(struct platform_device *pdev)
+ {
+ 	int ret = 0;
+ 	struct mtk_i2c *i2c;
++
++	/*
++	 * MT6899 (rodin) is fail-closed until validated on hardware:
++	 * no compat data is registered for it yet (the vendor
++	 * mt6989-i2c register layout, DMA sync and timing are
++	 * unmeasured upstream), so refuse before any MMIO instead
++	 * of dereferencing a NULL dev_comp or guessing a variant.
++	 */
++	if (of_device_is_compatible(pdev->dev.of_node,
++				    "mediatek,mt6899-i2c")) {
++		dev_warn(&pdev->dev,
++			 "MT6899 I2C not validated on hardware, refusing to probe\n");
++		return -ENODEV;
++	}
+ 	int i, irq, speed_clk;
+ 
+ 	i2c = devm_kzalloc(&pdev->dev, sizeof(*i2c), GFP_KERNEL);
+-- 
+2.56.1
+

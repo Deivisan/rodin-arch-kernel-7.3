@@ -1,0 +1,61 @@
+From 59acae49b510a813f491bb80f6b479c30868fff8 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:45:26 -0300
+Subject: [PATCH 091/102] arm64: dts: mt6899-rodin add disabled thermal-zones
+ skeleton
+
+LVTS node exists disabled with no thermal zones. Add cpu/gpu
+zones disabled; channel mapping and 125C critical trips are
+placeholders NOT verified from vendor DT/RAG, to be measured
+before enabling.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 33 +++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 17967f9ad..a5a36691b 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -1255,4 +1255,37 @@ spi3: spi@11013800 {
+ 		#size-cells = <0>;
+ 		status = "disabled";
+ 	};
++
++	thermal-zones {
++		/* HH14: skeleton only. LVTS channel mapping and trip
++		 * thresholds are NOT verified from vendor DT/RAG yet;
++		 * zones stay disabled until measured on hardware.
++		 */
++		cpu-thermal {
++			polling-delay-passive = <250>;
++			polling-delay = <1000>;
++			thermal-sensors = <&lvts 0>;
++			status = "disabled";
++			trips {
++				cpu-crit {
++					temperature = <125000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++		gpu-thermal {
++			polling-delay-passive = <250>;
++			polling-delay = <1000>;
++			thermal-sensors = <&lvts 1>;
++			status = "disabled";
++			trips {
++				gpu-crit {
++					temperature = <125000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++	};
+ };
+-- 
+2.56.1
+

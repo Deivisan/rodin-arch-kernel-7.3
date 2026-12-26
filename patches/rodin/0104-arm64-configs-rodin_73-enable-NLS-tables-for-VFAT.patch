@@ -1,0 +1,31 @@
+From 62c5f01a150fab1e6f27e62a93a807602b4e2aa8 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 09:56:55 -0300
+Subject: [PATCH 104/104] arm64: configs: rodin_73: enable NLS tables for VFAT
+
+VFAT_FS=y without any NLS table fails to mount. cp437 is
+required even with FAT_DEFAULT_UTF8; iso8859-1 and utf8 cover
+the measured vendor defaults (II167-EM, fila II177-EW bloco 1).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/configs/rodin_73_defconfig | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index 7dd6a554b..876202743 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -226,6 +226,9 @@ CONFIG_BT_HCIBTUSB_MTK=y
+ CONFIG_EXT4_FS=y
+ CONFIG_F2FS_FS=y
+ CONFIG_VFAT_FS=y
++CONFIG_NLS_CODEPAGE_437=y
++CONFIG_NLS_ISO8859_1=y
++CONFIG_NLS_UTF8=y
+ CONFIG_EXFAT_FS=m
+ CONFIG_EROFS_FS=m
+ CONFIG_SQUASHFS=m
+-- 
+2.56.1
+

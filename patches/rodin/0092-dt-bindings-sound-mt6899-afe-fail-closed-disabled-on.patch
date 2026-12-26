@@ -1,0 +1,33 @@
+From 113634801687c0f0e616d51fd20c458124a15084 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:45:21 -0300
+Subject: [PATCH 092/102] dt-bindings: sound: mt6899-afe: fail-closed disabled
+ only
+
+RAG has no AFE register/clock/DMA map for mt6899 (0 hits for
+mt6899mt6368, aw882xx and mediatek,mt6899-afe). Forbid enabling
+the node or adding unreviewed properties until the map is
+extracted from vendor sources.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../devicetree/bindings/sound/mediatek,mt6899-afe.yaml         | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml b/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+index d71e9d376..b9fa5211e 100644
+--- a/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
++++ b/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+@@ -31,6 +31,9 @@ properties:
+   power-domains: true
+   memory-region: true
+ 
++  status:
++    const: disabled
++
+ required:
+   - compatible
+ 
+-- 
+2.56.1
+

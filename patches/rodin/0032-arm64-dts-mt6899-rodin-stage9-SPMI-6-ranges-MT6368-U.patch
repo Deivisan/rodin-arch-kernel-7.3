@@ -1,0 +1,125 @@
+From 86c954f3ec712325018fa39215a525eb51f53aab Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:44:44 -0300
+Subject: [PATCH 32/86] arm64: dts: mt6899-rodin stage9 SPMI 6 ranges, MT6368
+ USID 5
+
+Copy the exact vendor spmi@1cc04000 node: 6 reg ranges
+(pmif/spmimst, pmif-m2/spmimst-m2, pmif-p/spmimst-p), rcs_irq/
+rcs_irq_m2 on pio GPIO253/255 and per-master pmif/nack GIC SPIs.
+Add MT6368 second_pmic@5 (USID 5) next to MT6363 pmic@4, with
+vio28/vibr regulator labels. Everything stays disabled: driver
+fails closed on m2/p and no RCS domain exists yet. pio gains an
+interrupt-cells property so interrupts-extended type-checks.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 71 ++++++++++++++++---
+ 1 file changed, 61 insertions(+), 10 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 3754d3faa..e95133fe3 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -64,7 +64,7 @@ memory@40000000 {
+ 	 * driver paris. Tamanho 0x1000 e convencao mt6878, NAO medido
+ 	 * (dtsi do SoC ausente do RAG; sem overlap, gap >= 0x10000).
+ 	 * EINT/sysirq e pinmux alternativo NAO extraidos: sem
+-	 * interrupts/interrupt-controller e sem nos -pins (rodin.dts
++	 * interrupts proprios e sem nos -pins (rodin.dts
+ 	 * vendor so prova dsi1_te interrupt-parent &pio <10 1 10 1>
+ 	 * e 11 pinmux nao-GPIO sem numero de mux; pinfunc ausente).
+ 	 * Disabled ate extrair dtsi/pinfunc e validar em hardware.
+@@ -93,22 +93,52 @@ pio: pinctrl@10005000 {
+ 			    "iocfg_lb", "iocfg_tl", "iocfg_tm1", "iocfg_tm2";
+ 		gpio-controller;
+ 		#gpio-cells = <2>;
++		/*
++		 * DD5: interrupt-controller so as alvo das RCS IRQs
++		 * do SPMI (<&pio 253 4>, <&pio 255 4> vendor); reg
++		 * EINT/sysirq segue NAO extraido (DD4) e 253/255
++		 * excedem gpio-ranges 235 (numeracao EINT distinta,
++		 * nao-verificada). Disabled: sem probe.
++		 */
++		interrupt-controller;
++		#interrupt-cells = <2>;
+ 		gpio-ranges = <&pio 0 0 235>; /* GPIO0-GPIO234 */
+ 		status = "disabled";
+ 	};
+ 
+ 	/*
+-	 * SPMI/PMIC Stage 6: base 0x1cc04000 measured (bloco-f),
+-	 * but the 6 vendor reg ranges (pmif/spmimst/pmif-m2/
+-	 * spmimst-m2/pmif-p/spmimst-p) are not extracted yet, so
+-	 * no reg is invented here and the node stays disabled.
+-	 * MT6363 USID 4 is from vendor mt6363.dtsi (pmic@4,
+-	 * reg = <4 SPMI_USID>). MT6368 USID on rodin is not
+-	 * measured (only regulator label refs in rodin.dts), so
+-	 * it is not instantiated. No RCS IRQ domain yet.
++	 * SPMI/PMIC Stage 9: exact vendor node (mt6899.dts
++	 * spmi@1cc04000, kernel_device_modules-6.6). 6 reg ranges:
++	 * pmif/spmimst, pmif-m2/spmimst-m2, pmif-p/spmimst-p.
++	 * RCS IRQs on pio GPIO253/255 (level high = 4), then
++	 * pmif/nack GIC SPIs 833/832, 957/958, 865/864; no
++	 * rcs_irq_p in vendor. Driver maps only the first master
++	 * and fails closed on m2/p, and no RCS domain exists, so
++	 * the whole bus stays disabled. MT6363 USID 4 (vendor
++	 * mt6363.dtsi), MT6368 USID 5 (mt6368.dtsi second_pmic@5);
++	 * master behind each USID unmeasured. REGULATOR_MT6363
++	 * exists upstream but regulators stay disabled until the
++	 * SPMI IRQ domain exists. Vendor irq-event-en/spmi-dev-mask
++	 * props are not copied: no upstream consumer.
+ 	 */
+-	spmi: spmi { /* @1cc04000 once reg is measured */
++	spmi: spmi@1cc04000 {
+ 		compatible = "mediatek,mt6899-spmi";
++		reg = <0x0 0x1cc04000 0x0 0x8ff>,
++		      <0x0 0x1cc01000 0x0 0x100>,
++		      <0x0 0x1c020000 0x0 0x8ff>,
++		      <0x0 0x1cc01800 0x0 0x100>,
++		      <0x0 0x1c014000 0x0 0x8ff>,
++		      <0x0 0x1cc08000 0x0 0x100>;
++		reg-names = "pmif", "spmimst", "pmif-m2", "spmimst-m2",
++			    "pmif-p", "spmimst-p";
++		interrupts-extended = <&pio 253 4>, <&pio 255 4>,
++				      <&gic 0 833 4>, <&gic 0 832 4>,
++				      <&gic 0 957 4>, <&gic 0 958 4>,
++				      <&gic 0 865 4>, <&gic 0 864 4>;
++		interrupt-names = "rcs_irq", "rcs_irq_m2", "pmif_irq",
++				  "spmi_nack_irq", "pmif_m2_irq",
++				  "spmi_m2_nack_irq", "pmif_p_irq",
++				  "spmi_p_nack_irq";
+ 		#address-cells = <2>;
+ 		#size-cells = <0>;
+ 		interrupt-controller;
+@@ -131,6 +161,27 @@ mt6363_vemc: vemc {
+ 				};
+ 			};
+ 		};
++
++		second_pmic: second_pmic@5 {
++			compatible = "mediatek,mt6368";
++			reg = <5 0>; /* SPMI_USID */
++			interrupts = <5>;
++			interrupt-controller;
++			#interrupt-cells = <2>;
++
++			regulators {
++				compatible = "mediatek,mt6368-regulator";
++				status = "disabled";
++
++				mt6368_vio28: vio28 {
++					regulator-name = "mt6368_vio28";
++				};
++
++				mt6368_vibr: vibr {
++					regulator-name = "mt6368_vibr";
++				};
++			};
++		};
+ 	};
+ 
+ 	/*
+-- 
+2.56.1
+

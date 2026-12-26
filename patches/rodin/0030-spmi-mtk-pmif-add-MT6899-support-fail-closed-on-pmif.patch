@@ -1,0 +1,112 @@
+From 6a355fe29dde480d844be4292baa090acc8133c7 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:44:28 -0300
+Subject: [PATCH 30/86] spmi: mtk-pmif: add MT6899 support, fail closed on
+ pmif-m2/pmif-p
+
+Add mt6899_pmif_arb reusing MT8195 register maps and make clocks
+optional when the vendor node declares none. The binding landed
+at the start of this series (checkpatch DT-split cleanup,
+stage10 EE1).
+
+MT6899 vendor node declares three pmif/spmimst master pairs but
+only the first is mapped. Refuse to probe (-EOPNOTSUPP) a node
+declaring pmif-m2 or pmif-p instead of silently dropping the PMICs
+behind those masters; the rodin node stays disabled until
+multi-master and RCS (rcs_irq/rcs_irq_m2) support exists.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/spmi/spmi-mtk-pmif.c | 55 ++++++++++++++++++++++++++++++++++++
+ 1 file changed, 55 insertions(+)
+
+diff --git a/drivers/spmi/spmi-mtk-pmif.c b/drivers/spmi/spmi-mtk-pmif.c
+index 833c2b30d..3eed92774 100644
+--- a/drivers/spmi/spmi-mtk-pmif.c
++++ b/drivers/spmi/spmi-mtk-pmif.c
+@@ -664,6 +664,42 @@ static const struct pmif_data mt8196_pmif_arb = {
+ 	.num_spmi_buses = 2,
+ };
+ 
++/*
++ * RFC / Stage 2: MT6899 (rodin).
++ *
++ * The vendor driver (kernel_device_modules-6.6, spmi-mtk-pmif-core.c) binds
++ * "mediatek,mt6899-spmi" to mt6xxx_pmif_arb: regs = mt6xxx_regs,
++ * spmimst_regs = mt6853_spmi_regs, soc_chan = 2, caps = 2.
++ * All 45 entries of mt6xxx_regs equal the upstream mt8195_regs, and all 19
++ * entries of the upstream mt8195_spmi_regs equal mt6853_spmi_regs, so the
++ * MT8195/MT8196 register maps are reused here.
++ *
++ * Unlike mt8196_pmif_arb, spmi_ver and num_spmi_buses stay 0: the vendor
++ * MT6899 node is a flat controller (PMIC children directly under it, 6 reg
++ * ranges), not the MT8196 arbiter with "spmi@..." child buses.
++ *
++ * RFC / Stage 2, still to verify on hardware:
++ * - clocks: upstream requires "pmif_sys_ck", "pmif_tmr_ck" and
++ *   "spmimst_clk_mux"; the vendor MT6899 node declares no clocks, and the
++ *   vendor driver only requests them when caps == 1.
++ * - RCS IRQ: upstream looks up interrupt-names "rcs" on an SPMI 2.0 bus;
++ *   the vendor node names them "rcs_irq" (pinctrl GPIO253) and
++ *   "rcs_irq_m2" (GPIO255), plus pmif/nack GIC SPIs per master, and
++ *   has no "rcs_irq_p". With spmi_ver = 0 the RCS domain is not
++ *   registered, so PMIC interrupts do not arrive.
++ * - triple master: vendor reg ranges are pmif/spmimst (0x1cc04000/
++ *   0x1cc01000), pmif-m2/spmimst-m2 (0x1c020000/0x1cc01800) and
++ *   pmif-p/spmimst-p (0x1c014000/0x1cc08000). Only the first pair
++ *   is mapped; probe refuses a node declaring m2/p (fail-closed)
++ *   instead of silently dropping the PMICs behind those masters
++ *   (MT6363 USID 4, MT6368 USID 5, master map unmeasured).
++ */
++static const struct pmif_data mt6899_pmif_arb = {
++	.regs = mt8195_regs,
++	.spmimst_regs = mt8195_spmi_regs,
++	.soc_chan = 2,
++};
++
+ static int mtk_spmi_irq_init(struct device_node *node,
+ 			     const struct pmif_data *pdata,
+ 			     struct pmif_bus *pbus)
+@@ -726,6 +762,16 @@ static int mtk_spmi_bus_probe(struct platform_device *pdev,
+ 	pbus = spmi_controller_get_drvdata(ctrl);
+ 	pbus->ctrl = ctrl;
+ 
++	/*
++	 * Fail closed on multi-master nodes (MT6899 pmif-m2/pmif-p):
++	 * mapping only the first pmif/spmimst pair would silently
++	 * drop every PMIC behind the other masters.
++	 */
++	if (of_property_match_string(node, "reg-names", "pmif-m2") >= 0 ||
++	    of_property_match_string(node, "reg-names", "pmif-p") >= 0)
++		return dev_err_probe(&pdev->dev, -EOPNOTSUPP,
++				     "pmif-m2/pmif-p masters not supported\n");
++
+ 	idx = of_property_match_string(node, "reg-names", "pmif");
+ 	if (idx < 0)
+ 		return -EINVAL;
+@@ -746,6 +792,11 @@ static int mtk_spmi_bus_probe(struct platform_device *pdev,
+ 	for (i = 0; i < pbus->nclks; i++) {
+ 		pbus->clks[i].id = pmif_clock_names[i];
+ 		pbus->clks[i].clk = of_clk_get_by_name(node, pbus->clks[i].id);
++		if (PTR_ERR(pbus->clks[i].clk) == -ENOENT) {
++			/* MT6899 vendor node declares no clocks. */
++			pbus->clks[i].clk = NULL;
++			continue;
++		}
+ 		if (IS_ERR(pbus->clks[i].clk)) {
+ 			clk_bulk_put(i, pbus->clks);
+ 			return dev_err_probe(&pdev->dev, PTR_ERR(pbus->clks[i].clk),
+@@ -866,6 +917,10 @@ static const struct of_device_id mtk_spmi_match_table[] = {
+ 	}, {
+ 		.compatible = "mediatek,mt8196-spmi",
+ 		.data = &mt8196_pmif_arb,
++	}, {
++		/* RFC / Stage 2 */
++		.compatible = "mediatek,mt6899-spmi",
++		.data = &mt6899_pmif_arb,
+ 	}, {
+ 		/* sentinel */
+ 	},
+-- 
+2.56.1
+

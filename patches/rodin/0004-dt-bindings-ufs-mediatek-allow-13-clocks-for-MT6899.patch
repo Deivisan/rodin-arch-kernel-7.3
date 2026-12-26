@@ -1,0 +1,33 @@
+From cf21444d7437b8c3151fe2685cc30968499c26eb Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Thu, 24 Dec 2026 23:08:12 -0300
+Subject: [PATCH 04/86] dt-bindings: ufs: mediatek: allow 13 clocks for MT6899
+
+MT6899 vendor node declares 13 clocks; raise binding limit.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+index 15c347f5e..c0dabf6a8 100644
+--- a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
++++ b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+@@ -19,11 +19,11 @@ properties:
+ 
+   clocks:
+     minItems: 1
+-    maxItems: 8
++    maxItems: 13
+ 
+   clock-names:
+     minItems: 1
+-    maxItems: 8
++    maxItems: 13
+ 
+   phys:
+     maxItems: 1
+-- 
+2.56.1
+

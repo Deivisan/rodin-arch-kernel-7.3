@@ -1,0 +1,30 @@
+From 7acc8da24cf793ff8451d3aaea5913cb57b1fb47 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:46:03 -0300
+Subject: [PATCH 73/86] dt-bindings: memory: mediatek,smi-larb: raise larb-id
+ maximum to 38
+
+MT6899 larbs go up to id 38 in the vendor tree; the binding capped
+mediatek,larb-id at 31, failing dtbs_check for larbs 32-38.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../bindings/memory-controllers/mediatek,smi-larb.yaml          | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+index 50125064d..75b05b48e 100644
+--- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
++++ b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+@@ -67,7 +67,7 @@ properties:
+   mediatek,larb-id:
+     $ref: /schemas/types.yaml#/definitions/uint32
+     minimum: 0
+-    maximum: 31
++    maximum: 38
+     description: the hardware id of this larb. It's only required when this
+       hardware id is not consecutive from its M4U point of view.
+ 
+-- 
+2.56.1
+

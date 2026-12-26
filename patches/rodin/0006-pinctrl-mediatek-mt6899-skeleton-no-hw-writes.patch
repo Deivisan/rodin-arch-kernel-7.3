@@ -1,0 +1,58 @@
+From f7bf33bdf7f410a6e1fc03dbe338f1a51c7c4b66 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Thu, 24 Dec 2026 23:08:12 -0300
+Subject: [PATCH 06/86] pinctrl: mediatek: mt6899 skeleton (no hw writes)
+
+Skeleton only: no hardware writes.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ MAINTAINERS                               |  5 +++++
+ drivers/pinctrl/mediatek/pinctrl-mt6899.c | 22 ++++++++++++++++++++++
+ 2 files changed, 27 insertions(+)
+ create mode 100644 drivers/pinctrl/mediatek/pinctrl-mt6899.c
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index f7bca6a29..9e16a5bbc 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -30231,3 +30231,8 @@ MEDIATEK MT6899 CLOCK DRIVERS
+ M:	Deivinho (Muse) <deivinho@muse.ai>
+ S:	Maintained
+ F:	drivers/clk/mediatek/clk-mt6899.c
++
++MEDIATEK MT6899 PINCTRL DRIVER
++M:	Deivinho (Muse) <deivinho@muse.ai>
++S:	Maintained
++F:	drivers/pinctrl/mediatek/pinctrl-mt6899.c
+diff --git a/drivers/pinctrl/mediatek/pinctrl-mt6899.c b/drivers/pinctrl/mediatek/pinctrl-mt6899.c
+new file mode 100644
+index 000000000..3c7b68827
+--- /dev/null
++++ b/drivers/pinctrl/mediatek/pinctrl-mt6899.c
+@@ -0,0 +1,22 @@
++// SPDX-License-Identifier: GPL-2.0
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++static int pinctrl_mt6899_probe(struct platform_device *pdev)
++{
++	/* TODO: portar pinos/funcoes/EINT do vendor, sem copiar mt6878. */
++	return -ENODEV;
++}
++
++static const struct of_device_id pinctrl_mt6899_of_match[] = {
++	{ .compatible = "mediatek,mt6899-pinctrl" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, pinctrl_mt6899_of_match);
++static struct platform_driver pinctrl_mt6899_driver = {
++	.probe = pinctrl_mt6899_probe,
++	.driver = { .name = "pinctrl-mt6899", .of_match_table = pinctrl_mt6899_of_match },
++};
++module_platform_driver(pinctrl_mt6899_driver);
++MODULE_DESCRIPTION("MediaTek MT6899 pinctrl (RFC skeleton)");
++MODULE_LICENSE("GPL");
+-- 
+2.56.1
+
