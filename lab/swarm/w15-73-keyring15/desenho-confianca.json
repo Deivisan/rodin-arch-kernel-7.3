@@ -1,0 +1,35 @@
+{
+ "lane": "w15-73-keyring15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_KEYRING15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "chave_real_presente": false,
+ "certificado_presente": false,
+ "notas": "Desenho de confianca sem certificado, sem cadeia e sem assinatura afirmada no aparelho.",
+ "habilitado_rodin": false,
+ "certificado": null,
+ "chave_confiavel": null,
+ "keyring_confianca_rodin": null,
+ "assinatura_modulo_alegada": false,
+ "quota_candidatos": [
+  200,
+  1000
+ ],
+ "quota_selecionada": null,
+ "acesso_sem_permissao_permitido": false,
+ "etapas": [
+  "certificado_fora_do_repo",
+  "nenhuma_cadeia_alegada",
+  "blacklist_apenas_desenho",
+  "revogacao_a_validar",
+  "assinatura_de_modulo_nao_alegada",
+  "falha_fechada_sem_confianca"
+ ]
+}

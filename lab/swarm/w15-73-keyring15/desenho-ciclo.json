@@ -1,0 +1,34 @@
+{
+ "lane": "w15-73-keyring15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_KEYRING15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "chave_real_presente": false,
+ "certificado_presente": false,
+ "notas": "Desenho de ciclo de vida sem chave, sem serial e sem ativacao afirmada no aparelho.",
+ "habilitado_rodin": false,
+ "chave": null,
+ "serial_rodin": null,
+ "quota_candidatos": [
+  200,
+  1000
+ ],
+ "quota_selecionada": null,
+ "expiracao_selecionada": null,
+ "acesso_sem_permissao_permitido": false,
+ "etapas": [
+  "criacao_via_userspace_desenho",
+  "permissoes_possessor_desenho",
+  "quota_e_limites_a_validar",
+  "expiracao_e_revogacao_desenho",
+  "invalidacao_e_coleta_desenho",
+  "falha_sem_acesso_silencioso"
+ ]
+}

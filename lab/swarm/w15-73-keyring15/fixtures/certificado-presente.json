@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-keyring15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CERTIFICADO_PRESENTE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "confianca.certificado",
+  "valor": "exemplo-nao-nulo"
+ }
+}

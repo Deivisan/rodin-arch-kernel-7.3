@@ -1,0 +1,110 @@
+{
+ "lane": "w15-73-keyring15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_KEYRING15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "chave_real_presente": false,
+ "certificado_presente": false,
+ "notas": "Matriz tipo x keyring apenas como desenho; material null e nenhum tipo/keyring selecionado.",
+ "tipo_selecionado_rodin": null,
+ "keyring_selecionado_rodin": null,
+ "matriz": [
+  {
+   "tipo": "user",
+   "keyring_candidato": "session_keyring",
+   "uso_candidato": "desenho_payload_sessao",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "tipo": "logon",
+   "keyring_candidato": "user_session_keyring",
+   "uso_candidato": "desenho_credencial_nao_legivel",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "tipo": "big_key",
+   "keyring_candidato": "session_keyring",
+   "uso_candidato": "desenho_payload_grande",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "tipo": "asymmetric",
+   "keyring_candidato": "secondary_trusted_keyring",
+   "uso_candidato": "desenho_verificar_assinatura",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "tipo": "asymmetric",
+   "keyring_candidato": "blacklist_keyring",
+   "uso_candidato": "desenho_revogacao",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "tipo": "trusted",
+   "keyring_candidato": "user_keyring",
+   "uso_candidato": "desenho_chave_protegida",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "tipo": "encrypted",
+   "keyring_candidato": "user_keyring",
+   "uso_candidato": "desenho_chave_cifrada",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "tipo": "dns_resolver",
+   "keyring_candidato": "session_keyring",
+   "uso_candidato": "desenho_cache_dns",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "tipo": "user",
+   "keyring_candidato": "persistent_keyring",
+   "uso_candidato": "desenho_persistencia_entre_sessoes",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  },
+  {
+   "tipo": "asymmetric",
+   "keyring_candidato": "platform_keyring",
+   "uso_candidato": "desenho_confianca_plataforma",
+   "material": null,
+   "serial_rodin": null,
+   "selecionado_rodin": false,
+   "provado_rodin": false
+  }
+ ]
+}

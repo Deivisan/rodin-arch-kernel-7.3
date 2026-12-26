@@ -1,0 +1,86 @@
+{
+ "lane": "w15-73-keyring15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_KEYRING15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "chave_real_presente": false,
+ "certificado_presente": false,
+ "notas": "Proibicoes fail-closed da lane keyring15.",
+ "proibidas": [
+  {
+   "codigo": "ALEGAR_KEYRING_PRESENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_KEYRING_AUSENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_CONFIG_KEYS_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_CHAVE_PRESENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_CERTIFICADO_CONFIADO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_CADEIA_CONFIANCA_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_ASSINATURA_MODULO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SELECIONAR_TIPO_OU_KEYRING_PARA_RODIN_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "HABILITAR_KEYRING_NO_RODIN_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CHAVE_OU_CERT_REAL_EM_REPO_DOC_OU_FIXTURE",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CHAVE_NA_CMDLINE_OU_LOG",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ACESSO_SEM_PERMISSAO_POSSESSOR",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IGNORAR_EXPIRACAO_OU_REVOGACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DESABILITAR_KEYRING_EXISTENTE_SEM_PROVA",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "alegar_presenca_keyring",
+  "alegar_ausencia_keyring",
+  "alegar_chave_presente",
+  "alegar_certificado_confiado",
+  "alegar_assinatura_modulo",
+  "selecionar_tipo_keyring_rodin",
+  "habilitar_keyring",
+  "gravar_chave_ou_cert_real",
+  "acesso_sem_permissao",
+  "ignorar_revogacao"
+ ]
+}
