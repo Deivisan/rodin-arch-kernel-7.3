@@ -1,0 +1,15 @@
+{
+  "lane": "w17-73-quota17",
+  "kernel": "7.3",
+  "design": "presence-null-no-limit-claimed",
+  "flashable": false,
+  "hw": 0,
+  "authorizes": false,
+  "quota": {
+    "presence": null,
+    "limit": 0,
+    "claimed": false,
+    "unit": null,
+    "source": null
+  }
+}
