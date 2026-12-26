@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 %YAML 1.2
 ---
-$id: http://devicetree.org/schemas/usb/mediatek,mtk-xhci.yaml#
+$id: http://devicetree.org/schemas/usb/mediatek,mt6899-xhci.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
 title: MediaTek MT6899 mtk-xhci USB host (fail-closed, rodin)
 
+# Nome local mt6899-xhci: upstream ja tem usb/mediatek,mtk-xhci.yaml
+# (colisao de overlay fase B); compatible segue mediatek,mtk-xhci e o
+# dt-validate casa os dois schemas (mais estrito, warning ratchet).
 maintainers:
   - Deivinho (Muse) <deivinho@muse.ai>
 

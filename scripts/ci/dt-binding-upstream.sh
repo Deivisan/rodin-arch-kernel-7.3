@@ -169,7 +169,9 @@ for m in $(python3 scripts/ci/dt-binding-upstream.py mutant-list); do
 	orig_sha="$(sha256sum "$target" | cut -d' ' -f1)"
 	python3 scripts/ci/dt-binding-upstream.py mutant "$m" "$TREE"
 	mlog="$DTBS_OUT/mutant-$m.log"
-	set +e
+	# mutante e obrigado a falhar: rc capturado e conferido abaixo
+	# (funcao em contexto || nao mascara: mrc!=0 e exigido).
+	mutant_run() {
 	if [ "$m" = "example-quebrado" ]; then
 		"${MAKE[@]}" dt_binding_check \
 			DT_SCHEMA_FILES="Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml" \
@@ -184,16 +186,16 @@ for m in $(python3 scripts/ci/dt-binding-upstream.py mutant-list); do
 			>>"$mlog" 2>&1
 		python3 scripts/ci/dt-binding-upstream.py baseline \
 			scripts/ci/dt-binding-baseline.txt "$mlog" >>"$mlog" 2>&1
-		mrc=$?
 	else
 		build_dtb
 		validate_dtb "$mlog"
 		python3 scripts/ci/dt-binding-upstream.py baseline \
 			scripts/ci/dt-binding-baseline.txt \
 			"$DTBS_OUT/dt-validate-examples.log" "$mlog" >>"$mlog" 2>&1
-		mrc=$?
 	fi
-	set -e
+	}
+	mrc=0
+	mutant_run || mrc=$?
 	cp "$DTBS_OUT/mutant-$m.orig" "$target"
 	[ "$(sha256sum "$target" | cut -d' ' -f1)" = "$orig_sha" ] || {
 		echo "FAIL mutante $m: restore divergiu" >&2; exit 1; }

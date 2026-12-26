@@ -38,7 +38,7 @@ SCHEMAS = {
          "maximum-speed", "status"},
         {"clocks", "clock-names", "phys", "phy-names",
          "power-domains"}),
-    f"{B}/usb/mediatek,mtk-xhci.yaml": (
+    f"{B}/usb/mediatek,mt6899-xhci.yaml": (
         ["mediatek,mtk-xhci"],
         {"compatible", "reg", "reg-names", "interrupts", "clocks",
          "clock-names", "phys", "phy-names", "power-domains",

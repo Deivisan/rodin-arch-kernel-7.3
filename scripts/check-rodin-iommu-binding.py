@@ -9,7 +9,7 @@ i2c/spi/clock/pinctrl. dt-schema could not validate them and a
 fallback compatible / vendor prop (clocks, smi-supply, banks)
 could be copied in silently, making a node look probe-ready.
 
-This gate pins the closed census: exactly 3 binding files,
+This gate pins the closed census: exactly 4 binding files (3 iommu-smi + rv-apummu fase B),
 their compatible enum/const set == the 7 compatibles in
 mt6899-iommu-smi.dtsi (counts 4 iommu + 3 common + 35 larb),
 additionalProperties: false, status const disabled, required
@@ -38,6 +38,11 @@ BINDINGS = {
     "mediatek,mt6899-smi-larb.yaml": (
         {"mediatek,mt6899-smi-larb"},
         ["compatible", "reg", "mediatek,larb-id", "status"]),
+    # fase B providers: apummu do APU (no fora do dtsi iommu-smi)
+    "mediatek,rv-apummu-mt6899.yaml": (
+        {"mediatek,rv-apummu-mt6899"},
+        ["compatible", '"#address-cells"', '"#size-cells"',
+         "dma-ranges", "status"]),
 }
 COUNTS = {"mediatek,mt6899-disp-iommu": 1, "mediatek,mt6899-mdp-iommu": 1,
           "mediatek,mt6899-apu-iommu0": 1, "mediatek,mt6899-apu-iommu1": 1,
@@ -95,8 +100,9 @@ def main():
         text = p.read_text()
         if f"$id: http://devicetree.org/schemas/iommu/{name}#" not in text:
             fail(f"{name}: $id divergente")
-        if not re.search(r'^additionalProperties: false$', text, re.M):
-            fail(f"{name}: additionalProperties nao e false")
+        if not re.search(r'^(additional|unevaluated)Properties: false$',
+                         text, re.M):
+            fail(f"{name}: fechamento nao e false")
         if not re.search(r'^\s+status:\n\s+const: disabled$', text, re.M):
             fail(f"{name}: status nao e const disabled")
         for c in compats:
@@ -119,7 +125,7 @@ def main():
         for f in fails:
             print(f"FAIL iommu-binding: {f}", file=sys.stderr)
         return 1
-    print("OK iommu-binding: 3 bindings, 7 compatibles, 42 nos disabled")
+    print("OK iommu-binding: 4 bindings, 8 compatibles, 42 nos disabled")
     return 0
 
 
