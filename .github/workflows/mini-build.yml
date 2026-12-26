@@ -102,9 +102,13 @@ jobs:
           # de apt nao e pinada: o arquivo some do archive em update de
           # seguranca e quebraria o CI sem mudanca no repo. O major e
           # conferido de novo no mini-build.sh (EXPECTED_LLVM_MAJOR).
-          sudo apt-get install -y -qq gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler bc flex bison libssl-dev libelf-dev qemu-system-arm >/dev/null
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler bc flex bison libssl-dev libelf-dev qemu-system-arm binutils >/dev/null
           LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=4 bash scripts/ci/mini-build.sh
           # smoke real da Image recem-compilada (machine virt, sem DTB rodin:
           # prova boot da Image, NAO prova console/GIC MT6899 nem HW)
-          bash scripts/qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image
+          # initramfs minimo: sem ele o --virt entra em panic VFS sem rootfs
+          # e o veredito estrito reprova (CI 51963792692); com ele, PASS exige
+          # Run /init + RODIN_INITRAMFS_OK + zero panic + poweroff do /init
+          bash scripts/make-initramfs-min.sh .kernel-out/initramfs-min.cpio.gz
+          bash scripts/qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image .kernel-out/initramfs-min.cpio.gz
           sha256sum .kernel-out/arch/arm64/boot/Image .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
