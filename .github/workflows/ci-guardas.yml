@@ -89,6 +89,20 @@ jobs:
           test -s scripts/ci/apply-check-series.sh
           test -s tests/test_apply_check_series.py
           test -s scripts/check-rodin-providers-disabled.py && python3 scripts/check-rodin-providers-disabled.py
+          # orfaos doc/estado plugados (enforcement, zero celula nova):
+          # roadmap = matematica do placar/gates sem credito por papel;
+          # gates G0-G5 = meta-orfaao (1 okay uart0, ENABLE_ALLOWED=0,
+          # G5 bloqueado). Apagar qualquer um = FAIL aqui.
+          test -s scripts/check-rodin-roadmap.py && python3 scripts/check-rodin-roadmap.py
+          test -s scripts/check-rodin-gates-g0-g5.py && python3 scripts/check-rodin-gates-g0-g5.py
+          test -s tests/test_check_rodin_roadmap.py
+          # patch21 anti-orfao: checker+teste+step gate16 no
+          # ci-apply-check; apagar qualquer um = FAIL aqui.
+          test -s scripts/check-rodin-patch-subsistema.py
+          test -s tests/test_rodin_patch_subsistema.py
+          python3 tests/test_rodin_patch_subsistema.py
+          grep -q 'check-rodin-patch-subsistema.py' .github/workflows/ci-apply-check.yml
+          grep -q -- '--gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,gps-connsys,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq' .github/workflows/ci-apply-check.yml
           grep -q '^  apply-check:$' .github/workflows/ci-apply-check.yml
           grep -q '^  dtbs-check:$' .github/workflows/ci-dtbs.yml
           test -s scripts/ci/dt-binding-check.sh
@@ -113,7 +127,7 @@ jobs:
               glob.glob("tests/test_73_real_*.py")
               + glob.glob("tests/test_qemu_smoke_rodin.py")
               + glob.glob("tests/test_check_rodin_usb_disabled.py")
-              + glob.glob("tests/test_check_rodin_gps_connsys.py") + glob.glob("tests/test_lvts_mt6899.py") + glob.glob("tests/test_mt6375_rodin_charger.py") + glob.glob("tests/test_check_fingerprint_disabled.py") + glob.glob("tests/test_connsys_disabled_checker.py") + glob.glob("tests/test_connsys_mt6899.py") + glob.glob("tests/test_check_rodin_gpu_mali_disabled.py") + glob.glob("tests/test_rodin_storage_guard.py") + glob.glob("tests/test_rodin_ufs_failclosed.py") + glob.glob("tests/test_rodin_ufs_binding.py") + glob.glob("tests/test_rodin_doc_cells.py") + glob.glob("tests/test_rodin_i2c_spi_bindings.py") + glob.glob("tests/test_apply_check_series.py") + glob.glob("tests/test_check_rodin_providers_disabled.py") + glob.glob("tests/test_dt_binding_shape.py")))]
+              + glob.glob("tests/test_check_rodin_gps_connsys.py") + glob.glob("tests/test_lvts_mt6899.py") + glob.glob("tests/test_mt6375_rodin_charger.py") + glob.glob("tests/test_check_fingerprint_disabled.py") + glob.glob("tests/test_connsys_disabled_checker.py") + glob.glob("tests/test_connsys_mt6899.py") + glob.glob("tests/test_check_rodin_gpu_mali_disabled.py") + glob.glob("tests/test_rodin_storage_guard.py") + glob.glob("tests/test_rodin_ufs_failclosed.py") + glob.glob("tests/test_rodin_ufs_binding.py") + glob.glob("tests/test_rodin_doc_cells.py") + glob.glob("tests/test_rodin_i2c_spi_bindings.py") + glob.glob("tests/test_apply_check_series.py") + glob.glob("tests/test_check_rodin_providers_disabled.py") + glob.glob("tests/test_dt_binding_shape.py") + glob.glob("tests/test_check_drm_pipeline_disabled.py") + glob.glob("tests/test_check_rodin_dts_integrity.py") + glob.glob("tests/test_cpufreq_hw_mt6899.py") + glob.glob("tests/test_rodin_camera_disabled.py") + glob.glob("tests/test_rodin_nfc_ese.py") + glob.glob("tests/test_touch_node.py") + glob.glob("tests/test_check_rodin_roadmap.py") + glob.glob("tests/test_lvts_dts_exact.py") + glob.glob("tests/test_lvts_efuse_canal.py") + glob.glob("tests/test_lvts39_calib_cooling.py") + glob.glob("tests/test_rodin_patch_subsistema.py")))]
           bad = 0
           for f in files:
               try:

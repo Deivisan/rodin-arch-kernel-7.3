@@ -40,9 +40,13 @@ if [ "$shard_n" -gt "$shard_total" ]; then
 fi
 
 # explicitos fora dos globs: ausente/renomeado = FAIL, nunca skip
+# lane orfaos-restantes: 6 testes canonicos das celulas doc 21/21
+# (doc-cells so exigia existencia; agora rodam) + roadmap + pares
+# lvts restantes (dts-exact/efuse/lvts39). Enforcement apenas:
+# nenhuma celula nova, placar nao muda (anti-double-count).
 # silencioso. Lista copiada 1:1 do step do job mini; check novo fora
 # dos globs entra aqui (e na lista de sintaxe do mini, se ficar la).
-explicitos=(tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_check_rodin_usb_disabled.py tests/test_pinctrl_mt6899.py tests/test_rodin_tripleclaim_10005000.py tests/test_rodin_pinmux_claims.py tests/test_rodin_watchdog_rtc_suspend.py tests/test_scp_sensorhub_checker.py tests/test_check_rodin_gps_connsys.py tests/test_lvts_mt6899.py tests/test_mt6375_rodin_charger.py tests/test_check_fingerprint_disabled.py tests/test_connsys_disabled_checker.py tests/test_connsys_mt6899.py tests/test_check_rodin_gpu_mali_disabled.py tests/test_rodin_storage_guard.py tests/test_rodin_ufs_failclosed.py tests/test_rodin_ufs_binding.py tests/test_rodin_doc_cells.py tests/test_rodin_i2c_spi_bindings.py tests/test_apply_check_series.py tests/test_check_rodin_providers_disabled.py)
+explicitos=(tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_check_rodin_usb_disabled.py tests/test_pinctrl_mt6899.py tests/test_rodin_tripleclaim_10005000.py tests/test_rodin_pinmux_claims.py tests/test_rodin_watchdog_rtc_suspend.py tests/test_scp_sensorhub_checker.py tests/test_check_rodin_gps_connsys.py tests/test_lvts_mt6899.py tests/test_mt6375_rodin_charger.py tests/test_check_fingerprint_disabled.py tests/test_connsys_disabled_checker.py tests/test_connsys_mt6899.py tests/test_check_rodin_gpu_mali_disabled.py tests/test_rodin_storage_guard.py tests/test_rodin_ufs_failclosed.py tests/test_rodin_ufs_binding.py tests/test_rodin_doc_cells.py tests/test_rodin_i2c_spi_bindings.py tests/test_apply_check_series.py tests/test_check_rodin_providers_disabled.py tests/test_check_drm_pipeline_disabled.py tests/test_check_rodin_dts_integrity.py tests/test_cpufreq_hw_mt6899.py tests/test_rodin_camera_disabled.py tests/test_rodin_nfc_ese.py tests/test_touch_node.py tests/test_check_rodin_roadmap.py tests/test_lvts_dts_exact.py tests/test_lvts_efuse_canal.py tests/test_lvts39_calib_cooling.py)
 for t in "${explicitos[@]}"; do
   test -f "$t" || { echo "FAIL: teste explicito ausente: $t" >&2; exit 1; }
 done

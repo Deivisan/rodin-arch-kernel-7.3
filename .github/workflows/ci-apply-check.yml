@@ -37,3 +37,21 @@ jobs:
           set -euo pipefail
           test -s scripts/ci/apply-check-series.sh
           bash scripts/ci/apply-check-series.sh
+      - name: mapa patch-subsistema (21 celulas patch)
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          test -s scripts/check-rodin-patch-subsistema.py
+          python3 scripts/check-rodin-patch-subsistema.py \
+            --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,gps-connsys,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq
+          # mutacao P5: sem o unico patch primario de charger (0084
+          # fuel-gauge), o checker TEM que falhar nomeando charger
+          mut="$(mktemp -d)"
+          mkdir -p "$mut/patches"
+          cp -r patches/rodin "$mut/patches/rodin"
+          grep -v 'fuel-ga' patches/rodin/series > "$mut/patches/rodin/series"
+          if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate charger; then
+            echo "FAIL: mutacao sem patch de charger passou (checker no-op)" >&2
+            exit 1
+          fi
+          echo "PASS mutacao patch charger removido reprovou como esperado"
