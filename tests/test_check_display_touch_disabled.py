@@ -17,8 +17,8 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CHECKER = HERE / "check_display_touch_disabled.py"
-SRC = HERE / ".." / ".." / "orch3-display-touch"
+CHECKER = HERE.parent / "scripts" / "check_display_touch_disabled.py"
+SRC = HERE.parent
 MEDIATEK = SRC / "arch" / "arm64" / "boot" / "dts" / "mediatek"
 PINFUNC = SRC / "include" / "dt-bindings" / "pinctrl" / "mt6899-pinfunc.h"
 
