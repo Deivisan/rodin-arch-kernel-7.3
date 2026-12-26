@@ -1,0 +1,200 @@
+{
+  "acoes_agora": [],
+  "ancora_bpf_syscall": {
+    "bloqueia_alegacao_observabilidade": true,
+    "bloqueia_promocao": false,
+    "dono": "observabilidade",
+    "fonte_lane": "w13-73-defconfig13",
+    "gate": "medir-custo-offline",
+    "motivo": "custo-tamanho-boot-nao-medido",
+    "simbolo": "BPF_SYSCALL",
+    "valor": null
+  },
+  "attach_realizado": false,
+  "authorizes": false,
+  "componentes": [
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "decisao-deivison",
+      "nome": "bpf-lsm",
+      "papel": "hook-lsm-desenho",
+      "presenca": null
+    },
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "conferir-kconfig-7.3",
+      "nome": "bpffs",
+      "papel": "filesystem-pin-desenho",
+      "presenca": null
+    },
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "medir-custo-offline",
+      "nome": "btf-debug-info",
+      "papel": "tipos-co-re-desenho",
+      "presenca": null
+    },
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "prova-lane-dona",
+      "nome": "jit-arm64",
+      "papel": "compilacao-jit-desenho",
+      "presenca": "presente"
+    },
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "prova-lane-dona",
+      "nome": "kprobe-tracepoint",
+      "papel": "attach-tracing-desenho",
+      "presenca": null
+    },
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "conferir-userspace-arch",
+      "nome": "libbpf-userspace",
+      "papel": "loader-userspace-desenho",
+      "presenca": null
+    },
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "prova-lane-dona",
+      "nome": "maps-ringbuf",
+      "papel": "mapas-e-ringbuf-desenho",
+      "presenca": null
+    },
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "decisao-deivison",
+      "nome": "unprivileged-sysctl",
+      "papel": "politica-sem-privilegio-desenho",
+      "presenca": null
+    },
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "prova-lane-dona",
+      "nome": "verifier",
+      "papel": "verificador-desenho",
+      "presenca": null
+    },
+    {
+      "bloqueia_alegacao_observabilidade": true,
+      "evidencia_faltante": "presenca nao conferida; verificar-7.3",
+      "gate": "prova-lane-dona",
+      "nome": "xdp-tc",
+      "papel": "attach-rede-desenho",
+      "presenca": null
+    }
+  ],
+  "desenhos": [
+    {
+      "attach": null,
+      "carregado": false,
+      "depende_de": [
+        "bpf-syscall",
+        "jit-arm64",
+        "kprobe-tracepoint",
+        "maps-ringbuf",
+        "verifier"
+      ],
+      "estado": "desenho-nao-carregado",
+      "nome": "contagem-eventos-sched-desenho",
+      "observabilidade_alegada": false,
+      "pergunta": "contagem de eventos de escalonamento responderia a que?",
+      "resultado": null
+    },
+    {
+      "attach": null,
+      "carregado": false,
+      "depende_de": [
+        "bpf-syscall",
+        "jit-arm64",
+        "kprobe-tracepoint",
+        "maps-ringbuf",
+        "verifier"
+      ],
+      "estado": "desenho-nao-carregado",
+      "nome": "latencia-irq-desenho",
+      "observabilidade_alegada": false,
+      "pergunta": "latencia de irq por linha responderia a que?",
+      "resultado": null
+    },
+    {
+      "attach": null,
+      "carregado": false,
+      "depende_de": [
+        "bpf-syscall",
+        "jit-arm64",
+        "maps-ringbuf",
+        "verifier",
+        "xdp-tc"
+      ],
+      "estado": "desenho-nao-carregado",
+      "nome": "pacotes-rede-desenho",
+      "observabilidade_alegada": false,
+      "pergunta": "contagem de pacotes por interface responderia a que?",
+      "resultado": null
+    },
+    {
+      "attach": null,
+      "carregado": false,
+      "depende_de": [
+        "bpf-syscall",
+        "btf-debug-info",
+        "jit-arm64",
+        "kprobe-tracepoint",
+        "libbpf-userspace",
+        "maps-ringbuf",
+        "verifier"
+      ],
+      "estado": "desenho-nao-carregado",
+      "nome": "syscalls-por-processo-desenho",
+      "observabilidade_alegada": false,
+      "pergunta": "syscalls por processo responderiam a que?",
+      "resultado": null
+    }
+  ],
+  "device": "rodin",
+  "executar": false,
+  "flashable": false,
+  "gates_futuros": [
+    "medir-custo-offline",
+    "conferir-kconfig-7.3",
+    "decisao-deivison-politica",
+    "prova-lane-dona-offline",
+    "revisao-matriz"
+  ],
+  "hw": 0,
+  "kernel": "7.3",
+  "lane": "w14-73-bpf14",
+  "matriz_sha256": "803db99995688aacceb63cedc172e643cac6341f31cadf488a8255d2f2d75bd6",
+  "nao_flashable": true,
+  "observabilidade_alegada": false,
+  "programa_carregado": false,
+  "programas_carregados": 0,
+  "proibidos": [
+    "fastboot",
+    "flash",
+    "force-push",
+    "merge-main",
+    "reboot",
+    "ufs-write"
+  ],
+  "riscos": [
+    "attach-instavel-entre-kernels",
+    "btf-custo-tamanho-nao-medido",
+    "jit-superficie-de-ataque",
+    "unprivileged-amplia-superficie",
+    "verifier-bypass-historico"
+  ],
+  "soc": "MT6899",
+  "syscall_bpf_executada": false
+}
