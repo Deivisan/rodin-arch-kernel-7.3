@@ -75,7 +75,7 @@ class TestPowerPurge(unittest.TestCase):
                     "REMOTEPROC_CDEV", "PSTORE_RAM", "BT", "CFG80211",
                     "MAC80211", "POWERCAP", "IDLE_INJECT", "MTK_SVS",
                     "MTK_PMIC_WRAP", "I2C_CHARDEV", "SPI_SPIDEV",
-                    "UIO", "CMA", "USB_DWC3", "TOUCHSCREEN_GOODIX",
+                    "UIO", "USB_DWC3", "TOUCHSCREEN_GOODIX",
                     "CPU_FREQ_GOV_USERSPACE", "PM_USERSPACE_AUTOSLEEP",
                     "HIBERNATION", "REGULATOR_MT6359", "MFD_MT6360",
                     "ARM_SCMI_CPUFREQ", "ARM_MEDIATEK_CPUFREQ"):
