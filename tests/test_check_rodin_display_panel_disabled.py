@@ -10,9 +10,9 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve()
-LANE = HERE.parents[2]
+LANE = HERE.parents[1]
 CHECKER = HERE.parents[1] / "scripts" / "check-rodin-display-panel-disabled.py"
-FIXTURE = LANE / "evidence" / "head-e2325e3-mt6899-rodin.dts"
+FIXTURE = LANE / "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 
 spec = importlib.util.spec_from_file_location("checker", CHECKER)
 checker = importlib.util.module_from_spec(spec)
