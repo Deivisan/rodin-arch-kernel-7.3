@@ -57,11 +57,14 @@ HARD_OFF = (
     "RTC_DRV_PL031", "RTC_DRV_RK808", "RTC_DRV_RV3028",
     "RTC_DRV_RV8803", "RTC_DRV_RX8581", "RTC_DRV_S5M",
     "RTC_DRV_ZYNQMP", "RTC_HCTOSYS", "RTC_SYSTOHC", "SUSPEND",
+    "RTC_LIB_KUNIT_TEST", "SUSPEND",
     "PM_SLEEP", "HIBERNATION", "PM_USERSPACE_AUTOSLEEP",
     "PM_WAKELOCKS", "SPMI", "SPMI_MTK_PMIF", "MFD_MT6685",
     "SYSCON_REBOOT_MODE",
-    "PM_WAKELOCKS", "SPMI", "SPMI_MTK_PMIF", "SYSCON_REBOOT_MODE",
-    "MFD_MT6685",
+    # Lane1911: pins estrangeiros espelhados (defconfig-power
+    # HARD_OFF, fonte-unica OFF); apagar o pin passava nos tres.
+    "ARM_SBSA_WATCHDOG", "ARM_SMC_WATCHDOG", "ARM_SP805_WATCHDOG",
+    "DW_WATCHDOG", "XILINX_WATCHDOG", "XILINX_WINDOW_WATCHDOG",
 )
 # Unico *_WATCHDOG tolerado ligado: workqueue (software, nao arma HW).
 WATCHDOG_OK = frozenset({"WQ_WATCHDOG"})
@@ -93,6 +96,20 @@ def is_watchdog(sym):
             or sym.endswith("_WATCHDOG") or sym.endswith("_WDT")
             or "_WDT_" in sym or sym.startswith("WDT_")
             or sym in WATCHDOG_EXTRA)
+# Lane1921: conjunto cpuidle exato. ON so no defconfig (=y); pin
+# CPU_IDLE_*/DT_IDLE_*/PSCI/HALTPOLL fora do conjunto, com qualquer
+# valor (=y/=m/=n/numerico), e decisao sem espelho no canon: FAIL.
+# Ausencia de estrangeiro nao afirma valor efetivo (select/default
+# do Kconfig); flip do conjunto exige editar os 3 espelhos juntos.
+CPUIDLE_ON = frozenset()  # canon l1933: cpuidle OFF (122)
+CPUIDLE_OFF = frozenset({"CPU_IDLE", "CPU_IDLE_GOV_MENU", "CPU_IDLE_GOV_TEO", "ARM_PSCI_CPUIDLE", "CPU_IDLE_THERMAL", "IDLE_INJECT"})
+
+
+def is_cpuidle(sym):
+    return sym == "CPU_IDLE" or sym.startswith(
+        ("CPU_IDLE_", "DT_IDLE_")) or sym in (
+        "ARM_PSCI_CPUIDLE", "ARM_PSCI_CPUIDLE_DOMAIN",
+        "HALTPOLL_CPUIDLE", "IDLE_INJECT")
 
 
 def scan_comments(text, name, errors):
@@ -345,6 +362,23 @@ def check_config(root, rel, errors, hard_off=True):
     seen = {}
     for ln, raw in enumerate(p.read_text().splitlines(), 1):
         line = raw.strip()
+        # Lane1911: qualquer valor (y/m/numerico) em WATCHDOG_* e
+        # pin orfao sob WATCHDOG=n; o regex =y/=m nao via
+        # OPEN_TIMEOUT=30 nem CORE/SYSFS (prefixo, nao sufixo).
+        m = re.match(r"CONFIG_(WATCHDOG_[A-Z0-9_]+)=(.+)$", line)
+        if m:
+            errors.append(f"{rel}:{ln}: CONFIG_{m.group(1)}="
+                          f"{m.group(2)} (watchdog off, HW=0)")
+            seen[m.group(1)] = m.group(2)
+        # Lane1921: cpuidle com qualquer valor (y/m/numerico) entra
+        # no conjunto exato; regex =y/=m nao via pin numerico/=n.
+        m = re.match(r"CONFIG_([A-Z0-9_]+)=(.+)$", line)
+        if m and is_cpuidle(m.group(1)):
+            sym, val = m.groups()
+            if sym in seen:
+                errors.append(f"{rel}:{ln}: CONFIG_{sym} duplicado")
+            seen[sym] = val
+            continue
         m = re.match(r"CONFIG_([A-Z0-9_]+)=([ym])\b", line)
         if m:
             sym, val = m.groups()
@@ -377,6 +411,19 @@ def check_config(root, rel, errors, hard_off=True):
         if seen.get(sym) != "n":
             errors.append(f"{rel}: CONFIG_{sym} nao esta explicitamente "
                           f"off (visto: {seen.get(sym, 'ausente')})")
+    # Lane1921: estrangeiro sem espelho e canon ON (defconfig =y;
+    # fragmento, se afirmar, tambem =y; apagar do defconfig passava).
+    for sym, val in sorted(seen.items()):
+        if is_cpuidle(sym) and sym not in CPUIDLE_ON | CPUIDLE_OFF:
+            errors.append(f"{rel}: CONFIG_{sym}={val} cpuidle "
+                          "estrangeiro sem espelho no canon "
+                          "(lane1921, HW=0)")
+    for sym in CPUIDLE_ON:
+        if (rel == DEFCONFIG or sym in seen) and \
+                seen.get(sym) != "y":
+            errors.append(f"{rel}: CONFIG_{sym} nao esta =y "
+                          f"(visto: {seen.get(sym, 'ausente')}) "
+                          "[cpuidle canon lane1921]")
 
 
 def check(root):

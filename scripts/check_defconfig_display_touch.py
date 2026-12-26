@@ -33,6 +33,7 @@ import sys
 
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FRAGMENT = "arch/arm64/configs/rodin-73-display-touch.config"
+SEED = "arch/arm64/configs/seed-off.config"
 SUPERSEDED = (
     "rodin-73-dsi.config",
     "rodin-73-focal3683g.config",
@@ -84,10 +85,34 @@ SHARED = {
     "DRM_HISI_KIRIN": "n",
     "DRM_PL111": "n",
     "DRM_TIDSS": "n",
+    "TOUCHSCREEN_ATMEL_MXT": "n",  # estrangeiro, sem no
+    "TOUCHSCREEN_ILI210X": "n",  # estrangeiro, sem no
+    "TOUCHSCREEN_ELAN": "n",  # estrangeiro, sem no
+    "TOUCHSCREEN_EDT_FT5X06": "n",  # estrangeiro, sem no
+    "TOUCHSCREEN_HIMAX_HX83112B": "n",  # estrangeiro, sem no
+    # GPU Valhall: PANTHOR=m, estrangeiras off (lane1929/1917).
+    "DRM_ETNAVIV": "n",
+    "DRM_LIMA": "n",
+    "DRM_NOUVEAU": "n",
+    "DRM_PANFROST": "n",
+    "DRM_PANTHOR": "m",
 }
 # Promptless/select: linha direta proibida nas duas fontes.
 PROMPTLESS = ("TOUCHSCREEN_GOODIX_BERLIN_CORE", "GENERIC_PHY",
               "GENERIC_PHY_MIPI_DPHY")
+# Unico touch ligado: peca SPI1 (+ 2a fonte local so no fragmento).
+# Qualquer outro TOUCHSCREEN_*=y/m (seed/default/select) = FAIL.
+ALLOWED_TOUCH = {
+    ("defconfig", "TOUCHSCREEN_GOODIX_BERLIN_SPI", "m"),
+    ("seed-off", "TOUCHSCREEN_GOODIX_BERLIN_SPI", "m"),
+    ("fragmento", "TOUCHSCREEN_GOODIX_BERLIN_SPI", "m"),
+    ("fragmento", "TOUCHSCREEN_FOCALTECH_FT3683G", "m"),
+    ("defconfig", "TOUCHSCREEN_FOCALTECH_FT3683G", "m"),
+    ("seed-off", "TOUCHSCREEN_FOCALTECH_FT3683G", "m"),
+}
+# Marcador ancorado no cabecalho: substring em comentario tardio
+# nao prova NAO-FLASHABLE/HW=0 do arquivo.
+MARKER_RE = re.compile(r"^#.*\bNAO-FLASHABLE\b.*\bHW=0\b", re.M)
 SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.*)$")
 UNSET_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
 
@@ -115,28 +140,33 @@ def check(root):
             errs.append(f"fragmento substituido voltou: {name} "
                         f"(fonte unica e {FRAGMENT})")
     texts = {}
-    for rel in (DEFCONFIG, FRAGMENT):
+    for rel in (DEFCONFIG, SEED, FRAGMENT):
         p = root / rel
         if not p.is_file():
             errs.append(f"ausente: {rel}")
             continue
         texts[rel] = p.read_text()
-        if "NAO-FLASHABLE" not in texts[rel]:
-            errs.append(f"{rel}: sem marcador NAO-FLASHABLE")
-    if len(texts) < 2:
+        head = "\n".join(texts[rel].splitlines()[:5])
+        if not MARKER_RE.search(head):
+            errs.append(f"{rel}: sem marcador NAO-FLASHABLE/HW=0 "
+                        f"no cabecalho")
+    if len(texts) < 3:
         return errs
     defc, dups = parse(texts[DEFCONFIG])
+    seed, sdups = parse(texts[SEED])
     frag, fdups = parse(texts[FRAGMENT])
-    for sym in dups:
-        errs.append(f"defconfig: simbolo duplicado {sym}")
-    for sym in fdups:
-        errs.append(f"fragmento: simbolo duplicado {sym}")
+    for label, dd in (("defconfig", dups), ("seed-off", sdups),
+                      ("fragmento", fdups)):
+        for sym in dd:
+            errs.append(f"{label}: simbolo duplicado {sym}")
     # Conflito central + politica module-only.
     for sym, want in SHARED.items():
-        for label, got in (("defconfig", defc), ("fragmento", frag)):
+        for label, got in (("defconfig", defc), ("seed-off", seed),
+                           ("fragmento", frag)):
             # FOCALTECH_TOUCH e bogus upstream: no defconfig a ausencia
             # e o off (linha direta derrubaria o CI fail-closed).
-            if label == "defconfig" and sym == "TOUCHSCREEN_FOCALTECH_TOUCH":
+            if label in ("defconfig", "seed-off") and \
+                    sym == "TOUCHSCREEN_FOCALTECH_TOUCH":
                 if sym in got:
                     errs.append(f"defconfig: {sym} presente "
                                 f"(bogus upstream, CI derruba)")
@@ -144,7 +174,8 @@ def check(root):
             if got.get(sym) != want:
                 errs.append(f"{label}: {sym}={got.get(sym)!r} "
                             f"esperado {want!r}")
-    for label, got in (("defconfig", defc), ("fragmento", frag)):
+    for label, got in (("defconfig", defc), ("seed-off", seed),
+                       ("fragmento", frag)):
         for sym, val in sorted(got.items()):
             if sym.startswith("TOUCHSCREEN_") and val == "y":
                 errs.append(f"{label}: touch built-in {sym}=y "
@@ -153,6 +184,10 @@ def check(root):
                     val in ("y", "m"):
                 errs.append(f"{label}: fbdev legado {sym}={val} "
                             f"(sem GOP EFI/LK fb no DTS, display e DRM)")
+            if sym.startswith("TOUCHSCREEN_") and val in ("y", "m") \
+                    and (label, sym, val) not in ALLOWED_TOUCH:
+                errs.append(f"{label}: touch estrangeiro {sym}={val} "
+                            f"(allowlist BERLIN_SPI/FT3683G=m)")
             if sym in PROMPTLESS:
                 errs.append(f"{label}: {sym} promptless/select em "
                             f"linha direta")
@@ -161,6 +196,10 @@ def check(root):
         if defc.get(sym) not in (None, "n", want):
             errs.append(f"defconfig: simbolo local {sym}={defc.get(sym)} "
                         f"(so pin not-set fail-closed ou fragmento)")
+        if defc.get(sym) not in (None, "n", want) or \
+                seed.get(sym) not in (None, "n", want):
+            errs.append(f"defconfig/seed-off: simbolo local {sym} "
+                        f"ligado (so pin not-set ou fragmento)")
         if frag.get(sym) != want:
             errs.append(f"fragmento: {sym}={frag.get(sym)!r} "
                         f"esperado {want!r}")

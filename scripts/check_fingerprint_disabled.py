@@ -32,6 +32,14 @@ Rules, all must hold or exit 1:
      arch/arm64/configs file is also rejected (rule 6): a built-in
      TEE stack is one DT node away from the biometric path, so it
      stays unarmed until that lane lands with explicit OK.
+     driver+TEE lane lands with explicit authorisation.  TEE/
+     OPTEE and foreign TEE clients (AMDTEE/QCOMTEE/ARM_TSTEE/
+     FF-A/fTPM/TRUSTED_KEYS_TEE, incl. default-y/m symbols that
+     never appear in defconfig) must stay pinned off exactly in
+     rodin_defconfig, seed-off.config and the power-failclosed
+     fragment; any other mention in arch/arm64/configs fails.
+     Exact-symbol match only: NETFILTER_XT_TARGET_TEE is an
+     iptables target, not a TEE, and stays allowed.
   6. Exact vendor facts, no drift: each definition carries only
      its allowlisted properties with exact values (spi2 reg/IRQ
      754/pad/reset/tickdly, xiaomi 8 MHz/netlink 29/power-type 1,
@@ -112,6 +120,53 @@ DRIVER_RE = re.compile(r"(?i)xiaomi-fp|goodix-fp|enrol|\bmitee\b")
 CONFIG_RE = re.compile(
     r"^CONFIG_([A-Z0-9_]*(FINGERPRINT|BIOMETRIC)[A-Z0-9_]*|"
     r"TEE|OPTEE|ARM_FFA_TRANSPORT)=[ym]$")
+# Exact symbols only (substring traps stay legal, see docstring).
+# Default-y/m upstream (pinado 5e357b17): TEE_DMABUF_HEAPS=y,
+# OPTEE_STATIC_PROTMEM_POOL=y, TRUSTED_KEYS_TEE=y, AMDTEE=m,
+# QCOM_PAS_TEE=m -- absent from defconfig is not off.
+TEE_OFF = ("AMDTEE", "ARM_FFA_SMCCC", "ARM_FFA_TRANSPORT",
+           "ARM_TSTEE", "OPTEE", "OPTEE_INSECURE_LOAD_IMAGE",
+           "OPTEE_STATIC_PROTMEM_POOL", "QCOMTEE", "QCOM_PAS_TEE",
+           "TCG_FTPM_TEE", "TEE", "TEE_DMABUF_HEAPS",
+           "TRUSTED_KEYS_TEE")
+TEE_PIN_FILES = ("rodin_defconfig", "seed-off.config",
+                 "rodin-73-power-failclosed.config")
+
+
+def check_tee_config_texts(texts):
+    """texts: {config filename: text}. Exact pin or FAIL."""
+    errors = []
+    for name in TEE_PIN_FILES:
+        if name not in texts:
+            errors.append(f"arch/arm64/configs/{name}: missing, "
+                          "TEE pins unprovable, fail closed")
+    for name, text in sorted(texts.items()):
+        lines = text.splitlines()
+        for sym in TEE_OFF:
+            pin = f"# CONFIG_{sym} is not set"
+            exact = [ln for ln in lines if ln == pin]
+            bad = [ln for ln in lines
+                   if re.search(rf"\bCONFIG_{sym}\b", ln)
+                   and ln != pin]
+            for ln in bad:
+                errors.append(f"arch/arm64/configs/{name}: TEE/"
+                              f"fingerprint symbol not pinned off: "
+                              f"{ln.strip()}")
+            want = 1 if name in TEE_PIN_FILES else None
+            if want is not None and len(exact) != want:
+                errors.append(f"arch/arm64/configs/{name}: pin "
+                              f"{pin!r} x{len(exact)}, want x1")
+            elif want is None and len(exact) > 1:
+                errors.append(f"arch/arm64/configs/{name}: pin "
+                              f"{pin!r} duplicated x{len(exact)}")
+        for lineno, line in enumerate(lines, 1):
+            if CONFIG_RE.match(line.strip()):
+                errors.append(f"arch/arm64/configs/{name}:{lineno}: "
+                              "fingerprint config enabled: "
+                              f"{line.strip()}")
+    return errors
+
+
 # Probe-enabling wiring must not appear on the three nodes yet.
 WIRING_RE = re.compile(
     r"^(pinctrl-\d+|pinctrl-names|clocks|clock-names|interrupts|"
@@ -504,6 +559,7 @@ def check_driver_config(dts_path):
                     errors.append(
                         f"{f.relative_to(root)}:{lineno}: fingerprint "
                         f"driver token before TEE lane: {line.strip()}")
+    texts = {}
     for f in sorted(configs.iterdir()):
         if not f.is_file():
             continue
@@ -514,6 +570,10 @@ def check_driver_config(dts_path):
                 errors.append(f"arch/arm64/configs/{f.name}:{lineno}: "
                               f"fingerprint/TEE config enabled: "
                               f"{line.strip()}")
+        if f.is_file():
+            texts[f.name] = f.read_text(encoding="utf-8",
+                                        errors="strict")
+    errors += check_tee_config_texts(texts)
     return errors
 
 

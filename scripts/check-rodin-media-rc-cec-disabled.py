@@ -70,7 +70,7 @@ def main():
             errs.append(f"{path}: ilegivel ({e})")
             continue
         for line in lines:
-            if ENABLED.match(line.strip()) and line.strip() != "CONFIG_CEC_CORE=m":
+            if ENABLED.match(line.strip()):  # CEC off lane1882/l1933
                 errs.append(f"{path.relative_to(root)}: ligado: {line.strip()}")
     dtsdir = root / "arch/arm64/boot/dts/mediatek"
     dts = sorted(dtsdir.glob("mt6899*.dts")) + sorted(dtsdir.glob("mt6899*.dtsi"))

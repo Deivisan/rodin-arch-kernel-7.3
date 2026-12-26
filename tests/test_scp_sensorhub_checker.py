@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = ROOT / "scripts/check-rodin-scp-sensorhub.py"
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899-scp-sensorhub.dtsi"
+SENSORS = "arch/arm64/boot/dts/mediatek/mt6899-sensors.dtsi"
 RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 C = "drivers/remoteproc/mtk_scp_mt6899.c"
 H = "drivers/remoteproc/mtk_scp_mt6899.h"
@@ -25,7 +26,9 @@ KCONFIG = "drivers/remoteproc/Kconfig.mt6899-scp"
 MAKEFILE = "drivers/remoteproc/Makefile.mt6899-scp"
 FRAG = "arch/arm64/configs/rodin-73-scp-sensorhub.config"
 FRAG_DRV = "arch/arm64/configs/rodin-73-scp-driver.config"
-FILES = [DTSI, RODIN, C, H, KCONFIG, MAKEFILE]
+FRAG_POWER = "arch/arm64/configs/rodin-73-power-fonte-unica.config"
+DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
+FILES = [DTSI, SENSORS, RODIN, C, H, KCONFIG, MAKEFILE]
 
 
 class ScpSensorhubChecker(unittest.TestCase):
@@ -192,6 +195,51 @@ class ScpSensorhubChecker(unittest.TestCase):
         self.mutate(RODIN, '#include "mt6899-scp-sensorhub.dtsi"\n',
                     "")
         self.assert_rejected("include count")
+
+    # -- lane1919: IIO/sensor pin sem espelho + checker orfao -----
+    # Each mutation below returned rc=0 on base 7f75f7f (proven),
+    # except the power-seed mirror, whose absence from the checker
+    # made the real tree rc=1 undetected outside CI.
+    def test_iio_enable_other_fragment_rejected(self):
+        self.append(FRAG_DRV, "CONFIG_IIO=y\n"
+                              "CONFIG_IIO_ST_LSM6DSX=y\n"
+                              "CONFIG_IIO_ST_MAGN_3AXIS=m\n"
+                              "CONFIG_IIO_CROS_EC_SENSORS=y\n")
+        self.assert_rejected("CONFIG_IIO=y")
+
+    def test_iio_enable_defconfig_rejected(self):
+        self.mutate(DEFCONFIG, "# CONFIG_IIO is not set",
+                    "CONFIG_IIO=y")
+        self.assert_rejected("CONFIG_IIO=y")
+
+    def test_iio_buffer_unpin_rejected(self):
+        self.mutate(FRAG, "# CONFIG_IIO_BUFFER is not set\n", "")
+        self.mutate(FRAG, "# CONFIG_IIO_KFIFO_BUF is not set\n", "")
+        self.assert_rejected("must pin off")
+
+    def test_scp_m_third_fragment_rejected(self):
+        self.append(FRAG, "CONFIG_MTK_SCP_MT6899=m\n")
+        self.assert_rejected("outside pinned mirrors")
+
+    def test_scp_m_power_mirror_missing_rejected(self):
+        self.mutate(FRAG_POWER, "CONFIG_MTK_SCP_MT6899=m\n", "")
+        self.assert_rejected("mirror drift")
+
+    def test_rodin_status_mirror_missing_rejected(self):
+        self.mutate(RODIN, '&scp {\n\tstatus = "disabled";\n};\n',
+                    "")
+        self.assert_rejected("status mirrors")
+
+    def test_sensor_pin_drift_rejected(self):
+        self.mutate(SENSORS, "scl-gpio-id = <159>",
+                    "scl-gpio-id = <3>")
+        self.assert_rejected("pin mirror drift")
+
+    def test_sensor_reset_gpio_wiring_rejected(self):
+        self.mutate(SENSORS, "sda-gpio-id = <160>;",
+                    "sda-gpio-id = <160>;\n"
+                    "\t\t\treset-gpios = <&pio 3 0>;")
+        self.assert_rejected("reset-gpios wiring")
 
     def test_provider_in_comment_passes(self):
         # Commented-out wiring is not wiring: must not false-fail.

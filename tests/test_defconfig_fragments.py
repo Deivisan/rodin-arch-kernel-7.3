@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Lane12: fonte unica defconfig x 22 fragmentos, checker lane07 PASS.
+"""Lane12: fonte unica defconfig x 44 fragmentos, checker lane07 PASS.
 
-NAO-FLASHABLE, HW=0. Inclui mutacao: reverter qualquer uma das 11
-divergencias (10 simbolos; THERMAL_NETLINK em 2 fragmentos) ou religar
+NAO-FLASHABLE, HW=0. Inclui mutacao: reverter qualquer uma das 12
+divergencias (11 simbolos; THERMAL_NETLINK em 2 fragmentos) ou religar
 perigoso tem que dar FAIL no checker da lane07.
 """
 import pathlib, re, shutil, subprocess, sys, tempfile, unittest
@@ -64,9 +64,9 @@ class Lane12(unittest.TestCase):
         self.assertIn("PASS", out)
         self.assertIn("perigosos_on=0", out)
 
-    def test_22_fragmentos_e_12_espelhos(self):
+    def test_44_fragmentos_e_espelhos(self):
         frags = sorted(CONFIGS.glob("rodin-73-*.config"))
-        self.assertEqual(len(frags), 22)
+        self.assertEqual(len(frags), 44)
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
         espelhos = 0
@@ -90,10 +90,10 @@ class Lane12(unittest.TestCase):
         self.assertEqual(d.get("KEXEC"), "n")  # explicito lane07/12
 
     def test_sem_simbolo_inventado(self):
-        # Contagem fechada lane12+21: 1419 simbolos, KEXEC explicito.
+        # Contagem fechada integracao l1933: 1884 simbolos.
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
-        self.assertEqual(len(d), 1419)
+        self.assertEqual(len(d), 1884)
 
     def test_mutacao_cada_divergencia_falha(self):
         for sym, (val, _names) in RECONCILIADO.items():

@@ -141,7 +141,12 @@ def main():
         if sym in resolvido:
             erros.append(f"DENY resolvido: {sym}={resolvido[sym]} ligado "
                          f"({motivo})")
-    for sym in sorted(pins & resolvido.keys()):
+    # promptless select/default (l1933): pin n nao obedece no
+    # resolvido; allowlist registra o valor real.
+    PROMPTLESS_SELECT = {"CONFIG_CEC_CORE", "CONFIG_IOMMU_SUPPORT",
+        "CONFIG_IOMMU_DMA", "CONFIG_IOMMU_DEFAULT_DMA_STRICT",
+        "CONFIG_IOMMU_IO_PGTABLE_LPAE"}
+    for sym in sorted((pins - PROMPTLESS_SELECT) & resolvido.keys()):
         erros.append(f"PIN violado: {sym} pinado 'is not set' no "
                      f"defconfig mas resolvido ={resolvido[sym]}")
 

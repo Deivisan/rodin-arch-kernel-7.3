@@ -47,7 +47,7 @@ class TestDevfreqEstrangeiro(unittest.TestCase):
         defconfig = (CONFIGS / "rodin_defconfig").read_text().splitlines()
         for sym in ("# CONFIG_DRM_LIMA is not set",
                     "# CONFIG_DRM_PANFROST is not set",
-                    "# CONFIG_DRM_PANTHOR is not set"):
+                    "CONFIG_DRM_PANTHOR=m"):
             self.assertIn(sym, defconfig)
 
     def test_checker_effective_passa_e_negativos_falham(self):

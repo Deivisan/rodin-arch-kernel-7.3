@@ -52,7 +52,7 @@ class TestFbdevDisabled(unittest.TestCase):
             root = pathlib.Path(td)
             dst = root / "arch/arm64/configs"
             dst.mkdir(parents=True)
-            for name in SOURCES[:1] + SOURCES[2:]:
+            for name in SOURCES:
                 shutil.copy(CFG / name, dst / name)
             mutate(dst / "rodin_defconfig")
             return subprocess.run(

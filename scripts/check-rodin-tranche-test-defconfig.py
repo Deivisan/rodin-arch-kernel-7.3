@@ -48,8 +48,8 @@ TEST_EXACT = frozenset("KUNIT KUNIT_TEST UAPI_HEADER_TEST "
 TEST_SUFFIX = ("_KUNIT_TEST", "_KUNIT_TESTS", "_TEST", "_TESTS")
 KEEP = {"PCI": "y", "EXT4_FS": "y", "VFAT_FS": "y",
         "SND_SOC": "y", "IIO": "n", "PCIE_MEDIATEK_GEN3": "m"}
-SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.*)$")
-OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
+SET_RE = re.compile(r"^CONFIG_([A-Za-z0-9_]+)=(.*)$")
+OFF_RE = re.compile(r"^# CONFIG_([A-Za-z0-9_]+) is not set$")
 
 
 def parse(text):

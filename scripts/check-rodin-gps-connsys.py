@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # Fail-closed: fatia GPS do connsys MT6899 (rodin, Linux 7.3).
 #
-# NAO-FLASHABLE, HW=0. GPS nao tem no/reg/IRQ/config proprios nesta
-# arvore: vive dentro do combo consys (Wi-Fi/BT/GPS) e a unica
-# descricao gps-especifica e a fatia RO de EMI (ro-gps-emi-size).
+# NAO-FLASHABLE, HW=0. GPS nao tem no/reg/IRQ proprios nesta arvore:
+# vive dentro do combo consys (Wi-Fi/BT/GPS) e a unica descricao
+# gps-especifica e a fatia RO de EMI (ro-gps-emi-size). Config GNSS
+# (drivers/gnss serial) existe, mas e estrangeira a esse caminho e
+# fica pinada off nos 3 espelhos (lane1927/1909).
 # Este checker prova exatamente isso, sem inventar no de GPS:
 #   - ro-gps-emi-size do dtsi == .ro_gps_size do driver-data == 0xa0000,
 #     > 0, e ro-bt + ro-gps + ro-wifi == ro-emi-size (soma fecha com a
@@ -17,6 +19,10 @@
 #     MTK_COMBO_CHIP_CONSYS_6899 "is not set" no fragmento connsys;
 #   - GNSS e GNSS_MTK_SERIAL pinados off no fragmento E no
 #     rodin_defconfig (fonte que o mini-build compila);
+#   - GNSS estrangeiro pinado off: GNSS e GNSS_MTK_SERIAL "is not
+#     set" exatamente 1x em cada espelho (defconfig, seed-off,
+#     fragmento connsys) e nenhum CONFIG_GNSS(_*) =[ym] neles
+#     (generico: GNSS_UBX_SERIAL e futuros tambem caem);
 #   - combo_name declara GPS e o probe segue recusando (-EOPNOTSUPP),
 #     sem request_firmware/ioremap/regulator/clk prepare-enable.
 # Qualquer flip/descricao nova de GPS sem provider/firmware medidos
@@ -33,6 +39,11 @@ RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 DRIVER_C = "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c"
 FRAG = "arch/arm64/configs/rodin-73-connsys.config"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
+SEED = "arch/arm64/configs/seed-off.config"
+ESPELHOS = (FRAG, DEFCONFIG, SEED)
+GNSS_PINS = ("GNSS", "GNSS_MTK_SERIAL")
+# Familia ancorada: GNSS e GNSS_*; GNSSX (outro simbolo) nao casa.
+GNSS_ON = re.compile(r"^CONFIG_GNSS(?:_[A-Z0-9_]+)?=[ym](?:\s|$)", re.M)
 GPS_RO = 0x0A0000
 BANNED_CALLS = ("request_firmware(", "ioremap(", "regulator_enable(",
                 "clk_prepare_enable(")
@@ -40,8 +51,8 @@ BANNED_CALLS = ("request_firmware(", "ioremap(", "regulator_enable(",
 
 def check_texts(txt):
     """txt: {rel: conteudo} -> lista de erros (vazia = PASS)."""
-    errs = [f"missing file {rel}" for rel in
-            (DTSI, RODIN, DRIVER_C, FRAG, DEFCONFIG)
+    errs = [f"missing file {rel}"
+            for rel in (DTSI, RODIN, DRIVER_C) + ESPELHOS
             if rel not in txt]
     if errs:
         return errs
@@ -93,6 +104,17 @@ def check_texts(txt):
                 errs.append(f"CONFIG_{sym} nao pinado off em {rel}")
             if re.search(rf"^CONFIG_{sym}=[ym]", body, re.M):
                 errs.append(f"CONFIG_{sym} habilitado em {rel}")
+    # GNSS serial estrangeiro: pin linha-exata 1x por espelho (anti
+    # substring/duplicado) + flip generico da familia nos 3.
+    for rel in ESPELHOS:
+        lines = txt[rel].splitlines()
+        for sym in GNSS_PINS:
+            pin = f"# CONFIG_{sym} is not set"
+            if lines.count(pin) != 1:
+                errs.append(f"{pin} x{lines.count(pin)} em {rel} (!=1)")
+        for m in GNSS_ON.finditer(txt[rel]):
+            errs.append(f"GNSS estrangeiro habilitado em {rel}: "
+                        f"{m.group(0).strip()}")
     if "return -EOPNOTSUPP;" not in c_src:
         errs.append("probe sem recusa -EOPNOTSUPP")
     for call in BANNED_CALLS:
@@ -105,14 +127,15 @@ def main(argv):
     root = pathlib.Path(argv[1]) if len(argv) > 1 else \
         pathlib.Path(__file__).resolve().parents[1]
     txt = {rel: (root / rel).read_text()
-           for rel in (DTSI, RODIN, DRIVER_C, FRAG, DEFCONFIG)
+           for rel in (DTSI, RODIN, DRIVER_C) + ESPELHOS
            if (root / rel).is_file()}
     errs = check_texts(txt)
     if errs:
         print("FAIL gps-connsys: " + "; ".join(errs))
         return 1
     print("PASS gps-connsys ro-gps-emi=0xa0000 dtsi==C soma-ro fecha "
-          "sem no gps consys disabled combo off probe recusa HW=0")
+          "sem no gps consys disabled combo off gnss-estrangeiro off "
+          "3-espelhos probe recusa HW=0")
     return 0
 
 

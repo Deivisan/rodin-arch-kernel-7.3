@@ -44,6 +44,13 @@ path + Deivison's explicit OK; eSE additionally is never a target):
      a probe path for an unidentified NFCC / a secure element
      must be a deliberate, reviewed checker change, not a
      drive-by compatible string.
+ 10. Foreign NFC census: all 38 non-core NFC symbols of the
+     pinned tree (stack + chip drivers + transports, incl.
+     hidden select-only) are pinned off, anchored, exactly
+     once, in defconfig AND seed-off AND the i2c-spi fragment.
+     Absence is not off (default/select/seed regeneration
+     decides); substring/duplicate/malformed/out-of-census
+     lines fail. A kernel pin bump must extend the census.
 """
 import re
 import sys
@@ -261,6 +268,42 @@ for frag in frags:
                and v in ("y", "m"))]
     check(not bad, f"{frag.name}: no NFC core =y / chip driver "
                    f"(found={bad})")
+
+# 10. foreign NFC census (see docstring): anchored pins, 3 files
+NFC_FOREIGN = (
+    "NFC_DIGITAL", "NFC_FDP", "NFC_FDP_I2C",
+    "NFC_HCI", "NFC_MEI_PHY", "NFC_MICROREAD",
+    "NFC_MICROREAD_I2C", "NFC_MICROREAD_MEI", "NFC_MRVL",
+    "NFC_MRVL_I2C", "NFC_MRVL_SPI", "NFC_MRVL_UART",
+    "NFC_MRVL_USB", "NFC_NCI_SPI", "NFC_NCI_UART",
+    "NFC_NXP_NCI", "NFC_NXP_NCI_I2C", "NFC_PN532_UART",
+    "NFC_PN533", "NFC_PN533_I2C", "NFC_PN533_USB",
+    "NFC_PN544", "NFC_PN544_I2C", "NFC_PN544_MEI",
+    "NFC_PORT100", "NFC_S3FWRN5", "NFC_S3FWRN5_I2C",
+    "NFC_S3FWRN82_UART", "NFC_SHDLC", "NFC_SIM",
+    "NFC_ST21NFCA", "NFC_ST21NFCA_I2C", "NFC_ST95HF",
+    "NFC_ST_NCI", "NFC_ST_NCI_I2C", "NFC_ST_NCI_SPI",
+    "NFC_TRF7970A", "NFC_VIRTUAL_NCI",
+)
+for rel in ("arch/arm64/configs/rodin_defconfig",
+            "arch/arm64/configs/seed-off.config",
+            "arch/arm64/configs/rodin-73-i2c-spi.config"):
+    seen, bad = {}, []
+    for line in read(ROOT / rel).splitlines():
+        m = re.fullmatch(r"# CONFIG_(NFC[A-Z0-9_]*) is not set", line)
+        e = re.fullmatch(r"CONFIG_(NFC[A-Z0-9_]*)=([ymn])", line)
+        if m or e:
+            sym = (m or e).group(1)
+            if sym in seen or (sym not in NFC_FOREIGN
+                               and sym not in ("NFC", "NFC_NCI")):
+                bad.append(line)
+            seen[sym] = "n" if m else e.group(2)
+        elif re.match(r"#? ?CONFIG_NFC", line):
+            bad.append(line)  # malformed/substring never counts
+    missing = [s for s in NFC_FOREIGN if seen.get(s) != "n"]
+    check(not bad and not missing,
+          f"{rel}: 38 foreign NFC pinned off anchored "
+          f"(missing/on={missing} bad={bad})")
 
 if fails:
     print(f"\nFAIL: {len(fails)} check(s) -- NFC/eSE fence broken")

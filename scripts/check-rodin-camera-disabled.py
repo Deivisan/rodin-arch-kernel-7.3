@@ -33,7 +33,12 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
     dropping out of mt6899-rodin.dts;
   * media/camera config enabled in rodin_defconfig or in ANY
     arch/arm64/configs/*.config fragment, or the explicit-off
-    lines going missing from defconfig/camera fragment.
+    lines going missing from defconfig/seed-off/camera fragment;
+  * any vcodec/venc/vdec/jpeg/mdp/mml node, compatible or
+    &label/&{/path} override in the mt6899 DTS set, with no
+    status, "okay" or invented "disabled" (no codec driver or
+    provider ported; smi-mdp-comm/mdp-iommu SMI infra excepted);
+    XILINX_VCU (foreign codec) on, or its pin missing.
 
 Usage: check-rodin-camera-disabled.py [repo-root]
 Exit 0 = PASS, 2 = FAIL (including unreadable input: fail closed).
@@ -88,10 +93,24 @@ FORBIDDEN_RE = re.compile(
 # Foreign families too (ar/mt9/hi/hm/sr/vd): they escaped the
 # imx/ov/s5k/gc list, with status "okay" or no status at all
 # (enabled by default), even though no sensor may be described.
+# Foreign ISP platform too (ipu3/ipu6/rkisp/camss/dcmipp/...):
+# enumerated, never bare "isp"/"csi" -- disp-pipeline is a
+# legitimate compatible containing "isp".
 SENSOR_COMPAT_RE = re.compile(
     r'compatible\s*=\s*"[^"]*(?:imx\d|ov\d{3,}|s5k\w|gc\d{4}|'
     r"ar\d{4}|mt9\w|hi\d{3,}|hm\d{4}|sr\d{3}|vd\d{2}|"
-    r"sensor(?!hub)|seninf|camisp|cam-raw|camsys)[^\"]*\"", re.I)
+    r"sensor(?!hub)|seninf|camisp|cam-raw|camsys|"
+    r"ipu[36]|rkisp|camss|dcmipp|csi2rx|sun6i|rcar-gen3-vin|"
+    r"tegra210-vi|sama5d2-isc|dra7-cal|cam-isp)[^\"]*\"", re.I)
+# Codec node/compatible/override invented on the board: no
+# vcodec/venc/vdec/jpeg/mdp/mml driver or provider is ported,
+# so any status (none/okay/invented disabled) fails closed.
+# SMI infra is not codec: smi-mdp-comm and mt6899-mdp-iommu /
+# mdp_iommu stay allowed (excluded below).
+VCODEC_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:vcodec|venc|vdec|jpeg|mml)"
+    r"(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])mdp(?![A-Za-z0-9_])"
+    r"(?!-iommu\b)(?!-comm\b)", re.I)
 # Must never be =y/=m in defconfig or any fragment.
 HARD_OFF = frozenset("""
 MEDIA_SUPPORT MEDIA_CAMERA_SUPPORT MEDIA_USB_SUPPORT VIDEO_DEV
@@ -104,8 +123,14 @@ VIDEO_MAX96712
 VIDEOBUF2_CORE VIDEOBUF2_V4L2 VIDEOBUF2_MEMOPS VIDEOBUF2_DMA_SG
 VIDEOBUF2_DMA_CONTIG VIDEOBUF2_VMALLOC V4L2_MEM2MEM_DEV
 V4L2_FWNODE V4L2_ASYNC USB_G_WEBCAM
+VIDEO_IPU3_IMGU VIDEO_IPU3_CIO2 VIDEO_INTEL_IPU6 VIDEO_RKISP1
+VIDEO_QCOM_CAMSS VIDEO_SUN6I_CSI VIDEO_STM32_DCMIPP VIDEO_ATMEL_ISC
+VIDEO_IMX_MEDIA VIDEO_RCAR_VIN VIDEO_TEGRA_VI VIDEO_TI_CAL
+VIDEO_XILINX_CSI2RXSS IPU_BRIDGE INTEL_SKL_INT3472 V4L2_CCI
+V4L2_CCI_I2C
+VIDEO_MAX96712 XILINX_VCU
 """.split())
-# Explicit "# CONFIG_X is not set" required in defconfig and in the
+# Explicit "# CONFIG_X is not set" required in defconfig, seed-off and the
 # camera fragment, so off is reviewed, not a savedefconfig accident.
 EXPLICIT_OFF = frozenset("""
 MEDIA_SUPPORT MEDIA_CAMERA_SUPPORT VIDEO_DEV VIDEO_V4L2
@@ -115,11 +140,19 @@ VIDEO_CADENCE_CSI2RX VIDEO_MAX96712
 VIDEOBUF2_CORE VIDEOBUF2_V4L2 VIDEOBUF2_MEMOPS VIDEOBUF2_DMA_SG
 VIDEOBUF2_DMA_CONTIG VIDEOBUF2_VMALLOC V4L2_MEM2MEM_DEV
 V4L2_FWNODE V4L2_ASYNC USB_G_WEBCAM
+VIDEO_DEV VIDEO_V4L2 VIDEO_IPU3_IMGU VIDEO_IPU3_CIO2
+VIDEO_INTEL_IPU6 VIDEO_RKISP1 VIDEO_QCOM_CAMSS VIDEO_SUN6I_CSI
+VIDEO_STM32_DCMIPP VIDEO_ATMEL_ISC VIDEO_IMX_MEDIA VIDEO_RCAR_VIN
+VIDEO_TEGRA_VI VIDEO_TI_CAL VIDEO_XILINX_CSI2RXSS IPU_BRIDGE
+INTEL_SKL_INT3472 V4L2_CCI V4L2_CCI_I2C
+VIDEO_MEDIATEK_VCODEC VIDEO_MEDIATEK_JPEG VIDEO_MEDIATEK_MDP3
+XILINX_VCU
 """.split())
 FAMILY_RE = re.compile(
     r"(VIDEO_|VIDEOBUF2_|MEDIA_|V4L2?_|MTK_SENINF|.*CAMSYS|"
-    r".*IMGSENSOR|USB_G_WEBCAM|"
-    r".*CAMISP|.*CAMERA.*)")
+    r".*IMGSENSOR|USB_G_WEBCAM|.*CAMISP|.*CAMERA.*|"
+    r"IPU_BRIDGE|INTEL_SKL_INT3472|V4L2_CCI|.*VCODEC|.*VCU|"
+    r".*JPEG|.*MDP.*)")
 
 SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.+)$")
 OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
@@ -254,6 +287,11 @@ def check_camera_dtsi(text, errors):
         errors.append(f"camera: forbidden {m.group(0)!r} "
                       "described; the 3 imgsensors stay "
                       "undescribed, no pipeline")
+    for m in VCODEC_RE.finditer(body_all):
+        errors.append(f"camera: codec {m.group(0)!r} "
+                      "described; no vcodec/venc/vdec/jpeg/"
+                      "mdp/mml driver/provider ported "
+                      "(fail closed)")
 
 
 def check_board_dts(dts_dir, errors):
@@ -275,6 +313,11 @@ def check_board_dts(dts_dir, errors):
         for m in FORBIDDEN_RE.finditer(text):
             errors.append(f"{f.name}: forbidden {m.group(0)!r} "
                           "described (no invented sensor)")
+        for m in VCODEC_RE.finditer(text):
+            errors.append(f"{f.name}: codec {m.group(0)!r} "
+                          "described; no vcodec/venc/vdec/jpeg/"
+                          "mdp/mml driver/provider ported, any "
+                          "status (fail closed)")
         for m in SENSOR_COMPAT_RE.finditer(text):
             errors.append(f"{f.name}: sensor/camera compatible "
                           f"{m.group(0)!r} described on board")
@@ -366,12 +409,13 @@ def check(root):
                   "rodin_defconfig", errors, explicit=True)
         for frag in frags:
             check_cfg(frag.read_text(), frag.name, errors,
-                      explicit=frag.name ==
-                      "rodin-73-camera.config")
-        if "rodin-73-camera.config" not in \
-                {f.name for f in frags}:
-            errors.append("configs: rodin-73-camera.config "
-                          "missing (fail closed)")
+                      explicit=frag.name in (
+                          "rodin-73-camera.config",
+                          "seed-off.config"))
+        for req in ("rodin-73-camera.config", "seed-off.config"):
+            if req not in {f.name for f in frags}:
+                errors.append(f"configs: {req} missing "
+                              "(fail closed)")
     except OSError as exc:
         errors.append(f"unreadable input: {exc} (fail closed)")
     return errors
@@ -389,7 +433,7 @@ def main(argv):
             print(f"FAIL: {e}", file=sys.stderr)
         return 2
     print("PASS: seninf/camisp/cam-raw disabled, no imgsensor "
-          "node, media/camsys config off (NAO-FLASHABLE, HW=0)")
+          "node, media/camsys/vcodec config off (NAO-FLASHABLE, HW=0)")
     return 0
 
 

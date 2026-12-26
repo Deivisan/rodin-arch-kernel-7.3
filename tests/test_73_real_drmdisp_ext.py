@@ -39,7 +39,7 @@ class TestDrmDispExt(unittest.TestCase):
         tmp = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp, True)
         (tmp / CFG).mkdir(parents=True)
-        for name in ("rodin_defconfig", "rodin-73-display-touch.config"):
+        for name in ("rodin_defconfig", "seed-off.config", "rodin-73-display-touch.config"):
             shutil.copy(ROOT / CFG / name, tmp / CFG / name)
         mutate(tmp)
         r = run(tmp)

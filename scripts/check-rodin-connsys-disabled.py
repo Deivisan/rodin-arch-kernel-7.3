@@ -96,6 +96,12 @@ PINNED_OFF = [
     ("MTK_COMBO", DEFCONFIG),
     ("MTK_COMBO_CHIP_CONSYS_6899", DEFCONFIG),
     ("MTK_CONNSYS_MT6899", DEFCONFIG),
+    # GNSS serial estrangeiro ao connsys (lane1927/1909): GPS do
+    # MT6899 vive no combo; drivers/gnss nao tem provider no rodin.
+    ("GNSS", FRAG_COMBO),
+    ("GNSS_MTK_SERIAL", FRAG_COMBO),
+    ("GNSS", DEFCONFIG),
+    ("GNSS_MTK_SERIAL", DEFCONFIG),
 ]
 # BT family members that must be pinned off explicitly in both the
 # defconfig and its seed-off mirror: the MediaTek combo transports
@@ -112,6 +118,9 @@ PINNED_OFF += [(sym, rel) for rel in (DEFCONFIG, SEED_OFF)
 FLIP_SYMBOLS = [
     "MTK_COMBO", "MTK_COMBO_CHIP_CONSYS_6899", "MTK_CONNSYS_MT6899",
     "CFG80211", "MAC80211", "WLAN_VENDOR_MEDIATEK",
+    "CFG80211", "MAC80211", "BT", "WLAN_VENDOR_MEDIATEK",
+    "BT_HCIBTUSB_MTK", "BT_HCIUART", "BT_HCIBTUSB", "BT_HCIBTSDIO",
+    "GNSS", "GNSS_MTK_SERIAL",
 ]
 # Anchored whole-line: CONFIG_BT=y, CONFIG_BT_MTK=m, ...  The
 # (_[A-Z0-9]+)* tail is what keeps CONFIG_BTRFS_FS=m and

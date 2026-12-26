@@ -31,7 +31,8 @@ class TestDefconfigDisplayTouch(unittest.TestCase):
         tmp = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp, True)
         (tmp / CFG).mkdir(parents=True)
-        for name in ("rodin_defconfig", "rodin-73-display-touch.config"):
+        for name in ("rodin_defconfig", "seed-off.config",
+                     "rodin-73-display-touch.config"):
             shutil.copy(ROOT / CFG / name, tmp / CFG / name)
         mutate(tmp)
         r = run(tmp)
@@ -78,7 +79,7 @@ class TestDefconfigDisplayTouch(unittest.TestCase):
     def test_simbolo_local_no_defconfig_barra(self):
         def mut(tmp):
             p = tmp / CFG / "rodin_defconfig"
-            p.write_text(p.read_text() + "CONFIG_LEDS_AW21024=m\n")
+            p.write_text(p.read_text().replace("CONFIG_LEDS_AW21024=m", "CONFIG_LEDS_AW21024=y", 1))
         self.assertIn("local", self._mutant(mut))
 
     def test_promptless_direto_barra(self):

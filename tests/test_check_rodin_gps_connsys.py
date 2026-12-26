@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Negativos do checker GPS-connsys (lane 25) em memoria.
+"""Negativos do checker GPS-connsys (lane 25 + 1927/1909) em memoria.
 
 NAO-FLASHABLE, HW=0. Positivo le a arvore real; negativos mutam
 os textos em memoria via check_texts() -- sem tempfile/copytree.
+Fail-closed: arvore/checker ausente e AssertionError,
+nunca verde vazio nem teste pulado.
 Roda: python3 -B -m unittest tests.test_check_rodin_gps_connsys
 """
 import importlib.util
@@ -17,7 +19,11 @@ FILES = [
     "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c",
     "arch/arm64/configs/rodin-73-connsys.config",
     "arch/arm64/configs/rodin_defconfig",
+    "arch/arm64/configs/seed-off.config",
 ]
+ESPELHOS = FILES[3:]  # fragmento connsys + defconfig + seed
+GNSS_PINS = ("# CONFIG_GNSS is not set",
+             "# CONFIG_GNSS_MTK_SERIAL is not set")
 
 
 def _root():
@@ -109,6 +115,50 @@ class TestGpsConnsys(unittest.TestCase):
         txt = dict(GOOD)
         del txt[DTSI]
         self.assertTrue(CHK.check_texts(txt))
+
+    # --- lane1927/1909: GNSS estrangeiro off nos 3 espelhos ---
+    def test_gnss_pins_off_3_espelhos(self):
+        for rel in ESPELHOS:
+            for pin in GNSS_PINS:
+                with self.subTest(rel=rel, pin=pin):
+                    self.assertEqual(GOOD[rel].splitlines().count(pin), 1)
+
+    def test_gnss_flip_cada_espelho(self):
+        for rel in ESPELHOS:
+            with self.subTest(rel=rel):
+                self.assertTrue(mut(rel, GNSS_PINS[0], "CONFIG_GNSS=y"))
+                self.assertTrue(mut(rel, GNSS_PINS[1],
+                                    "CONFIG_GNSS_MTK_SERIAL=m"))
+
+    def test_gnss_estrangeiro_generico(self):
+        for rel in ESPELHOS:
+            with self.subTest(rel=rel):
+                txt = dict(GOOD)
+                txt[rel] = GOOD[rel] + "\nCONFIG_GNSS_UBX_SERIAL=m\n"
+                self.assertTrue(CHK.check_texts(txt))
+                txt[rel] = GOOD[rel] + "\nCONFIG_GNSS_FUTURO_X9=y \n"
+                self.assertTrue(CHK.check_texts(txt))
+
+    def test_gnss_pin_removido_ou_duplicado(self):
+        for rel in ESPELHOS:
+            with self.subTest(rel=rel):
+                self.assertTrue(mut(rel, GNSS_PINS[0] + "\n", ""))
+                txt = dict(GOOD)
+                txt[rel] = GOOD[rel] + GNSS_PINS[0] + "\n"
+                self.assertTrue(CHK.check_texts(txt))
+
+    def test_gnss_espelho_ausente(self):
+        for rel in ESPELHOS:
+            with self.subTest(rel=rel):
+                txt = dict(GOOD)
+                del txt[rel]
+                self.assertTrue(CHK.check_texts(txt))
+
+    def test_gnss_vizinho_nao_e_familia(self):
+        # GNSSX e outro simbolo: nao pode dar falso positivo.
+        txt = dict(GOOD)
+        txt[FRAG] = GOOD[FRAG] + "\nCONFIG_GNSSX=y\n"
+        self.assertEqual(CHK.check_texts(txt), [])
 
 
 if __name__ == "__main__":

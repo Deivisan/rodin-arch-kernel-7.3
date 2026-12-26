@@ -23,8 +23,8 @@ OFF = [
     "CONFIG_TCG_TIS_I2C_INFINEON", "CONFIG_HW_RANDOM_TPM",
 ]
 ON = ["CONFIG_HW_RANDOM=y", "CONFIG_HW_RANDOM_VIRTIO=y"]
-CFG_LINE = re.compile(r"^(CONFIG_[A-Z0-9_]+)=(.+)$")
-CFG_OFF = re.compile(r"^# (CONFIG_[A-Z0-9_]+) is not set$")
+CFG_LINE = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
+CFG_OFF = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
 DTS_BAD = re.compile(
     r"compatible\s*=\s*\"[^\"]*(tpm|cr50|infineon)[^\"]*\"", re.I)
 

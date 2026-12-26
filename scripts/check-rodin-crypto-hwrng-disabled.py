@@ -39,8 +39,8 @@ DTS_FORBIDDEN = re.compile(
     r'"[^"]*(hisi|ccree|linaro,optee|arm,ffa)[^"]*"'
     r'|"mediatek,[^"]*(rng|trng|crypto)[^"]*"'
     r'|\b(kaslr-seed|rng-seed)\b', re.I)
-CFG_LINE = re.compile(r"^(CONFIG_[A-Z0-9_]+)=(.+)$")
-CFG_OFF = re.compile(r"^# (CONFIG_[A-Z0-9_]+) is not set$")
+CFG_LINE = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
+CFG_OFF = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
 
 
 def parse_cfg(path, errors):

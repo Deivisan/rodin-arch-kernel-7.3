@@ -42,8 +42,8 @@ def parse(path):
     """(dict simbolo->valor, erros). Linha inteira ancorada."""
     vals, errs = {}, []
     for i, line in enumerate(path.read_text().splitlines(), 1):
-        m = re.match(r"CONFIG_([A-Z0-9_]+)=(.*)$", line)
-        n = re.match(r"# CONFIG_([A-Z0-9_]+) is not set$", line)
+        m = re.match(r"CONFIG_([A-Za-z0-9_]+)=(.*)$", line)
+        n = re.match(r"# CONFIG_([A-Za-z0-9_]+) is not set$", line)
         if m:
             sym, val = m.group(1), m.group(2)
         elif n:

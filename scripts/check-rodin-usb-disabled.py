@@ -130,8 +130,18 @@ CONFIG = {
     "CONFIG_USB_CDNS3": None,
     "CONFIG_USB_MUSB_HDRC": None,
     "CONFIG_USB_CHIPIDEA": None,
+    # Lane1881: PHY/Type-C estrangeiro residual, sem no DTS.
+    "CONFIG_PHY_CAN_TRANSCEIVER": None,
+    "CONFIG_PHY_NXP_PTN3222": None,
+    "CONFIG_PHY_MTK_HDMI": None,
+    "CONFIG_PHY_MTK_DP": None,
+    "CONFIG_EXTCON_PTN5150": None,
+    "CONFIG_EXTCON_USBC_CROS_EC": None,
+    # extcon estrangeiro sem no/provider (lane1896): off fail-closed
+    "CONFIG_EXTCON_USB_GPIO": None,
 }
 STATUS = re.compile(r'status\s*=\s*"([^"]*)"\s*;')
+EXTCON_SYM = re.compile(r"CONFIG_EXTCON_\w+")  # provider; classe isenta
 FOREIGN_SYM = re.compile(r"CONFIG_USB_(?:DWC[23]|CDNS|MUSB|CHIPIDEA)\w*")
 SERIAL_SYM = re.compile(r"CONFIG_USB_(?:SERIAL(?:_\w+)?|ACM)")
 # Gadget surface allowlist is CONFIG itself; anything else in
@@ -258,6 +268,11 @@ def main():
                      "MTU3+mtk-xhci+xsphy, not DWC3")
     if re.search(r"dwc[23]|cdns3|musb|chipidea", board, re.I):
         fails.append("USB estrangeiro in board DTS")
+    for tok in ("extcon", "ptn5150", "ptn3222", "cros-ec",
+                "usb-gpio", "can-transceiver"):
+        if tok in code.lower() or tok in board.lower():
+            fails.append(f"{tok} in USB DTS: extcon estrangeiro "
+                         "sem provider provado (lane1896)")
     for tok in ("/delete-property/", "/delete-node/"):
         if tok in code:
             fails.append(f"{tok} in mt6899-usb.dtsi")
@@ -371,6 +386,9 @@ def main():
             if FOREIGN_SYM.fullmatch(sym) and val is not None:
                 fails.append(f"{where}: {sym}={val}, USB estrangeiro "
                              "family must stay off (MTU3 only)")
+            if EXTCON_SYM.fullmatch(sym) and val is not None:
+                fails.append(f"{where}: {sym}={val}, extcon "
+                             "provider family must stay off")
 
     ddir = pathlib.Path(a.dts_dir)
     if not ddir.is_dir():
@@ -406,6 +424,9 @@ def main():
                 elif SERIAL_SYM.fullmatch(sym) and val is not None:
                     fails.append(f"{p.name}: {sym}={val}, USB "
                                  "serial/ACM off em todo config")
+                elif EXTCON_SYM.fullmatch(sym) and val is not None:
+                    fails.append(f"{p.name}: {sym}={val}, extcon "
+                                 "provider off em todo config")
                 elif sym in CONFIG and val != CONFIG[sym]:
                     fails.append(f"{p.name}: {sym}={val}, want "
                                  f"{CONFIG[sym]} (mirror)")

@@ -1,13 +1,26 @@
 #!/usr/bin/env python3
 # LED/backlight estrangeiro fora do rodin: fail-closed. NAO-FLASHABLE.
+# Lane 1897 (residual da 1828, base 7f75f7fab999): a 1828 pinava so o
+# rodin_defconfig. Furos novos fechados aqui:
+#  1. seed-off.config e o espelho declarado do defconfig e a fonte de
+#     regeneracao (olddefconfig->savedefconfig): pin so no defconfig
+#     ressuscitava os 7 =m na regeneracao, sem checker olhar o seed.
+#  2. Fragmentos arch/arm64/configs/*.config nao eram varridos: um
+#     merge de fragmento com =m sobrescreve o pin off do defconfig.
+#  3. default/select: pin apagado + simbolo com default/select liga
+#     no .config resolvido sem linha no defconfig p/ o mini-build
+#     reprovar; o modo --resolved confere o .config pos-olddefconfig.
+#  4. Substring: o checker da 1828 usava `sym in line`, entao um
+#     comentario citando o simbolo (ou CONFIG_X_EXTRA) virava
+#     "malformado". Aqui o token e exato: comentario livre e simbolo
+#     com sufixo nao contam; linha CONFIG_ do simbolo exato fora do
+#     formato canonico reprova.
 # O rodin (MT6899) so tem o AW21024 (no disabled; lane 1773 cuida
-# dele, este checker NAO o exige nem o proibe). Os chips abaixo nao
-# tem no no DT rodin: ligados =m no defconfig, compilavam e podiam
-# bindar num overlay errado, e o mini-build so conferia que o
-# simbolo resolvia no Kconfig. Pin explicito "is not set" e
-# obrigatorio: apagar a linha tambem reprova (regressao silenciosa
-# via olddefconfig/savedefconfig nao passa).
-# Uso: check-rodin-led-estrangeiro-disabled.py [rodin_defconfig]
+# dele, este checker NAO o exige nem o proibe). Genericos com uso
+# possivel (LEDS_GPIO/PWM/SYSCON, triggers, BACKLIGHT_PWM/GPIO)
+# ficam de fora de proposito.
+# Uso: check-rodin-led-estrangeiro-disabled.py [--root DIR]
+#      check-rodin-led-estrangeiro-disabled.py --resolved .config
 import pathlib
 import re
 import sys
@@ -21,42 +34,112 @@ ESTRANGEIROS = (
     "CONFIG_BACKLIGHT_LP855X",    # TI backlight
     "CONFIG_CROS_KBD_LED_BACKLIGHT",  # Chromebook EC
 )
+# 3 espelhos com pin off obrigatorio x1: fonte, seed e fragmento.
+ESPELHOS = (
+    "arch/arm64/configs/rodin_defconfig",
+    "arch/arm64/configs/seed-off.config",
+    "arch/arm64/configs/rodin-73-led.config",
+)
+SET_RE = re.compile(r"^(CONFIG_[A-Z0-9_]+)=(\S*)$")
+OFF_RE = re.compile(r"^# (CONFIG_[A-Z0-9_]+) is not set$")
 
 
-def check_text(text):
-    fails = []
+def parse(text):
+    """(dict simbolo->valor|'n', malformadas). Token exato: comentario
+    livre e simbolo com sufixo nao sao o simbolo; duplicado e erro
+    devolvido como malformada p/ nao mascarar o ultimo valor."""
+    vals, bad = {}, []
+    for line in text.splitlines():
+        m = SET_RE.match(line)
+        if m:
+            sym, val = m.groups()
+            if sym in vals:
+                bad.append(f"{sym}: duplicado")
+            vals[sym] = val
+            continue
+        m = OFF_RE.match(line)
+        if m:
+            sym = m.group(1)
+            if sym in vals:
+                bad.append(f"{sym}: duplicado")
+            vals[sym] = "n"
+            continue
+        # Linha que tenta ser CONFIG_ de simbolo estrangeiro exato mas
+        # fora do formato canonico (espaco, =n solto, #CONFIG_...) e
+        # fail-open se ignorada: reprova. Comentario que so cita o
+        # simbolo no meio do texto nao comeca com o token: ignora.
+        for sym in ESTRANGEIROS:
+            if re.match(rf"^#?\s*{sym}(?![A-Z0-9_])", line) and \
+                    not line.startswith("# " + sym + " ") or \
+                    re.match(rf"^#\s*{sym}\s+is not set\s+\S", line):
+                bad.append(f"{sym}: linha malformada: {line!r}")
+    return vals, bad
+
+
+def check_text(text, pin_obrigatorio=True):
+    vals, fails = parse(text)
     for sym in ESTRANGEIROS:
-        pins = len(re.findall(rf"^# {sym} is not set$", text, re.M))
-        ligados = re.findall(rf"^{sym}=.*$", text, re.M)
-        if ligados:
-            fails.append(f"{sym} ligado estrangeiro: {ligados}")
-        if pins != 1:
-            fails.append(f"{sym}: pin 'is not set' x{pins}, esperado x1")
-        # linha malformada/comentada nao conta como pin nem como off
-        for line in text.splitlines():
-            if sym in line and line not in (
-                    f"# {sym} is not set",) and not re.match(
-                    rf"^{sym}=[ym]$", line):
-                fails.append(f"{sym}: linha malformada: {line!r}")
+        val = vals.get(sym)
+        if val is None:
+            if pin_obrigatorio:
+                fails.append(f"{sym}: pin 'is not set' ausente")
+        elif val != "n":
+            fails.append(f"{sym} ligado estrangeiro: ={val}")
     return fails
 
 
-def main():
-    here = pathlib.Path(__file__).resolve()
-    cfg = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else (
-        here.parent.parent / "arch/arm64/configs/rodin_defconfig")
-    if not cfg.is_file():
-        print(f"FAIL: defconfig ausente: {cfg}")
-        return 1
-    fails = check_text(cfg.read_text())
+def check_root(root):
+    fails = []
+    cfgdir = root / "arch/arm64/configs"
+    if not cfgdir.is_dir():
+        return [f"configs ausente: {cfgdir}"]
+    for rel in ESPELHOS:
+        path = root / rel
+        if not path.is_file():
+            fails.append(f"espelho ausente: {rel}")
+            continue
+        fails += [f"{rel}: {f}" for f in check_text(path.read_text())]
+    # Fragmentos: nenhum pode ligar estrangeiro (pin nao exigido nos
+    # demais; o fragmento LED ja e espelho acima).
+    for path in sorted(cfgdir.glob("*.config")):
+        rel = f"arch/arm64/configs/{path.name}"
+        if rel in ESPELHOS:
+            continue
+        fails += [f"{rel}: {f}" for f in
+                  check_text(path.read_text(), pin_obrigatorio=False)]
+    return fails
+
+
+def main(argv):
+    if argv[:1] == ["--resolved"]:
+        if len(argv) != 2:
+            print("uso: --resolved .config", file=sys.stderr)
+            return 2
+        path = pathlib.Path(argv[1])
+        if not path.is_file():
+            print(f"FAIL led-estrangeiro: .config ausente: {path}")
+            return 1
+        # Resolvido: default/select nao pode ter ressuscitado o chip;
+        # ausente tambem e off (dep desligada omite a linha).
+        fails = check_text(path.read_text(), pin_obrigatorio=False)
+        modo = "resolvido (default/select)"
+    else:
+        root = pathlib.Path(argv[1]) if argv[:1] == ["--root"] and \
+            len(argv) == 2 else pathlib.Path(__file__).resolve(
+                ).parent.parent
+        if argv and argv[:1] != ["--root"]:
+            print(f"uso invalido: {argv}", file=sys.stderr)
+            return 2
+        fails = check_root(root)
+        modo = "3 espelhos + fragmentos"
     for f in fails:
         print(f"FAIL led-estrangeiro: {f}", file=sys.stderr)
     if fails:
         return 1
-    print(f"led-estrangeiro OK: {len(ESTRANGEIROS)} pins off, "
+    print(f"led-estrangeiro OK ({modo}): {len(ESTRANGEIROS)} pins off, "
           "AW21024 fora do escopo (1773)")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

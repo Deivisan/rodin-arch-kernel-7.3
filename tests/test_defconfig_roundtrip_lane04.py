@@ -38,6 +38,16 @@ CONFIG_MODULE_SIG_FORCE=y
 # CONFIG_UPROBES is not set
 # CONFIG_FUNCTION_TRACER is not set
 # CONFIG_GPIO_SYSFS is not set
+# CONFIG_WWAN is not set
+# CONFIG_PCI_ENDPOINT is not set
+# CONFIG_DWMAC_MEDIATEK is not set
+# CONFIG_USB_NET_DRIVERS is not set
+# CONFIG_NET_MEDIATEK_STAR_EMAC is not set
+# CONFIG_KUNIT is not set
+# CONFIG_RMNET is not set
+# CONFIG_USB_USBNET is not set
+# CONFIG_UAPI_HEADER_TEST is not set
+# CONFIG_NET_VENDOR_MEDIATEK is not set
 CONFIG_PANIC_TIMEOUT=0
 CONFIG_MODPROBE_PATH="/usr/bin/modprobe"
 """
@@ -191,7 +201,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (1467, 1419, 638, 404, 361))  # lane21+LVTS off
+                         (2080, 1884, 514, 92, 1262))  # l1933
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"
@@ -213,10 +223,10 @@ class TestBaseReal(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._copy_base_configs(tmp)
             p = root / "arch/arm64/configs/rodin_defconfig"
-            p.write_text(p.read_text().replace(
-                "CONFIG_DEBUG_FS=y", "# CONFIG_DEBUG_FS is not set"))
+            p.write_text(p.read_text() + "# CONFIG_DEVKMEM is not set\n")
+
             findings, _ = rt.audit(root, None)
-            self.assertIn("DEBUG-ACT:DEBUG_FS=y@rodin_defconfig",
+            self.assertIn("ABSENT-UNKNOWN:DEVKMEM@rodin_defconfig",
                           set(rt.DEBT) - findings)
 
     def test_cli_rc(self):

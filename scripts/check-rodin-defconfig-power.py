@@ -31,8 +31,11 @@ CPU_IDLE_THERMAL DEVFREQ_THERMAL CPU_FREQ_GOV_USERSPACE
 DEVFREQ_GOV_USERSPACE ARM_MEDIATEK_CCI_DEVFREQ PM_USERSPACE_AUTOSLEEP
 DEVFREQ_GOV_PERFORMANCE DEVFREQ_GOV_POWERSAVE DEVFREQ_GOV_PASSIVE
 PM_DEVFREQ_EVENT
+ARM_EXYNOS_BUS_DEVFREQ ARM_HISI_UNCORE_DEVFREQ ARM_IMX_BUS_DEVFREQ ARM_IMX8M_DDRC_DEVFREQ ARM_TEGRA_DEVFREQ
+ARM_RK3399_DMC_DEVFREQ ARM_SUN8I_A33_MBUS_DEVFREQ DEVFREQ_EVENT_EXYNOS_NOCP DEVFREQ_EVENT_EXYNOS_PPMU DEVFREQ_EVENT_ROCKCHIP_DFI
 PM_WAKELOCKS HIBERNATION POWERCAP IDLE_INJECT DTPM DTPM_CPU
-DTPM_DEVFREQ BATTERY_SBS BATTERY_MAX17042 CPUFREQ_DT
+DTPM_DEVFREQ BATTERY_SBS BATTERY_MAX17042 BATTERY_MAX17040
+BATTERY_BQ27XXX_HDQ BATTERY_CW2015 BATTERY_DS2780 CPUFREQ_DT
 CPUFREQ_DT_PLATDEV ARM_SCPI_CPUFREQ ARM_MEDIATEK_CPUFREQ
 ARM_SCMI_CPUFREQ ACPI_CPPC_CPUFREQ REMOTEPROC REMOTEPROC_CDEV
 MTK_SCP RPMSG_CHAR RPMSG_CTRL PSTORE PSTORE_CONSOLE
@@ -44,7 +47,54 @@ COMMON_CLK_SCPI CMA_DEBUGFS DMABUF_HEAPS_CMA
 TOUCHSCREEN_GOODIX USB_DWC3 USB_DWC2 I2C_CHARDEV SPI_SPIDEV UIO
 VFIO VFIO_PCI KEYBOARD_ADC IIO NVMEM MTK_THERMAL MTK_LVTS_THERMAL
 NVMEM_LAYOUT_SL28_VPD NVMEM_RMEM EEPROM_AT24 EEPROM_AT25
+POWER_RESET_QCOM_PON POWER_RESET_MT6323 MFD_ROHM_BD718XX MFD_MAX77620
+REGULATOR_AXP20X REGULATOR_BD718XX REGULATOR_BD9571MWV
+REGULATOR_CROS_EC REGULATOR_DA9211 REGULATOR_FAN53555
+REGULATOR_FIXED_VOLTAGE REGULATOR_GPIO REGULATOR_HI6421V530
+REGULATOR_LP873X REGULATOR_MAX20411 REGULATOR_MAX77620
+REGULATOR_MAX8973 REGULATOR_MP8859 REGULATOR_MT6315
+REGULATOR_MT6357 REGULATOR_MT6358 REGULATOR_MT6359
+REGULATOR_MT6360 REGULATOR_MT6397 REGULATOR_PCA9450
+REGULATOR_PF8X00 REGULATOR_PFUZE100 REGULATOR_PWM
+REGULATOR_QCOM_PM8008 REGULATOR_QCOM_SPMI
+REGULATOR_QCOM_USB_VBUS REGULATOR_RAA215300 REGULATOR_RK808
+REGULATOR_S2MPS11 REGULATOR_TPS65132 REGULATOR_TPS65219
+REGULATOR_VCTRL
+COMMON_CLK_CS2000_CP COMMON_CLK_RS9_PCIE
+COMMON_CLK_VC3 COMMON_CLK_VC5 COMMON_CLK_XLNX_CLKWZRD
+POWER_RESET_AS3722 POWER_RESET_AT91_POWEROFF POWER_RESET_AT91_RESET
+POWER_RESET_AT91_SAMA5D2_SHDWC POWER_RESET_ATC260X POWER_RESET_AXXIA
+POWER_RESET_BRCMKONA POWER_RESET_BRCMSTB POWER_RESET_EP93XX
+POWER_RESET_GEMINI_POWEROFF POWER_RESET_HISI POWER_RESET_LINKSTATION
+POWER_RESET_MCF_RCM POWER_RESET_MACSMC POWER_RESET_MSM
+POWER_RESET_OCELOT_RESET POWER_RESET_ODROID_GO_ULTRA_POWEROFF
+POWER_RESET_PIIX4_POWEROFF POWER_RESET_LTC2952 POWER_RESET_QNAP
+POWER_RESET_REGULATOR POWER_RESET_RESTART POWER_RESET_ST
+POWER_RESET_TH1520_AON POWER_RESET_TORADEX_EC POWER_RESET_TPS65086
+POWER_RESET_VERSATILE POWER_RESET_VEXPRESS POWER_RESET_KEYSTONE
+POWER_RESET_SPACEMIT_P1 POWER_RESET_RMOBILE POWER_RESET_SC27XX
+POWER_MLXBF POWER_RESET_QEMU_VIRT_CTRL POWER_RESET_GPIO
+POWER_RESET_GPIO_RESTART POWER_RESET_XGENE POWER_RESET_SYSCON
+POWER_RESET_SYSCON_POWEROFF
+WATCHDOG_NOWAYOUT WATCHDOG_HANDLE_BOOT_ENABLED
+ARM_SBSA_WATCHDOG ARM_SMC_WATCHDOG ARM_SP805_WATCHDOG DW_WATCHDOG
+XILINX_WATCHDOG XILINX_WINDOW_WATCHDOG
+MFD_ACT8945A MFD_ADP5585 MFD_AXP20X_I2C MFD_BD9571MWV MFD_DA9062
+MFD_HI6421_PMIC MFD_MAX77620 MFD_MAX77759 MFD_MT6360 MFD_MT6397
+MFD_MT6685 MFD_QCOM_PM8008 MFD_RK8XX_I2C MFD_RK8XX_SPI
+MFD_ROHM_BD718XX MFD_SEC_I2C MFD_TI_LP873X MFD_TPS65219
+MFD_TPS6594_I2C MFD_WCD934X
+PCIE_DW_PLAT_EP
+TCG_TPM TCG_TIS TCG_TIS_SPI TCG_TIS_SPI_CR50 TCG_TIS_I2C_CR50
+TCG_TIS_I2C_INFINEON
+HW_RANDOM_HISI_TRNG HW_RANDOM_CCTRNG CRYPTO_DEV_CCREE
+CRYPTO_DEV_HISI_SEC2 CRYPTO_DEV_HISI_ZIP CRYPTO_DEV_HISI_HPRE
+THERMAL_STATISTICS GENERIC_ADC_THERMAL MTK_MT6899_LVTS_THERMAL
+THERMAL_GOV_FAIR_SHARE
 """.split())
+# Lane1911: pins acima sao espelho dos outros dois checkers
+# (watchdog-rtc HARD_OFF, fonte-unica OFF). Sem espelho aqui, apagar
+# o pin estrangeiro/nowayout do defconfig passava nos tres.
 
 # MFD estrangeiros (lane1838): pin explicito obrigatorio no
 # defconfig e espelho completo em fragmento que os cite. Apagar o
@@ -66,21 +116,51 @@ HARD_OFF = HARD_OFF | FOREIGN_MFD_OFF
 # BATTERY_CW2015=y passed this checker). Explicit-off lines for
 # known members are required by HARD_OFF / the purge fragment, not
 # for every future member, so family members may be absent.
-FAMILY_PREFIXES = ("CHARGER_", "BATTERY_", "POWER_SUPPLY_",
-                   "REGULATOR_", "MFD_", "BT_", "POWER_RESET_",
-                   "THERMAL_GOV_", "PSTORE_", "REMOTEPROC_",
-                   "NVMEM_", "EEPROM_")
 # Only rodin power-supply members allowed on: read-only BQ27XXX
 # gauge pair (=m+=m, enforced below) and MT6375 skeleton (=m only,
 # probe -ENODEV; MODULE_ONLY below). Everything else foreign FAILs.
+# (a new CHARGER_*/BATTERY_*/REGULATOR_*/MFD_*/BT_* part is
+# actuation until a provider is proven; lane1915: BATTERY_* was
+# missing, so foreign gauges -- DS2780/MAX17040/CW2015 and the
+# wrong-transport BQ27XXX_HDQ -- passed while CHARGER_* failed).
+# Explicit-off lines for known members are required by HARD_OFF /
+# the purge fragment, not for every future member, so family
+# members may be absent. Only exceptions, exact and =m-only
+# (enforced below): the read-only BQ27XXX gauge pair and the
+# MT6375 charger-MFD skeleton whose probe refuses -ENODEV before
+# any I2C (fonte-unica canon; without this the checker rejected
+# the real charger-battery fragment and sat orphan/red).
+FAMILY_PREFIXES = ("CHARGER_", "BATTERY_", "POWER_SUPPLY_",
+                   "REGULATOR_", "MFD_", "BT_", "POWER_RESET_",
+                   "THERMAL_GOV_", "PSTORE_", "REMOTEPROC_", "TCG_", "NVMEM_", "EEPROM_")
 FAMILY_OK = frozenset({"BATTERY_BQ27XXX", "BATTERY_BQ27XXX_I2C",
                        "MFD_MT6375_RODIN"})
+# (a new CHARGER_*/REGULATOR_*/MFD_*/BT_* part is actuation until a
+# provider is proven). Explicit-off lines for known members are
+# required by HARD_OFF / the purge fragment, not for every future
+# member, so family members may be absent.
 # Foreign watchdogs: only the MediaTek one is the rodin provider.
 # Passive thermal reporting only (no cooler registered, HW=0):
 # step_wise governor + netlink cannot actuate without cooling device.
 THERMAL_PASSIVE_OK = frozenset({"THERMAL_GOV_STEP_WISE", "THERMAL_NETLINK"})
 WATCHDOG_OK = frozenset({"WATCHDOG", "MEDIATEK_WATCHDOG",
                          "WQ_WATCHDOG"})
+# Lane1921: conjunto cpuidle exato (espelho fonte-unica canon e
+# watchdog-rtc; checker orfao nao tinha familia CPU_IDLE_* nenhuma:
+# estrangeiro =y e apagar GOV/PSCI passavam). Pin fora do conjunto,
+# com qualquer valor, e decisao sem espelho: FAIL. Sem flip do
+# canon ON (lane1793/HW decide); ausencia de estrangeiro nao afirma
+# valor efetivo (select/default do Kconfig).
+CPUIDLE_ON = frozenset()  # canon l1933: cpuidle OFF (122)
+CPUIDLE_OFF = frozenset({"CPU_IDLE", "CPU_IDLE_GOV_MENU", "CPU_IDLE_GOV_TEO", "ARM_PSCI_CPUIDLE", "CPU_IDLE_THERMAL", "IDLE_INJECT"})
+FAILCLOSED_NAME = "rodin-73-power-failclosed.config"
+
+
+def is_cpuidle(sym):
+    return sym == "CPU_IDLE" or sym.startswith(
+        ("CPU_IDLE_", "DT_IDLE_")) or sym in (
+        "ARM_PSCI_CPUIDLE", "ARM_PSCI_CPUIDLE_DOMAIN",
+        "HALTPOLL_CPUIDLE", "IDLE_INJECT")
 # Local (non-vanilla) symbols: module-only if present, never =y.
 MODULE_ONLY = frozenset("""
 ARM_MEDIATEK_CPUFREQ_HW MTK_SCP_MT6899 LEDS_AW21024 MFD_MT6375_RODIN
@@ -88,11 +168,15 @@ TOUCHSCREEN_FOCALTECH_FT3683G MTK_CONNSYS_MT6899
 ARM_MEDIATEK_CPUFREQ_HW MTK_SCP_MT6899 LEDS_AW21024
 TOUCHSCREEN_FOCALTECH_FT3683G MTK_CONNSYS_MT6899 MFD_MT6375_RODIN
 DRM_MEDIATEK_DSI_MT6899 PHY_MTK_MIPI_DPHY_MT6899
+MFD_MT6375_RODIN
 """.split())
 REQUIRED = {
     "ARCH_MEDIATEK": "y", "MEDIATEK_WATCHDOG": "n", "WATCHDOG": "n",  # lane08: watchdog OFF fail-closed
     "COMMON_CLK_MT6899": "y", "PINCTRL_MT6899": "y",
     "CPU_FREQ": "y", "CPU_FREQ_GOV_SCHEDUTIL": "y",
+    # Lane1921: canon cpuidle ON explicito (apagar passava aqui).
+    "CPU_IDLE_GOV_MENU": "n", "CPU_IDLE_GOV_TEO": "n",
+    "ARM_PSCI_CPUIDLE": "n",
     # Read-only gauge, fragment charger-battery: core+transport as
     # modules. Core =y without _I2C (old defconfig) probes nothing
     # useful and hides the missing transport; _I2C alone is orphan.
@@ -108,6 +192,7 @@ REQUIRED = {
 ORPHAN_CHILDREN = {
     "BT": ("BT_",), "MAC80211": ("MAC80211_",), "DTPM": ("DTPM_",),
     "REMOTEPROC": ("REMOTEPROC_",), "CPUFREQ_DT": ("CPUFREQ_DT_",),
+    "TCG_TPM": ("TCG_",),
 }
 # Lane21: filhos exatos cujo pai tem de estar explicito no defconfig
 # completo (fragmento e espelho parcial, nao standalone: nao se
@@ -191,16 +276,35 @@ def check_cfg(cfg, label, errors, require_explicit_off):
             errors.append(f"{label}: CONFIG_{sym} absent, want "
                           "explicit 'is not set'")
     for sym, val in sorted(cfg.items()):
+        # Lane1911: WATCHDOG_* numerico (OPEN_TIMEOUT) tambem e pin
+        # orfao sob WATCHDOG=n, nao so =y/=m.
+        if sym.startswith("WATCHDOG_") and val != "n":
+            errors.append(f"{label}: CONFIG_{sym}={val} watchdog "
+                          "option set, WATCHDOG is off (HW=0)")
+        # Lane1921: cpuidle estrangeiro com qualquer valor, e canon
+        # ON/OFF com valor errado, mesmo em fragmento parcial.
+        if is_cpuidle(sym):
+            if sym not in CPUIDLE_ON | CPUIDLE_OFF:
+                errors.append(
+                    f"{label}: CONFIG_{sym}={val} cpuidle "
+                    "estrangeiro sem espelho no canon (lane1921)")
+            elif sym in CPUIDLE_ON and val != "y":
+                errors.append(f"{label}: CONFIG_{sym}={val} "
+                              "want =y [cpuidle canon lane1921]")
+            elif sym in CPUIDLE_OFF and val != "n":
+                errors.append(f"{label}: CONFIG_{sym}={val} "
+                              "want =n [cpuidle canon lane1921]")
         if val not in ("y", "m"):
             continue
+        # Familia purgada (1902/1914/1915/1924): so FAMILY_OK =m
+        # (BQ27XXX read-only + MT6375 esqueleto) e passive thermal.
         if sym.startswith(FAMILY_PREFIXES) and \
                 sym not in THERMAL_PASSIVE_OK and \
-                sym not in FAMILY_OK and \
-                not (sym == "MFD_MT6375_RODIN" and val == "m"):
+                sym not in FAMILY_OK:
             errors.append(f"{label}: CONFIG_{sym}={val} in purged "
                           "family (charger/battery/power-supply/"
                           "regulator/mfd/bt/power-reset/thermal-"
-                          "gov/pstore/remoteproc)")
+                          "gov/pstore/remoteproc/tcg)")
         if sym.endswith("_WATCHDOG") and sym not in WATCHDOG_OK:
             errors.append(f"{label}: CONFIG_{sym}={val} foreign "
                           "watchdog, only MEDIATEK_WATCHDOG is rodin")
@@ -288,6 +392,15 @@ def main(argv):
             check_cfg(fcfg, frag.name, errors,
                       require_explicit_off=False)
             check_foreign_mfd_mirror(fcfg, frag.name, errors)
+            # Lane1921: failclosed merge-last espelha pins cpuidle
+            # off; apagar so dele passava nos tres espelhos.
+            if frag.name == FAILCLOSED_NAME:
+                for sym in sorted(CPUIDLE_OFF):
+                    if fcfg.get(sym) != "n":
+                        errors.append(
+                            f"{frag.name}: CONFIG_{sym}="
+                            f"{fcfg.get(sym, 'ABSENT')} want =n "
+                            "[cpuidle canon lane1921]")
             for sym, val in sorted(fcfg.items()):
                 if sym in seen and seen[sym][1] != val:
                     errors.append(
@@ -297,7 +410,7 @@ def main(argv):
                 if sym in cfg and cfg[sym] != val:
                     msg = (f"fragment {frag.name}: CONFIG_{sym}={val}"
                            f" vs defconfig ={cfg[sym]}")
-                    if sym in HARD_OFF or \
+                    if sym in HARD_OFF or is_cpuidle(sym) or \
                             sym.startswith(FAMILY_PREFIXES):
                         errors.append(msg + " (power actuation)")
                     else:

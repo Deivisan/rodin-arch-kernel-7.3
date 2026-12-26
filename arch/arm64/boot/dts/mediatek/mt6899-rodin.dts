@@ -599,6 +599,21 @@
 /* Consolidacao local: fragmentos root/&label, todos disabled. */
 #include "mt6899-mipi-dphy.dtsi"
 #include "mt6899-scp-sensorhub.dtsi"
+
+/* SCP/sensorhub explicitly off -- redundant mirror of
+ * mt6899-scp-sensorhub.dtsi on purpose (lane1919: header promised
+ * this mirror, board file lacked it): no tinysys firmware, IPI,
+ * hf_manager or IIO sensor path exists in 7.3 yet.  Verify with
+ * scripts/check-rodin-scp-sensorhub.py.  NAO-FLASHABLE, HW=0.
+ */
+&scp {
+	status = "disabled";
+};
+
+&sensorhub {
+	status = "disabled";
+};
+
 #include "mt6899-pinmux.dtsi"
 #include "mt6899-touch-focaltech.dtsi"
 

@@ -60,7 +60,14 @@ REQUIRED = [
 ]
 UART0_LABEL, UART0_NAME = "uart0", "serial@11001000"
 
-SCOPE_RE = re.compile(r"(?i)dsi|panel|mipi|touch|focaltech|display|disp[-_]")
+SCOPE_RE = re.compile(r"(?i)dsi|panel|mipi|touch|focaltech|display|disp[-_]|"
+                      r"atmel|maxtouch|ili\d|elan|himax|edt|goodix|"
+                      r"synaptics|novatek")
+# No de dispositivo touch: sem status = "okay" implicito no DT,
+# escaparia da contagem okay==1. Endpoint/pinctrl sem compatible
+# nao sao dispositivo e ficam fora desta regra.
+TOUCH_RE = re.compile(r"(?i)touch|focaltech|goodix|atmel|maxtouch|"
+                      r"ili\d|elan|himax|edt|synaptics|novatek")
 FORBIDDEN = [
     ("DL0", re.compile(r"(?i)\bdl0\b")),
     ("enroll", re.compile(r"(?i)enroll")),
@@ -349,6 +356,26 @@ def check(lines):
     okay = []
     for node in nodes:
         ident = node.key()
+        if node.compatibles and TOUCH_RE.search(" ".join(
+                node.labels + ([node.name] if node.name else [])
+                + ([node.ref_label] if node.ref_label else [])
+                + node.compatibles)):
+            seen, agg = set(), []
+            for lb in node.labels + ([node.ref_label]
+                                     if node.ref_label else []):
+                for other in by_label.get(lb, []):
+                    if id(other) not in seen:
+                        seen.add(id(other))
+                        agg.extend(other.statuses)
+            if node.name:
+                for other in by_name.get(node.name, []):
+                    if id(other) not in seen:
+                        seen.add(id(other))
+                        agg.extend(other.statuses)
+            if not agg:
+                errors.append(
+                    f"{node.where}: touch {ident} sem status "
+                    f"(okay implicito, fail closed)")
         scoped = bool(SCOPE_RE.search(" ".join(
             node.labels + ([node.name] if node.name else [])
             + ([node.ref_label] if node.ref_label else []) + node.compatibles)))

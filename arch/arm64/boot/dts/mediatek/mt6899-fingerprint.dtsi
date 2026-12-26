@@ -53,6 +53,11 @@
  * off in rodin_defconfig/seed-off.config (lane1763): a built-in
  * TEE stack is one DT node away from enroll/match, so it is not
  * armed while there is no driver, no DT tee node and no OK.
+ * it) until that lane lands.  TEE/OPTEE and foreign TEE clients
+ * stay pinned off in rodin_defconfig/seed-off.config and the
+ * power-failclosed fragment (lane1892): a built-in TEE stack is
+ * one DT node away from enroll/match, so it is not armed while
+ * there is no driver, no DT tee node and no explicit OK.
  * scripts/check_fingerprint_disabled.py enforces all of this
  * fail-closed, incl. status = "ok", generic tee/ffa nodes,
  * override compatible/reg smuggling, vendor-fact drift (spi2

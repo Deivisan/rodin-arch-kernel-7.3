@@ -71,6 +71,7 @@ jobs:
           import ast, glob, pathlib, sys
           files = list(pathlib.Path("scripts").rglob("*.py")) if pathlib.Path("scripts").exists() else []
           files += [pathlib.Path(f) for f in glob.glob("tests/test_73_real_*.py") + glob.glob("tests/test_qemu_smoke_rodin.py") + glob.glob("tests/test_check_rodin_usb_disabled.py")]
+          files += [pathlib.Path(f) for f in glob.glob("tests/test_73_real_*.py") + glob.glob("tests/test_qemu_smoke_rodin.py") + glob.glob("tests/test_check_rodin_gps_connsys.py")]
           bad = 0
           for f in files:
               try:
@@ -90,6 +91,12 @@ jobs:
             test -e "$t" || { echo "FAIL: teste pinctrl ausente: $t" >&2; exit 1; }
           done
           for t in tests/test_73_real_*.py tests/test_rodin_audio_*.py tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_check_rodin_usb_disabled.py tests/test_pinctrl_mt6899.py tests/test_rodin_tripleclaim_10005000.py tests/test_rodin_pinmux_claims.py tests/test_rodin_watchdog_rtc_suspend.py; do
+          # lane1919: scp/sensorhub checker was orphaned out of CI
+          # and drifted red on the real tree undetected.  Explicit
+          # test -f: renaming/deleting it must fail, never skip.
+          test -f tests/test_scp_sensorhub_checker.py
+          for t in tests/test_73_real_*.py tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_scp_sensorhub_checker.py; do
+          for t in tests/test_73_real_*.py tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_check_rodin_gps_connsys.py; do
             [ -e "$t" ] || continue
             echo "== $t"
             PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "$(basename "$t")" -v

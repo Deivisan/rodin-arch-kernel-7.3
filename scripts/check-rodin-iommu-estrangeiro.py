@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
-# Fail closed: nenhum IOMMU estrangeiro no rodin (MT6899).
-# NAO-FLASHABLE, HW=0. O MT6899 nao tem ARM SMMU/SMMUv3 nem IOMMU de
-# outro SoC: os unicos nos de IOMMU do DTS sao mediatek,mt6899-*
-# (disp/mdp/apu + SMI, lane1774). Mesmo assim o defconfig ligava
-# CONFIG_ARM_SMMU=y + CONFIG_ARM_SMMU_V3=y built-in e
-# CONFIG_ARM_SMMU_V3_PMU=m -- driver estrangeiro residente, a um
-# compatible arm,smmu-v3 de distancia de probe sem clocks/power
-# validados. ARM_SMMU/V3 dependem so de ARM64 (sem gate de ARCH) e
-# o PMU nem depende do V3: desligar um nao desliga os outros.
-# MTK_IOMMU/MTK_SMI ficam fora daqui de proposito (lane1774).
+# Fail-closed: nenhum IOMMU/SMMU estrangeiro nem core IOMMU residual
+# no rodin (MT6899). NAO-FLASHABLE, HW=0, 54/190.
 #
-# Exige, em rodin_defconfig E no espelho seed-off.config:
-#   - pin explicito "# CONFIG_X is not set" (1x) p/ todo IOMMU
-#     estrangeiro arm64; =y/=m/duplicado/ausente = FAIL. O pin
-#     tambem reprova no mini-build se algum select religar.
-#   - CONFIG_ARCH_MEDIATEK=y 1x e nenhum ARCH de outro SoC =y/=m
-#     (ARCH_QCOM & cia selecionam ARM_SMMU_QCOM/QCOM_IOMMU).
-# E no DTS mt6899*.dts*: zero compatible de IOMMU estrangeiro.
-# Arquivo ausente/vazio = FAIL, nunca skip.
+# Superset lane1878 sobre 1823 (ARM_SMMU/V3/PMU + drivers estrangeiros,
+# nunca integrado) e da parte config da 1774 (MTK_IOMMU sem driver
+# data mt6899; censo DTS 42 nos segue na 1774, nao duplicado aqui).
+# Residuos NOVOS fechados aqui:
+#  - default/select: ARM_SMMU_QCOM, ARM_SMMU_DISABLE_BYPASS_BY_DEFAULT
+#    e o core que os drivers selecionam/ligam por default
+#    (IOMMU_SUPPORT/DMA/DEFAULT_*/DEBUGFS/IO_PGTABLE_LPAE/SVA/IOMMUFD):
+#    desligar so o driver deixava o core religavel por qualquer select
+#    futuro sem pin que reprovasse na guarda do mini-build.
+#  - pin sem espelho: defconfig, seed-off E fragmento
+#    rodin-73-iommu-ext.config tem o MESMO conjunto de pins, 1x cada.
+#  - checker orfao: este checker exige a propria linha de wiring 1x
+#    em mini-build.sh e build-rodin-dtb.sh; remover o wiring = FAIL.
+#  - substring: parse ancorado linha inteira. Pin de ARM_SMMU_V3 nao
+#    satisfaz ARM_SMMU, comentario com o texto do pin nao conta, e
+#    CORESIGHT_PMU_ARCH_* nao e ARCH estrangeiro. Censo fechado: todo
+#    simbolo *IOMMU*/*SMMU*/DART/IPMMU citado em config/fragmento tem
+#    de estar na lista abaixo como pin off; simbolo novo = FAIL.
+#  - DTS: compatible parseado (fora de comentario), nao substring:
+#    comentario citando arm,smmu-v3 nao reprova, compatible real sim.
+# Arquivo ausente/vazio = FAIL, nunca skip (guarda245 anti-Skipped).
 #
 # Usage: check-rodin-iommu-estrangeiro.py [--root <repo-root>]
 import argparse
@@ -25,73 +30,132 @@ import re
 import sys
 from pathlib import Path
 
-# IOMMU de outro SoC (simbolos reais no Kconfig 7.3 pinado).
-ESTRANGEIROS = (
+PINS = (
+    # drivers estrangeiros (1823) + impl QCOM/default do SMMUv3
     "ARM_SMMU", "ARM_SMMU_V3", "ARM_SMMU_V3_PMU", "ARM_SMMU_V3_SVA",
-    "QCOM_IOMMU", "EXYNOS_IOMMU", "ROCKCHIP_IOMMU", "SUN50I_IOMMU",
-    "OMAP_IOMMU", "TEGRA_IOMMU_SMMU", "MSM_IOMMU", "SPRD_IOMMU",
+    "ARM_SMMU_QCOM", "ARM_SMMU_DISABLE_BYPASS_BY_DEFAULT",
+    "QCOM_IOMMU", "MSM_IOMMU", "EXYNOS_IOMMU", "ROCKCHIP_IOMMU",
+    "SUN50I_IOMMU", "OMAP_IOMMU", "TEGRA_IOMMU_SMMU", "SPRD_IOMMU",
     "IPMMU_VMSA", "APPLE_DART",
+    # nativo sem driver data mt6899 (1774): nos todos disabled
+    "MTK_IOMMU", "MTK_SMI",
+    # core default/select residual (1878)
+    "IOMMU_SUPPORT", "IOMMU_DMA", "IOMMU_DEFAULT_DMA_STRICT",
+    "IOMMU_DEFAULT_DMA_LAZY", "IOMMU_DEFAULT_PASSTHROUGH",
+    "IOMMU_DEBUGFS", "IOMMU_IO_PGTABLE_LPAE", "IOMMU_SVA", "IOMMUFD",
 )
-# ARCH que seleciona IOMMU estrangeiro; ausencia e ok (savedefconfig
-# omite), =y/=m nunca.
 ARCH_ESTRANGEIROS = (
     "ARCH_QCOM", "ARCH_EXYNOS", "ARCH_ROCKCHIP", "ARCH_SUNXI",
     "ARCH_OMAP", "ARCH_TEGRA", "ARCH_SPRD", "ARCH_APPLE",
     "ARCH_RENESAS", "ARCH_HISI", "ARCH_MESON", "ARCH_BCM",
 )
-# Compatible estrangeiro no DTS (fora de comentario).
-DTS_PROIBIDOS = (
-    "arm,smmu", "arm,mmu-", "qcom,iommu", "qcom,msm-iommu",
-    "samsung,exynos-iommu", "rockchip,iommu", "allwinner,sun",
-    "ti,omap-iommu", "nvidia,tegra", "sprd,iommu",
-    "renesas,ipmmu", "apple,dart",
-)
 CONFIGS = ("arch/arm64/configs/rodin_defconfig",
-           "arch/arm64/configs/seed-off.config")
+           "arch/arm64/configs/seed-off.config",
+           "arch/arm64/configs/rodin-73-iommu-ext.config")
+WIRING = (("scripts/ci/mini-build.sh",
+           'python3 "$ROOT/scripts/check-rodin-iommu-estrangeiro.py" '
+           '--root "$ROOT"'),
+          ("scripts/build-rodin-dtb.sh",
+           'python3 "$root/scripts/check-rodin-iommu-estrangeiro.py" '
+           '--root "$root"'))
+RE_ON = re.compile(r"^CONFIG_([A-Z0-9_]+)=([ym])$")
+RE_PIN = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
+RE_CENSO = re.compile(r"IOMMU|SMMU|DART|IPMMU")
+RE_COMPAT = re.compile(r'compatible\s*=\s*((?:"[^"]*"\s*,?\s*)+);')
+RE_STR = re.compile(r'"([^"]*)"')
+COMPAT_ESTRANGEIRO = re.compile(
+    r"^(arm,smmu|arm,mmu-|qcom,.*iommu|samsung,exynos-iommu|"
+    r"rockchip,iommu|allwinner,sun.*iommu|ti,omap-iommu|"
+    r"nvidia,tegra.*smmu|sprd,iommu|renesas,ipmmu|apple,dart)")
 
 
-def check_config(root, rel, erros):
+def parse_config(root, rel, erros):
     path = root / rel
     if not path.is_file() or path.stat().st_size == 0:
         erros.append(f"{rel}: ausente/vazio")
+        return {}, []
+    on, pins = {}, []
+    for linha in path.read_text().splitlines():
+        m = RE_ON.match(linha)
+        if m:
+            on.setdefault(m.group(1), []).append(m.group(2))
+            continue
+        m = RE_PIN.match(linha)
+        if m:
+            pins.append(m.group(1))
+    return on, pins
+
+
+def check_config(root, rel, erros, espelho):
+    on, pins = parse_config(root, rel, erros)
+    for sym in PINS:
+        if sym in on:
+            erros.append(f"{rel}: CONFIG_{sym}={on[sym]} ligado")
+        if pins.count(sym) != 1:
+            erros.append(f"{rel}: pin CONFIG_{sym} x{pins.count(sym)}, "
+                         "esperado 1 (espelho defconfig/seed/fragmento)")
+    # censo fechado ancorado: simbolo IOMMU/SMMU fora da lista = FAIL
+    for sym in sorted(set(on) | set(pins)):
+        if RE_CENSO.search(sym) and sym not in PINS:
+            erros.append(f"{rel}: simbolo IOMMU/SMMU fora do censo: "
+                         f"CONFIG_{sym}")
+    if rel.endswith("rodin-73-iommu-ext.config"):
+        extra = sorted(set(pins) - set(PINS))
+        if extra or on:
+            erros.append(f"{rel}: fragmento so pode ter os pins do "
+                         f"censo; on={sorted(on)} extra={extra}")
+    else:
+        if on.get("ARCH_MEDIATEK") != ["y"]:
+            erros.append(f"{rel}: CONFIG_ARCH_MEDIATEK=y != 1x")
+        for sym in ARCH_ESTRANGEIROS:
+            if sym in on:
+                erros.append(f"{rel}: CONFIG_{sym} ligado (estrangeiro)")
+    espelho[rel] = [s for s in pins if s in PINS]
+
+
+def check_fragmentos(root, erros):
+    cfg = root / "arch/arm64/configs"
+    frags = sorted(cfg.glob("rodin-73-*.config")) if cfg.is_dir() else []
+    if not frags:
+        erros.append("fragmentos: nenhum rodin-73-*.config (FAIL)")
         return
-    linhas = path.read_text().splitlines()
-    for sym in ESTRANGEIROS:
-        pin = f"# CONFIG_{sym} is not set"
-        n_pin = linhas.count(pin)
-        ligados = [l for l in linhas
-                   if re.match(rf"CONFIG_{sym}=[ym]$", l)]
-        if ligados:
-            erros.append(f"{rel}: CONFIG_{sym} ligado {ligados}")
-        if n_pin != 1:
-            erros.append(f"{rel}: pin {pin!r} x{n_pin}, esperado 1")
-    if linhas.count("CONFIG_ARCH_MEDIATEK=y") != 1:
-        erros.append(f"{rel}: CONFIG_ARCH_MEDIATEK=y != 1x")
-    for sym in ARCH_ESTRANGEIROS:
-        if any(re.match(rf"CONFIG_{sym}=[ym]$", l) for l in linhas):
-            erros.append(f"{rel}: CONFIG_{sym} ligado (SoC estrangeiro)")
+    for frag in frags:
+        if frag.name == "rodin-73-iommu-ext.config":
+            continue
+        on, pins = parse_config(root, f"arch/arm64/configs/{frag.name}",
+                                erros)
+        for sym in sorted(set(on) | set(pins)):
+            if RE_CENSO.search(sym):
+                erros.append(f"{frag.name}: CONFIG_{sym} fora do "
+                             "fragmento iommu-ext (pin sem espelho)")
+
+
+def check_wiring(root, erros):
+    for rel, linha in WIRING:
+        path = root / rel
+        if not path.is_file() or path.stat().st_size == 0:
+            erros.append(f"{rel}: ausente/vazio (checker orfao)")
+            continue
+        n = path.read_text().splitlines().count(linha)
+        if n != 1:
+            erros.append(f"{rel}: wiring iommu-estrangeiro x{n}, "
+                         "esperado 1 (checker orfao/duplicado)")
 
 
 def check_dts(root, erros):
     dtsdir = root / "arch/arm64/boot/dts/mediatek"
     arquivos = sorted(dtsdir.glob("mt6899*.dts*")) if dtsdir.is_dir() else []
-    if not arquivos:
-        erros.append("DTS: nenhum mt6899*.dts* (ausente = FAIL)")
-        return 0
-    if not (dtsdir / "mt6899-rodin.dts").is_file():
-        erros.append("DTS: mt6899-rodin.dts ausente")
+    if not arquivos or not (dtsdir / "mt6899-rodin.dts").is_file():
+        erros.append("DTS: mt6899*.dts*/rodin ausente (FAIL)")
+        return len(arquivos)
     for arq in arquivos:
-        texto = arq.read_text()
-        texto = re.sub(r"/\*.*?\*/", " ", texto, flags=re.S)
-        texto = re.sub(r"//[^\n]*", " ", texto).lower()
-        for tok in DTS_PROIBIDOS:
-            # Prefixo de vendor so conta se o compatible for de
-            # smmu/iommu, nao qualquer no daquele vendor.
-            if tok in ("nvidia,tegra", "allwinner,sun") and not re.search(
-                    re.escape(tok) + r"[^\"]*(smmu|iommu)", texto):
-                continue
-            if tok in texto:
-                erros.append(f"DTS {arq.name}: compatible proibido {tok!r}")
+        texto = re.sub(r"/\*.*?\*/", " ", arq.read_text(), flags=re.S)
+        texto = re.sub(r"//[^\n]*", " ", texto)
+        for grupo in RE_COMPAT.findall(texto):
+            for compat in RE_STR.findall(grupo):
+                if COMPAT_ESTRANGEIRO.match(compat.lower()):
+                    erros.append(f"DTS {arq.name}: compatible "
+                                 f"estrangeiro {compat!r}")
     return len(arquivos)
 
 
@@ -100,17 +164,24 @@ def main():
     ap.add_argument("--root", default=".")
     args = ap.parse_args()
     root = Path(args.root)
-    erros = []
+    erros, espelho = [], {}
     for rel in CONFIGS:
-        check_config(root, rel, erros)
+        check_config(root, rel, erros, espelho)
+    conjuntos = {tuple(sorted(v)) for v in espelho.values()}
+    if len(conjuntos) > 1:
+        erros.append(f"espelho divergente defconfig/seed/fragmento: "
+                     f"{ {k: len(v) for k, v in espelho.items()} }")
+    check_fragmentos(root, erros)
+    check_wiring(root, erros)
     n_dts = check_dts(root, erros)
     if erros:
         for e in erros:
             print(f"FAIL iommu-estrangeiro: {e}", file=sys.stderr)
         return 1
-    print(f"OK iommu-estrangeiro: {len(ESTRANGEIROS)} pins off x2 "
-          f"configs, so ARCH_MEDIATEK, {n_dts} DTS sem compatible "
-          f"estrangeiro (NAO-FLASHABLE HW=0)")
+    print(f"OK iommu-estrangeiro: {len(PINS)} pins off x3 espelhos "
+          f"(defconfig/seed/fragmento), censo fechado, wiring x2, "
+          f"{n_dts} DTS sem compatible estrangeiro "
+          f"(NAO-FLASHABLE HW=0)")
     return 0
 
 

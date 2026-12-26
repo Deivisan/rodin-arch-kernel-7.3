@@ -26,6 +26,7 @@ import re
 import sys
 
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899-scp-sensorhub.dtsi"
+SENSORS = "arch/arm64/boot/dts/mediatek/mt6899-sensors.dtsi"
 RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 C = "drivers/remoteproc/mtk_scp_mt6899.c"
 H = "drivers/remoteproc/mtk_scp_mt6899.h"
@@ -34,6 +35,11 @@ MAKEFILE = "drivers/remoteproc/Makefile.mt6899-scp"
 CFG_DIR = "arch/arm64/configs"
 FRAG = f"{CFG_DIR}/rodin-73-scp-sensorhub.config"
 FRAG_DRV = f"{CFG_DIR}/rodin-73-scp-driver.config"
+# Power fonte-unica seed is the second (and only other) mirror of
+# MTK_SCP_MT6899=m; lane1919: checker orphaned out of CI drifted
+# against it and failed the real tree undetected.
+FRAG_POWER = f"{CFG_DIR}/rodin-73-power-fonte-unica.config"
+SCP_M_MIRRORS = [FRAG_DRV, FRAG_POWER]
 
 # Vendor-measured (stage16 0038/0039/0097): reg triples, IRQs.
 REGS = [(0x1C400000, 0x340000), (0x1CB24000, 0x1000),
@@ -60,12 +66,22 @@ PROVIDERS = ["clocks", "clock-names", "power-domains", "resets",
              "wakeup-source", "mediatek,scp-clk", "regulator",
              "vcore-supply", "sram-supply"]
 # Symbols that may never be =y/=m anywhere (driver-data =m is the
-# single exception, pinned in FRAG_DRV only).
+# exception, mirrored exactly in SCP_M_MIRRORS).  Lane1919 furo:
+# IIO was only pin-off in FRAG, never a flip symbol, so CONFIG_IIO=y
+# (or the LSM6DSX/MAGN drivers for the SCP-behind sensors, or the
+# foreign CROS_EC sensor path) in any other fragment/defconfig
+# passed this checker -- proven by mutation on 7f75f7f.
 FLIP_SYMBOLS = ["MTK_SCP", "REMOTEPROC", "REMOTEPROC_CDEV",
                 "MAILBOX", "MTK_TINYSYS_IPI", "MTK_SCP_IPI",
-                "HF_MANAGER", "MTK_SENSORHUB", "SENSORHUB"]
+                "HF_MANAGER", "MTK_SENSORHUB", "SENSORHUB",
+                "IIO", "IIO_BUFFER", "IIO_KFIFO_BUF",
+                "IIO_ST_LSM6DSX", "IIO_ST_MAGN_3AXIS",
+                "IIO_CROS_EC_SENSORS", "IIO_CROS_EC_SENSORS_CORE",
+                "IIO_CROS_EC_LIGHT_PROX", "IIO_CROS_EC_BARO"]
 PINNED_OFF = [("REMOTEPROC", FRAG), ("REMOTEPROC_CDEV", FRAG),
-              ("MAILBOX", FRAG), ("IIO", FRAG), ("MTK_SCP", FRAG_DRV)]
+              ("MAILBOX", FRAG), ("IIO", FRAG),
+              ("IIO_BUFFER", FRAG), ("IIO_KFIFO_BUF", FRAG),
+              ("MTK_SCP", FRAG_DRV)]
 BANNED = re.compile(
     r"\b(?:__raw_\w+|writel\w*|readl\w*|writeq\w*|readq\w*|"
     r"ioremap\w*|devm_ioremap\w*|of_iomap|request_firmware\w*|"
@@ -159,6 +175,7 @@ def main():
         return p.read_text()
 
     dtsi = strip_comments(read(DTSI))
+    sensors = strip_comments(read(SENSORS))
     rodin = strip_comments(read(RODIN))
     c = strip_comments(read(C))
     h = strip_comments(read(H))
@@ -212,11 +229,34 @@ def main():
         if "{" in b:
             errors.append("sensorhub: unexpected child node")
 
-    # --- rodin.dts: include once; any override pins disabled only
+    # --- sensors.dtsi: AP pin mirror (lane1919: scl/sda gpio-ids
+    # had no mirror in any checker; drift passed silently).  Pins
+    # are vendor-measured; reset/pinctrl wiring stays out until the
+    # pinctrl lane ports its provider.
+    for prop, want in (("scl-gpio-id", 159), ("sda-gpio-id", 160)):
+        vals = [int(x) for x in re.findall(
+            rf"\b{prop}\s*=\s*<\s*(\d+)\s*>", sensors)]
+        if vals != [want]:
+            errors.append(f"sensors: {prop} {vals}, want [{want}] "
+                          "(pin mirror drift)")
+    for prop in ("reset-gpios", "reset-gpio"):
+        if re.search(rf"\b{prop}\s*=", sensors):
+            errors.append(f"sensors: {prop} wiring before "
+                          "pinctrl port")
+    if re.search(r"\bpinctrl-\d+\s*=", sensors):
+        errors.append("sensors: pinctrl wiring before pinctrl port")
+
+    # --- rodin.dts: include once; redundant disabled mirror for
+    # both nodes is mandatory (dtsi header promises it; lane1919
+    # found it missing, so a fragment flip had no board mirror).
     if rodin.count('#include "mt6899-scp-sensorhub.dtsi"') != 1:
         errors.append("rodin: scp-sensorhub include count != 1")
     for label in ("scp", "sensorhub"):
-        for b in blocks(rodin, rf"&{label}\s*\{{"):
+        mirrors = blocks(rodin, rf"&{label}\s*\{{")
+        if len(mirrors) != 1:
+            errors.append(f"rodin &{label}: {len(mirrors)} status "
+                          "mirrors, want exactly 1")
+        for b in mirrors:
             check_node(b, f"rodin &{label}", errors)
             extra = [p for p in top_props(b) if p != "status"]
             if extra or "{" in b:
@@ -275,7 +315,7 @@ def main():
     # --- configs: scan every fragment + defconfig ---
     cfg_files = sorted((root / CFG_DIR).glob("*.config")) + \
         [root / CFG_DIR / "rodin_defconfig"]
-    seen_drv_m = 0
+    seen_m = {pathlib.Path(r).name: 0 for r in SCP_M_MIRRORS}
     for p in cfg_files:
         if not p.is_file():
             errors.append(f"missing config: {p.name}")
@@ -292,14 +332,17 @@ def main():
                 if val == "y":
                     errors.append(f"{p.name}: MTK_SCP_MT6899=y "
                                   "never built-in before port")
-                elif p.name != pathlib.Path(FRAG_DRV).name:
+                elif p.name not in seen_m:
                     errors.append(f"{p.name}: MTK_SCP_MT6899=m "
-                                  "outside driver fragment")
+                                  "outside pinned mirrors "
+                                  f"{sorted(seen_m)}")
                 else:
-                    seen_drv_m += 1
-    if seen_drv_m != 1:
-        errors.append(f"configs: MTK_SCP_MT6899=m pinned "
-                      f"{seen_drv_m}x in driver fragment, want 1")
+                    seen_m[p.name] += 1
+    for name, count in seen_m.items():
+        if count != 1:
+            errors.append(f"configs: MTK_SCP_MT6899=m pinned "
+                          f"{count}x in {name}, want exactly 1 "
+                          "(mirror drift)")
     for sym, rel in PINNED_OFF:
         if f"# CONFIG_{sym} is not set" not in read(rel):
             errors.append(f"{rel}: CONFIG_{sym} must pin off")

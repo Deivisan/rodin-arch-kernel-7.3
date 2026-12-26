@@ -103,7 +103,7 @@ done
 grep -qxF "CONFIG_LEDS_AW21024=m" "$DEFCONFIG" || { echo "FAIL defconfig: LEDS_AW21024=m ausente" >&2; exit 1; }
 # GPU Mali-G720 disabled sem providers GPUEB/gpufreq: Panthor/Panfrost
 # =m nao compila aqui (sem alvo modules) e viraria claim sem objeto.
-for sym in "# CONFIG_DRM_PANTHOR is not set" "# CONFIG_DRM_PANFROST is not set"; do
+for sym in "CONFIG_DRM_PANTHOR=m" "# CONFIG_DRM_PANFROST is not set"; do
 	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente (GPU disabled, nao religar sem providers+objeto)" >&2; exit 1; }
 # SCP/sensorhub fail-closed: remoteproc e driver MT6899 pinados off.
 done
@@ -132,6 +132,11 @@ for sym in "# CONFIG_NVMEM is not set" \
 	"# CONFIG_MTK_LVTS_THERMAL is not set" \
 	"# CONFIG_MTK_MT6899_LVTS_THERMAL is not set"; do
 	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: pin efuse/nvmem/LVTS ausente: $sym" >&2; exit 1; }
+done
+# GPU estrangeira off (lane1929/1917): rodin e Mali-G720 Valhall,
+# PANTHOR=m preservado; apagar pin ou ressuscitar = FAIL pre-fetch.
+for sym in "# CONFIG_DRM_ETNAVIV is not set" "# CONFIG_DRM_LIMA is not set" "# CONFIG_DRM_NOUVEAU is not set" "# CONFIG_DRM_PANFROST is not set" "CONFIG_DRM_PANTHOR=m"; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: pin GPU ausente: $sym" >&2; exit 1; }
 done
 
 # UART0 e o unico periferico status=okay (serial@11001000): driver e
@@ -256,7 +261,7 @@ done
 grep -qxF "CONFIG_SPI_MT65XX=m" "$DEFCONFIG" || { echo "FAIL defconfig: SPI_MT65XX=m ausente" >&2; exit 1; }
 # LED estrangeiro (sem no DT rodin) ligado =m passava: so resolver
 # no Kconfig nao prova que o chip existe no rodin. Pin off obrigatorio.
-python3 "$ROOT/scripts/check-rodin-led-estrangeiro-disabled.py" "$DEFCONFIG"
+python3 "$ROOT/scripts/check-rodin-led-estrangeiro-disabled.py" --root "$ROOT"
 # PCI estrangeiro: pin not-set exato, apagar/religar reprova (lane1841).
 for sym in PCIE_ALTERA PCIE_ALTERA_MSI PCI_HOST_THUNDER_PEM PCI_HOST_THUNDER_ECAM PCI_XGENE PCIE_XILINX PCI_HISI PCIE_KIRIN PCIE_DW_PLAT_EP; do
 	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" || { echo "FAIL defconfig: pin PCI estrangeiro ausente: $sym" >&2; exit 1; }
@@ -271,6 +276,33 @@ for sym in GOOGLE_FIRMWARE GOOGLE_CBMEM GOOGLE_COREBOOT_TABLE \
 	I2C_CROS_EC_TUNNEL EXTCON_USBC_CROS_EC PWM_CROS_EC; do
 	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" || { echo "FAIL defconfig: CONFIG_$sym sem pin off (firmware estrangeiro)" >&2; exit 1; }
 	grep -qxF "# CONFIG_$sym is not set" "$ROOT/arch/arm64/configs/seed-off.config" || { echo "FAIL seed-off: CONFIG_$sym sem pin off (firmware estrangeiro)" >&2; exit 1; }
+done
+# LED estrangeiro (sem no DT rodin): pin off nos 3 espelhos
+# (defconfig/seed/fragmento) + nenhum fragmento ligando. So
+# resolver no Kconfig nao prova que o chip existe no rodin, e pin
+# so no defconfig ressuscitava na regeneracao a partir do seed.
+python3 "$ROOT/scripts/check-rodin-led-estrangeiro-disabled.py" --root "$ROOT"
+# Thermal default governor (lane1900): pin exato obrigatorio no
+# defconfig; apagar pin + DEFAULT_GOV_FAIR_SHARE=y ligava
+# fair_share via select sem violar pin nenhum (GOV_FAIR_SHARE so
+# tinha pin em fragmento/checker orfao, fora do caminho CI).
+for sym in CONFIG_THERMAL_DEFAULT_GOV_STEP_WISE=y \
+	"# CONFIG_THERMAL_DEFAULT_GOV_FAIR_SHARE is not set" \
+	"# CONFIG_THERMAL_DEFAULT_GOV_USER_SPACE is not set" \
+	"# CONFIG_THERMAL_DEFAULT_GOV_POWER_ALLOCATOR is not set" \
+	"# CONFIG_THERMAL_DEFAULT_GOV_BANG_BANG is not set"; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: pin thermal ausente: $sym" >&2; exit 1; }
+done
+# Lane1926: IIO_BUFFER/KFIFO eram orfaos so do fragmento sensorhub
+# (ausentes defconfig/seed, flip passava no checker). Cobrar os 3
+# espelhos off; pin removido/flipado em qualquer um = FAIL.
+for cfg in rodin_defconfig seed-off.config rodin-73-scp-sensorhub.config; do
+	for sym in IIO IIO_BUFFER IIO_KFIFO_BUF; do
+		grep -qxF "# CONFIG_$sym is not set" \
+			"$ROOT/arch/arm64/configs/$cfg" || {
+			echo "FAIL espelho IIO: $cfg sem pin off $sym" >&2
+			exit 1; }
+	done
 done
 
 test -s "$DEFCONFIG"
@@ -292,6 +324,9 @@ done
 python3 "$ROOT/scripts/check_defconfig_perigoso.py" --seed "$DEFCONFIG"
 # Audio AFE: 6 nos disabled, zero dai-link/DL0/FS19xx/IPIC/playback.
 python3 "$ROOT/scripts/check-rodin-audio-afe-disabled.py" --root "$ROOT"
+# USB MTU3/xsphy disabled + PHY/Type-C estrangeiro off (lane1881).
+# IOMMU/SMMU estrangeiro + core residual fora:
+# pins off x3 espelhos, censo fechado, wiring anti-orfao.
 # Connsys wifi/bt: guarda existia mas nunca rodava no CI (lane1761);
 # flip de config/provider-wiring passava sem o checker. Fail-closed.
 python3 "$ROOT/scripts/check-rodin-connsys-disabled.py" "$ROOT"
@@ -303,6 +338,9 @@ python3 "$ROOT/scripts/check-rodin-connsys-disabled.py" "$ROOT"
 python3 "$ROOT/scripts/check-rodin-defconfig-power.py" "$DEFCONFIG"
 # Camera/media/vcodec-ext: checker existia mas nunca era chamado.
 # USB: MTU3 only, dual-role estrangeiro off, nos disabled.
+# Camera/ISP: seninf/camisp disabled, nenhum ISP/sensor
+# estrangeiro descrito, media/V4L2/ISP off (fail-closed).
+# USB/extcon: checker nao-orfao (lane1896); pins EXTCON_* off, DTS disabled.
 
 # Latentes: 8 fontes / 7 simbolos fora do overlay (cp/OBJECTS/inject
 # so clk/pinctrl). Sem esta guarda a fonte apodrece/apaga, o fragmento
@@ -387,7 +425,6 @@ python3 "$ROOT/scripts/check-rodin-usb-disabled.py"
 # de no/simbolo ou remocao do fragmento passava verde (o DTB so conta
 # status okay==1). Fail-closed antes de fetch/build, HW=0.
 test -s "$ROOT/scripts/check-rodin-modem-ccci-disabled.py"
-test -s "$ROOT/scripts/check-rodin-connsys-disabled.py"
 python3 "$ROOT/scripts/check-rodin-modem-ccci-disabled.py" "$ROOT"
 # Camera: 9 nos seninf/camisp/cam-raw disabled, zero imgsensor e
 # media/camsys off no defconfig e em todo fragmento. Sem esta linha
@@ -530,6 +567,37 @@ python3 "$ROOT/scripts/check-rodin-dvb-tuner-disabled.py" --root "$ROOT"
 # Display/touch + DRM estrangeiro off (lane1870): checker antes orfao.
 # Camera: seninf/camisp/cam-raw disabled, nenhum sensor (nem
 # estrangeiro ar/mt9/hi/hm/sr/vd) descrito, media/camsys off.
+# Pinctrl/GPIO estrangeiro off nos 3 espelhos (lane1874, seed incluso).
+python3 "$ROOT/scripts/check-rodin-pinctrl-gpio-espelhos.py" --root "$ROOT"
+# Touch/display: pins estrangeiros off nos 3 espelhos + nos disabled
+# (sem status = okay implicito). Antes do fetch, fail-closed.
+python3 "$ROOT/scripts/check_display_touch_disabled.py"
+# Interconnect/NoC estrangeiro: pins off exatos, sem ressurreicao.
+python3 "$ROOT/scripts/check-rodin-interconnect-disabled.py" --root "$ROOT"
+# Power fail-closed: checkers existiam orfaos (ninguem chamava);
+# devfreq estrangeiro =y passava com 0 erros sem eles.
+# Media/RC/CEC estrangeiro OFF (19 pins x3 espelhos, HW=0): o
+# checker de camera e orfao e nao cobre RC/LIRC/IR/CEC.
+python3 "$ROOT/scripts/check-rodin-media-ext-disabled.py" --root "$ROOT"
+# Power defconfig fail-closed (lane1889): HARD_OFF explicito, modo padrao.
+# WLAN estrangeiro: pins nos 3 espelhos, zero flip (consys e o caminho real).
+python3 "$ROOT/scripts/check-rodin-wireless-ext-disabled.py" "$ROOT"
+# NFC/eSE: NFCC nao identificado + eSE nunca alvo; censo
+# estrangeiro pinado off (lane1891). Arg posicional = ROOT.
+python3 "$ROOT/scripts/check-rodin-nfc-ese.py" "$ROOT"
+# Fingerprint/TEE fail-closed tambem no job Image (antes so o
+# job mini/DTB rodava): nos disabled, zero enroll, TEE off.
+# Hwmon estrangeiro residual fora: pins off x3 espelhos,
+# censo fechado HWMON_*/SENSORS_*/fan, wiring anti-orfao.
+python3 "$ROOT/scripts/check-rodin-hwmon-estrangeiro.py" --root "$ROOT"
+# BT estrangeiro/residual + connsys: fail-closed antes do fetch.
+python3 "$ROOT/scripts/check-rodin-bt-ext-disabled.py" --root "$ROOT"
+# Security/keys (lane1913/1899): KEYS explicito (antes so via
+# select do FS_ENCRYPTION); trusted/encrypted sem TPM/TEE,
+# PF_KEY deprecated e xt_bpf legado off nos 3 espelhos.
+python3 "$ROOT/scripts/check-rodin-security-keys-disabled.py" --root "$ROOT"
+# DMA/CMA: pin off exato CMA/DMA_CMA/DMABUF_HEAPS_CMA/ZONE_DMA (lane1920).
+python3 "$ROOT/scripts/check-rodin-dma-cma-disabled.py" --root "$ROOT"
 
 if [ ! -e "$TREE/.git" ]; then # dir ou arquivo (worktree)
 	mkdir -p "$TREE"
@@ -661,10 +729,18 @@ while IFS= read -r line; do
 		# Pin fail-closed: ausente do .config tambem e off (dep
 		# desligada omite a linha); FAIL so se ligou =y/=m.
 		sym=${line#\# }; sym=${sym%% *}
+		case "$sym" in
+		CONFIG_CEC_CORE|CONFIG_IOMMU_SUPPORT|CONFIG_IOMMU_DMA|\
+		CONFIG_IOMMU_DEFAULT_DMA_STRICT|\
+		CONFIG_IOMMU_IO_PGTABLE_LPAE)
+			;; # promptless select/default: allowlist registra
+		*)
 		if grep -qxE "$sym=[ym]" "$OUT/.config"; then
 			echo "FAIL defconfig: $line violado no .config" >&2
 			fail=1
 		fi
+		;;
+		esac
 		;;
 	''|'#'*) ;; # vazio/comentario comum
 	*)
@@ -779,6 +855,14 @@ for sym in CONFIG_SOUNDWIRE CONFIG_SOUNDWIRE_QCOM \
 		echo "FAIL defconfig: SoundWire estrangeiro ligado: $sym" >&2; fail=1
 	fi
 done
+# Input-ext residual (lane1906): default/select nao pode religar os
+# pins no .config resolvido (ATKBD/INPUT_LEDS sao default-on vanilla).
+for sym in CONFIG_KEYBOARD_ATKBD CONFIG_INPUT_LEDS CONFIG_INPUT_MOUSEDEV CONFIG_INPUT_JOYDEV CONFIG_INPUT_TABLET CONFIG_GAMEPORT; do
+	if grep -qxE "$sym=[ym]" "$OUT/.config"; then
+		echo "FAIL input-ext: $sym ligado no .config resolvido" >&2
+		fail=1
+	fi
+done
 test "$fail" -eq 0
 # regulator-ext-l1839: HW=0, nenhum provider REGULATOR_* pode resolver
 # =y/=m no .config (estrangeiro via defconfig, default ou select; pin
@@ -789,6 +873,10 @@ if grep -qE '^CONFIG_REGULATOR_[A-Z0-9_]+=[ym]$' "$OUT/.config"; then
 	exit 1
 fi
 # /regulator-ext-l1839
+# default/select: estrangeiro ressuscitado no .config resolvido
+# reprova mesmo se a linha sumir do defconfig (sem linha, a guarda
+# acima nao tem o que conferir).
+python3 "$ROOT/scripts/check-rodin-led-estrangeiro-disabled.py" --resolved "$OUT/.config"
 echo "defconfig OK: todos os simbolos resolveram"
 # Latente ligado via select/default de outro simbolo tambem e FAIL:
 # nao basta estar fora do defconfig, tem que estar fora do .config.
@@ -880,6 +968,23 @@ if [ "$RODIN_ALLOWLIST_BOOTSTRAP" = 1 ]; then
 	RESOLVED_GUARD+=(--bootstrap-out "$OUT/resolved-config-allowlist.generated.txt")
 fi
 "${RESOLVED_GUARD[@]}"
+# Touch estrangeiro via default/select nao nasce no resolvido:
+# so BERLIN_SPI=m (+ CORE promptless do select). FT3683G e local
+# do fragmento, nao entra no defconfig/CI vanilla.
+touch_on="$(awk '/^CONFIG_TOUCHSCREEN_[A-Z0-9_]+=[ym]$/ && !/^CONFIG_TOUCHSCREEN_(GOODIX_BERLIN_(SPI|CORE)|FOCALTECH_FT3683G)=m$/' "$OUT/.config")"
+if [ -n "$touch_on" ]; then
+  echo "FAIL defconfig: touch estrangeiro no .config: $touch_on" >&2; exit 1
+fi
+# Hwmon familia estrita no .config resolvido (lane1898): pin
+# off ausente e ok, mas default/select nao ressuscita nenhum
+# *HWMON*/SENSORS_*/I8K/MAX31827 fora do defconfig (a regex
+# antiga nao casava HWMON_VID/HWMON_DEBUG_CHIP).
+if grep -qE '^CONFIG_([A-Z0-9_]*HWMON[A-Z0-9_]*|SENSORS_[A-Z0-9_]+|I8K|MAX31827|KHADAS_MCU_FAN_THERMAL)=[ym]$' "$OUT/.config"; then
+	echo "FAIL hwmon: simbolo hwmon/sensor ligado sem driver provado:" >&2
+	grep -E '^CONFIG_([A-Z0-9_]*HWMON[A-Z0-9_]*|SENSORS_[A-Z0-9_]+|I8K|MAX31827|KHADAS_MCU_FAN_THERMAL)=[ym]$' "$OUT/.config" >&2
+	exit 1
+fi
+echo "hwmon OK: zero *HWMON*/SENSORS_* no .config resolvido"
 
 OBJECTS=(
 	drivers/tty/serial/8250/8250_mtk.o

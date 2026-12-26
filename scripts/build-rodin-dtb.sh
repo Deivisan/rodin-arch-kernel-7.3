@@ -20,6 +20,8 @@ python3 "$root/scripts/check_fingerprint_disabled.py" \
 # Audio AFE fail-closed at source level too: zero dai-link/DL0/
 # FS19xx/IPIC/playback and all 6 nodes disabled (SoC + board).
 python3 "$root/scripts/check-rodin-audio-afe-disabled.py" --root "$root"
+# IOMMU/SMMU estrangeiro + core residual fora:
+# pins off x3 espelhos, censo fechado, wiring anti-orfao.
 # IOMMU/SMI fail-closed at source level too: 42-node census,
 # board overrides, zero consumer phandles, MTK_IOMMU off.
 python3 "$root/scripts/check-rodin-iommu-smi-disabled.py" --root "$root"
@@ -39,6 +41,9 @@ python3 "$root/scripts/check-rodin-apu-iommu-power.py" "$root"
 # IOMMU estrangeiro (ARM SMMU & cia) fora: pins off
 # nos 2 configs + zero compatible estrangeiro no DTS.
 python3 "$root/scripts/check-rodin-iommu-estrangeiro.py" --root "$root"
+# Hwmon estrangeiro residual fora: pins off x3 espelhos,
+# censo fechado HWMON_*/SENSORS_*/fan, wiring anti-orfao.
+python3 "$root/scripts/check-rodin-hwmon-estrangeiro.py" --root "$root"
 
 mkdir -p "$outdir"
 pre="$outdir/mt6899-rodin.pre.dts"

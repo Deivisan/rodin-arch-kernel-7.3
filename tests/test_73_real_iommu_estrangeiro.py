@@ -1,80 +1,112 @@
 #!/usr/bin/env python3
-# Lane1823: IOMMU estrangeiro (ARM SMMU & cia) fora do rodin.
-# NAO-FLASHABLE, HW=0. Mutacoes em copia temporaria; o repo real
-# nunca e tocado. Cada mutacao tem que derrubar o checker.
+"""Lane1878: IOMMU/SMMU estrangeiro + core residual fail-closed.
+
+NAO-FLASHABLE, HW=0. Guarda245 anti-Skipped: arquivo ausente e FAIL
+(assert), nunca skipTest. Mutacoes provam default/select, pin sem
+espelho, checker orfao e substring.
+"""
+import pathlib
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "scripts/check-rodin-iommu-estrangeiro.py"
 CONFIGS = ("arch/arm64/configs/rodin_defconfig",
-           "arch/arm64/configs/seed-off.config")
+           "arch/arm64/configs/seed-off.config",
+           "arch/arm64/configs/rodin-73-iommu-ext.config")
 
 
-class IommuEstrangeiroTest(unittest.TestCase):
+def run(root):
+    r = subprocess.run([sys.executable, str(CHECKER), "--root", str(root)],
+                       capture_output=True, text=True, timeout=30)
+    return r.returncode, r.stdout + r.stderr
+
+
+class IommuEstrangeiro1878(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="l1823-"))
-        self.addCleanup(shutil.rmtree, self.tmp, True)
+        # anti-Skipped: sem checker/configs o teste FALHA, nao pula
+        self.assertTrue(CHECKER.is_file(), f"checker ausente: {CHECKER}")
         for rel in CONFIGS:
+            self.assertTrue((ROOT / rel).is_file(), f"ausente: {rel}")
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="l1878-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        for rel in CONFIGS + ("scripts/ci/mini-build.sh",
+                              "scripts/build-rodin-dtb.sh"):
             dst = self.tmp / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / rel, dst)
-        dts_src = ROOT / "arch/arm64/boot/dts/mediatek"
-        dts_dst = self.tmp / "arch/arm64/boot/dts/mediatek"
-        dts_dst.mkdir(parents=True)
-        for arq in dts_src.glob("mt6899*.dts*"):
-            shutil.copyfile(arq, dts_dst / arq.name)
-
-    def roda(self):
-        return subprocess.run(
-            [sys.executable, str(CHECKER), "--root", str(self.tmp)],
-            capture_output=True, text=True).returncode
+            shutil.copy(ROOT / rel, dst)
+        # fragmento vizinho minimo + DTS minimo mediatek
+        (self.tmp / "arch/arm64/configs/rodin-73-apu.config").write_text(
+            "# CONFIG_REMOTEPROC is not set\n")
+        dts = self.tmp / "arch/arm64/boot/dts/mediatek"
+        dts.mkdir(parents=True)
+        (dts / "mt6899-rodin.dts").write_text(
+            '/dts-v1/; / { compatible = "mediatek,mt6899"; };\n')
+        (dts / "mt6899-iommu-smi.dtsi").write_text(
+            '/ { iommu@0 { compatible = "mediatek,mt6899-disp-iommu";'
+            ' status = "disabled"; }; };\n')
 
     def muta(self, rel, velho, novo):
-        path = self.tmp / rel
-        texto = path.read_text()
-        self.assertIn(velho, texto, f"{rel}: ancora ausente {velho!r}")
-        path.write_text(texto.replace(velho, novo, 1))
+        p = self.tmp / rel
+        texto = p.read_text()
+        self.assertEqual(texto.count(velho), 1, f"{rel}: {velho!r}")
+        p.write_text(texto.replace(velho, novo, 1))
 
-    def test_pristine_passa(self):
-        self.assertEqual(self.roda(), 0)
+    def test_pristine_pass(self):
+        rc, out = run(self.tmp)
+        self.assertEqual(rc, 0, out)
 
-    def test_arm_smmu_y_falha(self):
+    def test_default_select_core_religa_falha(self):
+        # select futuro religando so o core (driver segue off)
+        self.muta(CONFIGS[0], "# CONFIG_IOMMU_SUPPORT is not set",
+                  "CONFIG_IOMMU_SUPPORT=y")
+        self.assertNotEqual(run(self.tmp)[0], 0)
+
+    def test_pin_sem_espelho_seed_falha(self):
+        self.muta(CONFIGS[1], "# CONFIG_ARM_SMMU_QCOM is not set\n", "")
+        self.assertNotEqual(run(self.tmp)[0], 0)
+
+    def test_pin_sem_espelho_fragmento_falha(self):
+        self.muta(CONFIGS[2], "# CONFIG_IOMMUFD is not set",
+                  "CONFIG_IOMMUFD=m")
+        self.assertNotEqual(run(self.tmp)[0], 0)
+
+    def test_substring_pin_comentario_nao_conta(self):
+        # texto do pin dentro de comentario maior nao e pin ancorado
         self.muta(CONFIGS[0], "# CONFIG_ARM_SMMU is not set",
-                  "CONFIG_ARM_SMMU=y")
-        self.assertNotEqual(self.roda(), 0)
+                  "# nota: # CONFIG_ARM_SMMU is not set (substring)")
+        self.assertNotEqual(run(self.tmp)[0], 0)
 
-    def test_pmu_m_so_no_seed_falha(self):
-        # PMU nem depende do V3: religar so no espelho tambem cai.
-        self.muta(CONFIGS[1], "# CONFIG_ARM_SMMU_V3_PMU is not set",
-                  "CONFIG_ARM_SMMU_V3_PMU=m")
-        self.assertNotEqual(self.roda(), 0)
+    def test_substring_simbolo_longo_nao_satisfaz_curto(self):
+        # ARM_SMMU_V3 pinado nao cobre ARM_SMMU removido
+        self.muta(CONFIGS[0], "# CONFIG_ARM_SMMU is not set\n", "")
+        self.assertNotEqual(run(self.tmp)[0], 0)
 
-    def test_pin_removido_falha(self):
-        self.muta(CONFIGS[0], "# CONFIG_QCOM_IOMMU is not set\n", "")
-        self.assertNotEqual(self.roda(), 0)
+    def test_simbolo_novo_fora_do_censo_falha(self):
+        p = self.tmp / CONFIGS[0]
+        p.write_text(p.read_text() + "CONFIG_NOVO_IOMMU_XYZ=y\n")
+        self.assertNotEqual(run(self.tmp)[0], 0)
 
-    def test_pin_duplicado_falha(self):
-        self.muta(CONFIGS[0], "# CONFIG_ARM_SMMU_V3 is not set",
-                  "# CONFIG_ARM_SMMU_V3 is not set\n"
-                  "# CONFIG_ARM_SMMU_V3 is not set")
-        self.assertNotEqual(self.roda(), 0)
+    def test_checker_orfao_sem_wiring_falha(self):
+        self.muta("scripts/ci/mini-build.sh",
+                  'python3 "$ROOT/scripts/'
+                  'check-rodin-iommu-estrangeiro.py" --root "$ROOT"\n', "")
+        self.assertNotEqual(run(self.tmp)[0], 0)
 
-    def test_arch_qcom_falha(self):
-        path = self.tmp / CONFIGS[0]
-        path.write_text(path.read_text() + "CONFIG_ARCH_QCOM=y\n")
-        self.assertNotEqual(self.roda(), 0)
+    def test_compatible_estrangeiro_falha_comentario_nao(self):
+        dts = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+        dts.write_text(dts.read_text() + "/* arm,smmu-v3 citado */\n")
+        self.assertEqual(run(self.tmp)[0], 0)
+        dts.write_text(dts.read_text().replace(
+            '"mediatek,mt6899"', '"arm,smmu-v3"'))
+        self.assertNotEqual(run(self.tmp)[0], 0)
 
-    def test_compatible_smmu_no_dts_falha(self):
-        rel = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
-        path = self.tmp / rel
-        path.write_text(path.read_text() +
-                        '\n/ { smmu { compatible = "arm,smmu-v3"; }; };\n')
-        self.assertNotEqual(self.roda(), 0)
+    def test_arquivo_ausente_falha_nao_skip(self):
+        (self.tmp / CONFIGS[2]).unlink()
+        self.assertNotEqual(run(self.tmp)[0], 0)
 
 
 if __name__ == "__main__":

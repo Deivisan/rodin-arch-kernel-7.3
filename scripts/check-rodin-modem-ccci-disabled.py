@@ -7,8 +7,15 @@
 # dtsi E re-pinados disabled em mt6899-rodin.dts, sem clocks/
 # power-domains/supplies pendurados (provider nao portado), sem
 # nos ccci-scp/slbc descritos (size/compatible desconhecidos) e
-# sem simbolo CCCI habilitado no defconfig. Qualquer flip quebra
-# aqui antes de virar credito de placar ou boot.
+# sem simbolo CCCI habilitado no defconfig. Lane1918: o stack
+# estrangeiro WWAN/RMNET (modem PCIe/Qualcomm, sem provider no
+# rodin) estava =m no defconfig+seed, sem fragmento espelho e
+# fora deste checker (orfao: CI so roda tests/test_73_real_*.py).
+# Agora os 3 espelhos (defconfig, seed-off, fragmento
+# modem-failclosed) pinam o mesmo conjunto OFF exato e qualquer
+# simbolo da familia modem habilitado em qualquer espelho, pin
+# apagado ou divergencia entre espelhos quebra aqui antes de
+# virar credito de placar ou boot.
 # Usage: check-rodin-modem-ccci-disabled.py [tree-root]
 # Exit 0 = PASS, 1 = FAIL com motivos.
 import pathlib
@@ -18,6 +25,18 @@ import sys
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899-modem.dtsi"
 RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
+SEED = "arch/arm64/configs/seed-off.config"
+FRAGMENT = "arch/arm64/configs/rodin-73-modem-failclosed.config"
+MIRRORS = (DEFCONFIG, SEED, FRAGMENT)
+# Conjunto OFF exato pinado nos 3 espelhos (medido na base
+# 7f75f7fa: WWAN=m e RMNET=m em defconfig+seed, WWAN_DEBUGFS
+# off, nenhum fragmento citava a familia).
+OFF_PINS = ("RMNET", "WWAN", "WWAN_DEBUGFS")
+# Familia modem estrangeira: habilitada em qualquer espelho =
+# FAIL, mesmo simbolo novo fora do canon (T7XX/MHI/CCCI...).
+MODEM_FAMILY = re.compile(
+    r"^(?:# )?CONFIG_([A-Z0-9_]*(?:CCCI|WWAN|RMNET|T7XX|MHI)[A-Z0-9_]*)"
+    r"(?:=([ym])| is not set)$", re.M)
 # label -> (node, compatible, reg exato sem espacos)
 NODES = {
     "mddriver": ("mddriver@d180000", "mediatek,mddriver",
@@ -40,8 +59,8 @@ def _node_body(dtsi, label, node):
 
 def check_texts(txt):
     """txt: {rel: conteudo} -> lista de erros (vazia = PASS)."""
-    errs = [f"missing file {rel}" for rel in (DTSI, RODIN, DEFCONFIG)
-            if rel not in txt]
+    errs = [f"missing file {rel}"
+            for rel in (DTSI, RODIN) + MIRRORS if rel not in txt]
     if errs:
         return errs
     dtsi, rodin, cfg = txt[DTSI], txt[RODIN], txt[DEFCONFIG]
@@ -77,6 +96,30 @@ def check_texts(txt):
     for sym in re.findall(r"^CONFIG_([A-Z0-9_]*CCCI[A-Z0-9_]*)=[ym]",
                           cfg, re.M):
         errs.append(f"CONFIG_{sym} habilitado sem driver CCCI")
+    # 3 espelhos: mesmo conjunto da familia, tudo OFF explicito.
+    seen = {}
+    for rel in MIRRORS:
+        found = {}
+        for sym, val in MODEM_FAMILY.findall(txt[rel]):
+            if sym in found:
+                errs.append(f"{rel}: CONFIG_{sym} duplicado")
+            found[sym] = val or "n"
+            if val:
+                errs.append(f"{rel}: CONFIG_{sym}={val} modem "
+                            "estrangeiro sem provider")
+        seen[rel] = found
+        for pin in OFF_PINS:
+            if found.get(pin) != "n":
+                errs.append(f"{rel}: pin OFF CONFIG_{pin} ausente "
+                            "ou habilitado")
+        extra = sorted(set(found) - set(OFF_PINS))
+        if extra:
+            errs.append(f"{rel}: simbolo modem fora do canon "
+                        + ",".join(extra))
+    if len({tuple(sorted(v.items())) for v in seen.values()}) != 1:
+        errs.append("espelhos modem divergentes: "
+                    + "; ".join(f"{r}={sorted(v.items())}"
+                                for r, v in seen.items()))
     return errs
 
 
@@ -84,7 +127,7 @@ def main(argv):
     root = pathlib.Path(argv[1]) if len(argv) > 1 else \
         pathlib.Path(__file__).resolve().parents[1]
     txt = {rel: (root / rel).read_text()
-           for rel in (DTSI, RODIN, DEFCONFIG)
+           for rel in (DTSI, RODIN) + MIRRORS
            if (root / rel).is_file()}
     errs = check_texts(txt)
     if errs:
@@ -92,7 +135,7 @@ def main(argv):
         return 1
     print("PASS modem-ccci mddriver/ccifdriver/dpmaif disabled "
           "dtsi+rodin sem provider pendurado sem ccci-scp/slbc "
-          "defconfig sem CCCI HW=0")
+          "WWAN/RMNET OFF exato nos 3 espelhos HW=0")
     return 0
 
 

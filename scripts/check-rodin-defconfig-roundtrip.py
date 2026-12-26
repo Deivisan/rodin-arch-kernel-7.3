@@ -91,9 +91,36 @@ FOREIGN_PREFIXES = (
     "MEGARAID_", "SCSI_MPT3SAS", "SCSI_SAS_ATA", "AHCI_", "PATA_",
     "MEDIATEK_MT6577_AUXADC", "DRM_ETNAVIV", "DRM_LIMA",
     "DRM_NOUVEAU",
+    "INTERCONNECT",
 )
 # Exatos sem prefixo seguro ("ATA" pegaria ATALK): familia ATA inteira.
 FOREIGN_EXACT = frozenset({"ATA", "SCSI_SAS_ATA"})
+# Lane1916: codec/machine SND_SOC estrangeiro residual. Os prefixos
+# acima cobrem MT81/MT83/FSL/XILINX/MSM/WCD/WSA/RK (20 pins =m), mas
+# 29 pins escapavam sem espelho no DEBT nem em checker nenhum:
+# codecs AK/DA/ES/GTM/MAX/NAU/RT/TAS/TLV/WM, SIMPLE_*, USB e o SOF
+# de outro SoC (SOF_MT8186/MT8195 fogem do prefixo SND_SOC_MT81).
+# Nenhum e a peca do rodin (AFE MT6899 + codec MT6368 seguem off,
+# zero playback DL0/FS19xx). Conjunto exato com valor: pin novo,
+# flip =m->=y ou pin apagado de um espelho reprova; quitar = tirar
+# dos 2 espelhos (defconfig+seed-off) e daqui no mesmo commit.
+FOREIGN_CODEC = {
+    "SND_SOC_AK4613": "m", "SND_SOC_AK4619": "m",
+    "SND_SOC_DA7213": "m", "SND_SOC_ES7134": "m",
+    "SND_SOC_ES7241": "m", "SND_SOC_ES8316": "m",
+    "SND_SOC_ES8328_I2C": "m", "SND_SOC_GTM601": "m",
+    "SND_SOC_MAX98090": "m", "SND_SOC_NAU8822": "m",
+    "SND_SOC_RT5640": "m", "SND_SOC_RT5659": "m",
+    "SND_SOC_SIMPLE_AMPLIFIER": "m", "SND_SOC_SIMPLE_MUX": "m",
+    "SND_SOC_SOF_MT8186": "m", "SND_SOC_SOF_MT8195": "m",
+    "SND_SOC_SOF_MTK_TOPLEVEL": "y", "SND_SOC_SOF_OF": "m",
+    "SND_SOC_SOF_TOPLEVEL": "y", "SND_SOC_TAS2552": "m",
+    "SND_SOC_TAS571X": "m", "SND_SOC_TLV320AIC32X4_I2C": "m",
+    "SND_SOC_TLV320AIC3X_I2C": "m", "SND_SOC_USB": "m",
+    "SND_SOC_WM8524": "m", "SND_SOC_WM8904": "m",
+    "SND_SOC_WM8960": "m", "SND_SOC_WM8962": "m",
+    "SND_SOC_WM8978": "m",
+}
 # Teste dentro da config de producao (KUNIT & cia).
 TEST_SUFFIX = ("_KUNIT_TEST", "_KUNIT_TESTS", "_TEST", "_TESTS")
 TEST_EXACT = frozenset("KUNIT KUNIT_TEST UAPI_HEADER_TEST REGMAP_KUNIT".split())
@@ -142,7 +169,9 @@ USB_NET_DRIVERS USB_USBNET
 # assinatura carrega (ausencia do _FORCE entra via REQUIRED_ON).
 REQUIRED_ON = frozenset("MODULE_SIG_FORCE".split())
 
-# Divida exata da base auditada (2026-12-26, 1501 linhas/1465 simb.).
+# Divida exata da base auditada (lane1916 re-mediu 7f75f7fa: 1470
+# linhas/1420 simb.; +29 FOREIGN-CODEC e 9 findings que o checker
+# orfao ja tinha fora do DEBT, registrados sem tocar config).
 # Gerada por --dump-findings e conferida a mao; ver docs/AUDIT.md.
 DEBT = frozenset("""
 ABSENT-UNKNOWN:DEVKMEM@rodin_defconfig
@@ -151,70 +180,46 @@ ABSENT-UNKNOWN:GPIO_SYSFS@rodin_defconfig
 ABSENT-UNKNOWN:KDB@rodin_defconfig
 ABSENT-UNKNOWN:KGDB@rodin_defconfig
 ABSENT-UNKNOWN:MODULE_FORCE_LOAD@rodin_defconfig
-ABSENT-UNKNOWN:PERF_EVENTS@rodin_defconfig
 ABSENT-UNKNOWN:PROC_KCORE@rodin_defconfig
 ABSENT-UNKNOWN:UPROBES@rodin_defconfig
 BPF-UNPRIV-ON@rodin_defconfig
 CMDLINE:bootconfig@rodin_defconfig
-CMDLINE:console=ttynull@rodin_defconfig
 CMDLINE:kasan.@rodin_defconfig
-DEBUG-ACT:DEBUG_FS=y@rodin_defconfig
 DEBUG-ACT:DYNAMIC_DEBUG_CORE=y@rodin_defconfig
 DEBUG-ACT:IKCONFIG_PROC=y@rodin_defconfig
 DEBUG-ACT:IKHEADERS=m@rodin_defconfig
 DEBUG-ACT:KPROBES=y@rodin_defconfig
 EMPTY-FRAGMENT@rodin-73-hw-ccf-voter.config
 FOREIGN-DRIVER:DRM_MEDIATEK=m@rodin_defconfig
-FOREIGN-DRIVER:DRM_MEDIATEK_DP=m@rodin_defconfig
-FOREIGN-DRIVER:DRM_MEDIATEK_HDMI=m@rodin_defconfig
-FOREIGN-DRIVER:DRM_MEDIATEK_HDMI_V2=m@rodin_defconfig
-FOREIGN-DRIVER:MMC_ARMMMCI=y@rodin_defconfig
-FOREIGN-DRIVER:MMC_DW_EXYNOS=y@rodin_defconfig
-FOREIGN-DRIVER:MMC_DW_HI3798CV200=y@rodin_defconfig
-FOREIGN-DRIVER:MMC_DW_K3=y@rodin_defconfig
-FOREIGN-DRIVER:MTK_ADSP_IPC=m@rodin_defconfig
-FOREIGN-DRIVER:MTK_ADSP_MBOX=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_CMDQ=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_DEVAPC=m@rodin_defconfig
-FOREIGN-DRIVER:PWM_MEDIATEK=m@rodin_defconfig
-FOREIGN-DRIVER:PWM_MTK_DISP=m@rodin_defconfig
-FOREIGN-DRIVER:SCSI_HISI_SAS=y@rodin_defconfig
-FOREIGN-DRIVER:SCSI_HISI_SAS_PCI=y@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_FSL_ASRC=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_FSL_EASRC=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_FSL_MICFIL=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_MSM8916_WCD_DIGITAL=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_MT8183=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_MT8183_DA7219_MAX98357A=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_MT8183_MT6358_TS3A227E_MAX98357A=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_MT8188=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_MT8192=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_MT8195=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_MT8365=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_WCD9335=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_XILINX_AUDIO_FORMATTER=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_XILINX_I2S=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_XILINX_SPDIF=m@rodin_defconfig
-FRAG-ONLY-UNCLASSIFIED:CMA=n@rodin-73-power-failclosed.config
-FRAG-ONLY-UNCLASSIFIED:CMA=n@rodin-73-reserved-memory.config
-FRAG-ONLY-UNCLASSIFIED:DMA_CMA=n@rodin-73-power-failclosed.config
-FRAG-ONLY-UNCLASSIFIED:DMA_CMA=n@rodin-73-reserved-memory.config
-FRAG-ONLY-UNCLASSIFIED:PSTORE=n@rodin-73-power-failclosed.config
-FRAG-ONLY-UNCLASSIFIED:PSTORE=n@rodin-73-ramoops.config
 HEADER-CONTRADICTION@rodin_defconfig
-HEADER-LINECOUNT:claim=1451,actual=1467@rodin_defconfig
+LOCAL-IN-DEFCONFIG:ARM_MEDIATEK_CPUFREQ_HW=m@rodin_defconfig
+LOCAL-IN-DEFCONFIG:DRM_MEDIATEK_DSI_MT6899=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:LEDS_AW21024=m@rodin_defconfig
+LOCAL-IN-DEFCONFIG:MTK_APUSYS_MDLA_SUPPORT=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:MTK_APUSYS_SUPPORT=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:MTK_APUSYS_VPU=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:MTK_COMBO=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:MTK_COMBO_CHIP_CONSYS_6899=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:MTK_CONNSYS_MT6899=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:MTK_MT6899_LVTS_THERMAL=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:MTK_SCPSYS_PM_DOMAINS=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:MTK_SCP_MT6899=n@rodin_defconfig
 LOCAL-IN-DEFCONFIG:MTK_SENINF=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:PHY_MTK_MIPI_DPHY_MT6899=n@rodin_defconfig
+LOCAL-IN-DEFCONFIG:TOUCHSCREEN_FOCALTECH_FT3683G=m@rodin_defconfig
 LOCAL-IN-DEFCONFIG:VIDEO_MTK_CAMSYS=n@rodin_defconfig
 MODPROBE-PATH:"/system/bin/modprobe"@rodin_defconfig
 NO-NAO-FLASHABLE@rodin-73-hw-ccf-voter.config
 PANIC-REBOOT:PANIC_TIMEOUT=-1@rodin_defconfig
 RAW-HW:INPUT_UINPUT=y@rodin_defconfig
+RAW-HW:USB_CONFIGFS_F_HID=y@rodin-73-usb.config
 RAW-HW:USB_CONFIGFS_F_HID=y@rodin_defconfig
-RAW-HW:USB_CONFIGFS_F_UAC2=y@rodin_defconfig
+RAW-HW:USB_CONFIGFS_MASS_STORAGE=y@rodin-73-usb.config
 RAW-HW:USB_CONFIGFS_MASS_STORAGE=y@rodin_defconfig
 REQUIRED-ON-MISSING:MODULE_SIG_FORCE=absent@rodin_defconfig
 RESOLVED-MISSING@defconfig
-STORAGE-BUILTIN:BLK_DEV_SD=y@rodin_defconfig
 STORAGE-BUILTIN:MMC=y@rodin_defconfig
 STORAGE-BUILTIN:MMC_MTK=y@rodin_defconfig
 STORAGE-BUILTIN:SCSI_UFSHCD=y@rodin_defconfig
@@ -289,6 +294,12 @@ def check_actuation(cfg, label, findings):
         if sym in STORAGE_BUILTIN and val == "y":
             findings.add(f"STORAGE-BUILTIN:{sym}=y@{label}")
         if sym in FOREIGN_EXACT or sym.startswith(FOREIGN_PREFIXES):
+            findings.add(f"FOREIGN-DRIVER:{sym}={val}@{label}")
+        elif sym in FOREIGN_CODEC:
+            findings.add(f"FOREIGN-CODEC:{sym}={val}@{label}")
+        elif sym.startswith("SND_SOC_"):
+            # Codec/machine novo fora do canon exato: estrangeiro
+            # ate prova contraria (HW=0, zero playback).
             findings.add(f"FOREIGN-DRIVER:{sym}={val}@{label}")
         if sym in TEST_EXACT or sym.endswith(TEST_SUFFIX):
             findings.add(f"TEST-IN-PROD:{sym}={val}@{label}")
@@ -371,6 +382,23 @@ def audit(root, resolved_path):
                     sym not in FRAG_DEFAULT_OK:
                 findings.add(f"FRAG-ONLY-UNCLASSIFIED:{sym}={val}"
                              f"@{frag.name}")
+    # Lane1916: seed-off.config e o 2o espelho do defconfig, mas o
+    # roundtrip nunca o lia: pin SND_SOC apagado/flipado so nele
+    # passava sem espelho. Conjunto SND_SOC tem de ser identico.
+    seed_path = cfg_dir / "seed-off.config"
+    if seed_path.is_file():
+        seed, _ = parse(seed_path.read_text(), "seed-off.config",
+                        findings)
+        snd_defc = {s: v for s, v in defc.items()
+                    if s.startswith("SND_SOC")}
+        snd_seed = {s: v for s, v in seed.items()
+                    if s.startswith("SND_SOC")}
+        for sym in sorted(set(snd_defc) | set(snd_seed)):
+            if snd_defc.get(sym) != snd_seed.get(sym):
+                findings.add(
+                    f"SND-MIRROR:{sym}:defc="
+                    f"{snd_defc.get(sym, 'absent')},seed="
+                    f"{snd_seed.get(sym, 'absent')}@seed-off.config")
     stats = {"lines": len(text.splitlines()), "symbols": len(defc),
              "y": sum(v == "y" for v in defc.values()),
              "m": sum(v == "m" for v in defc.values()),

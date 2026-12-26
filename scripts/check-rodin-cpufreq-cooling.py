@@ -59,6 +59,9 @@ DRIVER = "drivers/cpufreq/mediatek-cpufreq-hw.c"
 # label -> proof reference. Empty: no cooler has HW proof today.
 PROVEN_COOLERS = {}
 REQUIRED = {"CPU_FREQ": "y", "CPU_FREQ_GOV_SCHEDUTIL": "y",
+            "CPU_FREQ_STAT": "y", "CPU_FREQ_GOV_PERFORMANCE": "y",
+            "CPU_FREQ_DEFAULT_GOV_SCHEDUTIL": "y",
+            "CPU_FREQ_GOV_ATTR_SET": "y",
             "PM_OPP": "y", "ARM_MEDIATEK_CPUFREQ_HW": "m",
             "THERMAL": "y", "THERMAL_OF": "y",
             "THERMAL_GOV_STEP_WISE": "y", "THERMAL_NETLINK": "y"}
@@ -81,6 +84,12 @@ FORBIDDEN_ON = [
     "ARM_TEGRA194_CPUFREQ", "ARM_TI_CPUFREQ",
     "CPU_FREQ_GOV_USERSPACE", "CPU_FREQ_GOV_POWERSAVE",
     "CPU_FREQ_GOV_ONDEMAND", "CPU_FREQ_GOV_CONSERVATIVE",
+    # Default-governor choice alternatives + hidden common: a
+    # DEFAULT_GOV_* flip selects its governor past the pins above.
+    "CPU_FREQ_DEFAULT_GOV_PERFORMANCE",
+    "CPU_FREQ_DEFAULT_GOV_POWERSAVE", "CPU_FREQ_DEFAULT_GOV_USERSPACE",
+    "CPU_FREQ_DEFAULT_GOV_ONDEMAND",
+    "CPU_FREQ_DEFAULT_GOV_CONSERVATIVE", "CPU_FREQ_GOV_COMMON",
     # Cooling-registering: no proven cooler/trip/map.
     "CPU_THERMAL", "DEVFREQ_THERMAL", "CPU_IDLE_THERMAL",
     "THERMAL_GOV_POWER_ALLOCATOR", "THERMAL_GOV_FAIR_SHARE",
