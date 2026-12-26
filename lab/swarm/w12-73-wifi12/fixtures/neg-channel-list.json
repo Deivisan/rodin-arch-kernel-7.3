@@ -1,0 +1,232 @@
+{
+  "expect": "FAIL",
+  "manifest": {
+    "schema": "w12-73-wifi12/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes": false,
+    "executes": false,
+    "verdict": "NAO-FLASHABLE",
+    "hw_percent": 0,
+    "offline_percent": 100,
+    "locks": [
+      "rf-on",
+      "scan",
+      "connect",
+      "regdom-set",
+      "channel-set",
+      "tx-power-set",
+      "module-load",
+      "firmware-load",
+      "flash",
+      "reboot",
+      "ufs-write"
+    ],
+    "prerequisite": {
+      "lane": "w6-73-wifi6",
+      "closure_status": "complete-offline",
+      "evidence": {
+        "rc": 0,
+        "sha256": "53da563c8b939494582821283d87169236e92b1e54000ce0de31cb0ad9ecb655",
+        "ref": "docs/swarm/w6-73-wifi6.md"
+      }
+    },
+    "gates": {
+      "G0": {
+        "status": "pass",
+        "evidence": {
+          "rc": 0,
+          "sha256": "fd165bbd6d7db90033e3e2012d618da67ba46305db31fcd047bea93f1403624c",
+          "ref": "docs/swarm/w12-73-wifi12.md"
+        }
+      },
+      "G1": {
+        "status": "pass",
+        "evidence": {
+          "rc": 0,
+          "sha256": "7331349bc6068e75ef8e6a6fb5c4cd066e94ecfaffe235e504d726b517ac5527",
+          "ref": "lab/swarm/w12-73-wifi12/G1.md"
+        }
+      },
+      "G2": {
+        "status": "pass",
+        "evidence": {
+          "rc": 0,
+          "sha256": "35902929c36e216434a965a4ae39125a0d5aa230486861a120a246a98361da56",
+          "ref": "lab/swarm/w12-73-wifi12/G2.md"
+        }
+      },
+      "G3": {
+        "status": "pass",
+        "evidence": {
+          "rc": 0,
+          "sha256": "c0209cc61e7bcbef0781a23367a6e669834410aa0f55c24f7243139604abc95a",
+          "ref": "lab/swarm/w12-73-wifi12/G3.md"
+        }
+      },
+      "G4": {
+        "status": "pass",
+        "evidence": {
+          "rc": 0,
+          "sha256": "7aa829b76fd33ca7efa7524fcb7f603be1aca210cfe12cc4d39365f758d2068c",
+          "ref": "lab/swarm/w12-73-wifi12/G4.md"
+        }
+      },
+      "G5": {
+        "status": "blocked",
+        "evidence": null
+      }
+    },
+    "cfg80211": {
+      "ops": [
+        {
+          "name": "scan",
+          "status": "verified"
+        },
+        {
+          "name": "connect",
+          "status": "enabled-design"
+        },
+        {
+          "name": "disconnect",
+          "status": "enabled-design"
+        },
+        {
+          "name": "auth",
+          "status": "enabled-design"
+        },
+        {
+          "name": "assoc",
+          "status": "enabled-design"
+        },
+        {
+          "name": "deauth",
+          "status": "enabled-design"
+        },
+        {
+          "name": "disassoc",
+          "status": "enabled-design"
+        },
+        {
+          "name": "set_wiphy_params",
+          "status": "enabled-design"
+        },
+        {
+          "name": "set_tx_power",
+          "status": "disabled-design"
+        },
+        {
+          "name": "get_station",
+          "status": "enabled-design"
+        },
+        {
+          "name": "dump_survey",
+          "status": "enabled-design"
+        },
+        {
+          "name": "remain_on_channel",
+          "status": "disabled-design"
+        },
+        {
+          "name": "mgmt_tx",
+          "status": "disabled-design"
+        },
+        {
+          "name": "start_ap",
+          "status": "forbidden-design"
+        },
+        {
+          "name": "join_ibss",
+          "status": "forbidden-design"
+        },
+        {
+          "name": "join_mesh",
+          "status": "forbidden-design"
+        }
+      ],
+      "wiphy_name": null,
+      "scan_privacy": "required",
+      "rfkill_policy": "required",
+      "mgmt_tx_policy": "bounded-required",
+      "remain_on_channel_policy": "bounded-required",
+      "survey_redaction": true
+    },
+    "bands": {
+      "bands": [
+        {
+          "name": "band-2ghz",
+          "status": "verified"
+        },
+        {
+          "name": "band-5ghz",
+          "status": "enabled-design"
+        },
+        {
+          "name": "band-6ghz",
+          "status": "disabled-design"
+        }
+      ],
+      "channels": null,
+      "channel_list": [
+        999
+      ],
+      "center_freq_mhz": null,
+      "bandwidth_mhz": null,
+      "tx_power_dbm": null,
+      "dfs_policy": "required",
+      "cac_policy": "required",
+      "channel_switch_policy": "forbidden-design"
+    },
+    "regdom": {
+      "regdom": null,
+      "country_code": null,
+      "alpha2": null,
+      "dfs_region": null,
+      "regdom_source": "kernel-regdb",
+      "hint_policy": "fail-closed-required",
+      "custom_regdom": "forbidden-design",
+      "regdb_signature": "required",
+      "reg_change_policy": "apply-fail-closed-required",
+      "fallback_policy": "world-restrictive-required"
+    },
+    "interfaces": {
+      "types": [
+        {
+          "name": "managed",
+          "status": "verified"
+        },
+        {
+          "name": "ap",
+          "status": "forbidden-design"
+        },
+        {
+          "name": "adhoc",
+          "status": "forbidden-design"
+        },
+        {
+          "name": "mesh",
+          "status": "forbidden-design"
+        },
+        {
+          "name": "monitor",
+          "status": "forbidden-design"
+        },
+        {
+          "name": "p2p-client",
+          "status": "disabled-design"
+        },
+        {
+          "name": "p2p-go",
+          "status": "forbidden-design"
+        }
+      ],
+      "interface_name": null,
+      "virtual_interface_limit": 2,
+      "mac_randomization": "required",
+      "reg_change_event": "handled-required",
+      "scan_result_redaction": true
+    }
+  }
+}
