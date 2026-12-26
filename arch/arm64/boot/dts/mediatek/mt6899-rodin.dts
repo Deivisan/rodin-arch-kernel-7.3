@@ -9,7 +9,7 @@
  * Scope of this lane: exactly one peripheral enabled, uart0 (vendor
  * serial@11001000, GIC_SPI 761, mediatek,mt6577-uart -- the same
  * compatible the 7.3 tree already binds in 8250_mtk.c, including its
- * OF_EARLYCON_DECLARE).  uart1-uart3, apdma and pericfg_ao_clk stay
+ * OF_EARLYCON_DECLARE).  uart1-uart3, apdma, pericfg_ao_clk and pio stay
  * explicitly disabled below; every other SoC block is simply not
  * described yet.  Do not flip any of them to "okay" without its driver
  * ported and measured on the deivihome build first.
@@ -63,5 +63,9 @@
 };
 
 &pericfg_ao_clk {
+	status = "disabled";
+};
+
+&pio {
 	status = "disabled";
 };

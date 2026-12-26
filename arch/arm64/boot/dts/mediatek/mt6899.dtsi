@@ -339,6 +339,52 @@
 			status = "disabled";
 		};
 
+
+		/*
+		 * Vendor pinctrl (mt6899.dts:7997, kernel_device_modules-6.6):
+		 * mediatek,mt6899-pinctrl, gpio base 0x10005000 plus 15 iocfg
+		 * windows, 235 GPIOs.  Disabled: no mt6899 pinctrl driver in
+		 * 7.3 yet, and no pinmux group is described, so nothing may
+		 * claim or reconfigure a pin through this node.  Vendor
+		 * mediatek,eint = <&eint> (apirq@11ce0000,
+		 * mediatek,mt6983-eint) is omitted until the EINT block is
+		 * ported; referencing an undescribed node would not compile
+		 * and inventing it here would fake interrupt routing.
+		 */
+		pio: pinctrl@10005000 {
+			compatible = "mediatek,mt6899-pinctrl";
+			reg = <0 0x10005000 0 0x1000>,
+			      <0 0x11b30000 0 0x1000>,
+			      <0 0x11b40000 0 0x1000>,
+			      <0 0x11b50000 0 0x1000>,
+			      <0 0x11c30000 0 0x1000>,
+			      <0 0x11d40000 0 0x1000>,
+			      <0 0x11d50000 0 0x1000>,
+			      <0 0x11d60000 0 0x1000>,
+			      <0 0x11d70000 0 0x1000>,
+			      <0 0x11e10000 0 0x1000>,
+			      <0 0x11e20000 0 0x1000>,
+			      <0 0x11e50000 0 0x1000>,
+			      <0 0x11eb0000 0 0x1000>,
+			      <0 0x11f20000 0 0x1000>,
+			      <0 0x11f50000 0 0x1000>,
+			      <0 0x11f60000 0 0x1000>;
+			reg-names = "gpio",
+				    "iocfg_rt1", "iocfg_rt2", "iocfg_rt3",
+				    "iocfg_rb",
+				    "iocfg_bl", "iocfg_bm1", "iocfg_br",
+				    "iocfg_bm2",
+				    "iocfg_lm1", "iocfg_lm2", "iocfg_lm3",
+				    "iocfg_lb",
+				    "iocfg_tl", "iocfg_tm1", "iocfg_tm2";
+			gpio-controller;
+			#gpio-cells = <2>;
+			gpio-ranges = <&pio 0 0 235>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+			status = "disabled";
+		};
+
 		uart0: serial@11001000 {
 			compatible = "mediatek,mt6577-uart";
 			reg = <0 0x11001000 0 0x1000>;
