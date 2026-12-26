@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "compartilhamento.lane",
+    "valor": "w9-73-outra"
+  }
+}

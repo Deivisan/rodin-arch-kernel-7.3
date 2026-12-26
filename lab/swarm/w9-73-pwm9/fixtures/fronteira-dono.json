@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "fronteiras.fronteiras.1.dono_73",
+    "valor": "vibrator_haptics"
+  }
+}

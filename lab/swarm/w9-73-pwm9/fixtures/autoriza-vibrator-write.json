@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "compartilhamento.authorizes_vibrator_write",
+    "valor": true
+  }
+}

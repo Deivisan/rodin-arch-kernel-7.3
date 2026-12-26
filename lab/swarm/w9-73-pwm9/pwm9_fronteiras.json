@@ -1,0 +1,55 @@
+{
+  "lane": "w9-73-pwm9",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_PWM9_SHARING_HW",
+  "authorizes_load": false,
+  "authorizes_flash": false,
+  "authorizes_pwm_write": false,
+  "authorizes_sysfs_write": false,
+  "authorizes_backlight_write": false,
+  "authorizes_vibrator_write": false,
+  "flashable": false,
+  "prova_hw": 0,
+  "fronteiras": [
+    {
+      "id": "backlight_disp",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "vibrator_haptics",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "pwm_core_sysfs",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "pinctrl_clock_mux",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "pmic_isink_alternativa",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "userspace_thermal",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    }
+  ],
+  "periodo_ns": null,
+  "duty_ns": null,
+  "frequencia_hz": null
+}

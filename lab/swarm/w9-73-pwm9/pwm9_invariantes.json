@@ -1,0 +1,100 @@
+{
+  "lane": "w9-73-pwm9",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_PWM9_SHARING_HW",
+  "authorizes_load": false,
+  "authorizes_flash": false,
+  "authorizes_pwm_write": false,
+  "authorizes_sysfs_write": false,
+  "authorizes_backlight_write": false,
+  "authorizes_vibrator_write": false,
+  "flashable": false,
+  "prova_hw": 0,
+  "invariantes": [
+    {
+      "id": "periodo_positivo_provado",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "duty_entre_zero_e_periodo",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "zero_duty_significado_polaridade",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "atualizacao_atomica_periodo_duty",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "exclusao_mutua_backlight_vibrator",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "clock_refcount_compartilhado",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "suspend_resume_restaura_dono",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "enable_disable_ordem_segura",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "sem_glitch_runt_pulse",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "frequencia_sem_flicker_nem_audivel",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "mapa_vibrator_amplitude_duty",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "mapa_backlight_brilho_duty",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "sysfs_permissao_e_escrita",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "fail_safe_off_em_erro_thermal",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    }
+  ]
+}

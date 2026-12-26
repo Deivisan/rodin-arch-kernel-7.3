@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "compartilhamento.estado_atual.periodo_ns",
+    "valor": 1000000
+  }
+}

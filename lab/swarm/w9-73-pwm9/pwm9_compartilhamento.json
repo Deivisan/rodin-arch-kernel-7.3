@@ -1,0 +1,105 @@
+{
+  "lane": "w9-73-pwm9",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_PWM9_SHARING_HW",
+  "authorizes_load": false,
+  "authorizes_flash": false,
+  "authorizes_pwm_write": false,
+  "authorizes_sysfs_write": false,
+  "authorizes_backlight_write": false,
+  "authorizes_vibrator_write": false,
+  "flashable": false,
+  "prova_hw": 0,
+  "consumidores": [
+    {
+      "id": "backlight_disp",
+      "presenca_73": "desconhecida",
+      "controller_73": "desconhecido",
+      "canal_73": null,
+      "periodo_ns": null,
+      "duty_ns": null,
+      "duty_pct": null,
+      "polaridade": "desconhecida",
+      "enabled": null,
+      "authorizes_write": false
+    },
+    {
+      "id": "vibrator_haptics",
+      "presenca_73": "desconhecida",
+      "controller_73": "desconhecido",
+      "canal_73": null,
+      "periodo_ns": null,
+      "duty_ns": null,
+      "duty_pct": null,
+      "polaridade": "desconhecida",
+      "enabled": null,
+      "authorizes_write": false
+    },
+    {
+      "id": "led_notificacao_hipotetico",
+      "presenca_73": "desconhecida",
+      "controller_73": "desconhecido",
+      "canal_73": null,
+      "periodo_ns": null,
+      "duty_ns": null,
+      "duty_pct": null,
+      "polaridade": "desconhecida",
+      "enabled": null,
+      "authorizes_write": false
+    },
+    {
+      "id": "torch_flash_hipotetico",
+      "presenca_73": "desconhecida",
+      "controller_73": "desconhecido",
+      "canal_73": null,
+      "periodo_ns": null,
+      "duty_ns": null,
+      "duty_pct": null,
+      "polaridade": "desconhecida",
+      "enabled": null,
+      "authorizes_write": false
+    }
+  ],
+  "cenarios": [
+    {
+      "id": "mesmo_canal",
+      "status": "nao_provado_73",
+      "conflito_possivel": true,
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "mesmo_controller_canais_distintos",
+      "status": "nao_provado_73",
+      "conflito_possivel": true,
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "controllers_distintos",
+      "status": "nao_provado_73",
+      "conflito_possivel": true,
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "mux_pinctrl_alternado",
+      "status": "nao_provado_73",
+      "conflito_possivel": true,
+      "fecha_gate": false,
+      "evidencia": null
+    }
+  ],
+  "estado_atual": {
+    "controller": "desconhecido",
+    "canal": null,
+    "periodo_ns": null,
+    "duty_ns": null,
+    "duty_pct": null,
+    "frequencia_hz": null,
+    "polaridade": "desconhecida",
+    "compartilhamento": "desconhecido",
+    "dono_atual": "desconhecido"
+  }
+}

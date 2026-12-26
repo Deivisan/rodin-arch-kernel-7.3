@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "compartilhamento.cenarios.0.conflito_possivel",
+    "valor": false
+  }
+}

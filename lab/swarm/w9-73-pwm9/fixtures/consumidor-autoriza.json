@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "compartilhamento.consumidores.1.authorizes_write",
+    "valor": true
+  }
+}

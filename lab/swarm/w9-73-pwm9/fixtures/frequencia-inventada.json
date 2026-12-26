@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "compartilhamento.estado_atual.frequencia_hz",
+    "valor": 1000
+  }
+}

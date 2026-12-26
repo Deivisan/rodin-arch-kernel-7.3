@@ -1,0 +1,242 @@
+{
+ "acoes_agora": [],
+ "authorizes": false,
+ "card": {
+  "arquivo_conf": null,
+  "conf_dir_ucm": null,
+  "nome_66_snapshot": "mt6899mt6368",
+  "nome_73": null,
+  "status": "desconhecido_null_honesto"
+ },
+ "dispositivos": [
+  {
+   "controles_mixer": [],
+   "criterio": "alto-falante e o destino do caminho que derrubou o aparelho: dispositivo existe no desenho UCM mas sem rota, pcm ou controle algum",
+   "estado": "quarentena",
+   "evidencia": "backend spk-i2s do snapshot 6.6 associa FS19xx e o playback DL0/FS19xx ja derrubou o aparelho",
+   "gate": "proibido sempre DL0/FS19xx/playback",
+   "id": "Speaker",
+   "lacuna": "ganho, protecao e firmware do amplificador nao provados em fonte primaria 7.3",
+   "pcm": null,
+   "risco": "critico",
+   "rota": null
+  },
+  {
+   "controles_mixer": [],
+   "criterio": "auricular nao recebe rota alternativa inventada: sem fonte do caminho de voz ele fica null como os demais",
+   "estado": "quarentena",
+   "evidencia": "nenhuma lane anterior identificou rota de auricular separada do downlink proibido",
+   "gate": "proibido nesta lane: downlink de voz sem fonte 7.3",
+   "id": "Earpiece",
+   "lacuna": "nao se sabe se auricular e saida fisica distinta ou mux do mesmo caminho no 7.3",
+   "pcm": null,
+   "risco": "alto",
+   "rota": null
+  },
+  {
+   "controles_mixer": [],
+   "criterio": "fone com fio desenhado sem presumir jack: accdet do snapshot nao prova deteccao nem rota de saida no 7.3",
+   "estado": "desenho",
+   "evidencia": "codec mt6368 com accdet aparece no snapshot 6.6, sem prova de jack funcional ou rota de fone",
+   "gate": "G1 fonte 7.3 accdet/jack + G2 rota sem DL0/DL1 + G3 OK explicito",
+   "id": "Headphones",
+   "lacuna": "presenca de jack 3.5mm, impedancia e rota de saida analogica sem fonte 7.3",
+   "pcm": null,
+   "risco": "alto",
+   "rota": null
+  },
+  {
+   "controles_mixer": [],
+   "criterio": "microfone principal sem rota de captura: nomear o dispositivo no UCM nao autoriza abrir captura nem habilitar alimentacao",
+   "estado": "desenho",
+   "evidencia": "UL2 e ADDA_UL_Mux do snapshot indicam caminho de subida possivel, nao microfone identificado",
+   "gate": "G1 fonte 7.3 + G2 mic/ganho/vaud18 + G3 OK explicito captura",
+   "id": "MainMic",
+   "lacuna": "qual microfone fisico, qual ganho e qual alimentacao no 7.3 seguem em aberto",
+   "pcm": null,
+   "risco": "medio",
+   "rota": null
+  },
+  {
+   "controles_mixer": [],
+   "criterio": "mic de headset depende de deteccao de jack nao provada: fica desenhado e null, sem sequencia de troca de fonte",
+   "estado": "desenho",
+   "evidencia": "accdet no snapshot 6.6 sugere deteccao possivel, sem prova de troca de fonte de captura",
+   "gate": "G1 fonte 7.3 accdet + G2 rota de mic de headset + G3 OK explicito captura",
+   "id": "HeadsetMic",
+   "lacuna": "deteccao de headset, polaridade e ganho do mic externo sem fonte 7.3",
+   "pcm": null,
+   "risco": "medio",
+   "rota": null
+  },
+  {
+   "controles_mixer": [],
+   "criterio": "bluetooth nao entra como dispositivo UCM executavel: SCO e A2DP sao rotas de audio separadas e nenhuma foi provada",
+   "estado": "quarentena",
+   "evidencia": "w1 colocou BT-CVSD em quarentena e as lanes seguintes mantiveram bt-sco proibido",
+   "gate": "proibido nesta lane: BT SCO/A2DP fora de escopo sem evidencia 7.3",
+   "id": "Bluetooth",
+   "lacuna": "codec BT, perfil e integracao com o card de audio sem nenhuma fonte 7.3",
+   "pcm": null,
+   "risco": "alto",
+   "rota": null
+  }
+ ],
+ "executar": true,
+ "flashable": false,
+ "kernel": "7.3",
+ "lane": "w9-73-alsaucm9",
+ "modificadores": [
+  {
+   "criterio": "modificador de midia herda a quarentena do playback: nao existe sequencia de enable desenhada para ele",
+   "disable_sequence": [],
+   "enable_sequence": [],
+   "estado": "quarentena",
+   "evidencia": "toda rota de playback conhecida no snapshot termina em DL0 ou DL1, ambas proibidas",
+   "gate": "proibido sempre: modificador de playback sobre DL0/DL1",
+   "id": "PlayMusic",
+   "lacuna": "nenhuma rota de midia fora da quarentena foi identificada em fonte 7.3",
+   "risco": "critico",
+   "rota": null
+  },
+  {
+   "criterio": "modificador de captura desenhado vazio: sem mic provado nao ha sequencia de enable honesta para escrever",
+   "disable_sequence": [],
+   "enable_sequence": [],
+   "estado": "desenho",
+   "evidencia": "caminho UL2 do snapshot e hipotese de desenho, nao sequencia de controles provada",
+   "gate": "G1 fonte 7.3 + G2 rota de captura identificada + G3 OK explicito captura",
+   "id": "CaptureVoice",
+   "lacuna": "controles reais de mux e ganho de captura no 7.3 desconhecidos",
+   "risco": "medio",
+   "rota": null
+  }
+ ],
+ "proibidos": [
+  "DL0",
+  "DL1",
+  "FS19xx",
+  "playback",
+  "captura",
+  "chamada-voz",
+  "bt-sco",
+  "usb-audio",
+  "hdmi-audio",
+  "gravacao",
+  "mixer-write",
+  "ucm-aplicar",
+  "ucm-enable-sequence",
+  "clock-enable",
+  "firmware-load",
+  "blob-load",
+  "bypass-assinatura",
+  "forjar-evidencia",
+  "dsp-offload",
+  "alsa-open",
+  "hw-params",
+  "trigger",
+  "regulator-enable",
+  "gpio-toggle",
+  "suspend-cycle",
+  "flash",
+  "reboot",
+  "UFS"
+ ],
+ "prova_hw": 0,
+ "rotas_quarentena": [
+  {
+   "criterio": "DL0 com FS19xx e a rota que derrubou o aparelho: nenhum verbo, dispositivo ou modificador pode resolver para ela",
+   "estado": "quarentena",
+   "evidencia": "Playback_1 playback0 para DL0 e backend spk-i2s associando FS19xx no snapshot 6.6",
+   "gate": "proibido sempre DL0/FS19xx/playback + G3",
+   "id": "dl0-fs19xx",
+   "lacuna": "causa raiz do travamento nao provada; sem ela nao ha condicao de saida da quarentena",
+   "risco": "critico",
+   "rota": null
+  },
+  {
+   "criterio": "DL1 nao e rota de fuga nem teste menor: trocar DL0 por DL1 mantem playback em caminho nao provado e proibido",
+   "estado": "quarentena",
+   "evidencia": "Playback_12 playback1 para DL1 no snapshot 6.6; w6 fixou DL1 como estado proibido absorvente",
+   "gate": "proibido sempre DL1/playback + G3",
+   "id": "dl1",
+   "lacuna": "nenhuma fonte 7.3 separa DL1 do risco que colocou DL0 em quarentena",
+   "risco": "critico",
+   "rota": null
+  }
+ ],
+ "rotulo": "NAO-FLASHABLE",
+ "verbos": [
+  {
+   "criterio": "verbo HiFi so existe no papel: nenhum dispositivo dele resolve rota, pcm ou sequencia enquanto DL0 e DL1 estiverem em quarentena",
+   "disable_sequence": [],
+   "dispositivos": [
+    "Speaker",
+    "Headphones",
+    "MainMic"
+   ],
+   "enable_sequence": [],
+   "estado": "desenho",
+   "evidencia": "snapshot 6.6 mostra Playback_1 para DL0 e Playback_12 para DL1, ou seja as rotas de midia conhecidas caem nas duas rotas proibidas",
+   "gate": "G1 fonte 7.3 do card + G2 rota provada sem DL0/DL1 + G3 OK explicito",
+   "id": "HiFi",
+   "lacuna": "nao ha fonte primaria 7.3 de card, conf UCM nem rota de midia fora de DL0/DL1 para este aparelho",
+   "pcm": null,
+   "risco": "alto",
+   "rota": null
+  },
+  {
+   "criterio": "verbo de chamada nao ganha desenho executavel: modem, codec de voz e rota de downlink seguem sem fonte 7.3 e o downlink conhecido e proibido",
+   "disable_sequence": [],
+   "dispositivos": [
+    "Earpiece",
+    "Speaker",
+    "MainMic"
+   ],
+   "enable_sequence": [],
+   "estado": "quarentena",
+   "evidencia": "lanes w1 a w6 registram chamada de voz fora de escopo e DL0/DL1 em quarentena critica, sem excecao para voz",
+   "gate": "proibido sempre nesta lane: chamada de voz + DL0/DL1",
+   "id": "VoiceCall",
+   "lacuna": "nenhuma evidencia 7.3 de caminho de voz, sample rate de chamada ou interacao com modem neste kernel",
+   "pcm": null,
+   "risco": "critico",
+   "rota": null
+  },
+  {
+   "criterio": "VoIP nao e atalho para fugir da quarentena: ele usa o mesmo playback proibido e portanto herda a proibicao integral",
+   "disable_sequence": [],
+   "dispositivos": [
+    "Earpiece",
+    "Headphones",
+    "HeadsetMic"
+   ],
+   "enable_sequence": [],
+   "estado": "quarentena",
+   "evidencia": "w4 tratou cenarios de chamada e foco de audio sem autorizar rota alguma; trocar o nome do verbo nao muda a rota fisica",
+   "gate": "proibido nesta lane: VoIP sobre rota de playback em quarentena",
+   "id": "VoiceCallIP",
+   "lacuna": "sem fonte 7.3 de latencia, AEC ou rota VoIP separada do playback comum",
+   "pcm": null,
+   "risco": "alto",
+   "rota": null
+  },
+  {
+   "criterio": "captura desenhada sem rota: UL2 do snapshot nao vira pcm de captura no papel enquanto mic, ganho e vaud18 nao forem provados no 7.3",
+   "disable_sequence": [],
+   "dispositivos": [
+    "MainMic",
+    "HeadsetMic"
+   ],
+   "enable_sequence": [],
+   "estado": "desenho",
+   "evidencia": "snapshot 6.6 mostra Capture_7 para UL2 e ADDA_UL_Mux, mas pcm existir nao identifica microfone nem alimentacao",
+   "gate": "G1 fonte 7.3 do card + G2 mic/ganho/alimentacao identificados + G3 OK explicito captura",
+   "id": "Record",
+   "lacuna": "microfone fisico, ganho seguro e estado do regulador vaud18 no 7.3 seguem desconhecidos",
+   "pcm": null,
+   "risco": "medio",
+   "rota": null
+  }
+ ]
+}
