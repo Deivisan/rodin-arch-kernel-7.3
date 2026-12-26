@@ -1,0 +1,56 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899.dtsi b/arch/arm64/boot/dts/mediatek/mt6899.dtsi
+index 0d25682..7ef4768 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6899.dtsi
+@@ -495,22 +495,6 @@
+ 		};
+ 
+ 
+-	/*
+-	 * Vendor thermal zones (mt6899.dts thermal-zones, LVTS
+-	 * channels 0-28): every trip is the vendor 119000 mC /
+-	 * 2000 mC hysteresis, soc-max critical, the rest passive,
+-	 * polling delays 0 as shipped.
+-	 *
+-	 * Deliberately NO cooling-maps and NO cooling device: the
+-	 * vendor tree ships cooling-maps = 0 (measured on the live
+-	 * 6.6 DT), and inventing a cooler/trip binding here would
+-	 * fabricate throttling behaviour nobody has proven.  A
+-	 * passive trip with no cooling-map is inert until a real
+-	 * cpufreq/devfreq cooler is ported and measured; soc-max
+-	 * critical is the vendor shutdown guard.  Board-level
+-	 * zones (tboard NTC, consys, PMIC) are not described: their
+-	 * sensor providers are not ported yet.
+-	 */
+ #include "mt6899-iommu-smi.dtsi"
+ 
+ 	/* Vendor feature-enable words omitted: they arm DSP
+@@ -850,6 +834,28 @@
+ 		status = "disabled";
+ 	};
+ 
++	/*
++	 * Vendor thermal zones (mt6899.dts thermal-zones, LVTS
++	 * channels 0-28): every trip is the vendor 119000 mC /
++	 * 2000 mC hysteresis, soc-max critical, the rest passive,
++	 * polling delays 0 as shipped.
++	 *
++	 * Deliberately NO cooling-maps and NO cooling device: the
++	 * vendor tree ships cooling-maps = 0 (measured on the live
++	 * 6.6 DT), and inventing a cooler/trip binding here would
++	 * fabricate throttling behaviour nobody has proven.  A
++	 * passive trip with no cooling-map is inert until a real
++	 * cpufreq/devfreq cooler is ported and measured.
++	 *
++	 * WARNING: with the LVTS node disabled and no driver for
++	 * mediatek,mt6899-lvts, NO zone registers and the soc-max
++	 * critical trip is never evaluated -- there is no software
++	 * thermal guard at all in this tree.  It is the vendor
++	 * shutdown guard only on the vendor 6.6 kernel.  Do not
++	 * treat this description as thermal protection.  Board-level
++	 * zones (tboard NTC, consys, PMIC) are not described: their
++	 * sensor providers are not ported yet.
++	 */
+ 	thermal-zones {
+ 
+ 		soc-max {

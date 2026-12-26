@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/power/supply/mediatek,mt6375-chg.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6375 charger (fail-closed skeleton, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Charger child of the MT6375 MFD (parent compatible
+  mediatek,mt6375, I2C 0x34 on rodin).  NAO-FLASHABLE, HW=0:
+  the node is described disabled and the only driver claiming
+  this compatible refuses probe with -ENODEV, performing no
+  register access and no charging actuation.
+
+  No interrupts, supplies, regulators or charging-policy
+  properties are defined yet, because none has been proven
+  against vendor source and hardware.  Adding any of them is
+  a reviewed binding change, not a DTS-only edit; until then
+  additionalProperties stays false so vendor policy properties
+  cannot be copied in silently.
+
+properties:
+  compatible:
+    const: mediatek,mt6375-chg
+
+  status: true
+
+required:
+  - compatible
+
+additionalProperties: false
+
+examples:
+  - |
+    pmic@34 {
+        compatible = "mediatek,mt6375";
+        reg = <0x34>;
+        status = "disabled";
+
+        charger {
+            compatible = "mediatek,mt6375-chg";
+            status = "disabled";
+        };
+    };

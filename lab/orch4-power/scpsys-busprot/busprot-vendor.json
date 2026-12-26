@@ -1,0 +1,1618 @@
+{
+ "schema": 1,
+ "soc": "mt6899",
+ "nao_flashable": true,
+ "hw_proof": 0,
+ "vendor_file": "kernel_device_modules-6.6/drivers/soc/mediatek/mtk-scpsys-mt6899.c",
+ "vendor_sha256": "596fc7df16012a35a58ccfb9c2d0fdd9ae290ba01db782f918d5aafc820b5a66",
+ "vendor_lines": 822,
+ "semantics": "BUS_PROT(_type,set,clr,en,sta,mask): ack_mask=mask, ignore_clr_ack=false; BUS_PROT_IGN: true (scpsys.h _BUS_PROT). en_ofs so leitura debug quando set_ofs!=0 (mtk-scpsys.c bus_prot set/clr).",
+ "upstream_map": "BUS_PROT->BUS_PROT_WR(block,mask,set,clr,sta); BUS_PROT_IGN->BUS_PROT_WR_IGN(...); EMI nemi/semi sem BUS_PROT_BLOCK_* upstream = BLOCKER (md).",
+ "domains": [
+  {
+   "controller": "spm",
+   "id_macro": "MT6899_POWER_DOMAIN_MD",
+   "name": "md",
+   "line": 196,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 202,
+     "vendor_macro": "BUS_PROT",
+     "ignore_clr_ack": false,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x24",
+     "clr_ofs": "0x28",
+     "en_ofs": "0x20",
+     "sta_ofs": "0x2c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_INFRASYS1_MD",
+     "mask_bits": [
+      29,
+      30
+     ],
+     "mask": "0x60000000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 204,
+     "vendor_macro": "BUS_PROT",
+     "ignore_clr_ack": false,
+     "type": "EMI_NEMICFG_AO_MEM_PROT_REG_TYPE",
+     "dt_property": "emi-nemicfg-ao-mem-prot-reg-bus",
+     "regmap_base": "0x10270000",
+     "regmap_size": "0x1000",
+     "upstream_block": null,
+     "set_ofs": "0x84",
+     "clr_ofs": "0x88",
+     "en_ofs": "0x80",
+     "sta_ofs": "0x8c",
+     "mask_macro": "MT6899_EMI_NEMICFG_AO_MEM_PROT_REG_PROT_EN_GLITCH_MD",
+     "mask_bits": [
+      6,
+      7
+     ],
+     "mask": "0xc0"
+    },
+    {
+     "step": 2,
+     "vendor_line": 206,
+     "vendor_macro": "BUS_PROT",
+     "ignore_clr_ack": false,
+     "type": "EMI_SEMICFG_AO_MEM_PROT_REG_TYPE",
+     "dt_property": "emi-semicfg-ao-mem-prot-reg-bus",
+     "regmap_base": "0x1030e000",
+     "regmap_size": "0x1000",
+     "upstream_block": null,
+     "set_ofs": "0x84",
+     "clr_ofs": "0x88",
+     "en_ofs": "0x80",
+     "sta_ofs": "0x8c",
+     "mask_macro": "MT6899_EMI_SEMICFG_AO_MEM_PROT_REG_PROT_EN_GLITCH_MD",
+     "mask_bits": [
+      6,
+      7
+     ],
+     "mask": "0xc0"
+    }
+   ]
+  },
+  {
+   "controller": "spm",
+   "id_macro": "MT6899_POWER_DOMAIN_CONN",
+   "name": "conn",
+   "line": 211,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 215,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x4",
+     "clr_ofs": "0x8",
+     "en_ofs": "0x0",
+     "sta_ofs": "0xc",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_INFRASYS0_CONN",
+     "mask_bits": [
+      25
+     ],
+     "mask": "0x2000000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 217,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x1c4",
+     "clr_ofs": "0x1c8",
+     "en_ofs": "0x1c0",
+     "sta_ofs": "0x1cc",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_CONNSYS0_CONN",
+     "mask_bits": [
+      1
+     ],
+     "mask": "0x2"
+    },
+    {
+     "step": 2,
+     "vendor_line": 219,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x4",
+     "clr_ofs": "0x8",
+     "en_ofs": "0x0",
+     "sta_ofs": "0xc",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_INFRASYS0_CONN_2ND",
+     "mask_bits": [
+      26
+     ],
+     "mask": "0x4000000"
+    },
+    {
+     "step": 3,
+     "vendor_line": 221,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x1c4",
+     "clr_ofs": "0x1c8",
+     "en_ofs": "0x1c0",
+     "sta_ofs": "0x1cc",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_CONNSYS0_CONN_2ND",
+     "mask_bits": [
+      0
+     ],
+     "mask": "0x1"
+    }
+   ]
+  },
+  {
+   "controller": "spm",
+   "id_macro": "MT6899_POWER_DOMAIN_PERI_USB0",
+   "name": "peri-usb0",
+   "line": 226,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 232,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0xe4",
+     "clr_ofs": "0xe8",
+     "en_ofs": "0xe0",
+     "sta_ofs": "0xec",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_PERISYS0_PERI_USB0",
+     "mask_bits": [
+      9
+     ],
+     "mask": "0x200"
+    }
+   ]
+  },
+  {
+   "controller": "spm",
+   "id_macro": "MT6899_POWER_DOMAIN_PERI_AUDIO",
+   "name": "peri-audio",
+   "line": 237,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 244,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0xe4",
+     "clr_ofs": "0xe8",
+     "en_ofs": "0xe0",
+     "sta_ofs": "0xec",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_PERISYS0_PERI_AUDIO",
+     "mask_bits": [
+      6
+     ],
+     "mask": "0x40"
+    }
+   ]
+  },
+  {
+   "controller": "spm",
+   "id_macro": "MT6899_POWER_DOMAIN_ADSP_TOP_DORMANT",
+   "name": "adsp-top-dormant",
+   "line": 249,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 255,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x214",
+     "clr_ofs": "0x218",
+     "en_ofs": "0x210",
+     "sta_ofs": "0x220",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN_ADSP_TOP",
+     "mask_bits": [
+      14,
+      16,
+      18
+     ],
+     "mask": "0x54000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 257,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x214",
+     "clr_ofs": "0x218",
+     "en_ofs": "0x210",
+     "sta_ofs": "0x220",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN_ADSP_TOP_2ND",
+     "mask_bits": [
+      25
+     ],
+     "mask": "0x2000000"
+    },
+    {
+     "step": 2,
+     "vendor_line": 259,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x234",
+     "clr_ofs": "0x238",
+     "en_ofs": "0x230",
+     "sta_ofs": "0x240",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN1_ADSP_TOP",
+     "mask_bits": [
+      14,
+      20
+     ],
+     "mask": "0x104000"
+    }
+   ]
+  },
+  {
+   "controller": "spm",
+   "id_macro": "MT6899_POWER_DOMAIN_ADSP_INFRA",
+   "name": "adsp-infra",
+   "line": 265,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 269,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x804",
+     "clr_ofs": "0x808",
+     "en_ofs": "0x800",
+     "sta_ofs": "0x80c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_SSR0_ADSP_INFRA",
+     "mask_bits": [
+      15
+     ],
+     "mask": "0x8000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 271,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x214",
+     "clr_ofs": "0x218",
+     "en_ofs": "0x210",
+     "sta_ofs": "0x220",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN_ADSP_INFRA",
+     "mask_bits": [
+      14,
+      16,
+      18,
+      23
+     ],
+     "mask": "0x854000"
+    },
+    {
+     "step": 2,
+     "vendor_line": 273,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x234",
+     "clr_ofs": "0x238",
+     "en_ofs": "0x230",
+     "sta_ofs": "0x240",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN1_ADSP_INFRA",
+     "mask_bits": [
+      16
+     ],
+     "mask": "0x10000"
+    },
+    {
+     "step": 3,
+     "vendor_line": 275,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x214",
+     "clr_ofs": "0x218",
+     "en_ofs": "0x210",
+     "sta_ofs": "0x220",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN_ADSP_INFRA_2ND",
+     "mask_bits": [
+      25
+     ],
+     "mask": "0x2000000"
+    },
+    {
+     "step": 4,
+     "vendor_line": 277,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x234",
+     "clr_ofs": "0x238",
+     "en_ofs": "0x230",
+     "sta_ofs": "0x240",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN1_ADSP_INFRA_2ND",
+     "mask_bits": [
+      14,
+      17
+     ],
+     "mask": "0x24000"
+    },
+    {
+     "step": 5,
+     "vendor_line": 279,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x214",
+     "clr_ofs": "0x218",
+     "en_ofs": "0x210",
+     "sta_ofs": "0x220",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN_ADSP_INFRA_3RD",
+     "mask_bits": [
+      21,
+      22
+     ],
+     "mask": "0x600000"
+    },
+    {
+     "step": 6,
+     "vendor_line": 281,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x234",
+     "clr_ofs": "0x238",
+     "en_ofs": "0x230",
+     "sta_ofs": "0x240",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN1_ADSP_INFRA_3RD",
+     "mask_bits": [
+      18,
+      21,
+      22
+     ],
+     "mask": "0x640000"
+    }
+   ]
+  },
+  {
+   "controller": "spm",
+   "id_macro": "MT6899_POWER_DOMAIN_ADSP_AO",
+   "name": "adsp-ao",
+   "line": 286,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 291,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x234",
+     "clr_ofs": "0x238",
+     "en_ofs": "0x230",
+     "sta_ofs": "0x240",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN1_ADSP_AO",
+     "mask_bits": [
+      16,
+      24
+     ],
+     "mask": "0x1010000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 293,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x214",
+     "clr_ofs": "0x218",
+     "en_ofs": "0x210",
+     "sta_ofs": "0x220",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN_ADSP_AO",
+     "mask_bits": [
+      23
+     ],
+     "mask": "0x800000"
+    },
+    {
+     "step": 2,
+     "vendor_line": 295,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x234",
+     "clr_ofs": "0x238",
+     "en_ofs": "0x230",
+     "sta_ofs": "0x240",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN1_ADSP_AO_2ND",
+     "mask_bits": [
+      17
+     ],
+     "mask": "0x20000"
+    },
+    {
+     "step": 3,
+     "vendor_line": 297,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x214",
+     "clr_ofs": "0x218",
+     "en_ofs": "0x210",
+     "sta_ofs": "0x220",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN_ADSP_AO_2ND",
+     "mask_bits": [
+      21,
+      22
+     ],
+     "mask": "0x600000"
+    },
+    {
+     "step": 4,
+     "vendor_line": 299,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x234",
+     "clr_ofs": "0x238",
+     "en_ofs": "0x230",
+     "sta_ofs": "0x240",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN1_ADSP_AO_3RD",
+     "mask_bits": [
+      18,
+      20,
+      21,
+      22
+     ],
+     "mask": "0x740000"
+    },
+    {
+     "step": 5,
+     "vendor_line": 301,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "VLP_TYPE",
+     "dt_property": "vlpcfg",
+     "regmap_base": "0x1c00c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "VLP",
+     "set_ofs": "0x234",
+     "clr_ofs": "0x238",
+     "en_ofs": "0x230",
+     "sta_ofs": "0x240",
+     "mask_macro": "MT6899_VLP_AXI_PROT_EN1_ADSP_AO_4RD",
+     "mask_bits": [
+      23,
+      25
+     ],
+     "mask": "0x2800000"
+    },
+    {
+     "step": 6,
+     "vendor_line": 303,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x804",
+     "clr_ofs": "0x808",
+     "en_ofs": "0x800",
+     "sta_ofs": "0x80c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_SSR0_ADSP_AO",
+     "mask_bits": [
+      20,
+      21
+     ],
+     "mask": "0x300000"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_ISP_TRAW",
+   "name": "isp-traw",
+   "line": 327,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 333,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_ISP_TRAW",
+     "mask_bits": [
+      7
+     ],
+     "mask": "0x80"
+    },
+    {
+     "step": 1,
+     "vendor_line": 335,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_ISP_TRAW_2ND",
+     "mask_bits": [
+      14
+     ],
+     "mask": "0x4000"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_ISP_DIP1",
+   "name": "isp-dip1",
+   "line": 340,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 346,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_ISP_DIP1",
+     "mask_bits": [
+      2
+     ],
+     "mask": "0x4"
+    },
+    {
+     "step": 1,
+     "vendor_line": 348,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_ISP_DIP1_2ND",
+     "mask_bits": [
+      3
+     ],
+     "mask": "0x8"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_ISP_MAIN",
+   "name": "isp-main",
+   "line": 353,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 360,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x1e4",
+     "clr_ofs": "0x1e8",
+     "en_ofs": "0x1e0",
+     "sta_ofs": "0x1ec",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS0_ISP_MAIN",
+     "mask_bits": [
+      3
+     ],
+     "mask": "0x8"
+    },
+    {
+     "step": 1,
+     "vendor_line": 362,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x1e4",
+     "clr_ofs": "0x1e8",
+     "en_ofs": "0x1e0",
+     "sta_ofs": "0x1ec",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS0_ISP_MAIN_2ND",
+     "mask_bits": [
+      5
+     ],
+     "mask": "0x20"
+    },
+    {
+     "step": 2,
+     "vendor_line": 364,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_ISP_MAIN",
+     "mask_bits": [
+      0
+     ],
+     "mask": "0x1"
+    },
+    {
+     "step": 3,
+     "vendor_line": 366,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_ISP_MAIN_2ND",
+     "mask_bits": [
+      1
+     ],
+     "mask": "0x2"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_ISP_VCORE",
+   "name": "isp-vcore",
+   "line": 371,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_VDE0",
+   "name": "vde0",
+   "line": 384,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_VDE1",
+   "name": "vde1",
+   "line": 397,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_VEN0",
+   "name": "ven0",
+   "line": 410,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_VEN1",
+   "name": "ven1",
+   "line": 423,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_CAM_MRAW",
+   "name": "cam-mraw",
+   "line": 436,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 444,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x1e4",
+     "clr_ofs": "0x1e8",
+     "en_ofs": "0x1e0",
+     "sta_ofs": "0x1ec",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS0_CAM_MRAW",
+     "mask_bits": [
+      7
+     ],
+     "mask": "0x80"
+    },
+    {
+     "step": 1,
+     "vendor_line": 446,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x1e4",
+     "clr_ofs": "0x1e8",
+     "en_ofs": "0x1e0",
+     "sta_ofs": "0x1ec",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS0_CAM_MRAW_2ND",
+     "mask_bits": [
+      26
+     ],
+     "mask": "0x4000000"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_CAM_SUBA",
+   "name": "cam-suba",
+   "line": 451,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 459,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_CAM_SUBA",
+     "mask_bits": [
+      9
+     ],
+     "mask": "0x200"
+    },
+    {
+     "step": 1,
+     "vendor_line": 461,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_CAM_SUBA_2ND",
+     "mask_bits": [
+      6
+     ],
+     "mask": "0x40"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_CAM_SUBB",
+   "name": "cam-subb",
+   "line": 466,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 474,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x1e4",
+     "clr_ofs": "0x1e8",
+     "en_ofs": "0x1e0",
+     "sta_ofs": "0x1ec",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS0_CAM_SUBB",
+     "mask_bits": [
+      9
+     ],
+     "mask": "0x200"
+    },
+    {
+     "step": 1,
+     "vendor_line": 476,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_CAM_SUBB",
+     "mask_bits": [
+      8
+     ],
+     "mask": "0x100"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_CAM_SUBC",
+   "name": "cam-subc",
+   "line": 481,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 489,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_CAM_SUBC",
+     "mask_bits": [
+      11
+     ],
+     "mask": "0x800"
+    },
+    {
+     "step": 1,
+     "vendor_line": 491,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_CAM_SUBC_2ND",
+     "mask_bits": [
+      10
+     ],
+     "mask": "0x400"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_CAM_MAIN",
+   "name": "cam-main",
+   "line": 496,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 504,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x1e4",
+     "clr_ofs": "0x1e8",
+     "en_ofs": "0x1e0",
+     "sta_ofs": "0x1ec",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS0_CAM_MAIN",
+     "mask_bits": [
+      16
+     ],
+     "mask": "0x10000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 506,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_CAM_MAIN",
+     "mask_bits": [
+      4
+     ],
+     "mask": "0x10"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_CAM_VCORE",
+   "name": "cam-vcore",
+   "line": 511,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_CAM_CCU",
+   "name": "cam-ccu",
+   "line": 524,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 532,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x264",
+     "clr_ofs": "0x268",
+     "en_ofs": "0x260",
+     "sta_ofs": "0x26c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_CCUSYS0_CAM_CCU",
+     "mask_bits": [
+      9,
+      10
+     ],
+     "mask": "0x600"
+    },
+    {
+     "step": 1,
+     "vendor_line": 534,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x264",
+     "clr_ofs": "0x268",
+     "en_ofs": "0x260",
+     "sta_ofs": "0x26c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_CCUSYS0_CAM_CCU_2ND",
+     "mask_bits": [
+      8,
+      11
+     ],
+     "mask": "0x900"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_CAM_CCU_AO",
+   "name": "cam-ccu-ao",
+   "line": 539,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_DISP_VCORE",
+   "name": "disp-vcore",
+   "line": 544,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 548,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x204",
+     "clr_ofs": "0x208",
+     "en_ofs": "0x200",
+     "sta_ofs": "0x20c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS1_DISP_VCORE",
+     "mask_bits": [
+      23,
+      25,
+      27,
+      29
+     ],
+     "mask": "0x2a800000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 550,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_DISP_VCORE",
+     "mask_bits": [
+      16,
+      17
+     ],
+     "mask": "0x30000"
+    },
+    {
+     "step": 2,
+     "vendor_line": 552,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x2a4",
+     "clr_ofs": "0x2a8",
+     "en_ofs": "0x2a0",
+     "sta_ofs": "0x2ac",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS3_DISP_VCORE",
+     "mask_bits": [
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+     ],
+     "mask": "0xfc00000"
+    },
+    {
+     "step": 3,
+     "vendor_line": 554,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x204",
+     "clr_ofs": "0x208",
+     "en_ofs": "0x200",
+     "sta_ofs": "0x20c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS1_DISP_VCORE_2ND",
+     "mask_bits": [
+      2,
+      10,
+      12,
+      13,
+      20,
+      22
+     ],
+     "mask": "0x503404"
+    },
+    {
+     "step": 4,
+     "vendor_line": 556,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x1e4",
+     "clr_ofs": "0x1e8",
+     "en_ofs": "0x1e0",
+     "sta_ofs": "0x1ec",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS0_DISP_VCORE",
+     "mask_bits": [
+      1
+     ],
+     "mask": "0x2"
+    },
+    {
+     "step": 5,
+     "vendor_line": 558,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x204",
+     "clr_ofs": "0x208",
+     "en_ofs": "0x200",
+     "sta_ofs": "0x20c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS1_DISP_VCORE_3RD",
+     "mask_bits": [
+      1,
+      3,
+      11
+     ],
+     "mask": "0x80a"
+    },
+    {
+     "step": 6,
+     "vendor_line": 560,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_DISP_VCORE_2ND",
+     "mask_bits": [
+      13,
+      27
+     ],
+     "mask": "0x8002000"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_MML0_SHUTDOWN",
+   "name": "mml0-shutdown",
+   "line": 565,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 573,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x204",
+     "clr_ofs": "0x208",
+     "en_ofs": "0x200",
+     "sta_ofs": "0x20c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS1_MML0",
+     "mask_bits": [
+      0
+     ],
+     "mask": "0x1"
+    },
+    {
+     "step": 1,
+     "vendor_line": 575,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_MML0",
+     "mask_bits": [
+      31
+     ],
+     "mask": "0x80000000"
+    },
+    {
+     "step": 2,
+     "vendor_line": 577,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x2a4",
+     "clr_ofs": "0x2a8",
+     "en_ofs": "0x2a0",
+     "sta_ofs": "0x2ac",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS3_MML0",
+     "mask_bits": [
+      16,
+      17
+     ],
+     "mask": "0x30000"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_MML1_SHUTDOWN",
+   "name": "mml1-shutdown",
+   "line": 583,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 591,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_MML1",
+     "mask_bits": [
+      29,
+      30
+     ],
+     "mask": "0x60000000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 593,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x2a4",
+     "clr_ofs": "0x2a8",
+     "en_ofs": "0x2a0",
+     "sta_ofs": "0x2ac",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS3_MML1",
+     "mask_bits": [
+      18,
+      19
+     ],
+     "mask": "0xc0000"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_DIS0_SHUTDOWN",
+   "name": "dis0-shutdown",
+   "line": 599,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 607,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x204",
+     "clr_ofs": "0x208",
+     "en_ofs": "0x200",
+     "sta_ofs": "0x20c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS1_DIS0",
+     "mask_bits": [
+      18,
+      21
+     ],
+     "mask": "0x240000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 609,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x2a4",
+     "clr_ofs": "0x2a8",
+     "en_ofs": "0x2a0",
+     "sta_ofs": "0x2ac",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS3_DIS0",
+     "mask_bits": [
+      20,
+      21
+     ],
+     "mask": "0x300000"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_DIS1_SHUTDOWN",
+   "name": "dis1-shutdown",
+   "line": 615,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_OVL0_SHUTDOWN",
+   "name": "ovl0-shutdown",
+   "line": 628,
+   "bp": [
+    {
+     "step": 0,
+     "vendor_line": 636,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x224",
+     "clr_ofs": "0x228",
+     "en_ofs": "0x220",
+     "sta_ofs": "0x22c",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS2_OVL0",
+     "mask_bits": [
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      28
+     ],
+     "mask": "0x17f00000"
+    },
+    {
+     "step": 1,
+     "vendor_line": 638,
+     "vendor_macro": "BUS_PROT_IGN",
+     "ignore_clr_ack": true,
+     "type": "IFR_TYPE",
+     "dt_property": "infra-ifrbus-ao-reg-bus",
+     "regmap_base": "0x1002c000",
+     "regmap_size": "0x1000",
+     "upstream_block": "INFRA",
+     "set_ofs": "0x2a4",
+     "clr_ofs": "0x2a8",
+     "en_ofs": "0x2a0",
+     "sta_ofs": "0x2ac",
+     "mask_macro": "MT6899_TOP_AXI_PROT_EN_MMSYS3_OVL0",
+     "mask_bits": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "mask": "0xff"
+    }
+   ]
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_MM_INFRA",
+   "name": "mm-infra",
+   "line": 644,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_DP_TX",
+   "name": "dp-tx",
+   "line": 657,
+   "bp": []
+  },
+  {
+   "controller": "hfrp",
+   "id_macro": "MT6899_POWER_DOMAIN_CSI_RX",
+   "name": "csi-rx",
+   "line": 664,
+   "bp": []
+  }
+ ],
+ "domains_without_bp": [
+  "isp-vcore",
+  "vde0",
+  "vde1",
+  "ven0",
+  "ven1",
+  "cam-vcore",
+  "cam-ccu-ao",
+  "dis1-shutdown",
+  "mm-infra",
+  "dp-tx",
+  "csi-rx"
+ ],
+ "unused_mask_defines": [
+  "MT6899_TOP_AXI_PROT_EN_CCUSYS0_CAM_VCORE",
+  "MT6899_TOP_AXI_PROT_EN_EMISYS0_MM_INFRA",
+  "MT6899_TOP_AXI_PROT_EN_EMISYS1_MM_INFRA",
+  "MT6899_TOP_AXI_PROT_EN_INFRASYS0_CAM_VCORE",
+  "MT6899_TOP_AXI_PROT_EN_INFRASYS0_MM_INFRA",
+  "MT6899_TOP_AXI_PROT_EN_INFRASYS1_MM_INFRA",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_CAM_VCORE",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_ISP_VCORE",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_ISP_VCORE_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_MM_INFRA",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_VDE0",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_VDE0_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_VDE1",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_VDE1_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_VEN0",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_VEN0_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_VEN1",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS0_VEN1_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS1_CAM_VCORE",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS1_DIS1",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS1_DIS1_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS1_MM_INFRA",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS1_MM_INFRA_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS1_VEN0",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS1_VEN0_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS1_VEN1",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS1_VEN1_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS2_CAM_VCORE",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS2_DIS1",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS2_DIS1_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS2_MM_INFRA",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS2_MM_INFRA_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS3_DIS1",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS3_DIS1_2ND",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS3_MM_INFRA",
+  "MT6899_TOP_AXI_PROT_EN_MMSYS3_MM_INFRA_2ND"
+ ],
+ "totals": {
+  "domains": 32,
+  "bp_steps": 62,
+  "by_type": {
+   "IFR_TYPE": 45,
+   "EMI_NEMICFG_AO_MEM_PROT_REG_TYPE": 1,
+   "EMI_SEMICFG_AO_MEM_PROT_REG_TYPE": 1,
+   "VLP_TYPE": 15
+  },
+  "max_steps": 7
+ }
+}

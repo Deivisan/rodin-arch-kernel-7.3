@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 I2C + SPI -- Linux 7.3 bring-up (rodin).
+ * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot,
+ * slot switch or UFS write is authorised by this file.
+ *
+ * Fragment to include from mt6899.dtsi (lane swarm/73-real-dts),
+ * inside the same tree; it assumes &pericfg_ao_clk from there.
+ * Every reg/interrupt/clock value is vendor-measured, carried from
+ * the audited stage14/16 series in arch-linux-rodin
+ * (docs/linux-7.3-stage16/patches/0078 + 0088, vendor mt6899.dts
+ * i2c0:15162 i2c5:15227 i2c6:15241 i2c10:15295, mt6899-clk.h
+ * CLK_PERAOP_DMA_B_I2C=38, imp_iic_wrap syscons mt6899.dts:1795,
+ * 1855-1878; spi1/spi3 from vendor base DT).  IRQ specifiers are
+ * upstream 3-cell GIC form (vendor 4th ppi-partition cell dropped).
+ *
+ * ALL nodes status = "disabled", fail-closed:
+ *  - I2C: vendor compatible is mt6989-i2c; mt6899-i2c has no
+ *    fallback claimed and the 7.3 i2c-mt65xx guard refuses MT6899
+ *    in probe until hardware validation (stage16 0076/0077).
+ *    scl/sda-gpio-id and fifo-use-polling not ported (no upstream
+ *    binding).  Only the four buses the vendor board DTS uses
+ *    (i2c0/5/6/10) are described; the rest do not exist yet.
+ *  - SPI: spi1 = touch, spi3 = fingerprint on vendor DT.  Clocks,
+ *    pinctrl and vendor reset-bit are not modelled upstream and
+ *    spi-mt65xx has no proven mt6899 compat data in 7.3, so no
+ *    clocks/pinctrl references are invented here.
+ * Do not flip any node to "okay" without its clock/pinctrl
+ * providers ported, a deivihome build proof and Deivison's OK.
+ */
+
+/ {
+	soc {
+		/* I2C main-clock wraps, vendor mt6899.dts:1795,1855-1878. */
+		imp_iic_wrap_c_clk: syscon@11284000 {
+			compatible = "mediatek,mt6899-imp_iic_wrap_c", "syscon";
+			reg = <0 0x11284000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		imp_iic_wrap_s_clk: syscon@11d03000 {
+			compatible = "mediatek,mt6899-imp_iic_wrap_s", "syscon";
+			reg = <0 0x11d03000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		imp_iic_wrap_w_clk: syscon@11e01000 {
+			compatible = "mediatek,mt6899-imp_iic_wrap_w", "syscon";
+			reg = <0 0x11e01000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		imp_iic_wrap_n_clk: syscon@11f02000 {
+			compatible = "mediatek,mt6899-imp_iic_wrap_n", "syscon";
+			reg = <0 0x11f02000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		i2c0: i2c@11d00000 {
+			compatible = "mediatek,mt6899-i2c";
+			reg = <0 0x11d00000 0 0x1000>,
+			      <0 0x11300200 0 0x80>;
+			interrupts = <0 564 4>; /* GIC_SPI 564 LEVEL_HIGH */
+			clocks = <&imp_iic_wrap_s_clk 1>,
+				 <&pericfg_ao_clk 38>;
+			clock-names = "main", "dma";
+			clock-div = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c5: i2c@11f01000 {
+			compatible = "mediatek,mt6899-i2c";
+			reg = <0 0x11f01000 0 0x1000>,
+			      <0 0x11300680 0 0x80>;
+			interrupts = <0 569 4>; /* GIC_SPI 569 LEVEL_HIGH */
+			clocks = <&imp_iic_wrap_n_clk 3>,
+				 <&pericfg_ao_clk 38>;
+			clock-names = "main", "dma";
+			clock-div = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c6: i2c@11e00000 {
+			compatible = "mediatek,mt6899-i2c";
+			reg = <0 0x11e00000 0 0x1000>,
+			      <0 0x11300700 0 0x80>;
+			interrupts = <0 570 4>; /* GIC_SPI 570 LEVEL_HIGH */
+			clocks = <&imp_iic_wrap_w_clk 1>,
+				 <&pericfg_ao_clk 38>;
+			clock-names = "main", "dma";
+			clock-div = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c10: i2c@11280000 {
+			compatible = "mediatek,mt6899-i2c";
+			reg = <0 0x11280000 0 0x1000>,
+			      <0 0x11300c00 0 0x80>;
+			interrupts = <0 574 4>; /* GIC_SPI 574 LEVEL_HIGH */
+			clocks = <&imp_iic_wrap_c_clk 1>,
+				 <&pericfg_ao_clk 38>;
+			clock-names = "main", "dma";
+			clock-div = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		/* Vendor: spi1 touch (IRQ 753), spi3 fingerprint (755). */
+		spi1: spi@11011800 {
+			compatible = "mediatek,mt6899-spi";
+			reg = <0 0x11011800 0 0x100>;
+			interrupts = <0 753 4>; /* GIC_SPI 753 LEVEL_HIGH */
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		spi3: spi@11013800 {
+			compatible = "mediatek,mt6899-spi";
+			reg = <0 0x11013800 0 0x100>;
+			interrupts = <0 755 4>; /* GIC_SPI 755 LEVEL_HIGH */
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+	};
+};

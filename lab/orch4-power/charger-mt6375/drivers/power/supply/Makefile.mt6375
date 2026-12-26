@@ -1,0 +1,2 @@
+# Fragment for drivers/power/supply/Makefile.  NAO-FLASHABLE.
+obj-$(CONFIG_CHARGER_MT6375)	+= charger-mt6375.o
