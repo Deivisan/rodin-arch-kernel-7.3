@@ -23,6 +23,7 @@
 /dts-v1/;
 
 #include "mt6899.dtsi"
+#include "mt6899-scp-sensorhub.dtsi"
 
 / {
 	model = "Xiaomi POCO X7 Pro (rodin)";
@@ -63,5 +64,14 @@
 };
 
 &pericfg_ao_clk {
+	status = "disabled";
+};
+
+/* SCP/sensorhub: no firmware load, IPI or sensor enable in 7.3. */
+&scp {
+	status = "disabled";
+};
+
+&sensorhub {
 	status = "disabled";
 };
