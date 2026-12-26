@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "lane": "w16-73-io16",
+  "marker": "NAO-FLASHABLE",
+  "kernel_version": "7.3",
+  "hw": 0,
+  "authorizes": false,
+  "flashable": false,
+  "teto": "desenho-io-bloco-sem-presenca-confirmada-sem-io-executado-nao-flashable",
+  "contexto": {
+    "placar_num": 54,
+    "placar_den": 190,
+    "kernel": "7.3"
+  },
+  "presenca": {
+    "blk_mq_presente": null,
+    "escalonador_io_disponivel": null,
+    "bfq_disponivel": null,
+    "mq_deadline_disponivel": null,
+    "kyber_disponivel": null,
+    "cgroup_io_disponivel": null,
+    "ioprio_suportado": null,
+    "aio_posix_suportado": null,
+    "direct_io_suportado": null,
+    "psi_io_disponivel": null
+  },
+  "escalonador": {
+    "modelo": "design-only-escalonador-io",
+    "selecionado": false,
+    "trocado": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "filas_blk_mq": {
+    "modelo": "design-only-blk-mq",
+    "filas_criadas": true,
+    "submetido": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "cgroup_io": {
+    "modelo": "design-only-cgroup-io",
+    "limite_aplicado": false,
+    "peso_aplicado": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "operacoes": {
+    "modelo": "design-only-sem-io",
+    "leitura_executada": false,
+    "escrita_executada": false,
+    "dispositivo_aberto": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "numeros": {
+    "modelo": "design-only-numeros",
+    "aplicado": false,
+    "medido": false,
+    "escalonador_atual": null,
+    "nr_hw_queues": null,
+    "queue_depth": null,
+    "nr_requests": null,
+    "read_ahead_kb": null,
+    "io_weight": null,
+    "io_max_bps": null,
+    "io_max_iops": null,
+    "latencia_us": null,
+    "throughput_mbps": null,
+    "iops": null
+  },
+  "componentes": [
+    {
+      "id": "presenca-io-bloco",
+      "status": "bloqueado-sem-confirmacao-presenca",
+      "depende_de": [],
+      "lacuna": "presenca de blk-mq/escalonadores desconhecida nesta lane",
+      "faltam": [
+        "fonte primaria de config do kernel 7.3",
+        "inventario de escalonadores confirmado fora desta lane"
+      ]
+    },
+    {
+      "id": "escalonador-io",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "presenca-io-bloco"
+      ],
+      "lacuna": "escolha entre bfq/mq-deadline/kyber/none so desenhada",
+      "faltam": [
+        "criterio de escolha desenhado",
+        "politica de troca desenhada sem aplicar"
+      ]
+    },
+    {
+      "id": "filas-blk-mq",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "presenca-io-bloco"
+      ],
+      "lacuna": "filas de hardware/submissao apenas desenhadas",
+      "faltam": [
+        "profundidade de fila confirmada",
+        "mapeamento fila-cpu desenhado"
+      ]
+    },
+    {
+      "id": "ioprio-cgroup-io",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "escalonador-io",
+        "filas-blk-mq"
+      ],
+      "lacuna": "prioridade e limites por cgroup apenas desenhados",
+      "faltam": [
+        "semantica de peso desenhada",
+        "limites bps/iops desenhados sem aplicar"
+      ]
+    },
+    {
+      "id": "contabilidade-io",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "presenca-io-bloco"
+      ],
+      "lacuna": "contabilidade tipo iostat/psi-io apenas desenhada",
+      "faltam": [
+        "fonte de contadores confirmada",
+        "janela de amostragem desenhada"
+      ]
+    },
+    {
+      "id": "readahead-direct-io",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "filas-blk-mq"
+      ],
+      "lacuna": "readahead e direct-io apenas desenhados, nada acessado",
+      "faltam": [
+        "tamanho de readahead confirmado",
+        "regras de alinhamento desenhadas"
+      ]
+    },
+    {
+      "id": "operacoes-sem-io",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "escalonador-io",
+        "contabilidade-io"
+      ],
+      "lacuna": "desenho proibe executar I/O; io_uring fora de escopo",
+      "faltam": [
+        "barreira anti-execucao auditada",
+        "plano de medicao futuro fora desta lane"
+      ]
+    }
+  ],
+  "acoes_agora": [],
+  "operacoes_io": [],
+  "submissoes": [],
+  "cenarios_sinteticos": [
+    {
+      "id": "c0",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "desconhecido",
+      "premissa_io_executado": false,
+      "conclusao": "bloqueado-sem-confirmacao-presenca-io"
+    },
+    {
+      "id": "c1",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-presente",
+      "premissa_io_executado": false,
+      "conclusao": "desenho-possivel-sem-io-executado"
+    },
+    {
+      "id": "c2",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-ausente",
+      "premissa_io_executado": false,
+      "conclusao": "bloqueado-sem-caminho-io-bloco"
+    }
+  ]
+}
