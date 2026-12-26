@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Tests for check_display_touch_disabled.py (fail-closed, no push).
+
+Positive: the real consolidated DTS passes; prohibition comments
+mentioning DL0/enroll/raw/okay do not trip the checker.
+Negative: every mutation is applied to a throwaway copy of the DTS
+tree in a temp dir and must be rejected (rc != 0 with FAIL).
+Run: python3 -m unittest -v test_check_display_touch_disabled
+"""
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CHECKER = HERE / "check_display_touch_disabled.py"
+SRC = HERE / ".." / ".." / "orch3-display-touch"
+MEDIATEK = SRC / "arch" / "arm64" / "boot" / "dts" / "mediatek"
+PINFUNC = SRC / "include" / "dt-bindings" / "pinctrl" / "mt6899-pinfunc.h"
+
+
+def run_checker(dts=None):
+    cmd = [sys.executable, str(CHECKER)] + ([str(dts)] if dts else [])
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+
+
+class CheckerTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="orch3-08-checker-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        dst = self.tmp / "arch" / "arm64" / "boot" / "dts" / "mediatek"
+        dst.mkdir(parents=True)
+        for f in MEDIATEK.iterdir():
+            if f.suffix in (".dts", ".dtsi"):
+                shutil.copy2(f, dst / f.name)
+        hdr = self.tmp / "include" / "dt-bindings" / "pinctrl"
+        hdr.mkdir(parents=True)
+        shutil.copy2(PINFUNC, hdr / PINFUNC.name)
+        self.rodin = dst / "mt6899-rodin.dts"
+
+    def mutate_rodin(self, transform):
+        text = self.rodin.read_text()
+        new = transform(text)
+        self.assertNotEqual(new, text, "mutation did not change the DTS")
+        self.rodin.write_text(new)
+
+    def assert_rejected(self, why):
+        r = run_checker(self.rodin)
+        self.assertNotEqual(r.returncode, 0, f"{why}: checker passed\n{r.stdout}")
+        self.assertIn("FAIL", r.stdout, f"{why}: no FAIL line\n{r.stdout}")
+
+    # ---- positive -------------------------------------------------
+    def test_real_consolidated_dts_passes(self):
+        r = run_checker()  # default input = orch3-display-touch tree
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("PASS", r.stdout)
+        self.assertIn("sole status=\"okay\"", r.stdout)
+
+    def test_copy_passes_and_comments_do_not_trip(self):
+        self.mutate_rodin(lambda t: t + '\n/* no DL0, no enroll, no raw, '
+                                        'never status = "okay" here */\n')
+        r = run_checker(self.rodin)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    # ---- negative: flip to okay -----------------------------------
+    def test_flip_display_dsi0_okay_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n&dsi0 { status = "okay"; };\n')
+        self.assert_rejected("dsi0 flip")
+
+    def test_flip_panel_okay_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n&rodin_42_02_0a_dsc_vdo '
+                                        '{ status = "okay"; };\n')
+        self.assert_rejected("panel1 flip")
+
+    def test_flip_mipi_okay_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n&mipi_tx_config1 '
+                                        '{ status = "okay"; };\n')
+        self.assert_rejected("mipi flip")
+
+    def test_flip_touch_okay_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n&goodix_touch '
+                                        '{ status = "okay"; };\n')
+        self.assert_rejected("touch flip")
+
+    def test_second_okay_uart1_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n&uart1 { status = "okay"; };\n')
+        self.assert_rejected("second okay")
+
+    def test_uart0_okay_removed_rejected(self):
+        self.mutate_rodin(lambda t: t.replace(
+            '&uart0 {\n\tstatus = "okay";\n};',
+            '&uart0 {\n\tstatus = "disabled";\n};', 1))
+        self.assert_rejected("zero okay")
+
+    def test_status_ok_alias_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n&rodin_36_02_0b_dsc_vdo '
+                                        '{ status = "ok"; };\n')
+        self.assert_rejected('status "ok" alias')
+
+    # ---- negative: forbidden tokens -------------------------------
+    def test_dl0_token_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n/ { dl0 = <1>; };\n')
+        self.assert_rejected("DL0 token")
+
+    def test_enroll_token_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n/ { enroll = <1>; };\n')
+        self.assert_rejected("enroll token")
+
+    def test_raw_token_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n/ { raw-data = <1>; };\n')
+        self.assert_rejected("raw token")
+
+    # ---- negative: missing / unprovable ---------------------------
+    def test_missing_mipi_include_rejected(self):
+        self.mutate_rodin(lambda t: t.replace(
+            '#include "mt6899-mipi-dphy.dtsi"\n', "", 1))
+        self.assert_rejected("mipi nodes missing")
+
+    def test_panel_without_status_rejected(self):
+        def drop(text):
+            return re.sub(r"(panel1@0 \{.*?)\n\t\t\t\tstatus = \"disabled\";",
+                          r"\1", text, count=1, flags=re.S)
+        self.mutate_rodin(drop)
+        self.assert_rejected("panel1 without status")
+
+    def test_delete_node_rejected(self):
+        self.mutate_rodin(lambda t: t + "\n/delete-node/ &dsi0;\n")
+        self.assert_rejected("/delete-node/")
+
+    def test_nonexistent_input_rejected(self):
+        r = run_checker(self.tmp / "nope.dts")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("FAIL", r.stdout)
+
+    @unittest.skipUnless(shutil.which("fdtdump") is None,
+                         "fdtdump present: .dtb path is provable")
+    def test_dtb_without_fdtdump_fails_closed(self):
+        dtb = self.tmp / "mt6899-rodin.dtb"
+        dtb.write_bytes(b"\xd0\x0d\xfe\xed" + b"\0" * 64)
+        r = run_checker(dtb)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("FAIL", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -4,6 +4,10 @@
 #
 # Uso:
 #   scripts/qemu-smoke-rodin.sh <Image> <dtb> [initramfs]
+#   scripts/qemu-smoke-rodin.sh --virt <Image> [initramfs]
+#     --virt: sem -dtb; QEMU gera o DTB da machine virt (PL011/GIC virt).
+#     Prova a Image; NAO prova o DTB rodin (console/GIC MT6899 nao existem
+#     na virt: earlycon mtk8250 some e gic_of_init aborta -- medido 2026-12-26).
 #   QEMU_SMOKE_TIMEOUT=30 scripts/qemu-smoke-rodin.sh <Image> <dtb>
 #   scripts/qemu-smoke-rodin.sh --self-test   # negativos, sem QEMU/kernel real
 #
@@ -14,7 +18,7 @@
 #   - log contém "Linux version" E marcador de boot tardio
 #     ("Run /init", "Freeing unused kernel", ou panic VFS sem rootfs = chegou ao VFS)
 #   - sem panic precoce (antes de "Freeing unused kernel"/VFS) e sem timeout sem marcador
-# Qualquer dúvida = FAIL rc!=0. Nunca mascarar rc (or-true).
+# Qualquer dúvida = FAIL rc!=0. Nunca "|| true".
 set -u
 
 MAX_TIMEOUT=60
@@ -75,6 +79,9 @@ verdict() { # logfile qemu_rc
         echo "QEMU_SMOKE_OK: kernel 7.3 bootou até VFS (panic sem rootfs é esperado no smoke, rc=$rc)"
         return 0
     fi
+    if grep -q "gic_of_init" "$log" && grep -q "synchronous external abort" "$log"; then
+        fail "abort em gic_of_init: DTB descreve GIC fora da machine virt (esperado p/ DTB rodin na virt; use --virt p/ provar a Image, rc=$rc)"
+    fi
     if grep -q "Kernel panic" "$log"; then
         fail "panic precoce sem marcador de boot tardio (rc=$rc)"
     fi
@@ -86,7 +93,7 @@ run_smoke() {
     [ $# -le 3 ] || fail "args demais (máx Image dtb [initramfs])"
     check_timeout
     check_image "$image"
-    check_dtb "$dtb"
+    [ "$dtb" = "--virt" ] || check_dtb "$dtb"
     if [ -n "$initrd" ]; then
         [ -f "$initrd" ] && [ -s "$initrd" ] || fail "initramfs inexistente/vazio: $initrd"
     fi
@@ -99,12 +106,15 @@ run_smoke() {
         cleanup=1
     fi
     # append explícito: console serial, sem rede/disco/host — nada de flash/UFS
+    # earlycon explicito no PL011 da virt (0x09000000): earlycon pelado segue
+    # o stdout-path do DTB (mtk8250 no rodin) e o log sai vazio na virt.
     local -a args=(
         -machine virt -cpu cortex-a57 -m "$MEM_MB" -no-reboot
-        -kernel "$image" -dtb "$dtb"
-        -append "console=ttyAMA0 earlycon panic=-1 loglevel=7"
+        -kernel "$image"
+        -append "earlycon=pl011,0x09000000 console=ttyAMA0 keep_bootcon panic=-1 loglevel=8"
         -serial "file:$log" -monitor none -display none -nic none
     )
+    [ "$dtb" = "--virt" ] || args+=(-dtb "$dtb")
     [ -n "$initrd" ] && args+=(-initrd "$initrd")
 
     local start end rc
@@ -149,12 +159,14 @@ PY
     expect_fail "timeout texto"       env QEMU_SMOKE_TIMEOUT=false bash "$0" "$d/Image" "$d/rodin.dtb"
     expect_fail "timeout negativo"    env QEMU_SMOKE_TIMEOUT=-5 bash "$0" "$d/Image" "$d/rodin.dtb"
     expect_fail "qemu ausente"        env QEMU_BIN=/nonexistent/qemu bash "$0" "$d/Image" "$d/rodin.dtb"
+    expect_fail "--virt sem image"    bash "$0" --virt
     [ "$fails" = 0 ] || fail "self-test: $fails negativos não rejeitados"
-    echo "QEMU_SMOKE_SELFTEST_OK: 10/10 negativos rejeitados (fail-closed)"
+    echo "QEMU_SMOKE_SELFTEST_OK: 11/11 negativos rejeitados (fail-closed)"
 }
 
 case "${1:-}" in
     --self-test) self_test ;;
+    --virt) [ $# -le 3 ] || fail "args demais (máx --virt Image [initramfs])"; run_smoke "${2:-}" "--virt" "${3:-}" ;;
     -h|--help) sed -n '2,20p' "$0" ;;
     *) run_smoke "$@" ;;
 esac

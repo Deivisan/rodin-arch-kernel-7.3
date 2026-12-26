@@ -96,7 +96,30 @@ class QemuSmokeRodinTest(unittest.TestCase):
         r = subprocess.run(["bash", str(SCRIPT), "--self-test"],
                            capture_output=True, text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("10/10", r.stdout)
+        self.assertIn("11/11", r.stdout)
+
+    def test_virt_mode_omits_dtb_and_uses_pl011_earlycon(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, 'printf "%s\n" "$@" > "$STUB_ARGS"\n' + STUB_LOG)
+            env = dict(os.environ, QEMU_BIN=str(stub), QEMU_SMOKE_TIMEOUT="3",
+                       STUB_LINES="Linux version 7.3.11\nKernel panic - not syncing: VFS: Unable to mount root fs",
+                       STUB_RC="0", STUB_ARGS=str(d / "args.txt"))
+            r = subprocess.run(["bash", str(SCRIPT), "--virt", str(d / "Image")],
+                               capture_output=True, text=True, timeout=30, env=env)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            args = (d / "args.txt").read_text()
+            self.assertNotIn("-dtb", args)
+            self.assertIn("earlycon=pl011,0x09000000", args)
+            self.assertIn("keep_bootcon", args)
+
+    def test_fail_gic_abort_diagnosed(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            r = self.run_smoke(d, stub, "Linux version 7.3.11\nInternal error: synchronous external abort\npc : gic_of_init+0x78\nKernel panic - not syncing: Attempted to kill the idle task!")
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("gic_of_init", r.stderr)
 
     def test_timeout_over_60_rejected(self):
         with tempfile.TemporaryDirectory() as t:

@@ -35,7 +35,8 @@
 #define MT6899_DSI_REG_VM_CMD_DATA20	0x228
 #define MT6899_DSI_REG_VM_CMD_DATA30	0x238
 
-/* Vendor block size from the dsi0 reg property. */
+/* Vendor dsi0 reg property: base and block size (0121/DTS). */
+#define MT6899_DSI_REG_BASE		0x1420a000
 #define MT6899_DSI_REG_SIZE		0x1000
 
 struct mtk_dsi_mt6899_data {
@@ -57,7 +58,5 @@ struct mtk_dsi_mt6899_data {
 	u32 max_vfp;
 	u32 bubble_rate;
 };
-
-extern const struct mtk_dsi_mt6899_data mt6899_dsi_data;
 
 #endif /* _MTK_DSI_MT6899_H_ */

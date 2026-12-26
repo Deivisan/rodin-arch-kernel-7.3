@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Fail-closed guard: rodin O10 display/panel fragment stays disabled.
+
+Lane orch3-1 (display-panel), base consolidada e2325e3.  The fragment
+from swarm/73-real-display-panel (7a300aa) is inline in
+arch/arm64/boot/dts/mediatek/mt6899-rodin.dts: dsi0@1420a000 plus the
+two O10 DSC panel candidates, all status = "disabled", because series
+0119-0122 (syscons/pipeline/dsi0 clocks-phys-supplies/gate) are
+PROPOSTO/BLOCKED and no mt6899-dsi/mipi-dphy/pipeline/pio/mt6368
+provider is ported to 7.3 yet.
+
+This checker fails (exit 1) on ANY deviation, and fails closed
+(exit 2) on unreadable input.  It authorises nothing: no flash, no
+reboot, no slot/UFS write, no status flip.  NAO-FLASHABLE.
+
+Usage: check-rodin-display-panel-disabled.py [mt6899-rodin.dts]
+Default path is the in-tree board DTS relative to the repo root.
+"""
+import re
+import sys
+from pathlib import Path
+
+DEFAULT = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+
+# Provider phandles that must stay documented in comments only, never
+# as live properties inside the dsi0 block, until 0119-0122 land.
+FORBIDDEN_PROPS = (
+    "clocks", "clock-names", "phys", "phy-names", "power-domains",
+    "iommus", "resets", "reset-names", "dmas", "dma-names",
+)
+FORBIDDEN_SUFFIXES = ("-gpios", "-supply", "-supplies")
+
+
+def strip_comments(text):
+    """Remove /* */ and // comments, preserving line structure."""
+    text = re.sub(r"/\*.*?\*/",
+                  lambda m: "\n" * m.group(0).count("\n"),
+                  text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def find_block(text, header_regex):
+    """Return (count, body) for `header { ... }` with brace matching."""
+    matches = list(re.finditer(header_regex + r"\s*\{", text))
+    if len(matches) != 1:
+        return len(matches), None
+    start = matches[0].end()  # just past '{'
+    depth = 1
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return 1, text[start:i]
+    return 1, None  # unbalanced -> caller treats as error
+
+
+def prop(body, name):
+    m = re.search(r"(?<![\w-])" + re.escape(name) + r"\s*=\s*([^;]+);", body)
+    return m.group(1).strip() if m else None
+
+
+def check_text(raw):
+    """Return list of error strings; empty list means PASS."""
+    errors = []
+    text = strip_comments(raw)
+
+    if text.count("{") != text.count("}"):
+        errors.append("unbalanced braces in board DTS")
+
+    # Exactly one live status = "okay" in the whole board DTS: uart0.
+    okays = re.findall(r'status\s*=\s*"okay"\s*;', text)
+    if len(okays) != 1:
+        errors.append(f'want exactly 1 status = "okay" (uart0), '
+                      f"found {len(okays)}")
+    count, uart0 = find_block(text, r"&uart0")
+    if count != 1 or uart0 is None:
+        errors.append(f"&uart0 block: want exactly 1, found {count}")
+    elif prop(uart0, "status") != '"okay"':
+        errors.append('&uart0 status is not "okay"')
+
+    # dsi0 controller node, exactly once, disabled, self-contained facts.
+    count, dsi = find_block(text, r"dsi0:\s*dsi@1420a000")
+    if count != 1 or dsi is None:
+        errors.append(f"dsi0: dsi@1420a000 block: want exactly 1, "
+                      f"found {count}")
+        return errors  # nothing below is checkable; fail closed
+    if prop(dsi, "compatible") != '"mediatek,mt6899-dsi"':
+        errors.append("dsi0 compatible != mediatek,mt6899-dsi")
+    if prop(dsi, "reg") != "<0 0x1420a000 0 0x1000>":
+        errors.append("dsi0 reg != <0 0x1420a000 0 0x1000>")
+    if prop(dsi, "interrupts") != "<GIC_SPI 488 IRQ_TYPE_LEVEL_HIGH>":
+        errors.append("dsi0 interrupts != <GIC_SPI 488 IRQ_TYPE_LEVEL_HIGH>")
+    if prop(dsi, "status") != '"disabled"':
+        errors.append('dsi0 status is not "disabled"')
+    if prop(dsi, "#address-cells") != "<1>" or \
+            prop(dsi, "#size-cells") != "<0>":
+        errors.append("dsi0 #address-cells/#size-cells != <1>/<0>")
+
+    # No live provider phandles inside the fragment (comments stripped).
+    for name in FORBIDDEN_PROPS:
+        if prop(dsi, name) is not None:
+            errors.append(f"dsi0 block has forbidden live property {name!r} "
+                          "(0119-0122 blocked; keep in comment)")
+    for m in re.finditer(r"([\w-]+)\s*=", dsi):
+        if m.group(1).endswith(FORBIDDEN_SUFFIXES):
+            errors.append(f"dsi0 block has forbidden live property "
+                          f"{m.group(1)!r} (0119-0122 blocked)")
+
+    # The two O10 DSC panel candidates, disabled, reciprocal endpoints.
+    panels = [
+        (r"rodin_42_02_0a_dsc_vdo:\s*panel1@0",
+         '"o10_42_02_0a_dsc_vdo,lcm"', "<0>", "panel_in1", "dsi_out"),
+        (r"rodin_36_02_0b_dsc_vdo:\s*panel2@1",
+         '"o10_36_02_0b_dsc_vdo,lcm"', "<1>", "panel_in2", "dsi_out2"),
+    ]
+    for header, compat, reg, ep_label, remote in panels:
+        count, panel = find_block(dsi, header)
+        name = header.split(":")[-1].strip()
+        if count != 1 or panel is None:
+            errors.append(f"{name} block inside dsi0: want exactly 1, "
+                          f"found {count}")
+            continue
+        if prop(panel, "compatible") != compat:
+            errors.append(f"{name} compatible != {compat}")
+        if prop(panel, "reg") != reg:
+            errors.append(f"{name} reg != {reg}")
+        if prop(panel, "gate-ic") != "<4831>":
+            errors.append(f"{name} gate-ic != <4831>")
+        if prop(panel, "status") != '"disabled"':
+            errors.append(f'{name} status is not "disabled"')
+        count, ep = find_block(panel, ep_label + r":\s*endpoint")
+        if count != 1 or ep is None:
+            errors.append(f"{ep_label} endpoint in {name}: want 1, "
+                          f"found {count}")
+        elif prop(ep, "remote-endpoint") != f"<&{remote}>":
+            errors.append(f"{ep_label} remote-endpoint != <&{remote}>")
+
+    # DSI-side ports/endpoints pointing back at the panels.
+    for port_reg, ep_label, remote in (("<0>", "dsi_out", "panel_in1"),
+                                       ("<1>", "dsi_out2", "panel_in2")):
+        count, ep = find_block(dsi, ep_label + r":\s*endpoint")
+        if count != 1 or ep is None:
+            errors.append(f"{ep_label} endpoint in dsi0 ports: want 1, "
+                          f"found {count}")
+        elif prop(ep, "remote-endpoint") != f"<&{remote}>":
+            errors.append(f"{ep_label} remote-endpoint != <&{remote}>")
+    if len(re.findall(r"port@\d+\s*\{", dsi)) != 2:
+        errors.append("dsi0 ports: want exactly port@0 and port@1")
+
+    # Exactly the 3 disabled statuses (dsi0 + panel1 + panel2), no okay.
+    disabled = re.findall(r'status\s*=\s*"disabled"\s*;', dsi)
+    if len(disabled) != 3:
+        errors.append(f"dsi0 block: want 3 disabled statuses, "
+                      f"found {len(disabled)}")
+    if re.search(r'status\s*=\s*"okay"', dsi):
+        errors.append('dsi0 block contains status = "okay"')
+
+    # Labels unique across the whole board DTS (no duplicate fragment).
+    for label in ("dsi0", "rodin_42_02_0a_dsc_vdo",
+                  "rodin_36_02_0b_dsc_vdo", "panel_in1", "panel_in2",
+                  "dsi_out", "dsi_out2"):
+        n = len(re.findall(r"(?<![\w-])" + label + r"\s*:", text))
+        if n != 1:
+            errors.append(f"label {label}: want exactly 1, found {n}")
+
+    return errors
+
+
+def main(argv):
+    path = Path(argv[1]) if len(argv) > 1 else Path(DEFAULT)
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"FAIL-CLOSED: cannot read {path}: {exc}", file=sys.stderr)
+        return 2
+    errors = check_text(raw)
+    if errors:
+        for err in errors:
+            print(f"FAIL: {err}", file=sys.stderr)
+        return 1
+    print(f"PASS: {path}: dsi0/panel1/panel2 disabled, "
+          "exactly 1 okay (uart0), O10 endpoints reciprocal")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

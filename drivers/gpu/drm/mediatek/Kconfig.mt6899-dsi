@@ -12,7 +12,6 @@ config DRM_MEDIATEK_DSI_MT6899
 	tristate "MediaTek MT6899 DSI host (rodin skeleton, NAO-FLASHABLE)"
 	depends on DRM_MEDIATEK && OF
 	depends on COMMON_CLK_MEDIATEK
-	select DRM_MIPI_DSI
 	help
 	  Skeleton for the MT6899 (POCO X7 Pro / rodin) DSI host at
 	  0x1420a000.  Probe validates the vendor resource contract

@@ -20,6 +20,7 @@
  * lands with 0119-0122, measured on the deivihome build first.
  */
 
+#include <linux/build_bug.h>
 #include <linux/clk.h>
 #include <linux/err.h>
 #include <linux/ioport.h>
@@ -30,7 +31,8 @@
 
 #include "mtk_dsi_mt6899.h"
 
-const struct mtk_dsi_mt6899_data mt6899_dsi_data = {
+/* No consumer yet: keep file-local, do not export a skeleton ABI. */
+static const struct mtk_dsi_mt6899_data mt6899_dsi_data = {
 	.reg_cmdq0_ofs = MT6899_DSI_REG_CMDQ0,
 	.reg_cmdq1_ofs = MT6899_DSI_REG_CMDQ1,
 	.reg_vm_cmd_con_ofs = MT6899_DSI_REG_VM_CMD_CON,
@@ -53,7 +55,10 @@ const struct mtk_dsi_mt6899_data mt6899_dsi_data = {
 	.max_vfp = 0x7ffe,
 	.bubble_rate = 115,
 };
-EXPORT_SYMBOL_GPL(mt6899_dsi_data);
+
+/* Every vendor offset must stay inside the 0x1000-byte block. */
+static_assert(MT6899_DSI_REG_CMDQ1 + 4 <= MT6899_DSI_REG_SIZE);
+static_assert(MT6899_DSI_REG_VM_CMD_DATA30 + 4 <= MT6899_DSI_REG_SIZE);
 
 struct mtk_dsi_mt6899 {
 	struct device *dev;
@@ -80,15 +85,16 @@ static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 		return -ENODEV;
 
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
-	if (!res || resource_size(res) != MT6899_DSI_REG_SIZE) {
-		dev_err(dev, "reg must be the vendor 0x%x-byte block\n",
-			MT6899_DSI_REG_SIZE);
+	if (!res || res->start != MT6899_DSI_REG_BASE ||
+	    resource_size(res) != MT6899_DSI_REG_SIZE) {
+		dev_err(dev, "reg must be vendor block 0x%x+0x%x\n",
+			MT6899_DSI_REG_BASE, MT6899_DSI_REG_SIZE);
 		return -EINVAL;
 	}
 
 	dsi->irq = platform_get_irq(pdev, 0);
-	if (dsi->irq < 0)
-		return dsi->irq;
+	if (dsi->irq <= 0)
+		return dsi->irq ? dsi->irq : -ENXIO;
 
 	/*
 	 * Vendor clock/phy contract: "engine", "digital", "hs" and
@@ -116,8 +122,8 @@ static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 	 * a bound-but-dead DSI host would invite modeset attempts
 	 * against unpowered hardware.
 	 */
-	dev_err(dev,
-		"MT6899 DSI skeleton: pipeline 0119-0122 not ported, refusing to drive hardware (NAO-FLASHABLE)\n");
+	dev_err(dev, "MT6899 DSI skeleton: pipeline 0119-0122 not "
+		"ported, refusing to drive hardware (NAO-FLASHABLE)\n");
 	return -ENODEV;
 }
 
