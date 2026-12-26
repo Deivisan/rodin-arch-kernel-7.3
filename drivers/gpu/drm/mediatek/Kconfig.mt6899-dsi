@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment to be sourced from drivers/gpu/drm/mediatek/Kconfig when
+# the rodin 7.3 tree is assembled.  Kept as its own file so this lane
+# never edits a file another lane owns.
+#
+# Default n and the DTS node disabled: building this skeleton must
+# never be enough to touch the panel.  Flip only with series
+# 0119-0122 ported, proven on the deivihome build, and Deivison
+# authorising hardware work.  NAO-FLASHABLE.
+
+config DRM_MEDIATEK_DSI_MT6899
+	tristate "MediaTek MT6899 DSI host (rodin skeleton, NAO-FLASHABLE)"
+	depends on DRM_MEDIATEK && OF
+	depends on COMMON_CLK_MEDIATEK
+	select DRM_MIPI_DSI
+	help
+	  Skeleton for the MT6899 (POCO X7 Pro / rodin) DSI host at
+	  0x1420a000.  Probe validates the vendor resource contract
+	  (engine/digital/hs clocks, dphy, IRQ) and refuses to drive
+	  hardware until the 0119-0122 display pipeline is ported.
+
+	  Say N unless you are porting that pipeline.  The DTS node
+	  stays status="disabled" regardless of this symbol.
