@@ -39,26 +39,32 @@ properties:
   goodix,irq-flags:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 2
+    description: Vendor value as described, inert while disabled.
 
   goodix,panel-max-x:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 121999
+    description: Vendor value as described, inert while disabled.
 
   goodix,panel-max-y:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 271199
+    description: Vendor value as described, inert while disabled.
 
   goodix,super-resolution-factor:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 100
+    description: Vendor value as described, inert while disabled.
 
   goodix,panel-max-w:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 255
+    description: Vendor value as described, inert while disabled.
 
   goodix,panel-max-p:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 4096
+    description: Vendor value as described, inert while disabled.
 
   goodix,firmware-name:
     const: goodix_firmware_rodin
@@ -76,10 +82,12 @@ properties:
   focaltech,max-touch-number:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 10
+    description: Vendor value as described, inert while disabled.
 
   focaltech,super-resolution-factors:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 100
+    description: Vendor value as described, inert while disabled.
 
   focaltech,display-coords:
     minItems: 4
@@ -100,22 +108,27 @@ properties:
   focaltech,support-fod:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
+    description: Vendor value as described, inert while disabled.
 
   focaltech,fod-lx:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 505
+    description: Vendor value as described, inert while disabled.
 
   focaltech,fod-ly:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 2339
+    description: Vendor value as described, inert while disabled.
 
   focaltech,fod-x-size:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 210
+    description: Vendor value as described, inert while disabled.
 
   focaltech,fod-y-size:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 210
+    description: Vendor value as described, inert while disabled.
 
   status:
     const: disabled

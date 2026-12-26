@@ -52,14 +52,17 @@ properties:
   mediatek,core-nums:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
+    description: Vendor value as described, inert while disabled.
 
   mediatek,twohart:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
+    description: Vendor value as described, inert while disabled.
 
   mediatek,mbox-count:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 5
+    description: Vendor value as described, inert while disabled.
 
   status:
     const: disabled

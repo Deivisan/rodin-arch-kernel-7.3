@@ -44,10 +44,12 @@ properties:
   focaltech,max-touch-number:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 10
+    description: Vendor value as described, inert while disabled.
 
   focaltech,super-resolution-factors:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 100
+    description: Vendor value as described, inert while disabled.
 
   focaltech,display-coords:
     items:
@@ -81,18 +83,22 @@ properties:
   focaltech,fod-lx:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 505
+    description: Vendor value as described, inert while disabled.
 
   focaltech,fod-ly:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 2339
+    description: Vendor value as described, inert while disabled.
 
   focaltech,fod-x-size:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 210
+    description: Vendor value as described, inert while disabled.
 
   focaltech,fod-y-size:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 210
+    description: Vendor value as described, inert while disabled.
 
   status:
     const: disabled
