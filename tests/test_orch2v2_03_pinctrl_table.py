@@ -58,10 +58,15 @@ class PinctrlTableLane03Test(unittest.TestCase):
         used = re.findall(r"<(PINMUX_\w+)>",
                           src("arch/arm64/boot/dts/mediatek/"
                               "mt6899-pinmux.dtsi"))
-        self.assertEqual(len(used), 38)
+        self.assertEqual(len(used), 42)
         self.assertEqual(sorted(set(used) - defs), [])
         pins = [int(re.match(r"PINMUX_GPIO(\d+)__", u).group(1))
                 for u in used]
+        self.assertEqual(sorted(pins),
+                         [8, 9, 11, 12, 13, 14, 27, 28, 29, 30, 37, 38,
+                          41, 50, 51, 52, 53, 60, 64, 72, 73, 78, 79,
+                          80, 81, 82, 83, 84, 122, 134, 137, 138, 143,
+                          144, 147, 148, 149, 150, 159, 160, 207, 208])
         self.assertEqual([p for p, n in collections.Counter(pins).items()
                           if n > 1], [])
         self.assertTrue(all(0 <= p <= 234 for p in pins))
@@ -69,7 +74,10 @@ class PinctrlTableLane03Test(unittest.TestCase):
     def test_mini_build_accepts_two_obj_lines_and_copies_eint(self):
         mb = stage("scripts/ci/mini-build.sh")
         self.assertNotIn("exatamente 1 linha obj-", mb)
-        self.assertIn("if not lines:", mb)
+        # Guard moved to inject_mt6899_overlay.py (called by mini-build).
+        self.assertIn("inject_mt6899_overlay.py", mb)
+        inj = stage("scripts/ci/inject_mt6899_overlay.py")
+        self.assertIn("if not lines:", inj)
         self.assertIn("drivers/pinctrl/mediatek/mtk-eint-mt6899.c", mb)
         self.assertIn("drivers/pinctrl/mediatek/mtk-eint-mt6899.h", mb)
         mk = src("drivers/pinctrl/mediatek/Makefile.mt6899")

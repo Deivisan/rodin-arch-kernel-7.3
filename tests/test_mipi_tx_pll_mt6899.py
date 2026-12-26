@@ -44,7 +44,11 @@ class Pll(unittest.TestCase):
                "SDM_PWR_ON", "SDM_ISO_EN", "FLD_PLL_FBSEL",
                "PLL_CON0", "FLD_PLL_POSDIV", "FLD_PLL_DIV3_EN",
                "RG_PLL_EN"]
-        body = C.split("prepare_steps")[1].split("unprepare")[0]
+        # Strip comments: PRESERVED/FBSEL also appear in prose
+        # before their STEP, which is not the emitted order.
+        body = re.sub(r"/\*.*?\*/", "",
+                      C.split("prepare_steps")[1].split("unprepare")[0],
+                      flags=re.S)
         pos = [body.index(s) for s in seq]
         self.assertEqual(pos, sorted(pos))
     def test_unprepare_reverse_power(self):

@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Lane 48 dtc harness (synthetic, NAO-FLASHABLE): mirrors the
+ * default rodin spi1 single-child node (xiaomi,touch-spi +
+ * goodix,* + focaltech,* sets, disabled), then applies the
+ * shape fragment.  Expected dtc result: 0 warnings, exactly one
+ * spi1 child, compatible replaced by focaltech,ft3683g only,
+ * still disabled.  This file is never a board DTS.
+ */
+
+/dts-v1/;
+
+/ {
+	compatible = "lane48,touch-node-harness";
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		spi1: spi@11011800 {
+			compatible = "mediatek,mt6899-spi";
+			reg = <0 0x11011800 0 0x100>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			goodix_touch: touch@0 {
+				compatible = "xiaomi,touch-spi";
+				reg = <0x0>;
+				spi-max-frequency = <15000000>;
+				goodix,iovdd-name = "iovdd";
+				goodix,panel-max-x = <121999>;
+				goodix,panel-max-y = <271199>;
+				focaltech,iovdd-name = "iovdd_focal";
+				focaltech,max-touch-number = <10>;
+				focaltech,super-resolution-factors = <100>;
+				focaltech,display-coords = <0 0 121999 271199>;
+				focaltech,support-fod = <1>;
+				focaltech,fod-lx = <505>;
+				focaltech,fod-ly = <2339>;
+				focaltech,fod-x-size = <210>;
+				focaltech,fod-y-size = <210>;
+				status = "disabled";
+			};
+		};
+	};
+};
+
+/include/ "mt6899-touch-focaltech-node.dtsi"

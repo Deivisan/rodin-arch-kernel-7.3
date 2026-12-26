@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mfd/mediatek,mt6368.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6368 SPMI sub-PMIC multi-function device
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  MT6368 sub-PMIC (SPMI USID 5 no rodin/MT6899, second-pmic@5).
+  Binding proprio, separado do binding local combinado
+  mt6363/mt6368/mt6685 (main, #interrupt-cells=<2> vendor):
+  a serie MFD upstream mt6363 (v12, lore 2026-05-11, nao
+  mergeada) e o driver regulator mt6363 mergeado usam dominio
+  IRQ de 3 celulas {USID, peripheral, flags}; nao ha binding
+  nem driver upstream mt6368 mergeado, entao o shape abaixo
+  segue essa convencao sem inventar o que nao tem fonte:
+  - regulators{} SEM compatible e SEM reg: a base do bloco
+    (analoga ao regulators@30/reg=<0x30> do mt6363 draft) nao
+    tem fonte primaria para o mt6368; copiar 0x30 seria chute.
+    Gate de integracao: confirmar base + compatible
+    mediatek,mt6368-regulator em fonte vendor/upstream antes
+    de qualquer driver; ate la sem #address-cells/#size-cells
+    no DTS (filho sem reg: dtc avoid_unnecessary_addr_size).
+  - nenhum *-supply nos rails: provider vsys/supplies internos
+    nao descritos; nao ligar consumidor.
+  - regulator-always-on/boot-on proibidos (vendor tinha em
+    vusb/vant18; removidos de proposito, nada energiza rail).
+  NAO-FLASHABLE: no rodin o no segue status="disabled", HW=0.
+
+properties:
+  compatible:
+    const: mediatek,mt6368
+
+  reg:
+    maxItems: 1
+    description: SPMI <USID SPMI_USID> pair, rodin <0x5 0>.
+
+  interrupts:
+    maxItems: 1
+    description: |
+      Sob o pai SPMI (3 celulas): <USID peripheral flags>,
+      rodin <5 0 4>. A celula peripheral (0) vem da correcao
+      lane11 do vendor 1-cell <5> e segue nao verificada em
+      hardware: gate de enable, nao fato.
+
+  interrupt-parent: true
+
+  interrupt-controller: true
+
+  "#interrupt-cells":
+    const: 3
+
+  "#address-cells":
+    const: 0
+
+  "#size-cells":
+    const: 0
+
+  regulators:
+    type: object
+    description: |
+      Rails vendor verbatim (23 no rodin), sem reg/compatible
+      no container (gate acima). Nome/tensao delegados ao
+      schema generico; always-on/boot-on e supplies proibidos.
+    patternProperties:
+      "^[a-z0-9-]+$":
+        type: object
+        allOf:
+          - $ref: /schemas/regulator/regulator.yaml#
+          - properties:
+              regulator-always-on: false
+              regulator-boot-on: false
+            patternProperties:
+              "^.*-supply$": false
+    unevaluatedProperties: false
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - interrupt-controller
+  - "#interrupt-cells"
+  - regulators
+
+additionalProperties: false
+
+examples:
+  - |
+    spmi {
+        #address-cells = <2>;
+        #size-cells = <0>;
+        interrupt-controller;
+        #interrupt-cells = <3>;
+
+        mt6368: second-pmic@5 {
+            compatible = "mediatek,mt6368";
+            reg = <0x5 0>;
+            interrupt-parent = <&spmi>;
+            interrupts = <5 0 4>;
+            interrupt-controller;
+            #interrupt-cells = <3>;
+            status = "disabled";
+
+            regulators {
+            };
+        };
+    };

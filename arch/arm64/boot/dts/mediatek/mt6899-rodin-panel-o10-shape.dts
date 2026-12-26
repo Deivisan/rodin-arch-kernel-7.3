@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Lane 52 shape: xiaomi,rodin-o10 panel binding amendment,
+ * fail-closed.
+ *
+ * Panel node body is verbatim from the series DT: panel@0
+ * pre-existing (0021/0098, reset GPIO41, enable GPIO64)
+ * plus patch 0121 additions (dvdd GPIO72, vio18/vibr30
+ * supplies), status = "disabled". The only new content is
+ * the ports graph from lane 50: dsi port@1 (dsi_out) <->
+ * panel port@0 (panel_in), reciprocal remote-endpoint.
+ * Port numbering is the lane 50 proposed contract, not
+ * vendor-measured.
+ *
+ * No timings, DSC parameters, init sequence or ESD IRQ
+ * are described: none is extracted (patch 0018) and none
+ * is in the series DT, so none is invented here.
+ * NAO-FLASHABLE, HW=0. This file is a staging shape for
+ * dtc checking, NOT part of the series DTS and NOT in
+ * any Makefile. Stub providers carry no reg: they exist
+ * only so phandles resolve under dtc. The dsi container
+ * here is not the series dsi0 node (0121/lane 51 govern
+ * it); it only hosts panel@0 and the output endpoint.
+ */
+/dts-v1/;
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	/* Stubs: phandle targets only, no reg invented. */
+	pio: pinctrl {
+		#gpio-cells = <2>;
+		gpio-controller;
+	};
+	mt6368_vio28: regulator-vio28 { };
+	mt6368_vibr: regulator-vibr { };
+
+	dsi {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		status = "disabled";
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@1 {
+				reg = <1>;
+				dsi_out: endpoint {
+					remote-endpoint = <&panel_in>;
+				};
+			};
+		};
+
+		/* Series panel@0 verbatim + ports port@0. */
+		panel@0 {
+			compatible = "xiaomi,rodin-o10-42-02-0a";
+			reg = <0>;
+			reset-gpios = <&pio 41 0>;
+			enable-gpios = <&pio 64 0>;
+			dvdd-gpios = <&pio 72 0>;
+			vio18-supply = <&mt6368_vio28>;
+			vibr30-supply = <&mt6368_vibr>;
+			status = "disabled";
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+					panel_in: endpoint {
+						remote-endpoint = <&dsi_out>;
+					};
+				};
+			};
+		};
+	};
+};

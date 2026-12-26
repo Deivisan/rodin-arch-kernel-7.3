@@ -56,18 +56,23 @@
  * EMI/VLP blocks yet, so zero steps are ported and bp_cfg stays
  * empty: powering a domain would skip bus protection entirely.
  *
- * Porting a step means adding one countable MT6899_BP_STEP(...)
- * entry (domain, regmap block, set/clr/ack offsets) and bumping
- * MT6899_BP_PORTED_STEPS to match; scripts/check-rodin-emi-busprot.py
- * recounts the steps, cross-checks the DTS regmap phandles and
- * refuses any scpsys/hfrpsys status flip to "okay" until all 62
- * steps and all four regmaps are present.  Do not raise
- * MT6899_SCPSYS_ENABLE_ALLOWED before that checker passes on a
- * complete table measured against the vendor source.
+ * Porting a step means extracting it from the vendor source into
+ * both the registry in mt6899-bp-steps.h (one structured
+ * MT6899_BP_STEP(ctrl, domain, regmap, set, clr, sta, mask,
+ * vendor_ref) line) and scripts/mt6899-bp-vendor-manifest.json
+ * (identical tuple, vendor file sha256 pinned), then bumping
+ * MT6899_BP_PORTED_STEPS to match.  scripts/check-rodin-emi-busprot.py
+ * recounts, cross-checks registry against manifest tuple-for-tuple
+ * (62 invented steps without vendor proof fail), requires the four
+ * regmaps as mediatek,bus-prot phandles in the DTS, and refuses any
+ * scpsys/hfrpsys status flip to "okay" until all of that holds.
+ * Do not raise MT6899_SCPSYS_ENABLE_ALLOWED before then.
  */
 #define MT6899_BP_VENDOR_STEPS		62
 #define MT6899_BP_PORTED_STEPS		0
 #define MT6899_SCPSYS_ENABLE_ALLOWED	0
+
+#include "mt6899-bp-steps.h"
 
 #define MT6899_PWR_ACK			BIT(30)
 #define MT6899_PWR_ACK_2ND		BIT(31)

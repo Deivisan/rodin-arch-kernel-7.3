@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Lane 48 checker fail-closed: touch focaltech node shape.
+
+Prova (sem creditar placar): main 22abc02 tem spi1 com filho
+unico goodix_touch (xiaomi,touch-spi, CS0, disabled) + fragmento
+focaltech,* sem compatible; driver ft3683g so casa
+focaltech,ft3683g e recusa -ENODEV sem tocar HW; o shape de
+staging e o override Option-B/arbiter (compatible unico, disabled,
+sem IRQ/reset/GPIO/supply inventados) e NAO esta incluido no
+rodin.dts default -- logo touch/driver segue rejeitada no main
+(rc=1 da lane36) e nenhum chip e assertado.  Binding proposta
+descreve so o contrato de placa ja existente.
+
+authorizes_flip sempre False. NAO-FLASHABLE, HW=0, placar intacto.
+Funcao pura textos->dict p/ testes negativos em memoria.
+"""
+import re
+
+MAIN = "22abc024af5c6a334f1a723dc185a470a51b7cd6"
+SHAPE_NAME = "mt6899-touch-focaltech-node.dtsi"
+FORBIDDEN_PROPS = ("interrupts", "interrupt-parent", "reset-gpios",
+                   "pinctrl-names", "pinctrl-0", "clocks",
+                   "clock-names", "vdd-supply", "iovdd-supply",
+                   "iovdd_focal-supply", "avdd-supply")
+FOCAL_PROPS = {
+    "focaltech,iovdd-name": '"iovdd_focal"',
+    "focaltech,max-touch-number": "<10>",
+    "focaltech,super-resolution-factors": "<100>",
+    "focaltech,display-coords": "<0 0 121999 271199>",
+    "focaltech,support-fod": "<1>",
+    "focaltech,fod-lx": "<505>",
+    "focaltech,fod-ly": "<2339>",
+    "focaltech,fod-x-size": "<210>",
+    "focaltech,fod-y-size": "<210>",
+}
+
+
+def _strip(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+
+
+def _compat(t):
+    return re.findall(r'compatible\s*=\s*([^;]+);', _strip(t))
+
+
+def _status(t):
+    return re.findall(r'status\s*=\s*"([^"]+)";', _strip(t))
+
+
+def check(texts):
+    """texts: goodix, focaltech, rodin, driver, shape, binding,
+    harness (str). Retorna dict fail-closed."""
+    err = []
+    g, f, r, d = (texts[k] for k in ("goodix", "focaltech",
+                                     "rodin", "driver"))
+    s, b, h = texts["shape"], texts["binding"], texts["harness"]
+    gs, fs, rs, ss, hs = (_strip(x) for x in (g, f, r, s, h))
+
+    # --- main: spi1 filho unico, sem assert de chip ---
+    kids = [k.strip().rstrip("{").strip() for k in
+            re.findall(r"(?m)^\s*[\w-]+:\s*[\w@.-]+\s*\{", gs)]
+    if kids != ["goodix_touch: touch@0"]:
+        err.append(f"goodix dtsi filhos {kids} != [goodix_touch touch@0]")
+    if "&spi1 {" not in gs:
+        err.append("goodix dtsi sem &spi1")
+    if _compat(g) != ['"xiaomi,touch-spi"']:
+        err.append(f"goodix compatible {_compat(g)} != xiaomi,touch-spi unico")
+    if "reg = <0x0>;" not in gs or "spi-max-frequency = <15000000>;" not in gs:
+        err.append("goodix reg/CS0 ou teto 15MHz divergiu")
+    if _status(g) != ["disabled"]:
+        err.append(f"goodix status {_status(g)} != [disabled]")
+    if _compat(f):
+        err.append(f"fragmento focaltech ganhou compatible {_compat(f)}")
+    if "&goodix_touch {" not in fs or _status(f) != ["disabled"]:
+        err.append("fragmento focaltech sem &goodix_touch disabled unico")
+    for prop, val in FOCAL_PROPS.items():
+        if f"{prop} = {val};" not in fs:
+            err.append(f"fragmento focaltech sem {prop} = {val}")
+    if SHAPE_NAME in r:
+        err.append("shape incluido no rodin.dts default = assert de chip")
+    if '#include "mt6899-touch-goodix.dtsi"' not in r:
+        err.append("rodin sem include goodix")
+    if '#include "mt6899-touch-focaltech.dtsi"' not in r:
+        err.append("rodin sem include focaltech")
+    for ref in ("&spi1", "&goodix_touch"):
+        m = re.search(re.escape(ref) + r"\s*\{\s*status\s*=\s*\"(\w+)\";", rs)
+        if not m or m.group(1) != "disabled":
+            err.append(f"rodin {ref} nao disabled redundante")
+    if "focaltech,ft3683g" in gs or "focaltech,ft3683g" in fs:
+        err.append("main assertou focaltech,ft3683g no no compartilhado")
+
+    # --- driver: match unico, recusa, zero HW ---
+    if re.findall(r'\.compatible\s*=\s*"([^"]+)"', d) != ["focaltech,ft3683g"]:
+        err.append("driver of_match != [focaltech,ft3683g] unico")
+    if ".compatible = \"xiaomi,touch-spi\"" in d:
+        err.append("driver reivindicou compatible compartilhado")
+    if "return -ENODEV;" not in d:
+        err.append("driver probe sem recusa -ENODEV")
+    for bad in (r"\bwritel(_relaxed)?\s*\(", r"\bspi_sync\s*\(",
+                r"\bspi_write", r"\brequest_irq\s*\(",
+                r"\bdevm_request", r"\bgpiod_", r"\bregulator_enable"):
+        if re.search(bad, d):
+            err.append(f"driver com acesso HW {bad}")
+
+    # --- shape: override unico, disabled, nada inventado ---
+    if ss.count("&goodix_touch {") != 1 or re.search(
+            r"(?m)^\s*[\w-]+:\s*[\w@.-]+\s*\{", ss):
+        err.append("shape nao e override unico &goodix_touch")
+    if _compat(s) != ['"focaltech,ft3683g"']:
+        err.append(f"shape compatible {_compat(s)} != ft3683g unico")
+    if _status(s) != ["disabled"]:
+        err.append(f"shape status {_status(s)} != [disabled] (flip?)")
+    if "reg = <0x0>;" not in ss:
+        err.append("shape reg != CS0")
+    m = re.search(r"spi-max-frequency\s*=\s*<(\d+)>;", ss)
+    if not m or int(m.group(1)) > 15000000:
+        err.append("shape spi-max-frequency ausente/>15MHz")
+    for prop in FORBIDDEN_PROPS:
+        if re.search(r"(?m)^\s*" + re.escape(prop) + r"\s*=", ss):
+            err.append(f"shape inventou {prop}")
+    if re.search(r"(?m)^\s*[\w-]+-gpios\s*=", ss):
+        err.append("shape inventou *-gpios")
+    if re.search(r"(?m)^\s*[\w-]+-supply\s*=", ss):
+        err.append("shape inventou *-supply")
+    if re.search(r"(?m)^\s*focaltech,", ss):
+        err.append("shape duplicou focaltech,* (drift vs fragmento)")
+
+    # --- binding: so contrato existente, sem IRQ/reset exigidos ---
+    for needle in ("const: focaltech,ft3683g", "const: 0",
+                   "maximum: 15000000", "const: disabled",
+                   "additionalProperties: false",
+                   '"^goodix,.*$": true'):
+        if needle not in b:
+            err.append(f"binding sem {needle!r}")
+    req = b.split("required:")[1].split("additionalProperties")[0] \
+        if "required:" in b else ""
+    if "compatible" not in req or "reg" not in req:
+        err.append("binding required != compatible+reg")
+    for bad in ("interrupts:", "reset-gpios:", "interrupt-parent:"):
+        # mencao em comentario/descricao ok; propriedade nao
+        if re.search(r"(?m)^  " + re.escape(bad), b):
+            err.append(f"binding descreveu {bad} sem provider provado")
+
+    # --- harness dtc: 1 filho, shape aplicado, disabled ---
+    hk = [k.strip().rstrip("{").strip() for k in
+          re.findall(r"(?m)^\s*[\w-]+:\s*[\w@.-]+\s*\{", hs)]
+    if hk.count("goodix_touch: touch@0") != 1 or \
+            len([k for k in hk if "touch" in k]) != 1:
+        err.append(f"harness filhos touch {hk} != 1")
+    if f'/include/ "{SHAPE_NAME}"' not in h:
+        err.append("harness sem include do shape")
+    if set(_status(h)) != {"disabled"}:
+        err.append(f"harness status {_status(h)} com nao-disabled")
+
+    return {"ok": not err, "errors": err, "main": MAIN,
+            "spi1_children": kids, "shape_compatible": _compat(s),
+            "authorizes_flip": False, "hw": 0,
+            "state": "NAO-FLASHABLE", "placar": "intacto 54/190",
+            "touch_driver_main": "rejeitada rc=1 (sem node no default)"}

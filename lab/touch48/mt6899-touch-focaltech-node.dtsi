@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Lane 48 SHAPE ONLY -- do NOT include in mt6899-rodin.dts.
+ * NAO-FLASHABLE, HW 0, placar intacto, authorizes_flip = false.
+ *
+ * Why this is a shape and not a node in the default tree:
+ * rodin touch is dual-source on ONE spi1 child (CS0): Goodix
+ * GT9916R or FocalTech FT3683G per unit, never both.  The default
+ * node therefore carries compatible = "xiaomi,touch-spi" plus the
+ * goodix,* and focaltech,* property sets, status = "disabled"
+ * (mt6899-touch-goodix.dtsi + mt6899-touch-focaltech.dtsi).
+ * Asserting "focaltech,ft3683g" in the default tree would claim
+ * the fitted chip on units that may carry the Goodix part, and a
+ * second spi1 child at reg = <0> would duplicate CS0.  Both are
+ * rejected (docs/real/73-orch3-04-focaltech-dual-source.md).
+ *
+ * This fragment is the exact node shape for the only two future
+ * uses that do not guess the chip:
+ *   (a) Option B: a unit whose FT3683G is confirmed out-of-band
+ *       (inspection / vendor log), applied to that unit's DT; or
+ *   (b) a future single-owner arbiter for "xiaomi,touch-spi"
+ *       that identifies the chip and instantiates this child.
+ * Applying it replaces the compatible (the shared string is NOT
+ * kept, so no Goodix/shared driver can also match this node) and
+ * redundantly re-asserts reg / spi ceiling / disabled.  The
+ * focaltech,* board properties already live on the node via
+ * mt6899-touch-focaltech.dtsi and are not duplicated here, so
+ * they cannot drift.
+ *
+ * Deliberately absent -- not invented, providers not proven in
+ * this tree and the GPIO9 INT line storms on 6.6 hardware
+ * (~135 IRQ/s, stuck low): interrupts, interrupt-parent,
+ * reset-gpios, any *-gpios, *-supply, pinctrl-*, clocks.  The
+ * vendor-recorded values stay recorded in the goodix/focaltech
+ * fragment headers until pinctrl/clock/regulator providers, a
+ * chip-id proof, the storm root-cause and Deivison's OK exist.
+ * Even if flipped early, focaltech-ft3683g.c probe refuses with
+ * -ENODEV and touches no hardware.
+ */
+
+&goodix_touch {
+	compatible = "focaltech,ft3683g";
+	reg = <0x0>;
+	spi-max-frequency = <15000000>;
+	status = "disabled";
+};

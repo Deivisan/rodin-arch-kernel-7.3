@@ -598,8 +598,12 @@ def validate_workflow_text(text):
             r"\*\)\s*\n[^)]*exit\s+[1-9]", script):
         errs.append("workflow: case sem branch default '*) exit N' "
                     "(valor inesperado passaria verde)")
-    if re.search(r"\bfind\b", script) and not re.search(
-            r"\$\{#\w+\[@\]\}\s*>\s*0|-gt\s+0|grep -q \.", script):
+    # One guard per find: 2 loops (shell/dtc) sharing 1 guard
+    # left the unguarded loop vacuous-green.
+    finds = len(re.findall(r"\bfind\b", script))
+    guards = len(re.findall(
+        r"\$\{#\w+\[@\]\}\s*>\s*0|-gt\s+0|grep -q \.", script))
+    if finds and guards < finds:
         errs.append("workflow: find sem guarda de nao-vazio "
                     "(check vacuo passa verde)")
     if "unittest" in script and "countTestCases" not in script:

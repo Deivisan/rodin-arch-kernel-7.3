@@ -13,7 +13,12 @@ config COMMON_CLK_MT6899
 	help
 	  This driver supports MediaTek MT6899 topckgen mux
 	  clocks, apmixedsys PLLs (PLL_SETCLR plus HW-voter
-	  mainpll/univpll/mmpll/imgpll/tvdpll) and vlp_cksys
-	  mux clocks. The HW-voter PLLs stay unregistered
-	  without a mediatek,hardware-voter phandle. Opt-in
-	  only until the DT nodes can be enabled safely.
+	  mainpll/univpll/mmpll/imgpll/tvdpll), vlp_cksys
+	  mux clocks and the display mmsys0/mmsys1/
+	  ovlsys_config controllers. The HW-voter PLLs stay
+	  unregistered without a mediatek,hardware-voter
+	  phandle. The mmsys driver is a fail-closed
+	  skeleton: probe defers until the vendor gate
+	  table is ported, no provider is registered.
+	  Opt-in only until the DT nodes can be enabled
+	  safely.

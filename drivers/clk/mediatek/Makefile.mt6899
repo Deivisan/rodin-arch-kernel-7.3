@@ -3,5 +3,7 @@
 # Merge into drivers/clk/mediatek/Makefile when lanes
 # consolidate. clk-mt6899-vlpckgen.o joins this line when
 # the vlp_cksys lane lands; it is not in this branch.
+# clk-mt6899-mmsys.o is the fail-closed display skeleton
+# (lane 42): binds mmsys0/mmsys1/ovlsys_config, defers.
 
-obj-$(CONFIG_COMMON_CLK_MT6899) += clk-mt6899.o clk-mt6899-apmixedsys.o
+obj-$(CONFIG_COMMON_CLK_MT6899) += clk-mt6899.o clk-mt6899-apmixedsys.o clk-mt6899-mmsys.o

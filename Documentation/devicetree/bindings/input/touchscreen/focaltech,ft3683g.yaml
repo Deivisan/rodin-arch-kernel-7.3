@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+# Lane 48 proposed binding (staging only, not in the default tree).
+# No upstream focaltech,ft3683g binding exists: the upstream
+# FocalTech family binding is edt-ft5x06 (I2C, different parts).
+# This skeleton describes exactly the rodin board contract already
+# carried by mt6899-touch-focaltech.dtsi.  interrupts / reset-gpios
+# are deliberately NOT described yet: no provider is proven in the
+# 7.3 tree and the INT line storms on 6.6 hardware, so claiming
+# them here would invent a probe path.  Extending this binding is
+# a prerequisite for any status flip, together with chip-id proof.
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/input/touchscreen/focaltech,ft3683g.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: FocalTech FT3683G SPI touchscreen (rodin, fail-closed skeleton)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  SPI touchscreen controller, second source on the rodin spi1 CS0
+  child shared with a Goodix GT9916R.  This compatible must only
+  be asserted for a unit confirmed to carry the FT3683G, or by a
+  future arbiter after chip identification; the default rodin
+  node keeps the shared "xiaomi,touch-spi" compatible, disabled.
+
+properties:
+  compatible:
+    const: focaltech,ft3683g
+
+  reg:
+    const: 0
+    description: SPI chip-select; CS0 is the only rodin touch CS.
+
+  spi-max-frequency:
+    maximum: 15000000
+    description: Vendor rodin ceiling, 15 MHz.
+
+  focaltech,iovdd-name:
+    const: iovdd_focal
+
+  focaltech,max-touch-number:
+    const: 10
+
+  focaltech,super-resolution-factors:
+    const: 100
+
+  focaltech,display-coords:
+    items:
+      - const: 0
+      - const: 0
+      - const: 121999
+      - const: 271199
+
+  focaltech,touch-range-array:
+    items:
+      - const: 1
+      - const: 5
+      - const: 10
+      - const: 15
+      - const: 20
+
+  focaltech,touch-def-array:
+    items:
+      - const: 3
+      - const: 3
+      - const: 3
+      - const: 3
+
+  focaltech,touch-expert-array:
+    minItems: 12
+    maxItems: 12
+
+  focaltech,support-fod:
+    enum: [0, 1]
+
+  focaltech,fod-lx:
+    const: 505
+
+  focaltech,fod-ly:
+    const: 2339
+
+  focaltech,fod-x-size:
+    const: 210
+
+  focaltech,fod-y-size:
+    const: 210
+
+  status:
+    const: disabled
+    description: Fail-closed until providers, chip-id and the
+      IRQ-storm root-cause are proven and Deivison approves.
+
+patternProperties:
+  # Inert second-source set already on the shared rodin node;
+  # allowed so Option-B application does not need to delete it.
+  "^goodix,.*$": true
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    spi {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        touchscreen@0 {
+            compatible = "focaltech,ft3683g";
+            reg = <0>;
+            spi-max-frequency = <15000000>;
+            status = "disabled";
+        };
+    };

@@ -1,0 +1,184 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/panel/xiaomi,rodin-o10.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Xiaomi rodin O10 DSI panel (Stage 7, not hardware tested)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Vendor rodin.dts (RAG rodin-gm30-v143) instantiates two DSC video
+  panel variants under dsi0: o10_42_02_0a and o10_36_02_0b, both with
+  reset GPIO41, pm-enable GPIO64, dvdd GPIO72, ESD IRQ GPIO122 and
+  MT6368 vio28/vibr supplies. Panel timings, init sequence and the
+  MT6899 disp/DSI register map are not extracted yet, so no panel or
+  DSI driver data is registered; nodes using this binding must stay
+  disabled until those are measured. No register is invented here.
+
+  Lane 52 amendment (fail-closed, NAO-FLASHABLE, HW=0): the series
+  panel node (patch 0121) carries dvdd-gpios = <&pio 72 0> plus
+  vio18/vibr30 supplies, but dvdd-gpios was missing from this
+  binding, so unevaluatedProperties: false rejected the series DT
+  (lane 40 item 6). dvdd-gpios is now described. The ports graph
+  from lane 50 (dsi port@1 -> panel port@0, reciprocal
+  remote-endpoint) is also described; port numbering is that
+  proposed contract, not vendor-measured, and the driver port
+  must adopt or amend it with vendor evidence. The ESD IRQ
+  (GPIO122) is mentioned above from the vendor description but
+  no interrupts property is in the series DT, so none is added
+  here. Timings and DSC parameters are NOT extracted and must
+  not be invented: display-timings is explicitly forbidden
+  until measured, and no DSC property is described. Status is
+  required and only "disabled" is described until a panel
+  driver, DSI host and the B7 gate exist.
+
+allOf:
+  - $ref: panel-common.yaml#
+
+properties:
+  compatible:
+    enum:
+      - xiaomi,rodin-o10-42-02-0a
+      - xiaomi,rodin-o10-36-02-0b
+
+  reg:
+    maxItems: 1
+
+  reset-gpios:
+    maxItems: 1
+    description: Panel reset, GPIO41 in vendor rodin.dts.
+
+  enable-gpios:
+    maxItems: 1
+    description: Panel pm-enable, GPIO64 in vendor rodin.dts.
+
+  dvdd-gpios:
+    maxItems: 1
+    description: |
+      Panel dvdd enable, GPIO72 in vendor rodin.dts and in
+      the series DT (patch 0121: dvdd-gpios = <&pio 72 0>).
+      Added by the lane 52 amendment; without it
+      unevaluatedProperties: false rejected the series node.
+
+  vio18-supply:
+    description: MT6368 vio28 in vendor rodin.dts.
+
+  vibr30-supply:
+    description: MT6368 vibr in vendor rodin.dts.
+
+  ports:
+    type: object
+    description: |
+      Single input port from the DSI host (lane 50 graph:
+      dsi port@1 -> panel port@0). Only port@0 is described;
+      its endpoint must carry a reciprocal remote-endpoint
+      to the DSI output endpoint.
+    properties:
+      "#address-cells":
+        const: 1
+      "#size-cells":
+        const: 0
+    patternProperties:
+      "^port@0$":
+        type: object
+        properties:
+          reg:
+            maxItems: 1
+          endpoint:
+            type: object
+            properties:
+              remote-endpoint:
+                $ref: /schemas/types.yaml#/definitions/phandle
+            required:
+              - remote-endpoint
+            additionalProperties: false
+        required:
+          - reg
+          - endpoint
+        additionalProperties: false
+      "^port@[1-9][0-9]*$": false
+    required:
+      - "#address-cells"
+      - "#size-cells"
+      - port@0
+    additionalProperties: false
+
+  port: false
+
+  display-timings: false
+
+  status:
+    enum:
+      - disabled
+    description: |
+      Fail-closed: only "disabled" is described until a
+      panel driver, timings/DSC extraction and the B7 gate
+      exist.
+
+required:
+  - compatible
+  - reg
+  - reset-gpios
+  - enable-gpios
+  - dvdd-gpios
+  - vio18-supply
+  - vibr30-supply
+  - ports
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    pio: pinctrl {
+        #gpio-cells = <2>;
+        gpio-controller;
+    };
+
+    mt6368_vio28: regulator-vio28 { };
+    mt6368_vibr: regulator-vibr { };
+
+    dsi {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        ports {
+            #address-cells = <1>;
+            #size-cells = <0>;
+
+            port@1 {
+                reg = <1>;
+                dsi_out: endpoint {
+                    remote-endpoint = <&panel_in>;
+                };
+            };
+        };
+
+        panel@0 {
+            compatible = "xiaomi,rodin-o10-42-02-0a";
+            reg = <0>;
+            reset-gpios = <&pio 41 0>;
+            enable-gpios = <&pio 64 0>;
+            dvdd-gpios = <&pio 72 0>;
+            vio18-supply = <&mt6368_vio28>;
+            vibr30-supply = <&mt6368_vibr>;
+            status = "disabled";
+
+            ports {
+                #address-cells = <1>;
+                #size-cells = <0>;
+
+                port@0 {
+                    reg = <0>;
+                    panel_in: endpoint {
+                        remote-endpoint = <&dsi_out>;
+                    };
+                };
+            };
+        };
+    };
+
+...

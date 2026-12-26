@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed contract for patch 0125 (mt6991 PCIe host data).
+"""Fail-closed contract for patch 0126 (mt6991 PCIe host data).
 
 Cross-checks the patch against the DTS lane facts: compatible
 mediatek,mt6991-pcie, vendor reset-names "mac"/"phy", SYS_CLK_RDY
@@ -11,7 +11,7 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PATCH = ROOT / "patches/rodin/0125-pci-mediatek-gen3-mt6991-host-data.patch"
+PATCH = ROOT / "patches/rodin/0126-pci-mediatek-gen3-mt6991-host-data.patch"
 CONFIG = ROOT / "arch/arm64/configs/rodin-73-pcie-host.config"
 
 

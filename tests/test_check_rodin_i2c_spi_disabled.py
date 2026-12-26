@@ -78,7 +78,7 @@ class I2cSpiDisabled(unittest.TestCase):
     def test_positive_passes(self):
         errs, warns = chk.check(self.root)
         self.assertEqual(errs, [])
-        # defconfig =y vs fragment =m stays a visible WARN, not silent.
+        # defconfig and fragment both =m now; any WARN stays visible.
         self.assertTrue(any("I2C_MT65XX" in w for w in warns) or
                         not warns)
 
@@ -151,7 +151,7 @@ class I2cSpiDisabled(unittest.TestCase):
 
     def test_config_defconfig_unset(self):
         self.mutate("arch/arm64/configs/rodin_defconfig",
-                    "CONFIG_I2C_MT65XX=y", "# CONFIG_I2C_MT65XX is not set")
+                    "CONFIG_I2C_MT65XX=m", "# CONFIG_I2C_MT65XX is not set")
         self.assertFails("defconfig: CONFIG_I2C_MT65XX")
 
     def test_i2c10_irq_wrong(self):
