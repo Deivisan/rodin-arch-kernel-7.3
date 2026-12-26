@@ -1,0 +1,65 @@
+From: Deivinho (Muse) <deivinho@muse.ai>
+Subject: [PATCH] pmdomain: mediatek: add MT6899 SCPSYS/HFRPSYS data
+
+Register the MT6899 (rodin) power controllers in the generic
+mtk-pm-domains driver: SPM direct-control domains, HFRP
+direct-control domains and HFRP HW-voter domains, with data in
+mt6899-pm-domains.h taken verbatim from the vendor driver
+(mtk-scpsys-mt6899.c, kernel_device_modules-6.6).
+
+NAO-FLASHABLE bring-up: DTS nodes stay disabled.  Bus protection
+(infra/EMI/VLP regmaps), VCP-ready checks and clock providers are
+not ported yet and are documented as blockers in the header; do
+not enable the controllers before those land.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/pmdomain/mediatek/mtk-pm-domains.c    | 13 +++++++++++++
+ .../bindings/power/mediatek,power-controller.yaml   |  3 +++
+ 2 files changed, 16 insertions(+)
+
+diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.c b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+--- a/drivers/pmdomain/mediatek/mtk-pm-domains.c
++++ b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+@@ -22,6 +22,7 @@
+ #include "mt6795-pm-domains.h"
+ #include "mt6858-pm-domains.h"
+ #include "mt6893-pm-domains.h"
++#include "mt6899-pm-domains.h"
+ #include "mt8167-pm-domains.h"
+ #include "mt8173-pm-domains.h"
+ #include "mt8183-pm-domains.h"
+@@ -1294,6 +1295,18 @@ static const struct of_device_id of_scpsys_match_tbl[] = {
+ 		.compatible = "mediatek,mt6893-power-controller",
+ 		.data = &mt6893_scpsys_data,
+ 	},
++	{
++		.compatible = "mediatek,mt6899-power-controller",
++		.data = &mt6899_scpsys_data,
++	},
++	{
++		.compatible = "mediatek,mt6899-hfrp-power-controller",
++		.data = &mt6899_hfrpsys_data,
++	},
++	{
++		.compatible = "mediatek,mt6899-hwv-hfrp-power-controller",
++		.data = &mt6899_hfrpsys_hwv_data,
++	},
+ 	{
+ 		.compatible = "mediatek,mt8167-power-controller",
+ 		.data = &mt8167_scpsys_data,
+diff --git a/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml b/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
+--- a/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
++++ b/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
+@@ -24,6 +24,9 @@ properties:
+       - mediatek,mt6795-power-controller
+       - mediatek,mt6858-power-controller
+       - mediatek,mt6893-power-controller
++      - mediatek,mt6899-hfrp-power-controller
++      - mediatek,mt6899-hwv-hfrp-power-controller
++      - mediatek,mt6899-power-controller
+       - mediatek,mt8167-power-controller
+       - mediatek,mt8173-power-controller
+       - mediatek,mt8183-power-controller
+--
+2.47.0
