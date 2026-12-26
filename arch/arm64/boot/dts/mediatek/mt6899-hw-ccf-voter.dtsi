@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MT6899 HW-CCF hardware-voter syscons (rodin, Linux 7.3).
+ * NAO-FLASHABLE, HW=0. Fragment to include inside soc{} of mt6899.dtsi.
+ *
+ * Vendor/stage16 facts (patches 0058-0060, 0079, 0081):
+ *  - hw_ccf @0x10320000/0x2000 is NOT a clock provider; it is the
+ *    syscon/regmap target of mediatek,hardware-voter. It votes the
+ *    apmixedsys HW-voter PLLs (CG_9) and topckgen SPI mux gates
+ *    (CG_3/4/5). Without it okay, apmixed/topckgen defer fail-closed.
+ *  - mm_hw_ccf @0x1163a000/0x2000: topckgen votes through it in vendor.
+ *  - mminfra_hwv @0x1c000000 and vlpcfg_bus @0x1c00c000 gate VLP;
+ *    sizes not proven in corpus, so reg size 0x1000 is NOT invented:
+ *    only the two proven 0x2000 windows are described here.
+ * All nodes disabled: no voter binding/driver semantics (fenc, RCS)
+ * measured in HW yet; flipping okay could vote PLLs/gates blind.
+ * mediatek,hardware-voter phandles belong on topckgen/apmixedsys
+ * consumer nodes (stage16 0060), not here, until those nodes land.
+ */
+hw_ccf: syscon@10320000 {
+	compatible = "mediatek,mt6899-hw_ccf", "syscon";
+	reg = <0x0 0x10320000 0x0 0x2000>;
+	status = "disabled";
+};
+
+mm_hw_ccf: syscon@1163a000 {
+	compatible = "mediatek,mt6899-mm_hw_ccf", "syscon";
+	reg = <0x0 0x1163a000 0x0 0x2000>;
+	status = "disabled";
+};
