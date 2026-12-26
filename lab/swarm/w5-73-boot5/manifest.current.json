@@ -1,0 +1,385 @@
+{
+  "schema": 1,
+  "lane": "w5-73-boot5",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": false,
+  "hw_proof": 0,
+  "note": "estado real: nenhum artefato do bundle presente ou vinculado; geracao nenhuma; HW0",
+  "prior_layers": [
+    "w1-73-boot",
+    "w2-73-boot2",
+    "w3-73-boot3",
+    "w4-73-boot4"
+  ],
+  "chain_order": [
+    "Z1",
+    "Z2",
+    "Z3",
+    "Z4",
+    "Z5",
+    "Z0"
+  ],
+  "artifact_registry": [
+    {
+      "id": "kernel_image",
+      "present": false,
+      "generation": 0,
+      "sha256": ""
+    },
+    {
+      "id": "dtb",
+      "present": false,
+      "generation": 0,
+      "sha256": ""
+    },
+    {
+      "id": "dtbo",
+      "present": false,
+      "generation": 0,
+      "sha256": ""
+    },
+    {
+      "id": "initramfs",
+      "present": false,
+      "generation": 0,
+      "sha256": ""
+    },
+    {
+      "id": "vbmeta",
+      "present": false,
+      "generation": 0,
+      "sha256": ""
+    },
+    {
+      "id": "cmdline",
+      "present": false,
+      "generation": 0,
+      "sha256": ""
+    },
+    {
+      "id": "kernel_config",
+      "present": false,
+      "generation": 0,
+      "sha256": ""
+    },
+    {
+      "id": "rootfs_id",
+      "present": false,
+      "generation": 0,
+      "sha256": ""
+    }
+  ],
+  "binding_table": [
+    {
+      "a": "kernel_image",
+      "b": "dtb",
+      "status": "unbound"
+    },
+    {
+      "a": "kernel_image",
+      "b": "initramfs",
+      "status": "unbound"
+    },
+    {
+      "a": "dtb",
+      "b": "dtbo",
+      "status": "unbound"
+    },
+    {
+      "a": "kernel_image",
+      "b": "vbmeta",
+      "status": "unbound"
+    },
+    {
+      "a": "initramfs",
+      "b": "vbmeta",
+      "status": "unbound"
+    },
+    {
+      "a": "cmdline",
+      "b": "rootfs_id",
+      "status": "unbound"
+    },
+    {
+      "a": "kernel_image",
+      "b": "kernel_config",
+      "status": "unbound"
+    },
+    {
+      "a": "dtb",
+      "b": "cmdline",
+      "status": "unbound"
+    }
+  ],
+  "bundle_fingerprint": "",
+  "evidence_registry": [
+    {
+      "id": "EV-DOC-01",
+      "kind": "doc",
+      "ref": "docs/swarm/w5-73-boot5.md",
+      "sha256": ""
+    }
+  ],
+  "gates": [
+    {
+      "id": "Z1",
+      "depends_on": [],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Z1-ARTIFACT-SET",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z1-GENERATION-SCHEME",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z1-ABSENT-DEFAULT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z1-NO-ORPHAN",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Z1-ARTIFACT-SET-UNDEFINED",
+        "B-Z1-NO-GENERATION-SCHEME",
+        "B-Z1-ABSENT-DEFAULT-UNDEFINED",
+        "B-Z1-ORPHAN-RISK"
+      ]
+    },
+    {
+      "id": "Z2",
+      "depends_on": [
+        "Z1"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Z2-KERNEL-DTB",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z2-KERNEL-INITRAMFS",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z2-DTB-DTBO",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z2-CMDLINE-ROOT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z2-CONFIG-DTB",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Z2-KERNEL-DTB-UNBOUND",
+        "B-Z2-KERNEL-INITRAMFS-UNBOUND",
+        "B-Z2-DTB-DTBO-UNBOUND",
+        "B-Z2-CMDLINE-ROOT-UNBOUND",
+        "B-Z2-CONFIG-DTB-UNBOUND"
+      ]
+    },
+    {
+      "id": "Z3",
+      "depends_on": [
+        "Z2"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Z3-VBMETA-DESCRIPTORS",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z3-HASH-DESCRIPTOR",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z3-ROLLBACK-INDEX",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z3-KEY-REFERENCE",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Z3-VBMETA-DESCRIPTORS-UNKNOWN",
+        "B-Z3-HASH-DESCRIPTOR-UNKNOWN",
+        "B-Z3-ROLLBACK-INDEX-UNKNOWN",
+        "B-Z3-KEY-REFERENCE-UNKNOWN"
+      ]
+    },
+    {
+      "id": "Z4",
+      "depends_on": [
+        "Z3"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Z4-BUILD-RECIPE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z4-INPUT-PINS",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z4-REPRODUCIBLE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z4-SBOM",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Z4-NO-BUILD-RECIPE",
+        "B-Z4-INPUTS-UNPINNED",
+        "B-Z4-NOT-REPRODUCIBLE",
+        "B-Z4-NO-SBOM"
+      ]
+    },
+    {
+      "id": "Z5",
+      "depends_on": [
+        "Z4"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Z5-BUNDLE-AUDIT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z5-STALE-MIX-DRILL",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z5-HANDOFF",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z5-OK",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Z5-NO-BUNDLE-AUDIT",
+        "B-Z5-NO-STALE-MIX-DRILL",
+        "B-Z5-NO-HANDOFF",
+        "B-Z5-NO-OK"
+      ]
+    },
+    {
+      "id": "Z0",
+      "depends_on": [
+        "Z1",
+        "Z2",
+        "Z3",
+        "Z4",
+        "Z5"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-Z0-KEY-MATERIAL-DENYLIST",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z0-STALE-ARTIFACT-DENYLIST",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-Z0-UNBOUND-BUNDLE-DENYLIST",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-Z0-KEY-MATERIAL-DENYLIST-UNAUDITED",
+        "B-Z0-STALE-DENYLIST-UNAUDITED",
+        "B-Z0-UNBOUND-DENYLIST-UNAUDITED"
+      ]
+    }
+  ],
+  "matrix": {
+    "Z1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Z2": {
+      "criteria_total": 5,
+      "criteria_satisfied": 0,
+      "blockers": 5,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Z3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Z4": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Z5": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "Z0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    }
+  }
+}

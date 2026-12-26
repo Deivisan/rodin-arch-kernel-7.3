@@ -1,0 +1,50 @@
+{
+  "schema": "w5-73-therm5/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "lane": "w5-73-therm5",
+  "nao_flashable": true,
+  "flashable": false,
+  "hw_prova": 0,
+  "authorizes": false,
+  "authorizes_flip": false,
+  "cooling_maps": [],
+  "cooling_maps_count": 1,
+  "identidade": {
+    "chave": "type",
+    "indice_e_identidade": false,
+    "bind_por_indice": false,
+    "alias_permitido": false,
+    "snapshot_efemero": true
+  },
+  "zonas": [
+    {
+      "type": "cpu-thermal",
+      "status": "disabled",
+      "indice_snapshot": 0,
+      "indice_estavel": false,
+      "bind": "type"
+    },
+    {
+      "type": "gpu-thermal",
+      "status": "disabled",
+      "indice_snapshot": 1,
+      "indice_estavel": false,
+      "bind": "type"
+    }
+  ],
+  "coolers_registrados_offline": [],
+  "snapshot": {
+    "origem": "offline-desenho",
+    "ordem_registro_garantida": false,
+    "reenumeracao_possivel": true,
+    "snapshot_e_prova_hw": false
+  },
+  "decisao": {
+    "flip": false,
+    "enable": false,
+    "authorizes": false,
+    "authorizes_flip": false
+  }
+}

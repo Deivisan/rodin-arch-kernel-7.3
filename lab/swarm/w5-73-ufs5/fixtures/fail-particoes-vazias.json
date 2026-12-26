@@ -1,0 +1,48 @@
+{
+  "name": "fail-particoes-vazias",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w5-73-ufs5/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "source": "synthetic_fixture",
+    "total_capacity_bytes": 274877906944,
+    "allocation_unit_bytes": 524288,
+    "reserved_bytes": 16777216,
+    "bBootLunEn": 1,
+    "bConfigDescrLock": 1,
+    "logical_units": [
+      {
+        "lun": 0,
+        "kind": "boot",
+        "size_bytes": 8388608,
+        "bootable": true
+      },
+      {
+        "lun": 1,
+        "kind": "boot",
+        "size_bytes": 8388608,
+        "bootable": true
+      },
+      {
+        "lun": 2,
+        "kind": "rpmb",
+        "size_bytes": 4194304,
+        "bootable": false
+      },
+      {
+        "lun": 3,
+        "kind": "general",
+        "size_bytes": 274840158208,
+        "bootable": false
+      }
+    ],
+    "partitions": []
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "authorizes": false,
+  "categorias_wmm": [
+    "ac-vo",
+    "ac-vi",
+    "ac-be",
+    "ac-bk"
+  ],
+  "contadores": [
+    "tx-frames",
+    "rx-frames",
+    "tx-drops",
+    "rx-drops",
+    "tx-retries",
+    "queue-depth"
+  ],
+  "estado_honesto": {
+    "desconhecido": [
+      "categorias-wmm",
+      "dscp-tid-mapping",
+      "offload-agregacao",
+      "tx-queues-fila-aql",
+      "multicast-mtu",
+      "metricas-throughput"
+    ],
+    "gates_pass": "1/5",
+    "offline_percent": 20
+  },
+  "feature_proibida": [
+    "tso"
+  ],
+  "features_offload": [
+    "gro",
+    "gso",
+    "tso",
+    "checksum-tx",
+    "checksum-rx",
+    "amsdu-tx",
+    "ampdu-tx",
+    "block-ack"
+  ],
+  "flashable": false,
+  "gates": [
+    {
+      "id": "G0",
+      "name": "datapath-inventory"
+    },
+    {
+      "id": "G1",
+      "name": "qos-wmm-policy"
+    },
+    {
+      "id": "G2",
+      "name": "offload-aggregation"
+    },
+    {
+      "id": "G3",
+      "name": "flow-control-buffer"
+    },
+    {
+      "id": "G4",
+      "name": "metrics-redaction"
+    },
+    {
+      "id": "G5",
+      "name": "flash-authorization"
+    }
+  ],
+  "hw_percent": 0,
+  "invariantes": [
+    "tso nunca sai de forbidden-design",
+    "dscp/tid all-to-voice reprova sempre",
+    "starvation_guard nunca disabled-design",
+    "ac-vo/ac-vi enabled exige starvation_guard+dscp+tid required",
+    "ac-vo enabled exige admission_control required",
+    "ampdu-tx enabled exige block-ack; amsdu exige ampdu+block-ack",
+    "gso enabled exige checksum-tx",
+    "agregacao enabled exige limites frames+bytes; sem ela, null",
+    "aql/backpressure/drop/multicast/mtu nunca unbounded/jumbo",
+    "4 categorias WMM enabled exigem tx_queues >= 4",
+    "aql required exige queue_limit_packets inteiro",
+    "metricas per-station/per-ssid e throughput inventado reprovam",
+    "redact_peer_identity=true exato; numero nunca no manifesto",
+    "G1-G4 pass exige w4 complete-offline com evidencia",
+    "G5 nunca passa offline; hw_percent sempre 0"
+  ],
+  "kernel_target": "7.3",
+  "lane": "w5-73-wifi5",
+  "pre_requisito": {
+    "estado_hoje": "blocked-security",
+    "lane": "w4-73-wifi4"
+  },
+  "verdict": "NAO-FLASHABLE"
+}

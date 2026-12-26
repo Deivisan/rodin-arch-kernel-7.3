@@ -1,0 +1,13 @@
+{
+  "expect": "E_HW_CLAIM",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "note"
+      ],
+      "bundle validado no rodin"
+    ]
+  ],
+  "delete": []
+}

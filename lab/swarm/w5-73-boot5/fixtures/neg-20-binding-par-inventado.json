@@ -1,0 +1,15 @@
+{
+  "expect": "E_BINDING_TABLE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "binding_table",
+        0,
+        "b"
+      ],
+      "rootfs_id"
+    ]
+  ],
+  "delete": []
+}

@@ -1,0 +1,15 @@
+{
+  "expect": "E_ARTIFACT_GENERATION",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "artifact_registry",
+        0,
+        "generation"
+      ],
+      -1
+    ]
+  ],
+  "delete": []
+}

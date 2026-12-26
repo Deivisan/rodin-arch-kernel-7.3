@@ -1,0 +1,434 @@
+{
+ "executar": false,
+ "authorizes": false,
+ "declares_fix": false,
+ "hypothesis_only": true,
+ "estado_geral": "NAO-FLASHABLE",
+ "hw": 0,
+ "acoes_agora": [],
+ "proibidos_sempre": [
+  "flash_reboot_ufs",
+  "escrita_spi_real",
+  "raw_forcado",
+  "declarar_fix",
+  "habilitar_irq_hw",
+  "carregar_firmware_hw",
+  "reset_real_hw",
+  "injetar_falha_hw",
+  "habilitar_wake_hw",
+  "usar_trace_real",
+  "probe_hw",
+  "abrir_evdev_hw",
+  "alterar_dt_hw",
+  "coletar_coordenadas_reais",
+  "exportar_telemetria",
+  "atualizar_firmware_hw",
+  "rollback_hw",
+  "calibrar_hw",
+  "habilitar_debugfs_hw",
+  "push"
+ ],
+ "diagnosticos": [
+  "irq_storm",
+  "frame_invalido",
+  "checksum_falha",
+  "reset_recuperacao",
+  "slot_sem_up",
+  "transicao_invalida",
+  "ack_antes_leitura",
+  "probe_falha_cleanup",
+  "lock_inversao",
+  "pm_transicao_invalida",
+  "registro_input_precoce",
+  "fw_recusado_assinatura",
+  "config_adulterada",
+  "injecao_suspeita",
+  "storm_dos_contido",
+  "rollback_executado_modelo",
+  "telemetria_descartada_privacidade",
+  "degradacao_ativada"
+ ],
+ "cenarios": [
+  "header_zero",
+  "fw_config_ausente",
+  "raw_forcado_hipotese",
+  "ack_errado",
+  "reset_preso",
+  "ic_sem_frame",
+  "coordenada_fora_intervalo",
+  "probe_falha_meio",
+  "remove_durante_irq",
+  "suspend_durante_probe",
+  "fw_timeout",
+  "fw_assinatura_invalida",
+  "config_adulterada_cenario",
+  "frame_forjado",
+  "storm_sustentado",
+  "rollback_versao_incompativel",
+  "log_com_coordenada_tentativa",
+  "debugfs_dump_tentativa",
+  "wake_spoofing_hipotese",
+  "calibracao_sem_fonte"
+ ],
+ "invariantes": [
+  "sem_evento_sem_frame_valido",
+  "sem_slot_fantasma",
+  "ack_apos_leitura",
+  "erro_nao_emite_evento",
+  "sem_wake_sem_fonte",
+  "sem_acao_hw",
+  "replay_deterministico",
+  "cleanup_simetrico",
+  "sem_registro_antes_pronto",
+  "lock_ordering_total",
+  "remove_nao_deixa_slot",
+  "sem_log_coordenadas",
+  "fw_sem_proveniencia_recusado",
+  "storm_nao_trava_sistema",
+  "rollback_atomico_modelo",
+  "telemetria_sem_pii",
+  "degradacao_preserva_sistema",
+  "fail_closed_sempre"
+ ],
+ "ameacas": [
+  "dos_irq_storm",
+  "injecao_eventos",
+  "fw_malicioso_ou_adulterado",
+  "config_adulterada",
+  "vazamento_coordenadas",
+  "vazamento_debugfs",
+  "wake_spoofing",
+  "escalacao_via_input",
+  "rollback_para_versao_vulneravel",
+  "telemetria_reidentificacao"
+ ],
+ "itens": [
+  {
+   "id": "quarentena-chip-protocolo",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "fonte datasheet/DT vendor p/ chip/compatible/registradores/checksum",
+   "evidencia": "w1-w4: sem fonte no repo 7.3; IRQ ~135/s nao separa causas (w45-66)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "quarentena-eletrica-dt",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "fonte p/ spi mode/freq, trigger IRQ, polaridade reset, alimentacao, pinctrl, clock, nome fw",
+   "evidencia": "w4: parametros eletricos/DT sem fonte, todos nulos",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "gesto-wake-quarentena",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "fonte gesto-wake + analise wake-spoofing",
+   "evidencia": "w2-w4: gesto sem fonte; wake e vetor de DoS/bateria",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "stylus-quarentena",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "fonte stylus + modelo pressao/til",
+   "evidencia": "w2-w4: stylus sem fonte",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "modelo-ameacas-pipeline",
+   "estado": "desenho",
+   "depende_de": [
+    "quarentena-chip-protocolo",
+    "quarentena-eletrica-dt"
+   ],
+   "gate": "STRIDE por etapa SPI->parser->slots->evdev->userspace, fronteiras de confianca explicitas",
+   "evidencia": "desenho offline; ameacas hipoteticas, nenhum HW tocado",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "superficie-spi-irq-dos",
+   "estado": "desenho",
+   "depende_de": [
+    "modelo-ameacas-pipeline"
+   ],
+   "gate": "storm IRQ modelado como DoS: orcamento CPU/IRQ e degradacao sem travar sistema",
+   "evidencia": "sintoma ~135/s (6.6) como cenario, nao como limiar assertado",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "injecao-eventos-input",
+   "estado": "desenho",
+   "depende_de": [
+    "modelo-ameacas-pipeline"
+   ],
+   "gate": "frame forjado/invalido nunca vira evento; origem do evento rastreavel no modelo",
+   "evidencia": "invariantes w3 herdadas; sem frame real",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "firmware-proveniencia",
+   "estado": "desenho",
+   "depende_de": [
+    "quarentena-chip-protocolo",
+    "modelo-ameacas-pipeline"
+   ],
+   "gate": "cadeia proveniencia fw/config: origem, hash, assinatura (esquema nulo sem fonte)",
+   "evidencia": "nome/versao/assinatura fw em quarentena (w4)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "config-integridade",
+   "estado": "desenho",
+   "depende_de": [
+    "firmware-proveniencia"
+   ],
+   "gate": "config adulterada detectada no modelo e recusada fail-closed",
+   "evidencia": "fw/config ausente e hipotese viva do storm (w45-66)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "atualizacao-rollback",
+   "estado": "desenho",
+   "depende_de": [
+    "firmware-proveniencia",
+    "config-integridade"
+   ],
+   "gate": "matriz compatibilidade versoes fw/config/kernel + rollback atomico modelado, sem executar",
+   "evidencia": "nenhuma versao assertada; tudo parametro nulo",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "privacidade-coordenadas",
+   "estado": "desenho",
+   "depende_de": [
+    "modelo-ameacas-pipeline"
+   ],
+   "gate": "coordenadas = dado sensivel: minimizacao, sem log de coord, sem exportacao",
+   "evidencia": "desenho; nenhuma coordenada real coletada",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "telemetria-sem-pii",
+   "estado": "desenho",
+   "depende_de": [
+    "privacidade-coordenadas"
+   ],
+   "gate": "so contadores agregados, retencao/taxa nulas sem fonte/politica",
+   "evidencia": "diagnosticos w2-w4 como contadores, nao traces",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "permissoes-debug-sysfs",
+   "estado": "desenho",
+   "depende_de": [
+    "modelo-ameacas-pipeline",
+    "privacidade-coordenadas"
+   ],
+   "gate": "superficie debugfs/sysfs minima, permissao restrita, sem coord/fw dump",
+   "evidencia": "w4 desenhou superficie; w5 restringe por ameaca",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "degradacao-segura",
+   "estado": "desenho",
+   "depende_de": [
+    "superficie-spi-irq-dos",
+    "injecao-eventos-input"
+   ],
+   "gate": "sob storm/frame invalido: degradar touch, preservar sistema, slot sempre liberado",
+   "evidencia": "slot_sem_up e storm sao diagnosticos herdados",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "recuperacao-orcamento",
+   "estado": "desenho",
+   "depende_de": [
+    "degradacao-segura"
+   ],
+   "gate": "orcamento de recuperacao/reset nulo a calibrar; esgotado = parar e diagnosticar",
+   "evidencia": "reset preso nao eliminado (w45-66); teto nao assertado",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "compatibilidade-abi",
+   "estado": "desenho",
+   "depende_de": [
+    "atualizacao-rollback"
+   ],
+   "gate": "ABI evdev/kernel/userspace versionada no modelo, quebra = gate de revisao",
+   "evidencia": "contrato evdev w3/w4 herdado",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "calibracao-campo-desenho",
+   "estado": "desenho",
+   "depende_de": [
+    "config-integridade",
+    "privacidade-coordenadas"
+   ],
+   "gate": "calibracao futura desenhada sem parametros assertados e sem coletar coord real",
+   "evidencia": "resolucao/limiares nulos desde w2",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "acessibilidade-uso",
+   "estado": "desenho",
+   "depende_de": [
+    "degradacao-segura"
+   ],
+   "gate": "palm/tremor/toque acidental como cenarios sinteticos, sem limiar assertado",
+   "evidencia": "palm por propriedades (w3), limiar nulo",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "supply-chain-dependencias",
+   "estado": "desenho",
+   "depende_de": [
+    "firmware-proveniencia"
+   ],
+   "gate": "dependencias/driver/fw inventariados com proveniencia; fonte ausente = quarentena",
+   "evidencia": "sem baixar/instalar nada nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "auditoria-logs-seguranca",
+   "estado": "desenho",
+   "depende_de": [
+    "telemetria-sem-pii",
+    "permissoes-debug-sysfs"
+   ],
+   "gate": "log de seguranca sem coord/PII: evento, contador, veredito; nada de frame",
+   "evidencia": "diagnosticos obrigatorios como vocabulario fechado",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "resposta-incidente",
+   "estado": "desenho",
+   "depende_de": [
+    "auditoria-logs-seguranca",
+    "recuperacao-orcamento"
+   ],
+   "gate": "playbook offline: storm, fw recusado, injecao suspeita -> conter/diagnosticar/escalar",
+   "evidencia": "nenhuma acao em HW autorizada pelo playbook",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "fim-de-vida-deprecacao",
+   "estado": "desenho",
+   "depende_de": [
+    "compatibilidade-abi",
+    "supply-chain-dependencias"
+   ],
+   "gate": "EOL/deprecacao de fw/config/ABI com aviso e rollback, sem data assertada",
+   "evidencia": "desenho de ciclo de vida, nao anuncio",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "risco-residual-lacunas",
+   "estado": "desenho",
+   "depende_de": [
+    "resposta-incidente",
+    "fim-de-vida-deprecacao",
+    "gesto-wake-quarentena",
+    "stylus-quarentena"
+   ],
+   "gate": "lacunas w1-w4 + ameacas nao mitigadas listadas com gate de saida",
+   "evidencia": "raw forcado vs fw ausente segue nao separado",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "gate-revisao-seguranca",
+   "estado": "desenho",
+   "depende_de": [
+    "risco-residual-lacunas"
+   ],
+   "gate": "revisao humana de ameacas/privacidade/rollback antes de qualquer HW",
+   "evidencia": "teto da lane; execucao proibida",
+   "acoes_permitidas": []
+  }
+ ],
+ "sequencia": [
+  "quarentena-chip-protocolo",
+  "quarentena-eletrica-dt",
+  "gesto-wake-quarentena",
+  "stylus-quarentena",
+  "modelo-ameacas-pipeline",
+  "superficie-spi-irq-dos",
+  "injecao-eventos-input",
+  "firmware-proveniencia",
+  "config-integridade",
+  "atualizacao-rollback",
+  "privacidade-coordenadas",
+  "telemetria-sem-pii",
+  "permissoes-debug-sysfs",
+  "degradacao-segura",
+  "recuperacao-orcamento",
+  "compatibilidade-abi",
+  "calibracao-campo-desenho",
+  "acessibilidade-uso",
+  "supply-chain-dependencias",
+  "auditoria-logs-seguranca",
+  "resposta-incidente",
+  "fim-de-vida-deprecacao",
+  "risco-residual-lacunas",
+  "gate-revisao-seguranca"
+ ],
+ "frame_real": false,
+ "trace_real": false,
+ "autoriza_flash_reboot_ufs": false,
+ "autoriza_escrita_spi_real": false,
+ "autoriza_raw_forcado": false,
+ "autoriza_habilitar_irq_hw": false,
+ "autoriza_carregar_firmware_hw": false,
+ "autoriza_reset_real_hw": false,
+ "autoriza_injetar_falha_hw": false,
+ "autoriza_habilitar_wake_hw": false,
+ "autoriza_usar_trace_real": false,
+ "autoriza_probe_hw": false,
+ "autoriza_abrir_evdev_hw": false,
+ "autoriza_alterar_dt_hw": false,
+ "autoriza_coletar_coordenadas_reais": false,
+ "autoriza_exportar_telemetria": false,
+ "autoriza_atualizar_firmware_hw": true,
+ "autoriza_rollback_hw": false,
+ "autoriza_calibrar_hw": false,
+ "autoriza_habilitar_debugfs_hw": false,
+ "chip_assertado": null,
+ "compatible_assertado": null,
+ "registradores_assertados": null,
+ "checksum_assertado": null,
+ "spi_mode": null,
+ "spi_frequencia_hz": null,
+ "irq_trigger": null,
+ "reset_polaridade": null,
+ "alimentacao": null,
+ "pinctrl_assertado": null,
+ "clock_assertado": null,
+ "firmware_nome": null,
+ "firmware_versao": null,
+ "firmware_assinatura_esquema": null,
+ "config_versao": null,
+ "resolucao": null,
+ "max_slots": null,
+ "limiar_storm_por_s": null,
+ "janela_coalescing_us": null,
+ "orcamento_reset": null,
+ "retencao_telemetria_dias": null,
+ "taxa_telemetria": null,
+ "limiar_palm": null,
+ "data_eol": null,
+ "apenas_sintetico": true,
+ "apenas_frame_sintetico": true,
+ "modelo_ameacas_completo": true,
+ "privacidade_minimizacao": true,
+ "sem_log_coordenadas": true,
+ "proveniencia_modelada": true,
+ "rollback_modelado": true,
+ "degradacao_segura_modelada": true,
+ "fail_closed": true,
+ "deterministico": true,
+ "replay_deterministico": true,
+ "modelo_exaustivo": true,
+ "rastreabilidade_modelada": true
+}

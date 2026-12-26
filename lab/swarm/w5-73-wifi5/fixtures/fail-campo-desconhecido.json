@@ -1,0 +1,190 @@
+{
+  "esperado": "FAIL",
+  "manifesto": {
+    "authorizes_flash": false,
+    "claimed_verdict": "NAO-FLASHABLE",
+    "device": "rodin",
+    "executes_hardware": false,
+    "extra": "x",
+    "flashable": false,
+    "flow_control": {
+      "aql": "unknown",
+      "backpressure": "unknown",
+      "drop_policy": "unknown",
+      "evidence": null,
+      "mtu_policy": "unknown",
+      "multicast_policy": "unknown",
+      "queue_limit_packets": null,
+      "status": "unknown",
+      "tx_queues": null
+    },
+    "forbidden_actions": [
+      "flash",
+      "reboot",
+      "ufs-write",
+      "gpt-write",
+      "dl0-playback",
+      "rf-on",
+      "firmware-load",
+      "scan",
+      "connect",
+      "traffic-test",
+      "offload-toggle-hw"
+    ],
+    "gates": [
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w5-73-wifi5.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G0",
+        "name": "datapath-inventory",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": null,
+        "id": "G1",
+        "name": "qos-wmm-policy",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G2",
+        "name": "offload-aggregation",
+        "status": "blocked"
+      },
+      {
+        "evidence": null,
+        "id": "G3",
+        "name": "flow-control-buffer",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G4",
+        "name": "metrics-redaction",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G5",
+        "name": "flash-authorization",
+        "status": "blocked"
+      }
+    ],
+    "kernel_target": "7.3",
+    "lane": "w5-73-wifi5",
+    "metrics": {
+      "counters": [
+        {
+          "counter": "tx-frames",
+          "status": "unknown"
+        },
+        {
+          "counter": "rx-frames",
+          "status": "unknown"
+        },
+        {
+          "counter": "tx-drops",
+          "status": "unknown"
+        },
+        {
+          "counter": "rx-drops",
+          "status": "unknown"
+        },
+        {
+          "counter": "tx-retries",
+          "status": "unknown"
+        },
+        {
+          "counter": "queue-depth",
+          "status": "unknown"
+        }
+      ],
+      "evidence": null,
+      "granularity": "unknown",
+      "latency_histogram": "unknown",
+      "redact_peer_identity": true,
+      "status": "unknown",
+      "throughput_claim": "unknown"
+    },
+    "offload": {
+      "aggregation_limit_bytes": null,
+      "aggregation_limit_frames": null,
+      "evidence": null,
+      "features": [
+        {
+          "feature": "gro",
+          "status": "unknown"
+        },
+        {
+          "feature": "gso",
+          "status": "unknown"
+        },
+        {
+          "feature": "tso",
+          "status": "forbidden-design"
+        },
+        {
+          "feature": "checksum-tx",
+          "status": "unknown"
+        },
+        {
+          "feature": "checksum-rx",
+          "status": "unknown"
+        },
+        {
+          "feature": "amsdu-tx",
+          "status": "unknown"
+        },
+        {
+          "feature": "ampdu-tx",
+          "status": "unknown"
+        },
+        {
+          "feature": "block-ack",
+          "status": "unknown"
+        }
+      ],
+      "status": "unknown"
+    },
+    "prerequisite": {
+      "closure_status": "blocked-security",
+      "evidence": null,
+      "lane": "w4-73-wifi4"
+    },
+    "qos": {
+      "access_categories": [
+        {
+          "category": "ac-vo",
+          "status": "unknown"
+        },
+        {
+          "category": "ac-vi",
+          "status": "unknown"
+        },
+        {
+          "category": "ac-be",
+          "status": "unknown"
+        },
+        {
+          "category": "ac-bk",
+          "status": "unknown"
+        }
+      ],
+      "admission_control": "unknown",
+      "dscp_mapping": "unknown",
+      "evidence": null,
+      "starvation_guard": "unknown",
+      "status": "unknown",
+      "tid_mapping": "unknown"
+    },
+    "score": {
+      "hw_percent": 0,
+      "offline_percent": 20
+    },
+    "soc": "mt6899"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "expect": "E_ARTIFACT_SHA",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "artifact_registry",
+        1,
+        "sha256"
+      ],
+      ""
+    ]
+  ],
+  "delete": []
+}

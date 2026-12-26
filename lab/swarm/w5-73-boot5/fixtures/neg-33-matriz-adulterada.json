@@ -1,0 +1,15 @@
+{
+  "expect": "E_MATRIX",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "matrix",
+        "Z1",
+        "criteria_satisfied"
+      ],
+      0
+    ]
+  ],
+  "delete": []
+}

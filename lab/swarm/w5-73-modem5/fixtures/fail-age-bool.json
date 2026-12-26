@@ -1,0 +1,116 @@
+{
+  "name": "fail-age-bool",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w5-73-modem5/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_reset": false,
+    "authorizes_power": false,
+    "synthetic": true,
+    "bundle": {
+      "bundle_id": "synthetic-0123abcd",
+      "purpose": "offline_review",
+      "nvram_mode": "metadata_only",
+      "sacred_write": false,
+      "contains_raw": false,
+      "contains_identity": false,
+      "bundle_epoch": 3,
+      "age_s": true,
+      "valid_for_s": 3600,
+      "max_clock_skew_s": 30
+    },
+    "entries": [
+      {
+        "seq": 0,
+        "kind": "inventory_summary",
+        "source_lane": "w1-73-modem",
+        "payload_digest": "cf1b7e24800bcd2a4631283277692a692db5898bf833614e41bf71cfb7fb223f",
+        "prev_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+        "entry_digest": "f9739c422e5191499ce8a7b7ae7726f581fc714578b5d7072cd405fb44e0bfde"
+      },
+      {
+        "seq": 1,
+        "kind": "hash_summary",
+        "source_lane": "w1-73-modem",
+        "payload_digest": "7b0bc69f0df28c0ff8e3714c481796267c7a05bd9d6aa86e325bd051cb166d82",
+        "prev_digest": "f9739c422e5191499ce8a7b7ae7726f581fc714578b5d7072cd405fb44e0bfde",
+        "entry_digest": "673d9601d1ba5813762d79e16f24afd472772e19b17d9e628dab32bdecc7e7d0"
+      },
+      {
+        "seq": 2,
+        "kind": "window_summary",
+        "source_lane": "w3-73-modem3",
+        "payload_digest": "b88efdf12a62de404a79950981b7e554e5c27803cbd5ec95cc8c4741b2ad9b70",
+        "prev_digest": "673d9601d1ba5813762d79e16f24afd472772e19b17d9e628dab32bdecc7e7d0",
+        "entry_digest": "81a171b6486a56f004f4dc02520676ea5302b20fdcfca492962c1f69108e3500"
+      },
+      {
+        "seq": 3,
+        "kind": "comparison_summary",
+        "source_lane": "w4-73-modem4",
+        "payload_digest": "0a5e1c4aba11e586fb3b02ff401f0a60097565d06045ac4ca186577e229d1737",
+        "prev_digest": "81a171b6486a56f004f4dc02520676ea5302b20fdcfca492962c1f69108e3500",
+        "entry_digest": "ceaa4f76b13ecb3bc7d1f390d95eecf1e8059356bd9d18795536d921bf6c58a8"
+      },
+      {
+        "seq": 4,
+        "kind": "report_summary",
+        "source_lane": "w4-73-modem4",
+        "payload_digest": "82eb5ef1128924ff4fdd8fd46a041bcb0c23122c248cc5c0508b5aca07ea734c",
+        "prev_digest": "ceaa4f76b13ecb3bc7d1f390d95eecf1e8059356bd9d18795536d921bf6c58a8",
+        "entry_digest": "924cdba6b653a4cda8da2368e601297ff09b9af4588f12e50074bae6faa8a963"
+      }
+    ],
+    "quorum": {
+      "required_approvals": 2,
+      "approvals": [
+        {
+          "role": "modem_reviewer",
+          "decision": "approve",
+          "bound_head_digest": "924cdba6b653a4cda8da2368e601297ff09b9af4588f12e50074bae6faa8a963",
+          "approval_digest": "a4ecad18100ba84eee4871688266a74e1a0d5bdfac28b2945e4ff4036549a323"
+        },
+        {
+          "role": "nvram_guardian",
+          "decision": "approve",
+          "bound_head_digest": "924cdba6b653a4cda8da2368e601297ff09b9af4588f12e50074bae6faa8a963",
+          "approval_digest": "114608c3d3f1ec7af3d0de3bdb6d173a10eb1f6c83cccc73119061594174e903"
+        }
+      ]
+    },
+    "revocation": {
+      "checked": true,
+      "revoked": false,
+      "revocation_epoch": 3,
+      "revoked_digests": [
+        "0e483bf581367fd42ac4efb356713a2ab83ac4a0d3eb7a7d079e7f67df66a98b"
+      ]
+    },
+    "disposition": {
+      "on_tamper": "halt_and_report",
+      "auto_action": "none",
+      "max_auto_resets": 0,
+      "wake_lock": false,
+      "power_vote": false
+    },
+    "retention": {
+      "retain_days": 30,
+      "store": "metadata_only",
+      "redaction_profile": "strict",
+      "export_format": "json",
+      "include": [
+        "chain",
+        "quorum",
+        "revocation"
+      ],
+      "include_raw": false,
+      "include_identity": false,
+      "include_location": false
+    }
+  }
+}

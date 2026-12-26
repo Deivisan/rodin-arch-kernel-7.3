@@ -1,0 +1,106 @@
+{
+  "name": "pass-excecao-quorum3",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w5-73-modem5/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_reset": false,
+    "authorizes_power": false,
+    "synthetic": true,
+    "bundle": {
+      "bundle_id": "synthetic-0123abcd",
+      "purpose": "exception_review",
+      "nvram_mode": "none",
+      "sacred_write": false,
+      "contains_raw": false,
+      "contains_identity": false,
+      "bundle_epoch": 3,
+      "age_s": 3599,
+      "valid_for_s": 3600,
+      "max_clock_skew_s": 30
+    },
+    "entries": [
+      {
+        "seq": 0,
+        "kind": "inventory_summary",
+        "source_lane": "w1-73-modem",
+        "payload_digest": "f777f01b37802596834fc9cf19cde7f40a21541c1b4b80475ca1a9be3e4de0ff",
+        "prev_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+        "entry_digest": "c5b9fc426c33e114cc09c00365a7706c916b42d66479a74236e5db38f14246ca"
+      },
+      {
+        "seq": 1,
+        "kind": "exception_summary",
+        "source_lane": "w3-73-modem3",
+        "payload_digest": "42773bf379a699e17ce6d45ec12739d2011bfa25cc09ad558d00b10377c2acd8",
+        "prev_digest": "c5b9fc426c33e114cc09c00365a7706c916b42d66479a74236e5db38f14246ca",
+        "entry_digest": "dc624dd883e1f7a7082f2dc952c535c09da8a05bcf879db71860d954cab56f56"
+      },
+      {
+        "seq": 2,
+        "kind": "report_summary",
+        "source_lane": "w3-73-modem3",
+        "payload_digest": "fddc1a84c4ff6d138ba36fdd3a3d396f85a61ea98eb986ac627b3a60c287f210",
+        "prev_digest": "dc624dd883e1f7a7082f2dc952c535c09da8a05bcf879db71860d954cab56f56",
+        "entry_digest": "f5cab8c2b26409f9be209854fcab7afa5bace28f66af51828a65f8afe359101a"
+      }
+    ],
+    "quorum": {
+      "required_approvals": 3,
+      "approvals": [
+        {
+          "role": "modem_reviewer",
+          "decision": "approve",
+          "bound_head_digest": "f5cab8c2b26409f9be209854fcab7afa5bace28f66af51828a65f8afe359101a",
+          "approval_digest": "329195b775ceddd4f7afa1b07123502d665c0b7c2bb06af0805d26df4da6243c"
+        },
+        {
+          "role": "nvram_guardian",
+          "decision": "approve",
+          "bound_head_digest": "f5cab8c2b26409f9be209854fcab7afa5bace28f66af51828a65f8afe359101a",
+          "approval_digest": "0cca7480c32189cb05690811a9dc83d25a2603058b0cc39db86a8477006f91ae"
+        },
+        {
+          "role": "release_guardian",
+          "decision": "approve",
+          "bound_head_digest": "f5cab8c2b26409f9be209854fcab7afa5bace28f66af51828a65f8afe359101a",
+          "approval_digest": "8218083e15b2b67074a288b1c0dce75ddecc0147bc8d1d7e2585b360806751d2"
+        }
+      ]
+    },
+    "revocation": {
+      "checked": true,
+      "revoked": false,
+      "revocation_epoch": 3,
+      "revoked_digests": [
+        "0e483bf581367fd42ac4efb356713a2ab83ac4a0d3eb7a7d079e7f67df66a98b"
+      ]
+    },
+    "disposition": {
+      "on_tamper": "halt_and_report",
+      "auto_action": "none",
+      "max_auto_resets": 0,
+      "wake_lock": false,
+      "power_vote": false
+    },
+    "retention": {
+      "retain_days": 30,
+      "store": "metadata_only",
+      "redaction_profile": "strict",
+      "export_format": "json",
+      "include": [
+        "chain",
+        "quorum",
+        "revocation"
+      ],
+      "include_raw": false,
+      "include_identity": false,
+      "include_location": false
+    }
+  }
+}

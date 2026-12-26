@@ -1,0 +1,163 @@
+{
+  "name": "fail-alloc-fora-allowlist",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w5-73-ufs5/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "source": "synthetic_fixture",
+    "total_capacity_bytes": 274877906944,
+    "allocation_unit_bytes": 4096,
+    "reserved_bytes": 16777216,
+    "bBootLunEn": 1,
+    "bConfigDescrLock": 1,
+    "logical_units": [
+      {
+        "lun": 0,
+        "kind": "boot",
+        "size_bytes": 8388608,
+        "bootable": true
+      },
+      {
+        "lun": 1,
+        "kind": "boot",
+        "size_bytes": 8388608,
+        "bootable": true
+      },
+      {
+        "lun": 2,
+        "kind": "rpmb",
+        "size_bytes": 4194304,
+        "bootable": false
+      },
+      {
+        "lun": 3,
+        "kind": "general",
+        "size_bytes": 274840158208,
+        "bootable": false
+      }
+    ],
+    "partitions": [
+      {
+        "name": "preloader",
+        "lun": 0,
+        "offset_bytes": 0,
+        "size_bytes": 4194304
+      },
+      {
+        "name": "preloader2",
+        "lun": 1,
+        "offset_bytes": 0,
+        "size_bytes": 4194304
+      },
+      {
+        "name": "frp",
+        "lun": 3,
+        "offset_bytes": 1048576,
+        "size_bytes": 1048576
+      },
+      {
+        "name": "misc",
+        "lun": 3,
+        "offset_bytes": 2097152,
+        "size_bytes": 1048576
+      },
+      {
+        "name": "vbmeta_a",
+        "lun": 3,
+        "offset_bytes": 3145728,
+        "size_bytes": 1048576
+      },
+      {
+        "name": "vbmeta_b",
+        "lun": 3,
+        "offset_bytes": 4194304,
+        "size_bytes": 1048576
+      },
+      {
+        "name": "boot_a",
+        "lun": 3,
+        "offset_bytes": 5242880,
+        "size_bytes": 67108864
+      },
+      {
+        "name": "boot_b",
+        "lun": 3,
+        "offset_bytes": 72351744,
+        "size_bytes": 67108864
+      },
+      {
+        "name": "init_boot_a",
+        "lun": 3,
+        "offset_bytes": 139460608,
+        "size_bytes": 16777216
+      },
+      {
+        "name": "init_boot_b",
+        "lun": 3,
+        "offset_bytes": 156237824,
+        "size_bytes": 16777216
+      },
+      {
+        "name": "vendor_boot_a",
+        "lun": 3,
+        "offset_bytes": 173015040,
+        "size_bytes": 33554432
+      },
+      {
+        "name": "vendor_boot_b",
+        "lun": 3,
+        "offset_bytes": 206569472,
+        "size_bytes": 33554432
+      },
+      {
+        "name": "dtbo_a",
+        "lun": 3,
+        "offset_bytes": 240123904,
+        "size_bytes": 8388608
+      },
+      {
+        "name": "dtbo_b",
+        "lun": 3,
+        "offset_bytes": 248512512,
+        "size_bytes": 8388608
+      },
+      {
+        "name": "tee_a",
+        "lun": 3,
+        "offset_bytes": 256901120,
+        "size_bytes": 8388608
+      },
+      {
+        "name": "tee_b",
+        "lun": 3,
+        "offset_bytes": 265289728,
+        "size_bytes": 8388608
+      },
+      {
+        "name": "metadata",
+        "lun": 3,
+        "offset_bytes": 273678336,
+        "size_bytes": 16777216
+      },
+      {
+        "name": "super",
+        "lun": 3,
+        "offset_bytes": 290455552,
+        "size_bytes": 8589934592
+      },
+      {
+        "name": "userdata",
+        "lun": 3,
+        "offset_bytes": 8880390144,
+        "size_bytes": 265958719488
+      }
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "authorizes": false,
+  "claims": [
+    {
+      "decimals": 2,
+      "kind": "percent_ptbr",
+      "text": "28,42%",
+      "value": 28.42
+    },
+    {
+      "decimals": 2,
+      "kind": "percent_machine",
+      "text": "28.42%",
+      "value": 28.42
+    },
+    {
+      "decimals": 0,
+      "kind": "percent_lossy",
+      "text": "28%",
+      "value": 28
+    },
+    {
+      "decimals": 0,
+      "kind": "fraction_cells",
+      "text": "54/190",
+      "value": null
+    },
+    {
+      "decimals": 0,
+      "kind": "fraction_reduced",
+      "text": "27/95",
+      "value": null
+    },
+    {
+      "decimals": 2,
+      "kind": "delta_pp",
+      "text": "+0,53pp",
+      "value": 0.53
+    },
+    {
+      "decimals": 2,
+      "kind": "delta_relative_percent",
+      "text": "+1,85%",
+      "value": 1.85
+    },
+    {
+      "decimals": 2,
+      "kind": "complement_ptbr",
+      "text": "71,58%",
+      "value": 71.58
+    },
+    {
+      "decimals": 2,
+      "kind": "hw_percent_ptbr",
+      "text": "0,53%",
+      "value": 0.53
+    }
+  ],
+  "executes_hardware": false,
+  "flashable": false,
+  "kernel": "7.3",
+  "lane": "w5-73-placar5",
+  "locks": [
+    "no-flash",
+    "no-reboot",
+    "no-ufs-write",
+    "no-gpt-write",
+    "no-dl0"
+  ],
+  "milestones": [
+    {
+      "cells_needed_total": 57,
+      "extra_cells": 3,
+      "percent_at_cells_2dp": 30.0,
+      "reachable_exact": true,
+      "target_percent": 30
+    },
+    {
+      "cells_needed_total": 95,
+      "extra_cells": 41,
+      "percent_at_cells_2dp": 50.0,
+      "reachable_exact": true,
+      "target_percent": 50
+    },
+    {
+      "cells_needed_total": 143,
+      "extra_cells": 89,
+      "percent_at_cells_2dp": 75.26,
+      "reachable_exact": false,
+      "target_percent": 75
+    },
+    {
+      "cells_needed_total": 190,
+      "extra_cells": 136,
+      "percent_at_cells_2dp": 100.0,
+      "reachable_exact": true,
+      "target_percent": 100
+    }
+  ],
+  "score": {
+    "cell_pp_2dp": 0.53,
+    "complement_cells": 136,
+    "complement_percent_2dp": 71.58,
+    "denominator": 190,
+    "hw_cells": 0,
+    "next_percent_2dp": 28.95,
+    "offline_cells": 54,
+    "percent_2dp": 28.42,
+    "percent_ptbr": "28,42%",
+    "prev_percent_2dp": 27.89
+  },
+  "verdict": "NAO-FLASHABLE"
+}

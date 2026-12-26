@@ -1,0 +1,13 @@
+{
+  "expect": "E_BUNDLE_FINGERPRINT",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "bundle_fingerprint"
+      ],
+      "41a698236b03374cdbd35a09c76cdea4caef37d4d202f18d3855250424ce98d0"
+    ]
+  ],
+  "delete": []
+}

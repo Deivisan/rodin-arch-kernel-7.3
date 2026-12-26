@@ -1,0 +1,229 @@
+{
+  "esperado": "FAIL",
+  "manifesto": {
+    "authorizes_flash": false,
+    "claimed_verdict": "NAO-FLASHABLE",
+    "device": "rodin",
+    "executes_hardware": false,
+    "flashable": false,
+    "flow_control": {
+      "aql": "required-design",
+      "backpressure": "required-design",
+      "drop_policy": "tail-drop-bounded-design",
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w5-73-wifi5.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "mtu_policy": "standard-1500-design",
+      "multicast_policy": "convert-to-unicast-design",
+      "queue_limit_packets": 512,
+      "status": "verified-offline",
+      "tx_queues": 4
+    },
+    "forbidden_actions": [
+      "flash",
+      "reboot",
+      "ufs-write",
+      "gpt-write",
+      "dl0-playback",
+      "rf-on",
+      "firmware-load",
+      "scan",
+      "connect",
+      "traffic-test",
+      "offload-toggle-hw"
+    ],
+    "gates": [
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w5-73-wifi5.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G0",
+        "name": "datapath-inventory",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w5-73-wifi5.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G1",
+        "name": "qos-wmm-policy",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w5-73-wifi5.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G2",
+        "name": "offload-aggregation",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w5-73-wifi5.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G3",
+        "name": "flow-control-buffer",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w5-73-wifi5.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G4",
+        "name": "metrics-redaction",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": null,
+        "id": "G5",
+        "name": "flash-authorization",
+        "status": "blocked"
+      }
+    ],
+    "kernel_target": "7.3",
+    "lane": "w5-73-wifi5",
+    "metrics": {
+      "counters": [
+        {
+          "counter": "tx-frames",
+          "status": "verified-offline"
+        },
+        {
+          "counter": "rx-frames",
+          "status": "enabled-design"
+        },
+        {
+          "counter": "tx-drops",
+          "status": "enabled-design"
+        },
+        {
+          "counter": "rx-drops",
+          "status": "enabled-design"
+        },
+        {
+          "counter": "tx-retries",
+          "status": "enabled-design"
+        },
+        {
+          "counter": "queue-depth",
+          "status": "disabled-design"
+        }
+      ],
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w5-73-wifi5.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "granularity": "aggregate-only-design",
+      "latency_histogram": "required-design",
+      "redact_peer_identity": true,
+      "status": "verified-offline",
+      "throughput_claim": "no-claim-design"
+    },
+    "offload": {
+      "aggregation_limit_bytes": 65536,
+      "aggregation_limit_frames": 32,
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w5-73-wifi5.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "features": [
+        {
+          "feature": "gro",
+          "status": "enabled-design"
+        },
+        {
+          "feature": "gso",
+          "status": "enabled-design"
+        },
+        {
+          "feature": "tso",
+          "status": "forbidden-design"
+        },
+        {
+          "feature": "checksum-tx",
+          "status": "verified-offline"
+        },
+        {
+          "feature": "checksum-rx",
+          "status": "enabled-design"
+        },
+        {
+          "feature": "amsdu-tx",
+          "status": "disabled-design"
+        },
+        {
+          "feature": "ampdu-tx",
+          "status": "verified-offline"
+        },
+        {
+          "feature": "block-ack",
+          "status": "enabled-design"
+        }
+      ],
+      "status": "verified-offline"
+    },
+    "prerequisite": {
+      "closure_status": "pending",
+      "evidence": null,
+      "lane": "w4-73-wifi4"
+    },
+    "qos": {
+      "access_categories": [
+        {
+          "category": "ac-vo",
+          "status": "enabled-design"
+        },
+        {
+          "category": "ac-vi",
+          "status": "enabled-design"
+        },
+        {
+          "category": "ac-be",
+          "status": "verified-offline"
+        },
+        {
+          "category": "ac-bk",
+          "status": "enabled-design"
+        }
+      ],
+      "admission_control": "required-design",
+      "dscp_mapping": "required-design",
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w5-73-wifi5.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "starvation_guard": "required-design",
+      "status": "verified-offline",
+      "tid_mapping": "required-design"
+    },
+    "score": {
+      "hw_percent": 0,
+      "offline_percent": 100
+    },
+    "soc": "mt6899"
+  }
+}

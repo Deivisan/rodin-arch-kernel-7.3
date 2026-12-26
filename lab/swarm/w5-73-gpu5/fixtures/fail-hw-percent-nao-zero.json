@@ -1,0 +1,120 @@
+{
+  "authorizes_flash": false,
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w5-73-gpu5.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory-security",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G1",
+      "name": "address-sandbox-source",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "firmware-trust-source",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "runtime-isolation",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "debug-audit-observability",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "gpu": {
+    "device": "rodin",
+    "driver_support_status": "unverified",
+    "kernel_driver_candidate": "panthor",
+    "model": "Mali-G720",
+    "soc": "MT6899"
+  },
+  "kernel_target": "7.3",
+  "lane": "w5-73-gpu5",
+  "score": {
+    "hw_percent": 10,
+    "offline_percent": 8
+  },
+  "security": {
+    "address-space-isolation": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "cache-partitioning-sidechannel": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "debug-access-gating": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "fault-audit-logging": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "firmware-signature-verification": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "job-preemption-priority": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "secure-context-policy": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "untrusted-shader-sandbox": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    }
+  },
+  "security_plan": {
+    "debug_policy": "undecided",
+    "evidence": [],
+    "isolation_status": "unknown",
+    "tenancy_policy": "undecided",
+    "trust_model": "undecided"
+  }
+}

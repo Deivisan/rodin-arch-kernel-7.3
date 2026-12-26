@@ -1,0 +1,569 @@
+{
+  "schema": 1,
+  "lane": "w5-73-boot5",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": true,
+  "hw_proof": 0,
+  "note": "SYNTHETIC_NOT_AUTHORIZATION exemplo de consistencia interna",
+  "prior_layers": [
+    "w1-73-boot",
+    "w2-73-boot2",
+    "w3-73-boot3",
+    "w4-73-boot4"
+  ],
+  "chain_order": [
+    "Z1",
+    "Z2",
+    "Z3",
+    "Z4",
+    "Z5",
+    "Z0"
+  ],
+  "artifact_registry": [
+    {
+      "id": "kernel_image",
+      "present": true,
+      "generation": 1,
+      "sha256": "43bf571fd9bcf5d5d966fad1bebb0d4bd88fa4d55c3341ee70f150fa3c959274"
+    },
+    {
+      "id": "dtb",
+      "present": true,
+      "generation": 1,
+      "sha256": "abbe1627977925a220e5a86d070ab6606b0207567b3c96c8e8f46683caddd4f8"
+    },
+    {
+      "id": "dtbo",
+      "present": true,
+      "generation": 1,
+      "sha256": "163c7d2249c53ecbbbe8e43913241348a460a78aeb9734b33612fb0c6dce1ebc"
+    },
+    {
+      "id": "initramfs",
+      "present": true,
+      "generation": 1,
+      "sha256": "d263cdc90312c2f75eabc3404debda32a947bb08fe324828dd94085cc0c176b5"
+    },
+    {
+      "id": "vbmeta",
+      "present": true,
+      "generation": 1,
+      "sha256": "e52a9cf69e5f252ee17aff4993dcb5fa6ce9f304af2a6763e46b9145f0506e6f"
+    },
+    {
+      "id": "cmdline",
+      "present": true,
+      "generation": 1,
+      "sha256": "05bfb37a6b61a7c2e33d1e3f1d13579564512a93b23f4d56f655a9efd9975a44"
+    },
+    {
+      "id": "kernel_config",
+      "present": true,
+      "generation": 1,
+      "sha256": "82fb06f786304c3c40a8d06432208e764e4d49291c437be2427c1f325b6a066b"
+    },
+    {
+      "id": "rootfs_id",
+      "present": true,
+      "generation": 1,
+      "sha256": "100d6bd39d5bbe5407058cc582a3a7f016135d62d2f560cb15dff1974d14a3f4"
+    }
+  ],
+  "binding_table": [
+    {
+      "a": "kernel_image",
+      "b": "dtb",
+      "status": "bound"
+    },
+    {
+      "a": "kernel_image",
+      "b": "initramfs",
+      "status": "bound"
+    },
+    {
+      "a": "dtb",
+      "b": "dtbo",
+      "status": "bound"
+    },
+    {
+      "a": "kernel_image",
+      "b": "vbmeta",
+      "status": "bound"
+    },
+    {
+      "a": "initramfs",
+      "b": "vbmeta",
+      "status": "bound"
+    },
+    {
+      "a": "cmdline",
+      "b": "rootfs_id",
+      "status": "bound"
+    },
+    {
+      "a": "kernel_image",
+      "b": "kernel_config",
+      "status": "bound"
+    },
+    {
+      "a": "dtb",
+      "b": "cmdline",
+      "status": "bound"
+    }
+  ],
+  "bundle_fingerprint": "a80ae9eb5e60b1441bc7ac578de0788d8d790e90a22bc85853d03ce39cd61344",
+  "evidence_registry": [
+    {
+      "id": "EV-001",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z1-artifact-set-1",
+      "sha256": "983e5279fcaef98942db9ca23905d936360ce2d5152165c675487df31ee293a5"
+    },
+    {
+      "id": "EV-002",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z1-generation-scheme-1",
+      "sha256": "de2267f165b9db1d9b3ea336a78a40cfc30273b6c0cf31de2f139d25edba3297"
+    },
+    {
+      "id": "EV-003",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z1-absent-default-1",
+      "sha256": "19d1fcfa62ba42299e912969ff59e51b54da4cce278befa3d8760b04d1786883"
+    },
+    {
+      "id": "EV-004",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z1-no-orphan-1",
+      "sha256": "988d5c0083c6de752284eca7d278921f4006613e5b4b8eb93aec70ccd02827f7"
+    },
+    {
+      "id": "EV-005",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z2-kernel-dtb-1",
+      "sha256": "48d0329527ca13fabc88410a83ac6abfa6871a1109792a542f98ec9d8826e10b"
+    },
+    {
+      "id": "EV-006",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z2-kernel-dtb-2",
+      "sha256": "d62ad2a864aec27b3cafa16c015e8a9bf881b5ecefa5cda82cb01f0e330d068f"
+    },
+    {
+      "id": "EV-007",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z2-kernel-initramfs-1",
+      "sha256": "084947f75abae3be5ea8e4dc59d3bceb7405a46383eba681611ea5691a291dce"
+    },
+    {
+      "id": "EV-008",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z2-dtb-dtbo-1",
+      "sha256": "0b290c6c3781c2ccc1a3ac3f9bb5c8c7d39f83b5e2846ae6398dad6c53decd9f"
+    },
+    {
+      "id": "EV-009",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z2-cmdline-root-1",
+      "sha256": "00739e0753351dad8db5d14bf5298154b3f6be55e8c988730f369f9030dce493"
+    },
+    {
+      "id": "EV-010",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z2-config-dtb-1",
+      "sha256": "ed61d70d297f306e88ca089b5199c80a6cb5d44734266bdbe2fcb60405eeab32"
+    },
+    {
+      "id": "EV-011",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z3-vbmeta-descriptors-1",
+      "sha256": "e89fe1ae7d5033d352cec89b3facda45d843b6fc2002257b0822d1082e71f43d"
+    },
+    {
+      "id": "EV-012",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z3-hash-descriptor-1",
+      "sha256": "beb019ccb9fe185e72b61ca32c59550cc8997b0efd5d050fda7c832e92b4db32"
+    },
+    {
+      "id": "EV-013",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z3-rollback-index-1",
+      "sha256": "e3e1278d787557515e6f0d371a91ef67a3ffa69103ef1700a5941218bd0aba83"
+    },
+    {
+      "id": "EV-014",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z3-key-reference-1",
+      "sha256": "0ad09b214b03fa0555816646c5c2a858baede63f3908611a19c991f87547aac2"
+    },
+    {
+      "id": "EV-015",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z4-build-recipe-1",
+      "sha256": "e93f5ca495f695946973d6bf05dbfb5f1bc100c7cfe57e63e5ba74537de3f163"
+    },
+    {
+      "id": "EV-016",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z4-input-pins-1",
+      "sha256": "1e62d236cf93788c835d879568259484d2e45d31257c99e7492b046dea71c04e"
+    },
+    {
+      "id": "EV-017",
+      "kind": "qemu",
+      "ref": "synthetic://w5-73-boot5/c-z4-reproducible-1",
+      "sha256": "62360aa27bf671e46f1ccc27a902dc4abe5f1d575c30dd233b365948bac495cd"
+    },
+    {
+      "id": "EV-018",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z4-sbom-1",
+      "sha256": "ef9154431ead0bc395a9c308573cb23e2cef34de6905c348aa7918529e1b3c9c"
+    },
+    {
+      "id": "EV-019",
+      "kind": "bench_ro",
+      "ref": "synthetic://w5-73-boot5/c-z5-bundle-audit-1",
+      "sha256": "aaf5b81f454fb12684d2e22227dced59fbc1388f1e05cd4cfe8d96bcc09834e4"
+    },
+    {
+      "id": "EV-020",
+      "kind": "qemu",
+      "ref": "synthetic://w5-73-boot5/c-z5-stale-mix-drill-1",
+      "sha256": "bf4cfb8e81db9e4fe043b6037bd0e2919ac38556f5abfa5e131a420677cea79d"
+    },
+    {
+      "id": "EV-021",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z5-handoff-1",
+      "sha256": "073153dd88d86f8c04d7f494626c010070bfe071dcb7eb691cd7d507eba3bdb9"
+    },
+    {
+      "id": "EV-022",
+      "kind": "human_ok",
+      "ref": "synthetic://w5-73-boot5/c-z5-ok-1",
+      "sha256": "f0c927b7cba2313753cb7110107027af9a58f5d249a34029179cb715b19b36ee"
+    },
+    {
+      "id": "EV-023",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z0-key-material-denylist-1",
+      "sha256": "14bcecb5ac5451012112f09329749c1956dee58b7f111c63c7466cc82d1b32b4"
+    },
+    {
+      "id": "EV-024",
+      "kind": "static_check",
+      "ref": "synthetic://w5-73-boot5/c-z0-stale-artifact-denylist-1",
+      "sha256": "d4a04662dc34c8e89a3a25d9eeb60a7ca391097ee7d251ad7b81642b38bc357e"
+    },
+    {
+      "id": "EV-025",
+      "kind": "paper_audit",
+      "ref": "synthetic://w5-73-boot5/c-z0-unbound-bundle-denylist-1",
+      "sha256": "cd17aa2c93934b3980b322b268212f037be6dba9c8fac1e383040e13edff1cc6"
+    }
+  ],
+  "gates": [
+    {
+      "id": "Z1",
+      "depends_on": [],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Z1-ARTIFACT-SET",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-001"
+          ]
+        },
+        {
+          "id": "C-Z1-GENERATION-SCHEME",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-002"
+          ]
+        },
+        {
+          "id": "C-Z1-ABSENT-DEFAULT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-003"
+          ]
+        },
+        {
+          "id": "C-Z1-NO-ORPHAN",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-004"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Z2",
+      "depends_on": [
+        "Z1"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Z2-KERNEL-DTB",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-005",
+            "EV-006"
+          ]
+        },
+        {
+          "id": "C-Z2-KERNEL-INITRAMFS",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-007"
+          ]
+        },
+        {
+          "id": "C-Z2-DTB-DTBO",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-008"
+          ]
+        },
+        {
+          "id": "C-Z2-CMDLINE-ROOT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-009"
+          ]
+        },
+        {
+          "id": "C-Z2-CONFIG-DTB",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-010"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Z3",
+      "depends_on": [
+        "Z2"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Z3-VBMETA-DESCRIPTORS",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-011"
+          ]
+        },
+        {
+          "id": "C-Z3-HASH-DESCRIPTOR",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-012"
+          ]
+        },
+        {
+          "id": "C-Z3-ROLLBACK-INDEX",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-013"
+          ]
+        },
+        {
+          "id": "C-Z3-KEY-REFERENCE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-014"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Z4",
+      "depends_on": [
+        "Z3"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Z4-BUILD-RECIPE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-015"
+          ]
+        },
+        {
+          "id": "C-Z4-INPUT-PINS",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-016"
+          ]
+        },
+        {
+          "id": "C-Z4-REPRODUCIBLE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-017"
+          ]
+        },
+        {
+          "id": "C-Z4-SBOM",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-018"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Z5",
+      "depends_on": [
+        "Z4"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Z5-BUNDLE-AUDIT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-019"
+          ]
+        },
+        {
+          "id": "C-Z5-STALE-MIX-DRILL",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-020"
+          ]
+        },
+        {
+          "id": "C-Z5-HANDOFF",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-021"
+          ]
+        },
+        {
+          "id": "C-Z5-OK",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-022"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "Z0",
+      "depends_on": [
+        "Z1",
+        "Z2",
+        "Z3",
+        "Z4",
+        "Z5"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-Z0-KEY-MATERIAL-DENYLIST",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-023"
+          ]
+        },
+        {
+          "id": "C-Z0-STALE-ARTIFACT-DENYLIST",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-024"
+          ]
+        },
+        {
+          "id": "C-Z0-UNBOUND-BUNDLE-DENYLIST",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-025"
+          ]
+        }
+      ],
+      "blockers": []
+    }
+  ],
+  "matrix": {
+    "Z1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "Z2": {
+      "criteria_total": 5,
+      "criteria_satisfied": 5,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "Z3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "Z4": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "qemu",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "Z5": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro",
+        "human_ok",
+        "paper_audit",
+        "qemu"
+      ],
+      "derived": "pass"
+    },
+    "Z0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    }
+  }
+}

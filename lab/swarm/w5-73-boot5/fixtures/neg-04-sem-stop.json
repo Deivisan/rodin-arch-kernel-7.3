@@ -1,0 +1,13 @@
+{
+  "expect": "E_STOP",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "stop_before_flash"
+      ],
+      false
+    ]
+  ],
+  "delete": []
+}

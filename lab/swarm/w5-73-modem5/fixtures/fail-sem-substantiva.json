@@ -1,0 +1,100 @@
+{
+  "name": "fail-sem-substantiva",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w5-73-modem5/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_reset": false,
+    "authorizes_power": false,
+    "synthetic": true,
+    "bundle": {
+      "bundle_id": "synthetic-0123abcd",
+      "purpose": "offline_review",
+      "nvram_mode": "metadata_only",
+      "sacred_write": false,
+      "contains_raw": false,
+      "contains_identity": false,
+      "bundle_epoch": 3,
+      "age_s": 60,
+      "valid_for_s": 3600,
+      "max_clock_skew_s": 30
+    },
+    "entries": [
+      {
+        "seq": 0,
+        "kind": "inventory_summary",
+        "source_lane": "w1-73-modem",
+        "payload_digest": "9aa55ada916652e82d1ec016b4fe528e80b3935ffdec17ccc4e4d05f128b25a2",
+        "prev_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+        "entry_digest": "782782ef581d56f391aff41a48481ef94e14f16801aa3d1d489a874bae365cc8"
+      },
+      {
+        "seq": 1,
+        "kind": "probe_summary",
+        "source_lane": "w1-73-modem",
+        "payload_digest": "d1392d8021368540f920e6b24c0714809ec999d62dfd1e3d2032e7f3236ac08b",
+        "prev_digest": "782782ef581d56f391aff41a48481ef94e14f16801aa3d1d489a874bae365cc8",
+        "entry_digest": "f8a6b32c6c8c90ac8e86d6364d3c4736be592aab61c5a319e61e3a80290a8228"
+      },
+      {
+        "seq": 2,
+        "kind": "report_summary",
+        "source_lane": "w2-73-modem2",
+        "payload_digest": "4c723b5b9d53433844f22a185c35a959fed33fadcd66ce11ee04f030828d110c",
+        "prev_digest": "f8a6b32c6c8c90ac8e86d6364d3c4736be592aab61c5a319e61e3a80290a8228",
+        "entry_digest": "ddf631ce29db52ede65e62713f7dd3ac634648dbe43a02efdd34d7b0a65c55e4"
+      }
+    ],
+    "quorum": {
+      "required_approvals": 2,
+      "approvals": [
+        {
+          "role": "modem_reviewer",
+          "decision": "approve",
+          "bound_head_digest": "ddf631ce29db52ede65e62713f7dd3ac634648dbe43a02efdd34d7b0a65c55e4",
+          "approval_digest": "4b6b5f6d78c168edb3e0b25b1c14d0d5ff26594bdd88297561306984ef26a759"
+        },
+        {
+          "role": "nvram_guardian",
+          "decision": "approve",
+          "bound_head_digest": "ddf631ce29db52ede65e62713f7dd3ac634648dbe43a02efdd34d7b0a65c55e4",
+          "approval_digest": "b974ed34c61c9969b90ab6fd1c56fe3c1d5fdc67c1698eef7681ff81b36c6ed9"
+        }
+      ]
+    },
+    "revocation": {
+      "checked": true,
+      "revoked": false,
+      "revocation_epoch": 3,
+      "revoked_digests": [
+        "0e483bf581367fd42ac4efb356713a2ab83ac4a0d3eb7a7d079e7f67df66a98b"
+      ]
+    },
+    "disposition": {
+      "on_tamper": "halt_and_report",
+      "auto_action": "none",
+      "max_auto_resets": 0,
+      "wake_lock": false,
+      "power_vote": false
+    },
+    "retention": {
+      "retain_days": 30,
+      "store": "metadata_only",
+      "redaction_profile": "strict",
+      "export_format": "json",
+      "include": [
+        "chain",
+        "quorum",
+        "revocation"
+      ],
+      "include_raw": false,
+      "include_identity": false,
+      "include_location": false
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "expect": "E_BINDING_STATUS",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "binding_table",
+        0,
+        "status"
+      ],
+      "unbound"
+    ]
+  ],
+  "delete": []
+}

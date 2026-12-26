@@ -1,0 +1,17 @@
+{
+  "expect": "E_CLAIMED_MISMATCH",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        0,
+        "blockers"
+      ],
+      [
+        "B-Z1-ORPHAN-RISK"
+      ]
+    ]
+  ],
+  "delete": []
+}

@@ -1,0 +1,403 @@
+{
+  "consumers": {
+    "cons_alt": {
+      "max_hz": 700000000,
+      "pll": "pll_alt"
+    },
+    "cons_ao": {
+      "max_hz": 400000000,
+      "pll": "pll_ao"
+    },
+    "cons_audio": {
+      "max_hz": 120000000,
+      "pll": "pll_audio"
+    },
+    "cons_flaky": {
+      "max_hz": 900000000,
+      "pll": "pll_flaky"
+    },
+    "cons_main": {
+      "max_hz": 900000000,
+      "pll": "pll_main"
+    }
+  },
+  "expect_head": "0000000000000000000000000000000000000000000000000000000000000000",
+  "final": {
+    "cfgs": {
+      "pll_alt": {
+        "fbdiv": 24,
+        "frac": 0,
+        "postdiv": 1,
+        "ssc_ppm": 0
+      },
+      "pll_ao": {
+        "fbdiv": 24,
+        "frac": 0,
+        "postdiv": 2,
+        "ssc_ppm": 0
+      },
+      "pll_audio": {
+        "fbdiv": 30,
+        "frac": 128,
+        "postdiv": 8,
+        "ssc_ppm": 500
+      },
+      "pll_flaky": {
+        "fbdiv": 28,
+        "frac": 0,
+        "postdiv": 1,
+        "ssc_ppm": 0
+      },
+      "pll_main": {
+        "fbdiv": 40,
+        "frac": 128,
+        "postdiv": 2,
+        "ssc_ppm": 1000
+      }
+    },
+    "consumers_active": [],
+    "rates_hz": {
+      "pll_alt": "624000000",
+      "pll_ao": "312000000",
+      "pll_audio": "99125000",
+      "pll_flaky": "728000000",
+      "pll_main": "526500000"
+    },
+    "states": {
+      "pll_alt": "disabled",
+      "pll_ao": "locked",
+      "pll_audio": "disabled",
+      "pll_flaky": "disabled",
+      "pll_main": "disabled"
+    }
+  },
+  "gate": {
+    "authorizes_flip": false,
+    "flashable": false,
+    "gate_real_closed": false,
+    "hw_percent": 0
+  },
+  "initial": {
+    "cfgs": {
+      "pll_alt": {
+        "fbdiv": 24,
+        "frac": 0,
+        "postdiv": 1,
+        "ssc_ppm": 0
+      },
+      "pll_ao": {
+        "fbdiv": 24,
+        "frac": 0,
+        "postdiv": 2,
+        "ssc_ppm": 0
+      },
+      "pll_audio": {
+        "fbdiv": 32,
+        "frac": 0,
+        "postdiv": 8,
+        "ssc_ppm": 0
+      },
+      "pll_flaky": {
+        "fbdiv": 28,
+        "frac": 0,
+        "postdiv": 1,
+        "ssc_ppm": 0
+      },
+      "pll_main": {
+        "fbdiv": 32,
+        "frac": 0,
+        "postdiv": 1,
+        "ssc_ppm": 0
+      }
+    },
+    "consumers_active": [],
+    "rates_hz": {
+      "pll_alt": "624000000",
+      "pll_ao": "312000000",
+      "pll_audio": "104000000",
+      "pll_flaky": "728000000",
+      "pll_main": "832000000"
+    },
+    "states": {
+      "pll_alt": "disabled",
+      "pll_ao": "locked",
+      "pll_audio": "disabled",
+      "pll_flaky": "disabled",
+      "pll_main": "disabled"
+    }
+  },
+  "ops": [
+    {
+      "fbdiv": 40,
+      "frac": 128,
+      "op": "cfg",
+      "pll": "pll_main",
+      "postdiv": 2,
+      "ssc_ppm": 1000,
+      "t_us": 0,
+      "target_hz": 526500000,
+      "tolerance_ppm": 0
+    },
+    {
+      "op": "enable",
+      "pll": "pll_main",
+      "t_us": 10
+    },
+    {
+      "expect": "locked",
+      "op": "poll_lock",
+      "pll": "pll_main",
+      "t_us": 60
+    },
+    {
+      "consumer": "cons_main",
+      "op": "consumer_start",
+      "t_us": 80
+    },
+    {
+      "fbdiv": 30,
+      "frac": 128,
+      "op": "cfg",
+      "pll": "pll_audio",
+      "postdiv": 8,
+      "ssc_ppm": 500,
+      "t_us": 90,
+      "target_hz": 99125000,
+      "tolerance_ppm": 0
+    },
+    {
+      "op": "enable",
+      "pll": "pll_audio",
+      "t_us": 100
+    },
+    {
+      "expect": "locked",
+      "op": "poll_lock",
+      "pll": "pll_audio",
+      "t_us": 170
+    },
+    {
+      "consumer": "cons_audio",
+      "op": "consumer_start",
+      "t_us": 190
+    },
+    {
+      "op": "enable",
+      "pll": "pll_flaky",
+      "t_us": 200
+    },
+    {
+      "expect": "timeout",
+      "op": "poll_lock",
+      "pll": "pll_flaky",
+      "t_us": 400
+    },
+    {
+      "op": "disable",
+      "pll": "pll_flaky",
+      "t_us": 410
+    },
+    {
+      "consumer": "cons_ao",
+      "op": "consumer_start",
+      "t_us": 420
+    },
+    {
+      "op": "enable",
+      "pll": "pll_alt",
+      "t_us": 430
+    },
+    {
+      "expect": "locked",
+      "op": "poll_lock",
+      "pll": "pll_alt",
+      "t_us": 470
+    },
+    {
+      "consumer": "cons_alt",
+      "op": "consumer_start",
+      "t_us": 480
+    },
+    {
+      "consumer": "cons_main",
+      "op": "consumer_stop",
+      "t_us": 500
+    },
+    {
+      "consumer": "cons_audio",
+      "op": "consumer_stop",
+      "t_us": 510
+    },
+    {
+      "consumer": "cons_ao",
+      "op": "consumer_stop",
+      "t_us": 520
+    },
+    {
+      "consumer": "cons_alt",
+      "op": "consumer_stop",
+      "t_us": 530
+    },
+    {
+      "op": "disable",
+      "pll": "pll_main",
+      "t_us": 540
+    },
+    {
+      "op": "disable",
+      "pll": "pll_audio",
+      "t_us": 550
+    },
+    {
+      "op": "disable",
+      "pll": "pll_alt",
+      "t_us": 560
+    }
+  ],
+  "plls": {
+    "pll_alt": {
+      "critical": false,
+      "fbdiv_max": 60,
+      "fbdiv_min": 20,
+      "frac_bits": 0,
+      "initial_cfg": {
+        "fbdiv": 24,
+        "frac": 0,
+        "postdiv": 1,
+        "ssc_ppm": 0
+      },
+      "initial_state": "disabled",
+      "lock_timeout_us": 200,
+      "lock_us": 40,
+      "out_max_hz": 800000000,
+      "out_min_hz": 100000000,
+      "postdivs": [
+        1,
+        2,
+        4
+      ],
+      "ssc_max_ppm": 0,
+      "ssc_step_ppm": 0,
+      "stable_us": 10,
+      "vco_max_hz": 1600000000,
+      "vco_min_hz": 500000000
+    },
+    "pll_ao": {
+      "critical": true,
+      "fbdiv_max": 80,
+      "fbdiv_min": 20,
+      "frac_bits": 0,
+      "initial_cfg": {
+        "fbdiv": 24,
+        "frac": 0,
+        "postdiv": 2,
+        "ssc_ppm": 0
+      },
+      "initial_state": "locked",
+      "lock_timeout_us": 200,
+      "lock_us": 30,
+      "out_max_hz": 1000000000,
+      "out_min_hz": 100000000,
+      "postdivs": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "ssc_max_ppm": 0,
+      "ssc_step_ppm": 0,
+      "stable_us": 10,
+      "vco_max_hz": 2000000000,
+      "vco_min_hz": 500000000
+    },
+    "pll_audio": {
+      "critical": false,
+      "fbdiv_max": 80,
+      "fbdiv_min": 20,
+      "frac_bits": 8,
+      "initial_cfg": {
+        "fbdiv": 32,
+        "frac": 0,
+        "postdiv": 8,
+        "ssc_ppm": 0
+      },
+      "initial_state": "disabled",
+      "lock_timeout_us": 200,
+      "lock_us": 60,
+      "out_max_hz": 1000000000,
+      "out_min_hz": 50000000,
+      "postdivs": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "ssc_max_ppm": 3000,
+      "ssc_step_ppm": 250,
+      "stable_us": 30,
+      "vco_max_hz": 2000000000,
+      "vco_min_hz": 500000000
+    },
+    "pll_flaky": {
+      "critical": false,
+      "fbdiv_max": 80,
+      "fbdiv_min": 20,
+      "frac_bits": 0,
+      "initial_cfg": {
+        "fbdiv": 28,
+        "frac": 0,
+        "postdiv": 1,
+        "ssc_ppm": 0
+      },
+      "initial_state": "disabled",
+      "lock_timeout_us": 200,
+      "lock_us": 300,
+      "out_max_hz": 1000000000,
+      "out_min_hz": 100000000,
+      "postdivs": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "ssc_max_ppm": 0,
+      "ssc_step_ppm": 0,
+      "stable_us": 20,
+      "vco_max_hz": 2000000000,
+      "vco_min_hz": 500000000
+    },
+    "pll_main": {
+      "critical": false,
+      "fbdiv_max": 80,
+      "fbdiv_min": 20,
+      "frac_bits": 8,
+      "initial_cfg": {
+        "fbdiv": 32,
+        "frac": 0,
+        "postdiv": 1,
+        "ssc_ppm": 0
+      },
+      "initial_state": "disabled",
+      "lock_timeout_us": 200,
+      "lock_us": 50,
+      "out_max_hz": 1000000000,
+      "out_min_hz": 100000000,
+      "postdivs": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "ssc_max_ppm": 5000,
+      "ssc_step_ppm": 500,
+      "stable_us": 20,
+      "vco_max_hz": 2000000000,
+      "vco_min_hz": 500000000
+    }
+  },
+  "qemu": {
+    "declared_timeout_s": 60,
+    "executed": false
+  },
+  "schema": "w5-73-clk5/1"
+}
