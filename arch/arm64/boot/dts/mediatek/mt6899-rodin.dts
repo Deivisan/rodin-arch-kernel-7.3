@@ -65,3 +65,21 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* Connsys Wi-Fi/BT: explicitly off on the board too -- no combo
+ * driver, scpsys CONN domain or ANTSEL pinctrl in 7.3 yet. */
+&consys {
+	status = "disabled";
+};
+
+&wifi {
+	status = "disabled";
+};
+
+&bt {
+	status = "disabled";
+};
+
+&connfem {
+	status = "disabled";
+};

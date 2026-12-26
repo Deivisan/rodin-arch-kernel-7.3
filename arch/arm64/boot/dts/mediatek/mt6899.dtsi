@@ -378,5 +378,8 @@
 			uart-line = <3>;
 			status = "disabled";
 		};
+
+		/* Connsys Wi-Fi/BT combo, all disabled (NAO-FLASHABLE). */
+#include "mt6899-connsys.dtsi"
 	};
 };

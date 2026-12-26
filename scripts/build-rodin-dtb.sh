@@ -30,7 +30,7 @@ if command -v fdtget >/dev/null 2>&1; then
 		echo "$node status=$st"
 		[ "$st" = "okay" ] && okay=$((okay + 1))
 	done
-	for path in /soc/dma-controller@11300e80 /soc/syscon@11036000; do
+	for path in /soc/dma-controller@11300e80 /soc/syscon@11036000 /soc/consys@18000000 /soc/wifi@18000000 /soc/bt@18800000 /soc/connfem; do
 		st=$(fdtget "$dtb" "$path" status)
 		echo "$path status=$st"
 		[ "$st" = "okay" ] && okay=$((okay + 1))

@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 connsys (Wi-Fi / Bluetooth / GPS combo) -- Linux 7.3
+ * bring-up fragment for rodin.  Included from inside the soc{} node of
+ * mt6899.dtsi.
+ *
+ * NAO-FLASHABLE: offline dtc validation only.  Every node below is
+ * status = "disabled"; nothing here authorises flash, reboot, slot
+ * switch, UFS write or firmware load.
+ *
+ * All addresses, interrupts and EMI sizes are vendor values read on
+ * deivihome from:
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
+ *     consys@18000000 (25 reg windows), bt@18800000, wifi@18000000,
+ *     connfem
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/rodin.dts
+ *     &connfem epa-elna block is #if 0 on rodin; &wifi/&bt flavor-bin
+ *     "dx3" is inside a disabled vendor block -- neither is copied.
+ *   cust_mt6899_connfem.dtsi (FEM vid/pid table) and
+ *   cust_k6899_connfem.dtsi (epa-elna-mtk parts, included by rodin)
+ *
+ * Deliberate fail-closed deviations from vendor:
+ *  - power-domains = <&scpsys MT6899_POWER_DOMAIN_CONN> omitted: the
+ *    mt6899 scpsys provider is not ported to 7.3; a dangling phandle
+ *    would defer/probe the combo half-powered.  Same for the
+ *    mt6685-consys child of the PMIC MFD (mediatek,mt6685-consys):
+ *    no SPMI/MFD driver in 7.3, so it is not described at all.
+ *  - connfem pinctrl-names/pinctrl-0..2 and the ANTSEL pinmux groups
+ *    (GPIO13/14, 173-186) omitted: no mt6899 pinctrl driver in 7.3.
+ *    Only the FEM id table (vid/pid) is kept, as data.
+ *  - epa-elna / epa-elna-mtk parts phandles omitted for the same
+ *    reason; on rodin the vendor epa-elna node is #if 0 anyway.
+ *  - Interrupts converted to upstream 3-cell GIC specifiers (vendor
+ *    carries a 4th ppi-partitions cell, not ported).
+ *  - emi-addr = <0> kept verbatim: it is a placeholder the vendor
+ *    driver/bootloader patches with the real EMI carveout.  With the
+ *    nodes disabled nothing may allocate or map that region.
+ *
+ * dtc warnings are vendor-inherent: consys@18000000 and wifi@18000000
+ * share the combo base (unique_unit_address), and connfem has no reg
+ * (simple_bus_reg).  Both match the vendor tree verbatim.
+ *
+ * Flip any node to "okay" only after the connsys driver
+ * (MTK_COMBO_CHIP_CONSYS_6899), scpsys CONN domain, pinctrl ANTSEL
+ * groups and firmware loading are ported and measured.
+ */
+
+consys: consys@18000000 {
+	compatible = "mediatek,mt6899-consys";
+	#thermal-sensor-cells = <0>;
+	reg = <0 0x18000000 0 0x480>,	/* 0. conn_infra_rgu_on */
+	      <0 0x10001000 0 0xf64>,	/* 1. infracfg_ao */
+	      <0 0x10005000 0 0xa7c>,	/* 2. GPIO */
+	      <0 0x11b50000 0 0xa04>,	/* 3. IOCFG_RT */
+	      <0 0x18001000 0 0x658>,	/* 4. conn_infra_cfg_on */
+	      <0 0x18003000 0 0x204>,	/* 5. conn_wt_slp_ctl_reg */
+	      <0 0x1800e000 0 0x124>,	/* 6. conn_infra_bus_cr_on */
+	      <0 0x18011000 0 0x138>,	/* 7. conn_infra_cfg */
+	      <0 0x18012000 0 0x98>,	/* 8. conn_infra_clkgen_top */
+	      <0 0x18020000 0 0x4c>,	/* 9. conn_von_bus_bcrm */
+	      <0 0x18023000 0 0x1000>,	/* 10. conn_dbg_ctl */
+	      <0 0x1803b000 0 0x18>,	/* 11. conn_infra_on_bus_bcrm */
+	      <0 0x18040000 0 0x2c>,	/* 12. conn_therm_ctl */
+	      <0 0x18041000 0 0x164>,	/* 13. conn_afe_ctl */
+	      <0 0x18042000 0 0x324>,	/* 14. conn_rf_spi_mst_reg */
+	      <0 0x1804b000 0 0x414>,	/* 15. conn_infra_bus_cr */
+	      <0 0x1804d000 0 0x41c>,	/* 16. conn_infra_off_debug_ctrl_ao */
+	      <0 0x1804f000 0 0x148>,	/* 17. conn_infra_off_bus_bcrm */
+	      <0 0x18053800 0 0x1000>,	/* 18. conn_infra_sysram_sw_cr */
+	      <0 0x18060000 0 0xbf8>,	/* 19. conn_host_csr_top */
+	      <0 0x18070000 0 0x8004>,	/* 20. conn_semaphore */
+	      <0 0x1c001000 0 0xfb0>,	/* 21. spm */
+	      <0 0x1c00a000 0 0x51c>,	/* 22. top_rgu */
+	      <0 0x1803c000 0 0x34>,	/* 23. ccif wf2ap swirq */
+	      <0 0x1803e000 0 0x34>;	/* 24. ccif bgf2ap swirq */
+	/* power-domains CONN omitted, see header. */
+	emi-addr = <0>;
+	emi-size = <0x0c00000>;
+	ro-bt-emi-size = <0x2e0000>;
+	ro-gps-emi-size = <0x0a0000>;
+	ro-wifi-emi-size = <0x300000>;
+	ro-emi-size = <0x680000>;
+	rw-emi-size = <0x480000>;
+	emi-alignment = <0x100000>;
+	emi-max-addr = <0x90000000>;
+	ppb-emi-offset = <0x0089fff0>;
+	status = "disabled";
+};
+
+wifi: wifi@18000000 {
+	compatible = "mediatek,wifi";
+	reg = <0 0x18000000 0 0x700000>;
+	interrupts = <GIC_SPI 437 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 430 IRQ_TYPE_LEVEL_HIGH>;
+	emi-addr = <0>;
+	emi-size = <0x1400000>;
+	emi-alignment = <0x1000000>;
+	emi-max-addr = <0xc0000000>;
+	status = "disabled";
+};
+
+bt: bt@18800000 {
+	compatible = "mediatek,bt";
+	reg = <0 0x18800000 0 0x1000>,	/* bgfsys base */
+	      <0 0x18000000 0 0x1000>,	/* conn_infra_rgu */
+	      <0 0x18001000 0 0x1000>,	/* conn_infra_cfg */
+	      <0 0x18051000 0 0x1000>,	/* sys ram */
+	      <0 0x18060000 0 0x1000>,	/* conn_host_csr_top */
+	      <0 0x18812000 0 0x1000>,	/* bgfsys hw info base */
+	      <0 0x10001000 0 0x1000>;	/* coninfra cfg ao */
+	interrupts = <GIC_SPI 431 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 441 IRQ_TYPE_LEVEL_HIGH>; /* conn2ap */
+	status = "disabled";
+};
+
+/*
+ * FEM (front-end module) id table only -- cust_mt6899_connfem.dtsi.
+ * Pinctrl ANTSEL states and epa-elna parts omitted, see header.
+ */
+connfem: connfem {
+	compatible = "mediatek,connfem";
+	status = "disabled";
+
+	nofem: nofem {
+		vid = <0>;
+		pid = <0>;
+	};
+
+	wlan7207h: wlan7207h {
+		vid = <2>;
+		pid = <4>;
+	};
+
+	wlan7207c: wlan7207c {
+		vid = <2>;
+		pid = <7>;
+	};
+
+	qm42195: qm42195 {
+		vid = <3>;
+		pid = <1>;
+	};
+
+	qm45197: qm45197 {
+		vid = <3>;
+		pid = <2>;
+	};
+
+	vc536411: vc536411 {
+		vid = <5>;
+		pid = <1>;
+	};
+};
