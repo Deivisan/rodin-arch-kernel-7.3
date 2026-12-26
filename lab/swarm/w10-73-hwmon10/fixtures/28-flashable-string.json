@@ -1,0 +1,176 @@
+{
+  "authorizes": false,
+  "authorizes_flip": false,
+  "canais": [
+    {
+      "alarm": null,
+      "canal": "temp1",
+      "crit_mc": null,
+      "escala": 1000,
+      "estado": "desenho-nao-registrado",
+      "fault": null,
+      "label": "cpu-desenho",
+      "leitura_mc": null,
+      "max_mc": null,
+      "offset_mc": null,
+      "tipo": "temp",
+      "unidade": "millicelsius"
+    },
+    {
+      "alarm": null,
+      "canal": "temp2",
+      "crit_mc": null,
+      "escala": 1000,
+      "estado": "desenho-nao-registrado",
+      "fault": null,
+      "label": "gpu-desenho",
+      "leitura_mc": null,
+      "max_mc": null,
+      "offset_mc": null,
+      "tipo": "temp",
+      "unidade": "millicelsius"
+    }
+  ],
+  "casos_unidade": [
+    {
+      "id": "temp-mc-coerente",
+      "tipo": "temp",
+      "unidade_declarada": "millicelsius",
+      "valor": 45000,
+      "veredito": "coerente-desenho"
+    },
+    {
+      "id": "temp-celsius-suspeita",
+      "tipo": "temp",
+      "unidade_declarada": "millicelsius",
+      "valor": 45,
+      "veredito": "incoerente"
+    },
+    {
+      "id": "temp-fora-de-faixa",
+      "tipo": "temp",
+      "unidade_declarada": "millicelsius",
+      "valor": 200000,
+      "veredito": "incoerente"
+    },
+    {
+      "id": "pwm-limite",
+      "tipo": "pwm",
+      "unidade_declarada": "dimensionless-0-255",
+      "valor": 255,
+      "veredito": "coerente-desenho"
+    },
+    {
+      "id": "pwm-acima",
+      "tipo": "pwm",
+      "unidade_declarada": "dimensionless-0-255",
+      "valor": 256,
+      "veredito": "incoerente"
+    },
+    {
+      "id": "pwm-negativo",
+      "tipo": "pwm",
+      "unidade_declarada": "dimensionless-0-255",
+      "valor": -1,
+      "veredito": "incoerente"
+    },
+    {
+      "id": "fan-rpm-coerente",
+      "tipo": "fan",
+      "unidade_declarada": "rpm",
+      "valor": 3000,
+      "veredito": "coerente-desenho"
+    },
+    {
+      "id": "fan-negativa",
+      "tipo": "fan",
+      "unidade_declarada": "rpm",
+      "valor": -100,
+      "veredito": "incoerente"
+    },
+    {
+      "id": "in-mv-coerente",
+      "tipo": "in",
+      "unidade_declarada": "millivolt",
+      "valor": 3300,
+      "veredito": "coerente-desenho"
+    },
+    {
+      "id": "in-volt-suspeita",
+      "tipo": "in",
+      "unidade_declarada": "millivolt",
+      "valor": 3,
+      "veredito": "incoerente"
+    },
+    {
+      "id": "power-uw-coerente",
+      "tipo": "power",
+      "unidade_declarada": "microwatt",
+      "valor": 5000000,
+      "veredito": "coerente-desenho"
+    },
+    {
+      "id": "power-watt-suspeita",
+      "tipo": "power",
+      "unidade_declarada": "microwatt",
+      "valor": 5,
+      "veredito": "incoerente"
+    },
+    {
+      "id": "curr-ma-coerente",
+      "tipo": "curr",
+      "unidade_declarada": "milliampere",
+      "valor": 1500,
+      "veredito": "coerente-desenho"
+    },
+    {
+      "id": "curr-fora-de-faixa",
+      "tipo": "curr",
+      "unidade_declarada": "milliampere",
+      "valor": 999999,
+      "veredito": "incoerente"
+    }
+  ],
+  "cooler": {
+    "cooler_registrado": false,
+    "cooling_device": null,
+    "fan_canais": 0,
+    "pwm_canais": 0
+  },
+  "cooling_maps": [],
+  "cooling_maps_count": 0,
+  "decisao": {
+    "authorizes": false,
+    "authorizes_flip": false,
+    "enable": false,
+    "flip": false
+  },
+  "device": "rodin",
+  "escrita": {
+    "escrita_autorizada": false,
+    "fan_target": null,
+    "pwm": null,
+    "pwm_enable": null,
+    "temp_offset_mc": null,
+    "temp_type": null,
+    "update_interval_ms": null
+  },
+  "flashable": "false",
+  "hw_prova": 0,
+  "hwmon": {
+    "bind_por_indice": false,
+    "bind_por_label": false,
+    "indice_e_identidade": false,
+    "label_e_identidade": false,
+    "nome_e_registro": false,
+    "nome_e_unico": false,
+    "nome_proposto": "rodin_lvts_desenho",
+    "registrados": [],
+    "registrados_count": 0
+  },
+  "kernel": "7.3",
+  "lane": "w10-73-hwmon10",
+  "nao_flashable": true,
+  "schema": "w10-73-hwmon10/v1",
+  "soc": "mt6899"
+}

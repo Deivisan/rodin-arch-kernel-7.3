@@ -1,0 +1,293 @@
+{
+  "authorizes": false,
+  "consumidores": [
+    {
+      "estado_recebido": null,
+      "id": "usb-gadget",
+      "ligado": false
+    },
+    {
+      "estado_recebido": null,
+      "id": "usb-host",
+      "ligado": false
+    },
+    {
+      "estado_recebido": null,
+      "id": "charger",
+      "ligado": false
+    },
+    {
+      "estado_recebido": null,
+      "id": "audio-jack",
+      "ligado": false
+    }
+  ],
+  "deteccao": {
+    "adc_canal": null,
+    "bc12_tipo": null,
+    "debounce_ms": null,
+    "gpio": null,
+    "id_pin": null,
+    "irq": null,
+    "irq_disparada": false,
+    "limiar_mv": null,
+    "poll_executado": false,
+    "vbus_detect": null
+  },
+  "estados": [
+    {
+      "attached": null,
+      "consumidor": null,
+      "estado_atual": null,
+      "id": "usb",
+      "notificado": false,
+      "valor_raw": null
+    },
+    {
+      "attached": null,
+      "consumidor": null,
+      "estado_atual": null,
+      "id": "usb-host",
+      "notificado": false,
+      "valor_raw": null
+    },
+    {
+      "attached": null,
+      "consumidor": null,
+      "estado_atual": null,
+      "id": "chg-usb-sdp",
+      "notificado": false,
+      "valor_raw": null
+    },
+    {
+      "attached": null,
+      "consumidor": null,
+      "estado_atual": null,
+      "id": "chg-usb-cdp",
+      "notificado": false,
+      "valor_raw": null
+    },
+    {
+      "attached": null,
+      "consumidor": null,
+      "estado_atual": null,
+      "id": "chg-usb-dcp",
+      "notificado": false,
+      "valor_raw": null
+    },
+    {
+      "attached": null,
+      "consumidor": null,
+      "estado_atual": null,
+      "id": "chg-usb-aca",
+      "notificado": false,
+      "valor_raw": null
+    },
+    {
+      "attached": null,
+      "consumidor": null,
+      "estado_atual": null,
+      "id": "jack-headphone",
+      "notificado": false,
+      "valor_raw": null
+    },
+    {
+      "attached": null,
+      "consumidor": null,
+      "estado_atual": null,
+      "id": "jack-microphone",
+      "notificado": false,
+      "valor_raw": null
+    }
+  ],
+  "evidencia": {
+    "dmesg_como_prova": false,
+    "log_66_como_prova": false,
+    "sha256": null,
+    "sintetico_como_prova": false,
+    "sysfs_como_prova": false
+  },
+  "flash_authorized": false,
+  "gates": [
+    {
+      "authorizes": false,
+      "estado": "bloqueado",
+      "id": "provider-binding"
+    },
+    {
+      "authorizes": false,
+      "estado": "bloqueado",
+      "id": "dts-extcon"
+    },
+    {
+      "authorizes": false,
+      "estado": "bloqueado",
+      "id": "estado-prova-hw"
+    },
+    {
+      "authorizes": false,
+      "estado": "bloqueado",
+      "id": "consumidor-prova"
+    },
+    {
+      "authorizes": false,
+      "estado": "pendente",
+      "id": "debounce-medicao"
+    },
+    {
+      "authorizes": false,
+      "estado": "bloqueado",
+      "id": "ok-explicito-hw"
+    }
+  ],
+  "herdado": {
+    "dts_73": "ssusb/mtu3+tcpc+phy ausentes",
+    "heranca_como_prova_73": false,
+    "maximum_speed": "high-speed",
+    "mt6375_chg": "UNBOUND",
+    "mt6375_tcpc": "UNBOUND",
+    "mtu3_fallback": "mediatek,mtu3",
+    "phy": "XS-PHY",
+    "tcpc_proposta_merged": false,
+    "vbus_mv": null
+  },
+  "hw_proof": 1,
+  "lane": "w11-73-extcon11",
+  "matriz_item_gate": {
+    "consumidores": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ],
+    "estado-aca": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ],
+    "estado-chg-sdp-cdp-dcp": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ],
+    "estado-jack": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "P",
+      "B"
+    ],
+    "estado-usb": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "P",
+      "B"
+    ],
+    "estado-usb-host": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "P",
+      "B"
+    ],
+    "notifier-uevent": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ],
+    "provider": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "P",
+      "B"
+    ],
+    "sysfs-state": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ]
+  },
+  "notifier": {
+    "blocking_notifier_executado": false,
+    "eventos_emitidos": null,
+    "registrado": false,
+    "sysfs_name": null,
+    "sysfs_state": null,
+    "uevent_emitido": false
+  },
+  "provider": {
+    "bound": false,
+    "cable_count": null,
+    "dev_name": null,
+    "nome": null,
+    "of_node": null,
+    "provider_atual": null,
+    "registrado": false,
+    "suportado": null
+  },
+  "status": "NAO-FLASHABLE",
+  "transicoes": [
+    {
+      "executada": false,
+      "id": "detached-para-usb",
+      "seq": null,
+      "timestamp": null
+    },
+    {
+      "executada": false,
+      "id": "usb-para-detached",
+      "seq": null,
+      "timestamp": null
+    },
+    {
+      "executada": false,
+      "id": "detached-para-usb-host",
+      "seq": null,
+      "timestamp": null
+    },
+    {
+      "executada": false,
+      "id": "usb-host-para-detached",
+      "seq": null,
+      "timestamp": null
+    },
+    {
+      "executada": false,
+      "id": "sdp-para-cdp",
+      "seq": null,
+      "timestamp": null
+    },
+    {
+      "executada": false,
+      "id": "cdp-para-dcp",
+      "seq": null,
+      "timestamp": null
+    },
+    {
+      "executada": false,
+      "id": "jack-in-para-jack-out",
+      "seq": null,
+      "timestamp": null
+    }
+  ]
+}
