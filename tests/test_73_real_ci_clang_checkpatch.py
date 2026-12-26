@@ -21,8 +21,8 @@ def workflow_problems(text):
     p = []
     if "ubuntu-latest" in text:
         p.append("runner flutuante")
-    if text.count("runs-on: ubuntu-24.04") != 2:
-        p.append("runner nao pinado nos 2 jobs")
+    if text.count("runs-on: ubuntu-24.04") < 2 or text.count("runs-on:") != text.count("runs-on: ubuntu-24.04"):
+        p.append("runner nao pinado em todos os jobs")
     if "clang-18 lld-18 llvm-18" not in text:
         p.append("clang/lld/llvm sem major pinado")
     if re.search(r"apt-get install.*\s(clang|lld|llvm)(\s|$)", text, re.M):
