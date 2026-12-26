@@ -1,0 +1,317 @@
+{
+  "schema": "w17-73-sync17/v1",
+  "lane": "w17-73-sync17",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhum sync alegado",
+  "superficies": [
+    {
+      "nome": "proc_sys_vm_dirty",
+      "vocabulario": "/proc/sys/vm/dirty_* candidato",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_meminfo_dirty",
+      "vocabulario": "campos Dirty/Writeback candidatos em /proc/meminfo",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_mounts",
+      "vocabulario": "/proc/mounts candidato",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_filesystems",
+      "vocabulario": "/proc/filesystems candidato",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_config",
+      "vocabulario": "/proc/config.gz",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "dmesg_sync",
+      "vocabulario": "linha de sync/writeback candidata no log do kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "simbolos_sync",
+      "vocabulario": "simbolos sync/fsync candidatos no kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_writeback_candidato": null,
+      "config_fsync_candidato": null,
+      "config_sync_file_range_candidato": null,
+      "config_block_writeback_candidato": null,
+      "config_debug_writeback_candidato": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config candidata e pergunta: presenca null, sem fonte"
+  },
+  "alvos": [
+    {
+      "nome": "alvo_arquivo_regular_candidato",
+      "presenca": false,
+      "fd": null,
+      "caminho": null,
+      "filesystem": null,
+      "modo_durabilidade": null,
+      "resultado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "alvo_diretorio_candidato",
+      "presenca": null,
+      "fd": null,
+      "caminho": null,
+      "filesystem": null,
+      "modo_durabilidade": null,
+      "resultado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "alvo_filesystem_candidato",
+      "presenca": null,
+      "fd": null,
+      "caminho": null,
+      "filesystem": null,
+      "modo_durabilidade": null,
+      "resultado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "alvo_bloco_candidato",
+      "presenca": null,
+      "fd": null,
+      "caminho": null,
+      "filesystem": null,
+      "modo_durabilidade": null,
+      "resultado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "alvo_ufs_candidato",
+      "presenca": null,
+      "fd": null,
+      "caminho": null,
+      "filesystem": null,
+      "modo_durabilidade": null,
+      "resultado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "alvo_memoria_candidato",
+      "presenca": null,
+      "fd": null,
+      "caminho": null,
+      "filesystem": null,
+      "modo_durabilidade": null,
+      "resultado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "metricas": [
+    {
+      "nome": "paginas_sujas",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "paginas_writeback",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "latencia_fsync",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "latencia_sync",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "bytes_sujos",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "erros_writeback",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "durabilidade_observada",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": {
+    "celulas": {
+      "sync": null,
+      "fsync": null,
+      "fdatasync": null,
+      "syncfs_candidato": null,
+      "sync_file_range_candidato": null,
+      "msync_candidato": null,
+      "writeback_candidato": null,
+      "evidencia_ref": null
+    },
+    "executado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de operacao apenas: sem sync alegado, nenhum fsync executado alegado"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova presenca de sync no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "campo dirty listado nao prova paginas sujas medidas",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "alvo desenhado nao prova fd, filesystem ou durabilidade reais",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "operacao desenhada nao prova sync executado nem sucesso",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "config candidata nao prova valor compilado nem simbolo presente",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "sync de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "fsync inventado vira durabilidade falsa tratada como gravada"
+    },
+    {
+      "id": "r2",
+      "risco": "latencia chutada dimensiona timeout sem fonte primaria"
+    },
+    {
+      "id": "r3",
+      "risco": "writeback assumido mascara perda de dados em queda de energia"
+    },
+    {
+      "id": "r4",
+      "risco": "modo de durabilidade assumido promete garantia nao provada"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de sync fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "sync de outro aparelho tratado como leitura do rodin"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_sync_hw": false,
+    "executar_sync": false,
+    "executar_fsync": false,
+    "escrever_ufs": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 85
+}

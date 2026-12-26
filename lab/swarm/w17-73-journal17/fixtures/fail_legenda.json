@@ -1,0 +1,309 @@
+{
+  "schema": "w17-73-journal17/v1",
+  "lane": "w17-73-journal17",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "ok",
+  "superficies": [
+    {
+      "nome": "proc_fs_jbd2",
+      "vocabulario": "/proc/fs/jbd2 candidato",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "sys_fs_ext4",
+      "vocabulario": "/sys/fs/ext4/<dev> candidato",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "sys_fs_f2fs",
+      "vocabulario": "/sys/fs/f2fs/<dev> candidato",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "debugfs_journal",
+      "vocabulario": "entrada de journal candidata em debugfs",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_config",
+      "vocabulario": "/proc/config.gz",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "dmesg_journal",
+      "vocabulario": "linha de journal/recuperacao candidata no log",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "simbolos_journal",
+      "vocabulario": "simbolos de journal candidatos no kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_jbd2_candidato": null,
+      "config_ext4_journal_candidato": null,
+      "config_f2fs_candidato": null,
+      "config_journal_debug_candidato": null,
+      "config_journal_checksum_candidato": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config candidata e pergunta: presenca null, sem fonte"
+  },
+  "transacoes": [
+    {
+      "nome": "transacao_descriptor_candidata",
+      "presenca": null,
+      "sequencia": null,
+      "tamanho_blocos": null,
+      "modo_journal": null,
+      "replay": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "transacao_commit_candidata",
+      "presenca": null,
+      "sequencia": null,
+      "tamanho_blocos": null,
+      "modo_journal": null,
+      "replay": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "transacao_revoke_candidata",
+      "presenca": null,
+      "sequencia": null,
+      "tamanho_blocos": null,
+      "modo_journal": null,
+      "replay": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "transacao_checkpoint_candidata",
+      "presenca": null,
+      "sequencia": null,
+      "tamanho_blocos": null,
+      "modo_journal": null,
+      "replay": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "transacao_superblock_candidata",
+      "presenca": null,
+      "sequencia": null,
+      "tamanho_blocos": null,
+      "modo_journal": null,
+      "replay": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "transacao_roll_forward_candidata",
+      "presenca": null,
+      "sequencia": null,
+      "tamanho_blocos": null,
+      "modo_journal": null,
+      "replay": "NAO-ALEGADO",
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "metricas": [
+    {
+      "nome": "tamanho_journal",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "blocos_journal",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "transacoes_pendentes",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "tempo_replay",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "bytes_replay",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "falhas_recuperacao",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "idade_checkpoint",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": {
+    "celulas": {
+      "replay_candidato": null,
+      "recuperacao_candidata": null,
+      "checkpoint_candidato": null,
+      "commit_candidato": null,
+      "abort_candidato": null,
+      "fsync_candidato": null,
+      "montagem_com_journal_candidata": null,
+      "evidencia_ref": null
+    },
+    "executado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de operacao apenas: sem replay alegado, nenhuma recuperacao nem montagem alegadas"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova presenca de journal no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "campo de journal listado nao prova tamanho nem sequencia medidos",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "transacao desenhada nao prova replay executado nem sucesso",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "operacao desenhada nao prova recuperacao nem montagem reais",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "config candidata nao prova valor compilado nem simbolo presente",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "journal de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "replay inventado vira recuperacao falsa tratada como provada"
+    },
+    {
+      "id": "r2",
+      "risco": "tamanho de journal chutado dimensiona area sem fonte primaria"
+    },
+    {
+      "id": "r3",
+      "risco": "modo de journal assumido promete semantica de commit nao provada"
+    },
+    {
+      "id": "r4",
+      "risco": "sequencia assumida mascara transacao pendente ou abortada"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de journal fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "journal de outro aparelho tratado como leitura do rodin"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_journal_hw": false,
+    "executar_replay": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 85
+}
