@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 / rodin FocalTech touch (SPI) -- Linux 7.3 bring-up.
+ * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot,
+ * slot switch or UFS write is authorised by this file.
+ *
+ * Vendor source read on deivihome (rodin-build,
+ * kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/):
+ *   xiaomi_rodin_mt6899_touch.dtsi  (&spi1 xiaomi_touch@0)
+ * rodin touch is dual-source on ONE SPI child: the same
+ * xiaomi,touch-spi node carries the goodix,* set (gt9916r, described
+ * in mt6899-touch-goodix.dtsi) and the focaltech,* set below
+ * ("2st supply from focal3683g", FT3683G).  Same bus (spi1
+ * spi@11011800), same CS0, same 15 MHz, same pins: IRQ GPIO9,
+ * reset GPIO134, avdd GPIO73, iovdd mt6368_vtp 1.8 V.  There is no
+ * separate FocalTech node to add; this fragment only completes the
+ * property set of the existing disabled touch@0 node.  Which
+ * controller is fitted is a runtime probe question for a future
+ * driver, not a DT choice, and must not be guessed here.
+ *
+ * NOT imported: cust_mt6899_touch_1224x2720_mult.dtsi is the generic
+ * MediaTek reference (reset GPIO60, display-coords 1224x2720,
+ * compatible "focaltech,fts" on a goodix@0 node).  It disagrees
+ * with the rodin board file on reset pin and coordinates, so none
+ * of its values are used; rodin values below are verbatim.
+ *
+ * status stays "disabled", fail-closed, for the same measured
+ * reasons as the Goodix set:
+ *  - On the proven 6.6 hardware this touch IRQ-storms: GPIO9 INT
+ *    stuck low, ~135 IRQ/s, SPI header all zero.  The INT line is
+ *    shared by both second sources, so enabling for FocalTech
+ *    before root-cause would import the same storm.  PASS
+ *    criterion stays: IRQ delta <= 5 in 60 s at rest + real
+ *    touch, measured on hardware with Deivison's OK.
+ *  - No focal3683g / xiaomi,touch-spi driver is ported to 7.3
+ *    (vendor TOUCHSCREEN_FOCALTECH_TOUCH, focaltech_touch_rodin.ko)
+ *    and the providers do not exist in this tree yet, so their
+ *    phandles are recorded here instead of referenced:
+ *      focaltech,irq-gpio   = <&pio 9 0x2008>
+ *      focaltech,reset-gpio = <&pio 134 0x00>
+ *      focaltech,avdd-gpio  = <&pio 73 0x00>
+ *      iovdd_focal-supply   = <&mt6368_vtp>  (1.8 V, vendor rodin)
+ *      pinctrl/clocks: same ts_* and SPI1 states as Goodix set,
+ *        see mt6899-touch-goodix.dtsi.
+ *  - focaltech,support-fod / fod-* describe the in-display
+ *    fingerprint area; they stay inert while disabled and must
+ *    not be used to arm FOD before the panel + fingerprint lanes
+ *    are proven and Deivison approves.
+ *
+ * Do not flip anything here to "okay" without the pinctrl/clock/
+ * regulator providers ported, a focal3683g driver, a deivihome
+ * build proof, the IRQ storm root-caused and Deivison's OK.
+ */
+
+/* Second-source (focal3683g) property set on the existing node. */
+&goodix_touch {
+	focaltech,iovdd-name = "iovdd_focal";
+	focaltech,max-touch-number = <10>;
+	focaltech,super-resolution-factors = <100>;
+	focaltech,display-coords = <0 0 121999 271199>;
+	focaltech,touch-range-array = <1 5 10 15 20>;
+	focaltech,touch-def-array = <3 3 3 3>;
+	focaltech,touch-expert-array = <10 10 10 10
+					20 20 15 10
+					20 20 20 10>;
+	focaltech,support-fod = <1>;
+	focaltech,fod-lx = <505>;
+	focaltech,fod-ly = <2339>;
+	focaltech,fod-x-size = <210>;
+	focaltech,fod-y-size = <210>;
+
+	/* Redundant on purpose: completing the property set must
+	 * never silently enable the node. */
+	status = "disabled";
+};
