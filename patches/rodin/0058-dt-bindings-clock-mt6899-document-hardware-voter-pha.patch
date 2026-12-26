@@ -1,0 +1,38 @@
+From 9d06add7531f9a357affabf3ecebba21bf9429a0 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:08:13 -0300
+Subject: [PATCH 58/86] dt-bindings: clock: mt6899: document hardware-voter
+ phandle
+
+Document mediatek,hardware-voter pointing at the
+hw_ccf syscon that votes the apmixedsys HW-voter PLLs
+(CG_9) and the topckgen SPI mux gates (CG_3/CG_4/CG_5).
+Without it those clocks stay unregistered.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../devicetree/bindings/clock/mediatek,mt6899-clock.yaml  | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+index f76b87c12..659001a54 100644
+--- a/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
++++ b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+@@ -22,6 +22,14 @@ properties:
+   "#clock-cells":
+     const: 1
+ 
++  mediatek,hardware-voter:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description:
++      Phandle to the hw_ccf syscon voting HW-voter clocks
++      (apmixedsys main/univ/mm/img/tvd PLLs through CG_9,
++      topckgen SPI mux gates through CG_3/CG_4/CG_5).
++      Without it those clocks stay unregistered.
++
+ required:
+   - compatible
+   - reg
+-- 
+2.56.1
+

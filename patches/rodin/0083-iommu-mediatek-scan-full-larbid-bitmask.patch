@@ -1,0 +1,41 @@
+From 5897407dedb1dd1ffb64370031e48b6c92564f46 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 05:31:10 -0300
+Subject: [PATCH 83/86] iommu/mediatek: scan full larbid bitmask
+
+for_each_set_bit() hardcoded a 32-bit scan of larbid_msk in two
+places, truncating larb ids >= 32 (present on MT6899, up to 38).
+Scan up to MTK_LARB_NR_MAX instead; BIT(larbid) in unsigned long
+already covers ids up to 63. Depends on the preceding dt-bindings
+patch raising MTK_LARB_NR_MAX to 64.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/iommu/mtk_iommu.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
+index 04a0dfdd1..28e1cbea5 100644
+--- a/drivers/iommu/mtk_iommu.c
++++ b/drivers/iommu/mtk_iommu.c
+@@ -910,7 +910,7 @@ static struct iommu_device *mtk_iommu_probe_device(struct device *dev)
+ 		}
+ 	}
+ 
+-	for_each_set_bit(larbid, &larbid_msk, 32) {
++	for_each_set_bit(larbid, &larbid_msk, MTK_LARB_NR_MAX) {
+ 		larbdev = data->larb_imu[larbid].dev;
+ 		if (!larbdev)
+ 			return ERR_PTR(-EINVAL);
+@@ -951,7 +951,7 @@ static void mtk_iommu_release_device(struct device *dev)
+ 		larbid_msk |= BIT(larbid);
+ 	}
+ 
+-	for_each_set_bit(larbid, &larbid_msk, 32) {
++	for_each_set_bit(larbid, &larbid_msk, MTK_LARB_NR_MAX) {
+ 		larbdev = data->larb_imu[larbid].dev;
+ 		device_link_remove(dev, larbdev);
+ 	}
+-- 
+2.56.1
+

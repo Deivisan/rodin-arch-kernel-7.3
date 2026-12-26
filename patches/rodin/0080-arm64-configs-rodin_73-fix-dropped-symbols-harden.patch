@@ -1,0 +1,142 @@
+From d0e1763f099b52fe05ef4eff14ca8ae4a76770c5 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:40:00 -0300
+Subject: [PATCH 80/86] arm64: configs: rodin_73 fix dropped symbols, harden
+
+Stage13 HH5 audit against the GG66 expanded .config
+(onda12-stage12/out): 34 of 210 defconfig symbols did not
+survive olddefconfig. Five bool symbols were set to m
+(USB_CONFIGFS_SERIAL/ECM/RNDIS/MASS_STORAGE and
+ANDROID_BINDER_IPC, the 5 warnings in defconfig.log) and
+expanded to n. The rest fell silently for missing parent
+symbols: no SCSI_UFSHCD_PLATFORM meant the MT6899 UFS host
+driver itself was absent, no SPI meant SPI_MT65XX and the
+Goodix Berlin touch were absent, and likewise PWM, NVMEM,
+RTC_CLASS, NEW_LEDS, INPUT_MISC, MD, NETDEVICES,
+MODULE_COMPRESS, MFD_MT6360 and TYPEC_TCPM. I2C_MT65XX=y
+was capped to m by I2C=m.
+
+Add the missing parents, fix the bools to y, drop the
+promptless symbols that a defconfig cannot set
+(ARM_MEDIATEK_CCI_DEVFREQ needs ARM_MEDIATEK_CPUFREQ,
+REBOOT_MODE and SND_SOC_MEDIATEK are select-only; there is
+no MT6899 AFE driver in the series yet), select BT_MTK via
+BT_HCIBTUSB_MTK, and enable the series subsystems that had
+no config at all: MTK_LVTS_THERMAL and PHY_MTK_MIPI_DSI.
+
+Hardening, low cost only: KASLR (RANDOMIZE_BASE was off),
+FORTIFY_SOURCE, HARDENED_USERCOPY, slab freelist
+random/hardened, page allocator shuffle, init_on_alloc,
+dmesg restrict, strict /dev/mem IO and no legacy TIOCSTI.
+Already present and kept: STACKPROTECTOR_STRONG, strict
+kernel/module RWX, PTR_AUTH, BTI, MTE, EPAN, seccomp,
+AppArmor, Landlock and Yama.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/configs/rodin_73_defconfig | 45 +++++++++++++++++++++------
+ 1 file changed, 36 insertions(+), 9 deletions(-)
+
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index e3dcab5cf..760ccca48 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -95,14 +95,12 @@ CONFIG_MTK_IOMMU=y
+ CONFIG_MTK_SMI=y
+ CONFIG_INTERCONNECT=y
+ CONFIG_DEVFREQ_GOV_SIMPLE_ONDEMAND=y
+-CONFIG_ARM_MEDIATEK_CCI_DEVFREQ=m
+ CONFIG_NVMEM_MTK_EFUSE=y
+ CONFIG_HW_RANDOM=y
+ CONFIG_HW_RANDOM_MTK=y
+ CONFIG_MEDIATEK_WATCHDOG=y
+ CONFIG_WATCHDOG=y
+ CONFIG_POWER_RESET=y
+-CONFIG_REBOOT_MODE=y
+ CONFIG_RTC_DRV_MT6397=m
+ CONFIG_PWM_MEDIATEK=m
+ CONFIG_IIO=y
+@@ -145,10 +143,10 @@ CONFIG_USB_MTU3_DUAL_ROLE=y
+ CONFIG_USB_DWC3=y
+ CONFIG_USB_GADGET=y
+ CONFIG_USB_CONFIGFS=m
+-CONFIG_USB_CONFIGFS_SERIAL=m
+-CONFIG_USB_CONFIGFS_ECM=m
+-CONFIG_USB_CONFIGFS_RNDIS=m
+-CONFIG_USB_CONFIGFS_MASS_STORAGE=m
++CONFIG_USB_CONFIGFS_SERIAL=y
++CONFIG_USB_CONFIGFS_ECM=y
++CONFIG_USB_CONFIGFS_RNDIS=y
++CONFIG_USB_CONFIGFS_MASS_STORAGE=y
+ CONFIG_USB_STORAGE=y
+ CONFIG_USB_UAS=m
+ CONFIG_USB_HID=y
+@@ -181,13 +179,13 @@ CONFIG_LEDS_PWM=y
+ CONFIG_INPUT_EVDEV=y
+ CONFIG_KEYBOARD_GPIO=y
+ CONFIG_KEYBOARD_MTK_PMIC=m
++CONFIG_INPUT_TOUCHSCREEN=y
+ CONFIG_TOUCHSCREEN_GOODIX_BERLIN_SPI=m
+ CONFIG_UHID=m
+ CONFIG_INPUT_UINPUT=m
+ CONFIG_SOUND=m
+ CONFIG_SND=m
+ CONFIG_SND_SOC=m
+-CONFIG_SND_SOC_MEDIATEK=m
+ 
+ # --- thermal/power ---
+ CONFIG_THERMAL=y
+@@ -219,7 +217,7 @@ CONFIG_WLAN_VENDOR_MEDIATEK=y
+ CONFIG_BT=m
+ CONFIG_BT_HCIUART=m
+ CONFIG_BT_HCIBTUSB=m
+-CONFIG_BT_MTK=m
++CONFIG_BT_HCIBTUSB_MTK=y
+ 
+ # --- fs Arch/rootfs ---
+ CONFIG_EXT4_FS=y
+@@ -239,7 +237,7 @@ CONFIG_CRYPTO_SHA256=y
+ CONFIG_CRYPTO_CHACHA20=m
+ CONFIG_CRYPTO_ZSTD=m
+ CONFIG_CRYPTO_LZ4=y
+-CONFIG_ANDROID_BINDER_IPC=m
++CONFIG_ANDROID_BINDER_IPC=y
+ CONFIG_SECURITY=y
+ CONFIG_SECURITY_APPARMOR=y
+ CONFIG_SECURITY_LANDLOCK=y
+@@ -251,3 +249,32 @@ CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
+ 
+ CONFIG_MFD_MT6397=m
+ CONFIG_MEDIATEK_MT6359_AUXADC=m
++
++# --- Stage13 HH5: pais que faltavam, simbolos caiam em silencio ---
++CONFIG_MODULE_COMPRESS=y
++CONFIG_NETDEVICES=y
++CONFIG_MD=y
++CONFIG_I2C=y
++CONFIG_SPI=y
++CONFIG_PWM=y
++CONFIG_NVMEM=y
++CONFIG_RTC_CLASS=y
++CONFIG_NEW_LEDS=y
++CONFIG_INPUT_MISC=y
++CONFIG_MFD_MT6360=m
++CONFIG_SCSI_UFSHCD_PLATFORM=y
++CONFIG_TYPEC_TCPM=m
++# subsistemas da serie GG sem config
++CONFIG_MTK_LVTS_THERMAL=m
++CONFIG_PHY_MTK_MIPI_DSI=m
++# hardening baixo custo (KASLR estava desligado)
++CONFIG_RANDOMIZE_BASE=y
++CONFIG_FORTIFY_SOURCE=y
++CONFIG_HARDENED_USERCOPY=y
++CONFIG_SLAB_FREELIST_RANDOM=y
++CONFIG_SLAB_FREELIST_HARDENED=y
++CONFIG_SHUFFLE_PAGE_ALLOCATOR=y
++CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y
++CONFIG_SECURITY_DMESG_RESTRICT=y
++CONFIG_IO_STRICT_DEVMEM=y
++# CONFIG_LEGACY_TIOCSTI is not set
+-- 
+2.56.1
+

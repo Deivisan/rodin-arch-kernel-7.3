@@ -1,0 +1,58 @@
+From 701055c119afe2a71aed2a5c495fa38097c5e7de Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:57:58 -0300
+Subject: [PATCH 85/86] arm64: configs: rodin_73: enable inert pstore/ramoops
+
+Stage13 HH52 found zero PSTORE lines in rodin_73_defconfig and
+"# CONFIG_PSTORE is not set" in all expanded .config files, with
+the dependencies (HAS_IOMEM, BLOCK, PRINTK, DEBUG_FS,
+ZLIB_INFLATE, RT_MUTEXES) already satisfied. HH60 turned that
+into a mergeable fragment and HH65 set the merge order: the HH5
+defconfig parent fix first (already in this series as 0080),
+then this pstore fragment.
+
+Enable PSTORE, PSTORE_COMPRESS (explicit for reproducibility,
+already default y), PSTORE_CONSOLE, PSTORE_PMSG and PSTORE_RAM
+built-in, not as modules, so an early panic or oops is recorded
+before any module loads. PSTORE_FTRACE stays out (no
+FUNCTION_TRACER) and PSTORE_BLK stays out (it would need a
+dedicated partition that has not been measured).
+
+This is inert today: the DTS has no compatible = "ramoops"
+node (the vendor pmsg@6ec00000 reserved area has no compatible
+and its layout is unmeasured, HH48), so no backend registers,
+/sys/fs/pstore stays empty and nothing writes to the vendor
+area. Do not convert pmsg to ramoops or invent record/console/
+ftrace/pmsg sizes without the live DT. Real enablement, and any
+controlled panic test, still need the live DT layout plus
+explicit approval. NAO-FLASHABLE.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/configs/rodin_73_defconfig | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index 9ab1cd102..ca6fc5f39 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -280,3 +280,16 @@ CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y
+ CONFIG_SECURITY_DMESG_RESTRICT=y
+ CONFIG_IO_STRICT_DEVMEM=y
+ # CONFIG_LEGACY_TIOCSTI is not set
++
++# --- Stage14 II3: pstore inerte (HH60 fragment, ordem HH65 passo 1) ---
++# Sem no compatible="ramoops" no DTS nenhum backend registra e
++# nada escreve na area vendor pmsg@6ec00000 (HH48). =y, nao =m:
++# panic/oops cedo, antes de modulo, precisa registrar. COMPRESS
++# explicito p/ reprodutibilidade (ja era default y). FTRACE fora
++# (sem FUNCTION_TRACER), BLK fora (particao nao medida). Enable
++# real (no ramoops + sizes) so pos DT vivo + OK Deivison.
++CONFIG_PSTORE=y
++CONFIG_PSTORE_COMPRESS=y
++CONFIG_PSTORE_CONSOLE=y
++CONFIG_PSTORE_PMSG=y
++CONFIG_PSTORE_RAM=y
+-- 
+2.56.1
+

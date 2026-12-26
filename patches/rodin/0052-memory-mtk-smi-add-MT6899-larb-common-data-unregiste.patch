@@ -1,0 +1,121 @@
+From 959314af4725f46d203154d8c9ee7c9975c6af68 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:07:43 -0300
+Subject: [PATCH 52/86] memory: mtk-smi: add MT6899 larb/common data,
+ unregistered
+
+Stage 10 EE5: larb/common plat data measured from the
+vendor 6.6 driver and mt6899.dts (35 larbs ids up to 38,
+26 commons ids 0-14/19-29, GEN3, has_gals, direct larbs
+6/10/24/31, THRT_UPDATE|SW_FLAG from the misc table).
+No OSTD table exists for this SoC in the vendor driver,
+so none is copied from mt6893. bus_sel/init stay unset
+because the vendor misc table is per common-id.
+Data is __maybe_unused and no compatible is registered:
+MTK_LARB_NR_MAX is 32 here (64 vendor), there is no GEN3
+probe path and clock/power/smi-supply providers are
+missing. Fail closed; DTS nodes stay disabled.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/memory/mtk-smi.c | 56 +++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 50 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/memory/mtk-smi.c b/drivers/memory/mtk-smi.c
+index 755192968..65a82f2b4 100644
+--- a/drivers/memory/mtk-smi.c
++++ b/drivers/memory/mtk-smi.c
+@@ -103,6 +103,7 @@ enum mtk_smi_type {
+ 	MTK_SMI_GEN1,
+ 	MTK_SMI_GEN2,		/* gen2 smi common */
+ 	MTK_SMI_GEN2_SUB_COMM,	/* gen2 smi sub common */
++	MTK_SMI_GEN3,		/* gen3 smi common, no probe path yet */
+ };
+ 
+ /* larbs: Require apb/smi clocks while gals is optional. */
+@@ -504,6 +505,33 @@ static const struct mtk_smi_larb_gen mtk_smi_larb_mt6893 = {
+ 	.ostd		            = mtk_smi_larb_mt6893_ostd,
+ };
+ 
++/*
++ * MT6899 larb data measured from the vendor 6.6 driver
++ * (mtk_smi_larb_mt6899) and mt6899.dts: 35 larbs, ids
++ * 0-5, 7-9, 11-23, 25-30 and 32-38, direct-to-common
++ * larbs 6/10/24/31 (no DT node), GALS present and the
++ * per-larb misc table sets CMD_THRT_CON plus SW_FLAG,
++ * hence THRT_UPDATE | SW_FLAG. The vendor has no OSTD
++ * table for this SoC (bwl/grouping/bw-thrt tables and
++ * common p2-ostdl instead), so ostd stays NULL rather
++ * than copying mt6893. port_in_larb_gen2 counts are
++ * {13, 16, 18, 18, 8, 8, 3, 32, 32, 26, 8, 15, 3, 7,
++ * 6, 10, 19, 7, 5, 13, 15, 18, 15, 15, 32, 13, 13, 9,
++ * 8, 14, 4, 0, 10, 16, 13, 16, 15, 18, 14, 19, 16, 32,
++ * 32, 19, 19, 7, 7, 32}; they do not fit port_in_larb
++ * (gen1 offsets, MTK_LARB_NR_MAX is 32 here versus 64
++ * in the vendor tree and larb ids reach 38).
++ * Not registered in mtk_smi_larb_of_ids: fail closed
++ * until the larb limit, GEN3 common handling and the
++ * clock/power-domain/smi-supply hierarchy are ported.
++ */
++static const struct mtk_smi_larb_gen mtk_smi_larb_mt6899 __maybe_unused = {
++	.config_port		    = mtk_smi_larb_config_port_gen2_general,
++	.larb_direct_to_common_mask = BIT(6) | BIT(10) | BIT(24) | BIT(31),
++	.flags_general		    = MTK_SMI_FLAG_THRT_UPDATE |
++				      MTK_SMI_FLAG_SW_FLAG,
++};
++
+ static const struct mtk_smi_larb_gen mtk_smi_larb_mt8167 = {
+ 	/* mt8167 do not need the port in larb */
+ 	.config_port = mtk_smi_larb_config_port_mt8167,
+@@ -551,9 +579,8 @@ static const struct of_device_id mtk_smi_larb_of_ids[] = {
+ 	{.compatible = "mediatek,mt6779-smi-larb", .data = &mtk_smi_larb_mt6779},
+ 	{.compatible = "mediatek,mt6795-smi-larb", .data = &mtk_smi_larb_mt8173},
+ 	{.compatible = "mediatek,mt6893-smi-larb", .data = &mtk_smi_larb_mt6893},
+-	/* mediatek,mt6899-smi-larb: binding only, not registered;
+-	 * larb count/IDs, OSTD table and MMU-enable offset are
+-	 * unmeasured (mt6899 dtsi absent from RAG). Fail closed.
++	/* mediatek,mt6899-smi-larb: data above, not registered;
++	 * larb ids reach 38 but MTK_LARB_NR_MAX is 32. Fail closed.
+ 	 */
+ 	{.compatible = "mediatek,mt8167-smi-larb", .data = &mtk_smi_larb_mt8167},
+ 	{.compatible = "mediatek,mt8173-smi-larb", .data = &mtk_smi_larb_mt8173},
+@@ -787,6 +814,24 @@ static const struct mtk_smi_common_plat mtk_smi_common_mt6893 = {
+ 		    F_MMU1_LARB(5) | F_MMU1_LARB(7),
+ };
+ 
++/*
++ * MT6899 common data measured from the vendor 6.6 driver
++ * (mtk_smi_common_mt6899: GEN3, has_gals, has_bwl,
++ * has_p2_ostdl) and mt6899.dts: 26 commons, ids 0-14
++ * and 19-29 (id 2 is mediatek,mt6991-smi-common), most
++ * of them sub-commons chained by mediatek,smi-supply.
++ * bus_sel/init stay unset: the vendor misc table is
++ * per common-id (30 entries, e.g. SMI_BUS_SEL 0x114,
++ * 0x1101 and 0x511 for ids 0, 1 and 2), which the single
++ * bus_sel/init pair here cannot express. Not registered
++ * in mtk_smi_common_of_ids: no GEN3 probe path, clock
++ * or power-domain providers yet. Fail closed.
++ */
++static const struct mtk_smi_common_plat mtk_smi_common_mt6899 __maybe_unused = {
++	.type	  = MTK_SMI_GEN3,
++	.has_gals = true,
++};
++
+ static const struct mtk_smi_common_plat mtk_smi_common_mt8183 = {
+ 	.type     = MTK_SMI_GEN2,
+ 	.has_gals = true,
+@@ -850,9 +895,8 @@ static const struct of_device_id mtk_smi_common_of_ids[] = {
+ 	{.compatible = "mediatek,mt6779-smi-common", .data = &mtk_smi_common_mt6779},
+ 	{.compatible = "mediatek,mt6795-smi-common", .data = &mtk_smi_common_mt6795},
+ 	{.compatible = "mediatek,mt6893-smi-common", .data = &mtk_smi_common_mt6893},
+-	/* mediatek,mt6899-smi-common: binding only, not registered;
+-	 * common/sub-common hierarchy and GALS clocks unmeasured.
+-	 * Fail closed until vendor DT extraction.
++	/* mediatek,mt6899-smi-common: data above, not registered;
++	 * GEN3 probe path and providers missing. Fail closed.
+ 	 */
+ 	{.compatible = "mediatek,mt8167-smi-common", .data = &mtk_smi_common_gen2},
+ 	{.compatible = "mediatek,mt8173-smi-common", .data = &mtk_smi_common_gen2},
+-- 
+2.56.1
+

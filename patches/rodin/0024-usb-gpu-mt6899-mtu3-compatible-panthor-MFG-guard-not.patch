@@ -1,0 +1,48 @@
+From 7d854d3aae163837ad93a024fa86edb51a41a320 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:40:30 -0300
+Subject: [PATCH 24/86] usb/gpu: mt6899 mtu3 compatible, panthor MFG guard note
+
+Match mediatek,mt6899-mtu3 explicitly (vendor DT uses the
+generic mediatek,mtu3 fallback) so future SoC data has a hook;
+no clock, phy or power behaviour is claimed and the rodin node
+stays disabled. The mtu3 disable_work_sync teardown fix is
+already in this tree (mtu3_dr.c), unlike vendor 6.6. Document
+on the panthor MT6899 entry that the GPU node must stay
+disabled until mtk-mfg/GPUEB sequencing is safe.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/gpu/drm/panthor/panthor_drv.c | 3 +++
+ drivers/usb/mtu3/mtu3_plat.c          | 1 +
+ 2 files changed, 4 insertions(+)
+
+diff --git a/drivers/gpu/drm/panthor/panthor_drv.c b/drivers/gpu/drm/panthor/panthor_drv.c
+index cee1e6c53..58c4ecd93 100644
+--- a/drivers/gpu/drm/panthor/panthor_drv.c
++++ b/drivers/gpu/drm/panthor/panthor_drv.c
+@@ -1885,6 +1885,9 @@ static const struct panthor_soc_data soc_data_mediatek_mt8196 = {
+ 
+ static const struct of_device_id dt_match[] = {
+ 	{ .compatible = "mediatek,mt8196-mali", .data = &soc_data_mediatek_mt8196, },
++	/* MT6899: keep DT node disabled until mtk-mfg/GPUEB power
++	 * sequencing is safe (bloco W/cer4cc); asn_hash as mt8196.
++	 */
+ 	{ .compatible = "mediatek,mt6899-mali", .data = &soc_data_mediatek_mt8196, },
+ 	{ .compatible = "rockchip,rk3588-mali" },
+ 	{ .compatible = "arm,mali-valhall-csf" },
+diff --git a/drivers/usb/mtu3/mtu3_plat.c b/drivers/usb/mtu3/mtu3_plat.c
+index b4f4c776a..5dde22231 100644
+--- a/drivers/usb/mtu3/mtu3_plat.c
++++ b/drivers/usb/mtu3/mtu3_plat.c
+@@ -613,6 +613,7 @@ static const struct dev_pm_ops mtu3_pm_ops = {
+ #define DEV_PM_OPS (IS_ENABLED(CONFIG_PM) ? &mtu3_pm_ops : NULL)
+ 
+ static const struct of_device_id mtu3_of_match[] = {
++	{.compatible = "mediatek,mt6899-mtu3",},
+ 	{.compatible = "mediatek,mt8173-mtu3",},
+ 	{.compatible = "mediatek,mtu3",},
+ 	{},
+-- 
+2.56.1
+

@@ -1,0 +1,74 @@
+From 75d35f65f3b7ba264637651e5a13b49455c4407c Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 01:56:00 -0300
+Subject: [PATCH 16/86] dt-bindings: spmi: mt6899: fix address-cells, document
+ PMIC children
+
+Vendor MT6363 node is pmic@4 with reg = <4 SPMI_USID>, which
+needs #address-cells = <2>; Stage 2 binding said 1. Document
+pmic@ children (MT6363 measured, MT6368 USID not measured on
+rodin) and the missing RCS domain limitation.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../bindings/spmi/mediatek,mt6899-spmi.yaml   | 39 +++++++++++++++++++
+ 1 file changed, 39 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+index 95ecadb33..59c64eb19 100644
+--- a/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
++++ b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+@@ -43,11 +43,50 @@ properties:
+       - const: rcs_irq_m2
+ 
+   '#address-cells':
++    const: 2
++    description: |
++      SPMI child reg is <usid type>, e.g. MT6363 is <4 0>
++      (SPMI_USID) in the vendor tree. The Stage 2 binding said 1,
++      which cannot encode the vendor node.
++
++  interrupt-controller: true
++
++  '#interrupt-cells':
+     const: 1
+ 
+   '#size-cells':
+     const: 0
+ 
++patternProperties:
++  "^pmic@[0-9a-f]+$":
++    type: object
++    description: |
++      SPMI PMIC child, e.g. MT6363 at USID 4 (vendor mt6363.dtsi).
++      MT6368 (second PMIC, audio/regulators) USID is not yet
++      measured on rodin; do not instantiate it enabled until the
++      vendor DT is extracted. No RCS domain is registered yet, so
++      child interrupts do not arrive.
++    properties:
++      compatible:
++        enum:
++          - mediatek,mt6363
++          - mediatek,mt6368
++      reg:
++        maxItems: 1
++      interrupts:
++        maxItems: 1
++      interrupt-controller: true
++      '#interrupt-cells':
++        const: 2
++      '#address-cells':
++        const: 1
++      '#size-cells':
++        const: 0
++    required:
++      - compatible
++      - reg
++    additionalProperties: true
++
+ required:
+   - compatible
+   - reg
+-- 
+2.56.1
+

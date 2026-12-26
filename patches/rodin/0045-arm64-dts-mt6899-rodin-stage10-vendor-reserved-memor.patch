@@ -1,0 +1,120 @@
+From 8161aebc0fb6f214361d64516d3108798bf5813c Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:08:23 -0300
+Subject: [PATCH 45/86] arm64: dts: mt6899-rodin stage10 vendor reserved-memory
+
+Vendor reserved-memory (mt6899.dts:1358-1391, marked
+TODO upstream) has only four dynamic size/alloc-ranges
+children and no fixed reg: mkp, dpmaif cache/nocache
+and the 256 MiB ssmr CMA. Copy them exactly but
+disabled: mkp would allocate at the 0x40000000 kernel
+address, dpmaif belongs to the modem with no driver
+and ssmr has no consumer; enabling any of them
+without the live DT would be inventing.
+
+The one fixed vendor reservation is the Xiaomi pmsg
+area (mt6899.dts:1393-1407, bootmonitor_pmsg and
+mtdoops_pmsg share 0x6ec00000/0x410000): reserve it
+no-map with no compatible, protecting it without
+claiming an unmeasured ramoops layout.
+
+SCP share (mediatek,reserve-memory-scp_share, proven
+by scp-mem-key and the OrangeFox RAG entry), ATF/TEE
+and the LK framebuffer exist only in the live DT the
+LK builds; no reg is invented for them here. Still
+NAO-FLASHABLE until that live DT is extracted.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 70 ++++++++++++++++++-
+ 1 file changed, 67 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index ead22857a..b10b53d35 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -194,14 +194,78 @@ s2idle: s2idle {
+ 	};
+ 	/*
+ 	 * Unidade 12 GiB: base 0x40000000 (kernel addr, RAG
+-	 * orangefox) + 0x3_00000000. Contiguidade e buracos
+-	 * reserved (ATF/TEE/FB) NAO verificados: LK deve
+-	 * sobrescrever e reserved-memory e P0 antes de HW.
++	 * orangefox) + 0x3_00000000. Vendor memory@40000000
++	 * e placeholder de 1 GiB (mt6899.dts:497); LK
++	 * sobrescreve bancos e reserved-memory no DT vivo.
++	 * Contiguidade/buracos (ATF/TEE/SCP/FB) NAO
++	 * verificados: P0 antes de qualquer HW.
+ 	 */
+ 	memory@40000000 {
+ 		device_type = "memory";
+ 		reg = <0x0 0x40000000 0x3 0x00000000>;
+ 	};
++	/*
++	 * reserved-memory vendor mt6899.dts:1358-1391
++	 * ("TODO: add reserved memory node here"): so 4
++	 * filhos dinamicos size/alloc-ranges, nenhum reg
++	 * fixo. Todos disabled aqui: mkp alocaria em
++	 * 0x40000000 (kernel addr), dpmaif e do modem sem
++	 * driver e ssmr sao 256 MiB de CMA sem consumidor;
++	 * habilitar qualquer um sem DT vivo e inventar.
++	 * Ausentes do DTS vendor e so do DT vivo do LK
++	 * (nao inventar reg): mediatek,reserve-memory-
++	 * scp_share (provado: scp-mem-key mt6899.dts e
++	 * OrangeFox RAG, scp.ko panica sem ele), ATF/TEE e
++	 * framebuffer (atag,videolfb). Extrair do aparelho
++	 * em boot autorizado antes de habilitar.
++	 */
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		mkp_mem: mkp-kernel-code-protection-memory {
++			compatible = "mkp-kernel-protection";
++			size = <0x0 0x10000>;
++			alloc-ranges = <0x0 0x40000000 0x0 0x10000>;
++			status = "disabled";
++		};
++		dpmaif_resv_cache_mem: ccci-dpmaif-cache-memory {
++			compatible = "mediatek,dpmaif-resv-cache-mem";
++			size = <0x0 0x00190000>;
++			alignment = <0x0 0x10000>;
++			alloc-ranges = <0x0 0x40000000 0x0 0xf0000000>;
++			status = "disabled";
++		};
++		dpmaif_resv_nocache_mem: ccci-dpmaif-nocache-memory {
++			compatible = "mediatek,dpmaif-resv-nocache-mem";
++			no-map;
++			size = <0x0 0x0050000>;
++			alignment = <0x0 0x10000>;
++			alloc-ranges = <0x0 0x40000000 0x0 0xf0000000>;
++			status = "disabled";
++		};
++		ssmr_cma_mem: ssmr-reserved-cma-memory {
++			compatible = "shared-dma-pool";
++			reusable;
++			size = <0x0 0x10000000>;
++			alignment = <0x0 0x1000000>;
++			status = "disabled";
++		};
++		/*
++		 * pmsg fixo vendor mt6899.dts:1393-1407:
++		 * bootmonitor_pmsg e mtdoops_pmsg, mesmo reg
++		 * 0x6ec00000/0x410000, console/pmsg 0x200000.
++		 * Reserva no-map sem compatible: protege a area
++		 * sem afirmar layout ramoops nao medido no DT
++		 * vivo. Fora do kernel/tags/ramdisk OrangeFox
++		 * (0x40000000/0x47c80000/0x66f00000).
++		 */
++		pmsg@6ec00000 {
++			reg = <0x0 0x6ec00000 0x0 0x410000>;
++			no-map;
++		};
++	};
+ 	psci { compatible = "arm,psci-1.0"; method = "smc"; };
+ 	timer { compatible = "arm,armv8-timer";
+ 		interrupts = <1 13 4>, <1 14 4>, <1 11 4>, <1 10 4>;
+-- 
+2.56.1
+

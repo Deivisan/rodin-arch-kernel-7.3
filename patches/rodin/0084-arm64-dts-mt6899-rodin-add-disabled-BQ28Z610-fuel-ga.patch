@@ -1,0 +1,75 @@
+From eacdaedef4ae6555db84e31bb67d01796d600c64 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:51:59 -0300
+Subject: [PATCH 84/86] arm64: dts: mt6899-rodin: add disabled BQ28Z610 fuel
+ gauge
+
+Vendor rodin.dts places a TI BQ28Z610 at 0x55 on i2c10. Add the
+node disabled with the upstream ti,bq28z610 compatible (binding
+requires only compatible and reg and forbids interrupts for this
+chip), without monitored-battery or the vendor shutdown
+thresholds. Upstream bq27xxx is read-only for this chip
+(dm_regs NULL, unseal_key 0, no set_property), unlike the vendor
+driver which writes via MAC in probe.
+
+Enable CONFIG_BATTERY_BQ27XXX{,_I2C}=m in rodin_73_defconfig so
+the driver is available once the bus is HW-validated; the node
+stays disabled until then.
+
+HH69 audit confirms monitored-battery stays out: no measured
+design capacity/energy, and vendor shutdown thresholds must not
+be mapped to voltage-min-design (future dm_regs would write
+terminate-voltage to NVM in probe).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 19 +++++++++++++++++++
+ arch/arm64/configs/rodin_73_defconfig         |  2 ++
+ 2 files changed, 21 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 1e2aaad01..fcc47b7e0 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -736,6 +736,25 @@ i2c10: i2c@11280000 {
+ 			clock-names = "main", "dma"; clock-div = <1>;
+ 			#address-cells = <1>; #size-cells = <0>;
+ 			status = "disabled";
++
++			/*
++			 * TI BQ28Z610 fuel gauge at 0x55 (vendor rodin.dts,
++			 * i2c10 400 kHz). Upstream bq27xxx is read-only for
++			 * this chip (dm_regs NULL, unseal_key 0, no
++			 * set_property; HH43 audit), unlike the vendor
++			 * driver, which writes via MAC in probe and must
++			 * not be loaded. No monitored-battery: settings
++			 * returns early without dm_regs, and the vendor
++			 * shutdown thresholds are Xiaomi policy, not
++			 * copied. Binding forbids interrupts for
++			 * ti,bq28z610. Disabled until the I2C bus itself
++			 * is HW-validated and enable is approved.
++			 */
++			fuel-gauge@55 {
++				compatible = "ti,bq28z610";
++				reg = <0x55>;
++				status = "disabled";
++			};
+ 		};
+ 		ufsphy: ufs-phy@112a0000 {
+ 			compatible = "mediatek,mt6899-ufsphy",
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index 760ccca48..9ab1cd102 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -195,6 +195,8 @@ CONFIG_CPU_THERMAL=y
+ CONFIG_MTK_THERMAL=m
+ CONFIG_POWER_SUPPLY=y
+ CONFIG_CHARGER_MT6360=m
++CONFIG_BATTERY_BQ27XXX=m
++CONFIG_BATTERY_BQ27XXX_I2C=m
+ 
+ # --- rede/wifi/bt: stack =m, consys sem driver mainline ---
+ CONFIG_NET=y
+-- 
+2.56.1
+

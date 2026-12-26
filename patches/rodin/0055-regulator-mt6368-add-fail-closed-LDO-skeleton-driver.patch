@@ -1,0 +1,408 @@
+From d0916f111701d123e8265bd763257543fda8145a Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:08:13 -0300
+Subject: [PATCH 55/86] regulator: mt6368: add fail-closed LDO skeleton driver
+
+Register only the essential LDOs measured in the vendor
+mt6368 driver and mt6368.dtsi (vio28, vibr, vaud18) with
+their enable/low-power registers and voltage tables.
+
+Probe mirrors the MT6363 SPMI pattern and fails closed:
+without a measured reg base in DTS it returns an error,
+and without a registered SPMI IRQ domain it defers.
+Over-current hwirq numbers are not in the vendor
+regulator driver, so no OC IRQ is wired yet. The rodin
+node stays disabled; no hardware is touched.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ MAINTAINERS                          |   1 +
+ drivers/regulator/Kconfig            |  12 +
+ drivers/regulator/Makefile           |   1 +
+ drivers/regulator/mt6368-regulator.c | 330 +++++++++++++++++++++++++++
+ 4 files changed, 344 insertions(+)
+ create mode 100644 drivers/regulator/mt6368-regulator.c
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 0a1ef31f6..c24d39d15 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -30258,3 +30258,4 @@ MEDIATEK MT6368 REGULATOR
+ M:	Deivinho (Muse) <deivinho@muse.ai>
+ S:	Maintained
+ F:	Documentation/devicetree/bindings/regulator/mediatek,mt6368-regulator.yaml
++F:	drivers/regulator/mt6368-regulator.c
+diff --git a/drivers/regulator/Kconfig b/drivers/regulator/Kconfig
+index 9e4d3b859..cca2a72d0 100644
+--- a/drivers/regulator/Kconfig
++++ b/drivers/regulator/Kconfig
+@@ -984,6 +984,18 @@ config REGULATOR_MT6363
+ 	  This driver supports the control of different power rails of device
+ 	  through regulator interface.
+ 
++config REGULATOR_MT6368
++	tristate "MT6368 SPMI PMIC regulator driver"
++	depends on SPMI
++	select REGMAP_SPMI
++	select IRQ_DOMAIN
++	help
++	  Say Y here to enable support for the essential LDO
++	  regulators (vio28, vibr, vaud18) of the MediaTek
++	  MT6368 second SPMI PMIC. Probe fails closed until
++	  the DTS provides a measured reg base and the SPMI
++	  IRQ domain is registered.
++
+ config REGULATOR_MT6370
+ 	tristate "MT6370 SubPMIC Regulator"
+ 	depends on MFD_MT6370
+diff --git a/drivers/regulator/Makefile b/drivers/regulator/Makefile
+index 5a764cec8..495e31fe0 100644
+--- a/drivers/regulator/Makefile
++++ b/drivers/regulator/Makefile
+@@ -116,6 +116,7 @@ obj-$(CONFIG_REGULATOR_MT6358)	+= mt6358-regulator.o
+ obj-$(CONFIG_REGULATOR_MT6359)	+= mt6359-regulator.o
+ obj-$(CONFIG_REGULATOR_MT6360) += mt6360-regulator.o
+ obj-$(CONFIG_REGULATOR_MT6363) += mt6363-regulator.o
++obj-$(CONFIG_REGULATOR_MT6368) += mt6368-regulator.o
+ obj-$(CONFIG_REGULATOR_MT6370) += mt6370-regulator.o
+ obj-$(CONFIG_REGULATOR_MT6380)	+= mt6380-regulator.o
+ obj-$(CONFIG_REGULATOR_MT6397)	+= mt6397-regulator.o
+diff --git a/drivers/regulator/mt6368-regulator.c b/drivers/regulator/mt6368-regulator.c
+new file mode 100644
+index 000000000..001a538d9
+--- /dev/null
++++ b/drivers/regulator/mt6368-regulator.c
+@@ -0,0 +1,330 @@
++// SPDX-License-Identifier: GPL-2.0
++//
++// Copyright (c) 2021 MediaTek Inc.
++//
++// MT6368 second-PMIC regulator skeleton (MT6899/rodin stage 10).
++//
++// Register addresses, enable/low-power bits and voltage tables
++// for the three essential LDOs are measured from the vendor
++// mt6368-regulator driver and mt6368.dtsi: vio28 and vibr use
++// the 1.2-3.5 V table, vaud18 the 0.6-2.1 V table, all with
++// enable bit 0, low-power bit 1 in the same register and a
++// 4-bit voltage selector. No other rail is registered: the
++// vendor bucks and remaining LDOs stay unexposed until their
++// consumers and constraints are measured on rodin.
++//
++// Fail-closed probe, mirroring the MT6363 SPMI pattern: the
++// regulators node must carry a "reg" base for the SPMI regmap
++// and the SPMI interrupt parent must have a registered IRQ
++// domain. The rodin DTS provides neither yet (USID-to-master
++// and RCS mapping unmeasured, node disabled), so probe defers
++// or fails instead of touching hardware. Over-current IRQs
++// are not wired: their PMIC-internal hwirq numbers are not in
++// the vendor regulator driver, which took them from an MFD
++// parent that does not exist upstream.
++
++#include <linux/delay.h>
++#include <linux/err.h>
++#include <linux/irqdomain.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/of_device.h>
++#include <linux/of_irq.h>
++#include <linux/platform_device.h>
++#include <linux/regmap.h>
++#include <linux/spmi.h>
++
++#include <linux/regulator/driver.h>
++#include <linux/regulator/machine.h>
++#include <linux/regulator/of_regulator.h>
++
++#define MT6368_REGULATOR_MODE_NORMAL	0
++#define MT6368_REGULATOR_MODE_LP	2
++
++/* Vendor LDO registers: enable bit 0, low-power bit 1. */
++#define MT6368_RG_LDO_VIBR_EN		0x1c31
++#define MT6368_RG_LDO_VIO28_EN		0x1c3f
++#define MT6368_RG_LDO_VAUD18_EN		0x1cb2
++#define MT6368_RG_VIBR_VOSEL		0x1d99
++#define MT6368_RG_VIO28_VOSEL		0x1d9d
++#define MT6368_RG_VAUD18_VOSEL		0x1db9
++
++enum {
++	MT6368_ID_VIBR,
++	MT6368_ID_VIO28,
++	MT6368_ID_VAUD18,
++};
++
++/**
++ * struct mt6368_regulator_info - MT6368 regulator information
++ * @desc: Regulator description structure
++ * @lp_mode_reg: Low-power mode register (normal/idle)
++ * @lp_mode_mask: Low-power mode mask
++ */
++struct mt6368_regulator_info {
++	struct regulator_desc desc;
++	u16 lp_mode_reg;
++	u16 lp_mode_mask;
++};
++
++static const unsigned int mt6368_ldo_volt_table1[] = {
++	1200000, 1300000, 1500000, 1700000, 1800000, 2000000, 2100000, 2200000,
++	2700000, 2800000, 2900000, 3000000, 3100000, 3300000, 3400000, 3500000,
++};
++
++static const unsigned int mt6368_ldo_volt_table3[] = {
++	600000, 700000, 800000, 900000, 1000000, 1100000, 1200000, 1300000,
++	1400000, 1500000, 1600000, 1700000, 1800000, 1900000, 2000000, 2100000,
++};
++
++static inline unsigned int mt6368_map_mode(unsigned int mode)
++{
++	switch (mode) {
++	case MT6368_REGULATOR_MODE_NORMAL:
++		return REGULATOR_MODE_NORMAL;
++	case MT6368_REGULATOR_MODE_LP:
++		return REGULATOR_MODE_IDLE;
++	default:
++		return REGULATOR_MODE_INVALID;
++	}
++}
++
++static unsigned int mt6368_regulator_get_mode(struct regulator_dev *rdev)
++{
++	struct mt6368_regulator_info *info = rdev_get_drvdata(rdev);
++	unsigned int val;
++	int ret;
++
++	ret = regmap_read(rdev->regmap, info->lp_mode_reg, &val);
++	if (ret) {
++		dev_err(&rdev->dev, "failed to get mode: %d\n", ret);
++		return REGULATOR_MODE_INVALID;
++	}
++
++	if (val & info->lp_mode_mask)
++		return REGULATOR_MODE_IDLE;
++
++	return REGULATOR_MODE_NORMAL;
++}
++
++static int mt6368_regulator_set_mode(struct regulator_dev *rdev,
++				     unsigned int mode)
++{
++	struct mt6368_regulator_info *info = rdev_get_drvdata(rdev);
++	int ret;
++
++	switch (mode) {
++	case REGULATOR_MODE_NORMAL:
++		ret = regmap_update_bits(rdev->regmap, info->lp_mode_reg,
++					 info->lp_mode_mask, 0);
++		if (!ret)
++			usleep_range(100, 200);
++		break;
++	case REGULATOR_MODE_IDLE:
++		ret = regmap_update_bits(rdev->regmap, info->lp_mode_reg,
++					 info->lp_mode_mask,
++					 info->lp_mode_mask);
++		break;
++	default:
++		return -EINVAL;
++	}
++
++	if (ret)
++		dev_err(&rdev->dev, "failed to set mode %u: %d\n", mode, ret);
++
++	return ret;
++}
++
++static const struct regulator_ops mt6368_ldo_ops = {
++	.list_voltage = regulator_list_voltage_table,
++	.map_voltage = regulator_map_voltage_iterate,
++	.set_voltage_sel = regulator_set_voltage_sel_regmap,
++	.get_voltage_sel = regulator_get_voltage_sel_regmap,
++	.set_voltage_time_sel = regulator_set_voltage_time_sel,
++	.enable = regulator_enable_regmap,
++	.disable = regulator_disable_regmap,
++	.is_enabled = regulator_is_enabled_regmap,
++	.set_mode = mt6368_regulator_set_mode,
++	.get_mode = mt6368_regulator_get_mode,
++};
++
++static struct mt6368_regulator_info mt6368_regulators[] = {
++	[MT6368_ID_VIBR] = {
++		.desc = {
++			.name = "vibr",
++			.of_match = of_match_ptr("vibr"),
++			.ops = &mt6368_ldo_ops,
++			.type = REGULATOR_VOLTAGE,
++			.id = MT6368_ID_VIBR,
++			.owner = THIS_MODULE,
++			.n_voltages = ARRAY_SIZE(mt6368_ldo_volt_table1),
++			.volt_table = mt6368_ldo_volt_table1,
++			.enable_reg = MT6368_RG_LDO_VIBR_EN,
++			.enable_mask = BIT(0),
++			.vsel_reg = MT6368_RG_VIBR_VOSEL,
++			.vsel_mask = 0xf,
++			.of_map_mode = mt6368_map_mode,
++		},
++		.lp_mode_reg = MT6368_RG_LDO_VIBR_EN,
++		.lp_mode_mask = BIT(1),
++	},
++	[MT6368_ID_VIO28] = {
++		.desc = {
++			.name = "vio28",
++			.of_match = of_match_ptr("vio28"),
++			.ops = &mt6368_ldo_ops,
++			.type = REGULATOR_VOLTAGE,
++			.id = MT6368_ID_VIO28,
++			.owner = THIS_MODULE,
++			.n_voltages = ARRAY_SIZE(mt6368_ldo_volt_table1),
++			.volt_table = mt6368_ldo_volt_table1,
++			.enable_reg = MT6368_RG_LDO_VIO28_EN,
++			.enable_mask = BIT(0),
++			.vsel_reg = MT6368_RG_VIO28_VOSEL,
++			.vsel_mask = 0xf,
++			.of_map_mode = mt6368_map_mode,
++		},
++		.lp_mode_reg = MT6368_RG_LDO_VIO28_EN,
++		.lp_mode_mask = BIT(1),
++	},
++	[MT6368_ID_VAUD18] = {
++		.desc = {
++			.name = "vaud18",
++			.of_match = of_match_ptr("vaud18"),
++			.ops = &mt6368_ldo_ops,
++			.type = REGULATOR_VOLTAGE,
++			.id = MT6368_ID_VAUD18,
++			.owner = THIS_MODULE,
++			.n_voltages = ARRAY_SIZE(mt6368_ldo_volt_table3),
++			.volt_table = mt6368_ldo_volt_table3,
++			.enable_reg = MT6368_RG_LDO_VAUD18_EN,
++			.enable_mask = BIT(0),
++			.vsel_reg = MT6368_RG_VAUD18_VOSEL,
++			.vsel_mask = 0xf,
++			.of_map_mode = mt6368_map_mode,
++		},
++		.lp_mode_reg = MT6368_RG_LDO_VAUD18_EN,
++		.lp_mode_mask = BIT(1),
++	},
++};
++
++static void mt6368_spmi_remove(void *data)
++{
++	struct spmi_device *sdev = data;
++
++	spmi_device_remove(sdev);
++}
++
++static struct regmap *mt6368_spmi_register_regmap(struct device *dev)
++{
++	struct spmi_device *sdev, *sparent;
++	u32 base;
++	int ret;
++
++	if (!dev->parent)
++		return ERR_PTR(-ENODEV);
++
++	/* No measured reg base in DTS: fail closed, touch nothing. */
++	ret = device_property_read_u32(dev, "reg", &base);
++	if (ret)
++		return ERR_PTR(ret);
++
++	sparent = to_spmi_device(dev->parent);
++	if (!sparent)
++		return ERR_PTR(-ENODEV);
++
++	sdev = spmi_device_alloc(sparent->ctrl);
++	if (!sdev)
++		return ERR_PTR(-ENODEV);
++
++	sdev->usid = sparent->usid;
++	dev_set_name(&sdev->dev, "%d-%02x-regulator", sdev->ctrl->nr,
++		     sdev->usid);
++	ret = device_add(&sdev->dev);
++	if (ret) {
++		put_device(&sdev->dev);
++		return ERR_PTR(ret);
++	}
++
++	ret = devm_add_action_or_reset(dev, mt6368_spmi_remove, sdev);
++	if (ret)
++		return ERR_PTR(ret);
++
++	{
++		const struct regmap_config mt6368_regmap_config = {
++			.reg_bits = 16,
++			.val_bits = 8,
++			.reg_base = base,
++			.max_register = 0x1e1a,
++			.fast_io = true,
++		};
++
++		return devm_regmap_init_spmi_ext(sdev,
++						 &mt6368_regmap_config);
++	}
++}
++
++static int mt6368_regulator_probe(struct platform_device *pdev)
++{
++	struct device_node *interrupt_parent;
++	struct regulator_config config = {};
++	struct device *dev = &pdev->dev;
++	struct regulator_dev *rdev;
++	struct irq_domain *domain;
++	int i;
++
++	config.regmap = mt6368_spmi_register_regmap(dev);
++	if (IS_ERR(config.regmap))
++		return dev_err_probe(dev, PTR_ERR(config.regmap),
++				     "cannot get regmap\n");
++	config.dev = dev;
++
++	/*
++	 * No OC IRQ is requested yet, but do not register rails
++	 * before the SPMI IRQ domain exists: same fail-closed
++	 * gate as MT6363, until RCS/USID mapping is measured.
++	 */
++	interrupt_parent = of_irq_find_parent(dev->of_node);
++	if (!interrupt_parent)
++		return dev_err_probe(dev, -EINVAL,
++				     "cannot find IRQ parent\n");
++
++	domain = irq_find_host(interrupt_parent);
++	of_node_put(interrupt_parent);
++	if (!domain)
++		return dev_err_probe(dev, -EPROBE_DEFER,
++				     "SPMI IRQ domain not registered yet\n");
++
++	for (i = 0; i < ARRAY_SIZE(mt6368_regulators); i++) {
++		config.driver_data = &mt6368_regulators[i];
++
++		rdev = devm_regulator_register(dev,
++					       &mt6368_regulators[i].desc,
++					       &config);
++		if (IS_ERR(rdev))
++			return dev_err_probe(dev, PTR_ERR(rdev),
++					     "failed to register %s\n",
++					     mt6368_regulators[i].desc.name);
++	}
++
++	return 0;
++}
++
++static const struct of_device_id mt6368_regulator_match[] = {
++	{ .compatible = "mediatek,mt6368-regulator" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, mt6368_regulator_match);
++
++static struct platform_driver mt6368_regulator_driver = {
++	.driver = {
++		.name = "mt6368-regulator",
++		.probe_type = PROBE_PREFER_ASYNCHRONOUS,
++		.of_match_table = mt6368_regulator_match,
++	},
++	.probe = mt6368_regulator_probe,
++};
++module_platform_driver(mt6368_regulator_driver);
++
++MODULE_DESCRIPTION("Regulator driver for MediaTek MT6368 PMIC");
++MODULE_LICENSE("GPL");
+-- 
+2.56.1
+

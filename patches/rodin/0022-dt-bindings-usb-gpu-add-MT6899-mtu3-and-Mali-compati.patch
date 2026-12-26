@@ -1,0 +1,46 @@
+From 20222a02c7108753d36d60c09fea38369ef9b429 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:40:30 -0300
+Subject: [PATCH 22/86] dt-bindings: usb/gpu: add MT6899 mtu3 and Mali
+ compatibles
+
+Vendor rodin.dts (RAG rodin-gm30-v143) references ssusb_mux and
+mt6375_typec, but rodin-mt6899-common.dtsi with the ssusb regs,
+clocks and phy is not in the RAG, so no register is claimed here.
+Panthor already matches mediatek,mt6899-mali (Stage 3 0005, same
+asn_hash as mt8196) while the binding lacked it. Both nodes stay
+disabled until clocks, phy and MFG power sequencing are measured.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ Documentation/devicetree/bindings/gpu/arm,mali-valhall-csf.yaml | 1 +
+ Documentation/devicetree/bindings/usb/mediatek,mtu3.yaml        | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/gpu/arm,mali-valhall-csf.yaml b/Documentation/devicetree/bindings/gpu/arm,mali-valhall-csf.yaml
+index 8eccd4338..9cac5cbe9 100644
+--- a/Documentation/devicetree/bindings/gpu/arm,mali-valhall-csf.yaml
++++ b/Documentation/devicetree/bindings/gpu/arm,mali-valhall-csf.yaml
+@@ -18,6 +18,7 @@ properties:
+     oneOf:
+       - items:
+           - enum:
++              - mediatek,mt6899-mali
+               - mediatek,mt8196-mali
+               - nxp,imx95-mali            # G310
+               - rockchip,rk3588-mali
+diff --git a/Documentation/devicetree/bindings/usb/mediatek,mtu3.yaml b/Documentation/devicetree/bindings/usb/mediatek,mtu3.yaml
+index d148e938d..d822c2174 100644
+--- a/Documentation/devicetree/bindings/usb/mediatek,mtu3.yaml
++++ b/Documentation/devicetree/bindings/usb/mediatek,mtu3.yaml
+@@ -22,6 +22,7 @@ properties:
+     items:
+       - enum:
+           - mediatek,mt2712-mtu3
++          - mediatek,mt6899-mtu3
+           - mediatek,mt8173-mtu3
+           - mediatek,mt8183-mtu3
+           - mediatek,mt8186-mtu3
+-- 
+2.56.1
+

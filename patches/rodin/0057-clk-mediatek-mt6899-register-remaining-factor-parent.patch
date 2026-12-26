@@ -1,0 +1,376 @@
+From 198c2bca731fae26828a676206f5d0ecab483793 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:08:13 -0300
+Subject: [PATCH 57/86] clk: mediatek: mt6899: register remaining factor
+ parents and SPI muxes
+
+Add the 66 vendor top_divs factors whose roots were
+orphans in stage 9: mainpll/univpll/mmpll/tvdpll/imgpll
+factors and the ulposc/osc factors. Register SPI0..7
+as HW-voter mux gates (CG_3/CG_4/CG_5, cksta fenc)
+with the mainline hw-voter mux ops, only when a
+mediatek,hardware-voter phandle is present; otherwise
+IDs 27..34 stay holes.
+
+Add vlp_axi_vlp_sel (VLP_CLK_CFG_3, update shift 12)
+and the vlp_axi_vlp_ck factor it feeds. No mux parent
+in topckgen or vlp_cksys is orphan after this change.
+Nodes stay disabled.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/clk/mediatek/clk-mt6899-vlpckgen.c |  27 ++-
+ drivers/clk/mediatek/clk-mt6899.c          | 213 +++++++++++++++------
+ 2 files changed, 179 insertions(+), 61 deletions(-)
+
+diff --git a/drivers/clk/mediatek/clk-mt6899-vlpckgen.c b/drivers/clk/mediatek/clk-mt6899-vlpckgen.c
+index 38bc1fff3..899b10291 100644
+--- a/drivers/clk/mediatek/clk-mt6899-vlpckgen.c
++++ b/drivers/clk/mediatek/clk-mt6899-vlpckgen.c
+@@ -6,7 +6,10 @@
+  * DVFSRC muxes are from the vendor clk-mt6899.c in the reference
+  * corpus (oppo-mt6899-kdm): VLP_CLK_CFG_2 at 0x30, update at 0x04,
+  * spmi_m lsb 8 width 3 update shift 9, dvfsrc lsb 16 width 1
+- * update shift 10. Remaining vendor muxes are not registered yet.
++ * update shift 10. Stage 10 adds vlp_axi_vlp_sel (VLP_CLK_CFG_3
++ * at 0x40, lsb 0 width 3, update shift 12) so vlp_axi_vlp_ck
++ * is no longer an orphan factor. Remaining vendor muxes are
++ * not registered yet.
+  */
+ #include <dt-bindings/clock/mt6899-clk.h>
+ 
+@@ -22,15 +25,15 @@
+ #define VLP_CLK_CFG_2		0x0030
+ #define VLP_CLK_CFG_2_SET	0x0034
+ #define VLP_CLK_CFG_2_CLR	0x0038
++#define VLP_CLK_CFG_3		0x0040
++#define VLP_CLK_CFG_3_SET	0x0044
++#define VLP_CLK_CFG_3_CLR	0x0048
+ 
+ static DEFINE_SPINLOCK(mt6899_vlp_lock);
+ 
+-/*
+- * vlp_axi_vlp_ck is not registered: its parent vlp_axi_vlp_sel
+- * mux is not in the ported vlp table yet (fail-closed hole at
+- * CLK_VLP_CK_AXI_VLP).
+- */
+ static const struct mtk_fixed_factor vlp_divs[] = {
++	FACTOR(CLK_VLP_CK_AXI_VLP, "vlp_axi_vlp_ck",
++	       "vlp_axi_vlp_sel", 1, 1),
+ 	FACTOR(CLK_VLP_CK_VLP_26M_AVS, "vlp_vlp_26m_avs_ck",
+ 	       "tck_26m_mx9_ck", 1, 1),
+ 	FACTOR(CLK_VLP_CK_INFRA_26M, "vlp_infra_26m_ck",
+@@ -50,7 +53,19 @@ static const char * const vlp_dvfsrc_parents[] = {
+ 	"osc_d20",
+ };
+ 
++static const char * const vlp_axi_vlp_parents[] = {
++	"tck_26m_mx9_ck",
++	"osc_d20",
++	"mainpll_d7_d4",
++	"osc_d4",
++	"mainpll_d7_d2",
++};
++
+ static const struct mtk_mux vlp_muxes[] = {
++	MUX_CLR_SET_UPD(CLK_VLP_CK_AXI_VLP_SEL, "vlp_axi_vlp_sel",
++			vlp_axi_vlp_parents, VLP_CLK_CFG_3,
++			VLP_CLK_CFG_3_SET, VLP_CLK_CFG_3_CLR, 0, 3,
++			VLP_CLK_CFG_UPDATE, 12),
+ 	MUX_CLR_SET_UPD(CLK_VLP_CK_SPMI_M_MST_SEL, "vlp_spmi_m_sel",
+ 			vlp_spmi_m_parents, VLP_CLK_CFG_2,
+ 			VLP_CLK_CFG_2_SET, VLP_CLK_CFG_2_CLR, 8, 3,
+diff --git a/drivers/clk/mediatek/clk-mt6899.c b/drivers/clk/mediatek/clk-mt6899.c
+index 83b0065ad..706742488 100644
+--- a/drivers/clk/mediatek/clk-mt6899.c
++++ b/drivers/clk/mediatek/clk-mt6899.c
+@@ -8,26 +8,20 @@
+  * ADSP=52 pin the whole 0..52 range.
+  *
+  * Parent mapping (vendor clk-mt6899.c, oppo-mt6899-kdm): every
+- * mux parent is a top_divs[] fixed factor. Only the factors
+- * whose root is already registered are provided here: tck_26m
+- * (parent clk26m fixed clock) and the apll1/2, emipll/2,
+- * msdcpll and adsppll factors (parents are the PLL_SETCLR
+- * apmixedsys PLLs). That resolves 11 of the 48 orphan parents;
+- * every mux keeps tck_26m_mx9_ck as a safe selectable parent.
++ * mux parent is a top_divs[] fixed factor; all of them are
++ * provided here. Every mux keeps tck_26m_mx9_ck as a safe
++ * selectable parent.
+  *
+- * Fail-closed exclusions, deliberately not registered: the
+- * mainpll, univpll, mmpll and tvdpll factors, whose PLLs are
+- * vendor PLL_HWV_SETCLR entries voted through hw_ccf CG_9 and
+- * for which mainline has gate hw-voter ops but no PLL hw-voter
+- * ops, so the plain set/clr enable path is not proven safe;
+- * the osc and ulposc_ck factors, whose parent ulposc has no
+- * fixed clock in the DTS and no frequency in the corpus; and
+- * the SPI0 to SPI7 muxes at IDs 27 to 34, which are vendor
+- * MUX_MULT_HWV gates in CG_3, CG_4 and CG_5 and would
+- * otherwise be exposed as ungated plain muxes. Their IDs stay
+- * as holes in clk_data, so consumers fail with an error
+- * instead of silently using an unproven clock. The DT node
+- * stays disabled until the hw-voter driver lands.
++ * Stage 10 closes the remaining parents: the mainpll,
++ * univpll, mmpll, tvdpll and imgpll factors (roots are the
++ * apmixedsys HW-voter PLLs, voted through hw_ccf CG_9),
++ * the ulposc/osc factors (ulposc is the 520 MHz fixed
++ * clock in the vendor DTS) and the SPI0 to SPI7 muxes as
++ * vendor MUX_MULT_HWV gates (CG_3/CG_4/CG_5, cksta fenc),
++ * using the mainline hw-voter mux ops. Fail-closed: the
++ * SPI muxes are only registered when the node carries a
++ * mediatek,hardware-voter phandle; without it IDs 27..34
++ * stay holes. The DT node stays disabled.
+  */
+ #include <dt-bindings/clock/mt6899-clk.h>
+ 
+@@ -42,7 +36,7 @@
+ 
+ static DEFINE_SPINLOCK(mt6899_top_lock);
+ 
+-/* Safe subset of vendor top_divs[]; see header comment. */
++/* Vendor top_divs[] subset with registered roots. */
+ static const struct mtk_fixed_factor top_safe_divs[] = {
+ 	FACTOR(CLK_TOP_APLL1, "apll1_ck", "apll1", 1, 1),
+ 	FACTOR(CLK_TOP_APLL1_D4, "apll1_d4", "apll1", 1, 4),
+@@ -56,6 +50,72 @@ static const struct mtk_fixed_factor top_safe_divs[] = {
+ 	FACTOR(CLK_TOP_MSDCPLL, "msdcpll_ck", "msdcpll", 1, 1),
+ 	FACTOR(CLK_TOP_MSDCPLL_D2, "msdcpll_d2", "msdcpll", 1, 2),
+ 	FACTOR(CLK_TOP_TCK_26M_MX9, "tck_26m_mx9_ck", "clk26m", 1, 1),
++	FACTOR(CLK_TOP_MAINPLL, "mainpll_ck", "mainpll", 1, 1),
++	FACTOR(CLK_TOP_MAINPLL_D3, "mainpll_d3", "mainpll", 1, 3),
++	FACTOR(CLK_TOP_MAINPLL_D4, "mainpll_d4", "mainpll", 1, 4),
++	FACTOR(CLK_TOP_MAINPLL_D4_D2, "mainpll_d4_d2", "mainpll", 1, 8),
++	FACTOR(CLK_TOP_MAINPLL_D4_D4, "mainpll_d4_d4", "mainpll", 1, 16),
++	FACTOR(CLK_TOP_MAINPLL_D4_D8, "mainpll_d4_d8", "mainpll", 1, 32),
++	FACTOR(CLK_TOP_MAINPLL_D5, "mainpll_d5", "mainpll", 1, 5),
++	FACTOR(CLK_TOP_MAINPLL_D5_D2, "mainpll_d5_d2", "mainpll", 1, 10),
++	FACTOR(CLK_TOP_MAINPLL_D5_D4, "mainpll_d5_d4", "mainpll", 1, 20),
++	FACTOR(CLK_TOP_MAINPLL_D5_D8, "mainpll_d5_d8", "mainpll", 1, 40),
++	FACTOR(CLK_TOP_MAINPLL_D6, "mainpll_d6", "mainpll", 1, 6),
++	FACTOR(CLK_TOP_MAINPLL_D6_D2, "mainpll_d6_d2", "mainpll", 1, 12),
++	FACTOR(CLK_TOP_MAINPLL_D6_D4, "mainpll_d6_d4", "mainpll", 1, 24),
++	FACTOR(CLK_TOP_MAINPLL_D7, "mainpll_d7", "mainpll", 1, 7),
++	FACTOR(CLK_TOP_MAINPLL_D7_D2, "mainpll_d7_d2", "mainpll", 1, 14),
++	FACTOR(CLK_TOP_MAINPLL_D7_D4, "mainpll_d7_d4", "mainpll", 1, 28),
++	FACTOR(CLK_TOP_MAINPLL_D7_D8, "mainpll_d7_d8", "mainpll", 1, 56),
++	FACTOR(CLK_TOP_MAINPLL_D9, "mainpll_d9", "mainpll", 1, 9),
++	FACTOR(CLK_TOP_UNIVPLL_D2, "univpll_d2", "univpll", 1, 2),
++	FACTOR(CLK_TOP_UNIVPLL_D3, "univpll_d3", "univpll", 1, 3),
++	FACTOR(CLK_TOP_UNIVPLL_D4, "univpll_d4", "univpll", 1, 4),
++	FACTOR(CLK_TOP_UNIVPLL_D4_D2, "univpll_d4_d2", "univpll", 1, 8),
++	FACTOR(CLK_TOP_UNIVPLL_D4_D4, "univpll_d4_d4", "univpll", 1, 16),
++	FACTOR(CLK_TOP_UNIVPLL_D4_D8, "univpll_d4_d8", "univpll", 1, 32),
++	FACTOR(CLK_TOP_UNIVPLL_D5, "univpll_d5", "univpll", 1, 5),
++	FACTOR(CLK_TOP_UNIVPLL_D5_D2, "univpll_d5_d2", "univpll", 1, 10),
++	FACTOR(CLK_TOP_UNIVPLL_D5_D4, "univpll_d5_d4", "univpll", 1, 20),
++	FACTOR(CLK_TOP_UNIVPLL_D6, "univpll_d6", "univpll", 1, 6),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D2, "univpll_d6_d2", "univpll", 1, 12),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D4, "univpll_d6_d4", "univpll", 1, 24),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D8, "univpll_d6_d8", "univpll", 1, 48),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D16, "univpll_d6_d16", "univpll", 1, 96),
++	FACTOR(CLK_TOP_UNIVPLL_D7, "univpll_d7", "univpll", 1, 7),
++	FACTOR(CLK_TOP_UNIVPLL_192M, "univpll_192m_ck", "univpll", 1, 13),
++	FACTOR(CLK_TOP_UNIVPLL_192M_D4, "univpll_192m_d4", "univpll", 1, 52),
++	FACTOR(CLK_TOP_UNIVPLL_192M_D8, "univpll_192m_d8", "univpll", 1, 104),
++	FACTOR(CLK_TOP_UNIVPLL_192M_D10, "univpll_192m_d10", "univpll", 1, 130),
++	FACTOR(CLK_TOP_UNIVPLL_192M_D16, "univpll_192m_d16", "univpll", 1, 208),
++	FACTOR(CLK_TOP_UNIVPLL_192M_D32, "univpll_192m_d32", "univpll", 1, 416),
++	FACTOR(CLK_TOP_MMPLL_D4, "mmpll_d4", "mmpll", 1, 4),
++	FACTOR(CLK_TOP_MMPLL_D4_D2, "mmpll_d4_d2", "mmpll", 1, 8),
++	FACTOR(CLK_TOP_MMPLL_D5, "mmpll_d5", "mmpll", 1, 5),
++	FACTOR(CLK_TOP_MMPLL_D5_D2, "mmpll_d5_d2", "mmpll", 1, 10),
++	FACTOR(CLK_TOP_MMPLL_D6, "mmpll_d6", "mmpll", 1, 6),
++	FACTOR(CLK_TOP_MMPLL_D6_D2, "mmpll_d6_d2", "mmpll", 1, 12),
++	FACTOR(CLK_TOP_MMPLL_D7, "mmpll_d7", "mmpll", 1, 7),
++	FACTOR(CLK_TOP_MMPLL_D9, "mmpll_d9", "mmpll", 1, 9),
++	FACTOR(CLK_TOP_TVDPLL, "tvdpll_ck", "tvdpll", 1, 1),
++	FACTOR(CLK_TOP_TVDPLL_D2, "tvdpll_d2", "tvdpll", 1, 2),
++	FACTOR(CLK_TOP_TVDPLL_D4, "tvdpll_d4", "tvdpll", 1, 4),
++	FACTOR(CLK_TOP_TVDPLL_D8, "tvdpll_d8", "tvdpll", 1, 8),
++	FACTOR(CLK_TOP_TVDPLL_D16, "tvdpll_d16", "tvdpll", 1, 16),
++	FACTOR(CLK_TOP_ULPOSC, "ulposc_ck", "ulposc", 1, 1),
++	FACTOR(CLK_TOP_OSC_D2, "osc_d2", "ulposc", 1, 2),
++	FACTOR(CLK_TOP_OSC_D3, "osc_d3", "ulposc", 1, 3),
++	FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),
++	FACTOR(CLK_TOP_OSC_D5, "osc_d5", "ulposc", 1, 5),
++	FACTOR(CLK_TOP_OSC_D7, "osc_d7", "ulposc", 1, 7),
++	FACTOR(CLK_TOP_OSC_D8, "osc_d8", "ulposc", 1, 8),
++	FACTOR(CLK_TOP_OSC_D10, "osc_d10", "ulposc", 1, 10),
++	FACTOR(CLK_TOP_OSC_D20, "osc_d20", "ulposc", 1, 20),
++	FACTOR(CLK_TOP_OSC_D32, "osc_d32", "ulposc", 1, 32),
++	FACTOR(CLK_TOP_OSC_D40, "osc_d40", "ulposc", 1, 40),
++	FACTOR(CLK_TOP_IMGPLL_D3, "imgpll_d3", "imgpll", 1, 3),
++	FACTOR(CLK_TOP_IMGPLL_D4, "imgpll_d4", "imgpll", 1, 4),
++	FACTOR(CLK_TOP_IMGPLL_D5_D2, "imgpll_d5_d2", "imgpll", 1, 10),
+ };
+ 
+ /* MUX SEL REG */
+@@ -104,6 +164,19 @@ static const struct mtk_fixed_factor top_safe_divs[] = {
+ #define CLK_CFG_13_SET		0x00e4
+ #define CLK_CFG_13_CLR		0x00e8
+ 
++/* hw_ccf HW-voter groups and topckgen clock status (vendor) */
++#define HWV_CG_3_SET		0x0018
++#define HWV_CG_3_CLR		0x001c
++#define HWV_CG_3_DONE		0x1c0c
++#define HWV_CG_4_SET		0x0020
++#define HWV_CG_4_CLR		0x0024
++#define HWV_CG_4_DONE		0x1c10
++#define HWV_CG_5_SET		0x0028
++#define HWV_CG_5_CLR		0x002c
++#define HWV_CG_5_DONE		0x1c14
++#define CKSTA_REG		0x0230
++#define CKSTA_REG1		0x0234
++
+ static const char * const axi_parents[] = {
+ 	"tck_26m_mx9_ck",
+ 	"osc_d20",
+@@ -662,39 +735,47 @@ static const struct mtk_mux top_muxes[] = {
+ 			     uart_parents, CLK_CFG_6, CLK_CFG_6_SET,
+ 			     CLK_CFG_6_CLR, 16, 2, 23,
+ 			     CLK_CFG_UPDATE, 26),
+-	/* 27..34: SPI hw-voter muxes, not registered (fail-closed) */
+-	MUX_CLR_SET_UPD(CLK_TOP_SPI0_BCLK_SEL, "spi0_b_sel",
+-			spi0_b_parents, CLK_CFG_6, CLK_CFG_6_SET,
+-			CLK_CFG_6_CLR, 24, 3,
+-			CLK_CFG_UPDATE, 27),
+-	MUX_CLR_SET_UPD(CLK_TOP_SPI1_BCLK_SEL, "spi1_b_sel",
+-			spi1_b_parents, CLK_CFG_7, CLK_CFG_7_SET,
+-			CLK_CFG_7_CLR, 0, 3,
+-			CLK_CFG_UPDATE, 28),
+-	MUX_CLR_SET_UPD(CLK_TOP_SPI2_BCLK_SEL, "spi2_b_sel",
+-			spi2_b_parents, CLK_CFG_7, CLK_CFG_7_SET,
+-			CLK_CFG_7_CLR, 8, 3,
+-			CLK_CFG_UPDATE, 29),
+-	MUX_CLR_SET_UPD(CLK_TOP_SPI3_BCLK_SEL, "spi3_b_sel",
+-			spi3_b_parents, CLK_CFG_7, CLK_CFG_7_SET,
+-			CLK_CFG_7_CLR, 16, 3,
+-			CLK_CFG_UPDATE, 30),
+-	MUX_CLR_SET_UPD(CLK_TOP_SPI4_BCLK_SEL, "spi4_b_sel",
+-			spi4_b_parents, CLK_CFG_7, CLK_CFG_7_SET,
+-			CLK_CFG_7_CLR, 24, 3,
+-			CLK_CFG_UPDATE1, 0),
+-	MUX_CLR_SET_UPD(CLK_TOP_SPI5_BCLK_SEL, "spi5_b_sel",
+-			spi5_b_parents, CLK_CFG_8, CLK_CFG_8_SET,
+-			CLK_CFG_8_CLR, 0, 3,
+-			CLK_CFG_UPDATE1, 1),
+-	MUX_CLR_SET_UPD(CLK_TOP_SPI6_BCLK_SEL, "spi6_b_sel",
+-			spi6_b_parents, CLK_CFG_8, CLK_CFG_8_SET,
+-			CLK_CFG_8_CLR, 8, 3,
+-			CLK_CFG_UPDATE1, 2),
+-	MUX_CLR_SET_UPD(CLK_TOP_SPI7_BCLK_SEL, "spi7_b_sel",
+-			spi7_b_parents, CLK_CFG_8, CLK_CFG_8_SET,
+-			CLK_CFG_8_CLR, 16, 3,
+-			CLK_CFG_UPDATE1, 3),
++	/* 27..34: SPI HW-voter muxes (vendor MUX_MULT_HWV) */
++	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI0_BCLK_SEL, "spi0_b_sel",
++				      spi0_b_parents, CLK_CFG_6, CLK_CFG_6_SET,
++				      CLK_CFG_6_CLR, HWV_CG_3_DONE, HWV_CG_3_SET,
++				      HWV_CG_3_CLR, 24, 3, 31, CLK_CFG_UPDATE, 27,
++				      CKSTA_REG, 4),
++	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI1_BCLK_SEL, "spi1_b_sel",
++				      spi1_b_parents, CLK_CFG_7, CLK_CFG_7_SET,
++				      CLK_CFG_7_CLR, HWV_CG_4_DONE, HWV_CG_4_SET,
++				      HWV_CG_4_CLR, 0, 3, 7, CLK_CFG_UPDATE, 28,
++				      CKSTA_REG, 3),
++	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI2_BCLK_SEL, "spi2_b_sel",
++				      spi2_b_parents, CLK_CFG_7, CLK_CFG_7_SET,
++				      CLK_CFG_7_CLR, HWV_CG_4_DONE, HWV_CG_4_SET,
++				      HWV_CG_4_CLR, 8, 3, 15, CLK_CFG_UPDATE, 29,
++				      CKSTA_REG, 2),
++	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI3_BCLK_SEL, "spi3_b_sel",
++				      spi3_b_parents, CLK_CFG_7, CLK_CFG_7_SET,
++				      CLK_CFG_7_CLR, HWV_CG_4_DONE, HWV_CG_4_SET,
++				      HWV_CG_4_CLR, 16, 3, 23, CLK_CFG_UPDATE, 30,
++				      CKSTA_REG, 1),
++	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI4_BCLK_SEL, "spi4_b_sel",
++				      spi4_b_parents, CLK_CFG_7, CLK_CFG_7_SET,
++				      CLK_CFG_7_CLR, HWV_CG_4_DONE, HWV_CG_4_SET,
++				      HWV_CG_4_CLR, 24, 3, 31, CLK_CFG_UPDATE1, 0,
++				      CKSTA_REG1, 31),
++	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI5_BCLK_SEL, "spi5_b_sel",
++				      spi5_b_parents, CLK_CFG_8, CLK_CFG_8_SET,
++				      CLK_CFG_8_CLR, HWV_CG_5_DONE, HWV_CG_5_SET,
++				      HWV_CG_5_CLR, 0, 3, 7, CLK_CFG_UPDATE1, 1,
++				      CKSTA_REG1, 30),
++	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI6_BCLK_SEL, "spi6_b_sel",
++				      spi6_b_parents, CLK_CFG_8, CLK_CFG_8_SET,
++				      CLK_CFG_8_CLR, HWV_CG_5_DONE, HWV_CG_5_SET,
++				      HWV_CG_5_CLR, 8, 3, 15, CLK_CFG_UPDATE1, 2,
++				      CKSTA_REG1, 29),
++	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI7_BCLK_SEL, "spi7_b_sel",
++				      spi7_b_parents, CLK_CFG_8, CLK_CFG_8_SET,
++				      CLK_CFG_8_CLR, HWV_CG_5_DONE, HWV_CG_5_SET,
++				      HWV_CG_5_CLR, 16, 3, 23, CLK_CFG_UPDATE1, 3,
++				      CKSTA_REG1, 28),
+ 	MUX_GATE_CLR_SET_UPD(CLK_TOP_MSDC30_1_SEL, "msdc30_1_sel",
+ 			     msdc30_1_parents, CLK_CFG_9, CLK_CFG_9_SET,
+ 			     CLK_CFG_9_CLR, 8, 3, 15,
+@@ -772,11 +853,12 @@ static const struct mtk_mux top_muxes[] = {
+ /*
+  * Custom probe: clk_data must be sized by CLK_TOP_NR_CLK, not by
+  * entry count (mtk_clk_simple_probe), because factor IDs are
+- * sparse (up to 177) and the excluded SPI/HW-voter IDs are holes.
++ * sparse (up to 192) and unregistered IDs stay holes.
+  */
+ static int clk_mt6899_top_probe(struct platform_device *pdev)
+ {
+ 	struct clk_hw_onecell_data *clk_data;
++	struct device_node *hwv_node;
+ 	int r;
+ 
+ 	clk_data = mtk_alloc_clk_data(CLK_TOP_NR_CLK);
+@@ -788,13 +870,32 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
+ 	if (r)
+ 		goto free_data;
+ 
+-	/* Muxes 0..26, then 35..52: SPI0..7 (27..34) excluded. */
++	/* Muxes 0..26, then 35..52. */
+ 	r = mtk_clk_register_muxes(&pdev->dev, top_muxes, 27,
+ 				   pdev->dev.of_node, &mt6899_top_lock,
+ 				   clk_data);
+ 	if (r)
+ 		goto unregister_factors;
+ 
++	/*
++	 * SPI0..7 (27..34) are HW-voter gates: register them
++	 * only with a hardware-voter phandle, else leave holes
++	 * instead of exposing ungated muxes (fail-closed).
++	 */
++	hwv_node = of_parse_phandle(pdev->dev.of_node,
++				    "mediatek,hardware-voter", 0);
++	if (hwv_node) {
++		of_node_put(hwv_node);
++		r = mtk_clk_register_muxes(&pdev->dev, &top_muxes[27], 8,
++					   pdev->dev.of_node,
++					   &mt6899_top_lock, clk_data);
++		if (r)
++			goto unregister_muxes;
++	} else {
++		dev_warn(&pdev->dev,
++			 "no hardware-voter: SPI muxes 27..34 unregistered\n");
++	}
++
+ 	r = mtk_clk_register_muxes(&pdev->dev, &top_muxes[35],
+ 				   ARRAY_SIZE(top_muxes) - 35,
+ 				   pdev->dev.of_node, &mt6899_top_lock,
+@@ -814,6 +915,7 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
+ unregister_muxes_all:
+ 	mtk_clk_unregister_muxes(&top_muxes[35],
+ 				 ARRAY_SIZE(top_muxes) - 35, clk_data);
++	mtk_clk_unregister_muxes(&top_muxes[27], 8, clk_data);
+ unregister_muxes:
+ 	mtk_clk_unregister_muxes(top_muxes, 27, clk_data);
+ unregister_factors:
+@@ -832,6 +934,7 @@ static void clk_mt6899_top_remove(struct platform_device *pdev)
+ 	of_clk_del_provider(pdev->dev.of_node);
+ 	mtk_clk_unregister_muxes(&top_muxes[35],
+ 				 ARRAY_SIZE(top_muxes) - 35, clk_data);
++	mtk_clk_unregister_muxes(&top_muxes[27], 8, clk_data);
+ 	mtk_clk_unregister_muxes(top_muxes, 27, clk_data);
+ 	mtk_clk_unregister_factors(top_safe_divs,
+ 				   ARRAY_SIZE(top_safe_divs), clk_data);
+-- 
+2.56.1
+

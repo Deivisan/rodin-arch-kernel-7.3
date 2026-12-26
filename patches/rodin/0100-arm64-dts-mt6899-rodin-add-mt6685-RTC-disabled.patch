@@ -1,0 +1,50 @@
+From 04cec389ebb8dbd4086c5d2b08961fcebf6f6f08 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:45:25 -0300
+Subject: [PATCH 100/102] arm64: dts: mt6899-rodin: add mt6685 RTC disabled
+
+Vendor mt6685.dtsi carries the RTC on SPMI USID 9 with base
+0x580 and mt6899.dts enables it. No upstream mt6685-rtc
+driver exists and USID 9 is outside spmi-dev-mask, so add
+the node disabled only.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 21 +++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 43a393861..5c3ab42d8 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -552,6 +552,27 @@ mt6368_vaud18: vaud18 {
+ 				};
+ 			};
+ 		};
++
++		/*
++		 * HH12 RTC: vendor mt6685.dtsi, mt6685_rtc okay no
++		 * mt6899.dts:18166. USID 9 fora do spmi-dev-mask
++		 * atual (so USID 12) e sem driver upstream
++		 * mt6685-rtc (rtc-mt6397 e outro chip): disabled.
++		 */
++		pmic_rtc: pmic@9 {
++			compatible = "mediatek,mt6685";
++			reg = <9 0>; /* SPMI_USID, first pmif master */
++			interrupts = <9 0 4>; /* RCS, level high */
++			status = "disabled";
++
++			rtc {
++				compatible = "mediatek,mt6685-rtc";
++				interrupts = <9 0>;
++				interrupt-names = "rtc";
++				base = <0x580>;
++				status = "disabled";
++			};
++		};
+ 	};
+ 
+ 	/*
+-- 
+2.56.1
+

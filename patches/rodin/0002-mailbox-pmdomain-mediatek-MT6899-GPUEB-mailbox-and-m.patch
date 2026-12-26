@@ -1,0 +1,96 @@
+From c72e03a627cbb35c9b4d9f1b2d836f9c0ac0a1f2 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Thu, 24 Dec 2026 23:08:12 -0300
+Subject: [PATCH 02/86] mailbox/pmdomain: mediatek: MT6899 GPUEB mailbox and
+ mfg
+
+Add GPUEB mailbox variant (RX offset 0xd8) and mtk-mfg skeleton.
+Compatible must stay out of DT until MT6899 init is measured.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/mailbox/mtk-gpueb-mailbox.c          | 25 ++++++++++++++++++
+ drivers/pmdomain/mediatek/mtk-mfg-pmdomain.c | 27 ++++++++++++++++++++
+ 2 files changed, 52 insertions(+)
+
+diff --git a/drivers/mailbox/mtk-gpueb-mailbox.c b/drivers/mailbox/mtk-gpueb-mailbox.c
+index f6d2beccd..f0f70b264 100644
+--- a/drivers/mailbox/mtk-gpueb-mailbox.c
++++ b/drivers/mailbox/mtk-gpueb-mailbox.c
+@@ -299,8 +299,33 @@ static const struct mtk_gpueb_mbox_variant mtk_gpueb_mbox_mt8196 = {
+ 	},
+ };
+ 
++/*
++ * RFC / Stage 2: MT6899 (rodin). Offsets computed from the vendor DT
++ * gpueb@13c00000 send-table/recv-table (slot-size 4): TX uses 54 slots, so
++ * RX starts at 0xD8 instead of 0xE0. TX offsets match MT8196; the "brisket"
++ * channel is 12 bytes instead of 16, and there is no "ppb" channel.
++ */
++static const struct mtk_gpueb_mbox_variant mtk_gpueb_mbox_mt6899 = {
++	.num_channels = 11,
++	.channels = {
++		{ "fast-dvfs-event", 0, 0x0000, 16, 0x00d8, 16 },
++		{ "gpufreq",         1, 0x0010, 32, 0x00e8, 32 },
++		{ "sleep",           2, 0x0030, 12, 0x0108,  4 },
++		{ "timer",           3, 0x003c, 24, 0x010c,  4 },
++		{ "fhctl",           4, 0x0054, 36, 0x0110,  4 },
++		{ "ccf",             5, 0x0078, 16, 0x0114, 16 },
++		{ "gpumpu",          6, 0x0088, 24, 0x0124,  4 },
++		{ "fast-dvfs",       7, 0x00a0, 24, 0x0128, 24 },
++		{ "ipir-c-met",      8, 0x00b8,  4, 0x0140, 16 },
++		{ "ipis-c-met",      9, 0x00bc, 16, 0x0150,  4 },
++		{ "brisket",        10, 0x00cc, 12, 0x0154, 12 },
++	},
++};
++
+ static const struct of_device_id mtk_gpueb_mbox_of_ids[] = {
+ 	{ .compatible = "mediatek,mt8196-gpueb-mbox", .data = &mtk_gpueb_mbox_mt8196 },
++	/* RFC / Stage 2 */
++	{ .compatible = "mediatek,mt6899-gpueb-mbox", .data = &mtk_gpueb_mbox_mt6899 },
+ 	{ /* Sentinel */ }
+ };
+ MODULE_DEVICE_TABLE(of, mtk_gpueb_mbox_of_ids);
+diff --git a/drivers/pmdomain/mediatek/mtk-mfg-pmdomain.c b/drivers/pmdomain/mediatek/mtk-mfg-pmdomain.c
+index 6454c8b41..2ca95dd87 100644
+--- a/drivers/pmdomain/mediatek/mtk-mfg-pmdomain.c
++++ b/drivers/pmdomain/mediatek/mtk-mfg-pmdomain.c
+@@ -1048,8 +1048,35 @@ static int mtk_mfg_probe(struct platform_device *pdev)
+ 	return ret;
+ }
+ 
++/*
++ * RFC / Stage 2 skeleton: MT6899 (rodin, Mali-G720).
++ *
++ * Measured against the vendor GPUEB/gpufreq sources: the shared-memory magic
++ * GPUEB_MEM_MAGIC (0xBABADADA), the sleep magic 0x55667788 and the IPI
++ * command enum (0..18, CMD_NUM 19) match the MT6899 gpufreq ABI, so the
++ * MT8196 variant data is reused as a starting point only.
++ *
++ * Not valid for MT6899 as-is, still to be implemented or verified:
++ * - GPUEB mailbox RX starts at 0xD8 on MT6899 (see mtk-gpueb-mailbox);
++ * - MFG0/GPUEB power-on: vendor uses SPM mfg0_pwr_con 0x1c001f04 and an SMC,
++ *   not the MT8196 RPC GHPM sequence;
++ * - clocks: MT6899 has mfgpll/mfgscpll, not "core"/"stack0"/"stack1";
++ * - the "hw-revision" resource read by mtk_mfg_mt8196_init is unverified;
++ * - vendor DT node is "mediatek,gpufreq" (gpufreq@13fbf000).
++ */
++static const struct mtk_mfg_variant mtk_mfg_mt6899_variant = {
++	.clk_names = mtk_mfg_mt8196_clk_names,
++	.num_clks = ARRAY_SIZE(mtk_mfg_mt8196_clk_names),
++	.regulator_names = mtk_mfg_mt8196_regulators,
++	.num_regulators = ARRAY_SIZE(mtk_mfg_mt8196_regulators),
++	.turbo_below = 7,
++	.init = mtk_mfg_mt8196_init,
++};
++
+ static const struct of_device_id mtk_mfg_of_match[] = {
+ 	{ .compatible = "mediatek,mt8196-gpufreq", .data = &mtk_mfg_mt8196_variant },
++	/* RFC / Stage 2 skeleton */
++	{ .compatible = "mediatek,mt6899-mfg", .data = &mtk_mfg_mt6899_variant },
+ 	{}
+ };
+ MODULE_DEVICE_TABLE(of, mtk_mfg_of_match);
+-- 
+2.56.1
+

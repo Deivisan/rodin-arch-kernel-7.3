@@ -1,0 +1,73 @@
+From b799a3bdf3b53bb4bf8eb3ac22670e6a5ce3fedf Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:46:03 -0300
+Subject: [PATCH 70/86] dt-bindings: ufs: mediatek: allow MT6899 9 interrupts
+
+interrupts had a bare maxItems: 9, fixed up to minItems == 9, which
+broke the mt8183 example (1 interrupt). ufs-common also caps interrupts
+at 1, so MT6899 (9 wired: 1 + 8 MCQ) cannot take it unconditionally.
+Apply ufs-common only to the other compatibles and describe the MT6899
+case explicitly with exactly 9 interrupts.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml | 36 ++++++++++++++++++-
+ 1 file changed, 35 insertions(+), 1 deletion(-)
+
+diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+index b0846d1e7..feb149250 100644
+--- a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
++++ b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+@@ -89,6 +89,7 @@ properties:
+   va09-supply: true
+ 
+   interrupts:
++    minItems: 1
+     maxItems: 9
+ 
+ required:
+@@ -102,7 +103,40 @@ required:
+ unevaluatedProperties: false
+ 
+ allOf:
+-  - $ref: ufs-common.yaml
++  # ufs-common caps interrupts at 1; MT6899 wires 9 (1 + 8 MCQ),
++  # so it cannot take the common schema unconditionally.
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - mediatek,mt6899-ufshci
++    then:
++      properties:
++        interrupts:
++          minItems: 9
++          maxItems: 9
++        freq-table-hz: true
++        operating-points-v2: true
++        opp-table: true
++        lanes-per-direction: true
++        vdd-hba-supply: true
++        vccq-supply: true
++        vccq2-supply: true
++        vcc-supply-1p8: true
++        vcc-max-microamp: true
++        vccq-max-microamp: true
++        vccq2-max-microamp: true
++        msi-parent: true
++        limit-hs-gear: true
++        limit-gear-rate: true
++        tx-precode-enable-g6: true
++      patternProperties:
++        "^txeq-(pre|de)shoot-g[1-6]$": true
++      required:
++        - interrupts
++    else:
++      $ref: ufs-common.yaml
+ 
+   - if:
+       properties:
+-- 
+2.56.1
+

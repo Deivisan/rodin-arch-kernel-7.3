@@ -1,0 +1,50 @@
+From 0abd28fb9e668b4bf97df06429da05f05f6bb676 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:45:21 -0300
+Subject: [PATCH 088/102] arm64: dts: mt6899-rodin: add disabled SPI
+ controllers
+
+Vendor DT measured: spi1@11011800 (touch, IRQ 753) and
+spi3@11013800 (fingerprint, IRQ 755). Clocks, pinctrl
+and vendor reset-bit are not modelled upstream, so both
+nodes stay disabled (fail-closed).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 22 +++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index fcc47b7e0..4402492fd 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -1197,4 +1197,26 @@ gce_m: gce@1e990000 {
+ 		#mbox-cells = <3>;
+ 		status = "disabled";
+ 	};
++	/*
++	 * SPI vendor medido (DT base rodin): spi1 touch, spi3 fingerprint.
++	 * reg 2o range 0x11036000 = pericfg; clocks/pinctrl/reset-bit
++	 * vendor nao modelados upstream. Sem match no spi-mt65xx 7.3
++	 * (compat data nao provado): fail-closed, disabled.
++	 */
++	spi1: spi@11011800 {
++		compatible = "mediatek,mt6899-spi";
++		reg = <0x0 0x11011800 0x0 0x100>;
++		interrupts = <0 753 4>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++		status = "disabled";
++	};
++	spi3: spi@11013800 {
++		compatible = "mediatek,mt6899-spi";
++		reg = <0x0 0x11013800 0x0 0x100>;
++		interrupts = <0 755 4>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++		status = "disabled";
++	};
+ };
+-- 
+2.56.1
+

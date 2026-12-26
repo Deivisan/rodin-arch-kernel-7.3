@@ -1,0 +1,44 @@
+From 8fabe8b5f88931f03de6c8c3f8d003386a4d52e4 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:46:03 -0300
+Subject: [PATCH 71/86] dt-bindings: clock: mediatek,mt6899: allow syscon
+ fallback
+
+The rodin DTS declares topckgen/apmixedsys/vlp_cksys with a syscon
+fallback compatible; the binding only allowed a single compatible,
+failing dtbs_check. Allow the optional second syscon item.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../bindings/clock/mediatek,mt6899-clock.yaml     | 15 +++++++++++----
+ 1 file changed, 11 insertions(+), 4 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+index 659001a54..a1ba2355a 100644
+--- a/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
++++ b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+@@ -11,10 +11,17 @@ maintainers:
+ 
+ properties:
+   compatible:
+-    enum:
+-      - mediatek,mt6899-topckgen
+-      - mediatek,mt6899-apmixedsys
+-      - mediatek,mt6899-vlp_cksys
++    oneOf:
++      - enum:
++          - mediatek,mt6899-topckgen
++          - mediatek,mt6899-apmixedsys
++          - mediatek,mt6899-vlp_cksys
++      - items:
++          - enum:
++              - mediatek,mt6899-topckgen
++              - mediatek,mt6899-apmixedsys
++              - mediatek,mt6899-vlp_cksys
++          - const: syscon
+ 
+   reg:
+     maxItems: 1
+-- 
+2.56.1
+

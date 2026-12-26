@@ -1,4 +1,4 @@
-# Série real 0105–0122 — rodin (MT6899) sobre Linux 7.3.11
+# Série real 0001–0122 — rodin (MT6899) sobre Linux 7.3.11
 
 **NAO-FLASHABLE.** Zero flash/reboot/UFS/GPT. Nenhum flip de
 `status="okay"` sem gate do bloco + OK explícito do Deivison,
@@ -19,13 +19,15 @@ Importado em 2026-12-26 (lane 7.3 real A) da fonte no deivihome
 | + 0113–0118 (tttt enable gradual PROPOSTO) | `c5573e09d77f6fdc387ba5bb6071538d125330d4` |
 | + 0119–0122 regenerados (B7 display PROPOSTO) | `396f12256d180d55f50ec09083c63428e405be1f` |
 
-Total: 122 commits sobre o 7.3.11. **Atenção:** 0105–0122
-**não aplicam sozinhos sobre o 7.3.11 vanilla** — dependem da
-série 0001–0104 (DTS `mt6899-rodin.dts`, `rodin_73_defconfig`,
-bindings/drivers mt6899), que ainda não está neste repo.
-Importar 0001–0104 é o próximo passo do rebase total
-(`docs/rebase-total-73.md`); até lá esta pasta é a série real
-pinada, não uma árvore buildável standalone.
+Total: 122 commits sobre o 7.3.11. A série completa
+0001–0122 está nesta pasta (arquivo `series`, hashes em
+`SHA256SUMS`): 0001–0104 importados em 2026-12-26 de
+`docs/linux-7.3-stage16/patches` do arch-linux-rodin
+(commit `d7bfa98e7e28de8fa5e48845b00285229a423dcb`),
+104/104 SHA256 conferidos contra o `SHA256SUMS` de origem
+antes da cópia, todos com `diff --git` (format-patch real);
+a cover letter 0000 ficou fora. Aplicação: `git am` na ordem
+do `series` sobre o 7.3.11 pinado acima.
 
 Árvore 7.3.11 localizada no deivihome em
 `muse-builds/linux-7.3` (Makefile VERSION=7 PATCHLEVEL=3
@@ -34,6 +36,12 @@ SUBLEVEL=11, remote kernel.org stable, HEAD de trabalho com
 worktrees NVMe `mmmm-consolidacao/wt` / `tttt-enable/wt`.
 
 ## Série (ordem de aplicação = arquivo `series`)
+
+- 0001–0104 stage16 (base kk-stage16 `62c5f01a`): bindings e
+  drivers mt6899 (spmi, clk topckgen/apmixedsys, pinctrl,
+  ufs, usb mtu3, gpu panthor, display/thermal/touch guards),
+  DTS `mt6899-rodin.dts` majoritariamente disabled e
+  `rodin_73_defconfig`. Sem flip de HW nesta importação.
 
 - 0105–0112 consolidação: cgroup v2, CONFIG-SEGURA, crypto CE
   AES/CCM/GHASH, ssusb completo disabled (DT vivo HH97),

@@ -1,0 +1,59 @@
+From a8da9885009a8daac77462ba62896332b067a70c Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 01:56:00 -0300
+Subject: [PATCH 15/86] ufs: mediatek: add MT6899 host/PHY compatibles,
+ optional PHY clocks
+
+IP_VER_MT6899 already exists in ufs-mediatek; add the SoC
+compatible. phy-mtk-ufs required unipro/mp clocks, but the
+MT6899 vendor PHY node declares none, so probe would fail:
+use devm_clk_bulk_get_optional (NULL clocks are skipped).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/phy/mediatek/phy-mtk-ufs.c | 9 ++++++++-
+ drivers/ufs/host/ufs-mediatek.c    | 1 +
+ 2 files changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/phy/mediatek/phy-mtk-ufs.c b/drivers/phy/mediatek/phy-mtk-ufs.c
+index fc19e0fa8..38f5924a2 100644
+--- a/drivers/phy/mediatek/phy-mtk-ufs.c
++++ b/drivers/phy/mediatek/phy-mtk-ufs.c
+@@ -53,7 +53,13 @@ static int ufs_mtk_phy_clk_init(struct ufs_mtk_phy *phy)
+ 
+ 	clks[0].id = "unipro";
+ 	clks[1].id = "mp";
+-	return devm_clk_bulk_get(dev, UFSPHY_CLKS_CNT, clks);
++
++	/*
++	 * MT6899 declares no PHY clocks: the UFS host owns the
++	 * unipro/phy_sap gates. Treat missing clocks as NULL;
++	 * clk_bulk_prepare_enable() skips NULL entries.
++	 */
++	return devm_clk_bulk_get_optional(dev, UFSPHY_CLKS_CNT, clks);
+ }
+ 
+ static void ufs_mtk_phy_set_active(struct ufs_mtk_phy *phy)
+@@ -181,6 +187,7 @@ static int ufs_mtk_phy_probe(struct platform_device *pdev)
+ 
+ static const struct of_device_id ufs_mtk_phy_of_match[] = {
+ 	{.compatible = "mediatek,mt8183-ufsphy"},
++	{.compatible = "mediatek,mt6899-ufsphy"},
+ 	{},
+ };
+ MODULE_DEVICE_TABLE(of, ufs_mtk_phy_of_match);
+diff --git a/drivers/ufs/host/ufs-mediatek.c b/drivers/ufs/host/ufs-mediatek.c
+index 4f5a396dd..9bfc35112 100644
+--- a/drivers/ufs/host/ufs-mediatek.c
++++ b/drivers/ufs/host/ufs-mediatek.c
+@@ -51,6 +51,7 @@ static const struct ufs_dev_quirk ufs_mtk_dev_fixups[] = {
+ static const struct of_device_id ufs_mtk_of_match[] = {
+ 	{ .compatible = "mediatek,mt8183-ufshci" },
+ 	{ .compatible = "mediatek,mt8195-ufshci" },
++	{ .compatible = "mediatek,mt6899-ufshci" },
+ 	{},
+ };
+ MODULE_DEVICE_TABLE(of, ufs_mtk_of_match);
+-- 
+2.56.1
+

@@ -1,0 +1,37 @@
+From 86b2ad1466e00a2e81dcee5a5c93ac6a7761bf6d Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:46:07 -0300
+Subject: [PATCH 093/102] arm64: dts: mt6899-rodin document measured USB HW
+ facts
+
+Record the 6.6.166-v2 hardware measurement
+(11201000.usb0 configured, high-speed, zero drops) on the
+disabled ssusb node and list the still-unextracted reg
+size, IRQ, clocks, phy and typec/extcon data gating
+enablement. No register is invented; node stays disabled.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index a5a36691b..1bcbf03ef 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -600,6 +600,12 @@ afe: audio-controller {
+ 	 * supplies nao extraidos. GPU Mali ja existe disabled
+ 	 * no soc (panthor mt6899, MFG/GPUEB nao seguro, W).
+ 	 */
++	/*
++	 * HW 6.6.166-v2 medido (AA): 11201000.usb0 configured
++	 * high-speed, 0 drops. Reg size, IRQ, clocks (usb_top/
++	 * ssusb_xhci no topckgen), phy e typec/extcon (ssusb_mux,
++	 * mt6375_typec) seguem nao extraidos: nao habilitar.
++	 */
+ 	ssusb: usb {
+ 		compatible = "mediatek,mt6899-mtu3", "mediatek,mtu3";
+ 		status = "disabled";
+-- 
+2.56.1
+

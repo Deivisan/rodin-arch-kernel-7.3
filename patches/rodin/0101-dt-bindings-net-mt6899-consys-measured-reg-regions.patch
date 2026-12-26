@@ -1,0 +1,47 @@
+From 2a9144f290c4e46c2b8f6e67468532d8283a05b1 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 03:48:16 -0300
+Subject: [PATCH 101/102] dt-bindings: net: mt6899-consys measured reg regions
+
+Vendor mt6899.dts lists 25 consys regions and a 12 MiB EMI
+carveout. Document both; clocks, supplies and pinctrl remain
+unextracted and nodes stay disabled.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../net/wireless/mediatek,mt6899-consys.yaml        | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml b/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml
+index 1112090df..4f248ee6a 100644
+--- a/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml
++++ b/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml
+@@ -15,15 +15,22 @@ description: |
+   -ENODEV on this SoC is benign: no connv3 node exists. Wi-Fi
+   (gen4m_6899) and Bluetooth are vendor modules with no upstream
+   driver yet, and the reg size, clocks, supplies and pinctrl are
+-  not extracted, so this binding only reserves the compatible
+-  and nodes must stay disabled. No register is invented here.
++  extracted from the vendor mt6899.dts (25 reg regions, EMI
++  sizes, CONN power domain); clocks, supplies and pinctrl are
++  still not extracted, so nodes must stay disabled.
+ 
+ properties:
+   compatible:
+     const: mediatek,mt6899-consys
+ 
+   reg:
+-    maxItems: 1
++    minItems: 1
++    maxItems: 25
++    description: Vendor MT6899 lists 25 regions (conn_infra, infracfg_ao, GPIO, IOCFG, SPM, top_rgu and CCIF windows).
++
++  mediatek,emi-size:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: Connectivity EMI carveout size from vendor DT.
+ 
+   interrupts: true
+   clocks: true
+-- 
+2.56.1
+

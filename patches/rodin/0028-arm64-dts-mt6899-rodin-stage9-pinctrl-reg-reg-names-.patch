@@ -1,0 +1,77 @@
+From a06d8d4a38092e0d4e6ea939e3783ba476f2c7af Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:43:58 -0300
+Subject: [PATCH 28/86] arm64: dts: mt6899-rodin: stage9 pinctrl reg/reg-names
+ disabled
+
+Fill the pio node with the 16 register bases from the vendor
+pinctrl-mt6899.c header comment (gpio 0x10005000 plus iocfg_rt1
+through iocfg_tm2), in the paris driver base_names order, with
+gpio-ranges for GPIO0-GPIO234. The 0x1000 size is the mt6878
+paris convention, not measured: the vendor SoC dtsi is absent
+from the reference corpus. EINT/sysirq, interrupt-controller and
+alternate pinmux stay out for the same reason (mt6899-pinfunc.h
+absent; vendor rodin.dts only proves the dsi1_te &pio interrupt
+specifier and 11 non-GPIO pinmux names without mux numbers).
+Node stays disabled; no hardware test, no flash.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 41 +++++++++++++++++--
+ 1 file changed, 38 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index f9dfc0538..3754d3faa 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -58,9 +58,44 @@ memory@40000000 {
+ 	scpsys: power-controller@1c001000 { compatible = "mediatek,mt6899-scpsys", "syscon";
+ 		reg = <0x0 0x1c001000 0x0 0x1000>;
+ 		#power-domain-cells = <1>; status = "disabled"; };
+-	/* pinctrl: 16 blocos medidos, enderecos NAO-verificados - sem reg inventado */
+-	pio: pinctrl { compatible = "mediatek,mt6899-pinctrl";
+-		gpio-controller; #gpio-cells = <2>; status = "disabled"; };
++	/*
++	 * Pinctrl Stage 9 (DD4): 16 bases do comentario vendor
++	 * pinctrl-mt6899.c (GPIO + 15 IOCFG), ordem = base_names do
++	 * driver paris. Tamanho 0x1000 e convencao mt6878, NAO medido
++	 * (dtsi do SoC ausente do RAG; sem overlap, gap >= 0x10000).
++	 * EINT/sysirq e pinmux alternativo NAO extraidos: sem
++	 * interrupts/interrupt-controller e sem nos -pins (rodin.dts
++	 * vendor so prova dsi1_te interrupt-parent &pio <10 1 10 1>
++	 * e 11 pinmux nao-GPIO sem numero de mux; pinfunc ausente).
++	 * Disabled ate extrair dtsi/pinfunc e validar em hardware.
++	 */
++	pio: pinctrl@10005000 {
++		compatible = "mediatek,mt6899-pinctrl";
++		reg = <0x0 0x10005000 0x0 0x1000>,
++		      <0x0 0x11b30000 0x0 0x1000>,
++		      <0x0 0x11b40000 0x0 0x1000>,
++		      <0x0 0x11b50000 0x0 0x1000>,
++		      <0x0 0x11c30000 0x0 0x1000>,
++		      <0x0 0x11d40000 0x0 0x1000>,
++		      <0x0 0x11d50000 0x0 0x1000>,
++		      <0x0 0x11d60000 0x0 0x1000>,
++		      <0x0 0x11d70000 0x0 0x1000>,
++		      <0x0 0x11e10000 0x0 0x1000>,
++		      <0x0 0x11e20000 0x0 0x1000>,
++		      <0x0 0x11e50000 0x0 0x1000>,
++		      <0x0 0x11eb0000 0x0 0x1000>,
++		      <0x0 0x11f20000 0x0 0x1000>,
++		      <0x0 0x11f50000 0x0 0x1000>,
++		      <0x0 0x11f60000 0x0 0x1000>;
++		reg-names = "gpio", "iocfg_rt1", "iocfg_rt2", "iocfg_rt3",
++			    "iocfg_rb", "iocfg_bl", "iocfg_bm1", "iocfg_br",
++			    "iocfg_bm2", "iocfg_lm1", "iocfg_lm2", "iocfg_lm3",
++			    "iocfg_lb", "iocfg_tl", "iocfg_tm1", "iocfg_tm2";
++		gpio-controller;
++		#gpio-cells = <2>;
++		gpio-ranges = <&pio 0 0 235>; /* GPIO0-GPIO234 */
++		status = "disabled";
++	};
+ 
+ 	/*
+ 	 * SPMI/PMIC Stage 6: base 0x1cc04000 measured (bloco-f),
+-- 
+2.56.1
+

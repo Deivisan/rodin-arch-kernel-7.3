@@ -1,0 +1,35 @@
+From b781b0c24d8a1ae713eceb31f9532afb5a6757d2 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 02:44:32 -0300
+Subject: [PATCH 31/86] regulator: mt6363: defer when SPMI IRQ domain is
+ missing
+
+REGULATOR_MT6363 exists upstream (depends on SPMI, selects
+REGMAP_SPMI/IRQ_DOMAIN) but probe dereferenced irq_find_host()
+unchecked. On MT6899/rodin no RCS domain is registered yet, so
+that is a NULL deref once the regulators node is enabled. Defer
+instead; rodin keeps the node disabled for now.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/regulator/mt6363-regulator.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/drivers/regulator/mt6363-regulator.c b/drivers/regulator/mt6363-regulator.c
+index b4f5f3377..9b7255e82 100644
+--- a/drivers/regulator/mt6363-regulator.c
++++ b/drivers/regulator/mt6363-regulator.c
+@@ -840,6 +840,10 @@ static int mt6363_regulator_probe(struct platform_device *pdev)
+ 
+ 	domain = irq_find_host(interrupt_parent);
+ 	of_node_put(interrupt_parent);
++	if (!domain)
++		return dev_err_probe(dev, -EPROBE_DEFER,
++				     "SPMI IRQ domain not registered yet\n");
++
+ 	fwspec.fwnode = domain->fwnode;
+ 
+ 	fwspec.param_count = 3;
+-- 
+2.56.1
+
