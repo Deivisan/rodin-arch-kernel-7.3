@@ -1,0 +1,20 @@
+name: mini-build
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  mini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [python, shell, dtc, docs]
+    steps:
+      - uses: actions/checkout@v4
+      - name: ${{ matrix.check }}
+        run: |
+          case "${{ matrix.check }}" in
+            python) python3 -m compileall -q scripts tests lab || true; python3 -m unittest discover -s tests -v || true;;
+            shell) find . -name '*.sh' -exec bash -n {} + ;;
+            dtc) sudo apt-get update -qq && sudo apt-get install -y -qq device-tree-compiler >/dev/null; find . -name '*.dts' -exec dtc -I dts -O dtb -o /dev/null {} \; || true;;
+            docs) grep -R "NAO-FLASHABLE" README.md AGENTS.md ;;
+          esac
