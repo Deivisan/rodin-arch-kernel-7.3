@@ -1,9 +1,10 @@
-# AGENTS
-- PAUSA 2026-12-26: sem novos spawns, lanes de papel (lab/swarm desenho) pausadas. Frente vigente: rebase total para árvore real do kernel — ver docs/rebase-total-73.md. Papel congelado vira guarda/especificação, nunca código de kernel.
-- Cota histórica: 50 lanes 7.3 + 50 lanes 6.6 (separadas); depois média 30 total. Suspensa pela pausa acima.
-- Lane densa multi-arquivo, owns próprios lab/swarm/<lane>/, docs/swarm/<lane>.md, tests/test_swarm_<lane>.py
-- Anti-bloqueio: fail-closed testes negativos (vazio/"false"/bool-int/negativo/SHA/rc!=0); check delta zero sem IP 100.x/caminho-home/segredo/CRC/.pyc; módulos únicos prefixados; fonte primária DTS/headers vendor antes de "desconhecido"; sem PR duplicado/filho, corrigir raiz.
-- Publicação: git push em lote, nunca API blob-a-blob (rate-limit).
-- Workflows: mini-builds 1-5min, nunca compilação completa esperando; cache, matrix por subsistema, timeout-minutes 5.
-- Travas: NAO-FLASHABLE, zero flash/reboot/UFS/GPT/DL0, zero merge sem revisão, sem dados privados.
+# AGENTS — Linux 7.3 rodin (MT6899)
+- Frente vigente: kernel real 7.3, main única, NAO-FLASHABLE, HW=0, placar 54/190 (28,42% offline). Roadmap: docs/roadmap.md — basear lanes nas lacunas dele.
+- Operação: mínimo 10 agentes ativos, pico inteligente até 50; lane que acaba é reposta com contexto; revisão/integração na main a cada ~30min espaçada; vigia 5min (cutucar >2min, matar exec amplo >10min); colheita de erros/metodologia a cada 1h.
+- Código real, sem markdown inútil: lane entrega patch/driver/DTS/defconfig/teste compilável. Checker só fail-closed enxuto de segurança, validando fonte real (não manifesto JSON).
+- Local/staging isolado por lane, owns sem colisão, sem branch remota nova; integrador mergeia e pusha main única.
+- Build pesado só no deivihome (NVMe, -j12, nice 10, 1 por vez); mini-build CI 1–5min fail-closed; QEMU smoke ≤60s.
+- Anti-bloqueio: testes negativos fail-closed; sem IP privado/caminho-home/segredo/.pyc no diff; fonte primária vendor antes de "desconhecido"; sem duplicar lane/PR, corrigir na raiz.
+- Travas duras: zero flash/reboot/UFS/GPT/DL0-FS19xx/enroll sem OK explícito do Deivison; tudo disabled até provider+prova; placar só sobe com prova.
+- Status: tabela + número de agentes, palavras pensadas, sem spam.
 - Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
