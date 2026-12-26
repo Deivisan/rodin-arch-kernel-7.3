@@ -25,7 +25,12 @@
  *  - resets: pextp0/1ao_rst mac/phy; power-domains scpsys
  *    PEXTP_MAC0/1, PEXTP_PHY0/1
  *  - pextpcfg/pmrc syscons, eint-irq, nvmem calibration cells
- *  - pinctrl states (see pinmux note above)
+ *  - pinctrl states (see pinmux note above).  GPIO143/144 are
+ *    also described as i2c3 SCL3/SDA3 in mt6899-pinmux.dtsi
+ *    (NFC bus): that double-claim is unresolved, owner not
+ *    decided in either file, and no pcie pinmux group may be
+ *    added until the vendor board fragments are re-read.
+ *    scripts/check-rodin-pinmux-claims.py guards this.
  * phys/interrupt-map are kept: they only reference nodes in this
  * fragment.  Flip to "okay" only with host+phy drivers ported,
  * providers measured on the deivihome build, and Deivison's OK.

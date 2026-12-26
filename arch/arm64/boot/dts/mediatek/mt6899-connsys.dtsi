@@ -27,6 +27,12 @@
  *    no SPMI/MFD driver in 7.3, so it is not described at all.
  *  - connfem pinctrl-names/pinctrl-0..2 and the ANTSEL pinmux groups
  *    (GPIO13/14, 173-186) omitted: no mt6899 pinctrl driver in 7.3.
+ *    The ANTSEL pin set itself is unresolved: pinfunc also gives
+ *    GPIO11/12 ANT_SEL18/19 (with 13/14, the spi2 fingerprint
+ *    pins) and GPIO111/112 ANT_SEL20/21; which pins vendor
+ *    connfem muxes on rodin is not settled by this tree, and no
+ *    ANTSEL group may be described until it is (guard:
+ *    scripts/check-rodin-pinmux-claims.py).
  *    Only the FEM id table (vid/pid) is kept, as data.
  *  - epa-elna / epa-elna-mtk parts phandles omitted for the same
  *    reason; on rodin the vendor epa-elna node is #if 0 anyway.

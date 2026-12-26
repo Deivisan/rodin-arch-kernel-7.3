@@ -30,6 +30,20 @@ fdtget "$dtb" /reserved-memory/pmsg@6ec00000 no-map >/dev/null \
 	|| { echo "FAIL: pmsg not no-map" >&2; exit 1; }
 echo "OK /reserved-memory/pmsg@6ec00000 reg=$reg no-map"
 
+# Exact child set: an extra reservation (e.g. a duplicated LK
+# SCP/ATF/TEE/framebuffer node under an innocent name) must fail,
+# not just the known-bad substrings below.
+children=$(fdtget -l "$dtb" /reserved-memory | sort | tr '\n' ' ')
+want="ccci-dpmaif-cache-memory ccci-dpmaif-nocache-memory mkp-kernel-code-protection-memory pmsg@6ec00000 ssmr-reserved-cma-memory "
+[ "$children" = "$want" ] || { echo "FAIL: children=$children" >&2; exit 1; }
+echo "OK reserved-memory children exact"
+
+# pmsg must not claim a ramoops layout: no compatible at all.
+if fdtget "$dtb" /reserved-memory/pmsg@6ec00000 compatible >/dev/null 2>&1; then
+	echo "FAIL: pmsg has compatible (ramoops claim unmeasured)" >&2; exit 1
+fi
+echo "OK pmsg has no compatible"
+
 # No duplicating the LK: none of its live-DT-only regions may
 # appear in this static DT.
 dump=$(fdtdump "$dtb")

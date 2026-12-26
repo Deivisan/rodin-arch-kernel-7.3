@@ -306,7 +306,16 @@
 		ranges;
 
 #include "mt6899-apu.dtsi"
-/* apu-iommu nodes: single copy in mt6899-iommu-smi.dtsi */
+/*
+ * apu_iommu0/1: single copy (disabled) in mt6899-iommu-smi.dtsi.
+ * The former mt6899-apu-iommu-power.dtsi fragment was an orphan
+ * duplicating exactly those two nodes and was removed instead of
+ * included; scripts/check-mt6899-dtsi-includes.py guards against
+ * orphan fragments and duplicate includes/labels.  APU power
+ * supplies (vapu/vsram/vcore) and power-domains stay unreferenced
+ * until the regulator/scpsys providers are ported -- see the
+ * omission list in mt6899-apu.dtsi.
+ */
 
 		/*
 		 * Vendor pericfg_ao clock syscon.  Disabled: no mt6899
@@ -638,7 +647,17 @@
 			mt6368: second-pmic@5 {
 				compatible = "mediatek,mt6368";
 				reg = <0x5 0>; /* <USID SPMI_USID> */
-				interrupts = <5>;
+				/*
+				 * Vendor interrupts = <5> omitted: a
+				 * 1-cell specifier is malformed under
+				 * the root 3-cell GIC parent (spmi has
+				 * no interrupt-controller/#interrupt-
+				 * cells here) and no mt6368 driver is
+				 * ported to consume it.  Restore with
+				 * the correct parent/specifier, read
+				 * from vendor mt6368.dtsi, at port
+				 * time; node stays disabled meanwhile.
+				 */
 				#address-cells = <0>;
 				interrupt-controller;
 				#interrupt-cells = <2>;

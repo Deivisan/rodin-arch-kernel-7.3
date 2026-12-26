@@ -48,6 +48,24 @@
  *     function, but on rodin those pins are the fingerprint SPI2
  *     bus; an ANTSEL group would double-claim them.
  *   - spi0 group: no consumer described in the 7.3 tree yet.
+ *
+ * Unresolved double-claim, owner NOT decided here (audit lane
+ * orch1 04-pinmux-claims): GPIO143/144 are described above as
+ * i2c3 SCL3/SDA3 (NFC bus, mt6899-nfc.dtsi), while the
+ * mt6899-pcie.dtsi header reads vendor rodin.dts pinmux
+ * GPIO143/144/145 as pcie0 PERSTN/CLKREQN (+ IRQ145).  Both
+ * readings cannot own the pins; no pcie pinmux group is
+ * described, i2c3/nfc/pcie0 all stay disabled and no group has
+ * a pinctrl-0 consumer, so nothing muxes them today.  Settling
+ * this needs the vendor rodin.dts/cust fragments re-read on the
+ * deivihome, not a guess in either header.  Likewise the ANTSEL
+ * pin set is unresolved: mt6899-connsys.dtsi omits ANTSEL
+ * groups "(GPIO13/14, 173-186)", while the pinfunc table gives
+ * GPIO11-14 ANT_SEL18-21 (the spi2 fingerprint pins above) and
+ * GPIO111/112 ANT_SEL20/21 as a second option.
+ * Guard: scripts/check-rodin-pinmux-claims.py fails if any of
+ * these rival claims materialises as a group, a pin is claimed
+ * twice, a pinctrl-0 consumer appears, or &pio leaves disabled.
  */
 
 #include <dt-bindings/pinctrl/mt6899-pinfunc.h>

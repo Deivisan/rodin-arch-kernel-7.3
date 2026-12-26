@@ -4,8 +4,13 @@
  * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot,
  * slot switch or UFS write is authorised by this file.
  *
- * Fragment to include from mt6899.dtsi (lane swarm/73-real-dts),
- * inside the same tree; it assumes &pericfg_ao_clk from there.
+ * Root-level fragment included from mt6899-rodin.dts, after
+ * mt6899-clocks.dtsi: &pericfg_ao_clk is defined there, not in
+ * mt6899.dtsi, and is status = "disabled", as are the four
+ * imp_iic_wrap_*_clk providers below and every i2c consumer.
+ * Those clocks phandles are therefore fail-closed wiring
+ * descriptions only: enable the providers (with measured
+ * rates) before or together with any consumer, never after.
  * Every reg/interrupt/clock value is vendor-measured, carried from
  * the audited stage14/16 series in arch-linux-rodin
  * (docs/linux-7.3-stage16/patches/0078 + 0088, vendor mt6899.dts
