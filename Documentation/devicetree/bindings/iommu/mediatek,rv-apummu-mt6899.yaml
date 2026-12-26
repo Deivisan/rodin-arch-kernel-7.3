@@ -30,8 +30,8 @@ properties:
     const: 2
 
   dma-ranges:
-    minItems: 2
-    maxItems: 2
+    minItems: 1
+    maxItems: 1
     description: One child/parent/size range (6 cells), as described.
 
   status:

@@ -96,7 +96,7 @@ patternProperties:
       status:
         const: disabled
     patternProperties:
-      "^[a-z0-9]+$":
+      "^(nofem|wlan[0-9]+[a-z]|qm[0-9]+)$":
         type: object
         properties:
           vid:

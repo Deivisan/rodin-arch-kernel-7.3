@@ -82,19 +82,24 @@ unevaluatedProperties: false
 
 examples:
   - |
-    scp@1c400000 {
-        compatible = "mediatek,mt6899-scp";
-        reg = <0x0 0x1c400000 0x0 0x340000>,
-              <0x0 0x1cb24000 0x0 0x1000>,
-              <0x0 0x1cb21000 0x0 0x1000>;
-        reg-names = "sram", "cfg", "clk";
-        interrupts = <0 835 4>, <0 836 4>, <0 837 4>,
-                     <0 838 4>, <0 839 4>, <0 840 4>,
-                     <0 841 4>;
-        interrupt-names = "ipc0", "ipc1", "mbox0", "mbox1",
-                          "mbox2", "mbox3", "mbox4";
-        mediatek,core-nums = <1>;
-        mediatek,twohart = <1>;
-        mediatek,mbox-count = <5>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        scp@1c400000 {
+            compatible = "mediatek,mt6899-scp";
+            reg = <0x0 0x1c400000 0x0 0x340000>,
+                  <0x0 0x1cb24000 0x0 0x1000>,
+                  <0x0 0x1cb21000 0x0 0x1000>;
+            reg-names = "sram", "cfg", "clk";
+            interrupts = <0 835 4>, <0 836 4>, <0 837 4>,
+                         <0 838 4>, <0 839 4>, <0 840 4>,
+                         <0 841 4>;
+            interrupt-names = "ipc0", "ipc1", "mbox0", "mbox1",
+                              "mbox2", "mbox3", "mbox4";
+            mediatek,core-nums = <1>;
+            mediatek,twohart = <1>;
+            mediatek,mbox-count = <5>;
+            status = "disabled";
+        };
     };
