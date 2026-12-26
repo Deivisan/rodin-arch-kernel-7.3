@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment for drivers/remoteproc/Kconfig when the 7.3 tree lands.
+config MTK_SCP_MT6899
+	tristate "MediaTek MT6899 SCP driver data (rodin, fail-closed)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on OF
+	help
+	  Vendor-measured MT6899 SCP data (7 IRQs, 5 mailboxes,
+	  1 core/twohart, sram/dram carveouts).  Probe refuses
+	  with -ENODEV until the tinysys firmware contract is
+	  ported; the DTS node stays disabled.  NAO-FLASHABLE.
+	  Say M if unsure; never built-in before the port.

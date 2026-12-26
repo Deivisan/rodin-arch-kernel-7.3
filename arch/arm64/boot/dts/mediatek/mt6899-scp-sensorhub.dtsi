@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 SCP + sensorhub -- Linux 7.3 bring-up (rodin).
+ * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot,
+ * slot switch, UFS write, firmware load or IPI is authorised here.
+ *
+ * Measured vendor facts (stage16 patches 0038/0039/0097 in
+ * arch-linux-rodin, audited from vendor mt6899.dts /
+ * xiaomi_mt6899_common.dts on deivihome):
+ *  - scp@1c400000, vendor compatible "mediatek,scp", 25 reg ranges
+ *    (tcm/cfg/clk/cfg core0-1/bus tracker/llc/cfg_sec/mbox0-4
+ *    base+set+clr+init/cfg ap), 7 IRQs GIC_SPI 835-841
+ *    (ipc0/1 + mbox0-4), core-nums=<1>, twohart=<1>,
+ *    mbox-count=<5>, sram 0x240000 / dram 0x200000.
+ *  - Upstream mtk,scp.yaml allows at most 3 regs / 1 IRQ and the
+ *    upstream mtk_scp driver has no mt6899 data, so only the 3
+ *    base ranges already audited in stage9C are described here.
+ *    The other 22 ranges, clocks, power-domains, reserved-memory
+ *    (scp dram/sram carveouts) and the tinysys mailbox are NOT
+ *    described: providers are not ported to 7.3 and referencing
+ *    them would defer or, worse, half-probe a coprocessor whose
+ *    firmware contract (load address, IPI ids, watchdog) is not
+ *    validated on mainline.  Compatible "mediatek,mt6899-scp" is
+ *    reserved by stage16 patch 0038; no driver binds it yet.
+ *
+ * Sensorhub: on the vendor 6.6 kernel the motion/ambient sensors
+ * (LSM6DSVQ accel/gyro, QMC6308 mag, TSL2522 ALS -- proven alive
+ * on hardware via sensorhub.ko + hf_manager.ko, 41 hf types) sit
+ * BEHIND the SCP.  There is no AP-side I2C node for them in the
+ * vendor DTS and no proven AP reg for hf_manager (it is a vendor
+ * platform device fed by tinysys IPI).  Inventing AP sensor nodes
+ * or a reg here would fake a topology that does not exist, so
+ * sensorhub is a reg-less reserved node, disabled, that only
+ * gains a real description with the SCP + tinysys-IPI + hf port.
+ * Nothing here may load SCP firmware, send IPI, enable a sensor
+ * or reset the SCP (scp_wdt_reset) until that port is measured.
+ *
+ * Fail-closed: both nodes status = "disabled", in the SoC
+ * fragment and redundantly in mt6899-rodin.dts.  Flip only with
+ * driver + binding + firmware contract ported and measured, and
+ * explicit OK from Deivison for hardware work.
+ */
+
+/* Include after mt6899.dtsi (GIC_SPI/IRQ defines come from there). */
+
+/ {
+	soc {
+		scp: scp@1c400000 {
+			compatible = "mediatek,mt6899-scp";
+			reg = <0x0 0x1c400000 0x0 0x340000>,
+			      <0x0 0x1cb24000 0x0 0x1000>,
+			      <0x0 0x1cb21000 0x0 0x1000>;
+			reg-names = "sram", "cfg", "clk";
+			interrupts = <GIC_SPI 835 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 836 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 837 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 838 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 839 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 840 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 841 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "ipc0", "ipc1",
+					  "mbox0", "mbox1", "mbox2",
+					  "mbox3", "mbox4";
+			/* Vendor-measured, kept verbatim for the port. */
+			mediatek,core-nums = <1>;
+			mediatek,twohart = <1>;
+			mediatek,mbox-count = <5>;
+			status = "disabled";
+		};
+
+	};
+
+	/*
+	 * Reg-less and outside soc on purpose: no AP reg is proven
+	 * for hf_manager/sensorhub (see header).  Depends on &scp +
+	 * tinysys IPI, neither ported to 7.3.
+	 */
+	sensorhub: sensorhub {
+		compatible = "mediatek,mt6899-sensorhub";
+		status = "disabled";
+	};
+};

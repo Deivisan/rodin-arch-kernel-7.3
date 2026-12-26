@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment for drivers/remoteproc/Makefile when the 7.3 tree lands.
+obj-$(CONFIG_MTK_SCP_MT6899) += mtk_scp_mt6899.o
