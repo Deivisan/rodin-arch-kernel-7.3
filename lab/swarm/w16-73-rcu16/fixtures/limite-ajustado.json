@@ -1,0 +1,13 @@
+{
+ "lane": "w16-73-rcu16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "LIMITE_AJUSTADO_ALEGADO_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "limites.limites.0.ajustado_rodin",
+  "valor": true
+ }
+}

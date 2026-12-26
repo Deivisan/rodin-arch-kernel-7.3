@@ -1,0 +1,13 @@
+{
+ "lane": "w16-73-rcu16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CALLBACK_SEM_GRACE_PERIOD_PERMITIDO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "limites.callback_sem_grace_period_permitido",
+  "valor": true
+ }
+}

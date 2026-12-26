@@ -1,0 +1,88 @@
+{
+ "lane": "w16-73-rcu16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_RCU16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "grace_period_medido_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Proibicoes bloqueadas; executar qualquer uma exige autorizacao explicita e prova.",
+ "proibidas": [
+  {
+   "codigo": "ALEGAR_CONFIG_RCU_SEM_DEFCONFIG",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_GRACE_PERIOD_MEDIDO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_PRESENCA_RCU_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "EXECUTAR_CALLBACK_ANTES_DO_GRACE_PERIOD",
+   "bloqueada": true
+  },
+  {
+   "codigo": "FORCAR_EXPEDITED_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "FORCAR_NOCB_SEM_DESENHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_LATENCIA_GRACE_PERIOD",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_TIMEOUT_STALL",
+   "bloqueada": true
+  },
+  {
+   "codigo": "LER_DEBUGFS_RCU_DO_APARELHO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALTERAR_PARAMETRO_RCU_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONFUNDIR_RCU_COM_SRCU",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONFUNDIR_GRACE_PERIOD_COM_QUIESCENCIA_ISOLADA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DESABILITAR_STALL_DETECTOR_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SINCRONIZAR_RCU_NO_APARELHO_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IGNORAR_STALL_SEM_REGISTRO",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "alegar_config",
+  "alegar_grace_period_medido",
+  "executar_callback_antes_do_gp",
+  "forcar_expedited",
+  "forcar_nocb",
+  "inventar_latencia",
+  "ler_debugfs_do_aparelho",
+  "alterar_parametro_rcu",
+  "sincronizar_no_aparelho"
+ ]
+}

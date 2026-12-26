@@ -1,0 +1,86 @@
+{
+ "lane": "w16-73-rcu16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_RCU16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "grace_period_medido_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Matriz generica de desenho; config, flavor e presenca no aparelho desconhecidos, nenhum grace period medido alegado.",
+ "config_tree_rcu_rodin": null,
+ "config_srcu_rodin": null,
+ "config_rcu_nocb_cpu_rodin": null,
+ "config_rcu_expedited_default_rodin": null,
+ "config_tasks_rcu_rodin": null,
+ "config_rcu_cpu_stall_timeout_rodin": null,
+ "componentes": [
+  {
+   "codigo": "rcu_tree",
+   "papel": "grace_period_geral",
+   "exige_grace_period_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "flavor_ativo_rodin": null,
+   "callbacks_rodin": null
+  },
+  {
+   "codigo": "srcu",
+   "papel": "grace_period_sleepable",
+   "exige_grace_period_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "flavor_ativo_rodin": null,
+   "callbacks_rodin": null
+  },
+  {
+   "codigo": "rcu_tasks",
+   "papel": "grace_period_tasks",
+   "exige_grace_period_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "flavor_ativo_rodin": null,
+   "callbacks_rodin": null
+  },
+  {
+   "codigo": "rcu_tasks_trace",
+   "papel": "grace_period_tasks_trace",
+   "exige_grace_period_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "flavor_ativo_rodin": null,
+   "callbacks_rodin": null
+  },
+  {
+   "codigo": "rcu_expedited",
+   "papel": "grace_period_acelerado",
+   "exige_grace_period_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "flavor_ativo_rodin": null,
+   "callbacks_rodin": null
+  },
+  {
+   "codigo": "rcu_nocb",
+   "papel": "offload_callbacks",
+   "exige_grace_period_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "flavor_ativo_rodin": null,
+   "callbacks_rodin": null
+  },
+  {
+   "codigo": "rcu_stall_detector",
+   "papel": "deteccao_stall",
+   "exige_grace_period_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "flavor_ativo_rodin": null,
+   "callbacks_rodin": null
+  }
+ ]
+}

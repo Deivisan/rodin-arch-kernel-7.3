@@ -1,0 +1,13 @@
+{
+ "lane": "w16-73-rcu16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "GRACE_PERIOD_SEM_REGISTRO_PERMITIDO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "limites.grace_period_sem_registro_permitido",
+  "valor": true
+ }
+}

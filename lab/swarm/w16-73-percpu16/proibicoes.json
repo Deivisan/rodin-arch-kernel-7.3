@@ -1,0 +1,86 @@
+{
+  "lane": "w16-73-percpu16",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "device": "rodin",
+  "rotulo": "NAO-FLASHABLE",
+  "flashable": false,
+  "executar": false,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "enable_liberado": false,
+  "prova_hw": 0,
+  "hw_validado_pct": 0,
+  "placar": "54/190",
+  "placar_delta": 0,
+  "acoes_permitidas": [],
+  "veredito": "NO_GO_PERCPU16",
+  "teto": "DESENHO_COMPLETO_PEDIR_REVISAO_ENABLE_PROIBIDO",
+  "proibicoes": [
+    {
+      "id": "PRESENCA_PERCPU_ALEGADA",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "ALOCACAO_ALEGADA",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "ALOCACAO_EXECUTADA",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "TAMANHO_ALINHAMENTO_INVENTADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "NR_CPUS_INVENTADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "CHUNK_FIRST_CHUNK_INVENTADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "UTILIZACAO_FRAGMENTACAO_INVENTADA",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "CPUHP_HOTPLUG_ALEGADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "THIS_CPU_ALEGADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "ESCREVER_SYSFS_PROC_PERCPU",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "COLETA_HW_NESTA_LANE",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "FLASH_REBOOT_UFS",
+      "bloqueada": true,
+      "autorizada": false
+    }
+  ],
+  "presenca_percpu": null,
+  "alocacao_alegada": false,
+  "alocacao_executada": false
+}

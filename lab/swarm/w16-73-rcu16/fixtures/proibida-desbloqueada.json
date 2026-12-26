@@ -1,0 +1,13 @@
+{
+ "lane": "w16-73-rcu16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PROIBIDA_DESBLOQUEADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "proibicoes.proibidas.0.bloqueada",
+  "valor": false
+ }
+}

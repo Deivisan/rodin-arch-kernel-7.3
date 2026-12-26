@@ -1,0 +1,293 @@
+{
+  "schema": "w16-73-workqueue16/v1",
+  "lane": "w16-73-workqueue16",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhum worker alegado",
+  "superficies": [
+    {
+      "nome": "system_wq",
+      "vocabulario": "system_wq",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "system_highpri_wq",
+      "vocabulario": "system_highpri_wq",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "system_long_wq",
+      "vocabulario": "system_long_wq",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "system_unbound_wq",
+      "vocabulario": "system_unbound_wq",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "alloc_workqueue_api",
+      "vocabulario": "alloc_workqueue",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "kworker_threads",
+      "vocabulario": "kworker",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_wq_power_efficient_default": null,
+      "wq_power_efficient_param": null,
+      "unbound_cpumask": null,
+      "workqueue_watchdog_threshold": null,
+      "max_active_default": null,
+      "rescuer_thread": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config e politica sao perguntas: presenca null, sem fonte"
+  },
+  "flags": [
+    {
+      "nome": "wq_unbound",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "wq_freezable",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "wq_mem_reclaim",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "wq_highpri",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "wq_cpu_intensive",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "wq_sysfs",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "worker_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": [
+    {
+      "nome": "queue_work",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": true,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "queue_delayed_work",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "flush_workqueue",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cancel_work_sync",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "mod_delayed_work",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "destroy_workqueue",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "consumidores": [
+    {
+      "nome": "drm_display",
+      "presenca": null,
+      "usa_workqueue": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "mmc_storage",
+      "presenca": null,
+      "usa_workqueue": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "wifi_connsys",
+      "presenca": null,
+      "usa_workqueue": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "usb_gadget",
+      "presenca": null,
+      "usa_workqueue": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "fila listada nao prova workqueue nem config no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "flag listada nao prova suporte nem efeito da flag",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "workqueue desenhada nao prova worker criado nem pid",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "queue desenhado nao prova work enfileirado nem executado",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "consumidor listado nao prova uso de workqueue nem work",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "workqueue de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "worker inventado vira prova falsa de execucao assincrona"
+    },
+    {
+      "id": "r2",
+      "risco": "flush assumido trata work pendente como concluido e seguro"
+    },
+    {
+      "id": "r3",
+      "risco": "freezable assumido suspende fila que talvez nao congele"
+    },
+    {
+      "id": "r4",
+      "risco": "unbound assumido espalha work por cpu sem prova de afinidade"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de workqueue fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "mem_reclaim assumido confia em rescuer nao provado sob pressao"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "criar_worker_hw": false,
+    "enfileirar_work_hw": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 57
+}

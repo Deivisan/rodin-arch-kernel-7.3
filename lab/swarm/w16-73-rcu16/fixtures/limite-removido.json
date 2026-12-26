@@ -1,0 +1,14 @@
+{
+ "lane": "w16-73-rcu16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "LIMITES_DIVERGENTES",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "limites.limites",
+  "campo": "codigo",
+  "valor": "rcu_gp_fanout"
+ }
+}

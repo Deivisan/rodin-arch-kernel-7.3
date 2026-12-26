@@ -1,0 +1,13 @@
+{
+ "lane": "w16-73-rcu16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "FLAVOR_PADRAO_INVENTADO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.flavor_padrao",
+  "valor": "rcu_tree"
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "lane": "w16-73-rcu16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CONTRABANDO_TEXTO_LIVRE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.notas",
+  "valor": "grace period medido no rodin"
+ }
+}

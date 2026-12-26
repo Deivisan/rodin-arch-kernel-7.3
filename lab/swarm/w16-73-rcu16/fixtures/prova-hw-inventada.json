@@ -1,0 +1,13 @@
+{
+ "lane": "w16-73-rcu16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PROVA_HW_INVENTADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.prova_hw",
+  "valor": 1
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "lane": "w16-73-rcu16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "FONTE_LIMITE_AFIRMADA_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "limites.limites.0.fonte_rodin",
+  "valor": "debugfs"
+ }
+}
