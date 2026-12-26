@@ -1,0 +1,85 @@
+{
+ "lane": "w15-73-fanotify15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_FANOTIFY15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "watcher_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Proibicoes bloqueadas; executar qualquer uma exige autorizacao explicita e prova.",
+ "proibidas": [
+  {
+   "codigo": "ALEGAR_CONFIG_NOTIFY_SEM_DEFCONFIG",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_WATCHER_ATIVO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CRIAR_WATCHER_NO_APARELHO_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ADICIONAR_MARK_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "RESPONDER_PERMISSAO_ALLOW_POR_PADRAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BLOQUEAR_ACESSO_VIA_PERMISSAO_SEM_DESENHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_LIMITE_SYSCTL",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AUMENTAR_LIMITE_SEM_MEDICAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IGNORAR_OVERFLOW_FILA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "USAR_DNOTIFY_COMO_PRINCIPAL",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONFUNDIR_INOTIFY_COM_PERMISSAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "VIGIAR_DIRETORIO_PRIVADO_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "LER_EVENTOS_DO_APARELHO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DESABILITAR_NOTIFY_EXISTENTE_SEM_PROVA",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "alegar_config",
+  "alegar_watcher",
+  "criar_watcher",
+  "adicionar_mark",
+  "responder_permissao",
+  "inventar_limite",
+  "aumentar_limite",
+  "ignorar_overflow",
+  "vigiar_diretorio_privado",
+  "ler_eventos_do_aparelho"
+ ]
+}

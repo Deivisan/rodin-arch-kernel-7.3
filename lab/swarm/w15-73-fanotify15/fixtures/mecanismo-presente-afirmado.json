@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-fanotify15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "MECANISMO_PRESENTE_AFIRMADO_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.mecanismos.1.presente_rodin",
+  "valor": true
+ }
+}

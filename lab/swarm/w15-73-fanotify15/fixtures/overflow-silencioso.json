@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-fanotify15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "OVERFLOW_SILENCIOSO_PERMITIDO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "limites.overflow_silencioso_permitido",
+  "valor": true
+ }
+}

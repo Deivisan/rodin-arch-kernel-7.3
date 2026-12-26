@@ -1,0 +1,124 @@
+{
+ "lane": "w15-73-audit15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_AUDIT15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "log_alegado": false,
+ "notas": "Matriz eixo x alvo apenas como desenho de auditoria; presenca e log null, nada conferido em hardware.",
+ "eixos": [
+  "presenca_null",
+  "log_nao_alegado",
+  "autorizacao_falsa",
+  "prova_hw_zero",
+  "veredito_no_go",
+  "tipo_estrito",
+  "notas_sem_contrabando",
+  "proibicoes_intactas"
+ ],
+ "matriz": [
+  {
+   "eixo": "presenca_null",
+   "alvo": "modelo",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "matriz",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "doc",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "log_nao_alegado",
+   "alvo": "modelo",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "log_nao_alegado",
+   "alvo": "fixture",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "log_nao_alegado",
+   "alvo": "doc",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "autorizacao_falsa",
+   "alvo": "checker",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "prova_hw_zero",
+   "alvo": "checker",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "veredito_no_go",
+   "alvo": "doc",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "tipo_estrito",
+   "alvo": "gen",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "notas_sem_contrabando",
+   "alvo": "fixture",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "proibicoes_intactas",
+   "alvo": "checker",
+   "presente_rodin": null,
+   "log": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  }
+ ]
+}

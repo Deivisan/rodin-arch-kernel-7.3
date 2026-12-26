@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-audit15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "LOG_ALEGADO_SEM_LOG",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.trecho_log",
+  "valor": "probe ok"
+ }
+}

@@ -1,0 +1,234 @@
+{
+  "lane": "w15-73-namespaces15",
+  "kernel": "7.3",
+  "dispositivo": "rodin",
+  "soc": "MT6899",
+  "flashable": false,
+  "authorizes": false,
+  "hw": 0,
+  "rc": 0,
+  "placar": {
+    "feitos": 54,
+    "total": 190
+  },
+  "gates": [
+    {
+      "gate": "G0",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G1",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G2",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G3",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G4",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G5",
+      "estado": "nao-cumprido"
+    }
+  ],
+  "gates_cumpridos": [],
+  "veredito": "bloqueado-nenhum-gate-cumprido-nao-flashable",
+  "presenca": {
+    "config_namespaces": null,
+    "config_uts_ns": null,
+    "config_ipc_ns": null,
+    "config_user_ns": null,
+    "config_pid_ns": null,
+    "config_net_ns": null,
+    "config_time_ns": null,
+    "suporte_criacao_namespace": null,
+    "suporte_entrada_namespace": null,
+    "proc_self_ns": null,
+    "sysctl_max_user_namespaces": null,
+    "user_ns_nao_privilegiado": null
+  },
+  "tipos": [
+    {
+      "ordem": 0,
+      "tipo": "mount",
+      "isola_desenho": "pontos-de-montagem",
+      "presenca": null,
+      "criado_agora": false,
+      "exige_gates": false
+    },
+    {
+      "ordem": 1,
+      "tipo": "uts",
+      "isola_desenho": "hostname-e-dominio",
+      "presenca": null,
+      "criado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 2,
+      "tipo": "ipc",
+      "isola_desenho": "sysv-ipc-e-posix-mq",
+      "presenca": null,
+      "criado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 3,
+      "tipo": "pid",
+      "isola_desenho": "numeracao-de-pids",
+      "presenca": null,
+      "criado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 4,
+      "tipo": "net",
+      "isola_desenho": "pilha-de-rede",
+      "presenca": null,
+      "criado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 5,
+      "tipo": "user",
+      "isola_desenho": "uid-gid-e-capacidades",
+      "presenca": null,
+      "criado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 6,
+      "tipo": "cgroup",
+      "isola_desenho": "vista-da-hierarquia-cgroup",
+      "presenca": null,
+      "criado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 7,
+      "tipo": "time",
+      "isola_desenho": "relogios-monotonico-e-boottime",
+      "presenca": null,
+      "criado_agora": false,
+      "exige_gates": true
+    }
+  ],
+  "container": {
+    "criado": false,
+    "quantidade_criada": 0,
+    "processo_em_namespace_novo": false,
+    "runtime": null,
+    "imagem": null,
+    "nome": null,
+    "id": null,
+    "rootfs": null,
+    "rede": null,
+    "pid_init": null
+  },
+  "relacao": {
+    "lane_cgroup_referencia": "w9-73-cgroup9",
+    "lane_lsm_referencia": "w9-73-lsm9",
+    "duplica_cgroup9": false,
+    "duplica_lsm9": false,
+    "namespace_eh_container": false,
+    "namespace_sozinho_eh_fronteira_seguranca": false,
+    "container_exige_mais_que_namespace": true,
+    "namespace_substitui_cgroup": false,
+    "namespace_substitui_lsm": false
+  },
+  "politica": {
+    "presenca_exige_conferencia": true,
+    "user_ns_exige_avaliacao_privilegio": true,
+    "mapeamento_uid_exige_revisao": true,
+    "rede_ns_exige_revisao": true,
+    "propagacao_mount_exige_revisao": true,
+    "container_agora_permitido": false,
+    "atalho_flash_permitido": false,
+    "atalho_boot_permitido": false
+  },
+  "decisao_desenho": [
+    {
+      "ordem": 0,
+      "cenario": "vista-de-montagem-separada",
+      "caminho_desenho": "mount-ns-candidato-teorico",
+      "cria_container_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 1,
+      "cenario": "hostname-separado",
+      "caminho_desenho": "uts-ns-candidato-teorico",
+      "cria_container_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 2,
+      "cenario": "rede-separada",
+      "caminho_desenho": "net-ns-candidato-teorico",
+      "cria_container_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 3,
+      "cenario": "mapeamento-uid-sem-privilegio",
+      "caminho_desenho": "user-ns-exige-avaliacao-reforcada",
+      "cria_container_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 4,
+      "cenario": "container-completo",
+      "caminho_desenho": "exige-conjunto-namespace-cgroup-lsm-com-gates",
+      "cria_container_no_desenho": true,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 5,
+      "cenario": "isolamento-urgente-sem-gates",
+      "caminho_desenho": "nenhum-atalho-bloqueado",
+      "cria_container_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    }
+  ],
+  "resumo": {
+    "tipos": 8,
+    "cenarios": 6,
+    "autorizados_agora": 0,
+    "namespaces_criados": 0,
+    "containers_criados": 0
+  },
+  "acoes_proibidas": [
+    "criar-namespace-agora",
+    "entrar-namespace-existente",
+    "criar-container-agora",
+    "user-ns-nao-privilegiado-sem-avaliacao",
+    "mapeamento-uid-sem-revisao",
+    "mount-ns-com-propagacao-sem-revisao",
+    "net-ns-com-rede-sem-revisao",
+    "namespace-como-fronteira-unica",
+    "namespace-como-atalho-flash",
+    "bypass-vbmeta",
+    "escrita-ufs",
+    "troca-slot"
+  ],
+  "acoes_agora": [],
+  "lacunas": [
+    "presenca de namespaces no 7.3/rodin nao conferida: null",
+    "nenhum namespace ou container criado nesta lane",
+    "user ns nao privilegiado e sysctl nao conferidos",
+    "namespace sozinho nao e fronteira de seguranca",
+    "cgroup e LSM sao das lanes de referencia, nao duplicados"
+  ]
+}

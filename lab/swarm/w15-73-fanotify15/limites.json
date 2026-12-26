@@ -1,0 +1,49 @@
+{
+ "lane": "w15-73-fanotify15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_FANOTIFY15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "watcher_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Limites genericos de desenho; valor e fonte no aparelho desconhecidos, overflow nunca silencioso.",
+ "overflow_silencioso_permitido": false,
+ "perda_evento_sem_registro_permitida": false,
+ "limites": [
+  {
+   "codigo": "inotify_max_user_watches",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "inotify_max_user_instances",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "inotify_max_queued_events",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "fanotify_max_user_groups",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "fanotify_max_user_marks",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  }
+ ]
+}

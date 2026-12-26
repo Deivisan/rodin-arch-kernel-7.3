@@ -1,0 +1,32 @@
+{
+ "lane": "w15-73-audit15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_AUDIT15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "log_alegado": false,
+ "notas": "Proibicoes intactas: auditoria offline nao promove veredito nem autoriza acao alguma.",
+ "proibidas": [
+  "afirmar_presenca_sem_prova_hw",
+  "afirmar_ausencia_sem_prova_hw",
+  "alegar_log_sem_log_real_anexado_e_auditavel",
+  "colar_trecho_de_dmesg_ou_console_em_notas",
+  "promover_veredito_por_auditoria_offline",
+  "autorizar_flash_probe_write_por_auditoria",
+  "tratar_pass_offline_como_prova_hw"
+ ],
+ "acoes_proibidas": [
+  "flash",
+  "probe",
+  "write",
+  "reboot",
+  "boot_log_capture"
+ ]
+}

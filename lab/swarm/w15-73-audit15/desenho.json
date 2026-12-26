@@ -1,0 +1,32 @@
+{
+ "lane": "w15-73-audit15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_AUDIT15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "log_alegado": false,
+ "notas": "Desenho auditado: presenca null honesto e nenhum log alegado, citado ou resumido.",
+ "presente_rodin": null,
+ "log": null,
+ "fonte_log": null,
+ "trecho_log": null,
+ "timestamp_log": null,
+ "auditoria_executada_hw": false,
+ "regras": [
+  "presenca_rodin_sempre_null_sem_prova_hw",
+  "ausencia_tambem_nao_afirmada_sem_prova_hw",
+  "log_nunca_alegado_citado_colado_ou_resumido",
+  "fonte_trecho_e_timestamp_de_log_sempre_null",
+  "notas_sem_trecho_de_log_nem_marcador_de_boot",
+  "tipo_estrito_sem_string_false_nem_bool_como_int",
+  "authorizes_e_prova_hw_nunca_promovidos_por_auditoria",
+  "auditoria_de_desenho_nao_e_prova_de_hardware"
+ ]
+}

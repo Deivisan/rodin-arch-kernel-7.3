@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-fanotify15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "LIMITES_DIVERGENTES",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "limites.limites",
+  "campo": "codigo",
+  "valor": "fanotify_max_user_marks"
+ }
+}

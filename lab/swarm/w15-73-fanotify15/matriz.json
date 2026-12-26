@@ -1,0 +1,57 @@
+{
+ "lane": "w15-73-fanotify15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_FANOTIFY15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "watcher_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Matriz generica de desenho; config e presenca no aparelho desconhecidas, nenhum watcher alegado.",
+ "config_fanotify_rodin": null,
+ "config_inotify_user_rodin": null,
+ "config_dnotify_rodin": null,
+ "config_fanotify_access_permissions_rodin": null,
+ "mecanismos": [
+  {
+   "codigo": "fsnotify_backend",
+   "papel": "infra_comum",
+   "suporta_permissao_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "watchers_rodin": null,
+   "marks_rodin": null
+  },
+  {
+   "codigo": "fanotify",
+   "papel": "mount_filesystem_inode",
+   "suporta_permissao_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "watchers_rodin": null,
+   "marks_rodin": null
+  },
+  {
+   "codigo": "inotify",
+   "papel": "inode_diretorio_arquivo",
+   "suporta_permissao_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "watchers_rodin": null,
+   "marks_rodin": null
+  },
+  {
+   "codigo": "dnotify",
+   "papel": "diretorio_legado",
+   "suporta_permissao_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "watchers_rodin": null,
+   "marks_rodin": null
+  }
+ ]
+}

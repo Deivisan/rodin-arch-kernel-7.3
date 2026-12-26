@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-fanotify15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CROSS_OVERFLOW_SEM_PROIBICAO",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "proibicoes.proibidas",
+  "campo": "codigo",
+  "valor": "IGNORAR_OVERFLOW_FILA"
+ }
+}

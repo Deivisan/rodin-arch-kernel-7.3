@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-audit15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "REGRAS_DIVERGENTES",
+ "mutacao": {
+  "op": "remove_valor",
+  "caminho": "desenho.regras",
+  "valor": "log_nunca_alegado_citado_colado_ou_resumido"
+ }
+}
