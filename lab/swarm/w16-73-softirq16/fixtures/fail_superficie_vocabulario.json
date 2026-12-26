@@ -1,0 +1,349 @@
+{
+  "schema": "w16-73-softirq16/v1",
+  "lane": "w16-73-softirq16",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhuma contagem nem latencia medida alegada",
+  "superficies": [
+    {
+      "nome": "proc_softirqs",
+      "vocabulario": "x",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_stat_softirq",
+      "vocabulario": "/proc/stat linha softirq",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "trace_softirq",
+      "vocabulario": "trace events irq/softirq_entry e softirq_exit",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "threads_ksoftirqd",
+      "vocabulario": "threads ksoftirqd por CPU na lista de processos",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "dmesg_softirq",
+      "vocabulario": "linhas softirq/ksoftirqd no log do kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_cmdline",
+      "vocabulario": "/proc/cmdline parametro threadirqs candidato",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_preempt_rt": null,
+      "config_preempt_dynamic": null,
+      "config_threadirqs": null,
+      "config_irq_time_accounting": null,
+      "config_trace_irqflags": null,
+      "config_debug_atomic_sleep": null,
+      "config_rcu_nocb_cpu": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config candidata e pergunta: presenca null, sem fonte"
+  },
+  "vetores": [
+    {
+      "nome": "hi",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "timer",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "net_tx",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "net_rx",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "block",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "irq_poll",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "tasklet",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "sched",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "hrtimer",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "rcu",
+      "presenca": null,
+      "contagem": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "tasklets": [
+    {
+      "nome": "tasklet_classico",
+      "presenca": null,
+      "pendente": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "tasklet_hi",
+      "presenca": null,
+      "pendente": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "tasklet_por_cpu",
+      "presenca": null,
+      "pendente": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "tasklet_threaded_candidato",
+      "presenca": null,
+      "pendente": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "metricas": [
+    {
+      "nome": "contagem_por_vetor",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "contagem_por_cpu",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "latencia_entrada",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "latencia_execucao",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "latencia_agendamento_tasklet",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "tempo_ksoftirqd",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "backlog_tasklet",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": {
+    "celulas": {
+      "raise_softirq": null,
+      "schedule_tasklet": null,
+      "hi_schedule_tasklet": null,
+      "kill_tasklet": null,
+      "disable_enable_tasklet": null,
+      "fallback_ksoftirqd": null,
+      "restart_por_backlog": null,
+      "evidencia_ref": null
+    },
+    "executado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de operacao apenas: nada disparado, nada executado alegado, sem latencia alegada"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova presenca nem contador legivel",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "vetor nomeado nao prova vetor ativo nem contagem no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "tasklet desenhado nao prova tasklet registrado nem pendente",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "operacao desenhada nao prova raise nem schedule executado",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "config candidata nao prova valor compilado nem cmdline real",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "softirq de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "latencia inventada vira promessa falsa de tempo real"
+    },
+    {
+      "id": "r2",
+      "risco": "contagem chutada mascara vetor quente e CPU saturada"
+    },
+    {
+      "id": "r3",
+      "risco": "tasklet assumido promete bottom-half que talvez nao exista"
+    },
+    {
+      "id": "r4",
+      "risco": "ksoftirqd assumido esconde backlog e restart sem fonte"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de softirq fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "threadirqs de outro aparelho tratado como cmdline do rodin"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_softirq_hw": false,
+    "disparar_softirq": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 76
+}
