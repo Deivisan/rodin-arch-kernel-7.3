@@ -53,12 +53,11 @@ static int mt6899_scp_validate(struct device *dev,
 	if (!data || data->num_irqs != MT6899_SCP_NUM_IRQS ||
 	    data->num_mbox != MT6899_SCP_NUM_MBOX ||
 	    data->core_nums != MT6899_SCP_CORE_NUMS ||
-	    data->fw_sram_size > MT6899_SCP_SRAM_SIZE)
+	    data->twohart != MT6899_SCP_TWOHART ||
+	    data->fw_sram_size != MT6899_SCP_FW_SRAM_SIZE ||
+	    data->fw_sram_size > MT6899_SCP_SRAM_SIZE ||
+	    data->fw_dram_size != MT6899_SCP_FW_DRAM_SIZE)
 		return -EINVAL;
-
-	/* Firmware contract not ported: refuse to bind. */
-	if (!data->host_to_scp_reg || !data->ipi_buf_offset)
-		return -ENODEV;
 
 	num_irqs = platform_irq_count(to_platform_device(dev));
 	if (num_irqs != (int)data->num_irqs)
@@ -75,6 +74,14 @@ static int mt6899_scp_validate(struct device *dev,
 				     &mbox_count) ||
 	    mbox_count != data->num_mbox)
 		return -EINVAL;
+
+	/*
+	 * Shape proven against the DTS; only now refuse to bind:
+	 * the tinysys firmware contract is not ported, so no
+	 * ioremap, firmware request, IPI or SCP reset may happen.
+	 */
+	if (!data->host_to_scp_reg || !data->ipi_buf_offset)
+		return -ENODEV;
 
 	return 0;
 }

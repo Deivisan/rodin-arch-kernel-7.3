@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lane12: fonte unica defconfig x 21 fragmentos, checker lane07 PASS.
+"""Lane12: fonte unica defconfig x 22 fragmentos, checker lane07 PASS.
 
 NAO-FLASHABLE, HW=0. Inclui mutacao: reverter qualquer uma das 11
 divergencias (10 simbolos; THERMAL_NETLINK em 2 fragmentos) ou religar
@@ -26,6 +26,7 @@ RECONCILIADO = {
     "I2C_MT65XX": ("m", ["rodin-73-i2c-spi.config"]),
     "SPI_MT65XX": ("m", ["rodin-73-i2c-spi.config"]),
     "IIO": ("n", ["rodin-73-scp-sensorhub.config"]),
+    "INTERCONNECT": ("n", ["rodin-73-interconnect.config"]),
 }
 CASCATA_IIO = ["MAX9611", "MEDIATEK_MT6577_AUXADC", "TI_ADS1015",
                "XILINX_XADC", "IIO_CROS_EC_SENSORS_CORE",
@@ -63,9 +64,9 @@ class Lane12(unittest.TestCase):
         self.assertIn("PASS", out)
         self.assertIn("perigosos_on=0", out)
 
-    def test_21_fragmentos_e_11_espelhos(self):
+    def test_22_fragmentos_e_12_espelhos(self):
         frags = sorted(CONFIGS.glob("rodin-73-*.config"))
-        self.assertEqual(len(frags), 21)
+        self.assertEqual(len(frags), 22)
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
         espelhos = 0
@@ -76,7 +77,7 @@ class Lane12(unittest.TestCase):
                 self.assertEqual(fdup, [], name)
                 self.assertEqual(fd.get(sym), val, f"{name} {sym}")
                 espelhos += 1
-        self.assertEqual(espelhos, 11)
+        self.assertEqual(espelhos, 12)
 
     def test_cascata_iio_e_perigosos_off(self):
         d, _ = parse(DEFCONFIG)

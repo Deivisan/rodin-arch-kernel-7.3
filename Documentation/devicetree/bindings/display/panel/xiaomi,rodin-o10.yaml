@@ -110,6 +110,11 @@ properties:
 
   display-timings: false
 
+  # Lane1796: panel-common.yaml descreve backlight; sem HW de
+  # brilho medido (sem no, sem rail/PWM provado) fica proibido,
+  # nao apenas ausente. Remover so com medicao + driver.
+  backlight: false
+
   status:
     enum:
       - disabled

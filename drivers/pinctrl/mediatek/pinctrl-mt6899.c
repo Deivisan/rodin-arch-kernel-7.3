@@ -201,6 +201,35 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 	}
 
 	/*
+	 * Triple-claim guard for 0x10005000: the vendor gpio record
+	 * (mediatek,gpio, nested under this node) and the connsys
+	 * window describe the same base as reg[0] "gpio".  This
+	 * driver does not parse mediatek,eint and must never run
+	 * beside an enabled compatible child (pinmux groups carry
+	 * no compatible); either drift is a double-claim, refuse
+	 * before the terminal -ENODEV below.
+	 */
+	if (of_property_present(pdev->dev.of_node, "mediatek,eint")) {
+		dev_err(&pdev->dev,
+			"mediatek,eint present but EINT not ported, refusing\n");
+		return -EINVAL;
+	}
+	{
+		struct device_node *child;
+
+		for_each_child_of_node(pdev->dev.of_node, child) {
+			if (of_property_present(child, "compatible") &&
+			    of_device_is_available(child)) {
+				dev_err(&pdev->dev,
+					"enabled compatible child %pOF double-claims 0x10005000, refusing\n",
+					child);
+				of_node_put(child);
+				return -EINVAL;
+			}
+		}
+	}
+
+	/*
 	 * The IOCFG map must cover every pin exactly once with a
 	 * real IOCFG window: 0 is the gpio block (mode/dir/di/do
 	 * live there, IOCFG fields never do in vendor) and >=

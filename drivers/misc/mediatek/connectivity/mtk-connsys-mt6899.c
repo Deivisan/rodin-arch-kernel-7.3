@@ -26,56 +26,33 @@
 #include "mtk-connsys-mt6899.h"
 
 static const struct mtk_connsys_reg_window mt6899_connsys_regs[] = {
-	[MT6899_CONNSYS_CONN_INFRA_RGU_ON] =
-		{ "conn_infra_rgu_on", 0x18000000, 0x480 },
-	[MT6899_CONNSYS_INFRACFG_AO] =
-		{ "infracfg_ao", 0x10001000, 0xf64 },
-	[MT6899_CONNSYS_GPIO] =
-		{ "gpio", 0x10005000, 0xa7c },
-	[MT6899_CONNSYS_IOCFG_RT] =
-		{ "iocfg_rt", 0x11b50000, 0xa04 },
-	[MT6899_CONNSYS_CONN_INFRA_CFG_ON] =
-		{ "conn_infra_cfg_on", 0x18001000, 0x658 },
-	[MT6899_CONNSYS_CONN_WT_SLP_CTL] =
-		{ "conn_wt_slp_ctl_reg", 0x18003000, 0x204 },
-	[MT6899_CONNSYS_CONN_INFRA_BUS_CR_ON] =
-		{ "conn_infra_bus_cr_on", 0x1800e000, 0x124 },
-	[MT6899_CONNSYS_CONN_INFRA_CFG] =
-		{ "conn_infra_cfg", 0x18011000, 0x138 },
-	[MT6899_CONNSYS_CONN_INFRA_CLKGEN_TOP] =
-		{ "conn_infra_clkgen_top", 0x18012000, 0x98 },
-	[MT6899_CONNSYS_CONN_VON_BUS_BCRM] =
-		{ "conn_von_bus_bcrm", 0x18020000, 0x4c },
-	[MT6899_CONNSYS_CONN_DBG_CTL] =
-		{ "conn_dbg_ctl", 0x18023000, 0x1000 },
-	[MT6899_CONNSYS_CONN_INFRA_ON_BUS_BCRM] =
-		{ "conn_infra_on_bus_bcrm", 0x1803b000, 0x18 },
-	[MT6899_CONNSYS_CONN_THERM_CTL] =
-		{ "conn_therm_ctl", 0x18040000, 0x2c },
-	[MT6899_CONNSYS_CONN_AFE_CTL] =
-		{ "conn_afe_ctl", 0x18041000, 0x164 },
-	[MT6899_CONNSYS_CONN_RF_SPI_MST] =
-		{ "conn_rf_spi_mst_reg", 0x18042000, 0x324 },
-	[MT6899_CONNSYS_CONN_INFRA_BUS_CR] =
-		{ "conn_infra_bus_cr", 0x1804b000, 0x414 },
-	[MT6899_CONNSYS_CONN_INFRA_OFF_DEBUG_CTRL_AO] =
-		{ "conn_infra_off_debug_ctrl_ao", 0x1804d000, 0x41c },
-	[MT6899_CONNSYS_CONN_INFRA_OFF_BUS_BCRM] =
-		{ "conn_infra_off_bus_bcrm", 0x1804f000, 0x148 },
-	[MT6899_CONNSYS_CONN_INFRA_SYSRAM_SW_CR] =
-		{ "conn_infra_sysram_sw_cr", 0x18053800, 0x1000 },
-	[MT6899_CONNSYS_CONN_HOST_CSR_TOP] =
-		{ "conn_host_csr_top", 0x18060000, 0xbf8 },
-	[MT6899_CONNSYS_CONN_SEMAPHORE] =
-		{ "conn_semaphore", 0x18070000, 0x8004 },
-	[MT6899_CONNSYS_SPM] =
-		{ "spm", 0x1c001000, 0xfb0 },
-	[MT6899_CONNSYS_TOP_RGU] =
-		{ "top_rgu", 0x1c00a000, 0x51c },
-	[MT6899_CONNSYS_CCIF_WF2AP_SWIRQ] =
-		{ "ccif_wf2ap_swirq", 0x1803c000, 0x34 },
-	[MT6899_CONNSYS_CCIF_BGF2AP_SWIRQ] =
-		{ "ccif_bgf2ap_swirq", 0x1803e000, 0x34 },
+	[MT6899_CONNSYS_CONN_INFRA_RGU_ON] = { "conn_infra_rgu_on", 0x18000000, 0x480 },
+	[MT6899_CONNSYS_INFRACFG_AO] = { "infracfg_ao", 0x10001000, 0xf64 },
+	[MT6899_CONNSYS_GPIO] = { "gpio", 0x10005000, 0xa7c },
+	[MT6899_CONNSYS_IOCFG_RT] = { "iocfg_rt", 0x11b50000, 0xa04 },
+	[MT6899_CONNSYS_CONN_INFRA_CFG_ON] = { "conn_infra_cfg_on", 0x18001000, 0x658 },
+	[MT6899_CONNSYS_CONN_WT_SLP_CTL] = { "conn_wt_slp_ctl_reg", 0x18003000, 0x204 },
+	[MT6899_CONNSYS_CONN_INFRA_BUS_CR_ON] = { "conn_infra_bus_cr_on", 0x1800e000, 0x124 },
+	[MT6899_CONNSYS_CONN_INFRA_CFG] = { "conn_infra_cfg", 0x18011000, 0x138 },
+	[MT6899_CONNSYS_CONN_INFRA_CLKGEN_TOP] = { "conn_infra_clkgen_top", 0x18012000, 0x98 },
+	[MT6899_CONNSYS_CONN_VON_BUS_BCRM] = { "conn_von_bus_bcrm", 0x18020000, 0x4c },
+	[MT6899_CONNSYS_CONN_DBG_CTL] = { "conn_dbg_ctl", 0x18023000, 0x1000 },
+	[MT6899_CONNSYS_CONN_INFRA_ON_BUS_BCRM] = { "conn_infra_on_bus_bcrm", 0x1803b000, 0x18 },
+	[MT6899_CONNSYS_CONN_THERM_CTL] = { "conn_therm_ctl", 0x18040000, 0x2c },
+	[MT6899_CONNSYS_CONN_AFE_CTL] = { "conn_afe_ctl", 0x18041000, 0x164 },
+	[MT6899_CONNSYS_CONN_RF_SPI_MST] = { "conn_rf_spi_mst_reg", 0x18042000, 0x324 },
+	[MT6899_CONNSYS_CONN_INFRA_BUS_CR] = { "conn_infra_bus_cr", 0x1804b000, 0x414 },
+	[MT6899_CONNSYS_CONN_INFRA_OFF_DEBUG_CTRL_AO] = {
+		"conn_infra_off_debug_ctrl_ao", 0x1804d000, 0x41c },
+	[MT6899_CONNSYS_CONN_INFRA_OFF_BUS_BCRM] = { "conn_infra_off_bus_bcrm", 0x1804f000, 0x148 },
+	[MT6899_CONNSYS_CONN_INFRA_SYSRAM_SW_CR] = {
+		"conn_infra_sysram_sw_cr", 0x18053800, 0x1000 },
+	[MT6899_CONNSYS_CONN_HOST_CSR_TOP] = { "conn_host_csr_top", 0x18060000, 0xbf8 },
+	[MT6899_CONNSYS_CONN_SEMAPHORE] = { "conn_semaphore", 0x18070000, 0x8004 },
+	[MT6899_CONNSYS_SPM] = { "spm", 0x1c001000, 0xfb0 },
+	[MT6899_CONNSYS_TOP_RGU] = { "top_rgu", 0x1c00a000, 0x51c },
+	[MT6899_CONNSYS_CCIF_WF2AP_SWIRQ] = { "ccif_wf2ap_swirq", 0x1803c000, 0x34 },
+	[MT6899_CONNSYS_CCIF_BGF2AP_SWIRQ] = { "ccif_bgf2ap_swirq", 0x1803e000, 0x34 },
 };
 
 static const struct mtk_connsys_fem_id mt6899_connsys_fem_ids[] = {

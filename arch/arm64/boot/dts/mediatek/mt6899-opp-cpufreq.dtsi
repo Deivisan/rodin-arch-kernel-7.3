@@ -35,89 +35,100 @@
  * curve-adj-base=<&curve_adj> and proc1..4-supply
  * (mt6319_7_vbuck1 / mt6319_8_vbuck1 / mt6319_6_vbuck3 /
  * mt6319_7_vbuck1 for L/M/B/DSU).
+ *
+ * Este fragmento abre / { soc { ... } } ele mesmo (como
+ * mt6899-clocks.dtsi): incluir so no nivel raiz de
+ * mt6899-rodin.dts, nunca dentro do soc{} de mt6899.dtsi,
+ * senao os nos caem em /soc/soc e nenhum consumidor os ve.
+ * Sem o include os nos nem entram no DTB e o dtc/CI nunca
+ * valida este arquivo (era o furo: nos soltos fora de /).
  */
 
-/*
- * Vendor: performance-controller@c0dd360, 3 domains of 0x120.
- * SoC-specific compatible: the base mediatek,cpufreq-hw binding
- * allows at most 2 reg entries and its driver data reads
- * REG_FREQ_LATENCY at 0x110, while MT6899 has 3 domains and the
- * vendor driver reads latency at 0x114 and writes target
- * frequencies (not LUT indices) to PERF_STATE.  See
- * drivers/cpufreq/mediatek-cpufreq-hw.c cpufreq_mtk_mt6899_variant
- * and Documentation/devicetree/bindings/cpufreq/
- * mediatek,mt6899-cpufreq-hw.yaml.
- */
-performance: performance-controller@c0dd360 {
-	compatible = "mediatek,mt6899-cpufreq-hw";
-	reg = <0 0x0c0dd360 0 0x120>,
-	      <0 0x0c0dd480 0 0x120>,
-	      <0 0x0c0dd5a0 0 0x120>;
-	reg-names = "performance-domain0",
-		    "performance-domain1",
-		    "performance-domain2";
-	#performance-domain-cells = <1>;
-	status = "disabled";
-};
+/ {
+	soc {
+	/*
+	 * Vendor: performance-controller@c0dd360, 3 domains of 0x120.
+	 * SoC-specific compatible: the base mediatek,cpufreq-hw binding
+	 * allows at most 2 reg entries and its driver data reads
+	 * REG_FREQ_LATENCY at 0x110, while MT6899 has 3 domains and the
+	 * vendor driver reads latency at 0x114 and writes target
+	 * frequencies (not LUT indices) to PERF_STATE.  See
+	 * drivers/cpufreq/mediatek-cpufreq-hw.c cpufreq_mtk_mt6899_variant
+	 * and Documentation/devicetree/bindings/cpufreq/
+	 * mediatek,mt6899-cpufreq-hw.yaml.
+	 */
+	performance: performance-controller@c0dd360 {
+		compatible = "mediatek,mt6899-cpufreq-hw";
+		reg = <0 0x0c0dd360 0 0x120>,
+		      <0 0x0c0dd480 0 0x120>,
+		      <0 0x0c0dd5a0 0 0x120>;
+		reg-names = "performance-domain0",
+			    "performance-domain1",
+			    "performance-domain2";
+		#performance-domain-cells = <1>;
+		status = "disabled";
+	};
 
-/*
- * Vendor cpuhvfs (cpufreq-hybrid).  Note the vendor ships 4 reg
- * windows but only 3 reg-names (USRAM/CSRAM/ESRAM); kept verbatim
- * and flagged here rather than silently "fixed" with a guessed
- * fourth name.
- */
-cpuhvfs: cpuhvfs@c0de750 {
-	compatible = "mediatek,cpufreq-hybrid";
-	reg = <0 0x0c0de750 0 0xc00>,
-	      <0 0x0c0dd350 0 0x1400>,
-	      <0 0x0c0d3800 0 0x3b0>,
-	      <0 0x0c0df290 0 0xc0>;
-	reg-names = "USRAM", "CSRAM", "ESRAM";
-	cslog-range = <0x03d0>, <0x0fa0>;
-	tbl-off = <4>, <76>, <148>, <220>;
-	mcucfg-ver = <0>;
-	pll-con = <0x40c>, <0x80c>, <0xc0c>, <0x00c>;
-	clk-div = <0x10c>, <0x118>, <0x124>, <0x100>;
-	status = "disabled";
-};
+	/*
+	 * Vendor cpuhvfs (cpufreq-hybrid).  Note the vendor ships 4 reg
+	 * windows but only 3 reg-names (USRAM/CSRAM/ESRAM); kept verbatim
+	 * and flagged here rather than silently "fixed" with a guessed
+	 * fourth name.
+	 */
+	cpuhvfs: cpuhvfs@c0de750 {
+		compatible = "mediatek,cpufreq-hybrid";
+		reg = <0 0x0c0de750 0 0xc00>,
+		      <0 0x0c0dd350 0 0x1400>,
+		      <0 0x0c0d3800 0 0x3b0>,
+		      <0 0x0c0df290 0 0xc0>;
+		reg-names = "USRAM", "CSRAM", "ESRAM";
+		cslog-range = <0x03d0>, <0x0fa0>;
+		tbl-off = <4>, <76>, <148>, <220>;
+		mcucfg-ver = <0>;
+		pll-con = <0x40c>, <0x80c>, <0xc0c>, <0x00c>;
+		clk-div = <0x10c>, <0x118>, <0x124>, <0x100>;
+		status = "disabled";
+	};
 
-/* Vendor syscon windows cpuhvfs points at; disabled, no driver. */
-cpu_mcucfg: mcusys-ao-cfg@c000000 {
-	reg = <0 0x0c000000 0 0x10000>;
-	status = "disabled";
-};
+	/* Vendor syscon windows cpuhvfs points at; disabled, no driver. */
+	cpu_mcucfg: mcusys-ao-cfg@c000000 {
+		reg = <0 0x0c000000 0 0x10000>;
+		status = "disabled";
+	};
 
-cpu_pll: mcusys-pll1u-top@c030000 {
-	reg = <0 0x0c030000 0 0x1000>;
-	status = "disabled";
-};
+	cpu_pll: mcusys-pll1u-top@c030000 {
+		reg = <0 0x0c030000 0 0x1000>;
+		status = "disabled";
+	};
 
-csram_sys: csram-sysram@11bc00 {
-	reg = <0 0x0011bc00 0 0x1400>;
-	status = "disabled";
-};
+	csram_sys: csram-sysram@11bc00 {
+		reg = <0 0x0011bc00 0 0x1400>;
+		status = "disabled";
+	};
 
-curve_adj: curve-adjust@c0dfd80 {
-	reg = <0 0x0c0dfd80 0 0x280>;
-	status = "disabled";
-};
+	curve_adj: curve-adjust@c0dfd80 {
+		reg = <0 0x0c0dfd80 0 0x280>;
+		status = "disabled";
+	};
 
-/*
- * Vendor FDVFS block, separate from the performance controller
- * (unlike MT8196, where it is the first reg of that node).
- * reg[0]: per-CPU FDVFS request registers (cpu * 4, freq / 26000)
- * reg[1]: CCI FDVFS request register
- * reg[2]: support register, magic 0xABCD0001 when FDVFS is live
- * (vendor mediatek-cpufreq-hw_fdvfs.{c,h}: FDVFS_REG/FDVFS_CCI_REG/
- * FDVFS_SUPPORT).  Whether the magic is present on rodin is a
- * hardware question that has not been measured; until it is, this
- * stays disabled and the driver uses the PERF_STATE frequency
- * path.  No upstream binding/driver consumes this node yet.
- */
-fdvfs: fdvfs@c068200 {
-	compatible = "mediatek,fdvfs";
-	reg = <0 0x0c068200 0 0x20>,
-	      <0 0x0c068220 0 0x4>,
-	      <0 0x0c0de474 0 0x4>;
-	status = "disabled";
+	/*
+	 * Vendor FDVFS block, separate from the performance controller
+	 * (unlike MT8196, where it is the first reg of that node).
+	 * reg[0]: per-CPU FDVFS request registers (cpu * 4, freq / 26000)
+	 * reg[1]: CCI FDVFS request register
+	 * reg[2]: support register, magic 0xABCD0001 when FDVFS is live
+	 * (vendor mediatek-cpufreq-hw_fdvfs.{c,h}: FDVFS_REG/FDVFS_CCI_REG/
+	 * FDVFS_SUPPORT).  Whether the magic is present on rodin is a
+	 * hardware question that has not been measured; until it is, this
+	 * stays disabled and the driver uses the PERF_STATE frequency
+	 * path.  No upstream binding/driver consumes this node yet.
+	 */
+	fdvfs: fdvfs@c068200 {
+		compatible = "mediatek,fdvfs";
+		reg = <0 0x0c068200 0 0x20>,
+		      <0 0x0c068220 0 0x4>,
+		      <0 0x0c0de474 0 0x4>;
+		status = "disabled";
+	};
+	};
 };

@@ -40,6 +40,16 @@
 # not just three; banned-call scan covers the *_relaxed/_nowait/
 # clk_prepare_enable/of_platform_populate variants and the header.
 #
+# Lane1812 hardening (each was a demonstrated bypass): the BT flip
+# scan is the whole anchored family ^CONFIG_BT(_[A-Z0-9]+)*=[ym]$,
+# not a hand list -- BT_MTK/BT_MTKSDIO/BT_MTKUART (the MT6899 combo
+# transports), BT_BREDR/BT_6LOWPAN/BT_MSFTEXT/BT_AOSPEXT and any
+# future BT_* enabled in any config file is a flip, while BTRFS_FS
+# and BLK_WBT do not match.  Those seven are also pinned off
+# explicitly in rodin_defconfig and seed-off.config.  A pinned-off
+# line only counts anchored ^# CONFIG_<sym> is not set$ exactly:
+# the same text inside a longer comment is not a pin.
+#
 # Usage: check-rodin-connsys-disabled.py [tree-root]
 #   tree-root defaults to the parent of this script's directory.
 # Exit 0 = PASS (fail-closed state intact), 1 = FAIL with reasons.
@@ -58,6 +68,7 @@ MAKEFILE_FRAG = ("drivers/misc/mediatek/connectivity/"
                  "Makefile.mt6899-connsys")
 CONFIGS_DIR = "arch/arm64/configs"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
+SEED_OFF = "arch/arm64/configs/seed-off.config"
 FRAG_COMBO = "arch/arm64/configs/rodin-73-connsys.config"
 FRAG_DRIVER = "arch/arm64/configs/rodin-73-connsys-driver.config"
 
@@ -80,14 +91,35 @@ PINNED_OFF = [
     ("CFG80211", DEFCONFIG),
     ("MAC80211", DEFCONFIG),
     ("WLAN_VENDOR_MEDIATEK", DEFCONFIG),
+    # lane1761: mini-build so usa rodin_defconfig (fragmentos nao sao
+    # mesclados); pin do combo tem que existir nele tambem.
+    ("MTK_COMBO", DEFCONFIG),
+    ("MTK_COMBO_CHIP_CONSYS_6899", DEFCONFIG),
+    ("MTK_CONNSYS_MT6899", DEFCONFIG),
 ]
-# symbols whose enablement counts as a flip wherever they appear
+# BT family members that must be pinned off explicitly in both the
+# defconfig and its seed-off mirror: the MediaTek combo transports
+# plus the core features a BT=y flip would drag in.  Enablement of
+# any BT_* anywhere is already a flip (BT_FLIP_RE below); these pins
+# make the off state deliberate and greppable, not just absent.
+BT_PINNED_OFF = ["BT_BREDR", "BT_6LOWPAN", "BT_MSFTEXT", "BT_AOSPEXT",
+                 "BT_MTK", "BT_MTKSDIO", "BT_MTKUART"]
+PINNED_OFF += [(sym, rel) for rel in (DEFCONFIG, SEED_OFF)
+               for sym in BT_PINNED_OFF]
+# Non-BT symbols whose enablement counts as a flip wherever they
+# appear.  BT itself and every BT_* are covered by BT_FLIP_RE: a
+# hand list silently misses the next transport/feature symbol.
 FLIP_SYMBOLS = [
     "MTK_COMBO", "MTK_COMBO_CHIP_CONSYS_6899", "MTK_CONNSYS_MT6899",
-    "CFG80211", "MAC80211", "BT", "WLAN_VENDOR_MEDIATEK",
-    "BT_HCIBTUSB_MTK", "BT_HCIUART", "BT_HCIBTUSB", "BT_HCIBTSDIO",
+    "CFG80211", "MAC80211", "WLAN_VENDOR_MEDIATEK",
 ]
-CONFIG_FILES = [DEFCONFIG, FRAG_COMBO, FRAG_DRIVER]
+# Anchored whole-line: CONFIG_BT=y, CONFIG_BT_MTK=m, ...  The
+# (_[A-Z0-9]+)* tail is what keeps CONFIG_BTRFS_FS=m and
+# CONFIG_BLK_WBT=y from matching.  A trailing comment still counts
+# as enabled (fail closed), spaces around '=' too.
+BT_FLIP_RE = re.compile(
+    r"^CONFIG_(BT(?:_[A-Z0-9]+)*)\s*=\s*[ym](?:\s+#.*)?\s*$", re.M)
+CONFIG_FILES = [DEFCONFIG, SEED_OFF, FRAG_COMBO, FRAG_DRIVER]
 # Prefix patterns: clk_prepare_enable(), writel_relaxed(),
 # request_firmware_nowait(), ioremap_wc() etc. must not slip past a
 # scan for the plain names.  of_platform_populate() would instantiate
@@ -413,12 +445,17 @@ def check(root):
               for name, present in wiring.items() if present]
 
     for sym, rel in PINNED_OFF:
-        if f"# CONFIG_{sym} is not set" not in configs[rel]:
+        # Anchored exact line only: "# nota: # CONFIG_BT is not set"
+        # or a trailing-comment variant is prose, not a pin.
+        if not re.search(rf"^# CONFIG_{sym} is not set$",
+                         configs[rel], re.M):
             flips.append(f"CONFIG_{sym} not pinned off in {rel}")
     for rel, text in configs.items():
         for sym in FLIP_SYMBOLS:
             if re.search(rf"^CONFIG_{sym}=[ym]\s*$", text, re.M):
                 flips.append(f"CONFIG_{sym} enabled in {rel}")
+        for sym in BT_FLIP_RE.findall(text):
+            flips.append(f"CONFIG_{sym} enabled in {rel}")
 
     if not flips:
         # Fail-closed state: probe must still refuse and touch nothing.

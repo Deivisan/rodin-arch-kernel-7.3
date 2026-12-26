@@ -18,6 +18,9 @@ driver I2C gt9xx upstream, nao e a peca, e era o unico touch =y do
 defconfig (heranca seed GKI) contra a politica (IRQ storm GPIO9:
 controller que storma tem que ser descarregavel sem reboot).
 Nenhum driver de touch =y; BERLIN_I2C off (sem fiacao I2C no rodin);
+backlight PWM/GPIO e PWM_MTK_DISP off nas duas fontes (lane1796:
+nenhum no backlight no DTS nem prop no binding do painel O10, mas
+os modulos genericos =m probariam um no enabled solto);
 FT3683G (2a fonte) =m; DSI/DPHY locais off (fail-closed, DTS
 disabled); AW21024 =m. Simbolo promptless/select nunca vai em linha
 direta (GOODIX_BERLIN_CORE, GENERIC_PHY*): savedefconfig omite e
@@ -41,18 +44,46 @@ SUPERSEDED = (
 )
 # Simbolos locais: Kconfig fragment nesta arvore, nao vanilla.
 LOCAL = {
-    "TOUCHSCREEN_FOCALTECH_FT3683G": "m",
     "DRM_MEDIATEK_DSI_MT6899": "n",
+    "TOUCHSCREEN_FOCALTECH_FT3683G": "m",
     "PHY_MTK_MIPI_DPHY_MT6899": "n",
     "LEDS_AW21024": "m",
 }
+# Excecao injetada (lane1771): o fragmento Kconfig.mt6899-dsi e
+# injetado na arvore pinada pelo mini-build (como clk/pinctrl),
+# entao o pin not-set PODE e DEVE estar no defconfig -- sem ele o
+# esqueleto DSI nunca compilava nem era conferido no CI. So "n"
+# nas duas fontes; =y/=m em qualquer uma e FAIL.
+INJECTED_OFF = {"DRM_MEDIATEK_DSI_MT6899": "n"}
 # Esperado identico nas duas fontes (vanilla + vendor bogus off).
 SHARED = {
     "INPUT_TOUCHSCREEN": "y",
     "TOUCHSCREEN_GOODIX_BERLIN_SPI": "m",
+    # Local, mas injetado pelo overlay do mini-build: entra no
+    # defconfig (=m) p/ o objeto compilar no CI, igual clk/pinctrl.
+    "TOUCHSCREEN_FOCALTECH_FT3683G": "m",
     "TOUCHSCREEN_GOODIX_BERLIN_I2C": "n",
     "TOUCHSCREEN_GOODIX": "n",
     "TOUCHSCREEN_FOCALTECH_TOUCH": "n",
+    # Lane1796: backlight sem DT/binding medido; genericos off.
+    "BACKLIGHT_PWM": "n",
+    "BACKLIGHT_GPIO": "n",
+    "PWM_MTK_DISP": "n",
+    # Fbdev legado estrangeiro: sem GOP EFI, VT off, display e DRM.
+    "FB": "n",
+    "FB_EFI": "n",
+    "LOGO": "n",
+    "BACKLIGHT_QCOM_WLED": "n",
+    "BACKLIGHT_LP855X": "n",
+    "CROS_KBD_LED_BACKLIGHT": "n",
+    # Display controller estrangeiro (nao-MT6899): off nas 2 fontes.
+    "DRM_HDLCD": "n",
+    "DRM_MALI_DISPLAY": "n",
+    "DRM_KOMEDA": "n",
+    "DRM_HISI_HIBMC": "n",
+    "DRM_HISI_KIRIN": "n",
+    "DRM_PL111": "n",
+    "DRM_TIDSS": "n",
 }
 # Promptless/select: linha direta proibida nas duas fontes.
 PROMPTLESS = ("TOUCHSCREEN_GOODIX_BERLIN_CORE", "GENERIC_PHY",
@@ -118,19 +149,28 @@ def check(root):
             if sym.startswith("TOUCHSCREEN_") and val == "y":
                 errs.append(f"{label}: touch built-in {sym}=y "
                             f"(politica module-only)")
+            if sym.startswith(("FB_", "FRAMEBUFFER")) and \
+                    val in ("y", "m"):
+                errs.append(f"{label}: fbdev legado {sym}={val} "
+                            f"(sem GOP EFI/LK fb no DTS, display e DRM)")
             if sym in PROMPTLESS:
                 errs.append(f"{label}: {sym} promptless/select em "
                             f"linha direta")
     # Locais: so no fragmento, no valor fail-closed.
     for sym, want in LOCAL.items():
-        if sym in defc:
-            errs.append(f"defconfig: simbolo local {sym} presente "
-                        f"(nao vanilla, CI derruba; vai no fragmento)")
+        if defc.get(sym) not in (None, "n", want):
+            errs.append(f"defconfig: simbolo local {sym}={defc.get(sym)} "
+                        f"(so pin not-set fail-closed ou fragmento)")
         if frag.get(sym) != want:
             errs.append(f"fragmento: {sym}={frag.get(sym)!r} "
                         f"esperado {want!r}")
+    for sym, want in INJECTED_OFF.items():
+        for label, got in (("defconfig", defc), ("fragmento", frag)):
+            if got.get(sym) != want:
+                errs.append(f"{label}: {sym}={got.get(sym)!r} "
+                            f"esperado {want!r} (injetado, fail-closed)")
     # Fragmento enxuto: nada alem do contrato display/touch.
-    extra = set(frag) - set(SHARED) - set(LOCAL)
+    extra = set(frag) - set(SHARED) - set(LOCAL) - set(INJECTED_OFF)
     for sym in sorted(extra):
         errs.append(f"fragmento: simbolo fora do contrato {sym}")
     return errs

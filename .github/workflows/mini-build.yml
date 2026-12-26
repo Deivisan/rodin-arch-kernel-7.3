@@ -30,10 +30,13 @@ jobs:
           fi
           # mascaramentos que o padrao original nao pegava (bracket trick
           # p/ a propria guarda nao casar consigo mesma)
-          if grep -rnE '[|][|][[:space:]]*(:|echo|exit[[:space:]]+0)|set[[:space:]]+[+]e|if:[[:space:]]*always[(][)]' .github/workflows/ scripts/ci/ scripts/qemu-smoke-rodin.sh scripts/build-rodin-dtb.sh; then
+          if grep -rnE '[|][|][[:space:]]*(:|echo|exit[[:space:]]+0)|set[[:space:]]+[+]e|if:[[:space:]]*always[(][)]' .github/workflows/ scripts/ci/ scripts/qemu-smoke-rodin.sh scripts/build-rodin-dtb.sh scripts/make-initramfs-min.sh; then
             echo "FAIL: mascaramento de rc" >&2; exit 1
           fi
           test -s scripts/ci/mini-build.sh
+          python3 scripts/check-rodin-watchdog-rtc-suspend.py
+          test -s scripts/check-rodin-led-estrangeiro-disabled.py
+          python3 scripts/check-rodin-led-estrangeiro-disabled.py
           # pin de toolchain: runner flutuante ou clang/lld sem versao
           # reintroduz o build4 (CFI/SCS) de forma nao-reprodutivel.
           if grep -rnE 'ubuntu[-]latest|apt-get install.*[[:space:]](clang|lld|llvm)([[:space:]]|$)' .github/workflows/; then
@@ -42,8 +45,22 @@ jobs:
           grep -q 'clang-18 lld-18 llvm-18' .github/workflows/mini-build.yml
           grep -q 'LLVM_SUFFIX=-18' .github/workflows/mini-build.yml
           grep -q 'EXPECTED_LLVM_MAJOR=18' .github/workflows/mini-build.yml
+          # prova nao pode morrer no log: artifact pinado + fail-closed
+          grep -q 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' .github/workflows/mini-build.yml
+          grep -q 'if-no-files-found: error' .github/workflows/mini-build.yml
+          grep -q '^        timeout-minutes: 30$' .github/workflows/mini-build.yml
           test -s scripts/qemu-smoke-rodin.sh
           test -s scripts/build-rodin-dtb.sh
+          test -s scripts/make-initramfs-min.sh
+          # regressao conhecida: --virt sem initramfs nunca passa (panic
+          # VFS sem rootfs = FAIL no veredito); o gate tem que passar o
+          # initramfs minimo e assertar QEMU_SMOKE_OK, nao so rc do step.
+          grep -q 'make-initramfs-min.sh .kernel-out/initramfs-min.cpio.gz' .github/workflows/mini-build.yml
+          grep -q 'qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image .kernel-out/initramfs-min.cpio.gz' .github/workflows/mini-build.yml
+          grep -q 'initramfs-min.cpio.gz' .github/workflows/mini-build.yml
+          # lane1756: teste USB fora do glob test_73_real_* = nunca rodava
+          test -s scripts/check-rodin-usb-disabled.py
+          test -s tests/test_check_rodin_usb_disabled.py
       - name: shell + python sintaxe (sem gerar pyc na arvore)
         run: |
           set -euo pipefail
@@ -53,7 +70,7 @@ jobs:
           python3 - <<'PYEOF'
           import ast, glob, pathlib, sys
           files = list(pathlib.Path("scripts").rglob("*.py")) if pathlib.Path("scripts").exists() else []
-          files += [pathlib.Path(f) for f in glob.glob("tests/test_73_real_*.py") + glob.glob("tests/test_qemu_smoke_rodin.py")]
+          files += [pathlib.Path(f) for f in glob.glob("tests/test_73_real_*.py") + glob.glob("tests/test_qemu_smoke_rodin.py") + glob.glob("tests/test_check_rodin_usb_disabled.py")]
           bad = 0
           for f in files:
               try:
@@ -69,7 +86,10 @@ jobs:
         run: |
           set -euo pipefail
           ran=0
-          for t in tests/test_73_real_*.py tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py; do
+          for t in tests/test_pinctrl_mt6899.py tests/test_rodin_tripleclaim_10005000.py tests/test_rodin_pinmux_claims.py; do
+            test -e "$t" || { echo "FAIL: teste pinctrl ausente: $t" >&2; exit 1; }
+          done
+          for t in tests/test_73_real_*.py tests/test_rodin_audio_*.py tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_check_rodin_usb_disabled.py tests/test_pinctrl_mt6899.py tests/test_rodin_tripleclaim_10005000.py tests/test_rodin_pinmux_claims.py tests/test_rodin_watchdog_rtc_suspend.py; do
             [ -e "$t" ] || continue
             echo "== $t"
             PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "$(basename "$t")" -v
@@ -89,12 +109,13 @@ jobs:
     # Prova real (defconfig/objetos/dtb/Image) que o job mini nao faz.
     # Timeout a medir no 1o run; 5min do job mini nao cobre Image.
     runs-on: ubuntu-24.04 # pinado (ver job mini)
-    timeout-minutes: 30
+    timeout-minutes: 35 # 30 de build (step) + 5 reservados p/ artifact
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: deps + mini-build real fail-closed
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           sudo apt-get update -qq
@@ -112,3 +133,23 @@ jobs:
           bash scripts/make-initramfs-min.sh .kernel-out/initramfs-min.cpio.gz
           bash scripts/qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image .kernel-out/initramfs-min.cpio.gz
           sha256sum .kernel-out/arch/arm64/boot/Image .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+          bash scripts/qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image
+          test -s .kernel-out/arch/arm64/boot/Image
+          test -s .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+          test -s .kernel-out/.config
+          (cd .kernel-out && sha256sum arch/arm64/boot/Image arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb .config > SHA256SUMS && sha256sum -c SHA256SUMS)
+          cat .kernel-out/SHA256SUMS
+      # sem passo incondicional (guarda proibe): so sobe com build+smoke verdes;
+      # if-no-files-found:error = artifact vazio/ausente reprova o run.
+      - name: artifact Image+DTB+sha (prova fora do log)
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rodin-mini-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            .kernel-out/arch/arm64/boot/Image
+            .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+            .kernel-out/.config
+            .kernel-out/SHA256SUMS

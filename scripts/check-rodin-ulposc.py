@@ -163,7 +163,7 @@ check("HW-voter roots disabled" in code,
       "motivo do defer = raizes main/univ, nao ulposc")
 
 # --- DTS clocks: tudo disabled, nenhum okay ---
-check(clks.count('status = "disabled";') == 4, "4 nos disabled no clocks.dtsi")
+check(clks.count('status = "disabled";') == 7, "7 nos disabled no clocks.dtsi")
 check('status = "okay"' not in clks, "nenhum status okay no clocks.dtsi")
 top = clks[clks.find("mediatek,mt6899-topckgen"):]
 check('status = "disabled";' in top[:900], "topckgen disabled")

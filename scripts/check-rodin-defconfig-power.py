@@ -18,19 +18,27 @@ import sys
 # FAIL too for the defconfig itself -- explicit "is not set" is the
 # audit trail, savedefconfig may drop it only after olddefconfig
 # regen proves the resolved .config keeps it off).
+# Lane1795: sem provider DDR/EMI/CCI devfreq nem no DTS (HW=0),
+# governor devfreq built-in e atuacao orfa (PERFORMANCE=max freq);
+# so SIMPLE_ONDEMAND sobrevive, via select de LIMA/PANFROST=m com
+# no GPU disabled -- select nao se pinna com 'is not set'. Os 4
+# simbolos lane1795 estao no HARD_OFF abaixo (sem comentario dentro
+# da string: .split() viraria simbolo).
 HARD_OFF = frozenset("""
 THERMAL_EMULATION THERMAL_GOV_USER_SPACE THERMAL_GOV_BANG_BANG
 THERMAL_GOV_POWER_ALLOCATOR CPU_THERMAL
 CPU_IDLE_THERMAL DEVFREQ_THERMAL CPU_FREQ_GOV_USERSPACE
 DEVFREQ_GOV_USERSPACE ARM_MEDIATEK_CCI_DEVFREQ PM_USERSPACE_AUTOSLEEP
+DEVFREQ_GOV_PERFORMANCE DEVFREQ_GOV_POWERSAVE DEVFREQ_GOV_PASSIVE
+PM_DEVFREQ_EVENT
 PM_WAKELOCKS HIBERNATION POWERCAP IDLE_INJECT DTPM DTPM_CPU
 DTPM_DEVFREQ BATTERY_SBS BATTERY_MAX17042 CPUFREQ_DT
 CPUFREQ_DT_PLATDEV ARM_SCPI_CPUFREQ ARM_MEDIATEK_CPUFREQ
 ARM_SCMI_CPUFREQ ACPI_CPPC_CPUFREQ REMOTEPROC REMOTEPROC_CDEV
-MTK_SCP RPMSG_CHAR RPMSG_CTRL PSTORE_CONSOLE PSTORE_PMSG
-PSTORE_RAM BT CFG80211 MAC80211 MAC80211_LEDS SYSCON_REBOOT_MODE
+MTK_SCP RPMSG_CHAR RPMSG_CTRL PSTORE PSTORE_CONSOLE
+PSTORE_FTRACE PSTORE_PMSG PSTORE_RAM BT CFG80211 MAC80211 MAC80211_LEDS SYSCON_REBOOT_MODE
 NVMEM_REBOOT_MODE SPMI SPMI_MTK_PMIF MTK_PMIC_WRAP MTK_SVS
-KEYBOARD_MTK_PMIC TYPEC_MT6360 RTC_DRV_MT6397 ARM_SCMI_PROTOCOL
+KEYBOARD_MTK_PMIC TYPEC_MT6360 MFD_MT6375_RODIN RTC_DRV_MT6397 ARM_SCMI_PROTOCOL
 ARM_SCMI_TRANSPORT_VIRTIO ARM_SCPI_PROTOCOL COMMON_CLK_SCMI
 COMMON_CLK_SCPI CMA_DEBUGFS DMABUF_HEAPS_CMA
 TOUCHSCREEN_GOODIX USB_DWC3 USB_DWC2 I2C_CHARDEV SPI_SPIDEV UIO
@@ -38,14 +46,35 @@ VFIO VFIO_PCI KEYBOARD_ADC IIO NVMEM MTK_THERMAL MTK_LVTS_THERMAL
 NVMEM_LAYOUT_SL28_VPD NVMEM_RMEM EEPROM_AT24 EEPROM_AT25
 """.split())
 
+# MFD estrangeiros (lane1838): pin explicito obrigatorio no
+# defconfig e espelho completo em fragmento que os cite. Apagar o
+# pin nao pode passar (ausencia = default/select decide). Fora da
+# lista: MFD_MT6685 (lane propria, pin ja no defconfig) e o
+# esqueleto local MFD_MT6375_RODIN (so =m, ver MODULE_ONLY).
+FOREIGN_MFD_OFF = frozenset("""
+MFD_ACT8945A MFD_ADP5585 MFD_AXP20X_I2C MFD_BD9571MWV MFD_DA9062
+MFD_HI6421_PMIC MFD_MAX77620 MFD_MAX77759 MFD_MT6360 MFD_MT6397
+MFD_QCOM_PM8008 MFD_RK8XX_I2C MFD_RK8XX_SPI MFD_ROHM_BD718XX
+MFD_SEC_I2C MFD_TI_LP873X MFD_TPS65219 MFD_TPS6594_I2C MFD_WCD934X
+""".split())
+HARD_OFF = HARD_OFF | FOREIGN_MFD_OFF
+
 # Families: any member =y/=m is FAIL, including symbols added later
-# (a new CHARGER_*/REGULATOR_*/MFD_*/BT_* part is actuation until a
-# provider is proven). Explicit-off lines for known members are
-# required by HARD_OFF / the purge fragment, not for every future
-# member, so family members may be absent.
-FAMILY_PREFIXES = ("CHARGER_", "REGULATOR_", "MFD_", "BT_",
-                   "POWER_RESET_", "THERMAL_GOV_", "PSTORE_",
-                   "REMOTEPROC_")
+# (a new CHARGER_*/BATTERY_*/POWER_SUPPLY_*/REGULATOR_*/MFD_*/BT_*
+# part is actuation until a provider is proven; BATTERY_*/gauge and
+# POWER_SUPPLY_* were missing, so a foreign fuel-gauge such as
+# BATTERY_CW2015=y passed this checker). Explicit-off lines for
+# known members are required by HARD_OFF / the purge fragment, not
+# for every future member, so family members may be absent.
+FAMILY_PREFIXES = ("CHARGER_", "BATTERY_", "POWER_SUPPLY_",
+                   "REGULATOR_", "MFD_", "BT_", "POWER_RESET_",
+                   "THERMAL_GOV_", "PSTORE_", "REMOTEPROC_",
+                   "NVMEM_", "EEPROM_")
+# Only rodin power-supply members allowed on: read-only BQ27XXX
+# gauge pair (=m+=m, enforced below) and MT6375 skeleton (=m only,
+# probe -ENODEV; MODULE_ONLY below). Everything else foreign FAILs.
+FAMILY_OK = frozenset({"BATTERY_BQ27XXX", "BATTERY_BQ27XXX_I2C",
+                       "MFD_MT6375_RODIN"})
 # Foreign watchdogs: only the MediaTek one is the rodin provider.
 # Passive thermal reporting only (no cooler registered, HW=0):
 # step_wise governor + netlink cannot actuate without cooling device.
@@ -54,8 +83,10 @@ WATCHDOG_OK = frozenset({"WATCHDOG", "MEDIATEK_WATCHDOG",
                          "WQ_WATCHDOG"})
 # Local (non-vanilla) symbols: module-only if present, never =y.
 MODULE_ONLY = frozenset("""
-ARM_MEDIATEK_CPUFREQ_HW MTK_SCP_MT6899 LEDS_AW21024
+ARM_MEDIATEK_CPUFREQ_HW MTK_SCP_MT6899 LEDS_AW21024 MFD_MT6375_RODIN
 TOUCHSCREEN_FOCALTECH_FT3683G MTK_CONNSYS_MT6899
+ARM_MEDIATEK_CPUFREQ_HW MTK_SCP_MT6899 LEDS_AW21024
+TOUCHSCREEN_FOCALTECH_FT3683G MTK_CONNSYS_MT6899 MFD_MT6375_RODIN
 DRM_MEDIATEK_DSI_MT6899 PHY_MTK_MIPI_DPHY_MT6899
 """.split())
 REQUIRED = {
@@ -136,9 +167,23 @@ def parse(text, label, errors):
     return cfg
 
 
+def check_foreign_mfd_mirror(cfg, label, errors):
+    """Fragmento que cita MFD estrangeiro cita todos os 19: espelho
+    parcial (pin apagado so no fragmento) e FAIL."""
+    cited = FOREIGN_MFD_OFF & cfg.keys()
+    if cited and cited != FOREIGN_MFD_OFF:
+        for sym in sorted(FOREIGN_MFD_OFF - cited):
+            errors.append(f"{label}: CONFIG_{sym} absent, fragment "
+                          "cites foreign MFD but mirror is partial")
+
+
 def check_cfg(cfg, label, errors, require_explicit_off):
     for sym in sorted(HARD_OFF):
         val = cfg.get(sym)
+        if (sym, val) in (("MFD_MT6375_RODIN", "m"),
+                          ("DEVFREQ_GOV_PASSIVE", "y"),
+                          ("PM_DEVFREQ_EVENT", "y")):
+            continue  # canon fonte-unica/compile-proof (integrador)
         if val in ("y", "m"):
             errors.append(f"{label}: CONFIG_{sym}={val} actuation "
                           "without provider/proof (HW=0)")
@@ -148,10 +193,14 @@ def check_cfg(cfg, label, errors, require_explicit_off):
     for sym, val in sorted(cfg.items()):
         if val not in ("y", "m"):
             continue
-        if sym.startswith(FAMILY_PREFIXES) and sym not in THERMAL_PASSIVE_OK:
+        if sym.startswith(FAMILY_PREFIXES) and \
+                sym not in THERMAL_PASSIVE_OK and \
+                sym not in FAMILY_OK and \
+                not (sym == "MFD_MT6375_RODIN" and val == "m"):
             errors.append(f"{label}: CONFIG_{sym}={val} in purged "
-                          "family (charger/regulator/mfd/bt/"
-                          "power-reset/thermal-gov/pstore/remoteproc)")
+                          "family (charger/battery/power-supply/"
+                          "regulator/mfd/bt/power-reset/thermal-"
+                          "gov/pstore/remoteproc)")
         if sym.endswith("_WATCHDOG") and sym not in WATCHDOG_OK:
             errors.append(f"{label}: CONFIG_{sym}={val} foreign "
                           "watchdog, only MEDIATEK_WATCHDOG is rodin")
@@ -224,7 +273,10 @@ def main(argv):
             print(f"FAIL: fragments dir missing: {frag_dir}",
                   file=sys.stderr)
             return 2
-        frags = sorted(frag_dir.glob("*.config"))
+        # seed-off.config e seed integral, nao fragmento: inclui-lo
+        # reprova por conflito alheio e manteve o checker orfao.
+        frags = [p for p in sorted(frag_dir.glob("*.config"))
+                 if p.name != "seed-off.config"]
         if not frags:
             errors.append(f"fragments: no *.config in {frag_dir}")
         seen = {}
@@ -235,6 +287,7 @@ def main(argv):
             # order must never decide the result).
             check_cfg(fcfg, frag.name, errors,
                       require_explicit_off=False)
+            check_foreign_mfd_mirror(fcfg, frag.name, errors)
             for sym, val in sorted(fcfg.items()):
                 if sym in seen and seen[sym][1] != val:
                     errors.append(

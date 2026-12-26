@@ -6,6 +6,7 @@ config PINCTRL_MT6899
 	tristate "MediaTek MT6899 pin control"
 	depends on OF
 	depends on ARCH_MEDIATEK || COMPILE_TEST
+	select EINT_MTK_MT6899
 	help
 	  Pin control driver for the MediaTek MT6899 SoC (rodin).
 	  Fail-closed skeleton: validates the DT description and
@@ -18,12 +19,15 @@ config PINCTRL_MT6899
 config EINT_MTK_MT6899
 	bool "MediaTek MT6899 EINT driver data"
 	depends on ARCH_MEDIATEK || COMPILE_TEST
-	depends on EINT_MTK
 	help
 	  Vendor pin matrix, instance windows, register offsets
 	  and debounce steps for the MT6899 external interrupt
 	  controller (vendor compatible mediatek,mt6983-eint),
-	  plus a validator for the table invariants.
+	  plus a validator for the table invariants.  No EINT_MTK
+	  dependency: the data/validator use no upstream EINT symbol,
+	  and EINT_MTK requires PINCTRL_MTK{,_MOORE,_PARIS}, none of
+	  which rodin selects -- that dependency made this bool
+	  unreachable and the object silently uncompiled in CI.
 
 	  This does not route interrupts yet: the vendor id space
 	  is sparse (131-234 absent) and upstream mtk_eint_pin

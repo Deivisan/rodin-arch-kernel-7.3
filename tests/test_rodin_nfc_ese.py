@@ -168,6 +168,25 @@ class NfcEseFence(unittest.TestCase):
         self.append_mutate("arch/arm64/configs/seed-off.config",
                            "CONFIG_NFC=y\n")
 
+    def test_enable_ok_not_okay_via_other_fragment_fails(self):
+        # status="ok" enables in of_device_is_available() like "okay"
+        self.append_mutate(PCIE, '\n&ese_p61 { status = "ok"; };\n')
+
+    def test_delete_property_status_via_other_fragment_fails(self):
+        self.append_mutate(PCIE,
+                           '\n&nfc_nxp { /delete-property/ status; };\n')
+
+    def test_enable_nospace_override_fails(self):
+        self.append_mutate(PCIE, '\n&ese_p61{status = "okay";};\n')
+
+    def test_chip_driver_config_comment_value_fails(self):
+        self.mutate(DEFCONFIG, '# CONFIG_NFC_NXP_NCI_I2C is not set',
+                    'CONFIG_NFC_NXP_NCI_I2C=m # smuggled')
+
+    def test_core_nfc_builtin_trailing_space_fragment_fails(self):
+        self.append_mutate(
+            "arch/arm64/configs/rodin-73-i2c-spi.config", "CONFIG_NFC=y \n")
+
     def test_missing_fragment_fails(self):
         (self.tmp / NFC).unlink()
         self.assertNotEqual(self.run_checker(), 0)

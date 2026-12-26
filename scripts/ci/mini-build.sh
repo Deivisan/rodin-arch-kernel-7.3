@@ -3,12 +3,22 @@
 # Fail-closed: qualquer etapa que falhar derruba o job (set -euo pipefail,
 # nenhum mascaramento de rc). Prova tres coisas na arvore pinada:
 #   1. rodin_defconfig resolve no Kconfig real (simbolo descartado = FAIL)
+#   1b. .config resolvido passa na allowlist/deny (simbolo ausente do
+#      defconfig que liga por default/select = FAIL, lane1808/1814)
 #   2. objetos reais compilam (8250_mtk, mtk_wdt, xsphy,
-#      clk-mt6899, pinctrl-mt6899)
+#      clk-mt6899, pinctrl-mt6899, spi-mt65xx + touch spi1
+#      goodix_berlin_spi/focaltech-ft3683g =m; no DTS disabled)
+#      clk-mt6899, pinctrl-mt6899, phy-mtk-mipi-dphy/tx-pll
+#      mt6899 via single-target com simbolo OFF: prova de
+#      compilacao sem registrar driver nem tocar HW)
 #   3. clk/pinctrl MT6899 =y linkam no Image (simbolos no System.map,
 #      nenhum .ko): registro apenas, nos DTS disabled, sem probe
 #   4. mt6899-rodin.dtb compila via dtc do kernel e so uart0 esta okay
 #   5. checkpatch.pl --strict no DTS e nos drivers MT6899
+#   6. drivers latentes (sem prova/HW): fonte/fragmentos existem,
+#      obj- casa com a fonte, simbolo sem default e desligado no
+#      defconfig e no .config, checkpatch --strict; nada e copiado
+#      p/ a arvore nem compilado (habilitar exige prova + OK)
 # Compila Image offline; nao gera boot.img, nao flasha nada.
 set -euo pipefail
 
@@ -51,7 +61,7 @@ if [ -n "$LLVM_SUFFIX" ]; then
 	fi
 	EXPECTED_LLVM_MAJOR="$suffix_major"
 fi
-for tool in git python3 perl dtc readelf "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX" "llvm-objcopy$LLVM_SUFFIX" "llvm-ar$LLVM_SUFFIX"; do
+for tool in git python3 perl dtc fdtget readelf "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX" "llvm-objcopy$LLVM_SUFFIX" "llvm-ar$LLVM_SUFFIX"; do
 	command -v "$tool" >/dev/null || { echo "FAIL preflight: $tool ausente" >&2; exit 1; }
 done
 if [ -n "$EXPECTED_LLVM_MAJOR" ]; then
@@ -64,19 +74,462 @@ if [ -n "$EXPECTED_LLVM_MAJOR" ]; then
 		echo "toolchain pinado OK: $ver"
 	done
 fi
+# IIO estrangeiro (CROS_EC/ST_MAGN/KUNIT): pin off no defconfig sem
+# gate some em silencio (guarda generica aceita not-set ausente) e o
+# fragmento sensorhub nao espelhava; CROS_EC core ja e =y, entao so
+# o IIO separa esses drivers de ligarem. Linha tem que existir nos 2.
+for sym in IIO_CROS_EC_SENSORS_CORE IIO_CROS_EC_SENSORS \
+	IIO_CROS_EC_LIGHT_PROX IIO_CROS_EC_BARO IIO_ST_MAGN_3AXIS \
+	IIO_FORMAT_KUNIT_TEST; do
+	for cfg in "$DEFCONFIG" \
+		"$ROOT/arch/arm64/configs/rodin-73-scp-sensorhub.config"; do
+		grep -qxF "# CONFIG_$sym is not set" "$cfg" ||
+			{ echo "FAIL defconfig: pin IIO estrangeiro ausente: $sym em $cfg" >&2; exit 1; }
+	done
+done
 # Remover CFI/SCS do defconfig p/ "passar no GCC" e regressao, nao fix.
 for sym in CONFIG_CFI=y CONFIG_SHADOW_CALL_STACK=y CONFIG_UNWIND_PATCH_PAC_INTO_SCS=y; do
 	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente (clang-only, nao remover)" >&2; exit 1; }
 done
 grep -qxF "CONFIG_COMMON_CLK_MT6899=y" "$DEFCONFIG" || { echo "FAIL defconfig: COMMON_CLK_MT6899=y ausente (nao =m)" >&2; exit 1; }
 grep -qxF "CONFIG_PINCTRL_MT6899=y" "$DEFCONFIG" || { echo "FAIL defconfig: PINCTRL_MT6899=y ausente (nao =m)" >&2; exit 1; }
+# Touch spi1 CS0 dual-source module-only: =y ligaria probe no boot
+# no GPIO9 que storma; ausente = objeto nunca compilado (furo).
+for sym in CONFIG_SPI_MT65XX=m CONFIG_TOUCHSCREEN_GOODIX_BERLIN_SPI=m \
+		CONFIG_TOUCHSCREEN_FOCALTECH_FT3683G=m; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente (touch spi1 module-only)" >&2; exit 1; }
+done
+# AW21024: =m prova compilacao sem probe (DTS disabled); =y/ausente = FAIL.
+grep -qxF "CONFIG_LEDS_AW21024=m" "$DEFCONFIG" || { echo "FAIL defconfig: LEDS_AW21024=m ausente" >&2; exit 1; }
+# GPU Mali-G720 disabled sem providers GPUEB/gpufreq: Panthor/Panfrost
+# =m nao compila aqui (sem alvo modules) e viraria claim sem objeto.
+for sym in "# CONFIG_DRM_PANTHOR is not set" "# CONFIG_DRM_PANFROST is not set"; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente (GPU disabled, nao religar sem providers+objeto)" >&2; exit 1; }
+# SCP/sensorhub fail-closed: remoteproc e driver MT6899 pinados off.
+done
+for sym in REMOTEPROC MTK_SCP MTK_SCP_MT6899 IIO; do
+	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" || { echo "FAIL defconfig: CONFIG_$sym nao pinado off (SCP/sensorhub)" >&2; exit 1; }
+done
+# cpufreq-hw: sem =m explicito o alvo .o explicito compila mesmo com
+# simbolo off e o CI fica verde sem provar config/driver local.
+grep -qxF "CONFIG_ARM_MEDIATEK_CPUFREQ_HW=m" "$DEFCONFIG" || { echo "FAIL defconfig: ARM_MEDIATEK_CPUFREQ_HW=m ausente" >&2; exit 1; }
+# Sensores IIO atras do SCP (LSM6DSVQ/QMC6308/TSL2522): sem no AP e
+# sem port tinysys/hf, todo driver upstream da peca fica pinado off.
+# A guarda generica abaixo aceita not-set ausente do .config, entao
+# pin removido passaria em silencio; aqui a linha tem que existir.
+for sym in IIO IIO_BUFFER IIO_KFIFO_BUF IIO_ST_LSM6DSX \
+	IIO_ST_LSM6DSX_I2C IIO_ST_LSM6DSX_SPI IIO_ST_LSM6DSX_I3C \
+	QMC6308 TSL2772; do
+	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" ||
+		{ echo "FAIL defconfig: pin IIO ausente: $sym (sensor atras do SCP, nao armar)" >&2; exit 1; }
+# Efuse/nvmem/LVTS (lane1790): pin duro, nao auto-referente. O loop
+# de resolucao abaixo so confere as linhas que o defconfig traz:
+# trocar "# CONFIG_NVMEM is not set" por "=y" passaria nele. Sem
+# provider efuse descrito/medido, ligar nvmem/LVTS e regressao.
+done
+for sym in "# CONFIG_NVMEM is not set" \
+	"# CONFIG_NVMEM_MTK_EFUSE is not set" \
+	"# CONFIG_MTK_LVTS_THERMAL is not set" \
+	"# CONFIG_MTK_MT6899_LVTS_THERMAL is not set"; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: pin efuse/nvmem/LVTS ausente: $sym" >&2; exit 1; }
+done
+
+# UART0 e o unico periferico status=okay (serial@11001000): driver e
+# console tem que ser built-in. Sem pin, =m/not-set/ausente passava no
+# loop generico de sobrevivencia (a linha casa com o .config) e o
+# Image saia sem console ttyS0/earlycon com CI verde -- objeto
+# explicito 8250_mtk.o compila mesmo =m. Mesmo padrao dos pins
+# CFI/clk/pinctrl acima.
+for sym in CONFIG_SERIAL_8250=y CONFIG_SERIAL_8250_CONSOLE=y \
+	CONFIG_SERIAL_8250_MT6577=y CONFIG_SERIAL_OF_PLATFORM=y; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente (uart0 built-in, nao =m)" >&2; exit 1; }
+done
+# console=ttynull (heranca do seed arm64) anula o console ttyS0 do
+# chosen no fallback sem bootargs, e CMDLINE_FORCE ignora o
+# chosen/bootargs inteiro (earlycon mtk8250 + console=ttyS0).
+if grep -qE '^CONFIG_CMDLINE=.*console=ttynull' "$DEFCONFIG"; then
+	echo "FAIL defconfig: console=ttynull anula console uart0" >&2; exit 1
+fi
+if grep -qxF "CONFIG_CMDLINE_FORCE=y" "$DEFCONFIG"; then
+	echo "FAIL defconfig: CMDLINE_FORCE ignora chosen uart0" >&2; exit 1
+fi
+# Block/loop/dm: a guarda de sobrevivencia abaixo so confere linha
+# PRESENTE no defconfig; remover BLK_DEV_LOOP/DM_VERITY (ou rebaixar
+# =y p/ =m) passava verde e o Image saia sem loop/verity. Pin exato
+# aqui, igual CFI/clk/pinctrl. Sem UFS/MMC (lanes proprias, DTS
+# storage disabled): isto e so block generico + dm, zero escrita.
+for sym in CONFIG_BLK_DEV_LOOP=y CONFIG_BLK_DEV_LOOP_MIN_COUNT=16 \
+	CONFIG_BLK_DEV_RAM=y CONFIG_BLK_DEV_UBLK=y \
+	CONFIG_BLK_DEV_DM=y CONFIG_DM_CRYPT=y CONFIG_DM_SNAPSHOT=y \
+	CONFIG_DM_VERITY=y CONFIG_DM_VERITY_FEC=y \
+	CONFIG_ZRAM=m CONFIG_BLK_DEV_NBD=m CONFIG_VIRTIO_BLK=m \
+	CONFIG_BLK_DEV_MD=m CONFIG_DM_MIRROR=m CONFIG_DM_ZERO=m; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente/alterado (pin block/loop/dm, nao remover nem rebaixar)" >&2; exit 1; }
+done
+
+# Host virt fail-closed (lane1809): EL2/hyp nao provado (HW=0, GIC sem
+# ITS) => nada de KVM/pKVM/Xen/vhost/stage2-debugfs na Image; guest
+# virtio do smoke QEMU nao depende disso. Religar exige prova de EL2.
+for sym in VIRTUALIZATION KVM PTDUMP_STAGE2_DEBUGFS XEN XEN_GNTDEV \
+		XEN_GRANT_DEV_ALLOC VHOST_VSOCK PARAVIRT_TIME_ACCOUNTING; do
+	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" || {
+		echo "FAIL defconfig: host-virt CONFIG_$sym nao esta off explicito" >&2
+		exit 1
+	}
+done
+if grep -q 'kvm-arm[.]mode=' "$DEFCONFIG"; then
+	echo "FAIL defconfig: kvm-arm.mode= sem EL2 provado" >&2; exit 1
+fi
+# HID/input-USB (lane1810): default y omitidos do savedefconfig; o
+# loop abaixo so confere linha presente, deletar a linha ou desligar
+# USB_HID/HID_GENERIC passava verde (HID_* especializados dependem
+# so de HID) com teclado/mouse USB mortos. Pin anti-delecao aqui;
+# espelho fragmento<->defconfig no checker USB invocado abaixo.
+for sym in CONFIG_INPUT=y CONFIG_HID_SUPPORT=y CONFIG_HID=y CONFIG_HID_GENERIC=y CONFIG_USB_HID=y; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente (HID/input-USB fail-closed, nao remover/desligar)" >&2; exit 1; }
+# TypeC-PD fail-closed: sem no tcpc/typec no DTS (MT6375 so
+# chg/gauge disabled); pin removido/regressao = FAIL pre-build,
+# nao so na sobrevivencia do .config. TYPEC=y (classe) fica.
+done
+for sym in TYPEC_TCPM TYPEC_TCPCI TYPEC_RT1711H TYPEC_TCPCI_MAXIM \
+	TYPEC_FUSB302 TYPEC_UCSI UCSI_CCG TYPEC_TPS6598X TYPEC_HD3SS3220 \
+	TYPEC_MUX_FSA4480 TYPEC_MUX_GPIO_SBU TYPEC_MUX_IT5205 \
+	TYPEC_MUX_NB7VPQ904M TYPEC_MUX_PS883X TYPEC_MUX_PTN36502 \
+	TYPEC_MUX_WCD939X_USBSS TYPEC_DP_ALTMODE; do
+	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" || { echo "FAIL defconfig: CONFIG_$sym sem pin fail-closed TypeC-PD (sem tcpc no DTS)" >&2; exit 1; }
+# Netfilter (lane1818): xtables/conntrack sem NF_TABLES/NAT e
+# firewall morto (sem tabela filter/nat, nft/iptables-nft fora).
+# Core nft+compat+NAT =y obrigatorio; legacy/helpers pinados off.
+done
+for sym in CONFIG_BRIDGE_NETFILTER=y CONFIG_NF_NAT=y \
+	CONFIG_NF_NAT_MASQUERADE=y CONFIG_NF_TABLES=y \
+	CONFIG_NF_TABLES_INET=y CONFIG_NFT_CT=y CONFIG_NFT_MASQ=y \
+	CONFIG_NFT_NAT=y CONFIG_NFT_REJECT=y CONFIG_NFT_COMPAT=y \
+	CONFIG_NETFILTER_XT_TARGET_MASQUERADE=y; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente (netfilter sem frontend/NAT)" >&2; exit 1; }
+done
+for sym in NETFILTER_XTABLES_LEGACY IP_NF_IPTABLES_LEGACY \
+	IP6_NF_IPTABLES_LEGACY NF_CONNTRACK_AMANDA NF_CONNTRACK_FTP \
+	NF_CONNTRACK_H323 NF_CONNTRACK_IRC NF_CONNTRACK_NETBIOS_NS \
+	NF_CONNTRACK_PPTP NF_CONNTRACK_SANE NF_CONNTRACK_TFTP; do
+	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" || { echo "FAIL defconfig: CONFIG_$sym nao pinado off (legacy/helper)" >&2; exit 1; }
+done
+# Hwmon fail-closed: HWMON e menuconfig "default y" upstream
+# (drivers/hwmon/Kconfig 7.3.11) e THERMAL_HWMON tambem
+# (depends HWMON, default y, THERMAL=y): apagar o pin
+# "# CONFIG_HWMON is not set" do defconfig ligava os dois no
+# olddefconfig e o loop generico passava (linha ausente nao e
+# conferida). Sem driver hwmon/sensor provado no rodin, o pin
+# e obrigatorio e exato, como CFI/clk/pinctrl acima.
+grep -qxF "# CONFIG_HWMON is not set" "$DEFCONFIG" || { echo "FAIL defconfig: pin HWMON not-set ausente (default y upstream religa hwmon+THERMAL_HWMON)" >&2; exit 1; }
+# lane1821-preflight-inicio: pin removido = FAIL antes do fetch.
+for pin in "# CONFIG_STAGING is not set" "# CONFIG_GREYBUS is not set" \
+	"# CONFIG_GREYBUS_BEAGLEPLAY is not set" \
+	"# CONFIG_ANDROID_BINDER_IPC is not set" \
+	"# CONFIG_ANDROID_BINDER_IPC_RUST is not set" \
+	"# CONFIG_ANDROID_BINDERFS is not set"; do
+	grep -qxF "$pin" "$DEFCONFIG" || { echo "FAIL defconfig: pin lane1821 ausente: $pin" >&2; exit 1; }
+done
+if grep -qE "^CONFIG_(STAGING|GREYBUS|GREYBUS_BEAGLEPLAY|ANDROID_BINDER_IPC|ANDROID_BINDER_IPC_RUST|ANDROID_BINDERFS)=[ym]$" "$DEFCONFIG"; then
+	echo "FAIL defconfig: staging/binder ligado no defconfig (lane1821)" >&2; exit 1
+fi
+# lane1821-preflight-fim
+
+# EFI/ACPI fail-closed (lane1822): rodin e DT/LK, presenca UEFI/ACPI
+# null (w9-efi9). EFI tem default y no arm64: apagar so o capsule
+# manteria stub+runtime. Off explicito exigido e nenhum simbolo da
+# familia ligado (capsule = escrita em firmware; ACPI compete c/ DT).
+for sym in CONFIG_ACPI CONFIG_EFI CONFIG_EFI_STUB \
+    CONFIG_EFI_CAPSULE_LOADER CONFIG_EFIVAR_FS CONFIG_FB_EFI; do
+	grep -qxF "# $sym is not set" "$DEFCONFIG" || { echo "FAIL defconfig: $sym sem off explicito (EFI/ACPI fail-closed)" >&2; exit 1; }
+done
+if grep -qE '^CONFIG_(ACPI|EFI|EFIVAR)[A-Z0-9_]*=[ym]$|^CONFIG_[A-Z0-9_]*(_ACPI|_EFI)=[ym]$' "$DEFCONFIG"; then
+	echo "FAIL defconfig: simbolo EFI/ACPI ligado (fail-closed)" >&2; exit 1
+fi
+# SPI estrangeiro fail-closed (lane1826): so spi1/2/3 mt6899-spi
+# disabled existem; controlador/cliente SPI de outro SoC sem no
+# tem que estar pinado off. Select que religue cai na guarda de
+# sobrevivencia do .config abaixo ("is not set" violado = FAIL).
+for sym in SPI_CADENCE_QUADSPI SPI_DESIGNWARE SPI_DW_DMA SPI_DW_MMIO SPI_MTK_NOR SPI_PL022 SPI_XILINX SPI_ZYNQMP_GQSPI SPI_SLAVE MMC_SPI CROS_EC_SPI TCG_TIS_SPI TCG_TIS_SPI_CR50; do
+	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" || { echo "FAIL defconfig: SPI estrangeiro CONFIG_$sym sem pin off" >&2; exit 1; }
+done
+grep -qxF "CONFIG_SPI_MT65XX=m" "$DEFCONFIG" || { echo "FAIL defconfig: SPI_MT65XX=m ausente" >&2; exit 1; }
+# LED estrangeiro (sem no DT rodin) ligado =m passava: so resolver
+# no Kconfig nao prova que o chip existe no rodin. Pin off obrigatorio.
+python3 "$ROOT/scripts/check-rodin-led-estrangeiro-disabled.py" "$DEFCONFIG"
+# PCI estrangeiro: pin not-set exato, apagar/religar reprova (lane1841).
+for sym in PCIE_ALTERA PCIE_ALTERA_MSI PCI_HOST_THUNDER_PEM PCI_HOST_THUNDER_ECAM PCI_XGENE PCIE_XILINX PCI_HISI PCIE_KIRIN PCIE_DW_PLAT_EP; do
+	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" || { echo "FAIL defconfig: pin PCI estrangeiro ausente: $sym" >&2; exit 1; }
+# Firmware estrangeiro (lane1857): rodin nao tem coreboot nem
+# Chrome EC (sem no google,cros-ec no DTS); pin off exato no
+# defconfig E no espelho seed-off, ausencia nao basta (default
+# do seed religaria invisivel e o Kconfig resolveria = PASS).
+done
+for sym in GOOGLE_FIRMWARE GOOGLE_CBMEM GOOGLE_COREBOOT_TABLE \
+	CHROME_PLATFORMS CROS_EC CROS_EC_I2C CROS_EC_RPMSG CROS_EC_SPI \
+	CROS_KBD_LED_BACKLIGHT CROS_EC_CHARDEV KEYBOARD_CROS_EC \
+	I2C_CROS_EC_TUNNEL EXTCON_USBC_CROS_EC PWM_CROS_EC; do
+	grep -qxF "# CONFIG_$sym is not set" "$DEFCONFIG" || { echo "FAIL defconfig: CONFIG_$sym sem pin off (firmware estrangeiro)" >&2; exit 1; }
+	grep -qxF "# CONFIG_$sym is not set" "$ROOT/arch/arm64/configs/seed-off.config" || { echo "FAIL seed-off: CONFIG_$sym sem pin off (firmware estrangeiro)" >&2; exit 1; }
+done
 
 test -s "$DEFCONFIG"
 test -s "$DTS"
 grep -q "NAO-FLASHABLE" "$DEFCONFIG"
 grep -q "NAO-FLASHABLE" "$DTS"
+# Firmware fail-closed (lane1801): sem consumidor request_firmware
+# provado (SCP/connsys/GPU disabled), fallback userspace/capsule/
+# coreboot ligados seriam superficie de carga/escrita sem dono.
+for sym in CONFIG_FW_LOADER_USER_HELPER CONFIG_EFI_CAPSULE_LOADER CONFIG_GOOGLE_FIRMWARE CONFIG_GOOGLE_CBMEM CONFIG_GOOGLE_COREBOOT_TABLE; do
+	grep -qxF "# $sym is not set" "$DEFCONFIG" || { echo "FAIL firmware: $sym nao esta explicitamente off" >&2; exit 1; }
+done
+# Lane1815: checker perigoso existia mas ninguem chamava no mini-build
+# (so teste fora do CI) e nao cobria DEBUG_FS/CORESIGHT/KALLSYMS_ALL,
+# ligados na main. Seed explicito antes de fetch/build: regressao
+# =y/=m ou pin removido derruba aqui, nao depois do Image.
+# Sem --fragments: divergencia pre-existente power-fonte-unica x seed
+# (4 simbolos) ja reprova esse modo na main; nao mascarar nem alargar.
+python3 "$ROOT/scripts/check_defconfig_perigoso.py" --seed "$DEFCONFIG"
 # Audio AFE: 6 nos disabled, zero dai-link/DL0/FS19xx/IPIC/playback.
 python3 "$ROOT/scripts/check-rodin-audio-afe-disabled.py" --root "$ROOT"
+# Connsys wifi/bt: guarda existia mas nunca rodava no CI (lane1761);
+# flip de config/provider-wiring passava sem o checker. Fail-closed.
+python3 "$ROOT/scripts/check-rodin-connsys-disabled.py" "$ROOT"
+# USB disabled + serial/ACM estrangeiros off (checker orfao nao gateia).
+# Watchdog estrangeiro/RTC/suspend: checker era orfao (mini-build e CI
+# nao chamavam; teste nao casava test_73_real_*). Fail-closed, HW=0.
+# NVMEM/efuse estrangeiro: familia inteira off (HW=0, sem provider
+# rodin provado); os dois checkers rodam aqui, nao so existem.
+python3 "$ROOT/scripts/check-rodin-defconfig-power.py" "$DEFCONFIG"
+# Camera/media/vcodec-ext: checker existia mas nunca era chamado.
+# USB: MTU3 only, dual-role estrangeiro off, nos disabled.
+
+# Latentes: 8 fontes / 7 simbolos fora do overlay (cp/OBJECTS/inject
+# so clk/pinctrl). Sem esta guarda a fonte apodrece/apaga, o fragmento
+# ganha default y/m ou o defconfig liga o simbolo e o CI fica verde
+# sem compilar nada (fail-open por omissao). clk-mt6899-mmsys NAO e
+# latente: ja esta em cp/OBJECTS/System.map/.ko/checkpatch acima.
+# Formato: SIMBOLO|Kconfig.frag|Makefile.frag|fonte.c[,fonte.h...]
+LATENT=(
+	"DRM_MEDIATEK_DSI_MT6899|drivers/gpu/drm/mediatek/Kconfig.mt6899-dsi|drivers/gpu/drm/mediatek/Makefile.mt6899-dsi|drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c,drivers/gpu/drm/mediatek/mtk_dsi_mt6899.h"
+	"TOUCHSCREEN_FOCALTECH_FT3683G|drivers/input/touchscreen/Kconfig.ft3683g|drivers/input/touchscreen/Makefile.ft3683g|drivers/input/touchscreen/focaltech-ft3683g.c,drivers/input/touchscreen/focaltech-ft3683g.h"
+	"LEDS_AW21024|drivers/leds/Kconfig.aw21024|drivers/leds/Makefile.aw21024|drivers/leds/leds-aw21024.c"
+	"MTK_CONNSYS_MT6899|drivers/misc/mediatek/connectivity/Kconfig.mt6899-connsys|drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys|drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c,drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h"
+	"PHY_MTK_MIPI_DPHY_MT6899|drivers/phy/mediatek/Kconfig.mt6899-mipi-dphy|drivers/phy/mediatek/Makefile.mt6899-mipi-dphy|drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.h,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.h"
+	"MTK_SCP_MT6899|drivers/remoteproc/Kconfig.mt6899-scp|drivers/remoteproc/Makefile.mt6899-scp|drivers/remoteproc/mtk_scp_mt6899.c,drivers/remoteproc/mtk_scp_mt6899.h"
+	"MTK_MT6899_LVTS_THERMAL|drivers/thermal/Kconfig.mt6899-lvts|drivers/thermal/Makefile.mt6899-lvts|drivers/thermal/mt6899-lvts.c,drivers/thermal/mt6899-lvts.h"
+)
+latent_c=()
+for entry in "${LATENT[@]}"; do
+	IFS='|' read -r sym kcfg mkfrag srcs <<<"$entry"
+	for f in "$kcfg" "$mkfrag"; do
+		test -s "$ROOT/$f" || { echo "FAIL latente: fragmento ausente/vazio: $f" >&2; exit 1; }
+	done
+	# simbolo definido exatamente 1x e sem default que ligue sozinho
+	ndef="$(awk -v s="config $sym" '$0 == s { c++ } END { print c + 0 }' "$ROOT/$kcfg")"
+	if [ "$ndef" -ne 1 ]; then
+		echo "FAIL latente: config $sym definido $ndef vezes em $kcfg" >&2; exit 1
+	fi
+	if grep -qE '^[[:space:]]*default[[:space:]]+(y|m)([[:space:]]|$)' "$ROOT/$kcfg"; then
+		echo "FAIL latente: $sym com default y/m em $kcfg (sem prova/HW)" >&2; exit 1
+	fi
+	if grep -qxE "CONFIG_$sym=y" "$DEFCONFIG" || { grep -qxE "CONFIG_$sym=m" "$DEFCONFIG" && [ "$sym" != TOUCHSCREEN_FOCALTECH_FT3683G ] && [ "$sym" != LEDS_AW21024 ]; }; then
+		echo "FAIL latente: CONFIG_$sym ligado no defconfig (sem prova/HW)" >&2; exit 1
+	fi
+	# obj- do fragmento: todo objeto tem fonte e toda fonte .c tem
+	# objeto (pll ja foi orfao sem linha no Makefile uma vez)
+	objs="$(sed -n "s|^obj-\$(CONFIG_$sym)[[:space:]]*+=[[:space:]]*||p" "$ROOT/$mkfrag" | tr '\n' ' ')"
+	if [ -z "$objs" ]; then
+		echo "FAIL latente: $mkfrag sem obj-\$(CONFIG_$sym)" >&2; exit 1
+	fi
+	nobj=0
+	for obj in $objs; do
+		test -s "$ROOT/$(dirname "$mkfrag")/${obj%.o}.c" || { echo "FAIL latente: $obj sem fonte em $(dirname "$mkfrag")" >&2; exit 1; }
+		nobj=$((nobj + 1))
+	done
+	nc=0
+	IFS=',' read -ra src_list <<<"$srcs"
+	for f in "${src_list[@]}"; do
+		test -s "$ROOT/$f" || { echo "FAIL latente: fonte ausente/vazia: $f" >&2; exit 1; }
+		case "$f" in
+		*.c)
+			nc=$((nc + 1))
+			latent_c+=("$ROOT/$f")
+			case " $objs " in
+			*" $(basename "${f%.c}").o "*) ;;
+			*) echo "FAIL latente: $f orfao, sem obj- em $mkfrag" >&2; exit 1 ;;
+			esac
+			;;
+		esac
+	done
+	if [ "$nobj" -ne "$nc" ]; then
+		echo "FAIL latente: $sym tem $nobj objetos p/ $nc fontes .c" >&2; exit 1
+	fi
+done
+if [ "${#latent_c[@]}" -ne 8 ]; then
+	echo "FAIL latente: esperado 8 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
+fi
+echo "latentes OK: 7 simbolos desligados, 8 fontes com fragmento/obj-"
+# Fingerprint Goodix SPI2+TEE fail-closed tambem no job que compila
+# a Image (antes so o job mini/DTB rodava): xiaomi/goodix/spi2
+# disabled, zero enroll/TEE, CONFIG_TEE/OPTEE desarmados.
+python3 "$ROOT/scripts/check_fingerprint_disabled.py" "$DTS"
+# RTC MT6685/wakeup/alarm: checker existia mas ninguem chamava (CI so
+# roda test_73_real_*; wakeup-source no &mt6685_rtc passava verde).
+# Fail-closed aqui, antes do fetch: cadeia spmi/mfd/rtc disabled,
+# zero wakeup-source/wakealarm, RTC/SPMI/MFD_MT6685 off. HW=0.
+python3 "$ROOT/scripts/check-rodin-watchdog-rtc-suspend.py" --root "$ROOT"
+# USB MTU3+mtk-xhci+xsphy/tphy disabled, DWC3/DWC2 off (lane1756:
+# checker existia mas ninguem chamava -- flip/mirror passava no CI).
+python3 "$ROOT/scripts/check-rodin-usb-disabled.py"
+# Modem/CCIF + connsys: guardas existiam mas nao rodavam no CI (so o
+# audio rodava) e os testes nao casam test_73_real_*. Sem isto, flip
+# de no/simbolo ou remocao do fragmento passava verde (o DTB so conta
+# status okay==1). Fail-closed antes de fetch/build, HW=0.
+test -s "$ROOT/scripts/check-rodin-modem-ccci-disabled.py"
+test -s "$ROOT/scripts/check-rodin-connsys-disabled.py"
+python3 "$ROOT/scripts/check-rodin-modem-ccci-disabled.py" "$ROOT"
+# Camera: 9 nos seninf/camisp/cam-raw disabled, zero imgsensor e
+# media/camsys off no defconfig e em todo fragmento. Sem esta linha
+# o checker existia mas o CI nunca o rodava: ligar MEDIA_SUPPORT=y
+# ou descrever sensor disabled passava (okay-count=1 nao pega).
+# CLI posicional [repo-root], sem --root (diferente do audio).
+python3 "$ROOT/scripts/check-rodin-camera-disabled.py" "$ROOT"
+# IOMMU/SMI: 42 nos disabled x2 (fragmento+placa), zero iommus/
+# mediatek,larb, MTK_IOMMU off (sem driver data mt6899 no 7.3).
+python3 "$ROOT/scripts/check-rodin-iommu-smi-disabled.py" --root "$ROOT"
+# Clocks infra/topckgen/apmixed/pericfg: pais/fatores/ids exatos,
+# 4 nos disabled, voter so no apmixedsys. Checker existia orfao:
+# workflow so faz sintaxe de scripts/*.py e roda test_73_real_*.
+python3 "$ROOT/scripts/check-rodin-clk-parents.py" "$ROOT"
+# GICv3/EINT: tabela DTS=header, nos disabled, validator nao-orfao.
+python3 "$ROOT/scripts/check-rodin-gic-eint.py" --root "$ROOT"
+# Watchdog/RTC/suspend/timer/GPT disabled: checker existia sem
+# nenhum chamador no CI (furo lane1779); barato, antes do fetch.
+# MMC/SD: mmc1(SD)/mmc2(SDIO) disabled sem provider parcial e
+# MMC_MTK=y com objeto provado abaixo (antes: =y sem mtk-sd.o).
+python3 "$ROOT/scripts/check-rodin-mmc-sd-disabled.py" --root "$ROOT"
+for sym in CONFIG_MMC=y CONFIG_MMC_BLOCK=y CONFIG_MMC_MTK=y; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente (nao =m)" >&2; exit 1; }
+# Regulators MT6363/MT6368/MT6375 (lane1781): os checkers existiam e
+# passavam, mas nenhum era chamado aqui nem no workflow -- always-on,
+# supply ligado a provider disabled ou REGULATOR_*/MFD_* =y no
+# defconfig passavam no CI (a contagem de status okay do DTB so pega
+# flip de status). Fail-closed: checker ausente/quebrado derruba.
+done
+for checker in check-rodin-mt6363-disabled.py \
+	check-rodin-mt6363-rail-consumers.py \
+	check-rodin-mt6368-rail-consumers.py \
+	check-rodin-power-failclosed.py \
+	check-rodin-defconfig-power.py \
+	check-rodin-dts-orphans.py; do
+	test -s "$ROOT/scripts/$checker" || { echo "FAIL checker ausente: $checker" >&2; exit 1; }
+	python3 "$ROOT/scripts/$checker"
+done
+# Vcodec/VPU: sem no DTS, VDE/VEN ausentes, config off pinado.
+python3 "$ROOT/scripts/check-rodin-vcodec-disabled.py" --root "$ROOT"
+# GPS/GNSS: consys disabled, combo+GNSS off no defconfig/fragmento.
+python3 "$ROOT/scripts/check-rodin-gps-connsys.py" "$ROOT"
+# DMA/APDMA/CQDMA: apdma disabled, 0 dmas/cqdma, pins OFF (lane1786).
+python3 "$ROOT/scripts/check-rodin-dma-disabled.py" --root "$ROOT"
+# Crypto/HWRNG: sem no MT6899 no DTS, driver de outro SoC/TEE/AF_ALG off.
+python3 "$ROOT/scripts/check-rodin-crypto-hwrng-disabled.py" --root "$ROOT"
+# Power/devfreq fail-closed (lane1795): checker existia mas o CI nao
+# o rodava; governors devfreq =y sem provider DDR/EMI passavam.
+python3 "$ROOT/scripts/check-rodin-defconfig-power.py"
+# I2C/SPI: barramentos auditados disabled, override sem identidade,
+# nenhum barramento nao auditado (lane1802).  Sem isto o checker
+# existia mas o CI nunca o rodava.
+python3 "$ROOT/scripts/check_rodin_i2c_spi_disabled.py" --root "$ROOT"
+# Memoria: zram RAM-only, sem writeback/zswap/CMA (lane1803).
+python3 "$ROOT/scripts/check-rodin-memory-failclosed.py" --root "$ROOT"
+# PWM/backlight: zero provedor/consumidor sem no DTS (lane1804).
+python3 "$ROOT/scripts/check-rodin-pwm-disabled.py" --root "$ROOT"
+# USB/HID (lane1810): checker existia mas ninguem invocava no CI
+# (nem o teste dele entrava no glob do workflow) -- espelho
+# fragmento<->defconfig, DWC3/DWC2 off, nos disabled e cadeia
+# HID/input-USB =y nunca eram provados. Fail-closed como o audio.
+# Media rc/cec: RC/LIRC/CEC OFF explicito (sem IR/HDMI no rodin);
+# select ligando CEC_CORE/RC_CORE tem que derrubar aqui e no
+# loop de simbolos do defconfig abaixo, nunca passar silencioso.
+python3 "$ROOT/scripts/check-rodin-media-rc-cec-disabled.py" --root "$ROOT"
+# Extcon fail-closed: sem no DTS, provider religado/sem pin = FAIL
+# pre-build; a sobrevivencia do .config derruba select que religue.
+for sym in EXTCON_PTN5150 EXTCON_USB_GPIO EXTCON_USBC_CROS_EC; do
+	grep -qxF "# CONFIG_${sym} is not set" "$DEFCONFIG" || { echo "FAIL defconfig: $sym sem pin off (extcon sem no/provider)" >&2; exit 1; }
+done
+# IOMMU estrangeiro (ARM SMMU & cia) fora: pins off
+# nos 2 configs + zero compatible estrangeiro no DTS.
+python3 "$ROOT/scripts/check-rodin-iommu-estrangeiro.py" --root "$ROOT"
+# CAN/RFKILL/wireless: sem no CAN no DTS e connsys disabled;
+# qualquer flip = FAIL antes do fetch/build (lane1824).
+python3 "$ROOT/scripts/check-rodin-can-wireless-disabled.py" --root "$ROOT"
+# MTD/NAND: pin off apagado nao passa; familia proibida em
+# qualquer config e compatible nos mt6899*.dts[i] (UFS disabled).
+python3 "$ROOT/scripts/check-rodin-mtd-nand-disabled.py" --root "$ROOT"
+# GPIO/pinctrl estrangeiro off explicito (lane1829), antes do fetch.
+python3 "$ROOT/scripts/check-rodin-gpio-ext-disabled.py" --root "$ROOT"
+# Power-supply estrangeiro fail-closed: checker existia mas nunca
+# era chamado (CI so roda test_73_real_*); BATTERY_*/POWER_SUPPLY_*
+# fora do par BQ27XXX/MT6375=m reprova antes de fetch/build.
+python3 "$ROOT/scripts/check-rodin-defconfig-power.py" \
+    "$DEFCONFIG" --fragments "$ROOT/arch/arm64/configs"
+# SCPSYS/HFRPSYS pmdomain: mt6899-scpsys.dtsi nao e incluido no DTS
+# compilado (okay==1 nao o ve) e o checker era orfao (teste fora do
+# glob test_73_real_* do CI): sem esta chamada, flip p/ okay/sem
+# status, ENABLE_ALLOWED=1 ou consumidor sem status passava verde.
+python3 "$ROOT/scripts/check-rodin-scpsys-hfrp-domains.py" --root "$ROOT"
+# Mailbox/remoteproc estrangeiro (MHU/ADSP): fonte-unica reprova
+# provider ligado ou pin MAILBOX apagado/comentado (HW=0).
+python3 "$ROOT/scripts/check-rodin-power-fonte-unica.py" --effective
+# Display/touch + fbdev legado off (checker era orfao: CI nao chamava).
+python3 "$ROOT/scripts/check_defconfig_display_touch.py" --root "$ROOT"
+# Input keyboard/mouse/joystick estrangeiro off (L1835, HW=0).
+python3 "$ROOT/scripts/check-rodin-input-ext-disabled.py" --root "$ROOT"
+# Ethernet/PHY estrangeiros off (default y invisivel nao volta).
+python3 "$ROOT/scripts/check-rodin-ethernet-ext-disabled.py" --root "$ROOT"
+# MFD estrangeiro: pins explicitos no defconfig + espelho nos
+# fragmentos; checker orfao deixava apagar/flipar pin com CI verde.
+python3 "$ROOT/scripts/check-rodin-defconfig-power.py" --fragments "$ROOT/arch/arm64/configs"
+# RPMSG estrangeiro QCOM/CROS: fonte-unica reprova transporte
+# ligado ou pin apagado/comentado (HW=0).
+# Clk estrangeiro: CS2000/PWM/RS9/VC3/VC5/XLNX off pinado, MT6899=y.
+python3 "$ROOT/scripts/check-rodin-clk-estrangeiro.py" --root "$ROOT"
+# DMA estrangeiro (FSL/MV/PL330/Xilinx/Qcom/DW) off, pin no defconfig+seed.
+python3 "$ROOT/scripts/check-rodin-dma-ext-disabled.py" --root "$ROOT"
+# TPM estrangeiro/HWRNG: 7 OFF pinados, zero no tpm/cr50/infineon.
+python3 "$ROOT/scripts/check-rodin-tpm-hwrng-disabled.py" --root "$ROOT"
+# Storage fail-closed: nos MMC/UFS disabled e host MMC estrangeiro
+# banido, no defconfig e no espelho seed-off (lane1852).
+for cfg in "$DEFCONFIG" "$ROOT/arch/arm64/configs/seed-off.config"; do
+	python3 "$ROOT/scripts/check-rodin-storage-guard.py" --dts "$ROOT/arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi" "$DTS" --defconfig "$cfg"
+done
+# Storage fail-closed antes do fetch: guard reprova NVMe/M.2/MTD/BSG
+# ligados e no storage fora de disabled (NAO-FLASHABLE, HW=0).
+python3 "$ROOT/scripts/check-rodin-storage-guard.py" \
+	--dts "$ROOT/arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi" \
+	"$ROOT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts" \
+	--defconfig "$DEFCONFIG"
+# Fonte unica power: canonico+seed; devfreq estrangeiro fora do
+# canonico e FAIL antes do fetch (checker existia, ninguem chamava).
+# USB: nos MTU3/xhci/xsphy disabled + DWC2/3 e host estrangeiro
+# (EHCI/OHCI/ISP1760/Renesas) off; checker orfao nao gateia nada.
+# APU/NPU estrangeiro residual: nos disabled + accel/rpmsg estrangeiro off.
+python3 "$ROOT/scripts/check-rodin-apu-iommu-power.py" "$ROOT"
+# DRM bridge/panel estrangeiro (lane1865): zero no defconfig/seed.
+# Painel real e O10 (DTS disabled, sem driver); bridge sem no no DTS.
+for cfg in "$DEFCONFIG" "$ROOT/arch/arm64/configs/seed-off.config"; do
+	test -s "$cfg" || { echo "FAIL drm-bridge-ext: ausente $cfg" >&2; exit 1; }
+	if grep -qE '^CONFIG_DRM_(PANEL_|DISPLAY_CONNECTOR|SIMPLE_BRIDGE|I2C_|ITE_|LONTIUM_|PARADE_|SII902X|THINE_|TOSHIBA_|TI_|ANALOGIX_|CDNS_|NWL_)[A-Z0-9_]*=[ym]$' "$cfg"; then
+		echo "FAIL drm-bridge-ext: bridge/panel estrangeiro ligado em $cfg" >&2; exit 1
+	fi
+done
+# Display/touch + backlight estrangeiro off (fail-closed, lane1868).
+# DVB/tuner estrangeiro OFF: pin core + nenhum DVB_/TUNER_ ligado.
+python3 "$ROOT/scripts/check-rodin-dvb-tuner-disabled.py" --root "$ROOT"
+# Display/touch + DRM estrangeiro off (lane1870): checker antes orfao.
+# Camera: seninf/camisp/cam-raw disabled, nenhum sensor (nem
+# estrangeiro ar/mt9/hi/hm/sr/vd) descrito, media/camsys off.
 
 if [ ! -e "$TREE/.git" ]; then # dir ou arquivo (worktree)
 	mkdir -p "$TREE"
@@ -123,8 +576,29 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899-iocfg.h \
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.c \
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.h \
+	drivers/leds/leds-aw21024.c \
+	drivers/cpufreq/mediatek-cpufreq-hw.c \
+	drivers/mfd/mt6375-rodin.c \
+	drivers/mfd/mt6375-rodin.h \
 	include/dt-bindings/clock/mt6899-clk.h \
-	include/dt-bindings/clock/mt6899-mmsys-clk.h; do
+	include/dt-bindings/clock/mt6899-mmsys-clk.h \
+	drivers/input/touchscreen/focaltech-ft3683g.c \
+	drivers/input/touchscreen/focaltech-ft3683g.h \
+	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c \
+	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.h \
+	drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c \
+	drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.h \
+	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c \
+	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.h \
+	drivers/thermal/mt6899-lvts.c \
+	drivers/thermal/mt6899-lvts.h; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+# SCP/sensorhub: fonte copiada p/ compile-check do objeto avulso
+# (simbolo off, no DTS disabled, probe recusa -ENODEV).
+for f in drivers/remoteproc/mtk_scp_mt6899.c \
+	drivers/remoteproc/mtk_scp_mt6899.h; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done
@@ -138,6 +612,18 @@ python3 "$ROOT/scripts/ci/inject_mt6899_overlay.py" "$ROOT" "$TREE"
 # make target" so depois de ~15 min de build.
 for obj in $(sed -n 's/^obj-[^ ]* += //p' "$ROOT/drivers/clk/mediatek/Makefile.mt6899"); do
 	test -s "$TREE/drivers/clk/mediatek/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
+done
+for obj in $(sed -n 's/^obj-[^ ]* += //p' "$ROOT/drivers/gpu/drm/mediatek/Makefile.mt6899-dsi"); do
+	test -s "$TREE/drivers/gpu/drm/mediatek/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
+done
+for obj in $(sed -n 's/^obj-[^ ]* += //p' "$ROOT/drivers/phy/mediatek/Makefile.mt6899-mipi-dphy"); do
+	test -s "$TREE/drivers/phy/mediatek/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
+done
+# PHY MIPI D-PHY fail-closed: simbolo OFF pinado no defconfig (a
+# guarda de simbolos abaixo reprova =y/=m), nos DTS disabled.
+grep -qxF "# CONFIG_PHY_MTK_MIPI_DPHY_MT6899 is not set" "$DEFCONFIG" || { echo "FAIL defconfig: PHY_MTK_MIPI_DPHY_MT6899 tem que ficar OFF (NAO-FLASHABLE)" >&2; exit 1; }
+for obj in $(sed -n 's/^obj-[^ ]* += //p' "$ROOT/drivers/remoteproc/Makefile.mt6899-scp"); do
+	test -s "$TREE/drivers/remoteproc/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
 done
 MK="$TREE/arch/arm64/boot/dts/mediatek/Makefile"
 grep -qxF 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb' "$MK" ||
@@ -187,16 +673,213 @@ while IFS= read -r line; do
 		;;
 	esac
 done <"$DEFCONFIG"
+# USB serial/ACM estrangeiro: select/default invisivel nao pode
+# ligar a familia sem pin (ttyUSB/ttyACM sem dongle provado).
+if grep -qE '^CONFIG_USB_(SERIAL(_[A-Z0-9_]+)?|ACM)=[ym]$' "$OUT/.config"; then
+	echo "FAIL defconfig: USB serial/ACM estrangeiro resolvido =y/=m" >&2
+	fail=1
+fi
 # Selecionados por ARCH_MEDIATEK, nao pedidos no defconfig:
 # COMMON_CLK_MEDIATEK=y tem que vir do select do COMMON_CLK_MT6899.
-for sym in CONFIG_MTK_TIMER=y CONFIG_ARM_GIC=y CONFIG_PINCTRL=y CONFIG_COMMON_CLK_MEDIATEK=y CONFIG_COMMON_CLK_MEDIATEK_FHCTL=y; do
+# ARM_GIC=y e o driver v2 (select do ARCH_MEDIATEK); o DTS e
+# arm,gic-v3, entao o assert que importa e ARM_GIC_V3=y (select
+# incondicional do ARM64 hoje -- se cair, tem que derrubar aqui).
+for sym in CONFIG_MTK_TIMER=y CONFIG_ARM_GIC=y CONFIG_ARM_GIC_V3=y CONFIG_EINT_MTK_MT6899=y CONFIG_PINCTRL=y CONFIG_COMMON_CLK_MEDIATEK=y CONFIG_COMMON_CLK_MEDIATEK_FHCTL=y; do
 	if ! grep -qxF "$sym" "$OUT/.config"; then
 		echo "FAIL defconfig: select esperado ausente: $sym" >&2
 		fail=1
 	fi
 done
+# Filesystems de boot (ext4/f2fs/erofs) + fscrypt/verity: asserts no
+# .config resolvido, nao so no defconfig. Simbolo que vive so de
+# default/select (EROFS_FS_ZIP, F2FS_FS_LZ4, inline-crypt, CE_BLK)
+# sumir por mudanca de default upstream = FAIL, nunca mount quebrado
+# com CI verde. Todos =y: modulo nao monta root/userdata/system.
+for sym in CONFIG_EXT4_FS=y CONFIG_EXT4_FS_POSIX_ACL=y \
+	CONFIG_EXT4_FS_SECURITY=y CONFIG_F2FS_FS=y CONFIG_F2FS_FS_XATTR=y \
+	CONFIG_F2FS_FS_POSIX_ACL=y CONFIG_F2FS_FS_SECURITY=y \
+	CONFIG_F2FS_FS_COMPRESSION=y CONFIG_F2FS_FS_LZO=y \
+	CONFIG_F2FS_FS_LZORLE=y CONFIG_F2FS_FS_LZ4=y \
+	CONFIG_F2FS_FS_LZ4HC=y CONFIG_F2FS_FS_ZSTD=y \
+	CONFIG_EROFS_FS=y CONFIG_EROFS_FS_XATTR=y \
+	CONFIG_EROFS_FS_POSIX_ACL=y CONFIG_EROFS_FS_SECURITY=y \
+	CONFIG_EROFS_FS_ZIP=y CONFIG_EROFS_FS_ZIP_LZMA=y \
+	CONFIG_EROFS_FS_ZIP_DEFLATE=y CONFIG_EROFS_FS_ZIP_ZSTD=y \
+	CONFIG_EROFS_FS_BACKED_BY_FILE=y CONFIG_EROFS_FS_PCPU_KTHREAD=y \
+	CONFIG_FS_ENCRYPTION=y CONFIG_FS_ENCRYPTION_INLINE_CRYPT=y \
+	CONFIG_BLK_INLINE_ENCRYPTION=y \
+	CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK=y CONFIG_FS_VERITY=y \
+	CONFIG_DM_VERITY=y CONFIG_LZ4_DECOMPRESS=y \
+	CONFIG_ZSTD_DECOMPRESS=y CONFIG_XZ_DEC_MICROLZMA=y \
+	CONFIG_CRYPTO_AES_ARM64_CE_BLK=y; do
+	if ! grep -qxF "$sym" "$OUT/.config"; then
+		echo "FAIL defconfig: filesystem boot ausente no .config: $sym" >&2
+# Trace/perf fail-closed no .config RESOLVIDO, nao so no defconfig:
+# simbolo ausente do defconfig pode ligar por default/select do
+# Kconfig (PERF_EVENTS default y if PROFILING=y; ARM_PMU default y
+# -> HW_PERF_EVENTS/ARM_PMUV3) e o loop acima nao o ve. Qualquer
+# um destes =y/=m derruba o build; religar exige decisao explicita
+# no defconfig e nesta lista, nunca default silencioso.
+	fi
+done
+for sym in CONFIG_PERF_EVENTS CONFIG_HW_PERF_EVENTS CONFIG_ARM_PMU \
+	CONFIG_ARM_PMUV3 CONFIG_KPROBE_EVENTS CONFIG_UPROBE_EVENTS \
+	CONFIG_BPF_EVENTS CONFIG_FTRACE CONFIG_FUNCTION_TRACER; do
+	if grep -qxE "$sym=[ym]" "$OUT/.config"; then
+		echo "FAIL trace/perf: $sym ligado no .config resolvido (fail-closed, NAO-FLASHABLE)" >&2
+		fail=1
+	fi
+done
+# .config resolvido tambem nao pode ressuscitar EFI/ACPI via default
+# ou select de outro simbolo (seed off sozinho nao prova o resolvido).
+if grep -qxE 'CONFIG_(ACPI|EFI)=[ym]' "$OUT/.config"; then
+	echo "FAIL defconfig: CONFIG_ACPI/EFI ligado no .config resolvido" >&2
+	fail=1
+fi
+# Thermal estrangeiro/generico (lane1843): pin ausente nao era
+# conferido e =y passava como 'pedido que sobreviveu'. Exige pin
+# exato no defconfig E ausencia no .config resolvido (select/
+# default invisivel tambem reprova). NAO-FLASHABLE, HW=0.
+for sym in CONFIG_THERMAL_MMIO CONFIG_PCIE_THERMAL \
+	CONFIG_THERMAL_CORE_TESTING CONFIG_THERMAL_DEBUGFS; do
+	if ! grep -qxF "# $sym is not set" "$DEFCONFIG"; then
+		echo "FAIL defconfig: pin ausente: # $sym is not set" >&2
+		fail=1
+	fi
+	if grep -qxE "$sym=[ym]" "$OUT/.config"; then
+		echo "FAIL defconfig: $sym ligado no .config (sem provider)" >&2
+		fail=1
+	fi
+done
+# Irqchip estrangeiro nunca resolvido (lane1853): pin removido do
+# defconfig nao pode religar via select/default invisivel.
+if grep -qxE 'CONFIG_XILINX_INTC=[ym]' "$OUT/.config"; then
+	echo "FAIL defconfig: CONFIG_XILINX_INTC ligado sem no xlnx no MT6899" >&2
+	fail=1
+fi
+# Devfreq estrangeiro: provider/event de outro SoC nao nasce no
+# .config por select/default/COMPILE_TEST sem pin (texto nao ve).
+for sym in CONFIG_ARM_EXYNOS_BUS_DEVFREQ CONFIG_ARM_HISI_UNCORE_DEVFREQ \
+		CONFIG_ARM_IMX_BUS_DEVFREQ CONFIG_ARM_IMX8M_DDRC_DEVFREQ \
+		CONFIG_ARM_TEGRA_DEVFREQ CONFIG_ARM_RK3399_DMC_DEVFREQ \
+		CONFIG_ARM_SUN8I_A33_MBUS_DEVFREQ CONFIG_DEVFREQ_EVENT_EXYNOS_NOCP \
+		CONFIG_DEVFREQ_EVENT_EXYNOS_PPMU CONFIG_DEVFREQ_EVENT_ROCKCHIP_DFI; do
+	if grep -qxE "$sym=[ym]" "$OUT/.config"; then
+		echo "FAIL defconfig: devfreq estrangeiro $sym no .config" >&2
+		fail=1
+	fi
+done
+# SoundWire estrangeiro (lane1867): sem no DTS nem provider MT6899;
+# bus QCOM + codecs WCD/WSA do seed nao voltam por select/default
+# mesmo se o pin sair do defconfig. Zero playback/HW.
+for sym in CONFIG_SOUNDWIRE CONFIG_SOUNDWIRE_QCOM \
+	CONFIG_SND_SOC_WCD937X_SDW CONFIG_SND_SOC_WCD939X_SDW \
+	CONFIG_SND_SOC_WSA881X CONFIG_SND_SOC_WSA883X CONFIG_SND_SOC_WSA884X; do
+	if grep -qxE "$sym=[ym]" "$OUT/.config"; then
+		echo "FAIL defconfig: SoundWire estrangeiro ligado: $sym" >&2; fail=1
+	fi
+done
 test "$fail" -eq 0
+# regulator-ext-l1839: HW=0, nenhum provider REGULATOR_* pode resolver
+# =y/=m no .config (estrangeiro via defconfig, default ou select; pin
+# apagado nao escapa). Core CONFIG_REGULATOR sem sufixo nao casa.
+if grep -qE '^CONFIG_REGULATOR_[A-Z0-9_]+=[ym]$' "$OUT/.config"; then
+	echo "FAIL regulator: provider REGULATOR_* ligado no .config resolvido (HW=0):" >&2
+	grep -E '^CONFIG_REGULATOR_[A-Z0-9_]+=[ym]$' "$OUT/.config" >&2
+	exit 1
+fi
+# /regulator-ext-l1839
 echo "defconfig OK: todos os simbolos resolveram"
+# Latente ligado via select/default de outro simbolo tambem e FAIL:
+# nao basta estar fora do defconfig, tem que estar fora do .config.
+for entry in "${LATENT[@]}"; do
+	sym="${entry%%|*}"
+	if grep -qxE "CONFIG_$sym=y" "$OUT/.config" || { grep -qxE "CONFIG_$sym=m" "$OUT/.config" && [ "$sym" != TOUCHSCREEN_FOCALTECH_FT3683G ] && [ "$sym" != LEDS_AW21024 ]; }; then
+		echo "FAIL latente: CONFIG_$sym ligado no .config (sem prova/HW)" >&2; exit 1
+	fi
+done
+echo "latentes OK: nenhum simbolo ligado no .config"
+# Thermal/LVTS fail-closed estrito: o pin generico acima aceita
+# ausencia como off, o que mascarava simbolo inexistente (overlay
+# sem thermal). Aqui ausencia e FAIL: THERMAL_OF/STEP_WISE tem que
+# resolver =y (espelho do fragmento cpufreq-cooling; zonas e no
+# seguem disabled, zero cooling-maps) e o esqueleto LVTS tem que
+# existir no Kconfig resolvido como "not set" exato.
+for sym in CONFIG_THERMAL_OF=y CONFIG_THERMAL_GOV_STEP_WISE=y \
+	"# CONFIG_MTK_MT6899_LVTS_THERMAL is not set"; do
+	grep -qxF "$sym" "$OUT/.config" || {
+		echo "FAIL thermal: $sym ausente do .config (overlay/defconfig divergiu)" >&2
+		exit 1
+	}
+done
+for sym in CONFIG_CPU_THERMAL CONFIG_DEVFREQ_THERMAL \
+	CONFIG_CPU_IDLE_THERMAL CONFIG_MTK_LVTS_THERMAL \
+	CONFIG_THERMAL_EMULATION CONFIG_THERMAL_GOV_USER_SPACE; do
+	if grep -qxE "$sym=[ym]" "$OUT/.config"; then
+		echo "FAIL thermal: $sym ligado sem cooler/sensor provado" >&2
+		exit 1
+	fi
+done
+echo "thermal OK: THERMAL_OF/STEP_WISE=y, LVTS not-set presente, zero cooling"
+# Hwmon estrito no .config resolvido: ausencia nao e off
+# (default y), e filho default-y/select nao pode ressuscitar
+# fora do defconfig (loop generico so confere linhas pedidas).
+# SENSORS_ISL29018 (IIO) entra na familia: segue off, sem no.
+grep -qxF "# CONFIG_HWMON is not set" "$OUT/.config" || {
+	echo "FAIL hwmon: HWMON nao esta not-set exato no .config" >&2; exit 1; }
+if grep -qE '^CONFIG_(HWMON|THERMAL_HWMON|SENSORS_[A-Z0-9_]+)=[ym]$' "$OUT/.config"; then
+	echo "FAIL hwmon: simbolo hwmon/sensor ligado sem driver provado:" >&2
+	grep -E '^CONFIG_(HWMON|THERMAL_HWMON|SENSORS_[A-Z0-9_]+)=[ym]$' "$OUT/.config" >&2
+	exit 1
+fi
+echo "hwmon OK: HWMON not-set exato, zero THERMAL_HWMON/SENSORS_*"
+# lane1821-gate-inicio: ausencia no defconfig era fail-open --
+# default/select/fragmento ligando staging/binder no .config
+# resolvido tem que derrubar o job, nao virar Image com binder.
+for sym in CONFIG_STAGING CONFIG_GREYBUS CONFIG_GREYBUS_BEAGLEPLAY \
+	CONFIG_ANDROID_BINDER_IPC CONFIG_ANDROID_BINDER_IPC_RUST \
+	CONFIG_ANDROID_BINDERFS CONFIG_ANDROID_BINDER_ALLOC_KUNIT_TEST; do
+	if grep -qxE "$sym=[ym]" "$OUT/.config"; then
+		echo "FAIL lane1821: $sym ligado no .config (staging/binder OFF)" >&2; exit 1
+	fi
+done
+if grep -q "^CONFIG_ANDROID_BINDER_DEVICES=" "$OUT/.config"; then
+	echo "FAIL lane1821: ANDROID_BINDER_DEVICES presente (binder ligado)" >&2; exit 1
+fi
+echo "staging/binder OFF OK (lane1821)"
+# lane1821-gate-fim
+# RTC estrangeiro residual (lane1851): simbolo ausente do defconfig
+# (RTC_DRV_OPTEE/MT7622/MT2712/GOLDFISH/TEST sem pin, ACPI_TAD sem
+# RTC_ no nome) liga por select/default/def_tristate -- ex. fragmento
+# Kconfig.mt6899 injetado acima, que checker nenhum le -- sem linha
+# pedida p/ o loop acima auditar. Audita o .config RESOLVIDO: nenhum
+# CONFIG_RTC_*/ACPI_TAD =[ym]; lib pura (RTC_LIB/MC146818_LIB, nao
+# registra device) e a unica tolerada. HW=0, nada armado.
+rtc_on="$(awk '/^CONFIG_(RTC_[A-Z0-9_]+|ACPI_TAD)=[ym]$/ && !/^CONFIG_RTC_(MC146818_)?LIB=/' "$OUT/.config")"
+if [ -n "$rtc_on" ]; then
+	echo "FAIL .config: RTC estrangeiro ligado por select/default:" >&2
+	printf '%s\n' "$rtc_on" >&2
+	exit 1
+fi
+echo ".config OK: nenhum RTC_*/ACPI_TAD ligado (HW=0)"
+
+# Guarda do resolvido: a iteracao acima so ve linha presente no
+# defconfig; ausente que liga por default/select era invisivel.
+# check_resolved_config.py aplica deny + pin + allowlist snapshot
+# sobre o .config inteiro, fail-closed (sem snapshot = FAIL).
+# Bootstrap (1x, deivihome/CI): RODIN_ALLOWLIST_BOOTSTRAP=1 gera o
+# snapshot em $OUT p/ revisao e commit; deny/pin valem mesmo assim.
+RODIN_ALLOWLIST_BOOTSTRAP="${RODIN_ALLOWLIST_BOOTSTRAP:-0}"
+case "$RODIN_ALLOWLIST_BOOTSTRAP" in 0|1) ;;
+	*) echo "FAIL RODIN_ALLOWLIST_BOOTSTRAP invalido: '$RODIN_ALLOWLIST_BOOTSTRAP' (0|1)" >&2; exit 1;;
+esac
+RESOLVED_GUARD=(python3 "$ROOT/scripts/ci/check_resolved_config.py"
+	--defconfig "$DEFCONFIG" --config "$OUT/.config"
+	--allowlist "$ROOT/scripts/ci/resolved-config-allowlist.txt")
+if [ "$RODIN_ALLOWLIST_BOOTSTRAP" = 1 ]; then
+	RESOLVED_GUARD+=(--bootstrap-out "$OUT/resolved-config-allowlist.generated.txt")
+fi
+"${RESOLVED_GUARD[@]}"
 
 OBJECTS=(
 	drivers/tty/serial/8250/8250_mtk.o
@@ -204,10 +887,64 @@ OBJECTS=(
 	# ufs-mediatek.o fora: SCSI_UFS_MEDIATEK off (PM off, fail-closed);
 	# objeto upstream nem compila sem PM (dev_pm_info). Volta com PM.
 	drivers/phy/mediatek/phy-mtk-xsphy.o
+	# lane1756: mtu3/tphy =y linkariam no Image sem assert de objeto;
+	# xhci-mtk/roles =m NUNCA compilam em `make Image` (sem modules).
+	# Nomes conferidos nos Makefiles da arvore pinada 5e357b17.
+	drivers/phy/mediatek/phy-mtk-tphy.o
+	drivers/usb/mtu3/mtu3_plat.o
+	drivers/usb/host/xhci-mtk.o
+	drivers/usb/roles/class.o
+	# MMC_MTK=y: compila/link mas nos mmc1/mmc2 disabled, sem probe.
+	drivers/mmc/host/mtk-sd.o
 	drivers/clk/mediatek/clk-mt6899.o
 	drivers/clk/mediatek/clk-mt6899-apmixedsys.o
 	drivers/clk/mediatek/clk-mt6899-mmsys.o
 	drivers/pinctrl/mediatek/pinctrl-mt6899.o
+	# Touch spi1 CS0 (goodix/focaltech dual-source) + barramento:
+	# =m nao compila no alvo Image, entao sem listar aqui o CI
+	# verde nao prova nenhum dos dois drivers. No segue disabled,
+	# compatible xiaomi,touch-spi sem bind: compilar != probe.
+	drivers/spi/spi-mt65xx.o
+	drivers/input/touchscreen/goodix_berlin_spi.o
+	drivers/input/touchscreen/focaltech-ft3683g.o
+	# DSI skeleton compile-only: alvo .o explicito compila mesmo
+	# com CONFIG_DRM_MEDIATEK_DSI_MT6899 off (pin not-set acima);
+	# nao entra no Image nem vira .ko (conferido pos-Image).
+	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.o
+	drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.o
+	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.o
+	drivers/leds/leds-aw21024.o
+	# SCP: compile-check avulso, CONFIG_MTK_SCP_MT6899 off.
+	drivers/remoteproc/mtk_scp_mt6899.o
+	# =m, DTS disabled: so compile-proof do variant MT6899 local;
+	# sem overlay acima compilaria o .c upstream sem o compatible.
+	drivers/cpufreq/mediatek-cpufreq-hw.o
+	drivers/mfd/mt6375-rodin.o
+	drivers/pinctrl/mediatek/mtk-eint-mt6899.o
+	# I2C_MT65XX=m so resolvia no Kconfig, objeto nunca compilava:
+	# CI verde nao provava o driver do barramento na pinada 7.3.
+	# Nos i2c0/3/5/6/10/11 seguem disabled, nada faz probe.
+	drivers/i2c/busses/i2c-mt65xx.o
+	# Block/loop/dm: "make Image" nunca compila modulo, entao os =m
+	# (zram/nbd/virtio_blk/md/dm-mirror/dm-zero) passavam sem prova
+	# de compilacao e os =y sem objeto conferido. Alvos .o do pin
+	# v7.3.11 (drivers/block/Makefile, drivers/md/Makefile): compila
+	# built-in e modulo sem gerar .ko nem tocar storage real.
+	drivers/block/loop.o
+	drivers/block/brd.o
+	drivers/block/ublk_drv.o
+	drivers/block/nbd.o
+	drivers/block/virtio_blk.o
+	drivers/block/zram/zram.o
+	drivers/md/dm.o
+	drivers/md/dm-crypt.o
+	drivers/md/dm-snap.o
+	drivers/md/dm-verity-target.o
+	drivers/md/dm-raid1.o
+	drivers/md/dm-zero.o
+	drivers/md/md.o
+	# spi-mt65xx.o: prova que SPI_MT65XX=m compila (nos disabled,
+	# sem probe); estrangeiros pinados off acima (lane1826).
 )
 "${MAKE[@]}" -j"$JOBS" "${OBJECTS[@]}"
 for obj in "${OBJECTS[@]}"; do
@@ -221,26 +958,58 @@ DTB="$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
 test -s "$DTB"
 DECOMP="$(dtc -I dtb -O dts "$DTB")"
 grep -q 'compatible = "mediatek,mt6577-uart"' <<<"$DECOMP"
+grep -q 'compatible = "mediatek,mt6899-lvts"' <<<"$DECOMP" || {
+	echo "FAIL dtc: no LVTS sumiu do DTB" >&2; exit 1; }
+if grep -q 'cooling-maps' <<<"$DECOMP"; then
+	echo "FAIL dtc: cooling-maps sem cooler provado (vendor=0)" >&2; exit 1
+fi
+if grep -qiE 'compatible = "[^"]*(hwmon|fan)' <<<"$DECOMP"; then
+	echo "FAIL dtc: no hwmon/fan sem driver/sensor provado" >&2; exit 1
+fi
 okays="$(awk '/status = "okay"/{c++} END{print c+0}' <<<"$DECOMP")"
 if [ "$okays" -ne 1 ]; then
 	echo "FAIL dtc: esperado exatamente 1 status okay (uart0), veio $okays" >&2
 	exit 1
 fi
 echo "dtc OK: mt6899-rodin.dtb, 1 okay (uart0)"
+# SCP/sensorhub disabled no DTB compilado (check existia, nunca chamado).
+sh "$ROOT/scripts/check-rodin-scp-sensorhub-disabled.sh" "$DTB"
+# Idem build-rodin-dtb.sh: contagem de okays nao prova os 6 nos storage
+# presentes+disabled nem defconfig sem BSG/MEDIATEK; guard no DTB real.
+"$ROOT/scripts/check-rodin-storage-disabled.sh" "$DTB"
+# Input/haptics: no sem status e habilitado por padrao no OF e nao
+# entra na contagem de okay acima (KEYBOARD_GPIO=y sondaria no boot).
+# Exigir gpio-keys + pwm-vibrator descritos e disabled no DTB.
+printf '%s\n' "$DECOMP" | python3 "$ROOT/scripts/ci/check-rodin-input-haptics.py"
+# Efuse/nvmem no DTB (lane1790): contar status="okay" nao pega no
+# sem status (implicitamente okay) nem celula de calibracao. Um
+# efuse@11f10000 mediatek,devinfo sem status + nvmem-cells no lvts
+# manteria okays=1 e o CI verde com provider nao medido descrito.
+# Grep no DTB descompilado (comentarios da fonte nao casam): zero
+# celula/provider efuse e zero rail always/boot-on (vefuse incl.).
+if grep -qE 'nvmem-cells|nvmem-cell-names|mediatek,devinfo|efuse@|lvts_e_data|regulator-always-on|regulator-boot-on' <<<"$DECOMP"; then
+	echo "FAIL dtc: efuse/nvmem/always-on no DTB (fail-closed, HW=0)" >&2
+	exit 1
+fi
+echo "dtc OK: zero efuse/nvmem/always-on no DTB"
 
 # Image: clk/pinctrl =y tem que linkar no vmlinux, nao virar .ko.
 "${MAKE[@]}" -j"$JOBS" Image
 IMAGE="$OUT/arch/arm64/boot/Image"
 test -s "$IMAGE"
 test "$(od -An -tx1 -j56 -N4 "$IMAGE" | tr -d ' \n')" = "41524d64"
-for sym in clk_mt6899_top_probe clk_mt6899_apmixed_probe clk_mt6899_mmsys_probe mt6899_pinctrl_probe; do
+for sym in clk_mt6899_top_probe clk_mt6899_apmixed_probe clk_mt6899_mmsys_probe mt6899_pinctrl_probe mtk_eint_mt6899_validate; do
 	if ! grep -q " $sym\$" "$OUT/System.map"; then
 		echo "FAIL Image: simbolo $sym ausente do System.map" >&2
 		exit 1
 	fi
 	echo "simbolo no Image OK: $sym"
 done
-for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko clk-mt6899-mmsys.ko pinctrl-mt6899.ko; do
+if grep -q " mtk_dsi_mt6899_probe\$" "$OUT/System.map"; then
+	echo "FAIL Image: DSI skeleton linkado com simbolo off (fail-open)" >&2
+	exit 1
+fi
+for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko clk-mt6899-mmsys.ko pinctrl-mt6899.ko mtk_dsi_mt6899.ko mtk-eint-mt6899.ko mtk-sd.ko; do
 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
 		echo "FAIL Image: $ko existe, driver tinha que ser built-in" >&2
 		exit 1
@@ -263,6 +1032,16 @@ perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f \
 	"$ROOT/drivers/clk/mediatek/clk-mt6899-apmixedsys.c" \
 	"$ROOT/drivers/clk/mediatek/clk-mt6899-mmsys.c" \
 	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c" \
-	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
-echo "checkpatch OK: mt6899*.dts* + clk/pinctrl MT6899"
+	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c" \
+	"${latent_c[@]}" \
+	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c" \
+	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h" \
+	"$ROOT/drivers/input/touchscreen/focaltech-ft3683g.c" \
+	"$ROOT/drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c" \
+	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c" \
+	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c" \
+	"$ROOT/drivers/leds/leds-aw21024.c" \
+	"$ROOT/drivers/thermal/mt6899-lvts.c" \
+	"$ROOT/drivers/remoteproc/mtk_scp_mt6899.c"
+echo "checkpatch OK: mt6899*.dts* + drivers MT6899 + latentes"
 echo "MINI_BUILD_OK NAO-FLASHABLE HW=0"

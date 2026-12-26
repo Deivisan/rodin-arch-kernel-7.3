@@ -55,6 +55,24 @@
 
 #include <linux/types.h>
 
+/*
+ * This registry is only meaningful under the gate defines from
+ * mt6899-pm-domains.h, which must be included first (it defines
+ * the counters, then includes this file).  Refuse a standalone
+ * inclusion instead of compiling the 62 tuples with the enable
+ * gate silently absent.
+ */
+#if !defined(MT6899_BP_VENDOR_STEPS) || \
+    !defined(MT6899_BP_PORTED_STEPS) || \
+    !defined(MT6899_BP_LOWERED_STEPS) || \
+    !defined(MT6899_SCPSYS_ENABLE_ALLOWED)
+#error "include mt6899-pm-domains.h, not mt6899-bp-steps.h directly (EMI bus-protection gate defines missing)"
+#endif
+#if MT6899_SCPSYS_ENABLE_ALLOWED && \
+    MT6899_BP_LOWERED_STEPS < MT6899_BP_VENDOR_STEPS
+#error "MT6899 enable with EMI bus-protection registry not lowered (fail-closed, NAO-FLASHABLE)"
+#endif
+
 /* Which controller owns the domain (IDs overlap between the two). */
 enum mt6899_bp_ctrl {
 	MT6899_BP_CTRL_SPM = 0,		/* scpsys, 7 domains */

@@ -12,12 +12,20 @@
  *
  * Vendor facts (mt6899.dts, kernel_device_modules-6.6, deivihome):
  *  - scpsys: power-controller@1c001000, reg 0x1c001000/0x1000,
- *    clocks peri_audio/adsp_ao from topckgen (omitted: no driver),
- *    bus-prot regmaps infra-ifrbus-ao / emi-*-ao / vlpcfg are
- *    described below as disabled syscons, unreferenced: no
- *    mediatek,bus-prot / access-controllers wiring until the
- *    upstream EMI blocks and their order exist (wiring early
- *    would misalign bus_prot_blocks indices).
+ *    clocks peri_audio/adsp_ao from topckgen (omitted: no driver).
+ *    Bus-prot regmaps infra-ifrbus-ao / emi-nemicfg-ao /
+ *    emi-semicfg-ao / vlpcfg are disabled syscons below, wired
+ *    only as mediatek,bus-prot phandles (that order, the vendor
+ *    regmap order of enum mt6899_bp_regmap) on BOTH controllers:
+ *    the EMI gate (mt6899-bp-steps.h) requires all four phandles
+ *    per controller before any status flip, and a partial or
+ *    single-controller set is fail-closed.  The phandles alone
+ *    enable nothing -- controllers and syscons stay disabled,
+ *    bp_cfg stays empty, MT6899_SCPSYS_ENABLE_ALLOWED stays 0 and
+ *    there is no access-controllers wiring.  The order is NOT an
+ *    upstream bus_prot_blocks index (every regmap is still
+ *    unmapped, -1); lowering a step must re-derive the index
+ *    from proven block mapping, never from phandle position.
  *  - hfrpsys: vendor node is power-controller@1ec3e000 but its reg
  *    says 0x1163e000/0x1000 -- unit address and reg disagree in the
  *    vendor source.  reg is kept verbatim and the unit address made
@@ -62,6 +70,8 @@ vlpcfg: syscon@1c00c000 {
 scpsys: power-controller@1c001000 {
 	compatible = "mediatek,mt6899-power-controller";
 	reg = <0 0x1c001000 0 0x1000>;
+	mediatek,bus-prot = <&infra_ifrbus_ao>, <&emi_nemicfg_ao>,
+			    <&emi_semicfg_ao>, <&vlpcfg>;
 	#power-domain-cells = <1>;
 	#address-cells = <1>;
 	#size-cells = <0>;
@@ -106,6 +116,8 @@ scpsys: power-controller@1c001000 {
 hfrpsys: power-controller@1163e000 {
 	compatible = "mediatek,mt6899-hfrp-power-controller";
 	reg = <0 0x1163e000 0 0x1000>;
+	mediatek,bus-prot = <&infra_ifrbus_ao>, <&emi_nemicfg_ao>,
+			    <&emi_semicfg_ao>, <&vlpcfg>;
 	#power-domain-cells = <1>;
 	#address-cells = <1>;
 	#size-cells = <0>;

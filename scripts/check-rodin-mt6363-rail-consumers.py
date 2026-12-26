@@ -107,7 +107,7 @@ def main(argv):
 
     frag = clean.get("mt6899-mt6363.dtsi", "")
     statuses = re.findall(r'status\s*=\s*"([^"]+)"', frag)
-    if statuses != ["disabled"]:
+    if not statuses or set(statuses) != {"disabled"}:
         fails.append(f"fragment statuses {statuses}, want ['disabled']")
 
     if not doc_path.is_file():

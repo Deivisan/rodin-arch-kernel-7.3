@@ -6,7 +6,7 @@
  * probe defers fail-closed (see below), so nothing here probes
  * on the rodin. Mux offsets/fields/parent lists are
  * vendor-verbatim from kernel_device_modules-6.6
- * drivers/clk/mediatek/clk-mt6899.c (topckgen @ 0x10000000,
+ * vendor topckgen clock driver (topckgen @ 0x10000000,
  * compatible "mediatek,mt6899-topckgen"), as already carried by
  * the consolidado skeleton this staging advances.
  *

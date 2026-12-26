@@ -22,7 +22,7 @@ CHECKER = ROOT / "scripts/check-rodin-usb-disabled.py"
 
 
 def run(dtsi=None, board=None, frag=None, defc=None,
-        configs=None):
+        configs=None, dtsdir=None):
     with tempfile.TemporaryDirectory() as td:
         td = pathlib.Path(td)
         args = []
@@ -40,6 +40,12 @@ def run(dtsi=None, board=None, frag=None, defc=None,
             for name, text in configs.items():
                 (cdir / name).write_text(text)
             args += ["--configs-dir", str(cdir)]
+        if dtsdir is not None:
+            ddir = td / "dts"
+            ddir.mkdir()
+            for name, text in dtsdir.items():
+                (ddir / name).write_text(text)
+            args += ["--dts-dir", str(ddir)]
         return subprocess.run([sys.executable, str(CHECKER), *args],
                               capture_output=True, text=True, timeout=30)
 
@@ -233,6 +239,34 @@ class UsbDisabled(unittest.TestCase):
             "#phy-cells = <1>;", "#phy-cells = <0>;", 1)),
             "#phy-cells")
 
+    def test_gadget_configfs_fora_do_espelho_fails(self):
+        # lane1797: remover do fragmento quebra o mirror exato.
+        self.assertFails(run(frag=self.frag.replace(
+            "CONFIG_USB_CONFIGFS_F_HID=y\n", "")), "CONFIG_USB_CONFIGFS_F_HID")
+
+    def test_gadget_funcao_nova_outro_config_fails(self):
+        self.assertFails(run(configs={
+            "rodin-73-usb.config": self.frag,
+            "rodin_defconfig": self.defc,
+            "extra.config": "CONFIG_USB_CONFIGFS_F_PRINTER=y\n"
+                            "CONFIG_USB_G_ETHER=y\n"}),
+            "fora da superficie exata")
+
+    def test_configfs_diverge_outro_config_fails(self):
+        self.assertFails(run(configs={
+            "rodin-73-usb.config": self.frag,
+            "rodin_defconfig": self.defc,
+            "extra.config": "CONFIG_USB_CONFIGFS_F_HID=m\n"}), "mirror")
+
+    def test_gadget_duplicado_defconfig_fails(self):
+        self.assertFails(run(defc=self.defc +
+                             "CONFIG_USB_GADGET=y\n"), "duplicate")
+
+    def test_roles_typec_diverge_fragmento_fails(self):
+        self.assertFails(run(frag=self.frag.replace(
+            "# CONFIG_TYPEC_UCSI is not set", "CONFIG_TYPEC_UCSI=m")),
+            "CONFIG_TYPEC_UCSI")
+
     def test_dwc3_in_other_config_fails(self):
         self.assertFails(run(configs={
             "rodin-73-usb.config": self.frag,
@@ -240,11 +274,60 @@ class UsbDisabled(unittest.TestCase):
             "rodin-73-power-failclosed.config":
                 "CONFIG_USB_DWC3=y\n"}), "DWC3")
 
+    # --- lane1810: HID/input-USB era default y omitido; off passava ---
+    def test_usb_hid_off_defconfig_fails(self):
+        self.assertFails(run(defc=self.defc.replace(
+            "CONFIG_USB_HID=y", "# CONFIG_USB_HID is not set")),
+            "CONFIG_USB_HID")
+
+    def test_hid_generic_missing_fragment_fails(self):
+        self.assertFails(run(frag=self.frag.replace(
+            "CONFIG_HID_GENERIC=y\n", "")), "CONFIG_HID_GENERIC")
+
+    def test_hid_core_module_defconfig_fails(self):
+        # =m: HID_* especializados =y nao podem depender de core =m;
+        # espelho exige =y exato, nao "ligado de algum jeito".
+        self.assertFails(run(defc=self.defc.replace(
+            "CONFIG_HID=y", "CONFIG_HID=m")), "CONFIG_HID")
+
+    def test_input_off_fragment_fails(self):
+        self.assertFails(run(frag=self.frag.replace(
+            "CONFIG_INPUT=y", "# CONFIG_INPUT is not set")),
+            "CONFIG_INPUT")
+
+    def test_hid_duplicate_symbol_fails(self):
+        self.assertFails(run(defc=self.defc +
+                             "CONFIG_USB_HID=m\n"), "duplicate")
+
+    def test_hid_diverges_other_config_fails(self):
+        self.assertFails(run(configs={
+            "rodin-73-usb.config": self.frag,
+            "rodin_defconfig": self.defc,
+            "extra.config": "# CONFIG_USB_HID is not set\n"}),
+            "CONFIG_USB_HID")
+
     def test_mirror_symbol_diverges_other_config_fails(self):
         self.assertFails(run(configs={
             "rodin-73-usb.config": self.frag,
             "rodin_defconfig": self.defc,
             "extra.config": "CONFIG_USB_MTU3=m\n"}), "mirror")
+
+    # --- lane1756: override em dtsi irmao incluido depois do usb ---
+    def test_sibling_dtsi_label_override_fails(self):
+        self.assertFails(run(dtsdir={
+            "mt6899-pinmux.dtsi":
+                '&ssusb { phys = <&u2port0 0>; };\n'}),
+            "mt6899-pinmux.dtsi")
+
+    def test_sibling_dtsi_flip_okay_fails(self):
+        self.assertFails(run(dtsdir={
+            "mt6899-sensors.dtsi":
+                '&u3phy { status = "okay"; };\n'}), "&u3phy")
+
+    def test_sibling_dtsi_clean_passes(self):
+        r = run(dtsdir={"mt6899-pinmux.dtsi":
+                        "/* &ssusb so em comentario */\n"})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

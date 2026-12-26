@@ -15,9 +15,8 @@ description: |
   for topckgen (clk-mt6899.c) and apmixedsys
   (clk-mt6899-apmixedsys.c); infra_infracfg_ao_reg and
   pericfg_ao are vendor nodes with no 7.3 driver yet and
-  must stay disabled. mediatek,mt6899-vlp_cksys was already
-  in this enum with no DTS node or driver in the tree; it
-  is kept, unverified, rather than silently dropped.
+  must stay disabled. No vlp_cksys compatible is accepted
+  until its DTS node, driver and object land together.
 
 properties:
   compatible:
@@ -26,7 +25,6 @@ properties:
       - mediatek,mt6899-infra_infracfg_ao_reg
       - mediatek,mt6899-apmixedsys
       - mediatek,mt6899-pericfg_ao
-      - mediatek,mt6899-vlp_cksys
 
   reg:
     maxItems: 1
@@ -58,13 +56,13 @@ properties:
     $ref: /schemas/types.yaml#/definitions/phandle
     description: |
       Phandle to the hw_ccf hardware-voter syscon, only valid
-      for mediatek,mt6899-apmixedsys and
-      mediatek,mt6899-topckgen (enforced below). The mainpll,
+      for mediatek,mt6899-apmixedsys (enforced below). The mainpll,
       univpll, mmpll, imgpll and tvdpll PLLs vote through
-      CG_9 of that region; spi0_b_sel votes through CG_3.
-      Without this phandle those five PLLs and spi0_b_sel
-      stay unregistered; they are never enabled through a
-      plain set/clr path or exposed as an ungated mux.
+      CG_9 of that region. topckgen must not carry it:
+      spi0_b_sel (id 27) stays an unregistered hole, never a
+      plain mux. Without this phandle those five PLLs stay
+      unregistered; they are never enabled through a plain
+      set/clr path or exposed as an ungated mux.
 
 required:
   - compatible
@@ -88,7 +86,6 @@ allOf:
             contains:
               enum:
                 - mediatek,mt6899-apmixedsys
-                - mediatek,mt6899-topckgen
     then:
       properties:
         mediatek,hardware-voter: false

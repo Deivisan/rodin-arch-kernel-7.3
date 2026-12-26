@@ -28,9 +28,10 @@ Rules, all must hold or exit 1:
      tee, ffa, trustzone, secure-monitor, biometric tokens, and no
      probe-enabling properties on the three nodes, until a
      driver+TEE lane lands with explicit authorisation.  Generic
-     CONFIG_TEE/CONFIG_OPTEE in defconfig is inert without a DT
-     tee node; the DT node, a fingerprint driver and a fingerprint
-     config are the blockers (rule 6).
+     CONFIG_TEE/CONFIG_OPTEE/CONFIG_ARM_FFA_TRANSPORT =y|m in any
+     arch/arm64/configs file is also rejected (rule 6): a built-in
+     TEE stack is one DT node away from the biometric path, so it
+     stays unarmed until that lane lands with explicit OK.
   6. Exact vendor facts, no drift: each definition carries only
      its allowlisted properties with exact values (spi2 reg/IRQ
      754/pad/reset/tickdly, xiaomi 8 MHz/netlink 29/power-type 1,
@@ -109,7 +110,8 @@ EXPECTED = {
 }
 DRIVER_RE = re.compile(r"(?i)xiaomi-fp|goodix-fp|enrol|\bmitee\b")
 CONFIG_RE = re.compile(
-    r"^CONFIG_[A-Z0-9_]*(FINGERPRINT|BIOMETRIC)[A-Z0-9_]*=[ym]$")
+    r"^CONFIG_([A-Z0-9_]*(FINGERPRINT|BIOMETRIC)[A-Z0-9_]*|"
+    r"TEE|OPTEE|ARM_FFA_TRANSPORT)=[ym]$")
 # Probe-enabling wiring must not appear on the three nodes yet.
 WIRING_RE = re.compile(
     r"^(pinctrl-\d+|pinctrl-names|clocks|clock-names|interrupts|"
@@ -510,7 +512,7 @@ def check_driver_config(dts_path):
                 .splitlines(), 1):
             if CONFIG_RE.match(line.strip()):
                 errors.append(f"arch/arm64/configs/{f.name}:{lineno}: "
-                              f"fingerprint config enabled: "
+                              f"fingerprint/TEE config enabled: "
                               f"{line.strip()}")
     return errors
 

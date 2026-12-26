@@ -5,9 +5,14 @@ NAO-FLASHABLE, HW=0. Sem simbolo inventado: lista = simbolos observados
 em rodin_defconfig (snapshot 1501 linhas/1465 simbolos; re-medido na lane).
 
 Modos:
-  --seed FILE     exige "# CONFIG_X is not set" explicito p/ todos os 23
+  --seed FILE     exige "# CONFIG_X is not set" explicito p/ todos os 36
                   conhecidos (KEXEC*, MAGIC_SYSRQ, SCSI_UFS_BSG, MTD*,
-                  NVMEM_MTK_EFUSE) e nenhum perigoso =y/=m/valor.
+                  NVMEM_MTK_EFUSE, DEBUG_FS/*_DEBUGFS, CORESIGHT*,
+                  KALLSYMS_ALL) e nenhum perigoso =y/=m/valor.
+                  Lane1815: debugfs+CoreSight (STM/CPU_DEBUG/CTI/TMC)
+                  expoem trace/debug de HW e KALLSYMS_ALL vaza enderecos
+                  (anula RANDOMIZE_BASE); estavam =y/=m na main e o
+                  checker nao cobria as familias (PASS falso).
   --regen FILE    savedefconfig omite default n: ausencia ok, mas qualquer
                   perigoso ligado (y/m/valor) ou duplicado = FAIL.
   --fragments DIR opcional: divergencia estrita fragmento x --seed/--regen
@@ -24,12 +29,23 @@ MTD_SUB = ["MTD_BLOCK", "MTD_CFI", "MTD_CFI_ADV_OPTIONS", "MTD_CFI_INTELEXT",
            "MTD_DATAFLASH", "MTD_SST25L", "MTD_RAW_NAND",
            "MTD_NAND_DENALI_DT", "MTD_NAND_BRCMNAND", "MTD_SPI_NAND",
            "MTD_SPI_NOR", "MTD_UBI", "MTD_HYPERBUS"]
-KNOWN = CORE + MTD_SUB  # 23
+# Lane1815: observados ligados na main 0a52ed0 (DEBUG_FS=y,
+# PTDUMP_STAGE2_DEBUGFS=y, KALLSYMS_ALL=y, CORESIGHT* =m, PMU =m).
+DEBUG_SUB = ["DEBUG_FS", "PTDUMP_STAGE2_DEBUGFS", "KALLSYMS_ALL",
+             "CORESIGHT", "CORESIGHT_LINK_AND_SINK_TMC", "CORESIGHT_CATU",
+             "CORESIGHT_SINK_TPIU", "CORESIGHT_SINK_ETBV10",
+             "CORESIGHT_STM", "CORESIGHT_CPU_DEBUG", "CORESIGHT_CTI",
+             "ARM_CORESIGHT_PMU_ARCH_SYSTEM_PMU",
+             "NVIDIA_CORESIGHT_PMU_ARCH_SYSTEM_PMU"]
+KNOWN = CORE + MTD_SUB + DEBUG_SUB  # 36
 
 def is_danger(sym):
     return (sym.startswith("KEXEC") or sym == "MAGIC_SYSRQ"
             or sym == "SCSI_UFS_BSG" or sym == "MTD"
-            or sym.startswith("MTD_") or sym == "NVMEM_MTK_EFUSE")
+            or sym.startswith("MTD_") or sym == "NVMEM" or sym.startswith("NVMEM_")
+            or sym.startswith("EEPROM_")
+            or sym == "DEBUG_FS" or sym.endswith("_DEBUGFS")
+            or "CORESIGHT" in sym or sym == "KALLSYMS_ALL")
 
 def parse(path):
     """Retorna (dict, erros). Fail-closed: duplicado/malformado = erro."""

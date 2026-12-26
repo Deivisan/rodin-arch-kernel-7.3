@@ -29,8 +29,12 @@ path + Deivison's explicit OK; eSE additionally is never a target):
      Applies to rodin_defconfig AND every configs/*.config
      fragment, so a fragment cannot smuggle the driver in.
   7. No fragment anywhere re-enables &i2c3/&nfc_nxp/&spi3/
-     &ese_p61/&pio: every such override tree-wide is disabled.
-     (Checking only rodin.dts left every other .dtsi open.)
+     &ese_p61/&pio: every such override tree-wide (any spacing,
+     balanced body) is explicitly disabled for the NFC chain.
+     status="ok" enables exactly like "okay" in
+     of_device_is_available(), and /delete-property/ status
+     re-enables by absence, so both fail closed. (Checking
+     only rodin.dts / only "okay" left other .dtsi open.)
   8. Vendor values do not drift silently: i2c3/spi3 reg+IRQ,
      i2c3 clock-frequency, eSE nxp,nfcc endpoint and
      spi-max-frequency are exact; NFC pin claims are exactly
@@ -67,6 +71,31 @@ def read(p):
 
 def strip_comments(t):
     return re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", t, flags=re.S))
+
+
+def override_bodies(txt, label):
+    """Balanced bodies of every &label{...} override, any spacing."""
+    bodies = []
+    for m in re.finditer(rf"&{label}\s*\{{", txt):
+        depth, i = 1, m.end()
+        while i < len(txt) and depth:
+            depth += {"{": 1, "}": -1}.get(txt[i], 0)
+            i += 1
+        bodies.append(txt[m.end():i - 1] if depth == 0 else txt[m.end():])
+    return bodies
+
+
+def parse_cfg(text):
+    """CONFIG dict + malformed NFC lines (value not exactly y/m/n).
+
+    "CONFIG_NFC_NXP_NCI_I2C=m #x" / "CONFIG_NFC=y " must fail
+    closed, not parse as a value that is neither y nor m."""
+    cfg, malformed = {}, []
+    for sym, val in re.findall(r"^(CONFIG_[A-Z0-9_]+)=(.*)$", text, re.M):
+        cfg[sym] = val
+        if sym.startswith("CONFIG_NFC") and val not in ("y", "m", "n"):
+            malformed.append(f"{sym}={val!r}")
+    return cfg, malformed
 
 
 files = sorted(DTS.glob("*.dts")) + sorted(DTS.glob("*.dtsi"))
@@ -113,7 +142,8 @@ for label in ("i2c3", "nfc_nxp", "spi3", "ese_p61"):
     check(bool(m) and 'status = "disabled"' in m.group(1)
           and '"okay"' not in m.group(1),
           f"rodin override &{label} status=disabled")
-check('"okay"' not in nfc, "zero status=okay in NFC fragment")
+check('"okay"' not in nfc and '"ok"' not in nfc,
+      "zero status=okay/ok in NFC fragment")
 
 # 3. no invented wiring on the children
 for label, pat in (("nfc_nxp", r"nfc_nxp: nxp@28 \{(.*?)\n\t\};"),
@@ -160,7 +190,8 @@ check(bool(m) and 'status = "disabled"' in m.group(1),
       "&pio disabled (pinmux groups inert, incl. spi3-ese/nfc-gpio)")
 
 # 6. config: core never built-in, no chip driver enabled
-cfg = dict(re.findall(r"^(CONFIG_[A-Z0-9_]+)=(.*)$", defconfig, re.M))
+cfg, cfg_bad = parse_cfg(defconfig)
+check(not cfg_bad, f"defconfig NFC lines well-formed (found={cfg_bad})")
 for sym in ("CONFIG_NFC", "CONFIG_NFC_NCI"):
     check(cfg.get(sym) in (None, "m"),
           f"{sym} not =y (={cfg.get(sym, 'not set')})")
@@ -171,11 +202,16 @@ check(not chip_drivers,
 
 # 7. no fragment anywhere re-enables the NFC/eSE chain or &pio
 for label in ("i2c3", "nfc_nxp", "spi3", "ese_p61", "pio"):
-    bad = [n for n, txt in code.items()
-           for m in re.finditer(rf"&{label} \{{(.*?)\}};", txt, re.S)
-           if '"okay"' in m.group(1)]
-    check(not bad, f"no &{label} status=okay override anywhere "
-                   f"(found={bad})")
+    bad = []
+    for n, txt in code.items():
+        for body in override_bodies(txt, label):
+            statuses = re.findall(r'status\s*=\s*"([^"]*)"', body)
+            if (any(s in ("okay", "ok") for s in statuses)
+                    or re.search(r"/delete-property/\s*status\b", body)
+                    or (label != "pio" and statuses != ["disabled"])):
+                bad.append(n)
+    check(not bad, f"every &{label} override disabled, no ok/okay/"
+                   f"delete-property status (found={bad})")
 
 # 8. vendor values exact; NFC pin claims exact, GPIO36/145 unclaimed
 for needle, where, msg in (
@@ -217,8 +253,8 @@ cfgdir = ROOT / "arch/arm64/configs"
 frags = sorted(cfgdir.glob("*.config")) if cfgdir.is_dir() else []
 check(bool(frags), f"{len(frags)} config fragments under configs/")
 for frag in frags:
-    fcfg = dict(re.findall(r"^(CONFIG_[A-Z0-9_]+)=(.*)$",
-                           frag.read_text(), re.M))
+    fcfg, fbad = parse_cfg(frag.read_text())
+    check(not fbad, f"{frag.name}: NFC lines well-formed (found={fbad})")
     bad = [s for s, v in fcfg.items()
            if (s in ("CONFIG_NFC", "CONFIG_NFC_NCI") and v == "y")
            or (s.startswith("CONFIG_NFC_") and s != "CONFIG_NFC_NCI"

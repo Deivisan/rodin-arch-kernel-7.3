@@ -112,14 +112,14 @@ static int mt6375_probe(struct i2c_client *client)
 	ret = mt6375_rodin_validate(&contract);
 	if (ret)
 		return dev_err_probe(dev, ret,
-			"contrato MT6375 fora do binding (addr=0x%02x chg=%d gauge=%d irq=%d supply=%d batt=%d pinctrl=%d), recusando sem tocar I2C\n",
+			"MT6375 binding addr=0x%02x chg=%d gauge=%d irq=%d sup=%d batt=%d pin=%d\n",
 			contract.addr, contract.has_charger_child,
 			contract.has_gauge_child, contract.has_interrupts,
 			contract.has_supply, contract.has_monitored_battery,
 			contract.has_pinctrl);
 
 	return dev_err_probe(dev, mt6375_rodin_probe_gate(),
-		"MT6375 disabled/fail-closed: sem i2c5+IRQ+supplies+mapa de registradores provados em HW (NAO-FLASHABLE), charger nao liga\n");
+		"MT6375 fail-closed: sem i2c5/IRQ/supplies/mapa provados em HW (NAO-FLASHABLE)\n");
 }
 
 static const struct of_device_id mt6375_of_match[] = {

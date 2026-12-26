@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Fail-closed: providers de clock estrangeiros fora do rodin (MT6899).
+
+NAO-FLASHABLE, HW=0. CS2000-CP/RS9_PCIE/VC3/VC5/XLNX_CLKWZRD sao
+silicio de terceiros e COMMON_CLK_PWM nao tem no pwm-clock no DTS;
+nenhum tem no/compatible no mt6899-rodin. Ligados =y/=m no defconfig
+so viram superficie morta built-in (e o mini-build aceita qualquer
+simbolo pedido que sobreviva ao Kconfig). Pin "# CONFIG_X is not set"
+exato, uma vez, em rodin_defconfig E seed-off.config; nenhum
+fragmento em arch/arm64/configs/ pode religar. Linha ancorada:
+comentario citando o pin nao conta. COMMON_CLK_MT6899=y segue exigido.
+Uso: check-rodin-clk-estrangeiro.py [--root <repo-root>]
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+BANNED = ("COMMON_CLK_CS2000_CP", "COMMON_CLK_RS9_PCIE",
+          "COMMON_CLK_VC3", "COMMON_CLK_VC5", "COMMON_CLK_XLNX_CLKWZRD")
+PINNED = ("arch/arm64/configs/rodin_defconfig",
+          "arch/arm64/configs/seed-off.config")
+
+
+def lines_of(path):
+    if not path.is_file() or path.stat().st_size == 0:
+        return None
+    return path.read_text(encoding="utf-8", errors="strict").splitlines()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
+    root = Path(ap.parse_args().root)
+    fails = []
+    cfgdir = root / "arch/arm64/configs"
+    fragments = sorted(cfgdir.glob("*.config")) if cfgdir.is_dir() else []
+    if not fragments:
+        fails.append("arch/arm64/configs/*.config ausente/vazio")
+    for rel in PINNED:
+        lines = lines_of(root / rel)
+        if lines is None:
+            fails.append(f"{rel} ausente/vazio")
+            continue
+        if lines.count("CONFIG_COMMON_CLK_MT6899=y") != 1:
+            fails.append(f"{rel}: COMMON_CLK_MT6899=y != 1x exato")
+        for sym in BANNED:
+            if lines.count(f"# CONFIG_{sym} is not set") != 1:
+                fails.append(f"{rel}: pin off de {sym} != 1x exato")
+    for frag in fragments:
+        lines = lines_of(frag)
+        if lines is None:
+            fails.append(f"{frag.name} ausente/vazio")
+            continue
+        for sym in BANNED:
+            bad = [ln for ln in lines
+                   if re.fullmatch(rf"CONFIG_{sym}=[ym]", ln)]
+            if bad:
+                fails.append(f"{frag.name}: {sym} ligado {bad}")
+    # defconfig tambem nao pode religar (glob *.config nao o cobre)
+    for rel in PINNED:
+        lines = lines_of(root / rel) or []
+        for sym in BANNED:
+            if any(re.fullmatch(rf"CONFIG_{sym}=[ym]", ln) for ln in lines):
+                fails.append(f"{rel}: {sym} ligado")
+    for f in fails:
+        print(f"FAIL clk-estrangeiro: {f}", file=sys.stderr)
+    if fails:
+        return 1
+    print("clk-estrangeiro OK: 6 providers off pinados, MT6899=y")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

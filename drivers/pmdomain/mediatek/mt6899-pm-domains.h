@@ -69,7 +69,32 @@
  */
 #define MT6899_BP_VENDOR_STEPS		62
 #define MT6899_BP_PORTED_STEPS		62
+/*
+ * Steps actually lowered into the per-domain bus-protection
+ * config of the generic driver.  Registry-complete (62/62 above)
+ * is not lowered: today this is 0, every upstream_block[] entry
+ * in mt6899-bp-steps.h is -1 and no domain carries any
+ * bus-protection entry, so enabling a controller now would power
+ * domains -- md included, without its EMI nemi/semi steps --
+ * with no bus protection at all.  A future lowering lane must
+ * raise this in the same change that emits each lowered entry
+ * and proves its regmap mapping; the guards below make
+ * MT6899_SCPSYS_ENABLE_ALLOWED=1 a build error until then.
+ * (Before this counter existed the only build-time guard was
+ * ENABLE==0 || PORTED==VENDOR, already true at 62/62, so
+ * flipping ENABLE to 1 compiled cleanly with zero steps
+ * lowered and nothing in C consumed the flag.)
+ */
+#define MT6899_BP_LOWERED_STEPS		0
 #define MT6899_SCPSYS_ENABLE_ALLOWED	0
+
+#if MT6899_SCPSYS_ENABLE_ALLOWED && \
+    MT6899_BP_LOWERED_STEPS < MT6899_BP_VENDOR_STEPS
+#error "MT6899 SCPSYS/HFRPSYS enable with EMI bus-protection not lowered: MT6899_BP_LOWERED_STEPS < MT6899_BP_VENDOR_STEPS (fail-closed, NAO-FLASHABLE)"
+#endif
+#if MT6899_BP_LOWERED_STEPS > MT6899_BP_PORTED_STEPS
+#error "MT6899_BP_LOWERED_STEPS exceeds registered vendor steps"
+#endif
 
 #include "mt6899-bp-steps.h"
 
@@ -340,7 +365,8 @@ static const struct scpsys_soc_data mt6899_hfrpsys_hwv_data = {
 /*
  * Shape guards: a renumbered NR/last dt-bindings ID or a truncated
  * table must break the build.  (Dropping a middle entry keeps
- * ARRAY_SIZE, so per-entry name/ctl checks live in the checker.)  Hole/name checks are not ICEs, so they live
+ * ARRAY_SIZE, so per-entry name/ctl checks live in the checker.)
+ * Hole/name checks are not ICEs, so they live
  * in scripts/check_mt6899_pmdomain.py + tests/host_test_pmdomain.c.
  */
 static_assert(ARRAY_SIZE(scpsys_domain_data_mt6899) ==
@@ -350,7 +376,10 @@ static_assert(ARRAY_SIZE(hfrpsys_domain_data_mt6899) ==
 static_assert(ARRAY_SIZE(hfrpsys_hwv_domain_data_mt6899) ==
 	      MT6899_POWER_DOMAIN_DIS1_SHUTDOWN + 1, "hwv sparse size");
 static_assert(MT6899_BP_PORTED_STEPS <= MT6899_BP_VENDOR_STEPS, "bp steps");
+static_assert(MT6899_BP_LOWERED_STEPS <= MT6899_BP_PORTED_STEPS,
+	      "lowered bp steps exceed registry");
 static_assert(MT6899_SCPSYS_ENABLE_ALLOWED == 0 ||
-	      MT6899_BP_PORTED_STEPS == MT6899_BP_VENDOR_STEPS, "enable gate");
+	      MT6899_BP_LOWERED_STEPS == MT6899_BP_VENDOR_STEPS,
+	      "enable gate: all vendor bp steps must be lowered first");
 
 #endif /* __PMDOMAIN_MEDIATEK_MT6899_PM_DOMAINS_H */

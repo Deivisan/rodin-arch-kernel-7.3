@@ -70,7 +70,11 @@ def family(sym):
             "SUSPEND", "HIBERNATION", "ENERGY_MODEL",
             "ARM_PSCI_CPUIDLE", "IDLE_INJECT"):
         return "pm-suspend"
+    if sym == "MAILBOX" or sym.endswith(("_MBOX", "_MHU")) or \
+            sym == "MTK_ADSP_IPC":
+        return "mailbox-remoteproc"
     if sym.startswith(("REMOTEPROC", "RPMSG_", "MTK_SCP")) or \
+            sym == "CROS_EC_RPMSG" or \
             sym.endswith("_POWER_DOMAIN") or sym in (
             "PM_GENERIC_DOMAINS", "MTK_SCPSYS_PM_DOMAINS"):
         return "pmdomain-scp"
@@ -88,6 +92,9 @@ ON = {  # passivo/infra, sem atuacao com nos disabled (HW=0)
     "CPU_FREQ": "y", "CPU_FREQ_GOV_SCHEDUTIL": "y",
     "CPU_FREQ_STAT": "y", "PM_OPP": "y",
     "ARM_MEDIATEK_CPUFREQ_HW": "m",  # local: modulo, nunca =y
+    # PM_DEVFREQ=y + SIMPLE_ONDEMAND=m: select invisivel de
+    # DRM_LIMA/PANFROST/PANTHOR=m; pin explicito, GPU disabled.
+    "PM_DEVFREQ": "y", "DEVFREQ_GOV_SIMPLE_ONDEMAND": "m",
     "DEVFREQ_GOV_PASSIVE": "y", "PM_DEVFREQ_EVENT": "y",
     "THERMAL": "y", "THERMAL_OF": "y",
     "THERMAL_GOV_STEP_WISE": "y", "THERMAL_NETLINK": "y",
@@ -95,10 +102,11 @@ ON = {  # passivo/infra, sem atuacao com nos disabled (HW=0)
     "POWER_SUPPLY": "y", "BATTERY_BQ27XXX": "m",
     "BATTERY_BQ27XXX_I2C": "m",  # gauge read-only, par inseparavel
     "PM": "y", "PM_GENERIC_DOMAINS": "y",
-    "MTK_SCPSYS_PM_DOMAINS": "y", "MTK_SCP_MT6899": "m",
+    "MTK_SCPSYS_PM_DOMAINS": "y", "MTK_SCP_MT6899": "n",
     "ENERGY_MODEL": "y",  # vazio sem OPP; power_allocator off
-    "CPU_IDLE_GOV_MENU": "y", "CPU_IDLE_GOV_TEO": "y",
-    "ARM_PSCI_CPUIDLE": "y", "WQ_WATCHDOG": "y",
+    "CPU_IDLE_GOV_MENU": "n", "CPU_IDLE_GOV_TEO": "n",
+    "ARM_PSCI_CPUIDLE": "n", "WQ_WATCHDOG": "y",
+    "MAILBOX": "y",  # select MTK_CMDQ=m (display), nos disabled
 }
 OFF = frozenset("""
 CPU_FREQ_GOV_USERSPACE CPU_FREQ_GOV_CONSERVATIVE CPU_FREQ_GOV_ONDEMAND
@@ -115,7 +123,9 @@ SPMI SPMI_MTK_PMIF MTK_PMIC_WRAP KEYBOARD_MTK_PMIC RTC_DRV_MT6397
 MTK_SVS PM_SLEEP PM_USERSPACE_AUTOSLEEP PM_WAKELOCKS PM_DEBUG
 PM_ADVANCED_DEBUG SUSPEND HIBERNATION IDLE_INJECT
 REMOTEPROC REMOTEPROC_CDEV RPMSG_CHAR RPMSG_CTRL
+ARM_MHU PLATFORM_MHU MTK_ADSP_MBOX MTK_ADSP_IPC
 RPMSG_QCOM_GLINK_RPM RPMSG_VIRTIO MTK_SCP
+RPMSG_QCOM_GLINK_RPM RPMSG_VIRTIO CROS_EC_RPMSG MTK_SCP
 ARM_SCMI_POWER_DOMAIN ARM_SCPI_POWER_DOMAIN
 POWERCAP DTPM DTPM_CPU DTPM_DEVFREQ
 WATCHDOG MEDIATEK_WATCHDOG WATCHDOG_NOWAYOUT

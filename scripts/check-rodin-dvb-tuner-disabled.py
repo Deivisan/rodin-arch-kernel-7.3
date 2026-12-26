@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Fail-closed: DVB/tuner estrangeiro OFF no rodin 7.3. NAO-FLASHABLE, HW=0.
+
+Rodin (POCO X7 Pro) nao tem tuner/demod DVB nem no DTS mt6899; o seed
+arm64 deixou so "# CONFIG_DVB_NET is not set" orfao, sem pin dos pais
+(MEDIA_DIGITAL_TV_SUPPORT/DVB_CORE/MEDIA_TUNER). O checker de camera
+nao cobre DVB_*/TUNER_* no FAMILY_RE e nao e chamado pelo mini-build,
+e o mini-build so confere linhas presentes no defconfig: DVB_CORE=y
+via select/default/fragmento passava verde. Este checker fecha isso:
+  * off explicito x1 dos simbolos core em defconfig, seed-off e no
+    fragmento rodin-73-dvb-tuner.config (ausente/duplicado = FAIL;
+    substring em comentario nao conta, so linha ancorada);
+  * CONFIG_(DVB_|TUNER_|MEDIA_TUNER|MEDIA_(DIGITAL|ANALOG)_TV_SUPPORT)
+    =y/=m em qualquer arch/arm64/configs/*.config ou defconfig = FAIL;
+  * no/compatible dvb/tuner/frontend/demod em mt6899*.dts(i) = FAIL;
+  * arquivo ausente/ilegivel = FAIL (exit 2).
+Uso: check-rodin-dvb-tuner-disabled.py [--root ROOT]
+"""
+import argparse
+import pathlib
+import re
+import sys
+
+CORE_OFF = ("MEDIA_DIGITAL_TV_SUPPORT", "MEDIA_ANALOG_TV_SUPPORT",
+            "MEDIA_TUNER", "DVB_CORE", "DVB_NET", "DVB_USB", "DVB_USB_V2")
+SET_RE = re.compile(
+    r"^CONFIG_(DVB_[A-Z0-9_]+|TUNER_[A-Z0-9_]+|MEDIA_TUNER|"
+    r"MEDIA_(?:DIGITAL|ANALOG)_TV_SUPPORT)=[ym]$")
+DTS_RE = re.compile(r"dvb|tuner|frontend|demod", re.I)
+MIRRORS = ("arch/arm64/configs/rodin_defconfig",
+           "arch/arm64/configs/seed-off.config",
+           "arch/arm64/configs/rodin-73-dvb-tuner.config")
+
+
+def strip_dts_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("root_pos", nargs="?")
+    args = ap.parse_args()
+    root = pathlib.Path(args.root_pos or args.root)
+    fails = []
+
+    def read(rel):
+        try:
+            return (root / rel).read_text(errors="strict")
+        except OSError as e:
+            fails.append(f"{rel}: ilegivel ({e})")
+            return None
+
+    for rel in MIRRORS:
+        text = read(rel)
+        if text is None:
+            continue
+        lines = text.splitlines()
+        for sym in CORE_OFF:
+            n = lines.count(f"# CONFIG_{sym} is not set")
+            if n != 1:
+                fails.append(f"{rel}: off de {sym} x{n}, esperado x1")
+
+    cfg_dir = root / "arch/arm64/configs"
+    configs = sorted(cfg_dir.glob("*.config")) + [cfg_dir / "rodin_defconfig"]
+    if not configs or not (cfg_dir / "rodin_defconfig").is_file():
+        fails.append("arch/arm64/configs: defconfig ausente")
+    for cfg in configs:
+        try:
+            lines = cfg.read_text(errors="strict").splitlines()
+        except OSError as e:
+            fails.append(f"{cfg.name}: ilegivel ({e})")
+            continue
+        for line in lines:
+            if SET_RE.match(line.strip()):
+                fails.append(f"{cfg.name}: ligado estrangeiro: {line.strip()}")
+
+    dts_dir = root / "arch/arm64/boot/dts/mediatek"
+    dts = sorted(dts_dir.glob("mt6899*.dts")) + sorted(dts_dir.glob("mt6899*.dtsi"))
+    if not dts:
+        fails.append("mt6899*.dts(i): nenhum arquivo (fail-closed)")
+    for f in dts:
+        try:
+            body = strip_dts_comments(f.read_text(errors="strict"))
+        except OSError as e:
+            fails.append(f"{f.name}: ilegivel ({e})")
+            continue
+        for line in body.splitlines():
+            if DTS_RE.search(line) and ("compatible" in line or "{" in line):
+                fails.append(f"{f.name}: no/compatible DVB/tuner: {line.strip()}")
+
+    if fails:
+        for f in fails:
+            print(f"FAIL dvb-tuner: {f}", file=sys.stderr)
+        return 2
+    print(f"dvb-tuner OFF OK: {len(CORE_OFF)} simbolos x{len(MIRRORS)} espelhos, "
+          f"{len(configs)} configs, {len(dts)} dts")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

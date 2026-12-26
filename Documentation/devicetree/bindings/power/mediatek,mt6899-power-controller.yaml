@@ -15,10 +15,15 @@ description: |
   0x1163e000/0x1000) as described, both status = "disabled"
   (NAO-FLASHABLE), in mt6899-scpsys.dtsi. Child power-domain@N
   nodes carry only reg (domain ID, dt-bindings/power/
-  mediatek,mt6899-power.h) and may nest. No clocks, bus-protection
-  or voter phandles are described in the DTS yet, so none are
-  allowed here: adding one must extend this binding first
-  (fail-closed). NOTE for integration: upstream already has
+  mediatek,mt6899-power.h) and may nest. mediatek,bus-prot is
+  required on both controllers with exactly the four vendor
+  regmap syscons (see below), so a partial or single-controller
+  phandle set fails validation instead of silently skipping EMI
+  bus protection; the targets stay status = "disabled" while
+  NAO-FLASHABLE, so the phandles enable nothing by themselves.
+  No clocks or voter phandles are described in the DTS yet, so
+  none are allowed here: adding one must extend this binding
+  first (fail-closed). NOTE for integration: upstream already has
   Documentation/devicetree/bindings/power/mediatek,power-controller.yaml;
   on a full tree prefer adding these two compatibles to its enum
   over landing this standalone file.
@@ -31,6 +36,17 @@ properties:
 
   reg:
     maxItems: 1
+
+  mediatek,bus-prot:
+    $ref: /schemas/types.yaml#/definitions/phandle-array
+    minItems: 4
+    maxItems: 4
+    description:
+      Phandles to the four bus-protection regmap syscons, in
+      vendor regmap order infra-ifrbus-ao, emi-nemicfg-ao,
+      emi-semicfg-ao, vlpcfg (enum mt6899_bp_regmap). This order
+      is not an upstream bus_prot_blocks index; no regmap has a
+      proven upstream block yet.
 
   "#power-domain-cells":
     const: 1
@@ -81,6 +97,7 @@ patternProperties:
 required:
   - compatible
   - reg
+  - mediatek,bus-prot
   - "#power-domain-cells"
 
 unevaluatedProperties: false
@@ -91,9 +108,36 @@ examples:
         #address-cells = <2>;
         #size-cells = <2>;
 
+        infra_ifrbus_ao: syscon@1002c000 {
+            compatible = "mediatek,mt6899-infra-ifrbus-ao", "syscon";
+            reg = <0 0x1002c000 0 0x1000>;
+            status = "disabled";
+        };
+
+        emi_nemicfg_ao: syscon@10270000 {
+            compatible = "mediatek,mt6899-emi-nemicfg-ao", "syscon";
+            reg = <0 0x10270000 0 0x1000>;
+            status = "disabled";
+        };
+
+        emi_semicfg_ao: syscon@1030e000 {
+            compatible = "mediatek,mt6899-emi-semicfg-ao", "syscon";
+            reg = <0 0x1030e000 0 0x1000>;
+            status = "disabled";
+        };
+
+        vlpcfg: syscon@1c00c000 {
+            compatible = "mediatek,mt6899-vlpcfg", "syscon";
+            reg = <0 0x1c00c000 0 0x1000>;
+            status = "disabled";
+        };
+
         scpsys: power-controller@1c001000 {
             compatible = "mediatek,mt6899-power-controller";
             reg = <0 0x1c001000 0 0x1000>;
+            mediatek,bus-prot = <&infra_ifrbus_ao>, <&emi_nemicfg_ao>,
+                                <&emi_semicfg_ao>, <&vlpcfg>;
+            status = "disabled";
             #power-domain-cells = <1>;
             #address-cells = <1>;
             #size-cells = <0>;

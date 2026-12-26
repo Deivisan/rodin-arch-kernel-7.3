@@ -84,7 +84,8 @@ static int ft3683g_validate_board(struct device *dev,
 	}
 	if (board->support_fod) {
 		/* FOD geometry must match the vendor panel area;
-		 * it stays inert: nothing here arms FOD. */
+		 * it stays inert: nothing here arms FOD.
+		 */
 		if (of_property_read_u32(np, "focaltech,fod-lx", &val) ||
 		    val != FT3683G_FOD_LX ||
 		    of_property_read_u32(np, "focaltech,fod-ly", &val) ||
@@ -140,7 +141,6 @@ static const struct of_device_id ft3683g_of_match[] = {
 	{ }
 };
 MODULE_DEVICE_TABLE(of, ft3683g_of_match);
-
 
 static struct spi_driver ft3683g_driver = {
 	.driver = {

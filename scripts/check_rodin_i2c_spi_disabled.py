@@ -31,9 +31,27 @@ Rules (any violation -> exit 1):
  5. Config: fragment rodin-73-i2c-spi.config pins I2C=y,
     I2C_MT65XX=m, SPI=y, SPI_MT65XX=m exactly; rodin_defconfig
     must carry I2C_MT65XX/SPI_MT65XX present (y or m, no dup);
-    fragment-vs-defconfig divergence is a printed WARN.
+    fragment-vs-defconfig divergence is a printed WARN.  Foreign
+    I2C adapters (FOREIGN_I2C, no DTS node) must carry an explicit
+    off pin in fragment, defconfig and seed-off: flip or deletion
+    of a pin is a FAIL, never a silent default/select.
  6. No "spi3 = fingerprint" claim in the lane files, no
     /delete-node/ or /delete-property/ in the expanded tree.
+ 7. Override identity is pinned too (lane1802): a &bus override
+    may carry only status (children attach as subnodes); a
+    &child/&wrap override may not redeclare identity/provider
+    props (compatible/reg/interrupts/clocks/pinctrl-*/cells/
+    spi-max-frequency/nxp,nfcc).  Definitions were pinned but
+    dtc merge lets an override silently win, so e.g.
+    &i2c6 { compatible="mediatek,mt6989-i2c"; clocks=...;
+    pinctrl-0=...; } or &fuel_gauge { reg=<0x34>; } (aliasing
+    the MT6375 charger address) used to pass while disabled.
+ 8. No unaudited bus: any i2cN/spiN label, i2c@/spi@ node or
+    mt6899/mt6989 i2c/spi compatible outside BUSES (the spi3
+    merge node excepted) fails -- the remaining controllers
+    (i2c1/2/4/7/8/9, spi0/4...) are undescribed on purpose and
+    must enter through a reviewed lane, never as a stray node
+    this checker does not know about.
 
 Usage: check_rodin_i2c_spi_disabled.py [--root DIR]
 Exit: 0 PASS (WARNs allowed), 1 FAIL, 2 usage/IO error.
@@ -88,6 +106,18 @@ NODE_RE = re.compile(
     r'^(?:([A-Za-z0-9_]+)\s*:\s*)?(&?[A-Za-z0-9_,.@-]+)\s*\{$')
 PROP_RE = re.compile(r'^([A-Za-z0-9_,.#-]+)\s*(?:=\s*(.*))?$', re.S)
 SPI3_FP_RE = re.compile(r'spi3\s*(?:=|\(|,)\s*fingerprint', re.I)
+# Props an override may never redeclare (rule 7): dtc merge would
+# let them silently replace the pinned definition values.
+IDENTITY_PROPS = {"compatible", "reg", "interrupts", "clocks",
+                  "clock-names", "clock-div", "pinctrl-0",
+                  "pinctrl-names", "#address-cells", "#size-cells",
+                  "#clock-cells", "spi-max-frequency", "nxp,nfcc",
+                  "mediatek,pad-select", "mediatek,reset-bit",
+                  "mediatek,tickdly", "clock-source-type"}
+BUS_LABEL_RE = re.compile(r"^(?:i2c|spi)\d+$")
+BUS_NAME_RE = re.compile(r"^(?:i2c|spi)\d*@")
+BUS_COMPATS = {"mediatek,mt6899-i2c", "mediatek,mt6989-i2c",
+               "mediatek,mt6899-spi"}
 
 
 def strip_comments(text):
@@ -188,6 +218,27 @@ def parse_config(text, label, errors):
     return cfg
 
 
+# Foreign I2C bus adapters: no DTS node on rodin (only
+# mediatek,mt6899-i2c, disabled); built-in/module copies would
+# link/probe surface with no hardware behind it.  Explicit off
+# pin required in fragment + defconfig + seed-off (lane1845).
+FOREIGN_I2C = ("I2C_CADENCE", "I2C_DESIGNWARE_CORE", "I2C_GPIO",
+               "I2C_RK3X", "I2C_XILINX", "I2C_CROS_EC_TUNNEL")
+
+
+def foreign_i2c_errors(named_cfgs):
+    """named_cfgs: [(label, cfg dict)]; absent/flipped pin = error."""
+    errors = []
+    for label, cfg in named_cfgs:
+        for sym in FOREIGN_I2C:
+            if cfg.get(sym) != "n":
+                errors.append(
+                    f"{label}: CONFIG_{sym}={cfg.get(sym)!r} != 'n' "
+                    "(foreign I2C adapter, no DTS node; explicit "
+                    "off pin required)")
+    return errors
+
+
 def check(root):
     errors, warns = [], []
     dts_dir = root / DTS_REL
@@ -230,6 +281,43 @@ def check(root):
         if n > 1:
             errors.append(f"{label}: {n} labelled definitions, "
                           "expected at most 1")
+
+    # Rule 7: override identity pinned (see docstring).
+    for node in nodes:
+        if not node["override"]:
+            continue
+        if node["label"] in BUSES:
+            extra = set(node["props"]) - {"status"}
+            if extra:
+                errors.append(
+                    f"&{node['label']}: override redeclares "
+                    f"{sorted(extra)}; bus overrides carry only "
+                    "status (children attach as subnodes, identity "
+                    "lives in the single definition)")
+        elif node["label"] in CHILDREN + WRAPS:
+            bad = set(node["props"]) & IDENTITY_PROPS
+            if bad:
+                errors.append(
+                    f"&{node['label']}: override redeclares identity "
+                    f"{sorted(bad)}; pinned in the definition, "
+                    "re-audit before changing")
+
+    # Rule 8: no unaudited i2c/spi bus anywhere in the tree.
+    for node in nodes:
+        label, name = node["label"], node["name"]
+        if label in BUSES:
+            continue
+        if not node["override"] and name == BUSES["spi3"][0]:
+            continue  # the one allowed unlabelled spi3 merge node
+        compat = node["props"].get("compatible", "")
+        if ((label and BUS_LABEL_RE.match(label))
+                or (not node["override"] and BUS_NAME_RE.match(name))
+                or any(c in compat for c in BUS_COMPATS)):
+            errors.append(
+                f"unaudited bus {label or '-'}:{name} "
+                f"compatible={compat!r}: not in {sorted(BUSES)}; "
+                "remaining controllers enter only via a reviewed "
+                "lane (fail-closed)")
 
     def bus_of(node):
         """Audited bus label a node sits under, or None."""
@@ -403,11 +491,16 @@ def check(root):
 
     frag_path = root / "arch/arm64/configs/rodin-73-i2c-spi.config"
     def_path = root / "arch/arm64/configs/rodin_defconfig"
-    if not frag_path.is_file() or not def_path.is_file():
-        errors.append("config fragment or rodin_defconfig missing")
+    seed_path = root / "arch/arm64/configs/seed-off.config"
+    if not frag_path.is_file() or not def_path.is_file() \
+            or not seed_path.is_file():
+        errors.append("config fragment, rodin_defconfig or seed-off missing")
     else:
         frag = parse_config(frag_path.read_text(), "fragment", errors)
         defc = parse_config(def_path.read_text(), "defconfig", errors)
+        seed = parse_config(seed_path.read_text(), "seed", errors)
+        errors += foreign_i2c_errors(
+            [("fragment", frag), ("defconfig", defc), ("seed", seed)])
         for sym, want in (("I2C", "y"), ("I2C_MT65XX", "m"),
                           ("SPI", "y"), ("SPI_MT65XX", "m")):
             if frag.get(sym) != want:

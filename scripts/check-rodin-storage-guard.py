@@ -35,8 +35,20 @@ STORAGE_PATHS = ("/soc/mmc@11240000", "/soc/mmc@11242000",
 # MTD; UBI/UBIFS/mtdblock so servem p/ tratar bloco como flash crua.
 # OF_OVERLAY/OF_CONFIGFS permitem flip okay em runtime fora do DTB
 # checado; UFS_BSG e passthrough de comando p/ o device UFS.
+# NVMe/M.2 tambem nao: rodin nao tem NVMe nem slot M.2 (boot e UFS,
+# PCIe fora do DTS final); ligado e residuo estrangeiro do seed arm64.
 CONFIG_BAN = ("CONFIG_MTD_BLOCK", "CONFIG_MTD_UBI", "CONFIG_UBIFS_FS",
-              "CONFIG_OF_OVERLAY", "CONFIG_OF_CONFIGFS", "CONFIG_SCSI_UFS_BSG")
+              "CONFIG_OF_OVERLAY", "CONFIG_OF_CONFIGFS", "CONFIG_SCSI_UFS_BSG",
+              # Host MMC estrangeiro: rodin so tem mediatek,mt6899-mmc
+              # (MMC_MTK gated); outro host nao tem no DTS que o justifique.
+              "CONFIG_MMC_ARMMMCI", "CONFIG_MMC_SDHCI", "CONFIG_MMC_SDHCI_ACPI",
+              "CONFIG_MMC_SDHCI_PLTFM", "CONFIG_MMC_SDHCI_OF_ARASAN",
+              "CONFIG_MMC_SDHCI_OF_DWCMSHC", "CONFIG_MMC_SDHCI_CADENCE",
+              "CONFIG_MMC_SDHCI_F_SDH30", "CONFIG_MMC_SPI", "CONFIG_MMC_DW",
+              "CONFIG_MMC_DW_EXYNOS", "CONFIG_MMC_DW_HI3798CV200",
+              "CONFIG_MMC_DW_K3", "CONFIG_MMC_SDHCI_XENON",
+              "CONFIG_BLK_DEV_NVME", "CONFIG_NVME_MULTIPATH",
+              "CONFIG_POWER_SEQUENCING_PCIE_M2")
 # Driver storage compilado so e aceitavel com DTS disabled provado no
 # mesmo run (prova de compilacao do mini-build, sem probe).
 CONFIG_GATED = ("CONFIG_MMC", "CONFIG_MMC_MTK", "CONFIG_SCSI_UFSHCD",

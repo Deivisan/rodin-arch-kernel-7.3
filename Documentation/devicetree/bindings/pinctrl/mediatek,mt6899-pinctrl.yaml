@@ -74,6 +74,15 @@ properties:
   "#interrupt-cells":
     const: 2
 
+  "#address-cells":
+    const: 2
+    description:
+      Only for the nested vendor gpio@10005000 record below;
+      pinmux groups carry no reg.
+
+  "#size-cells":
+    const: 2
+
 patternProperties:
   "-pins$":
     type: object
@@ -87,6 +96,26 @@ patternProperties:
         $ref: /schemas/types.yaml#/definitions/uint32-array
     required:
       - pinmux
+    additionalProperties: false
+
+  "^gpio@[0-9a-f]+$":
+    type: object
+    description: |
+      Vendor record nested under pio (mt6899-gpio-eint.dtsi):
+      same 0x10005000 window as reg[0] "gpio" above. No 7.3
+      driver binds mediatek,gpio; it must stay disabled even
+      if pio flips, or the window is double-claimed.
+    properties:
+      compatible:
+        const: mediatek,gpio
+      reg:
+        maxItems: 1
+      status:
+        const: disabled
+    required:
+      - compatible
+      - reg
+      - status
     additionalProperties: false
 
 required:

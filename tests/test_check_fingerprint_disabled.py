@@ -241,6 +241,12 @@ class CheckerTest(unittest.TestCase):
         cfg = self.tmp / "arch" / "arm64" / "configs" / "rodin_defconfig"
         cfg.write_text(cfg.read_text() + "CONFIG_FINGERPRINT_GOODIX=y\n")
         self.assert_rejected("CONFIG_FINGERPRINT_*=y")
+        for sym in ("CONFIG_TEE=y", "CONFIG_OPTEE=m",
+                    "CONFIG_ARM_FFA_TRANSPORT=y"):
+            self.setUp()
+            cfg = self.tmp / "arch" / "arm64" / "configs" / "rodin_defconfig"
+            cfg.write_text(cfg.read_text() + sym + "\n")
+            self.assert_rejected(f"{sym} arma TEE sem lane/OK")
         self.setUp()
         shutil.rmtree(self.tmp / "drivers")
         self.assert_rejected("drivers/ missing = unprovable, fail closed")

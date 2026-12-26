@@ -92,5 +92,49 @@
 			#clock-cells = <1>;
 			status = "disabled";
 		};
+
+		/*
+		 * Display clock providers (series 0119, DT vivo
+		 * HH97): regs/compatibles/labels verbatim, ids in
+		 * dt-bindings/clock/mt6899-mmsys-clk.h (mutex
+		 * 3/3/7, ovl 9, dsc 21, dsi engine 29/digital
+		 * 53). Until now only the binding, header and
+		 * clk-mt6899-mmsys.c existed in tree, so any
+		 * 0120/0121 consumer referencing these labels
+		 * failed to compile and a flipped consumer
+		 * deferred forever on a missing provider node.
+		 * Describing the nodes does not publish clocks:
+		 * all stay disabled (NAO-FLASHABLE) and the
+		 * driver still returns -EPROBE_DEFER without
+		 * registering a provider, because the vendor
+		 * gate table (offset/bit/parent) is not in tree
+		 * and must not be invented. mediatek,mm-hw-ccf
+		 * is mmsys1-only (binding allOf); &mm_hw_ccf is
+		 * defined via mt6899.dtsi before this file.
+		 * Flip only with the gate table, parents/power
+		 * proven and Deivison OK.
+		 */
+		dispsys_config_clk: syscon@14000000 {
+			compatible = "mediatek,mt6899-mmsys0", "syscon";
+			reg = <0 0x14000000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		dispsys1_config_clk: syscon@14200000 {
+			compatible = "mediatek,mt6899-mmsys1", "syscon";
+			reg = <0 0x14200000 0 0x1000>;
+			#clock-cells = <1>;
+			mediatek,mm-hw-ccf = <&mm_hw_ccf>;
+			status = "disabled";
+		};
+
+		ovlsys_config_clk: syscon@14400000 {
+			compatible = "mediatek,mt6899-ovlsys_config",
+				     "syscon";
+			reg = <0 0x14400000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
 	};
 };

@@ -85,8 +85,12 @@ FORBIDDEN_RE = re.compile(
     r"imgsensor|eeprom|image-sensor|camera-sensor|seninf-endpoint|"
     r"(?<![\w-])vcm(?![\w-])", re.I)
 # A sensor compatible invented on the board (no sensor is known).
+# Foreign families too (ar/mt9/hi/hm/sr/vd): they escaped the
+# imx/ov/s5k/gc list, with status "okay" or no status at all
+# (enabled by default), even though no sensor may be described.
 SENSOR_COMPAT_RE = re.compile(
-    r'compatible\s*=\s*"[^"]*(?:imx\d|ov\d{4}|s5k\w|gc\d{4}|'
+    r'compatible\s*=\s*"[^"]*(?:imx\d|ov\d{3,}|s5k\w|gc\d{4}|'
+    r"ar\d{4}|mt9\w|hi\d{3,}|hm\d{4}|sr\d{3}|vd\d{2}|"
     r"sensor(?!hub)|seninf|camisp|cam-raw|camsys)[^\"]*\"", re.I)
 # Must never be =y/=m in defconfig or any fragment.
 HARD_OFF = frozenset("""
@@ -97,16 +101,24 @@ VIDEO_MTK_CAMSYS MTK_SENINF VIDEO_MEDIATEK_VPU VIDEO_MEDIATEK_JPEG
 VIDEO_MEDIATEK_VCODEC VIDEO_MEDIATEK_MDP3 VIDEO_CADENCE_CSI2RX
 VIDEO_IMX219 VIDEO_IMX412 VIDEO_OV5640 VIDEO_OV5645 VIDEO_S5KJN1
 VIDEO_MAX96712
+VIDEOBUF2_CORE VIDEOBUF2_V4L2 VIDEOBUF2_MEMOPS VIDEOBUF2_DMA_SG
+VIDEOBUF2_DMA_CONTIG VIDEOBUF2_VMALLOC V4L2_MEM2MEM_DEV
+V4L2_FWNODE V4L2_ASYNC USB_G_WEBCAM
 """.split())
 # Explicit "# CONFIG_X is not set" required in defconfig and in the
 # camera fragment, so off is reviewed, not a savedefconfig accident.
 EXPLICIT_OFF = frozenset("""
-MEDIA_SUPPORT MEDIA_CAMERA_SUPPORT VIDEO_MTK_CAMSYS MTK_SENINF
+MEDIA_SUPPORT MEDIA_CAMERA_SUPPORT VIDEO_DEV VIDEO_V4L2
+VIDEO_MEDIATEK_VPU VIDEO_MTK_CAMSYS MTK_SENINF
 VIDEO_IMX219 VIDEO_IMX412 VIDEO_OV5640 VIDEO_OV5645 VIDEO_S5KJN1
 VIDEO_CADENCE_CSI2RX VIDEO_MAX96712
+VIDEOBUF2_CORE VIDEOBUF2_V4L2 VIDEOBUF2_MEMOPS VIDEOBUF2_DMA_SG
+VIDEOBUF2_DMA_CONTIG VIDEOBUF2_VMALLOC V4L2_MEM2MEM_DEV
+V4L2_FWNODE V4L2_ASYNC USB_G_WEBCAM
 """.split())
 FAMILY_RE = re.compile(
-    r"(VIDEO_|MEDIA_|V4L_|MTK_SENINF|.*CAMSYS|.*IMGSENSOR|"
+    r"(VIDEO_|VIDEOBUF2_|MEDIA_|V4L2?_|MTK_SENINF|.*CAMSYS|"
+    r".*IMGSENSOR|USB_G_WEBCAM|"
     r".*CAMISP|.*CAMERA.*)")
 
 SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.+)$")

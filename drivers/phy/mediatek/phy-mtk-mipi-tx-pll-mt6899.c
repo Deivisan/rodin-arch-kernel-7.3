@@ -102,17 +102,21 @@ u32 mt6899_mipi_pll_pcw_khz(u32 rate_khz, u32 txdiv)
 }
 EXPORT_SYMBOL_GPL(mt6899_mipi_pll_pcw_khz);
 
-#define STEP(op_, reg_, mask_, val_, val2_)			\
-	do {							\
-		if (n >= max_steps)				\
-			return -ENOSPC;				\
-		steps[n].op = (op_);				\
-		steps[n].reg = (reg_);				\
-		steps[n].mask = (mask_);			\
-		steps[n].value = (val_);			\
-		steps[n].value2 = (val2_);			\
-		n++;						\
-	} while (0)
+static int step_add(struct mt6899_mipi_pll_step *steps,
+		    unsigned int *n, unsigned int max_steps,
+		    enum mt6899_mipi_pll_op op, u32 reg, u32 mask,
+		    u32 value, u32 value2)
+{
+	if (*n >= max_steps)
+		return -ENOSPC;
+	steps[*n].op = op;
+	steps[*n].reg = reg;
+	steps[*n].mask = mask;
+	steps[*n].value = value;
+	steps[*n].value2 = value2;
+	(*n)++;
+	return 0;
+}
 
 int mt6899_mipi_pll_prepare_steps(u32 rate_mbps, u32 rate_khz,
 				  struct mt6899_mipi_pll_step *steps,
@@ -139,29 +143,65 @@ int mt6899_mipi_pll_prepare_steps(u32 rate_mbps, u32 rate_khz,
 	if (!pcw)
 		return -EINVAL;
 
-	STEP(MT6899_PLL_UPDATE, MT6899_MIPITX_VOLTAGE_SEL,
-	     MT6899_FLD_PRD_REF_SEL, rate_mbps < 2500 ? 0x0U : 0x4U, 0);
-	STEP(MT6899_PLL_WRITE, MT6899_MIPITX_PRESERVED, 0,
-	     rate_mbps < 2500 ? 0xffff00f0U : 0xffff0030U, 0);
-	STEP(MT6899_PLL_WRITE, MT6899_MIPITX_PLL_CON4, 0, 0x00ff12e0U, 0);
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_UPDATE, MT6899_MIPITX_VOLTAGE_SEL,
+		       MT6899_FLD_PRD_REF_SEL, rate_mbps < 2500 ? 0x0U : 0x4U, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_WRITE, MT6899_MIPITX_PRESERVED, 0,
+		       rate_mbps < 2500 ? 0xffff00f0U : 0xffff0030U, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_WRITE, MT6899_MIPITX_PLL_CON4, 0, 0x00ff12e0U, 0);
+	if (ret)
+		return ret;
 	/* BG_LPF_EN / BG_CORE_EN pulse */
-	STEP(MT6899_PLL_WRITE, MT6899_MIPITX_LANE_CON, 0, 0x3fff0180U, 0);
-	STEP(MT6899_PLL_DELAY_US, 0, 0, 500, 600);
-	STEP(MT6899_PLL_WRITE, MT6899_MIPITX_LANE_CON, 0, 0x3fff00c0U, 0);
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_WRITE, MT6899_MIPITX_LANE_CON, 0, 0x3fff0180U, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps, MT6899_PLL_DELAY_US, 0, 0, 500, 600);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_WRITE, MT6899_MIPITX_LANE_CON, 0, 0x3fff00c0U, 0);
+	if (ret)
+		return ret;
 	/* SDM power on, then release isolation */
-	STEP(MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_PWR,
-	     MT6899_AD_PLL_SDM_PWR_ON, MT6899_AD_PLL_SDM_PWR_ON, 0);
-	STEP(MT6899_PLL_DELAY_US, 0, 0, 30, 100);
-	STEP(MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_PWR,
-	     MT6899_AD_PLL_SDM_ISO_EN, 0, 0);
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_PWR,
+		       MT6899_AD_PLL_SDM_PWR_ON, MT6899_AD_PLL_SDM_PWR_ON, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps, MT6899_PLL_DELAY_US, 0, 0, 30, 100);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_PWR,
+		       MT6899_AD_PLL_SDM_ISO_EN, 0, 0);
+	if (ret)
+		return ret;
 	/* FBSEL always 0 (fbksel=1), DIV3_EN always 0 */
-	STEP(MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_CON1,
-	     MT6899_FLD_PLL_FBSEL, 0, 0);
-	STEP(MT6899_PLL_WRITE, MT6899_MIPITX_PLL_CON0, 0, pcw, 0);
-	STEP(MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_CON1,
-	     MT6899_FLD_PLL_POSDIV, posdiv << 8, 0);
-	STEP(MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_CON1,
-	     MT6899_FLD_PLL_DIV3_EN, 0, 0);
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_CON1,
+		       MT6899_FLD_PLL_FBSEL, 0, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps, MT6899_PLL_WRITE, MT6899_MIPITX_PLL_CON0, 0, pcw, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_CON1,
+		       MT6899_FLD_PLL_POSDIV, posdiv << 8, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_UPDATE, MT6899_MIPITX_PLL_CON1,
+		       MT6899_FLD_PLL_DIV3_EN, 0, 0);
+	if (ret)
+		return ret;
 	/*
 	 * SSC N4 not ported: explicitly clear SSC_EN/PCW_CHG
 	 * before PLL_EN so stale bootloader SSC cannot modulate
@@ -170,11 +210,19 @@ int mt6899_mipi_pll_prepare_steps(u32 rate_mbps, u32 rate_khz,
 	 * replace it with the transcribed mtk_mipi_tx_ssc_en_N4
 	 * sequence (with its parameters) when that lands.
 	 */
-	STEP(MT6899_PLL_CLEAR, MT6899_MIPITX_PLL_CON1, 0,
-	     MT6899_RG_PLL_SDM_SSC_EN | MT6899_RG_PLL_SDM_PCW_CHG, 0);
-	STEP(MT6899_PLL_SET, MT6899_MIPITX_PLL_CON1, 0,
-	     MT6899_RG_PLL_EN, 0);
-	STEP(MT6899_PLL_DELAY_US, 0, 0, 50, 100);
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_CLEAR, MT6899_MIPITX_PLL_CON1, 0,
+		       MT6899_RG_PLL_SDM_SSC_EN | MT6899_RG_PLL_SDM_PCW_CHG, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_SET, MT6899_MIPITX_PLL_CON1, 0,
+		       MT6899_RG_PLL_EN, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps, MT6899_PLL_DELAY_US, 0, 0, 50, 100);
+	if (ret)
+		return ret;
 	return (int)n;
 }
 EXPORT_SYMBOL_GPL(mt6899_mipi_pll_prepare_steps);
@@ -183,18 +231,37 @@ int mt6899_mipi_pll_unprepare_steps(struct mt6899_mipi_pll_step *steps,
 				    unsigned int max_steps)
 {
 	unsigned int n = 0;
+	int ret;
 
 	if (!steps || !max_steps)
 		return -EINVAL;
-	STEP(MT6899_PLL_CLEAR, MT6899_MIPITX_PLL_CON1, 0,
-	     MT6899_RG_PLL_EN, 0);
-	STEP(MT6899_PLL_CLEAR, MT6899_MIPITX_SW_CTRL_CON4, 0, 1U, 0);
-	STEP(MT6899_PLL_SET, MT6899_MIPITX_PLL_PWR, 0,
-	     MT6899_AD_PLL_SDM_ISO_EN, 0);
-	STEP(MT6899_PLL_CLEAR, MT6899_MIPITX_PLL_PWR, 0,
-	     MT6899_AD_PLL_SDM_PWR_ON, 0);
-	STEP(MT6899_PLL_WRITE, MT6899_MIPITX_LANE_CON, 0, 0x3fff0180U, 0);
-	STEP(MT6899_PLL_WRITE, MT6899_MIPITX_LANE_CON, 0, 0x3fff0100U, 0);
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_CLEAR, MT6899_MIPITX_PLL_CON1, 0,
+		       MT6899_RG_PLL_EN, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_CLEAR, MT6899_MIPITX_SW_CTRL_CON4, 0, 1U, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_SET, MT6899_MIPITX_PLL_PWR, 0,
+		       MT6899_AD_PLL_SDM_ISO_EN, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_CLEAR, MT6899_MIPITX_PLL_PWR, 0,
+		       MT6899_AD_PLL_SDM_PWR_ON, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_WRITE, MT6899_MIPITX_LANE_CON, 0, 0x3fff0180U, 0);
+	if (ret)
+		return ret;
+	ret = step_add(steps, &n, max_steps,
+		       MT6899_PLL_WRITE, MT6899_MIPITX_LANE_CON, 0, 0x3fff0100U, 0);
+	if (ret)
+		return ret;
 	return (int)n;
 }
 EXPORT_SYMBOL_GPL(mt6899_mipi_pll_unprepare_steps);

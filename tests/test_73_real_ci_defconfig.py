@@ -31,6 +31,43 @@ class TestRealCiDefconfig(unittest.TestCase):
         symbols = [ln for ln in text.splitlines() if ln.startswith("CONFIG_")]
         self.assertEqual(len(symbols), len(set(symbols)), "simbolo duplicado")
 
+    def test_host_virt_off_sem_el2_provado(self):
+        # lane1809: EL2/hyp sem prova (HW=0, GIC sem ITS) => host
+        # KVM/pKVM/Xen/vhost/stage2 off explicito nos dois espelhos;
+        # guest virtio/vsock do smoke QEMU segue ligado.
+        for cfg in (DEFCONFIG, DEFCONFIG.parent / "seed-off.config"):
+            text = cfg.read_text()
+            for sym in ("VIRTUALIZATION", "KVM", "PTDUMP_STAGE2_DEBUGFS",
+                        "XEN", "XEN_GNTDEV", "XEN_GRANT_DEV_ALLOC",
+                        "VHOST_VSOCK", "PARAVIRT_TIME_ACCOUNTING"):
+                self.assertIn(f"# CONFIG_{sym} is not set", text, cfg.name)
+                self.assertNotRegex(text, rf"(?m)^CONFIG_{sym}=")
+            self.assertNotIn("kvm-arm.mode=", text)
+            self.assertIn("CONFIG_VIRTIO_MMIO=y", text)
+            self.assertIn("CONFIG_VSOCKETS=y", text)
+        self.assertIn("host-virt", SCRIPT.read_text())
+    def test_efi_acpi_fail_closed(self):
+        # Lane1822: rodin e DT/LK, presenca UEFI/ACPI null (w9-efi9).
+        # EFI default y no arm64: off tem que ser explicito nos dois
+        # arquivos espelho, e nenhum simbolo da familia pode ligar
+        # (capsule loader escreve em firmware; ACPI compete com DT).
+        seed = ROOT / "arch/arm64/configs/seed-off.config"
+        ligado = re.compile(
+            r"^CONFIG_(ACPI|EFI|EFIVAR)[A-Z0-9_]*=[ym]$"
+            r"|^CONFIG_[A-Z0-9_]*(_ACPI|_EFI)=[ym]$", re.M)
+        for path in (DEFCONFIG, seed):
+            text = path.read_text()
+            for sym in ("CONFIG_ACPI", "CONFIG_EFI", "CONFIG_EFI_STUB",
+                        "CONFIG_EFI_CAPSULE_LOADER", "CONFIG_EFIVAR_FS",
+                        "CONFIG_FB_EFI"):
+                self.assertIn(f"# {sym} is not set", text,
+                              f"{path.name}: {sym} sem off explicito")
+            self.assertIsNone(ligado.search(text),
+                              f"{path.name}: EFI/ACPI ligado")
+        script = SCRIPT.read_text()
+        self.assertIn("EFI/ACPI fail-closed", script)
+        self.assertIn("CONFIG_(ACPI|EFI)=[ym]", script)
+
     def test_dts_so_uart_okay(self):
         text = DTS.read_text()
         self.assertIn("NAO-FLASHABLE", text)

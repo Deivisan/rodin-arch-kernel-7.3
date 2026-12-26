@@ -36,6 +36,7 @@
 
 #include "mt6899.dtsi"
 #include "mt6899-clocks.dtsi"
+#include "mt6899-opp-cpufreq.dtsi"
 #include "mt6899-storage.dtsi"
 #include "mt6899-camera.dtsi"
 #include "mt6899-gpio-eint.dtsi"
@@ -45,6 +46,7 @@
 #include "mt6899-touch-goodix.dtsi"
 #include "mt6899-sensors.dtsi"
 #include "mt6899-charger-battery.dtsi"
+#include "mt6899-input-haptics.dtsi"
 
 / {
 	model = "Xiaomi POCO X7 Pro (rodin)";
@@ -132,8 +134,22 @@
 		 * authorised live DT shows the LK injecting an
 		 * equivalent pmsg/ramoops node at this address,
 		 * drop this static node instead of duplicating it.
+		 *
+		 * Consumer gap (lane1753): no memory-region in
+		 * the whole DTS references any reserved-memory
+		 * child, pmsg included, and it has no compatible
+		 * for a driver to bind.  Its status is implicit
+		 * on purpose, unlike the four disabled pools
+		 * above: explicit "okay" would break the
+		 * exactly-one-okay gate (uart0 only, see
+		 * scripts/build-rodin-dtb.sh), while "disabled"
+		 * would release 0x6ec00000/0x410000 to the page
+		 * allocator -- fail-open, the opposite of what
+		 * this no-map reservation is for.  The label
+		 * lets a future ramoops consumer reference
+		 * &pmsg_mem without reopening the reg.
 		 */
-		pmsg@6ec00000 {
+		pmsg_mem: pmsg@6ec00000 {
 			reg = <0x0 0x6ec00000 0x0 0x410000>;
 			no-map;
 		};
@@ -157,6 +173,17 @@
 };
 
 &uart3 {
+	status = "disabled";
+};
+
+/* LVTS/efuse (lane1790): redundant with mt6899.dtsi on purpose.
+ * The efuse provider (vendor mediatek,devinfo, lvts_e_data1..9)
+ * is not described and CONFIG_NVMEM/CONFIG_NVMEM_MTK_EFUSE are
+ * off; a board edit must not silently inherit an enabled LVTS
+ * or wire nvmem calibration cells without that provider being
+ * ported, measured and re-authorised. NAO-FLASHABLE, HW=0.
+ */
+&lvts {
 	status = "disabled";
 };
 
@@ -197,15 +224,36 @@
 
 /* Lane15: complete the provider/voter re-disable set -- these
  * two relied only on their dtsi status. infra/pericfg have no
- * 7.3 driver, mm_hw_ccf no consumer phandle; a stray flip of
- * either must not ride along with a future apmixed/topckgen
- * lane. Order: hw_ccf+apmixed together, then topckgen.
+ * 7.3 driver; mm_hw_ccf's only consumer phandle is the
+ * disabled dispsys1_config_clk (mmsys1, mt6899-clocks.dtsi).
+ * A stray flip of either must not ride along with a future
+ * apmixed/topckgen lane. Order: hw_ccf+apmixed together,
+ * then topckgen.
  */
 &infra_infracfg_ao_reg_clk {
 	status = "disabled";
 };
 
 &mm_hw_ccf {
+	status = "disabled";
+};
+
+/* Display clock providers: described disabled in
+ * mt6899-clocks.dtsi (0119 regs), re-disabled here like every
+ * other provider. clk-mt6899-mmsys registers no provider and
+ * defers (-EPROBE_DEFER) until the vendor gate table lands;
+ * consumers (0120 mutex/ovl/dsc, 0121 dsi engine/digital)
+ * must not flip before that. NAO-FLASHABLE.
+ */
+&dispsys_config_clk {
+	status = "disabled";
+};
+
+&dispsys1_config_clk {
+	status = "disabled";
+};
+
+&ovlsys_config_clk {
 	status = "disabled";
 };
 
@@ -224,7 +272,8 @@
  * (0121).  Live 6.6 panel is 1220x2712 on DSI-1.
  *
  * Why disabled and why the phandles above are comments, not
- * properties: 0119 (disp syscons mmsys0/mmsys1/ovlsys/hfrpsys),
+ * properties: 0119 disp syscons mmsys0/mmsys1/ovlsys are now
+ * described disabled in mt6899-clocks.dtsi (hfrpsys is not);
  * 0120 (mutex/ovl0-2l/dsc0 pipeline), 0121 (dsi0 clocks/phys/
  * supplies) and 0122 (display gate) are PROPOSTO/BLOCKED -- no
  * mt6899-dsi, mipi-dphy, disp pipeline, pio or mt6368 regulator
@@ -232,7 +281,8 @@
  * would not compile or would defer forever.  Only self-contained
  * facts (compatible/reg/gate-ic/endpoint graph) are described.
  *
- * Flip to "okay" is BLOCKED until 0119-0122 land with drivers
+ * Flip to "okay" is BLOCKED until the mmsys gate table and
+ * 0120-0122 land with drivers
  * proven on the deivihome build and Deivison explicitly
  * authorises hardware work.  NAO-FLASHABLE.
  */
@@ -367,7 +417,20 @@
 	status = "disabled";
 };
 
+&mt6363 {
+	status = "disabled";
+};
+
 &mt6368 {
+	status = "disabled";
+};
+
+/* MT6363 (main PMIC) e MT6375 (charger): override disabled na placa,
+ * redundante com os .dtsi de proposito (precedente &mt6368/&spmi).
+ * Sem isto, um flip no fragmento ligava o no sem tocar na placa.
+ */
+
+&mt6375 {
 	status = "disabled";
 };
 
@@ -412,6 +475,27 @@
  * so no board edit can silently enable these lanes. NAO-FLASHABLE;
  * no enroll, no modem start, no charging actuation, no DL0.
  */
+/* i2c0/6 have no described child yet and i2c5/i2c10 carry the
+ * disabled charger/gauge/charge-pump children; redundant board
+ * disabled like i2c3/i2c11/spi1-3, so no single dtsi edit can
+ * wake a bus (lane1802).  NAO-FLASHABLE.
+ */
+&i2c0 {
+	status = "disabled";
+};
+
+&i2c5 {
+	status = "disabled";
+};
+
+&i2c6 {
+	status = "disabled";
+};
+
+&i2c10 {
+	status = "disabled";
+};
+
 &i2c3 {
 	status = "disabled";
 };
@@ -489,10 +573,6 @@
 };
 
 &connfem {
-	status = "disabled";
-};
-
-&mt6375 {
 	status = "disabled";
 };
 
@@ -596,5 +676,191 @@
 };
 
 &mvpu {
+	status = "disabled";
+};
+
+/* IOMMU/SMI explicitly off -- redundant with mt6899-iommu-smi.dtsi
+ * on purpose (lane1774), same pattern lane25 applied only to
+ * apu_iommu0/1: disp/mdp IOMMU, the 3 SMI-common and all 35 LARBs
+ * relied on the fragment alone, so one fragment flip (or a dropped
+ * status line, implicitly "okay") armed the board DTS.  No mt6899
+ * IOMMU/SMI driver data, clocks, power-domains, smi-supply or larb
+ * ports exist in 7.3 yet; no iommus/mediatek,larb consumer phandle
+ * may appear until its provider is ported.  Verify with
+ * scripts/check-rodin-iommu-smi-disabled.py (source census).
+ * NAO-FLASHABLE, HW=0.
+ */
+&smi_disp_common {
+	status = "disabled";
+};
+
+&smi_mdp_common {
+	status = "disabled";
+};
+
+&smi_sysram_common {
+	status = "disabled";
+};
+
+&smi_larb0 {
+	status = "disabled";
+};
+
+&smi_larb1 {
+	status = "disabled";
+};
+
+&smi_larb2 {
+	status = "disabled";
+};
+
+&smi_larb3 {
+	status = "disabled";
+};
+
+&smi_larb4 {
+	status = "disabled";
+};
+
+&smi_larb5 {
+	status = "disabled";
+};
+
+&smi_larb7 {
+	status = "disabled";
+};
+
+&smi_larb8 {
+	status = "disabled";
+};
+
+&smi_larb9 {
+	status = "disabled";
+};
+
+&smi_larb11 {
+	status = "disabled";
+};
+
+&smi_larb12 {
+	status = "disabled";
+};
+
+&smi_larb13 {
+	status = "disabled";
+};
+
+&smi_larb14 {
+	status = "disabled";
+};
+
+&smi_larb15 {
+	status = "disabled";
+};
+
+&smi_larb16 {
+	status = "disabled";
+};
+
+&smi_larb17 {
+	status = "disabled";
+};
+
+&smi_larb18 {
+	status = "disabled";
+};
+
+&smi_larb19 {
+	status = "disabled";
+};
+
+&smi_larb20 {
+	status = "disabled";
+};
+
+&smi_larb21 {
+	status = "disabled";
+};
+
+&smi_larb22 {
+	status = "disabled";
+};
+
+&smi_larb23 {
+	status = "disabled";
+};
+
+&smi_larb25 {
+	status = "disabled";
+};
+
+&smi_larb26 {
+	status = "disabled";
+};
+
+&smi_larb27 {
+	status = "disabled";
+};
+
+&smi_larb28 {
+	status = "disabled";
+};
+
+&smi_larb29 {
+	status = "disabled";
+};
+
+&smi_larb30 {
+	status = "disabled";
+};
+
+&smi_larb32 {
+	status = "disabled";
+};
+
+&smi_larb33 {
+	status = "disabled";
+};
+
+&smi_larb34 {
+	status = "disabled";
+};
+
+&smi_larb35 {
+	status = "disabled";
+};
+
+&smi_larb36 {
+	status = "disabled";
+};
+
+&smi_larb37 {
+	status = "disabled";
+};
+
+&smi_larb38 {
+	status = "disabled";
+};
+
+&disp_iommu {
+	status = "disabled";
+};
+
+&mdp_iommu {
+	status = "disabled";
+};
+
+/* Input keys/haptics explicitly off -- redundant with
+ * mt6899-input-haptics.dtsi on purpose, so no fragment flip can
+ * silently arm KEYBOARD_GPIO=y (built-in) or the vibrator against
+ * disabled pio/eint/PWM providers.  No gpios/pwms described until
+ * the vendor record is extracted.  Verify with
+ * scripts/ci/check-rodin-input-haptics.py.  NAO-FLASHABLE, HW=0.
+ */
+&rodin_gpio_keys {
+	status = "disabled";
+};
+
+&rodin_pwm_vibrator {
 	status = "disabled";
 };

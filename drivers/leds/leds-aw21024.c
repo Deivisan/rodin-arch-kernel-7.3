@@ -17,6 +17,7 @@
  * i2c11 and the reset GPIO are ported and measured; this driver only
  * proves it compiles and binds by chip id.  NAO-FLASHABLE, HW=0.
  */
+#include <linux/bitfield.h>
 #include <linux/delay.h>
 #include <linux/gpio/consumer.h>
 #include <linux/i2c.h>
@@ -139,11 +140,30 @@ static int aw21024_parse_dt(struct device *dev, struct aw21024 *aw)
 	if (!np)
 		return 0;
 
-	of_property_read_u32(np, "clk_pwm", &aw->clk_pwm);
-	of_property_read_u32(np, "led_current", &aw->led_current);
-	of_property_read_u32(np, "led_wbr", &aw->wb[0]);
-	of_property_read_u32(np, "led_wbg", &aw->wb[1]);
-	of_property_read_u32(np, "led_wbb", &aw->wb[2]);
+	/* Ausente = default do vendor; presente e malformado = FAIL. */
+	{
+		struct {
+			const char *name;
+			u32 *val;
+		} props[] = {
+			{ "clk_pwm", &aw->clk_pwm },
+			{ "led_current", &aw->led_current },
+			{ "led_wbr", &aw->wb[0] },
+			{ "led_wbg", &aw->wb[1] },
+			{ "led_wbb", &aw->wb[2] },
+		};
+		unsigned int i;
+
+		for (i = 0; i < ARRAY_SIZE(props); i++) {
+			if (!of_property_present(np, props[i].name))
+				continue;
+			if (of_property_read_u32(np, props[i].name,
+						 props[i].val))
+				return dev_err_probe(dev, -EINVAL,
+						     "aw21024 DT %s malformado\n",
+						     props[i].name);
+		}
+	}
 	aw->apse = of_property_read_bool(np, "apse_mode");
 
 	if (aw->clk_pwm > 7 || aw->led_current > 255 ||

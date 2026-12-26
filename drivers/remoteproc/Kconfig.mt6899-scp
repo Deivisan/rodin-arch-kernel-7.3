@@ -4,9 +4,12 @@ config MTK_SCP_MT6899
 	tristate "MediaTek MT6899 SCP driver data (rodin, fail-closed)"
 	depends on ARCH_MEDIATEK || COMPILE_TEST
 	depends on OF
+	depends on REMOTEPROC
 	help
 	  Vendor-measured MT6899 SCP data (7 IRQs, 5 mailboxes,
 	  1 core/twohart, sram/dram carveouts).  Probe refuses
 	  with -ENODEV until the tinysys firmware contract is
 	  ported; the DTS node stays disabled.  NAO-FLASHABLE.
-	  Say M if unsure; never built-in before the port.
+	  Say N: rodin keeps REMOTEPROC and this symbol off and
+	  the DTS node disabled; mini-build only compile-checks
+	  the object. Never built-in before the port.

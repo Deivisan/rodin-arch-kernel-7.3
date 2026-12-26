@@ -20,6 +20,25 @@ python3 "$root/scripts/check_fingerprint_disabled.py" \
 # Audio AFE fail-closed at source level too: zero dai-link/DL0/
 # FS19xx/IPIC/playback and all 6 nodes disabled (SoC + board).
 python3 "$root/scripts/check-rodin-audio-afe-disabled.py" --root "$root"
+# IOMMU/SMI fail-closed at source level too: 42-node census,
+# board overrides, zero consumer phandles, MTK_IOMMU off.
+python3 "$root/scripts/check-rodin-iommu-smi-disabled.py" --root "$root"
+
+# Storage guard orfao ate aqui: existia mas nenhum build chamava, entao
+# flip ufshci->okay, no storage extra ou CONFIG_SCSI_UFS_BSG=y passava
+# so com a contagem de okays. Fail-closed antes de compilar + no DTB.
+python3 "$root/scripts/check-rodin-storage-guard.py" \
+	--dts "$dtsdir/mt6899-storage.dtsi" "$dtsdir/mt6899-rodin.dts" \
+	--defconfig "$root/arch/arm64/configs/rodin_defconfig"
+# APU/APU-IOMMU/power fail-closed at source level: 10 nodes disabled
+# (fragment + rodin override), no iommus/apusys-power/supply/
+# power-domains/firmware-name phandle, apusys/remoteproc config off.
+# Was orphan: cited in mt6899-rodin.dts but no CI step ran it, so a
+# forbidden phandle on a disabled node passed status coverage.
+python3 "$root/scripts/check-rodin-apu-iommu-power.py" "$root"
+# IOMMU estrangeiro (ARM SMMU & cia) fora: pins off
+# nos 2 configs + zero compatible estrangeiro no DTS.
+python3 "$root/scripts/check-rodin-iommu-estrangeiro.py" --root "$root"
 
 mkdir -p "$outdir"
 pre="$outdir/mt6899-rodin.pre.dts"
@@ -56,5 +75,7 @@ echo "/reserved-memory/pmsg@6ec00000 reg=$reg"
 [ "$reg" = "0 6ec00000 0 410000" ] || { echo "FAIL: pmsg reg changed" >&2; exit 1; }
 if fdtget "$dtb" /soc/spmi@1cc04000/second-pmic@5/regulators/vusb regulator-always-on >/dev/null 2>&1; then echo "FAIL: regulator-always-on present" >&2; exit 1; fi
 echo "verify OK: exactly 1 okay node (uart0), rest disabled (total coverage)"
+"$root/scripts/check-rodin-storage-disabled.sh" "$dtb"
 "$root/scripts/check-rodin-pinmux-disabled.sh" "$dtb"
 "$root/scripts/check-rodin-audio-afe-disabled.sh" "$dtb"
+"$root/scripts/check-rodin-apu-iommu-power-disabled.sh" "$dtb"

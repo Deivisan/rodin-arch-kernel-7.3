@@ -50,7 +50,8 @@ LK_SUB = ("scp_share", "scp-share", "videolfb", "atag", "framebuffer",
 LK_COMP = {"atf", "tee"}  # whole component of node name / compatible
 RAMOOPS_PROPS = ("record-size", "console-size", "pmsg-size",
                  "ftrace-size", "ecc-info", "max-reason")
-CFG_OFF = ("PSTORE", "PSTORE_CONSOLE", "PSTORE_PMSG", "PSTORE_RAM",
+CFG_OFF = ("PSTORE", "PSTORE_CONSOLE", "PSTORE_FTRACE",
+           "PSTORE_PMSG", "PSTORE_RAM",
            "CMA", "DMA_CMA")
 
 
@@ -198,6 +199,12 @@ def audit(root):
         for sym in CFG_OFF:
             assert not re.search(rf"^CONFIG_{sym}=[ym]\b", t, flags=re.M), \
                 f"{cfg}: CONFIG_{sym} on (consumer for disabled pool)"
+            # Ausente != off explicito: pai PSTORE ausente escapava
+            # do family PSTORE_ e divergia do fragmento em silencio.
+            if sym.startswith("PSTORE"):
+                assert re.search(rf"^# CONFIG_{sym} is not set$", t,
+                                 flags=re.M), \
+                    f"{cfg}: CONFIG_{sym} absent, want explicit off"
     print(f"PASS children=5 pmsg=[{base:#x},{base+size:#x}) no-map "
           f"alloc-overlaps-pmsg(disabled)={overlaps} "
           f"alloc-overlaps-pool(disabled)={pair} flip/LK=none")

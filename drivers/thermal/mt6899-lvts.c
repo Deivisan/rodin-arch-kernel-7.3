@@ -67,8 +67,8 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 	    efuse_count <= (int)MT6899_LVTS_NUM_EFUSE_CELLS) {
 		for (i = 0; i < efuse_count; i++) {
 			if (of_property_read_string_index(dev->of_node,
-					"nvmem-cell-names", i,
-					&efuse_names[i]))
+							  "nvmem-cell-names", i,
+							  &efuse_names[i]))
 				efuse_names[i] = NULL;
 		}
 		efuse_gate = mt6899_lvts_efuse_names_gate(efuse_names,
@@ -79,10 +79,7 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 	}
 
 	dev_err(dev,
-		"MT6899 LVTS not HW-validated on rodin "
-		"(nvmem-cells=%d clocks=%d resets=%d power-domains=%d "
-		"efuse-names=%d efuse-gate=%d); "
-		"refusing to probe (fail-closed, no thermal sensor)\n",
+		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d); refusing to probe (fail-closed, no thermal sensor)\n",
 		dt.has_nvmem_cells, dt.has_clocks, dt.has_resets,
 		dt.has_power_domains, efuse_count, efuse_gate);
 

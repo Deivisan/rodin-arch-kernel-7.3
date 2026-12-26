@@ -156,11 +156,16 @@ mtk_cpufreq_get_cpu_power(struct device *cpu_dev, unsigned long *uW,
 
 	data = policy->driver_data;
 
+	if (data->nr_opp <= 0)
+		return -EINVAL;
+
 	for (i = 0; i < data->nr_opp; i++) {
 		if (data->table[i].frequency < *KHz)
 			break;
 	}
-	i--;
+	/* *KHz acima do topo: i==0 e i-- lia table[-1]/EM[-4]. */
+	if (i > 0)
+		i--;
 
 	*KHz = data->table[i].frequency;
 	/* Provide micro-Watts value to the Energy Model */
@@ -232,7 +237,9 @@ static unsigned int mtk_cpufreq_hw_get(unsigned int cpu)
 		return 0;
 	}
 
-	index = min(index, LUT_MAX_ENTRIES - 1);
+	/* Indice alem da LUT lida: table[] tem END/zeros, nao uma freq. */
+	if (index >= (unsigned int)data->nr_opp)
+		return 0;
 
 	return data->table[index].frequency;
 }
@@ -274,8 +281,13 @@ static int mtk_cpu_create_freq_table(struct platform_device *pdev,
 		temp = readl_relaxed(base_table + (i * LUT_ROW_SIZE));
 		freq = FIELD_GET(LUT_FREQ, temp) * 1000;
 
-		if (freq == prev_freq)
+		/* Zero e padding/fim, nunca OPP de 0 kHz na tabela. */
+		if (!freq || freq == prev_freq)
 			break;
+
+		/* get/power assumem LUT estritamente descendente. */
+		if (prev_freq && freq > prev_freq)
+			return -EINVAL;
 
 		data->table[i].frequency = freq;
 
@@ -286,6 +298,10 @@ static int mtk_cpu_create_freq_table(struct platform_device *pdev,
 
 	data->table[i].frequency = CPUFREQ_TABLE_END;
 	data->nr_opp = i;
+
+	/* Firmware/LUT vazia: nao habilitar HW sem freq valida. */
+	if (!i)
+		return -ENODEV;
 
 	return 0;
 }
@@ -351,7 +367,8 @@ static int mtk_cpu_resources_init(struct platform_device *pdev,
 	ret = mtk_cpu_create_freq_table(pdev, data);
 	if (ret) {
 		dev_info(dev, "Domain-%d failed to create freq table\n", index);
-		return ret;
+		iounmap(base);
+		goto release_region;
 	}
 
 	policy->freq_table = data->table;
@@ -395,6 +412,13 @@ static int mtk_cpufreq_hw_cpu_init(struct cpufreq_policy *policy)
 		if (!(sig & CPUFREQ_HW_STATUS)) {
 			pr_info("cpufreq hardware of CPU%d is not enabled\n",
 				policy->cpu);
+			/* init falhou: core nao chama exit; nao vazar
+			 * regiao/mapa nem deixar HW habilitado. */
+			writel_relaxed(0x0, data->reg_bases[REG_FREQ_ENABLE]);
+			iounmap(data->base);
+			release_mem_region(data->res->start,
+					   resource_size(data->res));
+			policy->driver_data = NULL;
 			return -ENODEV;
 		}
 

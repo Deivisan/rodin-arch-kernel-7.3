@@ -71,13 +71,29 @@ STORAGE_BUILTIN = frozenset(
 # playback que derrubou o aparelho. Prefixo = familia inteira.
 FOREIGN_PREFIXES = (
     "SND_SOC_MT81", "SND_SOC_MT83", "SND_SOC_FSL_", "SND_SOC_XILINX_",
-    "SND_SOC_MSM", "SND_SOC_WCD", "SND_SOC_WSA", "SND_SOC_RK",
+    "SND_SOC_MSM", "SND_SOC_WCD", "SND_SOC_WSA", "SND_SOC_RK", "SOUNDWIRE",
     "VIDEO_MEDIATEK_", "DRM_MEDIATEK", "MTK_ADSP_", "MTK_CMDQ",
     "MTK_DEVAPC", "NET_MEDIATEK_", "DWMAC_MEDIATEK", "SCSI_HISI_",
     "MMC_DW_EXYNOS", "MMC_DW_HI3798", "MMC_DW_K3", "MMC_ARMMMCI",
     "SATA_", "PWM_MEDIATEK", "PWM_MTK_", "MEDIATEK_MT6359_AUXADC",
+    # SPI estrangeiro (lane1826): rodin so descreve spi1/2/3
+    # mediatek,mt6899-spi (disabled); controladores de outro SoC
+    # e clientes SPI sem no (MMC/CrOS-EC/TPM/slave) = foreign.
+    # SPI_MT65XX/TOUCHSCREEN_GOODIX_BERLIN_SPI ficam de fora.
+    "SPI_CADENCE", "SPI_DESIGNWARE", "SPI_DW_", "SPI_MTK_NOR",
+    "SPI_PL022", "SPI_XILINX", "SPI_ZYNQMP", "SPI_SLAVE",
+    "MMC_SPI", "CROS_EC_SPI", "TCG_TIS_SPI",
+    "ATA_", "AHCI_", "PATA_", "SATA_", "PWM_MEDIATEK", "PWM_MTK_",
+    "MEDIATEK_MT6359_AUXADC",
     "MEDIATEK_MT6577_AUXADC",
+    # SAS/RAID/AHCI/PATA estrangeiros: prefixo proprio (MEGARAID_/AHCI_/
+    # PATA_ nao casam SATA_; MPT3SAS/SAS_ATA nao casam SCSI_HISI_).
+    "MEGARAID_", "SCSI_MPT3SAS", "SCSI_SAS_ATA", "AHCI_", "PATA_",
+    "MEDIATEK_MT6577_AUXADC", "DRM_ETNAVIV", "DRM_LIMA",
+    "DRM_NOUVEAU",
 )
+# Exatos sem prefixo seguro ("ATA" pegaria ATALK): familia ATA inteira.
+FOREIGN_EXACT = frozenset({"ATA", "SCSI_SAS_ATA"})
 # Teste dentro da config de producao (KUNIT & cia).
 TEST_SUFFIX = ("_KUNIT_TEST", "_KUNIT_TESTS", "_TEST", "_TESTS")
 TEST_EXACT = frozenset("KUNIT KUNIT_TEST UAPI_HEADER_TEST REGMAP_KUNIT".split())
@@ -114,6 +130,8 @@ REQUIRED_OFF = frozenset("""
 DEVKMEM PROC_KCORE MODULE_FORCE_LOAD KGDB KDB PERF_EVENTS UPROBES
 FUNCTION_TRACER GPIO_SYSFS
 KUNIT UAPI_HEADER_TEST PCI_ENDPOINT
+RMNET WWAN NET_VENDOR_MEDIATEK NET_MEDIATEK_STAR_EMAC DWMAC_MEDIATEK
+USB_NET_DRIVERS USB_USBNET
 """.split())
 # Valores escalares perigosos/errados p/ Arch HW=0.
 # PANIC_TIMEOUT<0: reboot imediato no panic. MODPROBE_PATH Android.
@@ -150,7 +168,6 @@ FOREIGN-DRIVER:DRM_MEDIATEK=m@rodin_defconfig
 FOREIGN-DRIVER:DRM_MEDIATEK_DP=m@rodin_defconfig
 FOREIGN-DRIVER:DRM_MEDIATEK_HDMI=m@rodin_defconfig
 FOREIGN-DRIVER:DRM_MEDIATEK_HDMI_V2=m@rodin_defconfig
-FOREIGN-DRIVER:DWMAC_MEDIATEK=m@rodin_defconfig
 FOREIGN-DRIVER:MMC_ARMMMCI=y@rodin_defconfig
 FOREIGN-DRIVER:MMC_DW_EXYNOS=y@rodin_defconfig
 FOREIGN-DRIVER:MMC_DW_HI3798CV200=y@rodin_defconfig
@@ -159,12 +176,8 @@ FOREIGN-DRIVER:MTK_ADSP_IPC=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_ADSP_MBOX=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_CMDQ=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_DEVAPC=m@rodin_defconfig
-FOREIGN-DRIVER:NET_MEDIATEK_STAR_EMAC=m@rodin_defconfig
 FOREIGN-DRIVER:PWM_MEDIATEK=m@rodin_defconfig
 FOREIGN-DRIVER:PWM_MTK_DISP=m@rodin_defconfig
-FOREIGN-DRIVER:SATA_AHCI=y@rodin_defconfig
-FOREIGN-DRIVER:SATA_AHCI_PLATFORM=y@rodin_defconfig
-FOREIGN-DRIVER:SATA_SIL24=y@rodin_defconfig
 FOREIGN-DRIVER:SCSI_HISI_SAS=y@rodin_defconfig
 FOREIGN-DRIVER:SCSI_HISI_SAS_PCI=y@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_FSL_ASRC=m@rodin_defconfig
@@ -179,11 +192,6 @@ FOREIGN-DRIVER:SND_SOC_MT8192=m@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_MT8195=m@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_MT8365=m@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_WCD9335=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_WCD937X_SDW=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_WCD939X_SDW=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_WSA881X=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_WSA883X=m@rodin_defconfig
-FOREIGN-DRIVER:SND_SOC_WSA884X=m@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_XILINX_AUDIO_FORMATTER=m@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_XILINX_I2S=m@rodin_defconfig
 FOREIGN-DRIVER:SND_SOC_XILINX_SPDIF=m@rodin_defconfig
@@ -280,7 +288,7 @@ def check_actuation(cfg, label, findings):
             findings.add(f"DEBUG-ACT:{sym}={val}@{label}")
         if sym in STORAGE_BUILTIN and val == "y":
             findings.add(f"STORAGE-BUILTIN:{sym}=y@{label}")
-        if sym.startswith(FOREIGN_PREFIXES):
+        if sym in FOREIGN_EXACT or sym.startswith(FOREIGN_PREFIXES):
             findings.add(f"FOREIGN-DRIVER:{sym}={val}@{label}")
         if sym in TEST_EXACT or sym.endswith(TEST_SUFFIX):
             findings.add(f"TEST-IN-PROD:{sym}={val}@{label}")

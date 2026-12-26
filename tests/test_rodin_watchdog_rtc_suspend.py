@@ -18,7 +18,10 @@ _spec = importlib.util.spec_from_file_location(
 mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
 
-FILES = (mod.DTSI, mod.BOARD, mod.DEFCONFIG, mod.FRAGMENT)
+# seed-off incluso: varredura de fragmentos exige >=1 *.config alem
+# do power no root temporario (lane 1836).
+FILES = (mod.DTSI, mod.BOARD, mod.DEFCONFIG, mod.FRAGMENT,
+         "arch/arm64/configs/seed-off.config")
 
 
 class WatchdogRtcSuspend(unittest.TestCase):
@@ -120,6 +123,105 @@ class WatchdogRtcSuspend(unittest.TestCase):
         p = self.tmp / mod.DEFCONFIG
         p.write_text(p.read_text() + "CONFIG_WATCHDOG=y\n")
         self.assertFails("WATCHDOG")
+
+    def test_segundo_override_watchdog_okay_falha(self):
+        # 1o &watchdog disabled nao pode mascarar um 2o okay no fim.
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n&watchdog {\n\tstatus = "okay";\n};\n')
+        self.assertFails("watchdog")
+
+    def test_watchdog_okay_em_fragmento_incluido_falha(self):
+        frag = self.tmp / mod.DTSI.replace("mt6899.dtsi",
+                                           "mt6899-pinmux.dtsi")
+        frag.parent.mkdir(parents=True, exist_ok=True)
+        frag.write_text('&watchdog {\n\tstatus = "okay";\n'
+                        '\ttimeout-sec = <30>;\n};\n')
+        self.assertFails("watchdog")
+
+    def test_gpt_descrito_falha(self):
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n&soc {\n\tgpt: timer@10008000 {\n'
+                     '\t\tcompatible = "mediatek,mt6577-timer";\n'
+                     '\t\tstatus = "okay";\n\t};\n};\n')
+        self.assertFails("GPT")
+
+    def test_timer_arch_ppi_trocado_falha(self):
+        self.mutate(mod.DTSI, "interrupts = <GIC_PPI 13",
+                    "interrupts = <GIC_PPI 12")
+        self.assertFails("timer arch")
+
+    def test_fragmento_sem_mfd_mt6685_falha(self):
+        self.mutate(mod.FRAGMENT, "# CONFIG_MFD_MT6685 is not set\n",
+                    "")
+        self.assertFails("MFD_MT6685")
+    # --- cpuidle/PSCI: SUSPEND off nao desliga CPU_SUSPEND ---
+    def test_idle_s2idle_okay_falha(self):
+        self.mutate(mod.DTSI,
+                    's2idle: s2idle {\n\t\t\t\tcompatible = "arm,idle-state";'
+                    '\n\t\t\t\tstatus = "disabled";',
+                    's2idle: s2idle {\n\t\t\t\tcompatible = "arm,idle-state";'
+                    '\n\t\t\t\tstatus = "okay";')
+        self.assertFails("s2idle")
+
+    def test_idle_cpuoff_sem_status_falha(self):
+        # Implicito = disponivel p/ dt_idle_states: remover nao passa.
+        self.mutate(mod.DTSI,
+                    'cpuoff_l: cpuoff-l {\n\t\t\t\tcompatible = '
+                    '"arm,idle-state";\n\t\t\t\tstatus = "disabled";',
+                    'cpuoff_l: cpuoff-l {\n\t\t\t\tcompatible = '
+                    '"arm,idle-state";')
+        self.assertFails("cpuoff_l")
+
+    def test_idle_override_na_board_falha(self):
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n&s2idle { status = "okay"; };\n')
+        self.assertFails("s2idle")
+
+    def test_idle_estado_novo_sem_gate_falha(self):
+        self.mutate(mod.DTSI, "\t\t\ts2idle: s2idle {",
+                    "\t\t\tnovo: novo { compatible = \"arm,idle-state\"; "
+                    "status = \"disabled\"; };\n\t\t\ts2idle: s2idle {")
+        self.assertFails("arm,idle-state")
+
+    def test_config_arm_psci_cpuidle_ligado_falha(self):
+        self.mutate(mod.DEFCONFIG, "# CONFIG_ARM_PSCI_CPUIDLE is not set",
+                    "CONFIG_ARM_PSCI_CPUIDLE=y")
+        self.assertFails("ARM_PSCI_CPUIDLE")
+
+    def test_config_cpu_idle_modulo_falha(self):
+        self.mutate(mod.FRAGMENT, "# CONFIG_CPU_IDLE is not set",
+                    "CONFIG_CPU_IDLE=m")
+        self.assertFails("CPU_IDLE")
+
+    def test_fragmento_sem_cpuidle_falha(self):
+        self.mutate(mod.FRAGMENT, "# CONFIG_CPU_IDLE_GOV_TEO is not set\n", "")
+        self.assertFails("CPU_IDLE_GOV_TEO")
+    def test_rtc_externo_em_fragmento_i2c_falha(self):
+        # RTC externo entraria pelo fragmento i2c-spi (mergeavel),
+        # fora da varredura antiga defconfig+power.
+        frag = self.tmp / "arch/arm64/configs/rodin-73-i2c-spi.config"
+        frag.write_text("CONFIG_RTC_CLASS=y\n"
+                        "CONFIG_RTC_DRV_PCF8563=y\n"
+                        "CONFIG_RTC_INTF_DEV=y\n")
+        self.assertFails("RTC_DRV_PCF8563")
+        self.assertFails("RTC_INTF_DEV")
+
+    def test_rtc_externo_no_dtsi_i2c_spi_falha(self):
+        dtsi = (self.tmp / "arch/arm64/boot/dts/mediatek"
+                / "mt6899-i2c-spi.dtsi")
+        dtsi.write_text('&i2c0 { rtc@51 { compatible = "nxp,pcf8563";'
+                        " reg = <0x51>; wakeup-source;"
+                        ' status = "okay"; }; };\n')
+        self.assertFails("pcf8563")
+        self.assertFails("wakeup-source")
+
+    def test_fragmento_sem_pino_rtc_externo_falha(self):
+        self.mutate(mod.FRAGMENT,
+                    "# CONFIG_RTC_DRV_PCF8563 is not set\n", "")
+        self.assertFails("RTC_DRV_PCF8563")
 
     def test_wq_watchdog_software_nao_falha(self):
         # WQ_WATCHDOG=y ja esta no defconfig e nao arma HW.

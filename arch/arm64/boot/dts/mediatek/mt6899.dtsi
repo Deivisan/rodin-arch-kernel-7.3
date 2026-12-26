@@ -153,11 +153,23 @@
 			};
 		};
 
+		/*
+		 * FAIL-CLOSED (HW=0, NAO-FLASHABLE): parametros vendor
+		 * arm,psci-suspend-param sem prova em hardware. SUSPEND
+		 * desligado no defconfig NAO desliga cpuidle: com
+		 * ARM_PSCI_CPUIDLE o kernel emitiria PSCI CPU_SUSPEND
+		 * ate system-vcore/s2idle (0x020100ff/0x020180ff).
+		 * Todos os estados ficam disabled (dt_idle_states pula
+		 * no nao-disponivel) e cpuidle off no defconfig/fragmento
+		 * ate medicao em HW + OK explicito do Deivison. O no
+		 * psci segue ativo: CPU_ON/hotplug nao e idle.
+		 */
 		idle-states {
 			entry-method = "arm,psci";
 
 			cpuoff_l: cpuoff-l {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x00010000>;
 				local-timer-stop;
 				entry-latency-us = <97>;
@@ -167,6 +179,7 @@
 
 			cpuoff_m: cpuoff-m {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x00010000>;
 				local-timer-stop;
 				entry-latency-us = <53>;
@@ -176,6 +189,7 @@
 
 			cpuoff_b: cpuoff-b {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x00010000>;
 				local-timer-stop;
 				entry-latency-us = <40>;
@@ -185,6 +199,7 @@
 
 			clusteroff_l: clusteroff-l {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x01010001>;
 				local-timer-stop;
 				entry-latency-us = <109>;
@@ -194,6 +209,7 @@
 
 			clusteroff_m: clusteroff-m {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x01010001>;
 				local-timer-stop;
 				entry-latency-us = <59>;
@@ -203,6 +219,7 @@
 
 			clusteroff_b: clusteroff-b {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x01010001>;
 				local-timer-stop;
 				entry-latency-us = <43>;
@@ -212,6 +229,7 @@
 
 			mcusysoff_l: mcusysoff-l {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x02010007>;
 				local-timer-stop;
 				entry-latency-us = <1357>;
@@ -221,6 +239,7 @@
 
 			mcusysoff_m: mcusysoff-m {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x02010007>;
 				local-timer-stop;
 				entry-latency-us = <1202>;
@@ -230,6 +249,7 @@
 
 			mcusysoff_b: mcusysoff-b {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x02010007>;
 				local-timer-stop;
 				entry-latency-us = <1143>;
@@ -239,6 +259,7 @@
 
 			system_vcore: system-vcore {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x020100ff>;
 				local-timer-stop;
 				entry-latency-us = <940>;
@@ -248,6 +269,7 @@
 
 			s2idle: s2idle {
 				compatible = "arm,idle-state";
+				status = "disabled";
 				arm,psci-suspend-param = <0x020180ff>;
 				local-timer-stop;
 				entry-latency-us = <10000>;
@@ -695,9 +717,19 @@
 				 */
 				interrupt-parent = <&spmi>;
 				interrupts = <5 0 4>;
+				/* Binding mediatek,mt6368: #interrupt-cells
+				 * const 3 (dominio 3 celulas); nenhum filho
+				 * usa interrupt-parent=<&mt6368>. MT6685
+				 * acima fica <2>: RTC legado <0x9 0> e gate
+				 * documentado, converter seria invencao.
+				 */
 				#address-cells = <0>;
+				#size-cells = <0>;
 				interrupt-controller;
-				#interrupt-cells = <2>;
+				/* Binding mfd/mediatek,mt6368.yaml: dominio IRQ
+				 * de 3 celulas; sem consumidor de IRQ descrito.
+				 */
+				#interrupt-cells = <3>;
 				status = "disabled";
 
 				regulators {
@@ -899,7 +931,6 @@
 #include "mt6899-modem.dtsi"
 #include "mt6899-connsys.dtsi"
 #include "mt6899-hw-ccf-voter.dtsi"
-#include "mt6899-opp-cpufreq.dtsi"
 #include "mt6899-pcie.dtsi"
 #include "mt6899-scpsys.dtsi"
 	};

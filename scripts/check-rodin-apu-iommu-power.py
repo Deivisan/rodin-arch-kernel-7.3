@@ -42,8 +42,16 @@ FORBIDDEN = [
     r"\bpower-domains\s*=",
     r"\bfirmware-name\s*=",
 ]
+# Foreign residual too: Ethos-U/Rocket/QAIC NPU (DRM_ACCEL) and the
+# Qualcomm GLINK/virtio/CrOS rpmsg transport that selected RPMSG
+# invisibly.  Every symbol pinned off in fragment AND defconfig.
 CONFIG_OFF = ["CONFIG_MTK_APUSYS_SUPPORT", "CONFIG_MTK_APUSYS_MDLA_SUPPORT",
-              "CONFIG_MTK_APUSYS_VPU", "CONFIG_REMOTEPROC"]
+              "CONFIG_MTK_APUSYS_VPU", "CONFIG_REMOTEPROC",
+              "CONFIG_DRM_ACCEL", "CONFIG_DRM_ACCEL_ARM_ETHOSU",
+              "CONFIG_DRM_ACCEL_QAIC", "CONFIG_DRM_ACCEL_ROCKET",
+              "CONFIG_RPMSG", "CONFIG_RPMSG_QCOM_GLINK",
+              "CONFIG_RPMSG_QCOM_GLINK_RPM", "CONFIG_RPMSG_VIRTIO",
+              "CONFIG_CROS_EC_RPMSG"]
 
 
 def strip_comments(text):
@@ -122,13 +130,17 @@ def check(root):
     ftext = frag.read_text() if frag.is_file() else ""
     if not ftext:
         errs.append("MISSING arch/arm64/configs/rodin-73-apu.config")
+    # Anchored whole-line pin only: a substring inside a comment
+    # ("# nota: # CONFIG_X is not set") is not a pin.
     for sym in CONFIG_OFF:
-        if f"# {sym} is not set" not in ftext:
+        if not re.search(rf"^# {sym} is not set$", ftext, flags=re.M):
             errs.append(f"{sym}: not pinned off in rodin-73-apu.config")
     dtext = (root / "arch/arm64/configs/rodin_defconfig").read_text()
     for sym in CONFIG_OFF:
         if re.search(rf"^{sym}=[ym]", dtext, flags=re.M):
             errs.append(f"{sym} enabled in rodin_defconfig")
+        if not re.search(rf"^# {sym} is not set$", dtext, flags=re.M):
+            errs.append(f"{sym}: not pinned off in rodin_defconfig")
     return errs
 
 

@@ -73,12 +73,20 @@
 		reg = <0x4 0>; /* <USID SPMI_USID> */
 		interrupt-parent = <&spmi>;
 		interrupts = <4 0 4>; /* USID, peripheral, LEVEL_HIGH */
-		#address-cells = <0>;
+		/* Shape do binding mfd/mediatek,mt6363.yaml (dtbs_check):
+		 * dominio IRQ de 3 celulas, filho regulators@30 com reg.
+		 * Rails vendor verbatim abaixo; tudo segue disabled.
+		 */
+		#address-cells = <1>;
+		#size-cells = <0>;
 		interrupt-controller;
-		#interrupt-cells = <2>;
+		#interrupt-cells = <3>;
 		status = "disabled";
 
-		regulators {
+		regulators@30 {
+			compatible = "mediatek,mt6363-regulator";
+			reg = <0x30>;
+			status = "disabled";
 			mt6363_vs2: vs2 {
 				regulator-compatible = "VS2";
 				regulator-name = "mt6363_vs2";

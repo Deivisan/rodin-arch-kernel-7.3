@@ -15,6 +15,8 @@
 #     no dtsi e re-pinado em mt6899-rodin.dts (&consys disabled);
 #   - combo que carrega o GPS pinado off: MTK_COMBO e
 #     MTK_COMBO_CHIP_CONSYS_6899 "is not set" no fragmento connsys;
+#   - GNSS e GNSS_MTK_SERIAL pinados off no fragmento E no
+#     rodin_defconfig (fonte que o mini-build compila);
 #   - combo_name declara GPS e o probe segue recusando (-EOPNOTSUPP),
 #     sem request_firmware/ioremap/regulator/clk prepare-enable.
 # Qualquer flip/descricao nova de GPS sem provider/firmware medidos
@@ -30,6 +32,7 @@ DTSI = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
 RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 DRIVER_C = "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c"
 FRAG = "arch/arm64/configs/rodin-73-connsys.config"
+DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 GPS_RO = 0x0A0000
 BANNED_CALLS = ("request_firmware(", "ioremap(", "regulator_enable(",
                 "clk_prepare_enable(")
@@ -37,7 +40,8 @@ BANNED_CALLS = ("request_firmware(", "ioremap(", "regulator_enable(",
 
 def check_texts(txt):
     """txt: {rel: conteudo} -> lista de erros (vazia = PASS)."""
-    errs = [f"missing file {rel}" for rel in (DTSI, RODIN, DRIVER_C, FRAG)
+    errs = [f"missing file {rel}" for rel in
+            (DTSI, RODIN, DRIVER_C, FRAG, DEFCONFIG)
             if rel not in txt]
     if errs:
         return errs
@@ -80,6 +84,15 @@ def check_texts(txt):
             errs.append(f"CONFIG_{sym} nao pinado off")
         if re.search(rf"^CONFIG_{sym}=[ym]", frag, re.M):
             errs.append(f"CONFIG_{sym} habilitado")
+    # GNSS/GNSS_MTK_SERIAL: pin off no fragmento E no defconfig real
+    # (o mini-build compila o defconfig, nao o fragmento; =y/=m la
+    # compilava driver GNSS sem no DTS nem provider connsys).
+    for sym in ("GNSS", "GNSS_MTK_SERIAL"):
+        for rel, body in ((FRAG, frag), (DEFCONFIG, txt[DEFCONFIG])):
+            if f"# CONFIG_{sym} is not set" not in body:
+                errs.append(f"CONFIG_{sym} nao pinado off em {rel}")
+            if re.search(rf"^CONFIG_{sym}=[ym]", body, re.M):
+                errs.append(f"CONFIG_{sym} habilitado em {rel}")
     if "return -EOPNOTSUPP;" not in c_src:
         errs.append("probe sem recusa -EOPNOTSUPP")
     for call in BANNED_CALLS:
@@ -92,7 +105,7 @@ def main(argv):
     root = pathlib.Path(argv[1]) if len(argv) > 1 else \
         pathlib.Path(__file__).resolve().parents[1]
     txt = {rel: (root / rel).read_text()
-           for rel in (DTSI, RODIN, DRIVER_C, FRAG)
+           for rel in (DTSI, RODIN, DRIVER_C, FRAG, DEFCONFIG)
            if (root / rel).is_file()}
     errs = check_texts(txt)
     if errs:

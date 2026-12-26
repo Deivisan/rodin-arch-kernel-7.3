@@ -16,6 +16,7 @@ FILES = [
     "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
     "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c",
     "arch/arm64/configs/rodin-73-connsys.config",
+    "arch/arm64/configs/rodin_defconfig",
 ]
 
 
@@ -44,7 +45,7 @@ def _checker():
 ROOT = _root()
 CHK = _checker()
 GOOD = {rel: (ROOT / rel).read_text() for rel in FILES}
-DTSI, RODIN, DRIVER, FRAG = FILES
+DTSI, RODIN, DRIVER, FRAG, DEFCONFIG = FILES
 
 
 def mut(rel, old, new):
@@ -91,6 +92,18 @@ class TestGpsConnsys(unittest.TestCase):
         txt = dict(GOOD)
         txt[DRIVER] = GOOD[DRIVER] + "\nrequest_firmware();\n"
         self.assertTrue(CHK.check_texts(txt))
+
+    def test_gnss_habilitado_defconfig(self):
+        self.assertTrue(mut(DEFCONFIG, "# CONFIG_GNSS is not set",
+                            "CONFIG_GNSS=y"))
+
+    def test_gnss_mtk_serial_modulo_defconfig(self):
+        self.assertTrue(mut(DEFCONFIG,
+                            "# CONFIG_GNSS_MTK_SERIAL is not set",
+                            "CONFIG_GNSS_MTK_SERIAL=m"))
+
+    def test_gnss_sem_pin_fragmento(self):
+        self.assertTrue(mut(FRAG, "# CONFIG_GNSS is not set\n", ""))
 
     def test_arquivo_ausente(self):
         txt = dict(GOOD)

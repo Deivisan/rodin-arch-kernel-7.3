@@ -75,8 +75,8 @@ struct mtk_connsys_reg_window {
  * never allocates or maps the region.
  *
  * Invariants checked by mtk_connsys_mt6899_emi_valid():
- *   ro_bt + ro_gps + ro_wifi == ro
- *   ro + rw + alignment      == emi_size   (1 MiB guard/alignment tail)
+ *   ro_bt + ro_gps + ro_wifi = ro_total
+ *   ro_total + rw + alignment == emi_size (1 MiB guard tail)
  *   alignment is a power of two, emi_max_addr >= emi_size
  */
 struct mtk_connsys_emi_layout {

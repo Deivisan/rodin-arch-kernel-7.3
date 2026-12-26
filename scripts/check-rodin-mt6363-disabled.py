@@ -91,7 +91,7 @@ def main():
     if re.search(r"interrupts = <4>;", code):
         fails.append("vendor 1-cell interrupts=<4> malformed")
     statuses = re.findall(r'status = "([^"]+)";', code)
-    if statuses != ["disabled"]:
+    if not statuses or set(statuses) != {"disabled"}:
         fails.append(f"status values {statuses}, want exactly "
                      '["disabled"] (checker exige disabled)')
     for bad in ("regulator-always-on", "regulator-boot-on",

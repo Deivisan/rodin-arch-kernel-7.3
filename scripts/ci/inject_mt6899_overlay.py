@@ -14,9 +14,12 @@ import pathlib
 import sys
 
 
-def inject_kconfig(root, tree, frag_rel, target_rel, symbol):
+def inject_kconfig(root, tree, frag_rel, target_rel, symbol,
+                   terminator="endmenu"):
+    """terminator=endmenu|endif: injeta antes do fechamento final.
+    terminator=None: append EOF (Kconfig sem menu), fail-closed se
+    houver if/menu aberto herdando condicao alheia."""
     frag = (root / frag_rel).read_text()
-    # Fragmento tem cabecalho explicativo; o config comeca no simbolo.
     body = frag[frag.index("config " + symbol):]
     target = tree / target_rel
     text = target.read_text()
@@ -25,10 +28,44 @@ def inject_kconfig(root, tree, frag_rel, target_rel, symbol):
             sys.exit(f"FAIL Kconfig: {symbol} ja existe diferente "
                      f"em {target_rel}")
         return
-    if not text.rstrip().endswith("endmenu"):
-        sys.exit(f"FAIL Kconfig: {target_rel} nao termina em endmenu")
-    head = text.rstrip()[: -len("endmenu")].rstrip() + "\n\n"
-    target.write_text(head + body.rstrip() + "\n\nendmenu\n")
+    stripped = text.rstrip()
+    if terminator is None:
+        opens = sum(1 for ln in text.splitlines()
+                    if ln.startswith(("if ", "menu ")))
+        closes = sum(1 for ln in text.splitlines()
+                     if ln.strip().split("#")[0].strip()
+                     in ("endif", "endmenu"))
+        if opens > closes:
+            sys.exit(f"FAIL Kconfig: {target_rel} sem endmenu e com "
+                     f"if/menu aberto ({opens} aberturas, {closes} fechos)")
+        target.write_text(stripped + "\n\n" + body.rstrip() + "\n")
+        return
+    real = next((t for t in (terminator, "endif", "endmenu")
+                 if stripped.endswith(t)), None)
+    if real is None:
+        sys.exit(f"FAIL Kconfig: {target_rel} nao termina em "
+                 f"{terminator}")
+    head = stripped[: -len(real)].rstrip() + "\n\n"
+    target.write_text(head + body.rstrip() + "\n\n" + real + "\n")
+
+
+def inject_kconfig_before_endmenu(root, tree, frag_rel, target_rel, symbol):
+    """drivers/leds/Kconfig fecha com endmenu+endif: inserir antes do
+    ultimo endmenu (dentro do menu/if), fail-closed se ausente."""
+    frag = (root / frag_rel).read_text()
+    body = frag[frag.index("config " + symbol):].strip()
+    target = tree / target_rel
+    text = target.read_text()
+    if ("config " + symbol) in text:
+        if body not in text:
+            sys.exit(f"FAIL Kconfig: {symbol} ja existe diferente "
+                     f"em {target_rel}")
+        return
+    marker = "\nendmenu\n"
+    if marker not in text:
+        sys.exit(f"FAIL Kconfig: {target_rel} sem endmenu")
+    head, _, tail = text.rpartition(marker)
+    target.write_text(head + "\n\n" + body + "\n" + marker + tail)
 
 
 def inject_makefile(root, tree, frag_rel, target_rel):
@@ -54,11 +91,76 @@ def main(argv):
                    "drivers/clk/mediatek/Kconfig", "COMMON_CLK_MT6899")
     inject_kconfig(root, tree, "drivers/pinctrl/mediatek/Kconfig.mt6899",
                    "drivers/pinctrl/mediatek/Kconfig", "PINCTRL_MT6899")
+    inject_kconfig_before_endmenu(root, tree,
+                                  "drivers/mfd/Kconfig.mt6375-rodin",
+                                  "drivers/mfd/Kconfig",
+                                  "MFD_MT6375_RODIN")
     inject_makefile(root, tree, "drivers/clk/mediatek/Makefile.mt6899",
                     "drivers/clk/mediatek/Makefile")
     inject_makefile(root, tree, "drivers/pinctrl/mediatek/Makefile.mt6899",
                     "drivers/pinctrl/mediatek/Makefile")
-    print("overlay clk/pinctrl MT6899 OK")
+    # Touch spi1 CS0 dual-source: sem isto o FT3683G local nunca
+    # entra no Kconfig/Makefile da pinada e o mini-build verde nao
+    # compila nenhum driver de touch (no DTS segue disabled).
+    inject_kconfig(root, tree,
+                   "drivers/input/touchscreen/Kconfig.ft3683g",
+                   "drivers/input/touchscreen/Kconfig",
+                   "TOUCHSCREEN_FOCALTECH_FT3683G", terminator="endif")
+    inject_makefile(root, tree,
+                    "drivers/input/touchscreen/Makefile.ft3683g",
+                    "drivers/input/touchscreen/Makefile")
+    print("overlay clk/pinctrl/touch MT6899 OK")
+    # DSI skeleton: injeta p/ o mini-build provar compilacao do
+    # objeto e o pin not-set do defconfig resolver. Simbolo segue
+    # off e o no DTS disabled; nada aqui liga display.
+    inject_kconfig(root, tree,
+                   "drivers/gpu/drm/mediatek/Kconfig.mt6899-dsi",
+                   "drivers/gpu/drm/mediatek/Kconfig",
+                   "DRM_MEDIATEK_DSI_MT6899", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/gpu/drm/mediatek/Makefile.mt6899-dsi",
+                    "drivers/gpu/drm/mediatek/Makefile")
+    print("overlay clk/pinctrl/dsi MT6899 OK")
+    # PHY MIPI D-PHY: sem isto o fragmento Kconfig/Makefile da lane
+    # PHY nunca entrava na arvore pinada e o simbolo do fragmento
+    # display-touch era descartado em silencio. Simbolo segue OFF
+    # (pin no rodin_defconfig, nos DTS disabled, probe -ENODEV).
+    inject_kconfig(root, tree,
+                   "drivers/phy/mediatek/Kconfig.mt6899-mipi-dphy",
+                   "drivers/phy/mediatek/Kconfig",
+                   "PHY_MTK_MIPI_DPHY_MT6899", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/phy/mediatek/Makefile.mt6899-mipi-dphy",
+                    "drivers/phy/mediatek/Makefile")
+    print("overlay clk/pinctrl/phy-mipi-dphy MT6899 OK")
+    inject_kconfig(root, tree, "drivers/leds/Kconfig.aw21024",
+                   "drivers/leds/Kconfig", "LEDS_AW21024",
+                   terminator=None)
+    inject_makefile(root, tree, "drivers/leds/Makefile.aw21024",
+                    "drivers/leds/Makefile")
+    print("overlay clk/pinctrl MT6899 + leds AW21024 OK")
+    # Thermal LVTS fail-closed: sem injetar, o simbolo nao existe na
+    # arvore pinada, o pin "not set" do defconfig passa por ausencia
+    # e mt6899-lvts.c nunca compila nem passa checkpatch (codigo morto
+    # fingindo claim do compatible). Injetar nao liga nada: simbolo
+    # segue "not set", no DTS disabled, zero cooling-maps.
+    inject_kconfig(root, tree, "drivers/thermal/Kconfig.mt6899-lvts",
+                   "drivers/thermal/Kconfig", "MTK_MT6899_LVTS_THERMAL",
+                   terminator="endif")
+    inject_makefile(root, tree, "drivers/thermal/Makefile.mt6899-lvts",
+                    "drivers/thermal/Makefile")
+    print("overlay clk/pinctrl/thermal-lvts MT6899 OK")
+    # SCP/sensorhub: fragmento injetado p/ o simbolo existir e o
+    # pin "not set" do defconfig ser conferivel; sem isto o =m do
+    # fragmento antigo era simbolo morto e o .c nunca compilava.
+    inject_kconfig(root, tree, "drivers/remoteproc/Kconfig.mt6899-scp",
+                   "drivers/remoteproc/Kconfig", "MTK_SCP_MT6899")
+    inject_makefile(root, tree, "drivers/remoteproc/Makefile.mt6899-scp",
+                    "drivers/remoteproc/Makefile")
+    print("overlay clk/pinctrl/scp MT6899 OK")
+    inject_makefile(root, tree, "drivers/mfd/Makefile.mt6375-rodin",
+                    "drivers/mfd/Makefile")
+    print("overlay clk/pinctrl/mt6375 MT6899 OK")
     return 0
 
 

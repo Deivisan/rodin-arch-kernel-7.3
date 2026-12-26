@@ -49,9 +49,10 @@
  * could not enroll or match.  Do not add a tee/mitee/optee node,
  * supply/pinctrl/clock wiring or a sensor child under &spi2 (the
  * vendor node is the &odm one above; an SPI child would duplicate
- * it) until that lane lands.  Generic CONFIG_TEE/CONFIG_OPTEE=y in
- * rodin_defconfig is inert without a DT tee node; the blockers are
- * that node, a fingerprint driver and a fingerprint config.
+ * it) until that lane lands.  CONFIG_TEE/CONFIG_OPTEE stay pinned
+ * off in rodin_defconfig/seed-off.config (lane1763): a built-in
+ * TEE stack is one DT node away from enroll/match, so it is not
+ * armed while there is no driver, no DT tee node and no OK.
  * scripts/check_fingerprint_disabled.py enforces all of this
  * fail-closed, incl. status = "ok", generic tee/ffa nodes,
  * override compatible/reg smuggling, vendor-fact drift (spi2

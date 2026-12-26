@@ -18,6 +18,8 @@
 #include <linux/bitops.h>
 #include <linux/errno.h>
 #include <linux/export.h>
+#include <linux/init.h>
+#include <linux/printk.h>
 #include <linux/types.h>
 
 #include "mtk-eint-mt6899.h"
@@ -187,3 +189,14 @@ int mtk_eint_mt6899_validate(void)
 	return 0;
 }
 EXPORT_SYMBOL_GPL(mtk_eint_mt6899_validate);
+
+static int __init mt6899_eint_validate_init(void)
+{
+	int ret = mtk_eint_mt6899_validate();
+
+	if (ret)
+		pr_emerg("mt6899-eint: tabela invalida (%d), EINT segue disabled e sem unmask\n",
+			 ret);
+	return ret;
+}
+late_initcall(mt6899_eint_validate_init);

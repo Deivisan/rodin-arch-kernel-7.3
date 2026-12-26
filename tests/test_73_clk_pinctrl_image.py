@@ -74,11 +74,20 @@ class TestClkPinctrlImage(unittest.TestCase):
         self.assertIn("mtk-eint-mt6899.h", script)
         with tempfile.TemporaryDirectory() as td:
             tree = pathlib.Path(td)
-            for rel in ("drivers/clk/mediatek",
-                        "drivers/pinctrl/mediatek"):
+            fixtures = {
+                "drivers/clk/mediatek": 'menu "x"\n\nendmenu\n',
+                "drivers/pinctrl/mediatek": 'menu "x"\n\nendmenu\n',
+                "drivers/mfd": 'menu "x"\n\nendmenu\n',
+                "drivers/input/touchscreen": "if INPUT_TOUCHSCREEN\n\nendif\n",
+                "drivers/gpu/drm/mediatek": "# sem menu\n",
+                "drivers/phy/mediatek": "# sem menu\n",
+                "drivers/leds": 'menu "x"\n\nendmenu\nendif\n',
+                "drivers/thermal": 'menu "x"\n\nendmenu\n',
+                "drivers/remoteproc": 'menu "x"\n\nendmenu\n',
+            }
+            for rel, kcfg in fixtures.items():
                 (tree / rel).mkdir(parents=True)
-                (tree / rel / "Kconfig").write_text(
-                    'menu "x"\n\nendmenu\n')
+                (tree / rel / "Kconfig").write_text(kcfg)
                 (tree / rel / "Makefile").write_text("# base\n")
             cmd = [sys.executable,
                    str(ROOT / "scripts/ci/inject_mt6899_overlay.py"),

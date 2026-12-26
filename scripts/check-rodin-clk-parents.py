@@ -154,7 +154,7 @@ check(probe.find("unregister_muxes:") < probe.find("unregister_factors:")
       < probe.find("free_clk_data:"), "unwind muxes -> fatores -> free")
 
 # --- DTS: tudo disabled, apmixed com voter, topckgen sem flip ---
-check(dtsi.count('status = "disabled";') == 4, "4 nos disabled no clocks.dtsi")
+check(dtsi.count('status = "disabled";') == 7, "7 nos disabled no clocks.dtsi")
 check('status = "okay"' not in dtsi, "nenhum status okay")
 top = dtsi[dtsi.find("mediatek,mt6899-topckgen"):]
 check('status = "disabled";' in top[:900], "topckgen disabled")

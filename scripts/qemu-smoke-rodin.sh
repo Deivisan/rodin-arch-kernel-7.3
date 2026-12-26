@@ -28,7 +28,11 @@
 #     log stale nunca vira PASS. Log que é a própria Image/dtb/initramfs,
 #     diretório, device/FIFO ou em diretório inexistente = FAIL sem apagar
 #     nada (symlink stale sai, o alvo fica intacto).
-# Qualquer dúvida = FAIL rc!=0. Nunca "|| true".
+#   - teto de parede 60s INCLUI o kill-after=5 (timeout=60 roda 55+5)
+#   - marcador antes de "Linux version 7.3" = log stale/concatenado FAIL;
+#     com initramfs (qualquer modo) panic em qualquer ponto e rc!=0 FAIL
+#   - QEMU_BIN tem que responder --version como QEMU (stub/true = FAIL)
+# Qualquer dúvida = FAIL rc!=0. Nunca mascarar rc.
 set -u
 
 MAX_TIMEOUT=60
@@ -80,9 +84,10 @@ verdict() { # logfile qemu_rc has_initrd(0|1) is_virt(0|1) -- 1 em FAIL, nunca e
     local log="$1" rc="$2" has_initrd="${3:-0}" is_virt="${4:-0}"
     vfail() { echo "QEMU_SMOKE_FAIL: $*" >&2; return 1; }
     [ -s "$log" ] || { vfail "log QEMU vazio (rc=$rc)"; return 1; }
+    case "$rc" in 126|127) vfail "QEMU nao executou (rc=$rc: 126/127 do timeout)"; return 1;; esac
     local linux_l
-    linux_l="$(grep -n -m1 "Linux version" "$log" | cut -d: -f1)"
-    [ -n "$linux_l" ] || { vfail "sem 'Linux version' no log (rc=$rc) — kernel não arrancou"; return 1; }
+    linux_l="$(grep -n -m1 -E '^(\[[^]]*\] ?)*Linux version 7\.3([. ]|$)' "$log" | cut -d: -f1)"
+    [ -n "$linux_l" ] || { vfail "sem 'Linux version 7.3' ancorado no log (rc=$rc) — kernel não arrancou ou versao errada"; return 1; }
     # abort de GIC é incompatibilidade DTB x machine: FAIL mesmo se um
     # marcador tardio aparecer depois no mesmo log (ordem importa).
     if grep -q "gic_of_init" "$log" && grep -q "synchronous external abort" "$log"; then
@@ -119,6 +124,9 @@ verdict() { # logfile qemu_rc has_initrd(0|1) is_virt(0|1) -- 1 em FAIL, nunca e
         # exige Run /init E RODIN_INITRAMFS_OK depois dele (orch5,
         # provado em QEMU real --virt; /init do make-initramfs-min.sh)
         [ -n "$init_l" ] || { vfail "initramfs informado mas sem 'Run /init' no log (rc=$rc)"; return 1; }
+        [ "$init_l" -gt "$linux_l" ] || { vfail "'Run /init' (linha $init_l) antes de 'Linux version' (linha $linux_l): log concatenado/stale (rc=$rc)"; return 1; }
+        [ "$rc" = 0 ] || { vfail "initramfs: QEMU rc=$rc != 0 (124=timeout/hang apos marcador; /init tem que desligar)"; return 1; }
+        [ -n "$panic_l" ] && { vfail "initramfs: Kernel panic (linha $panic_l) reprova mesmo apos marcador (rc=$rc)"; return 1; }
         local ok_l; ok_l="$(grep -n -m1 "RODIN_INITRAMFS_OK" "$log" | cut -d: -f1)"
         [ -n "$ok_l" ] && [ "$ok_l" -gt "$init_l" ] || { vfail "Run /init sem RODIN_INITRAMFS_OK posterior: /init nao executou (rc=$rc)"; return 1; }
         marker_l="$init_l"
@@ -126,6 +134,7 @@ verdict() { # logfile qemu_rc has_initrd(0|1) is_virt(0|1) -- 1 em FAIL, nunca e
         marker_l="${init_l:-$free_l}"
         [ -n "$init_l" ] && [ -n "$free_l" ] && [ "$free_l" -lt "$marker_l" ] && marker_l="$free_l"
     elif [ -n "$vfs_l" ]; then
+        [ "$vfs_l" -gt "$linux_l" ] || { vfail "marcador VFS (linha $vfs_l) antes de 'Linux version' (linha $linux_l): log concatenado/stale (rc=$rc)"; return 1; }
         if [ -n "$panic_l" ] && [ "$panic_l" -lt "$vfs_l" ]; then
             vfail "panic precoce (linha $panic_l) antes do marcador VFS (linha $vfs_l, rc=$rc)"; return 1
         fi
@@ -133,8 +142,14 @@ verdict() { # logfile qemu_rc has_initrd(0|1) is_virt(0|1) -- 1 em FAIL, nunca e
         return 0
     fi
     if [ "$marker_l" -gt 0 ]; then
+        [ "$marker_l" -gt "$linux_l" ] || { vfail "marcador (linha $marker_l) antes de 'Linux version' (linha $linux_l): log concatenado/stale (rc=$rc)"; return 1; }
         if [ -n "$panic_l" ] && [ "$panic_l" -lt "$marker_l" ]; then
             vfail "panic precoce (linha $panic_l) antes do marcador de boot tardio (linha $marker_l, rc=$rc)"; return 1
+        fi
+        # panic depois do marcador so e o VFS-sem-rootfs esperado
+        # (Freeing -> VFS -> panic); outro panic tardio reprova.
+        if [ -n "$panic_l" ] && ! { [ -n "$vfs_l" ] && [ "$vfs_l" -ge "$marker_l" ] && [ "$panic_l" -ge "$vfs_l" ]; }; then
+            vfail "panic tardio (linha $panic_l) apos marcador (linha $marker_l) sem VFS-sem-rootfs (rc=$rc)"; return 1
         fi
         echo "QEMU_SMOKE_OK: kernel 7.3 bootou até init/userspace (rc=$rc)"
         return 0
@@ -160,11 +175,17 @@ run_smoke() {
         esac
     fi
     command -v "$QEMU_BIN" >/dev/null 2>&1 || fail "qemu não encontrado: $QEMU_BIN"
+    qemu_ver="$("$QEMU_BIN" --version 2>/dev/null | head -n 1)"
+    case "$qemu_ver" in
+        "QEMU emulator version "*) ;;
+        *) fail "QEMU_BIN nao e QEMU real (--version='$qemu_ver'): $QEMU_BIN" ;;
+    esac
     command -v timeout >/dev/null 2>&1 || fail "coreutils timeout não encontrado"
 
     local log cleanup=0
     if [ -n "$LOG_FILE" ]; then
         log="$LOG_FILE"
+        case "$log" in *,*) fail "QEMU_SMOKE_LOG com virgula injeta opcao no -serial file:: $log";; esac
         [ -d "$log" ] && fail "QEMU_SMOKE_LOG é diretório: $log"
         # log nunca pode ser um insumo: rm abaixo apagaria a Image/dtb/
         # initramfs conferidos e o veredito leria o insumo como log.
@@ -208,12 +229,17 @@ run_smoke() {
     [ "$dtb" = "--virt" ] || args+=(-dtb "$dtb")
     [ -n "$initrd" ] && args+=(-initrd "$initrd")
 
+    # teto de parede <=60s inclui o kill-after: timeout=60 roda 55s
+    # + 5s de graca (antes: 60+5=65s furava o teto do smoke).
+    local run_s="$TIMEOUT_S"
+    [ "$run_s" -gt 55 ] && run_s=55
     local start end rc
     start="$(date +%s)"
-    timeout --signal=TERM --kill-after=5 "${TIMEOUT_S}s" "$QEMU_BIN" "${args[@]}" >/dev/null 2>&1
+    timeout --signal=TERM --kill-after=5 "${run_s}s" "$QEMU_BIN" "${args[@]}" >/dev/null 2>&1
     rc=$?
     end="$(date +%s)"
-    echo "qemu rc=$rc elapsed=$((end-start))s timeout=${TIMEOUT_S}s log=$log"
+    echo "qemu rc=$rc elapsed=$((end-start))s timeout=${TIMEOUT_S}s run=${run_s}s kill-after=5s log=$log"
+    [ $((end-start)) -le 62 ] || fail "smoke estourou teto de parede: $((end-start))s > 60s+folga"
     local has_initrd=0 is_virt=0
     [ -n "$initrd" ] && has_initrd=1
     [ "$dtb" = "--virt" ] && is_virt=1
@@ -243,6 +269,7 @@ open(os.path.join(d, "badinitrd"), "wb").write(b"garbage-not-cpio")
 open(os.path.join(d, "empty"), "wb").close()
 stub = os.path.join(d, "qemu-stub")
 open(stub, "w").write('''#!/usr/bin/env bash
+[ "${1:-}" = --version ] && { echo "QEMU emulator version 9.0.0 (stub self-test)"; exit 0; }
 log=""; prev=""
 for a in "$@"; do case "$prev" in -serial) log="${a#file:}";; esac; prev="$a"; done
 [ -n "${STUB_ARGS:-}" ] && printf '%s\\n' "$@" > "$STUB_ARGS"
@@ -297,6 +324,12 @@ PY
     expect_fail "log é a Image"       env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 QEMU_SMOKE_LOG="$d/Image" STUB_LINES=x bash "$0" --virt "$d/Image"
     [ -s "$d/Image" ] || { echo "SELFTEST_FAIL: Image apagada via QEMU_SMOKE_LOG" >&2; fails=$((fails+1)); }
     expect_fail "log /dev/null"       env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 QEMU_SMOKE_LOG=/dev/null STUB_LINES=x bash "$0" --virt "$d/Image"
+    expect_fail "marcador pre-Linux dtb" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Run /init as init process\nLinux version 7.3.11')" bash "$0" "$d/Image" "$d/rodin.dtb"
+    expect_fail "versao errada 6.6"    env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 6.6.166\nRun /init as init process')" bash "$0" "$d/Image" "$d/rodin.dtb"
+    expect_fail "initrd panic pos-OK"  env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3.11\nRun /init as init process\nRODIN_INITRAMFS_OK\nKernel panic - not syncing: late')" bash "$0" "$d/Image" "$d/rodin.dtb" "$d/initrd"
+    expect_fail "initrd rc=124 pos-OK" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_RC=124 STUB_LINES="$(printf 'Linux version 7.3.11\nRun /init as init process\nRODIN_INITRAMFS_OK')" bash "$0" "$d/Image" "$d/rodin.dtb" "$d/initrd"
+    expect_fail "qemu falso sem --version" env QEMU_BIN=/bin/true QEMU_SMOKE_TIMEOUT=3 bash "$0" "$d/Image" "$d/rodin.dtb"
+    expect_fail "log com virgula"      env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 QEMU_SMOKE_LOG="$d/a,b.log" STUB_LINES=x bash "$0" --virt "$d/Image"
     expect_fail "log dir inexistente" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 QEMU_SMOKE_LOG="$d/sem-dir/qemu.log" STUB_LINES=x bash "$0" --virt "$d/Image"
     # controle positivo: sem ele, script que sempre falha passaria nos negativos
     expect_pass() {
@@ -311,8 +344,11 @@ PY
     if grep -q -- "-dtb" "$d/args.txt" 2>/dev/null; then
         echo "SELFTEST_FAIL: --virt passou -dtb ao QEMU" >&2; fails=$((fails+1))
     else echo "selftest ok (rejeitou): --virt sem -dtb"; fi
+    # teto de parede: timeout=60 tem que rodar 55s + kill-after 5s
+    cap_out="$(env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=60 STUB_LINES="$(printf 'Linux version 7.3.11\nRun /init as init process')" bash "$0" "$d/Image" "$d/rodin.dtb" 2>&1)" || { echo "SELFTEST_FAIL: timeout=60 stub devia passar" >&2; fails=$((fails+1)); }
+    case "$cap_out" in *"run=55s kill-after=5s"*) echo "selftest ok (aceitou): timeout=60 capado run=55s+5s";; *) echo "SELFTEST_FAIL: timeout=60 sem cap run=55s: $cap_out" >&2; fails=$((fails+1));; esac
     [ "$fails" = 0 ] || fail "self-test: $fails casos errados"
-    echo "QEMU_SMOKE_SELFTEST_OK: 34/34 negativos rejeitados + 4/4 positivos stub (fail-closed)"
+    echo "QEMU_SMOKE_SELFTEST_OK: 40/40 negativos rejeitados + 5/5 positivos stub (fail-closed)"
 }
 
 case "${1:-}" in

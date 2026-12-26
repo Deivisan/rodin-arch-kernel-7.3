@@ -46,10 +46,23 @@ FORBIDDEN = ("dai-link", "dailink", "dl0", "fs19", "ipic",
 # No MT6899/MT6368 audio driver may be built in or modular yet:
 # there is no provider, and a driver binding a disabled node is
 # one status flip away from the forbidden playback path.
+# Pin explicito obrigatorio: ausencia nao e fail-closed -- um
+# "default y/m" ou select futuro no fragmento Kconfig ligaria o
+# driver sem tocar no defconfig, e o roundtrip do mini-build so
+# confere linhas presentes. Remover o pin tem que derrubar aqui.
+REQUIRED_OFF = "# CONFIG_SND_SOC_MT6899_AFE is not set"
 BAD_CONFIG = re.compile(
     r"^CONFIG_[A-Z0-9_]*(MT6899[A-Z0-9_]*(SND|AUDIO|AFE)"
     r"|(SND|AUDIO)[A-Z0-9_]*MT6899|FS19|BTCVSD|SND_AUDIO_DSP"
     r"|MT6368[A-Z0-9_]*SND|SND[A-Z0-9_]*MT6368)[A-Z0-9_]*=[ym]$")
+# Foreign machine/codec families are not rodin parts either: the
+# seed shipped 51 of them =m/=y and BAD_CONFIG matched none.
+# SND_SOC_USB stays out (separate USB-audio front).
+BAD_FOREIGN = re.compile(
+    r"^CONFIG_SND_(SOC_(FSL_|MT8183|MT8188|MT8192|MT8195|MT8365"
+    r"|XILINX_|SOF_|AK46|DA7213|ES[0-9]|GTM601|MAX98090|MSM8916"
+    r"|RT56|SIMPLE_|TAS[0-9]|TLV320|WCD|WM[0-9]|WSA88|NAU8822)"
+    r"|SIMPLE_CARD|AUDIO_GRAPH_CARD)[A-Z0-9_]*=[ym]$")
 
 
 def strip_comments(text):
@@ -197,8 +210,14 @@ def check(root):
     if not defconfig.is_file() or not defconfig.read_text().strip():
         fails.append("rodin_defconfig missing or empty")
     else:
+        lines = [line.strip()
+                 for line in defconfig.read_text().splitlines()]
+        if lines.count(REQUIRED_OFF) != 1:
+            fails.append("defconfig: pin fail-closed ausente ou "
+                         f"duplicado, want exatamente 1x: {REQUIRED_OFF}")
         for line in defconfig.read_text().splitlines():
-            if BAD_CONFIG.match(line.strip()):
+            if BAD_CONFIG.match(line.strip()) or \
+                    BAD_FOREIGN.match(line.strip()):
                 fails.append(f"defconfig: audio driver enabled: {line}")
     return fails
 

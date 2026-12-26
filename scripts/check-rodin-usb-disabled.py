@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # Fail closed: rodin (MT6899) USB is MediaTek MTU3 (gadget/OTG) +
-# mtk-xhci (host) + xsphy/tphy, NOT DWC3/DWC2.  Every node in
+# mtk-xhci (host) + xsphy/tphy, NOT DWC3/DWC2/CDNS/MUSB/CHIPIDEA.
 # mt6899-usb.dtsi must stay status = "disabled", the board DTS must
 # repeat that redundantly per label, and rodin-73-usb.config must
-# mirror rodin_defconfig exactly (fonte unica) with DWC3/DWC2 off.
+# mirror rodin_defconfig exactly (fonte unica), estrangeiros off.
 # NAO-FLASHABLE, HW=0.
 #
 # Flip to "okay" is rejected outright in this lane: phys, clocks,
@@ -22,12 +22,17 @@
 # label (a second block wins the DTS merge) with no
 # /delete-property/ or /delete-node/ on them, the #include must
 # survive comment stripping, and every arch/arm64/configs file is
-# scanned: no CONFIG_USB_DWC2/3* symbol may be on anywhere, no
+# scanned: no CONFIG_USB_{DWC2/3,CDNS*,MUSB*,CHIPIDEA*} on, no
 # mirrored symbol may diverge in another fragment, and duplicate
 # definitions of a gated symbol are rejected (last-wins hiding).
 #
+# Lane1756: sibling mt6899*.dtsi included by the board AFTER
+# mt6899-usb.dtsi could add phys/clocks/supply or flip status on a
+# USB label; the board pin only re-pins status, so any &label ref
+# outside usb.dtsi/board is rejected (--dts-dir scan).
+#
 # Usage: check-rodin-usb-disabled.py [--dtsi F] [--fragment F]
-#        [--defconfig F] [--board F] [--configs-dir D]
+#        [--defconfig F] [--board F] [--configs-dir D] [--dts-dir D]
 #        (defaults: in-tree paths)
 import argparse
 import pathlib
@@ -61,6 +66,10 @@ NODES = {
 # Providers that must exist (ported + proven) before any "okay".
 PREREQS = ("phys", "clocks", "power-domains", "vusb33-supply",
            "usb-role-switch")
+# Lane1797: gadget/configfs/roles (USB_GADGET/CONFIGFS+13 funcs/
+# MASS_STORAGE/TYPEC_TCPM/TCPCI/UCSI) eram =y/m no defconfig fora
+# do mirror -- F_PRINTER/G_ETHER/F_HID=m em outro fragmento passava.
+# Superficie exata abaixo; desconhecido da familia ligado = FAIL.
 # Symbol: value required identically in fragment AND defconfig,
 # and in any other config file that mentions it.
 CONFIG = {
@@ -72,11 +81,63 @@ CONFIG = {
     "CONFIG_PHY_MTK_XSPHY": "y",
     "CONFIG_USB_ROLE_SWITCH": "m",
     "CONFIG_TYPEC": "y",
+    "CONFIG_USB_GADGET": "y",
+    "CONFIG_USB_CONFIGFS": "y",
+    "CONFIG_USB_CONFIGFS_SERIAL": "y",
+    "CONFIG_USB_CONFIGFS_ACM": "y",
+    "CONFIG_USB_CONFIGFS_OBEX": "y",
+    "CONFIG_USB_CONFIGFS_NCM": "y",
+    "CONFIG_USB_CONFIGFS_ECM": "y",
+    "CONFIG_USB_CONFIGFS_ECM_SUBSET": "y",
+    "CONFIG_USB_CONFIGFS_RNDIS": "y",
+    "CONFIG_USB_CONFIGFS_EEM": "y",
+    "CONFIG_USB_CONFIGFS_MASS_STORAGE": "y",
+    "CONFIG_USB_CONFIGFS_F_FS": "y",
+    "CONFIG_USB_CONFIGFS_F_UAC2": None,
+    "CONFIG_USB_CONFIGFS_F_MIDI": None,
+    "CONFIG_USB_CONFIGFS_F_HID": "y",
+    "CONFIG_USB_MASS_STORAGE": "m",
+    "CONFIG_TYPEC_TCPM": None,
+    "CONFIG_TYPEC_TCPCI": None,
+    "CONFIG_TYPEC_UCSI": None,
     "CONFIG_USB_DWC3": None,   # rodin is NOT DWC3: must stay off
     "CONFIG_USB_DWC2": None,
+    # HID/input-USB (lane1810): default y no Kconfig 7.3.11, omitidos
+    # do savedefconfig; USB_HID/HID_GENERIC off nao derrubava nenhum
+    # HID_* especializado (dependem so de HID) e passava verde com
+    # teclado/mouse USB mortos. Espelho fragmento<->defconfig e
+    # divergencia em qualquer outro .config sao FAIL.
+    "CONFIG_INPUT": "y",
+    "CONFIG_HID_SUPPORT": "y",
+    "CONFIG_HID": "y",
+    "CONFIG_HID_GENERIC": "y",
+    "CONFIG_USB_HID": "y",
+    # USB serial/ACM estrangeiros: sem dongle/modem provado.
+    "CONFIG_USB_ACM": None,
+    "CONFIG_USB_SERIAL": None,
+    "CONFIG_USB_SERIAL_CP210X": None,
+    "CONFIG_USB_SERIAL_FTDI_SIO": None,
+    "CONFIG_USB_SERIAL_OPTION": None,
+    # Host estrangeiro do seed GKI: sem no no MT6899 (host e
+    # mtk-xhci); off em fragmento/defconfig/todo configs/.
+    "CONFIG_USB_XHCI_PCI_RENESAS": None,
+    "CONFIG_USB_EHCI_HCD": None,
+    "CONFIG_USB_EHCI_HCD_PLATFORM": None,
+    "CONFIG_USB_OHCI_HCD": None,
+    "CONFIG_USB_OHCI_HCD_PLATFORM": None,
+    "CONFIG_USB_ISP1760": None,
+    "CONFIG_USB_CDNS_SUPPORT": None,  # dual-role estrangeiro
+    "CONFIG_USB_CDNS3": None,
+    "CONFIG_USB_MUSB_HDRC": None,
+    "CONFIG_USB_CHIPIDEA": None,
 }
 STATUS = re.compile(r'status\s*=\s*"([^"]*)"\s*;')
-DWC_SYM = re.compile(r"CONFIG_USB_DWC[23]\w*")
+FOREIGN_SYM = re.compile(r"CONFIG_USB_(?:DWC[23]|CDNS|MUSB|CHIPIDEA)\w*")
+SERIAL_SYM = re.compile(r"CONFIG_USB_(?:SERIAL(?:_\w+)?|ACM)")
+# Gadget surface allowlist is CONFIG itself; anything else in
+# these families turned on anywhere is an unreviewed function.
+GADGET_SYM = re.compile(
+    r"CONFIG_USB_(?:GADGET|CONFIGFS|F|G)(?:_\w+)?")
 
 
 def strip_comments(text):
@@ -160,7 +221,8 @@ def parse_config(text):
                 continue
             sym, val = m.group(1), None
         if sym in out and (sym in CONFIG or sym == "CONFIG_USB"
-                           or DWC_SYM.fullmatch(sym)):
+                           or DWC_SYM.fullmatch(sym)
+                           or GADGET_SYM.fullmatch(sym)):
             dups.append(sym)
         out[sym] = val
     return out, dups
@@ -178,6 +240,7 @@ def main():
                     default=str(cfg / "rodin_defconfig"))
     ap.add_argument("--board", default=str(dts / "mt6899-rodin.dts"))
     ap.add_argument("--configs-dir", default=str(cfg))
+    ap.add_argument("--dts-dir", default=str(dts))
     a = ap.parse_args()
     fails = []
     texts = {}
@@ -190,11 +253,11 @@ def main():
     code = strip_comments(texts["dtsi"])
     board = strip_comments(texts["board"])
 
-    if re.search(r"dwc[23]", code, re.I):
-        fails.append("DWC3/DWC2 in mt6899-usb.dtsi: rodin USB is "
+    if re.search(r"dwc[23]|cdns3|musb|chipidea", code, re.I):
+        fails.append("USB estrangeiro em mt6899-usb.dtsi: rodin USB is "
                      "MTU3+mtk-xhci+xsphy, not DWC3")
-    if re.search(r"dwc[23]", board, re.I):
-        fails.append("DWC3/DWC2 in board DTS")
+    if re.search(r"dwc[23]|cdns3|musb|chipidea", board, re.I):
+        fails.append("USB estrangeiro in board DTS")
     for tok in ("/delete-property/", "/delete-node/"):
         if tok in code:
             fails.append(f"{tok} in mt6899-usb.dtsi")
@@ -297,9 +360,33 @@ def main():
                          f"{frag.get(sym)} defconfig={defc.get(sym)}")
     for where, conf in (("fragment", frag), ("defconfig", defc)):
         for sym, val in conf.items():
-            if DWC_SYM.fullmatch(sym) and val is not None:
-                fails.append(f"{where}: {sym}={val}, DWC3/DWC2 "
-                             "family must stay off (not DWC3)")
+            if (GADGET_SYM.fullmatch(sym) and sym not in CONFIG
+                    and val is not None):
+                fails.append(f"{where}: {sym}={val}, gadget/"
+                             "configfs fora da superficie exata "
+                             "espelhada (lane1797)")
+            if SERIAL_SYM.fullmatch(sym) and val is not None:
+                fails.append(f"{where}: {sym}={val}, USB serial/ACM "
+                             "estrangeiro off (sem dongle provado)")
+            if FOREIGN_SYM.fullmatch(sym) and val is not None:
+                fails.append(f"{where}: {sym}={val}, USB estrangeiro "
+                             "family must stay off (MTU3 only)")
+
+    ddir = pathlib.Path(a.dts_dir)
+    if not ddir.is_dir():
+        fails.append(f"dts-dir missing: {ddir}")
+    else:
+        for p in sorted(ddir.glob("mt6899*.dts*")):
+            if p.name in ("mt6899-usb.dtsi", "mt6899-rodin.dts"):
+                continue
+            sib = strip_comments(p.read_text())
+            for label in NODES:
+                if re.search(rf"&{label}\b", sib):
+                    fails.append(
+                        f"{p.name}: &{label} override fora de "
+                        "usb.dtsi/board (provider/flip escondido)")
+            if re.search(r"dwc[23]", sib, re.I):
+                fails.append(f"{p.name}: DWC3/DWC2 em dtsi irmao")
 
     cdir = pathlib.Path(a.configs_dir)
     if not cdir.is_dir():
@@ -313,19 +400,28 @@ def main():
             for sym in dups:
                 fails.append(f"{p.name}: duplicate {sym}")
             for sym, val in conf.items():
-                if DWC_SYM.fullmatch(sym) and val is not None:
-                    fails.append(f"{p.name}: {sym}={val}, "
-                                 "DWC3/DWC2 off em todo config")
+                if FOREIGN_SYM.fullmatch(sym) and val is not None:
+                    fails.append(f"{p.name}: {sym}={val}, USB "
+                                 "estrangeiro off em todo config")
+                elif SERIAL_SYM.fullmatch(sym) and val is not None:
+                    fails.append(f"{p.name}: {sym}={val}, USB "
+                                 "serial/ACM off em todo config")
                 elif sym in CONFIG and val != CONFIG[sym]:
                     fails.append(f"{p.name}: {sym}={val}, want "
                                  f"{CONFIG[sym]} (mirror)")
+                elif (GADGET_SYM.fullmatch(sym)
+                        and sym not in CONFIG and val is not None):
+                    fails.append(f"{p.name}: {sym}={val}, gadget/"
+                                 "configfs fora da superficie "
+                                 "exata espelhada (lane1797)")
 
     for f in fails:
         print(f"FAIL: {f}")
     if fails:
         return 1
     print(f"verify OK: USB MTU3+mtk-xhci+xsphy {len(NODES)}/"
-          f"{len(NODES)} nodes disabled, DWC3/DWC2 off, "
+          f"{len(NODES)} nodes disabled, DWC3/DWC2 off, foreign-host off, "
+          "CDNS/MUSB/CHIPIDEA off, USB serial/ACM estrangeiros off, "
           "fragment==defconfig, board overrides present "
           "(NAO-FLASHABLE, HW=0)")
     return 0

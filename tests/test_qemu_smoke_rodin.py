@@ -33,6 +33,7 @@ def make_stub(d: Path, body: str) -> Path:
 
 # stub que escreve no -serial file:<log> como o QEMU real faria
 STUB_LOG = r'''
+[ "${1:-}" = --version ] && { echo "QEMU emulator version 9.0.0 (stub teste)"; exit 0; }
 log=""
 prev=""
 for a in "$@"; do
@@ -87,7 +88,7 @@ class QemuSmokeRodinTest(unittest.TestCase):
     def test_fail_hang_times_out(self):
         with tempfile.TemporaryDirectory() as t:
             d = Path(t); make_fixtures(d)
-            stub = make_stub(d, "sleep 30\n")
+            stub = make_stub(d, '[ "${1:-}" = --version ] && { echo "QEMU emulator version 9.0.0 (stub)"; exit 0; }\nsleep 30\n')
             r = self.run_smoke(d, stub, "", timeout="2")
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("log QEMU vazio", r.stderr)
@@ -96,7 +97,7 @@ class QemuSmokeRodinTest(unittest.TestCase):
         r = subprocess.run(["bash", str(SCRIPT), "--self-test"],
                            capture_output=True, text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("34/34", r.stdout)
+        self.assertIn("40/40", r.stdout)
 
     def test_virt_mode_omits_dtb_and_uses_pl011_earlycon(self):
         with tempfile.TemporaryDirectory() as t:

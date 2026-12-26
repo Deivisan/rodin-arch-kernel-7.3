@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
-"""Fail-closed: watchdog/RTC/suspend do rodin (MT6899), Linux 7.3.
+"""Fail-closed: watchdog/RTC/suspend/cpuidle-PSCI rodin (MT6899) 7.3.
 
 NAO-FLASHABLE, HW=0. Valida fonte real (DTS + defconfig + fragmento),
 nunca manifesto. Enquanto nao houver provider portado+medido e OK
 explicito do Deivison para HW, tudo abaixo e FAIL duro, sem flag de
 bypass: watchdog armado/pet/timeout/nowayout, RTC com probe/alarme/
-wakealarm, wakeup-source, suspend/hibernacao/autosleep ligados.
+wakealarm, wakeup-source, suspend/hibernacao/autosleep ligados e
+cpuidle PSCI: SUSPEND off nao basta, ARM_PSCI_CPUIDLE emitiria
+CPU_SUSPEND com psci-suspend-param vendor (ate s2idle) sem prova HW.
 
 Uso: check-rodin-watchdog-rtc-suspend.py [--root DIR]
 Exit 0=PASS, 1=FAIL, 2=uso/IO. Nao toca HW, nao arma nada.
@@ -20,6 +22,8 @@ DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 BOARD = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FRAGMENT = "arch/arm64/configs/rodin-73-power-failclosed.config"
+CONFIGS_DIR = "arch/arm64/configs"
+DTS_DIR = "arch/arm64/boot/dts/mediatek"
 
 # Nos que tem de estar explicitamente disabled nos DOIS arquivos
 # (descricao no .dtsi e override na board): flip num so nao basta.
@@ -31,15 +35,64 @@ ARMING_PROPS = ("timeout-sec", "pretimeout-sec", "nowayout",
 # Simbolos explicitamente "is not set" no defconfig E no fragmento
 # (fragmento mergeado por ultimo e a rede de seguranca: se a base
 # regredir, ele re-desliga; ausencia nele = FAIL).
+# Estados idle vendor (mt6899.dtsi): todos disabled, sem override
+# na board. Estado novo fora desta lista = contagem diverge = FAIL.
+IDLE_LABELS = ("cpuoff_l", "cpuoff_m", "cpuoff_b", "clusteroff_l",
+               "clusteroff_m", "clusteroff_b", "mcusysoff_l",
+               "mcusysoff_m", "mcusysoff_b", "system_vcore", "s2idle")
 HARD_OFF = (
+    "CPU_IDLE", "CPU_IDLE_GOV_MENU", "CPU_IDLE_GOV_TEO",
+    "ARM_PSCI_CPUIDLE",
     "WATCHDOG", "MEDIATEK_WATCHDOG", "WATCHDOG_NOWAYOUT",
     "WATCHDOG_HANDLE_BOOT_ENABLED", "RTC_CLASS", "RTC_DRV_MT6685",
-    "RTC_DRV_MT6397", "RTC_HCTOSYS", "RTC_SYSTOHC", "SUSPEND",
+    "RTC_DRV_MT6397",
+    # RTC externo (I2C/SPI/PMIC alheio): pinado off no defconfig E no
+    # fragmento; sem isto o merge de um fragmento i2c-spi com driver
+    # externo + alarme nao tinha rede de seguranca que re-desligasse.
+    "RTC_DRV_BQ32K", "RTC_DRV_CROS_EC", "RTC_DRV_DA9063",
+    "RTC_DRV_DS1307", "RTC_DRV_DS3232", "RTC_DRV_EFI",
+    "RTC_DRV_HYM8563", "RTC_DRV_ISL1208", "RTC_DRV_M41T80",
+    "RTC_DRV_MAX77686", "RTC_DRV_PCF2127", "RTC_DRV_PCF85063",
+    "RTC_DRV_PCF85363", "RTC_DRV_PCF8563", "RTC_DRV_PL030",
+    "RTC_DRV_PL031", "RTC_DRV_RK808", "RTC_DRV_RV3028",
+    "RTC_DRV_RV8803", "RTC_DRV_RX8581", "RTC_DRV_S5M",
+    "RTC_DRV_ZYNQMP", "RTC_HCTOSYS", "RTC_SYSTOHC", "SUSPEND",
     "PM_SLEEP", "HIBERNATION", "PM_USERSPACE_AUTOSLEEP",
+    "PM_WAKELOCKS", "SPMI", "SPMI_MTK_PMIF", "MFD_MT6685",
+    "SYSCON_REBOOT_MODE",
     "PM_WAKELOCKS", "SPMI", "SPMI_MTK_PMIF", "SYSCON_REBOOT_MODE",
+    "MFD_MT6685",
 )
 # Unico *_WATCHDOG tolerado ligado: workqueue (software, nao arma HW).
 WATCHDOG_OK = frozenset({"WQ_WATCHDOG"})
+# RTC externo nao tem no no rodin: qualquer compatible de chip RTC
+# I2C/SPI (ou com "rtc" no nome, exceto o mt6685 interno disabled
+# acima) em qualquer .dts/.dtsi e FAIL, mesmo disabled -- no novo
+# sem provider/prova nao entra, nem como promessa.
+EXTERNAL_RTC_CHIPS = (
+    "pcf85063", "pcf8523", "pcf85363", "pcf8563", "pcf8583",
+    "pcf2127", "pcf2129", "pcf2131", "ds1307", "ds1337", "ds1338",
+    "ds1339", "ds1340", "ds1374", "ds1672", "ds3231", "ds3232",
+    "ds3234", "hym8563", "isl1208", "isl12022", "isl1218",
+    "isl1220", "m41t80", "m41t82", "bq32000", "rv3028", "rv3032",
+    "rv3129", "rv4162", "rv8803", "rv8263", "rx8025", "rx8010",
+    "rx8900", "rx6110", "rx8581", "ab1805", "am1805", "sd2405",
+    "em3027", "mcp7940", "mcp7941", "max31343",
+)
+# Familia watchdog estrangeira: sufixo _WATCHDOG nao basta. Drivers
+# reais upstream sao *_WDT (QCOM/BCM2835/IMX2/RENESAS...), prefixo
+# WATCHDOG_* (CORE/SYSFS/HRTIMER_PRETIMEOUT) e nomes fora dos dois
+# padroes (SP5100_TCO, WDTPCI). Todos passavam ligados (lane 1836).
+WATCHDOG_EXTRA = frozenset({"SP5100_TCO", "WDTPCI"})
+
+
+def is_watchdog(sym):
+    if sym in WATCHDOG_OK:
+        return False
+    return (sym == "WATCHDOG" or sym.startswith("WATCHDOG_")
+            or sym.endswith("_WATCHDOG") or sym.endswith("_WDT")
+            or "_WDT_" in sym or sym.startswith("WDT_")
+            or sym in WATCHDOG_EXTRA)
 
 
 def scan_comments(text, name, errors):
@@ -109,6 +162,17 @@ def node_body(text, pattern):
     return None
 
 
+def node_bodies(text, pattern):
+    """Todos os corpos que casam pattern: override duplicado conta,
+    nao so o 1o (2o &watchdog okay no fim da board era invisivel)."""
+    bodies = []
+    for m in re.finditer(pattern, text):
+        body = node_body(text[m.start():], pattern)
+        if body is not None:
+            bodies.append(body)
+    return bodies
+
+
 def check_dts(root, errors):
     texts = {}
     for rel in (DTSI, BOARD):
@@ -158,15 +222,122 @@ def check_dts(root, errors):
         if needle not in rtc:
             errors.append(f"{DTSI}: mt6685_rtc sem {what}")
 
+    idle = node_body(dtsi, r"\bidle-states\s*\{")
+    if idle is None:
+        errors.append(f"{DTSI}: idle-states ausente (sumiu sem prova?)")
+    else:
+        if 'entry-method = "arm,psci";' not in idle:
+            errors.append(f"{DTSI}: idle-states sem entry-method arm,psci")
+        n = idle.count('compatible = "arm,idle-state";')
+        if n != len(IDLE_LABELS):
+            errors.append(f"{DTSI}: {n} arm,idle-state, esperado "
+                          f"{len(IDLE_LABELS)} (estado novo sem gate?)")
+        for label in IDLE_LABELS:
+            body = node_body(dtsi, rf"\b{label}\s*:\s*[\w-]+\s*\{{")
+            if body is None:
+                errors.append(f"{DTSI}: idle-state '{label}' ausente")
+                continue
+            if not re.search(r'status\s*=\s*"disabled"\s*;', body):
+                errors.append(f"{DTSI}: idle-state '{label}' sem "
+                              "status=\"disabled\" (PSCI CPU_SUSPEND "
+                              "vendor sem prova HW)")
+            if re.search(r'status\s*=\s*"okay"', body):
+                errors.append(f"{DTSI}: idle-state '{label}' okay proibido")
+            if re.search(rf"&{label}\b", board):
+                errors.append(f"{BOARD}: override &{label} proibido "
+                              "(reativar idle so com prova HW + OK)")
+    if re.search(r"(?<![\w-])cpu-idle-states(?![\w-])", board):
+        errors.append(f"{BOARD}: cpu-idle-states na board proibido")
+
     # Nenhum wakeup-source real em nenhum dos dois arquivos: sem
     # suspend provado, fonte de wake e promessa que ninguem cumpre.
     for rel, text in texts.items():
         if re.search(r"(?<![\w-])wakeup-source(?![\w-])", text):
             errors.append(f"{rel}: wakeup-source presente (suspend "
                           "nao provado, HW=0)")
+    # Nenhum wakeup-source/wakealarm real em NENHUM .dts/.dtsi do
+    # mediatek (o board inclui ~20 fragmentos; RTC externo nasceria
+    # em mt6899-i2c-spi.dtsi, fora da varredura antiga de 2 arquivos):
+    # sem suspend provado, fonte de wake e promessa que ninguem cumpre.
+    dts_dir = root / DTS_DIR
+    dts_files = sorted(dts_dir.glob("*.dts")) + \
+        sorted(dts_dir.glob("*.dtsi"))
+    if not dts_files:
+        errors.append(f"{DTS_DIR}: nenhum .dts/.dtsi (varredura vazia)")
+    for path in dts_files:
+        rel = f"{DTS_DIR}/{path.name}"
+        text = texts.get(rel)
+        if text is None:
+            text = scan_comments(path.read_text(), rel, errors)
+        for prop in ("wakeup-source", "wakealarm"):
+            if re.search(rf"(?<![\w-]){prop}(?![\w-])", text):
+                errors.append(f"{rel}: {prop} presente (suspend "
+                              "nao provado, HW=0)")
+        for compat in re.findall(r'compatible\s*=\s*"([^"]+)"', text):
+            low = compat.lower()
+            if compat == "mediatek,mt6685-rtc":
+                continue
+            if "rtc" in low or any(c in low
+                                   for c in EXTERNAL_RTC_CHIPS):
+                errors.append(f"{rel}: compatible RTC externo "
+                              f"{compat!r} proibido (sem no/provider "
+                              "no rodin, HW=0)")
+
+    # Lane1779: os dois arquivos acima nao sao a arvore inteira. A
+    # board inclui mt6899-*.dtsi no fim (pinmux, usb, apu, ...):
+    # &watchdog okay ou timeout-sec/nowayout num fragmento incluido
+    # nao aparecia aqui, e a contagem de okay do DTB no mini-build
+    # nao pega prop que arma sem flip de status. Varrer TODOS os
+    # mt6899*.dts* e TODOS os overrides de cada label. Override sem
+    # status (ex.: &spmi do mt6363, so filho disabled) nao falha;
+    # okay e prop armadora falham em qualquer arquivo.
+    dts_dir = (root / DTSI).parent
+    for p in sorted(dts_dir.glob("mt6899*.dts*")):
+        rel = str(p.relative_to(root))
+        text = scan_comments(p.read_text(), rel, errors)
+        for label in LABELS:
+            for body in node_bodies(text, rf"&{label}\s*\{{"):
+                if re.search(r'status\s*=\s*"okay"', body):
+                    errors.append(f"{rel}: &{label} status=\"okay\" "
+                                  "proibido (override duplicado ou "
+                                  "fragmento incluido, HW=0)")
+                for prop in ARMING_PROPS:
+                    if re.search(rf"(?<![\w-]){re.escape(prop)}"
+                                 rf"(?![\w-])", body):
+                        errors.append(f"{rel}: &{label} com '{prop}' "
+                                      "(arma HW sem provider/prova)")
+        if rel not in texts and re.search(
+                r"(?<![\w-])wakeup-source(?![\w-])", text):
+            errors.append(f"{rel}: wakeup-source presente (suspend "
+                          "nao provado, HW=0)")
+        # GPT (timer MTK): nao descrito na main e sem provider/prova
+        # no 7.3. Descrever = FAIL ate port medido + OK explicito;
+        # CONFIG_MTK_TIMER=y vem do select de ARCH_MEDIATEK e sem no
+        # e inerte, com no okay viraria clocksource nao provado.
+        if re.search(r'compatible\s*=\s*"mediatek,[^"]*timer"'
+                     r"|\bgpt@", text):
+            errors.append(f"{rel}: no GPT/timer MTK descrito sem "
+                          "provider/prova (fail-closed, HW=0)")
+
+    # Timer arch: unico timer vivo, implicito-okay de proposito
+    # (disabled mataria o clocksource). Pin exato vendor/upstream:
+    # PPI secure/non-secure/virt/hyp 13/14/11/10 e CNTFRQ 13 MHz;
+    # status presente ou PPI/clock trocado = FAIL, nao drift mudo.
+    timer = node_body(dtsi, r"\btimer\s*\{") or ""
+    for needle in ("<GIC_PPI 13 IRQ_TYPE_LEVEL_HIGH>",
+                   "<GIC_PPI 14 IRQ_TYPE_LEVEL_HIGH>",
+                   "<GIC_PPI 11 IRQ_TYPE_LEVEL_HIGH>",
+                   "<GIC_PPI 10 IRQ_TYPE_LEVEL_HIGH>",
+                   "clock-frequency = <13000000>;"):
+        if needle not in timer:
+            errors.append(f"{DTSI}: timer arch sem {needle} "
+                          "(pin PPI/CNTFRQ, HW=0)")
+    if re.search(r"\bstatus\s*=", timer):
+        errors.append(f"{DTSI}: timer arch com status explicito "
+                      "(implicito-okay e o contrato, HW=0)")
 
 
-def check_config(root, rel, errors):
+def check_config(root, rel, errors, hard_off=True):
     p = root / rel
     if not p.is_file():
         errors.append(f"{rel}: ausente")
@@ -180,10 +351,17 @@ def check_config(root, rel, errors):
             if sym in seen:
                 errors.append(f"{rel}:{ln}: CONFIG_{sym} duplicado")
             seen[sym] = val
-            if sym.endswith("_WATCHDOG") and sym not in WATCHDOG_OK:
+            if is_watchdog(sym):
                 errors.append(f"{rel}:{ln}: CONFIG_{sym}={val} "
                               "(watchdog HW ligado, HW=0)")
-            if sym.startswith("RTC_DRV_") or sym == "RTC_CLASS":
+            if (sym == "CPU_IDLE" or sym.startswith("CPU_IDLE_")
+                    or sym in ("ARM_PSCI_CPUIDLE", "IDLE_INJECT")):
+                errors.append(f"{rel}:{ln}: CONFIG_{sym}={val} "
+                              "(cpuidle PSCI ligado, HW=0)")
+            if sym.startswith("RTC_"):
+                # DRV_*/CLASS/INTF_*/HCTOSYS/SYSTOHC: interface e
+                # alarme tambem armam; nenhum RTC_* ligado, em
+                # nenhum fragmento mergeavel.
                 errors.append(f"{rel}:{ln}: CONFIG_{sym}={val} "
                               "(RTC ligado sem provider SPMI/MFD)")
             continue
@@ -193,7 +371,9 @@ def check_config(root, rel, errors):
                 errors.append(f"{rel}:{ln}: CONFIG_{m.group(1)} "
                               "duplicado/conflitante")
             seen[m.group(1)] = "n"
-    for sym in HARD_OFF:
+    if not hard_off:
+        return
+    for sym in (HARD_OFF if hard_off else ()):
         if seen.get(sym) != "n":
             errors.append(f"{rel}: CONFIG_{sym} nao esta explicitamente "
                           f"off (visto: {seen.get(sym, 'ausente')})")
@@ -204,6 +384,32 @@ def check(root):
     check_dts(root, errors)
     check_config(root, DEFCONFIG, errors)
     check_config(root, FRAGMENT, errors)
+    # Todo fragmento mergeavel (merge_config.sh sobre o defconfig) e
+    # varrido: RTC externo entraria por rodin-73-i2c-spi.config, que
+    # a varredura antiga (defconfig+power) nao enxergava. Fragmento
+    # comum nao precisa dos pinos HARD_OFF, mas nada de RTC_*/watchdog
+    # ligado nele.
+    cfg_dir = root / CONFIGS_DIR
+    fragments = sorted(cfg_dir.glob("*.config"))
+    if not fragments:
+        errors.append(f"{CONFIGS_DIR}: nenhum fragmento .config "
+                      "(varredura vazia)")
+    for path in fragments:
+        rel = f"{CONFIGS_DIR}/{path.name}"
+        if rel != FRAGMENT:
+            check_config(root, rel, errors, hard_off=False)
+    # Todo fragmento *.config (seed-off incluso): watchdog estrangeiro
+    # num fragmento nao-power nem era lido. Zero fragmento = FAIL.
+    cfgdir = root / "arch/arm64/configs"
+    others = (sorted(p for p in cfgdir.glob("*.config")
+                     if p.name != pathlib.Path(FRAGMENT).name)
+              if cfgdir.is_dir() else [])
+    if not others:
+        errors.append("arch/arm64/configs: nenhum fragmento *.config "
+                      "alem do power (varredura vazia = fail-open)")
+    for p in others:
+        check_config(root, str(p.relative_to(root)), errors,
+                     hard_off=False)
     return errors
 
 

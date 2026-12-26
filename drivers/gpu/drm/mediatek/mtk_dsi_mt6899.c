@@ -122,8 +122,8 @@ static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 	 * a bound-but-dead DSI host would invite modeset attempts
 	 * against unpowered hardware.
 	 */
-	dev_err(dev, "MT6899 DSI skeleton: pipeline 0119-0122 not "
-		"ported, refusing to drive hardware (NAO-FLASHABLE)\n");
+	dev_err(dev,
+		"MT6899 DSI skeleton: pipeline 0119-0122 not ported, refusing to drive hardware (NAO-FLASHABLE)\n");
 	return -ENODEV;
 }
 

@@ -151,7 +151,9 @@ class AudioAfeDisabled(unittest.TestCase):
 
     def test_defconfig_driver_audio(self):
         cfg = self.tmp / "arch/arm64/configs/rodin_defconfig"
-        for sym in ("CONFIG_SND_SOC_MT6899=y", "CONFIG_SND_SOC_FS19XX=m",
+        for sym in ("CONFIG_SND_SOC_MT6899=y",
+                    "CONFIG_SND_SOC_MT6899_AFE=m",
+                    "CONFIG_SND_SOC_FS19XX=m",
                     "CONFIG_SND_SOC_MT6368=y"):
             with self.subTest(sym=sym):
                 orig = cfg.read_text()
@@ -224,6 +226,15 @@ class AudioAfeDisabled(unittest.TestCase):
                            env=dict(os.environ, PATH=str(empty)))
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("fdtget not found", r.stderr)
+
+    def test_defconfig_sem_pin_afe_off(self):
+        # Ausencia do pin nao pode passar: default/select futuro
+        # ligaria o AFE sem tocar no defconfig (zero playback).
+        cfg = self.tmp / "arch/arm64/configs/rodin_defconfig"
+        pin = "# CONFIG_SND_SOC_MT6899_AFE is not set\n"
+        self.assertIn(pin, cfg.read_text())
+        cfg.write_text(cfg.read_text().replace(pin, "", 1))
+        self.assert_rejected("pin AFE off removido")
 
 
 if __name__ == "__main__":
