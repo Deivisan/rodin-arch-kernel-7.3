@@ -33,7 +33,7 @@ Rules, all must hold or exit 1:
      does not model) all fail closed.
 
 Usage: check_display_touch_disabled.py [mt6899-rodin.dts|.dtb]
-Default input: the orch3-display-touch consolidated board DTS.
+Default input: the consolidated board DTS in this repo.
 Exit: 0 PASS, 1 FAIL (rule violated / unprovable), 2 usage/IO error.
 """
 import re
@@ -44,7 +44,7 @@ from pathlib import Path
 
 DEFAULT_DTS = (
     Path(__file__).resolve().parent
-    / ".." / ".." / "orch3-display-touch"
+    / ".."
     / "arch" / "arm64" / "boot" / "dts" / "mediatek" / "mt6899-rodin.dts"
 )
 
