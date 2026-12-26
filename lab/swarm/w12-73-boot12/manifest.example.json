@@ -1,0 +1,176 @@
+{
+  "schema": "w12-73-boot12/v1",
+  "lane": "w12-73-boot12",
+  "target": "rodin-mt6899",
+  "flashable": false,
+  "authorizes": false,
+  "hw_proof": 0,
+  "stop": "STOP_BEFORE_FLASH",
+  "prior_layers": [
+    "w1-73-boot",
+    "w2-73-boot2",
+    "w3-73-boot3",
+    "w4-73-boot4",
+    "w5-73-boot5",
+    "w6-73-boot6"
+  ],
+  "chain_order": [
+    "G0",
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5"
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "state": "closed",
+      "criteria": [
+        "C-G0-ROOT-DRAWN"
+      ],
+      "blockers": [
+        "B-G0-NO-HW-ROOT-PROOF"
+      ]
+    },
+    {
+      "id": "G1",
+      "state": "closed",
+      "criteria": [
+        "C-G1-PRELOADER-EDGE"
+      ],
+      "blockers": [
+        "B-G1-NO-HW-LOG"
+      ]
+    },
+    {
+      "id": "G2",
+      "state": "closed",
+      "criteria": [
+        "C-G2-LK-EDGE"
+      ],
+      "blockers": [
+        "B-G2-NO-HW-LOG"
+      ]
+    },
+    {
+      "id": "G3",
+      "state": "closed",
+      "criteria": [
+        "C-G3-KERNEL-EDGE"
+      ],
+      "blockers": [
+        "B-G3-NO-HW-LOG"
+      ]
+    },
+    {
+      "id": "G4",
+      "state": "closed",
+      "criteria": [
+        "C-G4-INIT-EDGE"
+      ],
+      "blockers": [
+        "B-G4-NO-HW-LOG"
+      ]
+    },
+    {
+      "id": "G5",
+      "state": "closed",
+      "criteria": [
+        "C-G5-USERSPACE-EDGE",
+        "C-G5-HUMAN-OK"
+      ],
+      "blockers": [
+        "B-G5-NO-HUMAN-OK"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "rom_boot",
+      "gate": "G0",
+      "drawn": true
+    },
+    {
+      "id": "preloader",
+      "gate": "G1",
+      "drawn": true
+    },
+    {
+      "id": "lk",
+      "gate": "G2",
+      "drawn": true
+    },
+    {
+      "id": "kernel",
+      "gate": "G3",
+      "drawn": true
+    },
+    {
+      "id": "initramfs_init",
+      "gate": "G4",
+      "drawn": true
+    },
+    {
+      "id": "userspace",
+      "gate": "G5",
+      "drawn": true
+    }
+  ],
+  "edges": [
+    {
+      "src": "rom_boot",
+      "dst": "preloader",
+      "via_gate": "G1"
+    },
+    {
+      "src": "preloader",
+      "dst": "lk",
+      "via_gate": "G2"
+    },
+    {
+      "src": "lk",
+      "dst": "kernel",
+      "via_gate": "G3"
+    },
+    {
+      "src": "kernel",
+      "dst": "initramfs_init",
+      "via_gate": "G4"
+    },
+    {
+      "src": "initramfs_init",
+      "dst": "userspace",
+      "via_gate": "G5"
+    }
+  ],
+  "drawing": {
+    "format": "ascii",
+    "lines": [
+      "[G0 closed] rom_boot",
+      "  | via G1 (closed, no bypass)",
+      "  v",
+      "[G1 closed] preloader",
+      "  | via G2 (closed, no bypass)",
+      "  v",
+      "[G2 closed] lk",
+      "  | via G3 (closed, no bypass)",
+      "  v",
+      "[G3 closed] kernel",
+      "  | via G4 (closed, no bypass)",
+      "  v",
+      "[G4 closed] initramfs_init",
+      "  | via G5 (closed, no bypass)",
+      "  v",
+      "[G5 closed] userspace"
+    ],
+    "fingerprint": "e7dab301138e107081fd40b11f2d63d63a247e290b1e390c3de34818f1474291"
+  },
+  "totals": {
+    "node_count": 6,
+    "edge_count": 5,
+    "closed_gates": 6,
+    "open_gates": 0
+  },
+  "note": "exemplo sintetico do desenho canonico; gates seguem fechados"
+}

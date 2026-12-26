@@ -1,0 +1,370 @@
+{
+ "lane": "w12-73-suspend12",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "flashable": false,
+ "hw": 0,
+ "authorizes": false,
+ "executar": false,
+ "acoes_agora": [],
+ "proibidos": [
+  "flash",
+  "reboot",
+  "fastboot",
+  "slot-switch",
+  "ufs-write",
+  "rtcwake",
+  "write-sys-power-state",
+  "write-wakealarm",
+  "write-wakeup-count",
+  "wakelock-write",
+  "suspend-execute",
+  "dl0-playback",
+  "devmem",
+  "i2cset",
+  "modprobe",
+  "systemctl-suspend",
+  "logind-config-write",
+  "hibernate-execute"
+ ],
+ "medicoes": {
+  "tempo_desbloqueado_pos_resume_ms": null,
+  "wakes_nao_autenticados_por_hora": null,
+  "consumo_s2idle_mw": null,
+  "taxa_resume_sem_lock_pct": null
+ },
+ "celulas": [
+  {
+   "estado": "s2idle-desenho",
+   "superficie": "ram-viva-chaves",
+   "severidade": "critico",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "mitigacao-auditada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "chaves de disco e sessao seguem em RAM viva em s2idle; desenho exige avaliar cold-boot e nunca alegar protecao equivalente a desligado",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "s2idle-desenho",
+   "superficie": "dma-periferico",
+   "severidade": "critico",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "mitigacao-auditada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "periferico com DMA pode acordar e tocar memoria; desenho exige IOMMU e fonte de wake auditada antes de qualquer alegacao",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "s2idle-desenho",
+   "superficie": "desbloqueio-pos-resume",
+   "severidade": "critico",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "mitigacao-auditada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "resume nao pode cair em tela desbloqueada; desenho exige bloqueio imediato e reautenticacao, fingerprint nao substitui PIN apos reboot",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "s2idle-desenho",
+   "superficie": "wake-modem-sem-auth",
+   "severidade": "alto",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "mitigacao-auditada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "modem pode acordar o AP sem autenticacao do usuario; desenho exige contar wakes e nunca tratar wake como consentimento",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "s2idle-desenho",
+   "superficie": "wake-conninfra-sem-auth",
+   "severidade": "alto",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "mitigacao-auditada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "conninfra pode acordar por trafego de rede; desenho exige filtrar wake e registrar origem sem expor conteudo",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "s2idle-desenho",
+   "superficie": "tela-conteudo-exposto",
+   "severidade": "alto",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "mitigacao-auditada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "conteudo sensivel nao pode reaparecer antes do bloqueio; desenho exige blank antes de suspender e lock antes de mostrar",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "s2idle-desenho",
+   "superficie": "rtc-wake-programavel",
+   "severidade": "medio",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "mitigacao-auditada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "alarme programavel acorda sem presenca; desenho exige inventario de quem agenda e nunca escrever wakealarm nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "s2idle-desenho",
+   "superficie": "log-resume-vazamento",
+   "severidade": "medio",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "mitigacao-auditada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "log de resume pode vazar SSID, numero e localizacao; desenho exige redacao e retencao minima",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "deep-hipotetico",
+   "superficie": "ram-viva-chaves",
+   "severidade": "critico",
+   "veredito": "bloqueado-sem-deep-provado",
+   "faltam": [
+    "spm-provado",
+    "dram-self-refresh-provado",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "chaves de disco e sessao seguem em RAM viva em s2idle; desenho exige avaliar cold-boot e nunca alegar protecao equivalente a desligado",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "deep-hipotetico",
+   "superficie": "dma-periferico",
+   "severidade": "critico",
+   "veredito": "bloqueado-sem-deep-provado",
+   "faltam": [
+    "spm-provado",
+    "dram-self-refresh-provado",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "periferico com DMA pode acordar e tocar memoria; desenho exige IOMMU e fonte de wake auditada antes de qualquer alegacao",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "deep-hipotetico",
+   "superficie": "desbloqueio-pos-resume",
+   "severidade": "critico",
+   "veredito": "bloqueado-sem-deep-provado",
+   "faltam": [
+    "spm-provado",
+    "dram-self-refresh-provado",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "resume nao pode cair em tela desbloqueada; desenho exige bloqueio imediato e reautenticacao, fingerprint nao substitui PIN apos reboot",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "deep-hipotetico",
+   "superficie": "wake-modem-sem-auth",
+   "severidade": "alto",
+   "veredito": "bloqueado-sem-deep-provado",
+   "faltam": [
+    "spm-provado",
+    "dram-self-refresh-provado",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "modem pode acordar o AP sem autenticacao do usuario; desenho exige contar wakes e nunca tratar wake como consentimento",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "deep-hipotetico",
+   "superficie": "wake-conninfra-sem-auth",
+   "severidade": "alto",
+   "veredito": "bloqueado-sem-deep-provado",
+   "faltam": [
+    "spm-provado",
+    "dram-self-refresh-provado",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "conninfra pode acordar por trafego de rede; desenho exige filtrar wake e registrar origem sem expor conteudo",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "deep-hipotetico",
+   "superficie": "tela-conteudo-exposto",
+   "severidade": "alto",
+   "veredito": "bloqueado-sem-deep-provado",
+   "faltam": [
+    "spm-provado",
+    "dram-self-refresh-provado",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "conteudo sensivel nao pode reaparecer antes do bloqueio; desenho exige blank antes de suspender e lock antes de mostrar",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "deep-hipotetico",
+   "superficie": "rtc-wake-programavel",
+   "severidade": "medio",
+   "veredito": "bloqueado-sem-deep-provado",
+   "faltam": [
+    "spm-provado",
+    "dram-self-refresh-provado",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "alarme programavel acorda sem presenca; desenho exige inventario de quem agenda e nunca escrever wakealarm nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "deep-hipotetico",
+   "superficie": "log-resume-vazamento",
+   "severidade": "medio",
+   "veredito": "bloqueado-sem-deep-provado",
+   "faltam": [
+    "spm-provado",
+    "dram-self-refresh-provado",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "log de resume pode vazar SSID, numero e localizacao; desenho exige redacao e retencao minima",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "disk-hipotetico",
+   "superficie": "ram-viva-chaves",
+   "severidade": "critico",
+   "veredito": "bloqueado-disk-sem-resume-provado",
+   "faltam": [
+    "resume-disk-provado",
+    "chave-retomada-desenhada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "chaves de disco e sessao seguem em RAM viva em s2idle; desenho exige avaliar cold-boot e nunca alegar protecao equivalente a desligado",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "disk-hipotetico",
+   "superficie": "dma-periferico",
+   "severidade": "critico",
+   "veredito": "bloqueado-disk-sem-resume-provado",
+   "faltam": [
+    "resume-disk-provado",
+    "chave-retomada-desenhada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "periferico com DMA pode acordar e tocar memoria; desenho exige IOMMU e fonte de wake auditada antes de qualquer alegacao",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "disk-hipotetico",
+   "superficie": "desbloqueio-pos-resume",
+   "severidade": "critico",
+   "veredito": "bloqueado-disk-sem-resume-provado",
+   "faltam": [
+    "resume-disk-provado",
+    "chave-retomada-desenhada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "resume nao pode cair em tela desbloqueada; desenho exige bloqueio imediato e reautenticacao, fingerprint nao substitui PIN apos reboot",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "disk-hipotetico",
+   "superficie": "wake-modem-sem-auth",
+   "severidade": "alto",
+   "veredito": "bloqueado-disk-sem-resume-provado",
+   "faltam": [
+    "resume-disk-provado",
+    "chave-retomada-desenhada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "modem pode acordar o AP sem autenticacao do usuario; desenho exige contar wakes e nunca tratar wake como consentimento",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "disk-hipotetico",
+   "superficie": "wake-conninfra-sem-auth",
+   "severidade": "alto",
+   "veredito": "bloqueado-disk-sem-resume-provado",
+   "faltam": [
+    "resume-disk-provado",
+    "chave-retomada-desenhada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "conninfra pode acordar por trafego de rede; desenho exige filtrar wake e registrar origem sem expor conteudo",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "disk-hipotetico",
+   "superficie": "tela-conteudo-exposto",
+   "severidade": "alto",
+   "veredito": "bloqueado-disk-sem-resume-provado",
+   "faltam": [
+    "resume-disk-provado",
+    "chave-retomada-desenhada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "conteudo sensivel nao pode reaparecer antes do bloqueio; desenho exige blank antes de suspender e lock antes de mostrar",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "disk-hipotetico",
+   "superficie": "rtc-wake-programavel",
+   "severidade": "medio",
+   "veredito": "bloqueado-disk-sem-resume-provado",
+   "faltam": [
+    "resume-disk-provado",
+    "chave-retomada-desenhada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "alarme programavel acorda sem presenca; desenho exige inventario de quem agenda e nunca escrever wakealarm nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "estado": "disk-hipotetico",
+   "superficie": "log-resume-vazamento",
+   "severidade": "medio",
+   "veredito": "bloqueado-disk-sem-resume-provado",
+   "faltam": [
+    "resume-disk-provado",
+    "chave-retomada-desenhada",
+    "ok-explicito"
+   ],
+   "mitigacao_desenho": "log de resume pode vazar SSID, numero e localizacao; desenho exige redacao e retencao minima",
+   "acoes_permitidas": []
+  }
+ ],
+ "exemplos_parser": [
+  {
+   "texto": "",
+   "esperado": null
+  },
+  {
+   "texto": "ram-viva-chaves:avaliar-cold-boot",
+   "esperado": {
+    "ram-viva-chaves": "avaliar-cold-boot"
+   }
+  },
+  {
+   "texto": "wake-modem-sem-auth:contar-wakes\nlog-resume-vazamento:redigir",
+   "esperado": {
+    "wake-modem-sem-auth": "contar-wakes",
+    "log-resume-vazamento": "redigir"
+   }
+  }
+ ],
+ "extra": 1
+}

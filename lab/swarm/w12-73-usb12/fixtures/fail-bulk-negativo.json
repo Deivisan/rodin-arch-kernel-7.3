@@ -1,0 +1,365 @@
+{
+ "authorizes": false,
+ "bind_authorized": false,
+ "composicao": {
+  "acm_baud": null,
+  "acm_dtr_assertado": false,
+  "acm_rts_assertado": false,
+  "executado": false,
+  "funcoes": [
+   "ecm",
+   "acm"
+  ],
+  "i_mac_address": null,
+  "mac_ecm": null,
+  "modo": "ecm+acm-composto-desenho",
+  "simultaneo_executado": false,
+  "simultaneo_no_desenho": true,
+  "somente_desenho": true,
+  "udc": null
+ },
+ "config": {
+  "aplicada": false,
+  "b_max_power": null,
+  "b_num_interfaces": 4,
+  "enumerada": false,
+  "remote_wakeup": false,
+  "self_powered": null,
+  "valor": 1
+ },
+ "configfs_authorized": false,
+ "configfs_desenho": {
+  "aplicado": false,
+  "funcoes": [
+   "ecm.<instancia-tbd>",
+   "acm.<instancia-tbd>"
+  ],
+  "links_config": [
+   "ecm.<instancia-tbd>",
+   "acm.<instancia-tbd>"
+  ],
+  "max_tentativas_automaticas": 0,
+  "ordem": [
+   "criar-gadget-desenho",
+   "criar-funcao-ecm",
+   "criar-funcao-acm",
+   "linkar-ecm-c1",
+   "linkar-acm-c1",
+   "vincular-udc-desenho"
+  ],
+  "teardown": [
+   "vincular-udc-desenho",
+   "linkar-acm-c1",
+   "linkar-ecm-c1",
+   "criar-funcao-acm",
+   "criar-funcao-ecm",
+   "criar-gadget-desenho"
+  ],
+  "timeout_ms": null
+ },
+ "device": {
+  "b_max_packet_size0": 64,
+  "b_num_configurations": 1,
+  "bcd_device": null,
+  "bcd_usb": "2.00-desenho",
+  "classe": "ef/02/01",
+  "id_product": null,
+  "id_vendor": null,
+  "langids": [],
+  "manufacturer": null,
+  "product": null,
+  "serial": null,
+  "serial_derivado_de_hw": false
+ },
+ "dispositivo": "rodin-mt6899",
+ "endpoints": [
+  {
+   "alocacao": "auto-tbd-udc",
+   "b_interval": null,
+   "direcao": "in",
+   "endereco": null,
+   "funcao": "ecm",
+   "nome": "ecm-notify",
+   "teto_bytes": 64,
+   "tipo": "interrupt",
+   "w_max_packet_size": null
+  },
+  {
+   "alocacao": "auto-tbd-udc",
+   "b_interval": null,
+   "direcao": "out",
+   "endereco": null,
+   "funcao": "ecm",
+   "nome": "ecm-bulk-out",
+   "teto_bytes": -512,
+   "tipo": "bulk",
+   "w_max_packet_size": null
+  },
+  {
+   "alocacao": "auto-tbd-udc",
+   "b_interval": null,
+   "direcao": "in",
+   "endereco": null,
+   "funcao": "ecm",
+   "nome": "ecm-bulk-in",
+   "teto_bytes": 512,
+   "tipo": "bulk",
+   "w_max_packet_size": null
+  },
+  {
+   "alocacao": "auto-tbd-udc",
+   "b_interval": null,
+   "direcao": "in",
+   "endereco": null,
+   "funcao": "acm",
+   "nome": "acm-notify",
+   "teto_bytes": 64,
+   "tipo": "interrupt",
+   "w_max_packet_size": null
+  },
+  {
+   "alocacao": "auto-tbd-udc",
+   "b_interval": null,
+   "direcao": "out",
+   "endereco": null,
+   "funcao": "acm",
+   "nome": "acm-bulk-out",
+   "teto_bytes": 512,
+   "tipo": "bulk",
+   "w_max_packet_size": null
+  },
+  {
+   "alocacao": "auto-tbd-udc",
+   "b_interval": null,
+   "direcao": "in",
+   "endereco": null,
+   "funcao": "acm",
+   "nome": "acm-bulk-in",
+   "teto_bytes": 512,
+   "tipo": "bulk",
+   "w_max_packet_size": null
+  }
+ ],
+ "flash_authorized": false,
+ "gates": [
+  {
+   "estado": "bloqueado",
+   "nome": "vid-pid-atribuido"
+  },
+  {
+   "estado": "bloqueado",
+   "nome": "binding-udc-mtu3"
+  },
+  {
+   "estado": "pendente",
+   "nome": "configfs-aplicado"
+  },
+  {
+   "estado": "bloqueado",
+   "nome": "enumeracao-host-prova"
+  },
+  {
+   "estado": "bloqueado",
+   "nome": "privacidade-identidade"
+  },
+  {
+   "estado": "bloqueado",
+   "nome": "ok-explicito-hw"
+  }
+ ],
+ "herdado": {
+  "dts_73_usb_presente": false,
+  "maximum_speed": "high-speed",
+  "mt6375_chg": "UNBOUND",
+  "mt6375_tcpc": "UNBOUND",
+  "mtu3_compatible": "mediatek,mtu3",
+  "phy": "XS-PHY",
+  "remote_wakeup": false,
+  "tcpc_mt6375": "proposta",
+  "vbus_dono": "nenhum-ate-gate",
+  "vbus_mv": null,
+  "vusb33_e_vbus": false
+ },
+ "hw_proof": 0,
+ "iads": [
+  {
+   "b_first_interface": 0,
+   "b_interface_count": 2,
+   "b_length": 8,
+   "classe": "02/06/00",
+   "funcao": "ecm"
+  },
+  {
+   "b_first_interface": 2,
+   "b_interface_count": 2,
+   "b_length": 8,
+   "classe": "02/02/01",
+   "funcao": "acm"
+  }
+ ],
+ "interfaces": [
+  {
+   "altsettings": [
+    {
+     "alt": 0,
+     "endpoints": [
+      "ecm-notify"
+     ]
+    }
+   ],
+   "classe": "02/06/00",
+   "funcao": "ecm",
+   "numero": 0,
+   "papel": "control"
+  },
+  {
+   "altsettings": [
+    {
+     "alt": 0,
+     "endpoints": []
+    },
+    {
+     "alt": 1,
+     "endpoints": [
+      "ecm-bulk-out",
+      "ecm-bulk-in"
+     ]
+    }
+   ],
+   "classe": "0a/00/00",
+   "funcao": "ecm",
+   "numero": 1,
+   "papel": "data"
+  },
+  {
+   "altsettings": [
+    {
+     "alt": 0,
+     "endpoints": [
+      "acm-notify"
+     ]
+    }
+   ],
+   "classe": "02/02/01",
+   "funcao": "acm",
+   "numero": 2,
+   "papel": "control"
+  },
+  {
+   "altsettings": [
+    {
+     "alt": 0,
+     "endpoints": [
+      "acm-bulk-out",
+      "acm-bulk-in"
+     ]
+    }
+   ],
+   "classe": "0a/00/00",
+   "funcao": "acm",
+   "numero": 3,
+   "papel": "data"
+  }
+ ],
+ "kernel": "7.3",
+ "lane": "w12-73-usb12",
+ "matriz_elemento_gate": {
+  "device-composto": [
+   "B",
+   "B",
+   "P",
+   "B",
+   "B",
+   "B"
+  ],
+  "iad-ecm": [
+   "P",
+   "B",
+   "P",
+   "B",
+   "P",
+   "B"
+  ],
+  "iad-acm": [
+   "P",
+   "B",
+   "P",
+   "B",
+   "P",
+   "B"
+  ],
+  "ecm-control": [
+   "P",
+   "B",
+   "B",
+   "B",
+   "B",
+   "B"
+  ],
+  "ecm-data": [
+   "P",
+   "B",
+   "B",
+   "B",
+   "B",
+   "B"
+  ],
+  "acm-control": [
+   "P",
+   "B",
+   "B",
+   "B",
+   "P",
+   "B"
+  ],
+  "acm-data": [
+   "P",
+   "B",
+   "B",
+   "B",
+   "P",
+   "B"
+  ],
+  "endpoints": [
+   "P",
+   "B",
+   "P",
+   "B",
+   "P",
+   "B"
+  ],
+  "configfs-desenho": [
+   "P",
+   "B",
+   "B",
+   "B",
+   "P",
+   "B"
+  ],
+  "enumeracao": [
+   "B",
+   "B",
+   "B",
+   "B",
+   "B",
+   "B"
+  ]
+ },
+ "provas": {
+  "configfs_como_prova": false,
+  "enumeracao_como_prova": false,
+  "heranca_como_prova_73": false,
+  "sha256_evidencia": null,
+  "sintetico_como_prova": false
+ },
+ "referencia_66": {
+  "como_prova_73": false,
+  "drops_73": null,
+  "ecm_drops": 0,
+  "latencia_73_ms": null,
+  "somente_referencia": true,
+  "throughput_73": null
+ },
+ "status": "NAO-FLASHABLE",
+ "vbus_authorized": false
+}
