@@ -65,3 +65,90 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/*
+ * Display panel -- BLOCKED (series 0119-0122), status disabled.
+ *
+ * Vendor facts (kleaf-166-v2 rodin.dts, &dsi0): two O10 DSC panel
+ * candidates share the same wiring -- panel1@0
+ * "o10_42_02_0a_dsc_vdo,lcm" (reg 0, endpoint dsi_out) and panel2@1
+ * "o10_36_02_0b_dsc_vdo,lcm" (reg 1, endpoint dsi_out2); both
+ * pm-enable-gpios = <&pio 64 0>, reset-gpios = <&pio 41 0>,
+ * dvdd-gpios = <&pio 72 0>, mi,esd-err-irq-gpio = <&pio 122 0x2002>,
+ * vio18-supply = <&mt6368_vio28> (1.8 V), vibr30-supply =
+ * <&mt6368_vibr> (3.0 V), gate-ic = <4831>.  dsi0 itself is
+ * dsi@1420a000, compatible "mediatek,mt6899-dsi", GIC_SPI 488
+ * (0121).  Live 6.6 panel is 1220x2712 on DSI-1.
+ *
+ * Why disabled and why the phandles above are comments, not
+ * properties: 0119 (disp syscons mmsys0/mmsys1/ovlsys/hfrpsys),
+ * 0120 (mutex/ovl0-2l/dsc0 pipeline), 0121 (dsi0 clocks/phys/
+ * supplies) and 0122 (display gate) are PROPOSTO/BLOCKED -- no
+ * mt6899-dsi, mipi-dphy, disp pipeline, pio or mt6368 regulator
+ * driver is ported to 7.3 yet, so referencing those providers
+ * would not compile or would defer forever.  Only self-contained
+ * facts (compatible/reg/gate-ic/endpoint graph) are described.
+ *
+ * Flip to "okay" is BLOCKED until 0119-0122 land with drivers
+ * proven on the deivihome build and Deivison explicitly
+ * authorises hardware work.  NAO-FLASHABLE.
+ */
+/ {
+	soc {
+		dsi0: dsi@1420a000 {
+			compatible = "mediatek,mt6899-dsi";
+			reg = <0 0x1420a000 0 0x1000>;
+			interrupts = <GIC_SPI 488 IRQ_TYPE_LEVEL_HIGH>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			rodin_42_02_0a_dsc_vdo: panel1@0 {
+				compatible = "o10_42_02_0a_dsc_vdo,lcm";
+				reg = <0>;
+				gate-ic = <4831>;
+				status = "disabled";
+
+				port {
+					panel_in1: endpoint {
+						remote-endpoint = <&dsi_out>;
+					};
+				};
+			};
+
+			rodin_36_02_0b_dsc_vdo: panel2@1 {
+				compatible = "o10_36_02_0b_dsc_vdo,lcm";
+				reg = <1>;
+				gate-ic = <4831>;
+				status = "disabled";
+
+				port {
+					panel_in2: endpoint {
+						remote-endpoint = <&dsi_out2>;
+					};
+				};
+			};
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+
+					dsi_out: endpoint {
+						remote-endpoint = <&panel_in1>;
+					};
+				};
+
+				port@1 {
+					reg = <1>;
+
+					dsi_out2: endpoint {
+						remote-endpoint = <&panel_in2>;
+					};
+				};
+			};
+		};
+};
+};
