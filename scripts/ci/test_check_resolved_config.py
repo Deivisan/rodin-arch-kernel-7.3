@@ -93,6 +93,10 @@ CASOS = [
      {"resolvido": RESOLVIDO_OK + "lixo solto\n"}, 1, "malformada"),
     ("bootstrap gera sem volateis e passa",
      {"allowlist": None, "bootstrap": True}, 0, "BOOTSTRAP allowlist: 4"),
+    ("capability probe toolchain fora do snapshot passa",
+     {"resolvido": RESOLVIDO_OK + "CONFIG_ARM64_AS_HAS_MTE=y\n"
+      "CONFIG_LD_ORPHAN_WARN=y\nCONFIG_HAS_LTO_CLANG=y\n"},
+     0, "resolvido OK"),
     ("bootstrap nao perdoa deny",
      {"allowlist": None, "bootstrap": True,
       "resolvido": RESOLVIDO_OK + "CONFIG_KEXEC=y\n"},
