@@ -1,0 +1,18 @@
+# Baseline EXATA/ratchet das violacoes dt-validate no escopo rodin
+# (examples dos 60 bindings + mt6899-rodin.dtb, DT_SCHEMA_FILES=60).
+# Medido 2026-12-26 base 251dd3b + fase B integrada (60 bindings): examples limpos e DTB com
+# 3 violacoes apos corrigir schema (doc-validate/yamllint/style
+# verdes). Violacao NOVA = FAIL; violacao resolvida sem tirar daqui
+# = FAIL (ratchet so desce). Nao e mascaramento: cada linha tem dono
+# e prazo; corrigir schema/DTS com fonte, nunca afrouxar p/ passar.
+# - mt6685 #interrupt-cells: schema const 3 (convencao SPMI 3 celulas)
+#   vs DTS vendor 2 (consumidor RTC <0x9 0>); dono mfd/rtc, expira
+#   2027-01-31. Decidir com fonte antes de driver.
+# - mt6363 regulators: rails vendor isink-load/vio075/vrf09/vrfio18
+#   fora do regex do binding regulator upstream; dono mfd/regulator,
+#   expira 2027-01-31. Renomear no DTS ou estender upstream, com fonte.
+# - spi2 nodename: nome vendor spi2@ viola ^spi(@...)$ do schema;
+#   dono spi/DTS (checkers pinam spi2), expira 2027-01-31.
+main-pmic@4 (mediatek,mt6363): regulators@30: 'isink-load', 'vio075', 'vrf09', 'vrfio18' do not match any of the regexes: '^pinctrl-[0-9]+$', '^v(aux|m|rf-io|tref)18$', '^v(buck[1-7]|s[1-3])$', '^v(cn13|cn15|emc)$', '^va(12-1|12-2|15)$', '^vio(0p75|18)$', '^vrf(0p9|12|13|18)$', '^vsram-(apu|cpub|cpum|cpul|digrf|mdfe|modem)$', '^vufs(12|18)$'
+mt6685@9 (mediatek,mt6685): #interrupt-cells: 3 was expected
+spi2@11012800 (mediatek,mt6899-spi): $nodename:0: 'spi2@11012800' does not match '^spi(@.*|-([0-9]|[1-9][0-9]+))?$'

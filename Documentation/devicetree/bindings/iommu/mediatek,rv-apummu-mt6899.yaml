@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/iommu/mediatek,rv-apummu-mt6899.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 APU MMU root (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Vendor APU MMU root (apusys-apummu, mt6899-apu-root.dtsi).
+  NAO-FLASHABLE, HW=0: no IOMMU driver is ported for this
+  compatible and the node is status = "disabled", pinned
+  here so a DTS-only flip fails dtbs_check. #iommu-cells is
+  deliberately not defined: no consumer describes an IOMMU
+  specifier against this node, and inventing the cell count
+  would fake a provider. Only the properties already
+  described in the tree are defined.
+
+properties:
+  compatible:
+    const: mediatek,rv-apummu-mt6899
+
+  "#address-cells":
+    const: 2
+
+  "#size-cells":
+    const: 2
+
+  dma-ranges:
+    maxItems: 1
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - "#address-cells"
+  - "#size-cells"
+  - dma-ranges
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    apusys_apummu: apusys-apummu {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        compatible = "mediatek,rv-apummu-mt6899";
+        dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
+        status = "disabled";
+    };

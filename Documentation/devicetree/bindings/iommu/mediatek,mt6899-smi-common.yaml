@@ -30,7 +30,9 @@ properties:
     maxItems: 1
 
   mediatek,common-id:
+    $ref: /schemas/types.yaml#/definitions/uint32
     enum: [0, 1, 2]
+    description: SMI common block id (0 disp, 1 mdp, 2 sysram).
 
   status:
     const: disabled
@@ -45,9 +47,14 @@ additionalProperties: false
 
 examples:
   - |
-    smi_disp_common: smi-disp-comm@1e801000 {
-        compatible = "mediatek,mt6899-smi-common";
-        reg = <0x0 0x1e801000 0x0 0x1000>;
-        mediatek,common-id = <0>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        smi_disp_common: smi-disp-comm@1e801000 {
+            compatible = "mediatek,mt6899-smi-common";
+            reg = <0x0 0x1e801000 0x0 0x1000>;
+            mediatek,common-id = <0>;
+            status = "disabled";
+        };
     };

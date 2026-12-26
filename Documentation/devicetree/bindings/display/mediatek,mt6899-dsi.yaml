@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/mediatek,mt6899-dsi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 DSI host (rodin, disabled-only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Fail-closed contract for the rodin dsi@1420a000 node at base
+  0fadc99 (mt6899-rodin.dts, mt6899-rodin-display-ports-shape.dts).
+  No mt6899-dsi driver is ported to 7.3 and the mmsys clock gate
+  table, pio and mt6368 providers are not proven; therefore this
+  schema only admits status = "disabled". Flipping to "okay"
+  requires amending this binding together with the driver port,
+  provider proof and explicit hardware authorisation. HW0,
+  NAO-FLASHABLE.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-dsi
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+    description: GIC_SPI 488 in the rodin DTS.
+
+  clocks:
+    minItems: 3
+    maxItems: 3
+    description: engine, digital and hs (ports-shape form only).
+
+  clock-names:
+    items:
+      - const: engine
+      - const: digital
+      - const: hs
+
+  phys:
+    maxItems: 1
+
+  phy-names:
+    const: dphy
+
+  "#address-cells":
+    const: 1
+
+  "#size-cells":
+    const: 0
+
+  status:
+    const: disabled
+
+  ports:
+    type: object
+
+  panel1@0:
+    type: object
+
+  panel2@1:
+    type: object
+
+  panel@0:
+    type: object
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    dsi@1420a000 {
+        compatible = "mediatek,mt6899-dsi";
+        reg = <0 0x1420a000 0 0x1000>;
+        interrupts = <0 488 4>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+        status = "disabled";
+    };

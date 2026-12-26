@@ -58,10 +58,12 @@ properties:
   mediatek,mbox-count:
     const: 5
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
+  - status
   - reg
   - reg-names
   - interrupts

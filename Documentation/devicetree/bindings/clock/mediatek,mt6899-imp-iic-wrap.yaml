@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/clock/mediatek,mt6899-imp-iic-wrap.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 I2C main-clock wrap syscons (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Four vendor syscon clock providers (imp_iic_wrap_c/s/w/n,
+  mt6899-i2c-spi.dtsi) feeding the "main" clock of the described
+  I2C buses. NAO-FLASHABLE, HW=0: no driver is ported and every
+  node is status = "disabled"; the schema pins that
+  (status const disabled) so a DTS-only flip to "okay" fails
+  dtbs_check instead of silently waking a bus whose clock rate
+  was never measured. Enabling requires the provider driver,
+  measured rates and Deivison's explicit OK, in that order.
+  clocks/resets/power-domains are not described in the tree and
+  are deliberately not defined: unevaluatedProperties stays
+  false so vendor properties cannot be copied in silently.
+
+properties:
+  compatible:
+    items:
+      - enum:
+          - mediatek,mt6899-imp_iic_wrap_c
+          - mediatek,mt6899-imp_iic_wrap_s
+          - mediatek,mt6899-imp_iic_wrap_w
+          - mediatek,mt6899-imp_iic_wrap_n
+      - const: syscon
+
+  reg:
+    maxItems: 1
+
+  "#clock-cells":
+    const: 1
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - "#clock-cells"
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    imp_iic_wrap_s_clk: syscon@11d03000 {
+        compatible = "mediatek,mt6899-imp_iic_wrap_s", "syscon";
+        reg = <0 0x11d03000 0 0x1000>;
+        #clock-cells = <1>;
+        status = "disabled";
+    };

@@ -27,10 +27,12 @@ properties:
   reg:
     maxItems: 1
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
+  - status
   - reg
 
 unevaluatedProperties: false

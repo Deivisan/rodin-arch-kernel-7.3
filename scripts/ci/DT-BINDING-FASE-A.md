@@ -41,9 +41,10 @@ Verde da fase A **não** credita célula de binding como provada por
 `dt-validate` e não valida o DTB contra schema. Credita só: forma,
 conjunto e exceções sob controle, com mutante mordendo.
 
-## Fase B (upstream, dono do workflow/integrador)
+## Fase B (upstream) — implementada, ver DT-BINDING-FASE-B.md
 
-Pré-requisitos, nesta ordem, sem afrouxar schema:
+Job `dtbs-upstream` + `dt-binding-upstream.sh` (base `0fadc99`).
+Pré-requisitos originais, nesta ordem, sem afrouxar schema:
 
 1. Overlay copia `Documentation/devicetree/bindings/**` p/ a árvore
    pinada, colisão com arquivo upstream diferente = FAIL.

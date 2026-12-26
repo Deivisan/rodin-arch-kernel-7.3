@@ -1,0 +1,10 @@
+# Warnings upstream conhecidos do dt-mk-schema (fase B), conjunto EXATO:
+# warning novo ou obsoleto = FAIL (dt-binding-upstream.py warnings).
+# Motivo: compatible fallback/arm e compatible ja descrito upstream
+# tambem constam nos schemas locais (mali: arm,mali-valhall-csf e o
+# fallback do example/DT; audio: mediatek,mtk-btcvsd-snd e um dos nos
+# do binding local). dt-validate casa os dois schemas (mais estrito,
+# nao mascara). Revisar ate 2027-01-31: estreitar schema local p/
+# nao reivindicar compatible alheio ou documentar dono.
+Warning: Duplicate compatible "arm,mali-valhall-csf" found in schemas matching "$id":
+Warning: Duplicate compatible "mediatek,mtk-btcvsd-snd" found in schemas matching "$id":

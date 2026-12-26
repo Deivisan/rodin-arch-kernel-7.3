@@ -1,9 +1,8 @@
 #!/bin/bash
 # dt-binding fase A (pos-LTS 7.3) - NAO-FLASHABLE, HW=0.
 # Gate fail-closed de FORMA dos bindings versionados + mutantes.
-# NAO executa dt_binding_check/dtbs_check upstream: a arvore mini nao
-# recebe Documentation/ no overlay e o dtschema ainda nao esta pinado
-# com hash testado (fase B: scripts/ci/DT-BINDING-FASE-A.md). Verde
+# NAO executa dt_binding_check/dtbs_check upstream: isso e a fase B
+# (scripts/ci/dt-binding-upstream.sh, DT-BINDING-FASE-B.md). Verde
 # aqui prova forma/conjunto/excecoes, nao valida DTB contra schema.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -33,4 +32,29 @@ python3 -B scripts/ci/check-binding-shape.py \
 	--dts-dir arch/arm64/boot/dts/mediatek \
 	--coverage-out .dtbs-out/cobertura.txt
 test -s .dtbs-out/cobertura.txt
-echo "dt-binding fase A OK (mutantes vermelhos pelo motivo certo + forma)"
+# Fase B clusters (dedupe ondas34) + ratchet compatibles: mutantes
+# primeiro, checker depois; qualquer vermelho derruba o gate.
+for f in scripts/ci/check-providers-binding.py \
+	scripts/ci/check-conectividade-schemas.py \
+	scripts/ci/check-display-schemas.py \
+	scripts/ci/check-plataforma-schemas.py \
+	scripts/ci/check-rodin-compatible-ratchet.py \
+	scripts/ci/rodin-compatible-sem-schema.tsv; do
+	test -s "$f" || { echo "FAIL dt-binding fase B: ausente $f" >&2; exit 1; }
+done
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest \
+	tests.test_providers_binding \
+	tests.test_conectividade_schemas \
+	tests.test_plataforma_schemas \
+	tests.test_rodin_compatible_ratchet -v
+python3 -B scripts/ci/check-providers-binding.py \
+	--bindings-dir Documentation/devicetree/bindings \
+	--dts-dir arch/arm64/boot/dts/mediatek
+python3 -B scripts/ci/check-conectividade-schemas.py \
+	--bindings-dir Documentation/devicetree/bindings \
+	--dts-dir arch/arm64/boot/dts/mediatek
+python3 -B scripts/ci/check-display-schemas.py
+python3 -B scripts/ci/check-plataforma-schemas.py
+python3 -B scripts/ci/check-rodin-compatible-ratchet.py \
+	2>&1 | tee .dtbs-out/ratchet-compatibles.log
+echo "dt-binding fase A+B clusters OK (mutantes vermelhos + forma + ratchet)"

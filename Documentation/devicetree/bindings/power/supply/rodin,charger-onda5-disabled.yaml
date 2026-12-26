@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/power/supply/rodin,charger-onda5-disabled.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Rodin onda5 charger guard (disabled-only, all zero)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Guard node in mt6899-rodin-charger-onda5.dtsi: no I2C address
+  is claimed and every rodin,* value is pinned to 0, so no
+  charge, current, PD/PPS, OTG or JEITA path can be armed by a
+  DTS-only change. HW=0, NAO-FLASHABLE.
+
+properties:
+  compatible:
+    const: rodin,charger-onda5-disabled
+
+  rodin,charge-enable:
+    const: 0
+  rodin,input-current-limit-microamp:
+    const: 0
+  rodin,charge-current-microamp:
+    const: 0
+  rodin,charge-voltage-microvolt:
+    const: 0
+  rodin,precharge-current-microamp:
+    const: 0
+  rodin,termination-current-microamp:
+    const: 0
+  rodin,pd-enable:
+    const: 0
+  rodin,pps-enable:
+    const: 0
+  rodin,otg-enable:
+    const: 0
+  rodin,jeita-enable:
+    const: 0
+  rodin,authorizes-load:
+    const: 0
+  rodin,authorizes-flash:
+    const: 0
+  rodin,prova-hw:
+    const: 0
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - rodin,charge-enable
+  - rodin,input-current-limit-microamp
+  - rodin,charge-current-microamp
+  - rodin,charge-voltage-microvolt
+  - rodin,precharge-current-microamp
+  - rodin,termination-current-microamp
+  - rodin,pd-enable
+  - rodin,pps-enable
+  - rodin,otg-enable
+  - rodin,jeita-enable
+  - rodin,authorizes-load
+  - rodin,authorizes-flash
+  - rodin,prova-hw
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    charger-onda5 {
+        compatible = "rodin,charger-onda5-disabled";
+        rodin,charge-enable = <0>;
+        rodin,input-current-limit-microamp = <0>;
+        rodin,charge-current-microamp = <0>;
+        rodin,charge-voltage-microvolt = <0>;
+        rodin,precharge-current-microamp = <0>;
+        rodin,termination-current-microamp = <0>;
+        rodin,pd-enable = <0>;
+        rodin,pps-enable = <0>;
+        rodin,otg-enable = <0>;
+        rodin,jeita-enable = <0>;
+        rodin,authorizes-load = <0>;
+        rodin,authorizes-flash = <0>;
+        rodin,prova-hw = <0>;
+        status = "disabled";
+    };

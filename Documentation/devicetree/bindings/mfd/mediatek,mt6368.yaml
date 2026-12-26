@@ -47,8 +47,6 @@ properties:
       lane11 do vendor 1-cell <5> e segue nao verificada em
       hardware: gate de enable, nao fato.
 
-  interrupt-parent: true
-
   interrupt-controller: true
 
   "#interrupt-cells":
@@ -71,11 +69,12 @@ properties:
         type: object
         allOf:
           - $ref: /schemas/regulator/regulator.yaml#
-          - properties:
-              regulator-always-on: false
-              regulator-boot-on: false
-            patternProperties:
-              "^.*-supply$": false
+        properties:
+          regulator-always-on: false
+          regulator-boot-on: false
+        patternProperties:
+          "^.*-supply$": false
+        unevaluatedProperties: false
     unevaluatedProperties: false
 
 required:

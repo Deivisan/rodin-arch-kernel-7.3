@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/input/touchscreen/xiaomi,touch-spi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Xiaomi rodin SPI touch, dual-source Goodix/FocalTech (disabled-only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Single touch@0 SPI child (xiaomi,touch-spi) carrying both the
+  Goodix gt9916r set (mt6899-touch-goodix.dtsi) and the
+  FocalTech ft3683g second-source set
+  (mt6899-touch-focaltech.dtsi) at base 0fadc99. Which
+  controller is fitted is a runtime probe question, never a DT
+  guess. The shared INT line IRQ-storms on proven 6.6 hardware
+  (~135 IRQ/s), no driver is ported to 7.3 and gpio/supply
+  providers are absent, so this schema is disabled-only and
+  rejects "okay" (fail-closed) until root-cause, providers,
+  driver and explicit hardware authorisation. HW0.
+
+properties:
+  compatible:
+    const: xiaomi,touch-spi
+
+  reg:
+    const: 0
+
+  spi-max-frequency:
+    const: 15000000
+
+  goodix,iovdd-name:
+    const: iovdd
+
+  goodix,irq-flags:
+    const: 2
+
+  goodix,panel-max-x:
+    const: 121999
+
+  goodix,panel-max-y:
+    const: 271199
+
+  goodix,super-resolution-factor:
+    const: 100
+
+  goodix,panel-max-w:
+    const: 255
+
+  goodix,panel-max-p:
+    const: 4096
+
+  goodix,firmware-name:
+    const: goodix_firmware_rodin
+
+  goodix,config-name:
+    const: goodix_cfg_group_rodin
+
+  goodix,touch-expert-array:
+    minItems: 12
+    maxItems: 12
+
+  focaltech,iovdd-name:
+    const: iovdd_focal
+
+  focaltech,max-touch-number:
+    const: 10
+
+  focaltech,super-resolution-factors:
+    const: 100
+
+  focaltech,display-coords:
+    minItems: 4
+    maxItems: 4
+
+  focaltech,touch-range-array:
+    minItems: 5
+    maxItems: 5
+
+  focaltech,touch-def-array:
+    minItems: 4
+    maxItems: 4
+
+  focaltech,touch-expert-array:
+    minItems: 12
+    maxItems: 12
+
+  focaltech,support-fod:
+    const: 1
+
+  focaltech,fod-lx:
+    const: 505
+
+  focaltech,fod-ly:
+    const: 2339
+
+  focaltech,fod-x-size:
+    const: 210
+
+  focaltech,fod-y-size:
+    const: 210
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - spi-max-frequency
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    touch@0 {
+        compatible = "xiaomi,touch-spi";
+        reg = <0>;
+        spi-max-frequency = <15000000>;
+        status = "disabled";
+    };

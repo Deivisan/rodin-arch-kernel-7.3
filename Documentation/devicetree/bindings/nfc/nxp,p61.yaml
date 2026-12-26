@@ -30,10 +30,12 @@ properties:
   spi-max-frequency:
     const: 8000000
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
+  - status
   - reg
   - nxp,nfcc
   - spi-max-frequency

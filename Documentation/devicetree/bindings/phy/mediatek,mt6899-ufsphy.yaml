@@ -30,6 +30,7 @@ properties:
     const: 0
 
   mphy-ver:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
 
   status:
@@ -46,10 +47,15 @@ unevaluatedProperties: false
 
 examples:
   - |
-    ufsphy: ufsphy@112a0000 {
-        compatible = "mediatek,mt6899-ufsphy";
-        reg = <0 0x112a0000 0 0x10000>;
-        #phy-cells = <0>;
-        mphy-ver = <1>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        ufsphy: ufsphy@112a0000 {
+            compatible = "mediatek,mt6899-ufsphy";
+            reg = <0 0x112a0000 0 0x10000>;
+            #phy-cells = <0>;
+            mphy-ver = <1>;
+            status = "disabled";
+        };
     };

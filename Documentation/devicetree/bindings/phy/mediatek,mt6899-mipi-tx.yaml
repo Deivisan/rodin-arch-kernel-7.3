@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/phy/mediatek,mt6899-mipi-tx.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 MIPI TX D-PHY (rodin, disabled-only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  mipi-tx-config0@11e90000 and the second instance @11ea0000
+  (mt6899-mipi-dphy.dtsi, base 0fadc99). clk26m is not ported,
+  so clocks are deliberately absent and both instances must stay
+  disabled. This schema rejects status = "okay" (fail-closed);
+  enabling requires the PLL sequence port, provider proof and
+  explicit hardware authorisation. HW0, NAO-FLASHABLE.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-mipi-tx
+
+  reg:
+    maxItems: 1
+
+  "#clock-cells":
+    const: 0
+
+  "#phy-cells":
+    const: 0
+
+  clock-output-names:
+    enum:
+      - mipi_tx0_pll
+      - mipi_tx1_pll
+
+  dispsys-sel-offset:
+    items:
+      - const: 0x170
+      - const: 0x174
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - "#clock-cells"
+  - "#phy-cells"
+  - clock-output-names
+  - dispsys-sel-offset
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    mipi-tx-config0@11e90000 {
+        compatible = "mediatek,mt6899-mipi-tx";
+        reg = <0 0x11e90000 0 0x1000>;
+        #clock-cells = <0>;
+        #phy-cells = <0>;
+        clock-output-names = "mipi_tx0_pll";
+        dispsys-sel-offset = <0x170 0x174>;
+        status = "disabled";
+    };

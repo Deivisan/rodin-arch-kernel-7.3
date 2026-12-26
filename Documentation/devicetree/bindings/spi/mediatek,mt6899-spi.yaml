@@ -44,13 +44,21 @@ properties:
     maxItems: 1
 
   mediatek,pad-select:
-    const: 0
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    items:
+      - const: 0
+    description: |
+      Vendor pad selection per chip-select (tipo upstream
+      mediatek,spi-mt65xx uint32-array; aqui 1 celula 0 em
+      spi1/spi2, ausente em spi3).
 
   mediatek,reset-bit:
+    $ref: /schemas/types.yaml#/definitions/uint32
     enum: [16, 17]
     description: 17 on spi1, 16 on spi2; absent on spi3.
 
   mediatek,tickdly:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
     minItems: 2
     maxItems: 2
     description:
@@ -80,16 +88,21 @@ unevaluatedProperties: false
 
 examples:
   - |
-    spi1: spi@11011800 {
-        compatible = "mediatek,mt6899-spi";
-        mediatek,pad-select = <0>;
-        mediatek,reset-bit = <17>;
-        mediatek,tickdly = <20>, <0>;
-        reg = <0 0x11011800 0 0x100>,
-              <0 0x11036000 0 0x10>;
-        interrupts = <0 753 4>;
-        clock-source-type = "univpll";
-        #address-cells = <1>;
-        #size-cells = <0>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        spi1: spi@11011800 {
+            compatible = "mediatek,mt6899-spi";
+            mediatek,pad-select = <0>;
+            mediatek,reset-bit = <17>;
+            mediatek,tickdly = <20>, <0>;
+            reg = <0 0x11011800 0 0x100>,
+                  <0 0x11036000 0 0x10>;
+            interrupts = <0 753 4>;
+            clock-source-type = "univpll";
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "disabled";
+        };
     };

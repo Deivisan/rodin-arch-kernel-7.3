@@ -121,11 +121,20 @@ def check_binding(root, fails, warns):
     armed = ARMING_PROPS & set(props)
     if armed:
         fails.append(f"binding allows arming properties {sorted(armed)}")
-    compat = (props.get("compatible") or {}).get("enum")
+    # compatible: oneOf [enum dos seis, items audiosys+syscon] (o
+    # fallback syscon do DT/example; enum sozinho rejeitava o par).
+    oneof = (props.get("compatible") or {}).get("oneOf") or []
+    compat = next((e.get("enum") for e in oneof
+                   if isinstance(e, dict) and e.get("enum")), None)
+    pair = next(([i.get("const") for i in e.get("items") or []]
+                 for e in oneof
+                 if isinstance(e, dict) and e.get("items")), None)
     if set(compat or []) != COMPATIBLES or len(compat or []) != 6:
         fails.append(f"compatible enum {compat} != the six DTS "
                      "audio compatibles (extra/missing compatible "
                      "is a new audio surface, fail-closed)")
+    if pair != ["mediatek,mt6899-audiosys", "syscon"]:
+        fails.append(f"compatible pair {pair} != audiosys+syscon")
     status = props.get("status") or {}
     if status != {"const": "disabled"}:
         fails.append(f"status schema {status} is not const disabled")
@@ -174,9 +183,8 @@ def check_binding(root, fails, warns):
                 fails.append(f"example carries forbidden token {tok!r}")
     for ref in sorted(set(re.findall(r"\$ref:\s*(\S+)", text))):
         if ref.startswith("/schemas/"):
-            warns.append(f"unresolved $ref {ref} (meta-schemas not "
-                         "vendored; upstream dt_binding_check "
-                         "blocked on that, named not hidden)")
+            warns.append(f"$ref {ref} (resolvido na fase B pelo "
+                         "dt-binding-upstream; aqui so inventario)")
 
 
 def check_dts(root, fails):

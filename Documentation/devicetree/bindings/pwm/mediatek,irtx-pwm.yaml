@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/pwm/mediatek,irtx-pwm.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek IR transmitter PWM on rodin (disabled-only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  IR transmitter node in mt6899-sensors.dtsi (POCO X7 Pro, rodin).
+  Vendor pwm-ch is 0 on rodin (board override of the SoC value 1);
+  pinctrl groups and the pwm supply are omitted because their
+  providers are not ported, and pinctrl/supply/clock properties are
+  rejected by unevaluatedProperties: false. Disabled-only: nothing
+  may emit IR until the PWM provider is ported and measured.
+  HW=0, NAO-FLASHABLE.
+
+properties:
+  compatible:
+    const: mediatek,irtx-pwm
+
+  pwm-ch:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Vendor PWM channel selector, inert while disabled.
+
+  pwm-data-invert:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Vendor data-invert flag, inert while disabled.
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - pwm-ch
+  - pwm-data-invert
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    irtx_pwm: irtx-pwm {
+        compatible = "mediatek,irtx-pwm";
+        pwm-ch = <0>;
+        pwm-data-invert = <0>;
+        status = "disabled";
+    };

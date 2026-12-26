@@ -126,9 +126,9 @@ class AudioBindingTest(unittest.TestCase):
         self.assertTrue(self.fails())
 
     def test_extra_amp_compatible_fails(self):
-        self.mutate_binding("      - mediatek,snd-audio-dsp",
-                            "      - mediatek,snd-audio-dsp\n"
-                            "      - foursemi,fs19xx")
+        self.mutate_binding("          - mediatek,snd-audio-dsp",
+                            "          - mediatek,snd-audio-dsp\n"
+                            "          - foursemi,fs19xx")
         self.assertTrue(self.fails())
 
     def test_dai_link_property_fails(self):

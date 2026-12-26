@@ -42,26 +42,89 @@ properties:
       scripts/check-rodin-pinctrl-binding-dt.py pins these
       consts to the DT and to the driver base table.
     items:
-      - const: [0, 0x10005000, 0, 0x1000]
-      - const: [0, 0x11b30000, 0, 0x1000]
-      - const: [0, 0x11b40000, 0, 0x1000]
-      - const: [0, 0x11b50000, 0, 0x1000]
-      - const: [0, 0x11c30000, 0, 0x1000]
-      - const: [0, 0x11d40000, 0, 0x1000]
-      - const: [0, 0x11d50000, 0, 0x1000]
-      - const: [0, 0x11d60000, 0, 0x1000]
-      - const: [0, 0x11d70000, 0, 0x1000]
-      - const: [0, 0x11e10000, 0, 0x1000]
-      - const: [0, 0x11e20000, 0, 0x1000]
-      - const: [0, 0x11e50000, 0, 0x1000]
-      - const: [0, 0x11eb0000, 0, 0x1000]
-      - const: [0, 0x11f20000, 0, 0x1000]
-      - const: [0, 0x11f50000, 0, 0x1000]
-      - const: [0, 0x11f60000, 0, 0x1000]
+      oneOf:
+        - items:
+            - const: 0
+            - const: 0x10005000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11b30000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11b40000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11b50000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11c30000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11d40000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11d50000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11d60000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11d70000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11e10000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11e20000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11e50000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11eb0000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11f20000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11f50000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x11f60000
+            - const: 0
+            - const: 0x1000
 
   reg-names:
-    minItems: 16
-    maxItems: 16
     items:
       - const: gpio
       - const: iocfg_rt1
@@ -139,9 +202,12 @@ patternProperties:
       compatible:
         const: mediatek,gpio
       reg:
-        maxItems: 1
         items:
-          - const: [0, 0x10005000, 0, 0x1000]
+          - items:
+              - const: 0
+              - const: 0x10005000
+              - const: 0
+              - const: 0x1000
       status:
         const: disabled
     required:
@@ -167,35 +233,40 @@ unevaluatedProperties: false
 
 examples:
   - |
-    #include <dt-bindings/pinctrl/mt6899-pinfunc.h>
-
-    pio: pinctrl@10005000 {
-        compatible = "mediatek,mt6899-pinctrl";
-        reg = <0 0x10005000 0 0x1000>, <0 0x11b30000 0 0x1000>,
-              <0 0x11b40000 0 0x1000>, <0 0x11b50000 0 0x1000>,
-              <0 0x11c30000 0 0x1000>, <0 0x11d40000 0 0x1000>,
-              <0 0x11d50000 0 0x1000>, <0 0x11d60000 0 0x1000>,
-              <0 0x11d70000 0 0x1000>, <0 0x11e10000 0 0x1000>,
-              <0 0x11e20000 0 0x1000>, <0 0x11e50000 0 0x1000>,
-              <0 0x11eb0000 0 0x1000>, <0 0x11f20000 0 0x1000>,
-              <0 0x11f50000 0 0x1000>, <0 0x11f60000 0 0x1000>;
+    soc {
         #address-cells = <2>;
         #size-cells = <2>;
-        reg-names = "gpio", "iocfg_rt1", "iocfg_rt2",
-                    "iocfg_rt3", "iocfg_rb", "iocfg_bl",
-                    "iocfg_bm1", "iocfg_br", "iocfg_bm2",
-                    "iocfg_lm1", "iocfg_lm2", "iocfg_lm3",
-                    "iocfg_lb", "iocfg_tl", "iocfg_tm1",
-                    "iocfg_tm2";
-        gpio-controller;
-        #gpio-cells = <2>;
-        gpio-ranges = <&pio 0 0 235>;
-        interrupt-controller;
-        #interrupt-cells = <2>;
-        status = "disabled";
 
-        uart0-pins {
-            pinmux = <PINMUX_GPIO207__FUNC_UTXD0>,
-                     <PINMUX_GPIO208__FUNC_URXD0>;
+        #include <dt-bindings/pinctrl/mt6899-pinfunc.h>
+
+        pio: pinctrl@10005000 {
+            compatible = "mediatek,mt6899-pinctrl";
+            reg = <0 0x10005000 0 0x1000>, <0 0x11b30000 0 0x1000>,
+                  <0 0x11b40000 0 0x1000>, <0 0x11b50000 0 0x1000>,
+                  <0 0x11c30000 0 0x1000>, <0 0x11d40000 0 0x1000>,
+                  <0 0x11d50000 0 0x1000>, <0 0x11d60000 0 0x1000>,
+                  <0 0x11d70000 0 0x1000>, <0 0x11e10000 0 0x1000>,
+                  <0 0x11e20000 0 0x1000>, <0 0x11e50000 0 0x1000>,
+                  <0 0x11eb0000 0 0x1000>, <0 0x11f20000 0 0x1000>,
+                  <0 0x11f50000 0 0x1000>, <0 0x11f60000 0 0x1000>;
+            #address-cells = <2>;
+            #size-cells = <2>;
+            reg-names = "gpio", "iocfg_rt1", "iocfg_rt2",
+                        "iocfg_rt3", "iocfg_rb", "iocfg_bl",
+                        "iocfg_bm1", "iocfg_br", "iocfg_bm2",
+                        "iocfg_lm1", "iocfg_lm2", "iocfg_lm3",
+                        "iocfg_lb", "iocfg_tl", "iocfg_tm1",
+                        "iocfg_tm2";
+            gpio-controller;
+            #gpio-cells = <2>;
+            gpio-ranges = <&pio 0 0 235>;
+            interrupt-controller;
+            #interrupt-cells = <2>;
+            status = "disabled";
+
+            uart0-pins {
+                pinmux = <PINMUX_GPIO207__FUNC_UTXD0>,
+                         <PINMUX_GPIO208__FUNC_URXD0>;
+            };
         };
     };

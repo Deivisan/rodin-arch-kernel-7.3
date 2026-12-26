@@ -54,13 +54,18 @@ additionalProperties: false
 
 examples:
   - |
-    thermal-sensor@10315000 {
-        compatible = "mediatek,mt6899-lvts";
-        #thermal-sensor-cells = <1>;
-        reg = <0 0x10315000 0 0x1000>,
-              <0 0x10316000 0 0x1000>,
-              <0 0x19004000 0 0x1000>,
-              <0 0x13ff0000 0 0x1000>;
-        interrupts = <0 892 4>, <0 893 4>, <0 290 4>, <0 656 4>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        thermal-sensor@10315000 {
+            compatible = "mediatek,mt6899-lvts";
+            #thermal-sensor-cells = <1>;
+            reg = <0 0x10315000 0 0x1000>,
+                  <0 0x10316000 0 0x1000>,
+                  <0 0x19004000 0 0x1000>,
+                  <0 0x13ff0000 0 0x1000>;
+            interrupts = <0 892 4>, <0 893 4>, <0 290 4>, <0 656 4>;
+            status = "disabled";
+        };
     };

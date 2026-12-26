@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+# Ratchet de cobertura de compatibles (fase B prep) - NAO-FLASHABLE, HW=0.
+# Baseline exata dos compatibles em 1a posicao no DTB alvo sem schema
+# local (scripts/ci/rodin-compatible-sem-schema.tsv, base 251dd3b+faseB
+# 60 bindings: 29 = 9 upstream pinado + 6 generico + 14 rodin-novo;
+# 88 casados de 117 em 1a posicao).
+# Cobertura so sobe: compatible novo sem schema = FAIL; cobrir/remover
+# um da baseline sem apagar a linha = FAIL (obsoleta); piso de casados
+# no cabecalho tem de igualar o medido (subir cobertura exige subir o
+# piso no mesmo commit; baixar piso nao esconde nada, baseline e exata).
+# Parser com fronteira de palavra: regulator-compatible NAO e compatible
+# (a regex antiga inflava sem-schema de 73 p/ 125 com os VA* do mt6363).
+import argparse
+import pathlib
+import re
+import sys
+
+import yaml
+
+CATEGORIAS = {"upstream", "generico", "rodin-novo"}
+COMPAT_RE = re.compile(r'(?<![-\w])compatible\s*=\s*"([^"]+)"')
+
+
+def dts_first(root):
+    dts = root / "arch/arm64/boot/dts/mediatek"
+    files = sorted(dts.glob("mt6899*.dtsi")) + [dts / "mt6899-rodin.dts"]
+    found = []
+    for f in files:
+        if not f.is_file():
+            raise SystemExit(f"FAIL ratchet: ausente {f}")
+        found += COMPAT_RE.findall(f.read_text(errors="strict"))
+    return set(found)
+
+
+def collect(node, vals):
+    # Qualquer chave compatible aninhada (filhos: mt6375-chg, gpio...).
+    if isinstance(node, dict):
+        if "compatible" in node:
+            sub = []
+            _const_enum(node["compatible"], sub)
+            vals += sub
+        for v in node.values():
+            collect(v, vals)
+    elif isinstance(node, list):
+        for v in node:
+            collect(v, vals)
+
+
+def _const_enum(node, vals):
+    if isinstance(node, dict):
+        if isinstance(node.get("const"), str):
+            vals.append(node["const"])
+        vals += [v for v in node.get("enum", []) if isinstance(v, str)]
+        for v in node.values():
+            _const_enum(v, vals)
+    elif isinstance(node, list):
+        for v in node:
+            _const_enum(v, vals)
+
+
+def schema_compats(root):
+    bind = root / "Documentation/devicetree/bindings"
+    vals = set()
+    for f in sorted(bind.rglob("*.yaml")):
+        data = yaml.safe_load(f.read_text())
+        if isinstance(data, dict):
+            got = []
+            collect({k: v for k, v in data.items() if k != "examples"}, got)
+            vals.update(got)
+    return vals
+
+
+def load_baseline(path):
+    piso, rows, problems = None, {}, []
+    for raw in pathlib.Path(path).read_text().splitlines():
+        line = raw.strip()
+        if line.startswith("# cobertura-minima-casados:"):
+            piso = int(line.split(":", 1)[1])
+        elif line and not line.startswith("#"):
+            parts = line.split("\t")
+            if len(parts) != 3 or parts[1] not in CATEGORIAS:
+                problems.append(f"baseline malformada: {raw!r}")
+            elif parts[0] in rows:
+                problems.append(f"baseline duplicada: {parts[0]}")
+            else:
+                rows[parts[0]] = (parts[1], parts[2])
+    if piso is None:
+        problems.append("baseline sem piso cobertura-minima-casados")
+    return piso, rows, problems
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--baseline",
+                    default="scripts/ci/rodin-compatible-sem-schema.tsv")
+    args = ap.parse_args(argv)
+    root = pathlib.Path(args.root)
+    base = pathlib.Path(args.baseline)
+    if not base.is_absolute():
+        base = root / base
+    piso, rows, problems = load_baseline(base)
+    first, covered = dts_first(root), schema_compats(root)
+    sem, casados = first - covered, first & covered
+    for c in sorted(sem - set(rows)):
+        problems.append(f"novo compatible sem schema fora da baseline: {c} "
+                        "(escrever schema ou declarar na baseline c/ categoria)")
+    for c in sorted(set(rows) - sem):
+        problems.append(f"baseline obsoleta (coberto/removido, apagar linha): {c}")
+    if piso is not None and len(casados) != piso:
+        problems.append(f"piso casados {piso} != medido {len(casados)} "
+                        "(cobertura subiu: subir piso; caiu: regressao)")
+    print(f"ratchet compatibles: 1a-posicao={len(first)} casados={len(casados)} "
+          f"sem-schema={len(sem)} baseline={len(rows)}")
+    if problems:
+        for p in problems:
+            print(f"FAIL {p}", file=sys.stderr)
+        return 1
+    print("ratchet compatibles OK (cobertura nao caiu, baseline exata)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

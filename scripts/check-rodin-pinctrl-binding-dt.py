@@ -6,7 +6,11 @@ NAO-FLASHABLE, HW=0. Furo na base 895d88a: o binding aceitava qualquer
 #address/#size-cells opcionais e status livre, e o exemplo usava reg
 1-cell divergente do DT 2-cell -- mutacao em qualquer um dos tres
 lados (binding/DT/driver) passava verde. Este checker amarra os tres:
-  - binding: reg items const [0,addr,0,0x1000] x16, reg-names const
+  - binding: reg items oneOf de entradas const por celula
+    [0,addr,0,0x1000] x16 na ordem (forma valida no meta-schema
+    cell.yaml do dtschema; const de lista por entrada e invalido e
+    o schema sozinho nao ordena o oneOf -- a ordem e pinada aqui
+    contra DT e driver), reg-names const
     na ordem, status const disabled, required com #address/#size-cells
     e status, unevaluatedProperties false (mediatek,eint fora);
   - DT (mt6899.dtsi pio + pinmux/gpio-eint): reg/reg-names identicos,
@@ -58,14 +62,20 @@ def check_root(root):
               "#interrupt-cells", "#address-cells", "#size-cells", "status"):
         if k not in req:
             errs.append(f"binding: required sem {k}")
-    reg_items = (props.get("reg") or {}).get("items") or []
+    reg_items = ((props.get("reg") or {}).get("items") or {})
+    oneof = reg_items.get("oneOf") if isinstance(reg_items, dict) else None
+    bind_regs = []
+    if isinstance(oneof, list):
+        for entry in oneof:
+            cells = (entry or {}).get("items") or []
+            bind_regs.append([c.get("const") for c in cells
+                              if isinstance(c, dict)])
     names_items = (props.get("reg-names") or {}).get("items") or []
-    bind_regs = [i.get("const") for i in reg_items if isinstance(i, dict)]
     bind_names = [i.get("const") for i in names_items if isinstance(i, dict)]
     if len(bind_regs) != 16 or any(
             not (isinstance(r, list) and len(r) == 4 and r[0] == 0
                  and r[2] == 0 and r[3] == 0x1000) for r in bind_regs):
-        errs.append(f"binding: reg items const != 16x [0,addr,0,0x1000]: {bind_regs}")
+        errs.append(f"binding: reg items oneOf const != 16x [0,addr,0,0x1000]: {bind_regs}")
     if len(bind_names) != 16 or len(set(bind_names)) != 16:
         errs.append(f"binding: reg-names const != 16 unicos: {bind_names}")
     # exemplo tem que ser 2-cell como o DT (reg 1-cell era o furo)

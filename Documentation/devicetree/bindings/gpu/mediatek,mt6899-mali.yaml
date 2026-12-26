@@ -63,12 +63,14 @@ properties:
     maxItems: 1
 
   l2-hash-values:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
     items:
       - const: 0xb
       - const: 0xe
       - const: 0x0
 
   system-coherency:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
 
   status:

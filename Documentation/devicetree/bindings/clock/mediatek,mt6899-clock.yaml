@@ -36,8 +36,6 @@ properties:
     const: disabled
 
   clock-output-names:
-    minItems: 11
-    maxItems: 11
     items:
       - const: apll2
       - const: apll1
@@ -105,24 +103,29 @@ additionalProperties: false
 
 examples:
   - |
-    #include <dt-bindings/clock/mt6899-clk.h>
-    hw_ccf: syscon@10320000 {
-        compatible = "syscon";
-        reg = <0x0 0x10320000 0x0 0x1000>;
-    };
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
 
-    apmixedsys: clock-controller@1000c000 {
-        compatible = "mediatek,mt6899-apmixedsys";
-        reg = <0x0 0x1000c000 0x0 0x1000>;
-        #clock-cells = <1>;
-        mediatek,hardware-voter = <&hw_ccf>;
-        status = "disabled";
-    };
+        #include <dt-bindings/clock/mt6899-clk.h>
+        hw_ccf: syscon@10320000 {
+            compatible = "syscon";
+            reg = <0x0 0x10320000 0x0 0x1000>;
+        };
 
-    topckgen: clock-controller@10000000 {
-        compatible = "mediatek,mt6899-topckgen";
-        reg = <0x0 0x10000000 0x0 0x1000>;
-        #clock-cells = <1>;
-        mediatek,hardware-voter = <&hw_ccf>;
-        status = "disabled";
+        apmixedsys: clock-controller@1000c000 {
+            compatible = "mediatek,mt6899-apmixedsys";
+            reg = <0x0 0x1000c000 0x0 0x1000>;
+            #clock-cells = <1>;
+            mediatek,hardware-voter = <&hw_ccf>;
+            status = "disabled";
+        };
+
+        topckgen: clock-controller@10000000 {
+            compatible = "mediatek,mt6899-topckgen";
+            reg = <0x0 0x10000000 0x0 0x1000>;
+            #clock-cells = <1>;
+            mediatek,hardware-voter = <&hw_ccf>;
+            status = "disabled";
+        };
     };

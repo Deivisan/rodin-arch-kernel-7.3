@@ -43,10 +43,12 @@ properties:
       - const: adlrd
       - const: qoftop
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
+  - status
   - reg
   - reg-names
   - interrupts

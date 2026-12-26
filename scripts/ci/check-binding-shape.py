@@ -146,7 +146,7 @@ def dts_first_compatibles(dts_dir):
     if rodin.is_file():
         files.append(rodin)
     for f in files:
-        for m in re.finditer(r'compatible\s*=\s*"([^"]+)"', f.read_text(errors="strict")):
+        for m in re.finditer(r'(?<![-\w])compatible\s*=\s*"([^"]+)"', f.read_text(errors="strict")):
             found.append(m.group(1))
     return found
 

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/power/supply/ti,bq25985.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: TI BQ25985 charge pump on rodin (disabled-only, address reservation)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Charge pump at I2C 0x6e in mt6899-charger-battery.dtsi.
+  No upstream driver/binding is claimed; the compatible only
+  reserves the address. No interrupts, supplies or charging
+  policy properties may appear. HW=0, NAO-FLASHABLE.
+
+properties:
+  compatible:
+    const: ti,bq25985
+
+  reg:
+    maxItems: 1
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    charge-pump@6e {
+        compatible = "ti,bq25985";
+        reg = <0x6e>;
+        status = "disabled";
+    };

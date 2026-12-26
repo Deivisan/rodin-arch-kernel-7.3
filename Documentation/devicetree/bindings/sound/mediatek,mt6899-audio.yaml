@@ -30,15 +30,20 @@ description: |
 
 properties:
   compatible:
-    enum:
-      - mediatek,mt6899-sound
-      - mediatek,mt6899-audiosys
-      - mediatek,audio_sram
-      - mediatek,mtk-btcvsd-snd
-      - mediatek,mt6899-mt6368-sound
-      - mediatek,snd-audio-dsp
+    oneOf:
+      - enum:
+          - mediatek,mt6899-sound
+          - mediatek,mt6899-audiosys
+          - mediatek,audio_sram
+          - mediatek,mtk-btcvsd-snd
+          - mediatek,mt6899-mt6368-sound
+          - mediatek,snd-audio-dsp
+      - items:
+          - const: mediatek,mt6899-audiosys
+          - const: syscon
 
   reg:
+    minItems: 1
     maxItems: 2
 
   interrupts:
@@ -141,18 +146,23 @@ unevaluatedProperties: false
 
 examples:
   - |
-    afe: mt6899-afe-pcm@11050000 {
-        compatible = "mediatek,mt6899-sound";
-        reg = <0 0x11050000 0 0x10000>;
-        interrupts = <0 701 4>;
+    soc {
         #address-cells = <2>;
         #size-cells = <2>;
-        status = "disabled";
 
-        afe_clk: syscon@11050000 {
-            compatible = "mediatek,mt6899-audiosys", "syscon";
-            reg = <0 0x11050000 0 0x1000>;
-            #clock-cells = <1>;
+        afe: mt6899-afe-pcm@11050000 {
+            compatible = "mediatek,mt6899-sound";
+            reg = <0 0x11050000 0 0x10000>;
+            interrupts = <0 701 4>;
+            #address-cells = <2>;
+            #size-cells = <2>;
             status = "disabled";
+
+            afe_clk: syscon@11050000 {
+                compatible = "mediatek,mt6899-audiosys", "syscon";
+                reg = <0 0x11050000 0 0x1000>;
+                #clock-cells = <1>;
+                status = "disabled";
+            };
         };
     };

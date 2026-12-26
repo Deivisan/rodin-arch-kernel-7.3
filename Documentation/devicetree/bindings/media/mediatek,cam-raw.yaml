@@ -40,10 +40,12 @@ properties:
   interrupts:
     maxItems: 1
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
+  - status
   - reg
   - reg-names
   - mediatek,cam-id

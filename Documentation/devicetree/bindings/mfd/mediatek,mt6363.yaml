@@ -35,8 +35,6 @@ properties:
       A celula peripheral do rodin (<4 0 4>) vem do vendor
       1-cell <4> e segue nao verificada: gate de enable.
 
-  interrupt-parent: true
-
   interrupt-controller: true
 
   "#interrupt-cells":

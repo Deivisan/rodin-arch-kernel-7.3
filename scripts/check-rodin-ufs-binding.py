@@ -91,6 +91,9 @@ def check_binding(text, compat, errs, name):
     # Exemplo nao pode inventar prop fora do schema (mini-instancia).
     props = set(re.findall(r'(?m)^  "?([\w#,-]+)"?:\s*$',
                            text.split("required:")[0]))
+    # #address/#size-cells sao do wrapper soc do exemplo (reg
+    # 2-cell, fase B), nao prop do no descrito.
+    props |= {"#address-cells", "#size-cells"}
     if len(ex) == 2:
         for prop in re.findall(r"(?m)^\s+([\w#,-]+)\s*=", ex[1]):
             if prop not in props:

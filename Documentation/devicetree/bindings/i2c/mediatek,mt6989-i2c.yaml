@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/i2c/mediatek,mt6989-i2c.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6989 I2C controller, vendor shape (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Vendor-compatible I2C buses described outside
+  mt6899-i2c-spi.dtsi: i2c3 (NFC, mt6899-nfc.dtsi) and
+  i2c11 (sensors, mt6899-sensors.dtsi). NAO-FLASHABLE,
+  HW=0: mediatek,mt6989-i2c is not in the upstream
+  i2c-mt65xx binding (v7.3) and no driver may bind these
+  nodes until the provider is proven; both nodes are
+  status = "disabled", pinned here so a DTS-only flip
+  fails dtbs_check. Unlike the mediatek,mt6899-i2c buses,
+  these vendor nodes describe no clocks/clock-names and
+  carry vendor clock-frequency (i2c3) or clock-div plus
+  scl/sda-gpio-id (i2c11); clocks are deliberately not
+  defined, so wiring them is a reviewed binding change,
+  never a silent DTS edit. Child devices carry their own
+  bindings, matched by compatible.
+
+allOf:
+  - $ref: /schemas/i2c/i2c-controller.yaml#
+
+properties:
+  compatible:
+    const: mediatek,mt6989-i2c
+
+  reg:
+    minItems: 2
+    maxItems: 2
+    description:
+      Controller window (0x1000) then DMA window (0x80),
+      in that order, as in both described buses.
+
+  interrupts:
+    maxItems: 1
+
+  clock-frequency:
+    const: 3400000
+    description: Vendor board value on i2c3, declared not measured.
+
+  clock-div:
+    const: 1
+    description: Vendor value on i2c11.
+
+  scl-gpio-id:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Vendor GPIO id on i2c11 (159), not a phandle.
+
+  sda-gpio-id:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Vendor GPIO id on i2c11 (160), not a phandle.
+
+  "#address-cells":
+    const: 1
+
+  "#size-cells":
+    const: 0
+
+  status:
+    const: disabled
+
+patternProperties:
+  "^[a-z0-9-]+@[0-9a-f]+$":
+    type: object
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - "#address-cells"
+  - "#size-cells"
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    i2c3: i2c@11f00000 {
+        compatible = "mediatek,mt6989-i2c";
+        reg = <0 0x11f00000 0 0x1000>,
+              <0 0x11300480 0 0x80>;
+        interrupts = <0 567 4>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+        clock-frequency = <3400000>;
+        status = "disabled";
+    };

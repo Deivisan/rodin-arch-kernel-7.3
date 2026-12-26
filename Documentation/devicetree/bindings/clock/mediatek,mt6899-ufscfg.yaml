@@ -44,16 +44,21 @@ unevaluatedProperties: false
 
 examples:
   - |
-    ufscfg_ao_clk: syscon@112b8000 {
-        compatible = "mediatek,mt6899-ufscfg_ao", "syscon";
-        reg = <0 0x112b8000 0 0x1000>;
-        #clock-cells = <1>;
-        status = "disabled";
-    };
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
 
-    ufscfg_pdn_clk: syscon@112bb000 {
-        compatible = "mediatek,mt6899-ufscfg_pdn", "syscon";
-        reg = <0 0x112bb000 0 0x1000>;
-        #clock-cells = <1>;
-        status = "disabled";
+        ufscfg_ao_clk: syscon@112b8000 {
+            compatible = "mediatek,mt6899-ufscfg_ao", "syscon";
+            reg = <0 0x112b8000 0 0x1000>;
+            #clock-cells = <1>;
+            status = "disabled";
+        };
+
+        ufscfg_pdn_clk: syscon@112bb000 {
+            compatible = "mediatek,mt6899-ufscfg_pdn", "syscon";
+            reg = <0 0x112bb000 0 0x1000>;
+            #clock-cells = <1>;
+            status = "disabled";
+        };
     };

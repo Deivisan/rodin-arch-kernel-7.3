@@ -3,10 +3,11 @@ name: ci-dtbs
 # Workflow INDEPENDENTE e paralelo ao ci-build (nao entra no
 # kernel-mini: nao precisa de clang/lld/QEMU nem compilar Image).
 # Jobs: dtb-real (DTS rodin compila em DTB com dtc/cpp do runner +
-# checker i2c-spi existente) e dtbs-check (dt-binding fase A:
-# forma/conjunto/excecoes dos 26 bindings + mutantes + cobertura,
-# scripts/ci/dt-binding-check.sh; NAO e dt_binding_check/dtbs_check
-# upstream, que e a fase B em scripts/ci/DT-BINDING-FASE-A.md).
+# checker i2c-spi existente), dtbs-check (dt-binding fase A:
+# forma/conjunto/excecoes dos 60 bindings + mutantes + cobertura) e
+# dtbs-upstream (fase B: dt_binding_check/dtbs_check upstream na
+# arvore pinada, escopo rodin, dtschema pinado com hash, baseline
+# ratchet + mutantes; scripts/ci/DT-BINDING-FASE-B.md).
 # push so na main, mesmo motivo do ci-guardas: push+PR no mesmo
 # commit duplicaria o run; branch sem PR roda via PR ou dispatch.
 on:
@@ -48,10 +49,8 @@ jobs:
           sudo apt-get install -y -qq device-tree-compiler cpp >/dev/null
           bash scripts/build-rodin-dtb.sh
   dtbs-check:
-    # dt-binding fase A pos-LTS: forma/conjunto/excecoes dos 26 bindings
-    # + mutantes + cobertura. NAO e dt_binding_check/dtbs_check upstream
-    # (overlay nao copia Documentation/ p/ arvore pinada; dtschema sem
-    # pin testado = fase B, scripts/ci/DT-BINDING-FASE-A.md).
+    # dt-binding fase A pos-LTS: forma/conjunto/excecoes dos 60 bindings
+    # + mutantes + cobertura (gate rapido; upstream e o dtbs-upstream).
     # NAO-FLASHABLE, HW=0: valida descricao, nao habilita no.
     runs-on: ubuntu-24.04 # pinado, igual aos demais jobs
     timeout-minutes: 10
@@ -79,3 +78,46 @@ jobs:
           path: |
             .dtbs-out/dt-binding.log
             .dtbs-out/cobertura.txt
+
+  dtbs-upstream:
+    # dt-binding fase B: overlay Documentation/bindings na arvore
+    # pinada (mesmo PIN do mini-build), dtschema+yamllint pinados
+    # com hash em venv, dt_binding_check DT_SCHEMA_FILES=60 +
+    # CHECK_DTBS=y so mt6899-rodin.dtb. Makefile upstream mascara
+    # rc (|| true): o script roda checkers direto, exige stamps e
+    # compara violacoes com baseline ratchet. NAO-FLASHABLE, HW=0.
+    runs-on: ubuntu-24.04 # pinado, igual aos demais jobs
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: dt-binding fase B upstream fail-closed (mutantes + baseline)
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 bc flex bison libssl-dev libelf-dev python3-venv >/dev/null
+          test -s scripts/ci/dt-binding-upstream.sh
+          test -s scripts/ci/requirements-dtbs.txt
+          LLVM_SUFFIX=-18 JOBS=4 bash scripts/ci/dt-binding-upstream.sh
+          test -s .dtbs-out/upstream/resumo.txt
+          test -s .dtbs-out/upstream/mt6899-rodin.dtb
+      - name: artifact logs+DTB+sha (prova fora do log)
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rodin-dt-binding-upstream-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            .dtbs-out/upstream/resumo.txt
+            .dtbs-out/upstream/dt_binding_check.log
+            .dtbs-out/upstream/dtbs_check.log
+            .dtbs-out/upstream/dt-validate-examples.log
+            .dtbs-out/upstream/dt-validate-dtb.log
+            .dtbs-out/upstream/pip-freeze.txt
+            .dtbs-out/upstream/schema-files.txt
+            .dtbs-out/upstream/cobertura.txt
+            .dtbs-out/upstream/mt6899-rodin.dtb
+            .dtbs-out/upstream/SHA256SUMS

@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/watchdog/mediatek,mt6899-wdt.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 watchdog (disabled-only, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Watchdog at 0x1c00b000 in mt6899.dtsi with mt6589-wdt/syscon/
+  simple-mfd fallbacks. No interrupts, clocks or timeout are
+  described; enabling it is a binding change with a driver and
+  HW proof. HW=0, NAO-FLASHABLE.
+
+properties:
+  compatible:
+    items:
+      - const: mediatek,mt6899-wdt
+      - const: mediatek,mt6589-wdt
+      - const: syscon
+      - const: simple-mfd
+
+  reg:
+    maxItems: 1
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    watchdog@1c00b000 {
+        compatible = "mediatek,mt6899-wdt", "mediatek,mt6589-wdt",
+                     "syscon", "simple-mfd";
+        reg = <0 0x1c00b000 0 0x100>;
+        status = "disabled";
+    };

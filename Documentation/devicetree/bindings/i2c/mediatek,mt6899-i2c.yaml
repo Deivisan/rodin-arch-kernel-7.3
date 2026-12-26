@@ -80,15 +80,20 @@ unevaluatedProperties: false
 
 examples:
   - |
-    i2c0: i2c@11d00000 {
-        compatible = "mediatek,mt6899-i2c";
-        reg = <0 0x11d00000 0 0x1000>,
-              <0 0x11300200 0 0x80>;
-        interrupts = <0 564 4>;
-        clocks = <&imp_iic_wrap_s_clk 1>, <&pericfg_ao_clk 38>;
-        clock-names = "main", "dma";
-        clock-div = <1>;
-        #address-cells = <1>;
-        #size-cells = <0>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        i2c0: i2c@11d00000 {
+            compatible = "mediatek,mt6899-i2c";
+            reg = <0 0x11d00000 0 0x1000>,
+                  <0 0x11300200 0 0x80>;
+            interrupts = <0 564 4>;
+            clocks = <&imp_iic_wrap_s_clk 1>, <&pericfg_ao_clk 38>;
+            clock-names = "main", "dma";
+            clock-div = <1>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "disabled";
+        };
     };

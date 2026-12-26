@@ -53,10 +53,15 @@ additionalProperties: false
 
 examples:
   - |
-    disp_iommu: iommu@1e816000 {
-        compatible = "mediatek,mt6899-disp-iommu";
-        reg = <0x0 0x1e816000 0x0 0x1000>;
-        interrupts = <0 672 4>;
-        #iommu-cells = <1>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        disp_iommu: iommu@1e816000 {
+            compatible = "mediatek,mt6899-disp-iommu";
+            reg = <0x0 0x1e816000 0x0 0x1000>;
+            interrupts = <0 672 4>;
+            #iommu-cells = <1>;
+            status = "disabled";
+        };
     };

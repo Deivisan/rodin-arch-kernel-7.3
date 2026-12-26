@@ -155,8 +155,9 @@ allOf:
         clocks:
           maxItems: 1
         ports:
+          properties:
+            port@0: true
           patternProperties:
-            "^port@0$": true
             "^port@[1-9][0-9]*$": false
           required:
             - port@0
@@ -195,51 +196,56 @@ additionalProperties: false
 
 examples:
   - |
-    disp_ovl0_2l: disp-ovl0-2l@14402000 {
-        compatible = "mediatek,mt6899-disp-ovl";
-        reg = <0x0 0x14402000 0x0 0x1000>;
-        interrupts = <0 679 4>;
-        clocks = <&ovlsys_config_clk 9>;
-        power-domains = <&hfrpsys 22>;
-        iommus = <&disp_iommu 1>, <&disp_iommu 0>;
-        mediatek,larb = <&smi_larb0 1>, <&smi_larb1 32>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
 
-        ports {
-            #address-cells = <1>;
-            #size-cells = <0>;
+        disp_ovl0_2l: disp-ovl0-2l@14402000 {
+            compatible = "mediatek,mt6899-disp-ovl";
+            reg = <0x0 0x14402000 0x0 0x1000>;
+            interrupts = <0 679 4>;
+            clocks = <&ovlsys_config_clk 9>;
+            power-domains = <&hfrpsys 22>;
+            iommus = <&disp_iommu 1>, <&disp_iommu 0>;
+            mediatek,larb = <&smi_larb0 1>, <&smi_larb1 32>;
+            status = "disabled";
 
-            port@0 {
-                reg = <0>;
-                ovl_out: endpoint {
-                    remote-endpoint = <&dsc_in>;
+            ports {
+                #address-cells = <1>;
+                #size-cells = <0>;
+
+                port@0 {
+                    reg = <0>;
+                    ovl_out: endpoint {
+                        remote-endpoint = <&dsc_in>;
+                    };
                 };
             };
         };
-    };
 
-    disp_dsc_wrap0: disp1-dsc-wrap0@14206000 {
-        compatible = "mediatek,mt6899-disp-dsc";
-        reg = <0x0 0x14206000 0x0 0x1000>;
-        interrupts = <0 481 4>;
-        clocks = <&dispsys1_config_clk 21>;
-        status = "disabled";
+        disp_dsc_wrap0: disp1-dsc-wrap0@14206000 {
+            compatible = "mediatek,mt6899-disp-dsc";
+            reg = <0x0 0x14206000 0x0 0x1000>;
+            interrupts = <0 481 4>;
+            clocks = <&dispsys1_config_clk 21>;
+            status = "disabled";
 
-        ports {
-            #address-cells = <1>;
-            #size-cells = <0>;
+            ports {
+                #address-cells = <1>;
+                #size-cells = <0>;
 
-            port@0 {
-                reg = <0>;
-                dsc_in: endpoint {
-                    remote-endpoint = <&ovl_out>;
+                port@0 {
+                    reg = <0>;
+                    dsc_in: endpoint {
+                        remote-endpoint = <&ovl_out>;
+                    };
                 };
-            };
 
-            port@1 {
-                reg = <1>;
-                dsc_out: endpoint {
-                    remote-endpoint = <&dsi_in>;
+                port@1 {
+                    reg = <1>;
+                    dsc_out: endpoint {
+                        remote-endpoint = <&dsi_in>;
+                    };
                 };
             };
         };

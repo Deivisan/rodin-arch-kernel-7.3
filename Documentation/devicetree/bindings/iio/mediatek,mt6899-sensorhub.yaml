@@ -25,10 +25,12 @@ properties:
   compatible:
     const: mediatek,mt6899-sensorhub
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
+  - status
 
 unevaluatedProperties: false
 

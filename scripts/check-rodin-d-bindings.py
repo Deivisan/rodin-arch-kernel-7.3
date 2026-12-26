@@ -203,8 +203,12 @@ def check_binding(rel, text, spec, errs):
     if (doc.get("properties") or {}).get("compatible", {}).get(
             "const") != compat:
         errs.append(f"{rel}: compatible const != {compat}")
-    if set(doc.get("required") or []) != want_props - {"status"}:
-        errs.append(f"{rel}: required != properties minus status")
+    # fase B: status const disabled + required (fail-closed forte)
+    if set(doc.get("required") or []) != want_props:
+        errs.append(f"{rel}: required != properties (status incluso)")
+    if (doc.get("properties") or {}).get("status", {}).get(
+            "const") != "disabled":
+        errs.append(f"{rel}: status nao e const disabled")
     for key, items in (("reg", reg_items), ("interrupts", irq_items)):
         if items is None:
             continue

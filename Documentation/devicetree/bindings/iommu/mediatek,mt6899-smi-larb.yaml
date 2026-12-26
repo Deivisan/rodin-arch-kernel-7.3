@@ -44,9 +44,14 @@ additionalProperties: false
 
 examples:
   - |
-    smi_larb0: smi-larb0@1440c000 {
-        compatible = "mediatek,mt6899-smi-larb";
-        reg = <0x0 0x1440c000 0x0 0x1000>;
-        mediatek,larb-id = <0>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        smi_larb0: smi-larb0@1440c000 {
+            compatible = "mediatek,mt6899-smi-larb";
+            reg = <0x0 0x1440c000 0x0 0x1000>;
+            mediatek,larb-id = <0>;
+            status = "disabled";
+        };
     };

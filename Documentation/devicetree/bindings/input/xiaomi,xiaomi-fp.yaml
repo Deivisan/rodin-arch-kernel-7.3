@@ -38,10 +38,12 @@ properties:
   power-type:
     const: 1
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
+  - status
   - reg
   - spi-max-frequency
   - netlink-event

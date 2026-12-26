@@ -55,7 +55,8 @@ properties:
       - const: seninf-dev2-irq
       - const: seninf-dev3-irq
 
-  status: true
+  status:
+    const: disabled
 
 patternProperties:
   "^seninf-csi@[0-9a-f]+$":
@@ -63,6 +64,7 @@ patternProperties:
 
 required:
   - compatible
+  - status
   - "#address-cells"
   - "#size-cells"
   - ranges

@@ -70,10 +70,15 @@ additionalProperties: false
 
 examples:
   - |
-    #include <dt-bindings/clock/mt6899-mmsys-clk.h>
-    dispsys_config_clk: syscon@14000000 {
-        compatible = "mediatek,mt6899-mmsys0", "syscon";
-        reg = <0x0 0x14000000 0x0 0x1000>;
-        #clock-cells = <1>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        #include <dt-bindings/clock/mt6899-mmsys-clk.h>
+        dispsys_config_clk: syscon@14000000 {
+            compatible = "mediatek,mt6899-mmsys0", "syscon";
+            reg = <0x0 0x14000000 0x0 0x1000>;
+            #clock-cells = <1>;
+            status = "disabled";
+        };
     };

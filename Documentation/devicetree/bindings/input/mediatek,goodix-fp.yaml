@@ -23,10 +23,12 @@ properties:
   compatible:
     const: mediatek,goodix-fp
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
+  - status
 
 unevaluatedProperties: false
 
