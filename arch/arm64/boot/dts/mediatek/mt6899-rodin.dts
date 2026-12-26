@@ -69,3 +69,6 @@
 &pio {
 	status = "disabled";
 };
+
+/* Pinmux groups (all inert: &pio disabled, no pinctrl-0 consumer). */
+#include "mt6899-pinmux.dtsi"

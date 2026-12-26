@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MT6899 (rodin) pinmux groups -- Linux 7.3 bring-up, NAO-FLASHABLE.
+ *
+ * Every group below sits under &pio, which stays status = "disabled"
+ * in mt6899.dtsi and again in mt6899-rodin.dts, and no node in this
+ * tree references any group via pinctrl-0.  The groups are therefore
+ * inert descriptions: nothing muxes a pin until the mt6899 pinctrl
+ * driver (pin/func table + EINT binding) is ported, a consumer node
+ * is flipped to "okay" with proof, and Deivison authorises hardware
+ * work.  Do not add pinctrl-0 references ahead of that.
+ *
+ * Pin/function pairs come from the vendor pinfunc table already in
+ * this tree (include/dt-bindings/pinctrl/mt6899-pinfunc.h, lane
+ * swarm/73-real-pinctrl-pinfunc).  Board assignments are only the
+ * ones corroborated by earlier lanes reading the vendor DTS on the
+ * deivihome, or the sole mux option the pinfunc table offers for a
+ * bus already described (disabled) by another lane:
+ *
+ *   spi1 touch      GPIO50-53  (lane 73-real-touch-goodix)
+ *   touch gpio      IRQ GPIO9, reset GPIO134, avdd GPIO73 (idem)
+ *   spi2 fingerprint GPIO11-14, IRQ GPIO8, reset GPIO60
+ *                   (lane 73-real-fingerprint)
+ *   spi3 eSE        GPIO27-30  (lane 73-real-nfc)
+ *   nfc gpio        IRQ GPIO37, VEN GPIO38, CLKREQ GPIO84 (idem)
+ *   i2c11           SCL GPIO159 / SDA GPIO160 (lane 73-real-sensors)
+ *   i2c0/3/5/6      sole SCL/SDA option in pinfunc for each bus
+ *                   (buses described disabled in 73-real-i2c-spi
+ *                   and 73-real-nfc)
+ *   uart0           GPIO207/208, sole AP UTXD0/URXD0 option in
+ *                   pinfunc; uart0 itself is NOT wired to this
+ *                   group yet -- earlycon relies on the bootloader
+ *                   mux until pinctrl is proven.
+ *   msdc2           GPIO78-83, sole MSDC2 option (mmc2 described
+ *                   disabled in 73-real-mmc-ufs)
+ *
+ * Deliberately omitted, fail-closed:
+ *   - bias / drive-strength / slew properties: vendor values not
+ *     measured; inventing them could fight a rail or an IRQ line
+ *     (touch GPIO9 INT is already stuck low in the 6.6 storm).
+ *   - i2c10 group: pinfunc offers two options (GPIO33/34 func1 and
+ *     GPIO157/158 func2) and no lane measured which one the board
+ *     uses for the charger/gauge bus.
+ *   - msdc1 group: GPIO73 is the touch avdd GPIO on this board, so
+ *     the MSDC1_CMD mux on the same pin must never be described as
+ *     available here.
+ *   - connsys ANTSEL: GPIO11-14 carry ANT_SEL18-21 as an alternate
+ *     function, but on rodin those pins are the fingerprint SPI2
+ *     bus; an ANTSEL group would double-claim them.
+ *   - spi0 group: no consumer described in the 7.3 tree yet.
+ */
+
+#include <dt-bindings/pinctrl/mt6899-pinfunc.h>
+
+&pio {
+	status = "disabled";
+
+	uart0_pins: uart0-pins {
+		pinmux = <PINMUX_GPIO207__FUNC_UTXD0>,
+			 <PINMUX_GPIO208__FUNC_URXD0>;
+	};
+
+	i2c0_pins: i2c0-pins {
+		pinmux = <PINMUX_GPIO137__FUNC_SCL0>,
+			 <PINMUX_GPIO138__FUNC_SDA0>;
+	};
+
+	i2c3_pins: i2c3-pins {
+		pinmux = <PINMUX_GPIO143__FUNC_SCL3>,
+			 <PINMUX_GPIO144__FUNC_SDA3>;
+	};
+
+	i2c5_pins: i2c5-pins {
+		pinmux = <PINMUX_GPIO147__FUNC_SCL5>,
+			 <PINMUX_GPIO148__FUNC_SDA5>;
+	};
+
+	i2c6_pins: i2c6-pins {
+		pinmux = <PINMUX_GPIO149__FUNC_SCL6>,
+			 <PINMUX_GPIO150__FUNC_SDA6>;
+	};
+
+	i2c11_pins: i2c11-pins {
+		pinmux = <PINMUX_GPIO159__FUNC_SCL11>,
+			 <PINMUX_GPIO160__FUNC_SDA11>;
+	};
+
+	spi1_touch_pins: spi1-touch-pins {
+		pinmux = <PINMUX_GPIO50__FUNC_SPI1_CLK>,
+			 <PINMUX_GPIO51__FUNC_SPI1_CSB>,
+			 <PINMUX_GPIO52__FUNC_SPI1_MI>,
+			 <PINMUX_GPIO53__FUNC_SPI1_MO>;
+	};
+
+	touch_gpio_pins: touch-gpio-pins {
+		pinmux = <PINMUX_GPIO9__FUNC_GPIO9>,
+			 <PINMUX_GPIO73__FUNC_GPIO73>,
+			 <PINMUX_GPIO134__FUNC_GPIO134>;
+	};
+
+	spi2_fingerprint_pins: spi2-fingerprint-pins {
+		pinmux = <PINMUX_GPIO11__FUNC_SPI2_CLK>,
+			 <PINMUX_GPIO12__FUNC_SPI2_CSB>,
+			 <PINMUX_GPIO13__FUNC_SPI2_MI>,
+			 <PINMUX_GPIO14__FUNC_SPI2_MO>;
+	};
+
+	fingerprint_gpio_pins: fingerprint-gpio-pins {
+		pinmux = <PINMUX_GPIO8__FUNC_GPIO8>,
+			 <PINMUX_GPIO60__FUNC_GPIO60>;
+	};
+
+	spi3_ese_pins: spi3-ese-pins {
+		pinmux = <PINMUX_GPIO27__FUNC_SPI3_CLK>,
+			 <PINMUX_GPIO28__FUNC_SPI3_CSB>,
+			 <PINMUX_GPIO29__FUNC_SPI3_MI>,
+			 <PINMUX_GPIO30__FUNC_SPI3_MO>;
+	};
+
+	nfc_gpio_pins: nfc-gpio-pins {
+		pinmux = <PINMUX_GPIO37__FUNC_GPIO37>,
+			 <PINMUX_GPIO38__FUNC_GPIO38>,
+			 <PINMUX_GPIO84__FUNC_GPIO84>;
+	};
+
+	msdc2_pins: msdc2-pins {
+		pinmux = <PINMUX_GPIO78__FUNC_MSDC2_CLK>,
+			 <PINMUX_GPIO79__FUNC_MSDC2_CMD>,
+			 <PINMUX_GPIO80__FUNC_MSDC2_DAT0>,
+			 <PINMUX_GPIO81__FUNC_MSDC2_DAT1>,
+			 <PINMUX_GPIO82__FUNC_MSDC2_DAT2>,
+			 <PINMUX_GPIO83__FUNC_MSDC2_DAT3>;
+	};
+};
