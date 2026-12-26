@@ -113,6 +113,7 @@ PCIE_MEDIATEK
 REQUIRED_OFF = frozenset("""
 DEVKMEM PROC_KCORE MODULE_FORCE_LOAD KGDB KDB PERF_EVENTS UPROBES
 FUNCTION_TRACER GPIO_SYSFS
+KUNIT UAPI_HEADER_TEST PCI_ENDPOINT
 """.split())
 # Valores escalares perigosos/errados p/ Arch HW=0.
 # PANIC_TIMEOUT<0: reboot imediato no panic. MODPROBE_PATH Android.
@@ -209,23 +210,6 @@ STORAGE-BUILTIN:BLK_DEV_SD=y@rodin_defconfig
 STORAGE-BUILTIN:MMC=y@rodin_defconfig
 STORAGE-BUILTIN:MMC_MTK=y@rodin_defconfig
 STORAGE-BUILTIN:SCSI_UFSHCD=y@rodin_defconfig
-TEST-IN-PROD:CLK_GATE_KUNIT_TEST=m@rodin_defconfig
-TEST-IN-PROD:CLK_KUNIT_TEST=m@rodin_defconfig
-TEST-IN-PROD:EXT4_KUNIT_TESTS=m@rodin_defconfig
-TEST-IN-PROD:FAT_KUNIT_TEST=m@rodin_defconfig
-TEST-IN-PROD:HID_KUNIT_TEST=m@rodin_defconfig
-TEST-IN-PROD:INPUT_KUNIT_TEST=m@rodin_defconfig
-TEST-IN-PROD:KUNIT=m@rodin_defconfig
-TEST-IN-PROD:KUNIT_EXAMPLE_TEST=m@rodin_defconfig
-TEST-IN-PROD:KUNIT_TEST=m@rodin_defconfig
-TEST-IN-PROD:NETDEV_ADDR_LIST_TEST=m@rodin_defconfig
-TEST-IN-PROD:PCI_ENDPOINT_TEST=m@rodin_defconfig
-TEST-IN-PROD:PCI_EPF_TEST=m@rodin_defconfig
-TEST-IN-PROD:REGMAP_KUNIT=m@rodin_defconfig
-TEST-IN-PROD:SND_SOC_TOPOLOGY_KUNIT_TEST=m@rodin_defconfig
-TEST-IN-PROD:SND_SOC_UTILS_KUNIT_TEST=m@rodin_defconfig
-TEST-IN-PROD:TIME_KUNIT_TEST=m@rodin_defconfig
-TEST-IN-PROD:UAPI_HEADER_TEST=y@rodin_defconfig
 """.split())
 
 SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.*)$")
