@@ -20,8 +20,25 @@
 # Always-on invariants (flip or not): exactly 25 consys reg windows in
 # vendor order matching the driver-data table, no overlap/zero size;
 # EMI layout sums (ro-bt+ro-gps+ro-wifi == ro, ro+rw+alignment ==
-# emi-size, alignment power of two, ppb inside the carveout); wifi/bt
-# GIC SPIs distinct; 6 FEM ids matching the C table; bt 7 reg windows.
+# emi-size, alignment power of two, ppb inside the carveout) and EMI
+# DTS properties identical to the C driver-data table; wifi/bt GIC
+# SPIs distinct; exactly the 6 FEM children, ids matching the C table
+# (any extra/reordered connfem child is drift); bt 7 reg windows;
+# Kconfig fragment has no default y/m and the Makefile fragment builds
+# only under CONFIG_MTK_CONNSYS_MT6899.
+#
+# Lane19 hardening (each was a demonstrated bypass of the first gate):
+# comments are stripped before any provider/status/banned-call scan,
+# so a comment cannot fake a provider; EVERY rodin.dts override block
+# for a label must pin status = "disabled" exactly once (a second
+# &wifi { status = "okay"; }; or /delete-property/ status; after the
+# pin is a flip, as is a duplicate status in the dtsi); provider
+# wiring itself (power-domains/clocks/resets/memory-region/
+# firmware-name/pinctrl-0, or a nonzero consys/wifi emi-addr) counts
+# as a flip, so it may only land together with the full provider set;
+# combo/wifi/bt symbols are scanned in every arch/arm64/configs file,
+# not just three; banned-call scan covers the *_relaxed/_nowait/
+# clk_prepare_enable/of_platform_populate variants and the header.
 #
 # Usage: check-rodin-connsys-disabled.py [tree-root]
 #   tree-root defaults to the parent of this script's directory.
@@ -34,6 +51,12 @@ DTSI = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
 RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 SCPSYS = "arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi"
 DRIVER_C = "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c"
+DRIVER_H = "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h"
+KCONFIG_FRAG = ("drivers/misc/mediatek/connectivity/"
+                "Kconfig.mt6899-connsys")
+MAKEFILE_FRAG = ("drivers/misc/mediatek/connectivity/"
+                 "Makefile.mt6899-connsys")
+CONFIGS_DIR = "arch/arm64/configs"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FRAG_COMBO = "arch/arm64/configs/rodin-73-connsys.config"
 FRAG_DRIVER = "arch/arm64/configs/rodin-73-connsys-driver.config"
@@ -62,12 +85,27 @@ PINNED_OFF = [
 FLIP_SYMBOLS = [
     "MTK_COMBO", "MTK_COMBO_CHIP_CONSYS_6899", "MTK_CONNSYS_MT6899",
     "CFG80211", "MAC80211", "BT", "WLAN_VENDOR_MEDIATEK",
-    "BT_HCIBTUSB_MTK", "BT_HCIUART",
+    "BT_HCIBTUSB_MTK", "BT_HCIUART", "BT_HCIBTUSB", "BT_HCIBTSDIO",
 ]
 CONFIG_FILES = [DEFCONFIG, FRAG_COMBO, FRAG_DRIVER]
-BANNED_CALLS = ["ioremap", "request_firmware", "clk_prepare",
-                "clk_enable", "pm_runtime", "request_irq",
-                "regulator_enable", "writel", "readl"]
+# Prefix patterns: clk_prepare_enable(), writel_relaxed(),
+# request_firmware_nowait(), ioremap_wc() etc. must not slip past a
+# scan for the plain names.  of_platform_populate() would instantiate
+# the wifi/connfem children the skeleton must leave alone.
+BANNED_CALLS = [r"ioremap\w*", r"request_firmware\w*",
+                r"clk_prepare\w*", r"clk_enable\w*",
+                r"pm_runtime\w*", r"(?:devm_)?request_irq\w*",
+                r"regulator_enable\w*", r"writel\w*", r"readl\w*",
+                r"__raw_(?:write|read)\w*",
+                r"of_platform_(?:default_)?populate"]
+# DTS property -> C EMI field, for the DTS<->driver-data cross-check.
+EMI_FIELDS = [("emi-size", "emi_size"), ("ro-bt-emi-size", "ro_bt_size"),
+              ("ro-gps-emi-size", "ro_gps_size"),
+              ("ro-wifi-emi-size", "ro_wifi_size"),
+              ("ro-emi-size", "ro_size"), ("rw-emi-size", "rw_size"),
+              ("emi-alignment", "alignment"),
+              ("emi-max-addr", "max_addr"),
+              ("ppb-emi-offset", "ppb_offset")]
 
 
 def read(root, rel, errors):
@@ -95,17 +133,80 @@ def node_block(text, header):
     return None
 
 
-def top_status(block):
-    """status of the node itself, not of a nested child."""
-    depth = 0
+def strip_comments(text):
+    """Drop /* */ and // comments: they must not fake a provider,
+    a status pin, or hide a banned call.  // is only stripped at a
+    token boundary so firmware-name = "mt6899/connsys.bin" survives.
+    """
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"(?m)(^|[\s;{}])//[^\n]*", r"\1", text)
+
+
+def top_statuses(block):
+    """Every status of the node itself (duplicates included)."""
+    out, depth = [], 0
     for line in block.splitlines():
-        stripped = line.strip()
         if depth == 0:
-            m = re.match(r'status\s*=\s*"([^"]+)"\s*;', stripped)
+            m = re.match(r'\s*status\s*=\s*"([^"]+)"\s*;', line)
             if m:
-                return m.group(1)
+                out.append(m.group(1))
         depth += line.count("{") - line.count("}")
-    return None
+    return out
+
+
+def top_level(block):
+    """Block text with nested child nodes removed, so a property on
+    wifi/connfem cannot pose as a consys provider (or vice versa)."""
+    out, depth = [], 0
+    for ch in block:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif depth == 0:
+            out.append(ch)
+    return "".join(out)
+
+
+def direct_children(block):
+    """[(name, body)] of the child nodes directly under block."""
+    children, depth, boundary, i = [], 0, 0, 0
+    while i < len(block):
+        ch = block[i]
+        if ch == "{":
+            if depth == 0:
+                header = block[boundary:i].strip()
+                name = header.rsplit(":", 1)[-1].strip()
+                name = name.split("@", 1)[0].strip()
+                body = node_block(block[boundary:], header + " {")
+                children.append((name, body if body is not None else ""))
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                boundary = i + 1
+        elif ch == ";" and depth == 0:
+            boundary = i + 1
+        i += 1
+    return children
+
+
+def override_blocks(text, label):
+    """Bodies of every &label { ... }; block, in file order.  DTS
+    merging makes the last one win, so checking only the first pin
+    is a bypass."""
+    out = []
+    for m in re.finditer(rf"&{label}(?![\w-])\s*\{{", text):
+        depth = 0
+        for k in range(m.end() - 1, len(text)):
+            if text[k] == "{":
+                depth += 1
+            elif text[k] == "}":
+                depth -= 1
+                if depth == 0:
+                    out.append(text[m.end():k])
+                    break
+    return out
 
 
 def regs_of(block):
@@ -121,13 +222,36 @@ def u32(block, prop):
 
 def check(root):
     errors = []
-    dtsi = read(root, DTSI, errors)
-    rodin = read(root, RODIN, errors)
-    scpsys = read(root, SCPSYS, errors)
-    c_src = read(root, DRIVER_C, errors)
+    dtsi = strip_comments(read(root, DTSI, errors))
+    rodin = strip_comments(read(root, RODIN, errors))
+    scpsys = strip_comments(read(root, SCPSYS, errors))
+    c_src = strip_comments(read(root, DRIVER_C, errors))
+    h_src = strip_comments(read(root, DRIVER_H, errors))
+    kconfig = read(root, KCONFIG_FRAG, errors)
+    makefile = read(root, MAKEFILE_FRAG, errors)
     configs = {rel: read(root, rel, errors) for rel in CONFIG_FILES}
     if errors:
         return errors
+    # A combo/wifi/bt symbol enabled in ANY config fragment (e.g.
+    # rodin-73-power-failclosed.config, seed-off.config) is a flip,
+    # not only in the three files that pin symbols off.
+    cfg_dir = root / CONFIGS_DIR
+    if cfg_dir.is_dir():
+        for cfg in sorted(cfg_dir.iterdir()):
+            if cfg.is_file() and (cfg.suffix == ".config"
+                                  or cfg.name == "rodin_defconfig"):
+                rel = f"{CONFIGS_DIR}/{cfg.name}"
+                configs.setdefault(rel, cfg.read_text())
+    # Build wiring must not bypass the config gate.
+    if re.search(r"(?m)^\s*default\s+[ym]\b", kconfig):
+        errors.append(f"{KCONFIG_FRAG}: default y/m would build the "
+                      f"skeleton without a config flip")
+    obj_lines = [ln.strip() for ln in makefile.splitlines()
+                 if ln.strip().startswith("obj-")]
+    if obj_lines != ["obj-$(CONFIG_MTK_CONNSYS_MT6899) "
+                     "+= mtk-connsys-mt6899.o"]:
+        errors.append(f"{MAKEFILE_FRAG}: builds outside "
+                      f"CONFIG_MTK_CONNSYS_MT6899: {obj_lines}")
 
     blocks = {}
     for label, header in NODES.items():
@@ -178,6 +302,13 @@ def check(root):
             errors.append("EMI ppb-emi-offset outside carveout")
         if emi["emi-max-addr"] < emi["emi-size"]:
             errors.append("EMI emi-max-addr < emi-size")
+        if align and emi["emi-size"] % align:
+            errors.append("EMI emi-size not a multiple of alignment")
+        for prop, field in EMI_FIELDS:
+            m = re.search(rf"\.{field} = (0x[0-9a-f]+)", c_src)
+            if not m or int(m.group(1), 16) != emi[prop]:
+                errors.append(f"EMI {prop} drifts from C table "
+                              f"(.{field})")
 
     w_emi = {p: u32(wifi, p) for p in
              ("emi-addr", "emi-size", "emi-alignment", "emi-max-addr")}
@@ -207,11 +338,16 @@ def check(root):
     if len(regs_of(bt.split("interrupts")[0])) != 7:
         errors.append("bt: expected 7 reg windows")
 
-    dts_fem = [(n, int(v), int(p)) for n, v, p in re.findall(
-        r"(\w+): \1 \{\s*vid = <(\d+)>;\s*pid = <(\d+)>;", connfem)]
+    # Every direct connfem child, whatever its property order: an
+    # extra child (epa-elna, a 7th FEM with pid before vid, ...) is
+    # drift, not something the vid/pid regex may silently skip.
+    fem_children = direct_children(connfem)
+    dts_fem = [(name, u32(body, "vid"), u32(body, "pid"))
+               for name, body in fem_children]
     c_fem = [(n, int(v), int(p)) for n, v, p in re.findall(
         r'\{\s*"([a-z0-9]+)",\s*(\d+),\s*(\d+)\s*\}', c_src)]
-    if dts_fem != c_fem or len(dts_fem) != 6:
+    if dts_fem != c_fem or len(dts_fem) != 6 \
+            or any(v is None or p is None for _, v, p in dts_fem):
         errors.append(f"connfem FEM ids drift from C table: "
                       f"dts={dts_fem} c={c_fem}")
     if len({(v, p) for _, v, p in dts_fem}) != len(dts_fem):
@@ -220,30 +356,68 @@ def check(root):
     # ---- flip detection -------------------------------------------------
     flips = []
     for label, block in blocks.items():
-        st = top_status(block)
-        if st != "disabled":
-            flips.append(f"{label} status={st!r} in {DTSI}")
+        sts = top_statuses(block)
+        if sts != ["disabled"]:
+            flips.append(f"{label} status={sts!r} in {DTSI} "
+                         f"(must be exactly one \"disabled\")")
     for label in NODES:
-        m = re.search(rf"&{label} \{{\s*status\s*=\s*\"([^\"]+)\"\s*;",
-                      rodin)
-        if not m:
+        overs = override_blocks(rodin, label)
+        if not overs:
             flips.append(f"&{label} override missing in {RODIN} "
                          f"(disabled pin removed)")
-        elif m.group(1) != "disabled":
-            flips.append(f"&{label} status={m.group(1)!r} in {RODIN}")
-    for name, _, _ in dts_fem:
-        child = node_block(connfem, f"{name}: {name} {{")
-        st = top_status(child) if child is not None else None
-        if st != "disabled":
-            flips.append(f"connfem child {name} status={st!r} "
+        for body in overs:
+            # Every override block must re-pin disabled exactly once:
+            # a later &wifi { status = "okay"; };, a
+            # /delete-property/ status; or a provider-only block
+            # after the pin would otherwise win DTS merging unseen.
+            if top_statuses(body) != ["disabled"]:
+                flips.append(f"&{label} override in {RODIN} does not "
+                             f"pin status=\"disabled\" exactly once: "
+                             f"{body.strip()[:60]!r}")
+    for name, body in fem_children:
+        sts = top_statuses(body)
+        if sts != ["disabled"]:
+            flips.append(f"connfem child {name} status={sts!r} "
                          f"(must be explicitly disabled)")
+    # Extra child nodes under consys/wifi/bt are new hardware
+    # descriptions; they count as a flip, not silent data.
+    consys_kids = [n for n, _ in direct_children(consys)]
+    if consys_kids != ["wifi", "connfem"]:
+        flips.append(f"consys children {consys_kids!r} "
+                     f"(expected wifi, connfem)")
+    for label, block in (("wifi", wifi), ("bt", bt)):
+        kids = [n for n, _ in direct_children(block)]
+        if kids:
+            flips.append(f"{label} children {kids!r} (expected none)")
+    # Provider wiring is part of the flip: it may only land together
+    # with the full provider set below, never piecemeal while the
+    # nodes claim to be disabled.  Top-level only, comments stripped.
+    wiring = {
+        "power-domains on consys":
+            re.search(r"power-domains\s*=", top_level(consys)),
+        "clocks on consys":
+            re.search(r"(?<![\w-])clocks\s*=", top_level(consys)),
+        "resets on consys":
+            re.search(r"(?<![\w-])resets\s*=", top_level(consys)),
+        "memory-region on consys":
+            re.search(r"memory-region\s*=", top_level(consys)),
+        "firmware-name on consys/wifi/bt":
+            any(re.search(r"firmware-name\s*=", top_level(b))
+                for b in (consys, wifi, bt)),
+        "pinctrl-0 on connfem":
+            re.search(r"pinctrl-[0-9]+\s*=", top_level(connfem)),
+        "nonzero consys emi-addr": (emi.get("emi-addr") or 0) != 0,
+        "nonzero wifi emi-addr": (w_emi.get("emi-addr") or 0) != 0,
+    }
+    flips += [f"provider wiring: {name}"
+              for name, present in wiring.items() if present]
 
     for sym, rel in PINNED_OFF:
         if f"# CONFIG_{sym} is not set" not in configs[rel]:
             flips.append(f"CONFIG_{sym} not pinned off in {rel}")
     for rel, text in configs.items():
         for sym in FLIP_SYMBOLS:
-            if re.search(rf"^CONFIG_{sym}=[ym]$", text, re.M):
+            if re.search(rf"^CONFIG_{sym}=[ym]\s*$", text, re.M):
                 flips.append(f"CONFIG_{sym} enabled in {rel}")
 
     if not flips:
@@ -252,8 +426,9 @@ def check(root):
             errors.append("probe no longer refuses with -EOPNOTSUPP "
                           "while nodes/config stay disabled")
         for banned in BANNED_CALLS:
-            if banned + "(" in c_src:
-                errors.append(f"driver calls {banned}() while "
+            m = re.search(rf"\b{banned}\s*\(", c_src + h_src)
+            if m:
+                errors.append(f"driver calls {m.group(0)}...) while "
                               f"fail-closed")
         return errors
 
@@ -261,20 +436,18 @@ def check(root):
     scpsys_block = node_block(scpsys, "scpsys: power-controller@1c001000 {")
     providers = {
         "power-domains (scpsys CONN) on consys":
-            re.search(r"power-domains\s*=", consys),
+            wiring["power-domains on consys"],
         "scpsys controller enabled":
             scpsys_block is not None
-            and top_status(scpsys_block) == "okay",
-        "clocks on consys": re.search(r"(?<![\w-])clocks\s*=", consys),
-        "resets on consys": re.search(r"(?<![\w-])resets\s*=", consys),
-        "ANTSEL pinctrl-0 on connfem":
-            re.search(r"pinctrl-0\s*=", connfem),
+            and top_statuses(scpsys_block) == ["okay"],
+        "clocks on consys": wiring["clocks on consys"],
+        "resets on consys": wiring["resets on consys"],
+        "ANTSEL pinctrl-0 on connfem": wiring["pinctrl-0 on connfem"],
         "firmware-name on consys/wifi/bt":
-            any(re.search(r"firmware-name\s*=", b)
-                for b in (consys, wifi, bt)),
+            wiring["firmware-name on consys/wifi/bt"],
         "real EMI carveout (memory-region or emi-addr != 0)":
-            re.search(r"memory-region\s*=", consys)
-            or (emi.get("emi-addr") or 0) != 0,
+            wiring["memory-region on consys"]
+            or wiring["nonzero consys emi-addr"],
         "probe beyond validate-and-refuse":
             "return -EOPNOTSUPP" not in c_src,
     }

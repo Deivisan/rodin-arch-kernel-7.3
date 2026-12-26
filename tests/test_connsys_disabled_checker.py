@@ -25,8 +25,13 @@ FILES = [
     "arch/arm64/configs/rodin_defconfig",
     "arch/arm64/configs/rodin-73-connsys.config",
     "arch/arm64/configs/rodin-73-connsys-driver.config",
+    "arch/arm64/configs/rodin-73-power-failclosed.config",
+    "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h",
+    "drivers/misc/mediatek/connectivity/Kconfig.mt6899-connsys",
+    "drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys",
 ]
-DTSI, RODIN, SCPSYS, C_SRC, DEFCONFIG, FRAG, FRAG_DRV = FILES
+(DTSI, RODIN, SCPSYS, C_SRC, DEFCONFIG, FRAG, FRAG_DRV, FRAG_PWR,
+ H_SRC, KCONFIG_FRAG, MAKEFILE_FRAG) = FILES
 
 
 class ConnsysDisabledChecker(unittest.TestCase):
@@ -206,6 +211,107 @@ class ConnsysDisabledChecker(unittest.TestCase):
     def test_missing_file_rejected(self):
         (self.tmp / DTSI).unlink()
         self.assert_rejected("missing file")
+
+    # -- lane19: bypasses of the first gate, now rejected ---------------
+    def test_second_rodin_override_okay_rejected(self):
+        # DTS merging: the last &wifi block wins, pin or no pin.
+        self.mutate(RODIN, '&wifi {\n\tstatus = "disabled";\n};',
+                    '&wifi {\n\tstatus = "disabled";\n};\n'
+                    '&wifi {\n\tstatus = "okay";\n};')
+        self.assert_rejected("&wifi override")
+
+    def test_rodin_delete_property_status_rejected(self):
+        self.mutate(RODIN, '&bt {\n\tstatus = "disabled";\n};',
+                    '&bt {\n\tstatus = "disabled";\n};\n'
+                    '&bt {\n\t/delete-property/ status;\n};')
+        self.assert_rejected("&bt override")
+
+    def test_duplicate_status_in_dtsi_rejected(self):
+        self.mutate(DTSI, '\tstatus = "disabled";\n\n\twifi:',
+                    '\tstatus = "disabled";\n\tstatus = "okay";'
+                    '\n\n\twifi:')
+        self.assert_rejected("exactly one")
+
+    def test_extra_fem_child_pid_first_rejected(self):
+        self.mutate(DTSI, "\t\tvc536411: vc536411 {",
+                    "\t\tevil: evil {\n\t\t\tpid = <9>;\n"
+                    "\t\t\tvid = <9>;\n"
+                    '\t\t\tstatus = "okay";\n\t\t};\n'
+                    "\t\tvc536411: vc536411 {")
+        self.assert_rejected("FEM")
+
+    def test_nonzero_wifi_emi_addr_rejected(self):
+        self.mutate(DTSI, "\t\temi-addr = <0>;\n"
+                    "\t\temi-size = <0x1400000>;",
+                    "\t\temi-addr = <0x80000000>;\n"
+                    "\t\temi-size = <0x1400000>;")
+        self.assert_rejected("nonzero wifi emi-addr")
+
+    def test_nonzero_consys_emi_addr_alone_rejected(self):
+        self.mutate(DTSI, "\temi-addr = <0>;\n"
+                    "\temi-size = <0x0c00000>;",
+                    "\temi-addr = <0x80000000>;\n"
+                    "\temi-size = <0x0c00000>;")
+        self.assert_rejected("nonzero consys emi-addr")
+
+    def test_c_emi_drift_rejected(self):
+        self.mutate(C_SRC, ".rw_size = 0x480000,",
+                    ".rw_size = 0x470000,")
+        self.assert_rejected("drifts from C table")
+
+    def test_bt_enabled_in_other_fragment_rejected(self):
+        self.mutate(FRAG_PWR, "# CONFIG_BT is not set", "CONFIG_BT=y")
+        self.assert_rejected("CONFIG_BT enabled")
+
+    def test_banned_call_variants_rejected(self):
+        self.mutate(C_SRC, "return -EOPNOTSUPP;",
+                    "clk_prepare_enable(NULL);\n"
+                    "\twritel_relaxed(0, NULL);\n"
+                    "\treturn -EOPNOTSUPP;")
+        self.assert_rejected("clk_prepare_enable")
+
+    def test_of_platform_populate_rejected(self):
+        self.mutate(C_SRC, "return -EOPNOTSUPP;",
+                    "of_platform_populate(NULL, NULL, NULL, NULL);\n"
+                    "\treturn -EOPNOTSUPP;")
+        self.assert_rejected("of_platform_populate")
+
+    def test_providers_in_comment_do_not_count(self):
+        self.mutate(DTSI, '\tstatus = "disabled";\n\n\twifi:',
+                    '\tstatus = "okay";\n'
+                    "\t/* power-domains = <&x>; clocks = <&x>; "
+                    "resets = <&x>; firmware-name = \"x\"; "
+                    "memory-region = <&x>; */\n\n\twifi:")
+        self.mutate(DTSI, "connfem: connfem {\n\t\tcompatible",
+                    "connfem: connfem {\n"
+                    "\t\t/* pinctrl-0 = <&antsel>; */\n"
+                    "\t\tcompatible")
+        self.mutate(SCPSYS, 'status = "disabled";',
+                    'status = "okay";')
+        self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
+        r = self.run_checker()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("power-domains (scpsys CONN) on consys",
+                      r.stdout.split("missing:")[1])
+
+    def test_provider_wiring_alone_is_flip(self):
+        # Clocks wired while nodes stay "disabled" still needs the
+        # full provider set; piecemeal wiring is not silent data.
+        self.mutate(DTSI, "\temi-addr = <0>;",
+                    "\tclocks = <&topckgen 1>;\n\temi-addr = <0>;")
+        self.assert_rejected("provider wiring: clocks on consys")
+
+    def test_kconfig_default_y_rejected(self):
+        self.mutate(KCONFIG_FRAG, "\tdepends on OF\n",
+                    "\tdepends on OF\n\tdefault y\n")
+        self.assert_rejected("default y/m")
+
+    def test_makefile_unconditional_obj_rejected(self):
+        self.mutate(MAKEFILE_FRAG,
+                    "obj-$(CONFIG_MTK_CONNSYS_MT6899) "
+                    "+= mtk-connsys-mt6899.o",
+                    "obj-y += mtk-connsys-mt6899.o")
+        self.assert_rejected("builds outside")
 
     # -- probe hardening pinned in source --------------------------------
     def test_probe_validates_full_emi_and_extra_reg(self):
