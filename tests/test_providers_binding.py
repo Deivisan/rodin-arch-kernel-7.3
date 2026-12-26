@@ -76,8 +76,8 @@ class ProvidersBindingTest(unittest.TestCase):
     def test_example_okay_falha(self):
         self.mutate(
             self.bindings / "iommu/mediatek,rv-apummu-mt6899.yaml",
-            'status = "disabled";\n    };',
-            'status = "okay";\n    };')
+            'status = "disabled";\n        };',
+            'status = "okay";\n        };')
         self.assertEqual(self.run_checker(), 1)
 
     def test_compatible_removido_do_enum_falha(self):
