@@ -1,0 +1,328 @@
+[
+ {
+  "name": "enableable-true",
+  "set": {
+   "enableable": true
+  }
+ },
+ {
+  "name": "authorizes-true",
+  "set": {
+   "authorizes": true
+  }
+ },
+ {
+  "name": "flashable-true",
+  "set": {
+   "flashable": true
+  }
+ },
+ {
+  "name": "hw-1",
+  "set": {
+   "hw": 1
+  }
+ },
+ {
+  "name": "hw-bool",
+  "set": {
+   "hw": true
+  }
+ },
+ {
+  "name": "plan-current",
+  "set": {
+   "plan_current": [
+    "gpu"
+   ]
+  }
+ },
+ {
+  "name": "gate-hw",
+  "set": {
+   "gates.prova_hw_73": true
+  }
+ },
+ {
+  "name": "gate-ok",
+  "set": {
+   "gates.ok_do_deivison_flash": true
+  }
+ },
+ {
+  "name": "k2-desbloqueia",
+  "set": {
+   "combinacoes_k.k2.combos_desbloqueiam_algum_no_modelo": 1
+  }
+ },
+ {
+  "name": "k2-total",
+  "set": {
+   "combinacoes_k.k2.total": 945
+  }
+ },
+ {
+  "name": "k3-desbloqueia-11",
+  "set": {
+   "combinacoes_k.k3.combos_desbloqueiam_algum_no_modelo": 11
+  }
+ },
+ {
+  "name": "k3-fracao",
+  "set": {
+   "combinacoes_k.k3.fracao_desbloqueia": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "k4-desbloqueia",
+  "set": {
+   "combinacoes_k.k4.combos_desbloqueiam_algum_no_modelo": 413
+  }
+ },
+ {
+  "name": "k6-ganho-max",
+  "set": {
+   "combinacoes_k.k6.ganho_max": 13
+  }
+ },
+ {
+  "name": "k6-residual",
+  "set": {
+   "combinacoes_k.k6.residual_min_total": 39
+  }
+ },
+ {
+  "name": "k3-autoriza",
+  "set": {
+   "combinacoes_k.k3.autoriza": true
+  }
+ },
+ {
+  "name": "sinergia-1",
+  "set": {
+   "interacao_pares.sinergia_max": 1
+  }
+ },
+ {
+  "name": "pares-desbloqueiam",
+  "set": {
+   "interacao_pares.pares_desbloqueiam": 1
+  }
+ },
+ {
+  "name": "mesmo-alvo",
+  "set": {
+   "interacao_pares.mesmo_alvo": 54
+  }
+ },
+ {
+  "name": "aditivo-false",
+  "set": {
+   "interacao_pares.aditivo": false
+  }
+ },
+ {
+  "name": "cat-par-desbloqueia",
+  "set": {
+   "categorias_pares.conjuntos_que_desbloqueiam_no_modelo": [
+    "driver+binding"
+   ]
+  }
+ },
+ {
+  "name": "cat-par-residual",
+  "set": {
+   "categorias_pares.residual_total_min": 25
+  }
+ },
+ {
+  "name": "cat-par-lista",
+  "set": {
+   "categorias_pares.lista.driver+binding.residual_total": 0
+  }
+ },
+ {
+  "name": "cat-trio-autoriza",
+  "set": {
+   "categorias_trios.autoriza": true
+  }
+ },
+ {
+  "name": "cat-trio-extra",
+  "set": {
+   "categorias_trios.conjuntos_que_desbloqueiam_no_modelo": [
+    "driver+binding+clocks",
+    "driver+binding+provider",
+    "driver+clocks+provider"
+   ]
+  }
+ },
+ {
+  "name": "cobertura-50",
+  "set": {
+   "cobertura_bloqueios.limiares.50%.fixes_min": 17
+  }
+ },
+ {
+  "name": "cobertura-100",
+  "set": {
+   "cobertura_bloqueios.limiares.100%.fixes_min": 43
+  }
+ },
+ {
+  "name": "cobertura-curva",
+  "set": {
+   "cobertura_bloqueios.ganho_max_por_m_fixes.7": 17
+  }
+ },
+ {
+  "name": "t1-fixes",
+  "set": {
+   "nos_desbloqueaveis.por_t.t1.fixes_min": 2
+  }
+ },
+ {
+  "name": "t10-fixes",
+  "set": {
+   "nos_desbloqueaveis.por_t.t10.fixes_min": 29
+  }
+ },
+ {
+  "name": "t13-fixes",
+  "set": {
+   "nos_desbloqueaveis.por_t.t13.fixes_min": 43
+  }
+ },
+ {
+  "name": "max-nos-m32",
+  "set": {
+   "nos_desbloqueaveis.max_nos_por_m_fixes.32": 11
+  }
+ },
+ {
+  "name": "garantia-32",
+  "set": {
+   "ordem_e_garantia.garantia_nos_por_aplicados.32": 1
+  }
+ },
+ {
+  "name": "garantia-43",
+  "set": {
+   "ordem_e_garantia.garantia_nos_por_aplicados.43": 12
+  }
+ },
+ {
+  "name": "mais-tarde-32",
+  "set": {
+   "ordem_e_garantia.primeiro_desbloqueio_no_modelo.mais_tarde": 32
+  }
+ },
+ {
+  "name": "retidos-11",
+  "set": {
+   "ordem_e_garantia.primeiro_desbloqueio_no_modelo.min_retidos_atingindo_todos": 11
+  }
+ },
+ {
+  "name": "retidos-conjuntos",
+  "set": {
+   "ordem_e_garantia.primeiro_desbloqueio_no_modelo.conjuntos_retidos_minimos": 933119
+  }
+ },
+ {
+  "name": "posicao-esperada",
+  "set": {
+   "ordem_e_garantia.primeiro_desbloqueio_no_modelo.posicao_esperada_ordem_aleatoria": 3.0
+  }
+ },
+ {
+  "name": "esperado-k22",
+  "set": {
+   "ordem_e_garantia.esperado_desbloqueados_subconjunto_aleatorio.k22": 13.0
+  }
+ },
+ {
+  "name": "inferencia-aberta",
+  "set": {
+   "inferencias_proibidas.0.fechada": false
+  }
+ },
+ {
+  "name": "inferencia-sem-testemunha",
+  "set": {
+   "inferencias_proibidas.1.testemunhas": []
+  }
+ },
+ {
+  "name": "correcao-total-autoriza",
+  "set": {
+   "correcao_total_hipotetica.autoriza": true
+  }
+ },
+ {
+  "name": "correcao-total-plan",
+  "set": {
+   "correcao_total_hipotetica.plan_current": [
+    "gpu"
+   ]
+  }
+ },
+ {
+  "name": "pio-reg-inventado",
+  "set": {
+   "facts.pio.reg": [
+    285212672,
+    4096
+   ]
+  }
+ },
+ {
+  "name": "dsi-okay",
+  "set": {
+   "facts.dsi_drm.status": "okay"
+  }
+ },
+ {
+  "name": "gpu-clocks",
+  "set": {
+   "facts.gpu.clocks_unknown": false
+  }
+ },
+ {
+  "name": "aresta-inventada",
+  "set": {
+   "edges.gpu": [
+    "topckgen"
+   ]
+  }
+ },
+ {
+  "name": "base-fixes",
+  "set": {
+   "base.fixes_distintos_total": 43
+  }
+ },
+ {
+  "name": "chave-extra",
+  "set": {
+   "prioridade": [
+    "topckgen"
+   ]
+  }
+ },
+ {
+  "name": "bloqueado-removido",
+  "delete": [
+   "bloqueados.12"
+  ]
+ },
+ {
+  "name": "gate-removido",
+  "delete": [
+   "gates.prova_hw_73"
+  ]
+ }
+]
