@@ -1,0 +1,46 @@
+{
+ "lane": "w10-73-pinctrl10",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "source": {
+  "header": "mt6899-pinfunc.h",
+  "in_corpus": false,
+  "citation_required": true
+ },
+ "defines": [
+  {
+   "name": "GPIO9",
+   "pin": 9,
+   "mux": null,
+   "function": null,
+   "status": "unknown",
+   "citation": null
+  },
+  {
+   "name": "GPIO21",
+   "pin": 21,
+   "mux": 1,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO22",
+   "pin": 22,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  }
+ ],
+ "claimed": {
+  "total": 3,
+  "proven_mux0": 2,
+  "unknown": 1,
+  "alt_functions": 1,
+  "complete_proven_set": false
+ },
+ "actions_taken": []
+}

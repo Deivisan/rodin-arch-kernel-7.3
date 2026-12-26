@@ -1,0 +1,205 @@
+{
+  "lane": "w10-73-devfreq10",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "status": "NAO-FLASHABLE",
+  "hw_validado_pct": 0,
+  "authorizes": false,
+  "flashable": false,
+  "executar": false,
+  "enable_liberado": false,
+  "placar": {
+    "atual": 54,
+    "total": 190
+  },
+  "acoes_agora": [],
+  "proibidos": [
+    "ddr-dvfs-enable",
+    "devfreq-governor-write",
+    "devfreq-max-freq-write",
+    "devfreq-min-freq-write",
+    "devfreq-polling-write",
+    "devfreq-set-freq",
+    "fastboot",
+    "flash",
+    "gpu-devfreq-enable",
+    "opp-table-inventada",
+    "reboot",
+    "slot-switch",
+    "suspend",
+    "sysfs-write",
+    "ufs-write"
+  ],
+  "dominios": [
+    {
+      "id": "ddr-emi",
+      "papel": "memoria-ddr",
+      "compatible": null,
+      "driver": null,
+      "node_status": "desenho-disabled",
+      "governor_selecionado": null,
+      "frequencias_hz": null,
+      "frequencia_min_hz": null,
+      "frequencia_max_hz": null,
+      "opp_tabela": null,
+      "tensao_uv": null,
+      "polling_ms": null,
+      "upthreshold_pct": null,
+      "downdifferential_pct": null,
+      "provado_rodin_73": false,
+      "enable_liberado": false
+    },
+    {
+      "id": "gpu-mali",
+      "papel": "gpu",
+      "compatible": null,
+      "driver": null,
+      "node_status": "desenho-disabled",
+      "governor_selecionado": null,
+      "frequencias_hz": null,
+      "frequencia_min_hz": null,
+      "frequencia_max_hz": 1000000000,
+      "opp_tabela": null,
+      "tensao_uv": null,
+      "polling_ms": null,
+      "upthreshold_pct": null,
+      "downdifferential_pct": null,
+      "provado_rodin_73": false,
+      "enable_liberado": false
+    }
+  ],
+  "governors": {
+    "conhecidos_genericos": [
+      "passive",
+      "performance",
+      "powersave",
+      "simple_ondemand",
+      "userspace"
+    ],
+    "selecionado": null,
+    "provado_rodin": false
+  },
+  "gates": [
+    {
+      "id": "inventario-ro-rodin",
+      "provado": false,
+      "evidencia": null
+    },
+    {
+      "id": "frequencias-com-fonte-primaria",
+      "provado": false,
+      "evidencia": null
+    },
+    {
+      "id": "tensao-por-opp-com-fonte",
+      "provado": false,
+      "evidencia": null
+    },
+    {
+      "id": "thermal-cooling-provado",
+      "provado": false,
+      "evidencia": null
+    },
+    {
+      "id": "dono-unico-devfreq",
+      "provado": false,
+      "evidencia": null
+    },
+    {
+      "id": "ok-explicito",
+      "provado": false,
+      "evidencia": null
+    }
+  ],
+  "matriz": [
+    {
+      "dominio": "ddr-emi",
+      "evidencia": "nenhuma",
+      "veredito": "bloqueado-ddr-sem-frequencias-nem-dono",
+      "faltam": [
+        "inventario-ro-rodin",
+        "frequencias-com-fonte-primaria",
+        "tensao-por-opp-com-fonte",
+        "thermal-cooling-provado",
+        "dono-unico-devfreq",
+        "ok-explicito"
+      ]
+    },
+    {
+      "dominio": "ddr-emi",
+      "evidencia": "sintetica",
+      "veredito": "bloqueado-ddr-sem-frequencias-nem-dono",
+      "faltam": [
+        "inventario-ro-rodin",
+        "frequencias-com-fonte-primaria",
+        "tensao-por-opp-com-fonte",
+        "thermal-cooling-provado",
+        "dono-unico-devfreq",
+        "ok-explicito",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "dominio": "ddr-emi",
+      "evidencia": "qemu",
+      "veredito": "bloqueado-ddr-sem-frequencias-nem-dono",
+      "faltam": [
+        "inventario-ro-rodin",
+        "frequencias-com-fonte-primaria",
+        "tensao-por-opp-com-fonte",
+        "thermal-cooling-provado",
+        "dono-unico-devfreq",
+        "ok-explicito",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "dominio": "gpu-mali",
+      "evidencia": "nenhuma",
+      "veredito": "bloqueado-gpu-sem-frequencias-nem-dono",
+      "faltam": [
+        "inventario-ro-rodin",
+        "frequencias-com-fonte-primaria",
+        "tensao-por-opp-com-fonte",
+        "thermal-cooling-provado",
+        "dono-unico-devfreq",
+        "ok-explicito"
+      ]
+    },
+    {
+      "dominio": "gpu-mali",
+      "evidencia": "sintetica",
+      "veredito": "bloqueado-gpu-sem-frequencias-nem-dono",
+      "faltam": [
+        "inventario-ro-rodin",
+        "frequencias-com-fonte-primaria",
+        "tensao-por-opp-com-fonte",
+        "thermal-cooling-provado",
+        "dono-unico-devfreq",
+        "ok-explicito",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "dominio": "gpu-mali",
+      "evidencia": "qemu",
+      "veredito": "bloqueado-gpu-sem-frequencias-nem-dono",
+      "faltam": [
+        "inventario-ro-rodin",
+        "frequencias-com-fonte-primaria",
+        "tensao-por-opp-com-fonte",
+        "thermal-cooling-provado",
+        "dono-unico-devfreq",
+        "ok-explicito",
+        "evidencia-nao-prova-hw"
+      ]
+    }
+  ],
+  "evidencia": {
+    "proveniencia": null,
+    "sha256": null,
+    "rc": null,
+    "amostras": []
+  },
+  "notas": "desenho offline devfreq ddr e gpu; frequencias tensao polling e thresholds desconhecidos null; nenhum governor selecionado"
+}

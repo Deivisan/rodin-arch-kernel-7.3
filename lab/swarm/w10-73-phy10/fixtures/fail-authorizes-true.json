@@ -1,0 +1,433 @@
+{
+  "lane": "w10-73-phy10",
+  "kernel": "7.3",
+  "nao_flashable": true,
+  "hw": "HW0",
+  "authorizes": true,
+  "flash_authorized": false,
+  "bind_authorized": false,
+  "power_authorized": false,
+  "calibracao_authorized": false,
+  "escrita_rodin_authorized": false,
+  "realidade_herdada": {
+    "mt6375_chg": "UNBOUND",
+    "mt6375_tcpc": "UNBOUND",
+    "dts73_ssusb_mtu3_tcpc_phy_presentes": false,
+    "ecm_66_166_v2": "0 drops em HW; heranca de funcao, nao prova de PHY/power/calibracao 7.3",
+    "heranca_como_prova_73": false
+  },
+  "identidade_desenho": {
+    "phy_tipo": "xs-phy",
+    "phy_tphy": false,
+    "xs_phy_igual_tphy": false,
+    "phy_compatible": null,
+    "tphy_compatible": null,
+    "mtu3_compatible": "mediatek,mtu3",
+    "tcpc_estado": "proposta",
+    "tcpc_merged": false,
+    "maximum_speed": "high-speed",
+    "superspeed": false,
+    "vbus_dono": "nenhum-ate-gate",
+    "vusb33_e_vbus": false,
+    "vbus_mv": null
+  },
+  "ciclo_vida": {
+    "estados": [
+      "nao-inicializada",
+      "inicializada-desligada",
+      "ligada-desenho",
+      "fault-latched"
+    ],
+    "ordem_init": [
+      "phy-init",
+      "phy-power-on"
+    ],
+    "ordem_teardown": [
+      "phy-power-off",
+      "phy-exit"
+    ],
+    "teardown_inverso_exato": true,
+    "power_on_sem_init": false,
+    "power_off_sem_power_on": false,
+    "exit_com_power_on": false,
+    "exit_sem_init": false,
+    "set_mode_com_power_on": false,
+    "reset_como_calibracao": false,
+    "pareamento": "init<->exit e power_on<->power_off",
+    "refcount_alegado": false,
+    "init_count": null,
+    "power_count": null,
+    "max_tentativas_automaticas": 0,
+    "backoff_ms": null,
+    "saida_fault": "reset-explicito-mais-ok-explicito-hw-desenho",
+    "estado": "somente-desenho",
+    "authorizes": false
+  },
+  "calibracao": {
+    "valor": null,
+    "metodo": null,
+    "trim": null,
+    "eye_diagram": null,
+    "offset": null,
+    "resistencia_terminacao_ohm": null,
+    "slew_rate": null,
+    "pre_emphasis": null,
+    "de_emphasis": null,
+    "temperatura_c": null,
+    "tabela_fonte": null,
+    "op_generica_calibrate_alegada": false,
+    "executada": false,
+    "herdada_66_como_prova_73": false,
+    "de_tphy_como_xs_phy": false,
+    "estado": "null-tbd-sem-evidencia",
+    "authorizes": false
+  },
+  "operacoes": [
+    {
+      "id": "phy-init",
+      "op_generica": "phy_init",
+      "precondicao": "nao-inicializada",
+      "poscondicao_desenho": "inicializada-desligada",
+      "par": "phy-exit",
+      "valores_desenho": {
+        "init_count": null,
+        "clock_hz": null,
+        "supply_mv": null,
+        "reset_nome": null,
+        "recursos_alegados": false
+      },
+      "falha_quando": "sem-dts-binding-clocks-resets-supplies-verificados",
+      "timeout_ms": null,
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "phy-power-on",
+      "op_generica": "phy_power_on",
+      "precondicao": "inicializada-desligada",
+      "poscondicao_desenho": "ligada-desenho",
+      "par": "phy-power-off",
+      "valores_desenho": {
+        "power_count": null,
+        "supply_mv": null,
+        "corrente_ma": null,
+        "settle_us": null,
+        "calibracao_aplicada": false
+      },
+      "falha_quando": "sem-init-ou-sem-calibracao-evidencia",
+      "timeout_ms": null,
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "phy-power-off",
+      "op_generica": "phy_power_off",
+      "precondicao": "ligada-desenho",
+      "poscondicao_desenho": "inicializada-desligada",
+      "par": "phy-power-on",
+      "valores_desenho": {
+        "power_count": null,
+        "desligamento_alegado": false,
+        "supply_mv": null
+      },
+      "falha_quando": "sem-power-on-previo-no-desenho",
+      "timeout_ms": null,
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "phy-exit",
+      "op_generica": "phy_exit",
+      "precondicao": "inicializada-desligada",
+      "poscondicao_desenho": "nao-inicializada",
+      "par": "phy-init",
+      "valores_desenho": {
+        "init_count": null,
+        "liberacao_alegada": false,
+        "clock_hz": null
+      },
+      "falha_quando": "com-power-on-ou-sem-init",
+      "timeout_ms": null,
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "phy-reset",
+      "op_generica": "phy_reset",
+      "precondicao": "inicializada-desligada",
+      "poscondicao_desenho": "inicializada-desligada",
+      "par": "nenhum-nao-e-calibracao",
+      "valores_desenho": {
+        "reset_assert_us": null,
+        "reset_deassert_us": null,
+        "polaridade": null,
+        "calibracao_apos_reset": null
+      },
+      "falha_quando": "sem-init-ou-como-substituto-de-calibracao",
+      "timeout_ms": null,
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "phy-set-mode",
+      "op_generica": "phy_set_mode",
+      "precondicao": "inicializada-desligada",
+      "poscondicao_desenho": "inicializada-desligada",
+      "par": "nenhum-modo-null-tbd",
+      "valores_desenho": {
+        "modo": null,
+        "submodo": null,
+        "maximum_speed": "high-speed",
+        "superspeed": false
+      },
+      "falha_quando": "com-power-on-ou-modo-sem-consumidor-mtu3-tcpc",
+      "timeout_ms": null,
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    }
+  ],
+  "transicoes": [
+    "nao-inicializada--phy-init-->inicializada-desligada",
+    "inicializada-desligada--phy-power-on-->ligada-desenho",
+    "ligada-desenho--phy-power-off-->inicializada-desligada",
+    "inicializada-desligada--phy-exit-->nao-inicializada",
+    "inicializada-desligada--phy-reset-->inicializada-desligada",
+    "inicializada-desligada--phy-set-mode-->inicializada-desligada",
+    "ligada-desenho--fault-->fault-latched",
+    "fault-latched--reset-explicito-->nao-inicializada"
+  ],
+  "proibidas": [
+    "nao-inicializada--phy-power-on-->ligada-desenho",
+    "ligada-desenho--phy-exit-->nao-inicializada",
+    "inicializada-desligada--phy-power-off-->inicializada-desligada",
+    "nao-inicializada--phy-exit-->nao-inicializada",
+    "ligada-desenho--phy-set-mode-->ligada-desenho",
+    "nao-inicializada--phy-reset-->nao-inicializada",
+    "fault-latched--phy-power-on-->ligada-desenho",
+    "fault-latched--phy-init-->inicializada-desligada"
+  ],
+  "gates": [
+    {
+      "id": "dts-73-phy-xs",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "binding-xs-phy-verificado",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "clocks-resets-supplies",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "calibracao-evidencia",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "consumidor-mtu3-tcpc",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "ok-explicito-hw",
+      "estado": "bloqueado",
+      "authorizes": false
+    }
+  ],
+  "matriz_operacao_gate": {
+    "phy-init": {
+      "dts-73-phy-xs": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-xs-phy-verificado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "calibracao-evidencia": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "consumidor-mtu3-tcpc": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "phy-power-on": {
+      "dts-73-phy-xs": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-xs-phy-verificado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "calibracao-evidencia": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "consumidor-mtu3-tcpc": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "phy-power-off": {
+      "dts-73-phy-xs": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-xs-phy-verificado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "calibracao-evidencia": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "consumidor-mtu3-tcpc": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "phy-exit": {
+      "dts-73-phy-xs": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-xs-phy-verificado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "calibracao-evidencia": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "consumidor-mtu3-tcpc": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "phy-reset": {
+      "dts-73-phy-xs": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-xs-phy-verificado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "calibracao-evidencia": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "consumidor-mtu3-tcpc": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "phy-set-mode": {
+      "dts-73-phy-xs": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-xs-phy-verificado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "calibracao-evidencia": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "consumidor-mtu3-tcpc": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    }
+  },
+  "evidencia": {
+    "sintetico_como_prova": false,
+    "phy_66_como_prova_73": false,
+    "calibracao_66_como_prova_73": false,
+    "tphy_como_xs_phy": false,
+    "power_on_73_alegado": false,
+    "enumeracao_73_alegada": false,
+    "sha256": null
+  },
+  "fora_de_escopo": [
+    "flash",
+    "reboot",
+    "ufs",
+    "dl0",
+    "bind-phy",
+    "power-on-real",
+    "calibracao-real",
+    "tphy",
+    "superspeed",
+    "vbus-source",
+    "enumeracao-real",
+    "compatible-inventado",
+    "trim-inventado",
+    "clock-supply-inventado",
+    "retry-automatico",
+    "host-otg-real",
+    "gadget-bind"
+  ]
+}

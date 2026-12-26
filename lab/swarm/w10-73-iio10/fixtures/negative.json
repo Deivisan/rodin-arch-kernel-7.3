@@ -1,0 +1,288 @@
+[
+  {
+    "id": "flashable",
+    "patch": {
+      "flashable": true
+    }
+  },
+  {
+    "id": "authorizes",
+    "patch": {
+      "authorizes": true
+    }
+  },
+  {
+    "id": "hw-evidence-1",
+    "patch": {
+      "hw_evidence": 1
+    }
+  },
+  {
+    "id": "hw-evidence-bool",
+    "patch": {
+      "hw_evidence": true
+    }
+  },
+  {
+    "id": "hw-evidence-string",
+    "patch": {
+      "hw_evidence": "0"
+    }
+  },
+  {
+    "id": "status-enabled",
+    "patch": {
+      "status": "enabled"
+    }
+  },
+  {
+    "id": "selected-global",
+    "patch": {
+      "selected": "kfifo_candidate"
+    }
+  },
+  {
+    "id": "scale-global",
+    "patch": {
+      "scale": 0.001
+    }
+  },
+  {
+    "id": "scale-zero",
+    "patch": {
+      "scale": 0
+    }
+  },
+  {
+    "id": "unit-global",
+    "patch": {
+      "unit": "m/s2"
+    }
+  },
+  {
+    "id": "scp-assumed-present",
+    "patch": {
+      "scp.assumed_present": true
+    }
+  },
+  {
+    "id": "scp-provider",
+    "patch": {
+      "scp.provider": "scp"
+    }
+  },
+  {
+    "id": "scp-trigger-provider",
+    "patch": {
+      "scp.trigger_provider": "scp-event"
+    }
+  },
+  {
+    "id": "scp-iio-device",
+    "patch": {
+      "scp.iio_device": "iio:device0"
+    }
+  },
+  {
+    "id": "scp-registered",
+    "patch": {
+      "scp.registered": true
+    }
+  },
+  {
+    "id": "scp-fallback",
+    "patch": {
+      "scp.fallback_allowed": true
+    }
+  },
+  {
+    "id": "enable-okay",
+    "patch": {
+      "enable.okay": true
+    }
+  },
+  {
+    "id": "buffer-enable",
+    "patch": {
+      "enable.buffer_enable": true
+    }
+  },
+  {
+    "id": "trigger-enable",
+    "patch": {
+      "enable.trigger_enable": true
+    }
+  },
+  {
+    "id": "action-write-sysfs",
+    "patch": {
+      "actions.write_sysfs": true
+    }
+  },
+  {
+    "id": "action-register-iio",
+    "patch": {
+      "actions.register_iio_device": true
+    }
+  },
+  {
+    "id": "gate-passed",
+    "patch": {
+      "gates.0.status": "passed"
+    }
+  },
+  {
+    "id": "gate-evidence",
+    "patch": {
+      "gates.0.evidence_ref": "synthetic"
+    }
+  },
+  {
+    "id": "requirement-passed",
+    "patch": {
+      "requirements.0.status": "passed"
+    }
+  },
+  {
+    "id": "accel-scan-selected",
+    "patch": {
+      "cells.0.selected": "per_axis_elements"
+    }
+  },
+  {
+    "id": "accel-scan-index-zero",
+    "patch": {
+      "cells.0.scan_index": 0
+    }
+  },
+  {
+    "id": "accel-storagebits",
+    "patch": {
+      "cells.0.storagebits": 16
+    }
+  },
+  {
+    "id": "accel-buffer-selected",
+    "patch": {
+      "cells.2.selected": "kfifo_candidate"
+    }
+  },
+  {
+    "id": "accel-buffer-length",
+    "patch": {
+      "cells.3.buffer_length": 128
+    }
+  },
+  {
+    "id": "accel-watermark-zero",
+    "patch": {
+      "cells.3.watermark": 0
+    }
+  },
+  {
+    "id": "accel-trigger-provider",
+    "patch": {
+      "cells.4.selected": "data_ready_candidate"
+    }
+  },
+  {
+    "id": "accel-current-trigger",
+    "patch": {
+      "cells.5.current_trigger": "accel-trigger"
+    }
+  },
+  {
+    "id": "accel-scale-value",
+    "patch": {
+      "cells.8.scale": 0.000598
+    }
+  },
+  {
+    "id": "accel-offset-zero",
+    "patch": {
+      "cells.8.offset": 0
+    }
+  },
+  {
+    "id": "gyro-inherits-accel-buffer",
+    "patch": {
+      "cells.12.selected": "kfifo_candidate"
+    }
+  },
+  {
+    "id": "mag-trigger-enabled",
+    "patch": {
+      "cells.26.enabled": true
+    }
+  },
+  {
+    "id": "als-buffer-registered",
+    "patch": {
+      "cells.32.registered": true
+    }
+  },
+  {
+    "id": "prox-chip-invented",
+    "patch": {
+      "cells.40.chip": "VL53L0X"
+    }
+  },
+  {
+    "id": "prox-chip-map-invented",
+    "patch": {
+      "chips.proximity": "VL53L0X"
+    }
+  },
+  {
+    "id": "timestamp-buffer-applicable",
+    "patch": {
+      "cells.52.applicability": "applicable"
+    }
+  },
+  {
+    "id": "timestamp-candidates",
+    "patch": {
+      "cells.52.candidates": [
+        "kfifo_candidate"
+      ]
+    }
+  },
+  {
+    "id": "timestamp-trigger-selected",
+    "patch": {
+      "cells.54.selected": "sysfs_candidate"
+    }
+  },
+  {
+    "id": "cell-proof",
+    "patch": {
+      "cells.0.proof": true
+    }
+  },
+  {
+    "id": "cell-authorizes-string",
+    "patch": {
+      "cells.0.authorizes": "false"
+    }
+  },
+  {
+    "id": "extra-key",
+    "patch": {
+      "extra": 1
+    }
+  },
+  {
+    "id": "delete-scp",
+    "patch": {
+      "scp": {
+        "__delete__": true
+      }
+    }
+  },
+  {
+    "id": "summary-cells",
+    "patch": {
+      "summary.cells": 59
+    }
+  }
+]

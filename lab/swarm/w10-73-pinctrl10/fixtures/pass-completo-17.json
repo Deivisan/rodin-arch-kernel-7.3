@@ -1,0 +1,158 @@
+{
+ "lane": "w10-73-pinctrl10",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "source": {
+  "header": "mt6899-pinfunc.h",
+  "in_corpus": false,
+  "citation_required": true
+ },
+ "defines": [
+  {
+   "name": "GPIO21",
+   "pin": 21,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO22",
+   "pin": 22,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO32",
+   "pin": 32,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO40",
+   "pin": 40,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO41",
+   "pin": 41,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO42",
+   "pin": 42,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO43",
+   "pin": 43,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO64",
+   "pin": 64,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO65",
+   "pin": 65,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO74",
+   "pin": 74,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO75",
+   "pin": 75,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO76",
+   "pin": 76,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO111",
+   "pin": 111,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO131",
+   "pin": 131,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO143",
+   "pin": 143,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO144",
+   "pin": 144,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  },
+  {
+   "name": "GPIO145",
+   "pin": 145,
+   "mux": 0,
+   "function": "gpio",
+   "status": "proven-mux0",
+   "citation": "0064-mux0"
+  }
+ ],
+ "claimed": {
+  "total": 17,
+  "proven_mux0": 17,
+  "unknown": 0,
+  "alt_functions": 0,
+  "complete_proven_set": true
+ },
+ "actions_taken": []
+}

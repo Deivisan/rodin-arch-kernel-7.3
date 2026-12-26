@@ -1,0 +1,21 @@
+{
+ "lane": "w10-73-pinctrl10",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "source": {
+  "header": "mt6899-pinfunc.h",
+  "in_corpus": false,
+  "citation_required": true
+ },
+ "defines": [],
+ "claimed": {
+  "total": 0,
+  "proven_mux0": 0,
+  "unknown": 0,
+  "alt_functions": 0,
+  "complete_proven_set": false
+ },
+ "actions_taken": []
+}

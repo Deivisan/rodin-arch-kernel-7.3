@@ -1,0 +1,211 @@
+{
+ "lane": "w10-73-icc10",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "its_present": false,
+ "msi_via_iommu": false,
+ "providers": [
+  {
+   "name": "icc_main",
+   "kind": "unknown",
+   "capacity_kbps": null,
+   "source": null,
+   "aggregation_avg": "sum",
+   "aggregation_peak": "max"
+  }
+ ],
+ "nodes": [
+  {
+   "name": "camera_master",
+   "role": "master"
+  },
+  {
+   "name": "display_master",
+   "role": "master"
+  },
+  {
+   "name": "gpu_master",
+   "role": "master"
+  },
+  {
+   "name": "ufs_master",
+   "role": "master"
+  },
+  {
+   "name": "dram",
+   "role": "slave"
+  }
+ ],
+ "consumers": [
+  {
+   "name": "camera"
+  },
+  {
+   "name": "display"
+  },
+  {
+   "name": "gpu"
+  },
+  {
+   "name": "ufs"
+  }
+ ],
+ "paths": [
+  {
+   "name": "cam_dram",
+   "consumer": "camera",
+   "src": "camera_master",
+   "dst": "dram",
+   "provider": "icc_main",
+   "avg_kbps": null,
+   "peak_kbps": null,
+   "source": null,
+   "tag": null
+  },
+  {
+   "name": "disp_dram",
+   "consumer": "display",
+   "src": "display_master",
+   "dst": "dram",
+   "provider": "icc_main",
+   "avg_kbps": null,
+   "peak_kbps": null,
+   "source": null,
+   "tag": null
+  },
+  {
+   "name": "gpu_dram",
+   "consumer": "gpu",
+   "src": "gpu_master",
+   "dst": "dram",
+   "provider": "icc_main",
+   "avg_kbps": null,
+   "peak_kbps": null,
+   "source": null,
+   "tag": null
+  },
+  {
+   "name": "ufs_dram",
+   "consumer": "ufs",
+   "src": "ufs_master",
+   "dst": "dram",
+   "provider": "icc_main",
+   "avg_kbps": null,
+   "peak_kbps": null,
+   "source": null,
+   "tag": null
+  }
+ ],
+ "operations": [
+  {
+   "op": "get",
+   "consumer": "camera",
+   "path": "cam_dram"
+  },
+  {
+   "op": "set_bw",
+   "consumer": "camera",
+   "path": "cam_dram",
+   "avg_kbps": 0,
+   "peak_kbps": 0
+  },
+  {
+   "op": "enable",
+   "consumer": "camera",
+   "path": "cam_dram"
+  },
+  {
+   "op": "disable",
+   "consumer": "camera",
+   "path": "cam_dram"
+  },
+  {
+   "op": "put",
+   "consumer": "camera",
+   "path": "cam_dram"
+  },
+  {
+   "op": "get",
+   "consumer": "display",
+   "path": "disp_dram"
+  },
+  {
+   "op": "set_bw",
+   "consumer": "display",
+   "path": "disp_dram",
+   "avg_kbps": null,
+   "peak_kbps": null
+  },
+  {
+   "op": "enable",
+   "consumer": "display",
+   "path": "disp_dram"
+  },
+  {
+   "op": "disable",
+   "consumer": "display",
+   "path": "disp_dram"
+  },
+  {
+   "op": "put",
+   "consumer": "display",
+   "path": "disp_dram"
+  },
+  {
+   "op": "get",
+   "consumer": "gpu",
+   "path": "gpu_dram"
+  },
+  {
+   "op": "set_bw",
+   "consumer": "gpu",
+   "path": "gpu_dram",
+   "avg_kbps": null,
+   "peak_kbps": null
+  },
+  {
+   "op": "enable",
+   "consumer": "gpu",
+   "path": "gpu_dram"
+  },
+  {
+   "op": "disable",
+   "consumer": "gpu",
+   "path": "gpu_dram"
+  },
+  {
+   "op": "put",
+   "consumer": "gpu",
+   "path": "gpu_dram"
+  },
+  {
+   "op": "get",
+   "consumer": "ufs",
+   "path": "ufs_dram"
+  },
+  {
+   "op": "set_bw",
+   "consumer": "ufs",
+   "path": "ufs_dram",
+   "avg_kbps": null,
+   "peak_kbps": null
+  },
+  {
+   "op": "enable",
+   "consumer": "ufs",
+   "path": "ufs_dram"
+  },
+  {
+   "op": "disable",
+   "consumer": "ufs",
+   "path": "ufs_dram"
+  },
+  {
+   "op": "put",
+   "consumer": "ufs",
+   "path": "ufs_dram"
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+{
+ "lane": "w10-73-dmaengine10",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "its_present": false,
+ "msi_via_iommu": false,
+ "controller": {
+  "name": "apdma",
+  "source": null,
+  "channel_count": null,
+  "fifo_bytes": null,
+  "max_burst": null,
+  "cyclic_supported": true
+ },
+ "channels": [
+  {
+   "name": "ch_audio",
+   "index": null,
+   "source": null
+  },
+  {
+   "name": "ch_uart",
+   "index": null,
+   "source": null
+  },
+  {
+   "name": "ch_spi",
+   "index": null,
+   "source": null
+  }
+ ],
+ "clients": [
+  {
+   "name": "audio",
+   "channel": "ch_audio",
+   "needs_cyclic": true,
+   "direction": "mem_to_dev"
+  },
+  {
+   "name": "uart",
+   "channel": "ch_uart",
+   "needs_cyclic": false,
+   "direction": "dev_to_mem"
+  },
+  {
+   "name": "spi",
+   "channel": "ch_spi",
+   "needs_cyclic": false,
+   "direction": "mem_to_dev"
+  }
+ ],
+ "operations": [
+  {
+   "op": "prep_cyclic",
+   "id": "pcm0",
+   "client": "audio",
+   "channel": "ch_audio",
+   "direction": "mem_to_dev",
+   "periods": 4,
+   "period_bytes": 4096,
+   "buffer_bytes": 16384
+  },
+  {
+   "op": "submit",
+   "id": "pcm0"
+  },
+  {
+   "op": "issue",
+   "id": "pcm0"
+  },
+  {
+   "op": "callback",
+   "id": "pcm0",
+   "period_index": 0
+  },
+  {
+   "op": "callback",
+   "id": "pcm0",
+   "period_index": 1
+  },
+  {
+   "op": "pause",
+   "id": "pcm0"
+  },
+  {
+   "op": "residue",
+   "id": "pcm0",
+   "residue_bytes": 8192
+  },
+  {
+   "op": "resume",
+   "id": "pcm0"
+  },
+  {
+   "op": "callback",
+   "id": "pcm0",
+   "period_index": 2
+  },
+  {
+   "op": "terminate",
+   "id": "pcm0"
+  },
+  {
+   "op": "release",
+   "id": "pcm0"
+  },
+  {
+   "op": "prep_slave",
+   "id": "uart0",
+   "client": "uart",
+   "channel": "ch_uart",
+   "direction": "dev_to_mem",
+   "len_bytes": 1024,
+   "burst": null
+  },
+  {
+   "op": "submit",
+   "id": "uart0"
+  },
+  {
+   "op": "issue",
+   "id": "uart0"
+  },
+  {
+   "op": "complete",
+   "id": "uart0"
+  },
+  {
+   "op": "release",
+   "id": "uart0"
+  },
+  {
+   "op": "prep_slave",
+   "id": "spi0",
+   "client": "spi",
+   "channel": "ch_spi",
+   "direction": "mem_to_dev",
+   "len_bytes": 512,
+   "burst": null
+  },
+  {
+   "op": "submit",
+   "id": "spi0"
+  },
+  {
+   "op": "issue",
+   "id": "spi0"
+  },
+  {
+   "op": "complete",
+   "id": "spi0"
+  },
+  {
+   "op": "release",
+   "id": "spi0"
+  }
+ ]
+}
