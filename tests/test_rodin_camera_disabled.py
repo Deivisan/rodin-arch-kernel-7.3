@@ -246,6 +246,33 @@ class CameraDisabled(unittest.TestCase):
             '"mediatek,camera-eeprom"; status = "okay"; };\n'
             '\tvcm@0c { compatible = "mediatek,VCM"; '
             'status = "okay"; };\n};\n'))
+    # --- negative: onda23 bypasses (passed the old checker) ---
+    def test_neg_node_redefinition_merge_okay(self):
+        # &soc { camisp@... { status = "okay"; }; } merges into
+        # the node: no &label/&{/path}/compatible to catch.
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&soc {\n\tcamisp@1a000000 {\n'
+            '\t\tstatus = "okay";\n\t};\n};\n'))
+
+    def test_neg_node_redefinition_disabled_provider(self):
+        # Redefinition is a flip at any status, providers or not.
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&soc {\n\tseninf-csi@11c00000 {\n'
+            '\t\tstatus = "disabled";\n'
+            '\t\tclocks = <&cam_clk 0>;\n\t};\n};\n'))
+
+    def test_neg_non_mt6899_include_override(self):
+        # Include outside the old mt6899*.dts* glob was unscanned.
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        root = mini_root(tmp)
+        dts = root / "arch/arm64/boot/dts/mediatek"
+        (dts / "rodin-cam-on.dtsi").write_text(
+            '&camisp {\n\tstatus = "okay";\n};\n')
+        rodin = root / RODIN
+        rodin.write_text(rodin.read_text()
+                         + '\n#include "rodin-cam-on.dtsi"\n')
+        self.assert_reject(root)
 
 
 if __name__ == "__main__":

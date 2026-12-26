@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/sound/mediatek,mt6899-audio.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 audio (rodin, fail-closed, disabled-only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Audio nodes described in mt6899.dtsi / mt6899-rodin.dts for the
+  POCO X7 Pro (rodin, MT6899): the AFE block and its nested afe_clk
+  syscon, audio SRAM, the Bluetooth CVSD sound block, the MT6368
+  machine sound node and the audio DSP node.
+
+  This binding is deliberately disabled-only. Every node it covers
+  carries status = "disabled" at SoC and board level, there are
+  zero dai-link nodes, and no clock, power-domain, DMA or pinctrl
+  provider is described. HARD RULE: no DL0 playback and no FS19xx
+  speaker amp -- that path dropped the unit on 6.6 and stays
+  forbidden until Deivison re-authorises it by name. Properties
+  that would arm a playback/capture path (dai-link, audio-routing,
+  clocks, dmas, power-domains, pinctrl-*) are therefore not part
+  of this schema and are rejected by additionalProperties: false.
+  Enabling any of these nodes is a new, reviewed binding change
+  with proven providers and HW validation, never a status flip.
+  HW=0, NAO-FLASHABLE.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6899-sound
+      - mediatek,mt6899-audiosys
+      - mediatek,audio_sram
+      - mediatek,mtk-btcvsd-snd
+      - mediatek,mt6899-mt6368-sound
+      - mediatek,snd-audio-dsp
+
+  reg:
+    maxItems: 2
+
+  interrupts:
+    maxItems: 1
+
+  "#address-cells":
+    const: 2
+
+  "#size-cells":
+    const: 2
+
+  "#clock-cells":
+    const: 1
+
+  prefer-mode:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Vendor audio-SRAM mode selector, inert while disabled.
+
+  mode-size:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 2
+    maxItems: 2
+    description: Vendor audio-SRAM mode sizes, inert while disabled.
+
+  block-size:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Vendor audio-SRAM block size, inert while disabled.
+
+  mediatek,platform:
+    description: Phandle to the (disabled) AFE node; no link is created.
+
+  mediatek,ipm:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Vendor-verbatim flag on the machine node, inert disabled.
+
+  status:
+    const: disabled
+
+patternProperties:
+  # Only the AFE node carries a child: the vendor afe_clk syscon
+  # nested at the same base (see mt6899.dtsi). It is itself
+  # disabled-only; check-rodin-audio-binding.py enforces that no
+  # other covered node grows a child.
+  "^syscon@[0-9a-f]+$":
+    type: object
+    properties:
+      compatible:
+        items:
+          - const: mediatek,mt6899-audiosys
+          - const: syscon
+      reg:
+        maxItems: 1
+      "#clock-cells":
+        const: 1
+      status:
+        const: disabled
+    required:
+      - compatible
+      - reg
+      - status
+    additionalProperties: false
+
+required:
+  - compatible
+  - status
+
+allOf:
+  - if:
+      properties:
+        compatible:
+          contains:
+            enum:
+              - mediatek,mt6899-sound
+              - mediatek,mt6899-audiosys
+              - mediatek,audio_sram
+              - mediatek,mtk-btcvsd-snd
+    then:
+      required:
+        - reg
+  - if:
+      properties:
+        compatible:
+          contains:
+            enum:
+              - mediatek,mt6899-sound
+              - mediatek,mtk-btcvsd-snd
+    then:
+      required:
+        - interrupts
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-mt6368-sound
+    then:
+      required:
+        - mediatek,platform
+
+additionalProperties: false
+
+examples:
+  - |
+    afe: mt6899-afe-pcm@11050000 {
+        compatible = "mediatek,mt6899-sound";
+        reg = <0 0x11050000 0 0x10000>;
+        interrupts = <0 701 4>;
+        #address-cells = <2>;
+        #size-cells = <2>;
+        status = "disabled";
+
+        afe_clk: syscon@11050000 {
+            compatible = "mediatek,mt6899-audiosys", "syscon";
+            reg = <0 0x11050000 0 0x1000>;
+            #clock-cells = <1>;
+            status = "disabled";
+        };
+    };

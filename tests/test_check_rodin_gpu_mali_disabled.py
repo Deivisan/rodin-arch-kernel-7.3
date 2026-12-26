@@ -87,6 +87,11 @@ allOf:
           - required: [interrupt-names]
 unevaluatedProperties: false
 """
+DEFCONFIG = """# CONFIG_DRM_PANFROST is not set
+CONFIG_DRM_PANTHOR=m
+# CONFIG_IOMMU_SUPPORT is not set
+# CONFIG_MTK_IOMMU is not set
+"""
 SOC = '#include "mt6899-gpu.dtsi"\n'
 RODIN_INC = '#include "mt6899.dtsi"\n' + RODIN
 
@@ -337,6 +342,36 @@ class TestGpuMaliChecker(unittest.TestCase):
         self.assertEqual(mod.validate(GPU, RODIN,
                                       real.read_text(encoding="utf-8")),
                          [])
+
+    def test_defconfig_panthor_iommu_pass(self):
+        errs = []
+        mod.check_defconfig(DEFCONFIG, errs)
+        self.assertEqual(errs, [])
+
+    def test_defconfig_mutacoes_fail(self):
+        # Decisao onda5: G720 CSF = Panthor=m; Panfrost (JM) e
+        # IOMMU/SMI ligados, PANTHOR=y/off, duplicado ou ausente
+        # reprovam mesmo com o no DTS disabled.
+        cases = [
+            DEFCONFIG.replace("CONFIG_DRM_PANTHOR=m",
+                              "CONFIG_DRM_PANTHOR=y"),
+            DEFCONFIG.replace("CONFIG_DRM_PANTHOR=m",
+                              "# CONFIG_DRM_PANTHOR is not set"),
+            DEFCONFIG.replace("# CONFIG_DRM_PANFROST is not set",
+                              "CONFIG_DRM_PANFROST=m"),
+            DEFCONFIG.replace("# CONFIG_IOMMU_SUPPORT is not set",
+                              "CONFIG_IOMMU_SUPPORT=y"),
+            DEFCONFIG.replace("# CONFIG_MTK_IOMMU is not set",
+                              "CONFIG_MTK_IOMMU=y"),
+            DEFCONFIG + "CONFIG_DRM_PANTHOR=y\n",
+            DEFCONFIG.replace("CONFIG_DRM_PANTHOR=m\n", ""),
+            "",
+        ]
+        for i, text in enumerate(cases):
+            with self.subTest(case=i):
+                errs = []
+                mod.check_defconfig(text, errs)
+                self.assertTrue(errs)
 
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as td:

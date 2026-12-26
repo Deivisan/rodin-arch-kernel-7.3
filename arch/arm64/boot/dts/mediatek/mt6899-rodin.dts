@@ -187,6 +187,47 @@
 	status = "disabled";
 };
 
+/* OPP/cpufreq-hw + termica (onda23): redundant with
+ * mt6899-opp-cpufreq.dtsi on purpose, same pattern as &lvts
+ * above. The vendor ships NO CPU operating-points table
+ * (frequency/voltage belong to the cpufreq-hw firmware) and
+ * NO proven cooling-device/trip, so none of these may flip
+ * alone: ARM_MEDIATEK_CPUFREQ_HW=m is already in the
+ * defconfig and a single status="okay" here would probe it
+ * with zero OPP, zero cooler and zero HW measurement.
+ * scripts/check-rodin-cpufreq-cooling.py requires exactly
+ * this re-disable set and rejects any other override of
+ * these labels in any mediatek DTS/DTSI/DTSO.
+ * NAO-FLASHABLE, HW=0.
+ */
+&performance {
+	status = "disabled";
+};
+
+&cpuhvfs {
+	status = "disabled";
+};
+
+&fdvfs {
+	status = "disabled";
+};
+
+&cpu_mcucfg {
+	status = "disabled";
+};
+
+&cpu_pll {
+	status = "disabled";
+};
+
+&csram_sys {
+	status = "disabled";
+};
+
+&curve_adj {
+	status = "disabled";
+};
+
 &apdma {
 	status = "disabled";
 };

@@ -1,0 +1,19 @@
+# Fragment for drivers/input/touchscreen/Kconfig -- rodin 7.3.
+# Splice in when the full tree lands; not a standalone Kconfig.
+config TOUCHSCREEN_GOODIX_GT9916R
+	tristate "Goodix GT9916R touchscreen (rodin)"
+	depends on SPI && m
+	help
+	  Goodix GT9916R on the rodin spi1 touch child, first
+	  source alongside the FocalTech FT3683G.
+
+	  The driver is currently a fail-closed skeleton: it only
+	  matches "goodix,gt9916r" (never the shared
+	  "xiaomi,touch-spi"), validates the board contract and
+	  refuses probe until the vendor register/chip-ID/report
+	  protocol is ported and the GPIO9 IRQ storm measured on
+	  6.6.166 hardware is root-caused.  Module only, never
+	  built-in (enforced by "depends on m"), so nothing can
+	  probe the shared touch child at boot.
+
+	  If unsure, say N.

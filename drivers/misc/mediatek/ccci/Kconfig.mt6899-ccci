@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 CCCI modem skeleton -- Linux 7.3 rodin, NAO-FLASHABLE.
+# Fragment to be sourced from drivers/misc/mediatek/ccci/Kconfig
+# when the real CCCI port lands.  Default off: probe() returns
+# -ENODEV and the DTS nodes / reserved-memory pools are disabled.
+
+config MTK_CCCI_MT6899
+	tristate "MediaTek MT6899 CCCI modem skeleton (-ENODEV)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on OF
+	help
+	  Fail-closed skeleton for the integrated MT6899 modem
+	  (mddriver / ccci_ccif / dpmaif).  Probe always refuses
+	  to bind with -ENODEV: no modem boot, no IPC, no
+	  firmware/NVRAM access, no clock/power/IRQ handling.
+
+	  This does not provide telephony or data.  Kept off in
+	  arch/arm64/configs/rodin-73-modem-ccci-skeleton.config;
+	  flipping it requires the measured providers listed in
+	  mtk-ccci-mt6899.c plus explicit OK from Deivison.
+
+	  If unsure, say N.

@@ -17,6 +17,15 @@ Contract (until cooler+trip measured on HW + explicit Deivison OK):
   * cpufreq-hw/cpuhvfs/fdvfs/syscons (7/7) + LVTS sensor disabled;
     no performance-domains on CPUs; no cooling registration in
     drivers/cpufreq/mediatek-cpufreq-hw.c.
+  * No label-override bypass (onda23): ARM_MEDIATEK_CPUFREQ_HW=m
+    is already in the defconfig, so a lone
+    &performance { status = "okay"; } in the board DTS (or any
+    mediatek DTS/DTSI/DTSO) would probe cpufreq-hw with zero
+    OPP/cooler/HW proof while the fragment stayed disabled.
+    Every override of a guarded label must be exactly the
+    redundant re-disable, mt6899-rodin.dts must carry that
+    re-disable set 8/8, and a path-phandle override carrying
+    status is unresolvable here and fails closed.
   * Thermal zones exactly vendor: 29 zones, LVTS ch 0..28, trip
     119000/2000 mC, polling 0, soc-max sole critical.
   * Config: effective config must have ARM_MEDIATEK_CPUFREQ_HW=m
@@ -55,6 +64,11 @@ ZONES = ["soc-max", "cpu-little-core0", "cpu-little-core1",
          "gpu0", "gpu1", "gpu2"]
 OPP_FRAG = "arch/arm64/boot/dts/mediatek/mt6899-opp-cpufreq.dtsi"
 SOC_DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+BOARD_DTS = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+# Labels whose flip arms cpufreq-hw/cpuhvfs/FDVFS or the LVTS
+# sensor feeding the critical trip. Override = re-disable only.
+GUARDED_LABELS = ["performance", "cpuhvfs", "fdvfs", "cpu_mcucfg",
+                  "cpu_pll", "csram_sys", "curve_adj", "lvts"]
 DRIVER = "drivers/cpufreq/mediatek-cpufreq-hw.c"
 # label -> proof reference. Empty: no cooler has HW proof today.
 PROVEN_COOLERS = {}
@@ -207,6 +221,52 @@ def check_opp_fragment(code):
             fail(f"{OPP_FRAG}: compatible {c} missing")
 
 
+def override_bodies(code):
+    """(label, body) for `&label { ... };` (brace-matched)."""
+    out = []
+    for m in re.finditer(r"&([\w-]+)\s*\{", code):
+        depth, i = 1, m.end()
+        while i < len(code) and depth:
+            depth += {"{": 1, "}": -1}.get(code[i], 0)
+            i += 1
+        out.append((m.group(1), code[m.end():i - 1]))
+    return out
+
+
+def check_overrides(codes):
+    """Guarded labels: override only as exact re-disable.
+
+    Catches status="okay"/"ok", /delete-property/ status (which
+    re-enables by removing disabled) and any extra property
+    smuggled into a guarded override, in every scanned file.
+    The board DTS must carry the full redundant set so a flip
+    in the fragment alone cannot arm anything either.
+    """
+    for rel, code in codes.items():
+        if re.search(r"&\{[^}]*\}\s*\{[^}]*\bstatus\s*=", code, re.S):
+            fail(f"{rel}: path-phandle override carrying status "
+                 f"(unresolvable here; guarded-node flip?)")
+        for label, body in override_bodies(code):
+            if label not in GUARDED_LABELS:
+                continue
+            if re.sub(r"\s+", " ", body).strip() != \
+                    'status = "disabled";':
+                fail(f"{rel}: &{label} override is not exactly "
+                     f'the re-disable (body: '
+                     f'{re.sub(r"\\s+", " ", body).strip()[:80]!r}); '
+                     f"cpufreq-hw/LVTS flip without OPP/cooler/"
+                     f"HW proof")
+    board = codes.get(BOARD_DTS)
+    if board is None:
+        fail(f"missing required file: {BOARD_DTS}")
+        return
+    seen = [label for label, _ in override_bodies(board)
+            if label in GUARDED_LABELS]
+    if sorted(seen) != sorted(GUARDED_LABELS):
+        fail(f"{BOARD_DTS}: redundant re-disable set drift: "
+             f"want {GUARDED_LABELS}, got {seen}")
+
+
 def check_soc(code):
     m = re.search(r"lvts:\s*thermal-sensor@10315000\s*\{(.*?)\n\t\t\};",
                   code, re.S)
@@ -315,6 +375,7 @@ def main(argv):
                 fail(f"{rel}: forbidden {what} present (invented "
                      f"OPP/power model?)")
         check_cooling(rel, code, all_nodes)
+    check_overrides(codes)
     if (opp := read(root, OPP_FRAG)) is not None:
         check_opp_fragment(strip_comments(opp))
     if (soc := read(root, SOC_DTSI)) is not None:

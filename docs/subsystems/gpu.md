@@ -7,7 +7,18 @@ Referencia quebrada, flip de defconfig sem atualizar este doc ou
 checker fora do CI reprovam o run.
 
 - compatible: `mediatek,mt6899-mali`
-- defconfig: `# CONFIG_DRM_PANFROST is not set`
+- defconfig: `CONFIG_DRM_PANTHOR=m`
 - teste: `tests/test_check_rodin_gpu_mali_disabled.py`
 
-Nota: Mali sem driver Panfrost armado; GPU nao provada nem offline como funcao.
+Decisao (onda5, base lts c05b172): Mali-G720 e Valhall CSF, entao o
+driver e o Panthor (`mediatek,mt6899-mali` + `arm,mali-valhall-csf`),
+nunca o Panfrost (JM, geracao errada; `# CONFIG_DRM_PANFROST is not
+set`). `CONFIG_DRM_PANTHOR=m`, nunca `=y`, enquanto o no
+`gpu@13000000` estiver `disabled` sem clocks/supply/power-domains/
+OPP: clock/tensao/power do vendor vao via GPUEB/gpufreq, nao
+portados. IOMMU: a Mali tem MMU propria (IRQ MMU) e o no vendor nao
+declara `iommus`; `CONFIG_IOMMU_SUPPORT`/`CONFIG_MTK_IOMMU`
+desligados e nenhum phandle SMI inventado. O checker acima pina
+compatible/status/providers e esse defconfig, com teste negativo.
+GPU nao provada nem offline como funcao; flip `okay` exige provider
+GPUEB provado + HW + OK explicito.

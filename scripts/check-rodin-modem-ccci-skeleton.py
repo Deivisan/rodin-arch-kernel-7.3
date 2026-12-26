@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Onda5: CCCI skeleton fail-closed audit (rodin MT6899, 7.3).
+
+Usage: check-rodin-modem-ccci-skeleton.py <tree-root>
+NAO-FLASHABLE, HW=0: offline/source-level only; authorises no
+boot, IPC, firmware load, flash, reboot or UFS write.
+
+Asserts, all fail-closed:
+ - mt6899-modem.dtsi: exactly the 3 pinned nodes (mddriver,
+   ccifdriver, dpmaif), each exactly one status="disabled",
+   pinned compatible/reg, no memory-region/clocks/
+   power-domains/regulator consumer wiring; reg windows do
+   not overlap each other.
+ - mt6899-rodin.dts reserved-memory: both ccci-dpmaif pools
+   pinned (compatible/size/alignment/alloc-ranges), exactly
+   one status="disabled", no fixed reg; no &dpmaif_resv_*
+   consumer reference anywhere in either DTS file.
+ - overlap: every alloc-range/fixed-reg pair among reserved
+   children that overlaps is reported, and is tolerable ONLY
+   while every dynamic side is disabled (the dpmaif pools'
+   alloc-range covers mkp and pmsg by vendor design).
+ - driver: probe returns -ENODEV, of_match is exactly the 3
+   pinned compatibles, and no boot/IPC/firmware/hardware
+   token appears (ioremap, IRQ, clock, regulator, mailbox,
+   rpmsg, request_firmware, DO_START, ...).
+ - config: Kconfig tristate with no default y/m; fragment
+   pins exactly "# CONFIG_MTK_CCCI_MT6899 is not set".
+"""
+import re
+import sys
+from pathlib import Path
+
+MODEM_NODES = {  # label -> (compatible, [(base, size), ...])
+    "mddriver": ("mediatek,mddriver", [(0x0D180000, 0x2000)]),
+    "ccifdriver": ("mediatek,ccci_ccif",
+                   [(0x10209000, 0x1000), (0x1020A000, 0x1000)]),
+    "dpmaif": ("mediatek,dpmaif", [(0x10014000, 0)]),
+}
+POOLS = {  # node name -> (label, compatible, size, align, alloc)
+    "ccci-dpmaif-cache-memory": (
+        "dpmaif_resv_cache_mem", "mediatek,dpmaif-resv-cache-mem",
+        0x190000, 0x10000, (0x40000000, 0xF0000000)),
+    "ccci-dpmaif-nocache-memory": (
+        "dpmaif_resv_nocache_mem", "mediatek,dpmaif-resv-nocache-mem",
+        0x50000, 0x10000, (0x40000000, 0xF0000000)),
+}
+FORBIDDEN_DRIVER = (
+    "ioremap", "request_irq", "devm_request", "clk_prepare",
+    "clk_enable", "regulator_enable", "request_firmware",
+    "firmware_request", "mbox_", "rpmsg", "DO_START",
+    "writel", "readl", "dma_alloc", "of_reserved_mem",
+    "memory-region", "nvram", "NVRAM",
+)
+PATHS = {
+    "modem": "arch/arm64/boot/dts/mediatek/mt6899-modem.dtsi",
+    "rodin": "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+    "driver": "drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c",
+    "kconfig": "drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci",
+    "fragment": "arch/arm64/configs/rodin-73-modem-ccci-skeleton.config",
+}
+
+
+def strip_comments(t):
+    t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+    return re.sub(r"//[^\n]*", "", t)
+
+
+def node_body(text, label):
+    """Body of `label: name@addr { ... };` (no nested nodes)."""
+    m = re.search(rf"(?<![\w-]){label}\s*:\s*[\w@.-]+\s*\{{(.*?)\}};",
+                  text, flags=re.S)
+    return m.group(1) if m else None
+
+
+def cells(body, prop):
+    # reg may carry several <...> groups: reg = <..>, <..>;
+    m = re.search(rf"(?<![\w-]){prop}\s*=\s*((?:<[^>]*>\s*,?\s*)+);",
+                  body)
+    if not m:
+        return None
+    return [int(x, 0) for x in re.findall(r"0x[0-9a-fA-F]+|\d+",
+                                          m.group(1))]
+
+
+def u64pairs(v):
+    return [((v[i] << 32) | v[i + 1], (v[i + 2] << 32) | v[i + 3])
+            for i in range(0, len(v) - 3, 4)]
+
+
+def overlaps(a, b):
+    return a[1] > 0 and b[1] > 0 and a[0] < b[0] + b[1] \
+        and b[0] < a[0] + a[1]
+
+
+def statuses(body):
+    return re.findall(r'status\s*=\s*"([^"]*)"', body)
+
+
+def audit_texts(texts):
+    """texts: dict PATHS-key -> str. Returns (errors, overlaps)."""
+    err, ovl = [], []
+    modem = strip_comments(texts["modem"])
+    rodin = strip_comments(texts["rodin"])
+
+    # --- modem nodes: pinned, disabled, unwired, disjoint ---
+    windows = []
+    for label, (compat, regs) in MODEM_NODES.items():
+        body = node_body(modem, label)
+        if body is None:
+            err.append(f"modem: node {label} ausente")
+            continue
+        if modem.count(f"{label}:") != 1:
+            err.append(f"modem: node {label} duplicado")
+        if statuses(body) != ["disabled"]:
+            err.append(f"modem: {label} status={statuses(body)} != [disabled]")
+        if f'compatible = "{compat}"' not in body:
+            err.append(f"modem: {label} compatible != {compat}")
+        got = u64pairs(cells(body, "reg") or [])
+        if got != regs:
+            err.append(f"modem: {label} reg={got} != {regs}")
+        for prop in ("memory-region", "clocks", "power-domains",
+                     "*-supply"):
+            if prop.strip("*-") in body:
+                err.append(f"modem: {label} com {prop} (consumer wiring)")
+        windows += [(label, r) for r in regs]
+    for i, (la, ra) in enumerate(windows):
+        for lb, rb in windows[i + 1:]:
+            if overlaps(ra, rb):
+                err.append(f"modem: reg overlap {la}{ra} x {lb}{rb}")
+
+    # --- reserved-memory children: parse generically ---
+    m = re.search(r"reserved-memory\s*\{(.*?)\n\t\};", rodin, flags=re.S)
+    if not m:
+        err.append("rodin: reserved-memory ausente")
+        children = {}
+    else:
+        children = {}
+        for lab, name, body in re.findall(
+                r"(\w+)\s*:\s*([\w@.-]+)\s*\{(.*?)\};",
+                m.group(1), flags=re.S):
+            children[name] = (lab, body)
+    ranges = {}  # name -> (range, is_dynamic, disabled)
+    for name, (lab, body) in children.items():
+        alloc = cells(body, "alloc-ranges")
+        reg = cells(body, "reg")
+        if alloc:
+            ranges[name] = (u64pairs(alloc)[0], True,
+                            statuses(body) == ["disabled"])
+        elif reg:
+            ranges[name] = (u64pairs(reg)[0], False,
+                            statuses(body) == ["disabled"])
+    for name, (lab, compat, size, align, alloc) in POOLS.items():
+        if name not in children:
+            err.append(f"reserved: pool {name} ausente")
+            continue
+        got_lab, body = children[name]
+        if got_lab != lab:
+            err.append(f"reserved: {name} label {got_lab} != {lab}")
+        if statuses(body) != ["disabled"]:
+            err.append(f"reserved: {name} status={statuses(body)}")
+        if f'compatible = "{compat}"' not in body:
+            err.append(f"reserved: {name} compatible != {compat}")
+        sz = cells(body, "size") or []
+        if len(sz) != 2 or ((sz[0] << 32) | sz[1]) != size:
+            err.append(f"reserved: {name} size != {size:#x}")
+        al = cells(body, "alignment") or []
+        if len(al) != 2 or ((al[0] << 32) | al[1]) != align:
+            err.append(f"reserved: {name} alignment != {align:#x}")
+        if u64pairs(cells(body, "alloc-ranges") or []) != [alloc]:
+            err.append(f"reserved: {name} alloc-ranges != {alloc}")
+        if cells(body, "reg") is not None:
+            err.append(f"reserved: {name} com reg fixo (carve-out)")
+        # consumer flip: &label anywhere outside its definition
+        for src_name, src in (("modem", modem), ("rodin", rodin)):
+            if f"&{lab}" in src:
+                err.append(f"reserved: consumer &{lab} em {src_name}")
+    if "memory-region" in modem:
+        err.append("modem: memory-region presente (consumer)")
+
+    # --- overlap: report all; tolerate only all-dynamic-disabled ---
+    names = sorted(ranges)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            ra, da, disa = ranges[a]
+            rb, db, disb = ranges[b]
+            if overlaps(ra, rb):
+                ovl.append(f"{a} {ra} x {b} {rb}")
+                if (da and not disa) or (db and not disb):
+                    err.append(
+                        f"overlap com pool habilitado: {a} x {b}")
+
+    # --- driver: -ENODEV, pinned match, no hw/boot/IPC/fw ---
+    drv = strip_comments(texts["driver"])
+    if not re.search(r"probe[^{]*\{(?:[^{}]|\{[^{}]*\})*"
+                     r"return\s+-ENODEV\s*;", drv, flags=re.S):
+        err.append("driver: probe nao retorna -ENODEV")
+    if re.search(r"return\s+0\s*;", drv):
+        err.append("driver: return 0 presente (bind possivel)")
+    got_compat = re.findall(r'\.compatible\s*=\s*"([^"]+)"', drv)
+    want = [c for c, _ in MODEM_NODES.values()]
+    if sorted(got_compat) != sorted(want):
+        err.append(f"driver: of_match {got_compat} != {want}")
+    for tok in FORBIDDEN_DRIVER:
+        if tok in drv:
+            err.append(f"driver: token proibido {tok!r}")
+
+    # --- config: default off + fragment pin exato ---
+    if not re.search(r"config MTK_CCCI_MT6899\s*\n\s*tristate",
+                     texts["kconfig"]):
+        err.append("kconfig: MTK_CCCI_MT6899 tristate ausente")
+    if re.search(r"^\s*default\s+[ym]\b", texts["kconfig"], flags=re.M):
+        err.append("kconfig: default y/m proibido")
+    frag = [ln.strip() for ln in texts["fragment"].splitlines()
+            if "MTK_CCCI_MT6899" in ln and not ln.strip().startswith("# rodin")]
+    if frag != ["# CONFIG_MTK_CCCI_MT6899 is not set"]:
+        err.append(f"fragment: pin != off exato: {frag}")
+    return err, ovl
+
+
+def main(argv):
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    root = Path(argv[1])
+    texts = {}
+    for key, rel in PATHS.items():
+        p = root / rel
+        if not p.is_file():
+            print(f"FAIL: ausente {rel}")
+            return 1
+        texts[key] = p.read_text()
+    err, ovl = audit_texts(texts)
+    for o in ovl:
+        print(f"overlap (tolerado: pools disabled): {o}")
+    if err:
+        for e in err:
+            print(f"FAIL: {e}")
+        return 1
+    print("PASS: CCCI skeleton -ENODEV, nodes+pools disabled, "
+          f"{len(ovl)} overlap(s) so entre disabled/fixo")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

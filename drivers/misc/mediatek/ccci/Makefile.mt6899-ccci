@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 CCCI modem skeleton -- Linux 7.3 rodin, NAO-FLASHABLE.
+# Fragment to be included from drivers/misc/mediatek/ccci/Makefile
+# when the real CCCI port lands.  Nothing builds while
+# CONFIG_MTK_CCCI_MT6899 is off (rodin-73-modem-ccci-skeleton.config).
+
+obj-$(CONFIG_MTK_CCCI_MT6899) += mtk-ccci-mt6899.o

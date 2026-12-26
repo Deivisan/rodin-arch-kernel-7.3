@@ -75,6 +75,7 @@ PREREQS = ("phys", "clocks", "power-domains", "vusb33-supply",
 CONFIG = {
     "CONFIG_USB_XHCI_HCD": "y",
     "CONFIG_USB_XHCI_MTK": "m",
+    "CONFIG_USB_XHCI_SIDEBAND": "y",  # onda2/3: era defconfig-only
     "CONFIG_USB_MTU3": "y",
     "CONFIG_USB_MTU3_DUAL_ROLE": "y",
     "CONFIG_PHY_MTK_TPHY": "y",
@@ -100,6 +101,22 @@ CONFIG = {
     "CONFIG_TYPEC_TCPM": None,
     "CONFIG_TYPEC_TCPCI": None,
     "CONFIG_TYPEC_UCSI": None,
+    # Onda2/3: provider/mux Type-C estrangeiro, sem no/provider
+    # provado; offs ja no defconfig, agora espelhados+gateados.
+    "CONFIG_TYPEC_RT1711H": None,
+    "CONFIG_TYPEC_MT6360": None,
+    "CONFIG_TYPEC_TCPCI_MAXIM": None,
+    "CONFIG_TYPEC_FUSB302": None,
+    "CONFIG_TYPEC_TPS6598X": None,
+    "CONFIG_TYPEC_HD3SS3220": None,
+    "CONFIG_TYPEC_MUX_FSA4480": None,
+    "CONFIG_TYPEC_MUX_GPIO_SBU": None,
+    "CONFIG_TYPEC_MUX_IT5205": None,
+    "CONFIG_TYPEC_MUX_NB7VPQ904M": None,
+    "CONFIG_TYPEC_MUX_PS883X": None,
+    "CONFIG_TYPEC_MUX_PTN36502": None,
+    "CONFIG_TYPEC_MUX_WCD939X_USBSS": None,
+    "CONFIG_TYPEC_DP_ALTMODE": None,
     "CONFIG_USB_DWC3": None,   # rodin is NOT DWC3: must stay off
     "CONFIG_USB_DWC2": None,
     # HID/input-USB (lane1810): default y no Kconfig 7.3.11, omitidos
@@ -142,6 +159,9 @@ CONFIG = {
 }
 STATUS = re.compile(r'status\s*=\s*"([^"]*)"\s*;')
 EXTCON_SYM = re.compile(r"CONFIG_EXTCON_\w+")  # provider; classe isenta
+# Onda2/3: familia Type-C inteira off (so CONFIG_TYPEC=y, sem
+# sufixo, escapa deste regex); provider inventado = FAIL.
+TYPEC_SYM = re.compile(r"CONFIG_TYPEC_\w+")
 FOREIGN_SYM = re.compile(r"CONFIG_USB_(?:DWC[23]|CDNS|MUSB|CHIPIDEA)\w*")
 SERIAL_SYM = re.compile(r"CONFIG_USB_(?:SERIAL(?:_\w+)?|ACM)")
 # Gadget surface allowlist is CONFIG itself; anything else in
@@ -230,8 +250,11 @@ def parse_config(text):
             if not m:
                 continue
             sym, val = m.group(1), None
+        # Onda2/3: era DWC_SYM (inexistente) -- duplicata fora de
+        # CONFIG caia em NameError em vez de FAIL nomeado.
         if sym in out and (sym in CONFIG or sym == "CONFIG_USB"
-                           or DWC_SYM.fullmatch(sym)
+                           or FOREIGN_SYM.fullmatch(sym)
+                           or TYPEC_SYM.fullmatch(sym)
                            or GADGET_SYM.fullmatch(sym)):
             dups.append(sym)
         out[sym] = val
@@ -325,6 +348,15 @@ def main():
                 f"{label}: props {sorted(set(prop_names(own)))}, "
                 f"want exactly {sorted(want_props)} (provider/"
                 "invented reference while disabled)")
+        # Onda2/3: DTS merge e last-wins; 2o reg/compatible/
+        # interrupts divergente passava (set + 1a ocorrencia).
+        names = prop_names(own)
+        for prop in sorted(set(names)):
+            if names.count(prop) > 1:
+                fails.append(
+                    f"{label}: duplicate prop {prop} x"
+                    f"{names.count(prop)} (last-wins esconde "
+                    "reg/compatible divergente)")
         own_status = STATUS.findall(own)
         if own_status != ["disabled"]:
             missing = [p for p in PREREQS
@@ -389,6 +421,10 @@ def main():
             if EXTCON_SYM.fullmatch(sym) and val is not None:
                 fails.append(f"{where}: {sym}={val}, extcon "
                              "provider family must stay off")
+            if TYPEC_SYM.fullmatch(sym) and val is not None:
+                fails.append(f"{where}: {sym}={val}, Type-C "
+                             "provider/mux estrangeiro off "
+                             "(onda2/3, sem provider provado)")
 
     ddir = pathlib.Path(a.dts_dir)
     if not ddir.is_dir():
@@ -427,6 +463,10 @@ def main():
                 elif EXTCON_SYM.fullmatch(sym) and val is not None:
                     fails.append(f"{p.name}: {sym}={val}, extcon "
                                  "provider off em todo config")
+                elif TYPEC_SYM.fullmatch(sym) and val is not None:
+                    fails.append(f"{p.name}: {sym}={val}, Type-C "
+                                 "provider/mux off em todo "
+                                 "config (onda2/3)")
                 elif sym in CONFIG and val != CONFIG[sym]:
                     fails.append(f"{p.name}: {sym}={val}, want "
                                  f"{CONFIG[sym]} (mirror)")

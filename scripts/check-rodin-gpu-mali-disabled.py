@@ -36,7 +36,13 @@ portados). Este checker le os arquivos reais e reprova:
   * provider misto phandle+numero cru, mali-supply/OPP com mais de
     um phandle, interrupt-names fora da ordem vendor/duplicado,
     clock-names vazio/duplicado, IRQ extra cru alem dos 6 vendor;
-  * arquivo vazio/ilegivel, caminho home/IP/segredo vazado no texto.
+  * arquivo vazio/ilegivel, caminho home/IP/segredo vazado no texto;
+  * deriva de defconfig da decisao Panthor/IOMMU (onda5): Mali-G720
+    e Valhall CSF, driver e Panthor (Panfrost e JM, geracao errada);
+    pin CONFIG_DRM_PANTHOR=m (modulo, nunca =y com no disabled),
+    PANFROST desligado e IOMMU_SUPPORT/MTK_IOMMU desligados -- a
+    Mali tem MMU propria (IRQ MMU) e o no vendor nao tem iommus;
+    ligar IOMMU/SMI aqui inventaria provider que o no nao declara.
 
 Comentarios /* */ e // sao removidos antes da analise: status ou
 provider apenas comentado nao conta (nem para aprovar, nem reprova).
@@ -45,8 +51,9 @@ Uso:
   check-rodin-gpu-mali-disabled.py [--gpu-dtsi <mt6899-gpu.dtsi>
       --rodin-dts <mt6899-rodin.dts>] [--binding <yaml>]
       [--soc-dtsi <mt6899.dtsi>] [--dts-dir <pasta mediatek>]
-  (defaults: paths do repo; binding default so se existir; a pasta
-  DTS inteira e varrida atras de flip escondido)
+      [--defconfig <rodin_defconfig>]
+  (defaults: paths do repo; binding/defconfig default so se
+  existirem; a pasta DTS inteira e varrida atras de flip escondido)
 Exit: 0 = PASS, 1 = FAIL (violacao), 2 = uso/IO.
 """
 import argparse
@@ -77,6 +84,17 @@ ALLOWED_PROPS = {
 } | set(PROVIDERS)
 # No override &gpu do board so status e providers fazem sentido.
 ALLOWED_OVERRIDE_PROPS = {"status"} | set(PROVIDERS)
+# Decisao onda5 Panthor/IOMMU: simbolo -> valor exato no defconfig
+# (None = "# CONFIG_X is not set").  G720 CSF = Panthor, nao
+# Panfrost (JM); =m porque o no esta disabled (probe builtin sem
+# provider/GPUEB e proibido); IOMMU desligado porque a Mali usa a
+# MMU propria e o no vendor nao declara iommus/SMI.
+EXPECTED_DEFCONFIG = {
+    "CONFIG_DRM_PANTHOR": "m",
+    "CONFIG_DRM_PANFROST": None,
+    "CONFIG_IOMMU_SUPPORT": None,
+    "CONFIG_MTK_IOMMU": None,
+}
 
 LEAK_RE = re.compile(
     r"(/home/|/Users/|\.env\b|token|secret|password|passwd|api[_-]?key"
@@ -319,6 +337,42 @@ def check_binding(text, errs):
                 for p in PROVIDERS):
             errs.append("binding: exemplo deve ser disabled sem provider")
 
+
+def check_defconfig(text, errs):
+    """Pin fail-closed da decisao Panthor/IOMMU no rodin_defconfig.
+
+    Cada simbolo exatamente 1x, no valor esperado; duplicado,
+    ausente ou valor divergente reprova (flip silencioso de
+    PANTHOR=y/PANFROST/IOMMU nao passa so com o DTS disabled).
+    """
+    if not text.strip():
+        errs.append("defconfig: arquivo vazio")
+        return
+    if LEAK_RE.search(text) or IP_RE.search(text):
+        errs.append("defconfig: vazamento (home/segredo/IP) proibido")
+    found = {}
+    for line in text.splitlines():
+        line = line.strip()
+        m = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(\S+)", line)
+        if m:
+            found.setdefault(m.group(1), []).append(m.group(2))
+            continue
+        m = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
+        if m:
+            found.setdefault(m.group(1), []).append(None)
+    for symbol, expected in EXPECTED_DEFCONFIG.items():
+        vals = found.get(symbol, [])
+        if len(vals) != 1:
+            errs.append(f"defconfig.{symbol}: exatamente 1 ocorrencia "
+                        f"(veio {len(vals)}; pin Panthor/IOMMU onda5)")
+        elif vals[0] != expected:
+            want = ("is not set" if expected is None
+                    else f"={expected}")
+            errs.append(f"defconfig.{symbol}: esperado {want}, veio "
+                        f"{vals[0]!r} (G720 CSF=Panthor=m, sem "
+                        "Panfrost JM, sem IOMMU/SMI inventado)")
+
+
 GPU_REF_RE = re.compile(r"&gpu\b|gpu@13000000|mediatek,mt6899-mali")
 DELETE_RE = re.compile(
     r"/delete-(?:node|property)/\s*(?:&?gpu\b|gpu@13000000|status\b)")
@@ -470,11 +524,16 @@ def main(argv):
     ap.add_argument("--soc-dtsi", default=str(dts / "mt6899.dtsi"))
     ap.add_argument("--dts-dir", default=str(dts),
                     help="pasta varrida atras de flip escondido")
+    ap.add_argument("--defconfig", default=None,
+                    help="default: rodin_defconfig do repo se existir")
     args = ap.parse_args(argv[1:])
     if args.binding is None:
         cand = (root / "Documentation/devicetree/bindings/gpu"
                 / "mediatek,mt6899-mali.yaml")
         args.binding = str(cand) if cand.is_file() else None
+    if args.defconfig is None:
+        cand = root / "arch/arm64/configs/rodin_defconfig"
+        args.defconfig = str(cand) if cand.is_file() else None
 
     def read(path):
         return Path(path).read_text(encoding="utf-8")
@@ -483,6 +542,8 @@ def main(argv):
         gpu_text = read(args.gpu_dtsi)
         rodin_text = read(args.rodin_dts)
         binding_text = read(args.binding) if args.binding else None
+        defconfig_text = (read(args.defconfig)
+                          if args.defconfig else None)
         soc_text = read(args.soc_dtsi)
         known = {Path(p).resolve() for p in
                  (args.gpu_dtsi, args.rodin_dts, args.soc_dtsi)}
@@ -498,6 +559,8 @@ def main(argv):
         return 2
     errs = validate(gpu_text, rodin_text, binding_text,
                     soc_text=soc_text, extra_texts=extras)
+    if defconfig_text is not None:
+        check_defconfig(defconfig_text, errs)
     if errs:
         print("FAIL gpu-mali-mt6899 (NAO-FLASHABLE)")
         for e in errs:

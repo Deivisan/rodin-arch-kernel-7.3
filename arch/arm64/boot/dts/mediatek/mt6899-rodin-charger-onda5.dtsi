@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: GPL-2.0
+// Onda5 charger rodin/MT6899 kernel 7.3 - FAIL-CLOSED, NAO-FLASHABLE.
+// Base lts c05b172 declarada; HW=0, sem prova de IC/PD/JEITA.
+// Zero enable: sem carga, sem corrente, sem cliente I2C ativo.
+// Nao incluir este .dtsi em board .dts ate revisao de seguranca + HW.
+/ {
+	rodin_charger_onda5: charger-onda5 {
+		compatible = "rodin,charger-onda5-disabled";
+		status = "disabled";
+		/* Sem reg: nenhum endereco I2C e reivindicado. */
+		rodin,charge-enable = <0>;
+		rodin,input-current-limit-microamp = <0>;
+		rodin,charge-current-microamp = <0>;
+		rodin,charge-voltage-microvolt = <0>;
+		rodin,precharge-current-microamp = <0>;
+		rodin,termination-current-microamp = <0>;
+		rodin,pd-enable = <0>;
+		rodin,pps-enable = <0>;
+		rodin,otg-enable = <0>;
+		rodin,jeita-enable = <0>;
+		rodin,authorizes-load = <0>;
+		rodin,authorizes-flash = <0>;
+		rodin,prova-hw = <0>;
+	};
+};

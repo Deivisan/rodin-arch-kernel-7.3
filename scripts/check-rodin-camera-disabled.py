@@ -31,6 +31,11 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
   * a board &label or &{/path} camera override that is not
     exactly one explicit "disabled", or the camera include
     dropping out of mt6899-rodin.dts;
+  * a camera node redefined by name outside mt6899-camera.dtsi
+    (&soc { camisp@1a000000 { status = "okay"; }; } merges into
+    the node with no &label/&{/path}/compatible for the scans
+    above to see), or any *.dts* board file -- not mt6899* only,
+    a rodin-*.dtsi include must not escape the scan;
   * media/camera config enabled in rodin_defconfig or in ANY
     arch/arm64/configs/*.config fragment, or the explicit-off
     lines going missing from defconfig/seed-off/camera fragment;
@@ -79,6 +84,8 @@ EXPECTED_NODES = {
                   "<0 0x1a0b0000 0 0x400>",
                   "<0 353 4>"),
 }
+# Node names for the redefinition-merge scan in check_board_dts.
+NODE_NAMES = tuple(spec[0] for spec in EXPECTED_NODES.values())
 PROVIDER_RE = re.compile(
     r"(?<![\w-])(?:clocks|clock-names|assigned-clocks[\w-]*|"
     r"power-domains|power-domain-names|iommus|iommu-map|"
@@ -295,9 +302,12 @@ def check_camera_dtsi(text, errors):
 
 
 def check_board_dts(dts_dir, errors):
-    files = sorted(dts_dir.glob("mt6899*.dts*"))
+    # ALL *.dts* in the dir, not mt6899* only: an include named
+    # rodin-*.dtsi carrying &camisp { status = "okay"; } would
+    # otherwise never be scanned (fail closed).
+    files = sorted(dts_dir.glob("*.dts*"))
     if not files:
-        errors.append("board: no mt6899*.dts* found (fail closed)")
+        errors.append("board: no *.dts* found (fail closed)")
         return
     rodin = dts_dir / "mt6899-rodin.dts"
     if rodin not in files:
@@ -310,6 +320,18 @@ def check_board_dts(dts_dir, errors):
         if f.name == "mt6899-camera.dtsi":
             continue
         text = strip_comments(f.read_text())
+        # Node-redefinition merge: &soc { camisp@1a000000 {
+        # status = "okay"; }; } merges into the camera node
+        # without &label, &{/path} or compatible, so no scan
+        # below sees it.  Any camera node name redefined
+        # outside mt6899-camera.dtsi is a flip, any status.
+        for name in NODE_NAMES:
+            if re.search(rf"(?<![\w@.-]){re.escape(name)}\s*\{{",
+                         text):
+                errors.append(f"{f.name}: camera node {name} "
+                              "redefined outside "
+                              "mt6899-camera.dtsi (merge flip, "
+                              "fail closed)")
         for m in FORBIDDEN_RE.finditer(text):
             errors.append(f"{f.name}: forbidden {m.group(0)!r} "
                           "described (no invented sensor)")
