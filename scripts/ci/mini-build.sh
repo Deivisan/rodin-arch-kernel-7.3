@@ -117,11 +117,13 @@ cp "$ROOT/include/dt-bindings/pinctrl/mt6899-pinfunc.h" \
 # Drivers clk/pinctrl MT6899 deste repo + header de clock ids.
 for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/clk/mediatek/clk-mt6899-apmixedsys.c \
+	drivers/clk/mediatek/clk-mt6899-mmsys.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899.h \
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.c \
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.h \
-	include/dt-bindings/clock/mt6899-clk.h; do
+	include/dt-bindings/clock/mt6899-clk.h \
+	include/dt-bindings/clock/mt6899-mmsys-clk.h; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done
@@ -129,6 +131,13 @@ done
 # Idempotente e fail-closed: marcador ausente ou simbolo duplicado
 # derruba o build em vez de linkar pela metade.
 python3 "$ROOT/scripts/ci/inject_mt6899_overlay.py" "$ROOT" "$TREE"
+
+# Fail-closed anti-regressao (CI 0d7e6b9): todo obj- do fragmento clk
+# tem que ter o .c copiado no overlay, senao make morre "No rule to
+# make target" so depois de ~15 min de build.
+for obj in $(sed -n 's/^obj-[^ ]* += //p' "$ROOT/drivers/clk/mediatek/Makefile.mt6899"); do
+	test -s "$TREE/drivers/clk/mediatek/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
+done
 MK="$TREE/arch/arm64/boot/dts/mediatek/Makefile"
 grep -qxF 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb' "$MK" ||
 	echo 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb' >>"$MK"
@@ -196,6 +205,7 @@ OBJECTS=(
 	drivers/phy/mediatek/phy-mtk-xsphy.o
 	drivers/clk/mediatek/clk-mt6899.o
 	drivers/clk/mediatek/clk-mt6899-apmixedsys.o
+	drivers/clk/mediatek/clk-mt6899-mmsys.o
 	drivers/pinctrl/mediatek/pinctrl-mt6899.o
 )
 "${MAKE[@]}" -j"$JOBS" "${OBJECTS[@]}"
@@ -222,14 +232,14 @@ echo "dtc OK: mt6899-rodin.dtb, 1 okay (uart0)"
 IMAGE="$OUT/arch/arm64/boot/Image"
 test -s "$IMAGE"
 test "$(od -An -tx1 -j56 -N4 "$IMAGE" | tr -d ' \n')" = "41524d64"
-for sym in clk_mt6899_top_probe clk_mt6899_apmixed_probe mt6899_pinctrl_probe; do
+for sym in clk_mt6899_top_probe clk_mt6899_apmixed_probe clk_mt6899_mmsys_probe mt6899_pinctrl_probe; do
 	if ! grep -q " $sym\$" "$OUT/System.map"; then
 		echo "FAIL Image: simbolo $sym ausente do System.map" >&2
 		exit 1
 	fi
 	echo "simbolo no Image OK: $sym"
 done
-for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko pinctrl-mt6899.ko; do
+for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko clk-mt6899-mmsys.ko pinctrl-mt6899.ko; do
 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
 		echo "FAIL Image: $ko existe, driver tinha que ser built-in" >&2
 		exit 1
@@ -250,6 +260,7 @@ echo "checkpatch DTS OK: $ran arquivos"
 perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f \
 	"$ROOT/drivers/clk/mediatek/clk-mt6899.c" \
 	"$ROOT/drivers/clk/mediatek/clk-mt6899-apmixedsys.c" \
+	"$ROOT/drivers/clk/mediatek/clk-mt6899-mmsys.c" \
 	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c" \
 	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
 echo "checkpatch OK: mt6899*.dts* + clk/pinctrl MT6899"
