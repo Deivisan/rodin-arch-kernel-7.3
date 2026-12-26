@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 Mali-G720 GPU -- Linux 7.3 bring-up, DISABLED.
+ *
+ * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot, slot
+ * switch or UFS write is authorised by this file.
+ *
+ * Vendor source (mt6899.dts mali@13000000, lines 7687-7721 in the
+ * audited vendor tree): compatible "mediatek,mali", "arm,mali-valhall",
+ * reg size 0x480000, IRQs SPI 648 JOB, 647 MMU, 646 GPU, 649 EVENT,
+ * 650 PWR, 654 GPUEB_MBOX1, l2-hash-values <0xb 0xe 0x0>,
+ * system-coherency <0>.  The 7.3 Panthor series adds the
+ * "mediatek,mt6899-mali" compatible (patch 0003, stage14/16).
+ *
+ * Deliberately omitted, all fail-closed: clocks, mali-supply,
+ * power-domains, iommus and operating-points-v2.  On vendor, clock,
+ * voltage and power go through ged -> gpufreq_wrapper -> ghpm/gpueb
+ * (DVFS firmware on GPUEB over IPI); none of those providers is
+ * ported to 7.3, and the vendor node itself carries no clocks,
+ * power-domains, iommus or buck supply.  Referencing unported
+ * providers would defer or half-power the GPU.  The upstream
+ * arm,mali-valhall-csf binding requiring clocks/mali-supply for this
+ * compatible is a known blocker to resolve before any "okay".
+ *
+ * Flip to "okay" only with Panthor mt6899 data proven, GPUEB/gpufreq
+ * path ported and measured, and explicit authorisation.
+ */
+
+gpu: gpu@13000000 {
+	compatible = "mediatek,mt6899-mali", "arm,mali-valhall-csf";
+	reg = <0 0x13000000 0 0x480000>;
+	/* Vendor order: JOB, MMU, GPU, EVENT, PWR, GPUEB_MBOX1. */
+	interrupts = <GIC_SPI 648 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 647 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 646 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 649 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 650 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 654 IRQ_TYPE_LEVEL_HIGH>;
+	l2-hash-values = <0xb 0xe 0x0>;
+	system-coherency = <0>;
+	status = "disabled";
+};

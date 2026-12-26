@@ -65,3 +65,8 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* Mali-G720 stays off until Panthor + GPUEB/gpufreq are ported. */
+&gpu {
+	status = "disabled";
+};
