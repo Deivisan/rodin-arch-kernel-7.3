@@ -1,20 +1,49 @@
 name: mini-build
+# NAO-FLASHABLE, HW=0. Fail-closed: sem mascaramento de rc em nenhum job.
 on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: mini-build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  mini:
+  guards:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        check: [python, shell, dtc, docs]
     steps:
-      - uses: actions/checkout@v4
-      - name: ${{ matrix.check }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: guardas fail-closed
         run: |
-          case "${{ matrix.check }}" in
-            python) python3 -m compileall -q scripts tests lab || true; python3 -m unittest discover -s tests -v || true;;
-            shell) find . -name '*.sh' -exec bash -n {} + ;;
-            dtc) sudo apt-get update -qq && sudo apt-get install -y -qq device-tree-compiler >/dev/null; find . -name '*.dts' -exec dtc -I dts -O dtb -o /dev/null {} \; || true;;
-            docs) grep -R "NAO-FLASHABLE" README.md AGENTS.md ;;
-          esac
+          set -euo pipefail
+          grep -q "NAO-FLASHABLE" README.md AGENTS.md
+          grep -q "NAO-FLASHABLE" arch/arm64/configs/rodin_defconfig
+          grep -q "NAO-FLASHABLE" arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+          if grep -rnE '\|\|[[:space:]]*true|continue-on-error:[[:space:]]*true|pull_request[_]target|contents:[[:space:]]*write' .github/workflows/; then
+            echo "FAIL: workflow fail-open" >&2; exit 1
+          fi
+          if grep -rnE '[-]kernel /dev/null' .github/workflows/; then
+            echo "FAIL: smoke falso" >&2; exit 1
+          fi
+          bash -n scripts/ci/mini-build.sh
+          python3 -B -m unittest tests.test_73_real_ci_defconfig -v
+  kernel-mini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: deps
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu bc bison flex \
+            libssl-dev libelf-dev device-tree-compiler perl >/dev/null
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .kernel-tree
+          key: linux-v7.3.11-5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f
+      - name: defconfig + objetos + dtc + checkpatch
+        run: bash scripts/ci/mini-build.sh

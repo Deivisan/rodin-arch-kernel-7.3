@@ -1,0 +1,54 @@
+# rodin / POCO X7 Pro (MT6899) - Linux 7.3.11 - NAO-FLASHABLE
+# Defconfig real (nao fragmento de desenho): consumido por
+# `make ARCH=arm64 rodin_defconfig` na arvore pinada v7.3.11
+# (5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f) pelo CI mini-build.
+# O CI falha se qualquer simbolo abaixo for descartado pelo Kconfig
+# (simbolo inexistente ou depends nao satisfeito nao passa em silencio).
+# Correcoes vs desenho w1/w13 conferidas no Kconfig 7.3.11:
+#   SERIAL_8250_MTK -> SERIAL_8250_MT6577 (o primeiro nao existe upstream)
+#   MTK_WATCHDOG    -> MEDIATEK_WATCHDOG (idem)
+#   PINCTRL_MEDIATEK / COMMON_CLK_MEDIATEK nao entram: sao promptless,
+#   selecionados pelo driver por-SoC, e nao ha PINCTRL_MT6899 nem
+#   clk-mt6899 upstream ainda. MTK_TIMER e selecionado por ARCH_MEDIATEK.
+# HW=0: nada aqui prova boot no aparelho. Sem flash/reboot/UFS.
+CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"
+CONFIG_ARCH_MEDIATEK=y
+CONFIG_NR_CPUS=8
+CONFIG_MODULES=y
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_CGROUPS=y
+CONFIG_NAMESPACES=y
+CONFIG_SECCOMP=y
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_TMPFS=y
+CONFIG_STRICT_DEVMEM=y
+CONFIG_NET=y
+CONFIG_PACKET=y
+CONFIG_UNIX=y
+CONFIG_INET=y
+CONFIG_SERIAL_8250=y
+CONFIG_SERIAL_8250_CONSOLE=y
+CONFIG_SERIAL_8250_MT6577=y
+CONFIG_WATCHDOG=y
+CONFIG_MEDIATEK_WATCHDOG=y
+CONFIG_THERMAL=y
+CONFIG_MTK_IOMMU=y
+CONFIG_DRM=y
+CONFIG_DRM_MEDIATEK=y
+CONFIG_DRM_SIMPLEDRM=y
+CONFIG_USB=y
+CONFIG_USB_XHCI_HCD=y
+CONFIG_USB_MTU3=y
+CONFIG_USB_GADGET=y
+CONFIG_PHY_MTK_XSPHY=y
+CONFIG_MMC=y
+CONFIG_MMC_MTK=y
+CONFIG_SCSI_UFSHCD=y
+CONFIG_SCSI_UFSHCD_PLATFORM=y
+CONFIG_SCSI_UFS_MEDIATEK=y
+CONFIG_PHY_MTK_UFS=y
+CONFIG_EXT4_FS=y
+CONFIG_VFAT_FS=y
+# CONFIG_DEVMEM is not set
+# CONFIG_DEVKMEM is not set

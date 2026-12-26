@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * mt6899-rodin.dts - DT minimo real do POCO X7 Pro (rodin/MT6899).
+ * NAO-FLASHABLE, HW=0. So uart0 esta "okay": e o unico okay explicito
+ * conhecido; todo o resto fica disabled/ausente ate o provider fechar.
+ * Valores da fonte vendor (DTB mt6899 decompilado, blueprint 24/12):
+ * GIC 0x0c400000/0x0c440000, timer 13 MHz, uart0 0x11001000 IRQ SPI 761,
+ * watchdog 0x1c00b000, CPUs reg 0x000-0x003/0x100-0x102/0x200.
+ * memory/reserved-memory do LK nao medidos: omitidos de proposito,
+ * este DT nao boota aparelho, so prova dtc no CI.
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+/ {
+	model = "Xiaomi POCO X7 Pro (rodin)";
+	compatible = "xiaomi,rodin", "mediatek,mt6899";
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		stdout-path = "serial0";
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@0 {
+			device_type = "cpu";
+			reg = <0x000>;
+			enable-method = "psci";
+		};
+
+		cpu1: cpu@1 {
+			device_type = "cpu";
+			reg = <0x001>;
+			enable-method = "psci";
+		};
+
+		cpu2: cpu@2 {
+			device_type = "cpu";
+			reg = <0x002>;
+			enable-method = "psci";
+		};
+
+		cpu3: cpu@3 {
+			device_type = "cpu";
+			reg = <0x003>;
+			enable-method = "psci";
+		};
+
+		cpu4: cpu@100 {
+			device_type = "cpu";
+			reg = <0x100>;
+			enable-method = "psci";
+		};
+
+		cpu5: cpu@101 {
+			device_type = "cpu";
+			reg = <0x101>;
+			enable-method = "psci";
+		};
+
+		cpu6: cpu@102 {
+			device_type = "cpu";
+			reg = <0x102>;
+			enable-method = "psci";
+		};
+
+		cpu7: cpu@200 {
+			device_type = "cpu";
+			reg = <0x200>;
+			enable-method = "psci";
+		};
+	};
+
+	psci {
+		compatible = "arm,psci-1.0";
+		method = "smc";
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupts = <GIC_PPI 13 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 14 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 11 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>;
+		clock-frequency = <13000000>;
+	};
+
+	gic: interrupt-controller@c400000 {
+		compatible = "arm,gic-v3";
+		#interrupt-cells = <3>;
+		interrupt-controller;
+		reg = <0x0 0x0c400000 0x0 0x40000>,
+		      <0x0 0x0c440000 0x0 0x200000>;
+		#redistributor-regions = <1>;
+		interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
+	};
+
+	clk26m: clock-26m {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <26000000>;
+		clock-output-names = "clk26m";
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		uart0: serial@11001000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0x0 0x11001000 0x0 0x1000>;
+			interrupts = <GIC_SPI 761 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>, <&clk26m>;
+			clock-names = "baud", "bus";
+			status = "okay";
+		};
+
+		watchdog@1c00b000 {
+			compatible = "mediatek,mt6899-wdt", "mediatek,mt6589-wdt";
+			reg = <0x0 0x1c00b000 0x0 0x1000>;
+			status = "disabled";
+		};
+	};
+};
