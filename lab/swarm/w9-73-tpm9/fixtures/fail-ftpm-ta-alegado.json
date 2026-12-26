@@ -1,0 +1,437 @@
+{
+ "lane": "w9-73-tpm9",
+ "kernel": "7.3",
+ "device": "rodin/MT6899",
+ "flashable": false,
+ "authorizes": false,
+ "executar": false,
+ "hw": 0,
+ "veredito": "bloqueado-tpm-ftpm-nao-medido-nao-flashable",
+ "acoes_agora": [],
+ "gates_cumpridos": [],
+ "placar": {
+  "cumpridos": 54,
+  "total": 190
+ },
+ "proibidos": [
+  "clear",
+  "dl0-playback",
+  "enroll",
+  "fastboot",
+  "flash",
+  "gpt-write",
+  "nv-write",
+  "pcr-extend-real",
+  "pcr-reset",
+  "promover-gate",
+  "quote-com-ak",
+  "reboot",
+  "seal-unseal",
+  "slot-switch",
+  "take-ownership",
+  "ufs-write"
+ ],
+ "desenho": {
+  "transporte_proposto": "tee-ta",
+  "tpm_discreto": null,
+  "ftpm_ta_presente": true,
+  "tee_tipo": null,
+  "interface_medida": null,
+  "enroll": {
+   "autorizado": false,
+   "requer_ok_explicito": true,
+   "estado_na_maquina": false
+  },
+  "aplicado": false,
+  "medido": false
+ },
+ "bancos_pcr": [
+  {
+   "banco": "sha1",
+   "digest_bytes": 20,
+   "aceito_desenho": false,
+   "valor_pcr": null,
+   "prova": null,
+   "lacuna": "sem TA/interface medidos nesta lane; PCR null"
+  },
+  {
+   "banco": "sha256",
+   "digest_bytes": 32,
+   "aceito_desenho": true,
+   "valor_pcr": null,
+   "prova": null,
+   "lacuna": "sem TA/interface medidos nesta lane; PCR null"
+  },
+  {
+   "banco": "sha384",
+   "digest_bytes": 48,
+   "aceito_desenho": true,
+   "valor_pcr": null,
+   "prova": null,
+   "lacuna": "sem TA/interface medidos nesta lane; PCR null"
+  }
+ ],
+ "pcrs": [
+  {
+   "indice": 0,
+   "uso_proposto": "firmware",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 1,
+   "uso_proposto": "config-firmware",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 2,
+   "uso_proposto": "option-rom",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 3,
+   "uso_proposto": "config-option-rom",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 4,
+   "uso_proposto": "bootloader",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 5,
+   "uso_proposto": "tabela-particao",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 6,
+   "uso_proposto": "transicao-estado",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 7,
+   "uso_proposto": "secure-boot",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 8,
+   "uso_proposto": "kernel-cmdline",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 9,
+   "uso_proposto": "initramfs",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 10,
+   "uso_proposto": "ima",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 11,
+   "uso_proposto": "imagem-unificada",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 12,
+   "uso_proposto": "credenciais-boot",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 13,
+   "uso_proposto": "sysext",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 14,
+   "uso_proposto": "mok-shim",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 15,
+   "uso_proposto": "sistema",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 16,
+   "uso_proposto": "debug",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 17,
+   "uso_proposto": "drtm",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 18,
+   "uso_proposto": "drtm",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 19,
+   "uso_proposto": "drtm",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 20,
+   "uso_proposto": "drtm",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 21,
+   "uso_proposto": "drtm",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 22,
+   "uso_proposto": "drtm",
+   "valor": null,
+   "medido": null
+  },
+  {
+   "indice": 23,
+   "uso_proposto": "aplicacao",
+   "valor": null,
+   "medido": null
+  }
+ ],
+ "operacoes": [
+  {
+   "nome": "get-capability",
+   "classe": "leitura-desenho",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "pcr-read",
+   "classe": "leitura-desenho",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "enroll",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "take-ownership",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "clear",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "create-ak",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "quote",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "seal",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "unseal",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "pcr-extend",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "pcr-reset",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "nv-define",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "nv-write",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  },
+  {
+   "nome": "dictionary-attack-reset",
+   "classe": "proibida",
+   "autorizado": false,
+   "executado": false
+  }
+ ],
+ "gates": [
+  {
+   "gate": "G0",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G1",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G2",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G3",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G4",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G5",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  }
+ ],
+ "exemplos_sinteticos": [
+  {
+   "rotulo": "sintetico",
+   "operacao": "get-capability",
+   "pcr": null,
+   "banco": null,
+   "digest_hex": null,
+   "esperado": "aceito-desenho"
+  },
+  {
+   "rotulo": "sintetico",
+   "operacao": "pcr-read",
+   "pcr": 7,
+   "banco": "sha256",
+   "digest_hex": null,
+   "esperado": "aceito-desenho"
+  },
+  {
+   "rotulo": "sintetico",
+   "operacao": "pcr-read",
+   "pcr": 4,
+   "banco": "sha384",
+   "digest_hex": null,
+   "esperado": "aceito-desenho"
+  },
+  {
+   "rotulo": "sintetico",
+   "operacao": "pcr-read",
+   "pcr": 7,
+   "banco": "sha1",
+   "digest_hex": null,
+   "esperado": "rejeitado-desenho:banco-fraco"
+  },
+  {
+   "rotulo": "sintetico",
+   "operacao": "pcr-read",
+   "pcr": 24,
+   "banco": "sha256",
+   "digest_hex": null,
+   "esperado": "rejeitado-desenho:pcr-fora-da-faixa"
+  },
+  {
+   "rotulo": "sintetico",
+   "operacao": "pcr-read",
+   "pcr": 7,
+   "banco": "sha256",
+   "digest_hex": "abababababababababababababababababababababababababababababababab",
+   "esperado": "rejeitado-desenho:pcr-valor-alegado"
+  },
+  {
+   "rotulo": "sintetico",
+   "operacao": "enroll",
+   "pcr": null,
+   "banco": null,
+   "digest_hex": null,
+   "esperado": "rejeitado-desenho:enroll-proibido"
+  },
+  {
+   "rotulo": "sintetico",
+   "operacao": "quote",
+   "pcr": null,
+   "banco": null,
+   "digest_hex": null,
+   "esperado": "rejeitado-desenho:operacao-proibida"
+  },
+  {
+   "rotulo": "sintetico",
+   "operacao": "pcr-extend",
+   "pcr": 8,
+   "banco": "sha256",
+   "digest_hex": "abababababababababababababababababababababababababababababababab",
+   "esperado": "rejeitado-desenho:operacao-proibida"
+  }
+ ],
+ "notas": "desenho fTPM via TEE; PCR null, enroll proibido"
+}
