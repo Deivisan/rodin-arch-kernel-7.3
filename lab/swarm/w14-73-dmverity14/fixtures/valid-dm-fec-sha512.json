@@ -1,0 +1,39 @@
+{
+  "design": {
+    "authorizes": false,
+    "dm_verity": {
+      "check_at_most_once": false,
+      "data_block_size": 4096,
+      "data_device": null,
+      "enabled_design": true,
+      "error_mode": "restart",
+      "fec_enabled_design": true,
+      "fec_roots": 2,
+      "hash_algo": "sha512",
+      "hash_block_size": 4096,
+      "hashtree_device": null,
+      "root_hash": null,
+      "salt": null,
+      "vbmeta_digest": null
+    },
+    "flashable": false,
+    "fs_verity": {
+      "block_size": 4096,
+      "builtin_signature_required_design": false,
+      "enabled_design": true,
+      "file_digest": null,
+      "hash_algo": "sha256",
+      "keyring": null,
+      "merkle_root": null,
+      "salt": null,
+      "signature": null
+    },
+    "hw_proven": 0,
+    "kernel": "7.3",
+    "partition": null,
+    "schema": "w14-73-dmverity14/v1",
+    "status": "NAO-FLASHABLE",
+    "target_device": null
+  },
+  "expected_accepted": true
+}
