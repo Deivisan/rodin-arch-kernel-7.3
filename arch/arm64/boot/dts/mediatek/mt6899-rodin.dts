@@ -65,3 +65,16 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* Fingerprint: explicitly off, no enroll without Deivison's OK. */
+&xiaomi_fingerprint {
+	status = "disabled";
+};
+
+&goodix_fp {
+	status = "disabled";
+};
+
+&spi2 {
+	status = "disabled";
+};

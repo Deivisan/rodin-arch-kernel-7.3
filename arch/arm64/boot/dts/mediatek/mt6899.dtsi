@@ -380,3 +380,6 @@
 		};
 	};
 };
+
+/* Fingerprint (disabled, no enroll): odm/xiaomi-fp, goodix-fp, spi2. */
+#include "mt6899-fingerprint.dtsi"
