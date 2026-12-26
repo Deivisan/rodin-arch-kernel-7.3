@@ -1,17 +1,16 @@
-"""Lane 25 gps-connsys checker: pristine rc0 + mutacoes fail-closed.
+#!/usr/bin/env python3
+"""Negativos do checker GPS-connsys (lane 25) em memoria.
 
-Adaptado na integracao p/ layout do repo (checker em scripts/, raiz
-do repo como argumento). Placar nao sobe: 54/190 offline, HW=0,
-NAO-FLASHABLE; so decompoe gps-connsys/checker (38/54, 16 opacas).
+NAO-FLASHABLE, HW=0. Positivo le a arvore real; negativos mutam
+os textos em memoria via check_texts() -- sem tempfile/copytree.
+Roda: python3 -B -m unittest tests.test_check_rodin_gps_connsys
 """
 import importlib.util
+import os
 import pathlib
-import subprocess
-import sys
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-GPS = ROOT / "scripts/check-rodin-gps-connsys.py"
+HERE = pathlib.Path(__file__).resolve()
 FILES = [
     "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi",
     "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
@@ -20,38 +19,83 @@ FILES = [
 ]
 
 
-class TestGpsConnsysChecker(unittest.TestCase):
-    def setUp(self):
-        spec = importlib.util.spec_from_file_location("gps_chk", GPS)
-        self.mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(self.mod)
-        self.txt = {rel: (ROOT / rel).read_text() for rel in FILES}
+def _root():
+    cands = [os.environ.get("RODIN73_ROOT"), str(HERE.parents[1]),
+             str(HERE.parents[4] / "73-consolidado-local" / "repo")]
+    for c in cands:
+        if c and (pathlib.Path(c) / FILES[0]).is_file():
+            return pathlib.Path(c)
+    raise AssertionError(f"arvore rodin nao achada: {cands}")
 
-    def mutate(self, rel, old, new):
-        self.assertIn(old, self.txt[rel])
-        self.txt[rel] = self.txt[rel].replace(old, new, 1)
-        return self.mod.check_texts(self.txt)
 
-    def test_pristine_rc0(self):
-        self.assertEqual(self.mod.check_texts(self.txt), [])
-        r = subprocess.run([sys.executable, "-B", str(GPS), str(ROOT)],
-                           capture_output=True, text=True, timeout=30)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+def _checker():
+    cands = [_root() / "scripts/check-rodin-gps-connsys.py",
+             HERE.parents[3] / "25-placar3/path-final/scripts"
+             "/check-rodin-gps-connsys.py"]
+    for c in cands:
+        if c.is_file():
+            spec = importlib.util.spec_from_file_location("gpschk", c)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    raise AssertionError(f"checker gps nao achado: {cands}")
 
-    def test_ro_gps_drift_rejeita(self):
-        self.assertTrue(self.mutate(
-            FILES[0], "ro-gps-emi-size = <0x0a0000>;",
-            "ro-gps-emi-size = <0x0b0000>;"))
 
-    def test_no_gps_inventado_rejeita(self):
-        self.assertTrue(self.mutate(
-            FILES[0], "bt: bt@18800000 {",
-            'gps: gps@18810000 { compatible = "mediatek,gps"; };\n'
-            "bt: bt@18800000 {"))
+ROOT = _root()
+CHK = _checker()
+GOOD = {rel: (ROOT / rel).read_text() for rel in FILES}
+DTSI, RODIN, DRIVER, FRAG = FILES
 
-    def test_combo_habilitado_rejeita(self):
-        self.assertTrue(self.mutate(
-            FILES[3], "# CONFIG_MTK_COMBO is not set", "CONFIG_MTK_COMBO=y"))
+
+def mut(rel, old, new):
+    assert old in GOOD[rel], (rel, old)
+    txt = dict(GOOD)
+    txt[rel] = GOOD[rel].replace(old, new, 1)
+    return CHK.check_texts(txt)
+
+
+class TestGpsConnsys(unittest.TestCase):
+    def test_positivo_arvore_real(self):
+        self.assertEqual(CHK.check_texts(GOOD), [])
+
+    def test_ro_gps_drift_dtsi(self):
+        self.assertTrue(mut(DTSI, "ro-gps-emi-size = <0x0a0000>",
+                            "ro-gps-emi-size = <0x090000>"))
+
+    def test_ro_gps_drift_c(self):
+        self.assertTrue(mut(DRIVER, ".ro_gps_size = 0x0a0000",
+                            ".ro_gps_size = 0x090000"))
+
+    def test_soma_ro_quebrada(self):
+        self.assertTrue(mut(DTSI, "ro-bt-emi-size = <0x2e0000>",
+                            "ro-bt-emi-size = <0x2f0000>"))
+
+    def test_no_gps_inventado(self):
+        txt = dict(GOOD)
+        txt[DTSI] = GOOD[DTSI] + '\ngps@0 { compatible = "mediatek,gps"; };\n'
+        self.assertTrue(CHK.check_texts(txt))
+
+    def test_consys_flip_rodin(self):
+        self.assertTrue(mut(RODIN, "&consys {\n\tstatus = \"disabled\";",
+                            "&consys {\n\tstatus = \"okay\";"))
+
+    def test_combo_habilitado(self):
+        self.assertTrue(mut(FRAG, "# CONFIG_MTK_COMBO is not set",
+                            "CONFIG_MTK_COMBO=m"))
+
+    def test_probe_sem_recusa(self):
+        self.assertTrue(mut(DRIVER, "return -EOPNOTSUPP;",
+                            "return 0;"))
+
+    def test_firmware_call(self):
+        txt = dict(GOOD)
+        txt[DRIVER] = GOOD[DRIVER] + "\nrequest_firmware();\n"
+        self.assertTrue(CHK.check_texts(txt))
+
+    def test_arquivo_ausente(self):
+        txt = dict(GOOD)
+        del txt[DTSI]
+        self.assertTrue(CHK.check_texts(txt))
 
 
 if __name__ == "__main__":

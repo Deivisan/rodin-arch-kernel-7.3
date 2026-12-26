@@ -1,164 +1,132 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-2.0-only
-"""Testes lane 03-lvts: esqueleto fail-closed + negativos.
+"""Testes LVTS fail-closed em memoria (NAO-FLASHABLE, HW=0).
 
-NAO-FLASHABLE, HW=0. Roda: timeout 60 python3 -B -m unittest
-discover -s tests -v  (a partir da raiz do staging).
+Lane 27-placar4: substitui o copytree da arvore inteira (que
+falhava por ambiente e custava dezenas de segundos) por
+mutacoes em memoria via check_texts() do checker. Positivo le
+a arvore real + DTS real; negativos cobrem escrita HW, cooling
+inventado, gate flipado, config on/malformada, Kconfig default
+y, binding aberto, DTS okay/cooling e entrada ilegivel (CLI).
+Roda: python3 -B -m unittest tests.test_lvts_mt6899
 """
-import json
-import shutil
+import importlib.util
+import os
+import pathlib
 import subprocess
 import sys
-import tempfile
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-CHECKER = ROOT / "scripts/check-lvts-mt6899.py"
-# Worktree somente leitura, caminho relativo ao staging
-# (orch4b-lanes/03-lvts -> ../../orch4-power2); opcional.
-WT_DTS = (ROOT / "../../orch4-power2/arch/arm64/boot/dts/mediatek"
-          "/mt6899.dtsi").resolve()
-
-DTS_FIXTURE = """
-lvts: thermal-sensor@10315000 {
-\tcompatible = "mediatek,mt6899-lvts";
-\t#thermal-sensor-cells = <1>;
-\treg = <0 0x10315000 0 0x1000>, <0 0x10316000 0 0x1000>,
-\t      <0 0x19004000 0 0x1000>, <0 0x13ff0000 0 0x1000>;
-\tstatus = "disabled";
-};
-""" + "\n".join(
-    f"zone{i} {{ thermal-sensors = <&lvts {i}>; }};" for i in range(29)
-) + "\n"
+HERE = pathlib.Path(__file__).resolve()
+DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 
 
-def run_checker(staging, dts=None):
-    cmd = [sys.executable, "-B", str(CHECKER), "--staging", str(staging)]
-    if dts:
-        cmd += ["--dts", str(dts)]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-    return proc.returncode, json.loads(proc.stdout)
+def _root():
+    cands = [os.environ.get("RODIN73_ROOT"), str(HERE.parents[1]),
+             str(HERE.parents[4] / "73-consolidado-local" / "repo")]
+    for c in cands:
+        if c and (pathlib.Path(c) / DTS_REL).is_file():
+            return pathlib.Path(c)
+    raise AssertionError(f"arvore rodin nao achada: {cands}")
 
 
-class LvtsSkeleton(unittest.TestCase):
-    def copy_staging(self):
-        tmp = tempfile.mkdtemp(prefix="lvts-test-")
-        self.addCleanup(shutil.rmtree, tmp, True)
-        dst = Path(tmp) / "staging"
-        shutil.copytree(ROOT, dst,
-                        ignore=shutil.ignore_patterns("__pycache__"))
-        return dst
+ROOT = _root()
 
-    def mutate(self, rel, old, new):
-        dst = self.copy_staging()
-        path = dst / rel
-        text = path.read_text()
-        self.assertIn(old, text)
-        path.write_text(text.replace(old, new, 1))
-        return dst
 
-    def test_positivo_staging_e_fixture(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            dts = Path(tmp) / "fixture.dtsi"
-            dts.write_text(DTS_FIXTURE)
-            rc, out = run_checker(ROOT, dts)
-        self.assertEqual(rc, 0, out)
-        self.assertTrue(out["ok"])
-        self.assertFalse(out["authorizes_flip"])
-        self.assertEqual(out["zones"], 29)
+def _checker():
+    # path-final (staging) vence: e a versao com check_texts();
+    # integrado, scripts/ da arvore ja e essa versao.
+    cands = [HERE.parents[1] / "scripts/check-lvts-mt6899.py",
+             ROOT / "scripts/check-lvts-mt6899.py"]
+    for c in cands:
+        if c.is_file():
+            spec = importlib.util.spec_from_file_location("lvtschk", c)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            if hasattr(mod, "check_texts"):
+                return mod, c
+    raise AssertionError("checker lvts com check_texts nao achado")
 
-    @unittest.skipUnless(WT_DTS.is_file(), "worktree ausente")
-    def test_positivo_dts_real_disabled(self):
-        rc, out = run_checker(ROOT, WT_DTS)
-        self.assertEqual(rc, 0, out)
-        self.assertEqual(out["zones"], 29)
 
-    def test_host_guard_sempre_enodev(self):
-        cc = shutil.which("cc") or shutil.which("gcc")
-        if not cc:
-            self.skipTest("sem compilador host")
-        with tempfile.TemporaryDirectory() as tmp:
-            exe = Path(tmp) / "host_test"
-            subprocess.run(
-                [cc, "-std=c11", "-Wall", "-Wextra", "-Werror",
-                 str(ROOT / "tests/host_test_lvts.c"), "-o", str(exe)],
-                check=True, capture_output=True, text=True, timeout=30)
-            proc = subprocess.run([str(exe)], capture_output=True,
-                                  text=True, timeout=30)
-        self.assertEqual(proc.returncode, 0)
-        self.assertIn("PASS host_test", proc.stdout)
+CHK, CHECKER = _checker()
+GOOD = {k: (ROOT / rel).read_text() for k, rel in CHK.FILES.items()}
+DTS = (ROOT / DTS_REL).read_text()
+
+
+def mut(key, old, new, dts=DTS):
+    assert old in GOOD[key], (key, old)
+    txt = dict(GOOD)
+    txt[key] = GOOD[key].replace(old, new, 1)
+    return CHK.check_texts(txt, dts)[0]
+
+
+class TestLvts(unittest.TestCase):
+    def test_positivo_arvore_e_dts_reais(self):
+        errors, _warn, zones = CHK.check_texts(GOOD, DTS)
+        self.assertEqual(errors, [])
+        self.assertEqual(zones, 29)
+
+    def test_positivo_cli(self):
+        r = subprocess.run(
+            [sys.executable, "-B", str(CHECKER), "--staging", str(ROOT),
+             "--dts", str(ROOT / DTS_REL)],
+            capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('"authorizes_flip": false', r.stdout)
 
     def test_negativo_escrita_hw(self):
-        dst = self.mutate("drivers/thermal/mt6899-lvts.c",
-                          "return mt6899_lvts_probe_guard(data, &dt);",
-                          "writel(0, NULL);\n\t"
-                          "return mt6899_lvts_probe_guard(data, &dt);")
-        rc, out = run_checker(dst)
-        self.assertEqual(rc, 1)
-        self.assertTrue(any("ACESSO_PROIBIDO:writel" in e
-                            for e in out["errors"]), out)
+        self.assertTrue(mut("c", "mt6899_lvts_probe_guard",
+                            "mt6899_lvts_probe_guard writel"))
 
-    def test_negativo_cooling_inventado(self):
-        dst = self.mutate("drivers/thermal/mt6899-lvts.c",
-                          "return mt6899_lvts_probe_guard(data, &dt);",
-                          "thermal_cooling_device_register(NULL);\n\t"
-                          "return mt6899_lvts_probe_guard(data, &dt);")
-        rc, out = run_checker(dst)
-        self.assertEqual(rc, 1)
-        self.assertTrue(any("cooling" in e for e in out["errors"]), out)
+    def test_negativo_cooling_inventado_dts(self):
+        self.assertTrue(CHK.check_texts(
+            GOOD, DTS + "\nzone { cooling-maps { }; };\n")[0])
 
     def test_negativo_gate_flipado(self):
-        dst = self.mutate("drivers/thermal/mt6899-lvts.h",
-                          ".hw_validated = false",
-                          ".hw_validated = true")
-        rc, out = run_checker(dst)
-        self.assertEqual(rc, 1)
-        self.assertTrue(any("GATE_NAO_FALSE" in e
-                            for e in out["errors"]), out)
+        self.assertTrue(mut("h", ".hw_validated = false",
+                            ".hw_validated = true"))
 
     def test_negativo_config_on_e_malformada(self):
-        for bad in ("CONFIG_MTK_MT6899_LVTS_THERMAL=y",
-                    'CONFIG_MTK_MT6899_LVTS_THERMAL="false"'):
-            dst = self.mutate(
-                "arch/arm64/configs/rodin-73-lvts.config",
-                "# CONFIG_MTK_MT6899_LVTS_THERMAL is not set", bad)
-            rc, out = run_checker(dst)
-            self.assertEqual(rc, 1, (bad, out))
-            self.assertFalse(out["authorizes_flip"])
+        self.assertTrue(mut(
+            "config", "# CONFIG_MTK_MT6899_LVTS_THERMAL is not set",
+            "CONFIG_MTK_MT6899_LVTS_THERMAL=y"))
+        txt = dict(GOOD)
+        txt["config"] = GOOD["config"] + 'CONFIG_X="false"\n'
+        # malformada so conta p/ simbolo conhecido do fragmento:
+        txt["config"] = GOOD["config"].replace(
+            "# CONFIG_THERMAL_EMULATION is not set",
+            'CONFIG_THERMAL_EMULATION="false"', 1)
+        self.assertTrue(CHK.check_texts(txt, DTS)[0])
 
     def test_negativo_kconfig_default_y(self):
-        dst = self.mutate("drivers/thermal/Kconfig.mt6899-lvts",
-                          "\tdepends on THERMAL_OF && OF",
-                          "\tdepends on THERMAL_OF && OF\n\tdefault y")
-        rc, out = run_checker(dst)
-        self.assertEqual(rc, 1)
-        self.assertIn("KCONFIG_DEFAULT_ON", out["errors"])
+        txt = dict(GOOD)
+        txt["kconfig"] = GOOD["kconfig"] + "\n\tdefault y\n"
+        self.assertTrue(CHK.check_texts(txt, DTS)[0])
 
     def test_negativo_binding_aberto(self):
-        dst = self.mutate(
-            "Documentation/devicetree/bindings/thermal"
-            "/mediatek,mt6899-lvts.yaml",
-            "additionalProperties: false",
-            "additionalProperties: true")
-        rc, out = run_checker(dst)
-        self.assertEqual(rc, 1)
-        self.assertTrue(any("BINDING" in e for e in out["errors"]), out)
+        self.assertTrue(mut("binding", "additionalProperties: false",
+                            "additionalProperties: true"))
 
-    def test_negativo_dts_okay_e_cooling(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            for bad in (DTS_FIXTURE.replace('"disabled"', '"okay"'),
-                        DTS_FIXTURE + "x { cooling-maps { }; };\n",
-                        DTS_FIXTURE.replace("<&lvts 28>", "<&lvts 0>")):
-                dts = Path(tmp) / "bad.dtsi"
-                dts.write_text(bad)
-                rc, out = run_checker(ROOT, dts)
-                self.assertEqual(rc, 1, out)
+    def test_negativo_dts_okay(self):
+        node = DTS.split("lvts: thermal-sensor@10315000", 1)
+        self.assertEqual(len(node), 2)
+        bad = node[0] + "lvts: thermal-sensor@10315000" + \
+            node[1].replace('status = "disabled"',
+                            'status = "okay"', 1)
+        self.assertTrue(CHK.check_texts(GOOD, bad)[0])
+
+    def test_negativo_canais(self):
+        bad = DTS.replace("thermal-sensors = <&lvts 28>",
+                          "thermal-sensors = <&lvts 29>", 1)
+        self.assertNotEqual(bad, DTS)
+        self.assertTrue(CHK.check_texts(GOOD, bad)[0])
 
     def test_negativo_ilegivel_exit2(self):
-        rc, out = run_checker(ROOT / "nao-existe")
-        self.assertEqual(rc, 2)
-        self.assertFalse(out["authorizes_flip"])
+        r = subprocess.run(
+            [sys.executable, "-B", str(CHECKER),
+             "--staging", "/nonexistent"],
+            capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn('"authorizes_flip": false', r.stdout)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,165 @@
+{
+  "authorizes_flash": false,
+  "base_ledger": {
+    "decomposed": 38,
+    "ref": "lab/metodologia-73/25-placar3/ledger3.json",
+    "sha256": "1a01fcb3dd53ea91df0af21e57f348cf0aa41c7117d05cf22d52d6491614af4a",
+    "unattributed": 16
+  },
+  "checker_test_cells_open": [],
+  "claimed_verdict": "NAO-FLASHABLE",
+  "decomposed": 43,
+  "delta_cells": [
+    {
+      "cell_id": "clocks/test",
+      "dim": "test",
+      "evidence": {
+        "base": "main-f043fc2 (lane24 adaptada pos lane16)",
+        "command": "python3 -B -m unittest tests.test_clk_mt6899",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_clk_mt6899.py",
+        "sha256": "34f0deebf657e841220ad6fad7dc7c94f58bc7ca7014725c06f36ebca11d47ec",
+        "tail": [
+          "Ran 7 tests",
+          "",
+          "OK"
+        ],
+        "tests_run": 7
+      },
+      "status": "attributed-legacy",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "gps-connsys/test",
+      "dim": "test",
+      "evidence": {
+        "base": "main-f043fc2+lane27",
+        "command": "python3 -B -m unittest discover -s tests -p test_check_rodin_gps_connsys.py",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_check_rodin_gps_connsys.py",
+        "sha256": "25b3eca713032a17101d2e7414f2452d21a298e11b2816918faa0eda51e03240",
+        "tail": [
+          "Ran 10 tests",
+          "",
+          "OK"
+        ]
+      },
+      "status": "attributed-legacy",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "modem-ccci/checker",
+      "dim": "checker",
+      "evidence": {
+        "base": "main-f043fc2+lane27",
+        "command": "python3 -B scripts/check-rodin-modem-ccci-disabled.py .",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-modem-ccci-disabled.py",
+        "sha256": "c8409e8a99b76d7115981d4cd92097c098d3bc8cc964ca652ad3f74eeffc7e5f",
+        "tail": [
+          "PASS modem-ccci mddriver/ccifdriver/dpmaif disabled dtsi+rodin sem provider pendurado sem ccci-scp/slbc defconfig sem CCCI HW=0"
+        ]
+      },
+      "status": "attributed-legacy",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "suspend/test",
+      "dim": "test",
+      "evidence": {
+        "base": "main-f043fc2+lane27",
+        "command": "python3 -B -m unittest discover -s tests -p test_rodin_defconfig_power.py",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_rodin_defconfig_power.py",
+        "sha256": "1738392e395a8cedc000744aa55851353c0c2d2555f003f36bc4732bd322fd8c",
+        "tail": [
+          "Ran 11 tests",
+          "",
+          "OK"
+        ]
+      },
+      "status": "attributed-legacy",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "termica-lvts/test",
+      "dim": "test",
+      "evidence": {
+        "base": "main-f043fc2+lane27",
+        "command": "python3 -B -m unittest discover -s tests -p test_lvts_mt6899.py",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_lvts_mt6899.py",
+        "sha256": "51409e7c0b7573fc0b9bbd7180e2d63f406c88b013f35846f3231a748e4448cf",
+        "tail": [
+          "Ran 11 tests",
+          "",
+          "OK"
+        ]
+      },
+      "status": "attributed-legacy",
+      "subsystem": "termica-lvts"
+    }
+  ],
+  "device": "rodin",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": {
+    "G0": "PARTIAL",
+    "G1": "FAIL",
+    "G2": "PARTIAL",
+    "G3": "STALE",
+    "G4": "PARTIAL",
+    "G5": "blocked"
+  },
+  "kernel_target": "7.3",
+  "lane": "27-placar4-unattributed-reauditoria",
+  "legacy_pool": 54,
+  "proof_rule": "Delta = 5 ultimas celulas checker/test sem credito (21x2=42/42, checker_test_cells_open=[]), refs no repo com sha256, reexecutadas pelo checker --repo sobre main f043fc2. Placar nao sobe: 54/190=28,42% offline, HW 0/190; restam 11 unattributed.",
+  "rejected": [
+    {
+      "cell_id": "clocks/test@pin-2cab468",
+      "note": "espera 4 muxes, acha 3; credito e da versao origin/main 033dbd7 reprova nesta lane",
+      "rc": 1
+    },
+    {
+      "cell_id": "suspend/test-antigo-tempfile",
+      "note": "errors=45: tempfile EPERM neste sandbox + glob *.config incluia seed-off (conflito real THERMAL_STATISTICS); substituido in-memory",
+      "rc": 1
+    },
+    {
+      "cell_id": "termica-lvts/test-antigo-copytree",
+      "note": "rc=1 na lane20 (copytree /tmp EPERM, 34s); nao reexecutado, substituido in-memory",
+      "rc": null
+    }
+  ],
+  "repo_head": "2cab468788ebbfae67cf09967f7ef2d257c3a947",
+  "repo_head_main": "f043fc26a842f078d5c65e6bef7a1ed45d8664a6",
+  "score": {
+    "denominator": 190,
+    "hw_numerator": 0,
+    "offline_numerator": 54,
+    "pct_x100": 2842
+  },
+  "soc": "MT6899",
+  "subsystems_without_cell": [],
+  "support_files": [
+    {
+      "note": "refactor check_texts, CLI/invariantes iguais; sem celula propria (checker ja creditado)",
+      "ref": "scripts/check-lvts-mt6899.py",
+      "sha256": "af618e1a3ca0f4723e961e1fa46d52b2b386bcf35df3dd81d2079d375b4bcd46"
+    }
+  ],
+  "unattributed": 11
+}

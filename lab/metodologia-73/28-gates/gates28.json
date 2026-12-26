@@ -1,0 +1,86 @@
+{
+  "authorizes_flash": false,
+  "ci_conclusion": "in_progress",
+  "ci_run": 51927585484,
+  "evidence": {
+    "lab/metodologia-73/25-placar3/ledger3.json": "1a01fcb3dd53ea91df0af21e57f348cf0aa41c7117d05cf22d52d6491614af4a",
+    "lab/metodologia-73/26-build-recibo/README.md": "c2b72c4256fb6d500952ef2a9f35eea898a0cdd622d71ce3c9c386e04dda8927",
+    "lab/metodologia-73/27-placar4/README.md": "59fe53a69c7f7c2be6febd5dff42b4927807874dc498bb07f818b4ae107bb467",
+    "lab/metodologia-73/27-placar4/ledger4.json": "1d3797b6de98b0e22a209043ef7962d9d4a78df3c06f0f84b00a9e594a3aaa3d",
+    "scripts/check-rodin-modem-ccci-disabled.py": "c8409e8a99b76d7115981d4cd92097c098d3bc8cc964ca652ad3f74eeffc7e5f",
+    "tests/test_placar4_metodologia.py": "39a15bd8a819ad758c47c56f9ba406bfa305fce38d804ce8093d09995d8f110f"
+  },
+  "flashable": false,
+  "gates": {
+    "G0": {
+      "blockers": [
+        "sem artifact_sha256 amarrado ao HEAD f043fc2",
+        "identidade dividida: main f043fc2 x replay git-am d9fb734 x build lane26 033dbd7+fix",
+        "0127/0128 integrados na serie (128) mas git am 0001-0128 fresh pos-integracao nao reprovado"
+      ],
+      "evidence_head": "f043fc26a842f078d5c65e6bef7a1ed45d8664a6",
+      "pass": false,
+      "stale_or_split": true,
+      "verdict": "PARTIAL"
+    },
+    "G1": {
+      "blockers": [
+        "CI f043fc2 run 51927585484 in_progress (mini success, kernel-mini pendente): sem verde completo",
+        "checkpatch 0127/0128 com warnings (lane23), nao 0/0/0"
+      ],
+      "evidence_head": "f043fc26a842f078d5c65e6bef7a1ed45d8664a6",
+      "pass": false,
+      "stale_or_split": false,
+      "verdict": "FAIL"
+    },
+    "G2": {
+      "blockers": [
+        "build PASS lane26 foi 033dbd7+fix defconfig, nao a arvore f043fc2 inteira",
+        "CI kernel-mini nunca verde fail-closed ate aqui (run atual pendente)"
+      ],
+      "evidence_head": "033dbd7edde751f859f78e81b0baade08a707764",
+      "pass": false,
+      "stale_or_split": true,
+      "verdict": "PARTIAL"
+    },
+    "G3": {
+      "blockers": [
+        "QEMU PASS lane26 (virt+initramfs) sobre 033dbd7+fix, nao f043fc2",
+        "marcadores RODIN_INITRAMFS_OK, nao a sequencia W1-73-QEMU-OK do schema"
+      ],
+      "evidence_head": "033dbd7edde751f859f78e81b0baade08a707764",
+      "pass": false,
+      "stale_or_split": true,
+      "verdict": "STALE"
+    },
+    "G4": {
+      "blockers": [
+        "placar 54/190, 43 decompostas/11 unattributed (lane27); subsystems_passed != total",
+        "DTB 1 okay (uart0), resto disabled; sem prova reserved-memory nem HW (HW=0/190)"
+      ],
+      "evidence_head": "f043fc26a842f078d5c65e6bef7a1ed45d8664a6",
+      "pass": false,
+      "stale_or_split": true,
+      "verdict": "PARTIAL"
+    },
+    "G5": {
+      "blockers": [
+        "sem approver/approval_ref de revisao humana",
+        "sem rollback_plan_sha256, battery_percent e backup_verified medidos",
+        "flash exige OK explicito do Deivison fora desta lane"
+      ],
+      "evidence_head": null,
+      "pass": false,
+      "stale_or_split": true,
+      "verdict": "BLOCKED"
+    }
+  },
+  "gates_pass_current_head": 0,
+  "hw_numerator": 0,
+  "lane": "28-gates",
+  "main_head": "f043fc26a842f078d5c65e6bef7a1ed45d8664a6",
+  "marker": "NAO-FLASHABLE",
+  "overall": "FAIL-NAO-FLASHABLE",
+  "pinned_kernel": "5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f",
+  "score_offline": "54/190"
+}
