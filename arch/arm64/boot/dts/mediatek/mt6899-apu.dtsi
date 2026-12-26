@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 APU (apusys) -- Linux 7.3 bring-up fragment.
+ * Included inside soc{} of mt6899.dtsi.
+ *
+ * NAO-FLASHABLE, HW=0: every node status = "disabled".  No apusys
+ * driver, firmware loader, rpmsg transport, power (apu_top_3) or
+ * APU IOMMU provider is ported to 7.3 yet; enabling any node would
+ * probe half-powered / load no firmware.  Flip only with driver +
+ * firmware + power measured on deivihome and Deivison OK.
+ *
+ * Source (vendor, deivihome rodin-build):
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
+ *   apusys-rv@190e1000, apusys-hw-logger@19024000, apu-top-3@190f0000,
+ *   root apusys-apummu / mtk-apu-mem-{data,code} / mdla / mvpu.
+ * Regs/IRQs/compatibles verbatim; vendor 4-cell interrupts converted
+ * to upstream 3-cell (4th vendor cell dropped, as in mt6899.dtsi).
+ *
+ * Fail-closed omissions (providers not ported, dangling phandle
+ * would defer or half-probe):
+ *  - mediatek,apusys-power = <&apu_top_3>, apu-iommu0/1, iommus
+ *    (apu_iommu0@19010000 / apu_iommu1@19015000 are the iommu-smi
+ *    lane's nodes; reference only after that lane merges);
+ *  - vapu/vsram/vcore supplies of apu_top_3 (mt6368_vbuck2,
+ *    mt6363_vsram_apu, mt6363_vbuck2 -- regulator lane);
+ *  - rpmsg child channels of apusys_rv (apu-ctrl, aputop, mdw,
+ *    apummu, edma, mnoc, mdla/mvpu/aps tx/rx, sapu-lock, scp):
+ *    they only exist once the RV firmware boots; describing them
+ *    now would fake a transport.  Names recorded here for the port.
+ *  - coredump/up buffer sizes kept (plain integers, no allocation).
+ * dtc warning simple_bus_reg on apu-top-3 is vendor-inherent
+ * (unit address 190f0000 vs first reg sys_vlp 1c000000).
+ * MDLA core-num=<2> version=<0x68990505>, MVPU core-num=<1> vendor.
+ * Vendor compatibles with a space ("mediatek, mdla-rv" etc.) kept
+ * verbatim -- fixing them is a binding decision, not this lane.
+ */
+
+apusys_rv: apusys-rv@190e1000 {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "mediatek,mt6899-apusys_rv";
+	reg = <0 0x190e1000 0 0x1000>,
+	      <0 0x19001000 0 0x1000>,
+	      <0 0x19002000 0 0x10>,
+	      <0 0x1903c000 0 0x8000>,
+	      <0 0x19050000 0 0x10000>,
+	      <0 0x190f2000 0 0x1000>,
+	      <0 0x1d000000 0 0x40000>,
+	      <0 0x0d2a0000 0 0x10000>;
+	reg-names = "apu_mbox", "md32_sysctrl", "apu_wdt",
+		    "apu_sctrl_reviser", "md32_cache_dump",
+		    "apu_ao_ctl", "md32_tcm", "md32_debug_apb";
+	dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
+	interrupts = <GIC_SPI 271 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 291 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 292 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 301 IRQ_TYPE_LEVEL_HIGH>;
+	interrupt-names = "apu_wdt", "mbox0_irq", "mbox1_irq",
+			  "ce_exp_irq";
+	up-code-buf-sz = <0x100000>;
+	up-coredump-buf-sz = <0x160000>;
+	ce-coredump-buf-sz = <0x010000>;
+	regdump-buf-sz = <0x10000>;
+	mdla-coredump-buf-sz = <0x0>;
+	mvpu-coredump-buf-sz = <0x0>;
+	mvpu-sec-coredump-buf-sz = <0x0>;
+	status = "disabled";
+};
+
+apusys_hw_logger: apusys-hw-logger@19024000 {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "mediatek,apusys_hw_logger";
+	reg = <0 0x19024000 0 0x1000>,
+	      <0 0x190e1000 0 0x1000>;
+	reg-names = "apu_logtop", "apu_mbox";
+	interrupts = <GIC_SPI 280 IRQ_TYPE_LEVEL_HIGH>;
+	interrupt-names = "apu_logtop";
+	dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
+	enable-interrupt = <0x1>;
+	access-rcx-in-atf = <0x0>;
+	interrupt-lbc-sz = <0x80000>;
+	status = "disabled";
+};
+
+apu_top_3: apu-top-3@190f0000 {
+	compatible = "mt6899,apu_top_3";
+	reg = <0 0x1c000000 0 0x1000>,
+	      <0 0x1c001000 0 0x1000>,
+	      <0 0x19020000 0 0x1000>,
+	      <0 0x19040000 0 0x1000>,
+	      <0 0x190a0000 0 0x11000>,
+	      <0 0x190e0000 0 0x4000>,
+	      <0 0x190e1000 0 0x2000>,
+	      <0 0x190f0000 0 0x1000>,
+	      <0 0x190f1000 0 0x1000>,
+	      <0 0x190f2000 0 0x1000>,
+	      <0 0x190f3000 0 0x3000>,
+	      <0 0x190f6000 0 0x3000>,
+	      <0 0x190f7400 0 0x500>,
+	      <0 0x19100000 0 0x40000>,
+	      <0 0x19140000 0 0x1000>;
+	reg-names = "sys_vlp", "sys_spm", "apu_rcx", "apu_rcx_dla",
+		    "apu_are", "apu_vcore", "apu_md32_mbox",
+		    "apu_rpc", "apu_pcu", "apu_ao_ctl", "apu_acc",
+		    "apu_pll", "apu_rpctop_mdla", "apu_acx0",
+		    "apu_acx0_rpc_lite";
+	status = "disabled";
+};
+

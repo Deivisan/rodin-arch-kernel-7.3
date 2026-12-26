@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/* MT6899 APU root nodes (vendor places these at DT root, not in soc).
+ * Included at root of mt6899.dtsi.  All disabled, NAO-FLASHABLE.
+ * See mt6899-apu.dtsi header for source/omissions.  mvpu gains
+ * #address/#size-cells <2>/<2> (vendor omitted them, dtc warned on
+ * dma-ranges length). */
+
+apusys_apummu: apusys-apummu {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "mediatek,rv-apummu-mt6899";
+	dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
+	status = "disabled";
+};
+
+mtk_apu_mem_data: mtk-apu-mem-data {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "mediatek, apu_mem_data";
+	type = <2>;
+	mask = /bits/ 64 <0x00000003ffffffff>;
+	dma-ranges = <0x0 0x0 0x0 0x0 0x4 0x0>;
+	status = "disabled";
+};
+
+mtk_apu_mem_code: mtk-apu-mem-code {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "mediatek, apu_mem_code";
+	type = <1>;
+	mask = /bits/ 64 <0x00000003ffffffff>;
+	dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
+	status = "disabled";
+};
+
+mdla: mdla {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "mediatek, mdla-rv";
+	core-num = <2>;
+	version = <0x68990505>;
+	dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
+	status = "disabled";
+};
+
+mvpu: mvpu {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "mediatek, mt6899-mvpu";
+	core-num = <1>;
+	mask = /bits/ 64 <0x00000003ffffffff>;
+	dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
+	status = "disabled";
+};

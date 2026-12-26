@@ -297,11 +297,15 @@
 		clock-frequency = <13000000>;
 	};
 
+#include "mt6899-apu-root.dtsi"
+
 	soc {
 		compatible = "simple-bus";
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
+
+#include "mt6899-apu.dtsi"
 
 		/*
 		 * Vendor pericfg_ao clock syscon.  Disabled: no mt6899
