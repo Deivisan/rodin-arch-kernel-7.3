@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/usb/mediatek,mt6899-mtu3.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 MTU3 USB controller (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  MTU3 gadget/OTG controller described in mt6899-usb.dtsi
+  (ssusb). Rodin USB is MTU3 + mtk-xhci + xsphy, never DWC3.
+  NAO-FLASHABLE, HW=0: the node is status = "disabled" because
+  the clock, power-domain, supply, phy and role-switch
+  providers are not ported to 7.3 yet, so phys/clocks/
+  power-domains references are deliberately omitted rather
+  than pointing at providers with no driver.
+
+  Fail-closed gate, enforced by this schema itself: status
+  "okay" requires every provider property below, and status
+  "disabled" forbids all of them (a half-wired node must not
+  validate). Flipping the node is one reviewed change carrying
+  binding, providers and hardware proof together, never a
+  DTS-only edit. Only the properties already described in
+  mt6899-usb.dtsi are defined; vendor properties are not
+  ported and unevaluatedProperties stays false so they cannot
+  be copied in silently.
+
+properties:
+  compatible:
+    items:
+      - const: mediatek,mt6899-mtu3
+      - const: mediatek,mtu3
+
+  reg:
+    minItems: 2
+    maxItems: 2
+    description:
+      MAC window (0x2e00) then IPPC window (0x100), in that
+      order, as described in mt6899-usb.dtsi.
+
+  reg-names:
+    items:
+      - const: mac
+      - const: ippc
+
+  interrupts:
+    maxItems: 1
+
+  "#address-cells":
+    const: 2
+
+  "#size-cells":
+    const: 2
+
+  ranges: true
+
+  dr_mode:
+    const: otg
+
+  maximum-speed:
+    const: high-speed
+    description:
+      Vendor-described cap while the SuperSpeed phy path is
+      unproven; raising it is a reviewed binding change.
+
+  clocks:
+    minItems: 1
+
+  clock-names:
+    minItems: 1
+
+  phys:
+    minItems: 1
+
+  phy-names:
+    minItems: 1
+
+  power-domains:
+    minItems: 1
+
+  status:
+    enum:
+      - disabled
+      - okay
+
+patternProperties:
+  "^xhci@[0-9a-f]+$":
+    type: object
+    description:
+      mtk-xhci host child, validated by mediatek,mtk-xhci.yaml.
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - interrupts
+  - "#address-cells"
+  - "#size-cells"
+  - ranges
+  - dr_mode
+  - maximum-speed
+  - status
+
+allOf:
+  - if:
+      properties:
+        status:
+          const: okay
+      required:
+        - status
+    then:
+      required:
+        - clocks
+        - clock-names
+        - phys
+        - phy-names
+        - power-domains
+  - if:
+      properties:
+        status:
+          const: disabled
+      required:
+        - status
+    then:
+      not:
+        anyOf:
+          - required: [clocks]
+          - required: [clock-names]
+          - required: [phys]
+          - required: [phy-names]
+          - required: [power-domains]
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        usb0@11201000 {
+            compatible = "mediatek,mt6899-mtu3", "mediatek,mtu3";
+            reg = <0 0x11201000 0 0x2e00>,
+                  <0 0x11203e00 0 0x0100>;
+            reg-names = "mac", "ippc";
+            interrupts = <0 697 4>;
+            #address-cells = <2>;
+            #size-cells = <2>;
+            ranges;
+            dr_mode = "otg";
+            maximum-speed = "high-speed";
+            status = "disabled";
+        };
+    };

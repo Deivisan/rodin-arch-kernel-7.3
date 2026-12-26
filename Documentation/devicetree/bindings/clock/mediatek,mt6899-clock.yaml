@@ -32,6 +32,9 @@ properties:
   "#clock-cells":
     const: 1
 
+  status:
+    const: disabled
+
   clock-output-names:
     minItems: 11
     maxItems: 11

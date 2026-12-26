@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/media/mediatek,cam-raw.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 camera RAW block (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Camera RAW block A on the MT6899 (POCO X7 Pro, rodin).
+  NAO-FLASHABLE, HW=0: described disabled in
+  mt6899-camera.dtsi, no 7.3 driver binds this compatible.
+  Only the five reg windows, mediatek,cam-id and the single
+  interrupt already described in the DTS are defined;
+  clocks, power-domains and iommus are deliberately not
+  defined until their providers are ported and measured.
+
+properties:
+  compatible:
+    const: mediatek,cam-raw
+
+  reg:
+    minItems: 5
+    maxItems: 5
+
+  reg-names:
+    items:
+      - const: base
+      - const: inner_base
+      - const: dmatop_base
+      - const: inner_dmatop_base
+      - const: qof_base
+
+  mediatek,cam-id:
+    const: 0
+
+  interrupts:
+    maxItems: 1
+
+  status: true
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - mediatek,cam-id
+  - interrupts
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    cam-raw-a@1a800000 {
+        compatible = "mediatek,cam-raw";
+        reg = <0 0x1a800000 0 0x8000>,
+              <0 0x1a808000 0 0x8000>,
+              <0 0x1a810000 0 0x8000>,
+              <0 0x1a818000 0 0x8000>,
+              <0 0x1a0b0000 0 0x400>;
+        reg-names = "base", "inner_base", "dmatop_base",
+                    "inner_dmatop_base", "qof_base";
+        mediatek,cam-id = <0>;
+        interrupts = <0 353 4>;
+        status = "disabled";
+    };

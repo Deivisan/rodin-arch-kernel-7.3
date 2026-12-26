@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/nfc/nxp,p61.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: NXP P61 eSE on MT6899 rodin SPI3 (fail-closed, never enable)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  NXP P61 embedded secure element on the MT6899 (POCO X7
+  Pro, rodin) SPI3 bus.  NAO-FLASHABLE, HW=0: described
+  disabled in mt6899-nfc.dtsi and disabled permanently in
+  bring-up -- it is a secure element, never a bring-up
+  target, and no driver binds this compatible here.  Only
+  the properties already described in the DTS are defined.
+
+properties:
+  compatible:
+    const: nxp,p61
+
+  reg:
+    maxItems: 1
+
+  nxp,nfcc:
+    const: 3-0028
+
+  spi-max-frequency:
+    const: 8000000
+
+  status: true
+
+required:
+  - compatible
+  - reg
+  - nxp,nfcc
+  - spi-max-frequency
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    p61@0 {
+        compatible = "nxp,p61";
+        reg = <0>;
+        nxp,nfcc = "3-0028";
+        spi-max-frequency = <8000000>;
+        status = "disabled";
+    };

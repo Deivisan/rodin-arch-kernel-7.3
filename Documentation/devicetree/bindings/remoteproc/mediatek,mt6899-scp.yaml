@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/remoteproc/mediatek,mt6899-scp.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 SCP coprocessor (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Sensor control processor on the MT6899 (POCO X7 Pro,
+  rodin).  NAO-FLASHABLE, HW=0: described disabled in
+  mt6899-scp-sensorhub.dtsi, no driver binds this compatible,
+  and nothing here may load SCP firmware, send IPI or reset
+  the SCP.  Only the three audited reg ranges, seven
+  interrupts and the vendor core/mbox counts already in the
+  DTS are defined; the other vendor reg ranges, clocks,
+  power-domains, reserved-memory carveouts and the tinysys
+  mailbox are deliberately not defined until the firmware
+  contract is ported and measured.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-scp
+
+  reg:
+    minItems: 3
+    maxItems: 3
+
+  reg-names:
+    items:
+      - const: sram
+      - const: cfg
+      - const: clk
+
+  interrupts:
+    minItems: 7
+    maxItems: 7
+
+  interrupt-names:
+    items:
+      - const: ipc0
+      - const: ipc1
+      - const: mbox0
+      - const: mbox1
+      - const: mbox2
+      - const: mbox3
+      - const: mbox4
+
+  mediatek,core-nums:
+    const: 1
+
+  mediatek,twohart:
+    const: 1
+
+  mediatek,mbox-count:
+    const: 5
+
+  status: true
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - interrupts
+  - interrupt-names
+  - mediatek,core-nums
+  - mediatek,twohart
+  - mediatek,mbox-count
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    scp@1c400000 {
+        compatible = "mediatek,mt6899-scp";
+        reg = <0x0 0x1c400000 0x0 0x340000>,
+              <0x0 0x1cb24000 0x0 0x1000>,
+              <0x0 0x1cb21000 0x0 0x1000>;
+        reg-names = "sram", "cfg", "clk";
+        interrupts = <0 835 4>, <0 836 4>, <0 837 4>,
+                     <0 838 4>, <0 839 4>, <0 840 4>,
+                     <0 841 4>;
+        interrupt-names = "ipc0", "ipc1", "mbox0", "mbox1",
+                          "mbox2", "mbox3", "mbox4";
+        mediatek,core-nums = <1>;
+        mediatek,twohart = <1>;
+        mediatek,mbox-count = <5>;
+        status = "disabled";
+    };

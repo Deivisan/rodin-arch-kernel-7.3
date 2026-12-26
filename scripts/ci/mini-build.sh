@@ -488,6 +488,21 @@ python3 "$ROOT/scripts/check-rodin-memory-failclosed.py" --root "$ROOT"
 # Pinctrl binding==DT==driver (F5): reg/nomes const, 235 pins,
 # disabled, sem mediatek,eint/pinctrl-0; mutacao em qualquer lado FAIL.
 python3 "$ROOT/scripts/check-rodin-pinctrl-binding-dt.py" --root "$ROOT"
+# Bindings ondas34 A/C/D/E/F-USB (fail-closed): schemas novos no
+# path canonico + expected fase A; checker nomeado por lane, sem
+# isto schema vira papel orfao. UFS fora (binding+checker ja na
+# main). Testes entram pelo glob test_73_real_* (run-lane-tests).
+for checker in check-rodin-clocks-binding.py \
+	check-rodin-cbnd-bindings.py check-rodin-d-bindings.py \
+	check-rodin-e-binding-residual.py \
+	check-rodin-usb-bindings.py; do
+	test -s "$ROOT/scripts/$checker" || { echo "FAIL checker ausente: $checker" >&2; exit 1; }
+done
+python3 "$ROOT/scripts/check-rodin-clocks-binding.py" --root "$ROOT"
+python3 "$ROOT/scripts/check-rodin-cbnd-bindings.py" "$ROOT"
+python3 "$ROOT/scripts/check-rodin-d-bindings.py" "$ROOT"
+python3 "$ROOT/scripts/check-rodin-e-binding-residual.py" "$ROOT"
+python3 "$ROOT/scripts/check-rodin-usb-bindings.py" "$ROOT"
 # PWM/backlight: zero provedor/consumidor sem no DTS (lane1804).
 python3 "$ROOT/scripts/check-rodin-pwm-disabled.py" --root "$ROOT"
 # USB/HID (lane1810): checker existia mas ninguem invocava no CI
@@ -676,7 +691,8 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c \
 	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.h \
 	drivers/thermal/mt6899-lvts.c \
-	drivers/thermal/mt6899-lvts.h; do
+	drivers/thermal/mt6899-lvts.h \
+	drivers/thermal/mt6899-lvts-gate.h; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done
@@ -1038,6 +1054,11 @@ OBJECTS=(
 	drivers/leds/leds-aw21024.o
 	# SCP: compile-check avulso, CONFIG_MTK_SCP_MT6899 off.
 	drivers/remoteproc/mtk_scp_mt6899.o
+	# LVTS: compile-only, CONFIG_MTK_MT6899_LVTS_THERMAL off e no
+	# disabled (precedente DSI/SCP acima). Sem listar, o objeto
+	# nunca compila e o CI verde nao prova termica-lvts:build;
+	# gate.h copiado no overlay, senao mt6899-lvts.h nao compila.
+	drivers/thermal/mt6899-lvts.o
 	# =m, DTS disabled: so compile-proof do variant MT6899 local;
 	# sem overlay acima compilaria o .c upstream sem o compatible.
 	drivers/cpufreq/mediatek-cpufreq-hw.o
@@ -1129,6 +1150,16 @@ for sym in clk_mt6899_top_probe clk_mt6899_apmixed_probe clk_mt6899_mmsys_probe 
 done
 if grep -q " mtk_dsi_mt6899_probe\$" "$OUT/System.map"; then
 	echo "FAIL Image: DSI skeleton linkado com simbolo off (fail-open)" >&2
+	exit 1
+fi
+# LVTS compile-only: objeto compilado nao pode linkar no Image
+# nem virar .ko com o simbolo off (compilar != habilitar).
+if grep -q " mt6899_lvts_probe\$" "$OUT/System.map"; then
+	echo "FAIL Image: LVTS skeleton linkado com simbolo off (fail-open)" >&2
+	exit 1
+fi
+if find "$OUT" -name "mt6899-lvts.ko" -print -quit | grep -q .; then
+	echo "FAIL Image: mt6899-lvts.ko existe com simbolo off (fail-open)" >&2
 	exit 1
 fi
 for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko clk-mt6899-mmsys.ko pinctrl-mt6899.ko mtk_dsi_mt6899.ko mtk-eint-mt6899.ko mtk-sd.ko; do

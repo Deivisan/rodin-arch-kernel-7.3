@@ -12,6 +12,9 @@ checker creditado em termica-lvts/checker (lane 05/20):
   - Kconfig sem default y/m; fragmento com simbolos off;
   - binding additionalProperties false, sem props nao provadas;
   - --dts: 1 no lvts disabled, canais 0..28, zero cooling.
+  - build compile-only: mt6899-lvts.o em OBJECTS do mini-build,
+    gate.h copiado no overlay e guardas pos-Image (sem probe no
+    System.map, sem .ko); simbolo segue off, compilar != habilitar.
 Uso: check-lvts-mt6899.py --staging DIR [--dts FILE]
 Exit: 0 PASS estrutural, 1 bloqueado, 2 ilegivel.
 """
@@ -41,6 +44,7 @@ FILES = {
     "config": "arch/arm64/configs/rodin-73-lvts.config",
     "binding": "Documentation/devicetree/bindings/thermal"
                "/mediatek,mt6899-lvts.yaml",
+    "minibuild": "scripts/ci/mini-build.sh",
 }
 
 
@@ -113,6 +117,18 @@ def check_texts(text, dts_raw=None):
                  "power-domains:", "cooling"):
         if re.search(rf"^\s+{re.escape(prop)}", binding, re.M):
             errors.append(f"BINDING_PROP_NAO_PROVADA:{prop}")
+    # Build compile-only (E-LVTS): sem objeto em OBJECTS o CI verde
+    # nao prova compilacao; sem cp do gate.h o .o nem compila
+    # (mt6899-lvts.h o inclui); sem guarda pos-Image, compilar
+    # poderia virar linkar/habilitar em silencio.
+    minibuild = text["minibuild"]
+    if "\tdrivers/thermal/mt6899-lvts.o\n" not in minibuild:
+        errors.append("BUILD_OBJETO_LVTS_FORA_DE_OBJECTS")
+    if "drivers/thermal/mt6899-lvts-gate.h" not in minibuild:
+        errors.append("BUILD_GATE_H_NAO_COPIADO_NO_OVERLAY")
+    if 'mt6899_lvts_probe\\$' not in minibuild \
+            or 'find "$OUT" -name "mt6899-lvts.ko"' not in minibuild:
+        errors.append("BUILD_GUARDA_POS_IMAGE_AUSENTE")
     if dts_raw is not None:
         dts = strip_c_comments(dts_raw)
         if dts.count('"mediatek,mt6899-lvts"') != 1:

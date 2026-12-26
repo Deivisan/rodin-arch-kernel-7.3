@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/media/mediatek,mt6899-camisp.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 camera ISP (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Camera ISP block on the MT6899 (POCO X7 Pro, rodin).
+  NAO-FLASHABLE, HW=0: described disabled in
+  mt6899-camera.dtsi, no 7.3 driver binds this compatible.
+  Only the four reg windows and three interrupts already
+  described in the DTS are defined; clocks, power-domains,
+  iommus, operating points and mboxes are deliberately not
+  defined until their providers are ported and measured.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-camisp
+
+  reg:
+    minItems: 4
+    maxItems: 4
+
+  reg-names:
+    items:
+      - const: base
+      - const: adlwr
+      - const: adlrd
+      - const: qof_base
+
+  interrupts:
+    minItems: 3
+    maxItems: 3
+
+  interrupt-names:
+    items:
+      - const: adlrd_rdone
+      - const: adlrd
+      - const: qoftop
+
+  status: true
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - interrupts
+  - interrupt-names
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    camisp@1a000000 {
+        compatible = "mediatek,mt6899-camisp";
+        reg = <0 0x1a000000 0 0x1000>,
+              <0 0x1a430000 0 0x1000>,
+              <0 0x1a440000 0 0x1000>,
+              <0 0x1a0a0000 0 0x800>;
+        reg-names = "base", "adlwr", "adlrd", "qof_base";
+        interrupts = <0 372 4>, <0 373 4>, <0 379 4>;
+        interrupt-names = "adlrd_rdone", "adlrd", "qoftop";
+        status = "disabled";
+    };

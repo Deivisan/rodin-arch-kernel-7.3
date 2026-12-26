@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/nfc/qcom,nq-nci.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: NXP NFCC on MT6899 rodin I2C3 (fail-closed, chip unidentified)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  NXP NFC controller as wired on the MT6899 (POCO X7 Pro,
+  rodin) vendor board fragment, I2C address 0x28 on i2c3.
+  NAO-FLASHABLE, HW=0: described disabled in mt6899-nfc.dtsi,
+  the chip model is NOT identified (do not conclude
+  PN7150/SN220/SN100/ST21) and no 7.3 driver binds this
+  compatible.  Only compatible/reg/status are defined;
+  interrupt and VEN/CLKREQ GPIOs, supplies and firmware
+  properties are deliberately not defined until the chip
+  is identified and a validated power-off path exists.
+
+properties:
+  compatible:
+    const: qcom,nq-nci
+
+  reg:
+    maxItems: 1
+
+  status: true
+
+required:
+  - compatible
+  - reg
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    nxp@28 {
+        compatible = "qcom,nq-nci";
+        reg = <0x28>;
+        status = "disabled";
+    };

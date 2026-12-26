@@ -1,6 +1,7 @@
 # Conjunto exato de bindings rodin (fase A). Binding novo/removido
 # exige atualizar esta lista no mesmo commit: o checker reprova
 # divergencia nos dois sentidos, nunca pula em silencio.
+bluetooth/mediatek,mt6899-bt.yaml
 clock/mediatek,mt6899-clock.yaml
 clock/mediatek,mt6899-mmsys-clock.yaml
 clock/mediatek,mt6899-ufscfg.yaml
@@ -10,20 +11,36 @@ display/mediatek,mt6899-disp-pipeline.yaml
 display/panel/xiaomi,rodin-o10.yaml
 gpu/mediatek,mt6899-mali.yaml
 i2c/mediatek,mt6899-i2c.yaml
+iio/mediatek,mt6899-sensorhub.yaml
+input/mediatek,goodix-fp.yaml
 input/touchscreen/focaltech,ft3683g.yaml
+input/xiaomi,xiaomi-fp.yaml
 iommu/mediatek,mt6899-iommu.yaml
 iommu/mediatek,mt6899-smi-common.yaml
 iommu/mediatek,mt6899-smi-larb.yaml
+media/mediatek,cam-raw.yaml
+media/mediatek,mt6899-camisp.yaml
+media/mediatek,seninf-core.yaml
+media/mediatek,seninf-csi.yaml
 mfd/mediatek,mt6363.yaml
 mfd/mediatek,mt6368.yaml
 mfd/mediatek,mt6375.yaml
 mfd/mediatek,mt6685.yaml
+net/wireless/mediatek,mt6899-consys.yaml
+nfc/nxp,p61.yaml
+nfc/qcom,nq-nci.yaml
 phy/mediatek,mt6899-ufsphy.yaml
+phy/mediatek,xsphy.yaml
 pinctrl/mediatek,mt6899-pinctrl.yaml
 pinctrl/mediatek,mt6983-eint.yaml
 power/mediatek,mt6899-power-controller.yaml
+power/supply/mediatek,mt6375-chg.yaml
+remoteproc/mediatek,mt6899-scp.yaml
+soc/mediatek,mt6899-ccci.yaml
 soc/mediatek,mt6899-hw-ccf.yaml
 sound/mediatek,mt6899-audio.yaml
 spi/mediatek,mt6899-spi.yaml
 thermal/mediatek,mt6899-lvts.yaml
 ufs/mediatek,mt6899-ufs.yaml
+usb/mediatek,mt6899-mtu3.yaml
+usb/mediatek,mtk-xhci.yaml

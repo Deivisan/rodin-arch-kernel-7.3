@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/soc/mediatek,mt6899-ccci.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 modem CCCI (rodin, fail-closed, disabled-only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Modem nodes described in mt6899-modem.dtsi / mt6899-rodin.dts
+  for the POCO X7 Pro (rodin, MT6899): the MD driver block, the
+  CCCI CCIF mailbox, the DPMAIF block and its two reserved-memory
+  pools. There is no CCCI driver in the 7.3 tree (mtk_t7xx is the
+  PCIe T7xx part, not integrated CCCI), no firmware, no shared
+  memory consumer and no IPC channel described.
+
+  This binding is deliberately disabled-only: status is pinned to
+  "disabled", it is required, and properties that would arm the
+  modem (clocks, power-domains, pinctrl-*, memory-region,
+  mediatek,md-* supplies, firmware-name) are not part of the
+  schema, so unevaluatedProperties: false rejects them. Enabling
+  any of these nodes is a new, reviewed binding change with a
+  proven driver, firmware path and HW validation, never a status
+  flip. HW=0, NAO-FLASHABLE, zero UFS/flash involvement.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mddriver
+      - mediatek,ccci_ccif
+      - mediatek,dpmaif
+      - mediatek,dpmaif-resv-cache-mem
+      - mediatek,dpmaif-resv-nocache-mem
+
+  reg:
+    maxItems: 2
+
+  interrupts:
+    maxItems: 2
+
+  mediatek,sram-size:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Vendor CCIF SRAM size (512), inert while disabled.
+
+  size:
+    description: Reserved-pool size, inert while the pool is disabled.
+
+  alignment:
+    description: Reserved-pool alignment, inert while disabled.
+
+  alloc-ranges:
+    description: Reserved-pool allocation window, inert disabled.
+
+  no-map:
+    type: boolean
+    description: Nocache pool only; inert while disabled.
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+allOf:
+  - if:
+      properties:
+        compatible:
+          contains:
+            enum:
+              - mediatek,mddriver
+              - mediatek,ccci_ccif
+              - mediatek,dpmaif
+    then:
+      required:
+        - reg
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,ccci_ccif
+    then:
+      required:
+        - interrupts
+        - mediatek,sram-size
+  - if:
+      properties:
+        compatible:
+          contains:
+            enum:
+              - mediatek,dpmaif-resv-cache-mem
+              - mediatek,dpmaif-resv-nocache-mem
+    then:
+      required:
+        - size
+        - alignment
+        - alloc-ranges
+      properties:
+        reg: false
+        interrupts: false
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,dpmaif-resv-cache-mem
+    then:
+      properties:
+        no-map: false
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    ccifdriver: ccifdriver@10209000 {
+        compatible = "mediatek,ccci_ccif";
+        reg = <0 0x10209000 0 0x1000>, <0 0x1020a000 0 0x1000>;
+        interrupts = <0 878 4>, <0 879 4>;
+        mediatek,sram-size = <512>;
+        status = "disabled";
+    };

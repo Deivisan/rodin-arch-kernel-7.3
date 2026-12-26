@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/bluetooth/mediatek,mt6899-bt.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 Bluetooth (rodin, fail-closed, disabled-only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Bluetooth block of the MT6899 connsys combo as described in
+  mt6899-connsys.dtsi (bt@18800000, vendor compatible
+  mediatek,bt). No HCI transport, WMT channel, firmware, clock,
+  power-domain or pinctrl provider is described in the 7.3 tree,
+  and there is no upstream driver for this block.
+
+  Disabled-only by construction: status is pinned to "disabled"
+  and required, and properties that would arm the radio (clocks,
+  power-domains, pinctrl-*, firmware-name, mediatek,bt-* vendor
+  knobs) are absent from the schema, so unevaluatedProperties:
+  false rejects them. Enabling is a new, reviewed binding change
+  with proven providers and HW validation, never a status flip.
+  HW=0, NAO-FLASHABLE.
+
+properties:
+  compatible:
+    const: mediatek,bt
+
+  reg:
+    minItems: 7
+    maxItems: 7
+    description: |
+      Vendor windows: bgfsys, conn_infra_rgu, conn_infra_cfg,
+      sys ram, conn_host_csr_top, bgfsys hw info, coninfra cfg ao.
+
+  interrupts:
+    minItems: 2
+    maxItems: 2
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    bt: bt@18800000 {
+        compatible = "mediatek,bt";
+        reg = <0 0x18800000 0 0x1000>, <0 0x18000000 0 0x1000>,
+              <0 0x18001000 0 0x1000>, <0 0x18051000 0 0x1000>,
+              <0 0x18060000 0 0x1000>, <0 0x18812000 0 0x1000>,
+              <0 0x10001000 0 0x1000>;
+        interrupts = <0 431 4>, <0 441 4>;
+        status = "disabled";
+    };

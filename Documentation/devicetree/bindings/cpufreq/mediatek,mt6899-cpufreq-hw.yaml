@@ -39,6 +39,8 @@ properties:
   "#performance-domain-cells":
     const: 1
 
+  status: true
+
 required:
   - compatible
   - reg
@@ -61,5 +63,6 @@ examples:
                         "performance-domain1",
                         "performance-domain2";
             #performance-domain-cells = <1>;
+            status = "disabled";
         };
     };

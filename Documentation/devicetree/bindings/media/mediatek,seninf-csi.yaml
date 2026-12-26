@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/media/mediatek,seninf-csi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 camera CSI receiver (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  One of six seninf CSI receivers on the MT6899 (POCO X7 Pro,
+  rodin), children of seninf-top.  NAO-FLASHABLE, HW=0:
+  described disabled in mt6899-camera.dtsi, no 7.3 driver
+  binds this compatible.  Only compatible/reg/status are
+  defined; ports, endpoints and sensor links are deliberately
+  absent until a seninf driver exists and is measured.
+
+properties:
+  compatible:
+    const: mediatek,seninf-csi
+
+  reg:
+    maxItems: 1
+
+  status: true
+
+required:
+  - compatible
+  - reg
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    seninf-csi@11c00000 {
+        compatible = "mediatek,seninf-csi";
+        reg = <0 0x11c00000 0 0xf00>;
+        status = "disabled";
+    };

@@ -127,6 +127,19 @@ class TestLvts(unittest.TestCase):
             "h", ".num_channels = MT6899_LVTS_NUM_CHANNELS",
             ".num_channels = 28"))
 
+    def test_negativo_build_compile_only_removido(self):
+        # E-LVTS: tirar objeto/gate.h/guarda pos-Image do mini-build
+        # tem que reprovar (build nao pode voltar a ser papel).
+        self.assertTrue(mut(
+            "minibuild", "\tdrivers/thermal/mt6899-lvts.o\n", ""))
+        self.assertTrue(mut(
+            "minibuild", "drivers/thermal/mt6899-lvts-gate.h",
+            "drivers/thermal/mt6899-lvts-gateXh"))
+        self.assertTrue(mut(
+            "minibuild", "mt6899_lvts_probe", "mt6899_lvts_probX"))
+        self.assertTrue(mut(
+            "minibuild", "mt6899-lvts.ko", "mt6899-lvts.kX"))
+
     def test_negativo_ilegivel_exit2(self):
         r = subprocess.run(
             [sys.executable, "-B", str(CHECKER),

@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/media/mediatek,seninf-core.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 camera sensor interface top (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Seninf top block on the MT6899 (POCO X7 Pro, rodin).
+  NAO-FLASHABLE, HW=0: described disabled in mt6899-camera.dtsi,
+  no 7.3 driver binds this compatible and no sensor may power
+  up behind it.  Only the properties already described in the
+  DTS are defined; clocks, power-domains, iommus and mboxes
+  are deliberately not defined until their providers are
+  ported and measured, so unevaluatedProperties stays false
+  and vendor properties cannot be copied in silently.
+
+properties:
+  compatible:
+    const: mediatek,seninf-core
+
+  "#address-cells":
+    const: 2
+
+  "#size-cells":
+    const: 2
+
+  ranges: true
+
+  reg:
+    minItems: 5
+    maxItems: 5
+
+  reg-names:
+    items:
+      - const: seninf-top
+      - const: seninf-async-top
+      - const: seninf-tm
+      - const: csi-top-0
+      - const: csi-top-1
+
+  interrupts:
+    minItems: 5
+    maxItems: 5
+
+  interrupt-names:
+    items:
+      - const: seninf-top-irq
+      - const: seninf-dev0-irq
+      - const: seninf-dev1-irq
+      - const: seninf-dev2-irq
+      - const: seninf-dev3-irq
+
+  status: true
+
+patternProperties:
+  "^seninf-csi@[0-9a-f]+$":
+    type: object
+
+required:
+  - compatible
+  - "#address-cells"
+  - "#size-cells"
+  - ranges
+  - reg
+  - reg-names
+  - interrupts
+  - interrupt-names
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    seninf-top@1a300000 {
+        compatible = "mediatek,seninf-core";
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+        reg = <0 0x1a300000 0 0x1000>,
+              <0 0x1a301000 0 0x1000>,
+              <0 0x1a302000 0 0x1000>,
+              <0 0x11c00f00 0 0x0100>,
+              <0 0x11c10f00 0 0x0100>;
+        reg-names = "seninf-top", "seninf-async-top",
+                    "seninf-tm", "csi-top-0", "csi-top-1";
+        interrupts = <0 400 4>, <0 401 4>, <0 402 4>,
+                     <0 403 4>, <0 404 4>;
+        interrupt-names = "seninf-top-irq", "seninf-dev0-irq",
+                          "seninf-dev1-irq", "seninf-dev2-irq",
+                          "seninf-dev3-irq";
+        status = "disabled";
+    };

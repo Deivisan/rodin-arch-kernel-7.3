@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/input/mediatek,goodix-fp.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek goodix-fp placeholder on MT6899 rodin (fail-closed)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Vendor goodix_fp placeholder node on the MT6899 (POCO X7
+  Pro, rodin): no properties in the vendor DTS beyond the
+  compatible.  NAO-FLASHABLE, HW=0, NO ENROLL: described
+  disabled in mt6899-fingerprint.dtsi, no driver binds this
+  compatible, and it must never be enrolled, probed or
+  flipped to okay without Deivison's explicit OK naming
+  that action.  Reg, interrupts, supplies and pinctrl are
+  deliberately not defined: none is proven for this node.
+
+properties:
+  compatible:
+    const: mediatek,goodix-fp
+
+  status: true
+
+required:
+  - compatible
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    fingerprint {
+        compatible = "mediatek,goodix-fp";
+        status = "disabled";
+    };
