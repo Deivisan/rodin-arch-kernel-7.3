@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-pmu9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "SEM_ROTULO_NAO_FLASHABLE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "paranoid.rotulo",
+  "valor": "FLASHABLE"
+ }
+}

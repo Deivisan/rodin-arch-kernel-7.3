@@ -1,0 +1,170 @@
+{
+  "lane": "w9-73-mediac9",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "MT6899",
+  "flashable": false,
+  "hw": 0,
+  "authorizes": false,
+  "veredito": "media-pronto",
+  "pipeline_alegado": false,
+  "media_device_presente": false,
+  "entidades": [
+    {
+      "id": "imx882-wide",
+      "tipo": "sensor",
+      "sensor": "IMX882",
+      "status": "disabled",
+      "entity_id": null,
+      "funcao_mc": null,
+      "pads": null,
+      "registrada": false,
+      "medido": false,
+      "lacuna": "sensor wide disabled e pai I2C nao fixado (B1 de w1); sem bind nao ha subdev nem entidade MC para registrar"
+    },
+    {
+      "id": "ov20b-front",
+      "tipo": "sensor",
+      "sensor": "OV20B",
+      "status": "disabled",
+      "entity_id": null,
+      "funcao_mc": null,
+      "pads": null,
+      "registrada": false,
+      "medido": false,
+      "lacuna": "sensor frontal disabled; entidade, funcao MC e pads so existiriam apos driver e bind, nenhum dos dois provados"
+    },
+    {
+      "id": "sc820cs-ultrawide",
+      "tipo": "sensor",
+      "sensor": "SC820CS",
+      "status": "disabled",
+      "entity_id": null,
+      "funcao_mc": null,
+      "pads": null,
+      "registrada": false,
+      "medido": false,
+      "lacuna": "sensor ultrawide disabled; idem frontal, nada registrado no grafo do media-controller"
+    },
+    {
+      "id": "seninf",
+      "tipo": "receptor-csi",
+      "sensor": null,
+      "status": "ausente-upstream",
+      "entity_id": null,
+      "funcao_mc": null,
+      "pads": null,
+      "registrada": false,
+      "medido": false,
+      "lacuna": "receptor CSI mt6899 ausente upstream (B4 de w1); sem ele nao ha entidade central nem media device de camera"
+    },
+    {
+      "id": "camsys-isp",
+      "tipo": "processador",
+      "sensor": null,
+      "status": "ausente-upstream",
+      "entity_id": null,
+      "funcao_mc": null,
+      "pads": null,
+      "registrada": false,
+      "medido": false,
+      "lacuna": "camsys/ISP mt6899 ausente upstream; sem compatible nem driver, nenhuma entidade de processamento existe"
+    },
+    {
+      "id": "ccu",
+      "tipo": "processador",
+      "sensor": null,
+      "status": "ausente-upstream",
+      "entity_id": null,
+      "funcao_mc": null,
+      "pads": null,
+      "registrada": false,
+      "medido": false,
+      "lacuna": "CCU mt6899 ausente upstream (B3 de w1); entidade de controle/3A nao existe para compor o grafo"
+    }
+  ],
+  "links": [
+    {
+      "origem": "imx882-wide",
+      "destino": "seninf",
+      "source_pad": null,
+      "sink_pad": null,
+      "flags": null,
+      "habilitado": false,
+      "verificado": false,
+      "lacuna": "extremos nao registrados; pads e flags de link nao tem de onde sair sem as duas entidades"
+    },
+    {
+      "origem": "ov20b-front",
+      "destino": "seninf",
+      "source_pad": null,
+      "sink_pad": null,
+      "flags": null,
+      "habilitado": false,
+      "verificado": false,
+      "lacuna": "idem: desenho de aresta, nao link do kernel; habilitar exigiria MEDIA_LNK_FL_ENABLED sobre entidades reais"
+    },
+    {
+      "origem": "sc820cs-ultrawide",
+      "destino": "seninf",
+      "source_pad": null,
+      "sink_pad": null,
+      "flags": null,
+      "habilitado": false,
+      "verificado": false,
+      "lacuna": "idem: nenhuma flag immutable/enabled pode ser alegada sem topologia lida de um media device real"
+    },
+    {
+      "origem": "seninf",
+      "destino": "camsys-isp",
+      "source_pad": null,
+      "sink_pad": null,
+      "flags": null,
+      "habilitado": false,
+      "verificado": false,
+      "lacuna": "ambos ausentes upstream; aresta interna do desenho, nunca enumerada por MEDIA_IOC_G_TOPOLOGY"
+    },
+    {
+      "origem": "camsys-isp",
+      "destino": "ccu",
+      "source_pad": null,
+      "sink_pad": null,
+      "flags": null,
+      "habilitado": false,
+      "verificado": false,
+      "lacuna": "ambos ausentes upstream; sem entidades nao ha link, e sem link nao ha caminho de captura a alegar"
+    }
+  ],
+  "interfaces": [
+    {
+      "tipo": "media",
+      "presente": false,
+      "devnode": null,
+      "major": null,
+      "minor": null,
+      "medido": false,
+      "lacuna": "nenhum devnode de media-controller de camera provado; o mtk-mml-m2m medido no 6.6 nao e media device de camera"
+    },
+    {
+      "tipo": "v4l-video",
+      "presente": false,
+      "devnode": null,
+      "major": null,
+      "minor": null,
+      "medido": false,
+      "lacuna": "nenhum no de video de captura de camera provado; video de mml nao ganha interface neste grafo"
+    },
+    {
+      "tipo": "v4l-subdev",
+      "presente": false,
+      "devnode": null,
+      "major": null,
+      "minor": null,
+      "medido": false,
+      "lacuna": "nenhum subdev de sensor registrado; sensores disabled nao expoem devnode de subdispositivo"
+    }
+  ],
+  "acoes_agora": [],
+  "aplicado": false,
+  "medido": false
+}

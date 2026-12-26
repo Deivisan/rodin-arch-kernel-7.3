@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-pmu9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "DISPONIBILIDADE_EVENTO_AFIRMADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "eventos.eventos.1.disponivel_rodin",
+  "valor": true
+ }
+}

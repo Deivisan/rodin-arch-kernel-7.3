@@ -1,0 +1,72 @@
+{
+ "lane": "w9-73-pmu9",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_PMU9",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "baixar_paranoid_permitido": false,
+ "its_usado": false,
+ "notas": "Classes de evento genericas; PMU, codigos, contadores, IRQ de overflow, SPE e ITS do aparelho sao desconhecidos, sem ITS assumido ou usado.",
+ "pmu_tipo_rodin": null,
+ "pmu_presente_rodin": null,
+ "num_contadores_rodin": null,
+ "overflow_irq_rodin": null,
+ "its_presente_rodin": null,
+ "spe_presente_rodin": null,
+ "evento_selecionado": null,
+ "eventos": [
+  {
+   "codigo": "cycles",
+   "codigo_evento_rodin": null,
+   "disponivel_rodin": null,
+   "provado_rodin": false,
+   "selecionado": false,
+   "contagem_rodin": null
+  },
+  {
+   "codigo": "instructions",
+   "codigo_evento_rodin": null,
+   "disponivel_rodin": null,
+   "provado_rodin": false,
+   "selecionado": false,
+   "contagem_rodin": null
+  },
+  {
+   "codigo": "cache-references",
+   "codigo_evento_rodin": null,
+   "disponivel_rodin": null,
+   "provado_rodin": false,
+   "selecionado": false,
+   "contagem_rodin": null
+  },
+  {
+   "codigo": "cache-misses",
+   "codigo_evento_rodin": null,
+   "disponivel_rodin": null,
+   "provado_rodin": false,
+   "selecionado": false,
+   "contagem_rodin": null
+  },
+  {
+   "codigo": "branch-instructions",
+   "codigo_evento_rodin": null,
+   "disponivel_rodin": null,
+   "provado_rodin": false,
+   "selecionado": false,
+   "contagem_rodin": null
+  },
+  {
+   "codigo": "branch-misses",
+   "codigo_evento_rodin": null,
+   "disponivel_rodin": null,
+   "provado_rodin": false,
+   "selecionado": false,
+   "contagem_rodin": null
+  }
+ ]
+}

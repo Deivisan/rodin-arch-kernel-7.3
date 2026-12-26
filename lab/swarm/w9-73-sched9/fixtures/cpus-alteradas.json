@@ -1,0 +1,126 @@
+{
+  "lane": "w9-73-sched9",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "device": "rodin",
+  "rotulo": "NAO-FLASHABLE",
+  "flashable": false,
+  "executar": false,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "enable_liberado": false,
+  "prova_hw": 0,
+  "hw_validado_pct": 0,
+  "placar": "54/190",
+  "placar_delta": 0,
+  "acoes_permitidas": [],
+  "veredito": "NO_GO_SCHED9",
+  "teto": "DESENHO_COMPLETO_PEDIR_REVISAO_ENABLE_PROIBIDO",
+  "eixo": "eas-energy-model-capacidade-null-uclamp-nunca-aplicado",
+  "fontes": [
+    "docs/swarm/w1-73-opp.md",
+    "docs/swarm/w3-73-opp3.md",
+    "docs/swarm/w6-73-opp6.md"
+  ],
+  "nota_endpoints": "endpoints medidos HW 6.6 nao provam DVFS/EAS 7.3",
+  "clusters": [
+    {
+      "id": "little",
+      "policy": "policy0",
+      "cpus": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "freq_min_mhz": 300,
+      "freq_max_mhz": 2100,
+      "capacity_dmips_mhz": null,
+      "capacity_ratio": null,
+      "capacidade_fonte": null,
+      "dynamic_power_coeff": null,
+      "idle_power_mw": null,
+      "energy_model_presente": null,
+      "eas_elegivel": null,
+      "afirmado": false,
+      "provado_rodin": false
+    },
+    {
+      "id": "big",
+      "policy": "policy4",
+      "cpus": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "freq_min_mhz": 400,
+      "freq_max_mhz": 3000,
+      "capacity_dmips_mhz": null,
+      "capacity_ratio": null,
+      "capacidade_fonte": null,
+      "dynamic_power_coeff": null,
+      "idle_power_mw": null,
+      "energy_model_presente": null,
+      "eas_elegivel": null,
+      "afirmado": false,
+      "provado_rodin": false
+    },
+    {
+      "id": "prime",
+      "policy": "policy7",
+      "cpus": [
+        7
+      ],
+      "freq_min_mhz": 1000,
+      "freq_max_mhz": 3250,
+      "capacity_dmips_mhz": null,
+      "capacity_ratio": null,
+      "capacidade_fonte": null,
+      "dynamic_power_coeff": null,
+      "idle_power_mw": null,
+      "energy_model_presente": null,
+      "eas_elegivel": null,
+      "afirmado": false,
+      "provado_rodin": false
+    }
+  ],
+  "energy_model": {
+    "presente": null,
+    "fonte": null,
+    "perf_domain_count": null,
+    "cost_model": null,
+    "sched_energy_aware": null,
+    "eas_ativo": null,
+    "eas_afirmado": false,
+    "em_afirmado": false
+  },
+  "uclamp": {
+    "presente": null,
+    "aplicado": false,
+    "afirmado_aplicado": false,
+    "min_pct": null,
+    "max_pct": null,
+    "latency_sensitive": null,
+    "fonte": null
+  },
+  "sched": {
+    "governor_afirmado": null,
+    "schedutil_afirmado": false,
+    "topologia_afirmada": false,
+    "cpu_capacity_sysfs": null,
+    "coleta_executada": false
+  },
+  "lacunas": [
+    "capacity-dmips-mhz-sem-fonte-primaria",
+    "energy-model-sem-fonte-primaria",
+    "dynamic-power-coeff-sem-fonte",
+    "uclamp-estado-desconhecido",
+    "eas-ativo-desconhecido",
+    "opp-intermediarios-sem-coleta",
+    "tensao-por-opp-lacuna",
+    "thermal-lvts-ausente"
+  ]
+}

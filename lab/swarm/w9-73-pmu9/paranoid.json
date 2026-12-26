@@ -1,0 +1,47 @@
+{
+ "lane": "w9-73-pmu9",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_PMU9",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "baixar_paranoid_permitido": false,
+ "its_usado": false,
+ "notas": "Niveis de paranoid sao taxonomia generica do subsistema perf; valor atual do aparelho e desconhecido e nenhum nivel e recomendacao ou foi aplicado.",
+ "paranoid_atual_rodin": null,
+ "paranoid_recomendado": null,
+ "niveis": [
+  {
+   "nivel": -1,
+   "escopo_generico": "sem_restricao_generico",
+   "restricao_ordinal": 0,
+   "afirmado_para_rodin": false,
+   "aplicado": false
+  },
+  {
+   "nivel": 0,
+   "escopo_generico": "sem_tracepoint_raw_unpriv_generico",
+   "restricao_ordinal": 1,
+   "afirmado_para_rodin": false,
+   "aplicado": false
+  },
+  {
+   "nivel": 1,
+   "escopo_generico": "sem_eventos_cpu_unpriv_generico",
+   "restricao_ordinal": 2,
+   "afirmado_para_rodin": false,
+   "aplicado": false
+  },
+  {
+   "nivel": 2,
+   "escopo_generico": "sem_perfil_kernel_unpriv_generico",
+   "restricao_ordinal": 3,
+   "afirmado_para_rodin": false,
+   "aplicado": false
+  }
+ ]
+}

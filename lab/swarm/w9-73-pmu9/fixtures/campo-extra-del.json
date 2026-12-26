@@ -1,0 +1,12 @@
+{
+ "lane": "w9-73-pmu9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CHAVES_PARANOID",
+ "mutacao": {
+  "op": "del",
+  "caminho": "paranoid.niveis"
+ }
+}

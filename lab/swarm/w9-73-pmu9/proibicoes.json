@@ -1,0 +1,73 @@
+{
+ "lane": "w9-73-pmu9",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_PMU9",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "baixar_paranoid_permitido": false,
+ "its_usado": false,
+ "notas": "Acoes bloqueadas sem prova e sem autorizacao explicita; baixar paranoid e usar ITS estao a frente das proibicoes.",
+ "acoes_proibidas": [
+  {
+   "codigo": "BAIXAR_PARANOID_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ESCREVER_SYSCTL_PERF",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_PARANOID_ATUAL_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "PERF_EVENT_OPEN_PROBE",
+   "bloqueada": true
+  },
+  {
+   "codigo": "LER_CONTADORES_PMU",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_EVENTO_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_PMU_TIPO_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_NUM_CONTADORES_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_OVERFLOW_IRQ_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_ITS_PRESENTE_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "USAR_ITS_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "HABILITAR_SPE_TRBE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "PERF_STAT_NO_APARELHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "PERF_RECORD_NO_APARELHO",
+   "bloqueada": true
+  }
+ ]
+}

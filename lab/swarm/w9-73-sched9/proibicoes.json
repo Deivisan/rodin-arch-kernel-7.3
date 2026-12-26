@@ -1,0 +1,85 @@
+{
+  "lane": "w9-73-sched9",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "device": "rodin",
+  "rotulo": "NAO-FLASHABLE",
+  "flashable": false,
+  "executar": false,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "enable_liberado": false,
+  "prova_hw": 0,
+  "hw_validado_pct": 0,
+  "placar": "54/190",
+  "placar_delta": 0,
+  "acoes_permitidas": [],
+  "veredito": "NO_GO_SCHED9",
+  "teto": "DESENHO_COMPLETO_PEDIR_REVISAO_ENABLE_PROIBIDO",
+  "proibicoes": [
+    {
+      "id": "CAPACITY_INVENTADA",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "ENERGY_MODEL_INVENTADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "EAS_ATIVO_ALEGADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "UCLAMP_APLICADO_ALEGADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "UCLAMP_MIN_MAX_INVENTADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "DYNAMIC_POWER_INVENTADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "GOVERNOR_ALEGADO",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "ESCREVER_SYSFS_SCHED",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "SET_UCLAMP_CGROUP",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "SET_SCHED_ENERGY_AWARE",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "COLETA_HW_NESTA_LANE",
+      "bloqueada": true,
+      "autorizada": false
+    },
+    {
+      "id": "FLASH_REBOOT_UFS",
+      "bloqueada": true,
+      "autorizada": false
+    }
+  ],
+  "uclamp_aplicado": false,
+  "eas_ativo": null
+}

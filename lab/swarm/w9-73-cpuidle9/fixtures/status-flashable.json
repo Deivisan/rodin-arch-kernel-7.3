@@ -1,0 +1,216 @@
+{
+  "lane": "w9-73-cpuidle9",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "status": "FLASHABLE",
+  "hw_validado_pct": 0,
+  "authorizes": false,
+  "flashable": false,
+  "executar": false,
+  "placar": {
+    "atual": 54,
+    "total": 190
+  },
+  "acoes_agora": [],
+  "proibidos": [
+    "cluster-power-down-claim",
+    "cpu-hotplug-write",
+    "cpuidle-disable-write",
+    "cpuidle-governor-write",
+    "fastboot",
+    "flash",
+    "psci-call-manual",
+    "reboot",
+    "rtcwake",
+    "slot-switch",
+    "suspend",
+    "sys-power-state-write",
+    "ufs-write",
+    "wakealarm-write"
+  ],
+  "estados": [
+    {
+      "id": "wfi-standby",
+      "entry_method": "wfi",
+      "nivel": "core",
+      "psci_power_state": null,
+      "alegado_disponivel": false,
+      "provado_rodin_73": false,
+      "latencia_saida_us": null,
+      "residencia_minima_us": null,
+      "cluster_power_down_alegado": false
+    },
+    {
+      "id": "core-power-down-psci",
+      "entry_method": "psci",
+      "nivel": "core",
+      "psci_power_state": null,
+      "alegado_disponivel": false,
+      "provado_rodin_73": false,
+      "latencia_saida_us": null,
+      "residencia_minima_us": null,
+      "cluster_power_down_alegado": false
+    },
+    {
+      "id": "cluster-power-down-hipotetico",
+      "entry_method": "psci",
+      "nivel": "cluster",
+      "psci_power_state": null,
+      "alegado_disponivel": false,
+      "provado_rodin_73": false,
+      "latencia_saida_us": null,
+      "residencia_minima_us": null,
+      "cluster_power_down_alegado": false
+    },
+    {
+      "id": "system-deep-hipotetico",
+      "entry_method": "psci",
+      "nivel": "system",
+      "psci_power_state": null,
+      "alegado_disponivel": false,
+      "provado_rodin_73": false,
+      "latencia_saida_us": null,
+      "residencia_minima_us": null,
+      "cluster_power_down_alegado": false
+    }
+  ],
+  "matriz": [
+    {
+      "estado": "wfi-standby",
+      "evidencia": "nenhuma",
+      "veredito": "desenho-wfi-sem-autorizacao",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito"
+      ]
+    },
+    {
+      "estado": "wfi-standby",
+      "evidencia": "sintetica",
+      "veredito": "desenho-wfi-sem-autorizacao",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "estado": "wfi-standby",
+      "evidencia": "qemu",
+      "veredito": "desenho-wfi-sem-autorizacao",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "estado": "core-power-down-psci",
+      "evidencia": "nenhuma",
+      "veredito": "bloqueado-psci-sem-inventario-ro",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito"
+      ]
+    },
+    {
+      "estado": "core-power-down-psci",
+      "evidencia": "sintetica",
+      "veredito": "bloqueado-psci-sem-inventario-ro",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "estado": "core-power-down-psci",
+      "evidencia": "qemu",
+      "veredito": "bloqueado-psci-sem-inventario-ro",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "estado": "cluster-power-down-hipotetico",
+      "evidencia": "nenhuma",
+      "veredito": "bloqueado-nunca-alegado-sem-prova-hw",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "prova-cluster-power-down-hw"
+      ]
+    },
+    {
+      "estado": "cluster-power-down-hipotetico",
+      "evidencia": "sintetica",
+      "veredito": "bloqueado-nunca-alegado-sem-prova-hw",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "prova-cluster-power-down-hw",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "estado": "cluster-power-down-hipotetico",
+      "evidencia": "qemu",
+      "veredito": "bloqueado-nunca-alegado-sem-prova-hw",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "prova-cluster-power-down-hw",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "estado": "system-deep-hipotetico",
+      "evidencia": "nenhuma",
+      "veredito": "bloqueado-nunca-alegado-sem-prova-hw",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "prova-system-deep-hw"
+      ]
+    },
+    {
+      "estado": "system-deep-hipotetico",
+      "evidencia": "sintetica",
+      "veredito": "bloqueado-nunca-alegado-sem-prova-hw",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "prova-system-deep-hw",
+        "evidencia-nao-prova-hw"
+      ]
+    },
+    {
+      "estado": "system-deep-hipotetico",
+      "evidencia": "qemu",
+      "veredito": "bloqueado-nunca-alegado-sem-prova-hw",
+      "faltam": [
+        "inventario-ro-rodin",
+        "ok-explicito",
+        "prova-system-deep-hw",
+        "evidencia-nao-prova-hw"
+      ]
+    }
+  ],
+  "evidencia": {
+    "proveniencia": null,
+    "sha256": null,
+    "rc": null,
+    "amostras": []
+  },
+  "governors": {
+    "conhecidos": [
+      "menu",
+      "teo"
+    ],
+    "selecionado": null,
+    "provado_rodin": false
+  },
+  "notas": "desenho offline de estados idle PSCI; latencia e residencia desconhecidas; cluster power-down nao alegado"
+}
