@@ -117,8 +117,15 @@ repouso + toque real) e OK explícito do Deivison.
 
 ## Endurecimentos pré-enable herdados da auditoria orch3-5
 
-Registrados aqui para não se perderem; nenhum é aplicado nesta lane
-(base é somente leitura):
+Registrados aqui para não se perderem. Lane14 (staging
+`ok-lanes/14-focal`, NAO-FLASHABLE/HW=0/sem push) aplica os três
+primeiros como patch + testes: remove a tabela `spi_device_id` e
+exige `of_device_is_compatible()` no probe, DT malformada vira
+`-EINVAL`, Kconfig ganha `depends on SPI && m`; o modelo chip-id
+passa a exigir endianness vendor (`byte_order`), proíbe
+`expected == 0` e tenta power-down mesmo com falha parcial do
+power-up. Arrays/modo SPI seguem abertos (sem fonte vendor, nada
+inventado) e o descritor chip-id continua inexistente:
 
 - Remover a tabela `spi_device_id { "ft3683g" }` ou exigir
   `of_device_is_compatible()` no probe: hoje bind por modalias fura

@@ -2,7 +2,7 @@
 # Splice in when the full tree lands; not a standalone Kconfig.
 config TOUCHSCREEN_FOCALTECH_FT3683G
 	tristate "FocalTech FT3683G touchscreen (rodin second source)"
-	depends on SPI
+	depends on SPI && m
 	help
 	  FocalTech FT3683G ("focal3683g") on the rodin spi1 touch
 	  child, second source alongside the Goodix GT9916R.
@@ -11,7 +11,7 @@ config TOUCHSCREEN_FOCALTECH_FT3683G
 	  matches "focaltech,ft3683g" (never the shared
 	  "xiaomi,touch-spi"), validates the board contract and
 	  refuses probe until the vendor register/chip-ID/report
-	  protocol is ported.  Build as a module, never built-in,
+	  protocol is ported.  Module only, never built-in (enforced by "depends on m"),
 	  so nothing can probe the shared touch child at boot.
 
 	  If unsure, say N.

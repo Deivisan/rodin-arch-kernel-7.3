@@ -70,6 +70,7 @@ def synth_descriptor(**over):
     """Descritor sintetico p/ testar a logica. Valores inventados de
     proposito e rotulados: NUNCA copiar para driver/DT."""
     kw = dict(reg=0x5A, expected=0x3683, mask=0xFFFF, read_len=2,
+              byte_order="big",
               power_steps=("synth-power-on", "synth-reset-release"),
               source_path="SYNTHETIC-fixture-not-vendor",
               source_line=1, source_sha256=SYNTH_SHA,
@@ -171,7 +172,8 @@ class ModelGates(unittest.TestCase):
         self.assert_blocked(ok_ctx(claimed_compatible="xiaomi,touch-spi"),
                             synth_descriptor())
         self.assert_blocked(ok_ctx(claimed_compatible=""), synth_descriptor())
-        self.assert_blocked(ok_ctx(claimed_compatible=None), synth_descriptor())
+        self.assert_blocked(ok_ctx(claimed_compatible=None),
+                            synth_descriptor(), m.EINVAL)
 
     def test_board_contract_and_irq_gates(self):
         self.assert_blocked(ok_ctx(board_contract_ok=False),

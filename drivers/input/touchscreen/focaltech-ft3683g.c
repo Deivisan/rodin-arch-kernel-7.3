@@ -43,6 +43,8 @@ static int ft3683g_validate_board(struct device *dev,
 
 	board->max_touch_points = FT3683G_MAX_TOUCH_POINTS;
 	ret = of_property_read_u32(np, "focaltech,max-touch-number", &val);
+	if (ret && of_property_present(np, "focaltech,max-touch-number"))
+		return -EINVAL;
 	if (!ret) {
 		if (!val || val > FT3683G_MAX_TOUCH_POINTS)
 			return -EINVAL;
@@ -52,6 +54,9 @@ static int ft3683g_validate_board(struct device *dev,
 	board->super_resolution = FT3683G_SUPER_RESOLUTION;
 	ret = of_property_read_u32(np, "focaltech,super-resolution-factors",
 				   &val);
+	if (ret && of_property_present(np,
+				       "focaltech,super-resolution-factors"))
+		return -EINVAL;
 	if (!ret && val != FT3683G_SUPER_RESOLUTION)
 		return -EINVAL;
 
@@ -59,6 +64,8 @@ static int ft3683g_validate_board(struct device *dev,
 	board->coord_max_y = FT3683G_COORD_MAX_Y;
 	ret = of_property_read_u32_array(np, "focaltech,display-coords",
 					 coords, ARRAY_SIZE(coords));
+	if (ret && of_property_present(np, "focaltech,display-coords"))
+		return -EINVAL;
 	if (!ret) {
 		if (coords[0] || coords[1] ||
 		    coords[2] != FT3683G_COORD_MAX_X ||
@@ -68,6 +75,8 @@ static int ft3683g_validate_board(struct device *dev,
 
 	board->support_fod = false;
 	ret = of_property_read_u32(np, "focaltech,support-fod", &val);
+	if (ret && of_property_present(np, "focaltech,support-fod"))
+		return -EINVAL;
 	if (!ret) {
 		if (val > 1)
 			return -EINVAL;
@@ -95,6 +104,17 @@ static int ft3683g_probe(struct spi_device *spi)
 	struct ft3683g_board_data board;
 	int ret;
 
+	/*
+	 * Dual-source gate: only the FocalTech-specific compatible
+	 * may probe.  The shared "xiaomi,touch-spi" node (Goodix
+	 * GT9916R on other units) and any manual/modalias bind
+	 * without that compatible are refused before anything else.
+	 * There is deliberately no spi_device_id table below.
+	 */
+	if (!of_device_is_compatible(spi->dev.of_node,
+				     "focaltech,ft3683g"))
+		return -ENODEV;
+
 	if (!spi->max_speed_hz || spi->max_speed_hz > FT3683G_SPI_MAX_HZ)
 		return -EINVAL;
 
@@ -121,18 +141,12 @@ static const struct of_device_id ft3683g_of_match[] = {
 };
 MODULE_DEVICE_TABLE(of, ft3683g_of_match);
 
-static const struct spi_device_id ft3683g_spi_id[] = {
-	{ "ft3683g", 0 },
-	{ }
-};
-MODULE_DEVICE_TABLE(spi, ft3683g_spi_id);
 
 static struct spi_driver ft3683g_driver = {
 	.driver = {
 		.name = "focaltech-ft3683g",
 		.of_match_table = ft3683g_of_match,
 	},
-	.id_table = ft3683g_spi_id,
 	.probe = ft3683g_probe,
 };
 module_spi_driver(ft3683g_driver);

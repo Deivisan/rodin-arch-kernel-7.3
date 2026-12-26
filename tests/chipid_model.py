@@ -58,6 +58,7 @@ class VendorChipIdDescriptor:
     expected: int
     mask: int
     read_len: int
+    byte_order: str             # "big"/"little", da fonte vendor
     power_steps: tuple          # sequencia vendor (strings abstratas)
     source_path: str            # arquivo vendor no deivihome
     source_line: int            # linha do registrador/valor
@@ -91,6 +92,10 @@ def validate_descriptor(desc):
         errs.append("mask zero ou maior que a leitura")
     if desc.expected < 0 or desc.expected >> bits:
         errs.append("expected fora da largura da leitura")
+    if desc.expected == 0:
+        errs.append("expected zero: assinatura de storm, nunca match")
+    if desc.byte_order not in ("big", "little"):
+        errs.append("byte_order invalido: endianness vendor desconhecida")
     if desc.expected & ~desc.mask:
         errs.append("expected tem bits fora da mask (comparacao impossivel)")
     if (not isinstance(desc.power_steps, tuple) or not desc.power_steps
@@ -131,6 +136,11 @@ def discriminate(ctx, desc, read_id, power_up, power_down):
     for flag in ("enable_authorized", "irq_armed", "board_contract_ok"):
         if not isinstance(getattr(ctx, flag), bool):
             return Verdict.UNKNOWN, EINVAL, 0
+    if not isinstance(ctx.node_status, str) or \
+            not isinstance(ctx.claimed_compatible, str):
+        return Verdict.UNKNOWN, EINVAL, 0
+    if not all(callable(f) for f in (read_id, power_up, power_down)):
+        return Verdict.UNKNOWN, EINVAL, 0
 
     # Gate 1: nunca reivindicar o compatible compartilhado.
     if ctx.claimed_compatible != FOCAL_COMPATIBLE:
@@ -160,12 +170,20 @@ def discriminate(ctx, desc, read_id, power_up, power_down):
         powered = True
         raw = read_id(desc)          # exatamente UMA transacao
     except Exception:
-        if powered:
+        # power_up pode ter subido parcialmente antes de falhar:
+        # estado desconhecido => tenta power-down sempre.  Falha
+        # do proprio power-down nao muda o veredito fail-closed.
+        try:
             power_down()
+        except Exception:
+            pass
         return Verdict.UNKNOWN, ENODEV, 1 if powered else 0
 
     def fail(verdict):
-        power_down()
+        try:
+            power_down()
+        except Exception:
+            pass
         return verdict, ENODEV, 1
 
     if not isinstance(raw, (bytes, bytearray)):
@@ -177,7 +195,7 @@ def discriminate(ctx, desc, read_id, power_up, power_down):
         # Header zerado e a assinatura da storm no 6.6; FF e bus
         # flutuando. Nenhum dos dois prova chip nenhum.
         return fail(Verdict.UNKNOWN)
-    value = int.from_bytes(raw, "big")
+    value = int.from_bytes(raw, desc.byte_order)
     if value & desc.mask != desc.expected:
         return fail(Verdict.NOT_FOCAL)
     # Unico sucesso: power fica de pe, dono e o driver FocalTech.
