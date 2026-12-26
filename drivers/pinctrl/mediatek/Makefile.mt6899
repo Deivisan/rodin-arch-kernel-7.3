@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0
+# Line to merge into drivers/pinctrl/mediatek/Makefile when the
+# rodin 7.3 tree is assembled.  Kept as a fragment because this repo
+# is not a full kernel tree.
+obj-$(CONFIG_PINCTRL_MT6899) += pinctrl-mt6899.o

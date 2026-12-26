@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * MediaTek MT6899 pinctrl driver -- fail-closed skeleton for Linux 7.3.
+ *
+ * NAO-FLASHABLE.  The DTS node ships status = "disabled", so this
+ * probe normally never runs.  If somebody flips the node to "okay"
+ * before the vendor pin/function table is ported, probe validates the
+ * DT description against the measured vendor values and then refuses
+ * with -ENODEV.  It performs no ioremap and no hardware writes: a
+ * half-described pinctrl that muxes pins with invented data is worse
+ * than no pinctrl at all (touch GPIO9 INT, panel reset and friends
+ * hang off these pins).
+ *
+ * What is real here:
+ *  - compatible "mediatek,mt6899-pinctrl" (vendor pio node);
+ *  - 16 register windows (gpio + 15 iocfg) with vendor reg-names and
+ *    base addresses, validated in order;
+ *  - 235 GPIOs from vendor gpio-ranges;
+ *  - EINT coverage facts (152 pins, gap 131..234) recorded in the
+ *    header, with no interrupt controller registered.
+ *
+ * What is deliberately missing (blockers G2/G3, in order):
+ *  1. vendor pin table: pin names, functions per pin, and which
+ *     IOCFG window each pin belongs to (pinctrl-paris mtk_pin_desc);
+ *  2. register field calculations (mode/dir/di/do/ies/pu/pd/drv)
+ *     measured from vendor headers, not copied from mt6878/mt6893;
+ *  3. EINT driver binding (apirq@11ce0000) before any consumer may
+ *     request a pin interrupt;
+ *  4. only then: switch probe to mtk_paris_pinctrl_probe(), flip the
+ *     DTS node, and prove mux/gpio on hardware with Deivison's OK.
+ */
+
+#include <linux/err.h>
+#include <linux/ioport.h>
+#include <linux/module.h>
+#include <linux/of.h>
+#include <linux/platform_device.h>
+#include <linux/sizes.h>
+#include <linux/string.h>
+
+#include "pinctrl-mt6899.h"
+
+/*
+ * Validate one DT register window against the vendor table.  A
+ * mismatch means the DTS and the driver disagree about the hardware;
+ * refuse rather than guess which one is right.
+ */
+static int mt6899_pinctrl_check_base(struct platform_device *pdev,
+				     unsigned int index)
+{
+	const struct mt6899_pinctrl_base *base = &mt6899_pinctrl_bases[index];
+	struct resource *res;
+	const char *name;
+
+	res = platform_get_resource(pdev, IORESOURCE_MEM, index);
+	if (!res) {
+		dev_err(&pdev->dev, "missing reg window %u (%s)\n",
+			index, base->name);
+		return -EINVAL;
+	}
+
+	if (res->start != base->addr) {
+		dev_err(&pdev->dev,
+			"reg window %u (%s) at %pa, vendor says %#x\n",
+			index, base->name, &res->start, base->addr);
+		return -EINVAL;
+	}
+
+	if (resource_size(res) != SZ_4K) {
+		dev_err(&pdev->dev, "reg window %u (%s) size %llu, want 4K\n",
+			index, base->name,
+			(unsigned long long)resource_size(res));
+		return -EINVAL;
+	}
+
+	name = res->name;
+	if (!name || strcmp(name, base->name)) {
+		dev_err(&pdev->dev,
+			"reg-names[%u] is \"%s\", vendor says \"%s\"\n",
+			index, name ? name : "(null)", base->name);
+		return -EINVAL;
+	}
+
+	return 0;
+}
+
+/*
+ * gpio-ranges must describe exactly the vendor pin count.  A shorter
+ * range would silently drop pins; a longer one would expose pins
+ * that do not exist.
+ */
+static int mt6899_pinctrl_check_gpio_ranges(struct platform_device *pdev)
+{
+	struct device_node *np = pdev->dev.of_node;
+	u32 ranges[4];
+	int ret;
+
+	ret = of_property_read_u32_array(np, "gpio-ranges", ranges,
+					 ARRAY_SIZE(ranges));
+	if (ret) {
+		dev_err(&pdev->dev, "gpio-ranges missing or malformed: %d\n",
+			ret);
+		return ret;
+	}
+
+	/* ranges = <&pio pinctrl-base gpio-base npins> */
+	if (ranges[1] != 0 || ranges[2] != 0 || ranges[3] != MT6899_NPINS) {
+		dev_err(&pdev->dev,
+			"gpio-ranges <%u %u %u>, vendor says <0 0 %u>\n",
+			ranges[1], ranges[2], ranges[3], MT6899_NPINS);
+		return -EINVAL;
+	}
+
+	return 0;
+}
+
+static int mt6899_pinctrl_probe(struct platform_device *pdev)
+{
+	unsigned int i;
+	int ret;
+
+	if (!pdev->dev.of_node)
+		return -ENODEV;
+
+	for (i = 0; i < MT6899_NBASES; i++) {
+		ret = mt6899_pinctrl_check_base(pdev, i);
+		if (ret)
+			return ret;
+	}
+
+	ret = mt6899_pinctrl_check_gpio_ranges(pdev);
+	if (ret)
+		return ret;
+
+	/*
+	 * DT matches the vendor description, but the pin/function
+	 * table and the EINT binding are not ported yet.  Fail closed:
+	 * no ioremap, no pinmux, no gpiochip, no irqchip.  Consumers
+	 * deferring on this node is the correct behaviour until the
+	 * table lands; silently registering 235 invented pins is not.
+	 */
+	dev_err(&pdev->dev,
+		"DT validated (%u windows, %u pins) but pin table/EINT not ported; refusing probe\n",
+		MT6899_NBASES, MT6899_NPINS);
+	return -ENODEV;
+}
+
+static const struct of_device_id mt6899_pinctrl_of_match[] = {
+	{ .compatible = "mediatek,mt6899-pinctrl" },
+	{ }
+};
+MODULE_DEVICE_TABLE(of, mt6899_pinctrl_of_match);
+
+static struct platform_driver mt6899_pinctrl_driver = {
+	.probe = mt6899_pinctrl_probe,
+	.driver = {
+		.name = "pinctrl-mt6899",
+		.of_match_table = mt6899_pinctrl_of_match,
+	},
+};
+
+/*
+ * arch_initcall like the other MediaTek pinctrl drivers: pin control
+ * must be available before most device drivers probe.  Registration
+ * alone touches no hardware; the disabled DTS node keeps probe from
+ * running at all.
+ */
+static int __init mt6899_pinctrl_init(void)
+{
+	return platform_driver_register(&mt6899_pinctrl_driver);
+}
+arch_initcall(mt6899_pinctrl_init);
+
+MODULE_AUTHOR("Deivinho (Muse) <deivinho@muse.ai>");
+MODULE_DESCRIPTION("MediaTek MT6899 pinctrl driver (fail-closed skeleton)");
+MODULE_LICENSE("GPL");
