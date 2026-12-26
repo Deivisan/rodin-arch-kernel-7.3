@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 APU IOMMU + power -- Linux 7.3 bring-up fragment.
+ * Included inside soc{} of mt6899.dtsi, after mt6899-apu.dtsi.
+ *
+ * NAO-FLASHABLE, HW=0: both IOMMU nodes status = "disabled".
+ * No APU IOMMU driver data, no apusys power sequencing and no
+ * firmware is ported to 7.3 yet; an enabled IOMMU with no driver
+ * (or a consumer pointing iommus= at it) would defer or fault
+ * DMA from a half-powered APU.  Flip only with driver + power
+ * measured on deivihome and Deivison OK.
+ *
+ * Source: vendor mt6899.dts values as already audited in the
+ * iommu-smi lane (swarm/73-real-iommu-smi, stage16 series):
+ * apu_iommu0@19010000 SPI 302, apu_iommu1@19015000 SPI 307,
+ * compatible mediatek,mt6899-apu-iommu{0,1}, #iommu-cells = <1>.
+ * Vendor 4-cell interrupts converted to upstream 3-cell.
+ * NOTE for the integrator: that lane defines the same two
+ * labels/nodes in mt6899-iommu-smi.dtsi -- keep exactly one
+ * copy when merging, do not include both fragments.
+ *
+ * Power: the APU power controller is apu_top_3@190f0000,
+ * already described (disabled) in mt6899-apu.dtsi.  Its
+ * supplies (vapu/vsram/vcore: mt6368_vbuck2, mt6363_vsram_apu,
+ * mt6363_vbuck2 per that lane's vendor read) are NOT referenced
+ * here: those regulator labels do not exist in this tree yet
+ * (regulator lane), and a dangling phandle would not compile.
+ * No power-domains either: no scpsys/APU power-domain provider
+ * is ported.  Consumers (apusys_rv/mdla/mvpu) deliberately get
+ * no iommus= / mediatek,apusys-power phandles in this lane --
+ * exact vendor property names must be re-read from the vendor
+ * DTS at port time, not invented here.
+ */
+
+apu_iommu0: iommu@19010000 {
+	compatible = "mediatek,mt6899-apu-iommu0";
+	reg = <0 0x19010000 0 0x1000>;
+	interrupts = <GIC_SPI 302 IRQ_TYPE_LEVEL_HIGH>;
+	#iommu-cells = <1>;
+	status = "disabled";
+};
+
+apu_iommu1: iommu@19015000 {
+	compatible = "mediatek,mt6899-apu-iommu1";
+	reg = <0 0x19015000 0 0x1000>;
+	interrupts = <GIC_SPI 307 IRQ_TYPE_LEVEL_HIGH>;
+	#iommu-cells = <1>;
+	status = "disabled";
+};
