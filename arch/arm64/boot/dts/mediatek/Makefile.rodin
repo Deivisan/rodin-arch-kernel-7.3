@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment to merge into arch/arm64/boot/dts/mediatek/Makefile of the
+# linux-7.3 tree on rebase.  Kept as a separate file here so this repo
+# never shadows the upstream Makefile when overlaid.
+# NAO-FLASHABLE: building the DTB proves dtc acceptance only.
+dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb

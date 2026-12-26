@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Xiaomi POCO X7 Pro (rodin, MT6899) -- Linux 7.3 bring-up board DTS.
+ *
+ * NAO-FLASHABLE: offline dtc validation only, until gates G0-G5 close
+ * and Deivison explicitly authorises hardware work.  No flash, reboot,
+ * slot switch or UFS write.
+ *
+ * Scope of this lane: exactly one peripheral enabled, uart0 (vendor
+ * serial@11001000, GIC_SPI 761, mediatek,mt6577-uart -- the same
+ * compatible the 7.3 tree already binds in 8250_mtk.c, including its
+ * OF_EARLYCON_DECLARE).  uart1-uart3, apdma and pericfg_ao_clk stay
+ * explicitly disabled below; every other SoC block is simply not
+ * described yet.  Do not flip any of them to "okay" without its driver
+ * ported and measured on the deivihome build first.
+ *
+ * Memory: vendor mt6899.dts ships memory@40000000 = 1 GiB as a
+ * placeholder the bootloader patches with the real size (12 GiB on
+ * this unit).  Kept verbatim so nobody mistakes it for a measured
+ * map; a real boot must take the bootloader-patched node.
+ */
+
+/dts-v1/;
+
+#include "mt6899.dtsi"
+
+/ {
+	model = "Xiaomi POCO X7 Pro (rodin)";
+	compatible = "xiaomi,rodin", "mediatek,mt6899";
+
+	chosen {
+		bootargs = "earlycon=mtk8250,mmio32,0x11001000 console=ttyS0,921600n8";
+		stdout-path = "serial0:921600n8";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0 0x40000000 0 0x40000000>;
+	};
+};
+
+/* The one and only enabled peripheral in this lane. */
+&uart0 {
+	status = "okay";
+};
+
+/* Explicitly off -- redundant with mt6899.dtsi on purpose, so a future
+ * board edit cannot silently inherit an enabled node. */
+&uart1 {
+	status = "disabled";
+};
+
+&uart2 {
+	status = "disabled";
+};
+
+&uart3 {
+	status = "disabled";
+};
+
+&apdma {
+	status = "disabled";
+};
+
+&pericfg_ao_clk {
+	status = "disabled";
+};

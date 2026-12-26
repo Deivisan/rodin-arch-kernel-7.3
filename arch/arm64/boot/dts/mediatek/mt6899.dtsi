@@ -1,0 +1,382 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 SoC -- bring-up skeleton for Linux 7.3 (rodin).
+ *
+ * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot, slot
+ * switch or UFS write is authorised by this file.
+ *
+ * Every address, interrupt and capacity below was read from the vendor
+ * source on deivihome (kleaf-166-v2):
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/rodin.dts
+ * Only the blocks needed for an early UART console are described.
+ * Everything else that is described is status = "disabled"; blocks not
+ * described here do not exist yet and must not be assumed probed.
+ *
+ * Deliberate deviations from vendor, all fail-closed:
+ *  - GIC #interrupt-cells = <3> (upstream arm,gic-v3 binding) instead of
+ *    vendor <4>: the vendor 4th cell only carries ppi-partitions, which
+ *    are not ported.  All interrupt specifiers here are 3-cell.
+ *  - CPU unit addresses match reg (vendor wrote cpu@1 with reg <0x100>).
+ *  - UARTs carry only the "baud" clock (clk26m, fixed-clock).  The vendor
+ *    "bus" clock (<&pericfg_ao_clk CLK_PERAOP_UARTx_UART>, cell 1 for
+ *    UART0) and the APDMA channels are omitted until the mt6899
+ *    pericfg clock driver and mt6985-uart-dma are ported to 7.3;
+ *    referencing a provider with no driver would defer the console.
+ *  - performance-domains / cpu-idle references to vendor-only nodes are
+ *    dropped; idle-state parameters themselves are vendor values.
+ */
+
+/* dt-bindings/interrupt-controller/arm-gic.h + irq.h (linux-7.3) */
+#define GIC_SPI			0
+#define GIC_PPI			1
+#define IRQ_TYPE_LEVEL_HIGH	4
+
+/ {
+	compatible = "mediatek,mt6899";
+	#address-cells = <2>;
+	#size-cells = <2>;
+	interrupt-parent = <&gic>;
+
+	aliases {
+		serial0 = &uart0;
+		serial1 = &uart1;
+		serial2 = &uart2;
+		serial3 = &uart3;
+	};
+
+	chosen {
+		stdout-path = "serial0:921600n8";
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		/* Vendor topology: 4x L (cap 1024) + 3x M (955) + 1x B (971). */
+		cpu0: cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0000>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			cpu-idle-states = <&cpuoff_l &clusteroff_l
+					   &mcusysoff_l &system_vcore &s2idle>;
+		};
+
+		cpu1: cpu@100 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0100>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			cpu-idle-states = <&cpuoff_l &clusteroff_l
+					   &mcusysoff_l &system_vcore &s2idle>;
+		};
+
+		cpu2: cpu@200 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0200>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			cpu-idle-states = <&cpuoff_l &clusteroff_l
+					   &mcusysoff_l &system_vcore &s2idle>;
+		};
+
+		cpu3: cpu@300 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0300>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			cpu-idle-states = <&cpuoff_l &clusteroff_l
+					   &mcusysoff_l &system_vcore &s2idle>;
+		};
+
+		cpu4: cpu@400 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0400>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <955>;
+			cpu-idle-states = <&cpuoff_m &clusteroff_m
+					   &mcusysoff_m &system_vcore &s2idle>;
+		};
+
+		cpu5: cpu@500 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0500>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <955>;
+			cpu-idle-states = <&cpuoff_m &clusteroff_m
+					   &mcusysoff_m &system_vcore &s2idle>;
+		};
+
+		cpu6: cpu@600 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0600>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <955>;
+			cpu-idle-states = <&cpuoff_m &clusteroff_m
+					   &mcusysoff_m &system_vcore &s2idle>;
+		};
+
+		cpu7: cpu@700 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0700>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <971>;
+			cpu-idle-states = <&cpuoff_b &clusteroff_b
+					   &mcusysoff_b &system_vcore &s2idle>;
+		};
+
+		cpu-map {
+			cluster0 {
+				core0 { cpu = <&cpu0>; };
+				core1 { cpu = <&cpu1>; };
+				core2 { cpu = <&cpu2>; };
+				core3 { cpu = <&cpu3>; };
+			};
+
+			cluster1 {
+				core0 { cpu = <&cpu4>; };
+				core1 { cpu = <&cpu5>; };
+				core2 { cpu = <&cpu6>; };
+			};
+
+			cluster2 {
+				core0 { cpu = <&cpu7>; };
+			};
+		};
+
+		idle-states {
+			entry-method = "arm,psci";
+
+			cpuoff_l: cpuoff-l {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x00010000>;
+				local-timer-stop;
+				entry-latency-us = <97>;
+				exit-latency-us = <252>;
+				min-residency-us = <6710>;
+			};
+
+			cpuoff_m: cpuoff-m {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x00010000>;
+				local-timer-stop;
+				entry-latency-us = <53>;
+				exit-latency-us = <143>;
+				min-residency-us = <2120>;
+			};
+
+			cpuoff_b: cpuoff-b {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x00010000>;
+				local-timer-stop;
+				entry-latency-us = <40>;
+				exit-latency-us = <107>;
+				min-residency-us = <2580>;
+			};
+
+			clusteroff_l: clusteroff-l {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010001>;
+				local-timer-stop;
+				entry-latency-us = <109>;
+				exit-latency-us = <325>;
+				min-residency-us = <6710>;
+			};
+
+			clusteroff_m: clusteroff-m {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010001>;
+				local-timer-stop;
+				entry-latency-us = <59>;
+				exit-latency-us = <188>;
+				min-residency-us = <2120>;
+			};
+
+			clusteroff_b: clusteroff-b {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010001>;
+				local-timer-stop;
+				entry-latency-us = <43>;
+				exit-latency-us = <138>;
+				min-residency-us = <2580>;
+			};
+
+			mcusysoff_l: mcusysoff-l {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x02010007>;
+				local-timer-stop;
+				entry-latency-us = <1357>;
+				exit-latency-us = <835>;
+				min-residency-us = <6710>;
+			};
+
+			mcusysoff_m: mcusysoff-m {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x02010007>;
+				local-timer-stop;
+				entry-latency-us = <1202>;
+				exit-latency-us = <679>;
+				min-residency-us = <2120>;
+			};
+
+			mcusysoff_b: mcusysoff-b {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x02010007>;
+				local-timer-stop;
+				entry-latency-us = <1143>;
+				exit-latency-us = <611>;
+				min-residency-us = <2580>;
+			};
+
+			system_vcore: system-vcore {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x020100ff>;
+				local-timer-stop;
+				entry-latency-us = <940>;
+				exit-latency-us = <3500>;
+				min-residency-us = <35200>;
+			};
+
+			s2idle: s2idle {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x020180ff>;
+				local-timer-stop;
+				entry-latency-us = <10000>;
+				exit-latency-us = <10000>;
+				min-residency-us = <4294967295>;
+			};
+		};
+	};
+
+	psci {
+		compatible = "arm,psci-1.0";
+		method = "smc";
+	};
+
+	/* Vendor: distributor 0x0c400000/0x40000, redistributor 0x0c440000/0x200000. */
+	gic: interrupt-controller@c400000 {
+		compatible = "arm,gic-v3";
+		#interrupt-cells = <3>;
+		#address-cells = <2>;
+		#size-cells = <2>;
+		#redistributor-regions = <1>;
+		interrupt-controller;
+		reg = <0 0x0c400000 0 0x40000>,
+		      <0 0x0c440000 0 0x200000>;
+		interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupt-parent = <&gic>;
+		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_PPI 14 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_PPI 11 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_PPI 10 IRQ_TYPE_LEVEL_HIGH>;
+		clock-frequency = <13000000>;
+	};
+
+	clk26m: clk26m {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <26000000>;
+	};
+
+	clk13m: clk13m {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <13000000>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/*
+		 * Vendor pericfg_ao clock syscon.  Disabled: no mt6899
+		 * pericfg clock driver in 7.3 yet, and hw-voter-regmap
+		 * points at a vendor-only node that is not ported.
+		 */
+		pericfg_ao_clk: syscon@11036000 {
+			compatible = "mediatek,mt6899-pericfg_ao", "syscon";
+			reg = <0 0x11036000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		/* Vendor APDMA (UART DMA).  Disabled, see header note. */
+		apdma: dma-controller@11300e80 {
+			compatible = "mediatek,mt6985-uart-dma";
+			reg = <0 0x11300e80 0 0x80>,
+			      <0 0x11300f00 0 0x80>,
+			      <0 0x11300f80 0 0x80>,
+			      <0 0x11301000 0 0x80>,
+			      <0 0x11301080 0 0x80>,
+			      <0 0x11301100 0 0x80>,
+			      <0 0x11301180 0 0x80>,
+			      <0 0x11301200 0 0x80>;
+			interrupts = <GIC_SPI 748 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 749 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 750 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 769 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 770 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 771 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 772 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 773 IRQ_TYPE_LEVEL_HIGH>;
+			dma-requests = <8>;
+			#dma-cells = <1>;
+			status = "disabled";
+		};
+
+		uart0: serial@11001000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0 0x11001000 0 0x1000>;
+			interrupts = <GIC_SPI 761 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>;
+			clock-names = "baud";
+			uart-line = <0>;
+			status = "disabled";
+		};
+
+		uart1: serial@11002000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0 0x11002000 0 0x1000>;
+			interrupts = <GIC_SPI 762 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>;
+			clock-names = "baud";
+			uart-line = <1>;
+			status = "disabled";
+		};
+
+		uart2: serial@11003000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0 0x11003000 0 0x1000>;
+			interrupts = <GIC_SPI 763 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>;
+			clock-names = "baud";
+			uart-line = <2>;
+			status = "disabled";
+		};
+
+		uart3: serial@11004000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0 0x11004000 0 0x1000>;
+			interrupts = <GIC_SPI 764 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>;
+			clock-names = "baud";
+			uart-line = <3>;
+			status = "disabled";
+		};
+	};
+};
