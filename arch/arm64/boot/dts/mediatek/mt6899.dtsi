@@ -392,6 +392,8 @@
 				    "iocfg_lm1", "iocfg_lm2", "iocfg_lm3",
 				    "iocfg_lb",
 				    "iocfg_tl", "iocfg_tm1", "iocfg_tm2";
+			#address-cells = <2>;
+			#size-cells = <2>;
 			gpio-controller;
 			#gpio-cells = <2>;
 			gpio-ranges = <&pio 0 0 235>;
@@ -476,20 +478,27 @@
 		 * half-enable a path that must stay off.
 		 */
 		/* Vendor overlaps afe_clk syscon and the AFE block on
-		 * the same base 0x11050000; dtc unique_unit_address
-		 * warning is vendor-inherent, kept verbatim. */
-		afe_clk: syscon@11050000 {
-			compatible = "mediatek,mt6899-audiosys", "syscon";
-			reg = <0 0x11050000 0 0x1000>;
-			#clock-cells = <1>;
-			status = "disabled";
-		};
-
+		 * the same base 0x11050000 (two sibling nodes, dtc
+		 * unique_unit_address).  The syscon/clock node is nested
+		 * under the AFE node it aliases: label, compatible, reg
+		 * and status are unchanged, only the final path moves to
+		 * /soc/mt6899-afe-pcm@11050000/syscon@11050000.  A future
+		 * AFE driver port must populate/skip this child
+		 * explicitly; nothing probes while both are disabled. */
 		afe: mt6899-afe-pcm@11050000 {
 			compatible = "mediatek,mt6899-sound";
 			reg = <0 0x11050000 0 0x10000>;
 			interrupts = <GIC_SPI 701 IRQ_TYPE_LEVEL_HIGH>;
+			#address-cells = <2>;
+			#size-cells = <2>;
 			status = "disabled";
+
+			afe_clk: syscon@11050000 {
+				compatible = "mediatek,mt6899-audiosys", "syscon";
+				reg = <0 0x11050000 0 0x1000>;
+				#clock-cells = <1>;
+				status = "disabled";
+			};
 		};
 
 		audio_sram: audio-sram@11060000 {
@@ -864,7 +873,6 @@
 #include "mt6899-opp-cpufreq.dtsi"
 #include "mt6899-pcie.dtsi"
 #include "mt6899-scpsys.dtsi"
-#include "mt6899-mt6363.dtsi"
 	};
 
 	sound: sound {
@@ -1262,3 +1270,9 @@
 
 /* Fingerprint (disabled, no enroll): odm/xiaomi-fp, goodix-fp, spi2. */
 /* fingerprint: board-level include in mt6899-rodin.dts */
+
+/* mt6363 fragment is a top-level &spmi reference: it must be
+ * included after the root node closes, not inside soc{} (dtc
+ * syntax error).  Its header already said include AFTER
+ * mt6899.dtsi; this keeps the SoC file self-contained. */
+#include "mt6899-mt6363.dtsi"

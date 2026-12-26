@@ -11,7 +11,7 @@
  *
  * Source (vendor, deivihome rodin-build):
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
- *   apusys-rv@190e1000, apusys-hw-logger@19024000, apu-top-3@190f0000,
+ *   apusys-rv@190e1000, apusys-hw-logger@19024000, apu-top-3@190f0000 (renamed below),
  *   root apusys-apummu / mtk-apu-mem-{data,code} / mdla / mvpu.
  * Regs/IRQs/compatibles verbatim; vendor 4-cell interrupts converted
  * to upstream 3-cell (4th vendor cell dropped, as in mt6899.dtsi).
@@ -28,8 +28,11 @@
  *    they only exist once the RV firmware boots; describing them
  *    now would fake a transport.  Names recorded here for the port.
  *  - coredump/up buffer sizes kept (plain integers, no allocation).
- * dtc warning simple_bus_reg on apu-top-3 is vendor-inherent
- * (unit address 190f0000 vs first reg sys_vlp 1c000000).
+ * apu-top-3 unit address follows its first reg (sys_vlp
+ * 0x1c000000), not the vendor name apu-top-3@190f0000 (apu_rpc,
+ * the 8th window): dtc simple_bus_reg.  Reg order/names, label
+ * apu_top_3 and status are unchanged; final path is
+ * /soc/apu-top-3@1c000000.
  * MDLA core-num=<2> version=<0x68990505>, MVPU core-num=<1> vendor.
  * Vendor compatibles with a space ("mediatek, mdla-rv" etc.) kept
  * verbatim -- fixing them is a binding decision, not this lane.
@@ -83,7 +86,7 @@ apusys_hw_logger: apusys-hw-logger@19024000 {
 	status = "disabled";
 };
 
-apu_top_3: apu-top-3@190f0000 {
+apu_top_3: apu-top-3@1c000000 {
 	compatible = "mt6899,apu_top_3";
 	reg = <0 0x1c000000 0 0x1000>,
 	      <0 0x1c001000 0 0x1000>,

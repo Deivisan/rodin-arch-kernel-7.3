@@ -68,13 +68,17 @@ pcie0: pcie@16910000 {
 		#address-cells = <0>;
 		#interrupt-cells = <1>;
 	};
-};
 
-/* Vendor: mediatek,pcie-eint-wake, &pio IRQ145 edge-falling, okay.
- * Disabled here: pinctrl/EINT not ported, wake source must not arm. */
-pcie_eint: pcie-eint {
-	compatible = "mediatek,pcie-eint-wake";
-	status = "disabled";
+	/* Vendor: mediatek,pcie-eint-wake, &pio IRQ145 edge-falling,
+	 * okay.  Disabled here: pinctrl/EINT not ported, wake source
+	 * must not arm.  Nested under pcie0 (no reg: as a simple-bus
+	 * child it drew dtc simple_bus_reg); label/compatible/status
+	 * unchanged, final path /soc/pcie@16910000/pcie-eint.  A
+	 * future host driver must skip this non-PCI child. */
+	pcie_eint: pcie-eint {
+		compatible = "mediatek,pcie-eint-wake";
+		status = "disabled";
+	};
 };
 
 pcie1: pcie@16940000 {

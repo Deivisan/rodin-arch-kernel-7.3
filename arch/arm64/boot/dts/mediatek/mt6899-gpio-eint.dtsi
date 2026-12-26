@@ -6,7 +6,12 @@
  *
  * Vendor values verbatim from kernel_device_modules-6.6
  * arch/arm64/boot/dts/mediatek/mt6899.dts on deivihome:
- *   gpio: gpio@10005000 (mediatek,gpio), right before pio
+ *   gpio: gpio@10005000 (mediatek,gpio), right before pio;
+ *   nested under &pio below (same base as pio reg[0] "gpio":
+ *   sibling nodes drew dtc unique_unit_address).  Label,
+ *   compatible, reg and status unchanged, final path
+ *   /soc/pinctrl@10005000/gpio@10005000; a future pinctrl
+ *   driver must skip this child when walking pin groups.
  *   eint: apirq@11ce0000 (mediatek,mt6983-eint), 5 reg windows
  *         (eint-e/s/w/n/c), GIC_SPI 910, instance-num 5,
  *         total-pin-number 256, mediatek,pins table below.
@@ -42,12 +47,6 @@
 
 / {
 	soc {
-		gpio: gpio@10005000 {
-			compatible = "mediatek,gpio";
-			reg = <0 0x10005000 0 0x1000>;
-			status = "disabled";
-		};
-
 		eint: apirq@11ce0000 {
 			compatible = "mediatek,mt6983-eint";
 			reg = <0 0x11ce0000 0 0x1000>,
@@ -99,5 +98,13 @@
 				<252 4 17 0>,<253 4 18 0>,<254 4 19 0>,<255 4 20 0>;
 			status = "disabled";
 		};
+	};
+};
+
+&pio {
+	gpio: gpio@10005000 {
+		compatible = "mediatek,gpio";
+		reg = <0 0x10005000 0 0x1000>;
+		status = "disabled";
 	};
 };

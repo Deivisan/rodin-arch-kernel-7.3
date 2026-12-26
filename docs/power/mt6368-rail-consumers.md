@@ -45,7 +45,7 @@ pretendido, ainda sem phandle) ou `sem-evidencia-na-arvore`.
 | rail | evidência de consumidor futuro | decision: token | nota |
 |---|---|---|---|
 | mt6368_vbuck1 | sem-evidencia-na-arvore | decision: keep-disabled-no-consumer | buck 0,3–1,19375 V; dono desconhecido, não presumir CPU |
-| mt6368_vbuck2 | mt6899-apu.dtsi / mt6899-apu-iommu-power.dtsi: vapu de apu_top_3 | decision: future-consumer:apu | só em comentário; mt6363_* citados não existem na árvore |
+| mt6368_vbuck2 | mt6899-apu.dtsi: vapu de apu_top_3 (apu-iommu em mt6899-iommu-smi.dtsi) | decision: future-consumer:apu | só em comentário; mt6363_* citados não existem na árvore |
 | mt6368_vbuck3 | sem-evidencia-na-arvore | decision: keep-disabled-no-consumer | idem vbuck1 |
 | mt6368_vbuck4 | sem-evidencia-na-arvore | decision: keep-disabled-no-consumer | idem vbuck1 |
 | mt6368_vbuck5 | sem-evidencia-na-arvore | decision: keep-disabled-no-consumer | idem vbuck1 |

@@ -11,7 +11,7 @@ command -v fdtget >/dev/null 2>&1 || {
 }
 
 for path in /soc/iommu@19010000 /soc/iommu@19015000 \
-	    /soc/apu-top-3@190f0000 /soc/apusys-rv@190e1000; do
+	    /soc/apu-top-3@1c000000 /soc/apusys-rv@190e1000; do
 	st=$(fdtget "$dtb" "$path" status) || {
 		echo "FAIL: $path missing or has no status" >&2
 		exit 1

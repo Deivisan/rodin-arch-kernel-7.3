@@ -42,7 +42,7 @@
 			};
 		};
 
-		u3phy: usb-phy0@11c90000 {
+		u3phy: usb-phy0@11c93000 { /* unit = first reg (xsphy) */
 			compatible = "mediatek,xsphy";
 			reg = <0 0x11c93000 0 0x200>;
 			#address-cells = <2>;
@@ -56,7 +56,7 @@
 				status = "disabled";
 			};
 
-			u3port0: usb3-phy0@11c93000 {
+			u3port0: usb3-phy0@11c93400 { /* unit = reg */
 				reg = <0 0x11c93400 0 0x500>;
 				#phy-cells = <1>;
 				status = "disabled";
