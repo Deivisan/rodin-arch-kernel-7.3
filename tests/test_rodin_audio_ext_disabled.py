@@ -6,7 +6,7 @@ bridges HDMI/DP sem no DTS, PHYs HDMI/DP, gadget MIDI e DP altmode
 ficam desligados no defconfig e espelhados no fragmento; o DTS nao
 pode ganhar no HDMI/DP/bridge sem reautorizacao nominal.
 """
-import pathlib, re, sys
+import pathlib, re, sys, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OFF = ['CONFIG_DRM_ANALOGIX_ANX7625', 'CONFIG_DRM_I2C_ADV7511', 'CONFIG_DRM_CDNS_MHDP8546', 'CONFIG_DRM_MEDIATEK_DP', 'CONFIG_DRM_MEDIATEK_HDMI', 'CONFIG_DRM_MEDIATEK_HDMI_V2', 'CONFIG_PHY_MTK_HDMI', 'CONFIG_PHY_MTK_DP', 'CONFIG_USB_CONFIGFS_F_MIDI', 'CONFIG_TYPEC_DP_ALTMODE']
@@ -53,5 +53,10 @@ def main():
     print("PASS alsa-ext fail-closed (USB-MIDI/HDMI/DP off, HW=0)")
     return 0
 
+class RodinAudioExtTest(unittest.TestCase):
+    def test_fail_closed(self):
+        self.assertEqual(main(), 0)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    unittest.main()

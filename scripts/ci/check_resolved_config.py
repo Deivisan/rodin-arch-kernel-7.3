@@ -162,7 +162,9 @@ def main():
                   f"{args.bootstrap_out} (revisar e commitar como "
                   f"scripts/ci/resolved-config-allowlist.txt)")
     else:
-        permitidos, _ = parse(args.allowlist, "allowlist", erros)
+        permitidos_brutos, _ = parse(args.allowlist, "allowlist", erros)
+        permitidos = {s: v for s, v in permitidos_brutos.items()
+                      if not volatil(s)}
         if not permitidos and not erros:
             erros.append(f"allowlist vazia/ausente: {args.allowlist} "
                          f"(gerar com RODIN_ALLOWLIST_BOOTSTRAP=1, "
