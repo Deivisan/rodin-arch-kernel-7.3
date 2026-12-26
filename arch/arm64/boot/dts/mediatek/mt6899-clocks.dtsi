@@ -10,6 +10,21 @@
  * root level only (as mt6899-rodin.dts does), never inside
  * soc{} of mt6899.dtsi, or the controllers land under a
  * bogus /soc/soc and no consumer ever probes.
+ *
+ * Safe provider order (lane15, no flip authorised here):
+ * include order is mt6899.dtsi first (it includes
+ * mt6899-hw-ccf-voter.dtsi inside soc{}, defining &hw_ccf /
+ * &mm_hw_ccf), then this file, then consumers (i2c-spi uses
+ * &pericfg_ao_clk). Dependency order for any future flip:
+ * (1) hw_ccf syscon, (2) apmixedsys -- the ONLY node allowed
+ * a mediatek,hardware-voter phandle (binding), pointing at
+ * &hw_ccf, (3) topckgen -- NO voter phandle (binding forbids
+ * it; spi0_b_sel id27 stays an unregistered hole), its
+ * mainpll/univpll parents register only via (2), (4)
+ * infra/pericfg (no 7.3 driver yet). Syscon regmap lookup
+ * does not honour status, so flipping apmixedsys alone may
+ * vote through a disabled hw_ccf: (1)+(2) flip together or
+ * not at all, measured, with Deivison OK.
  */
 
 / {

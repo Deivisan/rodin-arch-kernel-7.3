@@ -199,6 +199,20 @@
 	status = "disabled";
 };
 
+/* Lane15: complete the provider/voter re-disable set -- these
+ * two relied only on their dtsi status. infra/pericfg have no
+ * 7.3 driver, mm_hw_ccf no consumer phandle; a stray flip of
+ * either must not ride along with a future apmixed/topckgen
+ * lane. Order: hw_ccf+apmixed together, then topckgen.
+ */
+&infra_infracfg_ao_reg_clk {
+	status = "disabled";
+};
+
+&mm_hw_ccf {
+	status = "disabled";
+};
+
 /*
  * Display panel -- BLOCKED (series 0119-0122), status disabled.
  *

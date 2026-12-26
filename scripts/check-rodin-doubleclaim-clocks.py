@@ -62,8 +62,9 @@ chk("rodin re-disables &pericfg_ao_clk explicitly",
 
 # --- parents unregistered -> -EPROBE_DEFER before any ioremap/registration
 chk("topckgen parents_registered() hardcoded false", "mt6899_top_parents_registered(void)\n{\n\treturn false;" in top)
-chk("topckgen -EPROBE_DEFER precedes devm_platform_ioremap_resource",
-    0 < top.index("-EPROBE_DEFER") < top.index("devm_platform_ioremap_resource"))
+chk("topckgen -EPROBE_DEFER precedes alloc/register/provider",
+    0 < top.index("-EPROBE_DEFER") < top.index("mtk_alloc_clk_data")
+    < top.index("of_clk_add_hw_provider"))
 parents = sorted(set(re.findall(r'"((?:tck_|osc_|mainpll_|univpll_)[a-z0-9_]+)"', top)))
 print(f"INFO topckgen unique parents named: {len(parents)} {parents}")
 chk("apmixed resolves voter regmap before registering PLLs",

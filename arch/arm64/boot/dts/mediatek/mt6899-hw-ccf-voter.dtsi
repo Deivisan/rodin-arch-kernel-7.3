@@ -7,15 +7,22 @@
  *  - hw_ccf @0x10320000/0x2000 is NOT a clock provider; it is the
  *    syscon/regmap target of mediatek,hardware-voter. It votes the
  *    apmixedsys HW-voter PLLs (CG_9) and topckgen SPI mux gates
- *    (CG_3/4/5). Without it okay, apmixed/topckgen defer fail-closed.
+ *    (CG_3/4/5). Do NOT assume a disabled hw_ccf defers apmixed:
+ *    syscon regmap lookup upstream ignores status, so apmixed
+ *    flipped alone may vote blind through this node. Safe order
+ *    is hw_ccf + apmixedsys together, measured (lane15).
  *  - mm_hw_ccf @0x1163a000/0x2000: topckgen votes through it in vendor.
  *  - mminfra_hwv @0x1c000000 and vlpcfg_bus @0x1c00c000 gate VLP;
  *    sizes not proven in corpus, so reg size 0x1000 is NOT invented:
  *    only the two proven 0x2000 windows are described here.
  * All nodes disabled: no voter binding/driver semantics (fenc, RCS)
  * measured in HW yet; flipping okay could vote PLLs/gates blind.
- * mediatek,hardware-voter phandles belong on topckgen/apmixedsys
- * consumer nodes (stage16 0060), not here, until those nodes land.
+ * The only mediatek,hardware-voter phandle is on apmixedsys
+ * (mt6899-clocks.dtsi, <&hw_ccf>); the clock binding forbids it
+ * on topckgen, so topckgen spi0_b_sel stays a hole until a
+ * binding+driver lane wires its CG_3 gate. mm_hw_ccf has no
+ * consumer phandle yet. Neither syscon is a clock provider
+ * (no #clock-cells): never reference them from clocks = <...>.
  */
 hw_ccf: syscon@10320000 {
 	compatible = "mediatek,mt6899-hw_ccf", "syscon";
