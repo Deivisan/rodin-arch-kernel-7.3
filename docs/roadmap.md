@@ -4,6 +4,17 @@ Estado 2026-12-26: **28,42% offline (54/190 células), HW 0/190, NAO-FLASHABLE.*
 Placar só sobe com prova (compilação/QEMU/HW), nunca com markdown/checker de papel.
 Cada célula nova provada = +0,53%. Faltam 136 células.
 
+## Como uma célula ganha crédito (anti-inflação)
+- Crédito exige artefato verificável na main: objeto compilado, DTB via dtc,
+  log QEMU reproduzível ou prova em hardware registrada. Lane, relatório,
+  checker, manifesto e markdown **não** creditam célula nenhuma.
+- Célula já creditada é reaudável: se a prova não reproduz no HEAD, a célula
+  volta para "faltam" e o placar desce. Placar honesto vale mais que placar alto.
+- Flip de `status = "okay"` sem provider real compilando e linkado é regressão,
+  não progresso: tudo segue disabled até provider+prova.
+- Quem integra atualiza este arquivo no mesmo commit que traz a prova, com o
+  número novo conferido por `scripts/check-rodin-roadmap.py`.
+
 ## Regra de operação (Deivi, 2026-12-26)
 - Mínimo 10 agentes ativos enquanto houver trabalho; pico inteligente até 50.
 - Lane que acaba → repor na hora com contexto da próxima lacuna deste roadmap.
@@ -15,14 +26,17 @@ Cada célula nova provada = +0,53%. Faltam 136 células.
 - Status sempre com tabela + número de agentes. Sem spam no chat.
 
 ## Gates
-| Gate | Critério | Estado |
+| Gate | Critério de saída | Estado |
 |---|---|---|
-| G0 inventário | HW/DTS/defconfig/patches inventariados | parcial (series/README stale) |
-| G1 DT | dtc limpo, compatibles/bindings, 1 okay uart0 | em curso |
-| G2 clocks/power/IOMMU | providers reais compilando e linkados | aberto |
-| G3 drivers/firmware | probe fail-closed → funcional por subsistema | aberto |
+| G0 inventário | HW/DTS/defconfig/patches inventariados, series sem duplicado nem stale | parcial (series/README stale) |
+| G1 DT | dtc limpo, compatibles/bindings, 1 okay uart0, resto disabled provado | em curso |
+| G2 clocks/power/IOMMU | providers reais compilando e linkados, consumidores resolvidos | aberto |
+| G3 drivers/firmware | probe fail-closed → funcional por subsistema, um flip por vez | aberto |
 | G4 userspace/térmica/OPP | rootfs, cooling real, cpufreq medido | aberto |
-| G5 flash | OK explícito do Deivison | BLOQUEADO |
+| G5 flash | OK explícito do Deivison, HW provado subsistema a subsistema | BLOQUEADO |
+
+Gate só fecha com a prova do critério no HEAD da main; gate fechado que
+regride reabre no mesmo commit que detectar a regressão.
 
 ## Lacunas por subsistema (ordem de dependência)
 1. **Base/build**: series 0001–0127 sem duplicado, defconfig fonte única round-trip,
@@ -41,6 +55,17 @@ Cada célula nova provada = +0,53%. Faltam 136 células.
 9. **Áudio/sensores/térmica**: AFE sem DL0, SCP/sensorhub, LVTS calibração + cooling real.
 10. **Storage**: UFS/MMC disabled até prova; zero escrita sem OK.
 11. **Placar**: decompor as 190 células, reauditar as 54, crédito só com prova nova.
+
+Ordem é dependência, não fila rígida: lacuna sem provider da anterior pode
+avançar em modo fail-closed (disabled + checker), mas não ganha crédito de
+funcional nem flip antes do provider.
+
+## Travas duras (valem até o G5)
+- Zero flash/reboot/fastboot/troca de slot/escrita em UFS/GPT/partições,
+  zero playback DL0/FS19xx e zero enroll sem OK explícito do Deivison.
+- Nenhuma lane, checker ou documento autoriza o que a trava proíbe; em
+  conflito entre texto e trava, a trava vence e o texto é corrigido.
+- Segredo, IP privado e caminho-home nunca entram no diff.
 
 ## Definição de 100%
 190/190 células com prova, HW provado subsistema a subsistema, gates G0–G4 fechados
