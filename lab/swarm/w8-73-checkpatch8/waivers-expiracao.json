@@ -1,0 +1,22 @@
+{
+ "authorizes": false,
+ "error_waivavel": false,
+ "glob_amplo_permitido": false,
+ "hw": 0,
+ "kernel": "7.3",
+ "lane": "w8-73-checkpatch8",
+ "nota": "nenhum waiver ativo: sem achado real coletado nao ha o que waivar",
+ "prazo_maximo_dias_proposto": 90,
+ "renovacao": "nova revisao independente; expirado o achado volta a bloquear",
+ "schema_obrigatorio": [
+  "id",
+  "fingerprint",
+  "path_exato",
+  "severidade",
+  "dono",
+  "justificativa",
+  "expira_em"
+ ],
+ "status": "NAO-FLASHABLE",
+ "waivers_ativos": []
+}

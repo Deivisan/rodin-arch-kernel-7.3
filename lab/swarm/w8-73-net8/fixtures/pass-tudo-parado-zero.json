@@ -1,0 +1,151 @@
+{
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_network_change": false,
+ "authorizes_write": false,
+ "control_channel": {
+  "counted_as_net": false,
+  "drops_attributed": 0,
+  "kind": "acm"
+ },
+ "device": "rodin",
+ "executes_hardware": false,
+ "flashable": false,
+ "hw_percent": 0,
+ "kernel": "7.3",
+ "mode": "offline-audit",
+ "reference_66": {
+  "proves_73": false,
+  "usb_ecm_acm_drops": 0
+ },
+ "schema": "w8-73-net8/v1",
+ "soc": "mt6899",
+ "summary": {
+  "any_drop": false,
+  "ecm_zero_drop_in_trace": true,
+  "total_dropped_delta": 0,
+  "total_flaps": 0,
+  "traces": 2
+ },
+ "traces": [
+  {
+   "declared": {
+    "carrier_flaps": 0,
+    "drop_ratio_ppm": 0,
+    "dropped_delta": 0,
+    "epochs": 1,
+    "errors_delta": 0,
+    "rx_bytes_delta": 0,
+    "samples": 3,
+    "tx_bytes_delta": 0
+   },
+   "iface": "usb0",
+   "kind": "cdc-ecm",
+   "mtu": 1500,
+   "samples": [
+    {
+     "carrier": "down",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 0,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 0,
+     "t_ms": 0,
+     "tx_bytes": 0,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 0
+    },
+    {
+     "carrier": "down",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 0,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 0,
+     "t_ms": 1000,
+     "tx_bytes": 0,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 0
+    },
+    {
+     "carrier": "down",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 0,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 0,
+     "t_ms": 2000,
+     "tx_bytes": 0,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 0
+    }
+   ]
+  },
+  {
+   "declared": {
+    "carrier_flaps": 0,
+    "drop_ratio_ppm": 0,
+    "dropped_delta": 0,
+    "epochs": 1,
+    "errors_delta": 0,
+    "rx_bytes_delta": 0,
+    "samples": 3,
+    "tx_bytes_delta": 0
+   },
+   "iface": "lo",
+   "kind": "loopback",
+   "mtu": 9000,
+   "samples": [
+    {
+     "carrier": "up",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 0,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 0,
+     "t_ms": 0,
+     "tx_bytes": 0,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 0
+    },
+    {
+     "carrier": "up",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 0,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 0,
+     "t_ms": 1000,
+     "tx_bytes": 0,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 0
+    },
+    {
+     "carrier": "up",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 0,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 0,
+     "t_ms": 2000,
+     "tx_bytes": 0,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 0
+    }
+   ]
+  }
+ ],
+ "verdict": "NAO-FLASHABLE"
+}

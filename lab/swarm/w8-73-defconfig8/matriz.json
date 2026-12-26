@@ -1,0 +1,125 @@
+{
+  "authorizes": false,
+  "camadas_ordem_precedencia": [
+    "base-arch",
+    "rodin-soc",
+    "rodin-hardening",
+    "rodin-selo"
+  ],
+  "conflitos_pass": [
+    {
+      "derrotados": [
+        "base-arch"
+      ],
+      "simbolo": "DEBUG_INFO",
+      "valor_final": "n",
+      "vencedor_camada": "rodin-hardening"
+    },
+    {
+      "derrotados": [
+        "base-arch"
+      ],
+      "simbolo": "DEVMEM",
+      "valor_final": "n",
+      "vencedor_camada": "rodin-hardening"
+    },
+    {
+      "derrotados": [
+        "base-arch"
+      ],
+      "simbolo": "SND_SOC_MEDIATEK",
+      "valor_final": "m",
+      "vencedor_camada": "rodin-hardening"
+    },
+    {
+      "derrotados": [
+        "rodin-soc"
+      ],
+      "simbolo": "USB_MTU3",
+      "valor_final": "y",
+      "vencedor_camada": "rodin-hardening"
+    }
+  ],
+  "device": "rodin",
+  "eixo": "algebra-de-composicao-de-fragmentos",
+  "executar": false,
+  "final_exato": {
+    "ARCH_MEDIATEK": "y",
+    "ARM64": "y",
+    "COMMON_CLK_MEDIATEK": "y",
+    "DEBUG_INFO": "n",
+    "DEVMEM": "n",
+    "DRM_MEDIATEK": "y",
+    "LOCALVERSION": "-rodin-7.3-nao-flashable",
+    "MMC_MTK": "y",
+    "MODULES": "y",
+    "MTK_IOMMU": "y",
+    "NR_CPUS": 8,
+    "PINCTRL_MEDIATEK": "y",
+    "SERIAL_8250": "y",
+    "SERIAL_8250_CONSOLE": "y",
+    "SND_SOC_MEDIATEK": "m",
+    "STRICT_DEVMEM": "y",
+    "THERMAL": "y",
+    "USB_MTU3": "y"
+  },
+  "fixtures": [
+    "fail-acao-agora",
+    "fail-atribuicoes-fora-de-ordem",
+    "fail-authorizes-string-false",
+    "fail-authorizes-true",
+    "fail-bool-como-m",
+    "fail-boot-critico-final-m",
+    "fail-camadas-fora-de-ordem",
+    "fail-campo-extra",
+    "fail-conflito-omitido",
+    "fail-devmem-final-y",
+    "fail-duplicado-na-camada",
+    "fail-executar-zero",
+    "fail-hash-divergente",
+    "fail-hw-bool",
+    "fail-hw-um",
+    "fail-kernel-66",
+    "fail-localversion-sem-selo",
+    "fail-nr-cpus-divergente",
+    "fail-proibidos-sem-ufs-write",
+    "fail-resolvido-origem-errada",
+    "fail-simbolo-desconhecido",
+    "fail-veredito-promovido",
+    "pass-composicao"
+  ],
+  "hash_canonico_pass": "0de6771912187a935a2515a44c27ceedc24fad2847ca8eddd90988f5172db928",
+  "hw": 0,
+  "kernel": "7.3",
+  "lane": "w8-73-defconfig8",
+  "nao_flashable": true,
+  "semantica": {
+    "ausencia_sobrescreve": false,
+    "conflito_entre_camadas": "exige-declaracao-exata",
+    "duplicado_na_mesma_camada": "bloqueia",
+    "not_set_explicito_sobrescreve": true,
+    "ultima_atribuicao_vence": true
+  },
+  "simbolos_tipos": {
+    "ARCH_MEDIATEK": "bool",
+    "ARM64": "bool",
+    "COMMON_CLK_MEDIATEK": "tristate",
+    "DEBUG_INFO": "bool",
+    "DEVMEM": "bool",
+    "DRM_MEDIATEK": "tristate",
+    "LOCALVERSION": "string",
+    "MMC_MTK": "tristate",
+    "MODULES": "bool",
+    "MTK_IOMMU": "tristate",
+    "NR_CPUS": "int",
+    "PINCTRL_MEDIATEK": "tristate",
+    "SERIAL_8250": "tristate",
+    "SERIAL_8250_CONSOLE": "bool",
+    "SND_SOC_MEDIATEK": "tristate",
+    "STRICT_DEVMEM": "bool",
+    "THERMAL": "tristate",
+    "USB_MTU3": "tristate"
+  },
+  "soc": "MT6899",
+  "teto": "COMPOSICAO_PROPOSTA_PEDIR_REVISAO_EXECUCAO_PROIBIDA"
+}

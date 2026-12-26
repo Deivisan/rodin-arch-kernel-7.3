@@ -1,0 +1,48 @@
+{
+ "alega_baseline_real": false,
+ "atual": [
+  {
+   "contexto": "int rodin_exemplo;",
+   "linha": 10,
+   "path": "drivers/soc/mediatek/rodin-exemplo.c",
+   "severidade": "WARNING",
+   "tipo": "TRAILING_WHITESPACE"
+  },
+  {
+   "contexto": "x=1;",
+   "linha": 7,
+   "path": "drivers/pinctrl/mediatek/pinctrl-mt6899-exemplo.c",
+   "severidade": "WARNING",
+   "tipo": "SPACING"
+  }
+ ],
+ "authorizes": false,
+ "auto_atualiza_baseline": false,
+ "baseline": [
+  {
+   "contexto": "int rodin_exemplo;",
+   "linha": 10,
+   "path": "drivers/soc/mediatek/rodin-exemplo.c",
+   "severidade": "WARNING",
+   "tipo": "TRAILING_WHITESPACE"
+  }
+ ],
+ "baseline_estado": "sintetica_para_teste",
+ "data_referencia": "2026-12-26",
+ "espera": "fail",
+ "hw": 0,
+ "kernel": "7.3",
+ "lane": "w8-73-checkpatch8",
+ "status": "NAO-FLASHABLE",
+ "waivers": [
+  {
+   "dono": "revisor-sintetico",
+   "expira_em": "2027-12-31",
+   "fingerprint": "39d4454c84896175939488df4e7cb0aa79f8e4700caee8f8b0c6f34ad2cd02cd",
+   "id": "wv-sintetico-1",
+   "justificativa": "falso positivo sintetico documentado",
+   "path": "drivers/pinctrl/mediatek/pinctrl-mt6899-exemplo.c",
+   "severidade": "WARNING"
+  }
+ ]
+}

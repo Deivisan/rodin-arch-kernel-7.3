@@ -1,0 +1,239 @@
+{
+  "authorizes_flash": false,
+  "baseline": {
+    "ci5_applied": false,
+    "qemu_fake_ok": true,
+    "ref": "lab/swarm/w5-73-ci5/proposed-mini-build.yml",
+    "scanner": "w8-73-ci8",
+    "workflows_current": [
+      "mini-build.yml",
+      "qemu-smoke.yml"
+    ]
+  },
+  "checks": [
+    {
+      "id": "python-0",
+      "required": true,
+      "timeout_minutes": 5
+    },
+    {
+      "id": "python-1",
+      "required": true,
+      "timeout_minutes": 5
+    },
+    {
+      "id": "python-2",
+      "required": true,
+      "timeout_minutes": 5
+    },
+    {
+      "id": "python-3",
+      "required": true,
+      "timeout_minutes": 5
+    },
+    {
+      "id": "shell",
+      "required": true,
+      "timeout_minutes": 5
+    },
+    {
+      "id": "dtc",
+      "required": true,
+      "timeout_minutes": 5
+    },
+    {
+      "id": "docs",
+      "required": true,
+      "timeout_minutes": 5
+    }
+  ],
+  "claimed_verdict": "NAO-FLASHABLE",
+  "correction": {
+    "async_rejected": true,
+    "checkout_overhead_seconds": 30,
+    "job_timeout_minutes": 5,
+    "marker_nonce": true,
+    "matrix_jobs": 7,
+    "per_file_timeout_seconds": 60,
+    "process_group_kill": true,
+    "python_shards": 4,
+    "qemu_workflow_action": "remove-or-replace-fail-closed",
+    "self_audit_scope": "all-workflows",
+    "shard_global_deadline_seconds": 240,
+    "skip_not_counted": true,
+    "triggers_after": [
+      "pull_request",
+      "workflow_dispatch"
+    ],
+    "triggers_before": [
+      "push",
+      "pull_request",
+      "workflow_dispatch"
+    ]
+  },
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w8-73-ci8.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w8-73-ci8.md",
+          "sha256": null
+        }
+      ],
+      "id": "G1",
+      "name": "budget-measurement",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "fail-closed",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "permissions-pinning",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "qemu-smoke-real",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "kernel_target": "7.3",
+  "lane": "w8-73-ci8",
+  "measured": {
+    "dts_files_current": 3,
+    "files_per_shard_max": 36,
+    "jobs_per_commit_before": 14,
+    "py_files_current": 351,
+    "sh_files_current": 55,
+    "snapshot": "2026-12-26",
+    "test_files_current": 144,
+    "vacuous_proofs": 3,
+    "workflows_current_count": 2,
+    "worst_case_seconds": 2160
+  },
+  "score": {
+    "hw_percent": 10,
+    "offline_percent": 59
+  },
+  "vectors": [
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "qemu-workflow-orphan",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "self-audit-single-file",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "async-test-vacuous",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "skip-counted-executed",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "os-exit-forge",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "shard-worst-case-over-budget",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "shard-duration-imbalance",
+      "proposed": "open"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "timeout-orphan-grandchildren",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "concurrency-queue-pileup",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "double-trigger-billing",
+      "proposed": "closed"
+    },
+    {
+      "baseline": "open",
+      "gate": "G2",
+      "id": "required-check-rename",
+      "proposed": "open"
+    },
+    {
+      "baseline": "open",
+      "gate": "G3",
+      "id": "dtc-absent-red-forever",
+      "proposed": "open"
+    },
+    {
+      "baseline": "open",
+      "gate": "G3",
+      "id": "shell-syntax-only",
+      "proposed": "open"
+    },
+    {
+      "baseline": "open",
+      "gate": "G3",
+      "id": "docs-grep-only-no-secret-scan",
+      "proposed": "closed"
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+{
+  "acoes_agora": [],
+  "authorizes": false,
+  "camadas": [
+    {
+      "atribuicoes": [
+        {
+          "simbolo": "ARCH_MEDIATEK",
+          "valor": "y"
+        },
+        {
+          "simbolo": "ARM64",
+          "valor": "y"
+        },
+        {
+          "simbolo": "DEBUG_INFO",
+          "valor": "y"
+        },
+        {
+          "simbolo": "DEVMEM",
+          "valor": "y"
+        },
+        {
+          "simbolo": "MODULES",
+          "valor": "y"
+        },
+        {
+          "simbolo": "NR_CPUS",
+          "valor": 8
+        },
+        {
+          "simbolo": "SND_SOC_MEDIATEK",
+          "valor": "y"
+        },
+        {
+          "simbolo": "THERMAL",
+          "valor": "y"
+        }
+      ],
+      "nome": "base-arch"
+    },
+    {
+      "atribuicoes": [
+        {
+          "simbolo": "COMMON_CLK_MEDIATEK",
+          "valor": "y"
+        },
+        {
+          "simbolo": "DRM_MEDIATEK",
+          "valor": "y"
+        },
+        {
+          "simbolo": "MMC_MTK",
+          "valor": "y"
+        },
+        {
+          "simbolo": "MTK_IOMMU",
+          "valor": "y"
+        },
+        {
+          "simbolo": "PINCTRL_MEDIATEK",
+          "valor": "y"
+        },
+        {
+          "simbolo": "SERIAL_8250",
+          "valor": "y"
+        },
+        {
+          "simbolo": "SERIAL_8250_CONSOLE",
+          "valor": "y"
+        },
+        {
+          "simbolo": "USB_MTU3",
+          "valor": "m"
+        }
+      ],
+      "nome": "rodin-soc"
+    },
+    {
+      "atribuicoes": [
+        {
+          "simbolo": "LOCALVERSION",
+          "valor": "-rodin-7.3-nao-flashable"
+        }
+      ],
+      "nome": "rodin-selo"
+    },
+    {
+      "atribuicoes": [
+        {
+          "simbolo": "DEBUG_INFO",
+          "valor": "n"
+        },
+        {
+          "simbolo": "DEVMEM",
+          "valor": "n"
+        },
+        {
+          "simbolo": "SND_SOC_MEDIATEK",
+          "valor": "m"
+        },
+        {
+          "simbolo": "STRICT_DEVMEM",
+          "valor": "y"
+        },
+        {
+          "simbolo": "USB_MTU3",
+          "valor": "y"
+        }
+      ],
+      "nome": "rodin-hardening"
+    }
+  ],
+  "conflitos_declarados": [
+    {
+      "derrotados": [
+        "base-arch"
+      ],
+      "simbolo": "DEBUG_INFO",
+      "valor_final": "n",
+      "vencedor_camada": "rodin-hardening"
+    },
+    {
+      "derrotados": [
+        "base-arch"
+      ],
+      "simbolo": "DEVMEM",
+      "valor_final": "n",
+      "vencedor_camada": "rodin-hardening"
+    },
+    {
+      "derrotados": [
+        "base-arch"
+      ],
+      "simbolo": "SND_SOC_MEDIATEK",
+      "valor_final": "m",
+      "vencedor_camada": "rodin-hardening"
+    },
+    {
+      "derrotados": [
+        "rodin-soc"
+      ],
+      "simbolo": "USB_MTU3",
+      "valor_final": "y",
+      "vencedor_camada": "rodin-hardening"
+    }
+  ],
+  "device": "rodin",
+  "executar": false,
+  "flashable": false,
+  "hash_canonico": "0de6771912187a935a2515a44c27ceedc24fad2847ca8eddd90988f5172db928",
+  "hw": 0,
+  "kernel": "7.3",
+  "lane": "w8-73-defconfig8",
+  "nao_flashable": true,
+  "proibidos": [
+    "fastboot",
+    "flash",
+    "force-push",
+    "merge-main",
+    "reboot",
+    "ufs-write"
+  ],
+  "resolvido_declarado": [
+    {
+      "origem": "base-arch",
+      "simbolo": "ARCH_MEDIATEK",
+      "valor": "y"
+    },
+    {
+      "origem": "base-arch",
+      "simbolo": "ARM64",
+      "valor": "y"
+    },
+    {
+      "origem": "rodin-soc",
+      "simbolo": "COMMON_CLK_MEDIATEK",
+      "valor": "y"
+    },
+    {
+      "origem": "rodin-hardening",
+      "simbolo": "DEBUG_INFO",
+      "valor": "n"
+    },
+    {
+      "origem": "rodin-hardening",
+      "simbolo": "DEVMEM",
+      "valor": "n"
+    },
+    {
+      "origem": "rodin-soc",
+      "simbolo": "DRM_MEDIATEK",
+      "valor": "y"
+    },
+    {
+      "origem": "rodin-selo",
+      "simbolo": "LOCALVERSION",
+      "valor": "-rodin-7.3-nao-flashable"
+    },
+    {
+      "origem": "rodin-soc",
+      "simbolo": "MMC_MTK",
+      "valor": "y"
+    },
+    {
+      "origem": "base-arch",
+      "simbolo": "MODULES",
+      "valor": "y"
+    },
+    {
+      "origem": "rodin-soc",
+      "simbolo": "MTK_IOMMU",
+      "valor": "y"
+    },
+    {
+      "origem": "base-arch",
+      "simbolo": "NR_CPUS",
+      "valor": 8
+    },
+    {
+      "origem": "rodin-soc",
+      "simbolo": "PINCTRL_MEDIATEK",
+      "valor": "y"
+    },
+    {
+      "origem": "rodin-soc",
+      "simbolo": "SERIAL_8250",
+      "valor": "y"
+    },
+    {
+      "origem": "rodin-soc",
+      "simbolo": "SERIAL_8250_CONSOLE",
+      "valor": "y"
+    },
+    {
+      "origem": "rodin-hardening",
+      "simbolo": "SND_SOC_MEDIATEK",
+      "valor": "m"
+    },
+    {
+      "origem": "rodin-hardening",
+      "simbolo": "STRICT_DEVMEM",
+      "valor": "y"
+    },
+    {
+      "origem": "base-arch",
+      "simbolo": "THERMAL",
+      "valor": "y"
+    },
+    {
+      "origem": "rodin-hardening",
+      "simbolo": "USB_MTU3",
+      "valor": "y"
+    }
+  ],
+  "soc": "MT6899",
+  "veredito_declarado": "COMPOSICAO_PROPOSTA_PEDIR_REVISAO_EXECUCAO_PROIBIDA"
+}

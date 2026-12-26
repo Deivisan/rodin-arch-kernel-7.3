@@ -1,0 +1,84 @@
+# Proposta da lane w5-73-ci5 (NAO-FLASHABLE): mini-build fail-closed
+# executavel dentro do teto de 1-5min. Nao esta em .github/workflows/
+# (fora do owns desta lane): aplicar e decisao de quem integra.
+# Diferencas p/ a proposta ci4: o job python unico (unittest discover
+# completo) nao fechava no orcamento medido e ainda tinha erros de
+# loader e arquivos pytest-style com zero testes sob unittest; aqui
+# python vira 4 shards isolados por arquivo (ci5_run_shard.py), cada
+# job roda o checker ci5 sobre o proprio workflow+manifesto antes do
+# check (self-audit), e concurrency enfileira sem cancelar check
+# obrigatorio. QEMU fora ate kernel real (G4 blocked). Checkout por
+# tag de proposito: pin SHA exige fonte primaria, nao se inventa.
+name: mini-build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: mini-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  mini:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [python-0, python-1, python-2, python-3, shell, dtc, docs]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: ci5-self-audit
+        run: |
+          set -euo pipefail
+          python3 -B lab/swarm/w5-73-ci5/ci5_check.py .github/workflows/mini-build.yml lab/swarm/w5-73-ci5/ci5_manifest.json
+      - name: ${{ matrix.check }}
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          case "${{ matrix.check }}" in
+            python-0)
+              python3 -B lab/swarm/w5-73-ci5/ci5_run_shard.py 0 4
+              ;;
+            python-1)
+              python3 -B lab/swarm/w5-73-ci5/ci5_run_shard.py 1 4
+              ;;
+            python-2)
+              python3 -B lab/swarm/w5-73-ci5/ci5_run_shard.py 2 4
+              ;;
+            python-3)
+              python3 -B lab/swarm/w5-73-ci5/ci5_run_shard.py 3 4
+              ;;
+            shell)
+              list=$(mktemp)
+              find . -path ./.git -prune -o -name '*.sh' -print0 | sort -z > "$list"
+              mapfile -d '' files < "$list"
+              rm -f "$list"
+              (( ${#files[@]} > 0 ))
+              for f in "${files[@]}"; do
+                bash -n "$f"
+              done
+              ;;
+            dtc)
+              command -v dtc
+              dtc --version
+              list=$(mktemp)
+              find . -path ./.git -prune -o -name '*.dts' -print0 | sort -z > "$list"
+              mapfile -d '' files < "$list"
+              rm -f "$list"
+              (( ${#files[@]} > 0 ))
+              for f in "${files[@]}"; do
+                dtc -I dts -O dtb -o /dev/null "$f"
+              done
+              ;;
+            docs)
+              grep -q "NAO-FLASHABLE" README.md
+              grep -q "NAO-FLASHABLE" AGENTS.md
+              python3 -B -c "import subprocess; files=subprocess.check_output(['git','ls-files'],text=True).splitlines(); assert len(files) > 0, 'zero arquivos versionados'; assert not any(f.endswith('.pyc') or '__pycache__' in f for f in files), 'bytecode versionado proibido'"
+              ;;
+            *)
+              echo "check desconhecido na matriz" >&2
+              exit 1
+              ;;
+          esac

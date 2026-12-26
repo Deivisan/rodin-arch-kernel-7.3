@@ -1,0 +1,24 @@
+{
+ "authorizes": false,
+ "auto_atualiza_baseline": false,
+ "hw": 0,
+ "kernel": "7.3",
+ "lane": "w8-73-checkpatch8",
+ "nota": "proposta para quando houver baseline coletada com log; nao vigente, nao autoriza merge",
+ "regras": [
+  "novo_achado_por_fingerprint_bloqueia_proposta",
+  "melhoria_remocao_livre_sem_atualizar_baseline",
+  "downgrade_severidade_nao_e_melhoria",
+  "renomear_path_sem_alias_nao_reseta_fingerprint",
+  "baseline_so_atualiza_com_log_e_revisao_independente",
+  "ci_nunca_auto_atualiza_baseline",
+  "waiver_expirado_achado_volta"
+ ],
+ "status": "NAO-FLASHABLE",
+ "teto_delta_por_severidade": {
+  "CHECK": 0,
+  "ERROR": 0,
+  "WARNING": 0
+ },
+ "vigente": false
+}

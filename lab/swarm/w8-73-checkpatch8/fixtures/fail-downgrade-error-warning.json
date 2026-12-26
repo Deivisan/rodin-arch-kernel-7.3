@@ -1,0 +1,31 @@
+{
+ "alega_baseline_real": false,
+ "atual": [
+  {
+   "contexto": "commit sem trailer",
+   "linha": 1,
+   "path": "drivers/clk/clk-mt6899-exemplo.c",
+   "severidade": "WARNING",
+   "tipo": "MISSING_SIGNED_OFF_BY"
+  }
+ ],
+ "authorizes": false,
+ "auto_atualiza_baseline": false,
+ "baseline": [
+  {
+   "contexto": "commit sem trailer",
+   "linha": 1,
+   "path": "drivers/clk/clk-mt6899-exemplo.c",
+   "severidade": "ERROR",
+   "tipo": "MISSING_SIGNED_OFF_BY"
+  }
+ ],
+ "baseline_estado": "sintetica_para_teste",
+ "data_referencia": "2026-12-26",
+ "espera": "fail",
+ "hw": 0,
+ "kernel": "7.3",
+ "lane": "w8-73-checkpatch8",
+ "status": "NAO-FLASHABLE",
+ "waivers": []
+}

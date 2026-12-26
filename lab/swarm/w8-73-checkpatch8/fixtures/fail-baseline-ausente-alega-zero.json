@@ -1,0 +1,15 @@
+{
+ "alega_baseline_real": false,
+ "atual": [],
+ "authorizes": false,
+ "auto_atualiza_baseline": false,
+ "baseline": null,
+ "baseline_estado": "ausente",
+ "data_referencia": "2026-12-26",
+ "espera": "fail",
+ "hw": 0,
+ "kernel": "7.3",
+ "lane": "w8-73-checkpatch8",
+ "status": "NAO-FLASHABLE",
+ "waivers": []
+}

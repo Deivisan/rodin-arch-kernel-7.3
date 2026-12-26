@@ -1,0 +1,179 @@
+{
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_network_change": false,
+ "authorizes_write": false,
+ "control_channel": {
+  "counted_as_net": false,
+  "drops_attributed": 0,
+  "kind": "acm"
+ },
+ "device": "rodin",
+ "executes_hardware": false,
+ "flashable": false,
+ "hw_percent": false,
+ "kernel": "7.3",
+ "mode": "offline-audit",
+ "reference_66": {
+  "proves_73": false,
+  "usb_ecm_acm_drops": 0
+ },
+ "schema": "w8-73-net8/v1",
+ "soc": "mt6899",
+ "summary": {
+  "any_drop": true,
+  "ecm_zero_drop_in_trace": true,
+  "total_dropped_delta": 2,
+  "total_flaps": 2,
+  "traces": 2
+ },
+ "traces": [
+  {
+   "declared": {
+    "carrier_flaps": 0,
+    "drop_ratio_ppm": 0,
+    "dropped_delta": 0,
+    "epochs": 1,
+    "errors_delta": 0,
+    "rx_bytes_delta": 28000,
+    "samples": 3,
+    "tx_bytes_delta": 14000
+   },
+   "iface": "usb0",
+   "kind": "cdc-ecm",
+   "mtu": 1500,
+   "samples": [
+    {
+     "carrier": "up",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 1400,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 10,
+     "t_ms": 0,
+     "tx_bytes": 1400,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 10
+    },
+    {
+     "carrier": "up",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 15400,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 110,
+     "t_ms": 1000,
+     "tx_bytes": 8400,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 60
+    },
+    {
+     "carrier": "up",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 29400,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 210,
+     "t_ms": 2000,
+     "tx_bytes": 15400,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 110
+    }
+   ]
+  },
+  {
+   "declared": {
+    "carrier_flaps": 2,
+    "drop_ratio_ppm": 9900,
+    "dropped_delta": 2,
+    "epochs": 1,
+    "errors_delta": 0,
+    "rx_bytes_delta": 14000,
+    "samples": 5,
+    "tx_bytes_delta": 14000
+   },
+   "iface": "wlan0",
+   "kind": "wlan",
+   "mtu": 1500,
+   "samples": [
+    {
+     "carrier": "up",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 1400,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 10,
+     "t_ms": 0,
+     "tx_bytes": 1400,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 10
+    },
+    {
+     "carrier": "down",
+     "epoch": 0,
+     "event": "carrier_down",
+     "rx_bytes": 8400,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 60,
+     "t_ms": 1000,
+     "tx_bytes": 8400,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 60
+    },
+    {
+     "carrier": "down",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 8400,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 60,
+     "t_ms": 2000,
+     "tx_bytes": 8400,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 60
+    },
+    {
+     "carrier": "up",
+     "epoch": 0,
+     "event": "carrier_up",
+     "rx_bytes": 8400,
+     "rx_dropped": 0,
+     "rx_errors": 0,
+     "rx_packets": 60,
+     "t_ms": 3000,
+     "tx_bytes": 8400,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 60
+    },
+    {
+     "carrier": "up",
+     "epoch": 0,
+     "event": "none",
+     "rx_bytes": 15400,
+     "rx_dropped": 2,
+     "rx_errors": 0,
+     "rx_packets": 110,
+     "t_ms": 4000,
+     "tx_bytes": 15400,
+     "tx_dropped": 0,
+     "tx_errors": 0,
+     "tx_packets": 110
+    }
+   ]
+  }
+ ],
+ "verdict": "NAO-FLASHABLE"
+}

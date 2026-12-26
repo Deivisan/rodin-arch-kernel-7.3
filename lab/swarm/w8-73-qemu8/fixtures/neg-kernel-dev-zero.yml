@@ -1,0 +1,16 @@
+name: qemu-smoke-honest
+on: [push]
+jobs:
+  qemu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-arm
+      - name: smoke virt 7.3 NAO-FLASHABLE
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  Image" | sha256sum -c -
+          timeout 45 qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a72 -m 512 -smp 2 -nographic -no-reboot -kernel /dev/zero -initrd initramfs.cpio.gz -append "console=ttyAMA0 rdinit=/init" -net none -serial stdio -monitor none > serial.log 2>&1
+          grep -q "W8-73-QEMU8-OK" serial.log
+          echo QEMU_SMOKE_OK

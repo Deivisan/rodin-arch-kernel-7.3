@@ -1,0 +1,32 @@
+{
+ "authorizes": false,
+ "coletada_em": null,
+ "commit_ref": null,
+ "contagem_total": null,
+ "contagens": {
+  "CHECK": null,
+  "ERROR": null,
+  "WARNING": null
+ },
+ "estado": "ausente_nao_coletada",
+ "fingerprint_schema": {
+  "algoritmo": "sha256",
+  "campos": [
+   "tipo",
+   "severidade",
+   "path_relativo",
+   "contexto_normalizado"
+  ],
+  "excluidos": [
+   "linha_absoluta"
+  ],
+  "motivo_exclusao_linha": "drift de linha nao cria nem apaga achado",
+  "vigente": false
+ },
+ "hw": 0,
+ "kernel": "7.3",
+ "lane": "w8-73-checkpatch8",
+ "log_ref": null,
+ "nota": "sem checkpatch.pl provado na 7.3 (w1), baseline nao existe; zero inventado e proibido",
+ "status": "NAO-FLASHABLE"
+}

@@ -1,0 +1,148 @@
+{
+  "schema": "qemu8-fixtures-v1",
+  "nao_flashable": true,
+  "authorizes": false,
+  "hw_proof_percent": 0,
+  "fixtures": [
+    {
+      "file": "good-honesto.yml",
+      "ok": true,
+      "code": null
+    },
+    {
+      "file": "good-timeout-60.yml",
+      "ok": true,
+      "code": null
+    },
+    {
+      "file": "good-serial-file.yml",
+      "ok": true,
+      "code": null
+    },
+    {
+      "file": "neg-smoke-atual-falso.yml",
+      "ok": false,
+      "code": "KERNEL_NOT_REAL_ARTIFACT"
+    },
+    {
+      "file": "neg-kernel-dev-zero.yml",
+      "ok": false,
+      "code": "KERNEL_NOT_REAL_ARTIFACT"
+    },
+    {
+      "file": "neg-sem-kernel.yml",
+      "ok": false,
+      "code": "KERNEL_MISSING"
+    },
+    {
+      "file": "neg-or-true.yml",
+      "ok": false,
+      "code": "RC_MASKED_OR_TRUE"
+    },
+    {
+      "file": "neg-echo-sem-grep.yml",
+      "ok": false,
+      "code": "UNCONDITIONAL_SUCCESS_ECHO"
+    },
+    {
+      "file": "neg-echo-antes-grep.yml",
+      "ok": false,
+      "code": "UNCONDITIONAL_SUCCESS_ECHO"
+    },
+    {
+      "file": "neg-timeout-61.yml",
+      "ok": false,
+      "code": "TIMEOUT_OVER_60"
+    },
+    {
+      "file": "neg-sem-timeout.yml",
+      "ok": false,
+      "code": "TIMEOUT_MISSING"
+    },
+    {
+      "file": "neg-timeout-2m.yml",
+      "ok": false,
+      "code": "TIMEOUT_OVER_60"
+    },
+    {
+      "file": "neg-continue-on-error.yml",
+      "ok": false,
+      "code": "CONTINUE_ON_ERROR_MASKS_RC"
+    },
+    {
+      "file": "neg-set-plus-e.yml",
+      "ok": false,
+      "code": "SET_PLUS_E_MASKS_RC"
+    },
+    {
+      "file": "neg-dtb-rodin.yml",
+      "ok": false,
+      "code": "DTB_RODIN_FORBIDDEN"
+    },
+    {
+      "file": "neg-sem-initrd.yml",
+      "ok": false,
+      "code": "INITRD_MISSING"
+    },
+    {
+      "file": "neg-sem-console.yml",
+      "ok": false,
+      "code": "CONSOLE_APPEND_MISSING"
+    },
+    {
+      "file": "neg-sem-sha256.yml",
+      "ok": false,
+      "code": "KERNEL_SHA256_NOT_CHECKED"
+    },
+    {
+      "file": "neg-grep-comentario.yml",
+      "ok": false,
+      "code": "MARKER_GREP_MISSING"
+    },
+    {
+      "file": "neg-qemu-so-no-echo.yml",
+      "ok": false,
+      "code": "NO_QEMU_INVOCATION"
+    },
+    {
+      "file": "neg-always-success.yml",
+      "ok": false,
+      "code": "ALWAYS_SUCCESS_STEP"
+    },
+    {
+      "file": "neg-sem-serial.yml",
+      "ok": false,
+      "code": "SERIAL_NOT_CAPTURED"
+    },
+    {
+      "file": "neg-exit0-antes-grep.yml",
+      "ok": false,
+      "code": "EXIT0_SKIPS_MARKER_CHECK"
+    },
+    {
+      "file": "neg-maquina-rodin.yml",
+      "ok": false,
+      "code": "MACHINE_NOT_VIRT"
+    },
+    {
+      "file": "neg-segundo-qemu-falso.yml",
+      "ok": false,
+      "code": "KERNEL_NOT_REAL_ARTIFACT"
+    },
+    {
+      "file": "neg-drive.yml",
+      "ok": false,
+      "code": "FORBIDDEN_QEMU_FLAG"
+    },
+    {
+      "file": "neg-rede.yml",
+      "ok": false,
+      "code": "NETWORK_NOT_NONE"
+    },
+    {
+      "file": "neg-kernel-boot-img.yml",
+      "ok": false,
+      "code": "KERNEL_NOT_REAL_ARTIFACT"
+    }
+  ]
+}

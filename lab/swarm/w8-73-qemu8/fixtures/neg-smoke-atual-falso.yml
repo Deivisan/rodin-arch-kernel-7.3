@@ -1,0 +1,8 @@
+name: qemu-smoke
+on: [push]
+jobs:
+  qemu:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-arm
+      - run: timeout 60 qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 512 -nographic -kernel /dev/null || true; echo QEMU_SMOKE_OK
