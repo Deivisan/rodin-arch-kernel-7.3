@@ -1,0 +1,127 @@
+{
+ "authorizes": false,
+ "credits": {
+  "conn_id_width": 4,
+  "credit_return_on_ntf": true,
+  "data_requires_credit": true,
+  "initial_credits": 1,
+  "max_connections": 4,
+  "max_credits": 16,
+  "send_without_credit": false
+ },
+ "ese_present": false,
+ "flashable": false,
+ "header": {
+  "bytes": 3,
+  "fields": [
+   {
+    "byte": 0,
+    "name": "mt",
+    "shift": 5,
+    "width": 3
+   },
+   {
+    "byte": 0,
+    "name": "pbf",
+    "shift": 4,
+    "width": 1
+   },
+   {
+    "byte": 0,
+    "name": "gid",
+    "shift": 0,
+    "width": 4
+   },
+   {
+    "byte": 1,
+    "name": "oid",
+    "shift": 0,
+    "width": 6
+   },
+   {
+    "byte": 2,
+    "name": "length",
+    "shift": 0,
+    "width": 8
+   }
+  ]
+ },
+ "hw_evidence": 0,
+ "kernel": "7.3",
+ "lane": "w12-73-nfc12",
+ "nfcee": [
+  "host",
+  "uicc"
+ ],
+ "pairing": {
+  "cmd_requires_rsp": true,
+  "cmd_timeout_ms": 2000,
+  "max_outstanding_cmds": 1,
+  "max_retries": 1,
+  "mt": {
+   "cmd": 1,
+   "data": 0,
+   "ntf": 3,
+   "rsp": 2
+  },
+  "ntf_satisfies_pending_cmd": false,
+  "retry_after_partial_rsp": false,
+  "retry_only_idempotent": true,
+  "rsp_must_match_gid_oid": true
+ },
+ "reference": {
+  "driver_ref": "nxp_i2c",
+  "kernel_ref": "6.6",
+  "node_ref": "/dev/nq-nci",
+  "reference_only": true
+ },
+ "registry": [
+  {
+   "gid": 0,
+   "idempotent": true,
+   "kind": "cmd",
+   "name": "nfc12_core_reset",
+   "oid": 0,
+   "retryable": true,
+   "timeout_ms": 1000
+  },
+  {
+   "gid": 0,
+   "idempotent": false,
+   "kind": "cmd",
+   "name": "nfc12_core_init",
+   "oid": 1,
+   "retryable": false,
+   "timeout_ms": 1000
+  },
+  {
+   "gid": 1,
+   "idempotent": false,
+   "kind": "cmd",
+   "name": "nfc12_rf_discover",
+   "oid": 3,
+   "retryable": false,
+   "timeout_ms": 2000
+  },
+  {
+   "gid": 1,
+   "idempotent": true,
+   "kind": "ntf",
+   "name": "nfc12_rf_intf_activated",
+   "oid": 5,
+   "retryable": false,
+   "timeout_ms": 0
+  }
+ ],
+ "segmentation": {
+  "allow_interleaved_segments": true,
+  "discard_partial_on_reset": true,
+  "discard_partial_on_timeout": true,
+  "intermediate_must_be_full": true,
+  "max_payload_bytes": 255,
+  "max_segments": 8,
+  "pbf_chaining": true,
+  "reassembly_buffer_bytes": 2040,
+  "reassembly_timeout_ms": 1000
+ }
+}

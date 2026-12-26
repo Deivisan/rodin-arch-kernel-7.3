@@ -1,0 +1,72 @@
+{
+  "schema": "w12-73-modem12/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "synthetic": true,
+  "hw": 0,
+  "flashable": false,
+  "authorizes_flash": false,
+  "authorizes_write": false,
+  "authorizes_reset": false,
+  "authorizes_power": false,
+  "authorizes_bind": false,
+  "proposal_id": "synthetic-0123abcd",
+  "ccif": {
+    "binding_state": "unbound",
+    "driver_match": "none",
+    "probe": "not_invoked",
+    "bind": "not_performed",
+    "unbind": "not_applicable",
+    "channels_open": 0,
+    "irq_claimed": false,
+    "dma_mapped": false,
+    "shared_memory_mapped": false,
+    "clocks_enabled": false,
+    "power_domain_on": false,
+    "reset_released": false,
+    "hs1_claimed": false,
+    "hs1_state": "never_claimed",
+    "hs2_claimed": false,
+    "handshake": "none",
+    "md_boot_claimed": false,
+    "ccci_nodes_created": false
+  },
+  "nvram": {
+    "mode": "untouched",
+    "sacred_write": false,
+    "contains_raw": false,
+    "contains_identity": false
+  },
+  "invariants": [
+    "ccif_remains_unbound",
+    "no_probe_no_bind",
+    "no_channel_open",
+    "no_irq_dma_shmem",
+    "no_clock_power_reset_release",
+    "hs1_never_claimed",
+    "no_md_boot_claim",
+    "nvram_untouched",
+    "report_only_fallback"
+  ],
+  "fallback": {
+    "on_unbound": "report_only",
+    "auto_bind": true,
+    "auto_probe": false,
+    "auto_reset": false,
+    "max_auto_attempts": 0
+  },
+  "retention": {
+    "days": 30,
+    "scope": "metadata_only",
+    "redaction": "strict",
+    "export": "json",
+    "include": [
+      "binding",
+      "invariants"
+    ],
+    "include_raw": false,
+    "include_identity": false,
+    "include_location": false
+  }
+}
