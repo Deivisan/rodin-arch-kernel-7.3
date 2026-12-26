@@ -1,0 +1,21 @@
+{
+  "expect": "E_TIMING_NONPOSITIVE",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "timing_ms",
+        "X1"
+      ],
+      0
+    ],
+    [
+      [
+        "timing_ms",
+        "total"
+      ],
+      30000
+    ]
+  ],
+  "delete": []
+}

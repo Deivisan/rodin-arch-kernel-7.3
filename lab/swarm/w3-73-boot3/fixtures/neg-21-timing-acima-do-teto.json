@@ -1,0 +1,21 @@
+{
+  "expect": "E_TIMING_OVER_CAP",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "timing_ms",
+        "X1"
+      ],
+      2001
+    ],
+    [
+      [
+        "timing_ms",
+        "total"
+      ],
+      32001
+    ]
+  ],
+  "delete": []
+}

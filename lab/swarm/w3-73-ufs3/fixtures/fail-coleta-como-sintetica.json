@@ -1,0 +1,31 @@
+{
+  "name": "fail-coleta-como-sintetica",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w3-73-ufs3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": false,
+    "source": "synthetic_fixture",
+    "active_slot": "a",
+    "operations": [
+      {
+        "seq": 1,
+        "op": "probe_driver",
+        "driver": "ufshcd-mediatek",
+        "state": "present",
+        "mode": "ro"
+      },
+      {
+        "seq": 2,
+        "op": "stat",
+        "target": "vbmeta_a",
+        "mode": "ro"
+      }
+    ]
+  }
+}

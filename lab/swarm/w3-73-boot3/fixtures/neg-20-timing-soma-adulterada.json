@@ -1,0 +1,14 @@
+{
+  "expect": "E_TIMING_SUM",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "timing_ms",
+        "total"
+      ],
+      31999
+    ]
+  ],
+  "delete": []
+}

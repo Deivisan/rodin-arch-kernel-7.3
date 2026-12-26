@@ -1,0 +1,119 @@
+{
+  "authorizes_flash": true,
+  "bringup": {
+    "display-composition-handoff": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "firmware-load-sequence": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "job-scheduling-watchdog": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "mmu-fault-handling": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "perf-counters-tracing": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "power-clock-reset": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "probe-order": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "recovery-reset-escalation": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    }
+  },
+  "bringup_plan": {
+    "evidence": [],
+    "firmware_requirement": "unknown",
+    "reset_policy": "undecided",
+    "sequence_status": "unknown"
+  },
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w3-73-gpu3.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory-bringup",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G1",
+      "name": "probe-power-source",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "firmware-mmu-source",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "scheduling-handoff",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "observability-recovery",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "gpu": {
+    "device": "rodin",
+    "driver_support_status": "unverified",
+    "kernel_driver_candidate": "panthor",
+    "model": "Mali-G720",
+    "soc": "MT6899"
+  },
+  "kernel_target": "7.3",
+  "lane": "w3-73-gpu3",
+  "score": {
+    "hw_percent": 0,
+    "offline_percent": 8
+  }
+}

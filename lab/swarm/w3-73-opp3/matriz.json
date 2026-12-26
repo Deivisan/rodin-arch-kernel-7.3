@@ -1,0 +1,56 @@
+{
+  "celulas": [
+    {
+      "acoes_permitidas": [],
+      "estado": "desenho-disabled",
+      "item": "policy0"
+    },
+    {
+      "acoes_permitidas": [],
+      "estado": "desenho-disabled",
+      "item": "policy4"
+    },
+    {
+      "acoes_permitidas": [],
+      "estado": "desenho-disabled",
+      "item": "policy7"
+    },
+    {
+      "acoes_permitidas": [],
+      "estado": "compilado-nao-capaz",
+      "item": "cpufreq-dt"
+    },
+    {
+      "acoes_permitidas": [],
+      "estado": "compilado-nao-capaz",
+      "item": "cpufreq-hw"
+    },
+    {
+      "acoes_permitidas": [],
+      "estado": "quarentena",
+      "item": "tensao-por-opp"
+    },
+    {
+      "acoes_permitidas": [],
+      "estado": "quarentena",
+      "item": "opp-intermediarios"
+    },
+    {
+      "acoes_permitidas": [],
+      "estado": "bloqueio",
+      "item": "lut-csram-mcupm"
+    },
+    {
+      "acoes_permitidas": [],
+      "estado": "bloqueio",
+      "item": "svs-mt6319"
+    },
+    {
+      "acoes_permitidas": [],
+      "estado": "bloqueio",
+      "item": "lvts-cooling"
+    }
+  ],
+  "flashable": false,
+  "lane": "w3-73-opp3"
+}

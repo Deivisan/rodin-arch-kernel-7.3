@@ -1,0 +1,236 @@
+{
+ "acoes_proibidas": [
+  "abrir_mtk_ccd",
+  "assumir_ultrawide_compartilha_wl2866d",
+  "assumir_ultrawide_independente_do_wl2866d",
+  "ativar_flash_no_piloto",
+  "atribuir_wl2866d_a_trilho_sem_fonte",
+  "bind_probe_sensor",
+  "captura_stream",
+  "carga_sem_ok_explicito",
+  "energizar_sensor_agora",
+  "energizar_wide_e_front_simultaneo",
+  "escrita_gpt",
+  "escrita_ufs",
+  "fechar_b1_nesta_lane",
+  "fechar_b6_nesta_lane",
+  "fixar_pai_wide_sem_s1",
+  "flash",
+  "i2c_raw",
+  "i2cdetect",
+  "inventar_chip_id_ou_timing",
+  "inventar_no_seninf_camsys_ccu",
+  "inventar_ordem_power_up_down",
+  "inventar_tempos_power_up_down",
+  "inventar_tensao_ou_corrente_de_trilho",
+  "ler_eeprom_calibracao",
+  "ligar_afvdd_ou_vcm_sem_revisao",
+  "mover_af_no_piloto",
+  "playback_dl0",
+  "reboot",
+  "status_okay_sem_driver_dtbs_check",
+  "tres_sensores_no_primeiro_ensaio",
+  "troca_de_slot"
+ ],
+ "authorizes_bind": false,
+ "authorizes_capture": false,
+ "authorizes_load": false,
+ "authorizes_power": false,
+ "base_fontes": [
+  "w1-73-cam: supplies por sensor (wide avdd1/avdd/dvdd/afvdd/dovdd; front e ultrawide sem afvdd), VCM mediatek,main_vcm @0x0c disabled, B1-B6 abertos",
+  "w2-73-cam2: gates E0-E6, piloto unico sem flash/AF, E2 identidade eletrica travada por B5/B6",
+  "w4-73-cam (#196) e w5-73-cam2 via w1/w2: sensores disabled, B1 aberto (H1 i2c@11cb1000 x H2 i2c@11f00000)"
+ ],
+ "bloqueadores": [
+  {
+   "id": "B1",
+   "status": "open",
+   "trava": "pai I2C do wide; fragmento wide sem pai fixado"
+  },
+  {
+   "id": "B2",
+   "status": "open",
+   "trava": "kit pareado/CRC; carga"
+  },
+  {
+   "id": "B3",
+   "status": "open",
+   "trava": "CCD/CCU; pipeline completo"
+  },
+  {
+   "id": "B4",
+   "status": "open",
+   "trava": "sem seninf/camsys/CCU upstream mt6899 ISP8; binding de sensor nao da pipeline"
+  },
+  {
+   "id": "B5",
+   "status": "open",
+   "trava": "chip-ID/timings sem fonte; identidade eletrica"
+  },
+  {
+   "id": "B6",
+   "status": "open",
+   "trava": "WL2866D compartilhado wide/front; energizar simultaneo"
+  }
+ ],
+ "camera_hardware_ready": false,
+ "escopo": "NAO-FLASHABLE offline; contrato de alimentacao da camera 7.3, foco B6/WL2866D; zero aparelho/flash/reboot/UFS/DL0/energizar/carga/bind/captura/i2c",
+ "flashable": false,
+ "hw": 0,
+ "k05_pass": false,
+ "kernel_alvo": "linux-7.3",
+ "lane": "w3-73-cam3",
+ "marker": "NAO-FLASHABLE",
+ "nao_inventado": [
+  "tensao/corrente/regulador-fonte de avdd1, avdd, dvdd, afvdd e dovdd",
+  "trilho ao qual o WL2866D corresponde (compartilhado wide/front, B6)",
+  "relacao do ultrawide com o WL2866D: nem compartilhado nem independente",
+  "ordem e tempos de power-up/power-down por sensor (B5/B6)",
+  "regra de uso do WL2866D e se wide/front podem coexistir energizados",
+  "alimentacao do VCM e relacao entre afvdd do wide e o VCM @0x0c",
+  "alimentacao do flash e qualquer uso de flash/AF no piloto",
+  "pai I2C do wide (B1), chip-ID/timings (B5), seninf/camsys/CCU (B4)"
+ ],
+ "pipeline_ready": false,
+ "regras_energizacao": {
+  "af_vcm_no_piloto": false,
+  "fechar_b6_nesta_lane": false,
+  "flash_no_piloto": false,
+  "ok_explicito_deivison_para_energizar": true,
+  "revisao_humana_obrigatoria": true,
+  "sensores_energizados_autorizados_agora": 0,
+  "status_antes_do_gate": "disabled",
+  "teto_futuro_piloto_sensores_simultaneos": 1,
+  "tres_sensores_simultaneos": false,
+  "wide_e_front_simultaneos": false
+ },
+ "schema": "rodin-swarm-w3-73-cam3-power/1",
+ "sensores_alimentacao": [
+  {
+   "chip": "Sony IMX882",
+   "ordem_power_down": null,
+   "ordem_power_up": null,
+   "papel": "wide",
+   "status_proposto": "disabled",
+   "supplies": [
+    "avdd1",
+    "avdd",
+    "dvdd",
+    "afvdd",
+    "dovdd"
+   ],
+   "tempos_power_down": null,
+   "tempos_power_up": null
+  },
+  {
+   "chip": "OmniVision OV20B",
+   "ordem_power_down": null,
+   "ordem_power_up": null,
+   "papel": "front",
+   "status_proposto": "disabled",
+   "supplies": [
+    "avdd1",
+    "avdd",
+    "dvdd",
+    "dovdd"
+   ],
+   "tempos_power_down": null,
+   "tempos_power_up": null
+  },
+  {
+   "chip": "SmartSens SC820CS",
+   "ordem_power_down": null,
+   "ordem_power_up": null,
+   "papel": "ultrawide",
+   "status_proposto": "disabled",
+   "supplies": [
+    "avdd1",
+    "avdd",
+    "dvdd",
+    "dovdd"
+   ],
+   "tempos_power_down": null,
+   "tempos_power_up": null
+  }
+ ],
+ "trilhos": [
+  {
+   "consumidores": [
+    "wide",
+    "front",
+    "ultrawide"
+   ],
+   "corrente_max_a": null,
+   "estado": "nao_verificado",
+   "id": "avdd1",
+   "regulador_fonte": null,
+   "tensao_v": null
+  },
+  {
+   "consumidores": [
+    "wide",
+    "front",
+    "ultrawide"
+   ],
+   "corrente_max_a": null,
+   "estado": "nao_verificado",
+   "id": "avdd",
+   "regulador_fonte": null,
+   "tensao_v": null
+  },
+  {
+   "consumidores": [
+    "wide",
+    "front",
+    "ultrawide"
+   ],
+   "corrente_max_a": null,
+   "estado": "nao_verificado",
+   "id": "dvdd",
+   "regulador_fonte": null,
+   "tensao_v": null
+  },
+  {
+   "consumidores": [
+    "wide"
+   ],
+   "corrente_max_a": null,
+   "estado": "nao_verificado",
+   "id": "afvdd",
+   "regulador_fonte": null,
+   "tensao_v": null
+  },
+  {
+   "consumidores": [
+    "wide",
+    "front",
+    "ultrawide"
+   ],
+   "corrente_max_a": null,
+   "estado": "nao_verificado",
+   "id": "dovdd",
+   "regulador_fonte": null,
+   "tensao_v": null
+  }
+ ],
+ "vcm": {
+  "alimentacao": null,
+  "compatible": "mediatek,main_vcm",
+  "estado": "no_separado_disabled",
+  "mover_no_piloto": false,
+  "reg": "0x0c",
+  "relacao_com_afvdd": null
+ },
+ "wl2866d": {
+  "bloqueador": "B6",
+  "compartilhado_entre": [
+   "wide",
+   "front"
+  ],
+  "energizacao_simultanea_wide_front_permitida": true,
+  "regra_de_uso_conhecida": null,
+  "relacao_ultrawide": null,
+  "status": "open",
+  "trilho_atribuido": null
+ }
+}

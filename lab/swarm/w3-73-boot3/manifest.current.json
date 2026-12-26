@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "lane": "w3-73-boot3",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": false,
+  "hw_proof": 0,
+  "note": "estado real: nenhuma transicao X1-X5 observada, tempos nao medidos, X0 sem abort/rollback definidos; HW0",
+  "prior_layers": [
+    "w1-73-boot",
+    "w2-73-boot2"
+  ],
+  "chain_order": [
+    "X1",
+    "X2",
+    "X3",
+    "X4",
+    "X5",
+    "X0"
+  ],
+  "timing_ms": {
+    "X1": 2000,
+    "X2": 3000,
+    "X3": 5000,
+    "X4": 4000,
+    "X5": 8000,
+    "X0": 10000,
+    "total": 32000
+  },
+  "evidence_registry": [
+    {
+      "id": "EV-DOC-01",
+      "kind": "doc",
+      "ref": "docs/swarm/w3-73-boot3.md",
+      "sha256": ""
+    }
+  ],
+  "gates": [
+    {
+      "id": "X0",
+      "depends_on": [
+        "X1",
+        "X2",
+        "X3",
+        "X4",
+        "X5"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-X0-ABORT-TRIGGER-TIME",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X0-ROLLBACK-DEADLINE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X0-OK",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-X0-ABORT-UNDEFINED",
+        "B-X0-ROLLBACK-UNDEFINED",
+        "B-X0-NO-OK"
+      ]
+    },
+    {
+      "id": "X1",
+      "depends_on": [],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-X1-OBSERVABLE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X1-TIMEOUT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X1-FAIL-SIGNATURE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X1-NO-WRITE-WINDOW",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-X1-NO-OBSERVABLE",
+        "B-X1-TIMEOUT-UNKNOWN",
+        "B-X1-FAIL-INDISTINGUISHABLE",
+        "B-X1-WRITE-WINDOW-UNAUDITED"
+      ]
+    },
+    {
+      "id": "X2",
+      "depends_on": [
+        "X1"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-X2-OBSERVABLE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X2-HANDOFF-TIME",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X2-WATCHDOG",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X2-FAIL-SIGNATURE",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-X2-NO-OBSERVABLE",
+        "B-X2-HANDOFF-UNMEASURED",
+        "B-X2-WATCHDOG-UNKNOWN",
+        "B-X2-FAIL-INDISTINGUISHABLE"
+      ]
+    },
+    {
+      "id": "X3",
+      "depends_on": [
+        "X2"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-X3-UNPACK-TIME",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X3-PANIC-SIGNATURE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X3-WATCHDOG-PET",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X3-FAIL-SIGNATURE",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-X3-NO-INITRAMFS",
+        "B-X3-PANIC-UNOBSERVED",
+        "B-X3-WATCHDOG-PET-UNKNOWN",
+        "B-X3-FAIL-INDISTINGUISHABLE"
+      ]
+    },
+    {
+      "id": "X4",
+      "depends_on": [
+        "X3"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-X4-SWITCHROOT-TIME",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X4-ROOT-WAIT-TIMEOUT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X4-FAIL-SIGNATURE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X4-RO-WINDOW",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-X4-SWITCHROOT-UNTESTED",
+        "B-X4-ROOT-WAIT-UNBOUNDED",
+        "B-X4-FAIL-INDISTINGUISHABLE",
+        "B-X4-RW-RISK"
+      ]
+    },
+    {
+      "id": "X5",
+      "depends_on": [
+        "X4"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-X5-FIRST-SERVICE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X5-LOGIN-OBSERVABLE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-X5-FAIL-SIGNATURE",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-X5-NO-USERSPACE",
+        "B-X5-LOGIN-UNOBSERVED",
+        "B-X5-FAIL-INDISTINGUISHABLE"
+      ]
+    }
+  ],
+  "matrix": {
+    "X0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "X1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "X2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "X3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "X4": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "X5": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    }
+  }
+}

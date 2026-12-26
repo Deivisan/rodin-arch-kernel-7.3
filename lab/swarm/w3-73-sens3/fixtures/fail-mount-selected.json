@@ -1,0 +1,105 @@
+{
+ "accel": {
+  "angle_tolerance_deg": 15,
+  "calibration_offset": null,
+  "chip_status": "hypothesis",
+  "mount_candidates": 24,
+  "mount_determinant": 1,
+  "mount_selected": "+Y",
+  "norm_target_m_s2": 9.81,
+  "norm_tolerance_m_s2": 1.0,
+  "orientation_map": {
+   "bottom-up": "-Y",
+   "flat": "undefined",
+   "left-up": "+X",
+   "normal": "+Y",
+   "right-up": "-X"
+  },
+  "sample_rate_hz": null
+ },
+ "actions_now": [],
+ "als": {
+  "channels": [
+   "in_illuminance_input"
+  ],
+  "chip_status": "hypothesis",
+  "sample_rate_hz": null,
+  "thresholds": null
+ },
+ "authorizes": [],
+ "device": "rodin",
+ "flashable": false,
+ "gates": [
+  {
+   "evidence": null,
+   "id": "accel-pose-1",
+   "status": "blocked"
+  },
+  {
+   "evidence": null,
+   "id": "accel-pose-2-noncollinear",
+   "status": "blocked"
+  },
+  {
+   "evidence": null,
+   "id": "als-cover-uncover-hw",
+   "status": "blocked"
+  },
+  {
+   "evidence": null,
+   "id": "mag-rotation-360-and-unit",
+   "status": "blocked"
+  },
+  {
+   "evidence": null,
+   "id": "proximity-near-far-measured",
+   "status": "blocked"
+  },
+  {
+   "evidence": null,
+   "id": "proxy-claim-suspend-resume-hw",
+   "status": "blocked"
+  }
+ ],
+ "hw_evidence": false,
+ "kernel": "7.3",
+ "lane": "w3-73-sens3",
+ "mag": {
+  "calibration_offset": null,
+  "chip_status": "hypothesis",
+  "heading_candidates": [
+   "atan2(y,x)",
+   "atan2(x,y)"
+  ],
+  "heading_formula": null,
+  "scale": null,
+  "unit": null
+ },
+ "proximity": {
+  "channels": [
+   "in_proximity_raw"
+  ],
+  "chip_status": "unknown",
+  "distance": null,
+  "hysteresis": {
+   "far_above": 800,
+   "near_below": 500,
+   "synthetic": true
+  },
+  "scale": null
+ },
+ "proxy": {
+  "claim_required": true,
+  "deliver_while_suspended": false,
+  "deliver_without_claim": false,
+  "release_without_claim": "error",
+  "resume_restores_only_claimed": true
+ },
+ "schema": 1,
+ "soc": "mt6899",
+ "synthetic_only": true,
+ "timestamps": {
+  "clock_source": null,
+  "monotonic_required": true
+ }
+}

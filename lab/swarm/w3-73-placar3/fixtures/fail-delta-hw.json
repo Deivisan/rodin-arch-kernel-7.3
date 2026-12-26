@@ -1,0 +1,105 @@
+{
+  "authorizes_flash": false,
+  "baseline": {
+    "denominator": 190,
+    "hw_numerator": 0,
+    "hw_percent": 0,
+    "offline_numerator": 54,
+    "offline_percent": 28.42
+  },
+  "claimed_verdict": "NAO-FLASHABLE",
+  "current": {
+    "denominator": 190,
+    "hw_numerator": 0,
+    "hw_percent": 0,
+    "offline_numerator": 56,
+    "offline_percent": 29.47
+  },
+  "deltas": [
+    {
+      "axis": "hw",
+      "cell_ids": [
+        "clocks:01",
+        "clocks:02"
+      ],
+      "cells": 2,
+      "evidence": [
+        {
+          "kind": "test",
+          "rc": 0,
+          "ref": "lab/swarm/w3-73-clksum/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "id": "d-001",
+      "kind": "credit",
+      "reason": null,
+      "reaudited_by": "w3-73-clksum2",
+      "recorded_at": "2026-12-26",
+      "source_lane": "w3-73-clksum",
+      "subsystem": "clocks"
+    }
+  ],
+  "device": "rodin",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "status": "pass-offline"
+    },
+    {
+      "id": "G1",
+      "status": "pending"
+    },
+    {
+      "id": "G2",
+      "status": "pending"
+    },
+    {
+      "id": "G3",
+      "status": "pending"
+    },
+    {
+      "id": "G4",
+      "status": "pending"
+    },
+    {
+      "id": "G5",
+      "status": "blocked"
+    }
+  ],
+  "kernel_target": "7.3",
+  "lane": "w3-73-placar3",
+  "soc": "MT6899",
+  "subsystems": [
+    "boot-dt",
+    "clocks",
+    "pinctrl",
+    "iommu-smi",
+    "display",
+    "gpu",
+    "touch",
+    "audio",
+    "modem-ccci",
+    "wifi-bt",
+    "camera",
+    "sensores",
+    "termica-lvts",
+    "charger",
+    "usb",
+    "ufs",
+    "suspend",
+    "opp-cpufreq",
+    "nfc",
+    "fingerprint",
+    "gps-connsys"
+  ]
+}

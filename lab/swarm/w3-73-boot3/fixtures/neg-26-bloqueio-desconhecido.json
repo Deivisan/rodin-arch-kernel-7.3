@@ -1,0 +1,21 @@
+{
+  "expect": "E_BLOCKER_UNKNOWN",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "gates",
+        1,
+        "blockers"
+      ],
+      [
+        "B-X1-NO-OBSERVABLE",
+        "B-X1-TIMEOUT-UNKNOWN",
+        "B-X1-FAIL-INDISTINGUISHABLE",
+        "B-X1-WRITE-WINDOW-UNAUDITED",
+        "B-X1-INVENTADO"
+      ]
+    ]
+  ],
+  "delete": []
+}

@@ -1,0 +1,27 @@
+{
+  "name": "fail-descritor-sem-probe",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w3-73-ufs3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "source": "synthetic_fixture",
+    "active_slot": "a",
+    "operations": [
+      {
+        "seq": 1,
+        "op": "read_descriptor",
+        "descriptor": "health",
+        "mode": "ro",
+        "pre_eol_info": 1,
+        "life_time_est_a": 2,
+        "life_time_est_b": 3
+      }
+    ]
+  }
+}

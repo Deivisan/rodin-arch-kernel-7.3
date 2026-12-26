@@ -1,0 +1,37 @@
+{
+  "name": "pass-probe-absent-dt",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w3-73-gps3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_rf": false,
+    "authorizes_location": false,
+    "authorizes_network": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "probe_driver",
+        "driver": "mtk_gnss",
+        "state": "absent",
+        "mode": "readonly"
+      },
+      {
+        "op": "read_dt_property",
+        "target": "/proc/device-tree/soc/gnss",
+        "property": "status",
+        "value_class": "disabled",
+        "mode": "ro"
+      },
+      {
+        "op": "read_metadata",
+        "target": "protect1",
+        "mode": "ro"
+      }
+    ]
+  }
+}

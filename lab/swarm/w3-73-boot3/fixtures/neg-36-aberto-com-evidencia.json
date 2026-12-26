@@ -1,0 +1,17 @@
+{
+  "expect": "E_OPEN_WITH_EVIDENCE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        5,
+        "criteria",
+        0,
+        "satisfied"
+      ],
+      false
+    ]
+  ],
+  "delete": []
+}

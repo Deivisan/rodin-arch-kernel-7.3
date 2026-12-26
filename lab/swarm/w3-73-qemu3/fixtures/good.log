@@ -1,0 +1,7 @@
+NAO-FLASHABLE lane=w3-73-qemu3 timeout_s=45 argv0=qemu-system-aarch64
+[    0.000000] Linux version 7.3.0-rodin-qemu (builder@lab) #1 SMP
+[    0.000000] Machine model: linux,dummy-virt
+[    0.000000] Kernel command line: console=ttyAMA0 rdinit=/init panic=-1
+[    0.430000] Run /init as init process
+W3-73-QEMU3-OK
+[    0.500000] reboot: Power down

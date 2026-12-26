@@ -1,0 +1,137 @@
+{
+  "acoes_permitidas": [],
+  "authorizes": false,
+  "bloqueios": [
+    "dono_unico_nao_declarado",
+    "lut_csram_mcupm_nao_provada",
+    "svs_mt6319_sem_cpu_supply",
+    "lvts_cooling_ausente",
+    "tensao_por_opp_lacuna",
+    "opp_intermediarios_sem_coleta_hw"
+  ],
+  "clusters": [
+    {
+      "cpus": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "nome": "little",
+      "opp_intermediarios_mhz": [],
+      "opp_microvolt": null,
+      "policy": 0,
+      "tensao_estado": "lacuna_sem_extrapolar",
+      "tensao_uv": null,
+      "teto_mhz": 2100
+    },
+    {
+      "cpus": [
+        4,
+        5,
+        6
+      ],
+      "nome": "big",
+      "opp_intermediarios_mhz": [],
+      "opp_microvolt": null,
+      "policy": 4,
+      "tensao_estado": "lacuna_sem_extrapolar",
+      "tensao_uv": null,
+      "teto_mhz": 3000
+    },
+    {
+      "cpus": [
+        7
+      ],
+      "nome": "prime",
+      "opp_intermediarios_mhz": [],
+      "opp_microvolt": null,
+      "policy": 7,
+      "tensao_estado": "lacuna_sem_extrapolar",
+      "tensao_uv": null,
+      "teto_mhz": 3250
+    }
+  ],
+  "dono_declarado": null,
+  "enable_liberado": false,
+  "executar": true,
+  "flashable": false,
+  "fontes": [
+    "docs/linux-7.3-stage16/patches/0050-cpufreq-mediatek-cpufreq-hw",
+    "docs/linux-7.3-stage16/patches/0051-arm64-dts-mt6899-rodin-opp",
+    "docs/linux-7.3-stage16/patches/0061-arm64-configs-rodin_73_defconfig",
+    "docs/arch1-cpufreq-route-and-autoload.md"
+  ],
+  "gates": [
+    {
+      "donos": [
+        "cpufreq-dt",
+        "cpufreq-hw"
+      ],
+      "evidencia": null,
+      "id": "dono_unico_cpufreq",
+      "provado": false
+    },
+    {
+      "donos": [
+        "cpufreq-hw"
+      ],
+      "evidencia": null,
+      "id": "lut_csram_scp_mcupm",
+      "provado": false
+    },
+    {
+      "donos": [
+        "cpufreq-dt",
+        "cpufreq-hw"
+      ],
+      "evidencia": null,
+      "id": "lvts_cooling",
+      "provado": false
+    },
+    {
+      "donos": [
+        "cpufreq-dt",
+        "cpufreq-hw"
+      ],
+      "evidencia": null,
+      "id": "mt6319_cpu_supply",
+      "provado": false
+    },
+    {
+      "donos": [
+        "cpufreq-hw"
+      ],
+      "evidencia": null,
+      "id": "svs",
+      "provado": false
+    },
+    {
+      "donos": [
+        "cpufreq-dt"
+      ],
+      "evidencia": null,
+      "id": "tensao_por_opp_com_fonte",
+      "provado": false
+    }
+  ],
+  "hw_validado_pct": 0,
+  "kernel": "7.3",
+  "lane": "w3-73-opp3",
+  "rotas": [
+    {
+      "capaz_probe_hoje": false,
+      "config": "CONFIG_CPUFREQ_DT=y",
+      "habilitar": false,
+      "id": "cpufreq-dt"
+    },
+    {
+      "capaz_probe_hoje": false,
+      "config": "CONFIG_ARM_MEDIATEK_CPUFREQ_HW=m",
+      "habilitar": false,
+      "id": "cpufreq-hw"
+    }
+  ],
+  "soc": "mt6899-rodin",
+  "teto": "DESENHO_COMPLETO_PEDIR_REVISAO_ENABLE_PROIBIDO"
+}

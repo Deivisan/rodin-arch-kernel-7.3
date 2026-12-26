@@ -1,0 +1,77 @@
+{
+  "name": "pass-cadeia-completa",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w3-73-ufs3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "source": "synthetic_fixture",
+    "active_slot": "a",
+    "operations": [
+      {
+        "seq": 1,
+        "op": "probe_driver",
+        "driver": "ufshcd-mediatek",
+        "state": "present",
+        "mode": "ro"
+      },
+      {
+        "seq": 2,
+        "op": "stat",
+        "target": "/dev/block/by-name/vbmeta_a",
+        "mode": "ro"
+      },
+      {
+        "seq": 3,
+        "op": "hash_readonly",
+        "target": "/dev/block/by-name/vbmeta_a",
+        "mode": "ro",
+        "hash_algo": "sha256",
+        "read_count": 2,
+        "hashes": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      {
+        "seq": 4,
+        "op": "read_descriptor",
+        "descriptor": "health",
+        "mode": "ro",
+        "pre_eol_info": 1,
+        "life_time_est_a": 2,
+        "life_time_est_b": 3
+      },
+      {
+        "seq": 5,
+        "op": "read_descriptor",
+        "descriptor": "geometry",
+        "mode": "ro",
+        "sector_size": 4096,
+        "block_count": 125000000,
+        "capacity_bytes": 512000000000
+      },
+      {
+        "seq": 6,
+        "op": "read_descriptor",
+        "descriptor": "interconnect",
+        "mode": "ro",
+        "gear": 4,
+        "lanes": 2,
+        "rate": "B"
+      },
+      {
+        "seq": 7,
+        "op": "read_attribute",
+        "attribute": "bBootLunEn",
+        "value": 1,
+        "mode": "ro"
+      }
+    ]
+  }
+}

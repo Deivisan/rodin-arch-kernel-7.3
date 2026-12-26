@@ -1,0 +1,455 @@
+{
+  "schema": 1,
+  "lane": "w3-73-boot3",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": true,
+  "hw_proof": 0,
+  "note": "SYNTHETIC_NOT_AUTHORIZATION exemplo inventado de transicoes",
+  "prior_layers": [
+    "w1-73-boot",
+    "w2-73-boot2"
+  ],
+  "chain_order": [
+    "X1",
+    "X2",
+    "X3",
+    "X4",
+    "X5",
+    "X0"
+  ],
+  "timing_ms": {
+    "X1": 2000,
+    "X2": 3000,
+    "X3": 5000,
+    "X4": 4000,
+    "X5": 8000,
+    "X0": 10000,
+    "total": 32000
+  },
+  "evidence_registry": [
+    {
+      "id": "EV-01",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-01.log",
+      "sha256": "4b9710740ff6a918e9f2fc84e564cb682242712a418c1583f5300ba2a662a249"
+    },
+    {
+      "id": "EV-02",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-02.log",
+      "sha256": "5cc854cbecf2bcc2f74fdab1953106def952acb4cdc68979fc30447effb7d6d3"
+    },
+    {
+      "id": "EV-03",
+      "kind": "human_ok",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-03.log",
+      "sha256": "1e9262bf688a57f345ca37dbea28f179e37e028ee5c8739cf4db7bbd33a03473"
+    },
+    {
+      "id": "EV-04",
+      "kind": "bench_ro",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-04.log",
+      "sha256": "de3b17c2e6b53813a00b3ad2a59f9ce5d0fed42cb07b836226c865b1e995167d"
+    },
+    {
+      "id": "EV-05",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-05.log",
+      "sha256": "e1822a5a0d4cdbae122949a327d606d63da6d8b6dbfa574e2b3c9197ec0ad3fc"
+    },
+    {
+      "id": "EV-06",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-06.log",
+      "sha256": "c1e22819e7b1cd3eb517bb6b20567d2eb516829ca213d5a9ec237568e7af8b55"
+    },
+    {
+      "id": "EV-07",
+      "kind": "static_check",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-07.log",
+      "sha256": "866f1549383001d7bebed5630c31f985b7ff7d357178dd6d7a485078d084acb5"
+    },
+    {
+      "id": "EV-08",
+      "kind": "bench_ro",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-08.log",
+      "sha256": "85e5d782e16723cead7c9bf34389e11241ea4f9e0829218c19f05c62f4bb3e9a"
+    },
+    {
+      "id": "EV-09",
+      "kind": "bench_ro",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-09.log",
+      "sha256": "8b5ebae8984f56b3b8df9f33a56e7bbe35636c12db2a975085d861aa6cf06e67"
+    },
+    {
+      "id": "EV-10",
+      "kind": "bench_ro",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-10.log",
+      "sha256": "fda3186e08a296e88fc2b53272287024b1f1a488061a2678b23fa76f55d363ea"
+    },
+    {
+      "id": "EV-11",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-11.log",
+      "sha256": "45edd52a7cb4436352f1d3783176e1a93606562fdb307068c23974dc46a06ebd"
+    },
+    {
+      "id": "EV-12",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-12.log",
+      "sha256": "32f7a89494c73d08e1d33b1abcf317f7c350dae19dd6c0f221d46ed781d685a6"
+    },
+    {
+      "id": "EV-13",
+      "kind": "qemu",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-13.log",
+      "sha256": "3edff81ae19adc35f72882b8db12871baf979a8a1b16e6e73806084fb69a2a88"
+    },
+    {
+      "id": "EV-14",
+      "kind": "qemu",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-14.log",
+      "sha256": "8381c666b17264663670d8d825ea755315b1aaac0d75495bf85d9a8907968ef3"
+    },
+    {
+      "id": "EV-15",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-15.log",
+      "sha256": "c756e967990881d10f11d1141c6218719b257b7492385c6584980035bd41c0e3"
+    },
+    {
+      "id": "EV-16",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-16.log",
+      "sha256": "a2a805475e360f94299aa8dd118310f9d7e3abda61baab34a50fbd8092184b0c"
+    },
+    {
+      "id": "EV-17",
+      "kind": "qemu",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-17.log",
+      "sha256": "0d746e3dafc0c8854ccf3ac547c01787ede9caec2706a0b0ad0a26c818085286"
+    },
+    {
+      "id": "EV-18",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-18.log",
+      "sha256": "ded3e446ecb715e5b2757ab4c5393085722dcc5b916a8740e294728b08e31dfb"
+    },
+    {
+      "id": "EV-19",
+      "kind": "qemu",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-19.log",
+      "sha256": "5606618b48658f524072e9571ea8b8848b9ebd2815da40e0ce502b8bc10c0a08"
+    },
+    {
+      "id": "EV-20",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-20.log",
+      "sha256": "4df9b8002f2e205aa0204eccbc7a9896649d40c3297ba7de0b5f220958f0aa30"
+    },
+    {
+      "id": "EV-21",
+      "kind": "qemu",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-21.log",
+      "sha256": "b142701a9ffa5a75c7d036c62f50bec63f85c6204339b044abacc35cce6a2423"
+    },
+    {
+      "id": "EV-22",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-22.log",
+      "sha256": "9442969afeb275765e283efb4775872f289b866f43f504fc92738bfdb93cdce0"
+    },
+    {
+      "id": "EV-23",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w3-73-boot3/synthetic/ev-23.log",
+      "sha256": "7bf507fcc4cd08ed86a5f3c489ff5ada9f843c8acc5dc17e84056e8b952feae7"
+    }
+  ],
+  "gates": [
+    {
+      "id": "X0",
+      "depends_on": [
+        "X1",
+        "X2",
+        "X3",
+        "X4",
+        "X5"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-X0-ABORT-TRIGGER-TIME",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-01"
+          ]
+        },
+        {
+          "id": "C-X0-ROLLBACK-DEADLINE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-02"
+          ]
+        },
+        {
+          "id": "C-X0-OK",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-03"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "X1",
+      "depends_on": [],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-X1-OBSERVABLE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-04"
+          ]
+        },
+        {
+          "id": "C-X1-TIMEOUT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-05"
+          ]
+        },
+        {
+          "id": "C-X1-FAIL-SIGNATURE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-06"
+          ]
+        },
+        {
+          "id": "C-X1-NO-WRITE-WINDOW",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-07"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "X2",
+      "depends_on": [
+        "X1"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-X2-OBSERVABLE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-08"
+          ]
+        },
+        {
+          "id": "C-X2-HANDOFF-TIME",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-09",
+            "EV-10"
+          ]
+        },
+        {
+          "id": "C-X2-WATCHDOG",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-11"
+          ]
+        },
+        {
+          "id": "C-X2-FAIL-SIGNATURE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-12"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "X3",
+      "depends_on": [
+        "X2"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-X3-UNPACK-TIME",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-13"
+          ]
+        },
+        {
+          "id": "C-X3-PANIC-SIGNATURE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-14"
+          ]
+        },
+        {
+          "id": "C-X3-WATCHDOG-PET",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-15"
+          ]
+        },
+        {
+          "id": "C-X3-FAIL-SIGNATURE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-16"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "X4",
+      "depends_on": [
+        "X3"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-X4-SWITCHROOT-TIME",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-17"
+          ]
+        },
+        {
+          "id": "C-X4-ROOT-WAIT-TIMEOUT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-18"
+          ]
+        },
+        {
+          "id": "C-X4-FAIL-SIGNATURE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-19"
+          ]
+        },
+        {
+          "id": "C-X4-RO-WINDOW",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-20"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "X5",
+      "depends_on": [
+        "X4"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-X5-FIRST-SERVICE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-21"
+          ]
+        },
+        {
+          "id": "C-X5-LOGIN-OBSERVABLE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-22"
+          ]
+        },
+        {
+          "id": "C-X5-FAIL-SIGNATURE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-23"
+          ]
+        }
+      ],
+      "blockers": []
+    }
+  ],
+  "matrix": {
+    "X0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "human_ok",
+        "paper_audit"
+      ],
+      "derived": "pass"
+    },
+    "X1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro",
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "X2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro",
+        "paper_audit"
+      ],
+      "derived": "pass"
+    },
+    "X3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "qemu"
+      ],
+      "derived": "pass"
+    },
+    "X4": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "qemu"
+      ],
+      "derived": "pass"
+    },
+    "X5": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "qemu"
+      ],
+      "derived": "pass"
+    }
+  }
+}

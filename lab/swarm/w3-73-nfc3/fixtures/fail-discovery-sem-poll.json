@@ -1,0 +1,70 @@
+{
+ "lane": "w3-73-nfc3",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "session": {
+  "steps": [
+   {
+    "phase": "core-reset",
+    "timeout_ms": 500
+   },
+   {
+    "phase": "core-init",
+    "timeout_ms": 1000
+   },
+   {
+    "phase": "routing-set",
+    "timeout_ms": 500
+   },
+   {
+    "phase": "rf-discover",
+    "timeout_ms": 5000
+   },
+   {
+    "phase": "rf-deactivate",
+    "timeout_ms": 500
+   },
+   {
+    "phase": "idle",
+    "timeout_ms": 100
+   }
+  ],
+  "discovery": [
+   {
+    "tech": "nfc-a",
+    "mode": "listen",
+    "bitrate_kbps": 106
+   }
+  ],
+  "routing": [
+   {
+    "kind": "protocol",
+    "value": "t2t",
+    "destination": "host",
+    "priority": 10
+   }
+  ],
+  "power_states": {
+   "screen-off": {
+    "discovery": false,
+    "listen_routing": "none"
+   },
+   "screen-on-locked": {
+    "discovery": false,
+    "listen_routing": "none"
+   },
+   "screen-on-unlocked": {
+    "discovery": true,
+    "listen_routing": "none"
+   }
+  },
+  "rf_interfaces": [
+   {
+    "name": "frame",
+    "max_payload_bytes": 512
+   }
+  ]
+ }
+}

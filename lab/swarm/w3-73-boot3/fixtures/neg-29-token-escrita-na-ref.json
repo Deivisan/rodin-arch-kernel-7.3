@@ -1,0 +1,15 @@
+{
+  "expect": "E_WRITE_TOKEN",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        0,
+        "ref"
+      ],
+      "fastboot flash boot x.img"
+    ]
+  ],
+  "delete": []
+}

@@ -1,0 +1,293 @@
+{
+ "executar": false,
+ "authorizes": false,
+ "declares_fix": false,
+ "hypothesis_only": true,
+ "flash_reboot_ufs_autorizado": false,
+ "escrita_spi_real_autorizada": false,
+ "raw_forcado_autorizado": false,
+ "habilitar_irq_hw_autorizado": false,
+ "carregar_firmware_hw_autorizado": false,
+ "reset_real_hw_autorizado": false,
+ "injetar_falha_hw_autorizada": false,
+ "habilitar_wake_hw_autorizado": false,
+ "usar_trace_real_autorizado": false,
+ "acoes_agora": [],
+ "chip_assertado": "nao_confirmado",
+ "compatible_assertado": null,
+ "registradores_assertados": null,
+ "checksum_assertado": null,
+ "timings_assertados": null,
+ "resolucao_assertada": null,
+ "max_slots_assertado": null,
+ "storm_limite_por_segundo": null,
+ "palm_limiar_assertado": null,
+ "tentativas_reset_max": null,
+ "coalescing_janela_us": null,
+ "frame_real_usado": false,
+ "trace_real_usado": false,
+ "apenas_frame_sintetico": true,
+ "apenas_corpus_sintetico": true,
+ "fuzz_deterministico": true,
+ "replay_deterministico": true,
+ "modelo_exaustivo": true,
+ "proibidos_quarentena": [
+  "flash_reboot_ufs",
+  "escrita_spi_real",
+  "raw_forcado",
+  "declarar_fix",
+  "habilitar_irq_hw",
+  "carregar_firmware_hw",
+  "reset_real_hw",
+  "injetar_falha_hw",
+  "habilitar_wake_hw",
+  "usar_trace_real"
+ ],
+ "diagnosticos": [
+  "irq_storm",
+  "frame_invalido",
+  "checksum_falha",
+  "reset_recuperacao",
+  "slot_sem_up",
+  "transicao_invalida",
+  "ack_antes_leitura"
+ ],
+ "cenarios_sinteticos": [
+  "header_zero_sintetico",
+  "frame_truncado_sintetico",
+  "checksum_desconhecido_sintetico",
+  "fw_ausente_sintetico",
+  "reset_preso_sintetico",
+  "suspend_durante_frame_sintetico",
+  "irq_storm_sintetico",
+  "slot_sem_up_sintetico",
+  "ack_antes_leitura_sintetico",
+  "coordenada_fora_intervalo_sintetica"
+ ],
+ "invariantes": [
+  "sem_evento_sem_frame_valido",
+  "sem_slot_fantasma",
+  "ack_apos_leitura_completa",
+  "erro_nao_emite_evento",
+  "sem_wake_sem_fonte",
+  "sem_acao_hw",
+  "replay_deterministico"
+ ],
+ "sequencia": [
+  "contrato-heranca-w2",
+  "quarentena-chip-protocolo",
+  "modelo-transicoes-exaustivo",
+  "invariantes-fail-closed",
+  "injecao-falhas-sinteticas",
+  "fuzz-frame-deterministico",
+  "replay-trace-sintetico",
+  "contrato-evdev-abs-mt",
+  "pressao-area-omitida",
+  "palm-politica-propriedades",
+  "ack-coalescing-propriedades",
+  "storm-backoff-modelo",
+  "recuperacao-esd-limite",
+  "fw-config-ordem-verificacao",
+  "gesto-wake-quarentena",
+  "stylus-quarentena",
+  "suspend-resume-intercalacao",
+  "diagnostico-telemetria-offline",
+  "regressao-corpus-versionado"
+ ],
+ "itens": [
+  {
+   "id": "contrato-heranca-w2",
+   "estado": "desenho",
+   "depende_de": [],
+   "gate": "so avanca sobre teto w2 DESENHO_COMPLETO_PEDIR_REVISAO_EXECUCAO_PROIBIDA; qualquer claim de HW/fix na heranca bloqueia",
+   "evidencia": "w2-73-touch2: desenho protocolo/estados offline, NAO-FLASHABLE, sem evidencia HW 7.3 nova",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "quarentena-chip-protocolo",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "chip/compatible/registradores/checksum so com datasheet ou DT vendor citado; proibido inferir do nome Goodix",
+   "evidencia": "w1/w2-73-touch: modelo, compatible, registradores e checksum sem fonte no repo 7.3",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "modelo-transicoes-exaustivo",
+   "estado": "desenho",
+   "depende_de": [
+    "contrato-heranca-w2"
+   ],
+   "gate": "todas transicoes power/reset/fw/ready/erro/suspend enumeradas; transicao nao listada = erro fail-closed, sem tempos assertados",
+   "evidencia": "w2 maquina-estados-init desenhada sem tempos; wave3 verifica exaustividade do modelo, nao HW",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "invariantes-fail-closed",
+   "estado": "desenho",
+   "depende_de": [
+    "modelo-transicoes-exaustivo"
+   ],
+   "gate": "invariantes obrigatorias provadas no modelo: sem evento sem frame valido, sem slot fantasma, ack apos leitura, erro nao emite evento",
+   "evidencia": "w45-66-touch17: header zero + storm nao separa causas; invariante impede transformar incerteza em evento",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "injecao-falhas-sinteticas",
+   "estado": "desenho",
+   "depende_de": [
+    "invariantes-fail-closed",
+    "quarentena-chip-protocolo"
+   ],
+   "gate": "cenarios obrigatorios so sinteticos: header zero, truncado, checksum desconhecido, fw ausente, reset preso, suspend durante frame",
+   "evidencia": "cenarios alternativos nao eliminados em w45-66-touch17 viram casos sinteticos, nunca injecao em HW",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "fuzz-frame-deterministico",
+   "estado": "desenho",
+   "depende_de": [
+    "injecao-falhas-sinteticas"
+   ],
+   "gate": "fuzz offline deterministico com corpus sintetico versionado; seed/corpus registrados, resultado reproduzivel, zero SPI real",
+   "evidencia": "parser sintetico w2 sem frame real; determinismo e requisito novo da wave3",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "replay-trace-sintetico",
+   "estado": "desenho",
+   "depende_de": [
+    "fuzz-frame-deterministico"
+   ],
+   "gate": "replay de trace sintetico idempotente: mesma entrada, mesma saida e mesmos diagnosticos; trace real proibido",
+   "evidencia": "nenhum trace real consta nas fontes; replay so prova o modelo offline",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "contrato-evdev-abs-mt",
+   "estado": "desenho",
+   "depende_de": [
+    "replay-trace-sintetico",
+    "invariantes-fail-closed"
+   ],
+   "gate": "contrato ABS_MT generico: tracking-id encerra com -1, SYN_REPORT fecha frame, cancel nao vira up fantasma; max_slots nulo sem fonte",
+   "evidencia": "slots w2 desenhados sem frame real; ABI generica nao prova suporte do chip",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "pressao-area-omitida",
+   "estado": "desenho",
+   "depende_de": [
+    "contrato-evdev-abs-mt"
+   ],
+   "gate": "pressao/area ausentes sao omitidas, nunca preenchidas com constante; presente so se campo sintetico existir",
+   "evidencia": "sem frame real campos nao observaveis (w2 pressao-area-contato)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "palm-politica-propriedades",
+   "estado": "desenho",
+   "depende_de": [
+    "contrato-evdev-abs-mt",
+    "pressao-area-omitida"
+   ],
+   "gate": "palm como propriedades testaveis offline (monotonia/nao-supressao de slot valido); limiar numerico nulo ate fonte/calibracao",
+   "evidencia": "nenhum limiar de palm consta nas fontes (w2)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "ack-coalescing-propriedades",
+   "estado": "desenho",
+   "depende_de": [
+    "modelo-transicoes-exaustivo",
+    "replay-trace-sintetico"
+   ],
+   "gate": "ack nunca antes da leitura completa; coalescing nao perde up/cancel nem duplica down; janela numerica nula",
+   "evidencia": "ack errado e cenario nao eliminado em w45-66-touch17; IRQ ~135/s + GPIO9 low",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "storm-backoff-modelo",
+   "estado": "desenho",
+   "depende_de": [
+    "ack-coalescing-propriedades"
+   ],
+   "gate": "storm sintetico gera backoff+diagnostico sem habilitar IRQ HW; limiar/intervalo numericos nulos a calibrar com fonte",
+   "evidencia": "storm ~135/s nao separa raw forcado de fw/config ausente (w45-66-touch17)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "recuperacao-esd-limite",
+   "estado": "desenho",
+   "depende_de": [
+    "storm-backoff-modelo",
+    "modelo-transicoes-exaustivo"
+   ],
+   "gate": "recuperacao desenhada com teto de tentativas como parametro nulo e estado terminal de erro; sem reset real",
+   "evidencia": "reset preso segue cenario alternativo nao eliminado (w45-66-touch17)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "fw-config-ordem-verificacao",
+   "estado": "desenho",
+   "depende_de": [
+    "modelo-transicoes-exaustivo"
+   ],
+   "gate": "ordem fw/config do recibo 6.6 verificada como pre-condicao logica com rollback desenhado; nenhum carregamento em HW",
+   "evidencia": "fw/config ausente compativel com header zero (w45-66-touch17, w2)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "gesto-wake-quarentena",
+   "estado": "quarentena",
+   "depende_de": [
+    "modelo-transicoes-exaustivo"
+   ],
+   "gate": "gesto/wake so com fonte do chip/DT; proibido prometer double-tap-to-wake ou habilitar wake HW",
+   "evidencia": "chip em quarentena desde w1; gesto nao assertavel (w2)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "stylus-quarentena",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "stylus so sai da quarentena com fonte explicita de suporte no rodin; sem eixo/pressao de caneta assertados",
+   "evidencia": "nenhuma fonte lida menciona stylus no touch do rodin (w2)",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "suspend-resume-intercalacao",
+   "estado": "desenho",
+   "depende_de": [
+    "recuperacao-esd-limite",
+    "fw-config-ordem-verificacao",
+    "gesto-wake-quarentena"
+   ],
+   "gate": "intercalacoes suspend/resume x frame/ack/storm enumeradas no modelo; wake so se gesto sair da quarentena",
+   "evidencia": "suspend/resume dependia de irq/fw/gesto em w1/w2, sem evidencia 7.3 nova",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "diagnostico-telemetria-offline",
+   "estado": "desenho",
+   "depende_de": [
+    "storm-backoff-modelo",
+    "recuperacao-esd-limite"
+   ],
+   "gate": "diagnosticos obrigatorios contaveis offline sem log de HW; cada cenario sintetico mapeia a um diagnostico",
+   "evidencia": "diagnosticos w2 irq_storm/frame_invalido/checksum_falha/reset_recuperacao/slot_sem_up mantidos e estendidos",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "regressao-corpus-versionado",
+   "estado": "desenho",
+   "depende_de": [
+    "fuzz-frame-deterministico",
+    "replay-trace-sintetico",
+    "diagnostico-telemetria-offline"
+   ],
+   "gate": "corpus sintetico versionado com hash/seed registrados no plano futuro; regressao = diferenca de saida bloqueia revisao",
+   "evidencia": "wave3 nao executa HW; corpus e a unica evidencia reproduzivel admitida",
+   "acoes_permitidas": []
+  }
+ ]
+}

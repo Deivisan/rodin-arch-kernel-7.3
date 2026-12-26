@@ -1,0 +1,34 @@
+{
+  "name": "fail-geometria-nao-fecha",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w3-73-ufs3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "source": "synthetic_fixture",
+    "active_slot": "a",
+    "operations": [
+      {
+        "seq": 1,
+        "op": "probe_driver",
+        "driver": "ufshcd-mediatek",
+        "state": "present",
+        "mode": "ro"
+      },
+      {
+        "seq": 2,
+        "op": "read_descriptor",
+        "descriptor": "geometry",
+        "mode": "ro",
+        "sector_size": 4096,
+        "block_count": 1000,
+        "capacity_bytes": 999
+      }
+    ]
+  }
+}

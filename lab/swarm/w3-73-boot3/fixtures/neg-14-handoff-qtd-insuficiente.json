@@ -1,0 +1,19 @@
+{
+  "expect": "E_EVIDENCE_COUNT",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        2,
+        "criteria",
+        1,
+        "evidence_ids"
+      ],
+      [
+        "EV-09"
+      ]
+    ]
+  ],
+  "delete": []
+}

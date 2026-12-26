@@ -1,0 +1,70 @@
+{
+  "schema": "w3-73-therm3/v2",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "flashable": false,
+  "authorizes_flip": false,
+  "synthetic": true,
+  "mode": "desenho_sintetico",
+  "offline": {
+    "lvts_status": "disabled",
+    "cooling_maps": 0,
+    "polling_delay_ms": 1000,
+    "passive_delay_ms": 250,
+    "zonas": [
+      {
+        "nome": "cpu-thermal",
+        "canal": 0,
+        "status": "disabled",
+        "crit_mc": 125000,
+        "crit_histerese_mc": 2000,
+        "crit_origem": "placeholder"
+      },
+      {
+        "nome": "gpu-thermal",
+        "canal": 1,
+        "status": "disabled",
+        "crit_mc": 125000,
+        "crit_histerese_mc": 2000,
+        "crit_origem": "placeholder"
+      }
+    ]
+  },
+  "vivo": {
+    "zonas_total": 57,
+    "zonas_registradas": 17,
+    "ausentes_lvts": 29,
+    "ausentes_vtskin": 11,
+    "crit_mc": 119000,
+    "cooling_maps": 0,
+    "polling_delay_ms": 0,
+    "passive_delay_ms": 0
+  },
+  "decisao": {
+    "flip": false,
+    "crit_adotado_mc": null
+  },
+  "gate": {
+    "canal_lvts_verificado": {
+      "ok": true,
+      "evidencia": "registro 2026-12-26 em lab/evidencia/canal_lvts_verificado.md sha256:abc123"
+    },
+    "critico_conferido_vivo": {
+      "ok": true,
+      "evidencia": "registro 2026-12-26 em lab/evidencia/critico_conferido_vivo.md sha256:abc123"
+    },
+    "cooling_registrado": {
+      "ok": true,
+      "evidencia": "registro 2026-12-26 em lab/evidencia/cooling_registrado.md sha256:abc123"
+    },
+    "polling_medido": {
+      "ok": true,
+      "evidencia": "registro 2026-12-26 em lab/evidencia/polling_medido.md sha256:abc123"
+    },
+    "ok_explicito_dono": {
+      "ok": true,
+      "evidencia": "registro 2026-12-26 em lab/evidencia/ok_explicito_dono.md sha256:abc123"
+    }
+  }
+}

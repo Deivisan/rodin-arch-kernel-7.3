@@ -1,0 +1,30 @@
+{
+  "name": "fail-authorizes-rf",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w3-73-gps3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_rf": true,
+    "authorizes_location": false,
+    "authorizes_network": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "hash_readonly",
+        "target": "nvram",
+        "mode": "ro",
+        "hash_algo": "sha256",
+        "read_count": 2,
+        "hashes": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    ]
+  }
+}

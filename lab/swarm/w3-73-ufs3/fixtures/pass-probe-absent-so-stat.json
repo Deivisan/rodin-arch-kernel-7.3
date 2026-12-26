@@ -1,0 +1,43 @@
+{
+  "name": "pass-probe-absent-so-stat",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w3-73-ufs3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "source": "synthetic_fixture",
+    "active_slot": "a",
+    "operations": [
+      {
+        "seq": 1,
+        "op": "probe_driver",
+        "driver": "ufshcd-mediatek",
+        "state": "absent",
+        "mode": "ro"
+      },
+      {
+        "seq": 2,
+        "op": "list_devices",
+        "target": "/sys/class/scsi_host/host0",
+        "mode": "ro"
+      },
+      {
+        "seq": 3,
+        "op": "stat",
+        "target": "/dev/block/sda",
+        "mode": "ro"
+      },
+      {
+        "seq": 4,
+        "op": "stat",
+        "target": "/sys/bus/platform/drivers/ufshcd-mediatek",
+        "mode": "ro"
+      }
+    ]
+  }
+}

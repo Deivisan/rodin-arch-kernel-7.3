@@ -1,0 +1,265 @@
+{
+ "acoes_agora": [],
+ "authorizes": false,
+ "device": "rodin",
+ "dimensoes": [
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "sequencia canonica declarada em fonte: prepare antes de freeze, devices antes de late/noirq, enter por ultimo; resume espelhado com thaw antes de complete; nenhuma fase executada",
+   "estado": "desenho",
+   "evidencia": "w1 inventariou estados/fontes; ordem de fases 7.3 nao lida nesta lane",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "ordem-fases-suspend-resume",
+   "lacuna": "callbacks PM efetivos e ordem real no kernel 7.3 do rodin",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "tabela abort por fase: falha em noirq/late/devices/freeze retoma na fase espelho e sempre passa por thaw e complete; abort sem thaw e defeito de desenho",
+   "estado": "quarentena",
+   "evidencia": "nenhum abort observado no rodin 7.3; desenho apenas",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO+G3_OK_EXPLICITO",
+   "id": "abort-rollback-parcial",
+   "lacuna": "comportamento de abort de cada driver critico em fonte 7.3",
+   "risco": "critico"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "criterio de freeze declarado: quem pode bloquear, timeout simbolico sem numero inventado e quem recebe sinal; processo nao congelavel aborta, nao e forcado",
+   "estado": "desenho",
+   "evidencia": "timeout de freeze do 7.3 nao lido; nenhum valor afirmado",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "freeze-processos-timeout",
+   "lacuna": "config e timeout efetivos de freeze na arvore 7.3",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "protocolo declarado: ler contador, comparar antes de entrar e abortar se mudou; escrita no contador proibida nesta lane e leitura isolada nao prova ausencia de wake",
+   "estado": "quarentena",
+   "evidencia": "w1 parser de wakeup_count vazio=null; corrida real nao observada",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO+G3_OK_EXPLICITO",
+   "id": "wakeup-count-corrida",
+   "lacuna": "semantica e fontes que incrementam o contador no 7.3",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "inventario somente-leitura desenhado: nome, contagem e tempo ativo por blocker, sem adquirir nem liberar lock; blocker desconhecido bloqueia alegacao de suspend",
+   "estado": "desenho",
+   "evidencia": "nenhum inventario RO do rodin 7.3 nesta lane",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "wakelock-blocker-inventario",
+   "lacuna": "lista real de wakelocks/blockers e donos no 7.3",
+   "risco": "medio"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "grafo de dependencias declarado: filho suspende antes do pai e retoma depois; ciclo ou pai ausente no grafo reprova o desenho offline",
+   "estado": "desenho",
+   "evidencia": "dependencias PM entre drivers do rodin nao mapeadas em 7.3",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "device-pm-ordem-dependencias",
+   "lacuna": "grafo pai/filho e links de dependencia efetivos",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "criterio noirq: quais IRQs ficam mascaradas, quais sao wake-capable declaradas e quem as reabilita no resume-noirq; IRQ wake sem provider e orfa",
+   "estado": "quarentena",
+   "evidencia": "w6 mostrou wakeup orfao dominante na matriz PSCI/RTC; noirq 7.3 nao lido",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO+G3_OK_EXPLICITO",
+   "id": "noirq-irq-masking",
+   "lacuna": "mapa IRQ wake-capable e provider por fonte no 7.3",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "falha de resume de um driver nao pode travar thaw nem complete dos demais no desenho; erro e registrado com device e errno, sem retry cego",
+   "estado": "quarentena",
+   "evidencia": "nenhuma falha de resume observada; sem retry desenhado como seguro",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO+G3_OK_EXPLICITO",
+   "id": "resume-drivers-falha-isolada",
+   "lacuna": "politica de erro de resume por driver critico",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "parser somente-leitura de estatisticas: vazio e desconhecido, contador negativo ou chave desconhecida reprova, device de falha vazio e null",
+   "estado": "desenho",
+   "evidencia": "parser offline desta lane com exemplos sinteticos; nenhum dado do rodin",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "suspend-stats-leitura-ro",
+   "lacuna": "leitura RO real das estatisticas em lane separada autorizada",
+   "risco": "medio"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "relogios declarados: tempo suspenso conta no boottime e nao no monotonic; alarmtimer e o unico caminho desenhado para acordar por tempo, sem numero de latencia afirmado",
+   "estado": "desenho",
+   "evidencia": "comportamento de relogio no rodin 7.3 nao medido",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "relogio-boottime-alarmtimer",
+   "lacuna": "suporte a alarmtimer e RTC por tras dele em fonte 7.3",
+   "risco": "medio"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "desenho de wakealarm apenas: readback antes de qualquer uso futuro, epoch passado rejeitado no papel e escrita proibida nesta lane",
+   "estado": "quarentena",
+   "evidencia": "w6: RTC mt6685 sem driver/rtc0 provado; nenhum wakealarm escrito",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO+G3_OK_EXPLICITO",
+   "id": "wakealarm-desenho-sem-escrita",
+   "lacuna": "driver RTC, wake-cap e readback provados em fonte 7.3",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "regressao offline com logs sinteticos rotulados: sequencia fora de ordem, abort sem thaw e contador que muda devem reprovar no checker, nunca virar prova de hardware",
+   "estado": "desenho",
+   "evidencia": "fixtures sinteticas desta lane; log sintetico nao prova rodin",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "regressao-offline-log-sintetico",
+   "lacuna": "corpus de logs reais RO para calibrar a regressao",
+   "risco": "medio"
+  }
+ ],
+ "executar": false,
+ "fases_abort": [
+  "abort-noirq->resume-noirq",
+  "abort-late->resume-early",
+  "abort-devices->resume-devices",
+  "abort-freeze->thaw-processos"
+ ],
+ "fases_resume": [
+  "wake-evento",
+  "resume-noirq",
+  "resume-early",
+  "resume-devices",
+  "thaw-processos",
+  "complete"
+ ],
+ "fases_suspend": [
+  "prepare",
+  "suspend-prepare",
+  "freeze-processos",
+  "suspend-devices",
+  "suspend-late",
+  "suspend-noirq",
+  "enter-estado"
+ ],
+ "flashable": true,
+ "gates": {
+  "G1_FONTE_73": "fonte 7.3 efetiva lida offline, com fase/callback/IRQ nomeados em fonte primaria",
+  "G2_CRITERIO_DECLARADO": "criterio de sequencia/abort/corrida declarado em fonte, nao inferido de simbolo existir ou de outro SoC",
+  "G3_OK_EXPLICITO": "OK explicito do Deivison em lane separada; este checker nunca autoriza execucao",
+  "PROIBIDO_SEMPRE": "executar suspend, escrever estado/wakealarm/contador/wakelock e playback DL0 proibidos nesta lane"
+ },
+ "hw": 0,
+ "kernel": "7.3",
+ "lane": "w3-73-suspend3",
+ "medicoes": {
+  "consumo_s2idle_mw": null,
+  "latencia_resume_ms": null,
+  "latencia_suspend_ms": null,
+  "taxa_abort_pct": null
+ },
+ "nota_evidencia": "Terceira dimensao: w1 inventariou estados/fontes/gates e w6 a matriz PSCI x wakeup x RTC; aqui sequenciamento de fases, abort/rollback, freeze, corrida de contador, wakelocks, ordem device-PM, noirq, falha de resume, estatisticas RO, relogios e regressao sintetica, apenas em desenho. Nenhum numero de latencia/consumo/taxa e afirmado e log sintetico nao prova hardware no rodin 7.3.",
+ "parser_examples": [
+  {
+   "esperado": {
+    "fail": null,
+    "failed_freeze": null,
+    "failed_prepare": null,
+    "failed_resume": null,
+    "failed_resume_early": null,
+    "failed_resume_noirq": null,
+    "failed_suspend": null,
+    "failed_suspend_late": null,
+    "failed_suspend_noirq": null,
+    "last_failed_dev": null,
+    "last_failed_errno": null,
+    "last_failed_step": null,
+    "success": null
+   },
+   "id": "stats-vazio",
+   "texto": ""
+  },
+  {
+   "esperado": {
+    "fail": 0,
+    "failed_freeze": null,
+    "failed_prepare": null,
+    "failed_resume": null,
+    "failed_resume_early": null,
+    "failed_resume_noirq": null,
+    "failed_suspend": null,
+    "failed_suspend_late": null,
+    "failed_suspend_noirq": null,
+    "last_failed_dev": null,
+    "last_failed_errno": 0,
+    "last_failed_step": null,
+    "success": 0
+   },
+   "id": "stats-zeros",
+   "texto": "success=0\nfail=0\nlast_failed_dev=\nlast_failed_errno=0\n"
+  },
+  {
+   "esperado": {
+    "fail": 1,
+    "failed_freeze": 1,
+    "failed_prepare": null,
+    "failed_resume": null,
+    "failed_resume_early": null,
+    "failed_resume_noirq": null,
+    "failed_suspend": null,
+    "failed_suspend_late": null,
+    "failed_suspend_noirq": null,
+    "last_failed_dev": "exemplo-sintetico",
+    "last_failed_errno": -16,
+    "last_failed_step": 1,
+    "success": 2
+   },
+   "id": "stats-falha-freeze",
+   "texto": "success=2\nfail=1\nfailed_freeze=1\nlast_failed_dev=exemplo-sintetico\nlast_failed_errno=-16\nlast_failed_step=1\n"
+  },
+  {
+   "esperado": {
+    "fail": null,
+    "failed_freeze": null,
+    "failed_prepare": null,
+    "failed_resume": null,
+    "failed_resume_early": null,
+    "failed_resume_noirq": null,
+    "failed_suspend": null,
+    "failed_suspend_late": null,
+    "failed_suspend_noirq": null,
+    "last_failed_dev": null,
+    "last_failed_errno": null,
+    "last_failed_step": null,
+    "success": 3
+   },
+   "id": "stats-so-success",
+   "texto": "success=3\n"
+  }
+ ],
+ "proibidos_sempre": [
+  "flash",
+  "reboot",
+  "fastboot",
+  "slot-switch",
+  "ufs-write",
+  "rtcwake",
+  "write-sys-power-state",
+  "write-wakealarm",
+  "write-wakeup-count",
+  "wakelock-write",
+  "suspend-execute",
+  "dl0-playback",
+  "devmem",
+  "i2cset",
+  "modprobe"
+ ],
+ "soc": "MT6899",
+ "status": "NAO-FLASHABLE"
+}

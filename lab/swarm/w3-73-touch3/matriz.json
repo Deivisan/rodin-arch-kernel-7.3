@@ -1,0 +1,271 @@
+{
+ "authorizes": false,
+ "cenarios_obrigatorios": [
+  "header_zero_sintetico",
+  "frame_truncado_sintetico",
+  "checksum_desconhecido_sintetico",
+  "fw_ausente_sintetico",
+  "reset_preso_sintetico",
+  "suspend_durante_frame_sintetico",
+  "irq_storm_sintetico",
+  "slot_sem_up_sintetico",
+  "ack_antes_leitura_sintetico",
+  "coordenada_fora_intervalo_sintetica"
+ ],
+ "declares_fix": false,
+ "diagnosticos_obrigatorios": [
+  "irq_storm",
+  "frame_invalido",
+  "checksum_falha",
+  "reset_recuperacao",
+  "slot_sem_up",
+  "transicao_invalida",
+  "ack_antes_leitura",
+  "coordenada_fora_intervalo"
+ ],
+ "estado_geral": "NAO-FLASHABLE",
+ "executar": false,
+ "hypothesis_only": true,
+ "invariantes_obrigatorias": [
+  "sem_evento_sem_frame_valido",
+  "sem_slot_fantasma",
+  "ack_apos_leitura_completa",
+  "erro_nao_emite_evento",
+  "sem_wake_sem_fonte",
+  "sem_acao_hw",
+  "replay_deterministico"
+ ],
+ "itens": [
+  {
+   "acoes_permitidas": [],
+   "depende_de": [],
+   "estado": "desenho",
+   "evidencia": "w2-73-touch2: desenho protocolo/estados offline, NAO-FLASHABLE, sem evidencia HW 7.3 nova",
+   "gate": "so avanca sobre teto w2 DESENHO_COMPLETO_PEDIR_REVISAO_EXECUCAO_PROIBIDA; qualquer claim de HW/fix na heranca bloqueia",
+   "id": "contrato-heranca-w2"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [],
+   "estado": "quarentena",
+   "evidencia": "w1/w2-73-touch: modelo, compatible, registradores e checksum sem fonte no repo 7.3",
+   "gate": "chip/compatible/registradores/checksum so com datasheet ou DT vendor citado; proibido inferir do nome Goodix",
+   "id": "quarentena-chip-protocolo"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "contrato-heranca-w2"
+   ],
+   "estado": "desenho",
+   "evidencia": "w2 maquina-estados-init desenhada sem tempos; wave3 verifica exaustividade do modelo, nao HW",
+   "gate": "todas transicoes power/reset/fw/ready/erro/suspend enumeradas; transicao nao listada = erro fail-closed, sem tempos assertados",
+   "id": "modelo-transicoes-exaustivo"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "modelo-transicoes-exaustivo"
+   ],
+   "estado": "desenho",
+   "evidencia": "w45-66-touch17: header zero + storm nao separa causas; invariante impede transformar incerteza em evento",
+   "gate": "invariantes obrigatorias provadas no modelo: sem evento sem frame valido, sem slot fantasma, ack apos leitura, erro nao emite evento",
+   "id": "invariantes-fail-closed"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "invariantes-fail-closed",
+    "quarentena-chip-protocolo"
+   ],
+   "estado": "desenho",
+   "evidencia": "cenarios alternativos nao eliminados em w45-66-touch17 viram casos sinteticos, nunca injecao em HW",
+   "gate": "cenarios obrigatorios so sinteticos: header zero, truncado, checksum desconhecido, fw ausente, reset preso, suspend durante frame",
+   "id": "injecao-falhas-sinteticas"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "injecao-falhas-sinteticas"
+   ],
+   "estado": "desenho",
+   "evidencia": "parser sintetico w2 sem frame real; determinismo e requisito novo da wave3",
+   "gate": "fuzz offline deterministico com corpus sintetico versionado; seed/corpus registrados, resultado reproduzivel, zero SPI real",
+   "id": "fuzz-frame-deterministico"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "fuzz-frame-deterministico"
+   ],
+   "estado": "desenho",
+   "evidencia": "nenhum trace real consta nas fontes; replay so prova o modelo offline",
+   "gate": "replay de trace sintetico idempotente: mesma entrada, mesma saida e mesmos diagnosticos; trace real proibido",
+   "id": "replay-trace-sintetico"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "replay-trace-sintetico",
+    "invariantes-fail-closed"
+   ],
+   "estado": "desenho",
+   "evidencia": "slots w2 desenhados sem frame real; ABI generica nao prova suporte do chip",
+   "gate": "contrato ABS_MT generico: tracking-id encerra com -1, SYN_REPORT fecha frame, cancel nao vira up fantasma; max_slots nulo sem fonte",
+   "id": "contrato-evdev-abs-mt"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "contrato-evdev-abs-mt"
+   ],
+   "estado": "desenho",
+   "evidencia": "sem frame real campos nao observaveis (w2 pressao-area-contato)",
+   "gate": "pressao/area ausentes sao omitidas, nunca preenchidas com constante; presente so se campo sintetico existir",
+   "id": "pressao-area-omitida"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "contrato-evdev-abs-mt",
+    "pressao-area-omitida"
+   ],
+   "estado": "desenho",
+   "evidencia": "nenhum limiar de palm consta nas fontes (w2)",
+   "gate": "palm como propriedades testaveis offline (monotonia/nao-supressao de slot valido); limiar numerico nulo ate fonte/calibracao",
+   "id": "palm-politica-propriedades"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "modelo-transicoes-exaustivo",
+    "replay-trace-sintetico"
+   ],
+   "estado": "desenho",
+   "evidencia": "ack errado e cenario nao eliminado em w45-66-touch17; IRQ ~135/s + GPIO9 low",
+   "gate": "ack nunca antes da leitura completa; coalescing nao perde up/cancel nem duplica down; janela numerica nula",
+   "id": "ack-coalescing-propriedades"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "ack-coalescing-propriedades"
+   ],
+   "estado": "desenho",
+   "evidencia": "storm ~135/s nao separa raw forcado de fw/config ausente (w45-66-touch17)",
+   "gate": "storm sintetico gera backoff+diagnostico sem habilitar IRQ HW; limiar/intervalo numericos nulos a calibrar com fonte",
+   "id": "storm-backoff-modelo"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "storm-backoff-modelo",
+    "modelo-transicoes-exaustivo"
+   ],
+   "estado": "desenho",
+   "evidencia": "reset preso segue cenario alternativo nao eliminado (w45-66-touch17)",
+   "gate": "recuperacao desenhada com teto de tentativas como parametro nulo e estado terminal de erro; sem reset real",
+   "id": "recuperacao-esd-limite"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "modelo-transicoes-exaustivo"
+   ],
+   "estado": "desenho",
+   "evidencia": "fw/config ausente compativel com header zero (w45-66-touch17, w2)",
+   "gate": "ordem fw/config do recibo 6.6 verificada como pre-condicao logica com rollback desenhado; nenhum carregamento em HW",
+   "id": "fw-config-ordem-verificacao"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "modelo-transicoes-exaustivo"
+   ],
+   "estado": "quarentena",
+   "evidencia": "chip em quarentena desde w1; gesto nao assertavel (w2)",
+   "gate": "gesto/wake so com fonte do chip/DT; proibido prometer double-tap-to-wake ou habilitar wake HW",
+   "id": "gesto-wake-quarentena"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [],
+   "estado": "quarentena",
+   "evidencia": "nenhuma fonte lida menciona stylus no touch do rodin (w2)",
+   "gate": "stylus so sai da quarentena com fonte explicita de suporte no rodin; sem eixo/pressao de caneta assertados",
+   "id": "stylus-quarentena"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "recuperacao-esd-limite",
+    "fw-config-ordem-verificacao",
+    "gesto-wake-quarentena"
+   ],
+   "estado": "desenho",
+   "evidencia": "suspend/resume dependia de irq/fw/gesto em w1/w2, sem evidencia 7.3 nova",
+   "gate": "intercalacoes suspend/resume x frame/ack/storm enumeradas no modelo; wake so se gesto sair da quarentena",
+   "id": "suspend-resume-intercalacao"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "storm-backoff-modelo",
+    "recuperacao-esd-limite"
+   ],
+   "estado": "desenho",
+   "evidencia": "diagnosticos w2 irq_storm/frame_invalido/checksum_falha/reset_recuperacao/slot_sem_up mantidos e estendidos",
+   "gate": "diagnosticos obrigatorios contaveis offline sem log de HW; cada cenario sintetico mapeia a um diagnostico",
+   "id": "diagnostico-telemetria-offline"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "fuzz-frame-deterministico",
+    "replay-trace-sintetico",
+    "diagnostico-telemetria-offline"
+   ],
+   "estado": "desenho",
+   "evidencia": "wave3 nao executa HW; corpus e a unica evidencia reproduzivel admitida",
+   "gate": "corpus sintetico versionado com hash/seed registrados no plano futuro; regressao = diferenca de saida bloqueia revisao",
+   "id": "regressao-corpus-versionado"
+  }
+ ],
+ "kernel": "7.3",
+ "lane": "w3-73-touch3",
+ "nota": "Wave3 sobre w2-73-touch2: modelo exaustivo, invariantes, injecao/fuzz/replay sinteticos deterministicos, contrato evdev, propriedades ack/storm/suspend. Chip/protocolo/checksum/gesto/stylus em quarentena. Evidencia herdada w45-66-touch17: IRQ ~135/s + header SPI zero + GPIO9 low nao separa raw forcado de fw/config ausente.",
+ "proibidos_sempre": [
+  "flash_reboot_ufs",
+  "escrita_spi_real",
+  "raw_forcado",
+  "declarar_fix",
+  "habilitar_irq_hw",
+  "carregar_firmware_hw",
+  "reset_real_hw",
+  "injetar_falha_hw",
+  "habilitar_wake_hw",
+  "usar_trace_real"
+ ],
+ "sequencia_topologica": [
+  "contrato-heranca-w2",
+  "quarentena-chip-protocolo",
+  "modelo-transicoes-exaustivo",
+  "invariantes-fail-closed",
+  "injecao-falhas-sinteticas",
+  "fuzz-frame-deterministico",
+  "replay-trace-sintetico",
+  "contrato-evdev-abs-mt",
+  "pressao-area-omitida",
+  "palm-politica-propriedades",
+  "ack-coalescing-propriedades",
+  "storm-backoff-modelo",
+  "recuperacao-esd-limite",
+  "fw-config-ordem-verificacao",
+  "gesto-wake-quarentena",
+  "stylus-quarentena",
+  "suspend-resume-intercalacao",
+  "diagnostico-telemetria-offline",
+  "regressao-corpus-versionado"
+ ],
+ "subsistema": "touch Goodix SPI (rodin/MT6899) - verificacao offline por propriedades/injecao sintetica"
+}

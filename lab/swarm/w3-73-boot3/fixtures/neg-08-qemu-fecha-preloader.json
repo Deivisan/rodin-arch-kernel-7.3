@@ -1,0 +1,15 @@
+{
+  "expect": "E_QEMU_KIND_GATE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        3,
+        "kind"
+      ],
+      "qemu"
+    ]
+  ],
+  "delete": []
+}

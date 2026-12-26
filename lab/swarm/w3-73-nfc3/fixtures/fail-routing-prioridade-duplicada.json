@@ -1,0 +1,113 @@
+{
+ "lane": "w3-73-nfc3",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "session": {
+  "steps": [
+   {
+    "phase": "core-reset",
+    "timeout_ms": 500
+   },
+   {
+    "phase": "core-init",
+    "timeout_ms": 1000
+   },
+   {
+    "phase": "config-set",
+    "timeout_ms": 500
+   },
+   {
+    "phase": "routing-set",
+    "timeout_ms": 500
+   },
+   {
+    "phase": "rf-discover",
+    "timeout_ms": 5000
+   },
+   {
+    "phase": "rf-activate",
+    "timeout_ms": 1000
+   },
+   {
+    "phase": "data-exchange",
+    "timeout_ms": 3000
+   },
+   {
+    "phase": "rf-deactivate",
+    "timeout_ms": 500
+   },
+   {
+    "phase": "idle",
+    "timeout_ms": 100
+   }
+  ],
+  "discovery": [
+   {
+    "tech": "nfc-a",
+    "mode": "poll",
+    "bitrate_kbps": 106
+   },
+   {
+    "tech": "nfc-b",
+    "mode": "poll",
+    "bitrate_kbps": 212
+   },
+   {
+    "tech": "nfc-a",
+    "mode": "listen",
+    "bitrate_kbps": 106
+   },
+   {
+    "tech": "nfc-f",
+    "mode": "listen",
+    "bitrate_kbps": 212
+   }
+  ],
+  "routing": [
+   {
+    "kind": "protocol",
+    "value": "iso-dep",
+    "destination": "host",
+    "priority": 10
+   },
+   {
+    "kind": "technology",
+    "value": "nfc-a",
+    "destination": "ese",
+    "priority": 10
+   },
+   {
+    "kind": "aid",
+    "value": "A0000000041010",
+    "destination": "ese",
+    "priority": 5
+   }
+  ],
+  "power_states": {
+   "screen-off": {
+    "discovery": false,
+    "listen_routing": "ese"
+   },
+   "screen-on-locked": {
+    "discovery": false,
+    "listen_routing": "ese"
+   },
+   "screen-on-unlocked": {
+    "discovery": true,
+    "listen_routing": "ese"
+   }
+  },
+  "rf_interfaces": [
+   {
+    "name": "frame",
+    "max_payload_bytes": 512
+   },
+   {
+    "name": "iso-dep",
+    "max_payload_bytes": 1024
+   }
+  ]
+ }
+}

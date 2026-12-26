@@ -1,0 +1,270 @@
+{
+  "esperado": "FAIL",
+  "manifesto": {
+    "authorizes_flash": false,
+    "claimed_verdict": "NAO-FLASHABLE",
+    "coexistence": {
+      "arbitration": "unknown",
+      "bt_driver": "bt_drv_6899",
+      "evidence": null,
+      "shared_antenna": "unknown",
+      "status": "unknown"
+    },
+    "device": "rodin",
+    "executes_hardware": false,
+    "flashable": false,
+    "forbidden_actions": [
+      "flash",
+      "reboot",
+      "ufs-write",
+      "gpt-write",
+      "dl0-playback",
+      "rf-on",
+      "firmware-load",
+      "scan",
+      "connect"
+    ],
+    "gates": [
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w3-73-wifi3.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G0",
+        "name": "lifecycle-inventory",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": null,
+        "id": "G1",
+        "name": "state-machine",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G2",
+        "name": "coexistence-power",
+        "status": "blocked"
+      },
+      {
+        "evidence": null,
+        "id": "G3",
+        "name": "regulatory-interface",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G4",
+        "name": "recovery-observability",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G5",
+        "name": "flash-authorization",
+        "status": "blocked"
+      }
+    ],
+    "interfaces": [
+      {
+        "mode": "managed",
+        "name": "wlan0",
+        "role": "station",
+        "status": "unknown"
+      },
+      {
+        "mode": "ap",
+        "name": "wlan1",
+        "role": "ap",
+        "status": "unknown"
+      },
+      {
+        "mode": "monitor",
+        "name": "mon0",
+        "role": "monitor",
+        "status": "unknown"
+      },
+      {
+        "mode": "p2p",
+        "name": "p2p0",
+        "role": "p2p",
+        "status": "unknown"
+      }
+    ],
+    "kernel_target": "7.3",
+    "lane": "w3-73-wifi3",
+    "lifecycle": {
+      "current_state": "rfkill-blocked",
+      "evidence": null,
+      "transitions": [
+        {
+          "from": "absent",
+          "guard": "closure-complete",
+          "to": "probed-off",
+          "trigger": "probe"
+        },
+        {
+          "from": "probed-off",
+          "guard": "none",
+          "to": "rfkill-blocked",
+          "trigger": "rfkill-block"
+        },
+        {
+          "from": "rfkill-blocked",
+          "guard": "regdb-signed",
+          "to": "idle-down",
+          "trigger": "rfkill-unblock"
+        },
+        {
+          "from": "idle-down",
+          "guard": "lbat-ok",
+          "to": "idle-up",
+          "trigger": "interface-up"
+        },
+        {
+          "from": "idle-up",
+          "guard": "regdb-signed",
+          "to": "scanning",
+          "trigger": "scan-request"
+        },
+        {
+          "from": "scanning",
+          "guard": "none",
+          "to": "idle-up",
+          "trigger": "scan-complete"
+        },
+        {
+          "from": "idle-up",
+          "guard": "regdb-signed",
+          "to": "associating",
+          "trigger": "connect-request"
+        },
+        {
+          "from": "associating",
+          "guard": "none",
+          "to": "connected",
+          "trigger": "assoc-success"
+        },
+        {
+          "from": "associating",
+          "guard": "none",
+          "to": "idle-up",
+          "trigger": "assoc-fail"
+        },
+        {
+          "from": "connected",
+          "guard": "none",
+          "to": "idle-up",
+          "trigger": "disconnect"
+        },
+        {
+          "from": "idle-up",
+          "guard": "none",
+          "to": "idle-down",
+          "trigger": "interface-down"
+        },
+        {
+          "from": "idle-down",
+          "guard": "none",
+          "to": "suspended",
+          "trigger": "suspend"
+        },
+        {
+          "from": "connected",
+          "guard": "wowlan-decided",
+          "to": "suspended",
+          "trigger": "suspend"
+        },
+        {
+          "from": "suspended",
+          "guard": "none",
+          "to": "idle-down",
+          "trigger": "resume"
+        },
+        {
+          "from": "idle-up",
+          "guard": "none",
+          "to": "recovering",
+          "trigger": "fw-crash"
+        },
+        {
+          "from": "connected",
+          "guard": "none",
+          "to": "recovering",
+          "trigger": "fw-crash"
+        },
+        {
+          "from": "recovering",
+          "guard": "closure-complete",
+          "to": "idle-down",
+          "trigger": "recovery-ok"
+        },
+        {
+          "from": "recovering",
+          "guard": "none",
+          "to": "failed-closed",
+          "trigger": "recovery-fail"
+        },
+        {
+          "from": "failed-closed",
+          "guard": "none",
+          "to": "absent",
+          "trigger": "remove"
+        },
+        {
+          "from": "probed-off",
+          "guard": "none",
+          "to": "absent",
+          "trigger": "remove"
+        },
+        {
+          "from": "idle-down",
+          "guard": "none",
+          "to": "absent",
+          "trigger": "remove"
+        }
+      ]
+    },
+    "observability": {
+      "log_level": "unknown",
+      "redact_mac": true,
+      "redact_psk": true,
+      "redact_ssid": true
+    },
+    "power": {
+      "evidence": null,
+      "runtime_pm": "unknown",
+      "suspend_policy": "keep-connected-wowlan",
+      "wake_sources": [
+        "magic-packet"
+      ],
+      "wowlan": "enabled-design"
+    },
+    "prerequisite": {
+      "closure_status": "blocked-core",
+      "evidence": null,
+      "lane": "w2-73-wifi2"
+    },
+    "recovery": {
+      "coredump": "unknown",
+      "evidence": null,
+      "fw_crash_action": "undecided",
+      "max_attempts": null,
+      "status": "unknown"
+    },
+    "regulatory": {
+      "country_status": "unknown",
+      "dfs": "unknown",
+      "evidence": null,
+      "mac_randomization": "unknown"
+    },
+    "score": {
+      "hw_percent": 0,
+      "offline_percent": 20
+    },
+    "soc": "mt6899"
+  },
+  "nome": "fail-wowlan-sem-g2"
+}

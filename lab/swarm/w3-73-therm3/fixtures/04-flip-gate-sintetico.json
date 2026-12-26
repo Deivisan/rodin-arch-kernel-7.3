@@ -1,0 +1,70 @@
+{
+  "schema": "w3-73-therm3/v2",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "flashable": false,
+  "authorizes_flip": false,
+  "synthetic": false,
+  "mode": "atual",
+  "offline": {
+    "lvts_status": "okay",
+    "cooling_maps": 0,
+    "polling_delay_ms": 1000,
+    "passive_delay_ms": 250,
+    "zonas": [
+      {
+        "nome": "cpu-thermal",
+        "canal": 0,
+        "status": "okay",
+        "crit_mc": 125000,
+        "crit_histerese_mc": 2000,
+        "crit_origem": "placeholder"
+      },
+      {
+        "nome": "gpu-thermal",
+        "canal": 1,
+        "status": "okay",
+        "crit_mc": 125000,
+        "crit_histerese_mc": 2000,
+        "crit_origem": "placeholder"
+      }
+    ]
+  },
+  "vivo": {
+    "zonas_total": 57,
+    "zonas_registradas": 17,
+    "ausentes_lvts": 29,
+    "ausentes_vtskin": 11,
+    "crit_mc": 119000,
+    "cooling_maps": 0,
+    "polling_delay_ms": 0,
+    "passive_delay_ms": 0
+  },
+  "decisao": {
+    "flip": true,
+    "crit_adotado_mc": 119000
+  },
+  "gate": {
+    "canal_lvts_verificado": {
+      "ok": true,
+      "evidencia": "fixture sintetica, sem hardware"
+    },
+    "critico_conferido_vivo": {
+      "ok": true,
+      "evidencia": "fixture sintetica, sem hardware"
+    },
+    "cooling_registrado": {
+      "ok": true,
+      "evidencia": "fixture sintetica, sem hardware"
+    },
+    "polling_medido": {
+      "ok": true,
+      "evidencia": "fixture sintetica, sem hardware"
+    },
+    "ok_explicito_dono": {
+      "ok": true,
+      "evidencia": "fixture sintetica, sem hardware"
+    }
+  }
+}

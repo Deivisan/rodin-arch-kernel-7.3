@@ -1,0 +1,259 @@
+{
+  "actions": [
+    {
+      "pinned": false,
+      "uses": "actions/checkout@v4"
+    }
+  ],
+  "authorizes_flash": false,
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w3-73-ci3.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w3-73-ci3.md",
+          "sha256": null
+        }
+      ],
+      "id": "G1",
+      "name": "matrix-timeouts",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "fail-closed",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "permissions-pinning",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "qemu-smoke-real",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "jobs": [
+    {
+      "command_kind": "py-compile-unittest",
+      "fail_closed": false,
+      "id": "python",
+      "masking": "or-true",
+      "requires_network": false,
+      "timeout_minutes": 5,
+      "workflow": "mini-build"
+    },
+    {
+      "command_kind": "bash-n",
+      "fail_closed": true,
+      "id": "shell",
+      "masking": "none",
+      "requires_network": false,
+      "timeout_minutes": 5,
+      "workflow": "mini-build"
+    },
+    {
+      "command_kind": "dtc-compile",
+      "fail_closed": false,
+      "id": "dtc",
+      "masking": "or-true",
+      "requires_network": true,
+      "timeout_minutes": 5,
+      "workflow": "mini-build"
+    },
+    {
+      "command_kind": "grep-nao-flashable",
+      "fail_closed": true,
+      "id": "docs",
+      "masking": "none",
+      "requires_network": false,
+      "timeout_minutes": 5,
+      "workflow": "mini-build"
+    },
+    {
+      "command_kind": "qemu-virt-smoke",
+      "fail_closed": false,
+      "id": "qemu",
+      "masking": "or-true",
+      "requires_network": true,
+      "timeout_minutes": 3,
+      "workflow": "qemu-smoke"
+    }
+  ],
+  "kernel_target": "7.3",
+  "lane": "w3-73-ci3",
+  "permissions_status": "absent-default",
+  "qemu": {
+    "kernel": "none-dev-null",
+    "machine": "virt",
+    "timeout_seconds": 60
+  },
+  "score": {
+    "hw_percent": 0,
+    "offline_percent": 43
+  },
+  "vectors": [
+    {
+      "current": "open",
+      "gate": "G2",
+      "id": "masking-or-true",
+      "proposed": "closed"
+    },
+    {
+      "current": "open",
+      "gate": "G2",
+      "id": "masking-semicolon-success",
+      "proposed": "closed"
+    },
+    {
+      "current": "open",
+      "gate": "G2",
+      "id": "vacuous-empty-check",
+      "proposed": "closed"
+    },
+    {
+      "current": "open",
+      "gate": "G2",
+      "id": "case-no-default",
+      "proposed": "closed"
+    },
+    {
+      "current": "closed",
+      "gate": "G2",
+      "id": "continue-on-error",
+      "proposed": "closed"
+    },
+    {
+      "current": "closed",
+      "gate": "G2",
+      "id": "job-if-skip-or-always",
+      "proposed": "closed"
+    },
+    {
+      "current": "open",
+      "gate": "G2",
+      "id": "self-hosted-or-floating-runner",
+      "proposed": "closed"
+    },
+    {
+      "current": "closed",
+      "gate": "G2",
+      "id": "custom-shell",
+      "proposed": "closed"
+    },
+    {
+      "current": "closed",
+      "gate": "G2",
+      "id": "credential-or-event-injection",
+      "proposed": "closed"
+    },
+    {
+      "current": "open",
+      "gate": "G2",
+      "id": "network-install-sudo",
+      "proposed": "closed"
+    },
+    {
+      "current": "closed",
+      "gate": "G2",
+      "id": "duplicate-yaml-keys",
+      "proposed": "closed"
+    },
+    {
+      "current": "closed",
+      "gate": "G2",
+      "id": "background-or-trap-masking",
+      "proposed": "closed"
+    },
+    {
+      "current": "closed",
+      "gate": "G2",
+      "id": "dangerous-trigger",
+      "proposed": "closed"
+    },
+    {
+      "current": "closed",
+      "gate": "G2",
+      "id": "uses-outside-allowlist",
+      "proposed": "closed"
+    },
+    {
+      "current": "open",
+      "gate": "G3",
+      "id": "unpinned-action",
+      "proposed": "open"
+    },
+    {
+      "current": "closed",
+      "gate": "G3",
+      "id": "permissions-absent-or-write",
+      "proposed": "closed"
+    },
+    {
+      "current": "open",
+      "gate": "G3",
+      "id": "persist-credentials-default",
+      "proposed": "closed"
+    },
+    {
+      "current": "open",
+      "gate": "G4",
+      "id": "qemu-dev-null-no-marker",
+      "proposed": "open"
+    }
+  ],
+  "workflows": [
+    {
+      "name": "mini-build",
+      "path": ".github/workflows/mini-build.yml",
+      "triggers": [
+        "push",
+        "pull_request",
+        "workflow_dispatch"
+      ]
+    },
+    {
+      "name": "qemu-smoke",
+      "path": ".github/workflows/qemu-smoke.yml",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ]
+    }
+  ]
+}

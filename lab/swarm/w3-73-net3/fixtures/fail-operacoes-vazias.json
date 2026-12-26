@@ -1,0 +1,97 @@
+{
+  "name": "fail-operacoes-vazias",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w3-73-net3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_network_change": false,
+    "executes_hardware": false,
+    "synthetic": true,
+    "verdict": "NAO-FLASHABLE",
+    "hw_percent": 0,
+    "design_percent": 50,
+    "domains": [
+      {
+        "domain": "routing_policy",
+        "state": "designed",
+        "blocker": null
+      },
+      {
+        "domain": "firewall_nft",
+        "state": "designed",
+        "blocker": null
+      },
+      {
+        "domain": "bpf_netd",
+        "state": "blocked",
+        "blocker": "bpf-nao-carregado"
+      },
+      {
+        "domain": "dns_resolver",
+        "state": "designed",
+        "blocker": null
+      },
+      {
+        "domain": "vpn_tun",
+        "state": "blocked",
+        "blocker": "sem-evidencia-hw"
+      },
+      {
+        "domain": "tethering_offload",
+        "state": "absent",
+        "blocker": "netd-nao-portado"
+      },
+      {
+        "domain": "ipv6_clat",
+        "state": "designed",
+        "blocker": null
+      },
+      {
+        "domain": "conntrack_qos",
+        "state": "blocked",
+        "blocker": "sem-validacao-offline"
+      }
+    ],
+    "operations": [],
+    "gates": [
+      {
+        "gate": "G0",
+        "state": "pass",
+        "evidence": {
+          "path": "lab/swarm/w3-73-net3/matrix.py",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rc": 0
+        }
+      },
+      {
+        "gate": "G1",
+        "state": "pass",
+        "evidence": {
+          "path": "docs/swarm/w3-73-net3.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rc": 0
+        }
+      },
+      {
+        "gate": "G2",
+        "state": "blocked",
+        "evidence": null
+      },
+      {
+        "gate": "G3",
+        "state": "pending",
+        "evidence": null
+      },
+      {
+        "gate": "G4",
+        "state": "pending",
+        "evidence": null
+      }
+    ]
+  }
+}

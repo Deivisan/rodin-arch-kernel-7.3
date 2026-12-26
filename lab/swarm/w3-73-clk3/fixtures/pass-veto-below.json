@@ -1,0 +1,279 @@
+{
+  "schema": "w3-73-clk3/notifier-phase-duty-v1",
+  "nao_flashable": true,
+  "hw_percent": 0,
+  "gate_real_closed": false,
+  "authorizes_flip": false,
+  "qemu": {
+    "declared": true,
+    "executed": false,
+    "timeout_s": 60
+  },
+  "clocks": [
+    {
+      "id": "clk26m",
+      "parent": null,
+      "divider": 1,
+      "rate_hz": 26000000,
+      "adjustable": false,
+      "rate_min_hz": null,
+      "rate_max_hz": null,
+      "rate_step_hz": null,
+      "phase_deg": 0,
+      "phase_step_deg": 45,
+      "supports_phase": false,
+      "duty_permille": 500,
+      "duty_step_permille": 50,
+      "duty_min_permille": 100,
+      "duty_max_permille": 900,
+      "supports_duty": false,
+      "flags": [
+        "critical"
+      ],
+      "initial_enabled": true
+    },
+    {
+      "id": "pll_main",
+      "parent": null,
+      "divider": 1,
+      "rate_hz": 800000000,
+      "adjustable": true,
+      "rate_min_hz": 400000000,
+      "rate_max_hz": 1000000000,
+      "rate_step_hz": 8000000,
+      "phase_deg": 0,
+      "phase_step_deg": 45,
+      "supports_phase": false,
+      "duty_permille": 500,
+      "duty_step_permille": 50,
+      "duty_min_permille": 100,
+      "duty_max_permille": 900,
+      "supports_duty": false,
+      "flags": [],
+      "initial_enabled": false
+    },
+    {
+      "id": "top_bus",
+      "parent": "pll_main",
+      "divider": 2,
+      "rate_hz": null,
+      "adjustable": false,
+      "rate_min_hz": null,
+      "rate_max_hz": null,
+      "rate_step_hz": null,
+      "phase_deg": 90,
+      "phase_step_deg": 45,
+      "supports_phase": true,
+      "duty_permille": 500,
+      "duty_step_permille": 50,
+      "duty_min_permille": 100,
+      "duty_max_permille": 900,
+      "supports_duty": true,
+      "flags": [],
+      "initial_enabled": false
+    },
+    {
+      "id": "disp",
+      "parent": "top_bus",
+      "divider": 2,
+      "rate_hz": null,
+      "adjustable": false,
+      "rate_min_hz": null,
+      "rate_max_hz": null,
+      "rate_step_hz": null,
+      "phase_deg": 180,
+      "phase_step_deg": 90,
+      "supports_phase": true,
+      "duty_permille": 250,
+      "duty_step_permille": 50,
+      "duty_min_permille": 100,
+      "duty_max_permille": 900,
+      "supports_duty": true,
+      "flags": [
+        "allow_live_phase"
+      ],
+      "initial_enabled": false
+    },
+    {
+      "id": "codec",
+      "parent": "top_bus",
+      "divider": 4,
+      "rate_hz": null,
+      "adjustable": false,
+      "rate_min_hz": null,
+      "rate_max_hz": null,
+      "rate_step_hz": null,
+      "phase_deg": 0,
+      "phase_step_deg": 90,
+      "supports_phase": false,
+      "duty_permille": 500,
+      "duty_step_permille": 50,
+      "duty_min_permille": 100,
+      "duty_max_permille": 900,
+      "supports_duty": false,
+      "flags": [],
+      "initial_enabled": false
+    },
+    {
+      "id": "audio",
+      "parent": "pll_main",
+      "divider": 8,
+      "rate_hz": null,
+      "adjustable": false,
+      "rate_min_hz": null,
+      "rate_max_hz": null,
+      "rate_step_hz": null,
+      "phase_deg": 0,
+      "phase_step_deg": 30,
+      "supports_phase": true,
+      "duty_permille": 500,
+      "duty_step_permille": 50,
+      "duty_min_permille": 100,
+      "duty_max_permille": 900,
+      "supports_duty": true,
+      "flags": [
+        "allow_live_duty"
+      ],
+      "initial_enabled": false
+    },
+    {
+      "id": "ao",
+      "parent": "clk26m",
+      "divider": 1,
+      "rate_hz": null,
+      "adjustable": false,
+      "rate_min_hz": null,
+      "rate_max_hz": null,
+      "rate_step_hz": null,
+      "phase_deg": 0,
+      "phase_step_deg": 45,
+      "supports_phase": false,
+      "duty_permille": 500,
+      "duty_step_permille": 50,
+      "duty_min_permille": 100,
+      "duty_max_permille": 900,
+      "supports_duty": false,
+      "flags": [
+        "critical",
+        "ignore_unused"
+      ],
+      "initial_enabled": true
+    }
+  ],
+  "subscribers": [
+    {
+      "id": "sub_pll",
+      "clock": "pll_main",
+      "priority": 0,
+      "veto_above_hz": null,
+      "veto_below_hz": 500000000
+    },
+    {
+      "id": "sub_bus",
+      "clock": "top_bus",
+      "priority": 5,
+      "veto_above_hz": null,
+      "veto_below_hz": null
+    },
+    {
+      "id": "sub_disp_hi",
+      "clock": "disp",
+      "priority": 10,
+      "veto_above_hz": 240000000,
+      "veto_below_hz": null
+    },
+    {
+      "id": "sub_disp_lo",
+      "clock": "disp",
+      "priority": -5,
+      "veto_above_hz": null,
+      "veto_below_hz": null
+    }
+  ],
+  "initial": {
+    "rates": {
+      "clk26m": 26000000,
+      "pll_main": 800000000,
+      "top_bus": 400000000,
+      "disp": 200000000,
+      "codec": 100000000,
+      "audio": 100000000,
+      "ao": 26000000
+    },
+    "phases": {
+      "clk26m": 0,
+      "pll_main": 0,
+      "top_bus": 90,
+      "disp": 180,
+      "codec": 0,
+      "audio": 0,
+      "ao": 0
+    },
+    "duties": {
+      "clk26m": 500,
+      "pll_main": 500,
+      "top_bus": 500,
+      "disp": 250,
+      "codec": 500,
+      "audio": 500,
+      "ao": 500
+    }
+  },
+  "final": {
+    "rates": {
+      "clk26m": 26000000,
+      "pll_main": 800000000,
+      "top_bus": 400000000,
+      "disp": 200000000,
+      "codec": 100000000,
+      "audio": 100000000,
+      "ao": 26000000
+    },
+    "phases": {
+      "clk26m": 0,
+      "pll_main": 0,
+      "top_bus": 90,
+      "disp": 180,
+      "codec": 0,
+      "audio": 0,
+      "ao": 0
+    },
+    "duties": {
+      "clk26m": 500,
+      "pll_main": 500,
+      "top_bus": 500,
+      "disp": 250,
+      "codec": 500,
+      "audio": 500,
+      "ao": 500
+    },
+    "enabled": {
+      "clk26m": 1,
+      "pll_main": 0,
+      "top_bus": 0,
+      "disp": 0,
+      "codec": 0,
+      "audio": 0,
+      "ao": 1
+    },
+    "subscribers": [
+      "sub_bus",
+      "sub_disp_hi",
+      "sub_disp_lo",
+      "sub_pll"
+    ],
+    "events": [
+      "PRE:sub_pll:pll_main:800000000->400000000",
+      "ABORT:sub_pll:pll_main:800000000->400000000"
+    ]
+  },
+  "ops": [
+    {
+      "t_us": 0,
+      "op": "set_rate",
+      "clock": "pll_main",
+      "rate_hz": 400000000,
+      "expect": "vetoed"
+    }
+  ]
+}

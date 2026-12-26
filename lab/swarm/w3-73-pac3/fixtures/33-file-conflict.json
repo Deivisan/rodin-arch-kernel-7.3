@@ -1,0 +1,115 @@
+{
+  "caso": "33-file-conflict",
+  "entrada": {
+    "authorizes_flash": false,
+    "config_files": [
+      {
+        "estado": "inalterado",
+        "merge_pendente": false,
+        "path": "/etc/mkinitcpio.conf"
+      },
+      {
+        "estado": "pacnew-declarado",
+        "merge_pendente": false,
+        "path": "/etc/mkinitcpio.d/linux-rodin.preset"
+      }
+    ],
+    "espaco": {
+      "livre_mib": 8192,
+      "necessario_mib": 1024
+    },
+    "executar": false,
+    "gate_real_closed": true,
+    "hw_percent": 0,
+    "kernel_guard": {
+      "altera_boot_entry": false,
+      "preset_presente": true,
+      "regenera_initramfs_declarado": true,
+      "remove_modulos_rodando": false,
+      "versao_alvo": "7.3.1-1",
+      "versao_rodando": "6.6.166-1"
+    },
+    "nao_flashable": true,
+    "operacao": "auditar",
+    "rollback": {
+      "cache_anterior_presente": true,
+      "cache_anterior_sha256": "61684672c666bd5975fdbe97a4ed607f652de2e646fdcc88d1509a1911c3f3dd",
+      "downgrade_exige_cache": true,
+      "pacotes_no_cache": 4
+    },
+    "schema": "w3-73-pac3/transacao-v1",
+    "sistema": {
+      "arch": "aarch64",
+      "check_space": true,
+      "criticos_instalados": [
+        "coreutils",
+        "kmod",
+        "mkinitcpio"
+      ],
+      "db_lock_presente": false,
+      "hold_pkg": [
+        "glibc",
+        "pacman"
+      ],
+      "ignore_pkg": [],
+      "keyring_idade_dias": 30,
+      "keyring_revogacoes_pendentes": 0,
+      "local_file_siglevel": "Optional",
+      "pacman_conf_sha256": "3c05a1ec6ed9c96b8369204774035447e23c8955e08e6968b5e3da6b8de774ee",
+      "partial_upgrade": false,
+      "siglevel": "Required DatabaseOptional"
+    },
+    "transacao": {
+      "alvos": [
+        {
+          "assinatura": "valida",
+          "pkgname": "linux-rodin",
+          "repo": "rodin-local-declarado",
+          "sha256": "ebee53ba96fab7db111f444fddda506777a7f3813b9d875c94e4af4f04c26b62",
+          "tamanho_kib": 81920,
+          "versao_alvo": "7.3.1-1",
+          "versao_atual": "6.6.166-1"
+        },
+        {
+          "assinatura": "valida",
+          "pkgname": "linux-rodin-headers",
+          "repo": "rodin-local-declarado",
+          "sha256": "864abb7c40543c441a4ff75eb533414762aefb19c4ffe4b3bb30b25f60073519",
+          "tamanho_kib": 16384,
+          "versao_alvo": "7.3.1-1",
+          "versao_atual": "6.6.166-1"
+        }
+      ],
+      "conflitos_nao_resolvidos": [],
+      "dependencias_resolvidas": true,
+      "file_conflicts": [
+        "/boot/vmlinuz-linux-rodin"
+      ],
+      "hooks": [
+        {
+          "dispara_em": [
+            "Upgrade",
+            "Remove"
+          ],
+          "fase": "pre",
+          "nome": "60-mkinitcpio-remove.hook",
+          "ordem": 60
+        },
+        {
+          "dispara_em": [
+            "Install",
+            "Upgrade"
+          ],
+          "fase": "post",
+          "nome": "90-mkinitcpio-install.hook",
+          "ordem": 90
+        }
+      ],
+      "tipo": "upgrade-declarado"
+    }
+  },
+  "esperado": {
+    "codigo": "file_conflicts",
+    "rc": 1
+  }
+}

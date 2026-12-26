@@ -1,0 +1,15 @@
+{
+  "expect": "E_BENCH_KIND_GATE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        12,
+        "kind"
+      ],
+      "bench_ro"
+    ]
+  ],
+  "delete": []
+}

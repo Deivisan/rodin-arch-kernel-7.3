@@ -1,0 +1,14 @@
+{
+  "expect": "E_TIMING_TYPE",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "timing_ms",
+        "X1"
+      ],
+      true
+    ]
+  ],
+  "delete": []
+}

@@ -1,0 +1,58 @@
+{
+  "name": "pass-janela-minima",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w3-73-modem3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_reset": false,
+    "authorizes_power": false,
+    "synthetic": true,
+    "window": {
+      "duration_s": 10,
+      "interval_s": 10,
+      "max_samples": 1
+    },
+    "sources": [
+      {
+        "name": "md_state",
+        "kind": "sysfs_state",
+        "access": "metadata_only"
+      }
+    ],
+    "counters": [
+      {
+        "name": "md_ready_transitions",
+        "unit": "count",
+        "monotonic": true,
+        "reset_on_read": false
+      }
+    ],
+    "transitions": [
+      {
+        "from_state": "booting",
+        "to_state": "ready",
+        "trigger": "operator_report"
+      }
+    ],
+    "thresholds": {
+      "max_exceptions": 0,
+      "on_threshold": "collect_metadata_and_halt",
+      "max_auto_resets": 0,
+      "wake_lock": false,
+      "power_vote": false
+    },
+    "report": {
+      "format": "text",
+      "timestamp_mode": "relative_seconds",
+      "include": [
+        "states",
+        "counters"
+      ]
+    }
+  }
+}

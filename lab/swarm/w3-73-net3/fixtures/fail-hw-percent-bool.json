@@ -1,0 +1,123 @@
+{
+  "name": "fail-hw-percent-bool",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w3-73-net3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_network_change": false,
+    "executes_hardware": false,
+    "synthetic": true,
+    "verdict": "NAO-FLASHABLE",
+    "hw_percent": false,
+    "design_percent": 50,
+    "domains": [
+      {
+        "domain": "routing_policy",
+        "state": "designed",
+        "blocker": null
+      },
+      {
+        "domain": "firewall_nft",
+        "state": "designed",
+        "blocker": null
+      },
+      {
+        "domain": "bpf_netd",
+        "state": "blocked",
+        "blocker": "bpf-nao-carregado"
+      },
+      {
+        "domain": "dns_resolver",
+        "state": "designed",
+        "blocker": null
+      },
+      {
+        "domain": "vpn_tun",
+        "state": "blocked",
+        "blocker": "sem-evidencia-hw"
+      },
+      {
+        "domain": "tethering_offload",
+        "state": "absent",
+        "blocker": "netd-nao-portado"
+      },
+      {
+        "domain": "ipv6_clat",
+        "state": "designed",
+        "blocker": null
+      },
+      {
+        "domain": "conntrack_qos",
+        "state": "blocked",
+        "blocker": "sem-validacao-offline"
+      }
+    ],
+    "operations": [
+      {
+        "op": "audit_policy_rule",
+        "target": "rule:vpn",
+        "mode": "ro",
+        "priority": 12000,
+        "fwmark": 65536,
+        "mask": 4294901760
+      },
+      {
+        "op": "audit_nft_chain",
+        "target": "chain:inet-forward",
+        "mode": "ro",
+        "count": 12,
+        "chain_policy": "drop"
+      },
+      {
+        "op": "audit_dns_config",
+        "target": "dns:private-dns",
+        "mode": "readonly"
+      },
+      {
+        "op": "audit_ipv6_ra",
+        "target": "ipv6:clat",
+        "mode": "ro"
+      }
+    ],
+    "gates": [
+      {
+        "gate": "G0",
+        "state": "pass",
+        "evidence": {
+          "path": "lab/swarm/w3-73-net3/matrix.py",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rc": 0
+        }
+      },
+      {
+        "gate": "G1",
+        "state": "pass",
+        "evidence": {
+          "path": "docs/swarm/w3-73-net3.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rc": 0
+        }
+      },
+      {
+        "gate": "G2",
+        "state": "blocked",
+        "evidence": null
+      },
+      {
+        "gate": "G3",
+        "state": "pending",
+        "evidence": null
+      },
+      {
+        "gate": "G4",
+        "state": "pending",
+        "evidence": null
+      }
+    ]
+  }
+}

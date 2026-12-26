@@ -1,0 +1,41 @@
+{
+  "name": "pass-hal-power-firmware",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w3-73-gps3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_rf": false,
+    "authorizes_location": false,
+    "authorizes_network": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "check_hal_interface",
+        "interface": "android.hardware.gnss",
+        "state": "absent",
+        "mode": "ro"
+      },
+      {
+        "op": "check_power_domain",
+        "domain": "lna",
+        "state": "disabled",
+        "mode": "ro"
+      },
+      {
+        "op": "read_firmware_version",
+        "source": "connsys",
+        "state": "present",
+        "mode": "readonly"
+      },
+      {
+        "op": "list_devices",
+        "mode": "ro"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "expect": "E_PRIVATE",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        0,
+        "ref"
+      ],
+      "lab/10.0.0.1/log.txt"
+    ]
+  ],
+  "delete": []
+}

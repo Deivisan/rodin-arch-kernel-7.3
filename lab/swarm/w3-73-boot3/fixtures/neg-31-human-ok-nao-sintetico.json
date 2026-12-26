@@ -1,0 +1,23 @@
+{
+  "expect": "E_HUMAN_OK_UNVERIFIED",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        0,
+        "kind"
+      ],
+      "human_ok"
+    ],
+    [
+      [
+        "evidence_registry",
+        0,
+        "sha256"
+      ],
+      "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+    ]
+  ],
+  "delete": []
+}

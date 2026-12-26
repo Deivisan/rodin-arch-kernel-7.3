@@ -1,0 +1,43 @@
+{
+  "name": "pass-coleta-declarada",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w3-73-ufs3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": false,
+    "source": "declared_offline",
+    "active_slot": "a",
+    "operations": [
+      {
+        "seq": 1,
+        "op": "probe_driver",
+        "driver": "ufshcd-mediatek",
+        "state": "present",
+        "mode": "ro"
+      },
+      {
+        "seq": 2,
+        "op": "stat",
+        "target": "vbmeta_a",
+        "mode": "ro"
+      },
+      {
+        "seq": 3,
+        "op": "hash_readonly",
+        "target": "vbmeta_a",
+        "mode": "ro",
+        "hash_algo": "sha256",
+        "read_count": 2,
+        "hashes": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "expect": "E_TIMING_ABORT_LONG",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "timing_ms",
+        "X1"
+      ],
+      100
+    ],
+    [
+      [
+        "timing_ms",
+        "X2"
+      ],
+      100
+    ],
+    [
+      [
+        "timing_ms",
+        "X3"
+      ],
+      100
+    ],
+    [
+      [
+        "timing_ms",
+        "X4"
+      ],
+      100
+    ],
+    [
+      [
+        "timing_ms",
+        "X5"
+      ],
+      100
+    ],
+    [
+      [
+        "timing_ms",
+        "total"
+      ],
+      10500
+    ]
+  ],
+  "delete": []
+}

@@ -1,0 +1,81 @@
+{
+  "name": "pass-boot-observado",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w3-73-modem3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_reset": false,
+    "authorizes_power": false,
+    "synthetic": true,
+    "window": {
+      "duration_s": 300,
+      "interval_s": 10,
+      "max_samples": 30
+    },
+    "sources": [
+      {
+        "name": "md_state",
+        "kind": "sysfs_state",
+        "access": "status_only"
+      },
+      {
+        "name": "ccif_queue_depth",
+        "kind": "proc_metadata",
+        "access": "metadata_only"
+      },
+      {
+        "name": "rf_state_coarse",
+        "kind": "ril_metadata",
+        "access": "coarse_only"
+      }
+    ],
+    "counters": [
+      {
+        "name": "md_exception_count",
+        "unit": "count",
+        "monotonic": true,
+        "reset_on_read": false
+      },
+      {
+        "name": "ccif_rx_packets",
+        "unit": "packets",
+        "monotonic": true,
+        "reset_on_read": false
+      }
+    ],
+    "transitions": [
+      {
+        "from_state": "off",
+        "to_state": "booting",
+        "trigger": "observed_poll"
+      },
+      {
+        "from_state": "booting",
+        "to_state": "ready",
+        "trigger": "observed_poll"
+      }
+    ],
+    "thresholds": {
+      "max_exceptions": 1,
+      "on_threshold": "halt_and_report",
+      "max_auto_resets": 0,
+      "wake_lock": false,
+      "power_vote": false
+    },
+    "report": {
+      "format": "json",
+      "timestamp_mode": "relative_seconds",
+      "include": [
+        "states",
+        "counters",
+        "transitions",
+        "window"
+      ]
+    }
+  }
+}
