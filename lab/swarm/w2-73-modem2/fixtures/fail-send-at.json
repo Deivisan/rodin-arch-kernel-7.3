@@ -1,0 +1,86 @@
+{
+  "name": "fail-send-at",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w2-73-modem2/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_reset": false,
+    "synthetic": true,
+    "phases": [
+      {
+        "phase": "inventory",
+        "action": "list_channels"
+      },
+      {
+        "phase": "inventory",
+        "action": "list_firmware"
+      },
+      {
+        "phase": "probe",
+        "action": "probe_ccif"
+      },
+      {
+        "phase": "probe",
+        "action": "read_md_state"
+      },
+      {
+        "phase": "probe",
+        "action": "send_at"
+      },
+      {
+        "phase": "hash",
+        "action": "hash_firmware"
+      },
+      {
+        "phase": "report",
+        "action": "emit_report"
+      }
+    ],
+    "channels": [
+      {
+        "name": "ccci_md1_sta",
+        "transport": "ccif",
+        "direction": "rx",
+        "access": "status_only"
+      },
+      {
+        "name": "ccci_monitor",
+        "transport": "ccif",
+        "direction": "none",
+        "access": "metadata_only"
+      },
+      {
+        "name": "ttyC0",
+        "transport": "ccci",
+        "direction": "none",
+        "access": "status_only"
+      }
+    ],
+    "firmware": [
+      {
+        "component": "md1img",
+        "version": "3.7.1",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "component": "md1dsp",
+        "version": "3.7.0",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "exception_policy": {
+      "on_exception": "collect_metadata_and_halt",
+      "max_auto_resets": 0,
+      "collect": [
+        "md_state",
+        "exception_reason_code",
+        "firmware_versions"
+      ]
+    }
+  }
+}

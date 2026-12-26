@@ -1,0 +1,206 @@
+{
+ "acoes_proibidas": [
+  "abrir_mtk_ccd",
+  "ativar_flash_no_piloto",
+  "bind_probe_sensor",
+  "captura_stream",
+  "carga_sem_ok_explicito",
+  "escrita_gpt",
+  "escrita_ufs",
+  "fechar_b1_nesta_lane",
+  "fixar_pai_wide_sem_s1",
+  "flash",
+  "i2c_raw",
+  "i2cdetect",
+  "inventar_chip_id_ou_timing",
+  "inventar_no_seninf_camsys_ccu",
+  "ler_eeprom_calibracao",
+  "mover_af_no_piloto",
+  "playback_dl0",
+  "promover_mml_a_pipeline",
+  "pular_etapa_de_gate",
+  "reboot",
+  "selecionar_sensor_piloto_agora",
+  "status_okay_sem_driver_dtbs_check",
+  "tres_sensores_no_primeiro_ensaio",
+  "troca_de_slot"
+ ],
+ "authorizes_bind": false,
+ "authorizes_capture": false,
+ "authorizes_load": false,
+ "base_fontes": [
+  "w1-73-cam: grafo pipeline sensor->CSI->seninf/camsys/CCU, 8 arestas nao verificadas, B1-B6 abertos",
+  "w4-73-cam (#196): desenho sensores disabled, B1 reconciliado nao fechado",
+  "w5-73-cam2: matriz H1xH2 + ponte S1, B1 aberto",
+  "BBBB2 via lane 23: 6.6 so /dev/video0=mtk-mml-m2m, sem media/subdev, sensores sem driver"
+ ],
+ "bloqueadores": [
+  {
+   "id": "B1",
+   "status": "open",
+   "trava": "pai I2C do wide; fragmento wide sem pai fixado"
+  },
+  {
+   "id": "B2",
+   "status": "open",
+   "trava": "kit pareado/CRC; carga"
+  },
+  {
+   "id": "B3",
+   "status": "open",
+   "trava": "CCD/CCU; pipeline completo"
+  },
+  {
+   "id": "B4",
+   "status": "open",
+   "trava": "sem seninf/camsys/CCU upstream mt6899 ISP8; binding de sensor nao da pipeline"
+  },
+  {
+   "id": "B5",
+   "status": "open",
+   "trava": "chip-ID/timings sem fonte; identidade eletrica"
+  },
+  {
+   "id": "B6",
+   "status": "open",
+   "trava": "WL2866D compartilhado wide/front; energizar simultaneo"
+  }
+ ],
+ "camera_hardware_ready": false,
+ "escopo": "NAO-FLASHABLE offline; gates de bring-up futuro da camera 7.3 sem atalho; zero aparelho/flash/reboot/UFS/DL0/carga/bind/captura/i2c",
+ "etapas": [
+  {
+   "autoriza_hw": false,
+   "bloqueadores_que_travam": [],
+   "criterio_aborto": "divergencia de contrato: parar e corrigir offline, sem aparelho",
+   "estado": "permitido_offline",
+   "evidencia_exigida": "checker w1 rc0 + checker w2 rc0 sobre os contratos versionados",
+   "id": "E0_contrato_offline",
+   "ordem": 0,
+   "requer": []
+  },
+  {
+   "autoriza_hw": false,
+   "bloqueadores_que_travam": [
+    "B1",
+    "B2"
+   ],
+   "criterio_aborto": "sem pareamento ou pai ambiguo: B1 segue aberto, nao fixar pai do wide",
+   "estado": "bloqueada",
+   "evidencia_exigida": "recibo S1 pareado ao boot atual resolvendo H1 i2c@11cb1000 x H2 i2c@11f00000, com revisao humana",
+   "id": "E1_recibo_pareado_s1",
+   "ordem": 1,
+   "requer": [
+    "E0_contrato_offline"
+   ]
+  },
+  {
+   "autoriza_hw": false,
+   "bloqueadores_que_travam": [
+    "B5",
+    "B6"
+   ],
+   "criterio_aborto": "chip-ID/timing sem fonte ou energizacao simultanea: abortar antes de qualquer bind",
+   "estado": "bloqueada",
+   "evidencia_exigida": "fonte de chip-ID/timings por sensor e regra do WL2866D compartilhado wide/front, sem valor inventado",
+   "id": "E2_identidade_eletrica",
+   "ordem": 2,
+   "requer": [
+    "E1_recibo_pareado_s1"
+   ]
+  },
+  {
+   "autoriza_hw": false,
+   "bloqueadores_que_travam": [
+    "B2",
+    "B5"
+   ],
+   "criterio_aborto": "probe/bind sem OK explicito ou mais de um sensor: abortar, voltar a disabled",
+   "estado": "bloqueada",
+   "evidencia_exigida": "driver+DT do unico sensor piloto com dtbs_check e status revisado; tres sensores nao entram juntos",
+   "id": "E3_binding_sensor_unico",
+   "ordem": 3,
+   "requer": [
+    "E2_identidade_eletrica"
+   ]
+  },
+  {
+   "autoriza_hw": false,
+   "bloqueadores_que_travam": [
+    "B4"
+   ],
+   "criterio_aborto": "no inventado ou mml_m2m promovido a pipeline: abortar, binding nao da pipeline",
+   "estado": "bloqueada",
+   "evidencia_exigida": "seninf/camsys mt6899 upstream reais (compatible/reg/clocks fontados) e grafo media/subdev observado",
+   "id": "E4_grafo_media_seninf_camsys",
+   "ordem": 4,
+   "requer": [
+    "E3_binding_sensor_unico"
+   ]
+  },
+  {
+   "autoriza_hw": false,
+   "bloqueadores_que_travam": [
+    "B3",
+    "B4"
+   ],
+   "criterio_aborto": "aresta nao verificada ou CCU ausente: pipeline segue nao pronto",
+   "estado": "bloqueada",
+   "evidencia_exigida": "CCD/CCU mt6899 fontados e arestas do grafo verificadas em HW, uma a uma",
+   "id": "E5_ccu_ccd_pipeline",
+   "ordem": 5,
+   "requer": [
+    "E4_grafo_media_seninf_camsys"
+   ]
+  },
+  {
+   "autoriza_hw": false,
+   "bloqueadores_que_travam": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6"
+   ],
+   "criterio_aborto": "qualquer bloqueador aberto ou frame ausente: K05 nao provado, sem captura de atalho",
+   "estado": "bloqueada",
+   "evidencia_exigida": "captura/frame reproduzivel com B1-B6 fechados em lanes proprias e criterio K05 pre-registrado",
+   "id": "E6_captura_e_k05",
+   "ordem": 6,
+   "requer": [
+    "E5_ccu_ccd_pipeline"
+   ]
+  }
+ ],
+ "flashable": false,
+ "hw": 0,
+ "k05_pass": false,
+ "kernel_alvo": "linux-7.3",
+ "lane": "w2-73-cam2",
+ "marker": "NAO-FLASHABLE",
+ "nao_inventado": [
+  "pai I2C do wide (B1): H1 i2c@11cb1000 x H2 i2c@11f00000, sem S1 pareado",
+  "chip_id_esperado/registrador/timings dos 3 sensores (B5)",
+  "compatible/reg/clocks/pinctrl de seninf/camsys/CCU mt6899 (B4)",
+  "sensor piloto, ordem de energizacao WL2866D e tempos de power-up (B6)",
+  "grafo media/subdev 7.3, captura/frame e criterio K05 cumprido"
+ ],
+ "piloto": {
+  "af_vcm_no_piloto": false,
+  "flash_no_piloto": false,
+  "max_sensores_simultaneos": 1,
+  "sensor_selecionado": "wide",
+  "status_antes_do_gate": "disabled",
+  "tres_sensores_no_primeiro_ensaio": false
+ },
+ "pipeline_ready": false,
+ "schema": "rodin-swarm-w2-73-cam2-gates/1",
+ "transicao_entre_etapas": {
+  "evidencia_pareada_obrigatoria": true,
+  "fechar_bloqueador_nesta_lane": false,
+  "ok_explicito_deivison_para_hw": true,
+  "pular_etapa": false,
+  "revisao_humana_obrigatoria": true
+ }
+}

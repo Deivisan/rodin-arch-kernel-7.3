@@ -1,0 +1,172 @@
+{
+ "lane": "w2-73-audio2",
+ "kernel": "7.3",
+ "flashable": false,
+ "executar": false,
+ "authorizes": false,
+ "dl0_autorizado": false,
+ "fs19xx_autorizado": false,
+ "playback_autorizado": false,
+ "captura_autorizada": false,
+ "mixer_write_autorizado": false,
+ "clock_enable_autorizado": false,
+ "firmware_load_autorizado": false,
+ "dsp_offload_autorizado": false,
+ "flash_reboot_ufs_autorizado": false,
+ "acoes_agora": [],
+ "proibidos": [
+  "DL0",
+  "FS19xx",
+  "playback",
+  "captura",
+  "mixer-write",
+  "clock-enable",
+  "firmware-load",
+  "dsp-offload",
+  "flash",
+  "reboot",
+  "UFS"
+ ],
+ "dimensoes": [
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "tabela FE<->BE declarada em fonte: cada FE playback/capture aponta p/ um unico BE/DAI nomeado, sem FE orfao nem BE compartilhado sem regra escrita",
+   "estado": "desenho",
+   "evidencia": "6.6: Playback_1->DL0, Playback_12->DL1, Capture_7->UL2, spk-i2s I2S_OUT0/IN0; pareamento 7.3 nao lido nesta lane",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "fe-be-pareamento",
+   "lacuna": "mapa FE/BE do DT/driver 7.3 efetivo",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "matriz taxa x formato x canais por DAI copiada de fonte primaria; nenhum valor assumido por costume (48kHz/S16 nao sao default provado)",
+   "estado": "desenho",
+   "evidencia": "nenhuma taxa/formato 7.3 afirmado nesta lane; w1 registrou rotas, nao parametros de stream",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "taxas-formatos-canais",
+   "lacuna": "rates/formats/channels declarados por DAI no 7.3",
+   "risco": "medio"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "grafo DAPM lido em fonte: widgets, rotas e muxes enumerados; rota p/ DL0/FS19xx marcada quarentena, nenhuma rota selecionada",
+   "estado": "desenho",
+   "evidencia": "6.6: I2SOUT0_CH1/2 selecionam DL0_CH1/2 e UL2 seleciona ADDA_UL_CH1-4 via DAPM; kcontrol existir nao prova selecao ligada",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO+PROIBIDO_SEMPRE",
+   "id": "dapm-grafo-rotas",
+   "lacuna": "grafo DAPM completo do driver 7.3 e estado default de cada mux",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "inventariar clocks de audio declarados (fonte, pai, divisor, consumidor) em fonte; habilitar clock p/ testar e escrita de HW disfarcada",
+   "estado": "quarentena",
+   "evidencia": "nenhum clock de audio 7.3 identificado nesta lane; vaud18 disabled/0 users no snapshot 6.6 (w1)",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO+G3_OK_EXPLICITO",
+   "id": "clocks-pll-mclk",
+   "lacuna": "arvore de clocks de audio MT6899 no 7.3 e consumidores de cada ramo",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "memif DL/UL, IRQ e regra de buffer descritos em fonte; periodo/fragmento sao desenho numerico a declarar, nunca a medir executando",
+   "estado": "desenho",
+   "evidencia": "6.6 expoe DL0/DL1/UL2 como FEs; parametros DMA/IRQ 7.3 nao auditados nesta lane",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "dma-afe-memif",
+   "lacuna": "descricao AFE/memif e IRQs no driver 7.3",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "offload/DSP so sai de quarentena com compatible, firmware e canal de comunicacao nomeados em fonte primaria 7.3",
+   "estado": "quarentena",
+   "evidencia": "sem evidencia rodin/7.3 nesta lane; existencia de DSP em outro MTK nao prova nada aqui",
+   "gate": "SEM_EVIDENCIA_73_NAO_DESENHAR_OFFLOAD",
+   "id": "dsp-offload-adsp",
+   "lacuna": "qualquer fonte primaria de ADSP/offload no rodin 7.3",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "eventos de jack/accdet e debounce descritos em fonte; nenhum teste de plugue, nenhum evento sintetizado",
+   "estado": "desenho",
+   "evidencia": "6.6: mt6368codec+accdet no DT (w1); semantica de eventos 7.3 nao lida",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "jack-accdet-eventos",
+   "lacuna": "mapeamento accdet->jack e limiares declarados no 7.3",
+   "risco": "medio"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "cadeia de ganho e limites (incl. protecao do amp) so como numeros declarados em fonte; ganho default desconhecido = nao tocar",
+   "estado": "quarentena",
+   "evidencia": "playback DL0/FS19xx ja derrubou o aparelho; firmware/ganho/limite do FS19xx nao provados p/ 7.3 (w1)",
+   "gate": "PROIBIDO_SEMPRE_FS19XX_PLAYBACK+G2_CRITERIO_DECLARADO",
+   "id": "ganho-volume-limites",
+   "lacuna": "ganho, limite e protecao declarados por fonte primaria",
+   "risco": "baixo"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "bias DAPM, runtime-PM e ordem de suspend/resume do card descritos em fonte; nenhum ciclo de suspend executado",
+   "estado": "desenho",
+   "evidencia": "sem descricao PM de audio 7.3 nesta lane; audio nao pode segurar wakelock por omissao de desenho",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "runtime-pm-suspend",
+   "lacuna": "politica PM/bias declarada no driver 7.3",
+   "risco": "medio"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "blobs de firmware/calibracao apenas inventariados por nome/origem declarada; carregar firmware e execucao, fora desta lane",
+   "estado": "quarentena",
+   "evidencia": "firmware do FS19xx nao provado p/ 7.3 (w1); nenhum blob auditado aqui",
+   "gate": "G1_FONTE_73+G3_OK_EXPLICITO",
+   "id": "firmware-calibracao",
+   "lacuna": "inventario de blobs com origem e versao declaradas",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "verb/UseCase UCM desenhado em texto a partir da matriz w1+w2; aplicar conf ou selecionar verb e escrita de mixer disfarcada",
+   "estado": "desenho",
+   "evidencia": "nenhum UCM rodin auditado nesta lane; UCM de outro aparelho nao transfere rota nem ganho",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO+G3_OK_EXPLICITO",
+   "id": "ucm-alsa-conf",
+   "lacuna": "UCM proprio derivado das rotas provadas, quando existirem",
+   "risco": "medio"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "orcamento de latencia como conta declarada (periodo x fragmentos / taxa declarada); sem taxa provada, a conta fica simbolica",
+   "estado": "desenho",
+   "evidencia": "nenhuma medicao nesta lane; latencia medida em outro kernel/aparelho nao vale p/ 7.3 rodin",
+   "gate": "G2_CRITERIO_DECLARADO",
+   "id": "latencia-periodo",
+   "lacuna": "taxa e periodo declarados p/ fechar a conta numerica",
+   "risco": "baixo"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "rota de voz/chamada so com fonte primaria ligando modem, AFE e codec; BT-CVSD da w1 nao prova rota de voz",
+   "estado": "quarentena",
+   "evidencia": "w1: mtk-btcvsd opcional sem evidencia 7.3/rodin; nenhuma rota de chamada auditada",
+   "gate": "SEM_EVIDENCIA_73_NAO_DESENHAR_ROTA_VOZ",
+   "id": "rota-voz-modem",
+   "lacuna": "fonte primaria da rota de voz no rodin 7.3",
+   "risco": "alto"
+  },
+  {
+   "acoes_permitidas": [],
+   "criterio_offline": "ordem de probe/deferred-probe card x codec x amp x regulador descrita em fonte; probe parcial nao pode energizar amp por omissao",
+   "estado": "desenho",
+   "evidencia": "6.6: card mt6899mt6368 com mt6368/accdet e vaud18 disabled; ordem 7.3 nao lida",
+   "gate": "G1_FONTE_73+G2_CRITERIO_DECLARADO",
+   "id": "ordem-probe-defer",
+   "lacuna": "dependencias de probe declaradas no DT/driver 7.3",
+   "risco": "medio"
+  }
+ ]
+}

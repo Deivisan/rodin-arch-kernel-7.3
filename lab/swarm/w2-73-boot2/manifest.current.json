@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "lane": "w2-73-boot2",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": false,
+  "hw_proof": 0,
+  "note": "estado real: cadeia H1-H4 sem imagem/LK/initramfs provados, H0 sem OK, H5 sem rollback; HW0",
+  "chain_order": [
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H0",
+    "H5"
+  ],
+  "evidence_registry": [
+    {
+      "id": "EV-DOC-01",
+      "kind": "doc",
+      "ref": "docs/swarm/w2-73-boot2.md",
+      "sha256": ""
+    }
+  ],
+  "gates": [
+    {
+      "id": "H0",
+      "depends_on": [
+        "H4"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-H0-W1-REF",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H0-SCOPE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H0-OK",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-H0-W1-OPEN",
+        "B-H0-NO-OK",
+        "B-H0-SCOPE-UNDEFINED"
+      ]
+    },
+    {
+      "id": "H1",
+      "depends_on": [],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-H1-HEADER",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H1-OFFSETS",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H1-SIZE-BUDGET",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H1-CMDLINE",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-H1-NO-IMAGE",
+        "B-H1-HEADER-UNKNOWN",
+        "B-H1-OFFSETS-UNKNOWN",
+        "B-H1-SIZE-UNMEASURED"
+      ]
+    },
+    {
+      "id": "H2",
+      "depends_on": [
+        "H1"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-H2-LOAD-ADDR",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H2-DTB-PTR",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H2-MEMMAP",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H2-AVB-CHAIN",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-H2-LK-LOAD-UNKNOWN",
+        "B-H2-DTB-PTR-UNKNOWN",
+        "B-H2-MEMMAP-UNKNOWN",
+        "B-H2-AVB-UNKNOWN"
+      ]
+    },
+    {
+      "id": "H3",
+      "depends_on": [
+        "H2"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-H3-ENTRY",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H3-CONSOLE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H3-INITRAMFS-UNPACK",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H3-RESERVED-MEM",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-H3-ENTRY-UNVERIFIED",
+        "B-H3-CONSOLE-UNKNOWN",
+        "B-H3-NO-INITRAMFS",
+        "B-H3-RESERVED-UNAUDITED"
+      ]
+    },
+    {
+      "id": "H4",
+      "depends_on": [
+        "H3"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-H4-ROOT-ID",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H4-SWITCHROOT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H4-RO-MOUNT",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-H4-ROOT-UNKNOWN",
+        "B-H4-SWITCHROOT-UNTESTED",
+        "B-H4-RW-RISK"
+      ]
+    },
+    {
+      "id": "H5",
+      "depends_on": [
+        "H0",
+        "H1",
+        "H2",
+        "H3",
+        "H4"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-H5-ROLLBACK",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H5-ABORT-TRIGGERS",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-H5-FLIP-OK",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-H5-NO-ROLLBACK",
+        "B-H5-NO-ABORT-PLAN",
+        "B-H5-NO-FLIP-OK"
+      ]
+    }
+  ],
+  "matrix": {
+    "H0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "H1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "H2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "H3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "H4": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "H5": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    }
+  }
+}

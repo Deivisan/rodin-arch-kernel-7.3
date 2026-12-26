@@ -1,0 +1,322 @@
+{
+  "schema": "w2-73-clk2/ccf-rate-v1",
+  "nao_flashable": true,
+  "hw_percent": 0,
+  "gate_real_closed": false,
+  "authorizes_flip": false,
+  "qemu": {
+    "declared": true,
+    "executed": false,
+    "timeout_s": 60
+  },
+  "clocks": [
+    {
+      "id": "clk26m",
+      "kind": "fixed_source",
+      "parents": [],
+      "parent": null,
+      "divider": 1,
+      "div_table": [
+        1
+      ],
+      "flags": [
+        "critical"
+      ],
+      "rate_min_hz": 26000000,
+      "rate_max_hz": 26000000,
+      "step_hz": 0,
+      "initial_rate_hz": 26000000,
+      "initial_prepared": true,
+      "initial_enabled": true
+    },
+    {
+      "id": "pll_main",
+      "kind": "adjustable_source",
+      "parents": [],
+      "parent": null,
+      "divider": 1,
+      "div_table": [
+        1
+      ],
+      "flags": [],
+      "rate_min_hz": 400000000,
+      "rate_max_hz": 1000000000,
+      "step_hz": 8000000,
+      "initial_rate_hz": 800000000,
+      "initial_prepared": false,
+      "initial_enabled": false
+    },
+    {
+      "id": "pll_alt",
+      "kind": "adjustable_source",
+      "parents": [],
+      "parent": null,
+      "divider": 1,
+      "div_table": [
+        1
+      ],
+      "flags": [],
+      "rate_min_hz": 304000000,
+      "rate_max_hz": 704000000,
+      "step_hz": 8000000,
+      "initial_rate_hz": 624000000,
+      "initial_prepared": false,
+      "initial_enabled": false
+    },
+    {
+      "id": "top_bus",
+      "kind": "divider",
+      "parents": [
+        "pll_main",
+        "clk26m"
+      ],
+      "parent": "pll_main",
+      "divider": 2,
+      "div_table": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        8
+      ],
+      "flags": [
+        "set_rate_parent"
+      ],
+      "rate_min_hz": 50000000,
+      "rate_max_hz": 500000000,
+      "step_hz": 0,
+      "initial_rate_hz": null,
+      "initial_prepared": false,
+      "initial_enabled": false
+    },
+    {
+      "id": "top_disp",
+      "kind": "divider",
+      "parents": [
+        "pll_alt",
+        "clk26m"
+      ],
+      "parent": "pll_alt",
+      "divider": 2,
+      "div_table": [
+        1,
+        2,
+        4
+      ],
+      "flags": [
+        "round_closest",
+        "set_rate_gate"
+      ],
+      "rate_min_hz": 50000000,
+      "rate_max_hz": 400000000,
+      "step_hz": 0,
+      "initial_rate_hz": null,
+      "initial_prepared": false,
+      "initial_enabled": false
+    },
+    {
+      "id": "bus_child",
+      "kind": "divider",
+      "parents": [
+        "top_bus",
+        "pll_alt"
+      ],
+      "parent": "top_bus",
+      "divider": 2,
+      "div_table": [
+        1,
+        2,
+        4
+      ],
+      "flags": [],
+      "rate_min_hz": 50000000,
+      "rate_max_hz": 400000000,
+      "step_hz": 0,
+      "initial_rate_hz": null,
+      "initial_prepared": false,
+      "initial_enabled": false
+    },
+    {
+      "id": "sibling",
+      "kind": "divider",
+      "parents": [
+        "pll_main"
+      ],
+      "parent": "pll_main",
+      "divider": 4,
+      "div_table": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "flags": [],
+      "rate_min_hz": 50000000,
+      "rate_max_hz": 500000000,
+      "step_hz": 0,
+      "initial_rate_hz": null,
+      "initial_prepared": false,
+      "initial_enabled": false
+    },
+    {
+      "id": "peri",
+      "kind": "divider",
+      "parents": [
+        "pll_main",
+        "pll_alt"
+      ],
+      "parent": "pll_main",
+      "divider": 4,
+      "div_table": [
+        1,
+        2,
+        4
+      ],
+      "flags": [
+        "set_rate_no_reparent"
+      ],
+      "rate_min_hz": 50000000,
+      "rate_max_hz": 500000000,
+      "step_hz": 0,
+      "initial_rate_hz": null,
+      "initial_prepared": false,
+      "initial_enabled": false
+    },
+    {
+      "id": "ao",
+      "kind": "divider",
+      "parents": [
+        "clk26m"
+      ],
+      "parent": "clk26m",
+      "divider": 1,
+      "div_table": [
+        1,
+        2
+      ],
+      "flags": [
+        "critical",
+        "ignore_unused"
+      ],
+      "rate_min_hz": 10000000,
+      "rate_max_hz": 30000000,
+      "step_hz": 0,
+      "initial_rate_hz": null,
+      "initial_prepared": true,
+      "initial_enabled": true
+    }
+  ],
+  "initial_rates": {
+    "clk26m": 26000000,
+    "pll_main": 800000000,
+    "pll_alt": 624000000,
+    "top_bus": 400000000,
+    "top_disp": 312000000,
+    "bus_child": 200000000,
+    "sibling": 200000000,
+    "peri": 200000000,
+    "ao": 26000000
+  },
+  "final_rates": {
+    "clk26m": 26000000,
+    "pll_main": 800000000,
+    "pll_alt": 624000000,
+    "top_bus": 200000000,
+    "top_disp": 312000000,
+    "bus_child": 100000000,
+    "sibling": 200000000,
+    "peri": 200000000,
+    "ao": 26000000
+  },
+  "final_parents": {
+    "clk26m": null,
+    "pll_main": null,
+    "pll_alt": null,
+    "top_bus": "pll_main",
+    "top_disp": "pll_alt",
+    "bus_child": "top_bus",
+    "sibling": "pll_main",
+    "peri": "pll_main",
+    "ao": "clk26m"
+  },
+  "final_dividers": {
+    "clk26m": 1,
+    "pll_main": 1,
+    "pll_alt": 1,
+    "top_bus": 4,
+    "top_disp": 2,
+    "bus_child": 2,
+    "sibling": 4,
+    "peri": 4,
+    "ao": 1
+  },
+  "ops": [
+    {
+      "t_us": 0,
+      "op": "prepare",
+      "clock": "pll_main"
+    },
+    {
+      "t_us": 10,
+      "op": "prepare",
+      "clock": "top_bus"
+    },
+    {
+      "t_us": 20,
+      "op": "enable",
+      "clock": "pll_main"
+    },
+    {
+      "t_us": 30,
+      "op": "enable",
+      "clock": "top_bus"
+    },
+    {
+      "t_us": 40,
+      "op": "prepare",
+      "clock": "top_bus"
+    },
+    {
+      "t_us": 50,
+      "op": "enable",
+      "clock": "top_bus"
+    },
+    {
+      "t_us": 60,
+      "op": "disable",
+      "clock": "top_bus"
+    },
+    {
+      "t_us": 70,
+      "op": "set_rate",
+      "clock": "top_bus",
+      "rate_hz": 200000000
+    },
+    {
+      "t_us": 80,
+      "op": "disable",
+      "clock": "top_bus"
+    },
+    {
+      "t_us": 90,
+      "op": "disable",
+      "clock": "pll_main"
+    },
+    {
+      "t_us": 100,
+      "op": "unprepare",
+      "clock": "top_bus"
+    },
+    {
+      "t_us": 110,
+      "op": "unprepare",
+      "clock": "top_bus"
+    },
+    {
+      "t_us": 120,
+      "op": "unprepare",
+      "clock": "pll_main"
+    }
+  ]
+}

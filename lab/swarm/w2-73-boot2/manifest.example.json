@@ -1,0 +1,431 @@
+{
+  "schema": 1,
+  "lane": "w2-73-boot2",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": true,
+  "hw_proof": 0,
+  "note": "SYNTHETIC_NOT_AUTHORIZATION exemplo de consistencia interna; nenhuma evidencia real, HW0",
+  "chain_order": [
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H0",
+    "H5"
+  ],
+  "evidence_registry": [
+    {
+      "id": "EV-C-H0-W1-REF-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-H0-W1-REF evidencia 1",
+      "sha256": "4fffecc045ceff82269882247db334369341ece681bc09fbf2229bb53392955f"
+    },
+    {
+      "id": "EV-C-H0-SCOPE-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-H0-SCOPE evidencia 1",
+      "sha256": "489d9fd25a29a4f1d0044e513223d892bbe2c5974906373cc23a39049fd5082a"
+    },
+    {
+      "id": "EV-C-H0-OK-1",
+      "kind": "human_ok",
+      "ref": "sintetico C-H0-OK evidencia 1",
+      "sha256": "72e41c087713b9a0b031d713bf643cc651804d3b0b4d708115fed99b790fbb74"
+    },
+    {
+      "id": "EV-C-H1-HEADER-1",
+      "kind": "static_check",
+      "ref": "sintetico C-H1-HEADER evidencia 1",
+      "sha256": "e7dd6d1e799e0b38612993f90d56171c8e26181d797e934e63d239d04bec91de"
+    },
+    {
+      "id": "EV-C-H1-OFFSETS-1",
+      "kind": "static_check",
+      "ref": "sintetico C-H1-OFFSETS evidencia 1",
+      "sha256": "79c5f2848c94def35617024208bb7d1d115e8403ededa95b068931cb85984daf"
+    },
+    {
+      "id": "EV-C-H1-OFFSETS-2",
+      "kind": "static_check",
+      "ref": "sintetico C-H1-OFFSETS evidencia 2",
+      "sha256": "b9be1b5e6a51f6949b3b257038c2ce09d51fccc2c1ec1aa6481ae4f3e7cafa0f"
+    },
+    {
+      "id": "EV-C-H1-SIZE-BUDGET-1",
+      "kind": "static_check",
+      "ref": "sintetico C-H1-SIZE-BUDGET evidencia 1",
+      "sha256": "1694b1fba084088212744da328776d87d8e15d41da3b0536f2bb72df12c608b6"
+    },
+    {
+      "id": "EV-C-H1-CMDLINE-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-H1-CMDLINE evidencia 1",
+      "sha256": "34bf8c0298558a66f27a76f273bdec9819ed3d92af1da4c1ea326c9ab3febcf3"
+    },
+    {
+      "id": "EV-C-H2-LOAD-ADDR-1",
+      "kind": "bench_ro",
+      "ref": "sintetico C-H2-LOAD-ADDR evidencia 1",
+      "sha256": "bdf542caa6b24de601c22da994771c58a91f9ebee900d14a29a0a13569675f22"
+    },
+    {
+      "id": "EV-C-H2-DTB-PTR-1",
+      "kind": "bench_ro",
+      "ref": "sintetico C-H2-DTB-PTR evidencia 1",
+      "sha256": "e164a251bd1eaec5e03c5937c2251c5d470e4587bf6778be96d57bf600b275ef"
+    },
+    {
+      "id": "EV-C-H2-MEMMAP-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-H2-MEMMAP evidencia 1",
+      "sha256": "ee13f17384a3c5a19ea53f633bb4a6b0eef055b52f782619a6ae792e45cc0692"
+    },
+    {
+      "id": "EV-C-H2-AVB-CHAIN-1",
+      "kind": "static_check",
+      "ref": "sintetico C-H2-AVB-CHAIN evidencia 1",
+      "sha256": "e111ec020a4e847e5e04d7f2ab18d095a3cc0442a07cac9453e9d42fdefe62cb"
+    },
+    {
+      "id": "EV-C-H3-ENTRY-1",
+      "kind": "static_check",
+      "ref": "sintetico C-H3-ENTRY evidencia 1",
+      "sha256": "2897519f9f01c472b5cad1a567dd03030142b1843f3b72b8fe360497d4e5fbcd"
+    },
+    {
+      "id": "EV-C-H3-CONSOLE-1",
+      "kind": "bench_ro",
+      "ref": "sintetico C-H3-CONSOLE evidencia 1",
+      "sha256": "f5b9be60065f397659ab033a413f86f4bd26b41753b43bb39b83efcae6002fbe"
+    },
+    {
+      "id": "EV-C-H3-INITRAMFS-UNPACK-1",
+      "kind": "qemu",
+      "ref": "sintetico C-H3-INITRAMFS-UNPACK evidencia 1",
+      "sha256": "97314e75d53c39cea14d227a262c61d529f31e63834fddd914df6b88762bdc87"
+    },
+    {
+      "id": "EV-C-H3-RESERVED-MEM-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-H3-RESERVED-MEM evidencia 1",
+      "sha256": "db60affe331760603d7f85fae1ad8e295c4bed159fd278b64a3cb0fd324e5d4f"
+    },
+    {
+      "id": "EV-C-H4-ROOT-ID-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-H4-ROOT-ID evidencia 1",
+      "sha256": "0e861abcf2e22994fef642ab422ae5a50c00246d5837eba2552b3286fe640f7a"
+    },
+    {
+      "id": "EV-C-H4-SWITCHROOT-1",
+      "kind": "qemu",
+      "ref": "sintetico C-H4-SWITCHROOT evidencia 1",
+      "sha256": "199103f12ebeac386a270f1247fb4a72cea7c457948b170be3d00023e26ce07e"
+    },
+    {
+      "id": "EV-C-H4-RO-MOUNT-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-H4-RO-MOUNT evidencia 1",
+      "sha256": "ad722eba8cce437a34b0ced75b317f6aa5cd95fc56b92d386d189d55283b7711"
+    },
+    {
+      "id": "EV-C-H5-ROLLBACK-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-H5-ROLLBACK evidencia 1",
+      "sha256": "a8192fca0de492f236dc5d87f6a1cc4306bab90731ada45bf4044e66255ee5d6"
+    },
+    {
+      "id": "EV-C-H5-ABORT-TRIGGERS-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-H5-ABORT-TRIGGERS evidencia 1",
+      "sha256": "82611eff8a6c30917c570bc2b4f42177f2b6b79c317df36612dfcff2b2c43c09"
+    },
+    {
+      "id": "EV-C-H5-FLIP-OK-1",
+      "kind": "human_ok",
+      "ref": "sintetico C-H5-FLIP-OK evidencia 1",
+      "sha256": "a793df664e63d274af134d91f7175bf57cf38f16459ca449d03df7d73e2ef23a"
+    }
+  ],
+  "gates": [
+    {
+      "id": "H0",
+      "depends_on": [
+        "H4"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-H0-W1-REF",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H0-W1-REF-1"
+          ]
+        },
+        {
+          "id": "C-H0-SCOPE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H0-SCOPE-1"
+          ]
+        },
+        {
+          "id": "C-H0-OK",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H0-OK-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "H1",
+      "depends_on": [],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-H1-HEADER",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H1-HEADER-1"
+          ]
+        },
+        {
+          "id": "C-H1-OFFSETS",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H1-OFFSETS-1",
+            "EV-C-H1-OFFSETS-2"
+          ]
+        },
+        {
+          "id": "C-H1-SIZE-BUDGET",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H1-SIZE-BUDGET-1"
+          ]
+        },
+        {
+          "id": "C-H1-CMDLINE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H1-CMDLINE-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "H2",
+      "depends_on": [
+        "H1"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-H2-LOAD-ADDR",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H2-LOAD-ADDR-1"
+          ]
+        },
+        {
+          "id": "C-H2-DTB-PTR",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H2-DTB-PTR-1"
+          ]
+        },
+        {
+          "id": "C-H2-MEMMAP",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H2-MEMMAP-1"
+          ]
+        },
+        {
+          "id": "C-H2-AVB-CHAIN",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H2-AVB-CHAIN-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "H3",
+      "depends_on": [
+        "H2"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-H3-ENTRY",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H3-ENTRY-1"
+          ]
+        },
+        {
+          "id": "C-H3-CONSOLE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H3-CONSOLE-1"
+          ]
+        },
+        {
+          "id": "C-H3-INITRAMFS-UNPACK",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H3-INITRAMFS-UNPACK-1"
+          ]
+        },
+        {
+          "id": "C-H3-RESERVED-MEM",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H3-RESERVED-MEM-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "H4",
+      "depends_on": [
+        "H3"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-H4-ROOT-ID",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H4-ROOT-ID-1"
+          ]
+        },
+        {
+          "id": "C-H4-SWITCHROOT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H4-SWITCHROOT-1"
+          ]
+        },
+        {
+          "id": "C-H4-RO-MOUNT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H4-RO-MOUNT-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "H5",
+      "depends_on": [
+        "H0",
+        "H1",
+        "H2",
+        "H3",
+        "H4"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-H5-ROLLBACK",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H5-ROLLBACK-1"
+          ]
+        },
+        {
+          "id": "C-H5-ABORT-TRIGGERS",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H5-ABORT-TRIGGERS-1"
+          ]
+        },
+        {
+          "id": "C-H5-FLIP-OK",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-C-H5-FLIP-OK-1"
+          ]
+        }
+      ],
+      "blockers": []
+    }
+  ],
+  "matrix": {
+    "H0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "human_ok",
+        "paper_audit"
+      ],
+      "derived": "pass"
+    },
+    "H1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "H2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro",
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "H3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro",
+        "paper_audit",
+        "qemu",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "H4": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "qemu"
+      ],
+      "derived": "pass"
+    },
+    "H5": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "human_ok",
+        "paper_audit"
+      ],
+      "derived": "pass"
+    }
+  }
+}

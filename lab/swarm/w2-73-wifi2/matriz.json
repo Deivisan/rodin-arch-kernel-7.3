@@ -1,0 +1,98 @@
+{
+  "core_ok": [
+    "y",
+    "m-packaged"
+  ],
+  "core_stack": [
+    "cfg80211",
+    "mac80211",
+    "rfkill",
+    "libarc4"
+  ],
+  "device": "rodin",
+  "estado_hoje": "G0 pass-offline; G1 blocked (core m-unpackaged no inventario 6.6.166); G2-G4 pending; G5 blocked para sempre offline",
+  "firmware_pinado_os3": {
+    "BT_FW.cfg": 999,
+    "connfem.cfg": 0,
+    "conninfra.cfg": 31,
+    "wifi.cfg": 2282
+  },
+  "flashable": false,
+  "gates": [
+    {
+      "id": "G0",
+      "name": "inventory-closure"
+    },
+    {
+      "id": "G1",
+      "name": "core-stack-packaging"
+    },
+    {
+      "id": "G2",
+      "name": "driver-variant"
+    },
+    {
+      "id": "G3",
+      "name": "firmware-regdb"
+    },
+    {
+      "id": "G4",
+      "name": "load-order-lbat"
+    },
+    {
+      "id": "G5",
+      "name": "flash-authorization"
+    }
+  ],
+  "kernel_target": "7.3",
+  "lane": "w2-73-wifi2",
+  "precedencia": [
+    [
+      "conninfra",
+      "wmt_chrdev_wifi_connac2"
+    ],
+    [
+      "wmt_chrdev_wifi_connac2",
+      "wlan_drv_gen4m_6899"
+    ],
+    [
+      "cfg80211",
+      "wlan_drv_gen4m_6899"
+    ],
+    [
+      "mac80211",
+      "wlan_drv_gen4m_6899"
+    ],
+    [
+      "rfkill",
+      "cfg80211"
+    ],
+    [
+      "connscp",
+      "conninfra"
+    ],
+    [
+      "connfem",
+      "conninfra"
+    ],
+    [
+      "wlan_drv_gen4m_6899",
+      "bt_drv_6899"
+    ],
+    [
+      "bluetooth",
+      "bt_drv_6899"
+    ]
+  ],
+  "regra": "fecho gen4m_6899 + core empacotado + configs OS3 pinadas + regdb assinado + ordem topologica; PASS offline nao autoriza RF/flash, hw_percent sempre 0",
+  "soc": "mt6899",
+  "variantes_proibidas": [
+    "wlan_drv_gen4m_6897",
+    "wlan_drv_gen4m_6985",
+    "wlan_drv_gen4m_6989",
+    "wlan_drv_gen4m_6991",
+    "wmt_chrdev_wifi_connac3",
+    "wmt_drv"
+  ],
+  "wifi_ram_code": "absent-emi (esperado ausente, caminho EMI)"
+}

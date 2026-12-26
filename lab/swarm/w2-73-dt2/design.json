@@ -1,0 +1,891 @@
+{
+ "schema": 1,
+ "lane": "w2-73-dt2",
+ "repo": "Deivisan/rodin-arch-kernel-7.3",
+ "flashable": false,
+ "hw": 0,
+ "enableable": false,
+ "authorizes": false,
+ "plan_current": [],
+ "source": "mt6899-rodin-stage3.dts via w1-73-dt",
+ "nodes": [
+  "root",
+  "cpus8",
+  "memory",
+  "psci",
+  "timer",
+  "clk26m",
+  "hw_ccf",
+  "topckgen",
+  "apmixedsys",
+  "pericfg_ao",
+  "ufscfg_ao",
+  "ufscfg_pdn",
+  "vlp_cksys",
+  "scpsys",
+  "pio",
+  "gic",
+  "uart0",
+  "watchdog",
+  "ufsphy",
+  "ufshci",
+  "gpu",
+  "dsi_drm"
+ ],
+ "facts": {
+  "root": {
+   "status": "implicit",
+   "reg": null,
+   "irq": null,
+   "driver": "na",
+   "binding": "na",
+   "clocks_unknown": false
+  },
+  "cpus8": {
+   "status": "implicit",
+   "reg": null,
+   "irq": null,
+   "driver": "upstream",
+   "binding": "upstream",
+   "clocks_unknown": false
+  },
+  "memory": {
+   "status": "implicit",
+   "reg": [
+    1073741824,
+    1073741824
+   ],
+   "irq": null,
+   "driver": "upstream",
+   "binding": "upstream",
+   "clocks_unknown": false
+  },
+  "psci": {
+   "status": "implicit",
+   "reg": null,
+   "irq": null,
+   "driver": "upstream",
+   "binding": "upstream",
+   "clocks_unknown": false
+  },
+  "timer": {
+   "status": "implicit",
+   "reg": null,
+   "irq": null,
+   "driver": "upstream",
+   "binding": "upstream",
+   "clocks_unknown": false
+  },
+  "clk26m": {
+   "status": "implicit",
+   "reg": null,
+   "irq": null,
+   "driver": "upstream",
+   "binding": "upstream",
+   "clocks_unknown": false
+  },
+  "hw_ccf": {
+   "status": "disabled",
+   "reg": [
+    271712256,
+    8192
+   ],
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "topckgen": {
+   "status": "disabled",
+   "reg": [
+    268435456,
+    4096
+   ],
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "apmixedsys": {
+   "status": "disabled",
+   "reg": [
+    268484608,
+    4096
+   ],
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "pericfg_ao": {
+   "status": "disabled",
+   "reg": [
+    285433856,
+    4096
+   ],
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "ufscfg_ao": {
+   "status": "disabled",
+   "reg": [
+    288063488,
+    4096
+   ],
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "ufscfg_pdn": {
+   "status": "disabled",
+   "reg": [
+    288075776,
+    4096
+   ],
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "vlp_cksys": {
+   "status": "disabled",
+   "reg": [
+    469839872,
+    4096
+   ],
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "scpsys": {
+   "status": "disabled",
+   "reg": [
+    469766144,
+    4096
+   ],
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "pio": {
+   "status": "disabled",
+   "reg": null,
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "gic": {
+   "status": "implicit",
+   "reg": [
+    205520896,
+    262144
+   ],
+   "irq": null,
+   "driver": "upstream",
+   "binding": "upstream",
+   "clocks_unknown": false
+  },
+  "uart0": {
+   "status": "okay",
+   "reg": [
+    285216768,
+    4096
+   ],
+   "irq": [
+    761
+   ],
+   "driver": "fallback",
+   "binding": "fallback",
+   "clocks_unknown": false
+  },
+  "watchdog": {
+   "status": "implicit",
+   "reg": [
+    469807104,
+    256
+   ],
+   "irq": null,
+   "driver": "fallback",
+   "binding": "fallback",
+   "clocks_unknown": true
+  },
+  "ufsphy": {
+   "status": "disabled",
+   "reg": [
+    287965184,
+    65536
+   ],
+   "irq": null,
+   "driver": "fallback",
+   "binding": "fallback",
+   "clocks_unknown": true
+  },
+  "ufshci": {
+   "status": "disabled",
+   "reg": [
+    288030720,
+    10752
+   ],
+   "irq": [
+    707,
+    716,
+    717,
+    718,
+    719,
+    720,
+    721,
+    722,
+    723
+   ],
+   "driver": "fallback",
+   "binding": "fallback",
+   "clocks_unknown": false
+  },
+  "gpu": {
+   "status": "disabled",
+   "reg": [
+    318767104,
+    4718592
+   ],
+   "irq": [
+    648,
+    647,
+    646
+   ],
+   "driver": "fallback",
+   "binding": "missing",
+   "clocks_unknown": true
+  },
+  "dsi_drm": {
+   "status": "absent",
+   "reg": null,
+   "irq": null,
+   "driver": "missing",
+   "binding": "missing",
+   "clocks_unknown": false
+  }
+ },
+ "edges": {
+  "uart0": [
+   "clk26m"
+  ],
+  "ufshci": [
+   "ufsphy",
+   "topckgen",
+   "ufscfg_ao",
+   "ufscfg_pdn"
+  ]
+ },
+ "closure_conhecido": {
+  "root": [],
+  "cpus8": [],
+  "memory": [],
+  "psci": [],
+  "timer": [],
+  "clk26m": [],
+  "hw_ccf": [],
+  "topckgen": [],
+  "apmixedsys": [],
+  "pericfg_ao": [],
+  "ufscfg_ao": [],
+  "ufscfg_pdn": [],
+  "vlp_cksys": [],
+  "scpsys": [],
+  "pio": [],
+  "gic": [],
+  "uart0": [
+   "clk26m"
+  ],
+  "watchdog": [],
+  "ufsphy": [],
+  "ufshci": [
+   "topckgen",
+   "ufscfg_ao",
+   "ufscfg_pdn",
+   "ufsphy"
+  ],
+  "gpu": [],
+  "dsi_drm": []
+ },
+ "consumidores": {
+  "root": [],
+  "cpus8": [],
+  "memory": [],
+  "psci": [],
+  "timer": [],
+  "clk26m": [
+   "uart0"
+  ],
+  "hw_ccf": [],
+  "topckgen": [
+   "ufshci"
+  ],
+  "apmixedsys": [],
+  "pericfg_ao": [],
+  "ufscfg_ao": [
+   "ufshci"
+  ],
+  "ufscfg_pdn": [
+   "ufshci"
+  ],
+  "vlp_cksys": [],
+  "scpsys": [],
+  "pio": [],
+  "gic": [],
+  "uart0": [],
+  "watchdog": [],
+  "ufsphy": [
+   "ufshci"
+  ],
+  "ufshci": [],
+  "gpu": [],
+  "dsi_drm": []
+ },
+ "ciclos": [],
+ "ordem_topologica_conhecida": [
+  "root",
+  "cpus8",
+  "memory",
+  "psci",
+  "timer",
+  "clk26m",
+  "hw_ccf",
+  "topckgen",
+  "apmixedsys",
+  "pericfg_ao",
+  "ufscfg_ao",
+  "ufscfg_pdn",
+  "vlp_cksys",
+  "scpsys",
+  "pio",
+  "gic",
+  "uart0",
+  "watchdog",
+  "ufsphy",
+  "ufshci",
+  "gpu",
+  "dsi_drm"
+ ],
+ "deps_desconhecidas": [
+  "hw_ccf",
+  "topckgen",
+  "apmixedsys",
+  "pericfg_ao",
+  "ufscfg_ao",
+  "ufscfg_pdn",
+  "vlp_cksys",
+  "scpsys",
+  "pio",
+  "watchdog",
+  "ufsphy",
+  "gpu"
+ ],
+ "enable_impossivel": {
+  "hw_ccf": {
+   "bloqueios": [
+    "driver_missing",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "topckgen": {
+   "bloqueios": [
+    "driver_missing",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "apmixedsys": {
+   "bloqueios": [
+    "driver_missing",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "pericfg_ao": {
+   "bloqueios": [
+    "driver_missing",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "ufscfg_ao": {
+   "bloqueios": [
+    "driver_missing",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "ufscfg_pdn": {
+   "bloqueios": [
+    "driver_missing",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "vlp_cksys": {
+   "bloqueios": [
+    "driver_missing",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "scpsys": {
+   "bloqueios": [
+    "driver_missing",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "pio": {
+   "bloqueios": [
+    "reg_missing",
+    "driver_missing",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "ufsphy": {
+   "bloqueios": [
+    "driver_fallback",
+    "binding_fallback",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "ufshci": {
+   "bloqueios": [
+    "driver_fallback",
+    "binding_fallback",
+    "provider_nao_okay:topckgen",
+    "provider_clocks_desconhecidos:topckgen",
+    "provider_driver_nao_upstream:topckgen",
+    "provider_nao_okay:ufscfg_ao",
+    "provider_clocks_desconhecidos:ufscfg_ao",
+    "provider_driver_nao_upstream:ufscfg_ao",
+    "provider_nao_okay:ufscfg_pdn",
+    "provider_clocks_desconhecidos:ufscfg_pdn",
+    "provider_driver_nao_upstream:ufscfg_pdn",
+    "provider_nao_okay:ufsphy",
+    "provider_clocks_desconhecidos:ufsphy",
+    "provider_driver_nao_upstream:ufsphy"
+   ],
+   "veredito": "bloqueado"
+  },
+  "gpu": {
+   "bloqueios": [
+    "driver_fallback",
+    "binding_missing",
+    "clocks_desconhecidos"
+   ],
+   "veredito": "bloqueado"
+  },
+  "dsi_drm": {
+   "bloqueios": [
+    "no_ausente",
+    "reg_missing",
+    "driver_missing",
+    "binding_missing"
+   ],
+   "veredito": "bloqueado"
+  }
+ },
+ "cenarios_hipoteticos": {
+  "so_ufshci": {
+   "nos": [
+    "ufshci"
+   ],
+   "bloqueios_restantes": {
+    "ufshci": [
+     "driver_fallback",
+     "binding_fallback",
+     "provider_nao_okay:topckgen",
+     "provider_clocks_desconhecidos:topckgen",
+     "provider_driver_nao_upstream:topckgen",
+     "provider_nao_okay:ufscfg_ao",
+     "provider_clocks_desconhecidos:ufscfg_ao",
+     "provider_driver_nao_upstream:ufscfg_ao",
+     "provider_nao_okay:ufscfg_pdn",
+     "provider_clocks_desconhecidos:ufscfg_pdn",
+     "provider_driver_nao_upstream:ufscfg_pdn",
+     "provider_nao_okay:ufsphy",
+     "provider_clocks_desconhecidos:ufsphy",
+     "provider_driver_nao_upstream:ufsphy"
+    ]
+   },
+   "autoriza": false
+  },
+  "cadeia_ufs_inteira": {
+   "nos": [
+    "ufsphy",
+    "topckgen",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "ufshci"
+   ],
+   "bloqueios_restantes": {
+    "ufsphy": [
+     "driver_fallback",
+     "binding_fallback",
+     "clocks_desconhecidos"
+    ],
+    "topckgen": [
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ],
+    "ufscfg_ao": [
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ],
+    "ufscfg_pdn": [
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ],
+    "ufshci": [
+     "driver_fallback",
+     "binding_fallback",
+     "provider_clocks_desconhecidos:topckgen",
+     "provider_driver_nao_upstream:topckgen",
+     "provider_clocks_desconhecidos:ufscfg_ao",
+     "provider_driver_nao_upstream:ufscfg_ao",
+     "provider_clocks_desconhecidos:ufscfg_pdn",
+     "provider_driver_nao_upstream:ufscfg_pdn",
+     "provider_clocks_desconhecidos:ufsphy",
+     "provider_driver_nao_upstream:ufsphy"
+    ]
+   },
+   "autoriza": false
+  },
+  "so_gpu": {
+   "nos": [
+    "gpu"
+   ],
+   "bloqueios_restantes": {
+    "gpu": [
+     "driver_fallback",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ]
+   },
+   "autoriza": false
+  },
+  "providers_clock": {
+   "nos": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "vlp_cksys",
+    "scpsys",
+    "pio"
+   ],
+   "bloqueios_restantes": {
+    "hw_ccf": [
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ],
+    "topckgen": [
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ],
+    "apmixedsys": [
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ],
+    "pericfg_ao": [
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ],
+    "vlp_cksys": [
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ],
+    "scpsys": [
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ],
+    "pio": [
+     "reg_missing",
+     "driver_missing",
+     "binding_missing",
+     "clocks_desconhecidos"
+    ]
+   },
+   "autoriza": false
+  },
+  "dsi_drm_sozinho": {
+   "nos": [
+    "dsi_drm"
+   ],
+   "bloqueios_restantes": {
+    "dsi_drm": [
+     "no_ausente",
+     "reg_missing",
+     "driver_missing",
+     "binding_missing"
+    ]
+   },
+   "autoriza": false
+  }
+ },
+ "reg_geometria": {
+  "ordenados": [
+   "gic",
+   "topckgen",
+   "apmixedsys",
+   "hw_ccf",
+   "uart0",
+   "pericfg_ao",
+   "ufsphy",
+   "ufshci",
+   "ufscfg_ao",
+   "ufscfg_pdn",
+   "gpu",
+   "scpsys",
+   "watchdog",
+   "vlp_cksys",
+   "memory"
+  ],
+  "gaps": [
+   {
+    "de": "gic",
+    "para": "topckgen",
+    "gap": 62652416
+   },
+   {
+    "de": "topckgen",
+    "para": "apmixedsys",
+    "gap": 45056
+   },
+   {
+    "de": "apmixedsys",
+    "para": "hw_ccf",
+    "gap": 3223552
+   },
+   {
+    "de": "hw_ccf",
+    "para": "uart0",
+    "gap": 13496320
+   },
+   {
+    "de": "uart0",
+    "para": "pericfg_ao",
+    "gap": 212992
+   },
+   {
+    "de": "pericfg_ao",
+    "para": "ufsphy",
+    "gap": 2527232
+   },
+   {
+    "de": "ufsphy",
+    "para": "ufshci",
+    "gap": 0
+   },
+   {
+    "de": "ufshci",
+    "para": "ufscfg_ao",
+    "gap": 22016
+   },
+   {
+    "de": "ufscfg_ao",
+    "para": "ufscfg_pdn",
+    "gap": 8192
+   },
+   {
+    "de": "ufscfg_pdn",
+    "para": "gpu",
+    "gap": 30687232
+   },
+   {
+    "de": "gpu",
+    "para": "scpsys",
+    "gap": 146280448
+   },
+   {
+    "de": "scpsys",
+    "para": "watchdog",
+    "gap": 36864
+   },
+   {
+    "de": "watchdog",
+    "para": "vlp_cksys",
+    "gap": 32512
+   },
+   {
+    "de": "vlp_cksys",
+    "para": "memory",
+    "gap": 603897856
+   }
+  ],
+  "footprint_mmio": 5098240,
+  "footprint_com_memory": 1078840064,
+  "span": 1941962752,
+  "adjacentes": [
+   [
+    "ufsphy",
+    "ufshci"
+   ]
+  ],
+  "overlaps": [],
+  "alinhamento": {
+   "gic": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "topckgen": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "apmixedsys": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "hw_ccf": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "uart0": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "pericfg_ao": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "ufsphy": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "ufshci": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": false
+   },
+   "ufscfg_ao": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "ufscfg_pdn": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "gpu": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": false
+   },
+   "scpsys": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "watchdog": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "vlp_cksys": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   },
+   "memory": {
+    "addr_mod_0x1000": 0,
+    "size_pow2": true
+   }
+  }
+ },
+ "irq_geometria": {
+  "total": 13,
+  "ordenados": [
+   646,
+   647,
+   648,
+   707,
+   716,
+   717,
+   718,
+   719,
+   720,
+   721,
+   722,
+   723,
+   761
+  ],
+  "runs": [
+   [
+    646,
+    648
+   ],
+   [
+    707,
+    707
+   ],
+   [
+    716,
+    723
+   ],
+   [
+    761,
+    761
+   ]
+  ],
+  "gaps_entre_runs": [
+   58,
+   8,
+   37
+  ],
+  "duplicados": [],
+  "por_no": {
+   "uart0": [
+    761
+   ],
+   "ufshci": [
+    707,
+    716,
+    717,
+    718,
+    719,
+    720,
+    721,
+    722,
+    723
+   ],
+   "gpu": [
+    646,
+    647,
+    648
+   ]
+  }
+ },
+ "gates": {
+  "binding_mt6899_upstream": false,
+  "driver_clock_mt6899": false,
+  "driver_pinctrl": false,
+  "driver_scpsys": false,
+  "dsi_drm_enderecos_medidos": false,
+  "deps_desconhecidas_fechadas": false,
+  "prova_hw_73": false,
+  "ok_do_deivison_flash": false
+ }
+}

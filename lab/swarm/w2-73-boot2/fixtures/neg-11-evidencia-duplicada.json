@@ -1,0 +1,20 @@
+{
+  "expect": "E_DUP_EVIDENCE_REF",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        1,
+        "criteria",
+        1,
+        "evidence_ids"
+      ],
+      [
+        "EV-C-H1-OFFSETS-1",
+        "EV-C-H1-OFFSETS-1"
+      ]
+    ]
+  ],
+  "delete": []
+}

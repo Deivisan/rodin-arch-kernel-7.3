@@ -1,0 +1,195 @@
+{
+ "authorizes": false,
+ "declares_fix": false,
+ "diagnosticos_obrigatorios": [
+  "irq_storm",
+  "frame_invalido",
+  "checksum_falha",
+  "reset_recuperacao",
+  "slot_sem_up"
+ ],
+ "estado_geral": "NAO-FLASHABLE",
+ "executar": false,
+ "hypothesis_only": true,
+ "itens": [
+  {
+   "acoes_permitidas": [],
+   "depende_de": [],
+   "estado": "desenho",
+   "evidencia": "w1-73-touch: power/reset/fw sao itens de desenho sem fonte de tempos",
+   "gate": "estados power/reset/fw/ready/erro desenhados sem tempos assertados; transicao invalida = erro fail-closed",
+   "id": "maquina-estados-init"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [],
+   "estado": "quarentena",
+   "evidencia": "nenhum registrador Goodix consta nas fontes lidas (w1-73-touch)",
+   "gate": "mapa de registradores/comandos so com datasheet ou DT vendor citado; proibido inventar endereco",
+   "id": "registradores-protocolo"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "registradores-protocolo"
+   ],
+   "estado": "quarentena",
+   "evidencia": "header SPI zero (w45-66-touch17) nao revela algoritmo de integridade",
+   "gate": "algoritmo de checksum/CRC so sai da quarentena com protocolo documentado; ate la frame sintetico marca checksum=desconhecido",
+   "id": "checksum-integridade-frame"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "checksum-integridade-frame"
+   ],
+   "estado": "desenho",
+   "evidencia": "IC sem frame e cenario alternativo em w45-66-touch17; so frame sintetico nesta lane",
+   "gate": "parser offline rejeita frame truncado/oversized/checksum desconhecido sem tocar SPI real",
+   "id": "parser-frame-sintetico"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "parser-frame-sintetico"
+   ],
+   "estado": "desenho",
+   "evidencia": "input-multitouch-evdev ficou como desenho em w1-73-touch, sem frame real validado",
+   "gate": "slot lifecycle down/move/up/cancel desenhado; slot reutilizado sem up = erro, nao evento fantasma",
+   "id": "slots-multitouch-tracking"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "slots-multitouch-tracking"
+   ],
+   "estado": "desenho",
+   "evidencia": "resolucao/eixos nao constam nas fontes lidas (w1-73-touch)",
+   "gate": "rotacao/flip/escala como parametros nulos a calibrar; nenhuma resolucao assertada sem fonte",
+   "id": "transformacao-coordenadas"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "parser-frame-sintetico"
+   ],
+   "estado": "desenho",
+   "evidencia": "sem frame real, campos de pressao/area nao sao observaveis (w45-66-touch17)",
+   "gate": "pressao/area opcionais: ausente vira omitido no evdev, nunca valor inventado",
+   "id": "pressao-area-contato"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "slots-multitouch-tracking",
+    "pressao-area-contato"
+   ],
+   "estado": "desenho",
+   "evidencia": "nenhum limiar de palm consta nas fontes; assertar numero seria chute",
+   "gate": "politica desenhada como hipotese testavel offline; limiares nulos ate calibracao com fonte",
+   "id": "palm-rejection-politica"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "maquina-estados-init"
+   ],
+   "estado": "quarentena",
+   "evidencia": "modelo do chip em quarentena desde w1-73-touch, logo gesto nao e assertavel",
+   "gate": "suporte a gesto/wake so com fonte do chip/DT; proibido prometer double-tap-to-wake",
+   "id": "gesto-wake-tela-apagada"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [],
+   "estado": "quarentena",
+   "evidencia": "nenhuma fonte lida menciona stylus no touch do rodin",
+   "gate": "stylus so sai da quarentena com fonte explicita de suporte no rodin",
+   "id": "suporte-stylus"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "maquina-estados-init",
+    "parser-frame-sintetico"
+   ],
+   "estado": "desenho",
+   "evidencia": "IRQ ~135/s + GPIO9 low (w45-66-touch17); ack errado e cenario nao eliminado",
+   "gate": "ack so apos leitura completa do frame sintetico; coalescing desenhado sem habilitar IRQ em HW",
+   "id": "ack-irq-e-coalescing"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "ack-irq-e-coalescing"
+   ],
+   "estado": "desenho",
+   "evidencia": "storm ~135/s nao separa raw forcado de fw/config ausente (w45-66-touch17)",
+   "gate": "backoff e contadores desenhados; limiar de storm nulo a calibrar, nunca numero chutado",
+   "id": "backoff-storm-diagnostico"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "maquina-estados-init",
+    "backoff-storm-diagnostico"
+   ],
+   "estado": "desenho",
+   "evidencia": "reset preso e cenario alternativo nao eliminado em w45-66-touch17",
+   "gate": "recuperacao por reset desenhada com teto de tentativas como parametro nulo; sem reset real em HW",
+   "id": "recuperacao-erro-esd-reset"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "maquina-estados-init"
+   ],
+   "estado": "desenho",
+   "evidencia": "fw/config ausente compativel com storm header zero (w45-66-touch17)",
+   "gate": "ordem fw/config do recibo 6.6 como pre-condicao; rollback desenhado, nenhum carregamento em HW",
+   "id": "firmware-load-ordem-rollback"
+  },
+  {
+   "acoes_permitidas": [],
+   "depende_de": [
+    "firmware-load-ordem-rollback",
+    "ack-irq-e-coalescing",
+    "gesto-wake-tela-apagada"
+   ],
+   "estado": "desenho",
+   "evidencia": "suspend/resume dependia de irq e fw em w1-73-touch; sem evidencia 7.3 nova",
+   "gate": "ordem suspend/resume vs display desenhada; wake so se gesto sair da quarentena com fonte",
+   "id": "sequencia-suspend-resume"
+  }
+ ],
+ "kernel": "7.3",
+ "lane": "w2-73-touch2",
+ "nota": "Wave2 sobre w1-73-touch: maquina de estados, parser sintetico, slots, ack/coalescing, storm/backoff, ESD/reset, fw ordem/rollback, suspend/resume. Registradores, checksum, gesto-wake e stylus em quarentena sem fonte. Evidencia herdada w45-66-touch17: IRQ ~135/s + header SPI zero + GPIO9 low nao separa raw forcado de fw/config ausente.",
+ "proibidos_sempre": [
+  "flash_reboot_ufs",
+  "escrita_spi_real",
+  "raw_forcado",
+  "declarar_fix",
+  "habilitar_irq_hw",
+  "carregar_firmware_hw",
+  "reset_real_hw"
+ ],
+ "sequencia_topologica": [
+  "maquina-estados-init",
+  "registradores-protocolo",
+  "checksum-integridade-frame",
+  "parser-frame-sintetico",
+  "slots-multitouch-tracking",
+  "transformacao-coordenadas",
+  "pressao-area-contato",
+  "palm-rejection-politica",
+  "gesto-wake-tela-apagada",
+  "suporte-stylus",
+  "ack-irq-e-coalescing",
+  "backoff-storm-diagnostico",
+  "recuperacao-erro-esd-reset",
+  "firmware-load-ordem-rollback",
+  "sequencia-suspend-resume"
+ ],
+ "subsistema": "touch Goodix SPI (rodin/MT6899) - protocolo/estados offline"
+}

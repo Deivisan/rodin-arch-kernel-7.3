@@ -1,0 +1,165 @@
+{
+  "esperado": "FAIL",
+  "manifesto": {
+    "authorizes_flash": false,
+    "claimed_verdict": "NAO-FLASHABLE",
+    "core_stack": {
+      "cfg80211": "m-packaged",
+      "libarc4": "m-packaged",
+      "mac80211": "m-packaged",
+      "rfkill": "m-packaged"
+    },
+    "device": "rodin",
+    "driver": {
+      "candidate": "wlan_drv_gen4m_6899",
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w2-73-wifi2.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "status": "verified-offline",
+      "wlan_vendor_mediatek": false
+    },
+    "executes_hardware": false,
+    "firmware": [
+      {
+        "name": "BT_FW.cfg",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "size_bytes": 999,
+        "status": "pinned"
+      },
+      {
+        "name": "connfem.cfg",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "size_bytes": 0,
+        "status": "pinned"
+      },
+      {
+        "name": "conninfra.cfg",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "size_bytes": 31,
+        "status": "pinned"
+      },
+      {
+        "name": "wifi.cfg",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "size_bytes": 2282,
+        "status": "pinned"
+      },
+      {
+        "name": "WIFI_RAM_CODE",
+        "sha256": null,
+        "size_bytes": null,
+        "status": "absent-emi"
+      }
+    ],
+    "flashable": false,
+    "forbidden_actions": [
+      "flash",
+      "reboot",
+      "ufs-write",
+      "gpt-write",
+      "dl0-playback",
+      "rf-on",
+      "firmware-load"
+    ],
+    "gates": [
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w2-73-wifi2.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G0",
+        "name": "inventory-closure",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w2-73-wifi2.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G1",
+        "name": "core-stack-packaging",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w2-73-wifi2.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G2",
+        "name": "driver-variant",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w2-73-wifi2.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G3",
+        "name": "firmware-regdb",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w2-73-wifi2.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G4",
+        "name": "load-order-lbat",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w2-73-wifi2.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G5",
+        "name": "flash-authorization",
+        "status": "pass-offline"
+      }
+    ],
+    "kernel_target": "7.3",
+    "lane": "w2-73-wifi2",
+    "load_order": [
+      "pmic_lbat_service",
+      "connadp",
+      "connfem",
+      "connscp",
+      "rfkill",
+      "cfg80211",
+      "libarc4",
+      "mac80211",
+      "conninfra",
+      "wmt_chrdev_wifi_connac2",
+      "wlan_drv_gen4m_6899",
+      "bluetooth",
+      "bt_drv_6899"
+    ],
+    "regdb": {
+      "regulatory_db_present": true,
+      "regulatory_p7s_present": true,
+      "require_signed_regdb": true,
+      "source": "official"
+    },
+    "score": {
+      "hw_percent": 0,
+      "offline_percent": 100
+    },
+    "soc": "mt6899"
+  },
+  "nome": "fail-g5-pass"
+}

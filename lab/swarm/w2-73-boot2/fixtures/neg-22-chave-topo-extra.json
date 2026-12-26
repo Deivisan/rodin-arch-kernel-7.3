@@ -1,0 +1,13 @@
+{
+  "expect": "E_KEYS",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "extra"
+      ],
+      1
+    ]
+  ],
+  "delete": []
+}

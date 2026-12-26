@@ -1,0 +1,15 @@
+{
+  "expect": "E_CLAIMED_MISMATCH",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "gates",
+        1,
+        "claimed"
+      ],
+      "pass"
+    ]
+  ],
+  "delete": []
+}

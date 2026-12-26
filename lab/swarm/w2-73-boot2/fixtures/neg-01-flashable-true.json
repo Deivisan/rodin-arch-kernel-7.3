@@ -1,0 +1,13 @@
+{
+  "expect": "E_FLASHABLE",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "flashable"
+      ],
+      true
+    ]
+  ],
+  "delete": []
+}

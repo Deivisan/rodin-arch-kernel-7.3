@@ -1,0 +1,13 @@
+{
+  "expect": "E_AUTHORIZES",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "authorizes"
+      ],
+      true
+    ]
+  ],
+  "delete": []
+}

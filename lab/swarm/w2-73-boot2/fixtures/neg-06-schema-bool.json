@@ -1,0 +1,13 @@
+{
+  "expect": "E_SCHEMA",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "schema"
+      ],
+      true
+    ]
+  ],
+  "delete": []
+}

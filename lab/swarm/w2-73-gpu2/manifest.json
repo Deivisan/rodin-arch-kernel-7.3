@@ -1,0 +1,118 @@
+{
+  "authorizes_flash": false,
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w2-73-gpu2.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory-lifecycle",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G1",
+      "name": "opp-devfreq-source",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "thermal-iommu-coherency",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "runtime-pm-suspend",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "fault-recovery-abi",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "gpu": {
+    "device": "rodin",
+    "driver_support_status": "unverified",
+    "kernel_driver_candidate": "panthor",
+    "model": "Mali-G720",
+    "soc": "MT6899"
+  },
+  "kernel_target": "7.3",
+  "lane": "w2-73-gpu2",
+  "lifecycle": {
+    "devfreq-governor": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "dvfs-opp": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "fault-recovery": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "iommu-coherency": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "runtime-pm": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "suspend-resume": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "thermal-cooling": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "userspace-abi": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    }
+  },
+  "score": {
+    "hw_percent": 0,
+    "offline_percent": 8
+  },
+  "userspace_abi": {
+    "evidence": [],
+    "stack": "undecided",
+    "status": "unknown"
+  }
+}
