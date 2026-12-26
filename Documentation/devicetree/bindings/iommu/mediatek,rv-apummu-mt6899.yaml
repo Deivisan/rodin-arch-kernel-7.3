@@ -30,9 +30,8 @@ properties:
     const: 2
 
   dma-ranges:
-    $ref: /schemas/types.yaml#/definitions/uint64-array
-    minItems: 3
-    maxItems: 3
+    minItems: 2
+    maxItems: 2
     description: One child/parent/size range (6 cells), as described.
 
   status:
