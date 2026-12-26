@@ -65,3 +65,14 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* Goodix touch: explicitly off (IRQ storm on 6.6 HW, see
+ * mt6899-touch-goodix.dtsi).  Flip only with providers ported,
+ * storm root-caused and Deivison's OK. */
+&spi1 {
+	status = "disabled";
+};
+
+&goodix_touch {
+	status = "disabled";
+};

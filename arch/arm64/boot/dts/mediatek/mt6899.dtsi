@@ -380,3 +380,5 @@
 		};
 	};
 };
+
+#include "mt6899-touch-goodix.dtsi"

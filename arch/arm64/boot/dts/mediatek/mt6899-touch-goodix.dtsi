@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 / rodin Goodix touch (SPI) -- Linux 7.3 bring-up.
+ * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot,
+ * slot switch or UFS write is authorised by this file.
+ *
+ * Vendor source read on deivihome (kleaf-166-v2):
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/
+ *     xiaomi_rodin_mt6899_touch.dtsi  (&spi1 xiaomi_touch@0, gt9916r)
+ *     mt6899.dts:15057                (spi1: spi1@11011800)
+ * The same SPI child also carries focaltech,* properties in vendor
+ * (second-source panel controller); only the Goodix set is described
+ * here, focal3683g stays undescribed until its own lane.
+ *
+ * ALL nodes status = "disabled", fail-closed, for measured reasons:
+ *  - On the proven 6.6 hardware this touch IRQ-storms: GPIO9 INT
+ *    stuck low, ~135 IRQ/s, SPI header all zero, firmware/config
+ *    already equal to stock and storm unchanged.  Enabling this
+ *    node in 7.3 before that is root-caused would import the storm.
+ *    PASS criterion stays: IRQ delta <= 5 in 60 s at rest + real
+ *    touch, measured on hardware with Deivison's OK.
+ *  - No gt9916r / xiaomi,touch-spi driver is ported to 7.3, and the
+ *    providers below do not exist in this tree yet, so their
+ *    phandles are recorded here instead of referenced (a dangling
+ *    reference would not compile; inventing providers would fake
+ *    a probe path):
+ *      interrupt-parent = <&pio>, interrupts = <9 0x2008>
+ *      goodix,irq-gpio   = <&pio 9 0x2008>
+ *      goodix,reset-gpio = <&pio 134 0x00>
+ *      goodix,avdd-gpio  = <&pio 73 0x00>
+ *      iovdd-supply      = <&mt6368_vtp>  (1.8 V, vendor rodin)
+ *      pinctrl: ts_reset/int GPIO134/9, SPI1 pins GPIO50 CLK,
+ *        GPIO51 CSB, GPIO52 MI, GPIO53 MO, avdd GPIO73,
+ *        plus SCP SPI2 mux states (touch_mode_scp)
+ *      spi1 clocks: topckgen UNIVPLL_D6_D2 + SPI1_BCLK_SEL,
+ *        pericfg_ao CLK_PERAOP_SPI1_B_SPI (vendor clock-names
+ *        "parent-clk"/"sel-clk"/"spi-clk")
+ *  - Vendor &odm xiaomi_touch node (panel phandles to the two O10
+ *    DSC panels) is omitted: panels are disabled/blocked in 7.3.
+ *
+ * Merge note: lane swarm/73-real-i2c-spi also describes the spi1
+ * bus node.  When both merge, keep one spi1 bus and move the
+ * goodix_touch child under it; do not keep two spi@11011800 nodes.
+ * Do not flip anything here to "okay" without the pinctrl/clock/
+ * regulator providers ported, a deivihome build proof, the IRQ
+ * storm root-caused and Deivison's explicit OK.
+ */
+
+/ {
+	soc {
+		/* Vendor spi1 (touch bus), mt6899.dts:15057. */
+		spi1: spi@11011800 {
+			compatible = "mediatek,mt6899-spi";
+			mediatek,pad-select = <0>;
+			mediatek,reset-bit = <17>;
+			mediatek,tickdly = <20>, <0>;
+			reg = <0 0x11011800 0 0x100>,
+			      <0 0x11036000 0 0x10>;
+			/* Vendor 4th ppi-partition cell dropped, 3-cell GIC. */
+			interrupts = <GIC_SPI 753 IRQ_TYPE_LEVEL_HIGH>;
+			clock-source-type = "univpll";
+			/* Vendor board: fifo_no_irq_support, autosuspend 10. */
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			/* Vendor xiaomi_touch@0, Goodix gt9916r set. */
+			goodix_touch: touch@0 {
+				compatible = "xiaomi,touch-spi";
+				reg = <0x0>;
+				spi-max-frequency = <15000000>;
+
+				goodix,iovdd-name = "iovdd";
+				goodix,irq-flags = <2>;
+				goodix,panel-max-x = <121999>;
+				goodix,panel-max-y = <271199>;
+				goodix,super-resolution-factor = <100>;
+				goodix,panel-max-w = <255>;
+				goodix,panel-max-p = <4096>;
+				goodix,firmware-name = "goodix_firmware_rodin";
+				goodix,config-name = "goodix_cfg_group_rodin";
+				goodix,touch-expert-array = <2 3 2 2
+							     4 3 3 2
+							     3 3 4 2>;
+
+				status = "disabled";
+			};
+		};
+	};
+};
