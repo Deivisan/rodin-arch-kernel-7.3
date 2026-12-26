@@ -65,3 +65,12 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* OPP/cpufreq stays off: firmware HW engine not measured yet. */
+&performance {
+	status = "disabled";
+};
+
+&cpuhvfs {
+	status = "disabled";
+};

@@ -339,6 +339,9 @@
 			status = "disabled";
 		};
 
+		/* CPU OPP/cpufreq: firmware-owned, no OPP table. See fragment. */
+#include "mt6899-opp-cpufreq.dtsi"
+
 		uart0: serial@11001000 {
 			compatible = "mediatek,mt6577-uart";
 			reg = <0 0x11001000 0 0x1000>;
