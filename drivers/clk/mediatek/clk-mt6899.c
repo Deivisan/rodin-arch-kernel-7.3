@@ -17,8 +17,8 @@
  * univpll_192m_ck) is registered anywhere in this tree yet: the
  * fixed/divider lane has not landed and mainpll/univpll stay
  * unregistered HW-voter holes in clk-mt6899-apmixedsys.c while
- * the apmixedsys node carries no mediatek,hardware-voter
- * phandle. Registering these muxes now would silently create
+ * the apmixedsys hardware-voter target (hw_ccf syscon) and the
+ * apmixedsys node itself stay status = "disabled". Registering these muxes now would silently create
  * orphan clocks reporting rate 0 that consumers could enable.
  * Probe therefore defers (fail-closed) until that lane lands;
  * do not invent divider factors or rates from the parent names

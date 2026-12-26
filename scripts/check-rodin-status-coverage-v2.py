@@ -69,7 +69,8 @@ PIN = {
     "disabled-explicit": 158,
     "no-status/ancestor-disabled": 116,
     "no-status/implicit": 134,
-    "status-assignments": 216,   # 215 disabled + 1 okay, pre-merge
+    "status-assignments": 220,   # 219 disabled + 1 okay, pre-merge
+    # (+4 rodin re-disable lane09: gpio/topckgen/apmixedsys/hw_ccf)
     "labels": 267,
     "files": 28,
 }

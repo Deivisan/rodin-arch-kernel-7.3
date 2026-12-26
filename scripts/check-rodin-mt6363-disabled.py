@@ -81,9 +81,12 @@ def main():
     for pat, what in [
             (r'compatible = "mediatek,mt6363";', "compatible"),
             (r"reg = <0x4 0>;", "reg <0x4 0> (SPMI slave 4)"),
-            (r"interrupts = <4>;", "interrupts <4>")]:
+            ]:
         if not re.search(pat, code):
             fails.append(f"missing/wrong {what}")
+    if re.search(r"interrupts\s*=", code):
+        fails.append("interrupts present: vendor 1-cell <4> is "
+                     "malformed under 3-cell GIC, must stay omitted")
     statuses = re.findall(r'status = "([^"]+)";', code)
     if statuses != ["disabled"]:
         fails.append(f"status values {statuses}, want exactly "

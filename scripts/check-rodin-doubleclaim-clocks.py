@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Lane 09 DTS extra: double-claim gpio/pio + clocks disabled (MT6899, 7.3).
+Read-only textual/arithmetic audit of the consolidado base. NAO-FLASHABLE.
+Exit 0 = all hard invariants hold; WARN lines are latent risks, not failures.
+"""
+import pathlib, re, sys
+B = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent
+D = B / "arch/arm64/boot/dts/mediatek"
+def rd(p):
+    # strip comments: lane02 header quotes the gpio label/node, which
+    # otherwise shadows the real (nested under &pio) definition
+    txt = (D / p).read_text()
+    txt = re.sub(r"/\*.*?\*/", "", txt, flags=re.S)
+    return re.sub(r"//[^\n]*", "", txt)
+gpio, clocks, hwccf = rd("mt6899-gpio-eint.dtsi"), rd("mt6899-clocks.dtsi"), rd("mt6899-hw-ccf-voter.dtsi")
+soc, rodin, connsys = rd("mt6899.dtsi"), rd("mt6899-rodin.dts"), rd("mt6899-connsys.dtsi")
+top = (B / "drivers/clk/mediatek/clk-mt6899.c").read_text()
+apm = (B / "drivers/clk/mediatek/clk-mt6899-apmixedsys.c").read_text()
+pin = (B / "drivers/pinctrl/mediatek/pinctrl-mt6899.c").read_text()
+fails, warns = [], []
+def chk(name, cond):
+    print(("PASS " if cond else "FAIL ") + name)
+    if not cond: fails.append(name)
+def node(txt, label):
+    m = re.search(label + r": [^{]+\{(.*?)\n\t*\};", txt, re.S)
+    return m.group(1) if m else ""
+
+# --- double-claim window 0x10005000/0x1000: three describers, all disabled
+g = node(gpio, "gpio")
+chk("gpio@10005000 mediatek,gpio reg 0x10005000/0x1000 disabled",
+    'compatible = "mediatek,gpio"' in g and "0x10005000 0 0x1000" in g and 'status = "disabled"' in g)
+pio = node(soc, "pio")
+chk("pio pinctrl@10005000 reg[0] same window, 16 windows, 235 pins, disabled",
+    "0x10005000 0 0x1000" in pio and pio.count("0x1000>") >= 16
+    and "gpio-ranges = <&pio 0 0 235>" in pio and 'status = "disabled"' in pio)
+chk("rodin re-disables &pio explicitly", re.search(r"&pio \{\s*status = \"disabled\";", rodin) is not None)
+chk("connsys 3rd claimant reg 0x10005000/0xa7c + iocfg 0x11b50000, disabled",
+    "0x10005000 0 0xa7c" in connsys and "0x11b50000" in connsys and connsys.count('status = "disabled"') >= 4)
+# overlap arithmetic: gpio/pio identical; connsys subset
+chk("overlap arithmetic: connsys [0x10005000,+0xa7c) subset of gpio/pio [0x10005000,+0x1000)",
+    0x10005000 + 0xa7c <= 0x10005000 + 0x1000)
+# no driver binds mediatek,gpio in the narrow driver dirs present in base
+hits = [str(p) for d in ("drivers/clk/mediatek", "drivers/pinctrl/mediatek")
+        for p in (B / d).glob("*.c") if '"mediatek,gpio"' in p.read_text()]
+chk(f"no mediatek,gpio driver in clk/pinctrl dirs (hits={hits})", not hits)
+chk("pinctrl probe: no ioremap/request_mem, terminal -ENODEV",
+    "ioremap(" not in pin and "request_mem" not in pin and "return -ENODEV;" in pin)
+
+# --- clocks: every provider/voter disabled, no invented rate
+for label, compat in [("topckgen_clk", "mt6899-topckgen"), ("infra_infracfg_ao_reg_clk", "infra_infracfg"),
+                      ("apmixedsys_clk", "mt6899-apmixedsys"), ("pericfg_ao_clk", "mt6899-pericfg_ao")]:
+    n = node(clocks, label)
+    chk(f"{label} ({compat}) disabled, #clock-cells=1", compat in n and 'status = "disabled"' in n)
+for label in ("hw_ccf", "mm_hw_ccf"):
+    chk(f"{label} syscon disabled", 'status = "disabled"' in node(hwccf, label))
+chk("apmixed hardware-voter = <&hw_ccf> (only voter phandle in clocks file)",
+    clocks.count("mediatek,hardware-voter =") == 1 and "mediatek,hardware-voter = <&hw_ccf>;" in clocks)
+chk("no assigned-clock-rates/clock-frequency invented in clocks+hwccf+gpio files",
+    not re.search(r"assigned-clock|clock-frequency", clocks + hwccf + gpio))
+chk("rodin re-disables &pericfg_ao_clk explicitly",
+    re.search(r"&pericfg_ao_clk \{\s*status = \"disabled\";", rodin) is not None)
+
+# --- parents unregistered -> -EPROBE_DEFER before any ioremap/registration
+chk("topckgen parents_registered() hardcoded false", "mt6899_top_parents_registered(void)\n{\n\treturn false;" in top)
+chk("topckgen -EPROBE_DEFER precedes devm_platform_ioremap_resource",
+    0 < top.index("-EPROBE_DEFER") < top.index("devm_platform_ioremap_resource"))
+parents = sorted(set(re.findall(r'"((?:tck_|osc_|mainpll_|univpll_)[a-z0-9_]+)"', top)))
+print(f"INFO topckgen unique parents named: {len(parents)} {parents}")
+chk("apmixed resolves voter regmap before registering PLLs",
+    apm.index("mtk_clk_get_hwv_regmap") < apm.index("mtk_clk_register_plls(&pdev"))
+
+# --- latent risks (WARN, do not fail the lane)
+if "carries no mediatek,hardware-voter" in top:
+    warns.append("STALE clk-mt6899.c header: says apmixedsys has no hardware-voter phandle; DTS now has <&hw_ccf> (disabled target)")
+if "fail\n\t\t\t * hard" in clocks or "fail-\n\t\t\t * closed" in clocks:
+    warns.append("CONTRADICTION: mt6899-clocks.dtsi claims disabled hw_ccf makes apmixed probe 'fail hard'; mt6899-hw-ccf-voter.dtsi + apmixed driver header claim defer. Helper mtk_clk_get_hwv_regmap/clk-mtk.h absent from base -> unverifiable here; upstream syscon regmap lookup does not check status, so a lone apmixed flip may vote blind. Treat as NOT fail-closed until helper is audited.")
+for lbl in ("topckgen_clk", "apmixedsys_clk", "hw_ccf", "gpio"):
+    if f"&{lbl}" not in rodin:
+        warns.append(f"rodin.dts does not explicitly re-disable &{lbl} (relies on dtsi disabled; pio/pericfg pattern not followed)")
+warns.append("triple-claim: connsys reg[2]/[3] overlap pio gpio+iocfg_rt3 windows; enabling connsys+pio together double-claims even if gpio node stays disabled")
+for w in warns: print("WARN " + w)
+print(f"RESULT {'FAIL' if fails else 'PASS'} fails={len(fails)} warns={len(warns)}")
+sys.exit(1 if fails else 0)

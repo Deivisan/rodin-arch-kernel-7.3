@@ -25,22 +25,20 @@ Rules, all must hold or exit 1:
      identical specifier; anything else is a conflict.
   4. Non-GIC interrupts: only mt6685_rtc <0x9 0> (2-cell, parent
      &mt6685_mfd, #interrupt-cells = <2>).  A bare 1-cell specifier
-     under the 3-cell GIC (the old mt6368 <5>) is malformed and
+     under the 3-cell GIC (the old mt6368 <5>/mt6363 <4>) is malformed and
      fails.  interrupts-extended must not appear (vendor &pio
      253/255 routing is omitted until pinctrl/EINT are ported).
   5. Secondary controllers keep their cell counts: pio <2>,
-     mt6685_mfd <2>, mt6368 <2>, PCIe host + intc <1> (x4 total),
+     mt6685_mfd <2>, mt6363 <2>, mt6368 <2>, PCIe host + intc <1> (x4),
      and every interrupt-map entry targets its own pcie_intcN.
   6. EINT: apirq@11ce0000 (mediatek,mt6983-eint) exactly once,
      GIC_SPI 910, status disabled, NOT an interrupt-controller
      (consumers reference &pio, never &eint), no mediatek,eint
      phandle on pio yet, pio and gpio@10005000 both disabled.
      Touch GPIO9 therefore stays unrouted/masked.
-  7. Orphan fragments: an mt6899*.dtsi not reachable from the board
-     DTS is allowed only for mt6899-apu-iommu-power.dtsi, whose
-     SPI 302/307 duplicate the included mt6899-iommu-smi.dtsi copy
-     (integrator keeps exactly one; including both would redefine
-     labels apu_iommu0/1).  Any other orphan fails.
+  7. Orphan fragments: no mt6899*.dtsi may be unreachable from the
+     board DTS (mt6899-apu-iommu-power.dtsi, whose SPI 302/307
+     duplicated mt6899-iommu-smi.dtsi, was deleted in orch1/lane08).
   8. interrupt-names count matches specifier count per node.
 
 Usage: check_rodin_interrupts.py [mt6899-rodin.dts]
@@ -53,7 +51,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEFAULT = (HERE.parent / "arch" / "arm64" / "boot" / "dts"
            / "mediatek" / "mt6899-rodin.dts")
-ORPHAN_OK = {"mt6899-apu-iommu-power.dtsi"}
+ORPHAN_OK = set()  # apu-iommu-power deleted (orch1/lane08)
 MERGE_OK = {("SPI", 753, "spi@11011800"), ("SPI", 755, "spi@11013800")}
 
 
@@ -173,10 +171,10 @@ def main(argv):
     if got_parents != want_parents:
         fail(f"interrupt-parents {parents}, want root+timer &gic "
              f"and mt6685_rtc &mt6685_mfd only")
-    want_cells = sorted(["<3>", "<2>", "<2>", "<2>"] + ["<1>"] * 4)
+    want_cells = sorted(["<3>"] + ["<2>"] * 4 + ["<1>"] * 4)
     if sorted(c[0] for c in cells) != want_cells:
         fail(f"#interrupt-cells {cells}, want GIC<3> pio/mt6685/"
-             f"mt6368<2> pcie<1>x4")
+             f"mt6363/mt6368<2> pcie<1>x4")
 
     if "interrupts-extended" in text:
         fail("interrupts-extended present (vendor &pio routing "
@@ -288,7 +286,7 @@ def main(argv):
           f"{max(s[1] for s in spi)}, PPI {len(ppi)} range "
           f"{min(s[1] for s in ppi)}..{max(s[1] for s in ppi)}), "
           f"merge-duplicates 753/755 only, EINT SPI910 disabled, "
-          f"parents/cells exact, orphan apu-iommu-power guarded")
+          f"parents/cells exact, no orphans")
     return 0
 
 

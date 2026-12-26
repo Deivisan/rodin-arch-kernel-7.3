@@ -175,6 +175,28 @@
 	status = "disabled";
 };
 
+/* Double-claim guard (lane09): gpio@10005000 (mediatek,gpio vendor
+ * record, nested under pio by lane02), pio reg[0] and consys reg[2]
+ * all describe 0x10005000; pio is the upstream-shaped owner, gpio
+ * stays off even if pio flips. Clock providers/voter stay off
+ * until parents register and PLL rates are measured (topckgen
+ * probe defers -EPROBE_DEFER meanwhile). */
+&gpio {
+	status = "disabled";
+};
+
+&topckgen_clk {
+	status = "disabled";
+};
+
+&apmixedsys_clk {
+	status = "disabled";
+};
+
+&hw_ccf {
+	status = "disabled";
+};
+
 /*
  * Display panel -- BLOCKED (series 0119-0122), status disabled.
  *

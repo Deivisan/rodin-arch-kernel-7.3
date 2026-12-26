@@ -41,11 +41,13 @@
 			 * voter for mainpll/univpll/mmpll/imgpll/
 			 * tvdpll. Both nodes stay disabled
 			 * (NAO-FLASHABLE, rates unmeasured): nothing
-			 * probes. If this node were flipped alone,
-			 * the disabled syscon makes the probe fail
-			 * hard before any PLL registers -- fail-
-			 * closed, never a blind vote. Flip only
-			 * together with hw_ccf, measured.
+			 * probes. Do NOT flip this node alone: whether
+			 * a disabled hw_ccf syscon defers/fails the
+			 * probe depends on mtk_clk_get_hwv_regmap(),
+			 * not yet audited in this tree; syscon regmap
+			 * lookup upstream ignores status, so a lone
+			 * flip may vote blind. Flip only together
+			 * with hw_ccf, measured.
 			 */
 			mediatek,hardware-voter = <&hw_ccf>;
 			clock-output-names = "apll2", "apll1",

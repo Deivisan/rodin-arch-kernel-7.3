@@ -1,0 +1,6 @@
+# old	novo	motivo
+0123-input-touchscreen-goodix-berlin-spi-add-GT9916R-comp.patch	0123-input-touchscreen-goodix-berlin-spi-add-GT9916R-comp.patch	fica 0123 MAS regenerar: dropar hunk of_match gt9916r (duplica 0020), manter binding yaml + spi_id
+0124-input-touchscreen-goodix-berlin-add-IRQ-storm-guard.patch	0124-input-touchscreen-goodix-berlin-add-IRQ-storm-guard.patch	fica 0124, cadeia goodix contigua
+0126-input-touchscreen-goodix-berlin-storm-guard-oscillation-rearm-race.patch	0125-input-touchscreen-goodix-berlin-storm-guard-oscillation-rearm-race.patch	sobe p/ 0125: fix do 0124 fica adjacente; regenerar format-patch (From zerado, sem index)
+0125-pci-mediatek-gen3-mt6991-host-data.patch	0126-pci-mediatek-gen3-mt6991-host-data.patch	desce p/ 0126: independente fail-closed, nao intercalar na cadeia goodix
+0123-pmdomain-mediatek-add-mt6899-scpsys-hfrpsys.patch	0127-pmdomain-mediatek-add-mt6899-scpsys-hfrpsys.patch	resolve dup 0123 indo p/ fim; regenerar incluindo mt6899-pm-domains.h (302 linhas, hoje so no overlay)

@@ -34,6 +34,11 @@ properties:
 
   interrupts:
     maxItems: 1
+    description: |
+      Optional until the SPMI interrupt-parent is modelled: the
+      vendor 1-cell specifiers (mt6363 <4>, mt6368 <5>) are
+      malformed under the root 3-cell GIC and are omitted in the
+      DTS (lane07), so this must not be required yet.
 
   interrupt-controller: true
 
@@ -71,7 +76,6 @@ allOf:
         regulators: false
     else:
       required:
-        - interrupts
         - "#address-cells"
         - regulators
 
@@ -86,7 +90,6 @@ examples:
         mt6363: main-pmic@4 {
             compatible = "mediatek,mt6363";
             reg = <0x4 0>;
-            interrupts = <4>;
             #address-cells = <0>;
             interrupt-controller;
             #interrupt-cells = <2>;
