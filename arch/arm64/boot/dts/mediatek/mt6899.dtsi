@@ -382,3 +382,5 @@
 };
 
 #include "mt6899-touch-goodix.dtsi"
+
+#include "mt6899-touch-focaltech.dtsi"

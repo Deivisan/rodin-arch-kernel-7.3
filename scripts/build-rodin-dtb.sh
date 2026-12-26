@@ -35,6 +35,11 @@ if command -v fdtget >/dev/null 2>&1; then
 		echo "$path status=$st"
 		[ "$st" = "okay" ] && okay=$((okay + 1))
 	done
+	# FocalTech second-source set must be present on the disabled
+	# touch node (dual-source gt9916r/focal3683g, one SPI child).
+	ft=$(fdtget "$dtb" /soc/spi@11011800/touch@0 focaltech,max-touch-number) || {
+		echo "FAIL: focaltech property set missing on touch@0" >&2; exit 1; }
+	echo "touch@0 focaltech,max-touch-number=$ft"
 	[ "$okay" -eq 1 ] || { echo "FAIL: $okay okay nodes, want exactly 1 (uart0)" >&2; exit 1; }
 	echo "verify OK: exactly 1 okay node (uart0), rest disabled"
 else
