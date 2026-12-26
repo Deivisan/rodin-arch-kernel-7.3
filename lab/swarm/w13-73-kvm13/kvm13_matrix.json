@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "lane": "w13-73-kvm13",
+  "marker": "NAO-FLASHABLE",
+  "kernel_version": "7.3",
+  "hw": 0,
+  "authorizes": false,
+  "flashable": false,
+  "teto": "desenho-kvm-sem-el2-confirmado-nao-flashable",
+  "contexto_dt": {
+    "ram_gib": 12,
+    "cntfrq_mhz": 13,
+    "psci": "1.1-smc",
+    "gic_its": false
+  },
+  "presenca": {
+    "el2_presente": null,
+    "hyp_mode": null,
+    "kvm_presente": null,
+    "dev_kvm_presente": null,
+    "modulo_carregado": null,
+    "vm_em_execucao": null
+  },
+  "vgic": {
+    "modelo": "design-only-sem-its",
+    "its_presente": false,
+    "vgic_its_presente": false,
+    "lpi_virtual_presente": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "stage2": {
+    "modelo": "design-only-stage2",
+    "aplicado": false,
+    "medido": false,
+    "granule_bytes": null,
+    "ipa_bits": null,
+    "vmid_bits": null,
+    "niveis": null,
+    "guest_ram_bytes": null,
+    "vcpu_count": null,
+    "timer_offset": null
+  },
+  "componentes": [
+    {
+      "id": "el2-hyp",
+      "status": "bloqueado-sem-confirmacao-el2",
+      "depende_de": [],
+      "lacuna": "presenca de EL2/hyp desconhecida nesta lane",
+      "faltam": [
+        "fonte primaria do modo de boot",
+        "registro de EL atual"
+      ]
+    },
+    {
+      "id": "stage2",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "el2-hyp"
+      ],
+      "lacuna": "tabelas stage-2 apenas desenhadas, nada alocado",
+      "faltam": [
+        "granule confirmado",
+        "ipa_bits confirmado",
+        "vmid_bits confirmado"
+      ]
+    },
+    {
+      "id": "vgic-sem-its",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "el2-hyp"
+      ],
+      "lacuna": "GIC sem ITS: sem vGIC-ITS nem LPI virtual no desenho",
+      "faltam": [
+        "modelo vGIC compativel sem ITS",
+        "injecao de IRQ desenhada"
+      ]
+    },
+    {
+      "id": "timer-virtual",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "el2-hyp"
+      ],
+      "lacuna": "CNTFRQ de contexto nao prova timer virtual de guest",
+      "faltam": [
+        "offset virtual confirmado",
+        "trap de timer desenhado"
+      ]
+    },
+    {
+      "id": "psci-guest",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "el2-hyp"
+      ],
+      "lacuna": "PSCI do host nao prova interface PSCI de guest",
+      "faltam": [
+        "contrato PSCI de guest desenhado",
+        "ligar/desligar vCPU desenhado"
+      ]
+    },
+    {
+      "id": "memoria-guest",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "stage2"
+      ],
+      "lacuna": "RAM do host nao define memoria de guest alguma",
+      "faltam": [
+        "guest_ram definida",
+        "mapa IPA desenhado"
+      ]
+    }
+  ],
+  "acoes_agora": [],
+  "vms": [],
+  "cenarios_sinteticos": [
+    {
+      "id": "c0",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_el2": "desconhecido",
+      "premissa_its": false,
+      "conclusao": "bloqueado-sem-confirmacao-el2"
+    },
+    {
+      "id": "c1",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_el2": "hipotetico-presente",
+      "premissa_its": false,
+      "conclusao": "desenho-stage2-possivel-sem-vgic-its"
+    },
+    {
+      "id": "c2",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_el2": "hipotetico-ausente",
+      "premissa_its": false,
+      "conclusao": "bloqueado-sem-el2"
+    }
+  ]
+}
