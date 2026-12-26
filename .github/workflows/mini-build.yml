@@ -1,20 +1,70 @@
 name: mini-build
+# NAO-FLASHABLE, HW=0. Fail-closed: nenhum rc mascarado.
+# Escopo real: guardas + sintaxe + testes das lanes reais + DTB se houver.
+# Os testes de papel antigos (tests/test_swarm_*) NAO rodam aqui: estavam
+# quebrados e mascarados; excluidos de proposito ate serem removidos/corrigidos.
 on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: mini-build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   mini:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        check: [python, shell, dtc, docs]
     steps:
-      - uses: actions/checkout@v4
-      - name: ${{ matrix.check }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: guardas fail-closed
         run: |
-          case "${{ matrix.check }}" in
-            python) python3 -m compileall -q scripts tests lab || true; python3 -m unittest discover -s tests -v || true;;
-            shell) find . -name '*.sh' -exec bash -n {} + ;;
-            dtc) sudo apt-get update -qq && sudo apt-get install -y -qq device-tree-compiler >/dev/null; find . -name '*.dts' -exec dtc -I dts -O dtb -o /dev/null {} \; || true;;
-            docs) grep -R "NAO-FLASHABLE" README.md AGENTS.md ;;
-          esac
+          set -euo pipefail
+          grep -q "NAO-FLASHABLE" README.md
+          grep -q "NAO-FLASHABLE" AGENTS.md
+          if grep -rnE '\|\|[[:space:]]*true|continue-on-error:[[:space:]]*true|pull_request[_]target|contents:[[:space:]]*write' .github/workflows/; then
+            echo "FAIL: workflow fail-open" >&2; exit 1
+          fi
+          if grep -rnE '[-]kernel /dev/null' .github/workflows/; then
+            echo "FAIL: smoke falso" >&2; exit 1
+          fi
+      - name: shell + python sintaxe (sem gerar pyc na arvore)
+        run: |
+          set -euo pipefail
+          if [ -d scripts ]; then
+            find scripts -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
+          fi
+          python3 - <<'PYEOF'
+          import ast, glob, pathlib, sys
+          files = list(pathlib.Path("scripts").rglob("*.py")) if pathlib.Path("scripts").exists() else []
+          files += [pathlib.Path(f) for f in glob.glob("tests/test_73_real_*.py") + glob.glob("tests/test_qemu_smoke_rodin.py")]
+          bad = 0
+          for f in files:
+              try:
+                  ast.parse(f.read_text(errors="strict"), str(f))
+              except Exception as e:
+                  print(f"FAIL sintaxe {f}: {e}", file=sys.stderr); bad = 1
+          print(f"sintaxe python OK: {len(files)} arquivos")
+          sys.exit(bad)
+          PYEOF
+      - name: testes lanes reais (se presentes)
+        run: |
+          set -euo pipefail
+          ran=0
+          for t in tests/test_73_real_*.py tests/test_qemu_smoke_rodin.py; do
+            [ -e "$t" ] || continue
+            echo "== $t"
+            PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "$(basename "$t")" -v
+            ran=1
+          done
+          if [ "$ran" -eq 0 ]; then echo "sem teste de lane real nesta branch (nada mascarado)"; fi
+      - name: dtb real (se houver script da lane DTS)
+        run: |
+          set -euo pipefail
+          if [ -f scripts/build-rodin-dtb.sh ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq device-tree-compiler >/dev/null
+            bash scripts/build-rodin-dtb.sh
+          else
+            echo "sem scripts/build-rodin-dtb.sh nesta branch: DTB nao provado aqui"
+          fi

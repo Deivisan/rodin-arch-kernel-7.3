@@ -1,9 +1,26 @@
 name: qemu-smoke
+# NAO-FLASHABLE. Sem Image+DTB reais nao ha PASS: roda o self-test
+# fail-closed do script da lane K; script ausente = FAIL explicito.
 on: [workflow_dispatch, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: qemu-smoke-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   qemu:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-arm >/dev/null; timeout 60 qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 512 -nographic -kernel /dev/null || true; echo QEMU_SMOKE_OK
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: qemu smoke fail-closed (self-test, sem kernel falso)
+        run: |
+          set -euo pipefail
+          if [ ! -f scripts/qemu-smoke-rodin.sh ]; then
+            echo "FAIL: scripts/qemu-smoke-rodin.sh ausente; smoke QEMU nao provado nesta branch" >&2
+            exit 1
+          fi
+          bash -n scripts/qemu-smoke-rodin.sh
+          bash scripts/qemu-smoke-rodin.sh --self-test
