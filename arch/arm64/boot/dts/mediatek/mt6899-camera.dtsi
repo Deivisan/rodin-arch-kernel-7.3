@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 camera -- Linux 7.3 bring-up (rodin). NAO-FLASHABLE.
+ *
+ * Every node is status = "disabled", on purpose and fail-closed:
+ * the vendor camera stack (seninf-core/csi, camisp, cam-raw,
+ * imgsensor) has no 7.3 driver, and its providers -- cam clock
+ * syscons (cam_main_r1a/camsys_*), hfrpsys power domains
+ * (CAM_VCORE/CAM_MAIN/CAM_SUBA/CSI_RX), disp_iommu, opp_table_cam,
+ * dvfsrc-vcore, CCD remoteproc and GCE mboxes -- are not ported yet.
+ * clocks/power-domains/iommus/operating-points/mbox references are
+ * therefore deliberately omitted rather than pointing at providers
+ * with no driver (would defer forever or probe half-powered).
+ *
+ * reg/interrupts/compatible are vendor values verbatim from
+ * kernel_device_modules-6.6 mt6899.dts (deivihome rodin-build),
+ * IRQ specifiers converted to upstream 3-cell GIC form, dropping
+ * vendor's 4th ppi-partition cell:
+ *   seninf_top  seninf-top@1a300000  SPI 400-404
+ *   seninf_csi_0..5  @11c00000+0x8000*n, size 0xf00
+ *   camisp      camisp@1a000000      SPI 372/373/379
+ *   cam_raw_a   cam-raw-a@1a800000   SPI 353
+ * Vendor also describes camsys-confg@1a000000 overlapping camisp
+ * "base"; only camisp is kept here to avoid a duplicate reg range.
+ *
+ * Board side (rodin_mt6899_camera_v4l2.dtsi): 3x mediatek,imgsensor
+ * + 3x camera_eeprom + seninf endpoints + fixed regulators/VCM.
+ * None of that is described here: no sensor may power up until
+ * seninf + camisp drivers exist and are measured.  On 6.6 HW the
+ * 3 imgsensors already had no pipeline (only /dev/video0 = mml-m2m),
+ * so there is no proven camera state to regress from.
+ *
+ * Do not flip any node to "okay" without its driver ported, its
+ * clock/power providers in tree, and a deivihome build proof.
+ */
+
+/ {
+	soc {
+		seninf_top: seninf-top@1a300000 {
+			compatible = "mediatek,seninf-core";
+			#address-cells = <2>;
+			#size-cells = <2>;
+			ranges;
+			reg = <0 0x1a300000 0 0x1000>,
+			      <0 0x1a301000 0 0x1000>,
+			      <0 0x1a302000 0 0x1000>,
+			      <0 0x11c00f00 0 0x0100>,
+			      <0 0x11c10f00 0 0x0100>;
+			reg-names = "seninf-top", "seninf-async-top",
+				    "seninf-tm", "csi-top-0", "csi-top-1";
+			interrupts = <0 400 4>, <0 401 4>, <0 402 4>,
+				     <0 403 4>, <0 404 4>;
+			interrupt-names = "seninf-top-irq", "seninf-dev0-irq",
+					  "seninf-dev1-irq", "seninf-dev2-irq",
+					  "seninf-dev3-irq";
+			status = "disabled";
+
+			seninf_csi_0: seninf-csi@11c00000 {
+				compatible = "mediatek,seninf-csi";
+				reg = <0 0x11c00000 0 0xf00>;
+				status = "disabled";
+			};
+
+			seninf_csi_1: seninf-csi@11c08000 {
+				compatible = "mediatek,seninf-csi";
+				reg = <0 0x11c08000 0 0xf00>;
+				status = "disabled";
+			};
+
+			seninf_csi_2: seninf-csi@11c10000 {
+				compatible = "mediatek,seninf-csi";
+				reg = <0 0x11c10000 0 0xf00>;
+				status = "disabled";
+			};
+
+			seninf_csi_3: seninf-csi@11c18000 {
+				compatible = "mediatek,seninf-csi";
+				reg = <0 0x11c18000 0 0xf00>;
+				status = "disabled";
+			};
+
+			seninf_csi_4: seninf-csi@11c20000 {
+				compatible = "mediatek,seninf-csi";
+				reg = <0 0x11c20000 0 0xf00>;
+				status = "disabled";
+			};
+
+			seninf_csi_5: seninf-csi@11c28000 {
+				compatible = "mediatek,seninf-csi";
+				reg = <0 0x11c28000 0 0xf00>;
+				status = "disabled";
+			};
+		};
+
+		camisp: camisp@1a000000 {
+			compatible = "mediatek,mt6899-camisp";
+			reg = <0 0x1a000000 0 0x1000>,
+			      <0 0x1a430000 0 0x1000>,
+			      <0 0x1a440000 0 0x1000>,
+			      <0 0x1a0a0000 0 0x800>;
+			reg-names = "base", "adlwr", "adlrd", "qof_base";
+			interrupts = <0 372 4>, <0 373 4>, <0 379 4>;
+			interrupt-names = "adlrd_rdone", "adlrd", "qoftop";
+			status = "disabled";
+		};
+
+		cam_raw_a: cam-raw-a@1a800000 {
+			compatible = "mediatek,cam-raw";
+			reg = <0 0x1a800000 0 0x8000>,
+			      <0 0x1a808000 0 0x8000>,
+			      <0 0x1a810000 0 0x8000>,
+			      <0 0x1a818000 0 0x8000>,
+			      <0 0x1a0b0000 0 0x400>;
+			reg-names = "base", "inner_base", "dmatop_base",
+				    "inner_dmatop_base", "qof_base";
+			mediatek,cam-id = <0>;
+			interrupts = <0 353 4>;
+			status = "disabled";
+		};
+	};
+};
