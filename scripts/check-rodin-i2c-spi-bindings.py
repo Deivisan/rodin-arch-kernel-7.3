@@ -100,8 +100,13 @@ def check_binding(root, rel, compat, want_props, want_required, errs):
         return
     if doc.get("$id", "").split("/")[-1] != p.name + "#":
         errs.append(f"{rel}: $id does not name this file")
-    if doc.get("additionalProperties") is not False:
-        errs.append(f"{rel}: additionalProperties must be false")
+    # allOf $refs the common controller schema: additionalProperties
+    # would reject props only that schema defines; unevaluatedProperties
+    # closes the node against everything neither schema defines.
+    if doc.get("unevaluatedProperties") is not False:
+        errs.append(f"{rel}: unevaluatedProperties must be false")
+    if "additionalProperties" in doc:
+        errs.append(f"{rel}: additionalProperties breaks allOf $ref")
     got = set((doc.get("properties") or {}).keys())
     if got != want_props:
         errs.append(f"{rel}: properties {sorted(got)} != {sorted(want_props)}")

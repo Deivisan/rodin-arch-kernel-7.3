@@ -22,7 +22,7 @@ DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 
 def _root():
     cands = [os.environ.get("RODIN73_ROOT"), str(HERE.parents[1]),
-             str(HERE.parents[4] / "73-consolidado-local" / "repo")]
+             str(HERE.parents[4] / "73-consolidado-local" / "repo") if len(HERE.parents) > 4 else ""]
     for c in cands:
         if c and (pathlib.Path(c) / DTS_REL).is_file():
             return pathlib.Path(c)
@@ -119,6 +119,13 @@ class TestLvts(unittest.TestCase):
                           "thermal-sensors = <&lvts 29>", 1)
         self.assertNotEqual(bad, DTS)
         self.assertTrue(CHK.check_texts(GOOD, bad)[0])
+
+    def test_negativo_num_channels_macro(self):
+        self.assertTrue(mut("h", "#define MT6899_LVTS_NUM_CHANNELS 29U",
+                            "#define MT6899_LVTS_NUM_CHANNELS 28U"))
+        self.assertTrue(mut(
+            "h", ".num_channels = MT6899_LVTS_NUM_CHANNELS",
+            ".num_channels = 28"))
 
     def test_negativo_ilegivel_exit2(self):
         r = subprocess.run(

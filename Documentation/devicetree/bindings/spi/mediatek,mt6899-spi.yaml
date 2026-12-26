@@ -23,7 +23,7 @@ description: |
   absence on spi3 is pinned by the checker, not filled in by
   guessing. clocks/resets/power-domains/pinctrl are not
   described in the tree and are deliberately not defined:
-  additionalProperties stays false so vendor properties
+  unevaluatedProperties stays false so vendor properties
   cannot be copied in silently.
 
 allOf:
@@ -76,7 +76,7 @@ required:
   - "#address-cells"
   - "#size-cells"
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

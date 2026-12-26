@@ -95,8 +95,15 @@ class I2cSpiBindings(unittest.TestCase):
         self.assertTrue(any("spi3" in e for e in errs), errs)
 
     def test_open_binding_fails(self):
-        errs = self.mutated(chk.I2C_YAML, "additionalProperties: false",
-                            "additionalProperties: true")
+        errs = self.mutated(chk.I2C_YAML, "unevaluatedProperties: false",
+                            "unevaluatedProperties: true")
+        self.assertTrue(any("unevaluatedProperties" in e for e in errs), errs)
+
+    def test_additional_properties_regression_fails(self):
+        # additionalProperties cannot see the allOf $ref controller
+        # schema, so it would reject its legitimate properties.
+        errs = self.mutated(chk.SPI_YAML, "unevaluatedProperties: false",
+                            "additionalProperties: false")
         self.assertTrue(any("additionalProperties" in e for e in errs), errs)
 
     def test_missing_binding_fails(self):

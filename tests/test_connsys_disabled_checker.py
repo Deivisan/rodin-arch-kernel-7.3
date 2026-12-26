@@ -23,6 +23,7 @@ FILES = [
     "arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi",
     "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c",
     "arch/arm64/configs/rodin_defconfig",
+    "arch/arm64/configs/seed-off.config",
     "arch/arm64/configs/rodin-73-connsys.config",
     "arch/arm64/configs/rodin-73-connsys-driver.config",
     "arch/arm64/configs/rodin-73-power-failclosed.config",
@@ -30,8 +31,8 @@ FILES = [
     "drivers/misc/mediatek/connectivity/Kconfig.mt6899-connsys",
     "drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys",
 ]
-(DTSI, RODIN, SCPSYS, C_SRC, DEFCONFIG, FRAG, FRAG_DRV, FRAG_PWR,
- H_SRC, KCONFIG_FRAG, MAKEFILE_FRAG) = FILES
+(DTSI, RODIN, SCPSYS, C_SRC, DEFCONFIG, SEED_OFF, FRAG, FRAG_DRV,
+ FRAG_PWR, H_SRC, KCONFIG_FRAG, MAKEFILE_FRAG) = FILES
 
 
 class ConnsysDisabledChecker(unittest.TestCase):
@@ -164,7 +165,9 @@ class ConnsysDisabledChecker(unittest.TestCase):
         self.mutate(DTSI, "connfem: connfem {\n\t\tcompatible",
                     "connfem: connfem {\n\t\tpinctrl-0 = <&antsel>;\n"
                     "\t\tcompatible")
-        self.mutate(SCPSYS, 'status = "disabled";', 'status = "okay";')
+        self.mutate(SCPSYS,
+                    '\tstatus = "disabled";\n\n\tpower-domain@0 {',
+                    '\tstatus = "okay";\n\n\tpower-domain@0 {')
         self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
         r = self.run_checker()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -263,6 +266,13 @@ class ConnsysDisabledChecker(unittest.TestCase):
         self.mutate(FRAG_PWR, "# CONFIG_BT is not set", "CONFIG_BT=y")
         self.assert_rejected("CONFIG_BT enabled")
 
+    def test_bt_mtk_enabled_in_seed_off_rejected(self):
+        # seed-off e espelho do defconfig: sem ele na fixture o
+        # checker morria em "missing file" e mascarava o flip real.
+        self.mutate(SEED_OFF, "# CONFIG_BT_MTK is not set",
+                    "CONFIG_BT_MTK=y")
+        self.assert_rejected("CONFIG_BT_MTK enabled")
+
     def test_banned_call_variants_rejected(self):
         self.mutate(C_SRC, "return -EOPNOTSUPP;",
                     "clk_prepare_enable(NULL);\n"
@@ -286,8 +296,9 @@ class ConnsysDisabledChecker(unittest.TestCase):
                     "connfem: connfem {\n"
                     "\t\t/* pinctrl-0 = <&antsel>; */\n"
                     "\t\tcompatible")
-        self.mutate(SCPSYS, 'status = "disabled";',
-                    'status = "okay";')
+        self.mutate(SCPSYS,
+                    '\tstatus = "disabled";\n\n\tpower-domain@0 {',
+                    '\tstatus = "okay";\n\n\tpower-domain@0 {')
         self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
         r = self.run_checker()
         self.assertEqual(r.returncode, 1, r.stdout)

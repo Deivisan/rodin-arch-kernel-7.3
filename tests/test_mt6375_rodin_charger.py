@@ -2,8 +2,8 @@
 """MT6375 charger rodin: fail-closed estatico + host + mutacoes.
 
 Sem HW/flash/UFS/DL0.  Garante: nos disabled, probe recusa antes de
-I2C, zero API de atuacao no fonte, simbolo so no fragmento (=m,
-fora do rodin_defconfig) e que mutacao que ligaria o charger
+I2C, zero API de atuacao no fonte, simbolo so =m (fragmento e
+rodin_defconfig, nunca =y) e que mutacao que ligaria o charger
 (remover gate, injetar regmap_write, flip DTS) e detectada.
 """
 import pathlib
@@ -64,9 +64,12 @@ class Mt6375Rodin(unittest.TestCase):
                 "rodin-73-charger-battery.config").read_text()
         self.assertIn("CONFIG_MFD_MT6375_RODIN=m", frag)
         self.assertNotIn("CONFIG_MFD_MT6375_RODIN=y", frag)
+        # integrado no seed como =m (esqueleto probe -ENODEV, ver
+        # check-rodin-power-fonte-unica); =y ou duplicado reprova.
         defconfig = ROOT / "arch/arm64/configs/rodin_defconfig"
-        if defconfig.exists():
-            self.assertNotIn("MFD_MT6375_RODIN", defconfig.read_text())
+        lines = [ln.strip() for ln in defconfig.read_text().splitlines()
+                 if "MFD_MT6375_RODIN" in ln]
+        self.assertEqual(lines, ["CONFIG_MFD_MT6375_RODIN=m"])
         kconfig = (ROOT / "drivers/mfd/Kconfig.mt6375-rodin").read_text()
         self.assertIn("config MFD_MT6375_RODIN", kconfig)
         self.assertNotIn("default y", kconfig)

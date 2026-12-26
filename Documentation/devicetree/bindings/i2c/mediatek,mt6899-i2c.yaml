@@ -23,7 +23,7 @@ description: |
   driver bind. mediatek,mt6899-i2c is the sole compatible
   until a provider is proven. Vendor scl/sda-gpio-id and
   fifo-use-polling are not ported and are deliberately not
-  defined: additionalProperties stays false so they cannot be
+  defined: unevaluatedProperties stays false so they cannot be
   copied in silently and make a node look probe-ready.
 
 allOf:
@@ -76,7 +76,7 @@ required:
   - "#address-cells"
   - "#size-cells"
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

@@ -71,7 +71,11 @@ def check_texts(text, dts_raw=None):
             errors.append(f"GATE_NAO_FALSE:{gate}")
     if not re.search(r"\.num_reg_windows\s*=\s*4\b", code):
         errors.append("NUM_REG_WINDOWS!=4")
-    if not re.search(r"\.num_channels\s*=\s*29\b", code):
+    # header usa macro (MT6899_LVTS_NUM_CHANNELS 29U); exigir macro
+    # exata + atribuicao via macro: mudar valor/nome reprova.
+    if not re.search(r"#define\s+MT6899_LVTS_NUM_CHANNELS\s+29U\b", code) \
+            or not re.search(
+                r"\.num_channels\s*=\s*MT6899_LVTS_NUM_CHANNELS\b", code):
         errors.append("NUM_CHANNELS!=29")
     for tok in FORBIDDEN_CODE:
         if tok in code:

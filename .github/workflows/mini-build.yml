@@ -3,12 +3,26 @@ name: mini-build
 # Escopo real: guardas + sintaxe + testes das lanes reais + DTB se houver.
 # Os testes de papel antigos (tests/test_swarm_*) NAO rodam aqui: estavam
 # quebrados e mascarados; excluidos de proposito ate serem removidos/corrigidos.
-on: [push, pull_request, workflow_dispatch]
+# push so na main: branch com PR ja dispara via pull_request (push+PR
+# no mesmo commit = 2 builds de ~20min, refs diferentes nao se cancelam)
+# e branch marco-* no mesmo SHA da main duplicava o kernel-mini inteiro.
+# Branch sem PR nao roda CI ate abrir PR ou workflow_dispatch.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: mini-build-${{ github.ref }}
-  cancel-in-progress: true
+  # main NUNCA cancela run em andamento: push agrupado do swarm (intervalo
+  # menor que os ~20min do kernel-mini) cancelava todo run anterior e
+  # nenhum estado intermediario era provado (18/50 runs cancelados).
+  # Sem cancel, o GitHub mantem 1 pendente por grupo: pushes agrupados
+  # colapsam no mais novo pendente, o em andamento termina, sem fila
+  # infinita nem starvation. PR/dispatch seguem cancelando superseded.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   mini:
     runs-on: ubuntu-24.04 # pinado: runner flutuante muda toolchain sem aviso
@@ -61,6 +75,17 @@ jobs:
           # lane1756: teste USB fora do glob test_73_real_* = nunca rodava
           test -s scripts/check-rodin-usb-disabled.py
           test -s tests/test_check_rodin_usb_disabled.py
+          # ganhos baratos: checkers orfaos plugados (apagar = FAIL)
+          test -s scripts/check-lvts-mt6899.py && python3 scripts/check-lvts-mt6899.py --staging . --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
+          test -s scripts/check_fingerprint_disabled.py && python3 scripts/check_fingerprint_disabled.py
+          test -s scripts/check-rodin-connsys-disabled.py && python3 scripts/check-rodin-connsys-disabled.py
+          test -s scripts/check-rodin-gpu-mali-disabled.py && python3 scripts/check-rodin-gpu-mali-disabled.py
+          test -s scripts/check-rodin-storage-guard.py && python3 scripts/check-rodin-storage-guard.py --dts arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+          test -s scripts/check-rodin-doc-cells.py && python3 scripts/check-rodin-doc-cells.py
+          test -s scripts/check-rodin-i2c-spi-bindings.py && python3 scripts/check-rodin-i2c-spi-bindings.py
+          test -s scripts/ci/apply-check-series.sh
+          test -s tests/test_apply_check_series.py
+          grep -q '^  apply-check:$' .github/workflows/mini-build.yml
       - name: shell + python sintaxe (sem gerar pyc na arvore)
         run: |
           set -euo pipefail
@@ -70,8 +95,15 @@ jobs:
           python3 - <<'PYEOF'
           import ast, glob, pathlib, sys
           files = list(pathlib.Path("scripts").rglob("*.py")) if pathlib.Path("scripts").exists() else []
-          files += [pathlib.Path(f) for f in glob.glob("tests/test_73_real_*.py") + glob.glob("tests/test_qemu_smoke_rodin.py") + glob.glob("tests/test_check_rodin_usb_disabled.py")]
-          files += [pathlib.Path(f) for f in glob.glob("tests/test_73_real_*.py") + glob.glob("tests/test_qemu_smoke_rodin.py") + glob.glob("tests/test_check_rodin_gps_connsys.py")]
+          # lista unica deduplicada: antes test_73_real_*+qemu entravam 2x
+          # (182 parses p/ 92 unicos) a cada check novo colado como linha nova.
+          # Check novo: nomear tests/test_73_real_*.py entra sozinho aqui e
+          # no loop de testes; nome fora do glob exige entrar nas 2 listas.
+          files += [pathlib.Path(f) for f in sorted(set(
+              glob.glob("tests/test_73_real_*.py")
+              + glob.glob("tests/test_qemu_smoke_rodin.py")
+              + glob.glob("tests/test_check_rodin_usb_disabled.py")
+              + glob.glob("tests/test_check_rodin_gps_connsys.py") + glob.glob("tests/test_lvts_mt6899.py") + glob.glob("tests/test_mt6375_rodin_charger.py") + glob.glob("tests/test_check_fingerprint_disabled.py") + glob.glob("tests/test_connsys_disabled_checker.py") + glob.glob("tests/test_connsys_mt6899.py") + glob.glob("tests/test_check_rodin_gpu_mali_disabled.py") + glob.glob("tests/test_rodin_storage_guard.py") + glob.glob("tests/test_rodin_doc_cells.py") + glob.glob("tests/test_rodin_i2c_spi_bindings.py") + glob.glob("tests/test_apply_check_series.py")))]
           bad = 0
           for f in files:
               try:
@@ -94,8 +126,18 @@ jobs:
           # and drifted red on the real tree undetected.  Explicit
           # test -f: renaming/deleting it must fail, never skip.
           test -f tests/test_scp_sensorhub_checker.py
-          for t in tests/test_73_real_*.py tests/test_rodin_audio_*.py tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_check_rodin_usb_disabled.py tests/test_pinctrl_mt6899.py tests/test_rodin_tripleclaim_10005000.py tests/test_rodin_pinmux_claims.py tests/test_rodin_watchdog_rtc_suspend.py tests/test_scp_sensorhub_checker.py tests/test_check_rodin_gps_connsys.py; do
-            [ -e "$t" ] || continue
+          # explicitos fora dos globs: ausente/renomeado = FAIL, nunca skip
+          # silencioso (o continue antigo escondia typo em check novo).
+          explicitos=(tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_check_rodin_usb_disabled.py tests/test_pinctrl_mt6899.py tests/test_rodin_tripleclaim_10005000.py tests/test_rodin_pinmux_claims.py tests/test_rodin_watchdog_rtc_suspend.py tests/test_scp_sensorhub_checker.py tests/test_check_rodin_gps_connsys.py tests/test_lvts_mt6899.py tests/test_mt6375_rodin_charger.py tests/test_check_fingerprint_disabled.py tests/test_connsys_disabled_checker.py tests/test_connsys_mt6899.py tests/test_check_rodin_gpu_mali_disabled.py tests/test_rodin_storage_guard.py tests/test_rodin_doc_cells.py tests/test_rodin_i2c_spi_bindings.py tests/test_apply_check_series.py)
+          for t in "${explicitos[@]}"; do
+            test -f "$t" || { echo "FAIL: teste explicito ausente: $t" >&2; exit 1; }
+          done
+          # sort -u: check que casa glob E explicito roda 1x, nao 2x.
+          shopt -s nullglob
+          reais=(tests/test_73_real_*.py); audios=(tests/test_rodin_audio_*.py)
+          [ ${#reais[@]} -gt 0 ] && [ ${#audios[@]} -gt 0 ] || { echo "FAIL: glob de testes vazio" >&2; exit 1; }
+          mapfile -t testes < <(printf '%s\n' "${reais[@]}" "${audios[@]}" "${explicitos[@]}" | sort -u)
+          for t in "${testes[@]}"; do
             echo "== $t"
             PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "$(basename "$t")" -v
             ran=$((ran + 1))
@@ -157,3 +199,16 @@ jobs:
             .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
             .kernel-out/.config
             .kernel-out/SHA256SUMS
+  apply-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: apply-check serie patches/rodin sobre base pinada
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          test -s scripts/ci/apply-check-series.sh
+          bash scripts/ci/apply-check-series.sh
