@@ -18,6 +18,7 @@ pre="$outdir/mt6899-rodin.pre.dts"
 dtb="$outdir/mt6899-rodin.dtb"
 
 "$cpp" -nostdinc -undef -x assembler-with-cpp -I "$dtsdir" \
+	-I "$root/include" \
 	"$dtsdir/mt6899-rodin.dts" -o "$pre"
 "$dtc" -I dts -O dtb -o "$dtb" "$pre"
 echo "dtc OK: $dtb ($(wc -c < "$dtb") bytes)"
@@ -53,6 +54,7 @@ if command -v fdtget >/dev/null 2>&1; then
 	[ "$okay" -eq 1 ] || { echo "FAIL: $okay okay nodes, want exactly 1 (uart0)" >&2; exit 1; }
 	if fdtget "$dtb" /soc/spmi@1cc04000/second-pmic@5/regulators/vusb regulator-always-on >/dev/null 2>&1; then echo "FAIL: regulator-always-on present" >&2; exit 1; fi
 	echo "verify OK: exactly 1 okay node (uart0), rest disabled"
+	"$root/scripts/check-rodin-pinmux-disabled.sh" "$dtb"
 else
 	echo "fdtget not found: dtc compile only, status check skipped" >&2
 fi
