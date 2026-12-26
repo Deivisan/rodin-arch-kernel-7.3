@@ -1,0 +1,349 @@
+{
+  "schema": "w16-73-net16/v1",
+  "lane": "w16-73-net16",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhum trafego nem metrica medida alegada",
+  "superficies": [
+    {
+      "nome": "sys_class_net",
+      "vocabulario": "/sys/class/net listagem de dispositivos de rede",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_net_dev",
+      "vocabulario": "/proc/net/dev campos por dispositivo como vocabulario",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_net_softnet_stat",
+      "vocabulario": "/proc/net/softnet_stat campos do backlog core",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "trace_net_core",
+      "vocabulario": "trace events net: net_dev_queue e napi_poll",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_sys_net_core",
+      "vocabulario": "/proc/sys/net/core sysctls do nucleo de rede",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "sysfs_net_queues",
+      "vocabulario": "sysfs queues rx/tx por dispositivo como vocabulario",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_net": null,
+      "config_net_ns": null,
+      "config_net_sched": null,
+      "config_net_rx_busy_poll": null,
+      "config_netpoll": null,
+      "config_rps_candidato": null,
+      "config_gro_candidato": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config candidata e pergunta: presenca null, sem fonte"
+  },
+  "subsistemas": [
+    {
+      "nome": "net_device",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "net_namespace",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "sk_buff",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "napi",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "qdisc_core",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "gro",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "gso",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "rps_rfs",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "xps",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "busy_poll",
+      "presenca": null,
+      "instancias": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "filas": [
+    {
+      "nome": "fila_rx_core",
+      "presenca": null,
+      "pendente": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "fila_tx_core",
+      "presenca": null,
+      "pendente": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "backlog_core",
+      "presenca": null,
+      "pendente": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "fila_qdisc",
+      "presenca": null,
+      "pendente": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "metricas": [
+    {
+      "nome": "throughput_rx",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "throughput_tx",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "pacotes_por_segundo",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "drops_core",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "latencia_fila",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "uso_cpu_rx",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "profundidade_backlog",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": {
+    "celulas": {
+      "register_netdev": null,
+      "unregister_netdev": null,
+      "napi_schedule": null,
+      "napi_complete": null,
+      "dev_queue_xmit": null,
+      "netif_rx": null,
+      "gro_receive": null,
+      "evidencia_ref": null
+    },
+    "executado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de operacao apenas: nada transmitido, nada executado alegado, sem trafego alegado"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "n1",
+      "regra": "superficie listada nao prova presenca nem campo legivel",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "n2",
+      "regra": "subsistema nomeado nao prova subsistema ativo no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "n3",
+      "regra": "fila desenhada nao prova fila criada nem pendente",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "n4",
+      "regra": "operacao desenhada nao prova transmissao nem recepcao",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "n5",
+      "regra": "config candidata nao prova valor compilado nem sysctl real",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "n6",
+      "regra": "net core de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "throughput inventado vira promessa falsa de desempenho"
+    },
+    {
+      "id": "r2",
+      "risco": "drop chutado mascara fila cheia e CPU de recepcao saturada"
+    },
+    {
+      "id": "r3",
+      "risco": "napi assumido promete poll que talvez nao exista"
+    },
+    {
+      "id": "r4",
+      "risco": "gro/gso assumidos escondem offload sem fonte no driver"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida do core fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "sysctl de outro aparelho tratado como ajuste do rodin"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_rede_hw": false,
+    "transmitir_trafego": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 76
+}
