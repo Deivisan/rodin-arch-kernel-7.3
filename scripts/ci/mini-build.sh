@@ -529,6 +529,8 @@ python3 "$ROOT/scripts/check-rodin-scpsys-hfrp-domains.py" --root "$ROOT"
 python3 "$ROOT/scripts/check-rodin-power-fonte-unica.py" --effective
 # Display/touch + fbdev legado off (checker era orfao: CI nao chamava).
 python3 "$ROOT/scripts/check_defconfig_display_touch.py" --root "$ROOT"
+# VT/VT_CONSOLE=y + DRM_VKMS=m, FB/fbcon segue off (HW=0).
+python3 "$ROOT/scripts/check-rodin-vt-vkms.py" --root "$ROOT"
 # Input keyboard/mouse/joystick estrangeiro off (L1835, HW=0).
 python3 "$ROOT/scripts/check-rodin-input-ext-disabled.py" --root "$ROOT"
 # Ethernet/PHY estrangeiros off (default y invisivel nao volta).
@@ -583,6 +585,9 @@ python3 "$ROOT/scripts/check-rodin-pinctrl-gpio-espelhos.py" --root "$ROOT"
 # Touch/display: pins estrangeiros off nos 3 espelhos + nos disabled
 # (sem status = okay implicito). Antes do fetch, fail-closed.
 python3 "$ROOT/scripts/check_display_touch_disabled.py"
+# Touch goodix-0129: storm probe + guard 0124/0125 (testes eram
+# orfaos; fix glob 0126=pci quebrava). Mock offline, HW=0, DT disabled.
+python3 -m unittest discover -s "$ROOT/tests" -p 'test_goodix_storm*.py'
 # Interconnect/NoC estrangeiro: pins off exatos, sem ressurreicao.
 python3 "$ROOT/scripts/check-rodin-interconnect-disabled.py" --root "$ROOT"
 # Power fail-closed: checkers existiam orfaos (ninguem chamava);

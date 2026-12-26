@@ -59,4 +59,61 @@ struct mtk_dsi_mt6899_data {
 	u32 bubble_rate;
 };
 
+/*
+ * Fail-closed validation of the vendor driver_data tuple.
+ *
+ * Pure and header-local on purpose: probe() runs it before touching
+ * any resource, clock or PHY, and the host-side test
+ * (tests/test_check_rodin_dsi_mt6899_failclosed.py) compiles this
+ * exact function and mutates every field.  Until the 0119-0122
+ * pipeline is ported there is exactly one measured tuple -- the
+ * vendor one above -- so anything else (misaligned/out-of-block
+ * offset, broken VM_CMD stride, swapped urgent thresholds, zero or
+ * non-power-of-two units, flipped behaviour flag) is refused
+ * instead of being trusted by a future modeset path.  Relaxing a
+ * check here requires a measured replacement value, not a guess.
+ */
+static inline bool mtk_dsi_mt6899_offset_valid(u32 ofs)
+{
+	return !(ofs & 0x3) && ofs <= MT6899_DSI_REG_SIZE - 4;
+}
+
+static inline bool
+mtk_dsi_mt6899_data_valid(const struct mtk_dsi_mt6899_data *d)
+{
+	unsigned int i;
+
+	if (!d)
+		return false;
+	if (!mtk_dsi_mt6899_offset_valid(d->reg_cmdq0_ofs) ||
+	    !mtk_dsi_mt6899_offset_valid(d->reg_cmdq1_ofs) ||
+	    !mtk_dsi_mt6899_offset_valid(d->reg_vm_cmd_con_ofs))
+		return false;
+	/* Vendor layout: CMDQ1 follows CMDQ0, VM data follows CON+8. */
+	if (d->reg_cmdq0_ofs != MT6899_DSI_REG_CMDQ0 ||
+	    d->reg_cmdq1_ofs != d->reg_cmdq0_ofs + 4 ||
+	    d->reg_vm_cmd_con_ofs != MT6899_DSI_REG_VM_CMD_CON)
+		return false;
+	for (i = 0; i < 4; i++) {
+		if (!mtk_dsi_mt6899_offset_valid(d->reg_vm_cmd_data_ofs[i]) ||
+		    d->reg_vm_cmd_data_ofs[i] !=
+			    MT6899_DSI_REG_VM_CMD_DATA0 + i * 0x10)
+			return false;
+	}
+	/* Behaviour flags: exact vendor VER_N4 tuple, no silent flips. */
+	if (!d->dsi_buffer || !d->smi_dbg_disable || d->support_shadow ||
+	    d->need_bypass_shadow || d->need_wait_fifo ||
+	    !d->require_phy_reset)
+		return false;
+	/* Units are power-of-two FIFO/SRAM granularities (vendor: 32). */
+	if (d->buffer_unit != 32 || d->sram_unit != 32)
+		return false;
+	if (d->urgent_lo_fifo_us != 14 || d->urgent_hi_fifo_us != 15 ||
+	    d->urgent_lo_fifo_us >= d->urgent_hi_fifo_us)
+		return false;
+	if (d->max_vfp != 0x7ffe || d->bubble_rate != 115)
+		return false;
+	return true;
+}
+
 #endif /* _MTK_DSI_MT6899_H_ */

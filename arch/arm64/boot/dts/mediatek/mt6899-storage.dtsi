@@ -115,7 +115,7 @@
 		};
 
 		ufsphy: ufsphy@112a0000 {
-			compatible = "mediatek,mt8183-ufsphy";
+			compatible = "mediatek,mt6899-ufsphy";
 			reg = <0 0x112a0000 0 0x10000>;
 			#phy-cells = <0>;
 			mphy-ver = <1>;
@@ -126,7 +126,7 @@
 		 * zero UFS access from 7.3 until gates close.
 		 */
 		ufshci: ufshci@112b0000 {
-			compatible = "mediatek,mt8183-ufshci";
+			compatible = "mediatek,mt6899-ufshci";
 			reg = <0 0x112b0000 0 0x2a00>;
 			interrupts = <GIC_SPI 707 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 716 IRQ_TYPE_LEVEL_HIGH>,

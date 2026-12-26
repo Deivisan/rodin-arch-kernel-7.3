@@ -15,8 +15,8 @@ import sys
 NODES = {
     "ufscfg_ao_clk": "mediatek,mt6899-ufscfg_ao",
     "ufscfg_pdn_clk": "mediatek,mt6899-ufscfg_pdn",
-    "ufsphy": "mediatek,mt8183-ufsphy",
-    "ufshci": "mediatek,mt8183-ufshci",
+    "ufsphy": "mediatek,mt6899-ufsphy",
+    "ufshci": "mediatek,mt6899-ufshci",
 }
 OFF = ("CONFIG_SCSI_UFS_MEDIATEK", "CONFIG_SCSI_UFS_BSG")
 

@@ -3,6 +3,7 @@
 # divergencia nos dois sentidos, nunca pula em silencio.
 clock/mediatek,mt6899-clock.yaml
 clock/mediatek,mt6899-mmsys-clock.yaml
+clock/mediatek,mt6899-ufscfg.yaml
 cpufreq/mediatek,cpufreq-hybrid.yaml
 cpufreq/mediatek,mt6899-cpufreq-hw.yaml
 display/mediatek,mt6899-disp-pipeline.yaml
@@ -17,6 +18,7 @@ mfd/mediatek,mt6363.yaml
 mfd/mediatek,mt6368.yaml
 mfd/mediatek,mt6375.yaml
 mfd/mediatek,mt6685.yaml
+phy/mediatek,mt6899-ufsphy.yaml
 pinctrl/mediatek,mt6899-pinctrl.yaml
 pinctrl/mediatek,mt6983-eint.yaml
 power/mediatek,mt6899-power-controller.yaml
@@ -24,3 +26,4 @@ soc/mediatek,mt6899-hw-ccf.yaml
 sound/mediatek,mt6899-audio.yaml
 spi/mediatek,mt6899-spi.yaml
 thermal/mediatek,mt6899-lvts.yaml
+ufs/mediatek,mt6899-ufs.yaml

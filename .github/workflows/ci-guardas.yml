@@ -83,6 +83,7 @@ jobs:
           test -s scripts/check-rodin-gpu-mali-disabled.py && python3 scripts/check-rodin-gpu-mali-disabled.py
           test -s scripts/check-rodin-storage-guard.py && python3 scripts/check-rodin-storage-guard.py --dts arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
           test -s scripts/check-rodin-ufs-failclosed.py && python3 scripts/check-rodin-ufs-failclosed.py
+          test -s scripts/check-rodin-ufs-binding.py && python3 scripts/check-rodin-ufs-binding.py
           test -s scripts/check-rodin-doc-cells.py && python3 scripts/check-rodin-doc-cells.py
           test -s scripts/check-rodin-i2c-spi-bindings.py && python3 scripts/check-rodin-i2c-spi-bindings.py
           test -s scripts/ci/apply-check-series.sh
@@ -112,7 +113,7 @@ jobs:
               glob.glob("tests/test_73_real_*.py")
               + glob.glob("tests/test_qemu_smoke_rodin.py")
               + glob.glob("tests/test_check_rodin_usb_disabled.py")
-              + glob.glob("tests/test_check_rodin_gps_connsys.py") + glob.glob("tests/test_lvts_mt6899.py") + glob.glob("tests/test_mt6375_rodin_charger.py") + glob.glob("tests/test_check_fingerprint_disabled.py") + glob.glob("tests/test_connsys_disabled_checker.py") + glob.glob("tests/test_connsys_mt6899.py") + glob.glob("tests/test_check_rodin_gpu_mali_disabled.py") + glob.glob("tests/test_rodin_storage_guard.py") + glob.glob("tests/test_rodin_ufs_failclosed.py") + glob.glob("tests/test_rodin_doc_cells.py") + glob.glob("tests/test_rodin_i2c_spi_bindings.py") + glob.glob("tests/test_apply_check_series.py") + glob.glob("tests/test_check_rodin_providers_disabled.py") + glob.glob("tests/test_dt_binding_shape.py")))]
+              + glob.glob("tests/test_check_rodin_gps_connsys.py") + glob.glob("tests/test_lvts_mt6899.py") + glob.glob("tests/test_mt6375_rodin_charger.py") + glob.glob("tests/test_check_fingerprint_disabled.py") + glob.glob("tests/test_connsys_disabled_checker.py") + glob.glob("tests/test_connsys_mt6899.py") + glob.glob("tests/test_check_rodin_gpu_mali_disabled.py") + glob.glob("tests/test_rodin_storage_guard.py") + glob.glob("tests/test_rodin_ufs_failclosed.py") + glob.glob("tests/test_rodin_ufs_binding.py") + glob.glob("tests/test_rodin_doc_cells.py") + glob.glob("tests/test_rodin_i2c_spi_bindings.py") + glob.glob("tests/test_apply_check_series.py") + glob.glob("tests/test_check_rodin_providers_disabled.py") + glob.glob("tests/test_dt_binding_shape.py")))]
           bad = 0
           for f in files:
               try:

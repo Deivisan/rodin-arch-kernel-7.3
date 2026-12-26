@@ -35,11 +35,11 @@ GOOD_DTS = """
 \t\t\tstatus = "disabled";
 \t\t};
 \t\tufsphy: ufsphy@112a0000 {
-\t\t\tcompatible = "mediatek,mt8183-ufsphy";
+\t\t\tcompatible = "mediatek,mt6899-ufsphy";
 \t\t\tstatus = "disabled";
 \t\t};
 \t\tufshci: ufshci@112b0000 {
-\t\t\tcompatible = "mediatek,mt8183-ufshci";
+\t\t\tcompatible = "mediatek,mt6899-ufshci";
 \t\t\tstatus = "disabled";
 \t\t};
 \t};

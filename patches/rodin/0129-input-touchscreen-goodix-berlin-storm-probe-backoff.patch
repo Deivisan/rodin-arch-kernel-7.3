@@ -1,0 +1,199 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Sat, 26 Dec 2026 17:37:59 -0300
+Subject: [PATCH] input: touchscreen: goodix-berlin: bound storm probes
+ to ~0.5 IRQ/s instead of latching off (candidato3)
+
+Apply after 0124+0125 (renumerado de candidato3 port166;
+0126=pci, 0127/0128=pmdomain na serie em c0393a9; 0129 livre).  The latch in 0124/0125 stops the measured
+rodin storm (GT9916R, INT stuck asserted, ~135 invalid IRQ/s,
+header all zero) only by killing touch until rebind: 80 invalid
+IRQs in ~2.1 s, then 0/s forever, even if the controller recovers
+a second later.
+
+Keep the anti-storm protection, drop only the latch.  First
+detection is unchanged (16 consecutive invalid, or 64 in 1 s;
+episodes decay only after the 10 s quiet period from 0125), but
+each rearm after a trip is a probe with a budget of 2 invalid
+events, and the exponential backoff cap rises 3.2 s -> 4.0 s
+(shift clamp 5 -> 6 so the cap is reachable; episodes saturate
+at 7).  Steady state at 135 IRQ/s is then
+2 / (2/135 + 4.0) ~= 0.50 IRQ/s sustained (target 0.4-0.6),
+a 270x reduction, with recovery picked up within one backoff
+period (<=4 s) and the full budget restored after the quiet
+period.  Trip logging becomes ratelimited because probes repeat.
+Suspend/resume ownership from 0125 is unchanged: a guard-owned
+IRQ still rearms only through the delayed work, never a
+double-enable.  Raw-data mode is still never enabled.
+
+Offline simulation + mutation proof in port166/03-goodix.
+NAO-FLASHABLE, HW=0: no build, no flash/reboot/UFS; the rodin DT
+touch node stays disabled until hardware proof.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/input/touchscreen/goodix_berlin_core.c | 84 ++++++++++++----------
+ 1 file changed, 46 insertions(+), 38 deletions(-)
+
+diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touchscreen/goodix_berlin_core.c
+--- a/drivers/input/touchscreen/goodix_berlin_core.c
+@@ -14,23 +14,30 @@
+  * events, or GOODIX_BERLIN_STORM_WINDOW_MAX invalid events in
+  * one window, disables the IRQ and rearms it after an
+  * exponential backoff (with a reset pulse when available).
+- * After GOODIX_BERLIN_STORM_EPISODES_MAX trips without a
+- * single valid event in between the IRQ stays latched off:
+- * a dead/miswired controller must not burn a CPU.  Recovery
+- * then requires rebind.  A valid event resets the consecutive
+- * counter at once, but episodes only decay after
+- * GOODIX_BERLIN_STORM_QUIET_MS with no trip: resetting them on
+- * any single valid header let an oscillating controller
+- * (trip, one valid header, trip, ...) rearm forever at the
+- * minimum backoff and never latch.
++ * A valid event resets the consecutive counter at once, but
++ * episodes only decay after GOODIX_BERLIN_STORM_QUIET_MS with
++ * no trip: resetting them on any single valid header let an
++ * oscillating controller (trip, one valid header, trip, ...)
++ * rearm forever at the minimum backoff.
++ *
++ * Once tripped, each rearm is only a probe: PROBE_MAX invalid
++ * events re-disable the IRQ.  At the measured 135 IRQ/s the
++ * steady-state storm rate is therefore bounded to
++ * PROBE_MAX / (probe burst + BACKOFF_MAX) ~= 0.5 IRQ/s, so
++ * the guard keeps probing at negligible cost instead of
++ * latching touch off until rebind, and a controller that
++ * recovers is picked up within one backoff period.  The
++ * anti-storm protection is the disabled IRQ plus the probe
++ * budget and backoff cap, not the latch.
+  */
+ #define GOODIX_BERLIN_STORM_INVALID_MAX		16
++#define GOODIX_BERLIN_STORM_PROBE_MAX		2
+ #define GOODIX_BERLIN_STORM_WINDOW_MS		1000
+ #define GOODIX_BERLIN_STORM_WINDOW_MAX		64
+-#define GOODIX_BERLIN_STORM_EPISODES_MAX	5
+ #define GOODIX_BERLIN_STORM_QUIET_MS		10000
+ #define GOODIX_BERLIN_STORM_BACKOFF_MIN_MS	100
+-#define GOODIX_BERLIN_STORM_BACKOFF_MAX_MS	3200
++#define GOODIX_BERLIN_STORM_BACKOFF_MAX_MS	4000
++#define GOODIX_BERLIN_STORM_EPISODES_SAT	7
+ 
+ #define GOODIX_BERLIN_POINT_TYPE_MASK		GENMASK(3, 0)
+ 
+@@ -52,7 +59,6 @@
+ 	unsigned int storm_invalid_consecutive;
+ 	unsigned int storm_episodes;
+ 	bool storm_irq_disabled;
+-	bool storm_latched;
+ 	bool suspended;
+ };
+ 
+@@ -103,7 +109,7 @@
+ 	 */
+ 
+ 	mutex_lock(&cd->storm_lock);
+-	if (cd->storm_latched || !cd->storm_irq_disabled || cd->suspended) {
++	if (!cd->storm_irq_disabled || cd->suspended) {
+ 		mutex_unlock(&cd->storm_lock);
+ 		return;
+ 	}
+@@ -130,12 +136,12 @@
+ static bool goodix_berlin_storm_invalid(struct goodix_berlin_core *cd,
+ 					const char *why)
+ {
+-	unsigned int backoff_ms;
+-	bool latched;
++	unsigned int backoff_ms = 0;
++	unsigned int invalid_max;
+ 	bool trip = false;
+ 
+ 	mutex_lock(&cd->storm_lock);
+-	if (cd->storm_latched || cd->storm_irq_disabled) {
++	if (cd->storm_irq_disabled) {
+ 		mutex_unlock(&cd->storm_lock);
+ 		return true;
+ 	}
+@@ -151,12 +157,22 @@
+ 	cd->storm_invalid_consecutive++;
+ 	cd->storm_window_invalid++;
+ 
+-	if (cd->storm_invalid_consecutive >= GOODIX_BERLIN_STORM_INVALID_MAX ||
++	/*
++	 * First detection keeps the full budget so a transient
++	 * burst never trips the guard.  After a trip, a rearm
++	 * is only a probe with the small PROBE_MAX budget.
++	 */
++	invalid_max = cd->storm_episodes ?
++		GOODIX_BERLIN_STORM_PROBE_MAX :
++		GOODIX_BERLIN_STORM_INVALID_MAX;
++
++	if (cd->storm_invalid_consecutive >= invalid_max ||
+ 	    cd->storm_window_invalid >= GOODIX_BERLIN_STORM_WINDOW_MAX) {
+-		cd->storm_episodes++;
++		/* Saturate: past EPISODES_SAT the backoff is capped. */
++		cd->storm_episodes = min_t(unsigned int,
++					   cd->storm_episodes + 1,
++					   GOODIX_BERLIN_STORM_EPISODES_SAT);
+ 		cd->storm_irq_disabled = true;
+-		cd->storm_latched =
+-			cd->storm_episodes >= GOODIX_BERLIN_STORM_EPISODES_MAX;
+ 		cd->storm_invalid_consecutive = 0;
+ 		cd->storm_window_invalid = 0;
+ 		cd->storm_window_start = jiffies;
+@@ -165,10 +181,9 @@
+ 				   GOODIX_BERLIN_STORM_BACKOFF_MAX_MS,
+ 				   GOODIX_BERLIN_STORM_BACKOFF_MIN_MS <<
+ 				   min_t(unsigned int,
+-					 cd->storm_episodes - 1, 5));
++					 cd->storm_episodes - 1, 6));
+ 		trip = true;
+ 	}
+-	latched = cd->storm_latched;
+ 	mutex_unlock(&cd->storm_lock);
+ 
+ 	if (!trip)
+@@ -176,17 +191,12 @@
+ 
+ 	/* Threaded handler: disable_irq() would wait for ourselves. */
+ 	disable_irq_nosync(cd->irq);
+-	if (latched) {
+-		dev_err(cd->dev,
+-			"IRQ storm (%s) persists after %u episodes, latching IRQ off; rebind to retry\n",
+-			why, GOODIX_BERLIN_STORM_EPISODES_MAX);
+-	} else {
+-		dev_warn(cd->dev,
+-			 "IRQ storm (%s), disabling IRQ for %u ms\n",
+-			 why, backoff_ms);
+-		schedule_delayed_work(&cd->storm_rearm_work,
+-				      msecs_to_jiffies(backoff_ms));
+-	}
++	/* Probes repeat at the capped backoff: ratelimit the log. */
++	dev_warn_ratelimited(cd->dev,
++			     "IRQ storm (%s), disabling IRQ for %u ms\n",
++			     why, backoff_ms);
++	schedule_delayed_work(&cd->storm_rearm_work,
++			      msecs_to_jiffies(backoff_ms));
+ 
+ 	return true;
+ }
+@@ -201,8 +211,8 @@
+ 		return error;
+ 
+ 	/*
+-	 * Never resurrect a latched storm, and never double-enable
+-	 * an IRQ the guard owns: it rearms through the backoff work.
++	 * Never double-enable an IRQ the guard owns: it rearms
++	 * through the backoff probe work.
+ 	 * Decide and enable under storm_lock, the same lock the
+ 	 * rearm work holds across its enable_irq(), so a rearm that
+ 	 * was scheduled before suspend cannot interleave here and
+@@ -213,9 +223,7 @@
+ 	 */
+ 	mutex_lock(&cd->storm_lock);
+ 	cd->suspended = false;
+-	if (cd->storm_latched)
+-		dev_warn(dev, "IRQ storm latched, touch stays off\n");
+-	else if (cd->storm_irq_disabled)
++	if (cd->storm_irq_disabled)
+ 		schedule_delayed_work(&cd->storm_rearm_work,
+ 				      msecs_to_jiffies(GOODIX_BERLIN_STORM_BACKOFF_MIN_MS));
+ 	else

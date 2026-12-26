@@ -56,9 +56,29 @@ static const struct mtk_dsi_mt6899_data mt6899_dsi_data = {
 	.bubble_rate = 115,
 };
 
-/* Every vendor offset must stay inside the 0x1000-byte block. */
-static_assert(MT6899_DSI_REG_CMDQ1 + 4 <= MT6899_DSI_REG_SIZE);
-static_assert(MT6899_DSI_REG_VM_CMD_DATA30 + 4 <= MT6899_DSI_REG_SIZE);
+/*
+ * Every vendor offset must be 4-aligned and stay inside the
+ * 0x1000-byte block, with the vendor strides intact.  Compile-time
+ * mirror of mtk_dsi_mt6899_data_valid(): a bad edit fails the build
+ * before it can fail on hardware.  (Onda2/3: was 2 of 7 offsets.)
+ */
+static_assert(!(MT6899_DSI_REG_CMDQ0 & 0x3) &&
+	      MT6899_DSI_REG_CMDQ0 + 4 <= MT6899_DSI_REG_SIZE);
+static_assert(MT6899_DSI_REG_CMDQ1 == MT6899_DSI_REG_CMDQ0 + 4 &&
+	      MT6899_DSI_REG_CMDQ1 + 4 <= MT6899_DSI_REG_SIZE);
+static_assert(!(MT6899_DSI_REG_VM_CMD_CON & 0x3) &&
+	      MT6899_DSI_REG_VM_CMD_CON + 4 <= MT6899_DSI_REG_SIZE);
+static_assert(MT6899_DSI_REG_VM_CMD_DATA0 ==
+	      MT6899_DSI_REG_VM_CMD_CON + 8);
+static_assert(MT6899_DSI_REG_VM_CMD_DATA10 ==
+	      MT6899_DSI_REG_VM_CMD_DATA0 + 0x10);
+static_assert(MT6899_DSI_REG_VM_CMD_DATA20 ==
+	      MT6899_DSI_REG_VM_CMD_DATA0 + 0x20);
+static_assert(MT6899_DSI_REG_VM_CMD_DATA30 ==
+	      MT6899_DSI_REG_VM_CMD_DATA0 + 0x30 &&
+	      MT6899_DSI_REG_VM_CMD_DATA30 + 4 <= MT6899_DSI_REG_SIZE);
+static_assert(MT6899_DSI_REG_BASE == 0x1420a000 &&
+	      MT6899_DSI_REG_SIZE == 0x1000);
 
 struct mtk_dsi_mt6899 {
 	struct device *dev;
@@ -83,6 +103,17 @@ static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 	dsi->data = of_device_get_match_data(dev);
 	if (!dsi->data)
 		return -ENODEV;
+	/*
+	 * Validate the vendor tuple before acquiring anything: a
+	 * corrupted/future-edited driver_data must fail here, not
+	 * after clocks/PHY have been looked up.  Still fail-closed
+	 * afterwards (final -ENODEV below); this only moves the
+	 * refusal earlier and makes it total.
+	 */
+	if (!mtk_dsi_mt6899_data_valid(dsi->data)) {
+		dev_err(dev, "driver_data is not the measured vendor tuple, refusing (NAO-FLASHABLE)\n");
+		return -EINVAL;
+	}
 
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
 	if (!res || res->start != MT6899_DSI_REG_BASE ||

@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/phy/mediatek,mt6899-ufsphy.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 UFS PHY (rodin, disabled only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  MT6899 UFS PHY at 0x112a0000. NAO-FLASHABLE / HW=0 in the 7.3
+  bring-up: status is const "disabled" and there is no fallback
+  compatible (in particular no mediatek,mt8183-ufsphy), so the
+  PHY cannot be powered or probed while the UFS host stays
+  disabled. The compatible matches patches/rodin/0014+0015
+  (phy-mtk-ufs); disabled status plus the off UFS defconfig
+  symbols are the gate, not identity alone.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-ufsphy
+
+  reg:
+    description: ufsphy@112a0000, 0x10000 bytes (vendor mt6899.dts).
+    maxItems: 1
+
+  "#phy-cells":
+    const: 0
+
+  mphy-ver:
+    const: 1
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - "#phy-cells"
+  - mphy-ver
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    ufsphy: ufsphy@112a0000 {
+        compatible = "mediatek,mt6899-ufsphy";
+        reg = <0 0x112a0000 0 0x10000>;
+        #phy-cells = <0>;
+        mphy-ver = <1>;
+        status = "disabled";
+    };

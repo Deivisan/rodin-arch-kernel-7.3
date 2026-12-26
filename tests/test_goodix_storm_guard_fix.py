@@ -15,7 +15,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 BASE = HERE.parent
 P123 = (BASE / "patches/rodin/0123-input-touchscreen-goodix-berlin-spi-add-GT9916R-comp.patch").read_text()
 P124 = (BASE / "patches/rodin/0124-input-touchscreen-goodix-berlin-add-IRQ-storm-guard.patch").read_text()
-P126 = next((BASE/"patches/rodin").glob("0126-*.patch")).read_text()
+P126 = (BASE/"patches/rodin/0125-input-touchscreen-goodix-berlin-storm-guard-oscillation-rearm-race.patch").read_text()
 DTSI = (BASE / "arch/arm64/boot/dts/mediatek/mt6899-touch-goodix.dtsi").read_text()
 
 

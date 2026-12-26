@@ -1,8 +1,8 @@
 """Fbdev legado estrangeiro off no rodin 7.3 (NAO-FLASHABLE, HW=0).
 
 FB/FB_EFI/LOGO vinham =y do seed generico: FB_EFI exige GOP EFI que o
-LK (atag,videolfb, nao descrito no DTS) nao fornece, VT esta off e o
-caminho de display e DRM. Pin explicito nas tres fontes + checker
+LK (atag,videolfb, nao descrito no DTS) nao fornece, VT=y e
+console virtual sem fbcon e o caminho de display e DRM. Pin explicito nas tres fontes + checker
 chamado no mini-build; familia FB_*/FRAMEBUFFER_* ligada = FAIL.
 """
 import pathlib

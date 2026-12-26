@@ -47,8 +47,8 @@ class UfsFailClosed(unittest.TestCase):
         # via ancora no compatible dele.
         self.assertNotEqual(self.mutated(
             REL[0],
-            'compatible = "mediatek,mt8183-ufshci";',
-            'compatible = "mediatek,mt8183-ufshci";\n\t\t\tstatus = "okay";'), 0)
+            'compatible = "mediatek,mt6899-ufshci";',
+            'compatible = "mediatek,mt6899-ufshci";\n\t\t\tstatus = "okay";'), 0)
 
     def test_mutacao_defconfig_mediatek_y(self):
         self.assertNotEqual(self.mutated(

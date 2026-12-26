@@ -70,7 +70,7 @@ EXPECTED = {
                 "tests/test_mt6375_rodin_charger.py"),
     "usb": ("mediatek,mt6899-mtu3", "CONFIG_USB_MTU3=y",
             "tests/test_check_rodin_usb_disabled.py"),
-    "ufs": ("mediatek,mt8183-ufshci", "# CONFIG_SCSI_UFS_MEDIATEK is not set",
+    "ufs": ("mediatek,mt6899-ufshci", "# CONFIG_SCSI_UFS_MEDIATEK is not set",
             "tests/test_rodin_storage_guard.py"),
     "suspend": ("arm,psci-1.0", "# CONFIG_SUSPEND is not set",
                 "tests/test_rodin_watchdog_rtc_suspend.py"),

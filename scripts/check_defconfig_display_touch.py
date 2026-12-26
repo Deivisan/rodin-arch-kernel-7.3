@@ -70,7 +70,8 @@ SHARED = {
     "BACKLIGHT_PWM": "n",
     "BACKLIGHT_GPIO": "n",
     "PWM_MTK_DISP": "n",
-    # Fbdev legado estrangeiro: sem GOP EFI, VT off, display e DRM.
+    # Fbdev legado estrangeiro: sem GOP EFI/fbcon, display e DRM
+    # (VT=y e console virtual, nao fbdev; ver check-rodin-vt-vkms.py).
     "FB": "n",
     "FB_EFI": "n",
     "LOGO": "n",

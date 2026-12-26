@@ -23,8 +23,8 @@ import sys
 
 LABELS = {"mmc1", "mmc2", "ufsphy", "ufshci", "ufscfg_ao_clk", "ufscfg_pdn_clk"}
 NODE_NAMES = {"mmc", "ufsphy", "ufshci"}
-COMPATS = ("mediatek,mt6899-mmc", "mediatek,mt8183-ufsphy",
-           "mediatek,mt8183-ufshci", "mediatek,mt6899-ufscfg",
+COMPATS = ("mediatek,mt6899-mmc", "mediatek,mt6899-ufsphy",
+           "mediatek,mt6899-ufshci", "mediatek,mt6899-ufscfg",
            # MTD cru tambem nao pode nascer enabled: rodin nao tem
            # NAND/NOR, UFS e bloco SCSI -- no MTD aqui e erro/flip.
            "jedec,spi-nor", "cfi-flash", "nand-controller")

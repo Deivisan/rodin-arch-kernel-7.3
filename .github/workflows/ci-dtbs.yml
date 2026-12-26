@@ -4,7 +4,7 @@ name: ci-dtbs
 # kernel-mini: nao precisa de clang/lld/QEMU nem compilar Image).
 # Jobs: dtb-real (DTS rodin compila em DTB com dtc/cpp do runner +
 # checker i2c-spi existente) e dtbs-check (dt-binding fase A:
-# forma/conjunto/excecoes dos 23 bindings + mutantes + cobertura,
+# forma/conjunto/excecoes dos 26 bindings + mutantes + cobertura,
 # scripts/ci/dt-binding-check.sh; NAO e dt_binding_check/dtbs_check
 # upstream, que e a fase B em scripts/ci/DT-BINDING-FASE-A.md).
 # push so na main, mesmo motivo do ci-guardas: push+PR no mesmo
@@ -48,7 +48,7 @@ jobs:
           sudo apt-get install -y -qq device-tree-compiler cpp >/dev/null
           bash scripts/build-rodin-dtb.sh
   dtbs-check:
-    # dt-binding fase A pos-LTS: forma/conjunto/excecoes dos 23 bindings
+    # dt-binding fase A pos-LTS: forma/conjunto/excecoes dos 26 bindings
     # + mutantes + cobertura. NAO e dt_binding_check/dtbs_check upstream
     # (overlay nao copia Documentation/ p/ arvore pinada; dtschema sem
     # pin testado = fase B, scripts/ci/DT-BINDING-FASE-A.md).

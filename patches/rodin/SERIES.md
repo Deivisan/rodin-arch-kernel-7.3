@@ -104,3 +104,7 @@ real, `git am` 0001-0128 PASS sobre 7.3.11 pinado e
 = 128. Divida registrada: o header in-tree (lane 09) usa binding
 `mediatek,mt6899-power.h`, a serie usa `mt6899-power.h` (0064);
 reconciliar nome e lane propria. NAO-FLASHABLE HW=0.
+0129 touch goodix-0129 (regen contra c0393a9): storm probe
+candidato3 port166 (probe=2, cap 4000ms, sem latch, ~0,5 IRQ/s
+a 135/s, recuperacao <=4s) sobre 0124+0125; series/SHA256SUMS
+= 129. DT disabled, BERLIN_SPI=m, HW=0, NAO-FLASHABLE.

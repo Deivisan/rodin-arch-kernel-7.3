@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/clock/mediatek,mt6899-ufscfg.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 UFS clock syscons (rodin, disabled only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Vendor ufscfg_ao (0x112b8000) and ufscfg_pdn (0x112bb000) clock
+  syscons. No MT6899 ufscfg clock/reset driver exists in 7.3 yet,
+  so both nodes are NAO-FLASHABLE / HW=0 with status const
+  "disabled"; nothing may gate or ungate UFS clocks through them.
+
+properties:
+  compatible:
+    oneOf:
+      - items:
+          - const: mediatek,mt6899-ufscfg_ao
+          - const: syscon
+      - items:
+          - const: mediatek,mt6899-ufscfg_pdn
+          - const: syscon
+
+  reg:
+    maxItems: 1
+
+  "#clock-cells":
+    const: 1
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - "#clock-cells"
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    ufscfg_ao_clk: syscon@112b8000 {
+        compatible = "mediatek,mt6899-ufscfg_ao", "syscon";
+        reg = <0 0x112b8000 0 0x1000>;
+        #clock-cells = <1>;
+        status = "disabled";
+    };
+
+    ufscfg_pdn_clk: syscon@112bb000 {
+        compatible = "mediatek,mt6899-ufscfg_pdn", "syscon";
+        reg = <0 0x112bb000 0 0x1000>;
+        #clock-cells = <1>;
+        status = "disabled";
+    };
