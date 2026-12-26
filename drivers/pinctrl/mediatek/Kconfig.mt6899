@@ -13,7 +13,7 @@ config PINCTRL_MT6899
 	  ported and sparse EINT support lands (binding/data are
 	  in, node still disabled).  The DTS node ships disabled.
 	  Say Y on rodin: pinmux is boot infra (built-in in
-  rodin_defconfig, never =m); M only for compile testing.
+	  rodin_defconfig, never =m); M only for compile testing.
 
 config EINT_MTK_MT6899
 	bool "MediaTek MT6899 EINT driver data"
