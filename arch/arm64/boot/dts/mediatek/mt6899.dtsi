@@ -306,7 +306,7 @@
 		ranges;
 
 #include "mt6899-apu.dtsi"
-#include "mt6899-apu-iommu-power.dtsi"
+/* apu-iommu nodes: single copy in mt6899-iommu-smi.dtsi */
 
 		/*
 		 * Vendor pericfg_ao clock syscon.  Disabled: no mt6899
@@ -1233,4 +1233,4 @@
 };
 
 /* Fingerprint (disabled, no enroll): odm/xiaomi-fp, goodix-fp, spi2. */
-#include "mt6899-fingerprint.dtsi"
+/* fingerprint: board-level include in mt6899-rodin.dts */
