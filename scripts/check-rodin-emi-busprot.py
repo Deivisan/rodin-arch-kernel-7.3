@@ -40,6 +40,15 @@ um dominio sem bus-protection pode travar o barramento/EMI, logo:
   FAIL  mapa de dominios quebrado: IDs nao-contiguos, total != 32,
         reg de power-domain fora do ID space, duplicado, ou dominio
         HW-voter/mm-infra exposto no controlador direct-ctl
+  FAIL  bypass lane11 (provados rc=0 no checker anterior): status
+        duplicado disabled+okay, override em .dts/.dtso fora do glob
+        mt6899*, reabertura por unit-address, .bp_cfg[i] indexado,
+        BUS_PROT* no registry, upstream_block remapeado (!= -1),
+        define duplicado, 62 steps sem nenhum EMI / distribuicao
+        != vendor (IFR45 EMI-nemi1 EMI-semi1 VLP15, EMI so no md),
+        sha256 != pin vendor, offset >= 0x1000 (janela do regmap),
+        vendor_ref alem das 822 linhas vendor, bus-prot so num
+        controlador ou phandle sem label definido
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -52,6 +61,20 @@ from pathlib import Path
 
 VENDOR_STEPS = 62
 MAX_PER_DOMAIN = 7  # SPM_MAX_BUS_PROT_DATA upstream
+# Pin primario: mtk-scpsys-mt6899.c vendor (822 linhas), extraido em
+# lab/orch4-power/scpsys-busprot/busprot-vendor.json. Sha qualquer
+# de 64 hex NAO prova nada: tem que ser este arquivo.
+VENDOR_SHA256 = ("596fc7df16012a35a58ccfb9c2d0fdd9ae290ba01db782f918"
+                 "d5aafc820b5a66")
+VENDOR_LINES = 822
+REGMAP_WINDOW = 0x1000  # regmaps vendor sao /0x1000
+# Distribuicao vendor exata dos 62 steps (busprot-vendor.json totals)
+REGMAP_COUNTS = {"infra-ifrbus-ao": 45, "emi-nemicfg-ao": 1,
+                 "emi-semicfg-ao": 1, "vlpcfg": 15}
+# 11 dominios sem bp_table vendor: step neles e inventado
+NO_BP_DOMAINS = {"MT6899_POWER_DOMAIN_" + n for n in (
+    "MM_INFRA", "ISP_VCORE", "VDE0", "VDE1", "VEN0", "VEN1",
+    "CAM_VCORE", "CAM_CCU_AO", "DIS1_SHUTDOWN", "DP_TX", "CSI_RX")}
 REGMAPS = ("infra-ifrbus-ao", "emi-nemicfg-ao", "emi-semicfg-ao", "vlpcfg")
 REGMAP_ENUM = {
     "MT6899_BP_REGMAP_INFRA_IFRBUS_AO": "infra-ifrbus-ao",
@@ -124,11 +147,19 @@ def node_block(text, label):
     return text[m.end():i - 1]
 
 
-def top_status(block):
-    """status no nivel do controlador (antes do 1o power-domain filho)."""
+def top_statuses(block):
+    """TODOS os status no nivel do controlador (dup = bypass)."""
     head = block.split("power-domain@", 1)[0]
-    m = re.search(r'status\s*=\s*"([^"]*)"', head)
-    return m.group(1) if m else None  # ausente = okay em DTS
+    return re.findall(r'status\s*=\s*"([^"]*)"', head)
+
+
+def balanced_block(text, start):
+    """Corpo { ... } a partir do '{' em start-1; None se desbalanceado."""
+    depth, i = 1, start
+    while i < len(text) and depth:
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+    return None if depth else text[start:i - 1]
 
 
 def parse_steps(registry, by_name, errors):
@@ -158,11 +189,23 @@ def parse_steps(registry, by_name, errors):
             if step[k] % 4:
                 errors.append(f"step {dom}: {k} offset {step[k]:#x} "
                               "not 4-aligned")
-        if not step["mask"]:
-            errors.append(f"step {dom}: zero mask (placeholder?)")
-        if not re.fullmatch(r"mtk-scpsys-mt6899\.c:[1-9]\d*", ref):
+            if step[k] >= REGMAP_WINDOW:
+                errors.append(f"step {dom}: {k} offset {step[k]:#x} "
+                              "outside regmap window 0x1000")
+        if not step["mask"] or step["mask"] > 0xFFFFFFFF:
+            errors.append(f"step {dom}: mask {step['mask']:#x} zero "
+                          "or wider than 32 bits")
+        mref = re.fullmatch(r"mtk-scpsys-mt6899\.c:([1-9]\d*)", ref)
+        if not mref or int(mref.group(1)) > VENDOR_LINES:
             errors.append(f"step {dom}: vendor_ref {ref!r} != "
-                          "mtk-scpsys-mt6899.c:<line>")
+                          f"mtk-scpsys-mt6899.c:<1..{VENDOR_LINES}>")
+        if dom in NO_BP_DOMAINS:
+            errors.append(f"step {dom}: domain has no vendor bp_table "
+                          "entry (11 HWV/mm-infra domains)")
+        if step["regmap"] in ("emi-nemicfg-ao", "emi-semicfg-ao") \
+                and dom != "MT6899_POWER_DOMAIN_MD":
+            errors.append(f"step {dom}: EMI bus-protection exists "
+                          "only on md in vendor table")
         steps.append(step)
     if raw != len(steps):
         errors.append(f"{raw - len(steps)} MT6899_BP_STEP call(s) not "
@@ -172,6 +215,11 @@ def parse_steps(registry, by_name, errors):
         if n > 1:
             errors.append(f"duplicate step x{n}: {dict(t)['domain']} "
                           f"{dict(t)['regmap']}")
+    per_regmap = Counter(s["regmap"] for s in steps if s["regmap"])
+    for regmap, n in sorted(per_regmap.items()):
+        if n > REGMAP_COUNTS[regmap]:
+            errors.append(f"regmap {regmap}: {n} steps > vendor "
+                          f"count {REGMAP_COUNTS[regmap]}")
     per_domain = Counter((s["ctrl"], s["domain"]) for s in steps)
     for (ctrl, dom), n in sorted(per_domain.items()):
         if n > MAX_PER_DOMAIN:
@@ -197,10 +245,18 @@ def check_manifest(root, steps, errors, info):
     vendor = man.get("vendor") or {}
     extracted = vendor.get("extracted") is True
     sha = vendor.get("sha256")
-    sha_ok = isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{64}", sha)
+    sha_ok = sha == VENDOR_SHA256
     if extracted and not sha_ok:
         errors.append("manifest extracted=true without pinned vendor "
-                      "sha256 (64 hex)")
+                      "sha256 (must equal mtk-scpsys-mt6899.c pin, "
+                      "any 64-hex string proves nothing)")
+    if sha is not None and not sha_ok:
+        errors.append("manifest vendor sha256 != pinned vendor file")
+    for r in man.get("regmaps") or []:
+        if isinstance(r, dict) and r.get("upstream_block") is not None:
+            errors.append(f"manifest regmap {r.get('name')}: "
+                          "upstream_block mapped without proof "
+                          "(EMI has no upstream block)")
     msteps = man.get("steps")
     if not isinstance(msteps, list):
         errors.append("manifest steps is not a list")
@@ -228,9 +284,11 @@ def check_manifest(root, steps, errors, info):
                       f"without manifest proof, {only_man} manifest "
                       "step(s) not in registry -- unproven steps "
                       "cannot open the gate")
+    dist = Counter(s["regmap"] for s in steps if s["regmap"])
     complete = (extracted and sha_ok and len(msteps) == VENDOR_STEPS
                 and hdr_tuples == man_tuples
-                and len(steps) == VENDOR_STEPS)
+                and len(steps) == VENDOR_STEPS
+                and dict(dist) == REGMAP_COUNTS)
     info.append(f"manifest: extracted={extracted} sha256_pinned={sha_ok} "
                 f"manifest_steps={len(msteps)}/{VENDOR_STEPS} "
                 f"proven_complete={complete}")
@@ -266,8 +324,12 @@ def check(root):
                 f"regmaps_used={sorted({s['regmap'] for s in steps if s['regmap']})}")
 
     def define(name):
-        m = re.search(rf"#define\s+{name}\s+(\d+)", hdr)
-        return int(m.group(1)) if m else None
+        vals = re.findall(rf"#define\s+{name}\s+\(?\s*(\d+)\s*\)?",
+                          hdr)
+        if len(vals) > 1:
+            errors.append(f"{name} defined {len(vals)}x "
+                          f"{vals} (redefinition bypass)")
+        return int(vals[0]) if vals else None
     vendor = define("MT6899_BP_VENDOR_STEPS")
     ported = define("MT6899_BP_PORTED_STEPS")
     allowed = define("MT6899_SCPSYS_ENABLE_ALLOWED")
@@ -280,61 +342,125 @@ def check(root):
     proven = check_manifest(root, steps, errors, info)
 
     # --- bypass: bp_cfg/BUS_PROT direto sem prova completa ---
-    bp_cfg_bodies = re.findall(r"\.bp_cfg\s*=\s*\{([^}]*)\}", hdr)
-    direct = len(re.findall(
-        r"\bBUS_PROT_(?:WR|WR_IGN|UPDATE|WR_IGN_SUBCLK|INFRA_\w+)\s*\(",
-        hdr))
-    if (any(b.strip() for b in bp_cfg_bodies) or direct) and not proven:
+    direct = 0
+    for src_name, src in (("pm-domains.h", hdr), ("bp-steps.h", registry)):
+        direct += len(re.findall(
+            r"\.bp_cfg\s*(?:\[[^\]]*\])?\s*=", src))
+        direct += len(re.findall(r"\bBUS_PROT\w*\s*\(", src))
+        direct += len(re.findall(r"\.bus_prot_blocks\s*=", src))
+        if re.search(r"\.bp_cfg\b|\bBUS_PROT\w*\s*\(", src) \
+                and src_name == "bp-steps.h":
+            errors.append("bp-steps.h registry carries direct "
+                          "bp_cfg/BUS_PROT code (registry is data)")
+    if direct and not proven:
         errors.append(f"direct bp_cfg/BUS_PROT entries ({direct}) "
                       "without proven complete manifest (bypass)")
+    for m in re.finditer(
+            r"\[(MT6899_BP_REGMAP_\w+)\]\s*=\s*(-?\d+)", registry):
+        if int(m.group(2)) != -1:
+            errors.append(f"upstream_block[{m.group(1)}]={m.group(2)} "
+                          "remapped without proof (EMI/VLP/IFR have "
+                          "no proven upstream block; -1 fail-closed)")
     if "mt6899-bp-steps.h" not in hdr:
         errors.append("mt6899-pm-domains.h does not include "
                       "mt6899-bp-steps.h (registry not compiled)")
 
-    # --- regmaps no DTS: phandle no mediatek,bus-prot, nao string ---
+    # --- regmaps no DTS: phandle nos DOIS controladores, label real ---
+    dts_dir = root / "arch/arm64/boot/dts/mediatek"
+    dts_files = sorted(dts_dir.glob("*.dts")) + \
+        sorted(dts_dir.glob("*.dtsi")) + sorted(dts_dir.glob("*.dtso"))
+    dts_text = {}
+    for f in dts_files:
+        dts_text[f.name] = strip_comments(
+            f.read_text(encoding="utf-8", errors="strict"))
     labels = {r: r.replace("-", "_") for r in REGMAPS}
-    prop = re.search(r"mediatek,bus-prot\s*=\s*<([^>]*)>", dtsi)
-    phandles = re.findall(r"&(\w+)", prop.group(1)) if prop else []
-    present = [r for r in REGMAPS if labels[r] in phandles]
-    mentioned = [r for r in REGMAPS
-                 if r in dtsi or labels[r] in dtsi]
-    if mentioned and len(present) != len(REGMAPS):
+    defined = set()
+    for txt in dts_text.values():
+        defined |= set(re.findall(r"(?m)^\s*(\w+)\s*:", txt))
+    present_by_ctrl = {}
+    for label in ("scpsys", "hfrpsys"):
+        block = node_block(dtsi, label)
+        props = re.findall(r"mediatek,bus-prot\s*=\s*<([^>]*)>", block)
+        if len(props) > 1:
+            errors.append(f"{label}: mediatek,bus-prot duplicated "
+                          f"{len(props)}x")
+        phandles = re.findall(r"&(\w+)", props[0]) if props else []
+        present_by_ctrl[label] = [r for r in REGMAPS
+                                  if labels[r] in phandles]
+        for r in present_by_ctrl[label]:
+            if labels[r] not in defined:
+                errors.append(f"{label}: bus-prot phandle "
+                              f"&{labels[r]} has no label definition "
+                              "in DTS tree (dangling phandle)")
+    present = present_by_ctrl["scpsys"]
+    mentioned = [r for r in REGMAPS if r in dtsi or labels[r] in dtsi]
+    if mentioned and any(len(v) != len(REGMAPS)
+                          for v in present_by_ctrl.values()):
         errors.append(f"bus-prot regmaps mentioned {mentioned} but "
-                      f"mediatek,bus-prot phandles only {present} "
-                      "(string/comment is not a phandle; partial "
-                      "regmap set is fail-closed)")
-    info.append(f"bus-prot regmap phandles in DTS: {present or 'none'}")
+                      f"mediatek,bus-prot phandles per controller "
+                      f"{present_by_ctrl} (string/comment is not a "
+                      "phandle; both controllers need all 4, "
+                      "partial set is fail-closed)")
+    info.append(f"bus-prot regmap phandles in DTS: {present_by_ctrl}")
 
-    bp_complete = proven and len(present) == len(REGMAPS) and allowed == 1
+    bp_complete = (proven and allowed == 1 and all(
+        len(v) == len(REGMAPS) for v in present_by_ctrl.values()))
     if allowed == 1 and not bp_complete:
         errors.append("ENABLE_ALLOWED=1 but bp_cfg incomplete/unproven "
                       f"(steps={nsteps}/{VENDOR_STEPS}, proven={proven}, "
-                      f"regmaps={present})")
+                      f"regmaps={present_by_ctrl})")
 
-    # --- status dos controladores + overrides em toda a arvore mt6899 ---
-    dts_dir = root / "arch/arm64/boot/dts/mediatek"
-    overrides = {}
-    for f in sorted(dts_dir.glob("mt6899*.dtsi")) + \
-            sorted(dts_dir.glob("mt6899*.dts")):
-        t = strip_comments(f.read_text(encoding="utf-8", errors="strict"))
-        for label in ("scpsys", "hfrpsys"):
-            for m in re.finditer(rf"&{label}\s*\{{(.*?)\n\}};", t, re.S):
-                s = re.search(r'status\s*=\s*"([^"]*)"', m.group(1))
-                if s:
-                    overrides.setdefault(label, []).append(
-                        (f.name, s.group(1)))
+    # --- status: QUALQUER nao-disabled, sem mascara por override ---
+    # Ordem de include nao e ordem alfabetica: um override disabled
+    # nunca mascara um okay em outro arquivo. Fail-closed = qualquer
+    # status != "disabled" (definicao, &label, reabertura por
+    # unit-address, em qualquer .dts/.dtsi/.dtso) e flip.
+    unit = {"scpsys": "1c001000", "hfrpsys": "1163e000"}
+    flip = {label: [] for label in unit}
+    for fname, txt in sorted(dts_text.items()):
+        for label in unit:
+            for m in re.finditer(rf"&{label}\s*\{{", txt):
+                body = balanced_block(txt, m.end())
+                if body is None:
+                    errors.append(f"{fname}: &{label} unbalanced")
+                    continue
+                for s in re.findall(r'status\s*=\s*"([^"]*)"', body):
+                    if s != "disabled":
+                        flip[label].append(f"&{label} in {fname}: {s}")
+            for m in re.finditer(
+                    rf"power-controller@{unit[label]}\s*\{{", txt):
+                if fname == "mt6899-scpsys.dtsi":
+                    continue  # a definicao, checada abaixo
+                body = balanced_block(txt, m.end())
+                if body is None:
+                    continue
+                for s in re.findall(r'status\s*=\s*"([^"]*)"', body):
+                    if s != "disabled":
+                        flip[label].append(
+                            f"power-controller@{unit[label]} reopened "
+                            f"in {fname}: {s}")
     for label, sec in (("scpsys", "SPM"), ("hfrpsys", "HFRP")):
+        if len(re.findall(rf"\b{label}\s*:\s*power-controller@",
+                          dtsi)) != 1:
+            errors.append(f"{label}: controller node defined != 1x "
+                          "in mt6899-scpsys.dtsi")
         block = node_block(dtsi, label)
-        status = top_status(block)
-        for fname, s in overrides.get(label, []):
-            info.append(f"&{label} override in {fname}: {s}")
-            status = s  # ultimo override vence (ordem de arquivo)
-        info.append(f"{label}: effective status={status!r}")
-        if status != "disabled" and not bp_complete:
+        statuses = top_statuses(block)
+        if len(statuses) > 1:
+            errors.append(f"{label}: duplicate status {statuses} "
+                          "(dtc last-wins bypass)")
+        if not statuses:
+            flip[label].append("status ausente (= okay em DTS)")
+        for s in statuses:
+            if s != "disabled":
+                flip[label].append(f"definition status={s!r}")
+        info.append(f"{label}: definition statuses={statuses} "
+                    f"flip_attempts={flip[label]}")
+        if flip[label] and not bp_complete:
             errors.append(
-                f"{label} status={status!r} (flip) without complete "
+                f"{label} status flip {flip[label]} without complete "
                 f"proven bp_cfg: steps {nsteps}/{VENDOR_STEPS}, "
-                f"proven={proven}, regmaps {present}, "
+                f"proven={proven}, regmaps {present_by_ctrl}, "
                 f"enable_allowed={allowed} -- EMI nemi/semi "
                 "bus-protection has no upstream block, fail closed")
         regs = [int(x) for x in

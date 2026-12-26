@@ -50,23 +50,42 @@ REGMAP_NAMES = ["infra-ifrbus-ao", "emi-nemicfg-ao",
                 "emi-semicfg-ao", "vlpcfg"]
 
 
+VENDOR_SHA256 = ("596fc7df16012a35a58ccfb9c2d0fdd9ae290ba01db782f918"
+                 "d5aafc820b5a66")
+# 21 dominios com bp_table vendor (11 HWV/mm-infra ficam fora)
+BP_DOMAINS = ([("SPM", d) for d in SPM_DOMAINS] +
+              [("HFRP", d) for d in (
+                  "ISP_MAIN", "ISP_TRAW", "ISP_DIP1", "CAM_MAIN",
+                  "CAM_MRAW", "CAM_SUBA", "CAM_SUBB", "CAM_SUBC",
+                  "CAM_CCU", "DISP_VCORE", "MML0_SHUTDOWN",
+                  "MML1_SHUTDOWN", "DIS0_SHUTDOWN", "OVL0_SHUTDOWN")])
+
+
 def synthetic_steps(n=62):
-    """62 steps estruturados, <=2/dominio, tuplas unicas."""
-    domains = ([("SPM", d) for d in SPM_DOMAINS] +
-               [("HFRP", d) for d in HFRP_DOMAINS])
+    """Steps na distribuicao vendor exata: IFR45 EMI-nemi1 (md)
+    EMI-semi1 (md) VLP15; offsets na janela 0x1000, refs <= 822."""
     steps = []
-    for i in range(n):
-        ctrl, dom = domains[i % 32]
+    # os 2 steps EMI reais do md (vendor linhas 204/206)
+    for ri, ref in ((1, 204), (2, 206)):
+        steps.append({
+            "ctrl": "SPM", "domain": "MT6899_POWER_DOMAIN_MD",
+            "regmap": REGMAP_NAMES[ri], "set": 0x84, "clr": 0x88,
+            "sta": 0x8c, "mask": 0xc0,
+            "vendor_ref": f"mtk-scpsys-mt6899.c:{ref}",
+            "_enum": REGMAP_ENUMS[ri]})
+    for i in range(60):
+        ctrl, dom = BP_DOMAINS[i % len(BP_DOMAINS)]
+        ri = 0 if i < 45 else 3  # 45 infra + 15 vlpcfg
         steps.append({
             "ctrl": ctrl,
             "domain": f"MT6899_POWER_DOMAIN_{dom}",
-            "regmap": REGMAP_NAMES[i % 4],
-            "set": 0x100 + 4 * i, "clr": 0x200 + 4 * i,
-            "sta": 0x300 + 4 * i, "mask": 1 << (i % 16),
+            "regmap": REGMAP_NAMES[ri],
+            "set": 0x10 + 4 * i, "clr": 0x210 + 4 * i,
+            "sta": 0x410 + 4 * i, "mask": 1 << (i % 16),
             "vendor_ref": f"mtk-scpsys-mt6899.c:{100 + i}",
-            "_enum": REGMAP_ENUMS[i % 4],
+            "_enum": REGMAP_ENUMS[ri],
         })
-    return steps
+    return steps[:n]
 
 
 def step_line(s):
@@ -115,7 +134,7 @@ class EmiBusprotGate(unittest.TestCase):
         p.write_text(t.replace(old, new, count))
 
     def install_steps(self, steps, manifest_steps=None, extracted=True,
-                      sha="a" * 64, ported=None):
+                      sha=VENDOR_SHA256, ported=None):
         lines = "\n".join(step_line(s) for s in steps)
         self.mutate(REGISTRY,
                     "static const struct mt6899_bp_step "
@@ -137,10 +156,17 @@ class EmiBusprotGate(unittest.TestCase):
     def enable_flip(self):
         self.mutate(HEADER, "#define MT6899_SCPSYS_ENABLE_ALLOWED\t0",
                     "#define MT6899_SCPSYS_ENABLE_ALLOWED\t1")
-        self.mutate(SCPSYS, 'status = "disabled";',
-                    "mediatek,bus-prot = <&infra_ifrbus_ao "
-                    "&emi_nemicfg_ao &emi_semicfg_ao &vlpcfg>;\n"
-                    '\tstatus = "okay";')
+        prop = ("mediatek,bus-prot = <&infra_ifrbus_ao "
+                "&emi_nemicfg_ao &emi_semicfg_ao &vlpcfg>;\n\t")
+        p = self.tmp / SCPSYS
+        p.write_text(p.read_text().replace(
+            'status = "disabled";', prop + 'status = "okay";'))
+        # labels dos 4 regmaps definidos (phandle pendurado falha)
+        dtsi = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+        dtsi.write_text(dtsi.read_text() + "".join(
+            f"{lbl}: syscon {{ }};\n" for lbl in (
+                "infra_ifrbus_ao", "emi_nemicfg_ao",
+                "emi_semicfg_ao", "vlpcfg")))
 
     # --- positivo real: 0/62, disabled, sem prova inventada ---
     def test_real_tree_passes_disabled_incomplete(self):
@@ -159,7 +185,7 @@ class EmiBusprotGate(unittest.TestCase):
         rc, out = self.run_checker()
         self.assertEqual(rc, 0, out)
         self.assertIn("proven_complete=True", out)
-        self.assertIn("domains_covered=32/32", out)
+        self.assertIn("domains_covered=21/32", out)
 
     # --- o furo antigo: 62 inventados sem prova ---
     def test_62_synthetic_steps_without_manifest_proof_fail(self):
@@ -175,7 +201,7 @@ class EmiBusprotGate(unittest.TestCase):
         self.enable_flip()
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
-        self.assertIn("without pinned vendor sha256", out)
+        self.assertIn("without pinned vendor", out)
 
     def test_one_step_missing_from_manifest_fails(self):
         steps = synthetic_steps()
@@ -240,7 +266,7 @@ class EmiBusprotGate(unittest.TestCase):
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
         self.assertIn("not 4-aligned", out)
-        self.assertIn("zero mask", out)
+        self.assertIn("mask 0x0 zero", out)
 
     def test_bad_vendor_ref_fails(self):
         steps = synthetic_steps(1)
@@ -274,13 +300,13 @@ class EmiBusprotGate(unittest.TestCase):
                     '\tstatus = "disabled";')
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
-        self.assertIn("phandles only", out)
+        self.assertIn("phandles per controller", out)
 
     def test_flip_scpsys_okay_fails(self):
         self.mutate(SCPSYS, 'status = "disabled";', 'status = "okay";')
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
-        self.assertIn("scpsys status='okay'", out)
+        self.assertIn("scpsys status flip", out)
 
     def test_flip_hfrpsys_okay_fails(self):
         p = self.tmp / SCPSYS
@@ -290,14 +316,14 @@ class EmiBusprotGate(unittest.TestCase):
             'status = "disabled";', 'status = "okay";', 1))
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
-        self.assertIn("hfrpsys status='okay'", out)
+        self.assertIn("hfrpsys status flip", out)
 
     def test_override_okay_fails(self):
         p = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
         p.write_text(p.read_text() + '\n&scpsys {\n\tstatus = "okay";\n};\n')
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
-        self.assertIn("override", out)
+        self.assertIn("flip_attempts", out)
 
     def test_missing_status_is_okay_and_fails(self):
         self.mutate(SCPSYS, '\tstatus = "disabled";\n', "", count=1)
@@ -331,6 +357,88 @@ class EmiBusprotGate(unittest.TestCase):
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
         self.assertIn("outside HFRP id space", out)
+
+    # --- lane11: bypasses provados rc=0 no checker anterior ---
+    def test_dup_status_disabled_then_okay_fails(self):
+        self.mutate(SCPSYS, 'status = "disabled";',
+                    'status = "disabled";\n\tstatus = "okay";')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("duplicate status", out)
+
+    def test_override_outside_mt6899_glob_fails(self):
+        d = self.tmp / "arch/arm64/boot/dts/mediatek"
+        (d / "rodin-board.dts").write_text(
+            '&scpsys {\n\tstatus = "okay";\n};\n')
+        (d / "mt6899-rodin.dtso").write_text(
+            '&hfrpsys {\n\tstatus = "okay";\n};\n')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("rodin-board.dts", out)
+        self.assertIn("mt6899-rodin.dtso", out)
+
+    def test_reopen_by_unit_address_fails(self):
+        p = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+        p.write_text(p.read_text() +
+                     "/ { soc { power-controller@1c001000 {"
+                     ' status = "okay"; }; }; };\n')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("reopened", out)
+
+    def test_indexed_bp_cfg_and_registry_bus_prot_fail(self):
+        self.mutate(HEADER, '\t.name = "md",',
+                    '\t.name = "md",\n\t.bp_cfg[0] = '
+                    '{ .block = 0, .mask = 0xc0 },')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("bypass", out)
+
+    def test_upstream_block_remap_fails(self):
+        self.mutate(REGISTRY, "[MT6899_BP_REGMAP_EMI_NEMICFG_AO] = -1,",
+                    "[MT6899_BP_REGMAP_EMI_NEMICFG_AO] = 0,")
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("remapped without proof", out)
+
+    def test_duplicate_enable_define_fails(self):
+        self.mutate(HEADER, "#define MT6899_SCPSYS_ENABLE_ALLOWED\t0",
+                    "#define MT6899_SCPSYS_ENABLE_ALLOWED\t0\n"
+                    "#define MT6899_SCPSYS_ENABLE_ALLOWED\t1")
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("redefinition bypass", out)
+
+    def test_fake_sha_and_no_emi_steps_cannot_flip(self):
+        steps = synthetic_steps()
+        for s in steps:  # zera EMI: tudo infra, sha inventado
+            s["regmap"], s["_enum"] = REGMAP_NAMES[0], REGMAP_ENUMS[0]
+        self.install_steps(steps, sha="a" * 64)
+        self.enable_flip()
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("sha256 != pinned", out)
+
+    def test_emi_step_off_md_and_offset_outside_window_fail(self):
+        steps = synthetic_steps(3)
+        steps[1]["domain"] = "MT6899_POWER_DOMAIN_CONN"
+        steps[2]["set"] = 0x8000
+        self.install_steps(steps)
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("only on md", out)
+        self.assertIn("outside regmap window", out)
+
+    def test_step_on_no_bp_domain_and_ref_past_eof_fail(self):
+        steps = synthetic_steps(1)
+        steps[0]["ctrl"] = "HFRP"
+        steps[0]["domain"] = "MT6899_POWER_DOMAIN_DP_TX"
+        steps[0]["vendor_ref"] = "mtk-scpsys-mt6899.c:99999"
+        self.install_steps(steps)
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("no vendor bp_table", out)
+        self.assertIn("vendor_ref", out)
 
     def test_missing_registry_is_bad_input(self):
         (self.tmp / REGISTRY).unlink()
