@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 NFC (rodin) -- Linux 7.3 bring-up fragment.
+ *
+ * NAO-FLASHABLE: offline dtc validation only.  Every node here is
+ * status = "disabled"; nothing in this file authorises flash,
+ * reboot, slot switch, UFS write, an I2C/SPI transaction, or any
+ * interaction with the eSE.
+ *
+ * Topology read from the vendor source on deivihome (kleaf-166-v2):
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/
+ *     cust_mt6899_nfc_nxp.dtsi   (NFCC + eSE board wiring)
+ *     mt6899.dts                 (i2c3 / spi3 SoC nodes)
+ * Cross-checked against docs/arch1-nfc-route.md in arch-linux-rodin:
+ * NFCC enumerated as 3-0028 (nq-nci) on the 6.6 Arch boot, chip
+ * model NOT identified (do not conclude PN7150/SN220/SN100/ST21),
+ * eSE spi3.0 absent in that snapshot, rail/clock state unproven.
+ *
+ * Deliberate omissions, all fail-closed until the providers are
+ * ported to 7.3 and measured:
+ *  - No clocks: vendor i2c3 main/dma come from imp_iic_wrap_n_clk /
+ *    pericfg_ao_clk and spi3 from topckgen/pericfg; none of those
+ *    clock drivers exist in this tree yet.
+ *  - No GPIO/pinctrl phandles: vendor wires NFCC IRQ=GPIO37
+ *    (level high), VEN=GPIO38, CLKREQ=GPIO84 (SRCLKENAI0) and eSE
+ *    SPI3 on GPIO27-30, all via &pio.  The mt6899 pinctrl node is
+ *    a separate lane; referencing it here would not compile on
+ *    this base, and inventing pinmux would fake IRQ routing.
+ *    qcom,nq-firm is commented out in vendor (GPIO36) and stays out.
+ *  - No supply/regulator: the vendor NXP driver takes no supply
+ *    phandle and the real rail is unknown; do not invent one.
+ *  - The vendor NFCC driver (nxp_i2c) is a char device
+ *    (/dev/nq-nci), not a mainline NCI stack; qcom,nq-nci has no
+ *    7.3 driver here.  Probe success in vendor does not identify
+ *    the chip, so "okay" needs identification + a validated
+ *    power-off path first, plus Deivison's explicit OK.
+ *  - eSE (nxp,p61) stays disabled permanently in this lane: it is
+ *    a secure element, never a bring-up target.
+ *
+ * The i2c3/spi3 bus nodes below are the minimal disabled carriers
+ * for the NFC children, with vendor reg/IRQ only.  When the
+ * i2c/spi lane lands its full bus description, it replaces these
+ * two nodes and keeps the children.
+ */
+
+/* Vendor i2c3: mediatek,mt6989-i2c, GIC_SPI 567, scl/sda GPIO143/144. */
+i2c3: i2c@11f00000 {
+	compatible = "mediatek,mt6989-i2c";
+	reg = <0 0x11f00000 0 0x1000>,
+	      <0 0x11300480 0 0x80>;
+	interrupts = <GIC_SPI 567 IRQ_TYPE_LEVEL_HIGH>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+	/* Vendor board value, declared not measured. */
+	clock-frequency = <3400000>;
+	status = "disabled";
+
+	/* NXP NFCC, vendor cust_mt6899_nfc_nxp.dtsi. */
+	nfc_nxp: nxp@28 {
+		compatible = "qcom,nq-nci";
+		reg = <0x28>;
+		interrupt-names = "nfc_irq";
+		status = "disabled";
+	};
+};
+
+/* Vendor spi3@11013800 (renamed spi@ for dtc): mt6899-spi, SPI 755. */
+/* label spi3 already defined by mt6899-i2c-spi.dtsi; node merges */
+spi@11013800 {
+	compatible = "mediatek,mt6899-spi";
+	reg = <0 0x11013800 0 0x100>,
+	      <0 0x11036000 0 0x10>;
+	interrupts = <GIC_SPI 755 IRQ_TYPE_LEVEL_HIGH>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "disabled";
+
+	/*
+	 * NXP eSE.  Vendor reg = <0> is CS0 (vendor wrote p61@31;
+	 * unit address fixed to @0 for dtc); nxp,nfcc names the NFCC
+	 * endpoint 3-0028.  Disabled, always, in bring-up.
+	 */
+	ese_p61: p61@0 {
+		compatible = "nxp,p61";
+		reg = <0>;
+		nxp,nfcc = "3-0028";
+		spi-max-frequency = <8000000>;
+		status = "disabled";
+	};
+};

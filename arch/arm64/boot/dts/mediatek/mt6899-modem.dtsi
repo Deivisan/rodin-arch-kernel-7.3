@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 modem (CCCI) -- Linux 7.3 bring-up, DISABLED.
+ *
+ * NAO-FLASHABLE, HW=0: offline dtc validation only.  Nothing here
+ * enables the modem: no DO_START, no NVRAM/slot access, no flash,
+ * reboot or UFS write is authorised by this file.
+ *
+ * Addresses/IRQs from the live 6.6 DT inventory (arch-linux-rodin
+ * docs/swarm/09-linux73-0119-09d-modem-slbc-ccci.md and
+ * 22-66-modem-emi.md, recibo TTT), not invented:
+ *  - ccifdriver@10209000 mediatek,ccci_ccif, AP 0x10209000 +
+ *    MD 0x1020a000, SPI 878/879, sram-size 512.  CCIF is the CCCI
+ *    control HIF (mdhif-type 6 = CCIF|DPMAIF); on 6.6 the node
+ *    stayed unbound because ccci_ccif.ko was never loaded, which
+ *    alone explains MD_BOOT_HS1_FAIL.  7.3 has no CCCI driver at
+ *    all (mtk_t7xx is PCIe T7xx, not integrated CCCI), so this
+ *    node must stay disabled until a real driver exists.
+ *  - mddriver mediatek,mddriver reg 0x0d180000/0x2000.
+ *  - dpmaif@10014000 mediatek,dpmaif (data path / ccmni); window
+ *    size is not recorded in the inventory, so reg size is 0
+ *    rather than invented -- fix from the vendor DTB before any
+ *    driver work.
+ * Deliberately omitted, fail-closed:
+ *  - clocks (infra-ccif{,1,4,5}-{ap,md}), power-domains (scpsys)
+ *    and md-* supplies: providers/IDs are not ported to 7.3;
+ *    a dangling phandle would defer or half-power the block.
+ *  - ccci-scp@1023c000 and slbc@117800: size/compatible unknown
+ *    in the inventory; slbc okay without a gid provider is what
+ *    produced "slbc gid request ret = -19" on 6.6.
+ *  - reserved-memory (ap_md_*_smem, md_mem_usage, ccci_tag_mem):
+ *    injected by LK at boot, not present in the vendor DTS;
+ *    duplicating it here would fight the bootloader map.
+ *  - vendor mddriver props (sequencer/power-flow/srclken/spm):
+ *    no upstream binding yet; copying vendor names is not a port.
+ */
+
+mddriver: mddriver@d180000 {
+	compatible = "mediatek,mddriver";
+	reg = <0 0x0d180000 0 0x2000>;
+	status = "disabled";
+};
+
+ccifdriver: ccifdriver@10209000 {
+	compatible = "mediatek,ccci_ccif";
+	reg = <0 0x10209000 0 0x1000>,
+	      <0 0x1020a000 0 0x1000>;
+	interrupts = <GIC_SPI 878 IRQ_TYPE_LEVEL_HIGH>,
+		     <GIC_SPI 879 IRQ_TYPE_LEVEL_HIGH>;
+	mediatek,sram-size = <512>;
+	status = "disabled";
+};
+
+dpmaif: dpmaif@10014000 {
+	compatible = "mediatek,dpmaif";
+	/* Window size unknown in inventory; 0 = not invented. */
+	reg = <0 0x10014000 0 0>;
+	status = "disabled";
+};

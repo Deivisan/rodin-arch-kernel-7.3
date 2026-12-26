@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 / Xiaomi rodin fingerprint -- Linux 7.3 bring-up.
+ *
+ * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot, slot
+ * switch or UFS write is authorised by this file.
+ *
+ * NO ENROLL: the fingerprint sensor must never be enrolled, probed or
+ * flipped to "okay" without Deivison's explicit OK naming that action.
+ * Every node below is status = "disabled" on purpose, in the SoC file
+ * and again in mt6899-rodin.dts, so no board edit can silently enable
+ * it.  There is no goodix/xiaomi fingerprint driver, no TEE/mitee
+ * path and no biometric userspace in the 7.3 tree yet.
+ *
+ * Vendor source read on deivihome (rodin-build, kernel 6.6):
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/
+ *     xiaomi_rodin_mt6899_fingerprint.dtsi
+ *     mt6899.dts  (odm, goodix_fp, spi2)
+ * Vendor facts, kept verbatim where they compile standalone:
+ *  - xiaomi_fingerprint under &odm (simple-bus), compatible
+ *    "xiaomi,xiaomi-fp", spi-max-frequency 8 MHz, netlink-event 29,
+ *    power-type 1, vendor status "okay" (disabled here).
+ *  - goodix_fp placeholder at root, compatible "mediatek,goodix-fp",
+ *    no properties in vendor.
+ *  - spi2 controller spi2@11012800, compatible
+ *    "mediatek,mt6899-spi", GIC_SPI 754, pad-select 0, reset-bit 16,
+ *    tickdly <12>, <0>.  Fingerprint SPI pins are GPIO11 (CLK),
+ *    GPIO12 (CSB), GPIO13 (MI), GPIO14 (MO) in SPI2 function.
+ *  - IRQ is GPIO8 (EINT, edge rising, schmitt, bias-disable /
+ *    pull-down states), reset is GPIO60 (output high/low states).
+ *
+ * Deliberately omitted until their providers are ported and measured
+ * (referencing them now would not compile or would probe half-fed):
+ *  - vfp-supply = <&mt6368_vfp>, vibr-supply = <&mt6368_vibr>,
+ *    vufs18-supply = <&mt6363_vufs18> (regulators not in 7.3 DTS).
+ *  - pinctrl-0..5 spiio_gpio/spiio_spi/reset_high/reset_low/
+ *    eint_default/eint_pulldown states under &pio, plus
+ *    xiaomi,gpio_irq = <&pio 8 0> and interrupts via &pio
+ *    (pinctrl/EINT not in this base; separate lane).
+ *  - spi2 clocks parent-clk/sel-clk/spi-clk from topckgen and
+ *    pericfg_ao (clock drivers not ported to 7.3 yet).
+ * Flip order, when Deivison authorises it: pinctrl/EINT + regulators
+ * + spi2 clocks first, driver + TEE path second, enroll last -- and
+ * only with his explicit OK.
+ */
+
+/ {
+	odm: odm {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		/* Reserved for overlay by odm (vendor). */
+
+		xiaomi_fingerprint: xiaomi-fingerprint@0 {
+			compatible = "xiaomi,xiaomi-fp";
+			reg = <0>;
+			spi-max-frequency = <8000000>;
+			netlink-event = <29>;
+			power-type = <1>;
+			/* No enroll, no probe: see header. */
+			status = "disabled";
+		};
+	};
+
+	goodix_fp: fingerprint {
+		compatible = "mediatek,goodix-fp";
+		/* No enroll, no probe: see header. */
+		status = "disabled";
+	};
+
+	soc {
+		spi2: spi2@11012800 {
+			compatible = "mediatek,mt6899-spi";
+			mediatek,pad-select = <0>;
+			mediatek,reset-bit = <16>;
+			mediatek,tickdly = <12>, <0>;
+			reg = <0 0x11012800 0 0x100>,
+			      <0 0x11036000 0 0x10>;
+			interrupts = <GIC_SPI 754 IRQ_TYPE_LEVEL_HIGH>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+	};
+};

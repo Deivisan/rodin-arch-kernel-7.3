@@ -823,6 +823,15 @@
 				};
 			};
 		};
+
+		/* Integrator v2: charger/nfc/fingerprint/touch/gpu/modem/
+		 * sensors/connsys lanes, all disabled (NAO-FLASHABLE).
+		 * fingerprint/touch/sensors/charger are board-level includes in mt6899-rodin.dts
+		 * (root / &i2c5/&i2c10 references); the rest are soc fragments. */
+#include "mt6899-nfc.dtsi"
+#include "mt6899-gpu.dtsi"
+#include "mt6899-modem.dtsi"
+#include "mt6899-connsys.dtsi"
 	};
 
 	sound: sound {
