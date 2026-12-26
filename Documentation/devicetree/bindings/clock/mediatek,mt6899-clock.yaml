@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/clock/mediatek,mt6899-clock.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 topckgen, apmixedsys and vlp_cksys clocks
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6899-topckgen
+      - mediatek,mt6899-apmixedsys
+      - mediatek,mt6899-vlp_cksys
+
+  reg:
+    maxItems: 1
+
+  "#clock-cells":
+    const: 1
+
+  clock-output-names:
+    description:
+      apmixedsys PLL output names in CLK_APMIXED_* id order
+      (apll2, apll1, emipll2, msdcpll, emipll, adsppll,
+      mainpll, univpll, mmpll, imgpll, tvdpll).
+
+  mediatek,hardware-voter:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: |
+      Phandle to the hw_ccf hardware-voter syscon, only valid
+      for mediatek,mt6899-apmixedsys. The mainpll, univpll,
+      mmpll, imgpll and tvdpll PLLs vote through CG_9 of
+      that region. Without this phandle those five PLLs stay
+      unregistered; they are never enabled through the plain
+      apmixedsys set/clr path.
+
+required:
+  - compatible
+  - reg
+  - "#clock-cells"
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/mt6899-clk.h>
+    apmixedsys: clock-controller@1000c000 {
+        compatible = "mediatek,mt6899-apmixedsys";
+        reg = <0x1000c000 0x1000>;
+        #clock-cells = <1>;
+    };

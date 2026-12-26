@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: (GPL-2.0 OR MIT)
 /*
  * MT6899 clock controllers, vendor regs from mt6899.dts.
- * NAO-FLASHABLE: every node disabled - apmixedsys PLL parents are
- * not ported yet, so no mux may probe or be selected. Flip only
- * with the PLL driver ported + measured + Deivison OK.
+ * NAO-FLASHABLE: every node disabled. The apmixedsys PLL
+ * driver is ported (clk-mt6899-apmixedsys.c: 6 PLL_SETCLR +
+ * 5 HW-voter PLLs) but rates are unmeasured on 7.3, so no
+ * mux may probe or be selected. Flip only with measured
+ * PLL rates + Deivison OK.
  * Include inside soc{} of mt6899.dtsi when lanes consolidate.
  */
 
@@ -27,6 +29,22 @@
 			compatible = "mediatek,mt6899-apmixedsys";
 			reg = <0 0x1000c000 0 0x1000>;
 			#clock-cells = <1>;
+			/*
+			 * Output order is CLK_APMIXED_* id order
+			 * (mt6899-clk.h). No mediatek,hardware-voter
+			 * phandle on purpose: the hw_ccf voter node
+			 * is not described yet, so mainpll/univpll/
+			 * mmpll/imgpll/tvdpll stay unregistered
+			 * holes instead of voting through a guessed
+			 * regmap. Add the phandle only with the
+			 * voter node ported from vendor source.
+			 */
+			clock-output-names = "apll2", "apll1",
+					     "emipll2", "msdcpll",
+					     "emipll", "adsppll",
+					     "mainpll", "univpll",
+					     "mmpll", "imgpll",
+					     "tvdpll";
 			status = "disabled";
 		};
 
