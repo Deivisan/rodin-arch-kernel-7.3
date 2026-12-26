@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * MT6899 MIPI TX D-PHY fragment for rodin Linux 7.3.
+ * Include inside the soc node of mt6899.dtsi when the DTS lanes
+ * consolidate.  NAO-FLASHABLE: both instances disabled.
+ *
+ * Vendor facts (kleaf-166-v2 mt6899.dts, read 2026-12-26):
+ * mipi_tx_config0@11e90000 / mipi_tx_config1@11ea0000 (vendor
+ * repeats the "config0" unit name on the second node),
+ * compatible "mediatek,mt6899-mipi-tx", reg 0x1000,
+ * clocks = <&clk26m>, #clock-cells/#phy-cells = <0>,
+ * clock-output-names "mipi_tx0_pll"/"mipi_tx1_pll",
+ * dispsys-sel-offset = <0x170 0x174>, config1 disabled.
+ * dsi0/dsi1 consume each instance as clock "hs" + phys "dphy".
+ *
+ * clocks omitted on purpose: no clk26m provider is ported to
+ * 7.3 yet, and a dangling phandle would not compile.  Flip to
+ * "okay" only with clk26m, series 0121 and the MT6989-family
+ * PLL sequence ported + Deivison authorising hardware work.
+ */
+
+/ {
+	soc {
+		#address-cells = <2>;
+		#size-cells = <2>;
+
+		mipi_tx_config0: mipi-tx-config0@11e90000 {
+			compatible = "mediatek,mt6899-mipi-tx";
+			reg = <0x0 0x11e90000 0x0 0x1000>;
+			#clock-cells = <0>;
+			#phy-cells = <0>;
+			clock-output-names = "mipi_tx0_pll";
+			dispsys-sel-offset = <0x170 0x174>;
+			status = "disabled";
+		};
+
+		mipi_tx_config1: mipi-tx-config0@11ea0000 {
+			compatible = "mediatek,mt6899-mipi-tx";
+			reg = <0x0 0x11ea0000 0x0 0x1000>;
+			#clock-cells = <0>;
+			#phy-cells = <0>;
+			clock-output-names = "mipi_tx1_pll";
+			dispsys-sel-offset = <0x170 0x174>;
+			status = "disabled";
+		};
+	};
+};
