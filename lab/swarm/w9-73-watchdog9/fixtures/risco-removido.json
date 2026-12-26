@@ -1,0 +1,15 @@
+{
+  "lane": "w9-73-watchdog9",
+  "rotulo": "NAO-FLASHABLE",
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "codigo_esperado": "RISCOS_INCOMPLETOS",
+  "mutacao": {
+    "op": "remove_where",
+    "caminho": "estado.riscos",
+    "campo": "codigo",
+    "valor": "IMPLICITO_SEM_CLOCKS"
+  }
+}

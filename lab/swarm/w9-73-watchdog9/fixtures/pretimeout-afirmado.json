@@ -1,0 +1,14 @@
+{
+  "lane": "w9-73-watchdog9",
+  "rotulo": "NAO-FLASHABLE",
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "codigo_esperado": "PRETIMEOUT_AFIRMADO",
+  "mutacao": {
+    "op": "set",
+    "caminho": "desenho.pretimeout_s",
+    "valor": 10
+  }
+}

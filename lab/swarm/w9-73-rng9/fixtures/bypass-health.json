@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "BYPASS_TESTE_DE_SAUDE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "saude.testes.2.bypass_permitido",
+  "valor": true
+ }
+}

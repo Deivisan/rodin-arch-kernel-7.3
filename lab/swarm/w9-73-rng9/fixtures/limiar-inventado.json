@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "LIMIAR_RCT_APT_INVENTADO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "saude.testes.1.limiar",
+  "valor": 41
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "QUALIDADE_ALEGADA_SEM_MEDICAO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "fontes.qualidade_alegada",
+  "valor": true
+ }
+}

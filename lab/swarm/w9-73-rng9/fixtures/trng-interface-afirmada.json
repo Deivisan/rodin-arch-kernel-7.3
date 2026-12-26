@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "TRNG_INTERFACE_AFIRMADA_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "fontes.trng_interface_rodin",
+  "valor": "inventada"
+ }
+}

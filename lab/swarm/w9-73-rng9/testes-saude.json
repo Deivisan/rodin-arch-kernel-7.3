@@ -1,0 +1,51 @@
+{
+ "lane": "w9-73-rng9",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_RNG9",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "qualidade_alegada": false,
+ "credito_atual_bits": 0,
+ "notas": "Testes de saude como desenho: limiares dependem de validacao ausente, falha bloqueia credito, sem bypass.",
+ "condicionamento_aumenta_entropia": false,
+ "saida_bits_e_entropia": false,
+ "testes": [
+  {
+   "codigo": "startup",
+   "acao_em_falha": "bloquear_credito",
+   "limiar": null,
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  },
+  {
+   "codigo": "repetition_count",
+   "acao_em_falha": "bloquear_credito",
+   "limiar": null,
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  },
+  {
+   "codigo": "adaptive_proportion",
+   "acao_em_falha": "bloquear_credito",
+   "limiar": null,
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  },
+  {
+   "codigo": "continuous_output",
+   "acao_em_falha": "bloquear_credito",
+   "limiar": null,
+   "executado_rodin": false,
+   "resultado_rodin": null,
+   "bypass_permitido": false
+  }
+ ]
+}

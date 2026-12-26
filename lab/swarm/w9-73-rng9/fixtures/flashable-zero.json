@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "AUTORIZA_FLASH",
+ "mutacao": {
+  "op": "set",
+  "caminho": "proibicoes.flashable",
+  "valor": 0
+ }
+}

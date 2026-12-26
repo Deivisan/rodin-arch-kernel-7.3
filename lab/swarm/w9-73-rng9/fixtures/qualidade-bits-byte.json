@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "QUALIDADE_BITS_POR_BYTE_ALEGADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "fontes.fontes.0.qualidade_bits_por_byte",
+  "valor": 8
+ }
+}

@@ -1,0 +1,89 @@
+{
+  "lane": "w9-73-watchdog9",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_WATCHDOG9",
+  "prova_hw": 0,
+  "flashable": false,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "wdt_armado": false,
+  "timeout_s": null,
+  "pretimeout_s": null,
+  "nowayout": null,
+  "notas": "No watchdog implicito sem status disabled e clocks desconhecidos: risco alto sinalizado, nao seguranca. Timeout, pretimeout e nowayout seguem null e nada e armado nesta lane offline.",
+  "no_dt": {
+    "nome": "watchdog",
+    "status": "implicito_sem_disabled",
+    "status_explicito": null,
+    "clocks": "desconhecidos",
+    "clocks_fechados": null,
+    "pode_okay_agora": "desconhecido",
+    "risco": "alto"
+  },
+  "defconfig_proposto": {
+    "WATCHDOG": "y",
+    "MTK_WATCHDOG": "y",
+    "natureza": "proposta_nao_prova",
+    "provado_rodin": false
+  },
+  "handoff_bootloader": {
+    "bootloader_armou": null,
+    "bootloader_timeout_s": null,
+    "pet_kernel_provado": false,
+    "fonte_primaria": null
+  },
+  "riscos": [
+    {
+      "codigo": "IMPLICITO_SEM_CLOCKS",
+      "severidade": "alto",
+      "mitigacao": "nunca armar nem promover a okay sem clocks fechados por fonte primaria",
+      "bloqueado": true
+    },
+    {
+      "codigo": "BOOTLOADER_ARMOU_DESCONHECIDO",
+      "severidade": "alto",
+      "mitigacao": "tratar handoff como desconhecido; nao presumir desarmado nem armado",
+      "bloqueado": true
+    },
+    {
+      "codigo": "TIMEOUT_DESCONHECIDO",
+      "severidade": "alto",
+      "mitigacao": "valor null; nao importar de vendor nem de outro SoC",
+      "bloqueado": true
+    },
+    {
+      "codigo": "PRETIMEOUT_DESCONHECIDO",
+      "severidade": "medio",
+      "mitigacao": "valor null; relacao com timeout so como desenho generico",
+      "bloqueado": true
+    },
+    {
+      "codigo": "NOWAYOUT_IRREVERSIVEL",
+      "severidade": "alto",
+      "mitigacao": "decidir e registrar antes de qualquer armar futuro; aqui null",
+      "bloqueado": true
+    },
+    {
+      "codigo": "PET_AUSENTE_SE_ARMADO",
+      "severidade": "alto",
+      "mitigacao": "sem pet provado, armar vira reset programado; nunca armar nesta lane",
+      "bloqueado": true
+    },
+    {
+      "codigo": "RESET_SEM_AVISO",
+      "severidade": "alto",
+      "mitigacao": "sem pretimeout conhecido nao ha janela de aviso; nao testar reset",
+      "bloqueado": true
+    },
+    {
+      "codigo": "CLOCK_GATED_COM_WDT_VIVO",
+      "severidade": "medio",
+      "mitigacao": "clock desconhecido pode parar pet ou contador; fechar clocks antes",
+      "bloqueado": true
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "FONTES_DIVERGENTES",
+ "mutacao": {
+  "op": "set",
+  "caminho": "fontes.fontes.5.creditavel_apos_validacao",
+  "valor": true
+ }
+}

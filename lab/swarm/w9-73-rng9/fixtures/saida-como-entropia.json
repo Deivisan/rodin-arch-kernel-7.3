@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "SAIDA_LONGA_COMO_ENTROPIA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "saude.saida_bits_e_entropia",
+  "valor": true
+ }
+}

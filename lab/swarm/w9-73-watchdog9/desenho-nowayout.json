@@ -1,0 +1,138 @@
+{
+  "lane": "w9-73-watchdog9",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_WATCHDOG9",
+  "prova_hw": 0,
+  "flashable": false,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "wdt_armado": false,
+  "timeout_s": null,
+  "pretimeout_s": null,
+  "nowayout": null,
+  "notas": "Desenho de estados e nowayout apenas no papel: decidir nowayout antes de armar, porque ligado ele remove a saida para parado. Valores null, transicoes nao executaveis, armar nao autorizado.",
+  "estados": [
+    {
+      "codigo": "desarmado_desconhecido",
+      "executavel": false,
+      "provado_rodin": false
+    },
+    {
+      "codigo": "armado",
+      "executavel": false,
+      "provado_rodin": false
+    },
+    {
+      "codigo": "pet_periodico",
+      "executavel": false,
+      "provado_rodin": false
+    },
+    {
+      "codigo": "pretimeout",
+      "executavel": false,
+      "provado_rodin": false
+    },
+    {
+      "codigo": "timeout_reset",
+      "executavel": false,
+      "provado_rodin": false
+    },
+    {
+      "codigo": "parado",
+      "executavel": false,
+      "provado_rodin": false
+    }
+  ],
+  "transicoes": [
+    {
+      "de": "desarmado_desconhecido",
+      "para": "armado",
+      "guarda": "somente desenho futuro com todos os gates fechados e ok explicito",
+      "permitida_no_desenho": true,
+      "executavel": false
+    },
+    {
+      "de": "armado",
+      "para": "pet_periodico",
+      "guarda": "desenho: pet periodico antes do vencimento, nao executavel aqui",
+      "permitida_no_desenho": true,
+      "executavel": false
+    },
+    {
+      "de": "pet_periodico",
+      "para": "armado",
+      "guarda": "desenho: pet renova a janela, valores desconhecidos",
+      "permitida_no_desenho": true,
+      "executavel": false
+    },
+    {
+      "de": "armado",
+      "para": "pretimeout",
+      "guarda": "desenho: aviso previo se pretimeout existir e for conhecido",
+      "permitida_no_desenho": true,
+      "executavel": false
+    },
+    {
+      "de": "pretimeout",
+      "para": "timeout_reset",
+      "guarda": "desenho: sem pet apos aviso, reset; nunca testar",
+      "permitida_no_desenho": true,
+      "executavel": false
+    },
+    {
+      "de": "armado",
+      "para": "timeout_reset",
+      "guarda": "desenho: vencimento sem pet reseta; nunca testar",
+      "permitida_no_desenho": true,
+      "executavel": false
+    },
+    {
+      "de": "armado",
+      "para": "parado",
+      "guarda": "desenho condicional: so existe se nowayout for falso, decisao ainda null",
+      "permitida_no_desenho": true,
+      "executavel": false
+    },
+    {
+      "de": "pretimeout",
+      "para": "parado",
+      "guarda": "desenho: parar apos aviso nao e garantido",
+      "permitida_no_desenho": false,
+      "executavel": false
+    },
+    {
+      "de": "timeout_reset",
+      "para": "parado",
+      "guarda": "desenho: reset nao e parada controlada",
+      "permitida_no_desenho": false,
+      "executavel": false
+    },
+    {
+      "de": "timeout_reset",
+      "para": "armado",
+      "guarda": "desenho: pos-reset exige novo handoff conhecido",
+      "permitida_no_desenho": false,
+      "executavel": false
+    }
+  ],
+  "gates_para_armar": {
+    "clocks_fechados_fonte_primaria": false,
+    "timeout_fonte_primaria": false,
+    "pretimeout_fonte_primaria": false,
+    "nowayout_decidido_e_registrado": false,
+    "handoff_bootloader_conhecido": false,
+    "pet_kernel_provado_offline": false,
+    "janela_hw_autorizada": false,
+    "ok_explicito_deivison": false
+  },
+  "politica": {
+    "nunca_armar_nesta_lane": true,
+    "decidir_nowayout_antes_de_armar": true,
+    "implicito_significa_seguro": false,
+    "armar_autorizado": false
+  }
+}

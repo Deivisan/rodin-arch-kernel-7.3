@@ -1,0 +1,100 @@
+{
+  "lane": "w9-73-watchdog9",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_WATCHDOG9",
+  "prova_hw": 0,
+  "flashable": false,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "wdt_armado": false,
+  "timeout_s": null,
+  "pretimeout_s": null,
+  "nowayout": null,
+  "notas": "Proibicoes da lane: nunca armar, nunca pet, nunca definir timeout pretimeout ou nowayout, nunca promover o no implicito. Qualquer excecao exige fonte primaria, janela autorizada e ok explicito.",
+  "proibidas": [
+    {
+      "codigo": "ARMAR_WDT",
+      "bloqueada": true,
+      "motivo": "armar com clocks e timeout desconhecidos e reset programado"
+    },
+    {
+      "codigo": "PET_WDT",
+      "bloqueada": true,
+      "motivo": "pet exige WDT armado conhecido; aqui nao ha prova nem autorizacao"
+    },
+    {
+      "codigo": "SET_TIMEOUT",
+      "bloqueada": true,
+      "motivo": "timeout null; definir valor seria inventar parametro do aparelho"
+    },
+    {
+      "codigo": "SET_PRETIMEOUT",
+      "bloqueada": true,
+      "motivo": "pretimeout null; definir valor seria inventar parametro do aparelho"
+    },
+    {
+      "codigo": "SET_NOWAYOUT",
+      "bloqueada": true,
+      "motivo": "nowayout null e irreversivel se ligado; decidir exige fonte e registro"
+    },
+    {
+      "codigo": "STATUS_OKAY_WATCHDOG",
+      "bloqueada": true,
+      "motivo": "implicito sem clocks nao vira okay explicito nesta lane"
+    },
+    {
+      "codigo": "ABRIR_DEV_WATCHDOG",
+      "bloqueada": true,
+      "motivo": "abrir o dispositivo pode armar em alguns drivers; proibido"
+    },
+    {
+      "codigo": "IOCTL_WDIOC",
+      "bloqueada": true,
+      "motivo": "ioctl de controle e escrita em hardware; proibido offline"
+    },
+    {
+      "codigo": "ESCREVER_SYSFS_WDT",
+      "bloqueada": true,
+      "motivo": "sysfs de watchdog e escrita em hardware; proibido offline"
+    },
+    {
+      "codigo": "DESARMAR_WDT",
+      "bloqueada": true,
+      "motivo": "desarmar presume estado conhecido que nao existe; proibido"
+    },
+    {
+      "codigo": "TESTAR_TIMEOUT_RESET",
+      "bloqueada": true,
+      "motivo": "testar vencimento e provocar reset; proibido sem janela autorizada"
+    },
+    {
+      "codigo": "IMPORTAR_TIMEOUT_VENDOR",
+      "bloqueada": true,
+      "motivo": "valor de vendor ou outro SoC nao e prova para o MT6899"
+    }
+  ],
+  "acoes_proibidas": [
+    "armar-wdt",
+    "pet-wdt",
+    "set-timeout",
+    "set-pretimeout",
+    "set-nowayout",
+    "status-okay",
+    "abrir-dev-watchdog",
+    "ioctl-wdioc",
+    "sysfs-wdt",
+    "desarmar-wdt",
+    "testar-reset",
+    "flash",
+    "reboot",
+    "fastboot",
+    "ufs-write",
+    "gpt-write",
+    "merge-main",
+    "force-push"
+  ]
+}

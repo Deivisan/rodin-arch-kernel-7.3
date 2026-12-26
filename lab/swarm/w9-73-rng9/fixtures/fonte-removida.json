@@ -1,0 +1,14 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "FONTES_DIVERGENTES",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "fontes.fontes",
+  "campo": "codigo",
+  "valor": "hw_trng_soc"
+ }
+}

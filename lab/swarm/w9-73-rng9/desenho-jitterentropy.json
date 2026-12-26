@@ -1,0 +1,34 @@
+{
+ "lane": "w9-73-rng9",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_RNG9",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "qualidade_alegada": false,
+ "credito_atual_bits": 0,
+ "notas": "Desenho jitterentropy apenas: nao habilitado, nao e unica fonte, parametros nao selecionados sem medicao.",
+ "habilitado_rodin": false,
+ "unica_fonte_permitida": false,
+ "osr_candidatos": [
+  1,
+  2,
+  4
+ ],
+ "osr_selecionado": null,
+ "amostras_por_bloco": null,
+ "min_entropy_assumida": null,
+ "validacao_presente": false,
+ "etapas": [
+  "coleta_delta_tempo",
+  "teste_saude_startup",
+  "teste_saude_continuo_rct_apt",
+  "condicionamento_sem_criar_entropia",
+  "entrega_sem_credito_ate_validacao",
+  "falha_bloqueia_credito"
+ ]
+}

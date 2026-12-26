@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "FONTE_PROVADA_SEM_HW",
+ "mutacao": {
+  "op": "set",
+  "caminho": "fontes.fontes.0.provado_rodin",
+  "valor": true
+ }
+}

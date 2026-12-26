@@ -1,0 +1,79 @@
+{
+ "lane": "w9-73-rng9",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_RNG9",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "qualidade_alegada": false,
+ "credito_atual_bits": 0,
+ "notas": "Taxonomia generica de fontes; presenca e qualidade no aparelho desconhecidas, credito zero sem validacao.",
+ "trng_presente_rodin": null,
+ "trng_interface_rodin": null,
+ "fontes": [
+  {
+   "codigo": "hw_trng_soc",
+   "papel": "candidata_hw",
+   "creditavel_apos_validacao": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "qualidade_bits_por_byte": null,
+   "min_entropy": null,
+   "credito_atual_bits": 0
+  },
+  {
+   "codigo": "jitterentropy_cpu",
+   "papel": "candidata_sw_desenho",
+   "creditavel_apos_validacao": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "qualidade_bits_por_byte": null,
+   "min_entropy": null,
+   "credito_atual_bits": 0
+  },
+  {
+   "codigo": "bootloader_seed",
+   "papel": "seed_inicial",
+   "creditavel_apos_validacao": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "qualidade_bits_por_byte": null,
+   "min_entropy": null,
+   "credito_atual_bits": 0
+  },
+  {
+   "codigo": "interrupt_timing",
+   "papel": "complementar_kernel",
+   "creditavel_apos_validacao": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "qualidade_bits_por_byte": null,
+   "min_entropy": null,
+   "credito_atual_bits": 0
+  },
+  {
+   "codigo": "input_timing",
+   "papel": "complementar_eventos",
+   "creditavel_apos_validacao": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "qualidade_bits_por_byte": null,
+   "min_entropy": null,
+   "credito_atual_bits": 0
+  },
+  {
+   "codigo": "rtc_clock",
+   "papel": "nao_fonte_entropia",
+   "creditavel_apos_validacao": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "qualidade_bits_por_byte": null,
+   "min_entropy": null,
+   "credito_atual_bits": 0
+  }
+ ]
+}

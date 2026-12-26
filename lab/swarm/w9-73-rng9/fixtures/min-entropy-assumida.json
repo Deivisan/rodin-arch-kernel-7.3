@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "MIN_ENTROPY_ASSUMIDA_SEM_MEDICAO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "jitter.min_entropy_assumida",
+  "valor": 0.5
+ }
+}

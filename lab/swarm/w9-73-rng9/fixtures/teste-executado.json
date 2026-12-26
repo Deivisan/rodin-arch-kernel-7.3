@@ -1,0 +1,13 @@
+{
+ "lane": "w9-73-rng9",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "TESTE_EXECUTADO_ALEGADO_SEM_HW",
+ "mutacao": {
+  "op": "set",
+  "caminho": "saude.testes.0.executado_rodin",
+  "valor": true
+ }
+}
