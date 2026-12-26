@@ -1,0 +1,93 @@
+{
+  "schema": "w6-73-therm6/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "lane": "w6-73-therm6",
+  "nao_flashable": true,
+  "flashable": false,
+  "hw_prova": 0,
+  "authorizes": false,
+  "authorizes_flip": false,
+  "cooling_maps": [],
+  "cooling_maps_count": 0,
+  "zonas": [
+    {
+      "type": "cpu-thermal",
+      "status": "disabled",
+      "estado_leitura": "desconhecida",
+      "ultima_temp_mc": null
+    },
+    {
+      "type": "gpu-thermal",
+      "status": "disabled",
+      "estado_leitura": "desconhecida",
+      "ultima_temp_mc": null
+    }
+  ],
+  "falha": {
+    "politica": "fail-closed-desconhecido",
+    "erro_e_temperatura": false,
+    "sentinela_e_temperatura": false,
+    "desconhecido_e_frio": false,
+    "desconhecido_libera_carga": false,
+    "reusar_ultima_leitura": false,
+    "ttl_reuso_ms": 0,
+    "substituir_por_padrao": false,
+    "temp_padrao_mc": null,
+    "clamp": false,
+    "interpolar": false,
+    "media_inclui_erro": true,
+    "acao_em_erro": "reportar-desconhecido-sem-acao-termica"
+  },
+  "casos": [
+    {
+      "id": "caso-erro",
+      "entrada": "erro-leitura",
+      "temp_mc": null,
+      "idade_ms": 0,
+      "veredito": "desconhecida"
+    },
+    {
+      "id": "caso-sentinela",
+      "entrada": "sentinela",
+      "temp_mc": -273000,
+      "idade_ms": 0,
+      "veredito": "desconhecida"
+    },
+    {
+      "id": "caso-fora-de-faixa",
+      "entrada": "fora-de-faixa",
+      "temp_mc": 200000,
+      "idade_ms": 0,
+      "veredito": "desconhecida"
+    },
+    {
+      "id": "caso-ausente",
+      "entrada": "ausente",
+      "temp_mc": null,
+      "idade_ms": 0,
+      "veredito": "desconhecida"
+    },
+    {
+      "id": "caso-stale",
+      "entrada": "stale",
+      "temp_mc": 45000,
+      "idade_ms": 1000,
+      "veredito": "desconhecida"
+    },
+    {
+      "id": "caso-valida",
+      "entrada": "valida-desenho",
+      "temp_mc": 45000,
+      "idade_ms": 0,
+      "veredito": "aceita-desenho"
+    }
+  ],
+  "decisao": {
+    "flip": false,
+    "enable": false,
+    "authorizes": false,
+    "authorizes_flip": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_TYPE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        2,
+        "mapped"
+      ],
+      "false"
+    ]
+  ],
+  "delete": []
+}

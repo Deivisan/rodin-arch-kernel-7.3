@@ -1,0 +1,19 @@
+{
+  "expect": "E_EVIDENCE_UNKNOWN",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        0,
+        "criteria",
+        0,
+        "evidence_ids"
+      ],
+      [
+        "EV-999"
+      ]
+    ]
+  ],
+  "delete": []
+}

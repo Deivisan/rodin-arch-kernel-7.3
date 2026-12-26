@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_WRITABLE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        7,
+        "writable_pre_kernel"
+      ],
+      true
+    ]
+  ],
+  "delete": []
+}

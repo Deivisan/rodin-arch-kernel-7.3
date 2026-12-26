@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_SIZE_CAP",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        2,
+        "size_kib"
+      ],
+      8192
+    ]
+  ],
+  "delete": []
+}

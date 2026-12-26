@@ -1,0 +1,15 @@
+{
+  "expect": "E_HUMAN_KIND_GATE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        14,
+        "kind"
+      ],
+      "human_ok"
+    ]
+  ],
+  "delete": []
+}

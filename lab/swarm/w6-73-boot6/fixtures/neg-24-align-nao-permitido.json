@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_ALIGN",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        2,
+        "align_kib"
+      ],
+      48
+    ]
+  ],
+  "delete": []
+}

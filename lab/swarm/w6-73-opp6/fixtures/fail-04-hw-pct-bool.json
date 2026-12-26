@@ -1,0 +1,117 @@
+{
+  "schema": "w6-73-opp6/coleta-intake-v1",
+  "lane": "w6-73-opp6",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "device": "rodin",
+  "flashable": false,
+  "executar": false,
+  "authorizes": false,
+  "enable_liberado": false,
+  "hw_validado_pct": false,
+  "acoes_permitidas": [],
+  "teto": "DESENHO_COMPLETO_PEDIR_REVISAO_ENABLE_PROIBIDO",
+  "eixo": "admissao-coleta-readonly-frequencias",
+  "endpoints_mhz": {
+    "policy0": [
+      300,
+      2100
+    ],
+    "policy4": [
+      400,
+      3000
+    ],
+    "policy7": [
+      1000,
+      3250
+    ]
+  },
+  "fonte_endpoints": "hw-6.6-policy-endpoints-nao-prova-7.3",
+  "tensao_por_opp": {
+    "estado": "lacuna_sem_extrapolar",
+    "tensao_uv": null,
+    "opp_microvolt": null,
+    "extrapolacao_permitida": false,
+    "interpolacao_permitida": false
+  },
+  "coleta": {
+    "executada": false,
+    "modo": "read-only",
+    "comandos_permitidos": [
+      "cat /sys/devices/system/cpu/cpufreq/policy0/scaling_available_frequencies",
+      "cat /sys/devices/system/cpu/cpufreq/policy4/scaling_available_frequencies",
+      "cat /sys/devices/system/cpu/cpufreq/policy7/scaling_available_frequencies"
+    ],
+    "categorias_proibidas": [
+      "escrita-sysfs",
+      "governor",
+      "setfreq",
+      "flash",
+      "reboot",
+      "ufs"
+    ]
+  },
+  "amostras": [
+    {
+      "policy": "policy0",
+      "cpus": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frequencias_mhz": [],
+      "proveniencia": null,
+      "sha256": null,
+      "tensao_uv": null
+    },
+    {
+      "policy": "policy4",
+      "cpus": [
+        4,
+        5,
+        6
+      ],
+      "frequencias_mhz": [],
+      "proveniencia": null,
+      "sha256": null,
+      "tensao_uv": null
+    },
+    {
+      "policy": "policy7",
+      "cpus": [
+        7
+      ],
+      "frequencias_mhz": [],
+      "proveniencia": null,
+      "sha256": null,
+      "tensao_uv": null
+    }
+  ],
+  "admissao": {
+    "requer": [
+      "proveniencia-coleta-hw-readonly-6.6",
+      "sha256-da-saida-bruta",
+      "endpoints-exatos-inclusos",
+      "frequencias-unicas-monotonicas",
+      "policy-e-cpus-exatas",
+      "tensao-permanece-lacuna"
+    ],
+    "frequencia_coletada_prova_tensao": false,
+    "frequencia_coletada_habilita_enable": false,
+    "endpoint_66_prova_dvfs_73": false
+  },
+  "bloqueios": [
+    "coleta-nao-executada-nesta-lane",
+    "tensao-por-opp-lacuna",
+    "frequencia-nao-prova-tensao",
+    "endpoint-66-nao-prova-dvfs-73",
+    "enable-exige-ok-explicito-externo"
+  ],
+  "fontes": [
+    "docs/swarm/w1-73-opp.md",
+    "docs/swarm/w3-73-opp3.md",
+    "docs/swarm/w6-73-opp4.md",
+    "docs/swarm/w6-73-opp5.md"
+  ]
+}

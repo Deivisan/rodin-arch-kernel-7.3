@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_GEOMETRY",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        2,
+        "size_kib"
+      ],
+      0
+    ]
+  ],
+  "delete": []
+}

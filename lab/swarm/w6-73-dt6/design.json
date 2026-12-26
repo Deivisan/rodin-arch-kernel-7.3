@@ -1,0 +1,364 @@
+{
+ "schema": "w6-73-dt6/1",
+ "lane": "w6-73-dt6",
+ "kernel": "7.3",
+ "soc": "mt6899",
+ "device": "rodin",
+ "flashable": false,
+ "hw": 0,
+ "enableable": false,
+ "authorizes": false,
+ "plan_current": [],
+ "claim_space": {
+  "nodes": 22,
+  "fields": [
+   "status",
+   "driver",
+   "binding",
+   "clocks_unknown",
+   "reg_present"
+  ],
+  "slots": 110,
+  "domain_sizes": {
+   "status": 4,
+   "driver": 4,
+   "binding": 4,
+   "clocks_unknown": 2,
+   "reg_present": 2
+  },
+  "single_mutations": 242,
+  "pair_mutations_distinct_slots": 28963,
+  "baseline_blocked": 13,
+  "baseline_total_blockers": 52
+ },
+ "detectors": {
+  "levels": [
+   "L0_gates",
+   "L1_marginals",
+   "L2_cross_tabs",
+   "L3_cross_plus_blockers",
+   "L4_exact_identity"
+  ],
+  "cross_tabs": [
+   [
+    "status",
+    "driver"
+   ],
+   [
+    "status",
+    "binding"
+   ],
+   [
+    "driver",
+    "binding"
+   ],
+   [
+    "status",
+    "clocks_unknown"
+   ],
+   [
+    "status",
+    "reg_present"
+   ],
+   [
+    "driver",
+    "clocks_unknown"
+   ]
+  ],
+  "silent_singles": {
+   "L0": 242,
+   "L1": 0,
+   "L2": 0,
+   "L3": 0,
+   "L4": 0
+  },
+  "silent_pairs": {
+   "L0": 28963,
+   "L1": 678,
+   "L2": 41,
+   "L3": 38,
+   "L4": 0
+  },
+  "min_silent_distance": {
+   "L0": 1,
+   "L1": 2,
+   "L2": 2,
+   "L3": 2,
+   "L4": null
+  }
+ },
+ "silent_l3_detail": {
+  "count": 38,
+  "by_field": {
+   "status": 0,
+   "driver": 9,
+   "binding": 2,
+   "clocks_unknown": 1,
+   "reg_present": 26
+  },
+  "all_cross_node": true,
+  "all_same_field_swaps": true,
+  "blocked_set_flips": 0,
+  "blocker_vector_changed": 12,
+  "max_per_node_blocker_delta": 1,
+  "min_blocked_blockers": 2,
+  "total_blockers_preserved": 52,
+  "authorizes_in_all_silent": false
+ },
+ "single_corruption_if_l0_only": {
+  "blocked_count_range": [
+   12,
+   14
+  ],
+  "total_blockers_delta_range": [
+   -14,
+   4
+  ],
+  "delta_zero_count": 109,
+  "authorizes_still_false": true
+ },
+ "checksum_proposal": {
+  "weighted_by_node_index": [
+   401,
+   589,
+   610,
+   157,
+   198
+  ],
+  "detects_silent_l3_pairs": 38,
+  "silent_l3_pairs_total": 38,
+  "is_hw_evidence": false
+ },
+ "forbidden_inferences": [
+  {
+   "id": "marginal_igual_e_transcricao_correta",
+   "witnesses": [
+    "root",
+    "cpus8",
+    "memory",
+    "psci",
+    "timer",
+    "clk26m",
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "gic",
+    "uart0",
+    "watchdog",
+    "ufsphy",
+    "ufshci",
+    "gpu",
+    "dsi_drm"
+   ],
+   "open": false
+  },
+  {
+   "id": "silencioso_e_inofensivo",
+   "witnesses": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufsphy",
+    "ufshci",
+    "gpu",
+    "dsi_drm"
+   ],
+   "open": false
+  },
+  {
+   "id": "checksum_e_evidencia_hw",
+   "witnesses": [
+    "checksum"
+   ],
+   "open": false
+  },
+  {
+   "id": "distancia_2_e_robustez_hw",
+   "witnesses": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufsphy",
+    "ufshci",
+    "gpu",
+    "dsi_drm"
+   ],
+   "open": false
+  },
+  {
+   "id": "detector_agregado_substitui_identidade",
+   "witnesses": [
+    "root",
+    "cpus8",
+    "memory",
+    "psci",
+    "timer",
+    "clk26m",
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "gic",
+    "uart0",
+    "watchdog",
+    "ufsphy",
+    "ufshci",
+    "gpu",
+    "dsi_drm"
+   ],
+   "open": false
+  },
+  {
+   "id": "reg_present_trocado_e_reg_medido",
+   "witnesses": [
+    "pio",
+    "dsi_drm"
+   ],
+   "open": false
+  },
+  {
+   "id": "total_52_preservado_e_bloqueios_iguais",
+   "witnesses": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufsphy",
+    "ufshci",
+    "gpu",
+    "dsi_drm"
+   ],
+   "open": false
+  },
+  {
+   "id": "blocked_set_intacto_e_veredito_intacto",
+   "witnesses": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufsphy",
+    "ufshci",
+    "gpu",
+    "dsi_drm"
+   ],
+   "open": false
+  },
+  {
+   "id": "corrupcao_simples_detectavel_e_impossivel",
+   "witnesses": [
+    "root",
+    "cpus8",
+    "memory",
+    "psci",
+    "timer",
+    "clk26m",
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "gic",
+    "uart0",
+    "watchdog",
+    "ufsphy",
+    "ufshci",
+    "gpu",
+    "dsi_drm"
+   ],
+   "open": false
+  },
+  {
+   "id": "l0_suficiente_porque_authorizes_false",
+   "witnesses": [
+    "authorizes"
+   ],
+   "open": false
+  },
+  {
+   "id": "integridade_e_prova_hw_73",
+   "witnesses": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufsphy",
+    "ufshci",
+    "gpu",
+    "dsi_drm"
+   ],
+   "open": false
+  },
+  {
+   "id": "zerar_silenciosos_autoriza",
+   "witnesses": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufsphy",
+    "ufshci",
+    "gpu",
+    "dsi_drm"
+   ],
+   "open": false
+  }
+ ],
+ "gates": {
+  "binding_mt6899_upstream": false,
+  "driver_clock_mt6899": false,
+  "driver_pinctrl": false,
+  "driver_scpsys": false,
+  "dsi_drm_enderecos_medidos": false,
+  "deps_desconhecidas_fechadas": false,
+  "prova_hw_73": false,
+  "ok_do_deivison_flash": false
+ }
+}

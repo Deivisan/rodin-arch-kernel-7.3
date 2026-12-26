@@ -1,0 +1,60 @@
+{
+  "name": "fail-chave-topo-desconhecida",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w6-73-ufs6/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "hw_evidence": 0,
+    "synthetic": true,
+    "source": "synthetic_fixture",
+    "hba": {
+      "ufs_version": "3.1",
+      "max_gear": 4,
+      "max_lanes": 2,
+      "rate_a_supported": true,
+      "rate_b_supported": true,
+      "nutrs": 32,
+      "nutmrs": 8,
+      "auto_hibern8_supported": true,
+      "clock_scaling_supported": true,
+      "crypto_supported": true,
+      "crypto_slots": 32,
+      "write_booster_supported": true,
+      "wb_max_bytes": 536870912,
+      "rpmb_supported": true
+    },
+    "link": {
+      "gear": 4,
+      "lanes": 2,
+      "rate": "B",
+      "declared_total_mbps": 23296
+    },
+    "power": {
+      "mode": "fast",
+      "tx_gear": 4,
+      "rx_gear": 4,
+      "tx_lanes": 2,
+      "rx_lanes": 2
+    },
+    "queues": {
+      "outstanding_cmds": 16,
+      "outstanding_task_mgmt": 0
+    },
+    "features": {
+      "auto_hibern8_enabled": true,
+      "auto_hibern8_timer_ms": 150,
+      "clock_scaling_enabled": false,
+      "write_booster_enabled": true,
+      "wb_buffer_bytes": 268435456,
+      "crypto_enabled": true,
+      "crypto_keys_in_use": 4
+    },
+    "extra": 1
+  }
+}

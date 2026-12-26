@@ -1,0 +1,248 @@
+[
+  {
+    "id": "flashable",
+    "patch": {
+      "flashable": true
+    }
+  },
+  {
+    "id": "authorizes",
+    "patch": {
+      "authorizes": true
+    }
+  },
+  {
+    "id": "hw-evidence-1",
+    "patch": {
+      "hw_evidence": 1
+    }
+  },
+  {
+    "id": "hw-evidence-bool",
+    "patch": {
+      "hw_evidence": true
+    }
+  },
+  {
+    "id": "hw-evidence-string",
+    "patch": {
+      "hw_evidence": "0"
+    }
+  },
+  {
+    "id": "status-enabled",
+    "patch": {
+      "status": "enabled"
+    }
+  },
+  {
+    "id": "selected-global",
+    "patch": {
+      "selected": "tier_mid"
+    }
+  },
+  {
+    "id": "enable-okay",
+    "patch": {
+      "enable.okay": true
+    }
+  },
+  {
+    "id": "sensorhub-load",
+    "patch": {
+      "enable.sensorhub_load": true
+    }
+  },
+  {
+    "id": "action-write-register",
+    "patch": {
+      "actions.write_register": true
+    }
+  },
+  {
+    "id": "action-self-test",
+    "patch": {
+      "actions.run_self_test": true
+    }
+  },
+  {
+    "id": "sensorhub-owner",
+    "patch": {
+      "sensorhub.owner": "scp"
+    }
+  },
+  {
+    "id": "sensorhub-loaded",
+    "patch": {
+      "sensorhub.loaded": true
+    }
+  },
+  {
+    "id": "gate-passed",
+    "patch": {
+      "gates.0.status": "passed"
+    }
+  },
+  {
+    "id": "gate-evidence",
+    "patch": {
+      "gates.0.evidence_ref": "synthetic"
+    }
+  },
+  {
+    "id": "requirement-passed",
+    "patch": {
+      "requirements.0.status": "passed"
+    }
+  },
+  {
+    "id": "accel-range-selected",
+    "patch": {
+      "cells.0.selected": "tier_high"
+    }
+  },
+  {
+    "id": "accel-range-reg-value-zero",
+    "patch": {
+      "cells.0.register_value": 0
+    }
+  },
+  {
+    "id": "accel-range-reg-addr",
+    "patch": {
+      "cells.0.register_address": "0x10"
+    }
+  },
+  {
+    "id": "accel-odr-configured",
+    "patch": {
+      "cells.1.configured": true
+    }
+  },
+  {
+    "id": "accel-odr-delivered",
+    "patch": {
+      "cells.1.delivered": "tier_high"
+    }
+  },
+  {
+    "id": "gyro-odr-inherits-accel",
+    "patch": {
+      "cells.9.selected": "tier_high"
+    }
+  },
+  {
+    "id": "mag-fifo-enabled",
+    "patch": {
+      "cells.18.enabled": true
+    }
+  },
+  {
+    "id": "als-fifo-applicable",
+    "patch": {
+      "cells.26.applicability": "applicable"
+    }
+  },
+  {
+    "id": "prox-chip-invented",
+    "patch": {
+      "cells.32.chip": "VL53L0X"
+    }
+  },
+  {
+    "id": "prox-chip-map-invented",
+    "patch": {
+      "chips.proximity": "VL53L0X"
+    }
+  },
+  {
+    "id": "accel-chip-swapped",
+    "patch": {
+      "cells.0.chip": "QMC6308"
+    }
+  },
+  {
+    "id": "timestamp-range-applicable",
+    "patch": {
+      "cells.40.applicability": "applicable"
+    }
+  },
+  {
+    "id": "timestamp-candidates",
+    "patch": {
+      "cells.40.candidates": [
+        "tier_low"
+      ]
+    }
+  },
+  {
+    "id": "wake-selected",
+    "patch": {
+      "cells.5.selected": "wake_on_motion"
+    }
+  },
+  {
+    "id": "selftest-proof",
+    "patch": {
+      "cells.7.proof": true
+    }
+  },
+  {
+    "id": "power-configured",
+    "patch": {
+      "cells.6.configured": "low_power"
+    }
+  },
+  {
+    "id": "candidates-truncated",
+    "patch": {
+      "cells.0.candidates": [
+        "tier_low"
+      ]
+    }
+  },
+  {
+    "id": "trap-removed",
+    "patch": {
+      "cells.0.trap": null
+    }
+  },
+  {
+    "id": "summary-lie",
+    "patch": {
+      "summary.applicable": 48
+    }
+  },
+  {
+    "id": "summary-bool",
+    "patch": {
+      "summary.cells": true
+    }
+  },
+  {
+    "id": "extra-key",
+    "patch": {
+      "extra": false
+    }
+  },
+  {
+    "id": "delete-gates",
+    "patch": {
+      "gates": {
+        "__delete__": true
+      }
+    }
+  },
+  {
+    "id": "cell-authorizes",
+    "patch": {
+      "cells.0.authorizes": true
+    }
+  },
+  {
+    "id": "empty-cells",
+    "patch": {
+      "cells": []
+    }
+  }
+]

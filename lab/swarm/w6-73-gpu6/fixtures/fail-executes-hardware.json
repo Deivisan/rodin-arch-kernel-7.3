@@ -1,0 +1,120 @@
+{
+  "authorizes_flash": false,
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": true,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w6-73-gpu6.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory-render-path",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G1",
+      "name": "tiling-compression-source",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "format-source",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "resolve-depth-path",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "bandwidth-scanout-coupling",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "gpu": {
+    "device": "rodin",
+    "driver_support_status": "unverified",
+    "kernel_driver_candidate": "panthor",
+    "model": "Mali-G720",
+    "soc": "MT6899"
+  },
+  "kernel_target": "7.3",
+  "lane": "w6-73-gpu6",
+  "render": {
+    "bandwidth-budget-model": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "color-format-support": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "depth-stencil-path": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "display-scanout-coupling": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "framebuffer-compression": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "msaa-resolve-path": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "texture-compression-formats": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    },
+    "tiling-layout": {
+      "evidence": [],
+      "numeric_claims": [],
+      "status": "unknown"
+    }
+  },
+  "render_plan": {
+    "compression_policy": "undecided",
+    "coupling_policy": "undecided",
+    "evidence": [],
+    "format_policy": "undecided",
+    "render_status": "unknown"
+  },
+  "score": {
+    "hw_percent": 0,
+    "offline_percent": 8
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_OWNER",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        7,
+        "owner"
+      ],
+      "kernel"
+    ]
+  ],
+  "delete": []
+}

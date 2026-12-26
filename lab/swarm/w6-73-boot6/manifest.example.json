@@ -1,0 +1,543 @@
+{
+  "schema": 1,
+  "lane": "w6-73-boot6",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": true,
+  "hw_proof": 0,
+  "note": "SYNTHETIC_NOT_AUTHORIZATION layout abstrato inventado; offsets nao sao o mapa do aparelho; HW0",
+  "prior_layers": [
+    "w1-73-boot",
+    "w2-73-boot2",
+    "w3-73-boot3",
+    "w4-73-boot4",
+    "w5-73-boot5"
+  ],
+  "chain_order": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R0"
+  ],
+  "region_registry": [
+    {
+      "id": "preloader_reserved",
+      "mapped": true,
+      "offset_kib": 0,
+      "size_kib": 1024,
+      "align_kib": 64,
+      "owner": "preloader",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "lk_window",
+      "mapped": true,
+      "offset_kib": 2048,
+      "size_kib": 8192,
+      "align_kib": 1024,
+      "owner": "lk",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "dtb_window",
+      "mapped": true,
+      "offset_kib": 11264,
+      "size_kib": 1024,
+      "align_kib": 64,
+      "owner": "lk",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "kernel_window",
+      "mapped": true,
+      "offset_kib": 13312,
+      "size_kib": 65536,
+      "align_kib": 1024,
+      "owner": "kernel",
+      "writable_pre_kernel": true
+    },
+    {
+      "id": "initramfs_window",
+      "mapped": true,
+      "offset_kib": 79872,
+      "size_kib": 131072,
+      "align_kib": 1024,
+      "owner": "kernel",
+      "writable_pre_kernel": true
+    },
+    {
+      "id": "framebuffer_carveout",
+      "mapped": true,
+      "offset_kib": 211968,
+      "size_kib": 32768,
+      "align_kib": 1024,
+      "owner": "display",
+      "writable_pre_kernel": true
+    },
+    {
+      "id": "ramoops_reserved",
+      "mapped": true,
+      "offset_kib": 245760,
+      "size_kib": 4096,
+      "align_kib": 64,
+      "owner": "kernel",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "secure_carveout",
+      "mapped": true,
+      "offset_kib": 250880,
+      "size_kib": 16384,
+      "align_kib": 1024,
+      "owner": "secure_world",
+      "writable_pre_kernel": false
+    }
+  ],
+  "region_totals": {
+    "mapped_count": 8,
+    "total_kib": 260096,
+    "span_kib": 267264
+  },
+  "evidence_registry": [
+    {
+      "id": "EV-001",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-001",
+      "sha256": "f78ff15babe6eb5d0d49788b0ac33001ba4628a09fa756ce797c7ff5ae69d036"
+    },
+    {
+      "id": "EV-002",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-002",
+      "sha256": "883769bbe88a66d6b00f6103fa1ddb2125ff18cca38cff4f0b8557fd572a92ff"
+    },
+    {
+      "id": "EV-003",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-003",
+      "sha256": "013f71b9045c3409bc51ab0cb399909ba48abffba470359229840ad3b73a8e24"
+    },
+    {
+      "id": "EV-004",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-004",
+      "sha256": "148f6606e7fcccff1a2c36f4f79fc5c4d084c6b4ed401ae19c59d68abb74ec33"
+    },
+    {
+      "id": "EV-005",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-005",
+      "sha256": "dcdbb28e84ef0cd94f2fe6b95d8985ac1b9005bbedb54f7210ccd72217658a56"
+    },
+    {
+      "id": "EV-006",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-006",
+      "sha256": "8c61b29744823cb0a805d4b4f77101e6fa2bfc5b681a3754276144d0e99af593"
+    },
+    {
+      "id": "EV-007",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-007",
+      "sha256": "1e0f3ab70b0bdeb4d56f356f23ed01b4cd759d19c4debc5d83e42bf50b0ba374"
+    },
+    {
+      "id": "EV-008",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-008",
+      "sha256": "a9380e81c943f990ce1b78cd252df9e655201ca728c5eb161c87f148f5c10040"
+    },
+    {
+      "id": "EV-009",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-009",
+      "sha256": "7601d194469f0f573a9f06cce056c7772be66cdece3daf7b5a193f5855ca3815"
+    },
+    {
+      "id": "EV-010",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-010",
+      "sha256": "9e79a8eb33914602d9275b820aa78de90e5825be18e78d7d14d677d78dd70202"
+    },
+    {
+      "id": "EV-011",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-011",
+      "sha256": "c09474edc180cf3a8c7f60e77da8f3bba8f5077ca88c78b40d5583b760a2c36b"
+    },
+    {
+      "id": "EV-012",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-012",
+      "sha256": "61e3ba67af91a54720488a737931ecb660e013b0dea82cfdcddd71359f6a0b22"
+    },
+    {
+      "id": "EV-013",
+      "kind": "qemu",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-013",
+      "sha256": "8715b740cd6f6cda1e7715b2395ec0316aa1960312426f2312d6291bcb34f5f7"
+    },
+    {
+      "id": "EV-014",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-014",
+      "sha256": "6184eacccca495c34fa04644fe78998ba75159abcdc33201142a6ec60f5c1ee8"
+    },
+    {
+      "id": "EV-015",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-015",
+      "sha256": "f77a70ada854acb14e1de331e0bdd6aaf4659f3531328ef674961875bb58d89d"
+    },
+    {
+      "id": "EV-016",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-016",
+      "sha256": "6acfb301632950c7250866c6567bf534e968cf214f965306dce86755f349afdd"
+    },
+    {
+      "id": "EV-017",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-017",
+      "sha256": "6d95e0bdcf26ab45eaabbb07d759ec584fa18bb57b2af7f1b94075ba8abb924e"
+    },
+    {
+      "id": "EV-018",
+      "kind": "bench_ro",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-018",
+      "sha256": "a0eb5d801641ac4283ed8ca88a2a1d7442d655c150fa76b71c0ffa971ea2c9e0"
+    },
+    {
+      "id": "EV-019",
+      "kind": "qemu",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-019",
+      "sha256": "dac4230ba670ad1022d6d743803d945c1e9095c51351a19e53463d4d10770029"
+    },
+    {
+      "id": "EV-020",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-020",
+      "sha256": "5b74054a2fdd2561697f65f047302d328e0a87b048282339c3515bcd25cc9180"
+    },
+    {
+      "id": "EV-021",
+      "kind": "human_ok",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-021",
+      "sha256": "7fbf1c3b1caa6ed468fe7135b5215932607ef6807252f61cceae22810c0bc550"
+    },
+    {
+      "id": "EV-022",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-022",
+      "sha256": "a84eb43b172cf078936aa115344eb15b84a7634e2758020d0779077347c43b12"
+    },
+    {
+      "id": "EV-023",
+      "kind": "static_check",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-023",
+      "sha256": "80395c6e06f06e8de331bd4742629482eafbcdc4e8de8424cc792064d06530f5"
+    },
+    {
+      "id": "EV-024",
+      "kind": "paper_audit",
+      "ref": "lab/swarm/w6-73-boot6/evidencia-sintetica/ev-024",
+      "sha256": "da813149571f6741a6c9f32332caa0fd04fd7f84f009a777981030513f1b62d7"
+    }
+  ],
+  "gates": [
+    {
+      "id": "R1",
+      "depends_on": [],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-R1-REGION-SET",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-001"
+          ]
+        },
+        {
+          "id": "C-R1-OWNER-MAP",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-002"
+          ]
+        },
+        {
+          "id": "C-R1-UNMAPPED-DEFAULT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-003"
+          ]
+        },
+        {
+          "id": "C-R1-NO-ORPHAN-REGION",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-004"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "R2",
+      "depends_on": [
+        "R1"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-R2-NO-OVERLAP",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-005",
+            "EV-006"
+          ]
+        },
+        {
+          "id": "C-R2-ALIGNMENT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-007"
+          ]
+        },
+        {
+          "id": "C-R2-GUARD-GAP",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-008"
+          ]
+        },
+        {
+          "id": "C-R2-LAYOUT-ORDER",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-009"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "R3",
+      "depends_on": [
+        "R2"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-R3-SIZE-CAPS",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-010"
+          ]
+        },
+        {
+          "id": "C-R3-TOTAL-BUDGET",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-011"
+          ]
+        },
+        {
+          "id": "C-R3-HEADROOM",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-012"
+          ]
+        },
+        {
+          "id": "C-R3-GROWTH-MARGIN",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-013"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "R4",
+      "depends_on": [
+        "R3"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-R4-RESERVED-RO",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-014"
+          ]
+        },
+        {
+          "id": "C-R4-SECURE-CARVEOUT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-015"
+          ]
+        },
+        {
+          "id": "C-R4-RAMOOPS-ISOLATION",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-016"
+          ]
+        },
+        {
+          "id": "C-R4-WRITE-SURFACE",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-017"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "R5",
+      "depends_on": [
+        "R4"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-R5-MAP-AUDIT",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-018"
+          ]
+        },
+        {
+          "id": "C-R5-OVERLAP-DRILL",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-019"
+          ]
+        },
+        {
+          "id": "C-R5-HANDOFF",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-020"
+          ]
+        },
+        {
+          "id": "C-R5-OK",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-021"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "R0",
+      "depends_on": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-R0-OVERLAP-DENYLIST",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-022"
+          ]
+        },
+        {
+          "id": "C-R0-WRITABLE-RESERVED-DENYLIST",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-023"
+          ]
+        },
+        {
+          "id": "C-R0-UNMAPPED-CLAIM-DENYLIST",
+          "satisfied": true,
+          "evidence_ids": [
+            "EV-024"
+          ]
+        }
+      ],
+      "blockers": []
+    }
+  ],
+  "matrix": {
+    "R1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "R2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "R3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "qemu",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "R4": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "R5": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro",
+        "human_ok",
+        "paper_audit",
+        "qemu"
+      ],
+      "derived": "pass"
+    },
+    "R0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    }
+  }
+}

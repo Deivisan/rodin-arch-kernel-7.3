@@ -1,0 +1,14 @@
+{
+  "expect": "E_REGION_TOTALS",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_totals",
+        "total_kib"
+      ],
+      1
+    ]
+  ],
+  "delete": []
+}

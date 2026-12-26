@@ -1,0 +1,74 @@
+{
+  "authorizes": false,
+  "claimed_verdict": "NAO-FLASHABLE",
+  "device": "rodin",
+  "eixo": "contrato L3: enderecamento, resolver/DNS, rotas/RA, falha/retry",
+  "flashable": false,
+  "gates": [
+    {
+      "criterio": "eixo e invariantes desenhados; nenhum endereco afirmado",
+      "id": "G0",
+      "name": "l3-inventory",
+      "status": "pass-offline"
+    },
+    {
+      "criterio": "modos decididos, dhcpv4+link-local on, privacy+DAD required",
+      "id": "G1",
+      "name": "addressing-policy",
+      "status": "pending"
+    },
+    {
+      "criterio": "fonte decidida, DNSSEC required, captive bounded, hostname forbidden",
+      "id": "G2",
+      "name": "resolver-dns-policy",
+      "status": "blocked"
+    },
+    {
+      "criterio": "accept_ra coerente com SLAAC, forwarding forbidden, metrica inteira",
+      "id": "G3",
+      "name": "routing-ra-policy",
+      "status": "pending"
+    },
+    {
+      "criterio": "retry bounded com teto+backoff, conflito fail-closed, fallback link-local",
+      "id": "G4",
+      "name": "failure-retry-policy",
+      "status": "pending"
+    },
+    {
+      "criterio": "nunca passa offline",
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "hw_percent": 0,
+  "invariantes_sempre": [
+    "static-manual somente forbidden-design",
+    "ipv6_privacy e dad nunca disabled-design",
+    "dnssec nunca disabled, captive nunca unrestricted, hostname nunca allowed",
+    "dns_source nunca manual (servidor nao entra no manifesto)",
+    "forwarding nunca enabled (station nao e roteador)",
+    "prefix_change nunca ignore, rp_filter nunca disabled",
+    "dhcp_retry nunca unbounded, conflito nunca keep-using",
+    "fallback nunca invented-address",
+    "redact_search_domains e redact_address_log true exato"
+  ],
+  "kernel_target": "7.3",
+  "lane": "w6-73-wifi6",
+  "relacao": {
+    "w1-73-wifi": "etapas 0-7 do port",
+    "w2-73-wifi2": "fecho gen4m/core/firmware/regdb",
+    "w3-73-wifi3": "runtime/coexistencia/power/recovery",
+    "w4-73-wifi4": "seguranca/mobilidade L2",
+    "w5-73-wifi5": "datapath/QoS/offload/filas/metricas; pre-requisito desta lane"
+  },
+  "riscos": [
+    "SLAAC sem privacy extensions expoe endereco estavel rastreavel",
+    "accept_ra ligado sem desenho IPv6 aceita rota de RA nao planejado",
+    "retry DHCP sem teto vira tempestade de broadcast em AP lotado",
+    "captive probe irrestrito vaza fingerprint e hostname",
+    "forwarding ligado transforma station em roteador nao auditado"
+  ],
+  "soc": "mt6899"
+}

@@ -1,0 +1,204 @@
+{
+  "authorizes_flash": false,
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w6-73-gpu6.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory-render-path",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "id": "G1",
+      "name": "tiling-compression-source",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "id": "G2",
+      "name": "format-source",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "id": "G3",
+      "name": "resolve-depth-path",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "id": "G4",
+      "name": "bandwidth-scanout-coupling",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "gpu": {
+    "device": "rodin",
+    "driver_support_status": "unverified",
+    "kernel_driver_candidate": "panthor",
+    "model": "Mali-G720",
+    "soc": "MT6899"
+  },
+  "kernel_target": "7.3",
+  "lane": "w6-73-gpu6",
+  "render": {
+    "bandwidth-budget-model": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "numeric_claims": [],
+      "status": "verified-offline"
+    },
+    "color-format-support": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "numeric_claims": [],
+      "status": "verified-offline"
+    },
+    "depth-stencil-path": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "numeric_claims": [],
+      "status": "verified-offline"
+    },
+    "display-scanout-coupling": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "numeric_claims": [],
+      "status": "verified-offline"
+    },
+    "framebuffer-compression": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "numeric_claims": [],
+      "status": "verified-offline"
+    },
+    "msaa-resolve-path": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "numeric_claims": [],
+      "status": "verified-offline"
+    },
+    "texture-compression-formats": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "numeric_claims": [],
+      "status": "verified-offline"
+    },
+    "tiling-layout": {
+      "evidence": [
+        {
+          "kind": "source",
+          "rc": 0,
+          "ref": "lab/swarm/w6-73-gpu6/manifest.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "numeric_claims": [],
+      "status": "verified-offline"
+    }
+  },
+  "render_plan": {
+    "compression_policy": "optional-acceleration",
+    "coupling_policy": "no-coupling-claim",
+    "evidence": [],
+    "format_policy": "open-formats-only",
+    "render_status": "unknown"
+  },
+  "score": {
+    "hw_percent": 0,
+    "offline_percent": 100
+  }
+}

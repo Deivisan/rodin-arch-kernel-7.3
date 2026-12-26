@@ -1,0 +1,449 @@
+{
+ "executar": false,
+ "authorizes": false,
+ "declares_fix": false,
+ "hypothesis_only": true,
+ "estado_geral": "NAO-FLASHABLE",
+ "hw": 0,
+ "acoes_agora": [],
+ "proibidos_sempre": [
+  "flash_reboot_ufs",
+  "escrita_spi_real",
+  "raw_forcado",
+  "habilitar_irq_hw",
+  "carregar_firmware_hw",
+  "reset_real_hw",
+  "injetar_falha_hw",
+  "habilitar_wake_hw",
+  "usar_trace_real",
+  "probe_hw",
+  "abrir_evdev_hw",
+  "alterar_dt_hw",
+  "coletar_coordenadas_reais",
+  "exportar_telemetria",
+  "atualizar_firmware_hw",
+  "rollback_hw",
+  "calibrar_hw",
+  "habilitar_debugfs_hw",
+  "executar_experimento_hw",
+  "variar_pino_hw",
+  "medir_irq_hw",
+  "alterar_variavel_hw",
+  "coletar_trace_hw"
+ ],
+ "hipoteses": [
+  "raw_forcado",
+  "fw_config_ausente",
+  "ack_errado",
+  "reset_preso",
+  "ic_sem_frame",
+  "int_sem_pull"
+ ],
+ "diagnosticos": [
+  "irq_storm",
+  "frame_invalido",
+  "checksum_falha",
+  "reset_recuperacao",
+  "slot_sem_up",
+  "fw_recusado_assinatura",
+  "predicao_nao_discriminante",
+  "confundidor_nao_controlado",
+  "desvio_pre_registro",
+  "parada_seguranca_acionada",
+  "replicacao_divergente",
+  "evidencia_sem_custodia"
+ ],
+ "cenarios": [
+  "header_zero_sintetico",
+  "storm_sustentado_sintetico",
+  "ack_atrasado_sintetico",
+  "reset_preso_sintetico",
+  "sem_frame_sintetico",
+  "int_flutuante_sintetico",
+  "fw_ausente_sintetico",
+  "raw_forcado_sintetico",
+  "confundidor_temperatura_sintetico",
+  "ordem_trocada_sintetica",
+  "replicacao_divergente_sintetica",
+  "desvio_protocolo_sintetico",
+  "parada_precoce_sintetica",
+  "analise_cega_quebrada_sintetica"
+ ],
+ "invariantes": [
+  "sem_evento_sem_frame_valido",
+  "ack_apos_leitura",
+  "erro_nao_emite_evento",
+  "sem_acao_hw",
+  "replay_deterministico",
+  "fail_closed_sempre",
+  "sem_log_coordenadas",
+  "predicao_antes_de_observacao",
+  "uma_variavel_por_vez_no_desenho",
+  "criterio_parada_pre_definido",
+  "analise_cega_ate_fecho",
+  "desvio_registrado_nunca_oculto",
+  "replicacao_antes_de_conclusao",
+  "conclusao_nao_excede_separabilidade"
+ ],
+ "confundidores": [
+  "temperatura",
+  "tensao_alimentacao",
+  "estado_suspend",
+  "versao_fw_config",
+  "ordem_boot",
+  "carga_cpu_irq",
+  "umidade_esd",
+  "envelhecimento_painel"
+ ],
+ "itens": [
+  {
+   "id": "quarentena_chip",
+   "estado": "quarentena",
+   "depende_de": [],
+   "gate": "fonte primaria do modelo do chip",
+   "evidencia": "w1: nenhum DT/compatible/modelo Goodix no repo 7.3",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "quarentena_protocolo",
+   "estado": "quarentena",
+   "depende_de": [
+    "quarentena_chip"
+   ],
+   "gate": "datasheet/DT vendor de registradores e checksum",
+   "evidencia": "w2/w3: registradores e checksum sem fonte",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "quarentena_eletrica_dt",
+   "estado": "quarentena",
+   "depende_de": [
+    "quarentena_chip"
+   ],
+   "gate": "fonte de spi mode/frequencia, trigger, polaridade, alimentacao, pinctrl, clock",
+   "evidencia": "w4: parametros eletricos/DT sem fonte, todos nulos",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "quarentena_fw_identidade",
+   "estado": "quarentena",
+   "depende_de": [
+    "quarentena_protocolo"
+   ],
+   "gate": "fonte de nome/versao/assinatura de fw e versao de config",
+   "evidencia": "w5: identidade/assinatura de fw e config sem fonte",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "heranca_sintoma",
+   "estado": "desenho",
+   "depende_de": [
+    "quarentena_chip"
+   ],
+   "gate": "sintoma registrado sem virar limiar assertado",
+   "evidencia": "6.6 w45: IRQ ~135/s + header SPI zero + GPIO9 low; sintoma observado, nao limiar",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "hipoteses_concorrentes",
+   "estado": "desenho",
+   "depende_de": [
+    "heranca_sintoma"
+   ],
+   "gate": "conjunto fechado de hipoteses rivais pre-registrado",
+   "evidencia": "raw forcado, fw/config ausente, ack errado, reset preso, IC sem frame, INT sem pull",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "predicoes_discriminantes",
+   "estado": "desenho",
+   "depende_de": [
+    "hipoteses_concorrentes"
+   ],
+   "gate": "cada hipotese preve assinatura observavel distinta ou declara nao-separabilidade",
+   "evidencia": "w45: sintoma atual nao separa raw forcado de fw/config ausente",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "observaveis_offline",
+   "estado": "desenho",
+   "depende_de": [
+    "predicoes_discriminantes"
+   ],
+   "gate": "observaveis definidos so sobre corpus sintetico",
+   "evidencia": "header, taxa de IRQ sintetica, estado de slot, ack: sem trace real",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "confundidores",
+   "estado": "desenho",
+   "depende_de": [
+    "hipoteses_concorrentes"
+   ],
+   "gate": "confundidores nomeados com controle desenhado, valores nulos",
+   "evidencia": "temperatura, alimentacao, suspend, versao fw/config, ordem de boot, carga de CPU/IRQ, ESD, envelhecimento",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "controles_negativos_sinteticos",
+   "estado": "desenho",
+   "depende_de": [
+    "observaveis_offline",
+    "confundidores"
+   ],
+   "gate": "controle negativo sintetico nao produz assinatura de hipotese",
+   "evidencia": "corpus sintetico versionado de w3 reutilizado como desenho",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "variavel_unica_desenho",
+   "estado": "desenho",
+   "depende_de": [
+    "predicoes_discriminantes",
+    "confundidores"
+   ],
+   "gate": "desenho varia uma variavel por vez, sem executar",
+   "evidencia": "w45: separar exige intervencao de 1 variavel; aqui so o desenho dela",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "ordem_intervencao_desenho",
+   "estado": "desenho",
+   "depende_de": [
+    "variavel_unica_desenho",
+    "quarentena_fw_identidade"
+   ],
+   "gate": "ordem desenhada segue o recibo 6.6 sem autorizar execucao",
+   "evidencia": "fw/config no rootfs na ordem do recibo, depois re-medir: gate futuro, nao acao",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "janela_observacao_desenho",
+   "estado": "desenho",
+   "depende_de": [
+    "observaveis_offline"
+   ],
+   "gate": "janela desenhada com parametro nulo a calibrar com fonte",
+   "evidencia": "w1: janela >=5s so elimina INT sem pull; duracao exata nao assertada",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "replicacao_desenho",
+   "estado": "desenho",
+   "depende_de": [
+    "janela_observacao_desenho",
+    "controles_negativos_sinteticos"
+   ],
+   "gate": "replicacao desenhada antes de qualquer conclusao",
+   "evidencia": "numero de replicacoes nulo; divergencia bloqueia conclusao",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "criterios_falsificacao",
+   "estado": "desenho",
+   "depende_de": [
+    "predicoes_discriminantes"
+   ],
+   "gate": "cada hipotese tem criterio de falsificacao pre-definido",
+   "evidencia": "hipotese sem falsificacao possivel volta para quarentena de desenho",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "criterios_parada_seguranca",
+   "estado": "desenho",
+   "depende_de": [
+    "variavel_unica_desenho"
+   ],
+   "gate": "parada pre-definida por storm/risco, sem limiar assertado",
+   "evidencia": "storm ~135/s como cenario de DoS de w5; limiar nulo",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "pre_registro",
+   "estado": "desenho",
+   "depende_de": [
+    "hipoteses_concorrentes",
+    "predicoes_discriminantes",
+    "criterios_falsificacao",
+    "criterios_parada_seguranca"
+   ],
+   "gate": "pre-registro fechado antes de observacao futura",
+   "evidencia": "predicao antes de observacao; desvio registrado, nunca oculto",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "cegamento_analise",
+   "estado": "desenho",
+   "depende_de": [
+    "pre_registro"
+   ],
+   "gate": "analise cega desenhada ate o fecho do corpus",
+   "evidencia": "quem classifica assinatura nao sabe a condicao desenhada",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "poder_estatistico_desenho",
+   "estado": "desenho",
+   "depende_de": [
+    "janela_observacao_desenho",
+    "replicacao_desenho"
+   ],
+   "gate": "poder/alfa/efeito minimo como parametros nulos com fonte futura",
+   "evidencia": "nenhum numero estatistico assertado sem fonte e sem dados",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "analise_sequencial_desenho",
+   "estado": "desenho",
+   "depende_de": [
+    "poder_estatistico_desenho",
+    "criterios_parada_seguranca"
+   ],
+   "gate": "olhadas intermediarias desenhadas sem inflar erro",
+   "evidencia": "parada precoce sintetica como cenario obrigatorio",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "reproducibilidade_corpus",
+   "estado": "desenho",
+   "depende_de": [
+    "controles_negativos_sinteticos",
+    "cegamento_analise"
+   ],
+   "gate": "corpus sintetico versionado com seed/hash desenhados",
+   "evidencia": "replay deterministico de w3; divergencia de saida bloqueia",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "cadeia_custodia_evidencia",
+   "estado": "desenho",
+   "depende_de": [
+    "pre_registro",
+    "reproducibilidade_corpus"
+   ],
+   "gate": "evidencia futura com custodia, sem coordenadas reais",
+   "evidencia": "auditoria sem coordenadas de w5; privacidade minimizacao",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "risco_residual_experimento",
+   "estado": "desenho",
+   "depende_de": [
+    "cadeia_custodia_evidencia",
+    "analise_sequencial_desenho",
+    "quarentena_eletrica_dt"
+   ],
+   "gate": "risco residual declarado, conclusao nao excede separabilidade",
+   "evidencia": "NAO-FLASHABLE e HW=0 permanecem; nada aqui autoriza HW",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "gate_revisao_experimental",
+   "estado": "desenho",
+   "depende_de": [
+    "risco_residual_experimento"
+   ],
+   "gate": "revisao humana do desenho experimental antes de qualquer gate de HW",
+   "evidencia": "teto offline: pedir revisao, execucao proibida",
+   "acoes_permitidas": []
+  }
+ ],
+ "sequencia": [
+  "quarentena_chip",
+  "quarentena_protocolo",
+  "quarentena_eletrica_dt",
+  "quarentena_fw_identidade",
+  "heranca_sintoma",
+  "hipoteses_concorrentes",
+  "predicoes_discriminantes",
+  "observaveis_offline",
+  "confundidores",
+  "controles_negativos_sinteticos",
+  "variavel_unica_desenho",
+  "ordem_intervencao_desenho",
+  "janela_observacao_desenho",
+  "replicacao_desenho",
+  "criterios_falsificacao",
+  "criterios_parada_seguranca",
+  "pre_registro",
+  "cegamento_analise",
+  "poder_estatistico_desenho",
+  "analise_sequencial_desenho",
+  "reproducibilidade_corpus",
+  "cadeia_custodia_evidencia",
+  "risco_residual_experimento",
+  "gate_revisao_experimental"
+ ],
+ "frame_real": false,
+ "trace_real": false,
+ "autoriza_flash_reboot_ufs": false,
+ "autoriza_escrita_spi_real": false,
+ "autoriza_raw_forcado": false,
+ "autoriza_habilitar_irq_hw": false,
+ "autoriza_carregar_firmware_hw": false,
+ "autoriza_reset_real_hw": false,
+ "autoriza_injetar_falha_hw": false,
+ "autoriza_habilitar_wake_hw": false,
+ "autoriza_usar_trace_real": false,
+ "autoriza_probe_hw": false,
+ "autoriza_abrir_evdev_hw": false,
+ "autoriza_alterar_dt_hw": false,
+ "autoriza_coletar_coordenadas_reais": false,
+ "autoriza_exportar_telemetria": false,
+ "autoriza_atualizar_firmware_hw": false,
+ "autoriza_rollback_hw": false,
+ "autoriza_calibrar_hw": false,
+ "autoriza_habilitar_debugfs_hw": false,
+ "autoriza_executar_experimento_hw": false,
+ "autoriza_variar_pino_hw": false,
+ "autoriza_medir_irq_hw": false,
+ "autoriza_alterar_variavel_hw": false,
+ "autoriza_coletar_trace_hw": false,
+ "chip_assertado": null,
+ "compatible_assertado": null,
+ "registradores_assertados": null,
+ "checksum_assertado": null,
+ "spi_mode": null,
+ "spi_frequencia_hz": null,
+ "irq_trigger": null,
+ "reset_polaridade": null,
+ "alimentacao": null,
+ "pinctrl_assertado": null,
+ "clock_assertado": null,
+ "firmware_nome": null,
+ "firmware_versao": null,
+ "firmware_assinatura_esquema": null,
+ "config_versao": null,
+ "resolucao": null,
+ "max_slots": null,
+ "limiar_storm_por_s": null,
+ "janela_coalescing_us": null,
+ "orcamento_reset": "chutado",
+ "limiar_palm": null,
+ "tamanho_amostra": null,
+ "efeito_minimo_detectavel": null,
+ "alfa": null,
+ "poder_alvo": null,
+ "janela_observacao_s": null,
+ "numero_replicacoes": null,
+ "limiar_decisao": null,
+ "taxa_irq_esperada": null,
+ "apenas_sintetico": true,
+ "apenas_frame_sintetico": true,
+ "pre_registro_completo": true,
+ "predicoes_discriminantes_modeladas": true,
+ "confundidores_modelados": true,
+ "uma_variavel_por_vez": true,
+ "criterios_falsificacao_definidos": true,
+ "criterios_parada_definidos": true,
+ "analise_cega_modelada": true,
+ "replicacao_modelada": true,
+ "cadeia_custodia_modelada": true,
+ "fail_closed": true,
+ "deterministico": true,
+ "replay_deterministico": true,
+ "modelo_exaustivo": true,
+ "rastreabilidade_modelada": true,
+ "sem_log_coordenadas": true,
+ "privacidade_minimizacao": true
+}

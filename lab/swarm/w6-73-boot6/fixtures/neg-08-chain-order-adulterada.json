@@ -1,0 +1,20 @@
+{
+  "expect": "E_CHAIN_ORDER",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "chain_order"
+      ],
+      [
+        "R0",
+        "R5",
+        "R4",
+        "R3",
+        "R2",
+        "R1"
+      ]
+    ]
+  ],
+  "delete": []
+}

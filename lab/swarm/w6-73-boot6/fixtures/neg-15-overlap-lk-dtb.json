@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_OVERLAP",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        2,
+        "offset_kib"
+      ],
+      4096
+    ]
+  ],
+  "delete": []
+}

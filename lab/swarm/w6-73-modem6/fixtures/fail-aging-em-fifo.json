@@ -1,0 +1,96 @@
+{
+  "name": "fail-aging-em-fifo",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w6-73-modem6/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "synthetic": true,
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_reset": false,
+    "authorizes_power": false,
+    "proposals": [
+      {
+        "proposal_id": "synthetic-prop-00000001",
+        "source_lane": "w1-73-modem",
+        "resource": "nvram_metadata",
+        "access": "shared_read",
+        "arrival_offset_s": 0,
+        "start_offset_s": 0,
+        "duration_s": 120,
+        "priority": 2,
+        "wait_for": []
+      },
+      {
+        "proposal_id": "synthetic-prop-00000002",
+        "source_lane": "w3-73-modem3",
+        "resource": "md_state",
+        "access": "shared_read",
+        "arrival_offset_s": 0,
+        "start_offset_s": 0,
+        "duration_s": 300,
+        "priority": 2,
+        "wait_for": []
+      },
+      {
+        "proposal_id": "synthetic-prop-00000003",
+        "source_lane": "w2-73-modem2",
+        "resource": "firmware_metadata",
+        "access": "exclusive_read",
+        "arrival_offset_s": 10,
+        "start_offset_s": 310,
+        "duration_s": 200,
+        "priority": 2,
+        "wait_for": [
+          "synthetic-prop-00000002"
+        ]
+      },
+      {
+        "proposal_id": "synthetic-prop-00000004",
+        "source_lane": "w4-73-modem4",
+        "resource": "exception_metadata",
+        "access": "shared_read",
+        "arrival_offset_s": 400,
+        "start_offset_s": 600,
+        "duration_s": 60,
+        "priority": 1,
+        "wait_for": []
+      }
+    ],
+    "arbitration": {
+      "policy": "fair_fifo",
+      "max_concurrent": 2,
+      "max_per_lane": 2,
+      "horizon_s": 3600,
+      "max_wait_s": 600,
+      "cooldown_after_exception_s": 120,
+      "preemption": "none",
+      "aging_enabled": true
+    },
+    "disposition": {
+      "on_conflict": "halt_and_report",
+      "on_deadlock": "escalate_to_operator",
+      "auto_action": "none",
+      "max_auto_resets": 0,
+      "wake_lock": false,
+      "power_vote": false
+    },
+    "retention": {
+      "retain_days": 30,
+      "store": "metadata_only",
+      "redaction_profile": "strict",
+      "export_format": "json",
+      "include": [
+        "schedule",
+        "arbitration",
+        "wait_graph"
+      ],
+      "include_raw": false,
+      "include_identity": false,
+      "include_location": false
+    }
+  }
+}

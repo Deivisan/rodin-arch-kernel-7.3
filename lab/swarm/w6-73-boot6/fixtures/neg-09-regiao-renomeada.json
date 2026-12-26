@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_SET",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        1,
+        "id"
+      ],
+      "lk_janela"
+    ]
+  ],
+  "delete": []
+}

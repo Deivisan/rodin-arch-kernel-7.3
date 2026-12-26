@@ -1,0 +1,619 @@
+{
+  "lane": "w6-73-usb6",
+  "kernel": "7.3",
+  "nao_flashable": true,
+  "hw": "HW0",
+  "authorizes": false,
+  "flash_authorized": false,
+  "bind_authorized": false,
+  "configfs_authorized": false,
+  "enumeracao_authorized": false,
+  "escrita_rodin_authorized": false,
+  "realidade_herdada": {
+    "mt6375_chg": "UNBOUND",
+    "mt6375_tcpc": "UNBOUND",
+    "dts73_ssusb_mtu3_tcpc_phy_presentes": false,
+    "ecm_66_166_v2": "0 drops em HW; heranca de funcao, nao prova de setup/enumeracao 7.3",
+    "heranca_como_prova_73": false
+  },
+  "identidade_desenho": {
+    "phy_tipo": "xs-phy",
+    "phy_tphy": false,
+    "mtu3_compatible": "mediatek,mtu3",
+    "tcpc_estado": "proposta",
+    "tcpc_merged": false,
+    "maximum_speed": "high-speed",
+    "superspeed": false,
+    "vbus_dono": "nenhum-ate-gate",
+    "vusb33_e_vbus": false,
+    "vbus_mv": null
+  },
+  "regras_ep0": {
+    "setup_packet_bytes": 8,
+    "ep0_max_packet_hs": 64,
+    "estagios": [
+      "setup",
+      "data-opcional",
+      "status"
+    ],
+    "maximum_speed": "high-speed",
+    "superspeed": false,
+    "desconhecida_ou_nao_suportada": "stall-ep0",
+    "stall_recuperacao": "proximo-setup-do-host-desenho",
+    "wlength_sem_teto": false,
+    "wlength_maior_que_descritor": "truncar-sem-padding-inventado",
+    "padding_inventado": false,
+    "timeout_ms": null,
+    "retry_automatico_dispositivo": false,
+    "set_descriptor": "stall-nao-suportado",
+    "synch_frame": "stall-nao-suportado-sem-isochronous",
+    "bos_descriptor": "stall-nao-desenhado",
+    "ms_os_descriptor": "stall-nao-desenhado",
+    "device_qualifier": "stall-nao-desenhado",
+    "string_descriptor": "stall-ate-strings-gate",
+    "remote_wakeup_feature": "stall-proibido",
+    "test_mode_feature": "stall-proibido",
+    "estado": "somente-desenho",
+    "authorizes": false
+  },
+  "requisicoes": [
+    {
+      "id": "get-descriptor",
+      "escopo": "standard-device",
+      "bm_request_type": "0x80",
+      "b_request": 6,
+      "direcao": "in",
+      "data_stage": "device-config-iad-interface-endpoint-desenho-w5",
+      "valores_desenho": {
+        "tipos_permitidos": [
+          "device",
+          "configuration"
+        ],
+        "tipos_stall": [
+          "string",
+          "bos",
+          "device-qualifier",
+          "other-speed-configuration"
+        ],
+        "conteudo": "descritor-desenho-w5-sem-vid-pid",
+        "wlength_teto": "comprimento-canonico-do-descritor"
+      },
+      "stall_quando": "tipo-nao-desenhado-ou-indice-invalido",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "set-address",
+      "escopo": "standard-device",
+      "bm_request_type": "0x00",
+      "b_request": 5,
+      "direcao": "out",
+      "data_stage": "nenhum",
+      "valores_desenho": {
+        "endereco_atribuido_pelo_host": null,
+        "endereco_fixo_no_desenho": false,
+        "aplicar": "apos-status-stage-desenho"
+      },
+      "stall_quando": "wlength-nao-zero-ou-endereco-fora-de-1-127",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "set-configuration",
+      "escopo": "standard-device",
+      "bm_request_type": "0x00",
+      "b_request": 9,
+      "direcao": "out",
+      "data_stage": "nenhum",
+      "valores_desenho": {
+        "valores_permitidos": [
+          0,
+          1
+        ],
+        "valor_1": "config-desenho-w5-ecm-xor-acm",
+        "valor_0": "nao-configurado-desenho"
+      },
+      "stall_quando": "valor-diferente-de-0-ou-1",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "set-interface",
+      "escopo": "standard-interface",
+      "bm_request_type": "0x01",
+      "b_request": 11,
+      "direcao": "out",
+      "data_stage": "nenhum",
+      "valores_desenho": {
+        "ecm_data_altsettings": [
+          0,
+          1
+        ],
+        "acm_data_altsettings": [
+          0
+        ],
+        "control_altsettings": [
+          0
+        ]
+      },
+      "stall_quando": "altsetting-nao-desenhado-para-a-composicao",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "feature-endpoint-halt",
+      "escopo": "standard-endpoint",
+      "bm_request_type": "0x02/0x82",
+      "b_request": "1/3/0",
+      "direcao": "out/in",
+      "data_stage": "nenhum-ou-status-2-bytes-desenho",
+      "valores_desenho": {
+        "clear_set_feature_permitido": "endpoint-halt",
+        "device_remote_wakeup": "stall-proibido",
+        "test_mode": "stall-proibido",
+        "halt_real_alegado": false
+      },
+      "stall_quando": "feature-diferente-de-endpoint-halt",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "cdc-encapsulated",
+      "escopo": "cdc-interface",
+      "bm_request_type": "0x21/0xa1",
+      "b_request": "0/1",
+      "direcao": "out/in",
+      "data_stage": "payload-null-tbd",
+      "valores_desenho": {
+        "payload": null,
+        "comprimento_payload": null,
+        "comando_modem_alegado": false
+      },
+      "stall_quando": "interface-nao-control-ou-comprimento-invalido",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "ecm-packet-filter",
+      "escopo": "cdc-ecm-interface",
+      "bm_request_type": "0x21",
+      "b_request": 67,
+      "direcao": "out",
+      "data_stage": "nenhum",
+      "valores_desenho": {
+        "packet_filter_bits": null,
+        "mac_address": null,
+        "imac_address_string": null,
+        "promiscuo_alegado": false
+      },
+      "stall_quando": "interface-nao-ecm-control",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "ecm-multicast-estatistica",
+      "escopo": "cdc-ecm-interface",
+      "bm_request_type": "0x21/0xa1",
+      "b_request": "64/68",
+      "direcao": "out/in",
+      "data_stage": "lista-ou-contador-null-tbd",
+      "valores_desenho": {
+        "multicast_filtros": null,
+        "estatistica_contadores": null,
+        "contagem_inventada": false
+      },
+      "stall_quando": "interface-nao-ecm-control-ou-seletor-invalido",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "acm-line-coding",
+      "escopo": "cdc-acm-interface",
+      "bm_request_type": "0x21/0xa1",
+      "b_request": "32/33",
+      "direcao": "out/in",
+      "data_stage": "estrutura-7-bytes-valores-null-tbd",
+      "valores_desenho": {
+        "baud_rate": null,
+        "stop_bits": null,
+        "parity": null,
+        "data_bits": null,
+        "uart_real_alegada": false
+      },
+      "stall_quando": "interface-nao-acm-control-ou-comprimento-diferente-de-7",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "acm-control-line-state",
+      "escopo": "cdc-acm-interface",
+      "bm_request_type": "0x21",
+      "b_request": 34,
+      "direcao": "out",
+      "data_stage": "nenhum",
+      "valores_desenho": {
+        "dtr_asserted": false,
+        "rts_asserted": false,
+        "sinal_real_alegado": false
+      },
+      "stall_quando": "interface-nao-acm-control",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    },
+    {
+      "id": "acm-send-break",
+      "escopo": "cdc-acm-interface",
+      "bm_request_type": "0x21",
+      "b_request": 35,
+      "direcao": "out",
+      "data_stage": "nenhum",
+      "valores_desenho": {
+        "break_ms": null,
+        "break_continuo_ffff": "stall-ate-gate",
+        "break_executado": false
+      },
+      "stall_quando": "interface-nao-acm-control",
+      "executado": false,
+      "estado": "somente-desenho",
+      "authorizes": false
+    }
+  ],
+  "gates": [
+    {
+      "id": "udc-ep0-binding",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "descritor-vid-pid",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "configfs-aplicado",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "enumeracao-host-prova",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "privacidade-identidade",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "ok-explicito-hw",
+      "estado": "bloqueado",
+      "authorizes": false
+    }
+  ],
+  "matriz_requisicao_gate": {
+    "get-descriptor": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "set-address": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "set-configuration": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "set-interface": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "feature-endpoint-halt": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "cdc-encapsulated": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "ecm-packet-filter": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "ecm-multicast-estatistica": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "acm-line-coding": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "acm-control-line-state": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "acm-send-break": {
+      "udc-ep0-binding": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "descritor-vid-pid": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "configfs-aplicado": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "enumeracao-host-prova": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "privacidade-identidade": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    }
+  },
+  "evidencia": {
+    "sintetico_como_prova": false,
+    "trace_setup_como_enumeracao": false,
+    "usbmon_66_como_prova_73": true,
+    "captura_como_bind": false,
+    "enumeracao_73_alegada": false,
+    "sha256": null
+  },
+  "fora_de_escopo": [
+    "flash",
+    "reboot",
+    "ufs",
+    "dl0",
+    "bind-udc",
+    "configfs-aplicado",
+    "enumeracao-real",
+    "vbus-source",
+    "superspeed",
+    "bos-ms-os",
+    "test-mode",
+    "remote-wakeup-feature",
+    "endereco-fixo",
+    "baud-inventado",
+    "mac-inventado",
+    "set-descriptor",
+    "synch-frame-isochronous",
+    "serial-de-hw"
+  ]
+}

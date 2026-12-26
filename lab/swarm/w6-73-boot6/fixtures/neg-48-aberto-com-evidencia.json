@@ -1,0 +1,19 @@
+{
+  "expect": "E_OPEN_WITH_EVIDENCE",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "gates",
+        0,
+        "criteria",
+        0,
+        "evidence_ids"
+      ],
+      [
+        "EV-DOC-01"
+      ]
+    ]
+  ],
+  "delete": []
+}

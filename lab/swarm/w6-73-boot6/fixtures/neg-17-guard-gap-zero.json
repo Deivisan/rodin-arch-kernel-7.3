@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_GUARD",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        2,
+        "offset_kib"
+      ],
+      10240
+    ]
+  ],
+  "delete": []
+}

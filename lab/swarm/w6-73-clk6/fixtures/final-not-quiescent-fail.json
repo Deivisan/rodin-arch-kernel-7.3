@@ -1,0 +1,526 @@
+{
+  "clocks": [
+    {
+      "adjustable": false,
+      "critical": true,
+      "divider": 1,
+      "dividers": [
+        1
+      ],
+      "enabled": true,
+      "id": "clk26m",
+      "parent": null,
+      "parents_allowed": [],
+      "provider": "prov_fixed",
+      "rate_hz": 26000000,
+      "rate_max_hz": 26000000,
+      "rate_min_hz": 26000000,
+      "rate_step_hz": 0
+    },
+    {
+      "adjustable": true,
+      "critical": false,
+      "divider": 1,
+      "dividers": [
+        1
+      ],
+      "enabled": false,
+      "id": "pll_main",
+      "parent": null,
+      "parents_allowed": [],
+      "provider": "prov_pll",
+      "rate_hz": 832000000,
+      "rate_max_hz": 1000000000,
+      "rate_min_hz": 400000000,
+      "rate_step_hz": 8000000
+    },
+    {
+      "adjustable": true,
+      "critical": false,
+      "divider": 1,
+      "dividers": [
+        1
+      ],
+      "enabled": false,
+      "id": "pll_alt",
+      "parent": null,
+      "parents_allowed": [],
+      "provider": "prov_pll",
+      "rate_hz": 624000000,
+      "rate_max_hz": 704000000,
+      "rate_min_hz": 304000000,
+      "rate_step_hz": 8000000
+    },
+    {
+      "adjustable": false,
+      "critical": false,
+      "divider": 2,
+      "dividers": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        8
+      ],
+      "enabled": false,
+      "id": "top_bus",
+      "parent": "pll_main",
+      "parents_allowed": [
+        "pll_main",
+        "pll_alt"
+      ],
+      "provider": "prov_top",
+      "rate_hz": 416000000,
+      "rate_max_hz": 500000000,
+      "rate_min_hz": 100000000,
+      "rate_step_hz": 0
+    },
+    {
+      "adjustable": false,
+      "critical": false,
+      "divider": 2,
+      "dividers": [
+        1,
+        2,
+        4
+      ],
+      "enabled": false,
+      "id": "top_disp",
+      "parent": "pll_alt",
+      "parents_allowed": [
+        "pll_alt",
+        "pll_main",
+        "bus_child"
+      ],
+      "provider": "prov_top",
+      "rate_hz": 312000000,
+      "rate_max_hz": 400000000,
+      "rate_min_hz": 50000000,
+      "rate_step_hz": 0
+    },
+    {
+      "adjustable": false,
+      "critical": false,
+      "divider": 2,
+      "dividers": [
+        1,
+        2,
+        4
+      ],
+      "enabled": false,
+      "id": "bus_child",
+      "parent": "top_bus",
+      "parents_allowed": [
+        "top_bus",
+        "top_disp"
+      ],
+      "provider": "prov_top",
+      "rate_hz": 208000000,
+      "rate_max_hz": 300000000,
+      "rate_min_hz": 50000000,
+      "rate_step_hz": 0
+    },
+    {
+      "adjustable": false,
+      "critical": false,
+      "divider": 4,
+      "dividers": [
+        2,
+        4,
+        8
+      ],
+      "enabled": false,
+      "id": "codec",
+      "parent": "pll_alt",
+      "parents_allowed": [
+        "pll_alt",
+        "pll_main"
+      ],
+      "provider": "prov_top",
+      "rate_hz": 156000000,
+      "rate_max_hz": 200000000,
+      "rate_min_hz": 20000000,
+      "rate_step_hz": 0
+    },
+    {
+      "adjustable": false,
+      "critical": true,
+      "divider": 1,
+      "dividers": [
+        1,
+        2
+      ],
+      "enabled": true,
+      "id": "ao",
+      "parent": "clk26m",
+      "parents_allowed": [
+        "clk26m"
+      ],
+      "provider": "prov_ao",
+      "rate_hz": 26000000,
+      "rate_max_hz": 30000000,
+      "rate_min_hz": 10000000,
+      "rate_step_hz": 0
+    }
+  ],
+  "final": {
+    "dividers": {
+      "ao": 1,
+      "bus_child": 2,
+      "clk26m": 1,
+      "codec": 4,
+      "pll_alt": 1,
+      "pll_main": 1,
+      "top_bus": 2,
+      "top_disp": 4
+    },
+    "parents": {
+      "ao": "clk26m",
+      "bus_child": "top_bus",
+      "clk26m": null,
+      "codec": "pll_alt",
+      "pll_alt": null,
+      "pll_main": null,
+      "top_bus": "pll_main",
+      "top_disp": "pll_alt"
+    },
+    "probed": [
+      "node_disp"
+    ],
+    "rates": {
+      "ao": 26000000,
+      "bus_child": 208000000,
+      "clk26m": 26000000,
+      "codec": 156000000,
+      "pll_alt": 624000000,
+      "pll_main": 832000000,
+      "top_bus": 416000000,
+      "top_disp": 156000000
+    },
+    "registered": [
+      "prov_ao",
+      "prov_fixed",
+      "prov_pll",
+      "prov_top"
+    ]
+  },
+  "flashable": false,
+  "gate": {
+    "authorizes": false,
+    "authorizes_flip": false,
+    "gate_real_closed": false
+  },
+  "hw_percent": 0,
+  "initial": {
+    "dividers": {
+      "ao": 1,
+      "bus_child": 2,
+      "clk26m": 1,
+      "codec": 4,
+      "pll_alt": 1,
+      "pll_main": 1,
+      "top_bus": 2,
+      "top_disp": 2
+    },
+    "parents": {
+      "ao": "clk26m",
+      "bus_child": "top_bus",
+      "clk26m": null,
+      "codec": "pll_alt",
+      "pll_alt": null,
+      "pll_main": null,
+      "top_bus": "pll_main",
+      "top_disp": "pll_alt"
+    },
+    "probed": [],
+    "rates": {
+      "ao": 26000000,
+      "bus_child": 208000000,
+      "clk26m": 26000000,
+      "codec": 156000000,
+      "pll_alt": 624000000,
+      "pll_main": 832000000,
+      "top_bus": 416000000,
+      "top_disp": 312000000
+    },
+    "registered": []
+  },
+  "lane": "w6-73-clk6",
+  "nodes": [
+    {
+      "assigned_clocks": [
+        {
+          "cells": [
+            0
+          ],
+          "provider": "prov_top"
+        }
+      ],
+      "assigned_parents": [
+        {
+          "cells": [
+            1
+          ],
+          "provider": "prov_pll"
+        }
+      ],
+      "assigned_rates": [
+        208000000
+      ],
+      "clocks": [
+        {
+          "name": "bus",
+          "spec": {
+            "cells": [
+              0
+            ],
+            "provider": "prov_top"
+          }
+        },
+        {
+          "name": "ref",
+          "spec": {
+            "cells": [
+              0
+            ],
+            "provider": "prov_fixed"
+          }
+        }
+      ],
+      "id": "node_bus"
+    },
+    {
+      "assigned_clocks": [
+        {
+          "cells": [
+            1
+          ],
+          "provider": "prov_top"
+        }
+      ],
+      "assigned_parents": [
+        null
+      ],
+      "assigned_rates": [
+        156000000
+      ],
+      "clocks": [
+        {
+          "name": "disp",
+          "spec": {
+            "cells": [
+              1
+            ],
+            "provider": "prov_top"
+          }
+        }
+      ],
+      "id": "node_disp"
+    },
+    {
+      "assigned_clocks": [],
+      "assigned_parents": [],
+      "assigned_rates": [],
+      "clocks": [
+        {
+          "name": "ao",
+          "spec": {
+            "cells": [],
+            "provider": "prov_ao"
+          }
+        }
+      ],
+      "id": "node_ao"
+    },
+    {
+      "assigned_clocks": [
+        {
+          "cells": [
+            1
+          ],
+          "provider": "prov_top"
+        },
+        {
+          "cells": [
+            0
+          ],
+          "provider": "prov_top"
+        }
+      ],
+      "assigned_parents": [
+        null,
+        null
+      ],
+      "assigned_rates": [
+        156000000,
+        200000000
+      ],
+      "clocks": [
+        {
+          "name": "disp",
+          "spec": {
+            "cells": [
+              1
+            ],
+            "provider": "prov_top"
+          }
+        },
+        {
+          "name": "bus",
+          "spec": {
+            "cells": [
+              0
+            ],
+            "provider": "prov_top"
+          }
+        }
+      ],
+      "id": "node_bad"
+    },
+    {
+      "assigned_clocks": [],
+      "assigned_parents": [],
+      "assigned_rates": [],
+      "clocks": [
+        {
+          "name": "codec",
+          "spec": {
+            "cells": [
+              3
+            ],
+            "provider": "prov_top"
+          }
+        }
+      ],
+      "id": "node_codec"
+    },
+    {
+      "assigned_clocks": [
+        {
+          "cells": [
+            1
+          ],
+          "provider": "prov_top"
+        },
+        {
+          "cells": [
+            2
+          ],
+          "provider": "prov_top"
+        }
+      ],
+      "assigned_parents": [
+        {
+          "cells": [
+            2
+          ],
+          "provider": "prov_top"
+        },
+        {
+          "cells": [
+            1
+          ],
+          "provider": "prov_top"
+        }
+      ],
+      "assigned_rates": [
+        0,
+        0
+      ],
+      "clocks": [
+        {
+          "name": "disp",
+          "spec": {
+            "cells": [
+              1
+            ],
+            "provider": "prov_top"
+          }
+        },
+        {
+          "name": "child",
+          "spec": {
+            "cells": [
+              2
+            ],
+            "provider": "prov_top"
+          }
+        }
+      ],
+      "id": "node_cycle"
+    }
+  ],
+  "ops": [
+    {
+      "op": "register_provider",
+      "provider": "prov_fixed",
+      "t_us": 10
+    },
+    {
+      "op": "register_provider",
+      "provider": "prov_pll",
+      "t_us": 20
+    },
+    {
+      "op": "register_provider",
+      "provider": "prov_top",
+      "t_us": 30
+    },
+    {
+      "op": "register_provider",
+      "provider": "prov_ao",
+      "t_us": 40
+    },
+    {
+      "expect": "ok",
+      "node": "node_disp",
+      "op": "probe_node",
+      "t_us": 50
+    }
+  ],
+  "providers": [
+    {
+      "cells": 1,
+      "clocks": [
+        "clk26m"
+      ],
+      "critical": false,
+      "id": "prov_fixed"
+    },
+    {
+      "cells": 1,
+      "clocks": [
+        "pll_main",
+        "pll_alt"
+      ],
+      "critical": false,
+      "id": "prov_pll"
+    },
+    {
+      "cells": 1,
+      "clocks": [
+        "top_bus",
+        "top_disp",
+        "bus_child",
+        "codec"
+      ],
+      "critical": false,
+      "id": "prov_top"
+    },
+    {
+      "cells": 0,
+      "clocks": [
+        "ao"
+      ],
+      "critical": true,
+      "id": "prov_ao"
+    }
+  ],
+  "qemu": {
+    "declared": true,
+    "executed": false,
+    "timeout_s": 60
+  },
+  "version": 1
+}

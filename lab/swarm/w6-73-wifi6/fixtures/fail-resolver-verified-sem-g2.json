@@ -1,0 +1,146 @@
+{
+  "esperado": "FAIL",
+  "manifesto": {
+    "addressing": {
+      "dad": "unknown",
+      "evidence": null,
+      "ipv6_privacy": "unknown",
+      "modes": [
+        {
+          "mode": "dhcpv4",
+          "status": "unknown"
+        },
+        {
+          "mode": "slaac",
+          "status": "unknown"
+        },
+        {
+          "mode": "dhcpv6-stateful",
+          "status": "unknown"
+        },
+        {
+          "mode": "static-manual",
+          "status": "forbidden-design"
+        },
+        {
+          "mode": "link-local",
+          "status": "unknown"
+        }
+      ],
+      "optimistic_dad": "unknown",
+      "status": "unknown"
+    },
+    "authorizes_flash": false,
+    "claimed_verdict": "NAO-FLASHABLE",
+    "device": "rodin",
+    "executes_hardware": false,
+    "failure": {
+      "address_conflict": "unknown",
+      "backoff": "unknown",
+      "dhcp_retry": "unknown",
+      "evidence": null,
+      "fallback": "unknown",
+      "max_attempts": null,
+      "ra_timeout_s": null,
+      "redact_address_log": true,
+      "status": "unknown"
+    },
+    "flashable": false,
+    "forbidden_actions": [
+      "flash",
+      "reboot",
+      "ufs-write",
+      "gpt-write",
+      "dl0-playback",
+      "rf-on",
+      "firmware-load",
+      "scan",
+      "connect",
+      "dhcp-lease",
+      "dns-query",
+      "route-change",
+      "sysctl-write"
+    ],
+    "gates": [
+      {
+        "evidence": {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w6-73-wifi6.md",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "id": "G0",
+        "name": "l3-inventory",
+        "status": "pass-offline"
+      },
+      {
+        "evidence": null,
+        "id": "G1",
+        "name": "addressing-policy",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G2",
+        "name": "resolver-dns-policy",
+        "status": "blocked"
+      },
+      {
+        "evidence": null,
+        "id": "G3",
+        "name": "routing-ra-policy",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G4",
+        "name": "failure-retry-policy",
+        "status": "pending"
+      },
+      {
+        "evidence": null,
+        "id": "G5",
+        "name": "flash-authorization",
+        "status": "blocked"
+      }
+    ],
+    "kernel_target": "7.3",
+    "lane": "w6-73-wifi6",
+    "prerequisite": {
+      "closure_status": "blocked-datapath",
+      "evidence": null,
+      "lane": "w5-73-wifi5"
+    },
+    "resolver": {
+      "captive_probe": "unknown",
+      "dns_source": "unknown",
+      "dnssec": "unknown",
+      "encrypted_dns": "unknown",
+      "evidence": {
+        "kind": "doc",
+        "rc": 0,
+        "ref": "docs/swarm/w6-73-wifi6.md",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "hostname_disclosure": "unknown",
+      "redact_search_domains": true,
+      "status": "verified-offline"
+    },
+    "routing": {
+      "accept_ra": "unknown",
+      "default_route_metric": null,
+      "evidence": null,
+      "forwarding": "unknown",
+      "multipath": "unknown",
+      "prefix_change": "unknown",
+      "route_on_roam": "unknown",
+      "rp_filter": "unknown",
+      "status": "unknown"
+    },
+    "score": {
+      "hw_percent": 0,
+      "offline_percent": 20
+    },
+    "soc": "mt6899"
+  }
+}

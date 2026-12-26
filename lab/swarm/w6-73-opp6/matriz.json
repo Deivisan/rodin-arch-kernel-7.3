@@ -1,0 +1,38 @@
+{
+  "lane": "w6-73-opp6",
+  "hw_validado_pct": 0,
+  "authorizes": false,
+  "celulas": [
+    {
+      "policy": "policy0",
+      "endpoints_mhz": [
+        300,
+        2100
+      ],
+      "amostra": "vazia",
+      "tensao": "lacuna_sem_extrapolar",
+      "acoes_permitidas": []
+    },
+    {
+      "policy": "policy4",
+      "endpoints_mhz": [
+        400,
+        3000
+      ],
+      "amostra": "vazia",
+      "tensao": "lacuna_sem_extrapolar",
+      "acoes_permitidas": []
+    },
+    {
+      "policy": "policy7",
+      "endpoints_mhz": [
+        1000,
+        3250
+      ],
+      "amostra": "vazia",
+      "tensao": "lacuna_sem_extrapolar",
+      "acoes_permitidas": []
+    }
+  ],
+  "nota": "frequencia coletada (futuro, fora da lane) nao prova tensao nem habilita enable"
+}

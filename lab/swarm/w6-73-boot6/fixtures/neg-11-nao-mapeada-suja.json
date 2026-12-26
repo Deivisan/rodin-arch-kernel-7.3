@@ -1,0 +1,15 @@
+{
+  "expect": "E_REGION_UNMAPPED_DIRTY",
+  "base": "manifest.current.json",
+  "set": [
+    [
+      [
+        "region_registry",
+        3,
+        "offset_kib"
+      ],
+      4096
+    ]
+  ],
+  "delete": []
+}

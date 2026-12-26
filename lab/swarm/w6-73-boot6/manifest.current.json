@@ -1,0 +1,366 @@
+{
+  "schema": 1,
+  "lane": "w6-73-boot6",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": false,
+  "hw_proof": 0,
+  "note": "estado real: nenhuma regiao mapeada; mapa do aparelho desconhecido; HW0",
+  "prior_layers": [
+    "w1-73-boot",
+    "w2-73-boot2",
+    "w3-73-boot3",
+    "w4-73-boot4",
+    "w5-73-boot5"
+  ],
+  "chain_order": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R0"
+  ],
+  "region_registry": [
+    {
+      "id": "preloader_reserved",
+      "mapped": false,
+      "offset_kib": 0,
+      "size_kib": 0,
+      "align_kib": 0,
+      "owner": "preloader",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "lk_window",
+      "mapped": false,
+      "offset_kib": 0,
+      "size_kib": 0,
+      "align_kib": 0,
+      "owner": "lk",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "dtb_window",
+      "mapped": false,
+      "offset_kib": 0,
+      "size_kib": 0,
+      "align_kib": 0,
+      "owner": "lk",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "kernel_window",
+      "mapped": false,
+      "offset_kib": 0,
+      "size_kib": 0,
+      "align_kib": 0,
+      "owner": "kernel",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "initramfs_window",
+      "mapped": false,
+      "offset_kib": 0,
+      "size_kib": 0,
+      "align_kib": 0,
+      "owner": "kernel",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "framebuffer_carveout",
+      "mapped": false,
+      "offset_kib": 0,
+      "size_kib": 0,
+      "align_kib": 0,
+      "owner": "display",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "ramoops_reserved",
+      "mapped": false,
+      "offset_kib": 0,
+      "size_kib": 0,
+      "align_kib": 0,
+      "owner": "kernel",
+      "writable_pre_kernel": false
+    },
+    {
+      "id": "secure_carveout",
+      "mapped": false,
+      "offset_kib": 0,
+      "size_kib": 0,
+      "align_kib": 0,
+      "owner": "secure_world",
+      "writable_pre_kernel": false
+    }
+  ],
+  "region_totals": {
+    "mapped_count": 0,
+    "total_kib": 0,
+    "span_kib": 0
+  },
+  "evidence_registry": [
+    {
+      "id": "EV-DOC-01",
+      "kind": "doc",
+      "ref": "docs/swarm/w6-73-boot6.md",
+      "sha256": ""
+    }
+  ],
+  "gates": [
+    {
+      "id": "R1",
+      "depends_on": [],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-R1-REGION-SET",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R1-OWNER-MAP",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R1-UNMAPPED-DEFAULT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R1-NO-ORPHAN-REGION",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-R1-REGION-SET-UNDEFINED",
+        "B-R1-OWNER-MAP-UNKNOWN",
+        "B-R1-UNMAPPED-DEFAULT-UNDEFINED",
+        "B-R1-ORPHAN-REGION-RISK"
+      ]
+    },
+    {
+      "id": "R2",
+      "depends_on": [
+        "R1"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-R2-NO-OVERLAP",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R2-ALIGNMENT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R2-GUARD-GAP",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R2-LAYOUT-ORDER",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-R2-OVERLAP-UNPROVEN",
+        "B-R2-ALIGNMENT-UNKNOWN",
+        "B-R2-GUARD-GAP-UNDEFINED",
+        "B-R2-LAYOUT-ORDER-UNKNOWN"
+      ]
+    },
+    {
+      "id": "R3",
+      "depends_on": [
+        "R2"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-R3-SIZE-CAPS",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R3-TOTAL-BUDGET",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R3-HEADROOM",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R3-GROWTH-MARGIN",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-R3-SIZE-CAPS-UNDEFINED",
+        "B-R3-TOTAL-BUDGET-UNDEFINED",
+        "B-R3-HEADROOM-UNKNOWN",
+        "B-R3-GROWTH-MARGIN-UNMODELED"
+      ]
+    },
+    {
+      "id": "R4",
+      "depends_on": [
+        "R3"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-R4-RESERVED-RO",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R4-SECURE-CARVEOUT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R4-RAMOOPS-ISOLATION",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R4-WRITE-SURFACE",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-R4-RESERVED-RO-UNPROVEN",
+        "B-R4-SECURE-CARVEOUT-UNKNOWN",
+        "B-R4-RAMOOPS-ISOLATION-UNKNOWN",
+        "B-R4-WRITE-SURFACE-UNAUDITED"
+      ]
+    },
+    {
+      "id": "R5",
+      "depends_on": [
+        "R4"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-R5-MAP-AUDIT",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R5-OVERLAP-DRILL",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R5-HANDOFF",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R5-OK",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-R5-NO-MAP-AUDIT",
+        "B-R5-NO-OVERLAP-DRILL",
+        "B-R5-NO-HANDOFF",
+        "B-R5-NO-OK"
+      ]
+    },
+    {
+      "id": "R0",
+      "depends_on": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-R0-OVERLAP-DENYLIST",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R0-WRITABLE-RESERVED-DENYLIST",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-R0-UNMAPPED-CLAIM-DENYLIST",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-R0-OVERLAP-DENYLIST-UNAUDITED",
+        "B-R0-WRITABLE-RESERVED-DENYLIST-UNAUDITED",
+        "B-R0-UNMAPPED-CLAIM-DENYLIST-UNAUDITED"
+      ]
+    }
+  ],
+  "matrix": {
+    "R1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "R2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "R3": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "R4": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "R5": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 4,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "R0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    }
+  }
+}
