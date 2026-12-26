@@ -42,9 +42,9 @@
 			 * syscon regmap lookup ignores status, so a
 			 * lone flip could vote blind. Flip together
 			 * with hw_ccf + apmixedsys, measured, with
-			 * Deivison OK.
+			 * Deivison OK. Binding forbids the voter
+			 * phandle on topckgen, so it is not present.
 			 */
-			mediatek,hardware-voter = <&hw_ccf>;
 			status = "disabled";
 		};
 
