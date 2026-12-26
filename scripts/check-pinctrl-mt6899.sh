@@ -18,9 +18,25 @@ grep -q '"mediatek,mt6899-pinctrl"' "$c" || fail "compatible missing"
 grep -q 'MT6899_NPINS.*235' "$h" || fail "npins drifted from vendor 235"
 grep -q 'MT6899_NBASES.*16' "$h" || fail "nbases drifted from vendor 16"
 grep -q 'return -ENODEV' "$c" || fail "fail-closed probe refusal gone"
+grep -q 'MT6899_EINT_NPINS.*152' "$h" || fail "eint npins drifted from 152"
+grep -q 'MT6899_EINT_GAP_FIRST.*131' "$h" || fail "eint gap first drifted from 131"
+grep -q 'MT6899_EINT_GAP_LAST.*234' "$h" || fail "eint gap last drifted from 234"
+
+# Exactness guards: extra gpio-ranges cells, a gpio-ranges phandle
+# pointing elsewhere, or a 17th reg window must not slip through.
+grep -q 'of_property_count_u32_elems' "$c" || fail "gpio-ranges length guard gone"
+grep -q 'of_parse_phandle' "$c" || fail "gpio-ranges phandle guard gone"
+grep -q 'IORESOURCE_MEM, MT6899_NBASES' "$c" || fail "extra reg window guard gone"
 
 # No hardware access until the pin table is ported and reviewed.
-for sym in ioremap writel writew writeb readl regmap_write gpiochip_add irq_domain_add; do
+for sym in ioremap ioremap_wc ioremap_uc devm_ioremap \
+	    devm_ioremap_resource writel writel_relaxed writew \
+	    writew_relaxed writeb writeb_relaxed readl readl_relaxed \
+	    readw readw_relaxed readb readb_relaxed __raw_writel \
+	    __raw_readl regmap_write regmap_update_bits gpiochip_add \
+	    gpiochip_add_data devm_gpiochip_add_data irq_domain_add \
+	    irq_domain_create_linear irq_domain_create_tree \
+	    pinctrl_register devm_pinctrl_register; do
 	if grep -q "$sym(" "$c"; then
 		fail "hardware access symbol present: $sym"
 	fi
@@ -33,6 +49,15 @@ for addr in 0x10005000 0x11b30000 0x11b40000 0x11b50000 0x11c30000 \
 	    0x11f60000; do
 	n=$(grep -c "$addr" "$h")
 	[ "$n" = "1" ] || fail "base $addr listed $n times, want 1"
+done
+
+# Every vendor reg-name must still be listed exactly once, so a name
+# drift in the header cannot pass while the address list stays intact.
+for name in gpio iocfg_rt1 iocfg_rt2 iocfg_rt3 iocfg_rb iocfg_bl \
+	    iocfg_bm1 iocfg_br iocfg_bm2 iocfg_lm1 iocfg_lm2 iocfg_lm3 \
+	    iocfg_lb iocfg_tl iocfg_tm1 iocfg_tm2; do
+	n=$(grep -c "\"$name\"" "$h")
+	[ "$n" = "1" ] || fail "reg-name $name listed $n times, want 1"
 done
 
 echo "PASS: pinctrl-mt6899 skeleton fail-closed, vendor constants intact"

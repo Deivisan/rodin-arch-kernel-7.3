@@ -38,6 +38,8 @@ class TestClkPinctrlImage(unittest.TestCase):
     def test_makefile_obj(self):
         self.assertIn("obj-$(CONFIG_COMMON_CLK_MT6899) += clk-mt6899.o",
                       read("drivers/clk/mediatek/Makefile.mt6899"))
+        self.assertIn("clk-mt6899-apmixedsys.o",
+                      read("drivers/clk/mediatek/Makefile.mt6899"))
         self.assertIn("obj-$(CONFIG_PINCTRL_MT6899) += pinctrl-mt6899.o",
                       read("drivers/pinctrl/mediatek/Makefile.mt6899"))
 
@@ -55,7 +57,9 @@ class TestClkPinctrlImage(unittest.TestCase):
         text = read("scripts/ci/mini-build.sh")
         for etapa in ("clk-mt6899.o", "pinctrl-mt6899.o",
                       "CONFIG_COMMON_CLK_MEDIATEK=y",
-                      "clk_mt6899_top_probe", "mt6899_pinctrl_probe",
+                      "clk_mt6899_top_probe", "clk_mt6899_apmixed_probe",
+                      "mt6899_pinctrl_probe", "clk-mt6899-apmixedsys.c",
+                      "clk-mt6899-apmixedsys.ko",
                       "System.map", '" Image', "41524d64"):
             self.assertIn(etapa, text)
         self.assertNotRegex(text, r"\|\|\s*true")

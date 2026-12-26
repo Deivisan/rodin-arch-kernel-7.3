@@ -44,6 +44,7 @@ cp "$DEFCONFIG" "$TREE/arch/arm64/configs/rodin_defconfig"
 cp "$DTS" "$TREE/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 # Drivers clk/pinctrl MT6899 deste repo + header de clock ids.
 for f in drivers/clk/mediatek/clk-mt6899.c \
+	drivers/clk/mediatek/clk-mt6899-apmixedsys.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899.h \
 	include/dt-bindings/clock/mt6899-clk.h; do
@@ -133,6 +134,7 @@ OBJECTS=(
 	drivers/ufs/host/ufs-mediatek.o
 	drivers/phy/mediatek/phy-mtk-xsphy.o
 	drivers/clk/mediatek/clk-mt6899.o
+	drivers/clk/mediatek/clk-mt6899-apmixedsys.o
 	drivers/pinctrl/mediatek/pinctrl-mt6899.o
 )
 "${MAKE[@]}" -j"$JOBS" "${OBJECTS[@]}"
@@ -159,14 +161,14 @@ echo "dtc OK: mt6899-rodin.dtb, 1 okay (uart0)"
 IMAGE="$OUT/arch/arm64/boot/Image"
 test -s "$IMAGE"
 test "$(od -An -tx1 -j56 -N4 "$IMAGE" | tr -d ' \n')" = "41524d64"
-for sym in clk_mt6899_top_probe mt6899_pinctrl_probe; do
+for sym in clk_mt6899_top_probe clk_mt6899_apmixed_probe mt6899_pinctrl_probe; do
 	if ! grep -q " $sym\$" "$OUT/System.map"; then
 		echo "FAIL Image: simbolo $sym ausente do System.map" >&2
 		exit 1
 	fi
 	echo "simbolo no Image OK: $sym"
 done
-for ko in clk-mt6899.ko pinctrl-mt6899.ko; do
+for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko pinctrl-mt6899.ko; do
 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
 		echo "FAIL Image: $ko existe, driver tinha que ser built-in" >&2
 		exit 1

@@ -9,6 +9,17 @@
 # HW=0, sem flash/reboot/UFS. Detalhe: docs/real/73-defconfig-full.md
 # Explicito (default do Kconfig, savedefconfig omite; CI/teste exigem):
 CONFIG_MEDIATEK_WATCHDOG=y
+# clk/pinctrl MT6899 built-in (=y, nunca =m): provider de clock e
+# pinmux sao infra de boot (arch_initcall no pinctrl, sem module_exit);
+# =m so carregaria tarde demais p/ consumidores iniciais e viraria .ko
+# fora do Image. Simbolos locais: Kconfig/Makefile sao injetados pelo
+# overlay do scripts/ci/mini-build.sh na arvore pinada 7.3.11 antes do
+# rodin_defconfig. NAO e saida de savedefconfig: ao consolidar, regerar
+# seed(+estes =y)->olddefconfig->savedefconfig com overlay no deivihome
+# e atualizar contagens/sha em docs/real/73-defconfig-full.md.
+# COMMON_CLK_MEDIATEK e promptless: vem do select, nunca linha direta.
+CONFIG_COMMON_CLK_MT6899=y
+CONFIG_PINCTRL_MT6899=y
 CONFIG_UAPI_HEADER_TEST=y
 CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"
 CONFIG_SYSVIPC=y

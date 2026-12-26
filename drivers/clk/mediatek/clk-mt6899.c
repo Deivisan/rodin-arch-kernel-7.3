@@ -92,7 +92,7 @@ static const struct mtk_mux top_muxes[] = {
 static int clk_mt6899_top_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
-	struct clk_onecell_data *clk_data;
+	struct clk_hw_onecell_data *clk_data;
 	void __iomem *base;
 	int r;
 
@@ -100,17 +100,38 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 	if (IS_ERR(base))
 		return PTR_ERR(base);
 
-	clk_data = mtk_clk_alloc_clk_data(CLK_TOP_NR_CLK);
+	clk_data = mtk_alloc_clk_data(CLK_TOP_NR_CLK);
 	if (!clk_data)
 		return -ENOMEM;
 
 	r = mtk_clk_register_muxes(dev, top_muxes, ARRAY_SIZE(top_muxes),
 				   base, &mtk_clk_mux_ops, clk_data);
 	if (r)
-		return r;
+		goto unregister_muxes;
 
-	return of_clk_add_hw_provider(dev->of_node, of_clk_hw_onecell_get,
-				      clk_data);
+	r = of_clk_add_hw_provider(dev->of_node, of_clk_hw_onecell_get,
+				   clk_data);
+	if (r)
+		goto unregister_muxes;
+
+	platform_set_drvdata(pdev, clk_data);
+
+	return 0;
+
+unregister_muxes:
+	mtk_clk_unregister_muxes(top_muxes, ARRAY_SIZE(top_muxes), clk_data);
+	mtk_free_clk_data(clk_data);
+
+	return r;
+}
+
+static void clk_mt6899_top_remove(struct platform_device *pdev)
+{
+	struct clk_hw_onecell_data *clk_data = platform_get_drvdata(pdev);
+
+	of_clk_del_provider(pdev->dev.of_node);
+	mtk_clk_unregister_muxes(top_muxes, ARRAY_SIZE(top_muxes), clk_data);
+	mtk_free_clk_data(clk_data);
 }
 
 static const struct of_device_id of_match_clk_mt6899[] = {
@@ -121,6 +142,7 @@ MODULE_DEVICE_TABLE(of, of_match_clk_mt6899);
 
 static struct platform_driver clk_mt6899_drv = {
 	.probe = clk_mt6899_top_probe,
+	.remove = clk_mt6899_top_remove,
 	.driver = {
 		.name = "clk-mt6899",
 		.of_match_table = of_match_clk_mt6899,

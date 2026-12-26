@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/pinctrl/mediatek,mt6983-eint.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6983 external interrupt controller (EINT)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  External interrupt demultiplexer behind the MediaTek pinctrl
+  block. The pinctrl node references this node with the
+  mediatek,eint phandle; consumers reference the pinctrl/gpio
+  node, not this one, so this node is not itself an
+  interrupt-controller.
+
+  MT6899 (rodin) ships this block with the vendor compatible
+  mediatek,mt6983-eint: five instance windows, a single sysirq
+  to the GIC and a sparse pin matrix. Ids 131-234 do not exist
+  on MT6899 and must not be described. The vendor DTS spells
+  the window names "reg-name" (singular); this binding
+  requires the standard "reg-names" spelling, so the vendor
+  fragment has to be renamed before the node may be enabled.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6983-eint
+
+  reg:
+    minItems: 1
+    maxItems: 5
+    description:
+      One window per EINT instance, in instance order.
+
+  reg-names:
+    minItems: 1
+    maxItems: 5
+    items:
+      enum: [eint-e, eint-s, eint-w, eint-n, eint-c]
+    description:
+      Instance names, matching the reg order. On MT6899 all
+      five are present in this order.
+
+  interrupts:
+    maxItems: 1
+    description:
+      The single sysirq output to the parent interrupt
+      controller (GIC_SPI 910 on MT6899).
+
+  mediatek,instance-num:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    minimum: 1
+    maximum: 5
+    description:
+      Number of EINT instances; must equal the number of reg
+      entries (5 on MT6899).
+
+  mediatek,total-pin-number:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    minimum: 1
+    description:
+      Size of the global EINT id space, including ids with no
+      pin behind them (256 on MT6899, of which 152 exist).
+
+  mediatek,pins:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    description: |
+      Pin matrix as <id instance index debounce> tuples, the
+      vendor form parsed by mtk-eint.c. id must be below
+      mediatek,total-pin-number, instance below
+      mediatek,instance-num, (instance, index) pairs and ids
+      must each be unique, and debounce is 0 or 1 (1 only on
+      ids 0-34 on MT6899). Ids absent from the matrix have no
+      EINT and must not be referenced by consumers.
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - interrupts
+  - mediatek,instance-num
+  - mediatek,total-pin-number
+  - mediatek,pins
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/interrupt-controller/arm-gic.h>
+
+    eint: apirq@11ce0000 {
+        compatible = "mediatek,mt6983-eint";
+        reg = <0x11ce0000 0x1000>, <0x11de0000 0x1000>,
+              <0x11ee0000 0x1000>, <0x11fe0000 0x1000>,
+              <0x1c01e000 0x1000>;
+        reg-names = "eint-e", "eint-s", "eint-w", "eint-n",
+                    "eint-c";
+        interrupts = <GIC_SPI 910 IRQ_TYPE_LEVEL_HIGH>;
+        mediatek,instance-num = <5>;
+        mediatek,total-pin-number = <256>;
+        /* Abbreviated: the full MT6899 matrix has 152 tuples. */
+        mediatek,pins = <0 3 0 1>, <9 3 6 1>, <255 4 20 0>;
+        status = "disabled";
+    };

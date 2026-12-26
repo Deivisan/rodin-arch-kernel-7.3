@@ -30,6 +30,7 @@
  *     DTS node, and prove mux/gpio on hardware with Deivison's OK.
  */
 
+#include <linux/array_size.h>
 #include <linux/err.h>
 #include <linux/ioport.h>
 #include <linux/module.h>
@@ -92,8 +93,24 @@ static int mt6899_pinctrl_check_base(struct platform_device *pdev,
 static int mt6899_pinctrl_check_gpio_ranges(struct platform_device *pdev)
 {
 	struct device_node *np = pdev->dev.of_node;
+	struct device_node *target;
 	u32 ranges[4];
+	int count;
 	int ret;
+
+	/*
+	 * Exactly one range: of_property_read_u32_array() would happily
+	 * read the first four cells of a longer property and ignore any
+	 * extra range appended after them, silently exposing pins past
+	 * the vendor count this check exists to pin down.
+	 */
+	count = of_property_count_u32_elems(np, "gpio-ranges");
+	if (count != (int)ARRAY_SIZE(ranges)) {
+		dev_err(&pdev->dev,
+			"gpio-ranges has %d cells, vendor says exactly %u\n",
+			count, (unsigned int)ARRAY_SIZE(ranges));
+		return -EINVAL;
+	}
 
 	ret = of_property_read_u32_array(np, "gpio-ranges", ranges,
 					 ARRAY_SIZE(ranges));
@@ -102,6 +119,16 @@ static int mt6899_pinctrl_check_gpio_ranges(struct platform_device *pdev)
 			ret);
 		return ret;
 	}
+
+	/* The range must map this controller, not some other node. */
+	target = of_parse_phandle(np, "gpio-ranges", 0);
+	if (target != np) {
+		dev_err(&pdev->dev,
+			"gpio-ranges phandle does not point at this pinctrl node\n");
+		of_node_put(target);
+		return -EINVAL;
+	}
+	of_node_put(target);
 
 	/* ranges = <&pio pinctrl-base gpio-base npins> */
 	if (ranges[1] != 0 || ranges[2] != 0 || ranges[3] != MT6899_NPINS) {
@@ -126,6 +153,18 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 		ret = mt6899_pinctrl_check_base(pdev, i);
 		if (ret)
 			return ret;
+	}
+
+	/*
+	 * Exactly the vendor windows: a 17th reg entry would otherwise
+	 * be silently ignored, and the DT would no longer be the
+	 * description this probe claims to have validated.
+	 */
+	if (platform_get_resource(pdev, IORESOURCE_MEM, MT6899_NBASES)) {
+		dev_err(&pdev->dev,
+			"extra reg window past vendor %u, refusing\n",
+			MT6899_NBASES);
+		return -EINVAL;
 	}
 
 	ret = mt6899_pinctrl_check_gpio_ranges(pdev);
@@ -170,6 +209,13 @@ static int __init mt6899_pinctrl_init(void)
 	return platform_driver_register(&mt6899_pinctrl_driver);
 }
 arch_initcall(mt6899_pinctrl_init);
+
+/* Kconfig is tristate and the rodin fragment sets =m: allow unload. */
+static void __exit mt6899_pinctrl_exit(void)
+{
+	platform_driver_unregister(&mt6899_pinctrl_driver);
+}
+module_exit(mt6899_pinctrl_exit);
 
 MODULE_AUTHOR("Deivinho (Muse) <deivinho@muse.ai>");
 MODULE_DESCRIPTION("MediaTek MT6899 pinctrl driver (fail-closed skeleton)");

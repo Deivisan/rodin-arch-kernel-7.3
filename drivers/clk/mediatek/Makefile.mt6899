@@ -4,4 +4,4 @@
 # consolidate. clk-mt6899-vlpckgen.o joins this line when
 # the vlp_cksys lane lands; it is not in this branch.
 
-obj-$(CONFIG_COMMON_CLK_MT6899)	+= clk-mt6899.o clk-mt6899-apmixedsys.o
+obj-$(CONFIG_COMMON_CLK_MT6899) += clk-mt6899.o clk-mt6899-apmixedsys.o

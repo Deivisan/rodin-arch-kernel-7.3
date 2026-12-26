@@ -11,9 +11,59 @@ DTS = (ROOT / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi").read_text()
 
 class TestClkMt6899(unittest.TestCase):
     def test_ids_unique_and_bounded(self):
-        ids = [int(v) for v in re.findall(r"#define CLK_TOP_\w+\s+(\d+)", HDR)]
+        nr = int(re.search(r"#define CLK_TOP_NR_CLK\s+(\d+)", HDR).group(1))
+        self.assertEqual(nr, 245)
+        ids = [int(v) for k, v in
+               re.findall(r"#define (CLK_TOP_\w+)\s+(\d+)", HDR)
+               if k != "CLK_TOP_NR_CLK"]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertTrue(all(0 <= i < 245 for i in ids if i != 245))
+        self.assertTrue(all(0 <= i < nr for i in ids))
+
+    def test_current_mtk_api_and_unwind(self):
+        # Same Makefile builds clk-mt6899-apmixedsys.c, which uses the
+        # clk_hw_onecell_data API; the pre-rename names do not exist
+        # alongside it, so the topckgen must not use them.
+        self.assertIn("struct clk_hw_onecell_data", DRV)
+        self.assertIn("mtk_alloc_clk_data(CLK_TOP_NR_CLK)", DRV)
+        self.assertNotIn("struct clk_onecell_data", DRV)
+        self.assertNotIn("mtk_clk_alloc_clk_data", DRV)
+        # Fail-closed lifetime: every error path and remove must
+        # unregister the muxes and free clk_data, never leave a
+        # provider/mux pointing at the devm mapping after unbind.
+        self.assertIn("mtk_clk_unregister_muxes(top_muxes", DRV)
+        self.assertIn("mtk_free_clk_data(clk_data)", DRV)
+        self.assertIn("of_clk_del_provider", DRV)
+        self.assertIn("platform_set_drvdata", DRV)
+        self.assertRegex(DRV, r"\.remove\s*=\s*clk_mt6899_top_remove")
+
+    def test_parent_count_fits_mux_width(self):
+        parents = {}
+        for name, body in re.findall(
+                r"static const char \* const (\w+)\[\] = \{(.*?)\};",
+                DRV, re.S):
+            parents[name] = len(re.findall(r'"[^"]+"', body))
+        muxes = re.findall(
+            r"MUX_CLR_SET_UPD\(CLK_TOP_\w+, \"\w+\", (\w+),\s+"
+            r"CLK_CFG_\d+, \w+, \w+,\s+\d+, (\d+),", DRV)
+        self.assertEqual(len(muxes), 4)
+        for var, width in muxes:
+            self.assertIn(var, parents)
+            self.assertGreater(parents[var], 1)
+            self.assertLessEqual(parents[var], 1 << int(width), var)
+
+    def test_set_clr_offsets_and_compatible(self):
+        defs = {k: int(v, 16) for k, v in
+                re.findall(r"#define (CLK_CFG_\w+)\s+(0x[0-9a-fA-F]+)", DRV)}
+        for reg in ("CLK_CFG_0", "CLK_CFG_6"):
+            self.assertEqual(defs[reg + "_SET"], defs[reg] + 4)
+            self.assertEqual(defs[reg + "_CLR"], defs[reg] + 8)
+        compat = re.search(r'\.compatible = "([^"]+)"', DRV).group(1)
+        node = re.search(
+            r"topckgen_clk: clock-controller@10000000 \{(.*?)\};",
+            DTS, re.S).group(1)
+        self.assertIn('compatible = "%s"' % compat, node)
+        self.assertIn('status = "disabled"', node)
+        self.assertIn("#clock-cells = <1>", node)
 
     def test_mux_fields_do_not_overlap(self):
         muxes = re.findall(

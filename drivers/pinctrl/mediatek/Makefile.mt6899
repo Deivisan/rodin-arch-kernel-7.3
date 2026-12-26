@@ -3,3 +3,4 @@
 # rodin 7.3 tree is assembled.  Kept as a fragment because this repo
 # is not a full kernel tree.
 obj-$(CONFIG_PINCTRL_MT6899) += pinctrl-mt6899.o
+obj-$(CONFIG_EINT_MTK_MT6899) += mtk-eint-mt6899.o
