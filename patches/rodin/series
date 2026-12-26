@@ -120,3 +120,7 @@
 0120-arm64-dts-mt6899-rodin-B7b-disp-pipeline-PROPOSTO.patch
 0121-arm64-dts-mt6899-rodin-B7c-dsi0-completo-PROPOSTO.patch
 0122-arm64-dts-mt6899-rodin-B7-display-gate-PROPOSTO.patch
+0123-input-touchscreen-goodix-berlin-spi-add-GT9916R-comp.patch
+0124-input-touchscreen-goodix-berlin-add-IRQ-storm-guard.patch
+0125-input-touchscreen-goodix-berlin-storm-guard-oscillation-rearm-race.patch
+0126-pci-mediatek-gen3-mt6991-host-data.patch

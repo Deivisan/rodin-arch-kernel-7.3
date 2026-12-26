@@ -1,4 +1,4 @@
-# Série real 0001–0122 — rodin (MT6899) sobre Linux 7.3.11
+# Série real 0001–0126 — rodin (MT6899) sobre Linux 7.3.11
 
 **NAO-FLASHABLE.** Zero flash/reboot/UFS/GPT. Nenhum flip de
 `status="okay"` sem gate do bloco + OK explícito do Deivison,
@@ -88,3 +88,15 @@ Nada em hardware. Display segue sem driver mt6899-dsi/disp
 upstream, painel O10 sem timings/DSC extraídos, USB B5
 bloqueado (xsphy/typec/extcon). Placar não sobe com esta
 importação: só prova HW + offline conta.
+
+## Prefixo 0123–0126 (lane 02 metodologia, 2026-12-26)
+
+0123 goodix cortado p/ só `spi_device_id` (binding/of_match já
+em 0019/0020, integral não aplicava); 0124 storm guard; 0125
+fix oscillation (era 0126, "Apply after 0124"); 0126 pci (era
+0125). `series`/`SHA256SUMS` = 126, checker
+`scripts/check_series.py patches/rodin` PASS errors=0.
+0127 pmdomain segue em `QUARANTINE.txt`: inclui
+`mt6899-pm-domains.h` que nenhum patch cria — bloqueado.
+git am do prefixo sobre 7.3.11 pinado: não provado nesta
+integração (só checker); NAO-FLASHABLE HW=0.

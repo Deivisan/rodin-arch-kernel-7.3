@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: (GPL-2.0 OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mfd/mediatek,mt6363.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6363 Main PMIC (SPMI)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  MT6363 is the main PMIC on rodin (MT6899), SPMI slave 4
+  (vendor: main_pmic: pmic@4).  Upstream only binds the regulator
+  child (regulator/mediatek,mt6363-regulator.yaml, 10 buck +
+  25 LDO); the parent node has no upstream binding, which is the
+  gap this draft covers.  NAO-FLASHABLE, HW=0: on rodin the node
+  and its spmi parent stay status = "disabled" until the SPMI IRQ
+  domain exists and the regulator child carries compatible + reg
+  base per the upstream binding.  No regulator-always-on/boot-on
+  may be described while disabled bring-up is in progress.
+
+properties:
+  compatible:
+    const: mediatek,mt6363
+
+  reg:
+    description: SPMI slave id (USID 4) and SPMI_USID (0).
+    maxItems: 1
+
+  interrupt-controller: true
+
+  "#interrupt-cells":
+    const: 2
+
+  regulators:
+    type: object
+    description: |
+      Regulator child, bound upstream as
+      mediatek,mt6363-regulator with a required reg base and rail
+      children named vbuck1..7, vs1..3, va12-1, va12-2, va15,
+      vaux18, vcn13, vcn15, vemc, vio0p75, vio18, vm18,
+      vsram-apu, vsram-cpub, vsram-cpum, vsram-cpul, vsram-digrf,
+      vsram-mdfe, vsram-modem, vrf0p9, vrf12, vrf13, vrf18,
+      vrf-io18, vtref18, vufs12, vufs18 (35 rails; vendor
+      isink_load has no upstream descriptor).
+    properties:
+      compatible:
+        const: mediatek,mt6363-regulator
+      reg:
+        maxItems: 1
+    required:
+      - compatible
+      - reg
+    additionalProperties: true
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    spmi {
+        #address-cells = <2>;
+        #size-cells = <0>;
+
+        main-pmic@4 {
+            compatible = "mediatek,mt6363";
+            reg = <0x4 0>;
+            interrupt-controller;
+            #interrupt-cells = <2>;
+            status = "disabled";
+
+            regulators {
+                compatible = "mediatek,mt6363-regulator";
+                reg = <0x0>;
+                status = "disabled";
+            };
+        };
+    };

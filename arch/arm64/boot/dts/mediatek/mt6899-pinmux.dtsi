@@ -117,7 +117,8 @@
 	};
 
 	/* Panel reset/pm-enable/dvdd/esd-irq, vendor GPIO mode.
-	 * No bias/pull: no vendor value recorded (see header). */
+	 * No bias/pull: no vendor value recorded (see header).
+	 */
 	display_gpio_pins: display-gpio-pins {
 		pinmux = <PINMUX_GPIO41__FUNC_GPIO41>,
 			 <PINMUX_GPIO64__FUNC_GPIO64>,

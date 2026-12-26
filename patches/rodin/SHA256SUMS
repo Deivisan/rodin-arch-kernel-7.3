@@ -120,3 +120,7 @@ a85c2b650448facad12b11760008d5f3df22bb35df2646dcf647d817ae69a18a  0114-arm64-dts
 35c6be302530042c9016dc8eb72c97b9be3be8c6c0d32e116436f5ee176790cf  0120-arm64-dts-mt6899-rodin-B7b-disp-pipeline-PROPOSTO.patch
 29989d3f9b4c2d76784dad9854598d7ab3e2c69df704acf338a1a976fd4a7210  0121-arm64-dts-mt6899-rodin-B7c-dsi0-completo-PROPOSTO.patch
 9d3e32a93c9b26caee0b6648dea7ae2797758b5950715095ec0376e334311627  0122-arm64-dts-mt6899-rodin-B7-display-gate-PROPOSTO.patch
+8bc3374f2bbdb495f806698f279ab5f78c62fd8853ce5e732d075b27f4ed92a1  0123-input-touchscreen-goodix-berlin-spi-add-GT9916R-comp.patch
+30555384e5e37ff2c1df5f9db62dd30888d56e80bac49e92f0416fca7541069a  0124-input-touchscreen-goodix-berlin-add-IRQ-storm-guard.patch
+472154cf8184c3a51d3c54995988e55ff302e3a66dadbfbc049d3d78dd438a09  0125-input-touchscreen-goodix-berlin-storm-guard-oscillation-rearm-race.patch
+8f5fdd246e4ba03076b25a2f90ff9fdbd8b7f8babd300748684da5eff1b3d8e6  0126-pci-mediatek-gen3-mt6991-host-data.patch

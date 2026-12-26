@@ -55,7 +55,8 @@
 / {
 	soc {
 		/* Vendor UFS clock syscons.  Disabled: no mt6899 ufscfg
-		 * clock/reset driver in 7.3 yet. */
+		 * clock/reset driver in 7.3 yet.
+		 */
 		ufscfg_ao_clk: syscon@112b8000 {
 			compatible = "mediatek,mt6899-ufscfg_ao", "syscon";
 			reg = <0 0x112b8000 0 0x1000>;
@@ -122,7 +123,8 @@
 		};
 
 		/* Rodin boot storage.  Disabled on purpose: NAO-FLASHABLE,
-		 * zero UFS access from 7.3 until gates close. */
+		 * zero UFS access from 7.3 until gates close.
+		 */
 		ufshci: ufshci@112b0000 {
 			compatible = "mediatek,mt8183-ufshci";
 			reg = <0 0x112b0000 0 0x2a00>;

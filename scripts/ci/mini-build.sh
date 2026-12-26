@@ -30,10 +30,43 @@ for d in "$TREE" "$OUT"; do
 	case "$d" in /|"$ROOT"|"$HOME"|"$ROOT/"|"$HOME/")
 		echo "FAIL: TREE/OUT perigoso: $d" >&2; exit 1;; esac
 done
-# LLVM=1: defconfig pede CFI/UNWIND_PATCH_PAC_INTO_SCS (clang-only);
-# com GCC os simbolos sao descartados e a guarda reprova (build4).
-for tool in git python3 perl dtc readelf clang ld.lld llvm-objcopy; do
+# LLVM: defconfig pede CFI/SHADOW_CALL_STACK/UNWIND_PATCH_PAC_INTO_SCS
+# (clang-only); com GCC os simbolos sao descartados e a guarda reprova
+# (build4). CI pina LLVM_SUFFIX=-18 + EXPECTED_LLVM_MAJOR=18; local sem
+# suffix usa clang/ld.lld do PATH (LLVM=1). Suffix/major invalidos ou
+# divergentes = FAIL antes de qualquer fetch/build (nada de fallback GCC).
+LLVM_SUFFIX="${LLVM_SUFFIX:-}"
+case "$LLVM_SUFFIX" in
+''|-[0-9]|-[0-9][0-9]) ;;
+*) echo "FAIL LLVM_SUFFIX invalido: '$LLVM_SUFFIX' (esperado '' ou -NN)" >&2; exit 1;;
+esac
+EXPECTED_LLVM_MAJOR="${EXPECTED_LLVM_MAJOR:-}"
+case "$EXPECTED_LLVM_MAJOR" in
+''|*[!0-9]*) [ -z "$EXPECTED_LLVM_MAJOR" ] || { echo "FAIL EXPECTED_LLVM_MAJOR nao-inteiro: '$EXPECTED_LLVM_MAJOR'" >&2; exit 1; };;
+esac
+if [ -n "$LLVM_SUFFIX" ]; then
+	suffix_major="${LLVM_SUFFIX#-}"
+	if [ -n "$EXPECTED_LLVM_MAJOR" ] && [ "$EXPECTED_LLVM_MAJOR" != "$suffix_major" ]; then
+		echo "FAIL LLVM_SUFFIX=$LLVM_SUFFIX != EXPECTED_LLVM_MAJOR=$EXPECTED_LLVM_MAJOR" >&2; exit 1
+	fi
+	EXPECTED_LLVM_MAJOR="$suffix_major"
+fi
+for tool in git python3 perl dtc readelf "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX" "llvm-objcopy$LLVM_SUFFIX" "llvm-ar$LLVM_SUFFIX"; do
 	command -v "$tool" >/dev/null || { echo "FAIL preflight: $tool ausente" >&2; exit 1; }
+done
+if [ -n "$EXPECTED_LLVM_MAJOR" ]; then
+	for tool in "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX"; do
+		ver="$("$tool" --version | head -n 1)"
+		major="$(printf '%s\n' "$ver" | sed -nE 's/.*version ([0-9]+)[.].*/\1/p')"
+		if [ -z "$major" ] || [ "$major" != "$EXPECTED_LLVM_MAJOR" ]; then
+			echo "FAIL toolchain: $tool major '$major' != pinado $EXPECTED_LLVM_MAJOR ($ver)" >&2; exit 1
+		fi
+		echo "toolchain pinado OK: $ver"
+	done
+fi
+# Remover CFI/SCS do defconfig p/ "passar no GCC" e regressao, nao fix.
+for sym in CONFIG_CFI=y CONFIG_SHADOW_CALL_STACK=y CONFIG_UNWIND_PATCH_PAC_INTO_SCS=y; do
+	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: $sym ausente (clang-only, nao remover)" >&2; exit 1; }
 done
 grep -qxF "CONFIG_COMMON_CLK_MT6899=y" "$DEFCONFIG" || { echo "FAIL defconfig: COMMON_CLK_MT6899=y ausente (nao =m)" >&2; exit 1; }
 grep -qxF "CONFIG_PINCTRL_MT6899=y" "$DEFCONFIG" || { echo "FAIL defconfig: PINCTRL_MT6899=y ausente (nao =m)" >&2; exit 1; }
@@ -104,7 +137,7 @@ mkdir -p "$OUT"
 rm -f "$OUT/.config" "$OUT/System.map" \
 	"$OUT/arch/arm64/boot/Image" \
 	"$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
-MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64 LLVM=1
+MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64 "LLVM=${LLVM_SUFFIX:-1}"
 	CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}")
 
 "${MAKE[@]}" rodin_defconfig
@@ -204,11 +237,20 @@ for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko pinctrl-mt6899.ko; do
 done
 echo "Image OK: $(stat -c%s "$IMAGE") bytes, clk/pinctrl built-in"
 
-perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f "$DTS"
+# checkpatch em TODOS os mt6899*.dts/.dtsi, nao so no .dts: fragmento
+# novo com warning nao pode passar despercebido (ran=0 = FAIL).
+ran=0
+for f in "$ROOT"/arch/arm64/boot/dts/mediatek/mt6899*.dts*; do
+	test -s "$f" || { echo "FAIL checkpatch: $f ausente/vazio" >&2; exit 1; }
+	perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f "$f"
+	ran=$((ran + 1))
+done
+if [ "$ran" -eq 0 ]; then echo "FAIL checkpatch: nenhum DTS conferido" >&2; exit 1; fi
+echo "checkpatch DTS OK: $ran arquivos"
 perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f \
 	"$ROOT/drivers/clk/mediatek/clk-mt6899.c" \
 	"$ROOT/drivers/clk/mediatek/clk-mt6899-apmixedsys.c" \
 	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c" \
 	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
-echo "checkpatch OK: mt6899-rodin.dts + clk/pinctrl MT6899"
+echo "checkpatch OK: mt6899*.dts* + clk/pinctrl MT6899"
 echo "MINI_BUILD_OK NAO-FLASHABLE HW=0"

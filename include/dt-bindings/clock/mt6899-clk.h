@@ -1,10 +1,20 @@
 /* SPDX-License-Identifier: (GPL-2.0 OR MIT) */
 /*
  * MT6899 topckgen clock ids - subset actually described by
- * drivers/clk/mediatek/clk-mt6899.c. Ids are vendor-verbatim from
- * kernel_device_modules-6.6/include/dt-bindings/clock/mt6899-clk.h
- * (245 top clocks); unlisted ids are intentionally absent until
- * their mux/gate tables are ported from that source, not guessed.
+ * drivers/clk/mediatek/clk-mt6899.c. Mux ids are vendor-verbatim
+ * from kernel_device_modules-6.6/include/dt-bindings/clock/
+ * mt6899-clk.h (245 top clocks); unlisted ids are intentionally
+ * absent until their mux/gate tables are ported from that
+ * source, not guessed.
+ *
+ * Factor ids below are DERIVED, not vendor-verbatim: 113 +
+ * top_divs[] index (84 muxes + 29 composites precede 132
+ * factors), as recorded in patches/rodin/0026 and anchored by
+ * the measured CLK_TOP_MAINPLL_D4=115, CLK_TOP_MAINPLL_D4_D2=116
+ * and CLK_TOP_UNIVPLL_D6=140. Only the factors the driver
+ * registers are listed; osc_d4/d8/d20 (derived 182/185/187)
+ * join when their ulposc root is verified. Do not renumber:
+ * consumers may already reference the anchored ids.
  */
 #ifndef _DT_BINDINGS_CLOCK_MT6899_H
 #define _DT_BINDINGS_CLOCK_MT6899_H
@@ -12,7 +22,22 @@
 #define CLK_TOP_AXI_SEL			0
 #define CLK_TOP_P_FAXI_SEL		1
 #define CLK_TOP_UART_SEL		26
-#define CLK_TOP_SPI0_BCLK_SEL		27
+/* 27 CLK_TOP_SPI0_BCLK_SEL: HW-voter mux gate, hole for now */
+
+#define CLK_TOP_MAINPLL_D4_D4		117
+#define CLK_TOP_MAINPLL_D5_D4		121
+#define CLK_TOP_MAINPLL_D5_D8		122
+#define CLK_TOP_MAINPLL_D6_D2		124
+#define CLK_TOP_MAINPLL_D7_D2		127
+#define CLK_TOP_MAINPLL_D7_D4		128
+#define CLK_TOP_MAINPLL_D7_D8		129
+#define CLK_TOP_UNIVPLL_D4_D4		135
+#define CLK_TOP_UNIVPLL_D5_D4		139
+#define CLK_TOP_UNIVPLL_D6_D2		141
+#define CLK_TOP_UNIVPLL_D6_D4		142
+#define CLK_TOP_UNIVPLL_D6_D8		143
+#define CLK_TOP_UNIVPLL_192M		146
+#define CLK_TOP_TCK_26M_MX9		177
 
 #define CLK_TOP_NR_CLK			245
 

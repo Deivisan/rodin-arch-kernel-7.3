@@ -74,7 +74,8 @@ pcie0: pcie@16910000 {
 	 * must not arm.  Nested under pcie0 (no reg: as a simple-bus
 	 * child it drew dtc simple_bus_reg); label/compatible/status
 	 * unchanged, final path /soc/pcie@16910000/pcie-eint.  A
-	 * future host driver must skip this non-PCI child. */
+	 * future host driver must skip this non-PCI child.
+	 */
 	pcie_eint: pcie-eint {
 		compatible = "mediatek,pcie-eint-wake";
 		status = "disabled";

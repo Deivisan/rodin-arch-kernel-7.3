@@ -70,6 +70,7 @@
 	focaltech,fod-y-size = <210>;
 
 	/* Redundant on purpose: completing the property set must
-	 * never silently enable the node. */
+	 * never silently enable the node.
+	 */
 	status = "disabled";
 };

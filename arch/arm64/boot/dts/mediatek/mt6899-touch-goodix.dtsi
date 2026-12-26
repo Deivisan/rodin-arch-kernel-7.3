@@ -49,7 +49,6 @@
  * storm root-caused and Deivison's explicit OK.
  */
 
-
 &spi1 {
 	/* Vendor xiaomi_touch@0, Goodix gt9916r set. */
 	goodix_touch: touch@0 {

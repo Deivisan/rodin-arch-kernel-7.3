@@ -348,7 +348,6 @@
 			status = "disabled";
 		};
 
-
 		/*
 		 * Vendor pinctrl (mt6899.dts:7997, kernel_device_modules-6.6):
 		 * mediatek,mt6899-pinctrl, gpio base 0x10005000 plus 15 iocfg
@@ -484,7 +483,8 @@
 		 * and status are unchanged, only the final path moves to
 		 * /soc/mt6899-afe-pcm@11050000/syscon@11050000.  A future
 		 * AFE driver port must populate/skip this child
-		 * explicitly; nothing probes while both are disabled. */
+		 * explicitly; nothing probes while both are disabled.
+		 */
 		afe: mt6899-afe-pcm@11050000 {
 			compatible = "mediatek,mt6899-sound";
 			reg = <0 0x11050000 0 0x10000>;
@@ -518,7 +518,6 @@
 			status = "disabled";
 		};
 
-
 	/*
 	 * Vendor thermal zones (mt6899.dts thermal-zones, LVTS
 	 * channels 0-28): every trip is the vendor 119000 mC /
@@ -539,7 +538,8 @@
 
 	/* Vendor feature-enable words omitted: they arm DSP
 	 * playback/capture features and must not ride along
-	 * while the node is disabled. */
+	 * while the node is disabled.
+	 */
 
 		/*
 		 * Vendor watchdog (mt6899.dts: watchdog@1c00b000, reg
@@ -864,7 +864,8 @@
 		/* Integrator v2: charger/nfc/fingerprint/touch/gpu/modem/
 		 * sensors/connsys lanes, all disabled (NAO-FLASHABLE).
 		 * fingerprint/touch/sensors/charger are board-level includes in mt6899-rodin.dts
-		 * (root / &i2c5/&i2c10 references); the rest are soc fragments. */
+		 * (root / &i2c5/&i2c10 references); the rest are soc fragments.
+		 */
 #include "mt6899-nfc.dtsi"
 #include "mt6899-gpu.dtsi"
 #include "mt6899-modem.dtsi"
@@ -1274,5 +1275,6 @@
 /* mt6363 fragment is a top-level &spmi reference: it must be
  * included after the root node closes, not inside soc{} (dtc
  * syntax error).  Its header already said include AFTER
- * mt6899.dtsi; this keeps the SoC file self-contained. */
+ * mt6899.dtsi; this keeps the SoC file self-contained.
+ */
 #include "mt6899-mt6363.dtsi"
