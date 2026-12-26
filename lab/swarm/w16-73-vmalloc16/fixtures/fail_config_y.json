@@ -1,0 +1,305 @@
+{
+  "schema": "w16-73-vmalloc16/v1",
+  "lane": "w16-73-vmalloc16",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhuma area vmalloc alegada",
+  "superficies": [
+    {
+      "nome": "proc_vmallocinfo",
+      "vocabulario": "/proc/vmallocinfo",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_meminfo_vmalloc",
+      "vocabulario": "/proc/meminfo campos VmallocTotal/VmallocUsed/VmallocChunk",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_config",
+      "vocabulario": "/proc/config.gz",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "dmesg_faixa_vmalloc",
+      "vocabulario": "linha de faixa vmalloc no log do kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "debugfs_candidata",
+      "vocabulario": "superficie debugfs candidata de vmalloc",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "simbolos_vmalloc",
+      "vocabulario": "simbolos vmalloc/vfree candidatos no kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_suporte_vmalloc_candidato": null,
+      "config_debug_vm_candidato": "y",
+      "config_vmap_stack_candidato": null,
+      "config_kasan_vmalloc_candidato": null,
+      "config_vmalloc_debug_candidato": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config candidata e pergunta: presenca null, sem fonte"
+  },
+  "areas": [
+    {
+      "nome": "area_vmalloc_geral",
+      "presenca": null,
+      "inicio": null,
+      "fim": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "guard": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "area_vmap",
+      "presenca": null,
+      "inicio": null,
+      "fim": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "guard": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "area_ioremap_candidata",
+      "presenca": null,
+      "inicio": null,
+      "fim": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "guard": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "area_modulos_candidata",
+      "presenca": null,
+      "inicio": null,
+      "fim": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "guard": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "area_com_guard_candidata",
+      "presenca": null,
+      "inicio": null,
+      "fim": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "guard": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "area_sem_guard_candidata",
+      "presenca": null,
+      "inicio": null,
+      "fim": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "guard": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "metricas": [
+    {
+      "nome": "vmalloc_total",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "vmalloc_usado",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "maior_chunk",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "areas_ativas",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "areas_livres",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "falhas_alocacao",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "fragmentacao",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": {
+    "celulas": {
+      "vmalloc": null,
+      "vzalloc": null,
+      "vfree": null,
+      "vmap": null,
+      "vunmap": null,
+      "vmalloc_user_candidato": null,
+      "remap_vmalloc_range_candidato": null,
+      "evidencia_ref": null
+    },
+    "executado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de operacao apenas: sem area alegada, nada alocado nem executado alegado"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova presenca de vmalloc no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "campo VmallocTotal listado nao prova area nem tamanho medido",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "area desenhada nao prova faixa, inicio, fim ou guard reais",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "operacao desenhada nao prova alocacao executada nem sucesso",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "config candidata nao prova valor compilado nem simbolo presente",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "vmalloc de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "faixa inventada vira mapa virtual falso do kernel"
+    },
+    {
+      "id": "r2",
+      "risco": "tamanho chutado dimensiona alocacao sem fonte primaria"
+    },
+    {
+      "id": "r3",
+      "risco": "chunk assumido mascara fragmentacao e falha de vmalloc"
+    },
+    {
+      "id": "r4",
+      "risco": "guard assumida promete protecao que nao foi provada"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de vmalloc fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "vmallocinfo de outro aparelho tratado como leitura do rodin"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_vmallocinfo_hw": false,
+    "alocar_vmalloc": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 82
+}
