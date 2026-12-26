@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-uffd15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PAGINAS_RESOLVIDAS_AFIRMADAS_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.paginas_resolvidas_rodin",
+  "valor": 0
+ }
+}

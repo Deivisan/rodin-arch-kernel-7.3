@@ -1,0 +1,14 @@
+{
+ "lane": "w16-73-slab16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CACHE_HW_ALEGADO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.cache_executado_hw",
+  "valor": true
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "lane": "w15-73-uffd15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_UFFD15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "fault_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Matriz generica de desenho; config e presenca no aparelho desconhecidas, nenhum fault alegado.",
+ "config_userfaultfd_rodin": null,
+ "sysctl_unprivileged_rodin": null,
+ "mecanismos": [
+  {
+   "codigo": "uffd_core",
+   "papel": "syscall_e_fd_userfaultfd",
+   "exige_registro_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "faults_rodin": null
+  },
+  {
+   "codigo": "registro_regiao",
+   "papel": "opt_in_por_regiao",
+   "exige_registro_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "faults_rodin": null
+  },
+  {
+   "codigo": "missing_fault",
+   "papel": "fault_pagina_ausente",
+   "exige_registro_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "faults_rodin": null
+  },
+  {
+   "codigo": "wp_fault",
+   "papel": "fault_write_protect",
+   "exige_registro_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "faults_rodin": null
+  },
+  {
+   "codigo": "minor_fault",
+   "papel": "fault_minor",
+   "exige_registro_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "faults_rodin": null
+  },
+  {
+   "codigo": "resolucao_ioctl",
+   "papel": "copy_zeropage_continue",
+   "exige_registro_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "faults_rodin": null
+  }
+ ]
+}

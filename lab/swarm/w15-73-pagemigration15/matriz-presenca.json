@@ -1,0 +1,137 @@
+{
+ "lane": "w15-73-pagemigration15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_PAGEMIGRATION15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "migracao_alegada": false,
+ "presenca_afirmada": false,
+ "notas": "Desenho de presenca do primitivo core de migracao de paginas/folios: presenca desconhecida (null) em todos os mecanismos, nenhuma pagina migrada, nenhuma metrica. Distinto de compaction (desfragmentacao) e de autonuma (politica).",
+ "mecanismos": [
+  {
+   "codigo": "migrate_pages_core",
+   "camada": "core",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "folio_migrate_mapping",
+   "camada": "core",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "unmap_and_move",
+   "camada": "core",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "move_pages_syscall",
+   "camada": "syscall",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "migrate_misplaced_folio",
+   "camada": "core",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "migrate_vma",
+   "camada": "consumidor",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "page_isolation",
+   "camada": "isolamento",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "movable_zone_alloc",
+   "camada": "alocacao",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "thp_folio_migration",
+   "camada": "core",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "cma_migration_consumer",
+   "camada": "consumidor",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "memory_hotremove_migration",
+   "camada": "consumidor",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  },
+  {
+   "codigo": "balloon_migration",
+   "camada": "consumidor",
+   "presenca_rodin": null,
+   "config_rodin": null,
+   "migrado_rodin": false,
+   "exercitado": false,
+   "taxa_sucesso_rodin": null,
+   "latencia_rodin": null
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "lane": "w15-73-pagemigration15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_PAGEMIGRATION15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "migracao_alegada": false,
+ "presenca_afirmada": false,
+ "notas": "Configs genericos relacionados a migracao de paginas; valor no aparelho desconhecido (null) sem defconfig/fonte, nada afirmado.",
+ "configs": [
+  {
+   "codigo": "CONFIG_MIGRATION",
+   "valor_rodin": null,
+   "afirmado": false
+  },
+  {
+   "codigo": "CONFIG_COMPACTION",
+   "valor_rodin": null,
+   "afirmado": false
+  },
+  {
+   "codigo": "CONFIG_NUMA",
+   "valor_rodin": null,
+   "afirmado": false
+  },
+  {
+   "codigo": "CONFIG_MEMORY_HOTREMOVE",
+   "valor_rodin": null,
+   "afirmado": false
+  },
+  {
+   "codigo": "CONFIG_CMA",
+   "valor_rodin": null,
+   "afirmado": false
+  },
+  {
+   "codigo": "CONFIG_TRANSPARENT_HUGEPAGE",
+   "valor_rodin": null,
+   "afirmado": false
+  },
+  {
+   "codigo": "CONFIG_HMM_MIRROR",
+   "valor_rodin": null,
+   "afirmado": false
+  },
+  {
+   "codigo": "CONFIG_MMU_NOTIFIER",
+   "valor_rodin": null,
+   "afirmado": false
+  },
+  {
+   "codigo": "CONFIG_ZONE_DEVICE",
+   "valor_rodin": null,
+   "afirmado": false
+  },
+  {
+   "codigo": "CONFIG_MEMORY_BALLOON",
+   "valor_rodin": null,
+   "afirmado": false
+  }
+ ]
+}

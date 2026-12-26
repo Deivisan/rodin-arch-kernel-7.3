@@ -1,0 +1,93 @@
+{
+ "lane": "w15-73-uffd15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_UFFD15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "fault_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Proibicoes do desenho; alegar presenca ou fault sem prova reprova.",
+ "proibidas": [
+  {
+   "codigo": "ALEGAR_CONFIG_USERFAULTFD_SEM_DEFCONFIG",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_SYSCTL_UNPRIVILEGED_SEM_LEITURA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_FAULT_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_HANDLER_ATIVO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CRIAR_FD_USERFAULTFD_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "REGISTRAR_REGIAO_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_MODO_REGISTRO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_FEATURES_SOLICITADAS",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_FAULTS_MISSING_WP_MINOR",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IGNORAR_RISCO_DEADLOCK_HANDLER",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IGNORAR_LATENCIA_HANDLER",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IGNORAR_POLITICA_SIGBUS",
+   "bloqueada": true
+  },
+  {
+   "codigo": "RESOLVER_COM_COPY_SEM_DESENHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "USAR_ZEROPAGE_OU_CONTINUE_SEM_DESENHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONFUNDIR_COM_FAULT_NATIVO_OU_SWAP",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DESREGISTRAR_EXISTENTE_SEM_PROVA",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "alegar_config",
+  "alegar_fault",
+  "alegar_handler",
+  "criar_fd",
+  "registrar_regiao",
+  "inventar_modo_ou_feature",
+  "inventar_faults",
+  "ignorar_deadlock",
+  "ignorar_latencia",
+  "resolver_sem_desenho"
+ ]
+}

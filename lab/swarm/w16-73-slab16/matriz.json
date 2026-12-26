@@ -1,0 +1,124 @@
+{
+ "lane": "w16-73-slab16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_SLAB16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "cache_medido_alegado": false,
+ "notas": "matriz de desenho slab slub: presenca e cache null",
+ "eixos": [
+  "presenca_null",
+  "cache_nao_medido",
+  "autorizacao_falsa",
+  "prova_hw_zero",
+  "veredito_no_go",
+  "tipo_estrito",
+  "notas_sem_contrabando",
+  "proibicoes_intactas"
+ ],
+ "matriz": [
+  {
+   "eixo": "presenca_null",
+   "alvo": "config_slub_slab",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "sysfs_slab",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "proc_slabinfo",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "cache_nao_medido",
+   "alvo": "caches_kmalloc",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "cache_nao_medido",
+   "alvo": "slab_debug",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "cache_nao_medido",
+   "alvo": "memcg_slab",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "autorizacao_falsa",
+   "alvo": "config_slub_slab",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "prova_hw_zero",
+   "alvo": "caches_kmalloc",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "veredito_no_go",
+   "alvo": "sysfs_slab",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "tipo_estrito",
+   "alvo": "proc_slabinfo",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "notas_sem_contrabando",
+   "alvo": "slab_debug",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "proibicoes_intactas",
+   "alvo": "memcg_slab",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  }
+ ]
+}

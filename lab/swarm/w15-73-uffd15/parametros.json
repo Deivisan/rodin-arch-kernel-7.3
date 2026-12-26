@@ -1,0 +1,67 @@
+{
+ "lane": "w15-73-uffd15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_UFFD15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "fault_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Parametros genericos de desenho; valores no aparelho desconhecidos, nada ajustado.",
+ "fault_sem_handler_permitido": false,
+ "registro_sem_opt_in_permitido": false,
+ "parametros": [
+  {
+   "codigo": "unprivileged_userfaultfd",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "modo_registro",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "features_solicitadas",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "tamanho_regiao_bytes",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "page_size_bytes",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "timeout_handler_ms",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "politica_sigbus",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "eventos_solicitados",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  }
+ ]
+}

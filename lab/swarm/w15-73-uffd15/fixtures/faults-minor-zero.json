@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-uffd15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "FAULTS_MINOR_AFIRMADO_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.faults_minor_rodin",
+  "valor": 0
+ }
+}

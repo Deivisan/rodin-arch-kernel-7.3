@@ -1,0 +1,77 @@
+{
+ "lane": "w15-73-pagemigration15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_PAGEMIGRATION15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "migracao_alegada": false,
+ "presenca_afirmada": false,
+ "notas": "Proibicoes bloqueadas: migrar pagina, chamar syscall de migracao, isolar pagina, hotremove, CMA, balloon, afirmar presenca/config/metrica e flash/reboot exigem prova e OK explicito.",
+ "proibidas": [
+  {
+   "codigo": "MIGRAR_PAGINA_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MOVE_PAGES_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MIGRATE_VMA_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ISOLAR_PAGINA_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "HOTREMOVE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CMA_ALLOC_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BALLOON_INFLAR_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_PRESENCA_SEM_FONTE",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_CONFIG_SEM_DEFCONFIG",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_TAXA_OU_LATENCIA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ESCREVER_PROC_SYS_VM",
+   "bloqueada": true
+  },
+  {
+   "codigo": "FLASH_OU_REBOOT_SEM_OK",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "migrate_pages",
+  "move_pages",
+  "migrate_vma",
+  "isolate_page_range",
+  "memory_hotremove",
+  "cma_alloc",
+  "balloon_inflate",
+  "escrever_proc_sys_vm",
+  "flash",
+  "reboot"
+ ]
+}

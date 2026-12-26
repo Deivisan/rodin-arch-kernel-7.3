@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-uffd15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "SYSCTL_UNPRIVILEGED_AFIRMADO_SEM_LEITURA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.sysctl_unprivileged_rodin",
+  "valor": 1
+ }
+}

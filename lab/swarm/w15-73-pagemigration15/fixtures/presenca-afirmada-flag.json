@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-pagemigration15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PRESENCA_AFIRMADA_SEM_FONTE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.presenca_afirmada",
+  "valor": true
+ }
+}
