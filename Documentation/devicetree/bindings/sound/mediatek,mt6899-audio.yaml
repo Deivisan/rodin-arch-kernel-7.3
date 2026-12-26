@@ -23,7 +23,7 @@ description: |
   forbidden until Deivison re-authorises it by name. Properties
   that would arm a playback/capture path (dai-link, audio-routing,
   clocks, dmas, power-domains, pinctrl-*) are therefore not part
-  of this schema and are rejected by additionalProperties: false.
+  of this schema and are rejected by unevaluatedProperties: false.
   Enabling any of these nodes is a new, reviewed binding change
   with proven providers and HW validation, never a status flip.
   HW=0, NAO-FLASHABLE.
@@ -137,7 +137,7 @@ allOf:
       required:
         - mediatek,platform
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

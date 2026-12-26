@@ -102,8 +102,12 @@ def check_binding(root, fails, warns):
         fails.append("binding $id does not name the sound binding")
     if "meta-schemas/core.yaml" not in str(doc.get("$schema", "")):
         fails.append("binding $schema is not the DT core meta-schema")
-    if doc.get("additionalProperties") is not False:
-        fails.append("binding is fail-open: additionalProperties "
+    # Forma forte (dt-binding fase A): allOf presente exige
+    # unevaluatedProperties:false; additionalProperties fraco/true
+    # nao fecha o schema.
+    if (doc.get("unevaluatedProperties") is not False
+            or doc.get("additionalProperties") is True):
+        fails.append("binding is fail-open: unevaluatedProperties "
                      "is not false")
     required = set(doc.get("required") or [])
     if not {"compatible", "status"} <= required:

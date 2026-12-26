@@ -31,12 +31,15 @@ class TestRodinDocCells(unittest.TestCase):
         root = pathlib.Path(tmp)
         for rel in ("docs/subsystems", ".github/workflows",
                     "arch/arm64/configs", "arch/arm64/boot/dts/mediatek",
-                    "tests"):
+                    "scripts/ci", "tests"):
             (root / rel).mkdir(parents=True, exist_ok=True)
         for src in (ROOT / "docs/subsystems").glob("*.md"):
             shutil.copy2(src, root / "docs/subsystems" / src.name)
-        shutil.copy2(ROOT / ".github/workflows/mini-build.yml",
-                     root / ".github/workflows/mini-build.yml")
+        for rel in (".github/workflows/ci-guardas.yml",
+                    ".github/workflows/ci-testes-a.yml",
+                    ".github/workflows/ci-testes-b.yml",
+                    "scripts/ci/run-lane-tests.sh"):
+            shutil.copy2(ROOT / rel, root / rel)
         shutil.copy2(ROOT / "arch/arm64/configs/rodin_defconfig",
                      root / "arch/arm64/configs/rodin_defconfig")
         for src in (ROOT / "arch/arm64/boot/dts/mediatek").iterdir():
@@ -85,7 +88,7 @@ class TestRodinDocCells(unittest.TestCase):
             root = self.make_fixture(tmp)
             cfg = root / "arch/arm64/configs/rodin_defconfig"
             cfg.write_text(cfg.read_text().replace(
-                "# CONFIG_DRM_PANFROST is not set", "CONFIG_DRM_PANFROST=m"))
+                "CONFIG_DRM_PANTHOR=m", "# CONFIG_DRM_PANTHOR is not set"))
             result = run_checker(root)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("gpu:", result.stderr)
@@ -101,7 +104,7 @@ class TestRodinDocCells(unittest.TestCase):
     def test_orphan_checker_outside_ci_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.make_fixture(tmp)
-            wf = root / ".github/workflows/mini-build.yml"
+            wf = root / ".github/workflows/ci-guardas.yml"
             wf.write_text(wf.read_text().replace(
                 "python3 scripts/check-rodin-doc-cells.py", "true"))
             result = run_checker(root)

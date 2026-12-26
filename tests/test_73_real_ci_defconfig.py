@@ -88,7 +88,7 @@ class TestRealCiDefconfig(unittest.TestCase):
             self.assertNotIn("continue-on-error: true", text)
             self.assertNotIn("pull_request_target", text)
             self.assertNotRegex(text, r"uses:\s*\S+@v\d+\s*$", )
-        mini = (ROOT / ".github/workflows/mini-build.yml").read_text()
+        mini = (ROOT / ".github/workflows/ci-build.yml").read_text()
         self.assertIn("permissions:\n  contents: read", mini)
         self.assertIn("persist-credentials: false", mini)
         # QEMU: workflow fail-closed da consolidada, nunca fake.

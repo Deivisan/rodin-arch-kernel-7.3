@@ -43,9 +43,10 @@ class TestMfdEstrangeiro(unittest.TestCase):
         self.assertEqual(mini.count(
             'python3 "$ROOT/scripts/check-rodin-defconfig-power.py"'
             ' --fragments "$ROOT/arch/arm64/configs"'), 1)
-        wf = (ROOT / ".github/workflows/mini-build.yml").read_text()
+        wf = (ROOT / "scripts/ci/run-lane-tests.sh").read_text()
         self.assertIn("tests/test_73_real_*.py", wf)
-        self.assertIn("scripts/ci/mini-build.sh", wf)
+        build = (ROOT / ".github/workflows/ci-build.yml").read_text()
+        self.assertIn("scripts/ci/mini-build.sh", build)
 
     def test_pin_apagado_ou_falso_falha(self):
         self.assertEqual(errors_of(GOOD), [])

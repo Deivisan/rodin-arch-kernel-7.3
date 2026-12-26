@@ -3,7 +3,7 @@
 """Checker executavel da dimensao doc (21 subsistemas) do rodin 7.3.
 
 Regra anti-papel: doc so conta como celula provada se este checker,
-executado no CI (job mini), cobrir o subsistema. Para cada um dos 21
+executado no CI (ci-guardas), cobrir o subsistema. Para cada um dos 21
 subsistemas ele exige, fail-closed:
 
   1. docs/subsystems/<subsistema>.md existe, nao-vazio, sem placeholder,
@@ -43,7 +43,7 @@ EXPECTED = {
                   "tests/test_73_real_iommu_smi.py"),
     "display": ("mediatek,mt6899-dsi", "CONFIG_DRM_MEDIATEK=m",
                 "tests/test_check_drm_pipeline_disabled.py"),
-    "gpu": ("mediatek,mt6899-mali", "# CONFIG_DRM_PANFROST is not set",
+    "gpu": ("mediatek,mt6899-mali", "CONFIG_DRM_PANTHOR=m",
             "tests/test_check_rodin_gpu_mali_disabled.py"),
     "touch": ("xiaomi,touch-spi", "CONFIG_TOUCHSCREEN_FOCALTECH_FT3683G=m",
               "tests/test_touch_node.py"),
@@ -119,16 +119,26 @@ def main():
         if len(set(values)) != len(values):
             errors.append(f"{label} repetido entre subsistemas (double-count)")
 
-    # CI wiring: checker orfao nao conta.
-    workflow = root / ".github/workflows/mini-build.yml"
-    if not workflow.is_file():
-        errors.append("ausente: .github/workflows/mini-build.yml")
-    else:
-        wf = read_text(workflow)
-        for needle in ("python3 scripts/check-rodin-doc-cells.py",
-                       "tests/test_rodin_doc_cells.py"):
-            if needle not in wf:
-                errors.append(f"CI nao invoca {needle!r} (checker orfao)")
+    # CI wiring: checker orfao nao conta. Pos-split ci-* (4bef822):
+    # checker roda no ci-guardas; o teste dele entra pela lista
+    # explicita do run-lane-tests.sh, invocado pelos 2 shards.
+    wiring = (
+        (".github/workflows/ci-guardas.yml",
+         "python3 scripts/check-rodin-doc-cells.py"),
+        ("scripts/ci/run-lane-tests.sh",
+         "tests/test_rodin_doc_cells.py"),
+        (".github/workflows/ci-testes-a.yml",
+         "bash scripts/ci/run-lane-tests.sh 1/2"),
+        (".github/workflows/ci-testes-b.yml",
+         "bash scripts/ci/run-lane-tests.sh 2/2"),
+    )
+    for rel, needle in wiring:
+        path = root / rel
+        if not path.is_file():
+            errors.append(f"ausente: {rel}")
+        elif needle not in read_text(path):
+            errors.append(f"CI nao invoca {needle!r} em {rel} "
+                          "(checker orfao)")
 
     defconfig = root / "arch/arm64/configs/rodin_defconfig"
     if not defconfig.is_file():

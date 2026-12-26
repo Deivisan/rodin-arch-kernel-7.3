@@ -121,8 +121,8 @@ class AudioBindingTest(unittest.TestCase):
         self.assertTrue(self.fails())
 
     def test_fail_open_fails(self):
-        self.mutate_binding("\nadditionalProperties: false\n",
-                            "\nadditionalProperties: true\n")
+        self.mutate_binding("\nunevaluatedProperties: false\n",
+                            "\nunevaluatedProperties: true\n")
         self.assertTrue(self.fails())
 
     def test_extra_amp_compatible_fails(self):

@@ -21,5 +21,6 @@ pinctrl/mediatek,mt6899-pinctrl.yaml
 pinctrl/mediatek,mt6983-eint.yaml
 power/mediatek,mt6899-power-controller.yaml
 soc/mediatek,mt6899-hw-ccf.yaml
+sound/mediatek,mt6899-audio.yaml
 spi/mediatek,mt6899-spi.yaml
 thermal/mediatek,mt6899-lvts.yaml

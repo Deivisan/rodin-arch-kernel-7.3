@@ -110,8 +110,8 @@ def cpuidle_fails(text):
 
 class CpuidleExtL1921(unittest.TestCase):
     def test_ci_glob_cobre_este_teste(self):
-        wf = ROOT / ".github/workflows/mini-build.yml"
-        self.assertTrue(wf.is_file(), "mini-build.yml ausente")
+        wf = ROOT / "scripts/ci/run-lane-tests.sh"
+        self.assertTrue(wf.is_file(), "run-lane-tests.sh ausente")
         self.assertIn("tests/test_73_real_*.py", wf.read_text())
 
     def test_base_passa_nos_tres_espelhos(self):

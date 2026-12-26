@@ -52,7 +52,7 @@ class TestPciExt(unittest.TestCase):
         self.assertGreaterEqual(dtsi.count('status = "disabled"'), 5)
 
     def test_ci_roda_este_teste(self):
-        wf = (ROOT / ".github/workflows/mini-build.yml").read_text()
+        wf = (ROOT / "scripts/ci/run-lane-tests.sh").read_text()
         self.assertIn("tests/test_73_real_*.py", wf)
 
     def test_mutacoes_reprovam(self):

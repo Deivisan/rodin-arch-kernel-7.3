@@ -6,7 +6,8 @@ todo status="disabled". BLK_DEV_NVME/NVME_MULTIPATH/POWER_SEQUENCING_
 PCIE_M2 ligados eram residuo do seed arm64: pin explicito off na fonte
 (rodin_defconfig) e no espelho (seed-off.config), banidos no guard de
 storage e conferidos aqui -- este arquivo roda no CI pelo glob
-tests/test_73_real_*.py do mini-build.yml, e o mini-build.sh chama o
+tests/test_73_real_*.py do run-lane-tests.sh, e o mini-build.sh
+chama o
 guard antes do fetch/build. Pin em comentario nao conta: so linha
 ancorada exata, exatamente uma vez.
 """
@@ -95,7 +96,7 @@ class TestNvmeExt(unittest.TestCase):
         self.assertIn("check-rodin-storage-guard.py", mini)
         self.assertIn("mt6899-storage.dtsi", mini)
         self.assertIn('--defconfig "$DEFCONFIG"', mini)
-        wf = (ROOT / ".github/workflows/mini-build.yml").read_text()
+        wf = (ROOT / "scripts/ci/run-lane-tests.sh").read_text()
         self.assertIn("tests/test_73_real_*.py", wf)
 
 

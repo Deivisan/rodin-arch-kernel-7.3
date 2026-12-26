@@ -80,7 +80,7 @@ class TestRtcEspelhos(unittest.TestCase):
     def test_anti_orfao_glob_ci(self):
         self.assertTrue(pathlib.Path(__file__).name.startswith(
             "test_73_real_"))
-        wf = (ROOT / ".github/workflows/mini-build.yml").read_text()
+        wf = (ROOT / "scripts/ci/run-lane-tests.sh").read_text()
         self.assertIn("tests/test_73_real_*.py", wf)
 
 
