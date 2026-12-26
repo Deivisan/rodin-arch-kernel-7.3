@@ -37,6 +37,7 @@ Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
 
 diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touchscreen/goodix_berlin_core.c
 --- a/drivers/input/touchscreen/goodix_berlin_core.c
++++ b/drivers/input/touchscreen/goodix_berlin_core.c
 @@ -14,23 +14,30 @@
   * events, or GOODIX_BERLIN_STORM_WINDOW_MAX invalid events in
   * one window, disables the IRQ and rearms it after an
