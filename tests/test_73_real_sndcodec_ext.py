@@ -11,6 +11,7 @@ SOUND/SND/SND_SOC_USB are other fronts and are not asserted here.
 """
 import re
 import sys
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,5 +74,10 @@ def main():
     return 0
 
 
+class SndcodecExtTest(unittest.TestCase):
+    def test_pins_fail_closed(self):
+        self.assertEqual(check(ROOT), [])
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    unittest.main()
