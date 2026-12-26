@@ -1,0 +1,81 @@
+From 8ac06c17a4baca2be542b28cbfe08d61b578fe55 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 12:01:29 -0300
+Subject: [PATCH 115/118] arm64: dts: mt6899-rodin: B3 spmi+regulators
+ (PROPOSTO)
+
+PROPOSTO enable gradual sobre mmmm 48245b351f5a. NAO APLICAR sem gate +
+OK Deivison. NAO-FLASHABLE.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 14 +++++++++++---
+ 1 file changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 6f0e4062d..047ac9524 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -625,7 +625,7 @@ spmi: spmi@1cc04000 {
+ 		#size-cells = <0>;
+ 		interrupt-controller;
+ 		#interrupt-cells = <3>; /* USID, peripheral, flags */
+-		status = "disabled";
++		status = "okay";
+ 
+ 		main_pmic: pmic@4 {
+ 			compatible = "mediatek,mt6363";
+@@ -645,11 +645,13 @@ auxadc {
+ 
+ 			regulators {
+ 				compatible = "mediatek,mt6363-regulator";
+-				status = "disabled";
++				status = "okay";
+ 
+ 				/* Stage 9B essenciais, vendor mt6363.dtsi */
+ 				mt6363_vemc: vemc {
+ 					regulator-name = "mt6363_vemc";
++					regulator-always-on;
++					regulator-boot-on;
+ 					regulator-min-microvolt = <1200000>;
+ 					regulator-max-microvolt = <3500000>;
+ 					regulator-enable-ramp-delay = <680>;
+@@ -657,6 +659,8 @@ mt6363_vemc: vemc {
+ 				};
+ 				mt6363_vufs18: vufs18 {
+ 					regulator-name = "mt6363_vufs18";
++					regulator-always-on;
++					regulator-boot-on;
+ 					regulator-min-microvolt = <600000>;
+ 					regulator-max-microvolt = <2100000>;
+ 					regulator-enable-ramp-delay = <680>;
+@@ -664,6 +668,8 @@ mt6363_vufs18: vufs18 {
+ 				};
+ 				mt6363_vufs12: vufs12 {
+ 					regulator-name = "mt6363_vufs12";
++					regulator-always-on;
++					regulator-boot-on;
+ 					regulator-min-microvolt = <550000>;
+ 					regulator-max-microvolt = <1850000>;
+ 					regulator-enable-ramp-delay = <280>;
+@@ -671,6 +677,8 @@ mt6363_vufs12: vufs12 {
+ 				};
+ 				mt6363_vio18: vio18 {
+ 					regulator-name = "mt6363_vio18";
++					regulator-always-on;
++					regulator-boot-on;
+ 					regulator-min-microvolt = <600000>;
+ 					regulator-max-microvolt = <2100000>;
+ 					regulator-enable-ramp-delay = <680>;
+@@ -686,7 +694,7 @@ second_pmic: second_pmic@5 {
+ 
+ 			regulators {
+ 				compatible = "mediatek,mt6368-regulator";
+-				status = "disabled";
++				status = "okay";
+ 
+ 				/* Stage 9B essenciais, vendor mt6368.dtsi.
+ 				 * Sem regulator vgpu no vendor; nao inventar.
+-- 
+2.56.1
+

@@ -1,0 +1,48 @@
+From c5573e09d77f6fdc387ba5bb6071538d125330d4 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 12:01:31 -0300
+Subject: [PATCH 118/118] arm64: dts: mt6899-rodin: B6 smi-iommu disp
+ (PROPOSTO)
+
+PROPOSTO enable gradual sobre mmmm 48245b351f5a. NAO APLICAR sem gate +
+OK Deivison. NAO-FLASHABLE.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 703947436..5cea5aff5 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -1224,7 +1224,7 @@ smi_disp_common: smi-disp-comm@1e801000 {
+ 		compatible = "mediatek,mt6899-smi-common";
+ 		reg = <0x0 0x1e801000 0x0 0x1000>;
+ 		mediatek,common-id = <0>;
+-		status = "disabled";
++		status = "okay";
+ 	};
+ 	smi_mdp_common: smi-mdp-comm@1e809000 {
+ 		compatible = "mediatek,mt6899-smi-common";
+@@ -1244,7 +1244,7 @@ smi_larb0: smi-larb0@1440c000 {
+ 		compatible = "mediatek,mt6899-smi-larb";
+ 		reg = <0x0 0x1440c000 0x0 0x1000>;
+ 		mediatek,larb-id = <0>;
+-		status = "disabled";
++		status = "okay";
+ 	};
+ 
+ 	smi_larb1: smi-larb1@1440d000 {
+@@ -1490,7 +1490,7 @@ disp_iommu: iommu@1e816000 {
+ 		reg = <0x0 0x1e816000 0x0 0x1000>;
+ 		interrupts = <0 672 4>;
+ 		#iommu-cells = <1>;
+-		status = "disabled";
++		status = "okay";
+ 	};
+ 
+ 	mdp_iommu: iommu@1e81b000 {
+-- 
+2.56.1
+

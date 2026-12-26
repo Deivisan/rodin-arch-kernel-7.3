@@ -1,0 +1,33 @@
+From b8e3612a4b76167ffddec444290997ace2ae4439 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 12:01:31 -0300
+Subject: [PATCH 117/118] arm64: dts: mt6899-rodin: B5 usb gate (PROPOSTO)
+
+PROPOSTO enable gradual sobre mmmm 48245b351f5a. ssusb completo disabled
+ja na serie 0108; flip bloqueado ate B1+B3 e phy/typec. NAO-FLASHABLE.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 47c6dc884..703947436 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -861,6 +861,12 @@ afe: audio-controller {
+ 	 * vusb33 = mt6368_vusb always-on no DT vivo; gate B3
+ 	 * (regulators/late_cleanup) decide antes do flip.
+ 	 */
++	/*
++	 * B5 USB gate pos-VV: no ssusb completo disabled ja
++	 * na serie (0108, DT vivo HH97). Flip okay segue
++	 * BLOQUEADO ate B1 clocks + B3 vusb33 provados e
++	 * phy/typec/extcon com driver; sem flip neste patch.
++	 */
+ 	ssusb: usb0@11201000 {
+ 		compatible = "mediatek,mt6899-mtu3", "mediatek,mtu3";
+ 		reg = <0 0x11201000 0 0x2e00>, <0 0x11203e00 0 0x100>;
+-- 
+2.56.1
+
