@@ -20,10 +20,11 @@
 
 /*
  * Register windows, in DT reg order.  Index 0 is the GPIO block;
- * indices 1..15 are the IOCFG windows.  The paris-style drivers map
- * each pin to one IOCFG base, but which pin belongs to which window
- * is part of the vendor pin table that is NOT ported yet, so this
- * header deliberately does not invent that mapping.
+ * indices 1..15 are the IOCFG windows.  Which pin belongs to which
+ * IOCFG window is ported verbatim from the vendor field ranges in
+ * pinctrl-mt6899-iocfg.h (mt6899_pin_iocfg_base[235], values
+ * 1..15); the paris pin/function descriptor table is still not
+ * ported, so probe stays fail-closed.
  */
 #define MT6899_NBASES		16
 

@@ -16,12 +16,15 @@
  *  - 16 register windows (gpio + 15 iocfg) with vendor reg-names and
  *    base addresses, validated in order;
  *  - 235 GPIOs from vendor gpio-ranges;
+ *  - pin -> IOCFG window map for all 235 pins, vendor verbatim
+ *    (pinctrl-mt6899-iocfg.h), validated in probe;
  *  - EINT coverage facts (152 pins, gap 131..234) recorded in the
  *    header, with no interrupt controller registered.
  *
  * What is deliberately missing (blockers G2/G3, in order):
- *  1. paris pin descriptor table: pin names, function groups, and
- *     which IOCFG window each pin belongs to (mtk_pin_desc).  The
+ *  1. paris pin descriptor table: pin names and function groups
+ *     (mtk_pin_desc); the IOCFG window per pin is now ported
+ *     (pinctrl-mt6899-iocfg.h) but alone enables nothing.  The
  *     vendor pin/function header itself is already in tree
  *     (include/dt-bindings/pinctrl/mt6899-pinfunc.h, 1035 defines,
  *     pins 0..234); it does not carry the IOCFG-per-pin mapping;
@@ -43,6 +46,7 @@
 #include <linux/string.h>
 
 #include "pinctrl-mt6899.h"
+#include "pinctrl-mt6899-iocfg.h"
 
 /*
  * Validate one DT register window against the vendor table.  A
@@ -193,6 +197,39 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 			dev_err(&pdev->dev,
 				"gpio/interrupt-controller props drifted from vendor 2-cell shape\n");
 			return -EINVAL;
+		}
+	}
+
+	/*
+	 * The IOCFG map must cover every pin exactly once with a
+	 * real IOCFG window: 0 is the gpio block (mode/dir/di/do
+	 * live there, IOCFG fields never do in vendor) and >=
+	 * MT6899_NBASES is past the last window.  Counts must also
+	 * match the vendor per-window totals recorded in the
+	 * header, so a transposed entry cannot pass silently.
+	 */
+	{
+		unsigned int counts[MT6899_NBASES] = { };
+
+		for (i = 0; i < MT6899_NPINS; i++) {
+			unsigned int base = mt6899_pin_iocfg_base[i];
+
+			if (base < 1 || base >= MT6899_NBASES) {
+				dev_err(&pdev->dev,
+					"pin %u IOCFG window %u invalid\n",
+					i, base);
+				return -EINVAL;
+			}
+			counts[base]++;
+		}
+		for (i = 0; i < MT6899_NBASES; i++) {
+			if (counts[i] != mt6899_iocfg_pin_count[i]) {
+				dev_err(&pdev->dev,
+					"IOCFG window %u has %u pins, vendor %u\n",
+					i, counts[i],
+					mt6899_iocfg_pin_count[i]);
+				return -EINVAL;
+			}
 		}
 	}
 
