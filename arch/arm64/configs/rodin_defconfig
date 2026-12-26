@@ -8,9 +8,9 @@
 # MTK_LVTS_THERMAL/NVMEM fechados fail-closed. NAO-FLASHABLE, HW=0.
 # Seed: regerar olddefconfig->savedefconfig na arvore pinada.
 # rodin / POCO X7 Pro (MT6899) - Linux 7.3.11 - NAO-FLASHABLE
-# Defconfig COMPLETO (savedefconfig canonico, 2080 linhas), nao fragmento:
-# seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (2080 linhas)
-#        + rodin.config vendor (2080 linhas) + fragmento rodin real,
+# Defconfig COMPLETO (savedefconfig canonico, 2217 linhas), nao fragmento:
+# seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (2217 linhas)
+#        + rodin.config vendor (2217 linhas) + fragmento rodin real,
 # resolvido com olddefconfig no deivihome e reduzido com savedefconfig.
 # Round-trip provado: este arquivo -> olddefconfig -> .config identico
 # (2589 =y, 908 =m). So ARCH_MEDIATEK entre os SoCs arm64.
@@ -2214,3 +2214,4 @@ CONFIG_PM_OPP=y
 # CONFIG_MTK_SCPSYS_PM_DOMAINS is not set
 # CONFIG_SND_SOC_HDMI_CODEC is not set
 # CONFIG_USB_CONFIGFS_F_UAC1 is not set
+# CONFIG_MTK_WIFI_BT_MT6899 is not set
