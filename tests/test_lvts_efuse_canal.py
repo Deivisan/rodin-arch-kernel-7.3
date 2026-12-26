@@ -20,9 +20,8 @@ import unittest
 from pathlib import Path
 
 STAGING = Path(__file__).resolve().parent.parent
-BASE = Path(os.environ.get(
-    "RODIN73_BASE",
-    Path.home() / "workspace/kernel/73-consolidado-local/repo"))
+# default = raiz do repo (CI/runner); RODIN73_BASE so p/ staging externo
+BASE = Path(os.environ.get("RODIN73_BASE", STAGING))
 DTSI = BASE / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 CHECKER = STAGING / "scripts/check-lvts-efuse-canal.py"
 EFUSE_NAMES = ", ".join(f'"lvts_e_data{i}"' for i in range(1, 10))
