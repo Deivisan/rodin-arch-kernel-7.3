@@ -1,0 +1,176 @@
+{
+  "schema": "w12-73-ufs12/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "flashable": false,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_write": false,
+  "hw_evidence": 0,
+  "synthetic": true,
+  "source": "declared_design",
+  "hba": {
+    "controller": "ufshcd-mediatek",
+    "phy": "phy-mtk-ufs",
+    "ufs_version": "3.1",
+    "max_gear": 4,
+    "max_lanes": 2,
+    "rate_series": [
+      "A",
+      "B"
+    ],
+    "nutrs": 32,
+    "nutmrs": 8,
+    "supports_rpmb": true,
+    "supports_auto_hibern8": true,
+    "supports_write_booster": true,
+    "supports_inline_crypto": true
+  },
+  "link_target": {
+    "gear": 4,
+    "lanes": 2,
+    "rate": "B",
+    "symmetry": "symmetric",
+    "declared_total_mbps": 23320,
+    "tx_gear": 4,
+    "rx_gear": 4,
+    "tx_lanes": 2,
+    "rx_lanes": 2
+  },
+  "queues_design": {
+    "planned_outstanding_cmds": 16,
+    "reserved_cmd_slots": 4,
+    "planned_task_mgmt": 2,
+    "reserved_task_mgmt_slots": 1
+  },
+  "power_design": {
+    "mode": "fast_auto",
+    "auto_hibern8": true,
+    "auto_hibern8_timer_ms": 100,
+    "hibern8_entry": "hardware_auto_only",
+    "write_booster": false,
+    "inline_crypto": false,
+    "crypto_keys_planned": 0
+  },
+  "rpmb_isolation": {
+    "present": true,
+    "lun_role": "rpmb",
+    "partition_table": "none",
+    "gpt_entries": 0,
+    "mounted": false,
+    "block_device_exposed": false,
+    "access": "opaque_no_access",
+    "read_path": false,
+    "write_path": false,
+    "contents_declared": false,
+    "key_material_declared": false,
+    "isolated_from_general_lu": true,
+    "isolated_from_boot_lus": true
+  },
+  "phases": [
+    {
+      "seq": 1,
+      "name": "inventory_offline",
+      "depends_on": [],
+      "evidence_kind": "synthetic_model",
+      "hw_access": false,
+      "writes": 0,
+      "entry_gate": "start",
+      "exit_gate": "inventory_closed"
+    },
+    {
+      "seq": 2,
+      "name": "hba_capability_model",
+      "depends_on": [
+        "inventory_offline"
+      ],
+      "evidence_kind": "synthetic_model",
+      "hw_access": false,
+      "writes": 0,
+      "entry_gate": "inventory_closed",
+      "exit_gate": "hba_model_closed"
+    },
+    {
+      "seq": 3,
+      "name": "link_budget_model",
+      "depends_on": [
+        "hba_capability_model"
+      ],
+      "evidence_kind": "synthetic_model",
+      "hw_access": false,
+      "writes": 0,
+      "entry_gate": "hba_model_closed",
+      "exit_gate": "link_budget_closed"
+    },
+    {
+      "seq": 4,
+      "name": "rpmb_isolation_review",
+      "depends_on": [
+        "link_budget_model"
+      ],
+      "evidence_kind": "synthetic_model",
+      "hw_access": false,
+      "writes": 0,
+      "entry_gate": "link_budget_closed",
+      "exit_gate": "rpmb_isolated"
+    },
+    {
+      "seq": 5,
+      "name": "contingency_review",
+      "depends_on": [
+        "rpmb_isolation_review"
+      ],
+      "evidence_kind": "synthetic_model",
+      "hw_access": false,
+      "writes": 0,
+      "entry_gate": "rpmb_isolated",
+      "exit_gate": "contingency_closed"
+    },
+    {
+      "seq": 6,
+      "name": "gate_review",
+      "depends_on": [
+        "contingency_review"
+      ],
+      "evidence_kind": "synthetic_model",
+      "hw_access": false,
+      "writes": 0,
+      "entry_gate": "contingency_closed",
+      "exit_gate": "design_frozen_no_hw"
+    }
+  ],
+  "contingencies": {
+    "on_link_error": "fail_closed_stop",
+    "max_retries": 2,
+    "fallback_ladder": [
+      {
+        "gear": 3,
+        "lanes": 2,
+        "rate": "B"
+      },
+      {
+        "gear": 2,
+        "lanes": 1,
+        "rate": "B"
+      },
+      {
+        "gear": 1,
+        "lanes": 1,
+        "rate": "A"
+      }
+    ],
+    "on_gate_failure": "fail_closed_stop",
+    "rollback": "stop_no_state_change"
+  },
+  "safeguards": {
+    "zero_write": true,
+    "no_gpt_on_rpmb": true,
+    "no_query_channel": true,
+    "no_flash": true,
+    "no_slot_switch": true,
+    "no_reset": true,
+    "fail_closed": true,
+    "gpt_action_on_general_lu": "none_observe_only"
+  }
+}
