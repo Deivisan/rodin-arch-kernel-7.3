@@ -168,7 +168,7 @@ OBJECTS=(
 "${MAKE[@]}" -j"$JOBS" "${OBJECTS[@]}"
 for obj in "${OBJECTS[@]}"; do
 	test -s "$OUT/$obj"
-	readelf -h "$OUT/$obj" | grep -q "Machine:.*AArch64"
+	LC_ALL=C readelf -h "$OUT/$obj" | grep -q "Machine:.*AArch64"
 	echo "objeto OK: $obj"
 done
 
