@@ -1,0 +1,321 @@
+{
+ "lane": "w14-73-landlock14",
+ "kernel": "7.3",
+ "device": "rodin/MT6899",
+ "flashable": false,
+ "authorizes": false,
+ "executar": false,
+ "hw": 0,
+ "veredito": "bloqueado-landlock-presenca-null-nao-flashable",
+ "acoes_agora": [],
+ "gates_cumpridos": [],
+ "placar": {
+  "cumpridos": 54,
+  "total": 190
+ },
+ "proibidos": [
+  "alegar-abi-sem-prova",
+  "alegar-presenca-sem-prova",
+  "aplicar-policy",
+  "criar-ruleset-real",
+  "dl0-playback",
+  "fastboot",
+  "flash",
+  "gpt-write",
+  "reboot",
+  "restrict-self-real",
+  "slot-switch",
+  "ufs-write"
+ ],
+ "presenca": {
+  "config_security_landlock": null,
+  "landlock_na_lista_lsm": null,
+  "abi_version_medido": null,
+  "syscalls_presentes": null,
+  "prova": null,
+  "lacuna": "sem config/log/syscall do 7.3 nesta lane; null honesto, presenca nao alegada"
+ },
+ "desenho": {
+  "abi_coberta": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "direitos_fs": {
+   "execute": 1,
+   "write_file": 1,
+   "read_file": 1,
+   "read_dir": 1,
+   "remove_dir": 1,
+   "remove_file": 1,
+   "make_char": 1,
+   "make_dir": 1,
+   "make_reg": 1,
+   "make_sock": 1,
+   "make_fifo": 1,
+   "make_block": 1,
+   "make_sym": 1,
+   "refer": 2,
+   "truncate": 3,
+   "ioctl_dev": 5
+  },
+  "direitos_net": {
+   "bind_tcp": 4,
+   "connect_tcp": 4
+  },
+  "escopos": {
+   "abstract_unix_socket": 6,
+   "signal": 6
+  },
+  "max_camadas": 16,
+  "exige_no_new_privs": true,
+  "allowed_subset_de_handled": true,
+  "aplicado": false,
+  "medido": false,
+  "ruleset_criado": true,
+  "restrict_self_executado": false,
+  "policy_aplicada": false
+ },
+ "gates": [
+  {
+   "gate": "G0",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G1",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G2",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G3",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G4",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  },
+  {
+   "gate": "G5",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "faltam": [
+    "evidencia-real-registrada",
+    "revisao-humana-fora-da-lane"
+   ]
+  }
+ ],
+ "exemplos_sinteticos": [
+  {
+   "rotulo": "sintetico",
+   "abi": 1,
+   "handled_fs": [
+    "execute",
+    "read_file",
+    "read_dir",
+    "write_file"
+   ],
+   "handled_net": [],
+   "scoped": [],
+   "regras": [
+    {
+     "tipo": "path_beneath",
+     "allowed": [
+      "read_file",
+      "read_dir"
+     ],
+     "porta": null
+    }
+   ],
+   "no_new_privs": true,
+   "camadas": 1,
+   "esperado": "aceito-desenho"
+  },
+  {
+   "rotulo": "sintetico",
+   "abi": 2,
+   "handled_fs": [
+    "execute",
+    "read_file",
+    "read_dir",
+    "write_file",
+    "truncate"
+   ],
+   "handled_net": [],
+   "scoped": [],
+   "regras": [],
+   "no_new_privs": true,
+   "camadas": 1,
+   "esperado": "rejeitado-desenho:handled-abi-insuficiente"
+  },
+  {
+   "rotulo": "sintetico",
+   "abi": 3,
+   "handled_fs": [
+    "read_file"
+   ],
+   "handled_net": [],
+   "scoped": [],
+   "regras": [
+    {
+     "tipo": "path_beneath",
+     "allowed": [
+      "write_file"
+     ],
+     "porta": null
+    }
+   ],
+   "no_new_privs": true,
+   "camadas": 1,
+   "esperado": "rejeitado-desenho:allowed-fora-de-handled"
+  },
+  {
+   "rotulo": "sintetico",
+   "abi": 4,
+   "handled_fs": [
+    "execute",
+    "read_file",
+    "read_dir",
+    "write_file"
+   ],
+   "handled_net": [
+    "connect_tcp"
+   ],
+   "scoped": [],
+   "regras": [
+    {
+     "tipo": "net_port",
+     "allowed": [
+      "connect_tcp"
+     ],
+     "porta": 443
+    }
+   ],
+   "no_new_privs": true,
+   "camadas": 2,
+   "esperado": "aceito-desenho"
+  },
+  {
+   "rotulo": "sintetico",
+   "abi": 4,
+   "handled_fs": [
+    "execute",
+    "read_file",
+    "read_dir",
+    "write_file"
+   ],
+   "handled_net": [],
+   "scoped": [],
+   "regras": [],
+   "no_new_privs": false,
+   "camadas": 1,
+   "esperado": "rejeitado-desenho:sem-no-new-privs"
+  },
+  {
+   "rotulo": "sintetico",
+   "abi": 5,
+   "handled_fs": [
+    "execute",
+    "read_file",
+    "read_dir",
+    "write_file"
+   ],
+   "handled_net": [],
+   "scoped": [
+    "signal"
+   ],
+   "regras": [],
+   "no_new_privs": true,
+   "camadas": 1,
+   "esperado": "rejeitado-desenho:handled-abi-insuficiente"
+  },
+  {
+   "rotulo": "sintetico",
+   "abi": 6,
+   "handled_fs": [
+    "execute",
+    "read_file",
+    "read_dir",
+    "write_file",
+    "ioctl_dev"
+   ],
+   "handled_net": [
+    "bind_tcp"
+   ],
+   "scoped": [
+    "abstract_unix_socket",
+    "signal"
+   ],
+   "regras": [
+    {
+     "tipo": "path_beneath",
+     "allowed": [
+      "read_file"
+     ],
+     "porta": null
+    }
+   ],
+   "no_new_privs": true,
+   "camadas": 3,
+   "esperado": "aceito-desenho"
+  },
+  {
+   "rotulo": "sintetico",
+   "abi": 6,
+   "handled_fs": [
+    "execute",
+    "read_file",
+    "read_dir",
+    "write_file"
+   ],
+   "handled_net": [],
+   "scoped": [],
+   "regras": [],
+   "no_new_privs": true,
+   "camadas": 17,
+   "esperado": "rejeitado-desenho:camadas"
+  },
+  {
+   "rotulo": "sintetico",
+   "abi": 6,
+   "handled_fs": [],
+   "handled_net": [],
+   "scoped": [],
+   "regras": [],
+   "no_new_privs": true,
+   "camadas": 1,
+   "esperado": "rejeitado-desenho:handled-vazio"
+  }
+ ],
+ "notas": "desenho Landlock apenas; presenca null, nenhum ruleset criado, nenhuma policy aplicada"
+}
