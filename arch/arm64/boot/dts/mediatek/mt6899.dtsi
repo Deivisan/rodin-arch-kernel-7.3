@@ -378,5 +378,68 @@
 			uart-line = <3>;
 			status = "disabled";
 		};
+
+		/*
+		 * Audio (lane Q): described from vendor mt6899.dts
+		 * (kleaf-166-v2) but every node disabled, fail-closed.
+		 * HARD RULE: no DL0 playback, no FS19xx speaker amp, no
+		 * dai-link, no downlink clock names anywhere in this
+		 * file -- playback on that path dropped the unit on
+		 * 6.6 and stays forbidden until Deivison re-authorises
+		 * it by name.  Clocks, power-domains, pinctrl and etdm
+		 * properties are omitted on purpose: their providers
+		 * (afe/topckgen/pericfg/scpsys/pinctrl) are not ported
+		 * to 7.3 yet, and referencing them would only defer or
+		 * half-enable a path that must stay off.
+		 */
+		/* Vendor overlaps afe_clk syscon and the AFE block on
+		 * the same base 0x11050000; dtc unique_unit_address
+		 * warning is vendor-inherent, kept verbatim. */
+		afe_clk: syscon@11050000 {
+			compatible = "mediatek,mt6899-audiosys", "syscon";
+			reg = <0 0x11050000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		afe: mt6899-afe-pcm@11050000 {
+			compatible = "mediatek,mt6899-sound";
+			reg = <0 0x11050000 0 0x10000>;
+			interrupts = <GIC_SPI 701 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+		audio_sram: audio-sram@11060000 {
+			compatible = "mediatek,audio_sram";
+			reg = <0 0x11060000 0 0x14000>;
+			prefer-mode = <0>;
+			mode-size = <0x14000 0x1aa00>;
+			block-size = <0x1000>;
+			status = "disabled";
+		};
+
+		btcvsd_snd: mtk-btcvsd-snd@18830000 {
+			compatible = "mediatek,mtk-btcvsd-snd";
+			reg = <0 0x18830000 0 0x2000>,
+			      <0 0x18840000 0 0x20000>;
+			interrupts = <GIC_SPI 438 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+	};
+
+	sound: sound {
+		compatible = "mediatek,mt6899-mt6368-sound";
+		mediatek,platform = <&afe>;
+		mediatek,ipm = <1>;
+		status = "disabled";
+	};
+
+	/* Vendor feature-enable words omitted: they arm DSP
+	 * playback/capture features and must not ride along
+	 * while the node is disabled. */
+	snd_audio_dsp: snd-audio-dsp {
+		compatible = "mediatek,snd-audio-dsp";
+		status = "disabled";
 	};
 };

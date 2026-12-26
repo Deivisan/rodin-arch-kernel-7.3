@@ -65,3 +65,29 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* Audio stays off at board level too (lane Q): no DL0 playback and
+ * no FS19xx amp until Deivison re-authorises that path by name. */
+&afe_clk {
+	status = "disabled";
+};
+
+&afe {
+	status = "disabled";
+};
+
+&audio_sram {
+	status = "disabled";
+};
+
+&btcvsd_snd {
+	status = "disabled";
+};
+
+&sound {
+	status = "disabled";
+};
+
+&snd_audio_dsp {
+	status = "disabled";
+};
