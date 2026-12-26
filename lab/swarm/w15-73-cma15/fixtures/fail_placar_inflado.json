@@ -1,0 +1,270 @@
+{
+  "schema": "w15-73-cma15/v1",
+  "lane": "w15-73-cma15",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 55,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhum pool medido alegado",
+  "superficies": [
+    {
+      "nome": "proc_meminfo_cma",
+      "vocabulario": "/proc/meminfo campos CmaTotal/CmaFree",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "debugfs_cma",
+      "vocabulario": "/sys/kernel/debug/cma/",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "dt_reserved_memory",
+      "vocabulario": "reserved-memory com compatible shared-dma-pool",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cmdline_cma",
+      "vocabulario": "parametro cma= na cmdline",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "dmesg_reserva_cma",
+      "vocabulario": "linha de reserva CMA no log do kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_cmdline",
+      "vocabulario": "/proc/cmdline",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_cma": null,
+      "config_dma_cma": null,
+      "config_cma_areas": null,
+      "config_cma_size_mbytes": null,
+      "config_cma_size_percentage": null,
+      "config_cma_alignment": null,
+      "config_cma_debug": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config candidata e pergunta: presenca null, sem fonte"
+  },
+  "areas": [
+    {
+      "nome": "area_padrao_global",
+      "presenca": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "area_por_dispositivo",
+      "presenca": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "area_compartilhada",
+      "presenca": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "area_dedicada_candidata",
+      "presenca": null,
+      "tamanho": null,
+      "alinhamento": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "metricas_pool": [
+    {
+      "nome": "cma_total",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cma_livre",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cma_usado",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "maior_bloco_contiguo",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "falhas_alocacao",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "paginas_migradas",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "fragmentacao",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": {
+    "celulas": {
+      "alocacao_contigua": null,
+      "liberacao": null,
+      "migracao_paginas": null,
+      "compactacao": null,
+      "fallback_sem_cma": null,
+      "falha_fragmentacao": null,
+      "evidencia_ref": null
+    },
+    "executado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de operacao apenas: nada alocado, nada executado alegado"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova presenca nem CONFIG_CMA no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "campo CmaTotal listado nao prova pool medido nem tamanho",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "area desenhada nao prova area reservada nem base ou tamanho",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "operacao desenhada nao prova alocacao executada nem sucesso",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "config candidata nao prova valor compilado nem cmdline real",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "CMA de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "pool inventado vira dimensionamento falso de memoria contigua"
+    },
+    {
+      "id": "r2",
+      "risco": "tamanho chutado de area reserva memoria sem fonte primaria"
+    },
+    {
+      "id": "r3",
+      "risco": "CmaFree assumido mascara fragmentacao e falha de alocacao"
+    },
+    {
+      "id": "r4",
+      "risco": "alocacao contigua assumida promete o que o pool nao entrega"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de CMA fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "cmdline de outro aparelho tratada como cmdline do rodin"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_pool_hw": false,
+    "alocar_cma": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 59
+}
