@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 connsys driver-data skeleton -- Linux 7.3 rodin, NAO-FLASHABLE.
+# Fragment to be included from drivers/misc/mediatek/connectivity/Makefile
+# when the real combo port lands.  Nothing builds while
+# CONFIG_MTK_CONNSYS_MT6899 is off (see rodin-73-connsys-driver.config).
+
+obj-$(CONFIG_MTK_CONNSYS_MT6899) += mtk-connsys-mt6899.o

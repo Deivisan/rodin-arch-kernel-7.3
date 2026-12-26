@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 connsys driver-data skeleton -- Linux 7.3 rodin, NAO-FLASHABLE.
+# Fragment to be sourced from drivers/misc/mediatek/connectivity/Kconfig
+# when the real combo port lands.  Default off: probe() refuses to bind
+# until scpsys CONN power, conn_infra clocks/resets, ANTSEL pinctrl and
+# firmware loading are ported and measured, and the DTS nodes in
+# mt6899-connsys.dtsi stop being status = "disabled".
+
+config MTK_CONNSYS_MT6899
+	tristate "MediaTek MT6899 connsys (Wi-Fi/BT/GPS) data skeleton"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on OF
+	help
+	  Vendor driver-data tables (25 reg windows, EMI layout, FEM ids)
+	  for the MT6899 connectivity combo, with a fail-closed probe
+	  that validates the DT description and then refuses to bind.
+
+	  This does not power the combo, load firmware or provide
+	  Wi-Fi/Bluetooth/GPS.  Vendor equivalent symbols are
+	  MTK_COMBO / MTK_COMBO_CHIP_CONSYS_6899, kept off in
+	  arch/arm64/configs/rodin-73-connsys.config.
+
+	  If unsure, say N.
