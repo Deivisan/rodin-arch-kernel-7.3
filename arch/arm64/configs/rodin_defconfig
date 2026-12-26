@@ -1173,6 +1173,8 @@ CONFIG_MFD_MT6375_RODIN=m
 # CONFIG_CHARGER_BQ25890 is not set
 # CONFIG_CHARGER_BQ25980 is not set
 # CONFIG_CHARGER_RK817 is not set
+# CONFIG_CHARGER_MANAGER is not set
+# CONFIG_BATTERY_MT6899_CHARGER is not set
 # CONFIG_HWMON is not set
 # HWMON_*/sensor/fan estrangeiro OFF (lane1898): default y
 # (HWMON/THERMAL_HWMON), select (HWMON_VID) e default arm64
