@@ -120,6 +120,7 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/clk/mediatek/clk-mt6899-mmsys.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899.h \
+	drivers/pinctrl/mediatek/pinctrl-mt6899-iocfg.h \
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.c \
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.h \
 	include/dt-bindings/clock/mt6899-clk.h \
