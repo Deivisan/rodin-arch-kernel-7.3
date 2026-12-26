@@ -1,0 +1,8 @@
+{
+ "esperado": "FAIL",
+ "mutacao": {
+  "op": "set",
+  "caminho": "contrato.interfaces.0.presente_73",
+  "valor": true
+ }
+}

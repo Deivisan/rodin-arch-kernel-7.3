@@ -1,0 +1,66 @@
+{
+ "authorizes_evdev_write": false,
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "authorizes_sysfs_write": false,
+ "authorizes_vibrator_write": false,
+ "chip": {
+  "atuador": null,
+  "barramento": null,
+  "endereco": null,
+  "nome": null,
+  "status": "desconhecido_null_honesto",
+  "vendor": null
+ },
+ "efeito_modelo": {
+  "exemplos": [
+   {
+    "amplitude": 0,
+    "duracao_ms": 0,
+    "repeticoes": 1
+   },
+   {
+    "amplitude": 0.25,
+    "duracao_ms": 50,
+    "repeticoes": 1
+   },
+   {
+    "amplitude": 0.5,
+    "duracao_ms": 200,
+    "repeticoes": 1
+   }
+  ],
+  "provado_73": false,
+  "tipo": "hipotetico"
+ },
+ "flashable": false,
+ "interfaces": [
+  {
+   "escrita_autorizada": false,
+   "id": "input_force_feedback",
+   "leitura_provada_73": false,
+   "presente_73": null
+  },
+  {
+   "escrita_autorizada": false,
+   "id": "led_class_vibrator",
+   "leitura_provada_73": false,
+   "presente_73": null
+  }
+ ],
+ "kernel": "7.3",
+ "lane": "w9-73-haptics9",
+ "limites_quarentena": {
+  "amplitude_normalizada_max": 0.5,
+  "duracao_ms_max": 200,
+  "duracao_ms_min": 1,
+  "duty_cycle_max": 0.25,
+  "fonte": "politica_offline_lane",
+  "natureza": "quarentena_politica_nao_datasheet",
+  "provado_73": false,
+  "repeticoes_max": 1
+ },
+ "prova_hw": 0,
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_HAPTICS9_VIBRATOR_HW"
+}

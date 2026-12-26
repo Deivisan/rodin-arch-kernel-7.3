@@ -1,0 +1,8 @@
+{
+ "esperado": "FAIL",
+ "mutacao": {
+  "op": "set",
+  "caminho": "contrato.authorizes_evdev_write",
+  "valor": true
+ }
+}

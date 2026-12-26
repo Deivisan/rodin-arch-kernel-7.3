@@ -1,0 +1,8 @@
+{
+ "esperado": "FAIL",
+ "mutacao": {
+  "op": "set",
+  "caminho": "contrato.chip.barramento",
+  "valor": "i2c"
+ }
+}

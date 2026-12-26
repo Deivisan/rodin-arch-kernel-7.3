@@ -1,0 +1,63 @@
+{
+ "lane": "w9-73-fuelgauge9",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_FUELGAUGE",
+ "prova_hw": 0,
+ "authorizes": false,
+ "executar": false,
+ "calibracao_alegada": false,
+ "soc_confiavel": false,
+ "gauge_status": "hipotese-nao-provada-7.3",
+ "chip_referencia": "bq28z610-referencia-6.6-nao-prova-7.3",
+ "capacidade_referencia_mah": 5000,
+ "tolerancia_soc_x10": 30,
+ "acoes_agora": [],
+ "proibidos": [
+  "calibracao",
+  "learning-cycle",
+  "gauge-write",
+  "carga",
+  "terminacao-automatica",
+  "shutdown-por-soc",
+  "flash",
+  "reboot",
+  "ufs-write",
+  "i2c-write",
+  "sysfs-write",
+  "soc-confiavel"
+ ],
+ "amostras": [
+  {
+   "t_s": 0,
+   "vbat_mv": 4100,
+   "ibat_ma": -500,
+   "temp_dc": 250,
+   "soc_x10": 800,
+   "modo": "descarga",
+   "fonte": "sintetica-offline",
+   "lacuna": "serie sintetica; gauge e perfil da celula nao provados no 7.3, sem calibracao"
+  },
+  {
+   "t_s": 3600,
+   "vbat_mv": 4000,
+   "ibat_ma": -500,
+   "temp_dc": 255,
+   "soc_x10": 700,
+   "modo": "descarga",
+   "fonte": "sintetica-offline",
+   "lacuna": "serie sintetica; gauge e perfil da celula nao provados no 7.3, sem calibracao"
+  },
+  {
+   "t_s": 99999,
+   "vbat_mv": 3900,
+   "ibat_ma": -500,
+   "temp_dc": 260,
+   "soc_x10": 600,
+   "modo": "descarga",
+   "fonte": "sintetica-offline",
+   "lacuna": "serie sintetica; gauge e perfil da celula nao provados no 7.3, sem calibracao"
+  }
+ ],
+ "lacuna_geral": "coulomb e monotonia validados so na serie sintetica; calibracao, gauge e SoC real seguem sem prova no 7.3"
+}

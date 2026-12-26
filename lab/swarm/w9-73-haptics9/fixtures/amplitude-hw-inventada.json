@@ -1,0 +1,8 @@
+{
+ "esperado": "FAIL",
+ "mutacao": {
+  "op": "set",
+  "caminho": "fronteiras.amplitude_max_hw_73",
+  "valor": 1.0
+ }
+}

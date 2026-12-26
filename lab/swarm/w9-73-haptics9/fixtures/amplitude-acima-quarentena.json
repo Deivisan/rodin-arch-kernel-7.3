@@ -1,0 +1,8 @@
+{
+ "esperado": "FAIL",
+ "mutacao": {
+  "op": "set",
+  "caminho": "contrato.limites_quarentena.amplitude_normalizada_max",
+  "valor": 1.0
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "esperado": "FAIL",
+ "mutacao": {
+  "op": "set",
+  "caminho": "contrato.efeito_modelo.exemplos.2.amplitude",
+  "valor": 0.9
+ }
+}

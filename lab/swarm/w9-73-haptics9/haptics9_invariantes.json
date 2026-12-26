@@ -1,0 +1,99 @@
+{
+ "lane": "w9-73-haptics9",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_HAPTICS9_VIBRATOR_HW",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "authorizes_vibrator_write": false,
+ "authorizes_sysfs_write": false,
+ "authorizes_evdev_write": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "invariantes": [
+  {
+   "id": "zero_e_off",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "amplitude_clamp_quarentena",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "duracao_teto_quarentena",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "sem_repeticao_infinita",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "ff_upload_vs_playback_separados",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "led_vibrator_activate_duration_separados",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "chip_identificado_antes_escrita",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "atuador_erm_vs_lra",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "frequencia_ressonancia_lra",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "corrente_e_thermal_derating",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "suspend_cancela_efeito",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "requested_vs_actual",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "permissao_evdev_sysfs",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  },
+  {
+   "id": "waveform_ram_vs_rtp",
+   "status": "nao_provado_73",
+   "fecha_gate": false,
+   "evidencia": null
+  }
+ ]
+}

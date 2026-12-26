@@ -1,0 +1,54 @@
+{
+ "lane": "w9-73-haptics9",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_HAPTICS9_VIBRATOR_HW",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "authorizes_vibrator_write": false,
+ "authorizes_sysfs_write": false,
+ "authorizes_evdev_write": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "fronteiras": [
+  {
+   "id": "input_ff_evdev",
+   "dono_73": "desconhecido",
+   "escrita_autorizada": false,
+   "leitura_provada_73": false
+  },
+  {
+   "id": "led_class_vibrator",
+   "dono_73": "desconhecido",
+   "escrita_autorizada": false,
+   "leitura_provada_73": false
+  },
+  {
+   "id": "pmic_vibra",
+   "dono_73": "desconhecido",
+   "escrita_autorizada": false,
+   "leitura_provada_73": false
+  },
+  {
+   "id": "i2c_haptic_driver",
+   "dono_73": "desconhecido",
+   "escrita_autorizada": false,
+   "leitura_provada_73": false
+  },
+  {
+   "id": "audio_haptics_sincronia",
+   "dono_73": "desconhecido",
+   "escrita_autorizada": false,
+   "leitura_provada_73": false
+  },
+  {
+   "id": "userspace_hal_vibrator",
+   "dono_73": "desconhecido",
+   "escrita_autorizada": false,
+   "leitura_provada_73": false
+  }
+ ],
+ "chip_73": null,
+ "amplitude_max_hw_73": null,
+ "duracao_max_hw_73": null
+}

@@ -1,0 +1,8 @@
+{
+ "esperado": "FAIL",
+ "mutacao": {
+  "op": "set",
+  "caminho": "contrato.limites_quarentena.duracao_ms_max",
+  "valor": 5000
+ }
+}

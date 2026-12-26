@@ -1,0 +1,9 @@
+{
+ "esperado": "FAIL",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "fronteiras.fronteiras",
+  "campo": "id",
+  "valor": "pmic_vibra"
+ }
+}

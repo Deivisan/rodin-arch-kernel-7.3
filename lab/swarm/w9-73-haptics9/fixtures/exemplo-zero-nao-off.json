@@ -1,0 +1,8 @@
+{
+ "esperado": "FAIL",
+ "mutacao": {
+  "op": "set",
+  "caminho": "contrato.efeito_modelo.exemplos.0.duracao_ms",
+  "valor": 50
+ }
+}

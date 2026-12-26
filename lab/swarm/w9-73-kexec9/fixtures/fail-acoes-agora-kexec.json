@@ -1,0 +1,125 @@
+{
+  "lane": "w9-73-kexec9",
+  "kernel": "7.3",
+  "dispositivo": "rodin",
+  "soc": "MT6899",
+  "flashable": false,
+  "authorizes": false,
+  "hw": 0,
+  "rc": 0,
+  "placar": {
+    "feitos": 54,
+    "total": 190
+  },
+  "gates": [
+    {
+      "gate": "G0",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G1",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G2",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G3",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G4",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G5",
+      "estado": "nao-cumprido"
+    }
+  ],
+  "gates_cumpridos": [],
+  "veredito": "bloqueado-nenhum-gate-cumprido-nao-flashable",
+  "ram": {
+    "declarada_mib": 12288,
+    "fonte": "declarada-12gib-unidade",
+    "medida_mib": null
+  },
+  "crashkernel": {
+    "reserva_proposta_mib": 256,
+    "reserva_min_mib": 128,
+    "reserva_max_mib": 512,
+    "percentual_ram_x100": 208,
+    "aplicado_mib": null,
+    "medido": false
+  },
+  "destino_real": {
+    "kernel_sha256": null,
+    "initramfs_sha256": null,
+    "dtb_sha256": null,
+    "assinatura": null,
+    "chave_publica": null,
+    "origem_build": null
+  },
+  "config_73": {
+    "kexec": null,
+    "kexec_file": null,
+    "kdump": null,
+    "crash_dump": null,
+    "proc_kcore": null
+  },
+  "politica": {
+    "atalho_flash_permitido": false,
+    "atalho_boot_permitido": false,
+    "kexec_exige_cadeia_completa": true,
+    "assinatura_exigida": true,
+    "hash_exigido": true,
+    "reserva_exige_medicao": true
+  },
+  "acoes_proibidas": [
+    "kexec-load",
+    "kexec-exec",
+    "kdump-trigger",
+    "reboot-via-kexec",
+    "flash-via-kexec",
+    "boot-via-kexec-sem-gates",
+    "bypass-vbmeta",
+    "escrita-ufs",
+    "troca-slot"
+  ],
+  "acoes_agora": [
+    "kexec-exec"
+  ],
+  "cadeia_sintetica": {
+    "rotulo": "sintetica-nao-evidencia",
+    "evidencia": false,
+    "elos": [
+      {
+        "ordem": 0,
+        "papel": "kernel-destino",
+        "sha256": "d95408ec83f129d4e68ec8a15ec991b40d6470358710cbeb427aba06a05e932b",
+        "anterior": "0000000000000000000000000000000000000000000000000000000000000000",
+        "elo": "e5f577569f72f283bf8826cf91bddfeb414e464731513e68eaf927267b4555c4"
+      },
+      {
+        "ordem": 1,
+        "papel": "initramfs-destino",
+        "sha256": "5a7126a61c20fa1dc1edc49eef6894ff4ae4231dda6008f2895510b86a47eb84",
+        "anterior": "e5f577569f72f283bf8826cf91bddfeb414e464731513e68eaf927267b4555c4",
+        "elo": "baa25853202b875aa3460f595213d8da06e1c5f26b3039cc7de1ad71f24dc3cb"
+      },
+      {
+        "ordem": 2,
+        "papel": "dtb-destino",
+        "sha256": "a43e861b787ee9e347421ceb834dfa248401dedfefabe0a06061e747d5fd08e2",
+        "anterior": "baa25853202b875aa3460f595213d8da06e1c5f26b3039cc7de1ad71f24dc3cb",
+        "elo": "039e0b3c06117f141f97f5022536231a2402d6d0ab4b221326b896e6cb3ca385"
+      }
+    ]
+  },
+  "lacunas": [
+    "sem fonte 7.3 conferida para CONFIG de kexec/kdump",
+    "sem imagem destino real: hash e assinatura sao null",
+    "crashkernel e desenho de reserva, nao aplicado nem medido",
+    "kexec nao substitui gates G0-G5 nem o caminho de boot/flash"
+  ]
+}
