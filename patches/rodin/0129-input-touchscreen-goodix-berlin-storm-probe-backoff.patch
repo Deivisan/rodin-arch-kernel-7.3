@@ -38,7 +38,7 @@ Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
 diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touchscreen/goodix_berlin_core.c
 --- a/drivers/input/touchscreen/goodix_berlin_core.c
 +++ b/drivers/input/touchscreen/goodix_berlin_core.c
-@@ -14,23 +14,30 @@
+@@ -62,23 +62,30 @@
   * events, or GOODIX_BERLIN_STORM_WINDOW_MAX invalid events in
   * one window, disables the IRQ and rearms it after an
   * exponential backoff (with a reset pulse when available).
@@ -79,8 +79,8 @@ diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touc
 +#define GOODIX_BERLIN_STORM_EPISODES_SAT	7
  
  #define GOODIX_BERLIN_POINT_TYPE_MASK		GENMASK(3, 0)
- 
-@@ -52,7 +59,6 @@
+ #define GOODIX_BERLIN_POINT_TYPE_STYLUS_HOVER	1
+@@ -220,7 +227,6 @@ struct goodix_berlin_core {
  	unsigned int storm_invalid_consecutive;
  	unsigned int storm_episodes;
  	bool storm_irq_disabled;
@@ -88,7 +88,7 @@ diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touc
  	bool suspended;
  };
  
-@@ -103,7 +109,7 @@
+@@ -612,7 +618,7 @@ static void goodix_berlin_storm_rearm(struct work_struct *work)
  	 */
  
  	mutex_lock(&cd->storm_lock);
@@ -97,7 +97,7 @@ diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touc
  		mutex_unlock(&cd->storm_lock);
  		return;
  	}
-@@ -130,12 +136,12 @@
+@@ -639,12 +645,12 @@ static void goodix_berlin_storm_rearm(struct work_struct *work)
  static bool goodix_berlin_storm_invalid(struct goodix_berlin_core *cd,
  					const char *why)
  {
@@ -113,7 +113,7 @@ diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touc
  		mutex_unlock(&cd->storm_lock);
  		return true;
  	}
-@@ -151,12 +157,22 @@
+@@ -660,12 +666,22 @@ static bool goodix_berlin_storm_invalid(struct goodix_berlin_core *cd,
  	cd->storm_invalid_consecutive++;
  	cd->storm_window_invalid++;
  
@@ -140,7 +140,7 @@ diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touc
  		cd->storm_invalid_consecutive = 0;
  		cd->storm_window_invalid = 0;
  		cd->storm_window_start = jiffies;
-@@ -165,10 +181,9 @@
+@@ -674,10 +690,9 @@ static bool goodix_berlin_storm_invalid(struct goodix_berlin_core *cd,
  				   GOODIX_BERLIN_STORM_BACKOFF_MAX_MS,
  				   GOODIX_BERLIN_STORM_BACKOFF_MIN_MS <<
  				   min_t(unsigned int,
@@ -152,7 +152,7 @@ diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touc
  	mutex_unlock(&cd->storm_lock);
  
  	if (!trip)
-@@ -176,17 +191,12 @@
+@@ -685,17 +700,12 @@ static bool goodix_berlin_storm_invalid(struct goodix_berlin_core *cd,
  
  	/* Threaded handler: disable_irq() would wait for ourselves. */
  	disable_irq_nosync(cd->irq);
@@ -176,7 +176,7 @@ diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touc
  
  	return true;
  }
-@@ -201,8 +211,8 @@
+@@ -893,8 +903,8 @@ static int goodix_berlin_resume(struct device *dev)
  		return error;
  
  	/*
@@ -187,7 +187,7 @@ diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touc
  	 * Decide and enable under storm_lock, the same lock the
  	 * rearm work holds across its enable_irq(), so a rearm that
  	 * was scheduled before suspend cannot interleave here and
-@@ -213,9 +223,7 @@
+@@ -905,9 +915,7 @@ static int goodix_berlin_resume(struct device *dev)
  	 */
  	mutex_lock(&cd->storm_lock);
  	cd->suspended = false;
