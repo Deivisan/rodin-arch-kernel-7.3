@@ -38,9 +38,14 @@ unevaluatedProperties: false
 
 examples:
   - |
-    watchdog@1c00b000 {
-        compatible = "mediatek,mt6899-wdt", "mediatek,mt6589-wdt",
-                     "syscon", "simple-mfd";
-        reg = <0 0x1c00b000 0 0x100>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        watchdog@1c00b000 {
+            compatible = "mediatek,mt6899-wdt", "mediatek,mt6589-wdt",
+                         "syscon", "simple-mfd";
+            reg = <0 0x1c00b000 0 0x100>;
+            status = "disabled";
+        };
     };

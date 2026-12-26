@@ -30,12 +30,15 @@ properties:
     maxItems: 1
 
   spi-max-frequency:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 8000000
 
   netlink-event:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 29
 
   power-type:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
 
   status:

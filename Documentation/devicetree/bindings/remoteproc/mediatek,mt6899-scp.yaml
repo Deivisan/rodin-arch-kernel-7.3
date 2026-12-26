@@ -50,12 +50,15 @@ properties:
       - const: mbox4
 
   mediatek,core-nums:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
 
   mediatek,twohart:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
 
   mediatek,mbox-count:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 5
 
   status:

@@ -20,30 +20,43 @@ properties:
     const: rodin,charger-onda5-disabled
 
   rodin,charge-enable:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,input-current-limit-microamp:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,charge-current-microamp:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,charge-voltage-microvolt:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,precharge-current-microamp:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,termination-current-microamp:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,pd-enable:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,pps-enable:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,otg-enable:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,jeita-enable:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,authorizes-load:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,authorizes-flash:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,prova-hw:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
 
   status:

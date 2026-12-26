@@ -13,17 +13,17 @@ de lá e reprova divergência).
    Ferramenta ausente = FAIL, nunca skip. Bump = commit próprio
    re-rodando mutantes.
 3. Árvore pinada limpa + overlay (`dt-binding-upstream.py overlay`):
-   os 60 bindings de `dt-binding-expected.txt` (conjunto exato em
+   os 59 bindings de `dt-binding-expected.txt` (conjunto exato em
    disco), defconfig, `mt6899*.dts*`, headers `dt-bindings`
    (clock/pinctrl) e linha do DTB no Makefile mediatek. Colisão com
    arquivo upstream diferente = FAIL (idêntico é registrado).
-4. Checkers diretos fail-closed nos 60: `dt-doc-validate`,
+4. Checkers diretos fail-closed nos 59: `dt-doc-validate`,
    `yamllint` (config upstream) e `dt-check-style`.
-5. `make ARCH=arm64 dt_binding_check DT_SCHEMA_FILES=<60>` +
+5. `make ARCH=arm64 dt_binding_check DT_SCHEMA_FILES=<59>` +
    stamps obrigatórios (`.dt-binding.checked`, `.yamllint.checked`,
    `.dt-style.checked`) + contagem exata de `*.example.dtb` +
    `dt-validate` direto nos examples.
-6. `make CHECK_DTBS=y DT_SCHEMA_FILES=<60> mediatek/mt6899-rodin.dtb`
+6. `make CHECK_DTBS=y DT_SCHEMA_FILES=<59> mediatek/mt6899-rodin.dtb`
    (só o DTB rodin) + `dt-validate` direto no DTB.
 7. Baseline ratchet (`dt-binding-baseline.txt`): violações
    dt-validate de examples+DTB comparadas como conjunto exato —
@@ -89,7 +89,7 @@ de lá e reprova divergência).
   impede inflar o verde. Ampliar escopo = lane própria com
   baseline nova medida, nunca apagar linha para passar.
 
-## Integracao fase B sobre 251dd3b (60 bindings, dedupe ondas34)
+## Integracao fase B sobre 251dd3b (59 bindings, dedupe ondas34)
 
 Lanes conectividade/display/inventario/plataforma/providers/upstream
 rebaseadas sobre as ondas34 (43 bindings) sem duplicar schema:
@@ -105,5 +105,5 @@ upstream, sem copia local); providers sem o gpio (filho do
 pinctrl ondas34). Ratchet compatibles regenerado: 117 em 1a
 posicao, 88 casados, 29 sem schema local (9 upstream + 6
 generico + 14 rodin-novo). Baseline/warnings upstream
-regenerados sobre o conjunto de 60 no CI. HW=0, NAO-FLASHABLE,
+regenerados sobre o conjunto de 59 no CI. HW=0, NAO-FLASHABLE,
 sem credito de celula ate re-auditoria.

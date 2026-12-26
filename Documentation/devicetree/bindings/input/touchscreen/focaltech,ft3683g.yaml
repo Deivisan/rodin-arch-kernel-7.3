@@ -30,6 +30,7 @@ properties:
     const: focaltech,ft3683g
 
   reg:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
     description: SPI chip-select; CS0 is the only rodin touch CS.
 
@@ -41,9 +42,11 @@ properties:
     const: iovdd_focal
 
   focaltech,max-touch-number:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 10
 
   focaltech,super-resolution-factors:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 100
 
   focaltech,display-coords:
@@ -76,15 +79,19 @@ properties:
     enum: [0, 1]
 
   focaltech,fod-lx:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 505
 
   focaltech,fod-ly:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 2339
 
   focaltech,fod-x-size:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 210
 
   focaltech,fod-y-size:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 210
 
   status:

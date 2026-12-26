@@ -71,10 +71,10 @@ class RatchetTest(unittest.TestCase):
     def test_baseline_real_categorias(self):
         cats = [ln.split("\t")[1] for ln in BASELINE.read_text().splitlines()
                 if ln and not ln.startswith("#")]
-        self.assertEqual(len(cats), 29)
+        self.assertEqual(len(cats), 31)
         self.assertEqual(cats.count("upstream"), 9)
         self.assertEqual(cats.count("generico"), 6)
-        self.assertEqual(cats.count("rodin-novo"), 14)
+        self.assertEqual(cats.count("rodin-novo"), 16)
 
 
 if __name__ == "__main__":

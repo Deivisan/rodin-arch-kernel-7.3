@@ -73,19 +73,24 @@ unevaluatedProperties: false
 
 examples:
   - |
-    spmi: spmi@1cc04000 {
-        compatible = "mediatek,mt6899-spmi";
-        reg = <0 0x1cc04000 0 0x0008ff>,
-              <0 0x1cc01000 0 0x000100>,
-              <0 0x1c020000 0 0x0008ff>,
-              <0 0x1cc01800 0 0x000100>,
-              <0 0x1c014000 0 0x0008ff>,
-              <0 0x1cc08000 0 0x000100>;
-        reg-names = "pmif", "spmimst", "pmif-m2",
-                    "spmimst-m2", "pmif-p", "spmimst-p";
+    soc {
         #address-cells = <2>;
-        #size-cells = <0>;
-        interrupt-controller;
-        #interrupt-cells = <3>;
-        status = "disabled";
+        #size-cells = <2>;
+
+        spmi: spmi@1cc04000 {
+            compatible = "mediatek,mt6899-spmi";
+            reg = <0 0x1cc04000 0 0x0008ff>,
+                  <0 0x1cc01000 0 0x000100>,
+                  <0 0x1c020000 0 0x0008ff>,
+                  <0 0x1cc01800 0 0x000100>,
+                  <0 0x1c014000 0 0x0008ff>,
+                  <0 0x1cc08000 0 0x000100>;
+            reg-names = "pmif", "spmimst", "pmif-m2",
+                        "spmimst-m2", "pmif-p", "spmimst-p";
+            #address-cells = <2>;
+            #size-cells = <0>;
+            interrupt-controller;
+            #interrupt-cells = <3>;
+            status = "disabled";
+        };
     };

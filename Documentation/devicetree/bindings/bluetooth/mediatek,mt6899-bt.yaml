@@ -52,12 +52,17 @@ unevaluatedProperties: false
 
 examples:
   - |
-    bt: bt@18800000 {
-        compatible = "mediatek,bt";
-        reg = <0 0x18800000 0 0x1000>, <0 0x18000000 0 0x1000>,
-              <0 0x18001000 0 0x1000>, <0 0x18051000 0 0x1000>,
-              <0 0x18060000 0 0x1000>, <0 0x18812000 0 0x1000>,
-              <0 0x10001000 0 0x1000>;
-        interrupts = <0 431 4>, <0 441 4>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        bt: bt@18800000 {
+            compatible = "mediatek,bt";
+            reg = <0 0x18800000 0 0x1000>, <0 0x18000000 0 0x1000>,
+                  <0 0x18001000 0 0x1000>, <0 0x18051000 0 0x1000>,
+                  <0 0x18060000 0 0x1000>, <0 0x18812000 0 0x1000>,
+                  <0 0x10001000 0 0x1000>;
+            interrupts = <0 431 4>, <0 441 4>;
+            status = "disabled";
+        };
     };

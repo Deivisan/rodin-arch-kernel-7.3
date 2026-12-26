@@ -26,30 +26,38 @@ properties:
     const: xiaomi,touch-spi
 
   reg:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
 
   spi-max-frequency:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 15000000
 
   goodix,iovdd-name:
     const: iovdd
 
   goodix,irq-flags:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 2
 
   goodix,panel-max-x:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 121999
 
   goodix,panel-max-y:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 271199
 
   goodix,super-resolution-factor:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 100
 
   goodix,panel-max-w:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 255
 
   goodix,panel-max-p:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 4096
 
   goodix,firmware-name:
@@ -66,9 +74,11 @@ properties:
     const: iovdd_focal
 
   focaltech,max-touch-number:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 10
 
   focaltech,super-resolution-factors:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 100
 
   focaltech,display-coords:
@@ -88,18 +98,23 @@ properties:
     maxItems: 12
 
   focaltech,support-fod:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
 
   focaltech,fod-lx:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 505
 
   focaltech,fod-ly:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 2339
 
   focaltech,fod-x-size:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 210
 
   focaltech,fod-y-size:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 210
 
   status:

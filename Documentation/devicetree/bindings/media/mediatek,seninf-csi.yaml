@@ -36,8 +36,13 @@ unevaluatedProperties: false
 
 examples:
   - |
-    seninf-csi@11c00000 {
-        compatible = "mediatek,seninf-csi";
-        reg = <0 0x11c00000 0 0xf00>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        seninf-csi@11c00000 {
+            compatible = "mediatek,seninf-csi";
+            reg = <0 0x11c00000 0 0xf00>;
+            status = "disabled";
+        };
     };

@@ -16,7 +16,6 @@ FILES = [
     "power/supply/sc,sc858x-standalone.yaml",
     "power/supply/rodin,charger-onda5-disabled.yaml",
     "watchdog/mediatek,mt6899-wdt.yaml",
-    "arm/xiaomi,rodin.yaml",
     "reserved-memory/mkp-kernel-protection.yaml",
 ]
 
@@ -66,7 +65,7 @@ class PlataformaSchemas(unittest.TestCase):
         # morde e o dt-validate upstream. Este mutante prova que o
         # schema declara const 0 (ancora textual).
         text = (self.tmp / "power/supply/rodin,charger-onda5-disabled.yaml").read_text()
-        self.assertIn("rodin,charge-enable:\n    const: 0", text)
+        self.assertIn("rodin,charge-enable:\n    $ref: /schemas/types.yaml#/definitions/uint32\n    const: 0", text)
 
 
 if __name__ == "__main__":

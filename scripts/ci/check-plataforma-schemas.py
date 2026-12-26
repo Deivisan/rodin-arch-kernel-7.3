@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """dt-binding fase B (cluster plataforma): schemas disabled-only.
 
-NAO-FLASHABLE, HW=0. Os 7 schemas novos (mmc, charge pumps,
-charger-onda5, wdt, raiz xiaomi,rodin, mkp) sao fail-closed:
+NAO-FLASHABLE, HW=0. Os 6 schemas novos (mmc, charge pumps,
+charger-onda5, wdt, mkp) sao fail-closed:
 unevaluatedProperties:false, status const disabled + required
 (exceto raiz, sem status), examples disabled sem okay,
 compatibles exatos. Dedupe fase B: xsphy/mt6375/mt6375-chg/
@@ -26,11 +26,10 @@ SCHEMAS = {
     "watchdog/mediatek,mt6899-wdt.yaml": {
         "mediatek,mt6899-wdt", "mediatek,mt6589-wdt", "syscon",
         "simple-mfd"},
-    "arm/xiaomi,rodin.yaml": {"xiaomi,rodin", "mediatek,mt6899"},
     "reserved-memory/mkp-kernel-protection.yaml":
         {"mkp-kernel-protection"},
 }
-SEM_STATUS = {"arm/xiaomi,rodin.yaml"}
+SEM_STATUS = set()  # raiz xiaomi,rodin: dono fallback upstream
 
 
 def compat_set(schema):

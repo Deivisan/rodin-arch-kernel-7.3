@@ -58,14 +58,19 @@ unevaluatedProperties: false
 
 examples:
   - |
-    camisp@1a000000 {
-        compatible = "mediatek,mt6899-camisp";
-        reg = <0 0x1a000000 0 0x1000>,
-              <0 0x1a430000 0 0x1000>,
-              <0 0x1a440000 0 0x1000>,
-              <0 0x1a0a0000 0 0x800>;
-        reg-names = "base", "adlwr", "adlrd", "qof_base";
-        interrupts = <0 372 4>, <0 373 4>, <0 379 4>;
-        interrupt-names = "adlrd_rdone", "adlrd", "qoftop";
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        camisp@1a000000 {
+            compatible = "mediatek,mt6899-camisp";
+            reg = <0 0x1a000000 0 0x1000>,
+                  <0 0x1a430000 0 0x1000>,
+                  <0 0x1a440000 0 0x1000>,
+                  <0 0x1a0a0000 0 0x800>;
+            reg-names = "base", "adlwr", "adlrd", "qof_base";
+            interrupts = <0 372 4>, <0 373 4>, <0 379 4>;
+            interrupt-names = "adlrd_rdone", "adlrd", "qoftop";
+            status = "disabled";
+        };
     };

@@ -35,6 +35,7 @@ properties:
       - const: qof_base
 
   mediatek,cam-id:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
 
   interrupts:
@@ -55,16 +56,21 @@ unevaluatedProperties: false
 
 examples:
   - |
-    cam-raw-a@1a800000 {
-        compatible = "mediatek,cam-raw";
-        reg = <0 0x1a800000 0 0x8000>,
-              <0 0x1a808000 0 0x8000>,
-              <0 0x1a810000 0 0x8000>,
-              <0 0x1a818000 0 0x8000>,
-              <0 0x1a0b0000 0 0x400>;
-        reg-names = "base", "inner_base", "dmatop_base",
-                    "inner_dmatop_base", "qof_base";
-        mediatek,cam-id = <0>;
-        interrupts = <0 353 4>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        cam-raw-a@1a800000 {
+            compatible = "mediatek,cam-raw";
+            reg = <0 0x1a800000 0 0x8000>,
+                  <0 0x1a808000 0 0x8000>,
+                  <0 0x1a810000 0 0x8000>,
+                  <0 0x1a818000 0 0x8000>,
+                  <0 0x1a0b0000 0 0x400>;
+            reg-names = "base", "inner_base", "dmatop_base",
+                        "inner_dmatop_base", "qof_base";
+            mediatek,cam-id = <0>;
+            interrupts = <0 353 4>;
+            status = "disabled";
+        };
     };

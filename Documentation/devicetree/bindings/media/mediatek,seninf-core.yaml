@@ -77,22 +77,27 @@ unevaluatedProperties: false
 
 examples:
   - |
-    seninf-top@1a300000 {
-        compatible = "mediatek,seninf-core";
+    soc {
         #address-cells = <2>;
         #size-cells = <2>;
-        ranges;
-        reg = <0 0x1a300000 0 0x1000>,
-              <0 0x1a301000 0 0x1000>,
-              <0 0x1a302000 0 0x1000>,
-              <0 0x11c00f00 0 0x0100>,
-              <0 0x11c10f00 0 0x0100>;
-        reg-names = "seninf-top", "seninf-async-top",
-                    "seninf-tm", "csi-top-0", "csi-top-1";
-        interrupts = <0 400 4>, <0 401 4>, <0 402 4>,
-                     <0 403 4>, <0 404 4>;
-        interrupt-names = "seninf-top-irq", "seninf-dev0-irq",
-                          "seninf-dev1-irq", "seninf-dev2-irq",
-                          "seninf-dev3-irq";
-        status = "disabled";
+
+        seninf-top@1a300000 {
+            compatible = "mediatek,seninf-core";
+            #address-cells = <2>;
+            #size-cells = <2>;
+            ranges;
+            reg = <0 0x1a300000 0 0x1000>,
+                  <0 0x1a301000 0 0x1000>,
+                  <0 0x1a302000 0 0x1000>,
+                  <0 0x11c00f00 0 0x0100>,
+                  <0 0x11c10f00 0 0x0100>;
+            reg-names = "seninf-top", "seninf-async-top",
+                        "seninf-tm", "csi-top-0", "csi-top-1";
+            interrupts = <0 400 4>, <0 401 4>, <0 402 4>,
+                         <0 403 4>, <0 404 4>;
+            interrupt-names = "seninf-top-irq", "seninf-dev0-irq",
+                              "seninf-dev1-irq", "seninf-dev2-irq",
+                              "seninf-dev3-irq";
+            status = "disabled";
+        };
     };

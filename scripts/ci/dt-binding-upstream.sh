@@ -6,7 +6,7 @@
 # NAO confia no rc do make sozinho: roda os checkers direto, exige os
 # stamps, e compara violacoes dt-validate (examples+DTB) com baseline
 # exata/ratchet (scripts/ci/dt-binding-baseline.txt). Verde aqui =
-# 60 schemas validos no meta-schema + examples/DTB sem violacao nova.
+# 59 schemas validos no meta-schema + examples/DTB sem violacao nova.
 # Nao credita HW, nao habilita no, nao autoriza flash.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

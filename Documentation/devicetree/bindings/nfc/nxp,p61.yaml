@@ -25,9 +25,11 @@ properties:
     maxItems: 1
 
   nxp,nfcc:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 3-0028
 
   spi-max-frequency:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 8000000
 
   status:

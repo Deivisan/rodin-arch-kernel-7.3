@@ -22,9 +22,9 @@ properties:
     $ref: /schemas/types.yaml#/definitions/uint64
 
   alloc-ranges:
-    $ref: /schemas/types.yaml#/definitions/uint64-array
-    minItems: 2
-    maxItems: 2
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 4
+    maxItems: 4
 
   status:
     const: disabled

@@ -78,11 +78,16 @@ unevaluatedProperties: false
 
 examples:
   - |
-    dsi@1420a000 {
-        compatible = "mediatek,mt6899-dsi";
-        reg = <0 0x1420a000 0 0x1000>;
-        interrupts = <0 488 4>;
-        #address-cells = <1>;
-        #size-cells = <0>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        dsi@1420a000 {
+            compatible = "mediatek,mt6899-dsi";
+            reg = <0 0x1420a000 0 0x1000>;
+            interrupts = <0 488 4>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "disabled";
+        };
     };

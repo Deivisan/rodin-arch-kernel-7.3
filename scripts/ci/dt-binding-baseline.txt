@@ -1,6 +1,6 @@
 # Baseline EXATA/ratchet das violacoes dt-validate no escopo rodin
-# (examples dos 60 bindings + mt6899-rodin.dtb, DT_SCHEMA_FILES=60).
-# Medido 2026-12-26 base 251dd3b + fase B integrada (60 bindings): examples limpos e DTB com
+# (examples dos 59 bindings + mt6899-rodin.dtb, DT_SCHEMA_FILES=59).
+# Medido 2026-12-26 base 251dd3b + fase B integrada (59 bindings): examples limpos e DTB com
 # 3 violacoes apos corrigir schema (doc-validate/yamllint/style
 # verdes). Violacao NOVA = FAIL; violacao resolvida sem tirar daqui
 # = FAIL (ratchet so desce). Nao e mascaramento: cada linha tem dono

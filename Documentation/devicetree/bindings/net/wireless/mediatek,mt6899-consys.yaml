@@ -87,7 +87,9 @@ properties:
   status:
     const: disabled
 
-  connfem:
+
+patternProperties:
+  "^connfem(@.*)?$":
     type: object
     properties:
       compatible:
@@ -113,8 +115,6 @@ properties:
       - compatible
       - status
     additionalProperties: false
-
-patternProperties:
   "^wifi@[0-9a-f]+$":
     type: object
     properties:
@@ -154,55 +154,60 @@ unevaluatedProperties: false
 
 examples:
   - |
-    consys: consys@18000000 {
-        compatible = "mediatek,mt6899-consys";
-        #thermal-sensor-cells = <0>;
-        reg = <0 0x18000000 0 0x480>, <0 0x10001000 0 0xf64>,
-              <0 0x10005000 0 0xa7c>, <0 0x11b50000 0 0xa04>,
-              <0 0x18001000 0 0x658>, <0 0x18003000 0 0x204>,
-              <0 0x1800e000 0 0x124>, <0 0x18011000 0 0x138>,
-              <0 0x18012000 0 0x98>, <0 0x18020000 0 0x4c>,
-              <0 0x18023000 0 0x1000>, <0 0x1803b000 0 0x18>,
-              <0 0x18040000 0 0x2c>, <0 0x18041000 0 0x164>,
-              <0 0x18042000 0 0x324>, <0 0x1804b000 0 0x414>,
-              <0 0x1804d000 0 0x41c>, <0 0x1804f000 0 0x148>,
-              <0 0x18053800 0 0x1000>, <0 0x18060000 0 0xbf8>,
-              <0 0x18070000 0 0x8004>, <0 0x1c001000 0 0xfb0>,
-              <0 0x1c00a000 0 0x51c>, <0 0x1803c000 0 0x34>,
-              <0 0x1803e000 0 0x34>;
-        emi-addr = <0>;
-        emi-size = <0x0c00000>;
-        ro-bt-emi-size = <0x2e0000>;
-        ro-gps-emi-size = <0x0a0000>;
-        ro-wifi-emi-size = <0x300000>;
-        ro-emi-size = <0x680000>;
-        rw-emi-size = <0x480000>;
-        emi-alignment = <0x100000>;
-        emi-max-addr = <0x90000000>;
-        ppb-emi-offset = <0x0089fff0>;
+    soc {
         #address-cells = <2>;
         #size-cells = <2>;
-        status = "disabled";
 
-        wifi: wifi@18000000 {
-            compatible = "mediatek,wifi";
-            reg = <0 0x18000000 0 0x700000>;
-            interrupts = <0 437 4>, <0 430 4>;
+        consys: consys@18000000 {
+            compatible = "mediatek,mt6899-consys";
+            #thermal-sensor-cells = <0>;
+            reg = <0 0x18000000 0 0x480>, <0 0x10001000 0 0xf64>,
+                  <0 0x10005000 0 0xa7c>, <0 0x11b50000 0 0xa04>,
+                  <0 0x18001000 0 0x658>, <0 0x18003000 0 0x204>,
+                  <0 0x1800e000 0 0x124>, <0 0x18011000 0 0x138>,
+                  <0 0x18012000 0 0x98>, <0 0x18020000 0 0x4c>,
+                  <0 0x18023000 0 0x1000>, <0 0x1803b000 0 0x18>,
+                  <0 0x18040000 0 0x2c>, <0 0x18041000 0 0x164>,
+                  <0 0x18042000 0 0x324>, <0 0x1804b000 0 0x414>,
+                  <0 0x1804d000 0 0x41c>, <0 0x1804f000 0 0x148>,
+                  <0 0x18053800 0 0x1000>, <0 0x18060000 0 0xbf8>,
+                  <0 0x18070000 0 0x8004>, <0 0x1c001000 0 0xfb0>,
+                  <0 0x1c00a000 0 0x51c>, <0 0x1803c000 0 0x34>,
+                  <0 0x1803e000 0 0x34>;
             emi-addr = <0>;
-            emi-size = <0x1400000>;
-            emi-alignment = <0x1000000>;
-            emi-max-addr = <0xc0000000>;
+            emi-size = <0x0c00000>;
+            ro-bt-emi-size = <0x2e0000>;
+            ro-gps-emi-size = <0x0a0000>;
+            ro-wifi-emi-size = <0x300000>;
+            ro-emi-size = <0x680000>;
+            rw-emi-size = <0x480000>;
+            emi-alignment = <0x100000>;
+            emi-max-addr = <0x90000000>;
+            ppb-emi-offset = <0x0089fff0>;
+            #address-cells = <2>;
+            #size-cells = <2>;
             status = "disabled";
-        };
 
-        connfem: connfem {
-            compatible = "mediatek,connfem";
-            status = "disabled";
-
-            nofem: nofem {
-                vid = <0>;
-                pid = <0>;
+            wifi: wifi@18000000 {
+                compatible = "mediatek,wifi";
+                reg = <0 0x18000000 0 0x700000>;
+                interrupts = <0 437 4>, <0 430 4>;
+                emi-addr = <0>;
+                emi-size = <0x1400000>;
+                emi-alignment = <0x1000000>;
+                emi-max-addr = <0xc0000000>;
                 status = "disabled";
+            };
+
+            connfem: connfem {
+                compatible = "mediatek,connfem";
+                status = "disabled";
+
+                nofem: nofem {
+                    vid = <0>;
+                    pid = <0>;
+                    status = "disabled";
+                };
             };
         };
     };

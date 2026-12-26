@@ -53,6 +53,7 @@ properties:
       - const: dma
 
   clock-div:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
     description:
       Vendor value on all four described buses; any other

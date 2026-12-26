@@ -51,9 +51,14 @@ unevaluatedProperties: false
 
 examples:
   - |
-    imp_iic_wrap_s_clk: syscon@11d03000 {
-        compatible = "mediatek,mt6899-imp_iic_wrap_s", "syscon";
-        reg = <0 0x11d03000 0 0x1000>;
-        #clock-cells = <1>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        imp_iic_wrap_s_clk: syscon@11d03000 {
+            compatible = "mediatek,mt6899-imp_iic_wrap_s", "syscon";
+            reg = <0 0x11d03000 0 0x1000>;
+            #clock-cells = <1>;
+            status = "disabled";
+        };
     };

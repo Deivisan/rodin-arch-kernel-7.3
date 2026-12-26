@@ -67,8 +67,8 @@ class CbndBindings(unittest.TestCase):
 
     def test_example_okay_fails(self):
         s = dict(SCHEMAS)
-        s[BT] = s[BT].replace('status = "disabled";\n    };',
-                              'status = "okay";\n    };')
+        s[BT] = s[BT].replace('status = "disabled";\n        };',
+                              'status = "okay";\n        };')
         self.assertTrue(run(schemas=s))
 
     def test_missing_schema_fails(self):

@@ -36,6 +36,7 @@ properties:
       - mipi_tx1_pll
 
   dispsys-sel-offset:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
     items:
       - const: 0x170
       - const: 0x174
@@ -56,12 +57,17 @@ unevaluatedProperties: false
 
 examples:
   - |
-    mipi-tx-config0@11e90000 {
-        compatible = "mediatek,mt6899-mipi-tx";
-        reg = <0 0x11e90000 0 0x1000>;
-        #clock-cells = <0>;
-        #phy-cells = <0>;
-        clock-output-names = "mipi_tx0_pll";
-        dispsys-sel-offset = <0x170 0x174>;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        mipi-tx-config0@11e90000 {
+            compatible = "mediatek,mt6899-mipi-tx";
+            reg = <0 0x11e90000 0 0x1000>;
+            #clock-cells = <0>;
+            #phy-cells = <0>;
+            clock-output-names = "mipi_tx0_pll";
+            dispsys-sel-offset = <0x170 0x174>;
+            status = "disabled";
+        };
     };

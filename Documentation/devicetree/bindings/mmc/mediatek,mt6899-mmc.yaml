@@ -75,13 +75,18 @@ unevaluatedProperties: false
 
 examples:
   - |
-    mmc@11240000 {
-        compatible = "mediatek,mt6899-mmc";
-        reg = <0 0x11240000 0 0x1000>, <0 0x11ec0000 0 0x1000>;
-        interrupts = <0 705 4>;
-        host-index = <1>;
-        bus-width = <4>;
-        max-frequency = <200000000>;
-        no-mmc;
-        status = "disabled";
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        mmc@11240000 {
+            compatible = "mediatek,mt6899-mmc";
+            reg = <0 0x11240000 0 0x1000>, <0 0x11ec0000 0 0x1000>;
+            interrupts = <0 705 4>;
+            host-index = <1>;
+            bus-width = <4>;
+            max-frequency = <200000000>;
+            no-mmc;
+            status = "disabled";
+        };
     };
