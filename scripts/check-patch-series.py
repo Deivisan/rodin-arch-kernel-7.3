@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Checker da serie de patches rodin: fail-closed, sem aplicar nada.
+
+Pega o defeito real de cce2bc1: dois 0123-*.patch no disco e
+0123/0124/0125 fora do arquivo `series` (que para em 0122), sem
+nenhum registro de que estao fora de proposito.
+
+Regras:
+  - todo *.patch casa ^NNNN-slug.patch e prefixo numerico e unico
+    (duplicado falha mesmo em quarentena);
+  - `series`: entradas existem, sem duplicar, contiguas de 0001;
+  - patch no disco fora da series SO se listado em QUARANTINE.txt
+    (formato: "NNNN-slug.patch  # motivo"), com numero > max(series)
+    (quarentena nao intercala na serie aplicada);
+  - entrada de quarentena/series sem arquivo no disco falha;
+  - Subject "[PATCH n/m]": n tem que ser o prefixo do arquivo;
+  - --require-sha: SHA256SUMS cobre a series e hashes conferem.
+
+Uso: check-patch-series.py patches/rodin [--require-sha]
+"""
+import argparse
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+PATCH_RE = re.compile(r"^(\d{4})-.+\.patch$")
+SUBJECT_RE = re.compile(r"^Subject: \[PATCH (\d+)/(\d+)\]", re.M)
+
+
+def read_list(path):
+    names = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            names.append(line)
+    return names
+
+
+def check(patchdir, require_sha=False):
+    errors, patchdir = [], Path(patchdir)
+    if not patchdir.is_dir():
+        return [f"diretorio inexistente: {patchdir}"]
+    on_disk = sorted(p.name for p in patchdir.glob("*.patch"))
+    if not on_disk:
+        return [f"nenhum .patch em {patchdir}"]
+    by_num = {}
+    for name in on_disk:
+        m = PATCH_RE.match(name)
+        if not m:
+            errors.append(f"nome fora do padrao NNNN-*.patch: {name}")
+            continue
+        by_num.setdefault(int(m.group(1)), []).append(name)
+    for num, names in sorted(by_num.items()):
+        if len(names) > 1:
+            errors.append(f"prefixo duplicado {num:04d}: {names}")
+    series_file = patchdir / "series"
+    if not series_file.is_file():
+        return errors + ["arquivo series ausente"]
+    series = read_list(series_file)
+    if len(series) != len(set(series)):
+        errors.append("series com entrada duplicada")
+    nums = []
+    for name in series:
+        m = PATCH_RE.match(name)
+        if not m:
+            errors.append(f"series: nome invalido {name}"); continue
+        nums.append(int(m.group(1)))
+        if name not in on_disk:
+            errors.append(f"series sem arquivo no disco: {name}")
+    if nums != list(range(1, len(nums) + 1)):
+        errors.append(f"series nao contigua de 0001: {nums[:3]}...{nums[-3:] if nums else []}")
+    quarantine = []
+    qfile = patchdir / "QUARANTINE.txt"
+    if qfile.is_file():
+        quarantine = read_list(qfile)
+    if set(series) & set(quarantine):
+        errors.append(f"patch na series E na quarentena: {sorted(set(series) & set(quarantine))}")
+    max_series = max(nums) if nums else 0
+    for name in quarantine:
+        m = PATCH_RE.match(name)
+        if not m:
+            errors.append(f"quarentena: nome invalido {name}"); continue
+        if name not in on_disk:
+            errors.append(f"quarentena sem arquivo no disco: {name}")
+        if int(m.group(1)) <= max_series:
+            errors.append(f"quarentena intercalada na serie (<= {max_series:04d}): {name}")
+    orphans = sorted(set(on_disk) - set(series) - set(quarantine))
+    for name in orphans:
+        errors.append(f"patch fora da series e sem quarentena: {name}")
+    for name in on_disk:
+        m = PATCH_RE.match(name)
+        if not m:
+            continue
+        head = (patchdir / name).read_bytes()[:4096].decode("utf-8", "replace")
+        sm = SUBJECT_RE.search(head)
+        if sm and int(sm.group(1)) != int(m.group(1)):
+            errors.append(f"{name}: Subject [PATCH {sm.group(1)}/{sm.group(2)}] "
+                          f"!= prefixo {m.group(1)}")
+    if require_sha:
+        sums_file = patchdir / "SHA256SUMS"
+        if not sums_file.is_file():
+            errors.append("--require-sha mas SHA256SUMS ausente")
+        else:
+            sums = {}
+            for line in sums_file.read_text(encoding="utf-8").splitlines():
+                parts = line.split()
+                if len(parts) == 2:
+                    sums[parts[1].lstrip("*")] = parts[0]
+            for name in series:
+                if name not in sums:
+                    errors.append(f"SHA256SUMS sem entrada da series: {name}")
+                elif (patchdir / name).is_file():
+                    digest = hashlib.sha256((patchdir / name).read_bytes()).hexdigest()
+                    if digest != sums[name]:
+                        errors.append(f"SHA256 diverge: {name}")
+    return errors
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("patchdir")
+    ap.add_argument("--require-sha", action="store_true")
+    args = ap.parse_args(argv)
+    errors = check(args.patchdir, args.require_sha)
+    if errors:
+        for e in errors:
+            print(f"FAIL: {e}", file=sys.stderr)
+        return 1
+    print(f"verify OK: serie contigua, sem duplicado/orfao em {args.patchdir}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

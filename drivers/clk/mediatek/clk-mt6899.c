@@ -28,10 +28,12 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#include <linux/spinlock.h>
 
 #include <dt-bindings/clock/mt6899-clk.h>
 
 #include "clk-mtk.h"
+#include "clk-mux.h"
 
 #define CLK_CFG_UPDATE		0x0004
 #define CLK_CFG_0		0x0010
@@ -84,6 +86,8 @@ static const char * const spi0_b_parents[] = {
 	"univpll_d6_d2",
 };
 
+static DEFINE_SPINLOCK(mt6899_clk_lock);
+
 static const struct mtk_mux top_muxes[] = {
 	/* CLK_CFG_0 */
 	MUX_CLR_SET_UPD(CLK_TOP_AXI_SEL, "axi_sel", axi_parents,
@@ -116,7 +120,6 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct clk_hw_onecell_data *clk_data;
-	void __iomem *base;
 	int r;
 
 	/*
@@ -137,9 +140,6 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 				     "fixed/divider clocks and HW-voter "
 				     "mainpll/univpll pending\n");
 
-	base = devm_platform_ioremap_resource(pdev, 0);
-	if (IS_ERR(base))
-		return PTR_ERR(base);
 
 	clk_data = mtk_alloc_clk_data(CLK_TOP_NR_CLK);
 	if (!clk_data)
@@ -153,7 +153,7 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 	 * would double-unregister. Only free the clk data.
 	 */
 	r = mtk_clk_register_muxes(dev, top_muxes, ARRAY_SIZE(top_muxes),
-				   base, &mtk_clk_mux_ops, clk_data);
+				   dev->of_node, &mt6899_clk_lock, clk_data);
 	if (r)
 		goto free_clk_data;
 

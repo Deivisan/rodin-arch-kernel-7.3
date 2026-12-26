@@ -1,0 +1,225 @@
+{
+ "authorizes_flash": false,
+ "candidate_pool": [
+  {
+   "count": 29,
+   "credit": 0,
+   "kind": "dts-dtsi-files"
+  },
+  {
+   "count": 13,
+   "credit": 0,
+   "kind": "driver-c-files"
+  },
+  {
+   "count": 127,
+   "credit": 0,
+   "kind": "patch-files"
+  },
+  {
+   "count": 22,
+   "credit": 0,
+   "kind": "config-fragments"
+  },
+  {
+   "count": 10,
+   "credit": 0,
+   "kind": "docs-real"
+  },
+  {
+   "count": 1,
+   "credit": 0,
+   "kind": "dts-node-okay-uart0"
+  }
+ ],
+ "claimed_verdict": "NAO-FLASHABLE",
+ "decomposed_cells": [
+  {
+   "cell_id": "boot-dt:uart0-okay",
+   "evidence": {
+    "rc": 1,
+    "ref": "docs/real/73-qemu-smoke-local.md",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "kind": "dtc",
+   "reaudit_lane": "w10-73-dt10",
+   "source_lane": "w9-73-dt9",
+   "subsystem": "boot-dt"
+  }
+ ],
+ "denominator": 190,
+ "device": "rodin",
+ "executes_hardware": false,
+ "flashable": false,
+ "forbidden_actions": [
+  "flash",
+  "reboot",
+  "ufs-write",
+  "gpt-write",
+  "dl0-playback"
+ ],
+ "gates": [
+  {
+   "id": "G0",
+   "status": "pass-offline"
+  },
+  {
+   "id": "G1",
+   "status": "pending"
+  },
+  {
+   "id": "G2",
+   "status": "pending"
+  },
+  {
+   "id": "G3",
+   "status": "pending"
+  },
+  {
+   "id": "G4",
+   "status": "pending"
+  },
+  {
+   "id": "G5",
+   "status": "blocked"
+  }
+ ],
+ "hw_numerator": 0,
+ "kernel_target": "7.3",
+ "lane": "lane07-placar-decomposicao",
+ "legacy_source": "preserved-7.3-staging-inventory-277-stagings",
+ "new_credit": 0,
+ "offline_numerator": 54,
+ "pct_x100": 2842,
+ "soc": "MT6899",
+ "subsystems": [
+  {
+   "decomposed": 1,
+   "denominator_cells": null,
+   "id": "boot-dt",
+   "status": "reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "clocks",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "pinctrl",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "iommu-smi",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "display",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "gpu",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "touch",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "audio",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "modem-ccci",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "wifi-bt",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "camera",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "sensores",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "termica-lvts",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "charger",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "usb",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "ufs",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "suspend",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "opp-cpufreq",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "nfc",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "fingerprint",
+   "status": "not-reaudited"
+  },
+  {
+   "decomposed": 0,
+   "denominator_cells": null,
+   "id": "gps-connsys",
+   "status": "not-reaudited"
+  }
+ ],
+ "unattributed_legacy": 53,
+ "unproved": 136
+}

@@ -20,8 +20,19 @@ OUT="${KERNEL_OUT:-$ROOT/.kernel-out}"
 DEFCONFIG="$ROOT/arch/arm64/configs/rodin_defconfig"
 DTS="$ROOT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 JOBS="${JOBS:-$(nproc)}"
-[ "$JOBS" -le 12 ] || JOBS=12 # teto deivihome/CI: nunca -j16+
-for tool in git python3 perl dtc readelf "${CROSS_COMPILE:-aarch64-linux-gnu-}gcc"; do
+# fail-closed: JOBS invalido e FAIL, nao clamp silencioso (abc/0/-1 passavam)
+case "$JOBS" in ''|*[!0-9]*) echo "FAIL JOBS nao-inteiro: '$JOBS'" >&2; exit 1;; esac
+if [ "$JOBS" -lt 1 ] || [ "$JOBS" -gt 12 ]; then
+	echo "FAIL JOBS fora de 1..12: $JOBS (teto deivihome/CI, nunca -j16+)" >&2; exit 1
+fi
+# TREE/OUT sao scratch destrutivo (checkout -f/clean abaixo): nunca ROOT/HOME//.
+for d in "$TREE" "$OUT"; do
+	case "$d" in /|"$ROOT"|"$HOME"|"$ROOT/"|"$HOME/")
+		echo "FAIL: TREE/OUT perigoso: $d" >&2; exit 1;; esac
+done
+# LLVM=1: defconfig pede CFI/UNWIND_PATCH_PAC_INTO_SCS (clang-only);
+# com GCC os simbolos sao descartados e a guarda reprova (build4).
+for tool in git python3 perl dtc readelf clang ld.lld llvm-objcopy; do
 	command -v "$tool" >/dev/null || { echo "FAIL preflight: $tool ausente" >&2; exit 1; }
 done
 grep -qxF "CONFIG_COMMON_CLK_MT6899=y" "$DEFCONFIG" || { echo "FAIL defconfig: COMMON_CLK_MT6899=y ausente (nao =m)" >&2; exit 1; }
@@ -37,11 +48,17 @@ if [ ! -e "$TREE/.git" ]; then # dir ou arquivo (worktree)
 	git -C "$TREE" init -q
 	git -C "$TREE" remote add origin "$KERNEL_URL"
 fi
-if [ "$(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo none)" != "$PIN" ]; then
+head_pin="$(git -C "$TREE" rev-parse HEAD 2>/dev/null)" || head_pin=none
+if [ "$head_pin" != "$PIN" ]; then
 	git -C "$TREE" fetch -q --depth 1 origin "$PIN"
-	git -C "$TREE" checkout -q -f FETCH_HEAD
 fi
+# Arvore suja de run anterior (overlay/injecoes/tamper) NAO pode ser
+# reusada so porque HEAD==PIN: reset tracked + remove untracked do
+# scratch, depois o overlay e reaplicado do zero.
+git -C "$TREE" checkout -q -f "$PIN"
+git -C "$TREE" clean -q -fdx
 test "$(git -C "$TREE" rev-parse HEAD)" = "$PIN"
+test -z "$(git -C "$TREE" status --porcelain)"
 echo "arvore pinada OK: $PIN"
 
 # Overlay dos arquivos reais deste repo sobre a arvore pinada.
@@ -51,10 +68,15 @@ cp "$DTS" "$TREE/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 # DTS consolidado inclui fragmentos mt6899*.dtsi (recursivo) e
 # dt-bindings/pinctrl/mt6899-pinfunc.h: sem copiar, dtb nao compila
 # na arvore pinada (includes nao existem upstream).
+ndtsi=0
 for f in "$ROOT"/arch/arm64/boot/dts/mediatek/mt6899*.dtsi; do
+	test -s "$f" || { echo "FAIL dtsi ausente/vazio: $f" >&2; exit 1; }
 	cp "$f" "$TREE/arch/arm64/boot/dts/mediatek/$(basename "$f")"
+	ndtsi=$((ndtsi + 1))
 done
+[ "$ndtsi" -ge 1 ] || { echo "FAIL: nenhum mt6899*.dtsi" >&2; exit 1; }
 mkdir -p "$TREE/include/dt-bindings/pinctrl"
+test -s "$ROOT/include/dt-bindings/pinctrl/mt6899-pinfunc.h"
 cp "$ROOT/include/dt-bindings/pinctrl/mt6899-pinfunc.h" \
 	"$TREE/include/dt-bindings/pinctrl/mt6899-pinfunc.h"
 # Drivers clk/pinctrl MT6899 deste repo + header de clock ids.
@@ -71,52 +93,16 @@ done
 # Kconfig/Makefile: injeta os fragmentos MT6899 na arvore pinada.
 # Idempotente e fail-closed: marcador ausente ou simbolo duplicado
 # derruba o build em vez de linkar pela metade.
-python3 - "$ROOT" "$TREE" <<'PYEOF'
-import pathlib, sys
-root, tree = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-def inject_kconfig(frag_rel, target_rel, symbol):
-    frag = (root / frag_rel).read_text()
-    # Fragmento tem cabecalho explicativo; o config comeca no simbolo.
-    body = frag[frag.index("config " + symbol):]
-    target = tree / target_rel
-    text = target.read_text()
-    if ("config " + symbol) in text:
-        if body.strip() not in text:
-            sys.exit(f"FAIL Kconfig: {symbol} ja existe diferente em {target_rel}")
-        return
-    if not text.rstrip().endswith("endmenu"):
-        sys.exit(f"FAIL Kconfig: {target_rel} nao termina em endmenu")
-    head = text.rstrip()[: -len("endmenu")].rstrip() + "\n\n"
-    target.write_text(head + body.rstrip() + "\n\nendmenu\n")
-def inject_makefile(frag_rel, target_rel):
-    lines = [ln for ln in (root / frag_rel).read_text().splitlines()
-             if ln.startswith("obj-")]
-    # pinctrl fragment has 2 obj- lines (pinctrl + eint data);
-    # zero lines is the fail-closed case, not "not exactly one".
-    if not lines:
-        sys.exit(f"FAIL Makefile: {frag_rel} sem linha obj-")
-    if len(set(lines)) != len(lines):
-        sys.exit(f"FAIL Makefile: {frag_rel} com linha obj- duplicada")
-    target = tree / target_rel
-    text = target.read_text()
-    missing = [ln for ln in lines if ln not in text.splitlines()]
-    if missing:
-        target.write_text(text.rstrip() + "\n" + "\n".join(missing) + "\n")
-inject_kconfig("drivers/clk/mediatek/Kconfig.mt6899",
-               "drivers/clk/mediatek/Kconfig", "COMMON_CLK_MT6899")
-inject_kconfig("drivers/pinctrl/mediatek/Kconfig.mt6899",
-               "drivers/pinctrl/mediatek/Kconfig", "PINCTRL_MT6899")
-inject_makefile("drivers/clk/mediatek/Makefile.mt6899",
-                "drivers/clk/mediatek/Makefile")
-inject_makefile("drivers/pinctrl/mediatek/Makefile.mt6899",
-                "drivers/pinctrl/mediatek/Makefile")
-print("overlay clk/pinctrl MT6899 OK")
-PYEOF
+python3 "$ROOT/scripts/ci/inject_mt6899_overlay.py" "$ROOT" "$TREE"
 MK="$TREE/arch/arm64/boot/dts/mediatek/Makefile"
 grep -qxF 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb' "$MK" ||
 	echo 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb' >>"$MK"
 
-MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64
+mkdir -p "$OUT"
+rm -f "$OUT/.config" "$OUT/System.map" \
+	"$OUT/arch/arm64/boot/Image" \
+	"$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
+MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64 LLVM=1
 	CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}")
 
 "${MAKE[@]}" rodin_defconfig
@@ -137,11 +123,16 @@ while IFS= read -r line; do
 			fail=1
 		fi
 		;;
+	''|'#'*) ;; # vazio/comentario comum
+	*)
+		echo "FAIL defconfig: linha malformada ignorada seria fail-open: $line" >&2
+		fail=1
+		;;
 	esac
 done <"$DEFCONFIG"
 # Selecionados por ARCH_MEDIATEK, nao pedidos no defconfig:
 # COMMON_CLK_MEDIATEK=y tem que vir do select do COMMON_CLK_MT6899.
-for sym in CONFIG_MTK_TIMER=y CONFIG_ARM_GIC=y CONFIG_PINCTRL=y CONFIG_COMMON_CLK_MEDIATEK=y CONFIG_COMMON_CLK_MEDIATEK_PLL=y CONFIG_COMMON_CLK_MEDIATEK_PLLFHCTL=y; do
+for sym in CONFIG_MTK_TIMER=y CONFIG_ARM_GIC=y CONFIG_PINCTRL=y CONFIG_COMMON_CLK_MEDIATEK=y CONFIG_COMMON_CLK_MEDIATEK_FHCTL=y; do
 	if ! grep -qxF "$sym" "$OUT/.config"; then
 		echo "FAIL defconfig: select esperado ausente: $sym" >&2
 		fail=1
@@ -171,7 +162,7 @@ DTB="$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
 test -s "$DTB"
 DECOMP="$(dtc -I dtb -O dts "$DTB")"
 grep -q 'compatible = "mediatek,mt6577-uart"' <<<"$DECOMP"
-okays="$(grep -c 'status = "okay"' <<<"$DECOMP")"
+okays="$(awk '/status = "okay"/{c++} END{print c+0}' <<<"$DECOMP")"
 if [ "$okays" -ne 1 ]; then
 	echo "FAIL dtc: esperado exatamente 1 status okay (uart0), veio $okays" >&2
 	exit 1
@@ -202,6 +193,7 @@ perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f "$DTS"
 perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f \
 	"$ROOT/drivers/clk/mediatek/clk-mt6899.c" \
 	"$ROOT/drivers/clk/mediatek/clk-mt6899-apmixedsys.c" \
-	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c"
+	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c" \
+	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
 echo "checkpatch OK: mt6899-rodin.dts + clk/pinctrl MT6899"
 echo "MINI_BUILD_OK NAO-FLASHABLE HW=0"

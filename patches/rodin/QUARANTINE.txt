@@ -1,0 +1,8 @@
+# Patches fora da series 0001-0122: NAO aplicar via series.
+# Entram na series so apos apply+checkpatch provados sobre 0122 e
+# SERIES.md/SHA256SUMS regenerados no mesmo commit. NAO-FLASHABLE HW=0.
+0123-input-touchscreen-goodix-berlin-spi-add-GT9916R-comp.patch  # [PATCH 123/124] aguarda apply sobre 0122
+0124-input-touchscreen-goodix-berlin-add-IRQ-storm-guard.patch  # [PATCH 124/124] depende do 0123
+0125-pci-mediatek-gen3-mt6991-host-data.patch  # aguarda apply sobre 0124
+0126-input-touchscreen-goodix-berlin-storm-guard-oscillation-rearm-race.patch  # depende do 0124
+0127-pmdomain-mediatek-add-mt6899-scpsys-hfrpsys.patch  # renumerado do 0123 duplicado; BLOQUEADO: usa mt6899_*_data mas header nao esta no patch

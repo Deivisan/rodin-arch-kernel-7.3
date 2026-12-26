@@ -52,6 +52,9 @@ if command -v fdtget >/dev/null 2>&1; then
 	echo "/reserved-memory/pmsg@6ec00000 reg=$reg"
 	[ "$reg" = "0 6ec00000 0 410000" ] || { echo "FAIL: pmsg reg changed" >&2; exit 1; }
 	[ "$okay" -eq 1 ] || { echo "FAIL: $okay okay nodes, want exactly 1 (uart0)" >&2; exit 1; }
+	# contagem global: no okay fora da lista enumerada acima tambem reprova
+	global_okay=$("$dtc" -I dtb -O dts "$dtb" | awk '/status = "okay"/{c++} END{print c+0}')
+	[ "$global_okay" -eq 1 ] || { echo "FAIL: $global_okay okay no DTB inteiro (lista enumerada nao cobre tudo), want 1" >&2; exit 1; }
 	if fdtget "$dtb" /soc/spmi@1cc04000/second-pmic@5/regulators/vusb regulator-always-on >/dev/null 2>&1; then echo "FAIL: regulator-always-on present" >&2; exit 1; fi
 	echo "verify OK: exactly 1 okay node (uart0), rest disabled"
 	"$root/scripts/check-rodin-pinmux-disabled.sh" "$dtb"
