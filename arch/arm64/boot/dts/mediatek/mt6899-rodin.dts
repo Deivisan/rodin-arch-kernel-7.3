@@ -46,6 +46,7 @@
 #include "mt6899-touch-goodix.dtsi"
 #include "mt6899-sensors.dtsi"
 #include "mt6899-charger-battery.dtsi"
+#include "mt6899-rodin-charger-onda5.dtsi"
 #include "mt6899-input-haptics.dtsi"
 
 / {

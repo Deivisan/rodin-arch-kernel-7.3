@@ -2,7 +2,9 @@
 // Onda5 charger rodin/MT6899 kernel 7.3 - FAIL-CLOSED, NAO-FLASHABLE.
 // Base lts c05b172 declarada; HW=0, sem prova de IC/PD/JEITA.
 // Zero enable: sem carga, sem corrente, sem cliente I2C ativo.
-// Nao incluir este .dtsi em board .dts ate revisao de seguranca + HW.
+// Incluido no rodin.dts disabled-only (dtc prova a forma;
+// orfao fora do include nao prova nada): flip p/ okay exige
+// revisao de seguranca + HW + OK explicito do Deivison.
 / {
 	rodin_charger_onda5: charger-onda5 {
 		compatible = "rodin,charger-onda5-disabled";
