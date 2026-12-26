@@ -65,3 +65,17 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* Modem CCCI: explicitly off.  No CCCI driver in 7.3; enabling
+ * any of these without one reproduces the 6.6 HS1 failure. */
+&mddriver {
+	status = "disabled";
+};
+
+&ccifdriver {
+	status = "disabled";
+};
+
+&dpmaif {
+	status = "disabled";
+};
