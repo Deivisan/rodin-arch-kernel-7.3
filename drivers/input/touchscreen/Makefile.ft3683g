@@ -1,0 +1,2 @@
+# Fragment for drivers/input/touchscreen/Makefile -- rodin 7.3.
+obj-$(CONFIG_TOUCHSCREEN_FOCALTECH_FT3683G) += focaltech-ft3683g.o
