@@ -378,5 +378,8 @@
 			uart-line = <3>;
 			status = "disabled";
 		};
+
+		/* NFC: NFCC (i2c3/nxp@28) + eSE (spi3/p61), all disabled. */
+#include "mt6899-nfc.dtsi"
 	};
 };

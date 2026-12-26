@@ -65,3 +65,22 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* NFC stays off at board level too: NFCC unidentified, eSE never
+ * a bring-up target.  Flip needs driver + measured power-off +
+ * Deivison's explicit OK. */
+&i2c3 {
+	status = "disabled";
+};
+
+&nfc_nxp {
+	status = "disabled";
+};
+
+&spi3 {
+	status = "disabled";
+};
+
+&ese_p61 {
+	status = "disabled";
+};
