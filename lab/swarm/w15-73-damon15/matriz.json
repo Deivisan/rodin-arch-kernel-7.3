@@ -1,0 +1,86 @@
+{
+ "lane": "w15-73-damon15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_DAMON15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "monitoramento_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Matriz generica de desenho; config e presenca no aparelho desconhecidas, nenhum monitoramento alegado.",
+ "config_damon_rodin": null,
+ "config_damon_vaddr_rodin": null,
+ "config_damon_paddr_rodin": null,
+ "config_damon_sysfs_rodin": null,
+ "config_damon_reclaim_rodin": null,
+ "config_damon_lru_sort_rodin": null,
+ "componentes": [
+  {
+   "codigo": "damon_core",
+   "papel": "infra_amostragem_regioes",
+   "aplica_acao_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "contextos_rodin": null,
+   "regioes_rodin": null
+  },
+  {
+   "codigo": "damon_vaddr",
+   "papel": "espaco_endereco_virtual",
+   "aplica_acao_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "contextos_rodin": null,
+   "regioes_rodin": null
+  },
+  {
+   "codigo": "damon_paddr",
+   "papel": "espaco_endereco_fisico",
+   "aplica_acao_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "contextos_rodin": null,
+   "regioes_rodin": null
+  },
+  {
+   "codigo": "damon_sysfs",
+   "papel": "interface_controle",
+   "aplica_acao_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "contextos_rodin": null,
+   "regioes_rodin": null
+  },
+  {
+   "codigo": "damos_esquemas",
+   "papel": "acao_por_regiao",
+   "aplica_acao_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "contextos_rodin": null,
+   "regioes_rodin": null
+  },
+  {
+   "codigo": "damon_reclaim",
+   "papel": "recuperacao_memoria",
+   "aplica_acao_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "contextos_rodin": null,
+   "regioes_rodin": null
+  },
+  {
+   "codigo": "damon_lru_sort",
+   "papel": "ordenacao_lru",
+   "aplica_acao_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "contextos_rodin": null,
+   "regioes_rodin": null
+  }
+ ]
+}

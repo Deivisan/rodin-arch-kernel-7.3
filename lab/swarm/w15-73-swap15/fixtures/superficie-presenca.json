@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "set",
+    "caminho": "matriz.superficies.0.presenca_rodin",
+    "valor": true
+  },
+  "codigo_esperado": "PRESENCA_CONFIG_AFIRMADA"
+}

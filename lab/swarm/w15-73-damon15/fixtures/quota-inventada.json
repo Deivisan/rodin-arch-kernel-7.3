@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-damon15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "QUOTA_INVENTADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.quota_ms",
+  "valor": 10
+ }
+}

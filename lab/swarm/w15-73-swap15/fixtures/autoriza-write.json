@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "set",
+    "caminho": "cadeia.authorizes_write",
+    "valor": true
+  },
+  "codigo_esperado": "AUTORIZA_WRITE"
+}

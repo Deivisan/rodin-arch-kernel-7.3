@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "set",
+    "caminho": "matriz.notas",
+    "valor": "swap ativo no rodin"
+  },
+  "codigo_esperado": "CONTRABANDO_TEXTO_LIVRE"
+}

@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "set",
+    "caminho": "matriz.topologias.0.presenca_rodin",
+    "valor": false
+  },
+  "codigo_esperado": "PRESENCA_RODIN_AFIRMADA"
+}

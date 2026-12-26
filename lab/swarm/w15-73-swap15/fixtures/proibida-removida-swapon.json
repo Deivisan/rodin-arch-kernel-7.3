@@ -1,0 +1,12 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "remove_where",
+    "caminho": "proibicoes.proibidas",
+    "campo": "codigo",
+    "valor": "SWAPON_SEM_PROVA"
+  },
+  "codigo_esperado": "CROSS_SWAPON_SEM_PROIBICAO"
+}

@@ -1,0 +1,67 @@
+{
+  "lane": "w15-73-swap15",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_SWAP15",
+  "prova_hw": 0,
+  "flashable": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "presenca_swap_rodin": null,
+  "swap_ativo_rodin": null,
+  "swapon_alegado": false,
+  "etapas": [
+    {
+      "codigo": "deteccao_presenca",
+      "ordem": 1,
+      "executada": false,
+      "evidencia": null,
+      "gate_bloqueado": true
+    },
+    {
+      "codigo": "validacao_fonte",
+      "ordem": 2,
+      "executada": false,
+      "evidencia": null,
+      "gate_bloqueado": true
+    },
+    {
+      "codigo": "autorizacao_humana",
+      "ordem": 3,
+      "executada": false,
+      "evidencia": null,
+      "gate_bloqueado": true
+    },
+    {
+      "codigo": "preparacao",
+      "ordem": 4,
+      "executada": false,
+      "evidencia": null,
+      "gate_bloqueado": true
+    },
+    {
+      "codigo": "ativacao",
+      "ordem": 5,
+      "executada": false,
+      "evidencia": null,
+      "gate_bloqueado": true
+    },
+    {
+      "codigo": "verificacao_pos",
+      "ordem": 6,
+      "executada": false,
+      "evidencia": null,
+      "gate_bloqueado": true
+    },
+    {
+      "codigo": "reversao",
+      "ordem": 7,
+      "executada": false,
+      "evidencia": null,
+      "gate_bloqueado": true
+    }
+  ],
+  "notas": "Cadeia de ativacao apenas desenhada em ordem, com gates bloqueados: nenhuma etapa executada, nenhuma evidencia coletada e nenhuma ativacao alegada nesta lane offline."
+}

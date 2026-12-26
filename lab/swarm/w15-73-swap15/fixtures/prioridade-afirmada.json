@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "set",
+    "caminho": "matriz.topologias.1.prioridade_rodin",
+    "valor": 10
+  },
+  "codigo_esperado": "PRIORIDADE_RODIN_AFIRMADA"
+}

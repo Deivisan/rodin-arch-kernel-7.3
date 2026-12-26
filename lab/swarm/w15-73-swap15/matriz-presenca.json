@@ -1,0 +1,123 @@
+{
+  "lane": "w15-73-swap15",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_SWAP15",
+  "prova_hw": 0,
+  "flashable": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "presenca_swap_rodin": null,
+  "swap_ativo_rodin": null,
+  "swapon_alegado": false,
+  "referencia_zram9": "w9-73-zram9:apenas_referencia",
+  "topologias": [
+    {
+      "codigo": "sem_swap_desenhado",
+      "familia": "ausencia_desenhada",
+      "presenca_rodin": null,
+      "ativo_rodin": null,
+      "caminho_rodin": null,
+      "prioridade_rodin": null,
+      "fonte_presenca": null,
+      "selecionada": false,
+      "recomendada": false,
+      "aplicada": false
+    },
+    {
+      "codigo": "zram_apenas_referencia",
+      "familia": "referencia_zram9",
+      "presenca_rodin": null,
+      "ativo_rodin": null,
+      "caminho_rodin": null,
+      "prioridade_rodin": null,
+      "fonte_presenca": null,
+      "selecionada": false,
+      "recomendada": false,
+      "aplicada": false
+    },
+    {
+      "codigo": "swapfile_desenhado",
+      "familia": "arquivo",
+      "presenca_rodin": null,
+      "ativo_rodin": null,
+      "caminho_rodin": null,
+      "prioridade_rodin": null,
+      "fonte_presenca": null,
+      "selecionada": false,
+      "recomendada": false,
+      "aplicada": false
+    },
+    {
+      "codigo": "particao_swap_desenhada",
+      "familia": "bloco",
+      "presenca_rodin": null,
+      "ativo_rodin": null,
+      "caminho_rodin": null,
+      "prioridade_rodin": null,
+      "fonte_presenca": null,
+      "selecionada": false,
+      "recomendada": false,
+      "aplicada": false
+    },
+    {
+      "codigo": "hibrido_zram_swapfile_desenhado",
+      "familia": "hibrido_referencia_arquivo",
+      "presenca_rodin": null,
+      "ativo_rodin": null,
+      "caminho_rodin": null,
+      "prioridade_rodin": null,
+      "fonte_presenca": null,
+      "selecionada": false,
+      "recomendada": false,
+      "aplicada": false
+    },
+    {
+      "codigo": "hibrido_zram_particao_desenhado",
+      "familia": "hibrido_referencia_bloco",
+      "presenca_rodin": null,
+      "ativo_rodin": null,
+      "caminho_rodin": null,
+      "prioridade_rodin": null,
+      "fonte_presenca": null,
+      "selecionada": false,
+      "recomendada": false,
+      "aplicada": false
+    }
+  ],
+  "superficies": [
+    {
+      "codigo": "fstab",
+      "presenca_rodin": null,
+      "valor_rodin": null,
+      "observada": false
+    },
+    {
+      "codigo": "systemd_swap_unit",
+      "presenca_rodin": null,
+      "valor_rodin": null,
+      "observada": false
+    },
+    {
+      "codigo": "kernel_cmdline",
+      "presenca_rodin": null,
+      "valor_rodin": null,
+      "observada": false
+    },
+    {
+      "codigo": "sysctl_swappiness",
+      "presenca_rodin": null,
+      "valor_rodin": null,
+      "observada": false
+    },
+    {
+      "codigo": "proc_swaps",
+      "presenca_rodin": null,
+      "valor_rodin": null,
+      "observada": false
+    }
+  ],
+  "notas": "Matriz de desenho de presenca de swap: presenca, atividade, caminho e prioridade no rodin sao desconhecidos (null); nenhuma topologia selecionada, recomendada ou aplicada; zram apenas como referencia a lane zram9, sem duplicar dimensionamento nem algoritmo."
+}

@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "set",
+    "caminho": "matriz.rotulo",
+    "valor": "FLASHABLE"
+  },
+  "codigo_esperado": "SEM_ROTULO_NAO_FLASHABLE"
+}

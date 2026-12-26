@@ -1,0 +1,76 @@
+{
+  "lane": "w15-73-swap15",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_SWAP15",
+  "prova_hw": 0,
+  "flashable": false,
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "presenca_swap_rodin": null,
+  "swap_ativo_rodin": null,
+  "swapon_alegado": false,
+  "proibidas": [
+    {
+      "codigo": "SWAPON_SEM_PROVA",
+      "bloqueada": true
+    },
+    {
+      "codigo": "SWAPOFF_SEM_PROVA",
+      "bloqueada": true
+    },
+    {
+      "codigo": "MKSWAP_SEM_PROVA",
+      "bloqueada": true
+    },
+    {
+      "codigo": "CRIAR_SWAPFILE_SEM_PROVA",
+      "bloqueada": true
+    },
+    {
+      "codigo": "CRIAR_PARTICAO_SWAP_SEM_PROVA",
+      "bloqueada": true
+    },
+    {
+      "codigo": "EDITAR_FSTAB_SEM_PROVA",
+      "bloqueada": true
+    },
+    {
+      "codigo": "CRIAR_SYSTEMD_SWAP_UNIT_SEM_PROVA",
+      "bloqueada": true
+    },
+    {
+      "codigo": "SET_SWAPPINESS_SEM_PROVA",
+      "bloqueada": true
+    },
+    {
+      "codigo": "AFIRMAR_PRESENCA_SWAP_RODIN",
+      "bloqueada": true
+    },
+    {
+      "codigo": "AFIRMAR_SWAP_ATIVO_RODIN",
+      "bloqueada": true
+    },
+    {
+      "codigo": "AFIRMAR_PRIORIDADE_SWAP_RODIN",
+      "bloqueada": true
+    },
+    {
+      "codigo": "DUPLICAR_ZRAM9_DIMENSIONAMENTO_ALGORITMO",
+      "bloqueada": true
+    }
+  ],
+  "acoes_proibidas": [
+    "swapon",
+    "swapoff",
+    "mkswap",
+    "criar_swapfile",
+    "criar_particao_swap",
+    "editar_fstab",
+    "criar_systemd_swap_unit",
+    "set_swappiness"
+  ],
+  "notas": "Proibicoes bloqueadas sem prova em hardware e sem autorizacao explicita: ativar, desativar, formatar, criar arquivo ou particao de swap, editar superficies de configuracao e afirmar presenca, atividade ou prioridade no rodin."
+}

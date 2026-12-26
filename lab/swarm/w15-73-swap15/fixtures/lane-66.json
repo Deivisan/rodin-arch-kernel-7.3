@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "set",
+    "caminho": "matriz.kernel",
+    "valor": "6.6"
+  },
+  "codigo_esperado": "LANE_DIVERGENTE"
+}

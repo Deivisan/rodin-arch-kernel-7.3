@@ -1,0 +1,61 @@
+{
+ "lane": "w15-73-damon15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_DAMON15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "monitoramento_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Parametros genericos de desenho; valor e fonte no aparelho desconhecidos, sobrecarga e acao nunca sem registro.",
+ "sobrecarga_sem_registro_permitida": false,
+ "acao_sem_registro_permitida": false,
+ "limites": [
+  {
+   "codigo": "damon_sampling_interval",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "damon_aggregation_interval",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "damon_regions_update_interval",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "damon_min_region_sz",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "damon_max_region_sz",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "damos_quota",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "damos_watermarks",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  }
+ ]
+}

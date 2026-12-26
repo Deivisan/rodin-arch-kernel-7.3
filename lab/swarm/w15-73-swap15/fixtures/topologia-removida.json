@@ -1,0 +1,12 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "remove_where",
+    "caminho": "matriz.topologias",
+    "campo": "codigo",
+    "valor": "swapfile_desenhado"
+  },
+  "codigo_esperado": "TOPOLOGIAS_DIVERGENTES"
+}

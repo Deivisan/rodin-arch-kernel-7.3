@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "set",
+    "caminho": "cadeia.etapas.2.gate_bloqueado",
+    "valor": false
+  },
+  "codigo_esperado": "GATE_DESBLOQUEADO_SEM_PROVA"
+}

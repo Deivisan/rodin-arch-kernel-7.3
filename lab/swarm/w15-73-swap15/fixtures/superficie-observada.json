@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "set",
+    "caminho": "matriz.superficies.4.observada",
+    "valor": true
+  },
+  "codigo_esperado": "OBSERVACAO_ALEGADA_SEM_PROBE"
+}

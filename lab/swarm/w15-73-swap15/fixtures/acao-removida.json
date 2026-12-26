@@ -1,0 +1,11 @@
+{
+  "authorizes_flash": false,
+  "authorizes_probe": false,
+  "authorizes_write": false,
+  "mutacao": {
+    "op": "remove_valor",
+    "caminho": "proibicoes.acoes_proibidas",
+    "valor": "swapon"
+  },
+  "codigo_esperado": "ACOES_PROIBIDAS_DIVERGENTES"
+}

@@ -1,0 +1,88 @@
+{
+ "lane": "w15-73-damon15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_DAMON15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "monitoramento_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Proibicoes bloqueadas; executar qualquer uma exige autorizacao explicita e prova.",
+ "proibidas": [
+  {
+   "codigo": "ALEGAR_CONFIG_DAMON_SEM_DEFCONFIG",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_MONITORAMENTO_ATIVO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CRIAR_CONTEXTO_NO_APARELHO_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INICIAR_KDAMOND_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "APLICAR_ESQUEMA_DAMOS_SEM_DESENHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "RECLAMAR_PAGINAS_VIA_DAMON_RECLAIM_SEM_MEDICAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ORDENAR_LRU_VIA_DAMON_SEM_MEDICAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_INTERVALO_AMOSTRAGEM",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_TAMANHO_REGIAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MONITORAR_PROCESSO_PRIVADO_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "LER_ESTATISTICAS_DO_APARELHO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DESABILITAR_DAMON_EXISTENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONFUNDIR_DAMON_COM_MGLRU",
+   "bloqueada": true
+  },
+  {
+   "codigo": "USAR_PADDR_SEM_JUSTIFICATIVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IGNORAR_SOBRECARGA_AMOSTRAGEM",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "alegar_config",
+  "alegar_monitoramento",
+  "criar_contexto",
+  "iniciar_kdamond",
+  "aplicar_esquema",
+  "reclamar_paginas",
+  "inventar_intervalo",
+  "monitorar_processo_privado",
+  "ler_estatisticas_do_aparelho"
+ ]
+}

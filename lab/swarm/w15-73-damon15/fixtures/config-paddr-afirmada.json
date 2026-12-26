@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-damon15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CONFIG_PADDR_AFIRMADA_SEM_DEFCONFIG",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.config_damon_paddr_rodin",
+  "valor": true
+ }
+}
