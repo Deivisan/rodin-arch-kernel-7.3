@@ -1,0 +1,73 @@
+{
+ "lane": "w15-73-thp15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_THP15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "hugepage_alegada_rodin": false,
+ "notas": "Toda escrita em sysfs THP, tuning do daemon, madvise de colapso e alegacao de hugepage ficam bloqueados sem prova e sem autorizacao explicita.",
+ "alvo_sysfs": null,
+ "proibidas": [
+  {
+   "codigo": "HUGEPAGE_ALEGADA_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "PRESENCA_THP_AFIRMADA_SEM_FONTE",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MODO_ENABLED_AFIRMADO_PARA_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "TAMANHO_HUGEPAGE_AFIRMADO_PARA_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONTAGEM_HUGEPAGES_INVENTADA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ESCREVER_SYSFS_THP",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SET_DEFRAG_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SET_SHMEM_ENABLED_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "KHUGEPAGED_TUNING_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MADVISE_HUGEPAGE_NO_APARELHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "APLICAR_DESENHO_NO_APARELHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BENCHMARK_THP_INVENTADO_COMO_PROVA",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "escrever_enabled",
+  "escrever_defrag",
+  "escrever_shmem_enabled",
+  "tuning_khugepaged",
+  "madvise_hugepage",
+  "madvise_collapse"
+ ]
+}

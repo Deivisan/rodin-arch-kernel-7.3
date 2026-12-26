@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-ksm15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "ECONOMIA_AFIRMADA_SEM_MEDICAO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.economia_memoria_bytes_rodin",
+  "valor": 0
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-ksm15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PAGES_SHARING_AFIRMADO_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.pages_sharing_rodin",
+  "valor": 10
+ }
+}

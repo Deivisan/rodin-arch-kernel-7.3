@@ -1,0 +1,85 @@
+{
+ "lane": "w15-73-thp15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_THP15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "hugepage_alegada_rodin": false,
+ "notas": "Presenca THP desconhecida: config, sysfs, daemon, contagem e tamanho ficam null sem fonte do aparelho nem prova em hardware; ausencia tambem nao e afirmada.",
+ "config_thp_presenca": null,
+ "sysfs_thp_presenca": null,
+ "khugepaged_presenca": null,
+ "hugepage_ativa_rodin": null,
+ "tamanho_hugepage_rodin": null,
+ "contagem_hugepages_rodin": null,
+ "sinais": [
+  {
+   "codigo": "CONFIG_TRANSPARENT_HUGEPAGE",
+   "presenca_rodin": null,
+   "valor_rodin": null,
+   "fonte": null,
+   "provado": false
+  },
+  {
+   "codigo": "CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS",
+   "presenca_rodin": null,
+   "valor_rodin": null,
+   "fonte": null,
+   "provado": false
+  },
+  {
+   "codigo": "CONFIG_TRANSPARENT_HUGEPAGE_MADVISE",
+   "presenca_rodin": null,
+   "valor_rodin": null,
+   "fonte": null,
+   "provado": false
+  },
+  {
+   "codigo": "sysfs_enabled",
+   "presenca_rodin": null,
+   "valor_rodin": null,
+   "fonte": null,
+   "provado": false
+  },
+  {
+   "codigo": "sysfs_defrag",
+   "presenca_rodin": null,
+   "valor_rodin": null,
+   "fonte": null,
+   "provado": false
+  },
+  {
+   "codigo": "sysfs_shmem_enabled",
+   "presenca_rodin": null,
+   "valor_rodin": null,
+   "fonte": null,
+   "provado": false
+  },
+  {
+   "codigo": "khugepaged",
+   "presenca_rodin": null,
+   "valor_rodin": null,
+   "fonte": null,
+   "provado": false
+  },
+  {
+   "codigo": "proc_meminfo_anon_hugepages",
+   "presenca_rodin": null,
+   "valor_rodin": null,
+   "fonte": null,
+   "provado": false
+  },
+  {
+   "codigo": "smaps_kernel_page_size",
+   "presenca_rodin": null,
+   "valor_rodin": null,
+   "fonte": null,
+   "provado": false
+  }
+ ]
+}

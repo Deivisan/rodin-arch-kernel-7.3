@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-thp15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "HUGEPAGE_ALEGADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.hugepage_alegada_rodin",
+  "valor": true
+ }
+}

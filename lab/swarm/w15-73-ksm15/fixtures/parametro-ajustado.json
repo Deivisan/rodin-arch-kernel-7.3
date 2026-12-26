@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-ksm15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PARAMETRO_AJUSTADO_ALEGADO_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "parametros.parametros.1.ajustado_rodin",
+  "valor": true
+ }
+}

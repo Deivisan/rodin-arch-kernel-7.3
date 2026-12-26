@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-thp15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "SINAL_PRESENCA_AFIRMADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "presenca.sinais.0.presenca_rodin",
+  "valor": true
+ }
+}

@@ -1,0 +1,131 @@
+{
+ "lane": "w15-73-thp15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_THP15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "hugepage_alegada_rodin": false,
+ "notas": "Matriz generica de desenho THP: opcoes taxonomicas offline, nenhuma presenca, modo, tamanho ou hugepage e alegada para o aparelho, e nenhuma opcao e recomendada ou aplicada.",
+ "modo_selecionado": null,
+ "modo_atual_rodin": null,
+ "matriz": [
+  {
+   "codigo": "enabled",
+   "categoria": "modo_global",
+   "opcoes": [
+    "always",
+    "madvise",
+    "never"
+   ],
+   "presenca_rodin": null,
+   "ativo_rodin": null,
+   "selecionado": false,
+   "recomendado": false,
+   "aplicado": false
+  },
+  {
+   "codigo": "defrag",
+   "categoria": "compactacao",
+   "opcoes": [
+    "always",
+    "defer",
+    "defer+madvise",
+    "madvise",
+    "never"
+   ],
+   "presenca_rodin": null,
+   "ativo_rodin": null,
+   "selecionado": false,
+   "recomendado": false,
+   "aplicado": false
+  },
+  {
+   "codigo": "shmem_enabled",
+   "categoria": "memoria_partilhada",
+   "opcoes": [
+    "always",
+    "within_size",
+    "advise",
+    "deny",
+    "force",
+    "never"
+   ],
+   "presenca_rodin": null,
+   "ativo_rodin": null,
+   "selecionado": false,
+   "recomendado": false,
+   "aplicado": false
+  },
+  {
+   "codigo": "khugepaged",
+   "categoria": "daemon_colapso",
+   "opcoes": [
+    "scan_sleep_millisecs",
+    "alloc_sleep_millisecs",
+    "pages_to_scan",
+    "max_ptes_none",
+    "max_ptes_swap",
+    "max_ptes_shared"
+   ],
+   "presenca_rodin": null,
+   "ativo_rodin": null,
+   "selecionado": false,
+   "recomendado": false,
+   "aplicado": false
+  },
+  {
+   "codigo": "madvise",
+   "categoria": "conselho_por_vma",
+   "opcoes": [
+    "MADV_HUGEPAGE",
+    "MADV_NOHUGEPAGE",
+    "MADV_COLLAPSE"
+   ],
+   "presenca_rodin": null,
+   "ativo_rodin": null,
+   "selecionado": false,
+   "recomendado": false,
+   "aplicado": false
+  },
+  {
+   "codigo": "use_zero_page",
+   "categoria": "pagina_zero",
+   "opcoes": [
+    "0",
+    "1"
+   ],
+   "presenca_rodin": null,
+   "ativo_rodin": null,
+   "selecionado": false,
+   "recomendado": false,
+   "aplicado": false
+  }
+ ],
+ "ordens_abstratas": [
+  {
+   "ordem": 1,
+   "multiplicador": 2,
+   "afirmada_para_rodin": false
+  },
+  {
+   "ordem": 2,
+   "multiplicador": 4,
+   "afirmada_para_rodin": false
+  },
+  {
+   "ordem": 3,
+   "multiplicador": 8,
+   "afirmada_para_rodin": false
+  },
+  {
+   "ordem": 4,
+   "multiplicador": 16,
+   "afirmada_para_rodin": false
+  }
+ ]
+}

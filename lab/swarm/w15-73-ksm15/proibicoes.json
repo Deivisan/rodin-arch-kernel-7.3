@@ -1,0 +1,85 @@
+{
+ "lane": "w15-73-ksm15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_KSM15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "merge_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Proibicoes bloqueadas ate presenca provada e autorizacao explicita fora desta lane.",
+ "proibidas": [
+  {
+   "codigo": "ALEGAR_CONFIG_KSM_SEM_DEFCONFIG",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_MERGE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ALEGAR_ECONOMIA_MEMORIA_SEM_MEDICAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "HABILITAR_RUN_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MARCAR_MERGEABLE_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_PAGES_TO_SCAN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_SLEEP_MILLISECS",
+   "bloqueada": true
+  },
+  {
+   "codigo": "INVENTAR_PAGINAS_COMPARTILHADAS",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IGNORAR_CUSTO_CPU_KSMSCAN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IGNORAR_EFEITO_COW",
+   "bloqueada": true
+  },
+  {
+   "codigo": "COMPARTILHAR_ENTRE_NOS_SEM_DESENHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "USAR_ZERO_PAGES_SEM_DESENHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DESABILITAR_KSM_EXISTENTE_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONFUNDIR_KSM_COM_ZRAM_OU_SWAP",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "alegar_config",
+  "alegar_merge",
+  "alegar_economia",
+  "habilitar_run",
+  "marcar_mergeable",
+  "inventar_parametro",
+  "inventar_contador",
+  "ignorar_custo_cpu",
+  "ignorar_cow",
+  "compartilhar_entre_nos"
+ ]
+}

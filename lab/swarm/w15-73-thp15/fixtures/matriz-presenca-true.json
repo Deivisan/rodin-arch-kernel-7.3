@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-thp15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PRESENCA_MATRIZ_AFIRMADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.matriz.0.presenca_rodin",
+  "valor": true
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-ksm15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CUSTO_CPU_AFIRMADO_SEM_MEDICAO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.custo_cpu_ksmscan_rodin",
+  "valor": 0
+ }
+}

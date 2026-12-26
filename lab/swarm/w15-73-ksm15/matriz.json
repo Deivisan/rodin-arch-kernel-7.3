@@ -1,0 +1,59 @@
+{
+ "lane": "w15-73-ksm15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_KSM15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "merge_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Matriz generica de desenho; config e presenca no aparelho desconhecidas, nenhum merge alegado.",
+ "config_ksm_rodin": null,
+ "config_ksm_advisor_rodin": null,
+ "mecanismos": [
+  {
+   "codigo": "ksm_core",
+   "papel": "deduplicacao_paginas_anonimas",
+   "exige_opt_in_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "paginas_mescladas_rodin": null
+  },
+  {
+   "codigo": "mergeable_vma",
+   "papel": "opt_in_por_vma",
+   "exige_opt_in_desenho": true,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "paginas_mescladas_rodin": null
+  },
+  {
+   "codigo": "zero_pages",
+   "papel": "pagina_zero_compartilhada",
+   "exige_opt_in_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "paginas_mescladas_rodin": null
+  },
+  {
+   "codigo": "advisor",
+   "papel": "ajuste_automatico_scan",
+   "exige_opt_in_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "paginas_mescladas_rodin": null
+  },
+  {
+   "codigo": "merge_across_nodes",
+   "papel": "compartilhamento_entre_nos",
+   "exige_opt_in_desenho": false,
+   "presente_rodin": null,
+   "provado_rodin": false,
+   "paginas_mescladas_rodin": null
+  }
+ ]
+}

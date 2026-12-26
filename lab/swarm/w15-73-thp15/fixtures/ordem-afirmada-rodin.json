@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-thp15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "ORDEM_AFIRMADA_PARA_RODIN",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.ordens_abstratas.0.afirmada_para_rodin",
+  "valor": true
+ }
+}

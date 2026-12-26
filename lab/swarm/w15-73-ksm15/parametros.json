@@ -1,0 +1,79 @@
+{
+ "lane": "w15-73-ksm15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_KSM15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "merge_alegado": false,
+ "presenca_alegada": false,
+ "notas": "Parametros genericos de desenho; valores no aparelho desconhecidos, scan sem limite nunca permitido.",
+ "scan_sem_limite_permitido": false,
+ "merge_sem_opt_in_permitido": false,
+ "parametros": [
+  {
+   "codigo": "run",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "pages_to_scan",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "sleep_millisecs",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "max_page_sharing",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "merge_across_nodes",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "use_zero_pages",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "advisor_mode",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "advisor_max_cpu",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "advisor_min_pages_to_scan",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  },
+  {
+   "codigo": "advisor_max_pages_to_scan",
+   "valor_rodin": null,
+   "fonte_rodin": null,
+   "ajustado_rodin": false
+  }
+ ]
+}
