@@ -1,0 +1,231 @@
+{
+  "lane": "w9-73-efi9",
+  "kernel": "7.3",
+  "dispositivo": "rodin",
+  "soc": "MT6899",
+  "flashable": false,
+  "authorizes": "false",
+  "hw": 0,
+  "rc": 0,
+  "placar": {
+    "feitos": 54,
+    "total": 190
+  },
+  "gates": [
+    {
+      "gate": "G0",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G1",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G2",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G3",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G4",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G5",
+      "estado": "nao-cumprido"
+    }
+  ],
+  "gates_cumpridos": [],
+  "veredito": "bloqueado-nenhum-gate-cumprido-nao-flashable",
+  "presenca_real": {
+    "firmware_uefi": null,
+    "efi_stub_aceito_pelo_bootloader": null,
+    "runtime_services": null,
+    "efivars_presente": null,
+    "secure_boot_ativo": null,
+    "mok_presente": null
+  },
+  "config_73": {
+    "efi": null,
+    "efi_stub": null,
+    "efivars_fs": null,
+    "efi_runtime_wrappers": null,
+    "efi_capsule_loader": null
+  },
+  "stub_desenho": {
+    "formato": "pe-coff-desenho",
+    "section_alignment_bytes": 4096,
+    "file_alignment_bytes": 512,
+    "razao_alinhamentos": 8,
+    "header_teto_bytes": 4096,
+    "binario_sha256": null,
+    "aplicado": null,
+    "medido": false
+  },
+  "catalogo_vars": [
+    {
+      "nome": "BootCurrent",
+      "guid": "8be4df61-93ca-11d2-aa0d-00e098032b8c",
+      "atributos": [
+        "NV",
+        "BS",
+        "RT"
+      ],
+      "teto_leitura_bytes": 2,
+      "risco": "boot",
+      "mascara_atributos": 7,
+      "escrita_permitida": false,
+      "leitura_real_agora": false
+    },
+    {
+      "nome": "BootOrder",
+      "guid": "8be4df61-93ca-11d2-aa0d-00e098032b8c",
+      "atributos": [
+        "NV",
+        "BS",
+        "RT"
+      ],
+      "teto_leitura_bytes": 512,
+      "risco": "boot",
+      "mascara_atributos": 7,
+      "escrita_permitida": false,
+      "leitura_real_agora": false
+    },
+    {
+      "nome": "BootNext",
+      "guid": "8be4df61-93ca-11d2-aa0d-00e098032b8c",
+      "atributos": [
+        "NV",
+        "BS",
+        "RT"
+      ],
+      "teto_leitura_bytes": 2,
+      "risco": "boot",
+      "mascara_atributos": 7,
+      "escrita_permitida": false,
+      "leitura_real_agora": false
+    },
+    {
+      "nome": "SecureBoot",
+      "guid": "8be4df61-93ca-11d2-aa0d-00e098032b8c",
+      "atributos": [
+        "BS",
+        "RT"
+      ],
+      "teto_leitura_bytes": 1,
+      "risco": "secure-boot",
+      "mascara_atributos": 6,
+      "escrita_permitida": false,
+      "leitura_real_agora": false
+    },
+    {
+      "nome": "SetupMode",
+      "guid": "8be4df61-93ca-11d2-aa0d-00e098032b8c",
+      "atributos": [
+        "BS",
+        "RT"
+      ],
+      "teto_leitura_bytes": 1,
+      "risco": "secure-boot",
+      "mascara_atributos": 6,
+      "escrita_permitida": false,
+      "leitura_real_agora": false
+    },
+    {
+      "nome": "PK",
+      "guid": "8be4df61-93ca-11d2-aa0d-00e098032b8c",
+      "atributos": [
+        "NV",
+        "BS",
+        "RT"
+      ],
+      "teto_leitura_bytes": 8192,
+      "risco": "secure-boot",
+      "mascara_atributos": 7,
+      "escrita_permitida": false,
+      "leitura_real_agora": false
+    },
+    {
+      "nome": "KEK",
+      "guid": "8be4df61-93ca-11d2-aa0d-00e098032b8c",
+      "atributos": [
+        "NV",
+        "BS",
+        "RT"
+      ],
+      "teto_leitura_bytes": 8192,
+      "risco": "secure-boot",
+      "mascara_atributos": 7,
+      "escrita_permitida": false,
+      "leitura_real_agora": false
+    },
+    {
+      "nome": "db",
+      "guid": "d719b2cb-3d3a-4596-a3bc-dad00e67656f",
+      "atributos": [
+        "NV",
+        "BS",
+        "RT"
+      ],
+      "teto_leitura_bytes": 32768,
+      "risco": "secure-boot",
+      "mascara_atributos": 7,
+      "escrita_permitida": false,
+      "leitura_real_agora": false
+    },
+    {
+      "nome": "dbx",
+      "guid": "d719b2cb-3d3a-4596-a3bc-dad00e67656f",
+      "atributos": [
+        "NV",
+        "BS",
+        "RT"
+      ],
+      "teto_leitura_bytes": 32768,
+      "risco": "secure-boot",
+      "mascara_atributos": 7,
+      "escrita_permitida": false,
+      "leitura_real_agora": false
+    }
+  ],
+  "catalogo_totais": {
+    "vars": 9,
+    "teto_total_bytes": 82438,
+    "maior_teto_bytes": 32768
+  },
+  "catalogo_sha256": "be53a7d2e949bdb0b43fe69092e38a348babbb677d64dbeaa8845e188a082c93",
+  "catalogo_rotulo": "desenho-nao-evidencia",
+  "politica": {
+    "escrita_var_permitida": false,
+    "apagar_var_permitida": false,
+    "efivars_rw_permitido": false,
+    "stub_como_atalho_boot_permitido": false,
+    "presenca_exige_fonte_primaria": true,
+    "leitura_futura_somente_allowlist": true,
+    "secure_boot_exige_cadeia_completa": true
+  },
+  "acoes_proibidas": [
+    "escrever-efivar",
+    "criar-efivar",
+    "apagar-efivar",
+    "alterar-bootorder",
+    "alterar-bootnext",
+    "alterar-pk-kek-db-dbx",
+    "montar-efivars-rw",
+    "runtime-set-variable",
+    "boot-via-efi-stub-sem-gates",
+    "bypass-vbmeta",
+    "escrita-ufs",
+    "troca-slot"
+  ],
+  "acoes_agora": [],
+  "lacunas": [
+    "sem fonte primaria conferida de firmware UEFI no rodin: presenca e null, nem true nem false",
+    "sem CONFIG 7.3 conferido de EFI/stub/efivars: null",
+    "catalogo e desenho de allowlist de leitura futura; nenhuma variavel real foi lida",
+    "escrita de variavel EFI e proibida sem excecao nesta lane",
+    "stub PE/COFF e desenho abstrato, nao binario nem prova de aceitacao pelo bootloader"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+ "meta": {
+  "nao_flashable": true,
+  "hw_percent": 0,
+  "authorizes": false
+ },
+ "modo": "desenho",
+ "executar": false,
+ "resets": [
+  {
+   "nome": "rst_a",
+   "obrigatorio": true,
+   "presente": true,
+   "compartilhado": false,
+   "modo": "assert_deassert",
+   "hold_us": null,
+   "settle_us": null,
+   "gate_temporizacao": "G-T1 fonte de temporizacao pendente"
+  },
+  {
+   "nome": "rst_b",
+   "obrigatorio": true,
+   "presente": true,
+   "compartilhado": false,
+   "modo": "assert_deassert",
+   "hold_us": null,
+   "settle_us": null,
+   "gate_temporizacao": "G-T1 fonte de temporizacao pendente"
+  }
+ ],
+ "passos": [
+  {
+   "acao": "deassert",
+   "reset": "rst_a"
+  },
+  {
+   "acao": "assert",
+   "reset": "rst_a",
+   "clock": "on"
+  },
+  {
+   "acao": "hold",
+   "reset": "rst_a"
+  },
+  {
+   "acao": "assert",
+   "reset": "rst_b",
+   "clock": "on"
+  },
+  {
+   "acao": "hold",
+   "reset": "rst_b"
+  },
+  {
+   "acao": "deassert",
+   "reset": "rst_a"
+  },
+  {
+   "acao": "settle",
+   "reset": "rst_a"
+  },
+  {
+   "acao": "poll",
+   "reset": "rst_a",
+   "resultado": "deasserted"
+  },
+  {
+   "acao": "deassert",
+   "reset": "rst_b"
+  },
+  {
+   "acao": "settle",
+   "reset": "rst_b"
+  },
+  {
+   "acao": "poll",
+   "reset": "rst_b",
+   "resultado": "deasserted"
+  },
+  {
+   "acao": "probe"
+  }
+ ],
+ "aquisicao": [
+  "rst_a",
+  "rst_b"
+ ],
+ "cleanup": [
+  "rst_b",
+  "rst_a"
+ ]
+}
