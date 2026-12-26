@@ -258,7 +258,7 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 					   dev->of_node,
 					   &mt6899_top_lock, clk_data);
 		if (r)
-			goto unregister_hwv_muxes;
+			goto unregister_muxes;
 	} else {
 		dev_warn(dev,
 			 "no hardware-voter: spi0_b_sel unregistered\n");
