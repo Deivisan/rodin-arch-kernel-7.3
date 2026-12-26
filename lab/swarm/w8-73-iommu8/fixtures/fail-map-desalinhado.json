@@ -1,0 +1,68 @@
+{
+ "lane": "w8-73-iommu8",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "its_present": false,
+ "msi_via_iommu": false,
+ "domains": [
+  {
+   "name": "dom-disp",
+   "asid": 1,
+   "stage": 1,
+   "granule": 4096,
+   "page_sizes": [
+    4096,
+    2097152
+   ],
+   "iova_bits": 34
+  }
+ ],
+ "groups": [
+  {
+   "name": "grp-disp",
+   "id": 0,
+   "domain": "dom-disp",
+   "devices": [
+    "disp0"
+   ]
+  }
+ ],
+ "operations": [
+  {
+   "op": "attach",
+   "group": "grp-disp"
+  },
+  {
+   "op": "map",
+   "domain": "dom-disp",
+   "va": 268435457,
+   "size": 8192,
+   "prot": "rw"
+  },
+  {
+   "op": "sync",
+   "domain": "dom-disp",
+   "va": 268435457,
+   "size": 8192,
+   "direction": "to_device"
+  },
+  {
+   "op": "unmap",
+   "domain": "dom-disp",
+   "va": 268435457,
+   "size": 8192
+  },
+  {
+   "op": "invalidate",
+   "domain": "dom-disp",
+   "va": 268435457,
+   "size": 8192
+  },
+  {
+   "op": "detach",
+   "group": "grp-disp"
+  }
+ ]
+}

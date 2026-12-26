@@ -1,0 +1,34 @@
+{
+  "name": "fail-sem-radio",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w8-73-connsys8/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "coexistence_mode": "not_applicable",
+    "stages": [
+      {
+        "id": "core",
+        "function": "wmt_core",
+        "channel": "ctrl",
+        "action": "declare_only",
+        "depends_on": []
+      },
+      {
+        "id": "stp",
+        "function": "stp_transport",
+        "channel": "transport",
+        "action": "inspect_metadata",
+        "depends_on": [
+          "core"
+        ]
+      }
+    ]
+  }
+}

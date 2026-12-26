@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "fronteiras.authorizes_sysfs_write",
+    "valor": true
+  }
+}

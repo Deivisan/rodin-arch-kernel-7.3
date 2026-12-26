@@ -1,0 +1,56 @@
+{
+  "authorizes": false,
+  "entries": [
+    {
+      "acao": "copiar",
+      "destino": "lab/swarm/w8-73-import8/import8_checker.py",
+      "destino_sha256": null,
+      "origem": "staging/73-w8-import8/tree/lab/swarm/w8-73-import8/import8_checker.py",
+      "sha256": "d9cac0f2e406d013f1d2affa297155e86930803d72b5eac0f0ca6bb93878a826"
+    },
+    {
+      "acao": "copiar",
+      "destino": "docs/swarm/w8-73-import8.md",
+      "destino_sha256": null,
+      "origem": "staging/73-w8-import8/tree/docs/swarm/w8-73-import8.md",
+      "sha256": "3620b0038ff61d650c9b313689c7139b72087839c896bc3fe82d15e2dd89502d"
+    },
+    {
+      "acao": "copiar",
+      "destino": "tests/test_swarm_w8_73_import8.py",
+      "destino_sha256": null,
+      "origem": "staging/73-w8-import8/tree/tests/test_swarm_w8_73_import8.py",
+      "sha256": "e0014e48a3d0a97963dd2bc5fb8b54eec8b8e879de1777c523423eab829c0760"
+    },
+    {
+      "acao": "skip_identico",
+      "destino": "docs/swarm/w1-73-import.md",
+      "destino_sha256": "354f358a7fbdbc3a0406fda19ae37af4681509d97e55535b084937a7ad61049d",
+      "origem": "staging/73-w1-import/tree/docs/swarm/w1-73-import.md",
+      "sha256": "354f358a7fbdbc3a0406fda19ae37af4681509d97e55535b084937a7ad61049d"
+    }
+  ],
+  "evidence": "entries origem/destino/sha256 + waves somando 277",
+  "flashable": false,
+  "gate": "revisao humana do plano bijetivo antes de qualquer copia",
+  "hw_evidence": 0,
+  "kernel": "7.3",
+  "lane": "w8-73-import8",
+  "method": "conferir bijecao, conservacao e idempotencia offline",
+  "preserved_dirs": 277,
+  "totals": {
+    "copiar": 3,
+    "entradas": 4,
+    "skip_identico": 1
+  },
+  "waves": {
+    "w1": 50,
+    "w2": 50,
+    "w3": 50,
+    "w4": 50,
+    "w5": 30,
+    "w6": 25,
+    "w7": 15,
+    "w8": 7
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "name": "fail-depends-duplicado",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w8-73-connsys8/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "coexistence_mode": "declared_arbitration",
+    "stages": [
+      {
+        "id": "core",
+        "function": "wmt_core",
+        "channel": "ctrl",
+        "action": "declare_only",
+        "depends_on": []
+      },
+      {
+        "id": "stp",
+        "function": "stp_transport",
+        "channel": "transport",
+        "action": "inspect_metadata",
+        "depends_on": [
+          "core"
+        ]
+      },
+      {
+        "id": "wifi",
+        "function": "wifi",
+        "channel": "wifi",
+        "action": "record_state",
+        "depends_on": [
+          "stp",
+          "stp"
+        ]
+      },
+      {
+        "id": "bt",
+        "function": "bt",
+        "channel": "bt",
+        "action": "record_state",
+        "depends_on": [
+          "stp"
+        ]
+      },
+      {
+        "id": "gps",
+        "function": "gps",
+        "channel": "gps",
+        "action": "record_state",
+        "depends_on": [
+          "stp"
+        ]
+      }
+    ]
+  }
+}

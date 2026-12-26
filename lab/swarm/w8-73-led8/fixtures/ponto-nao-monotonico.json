@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "escala.modelo.pontos.4.saida_pct",
+    "valor": 1
+  }
+}

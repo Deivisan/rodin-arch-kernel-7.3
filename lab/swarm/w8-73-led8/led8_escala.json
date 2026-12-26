@@ -1,0 +1,77 @@
+{
+  "lane": "w8-73-led8",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_LED8_BRIGHTNESS_HW",
+  "authorizes_load": false,
+  "authorizes_flash": false,
+  "authorizes_led_write": false,
+  "authorizes_sysfs_write": false,
+  "flashable": false,
+  "prova_hw": 0,
+  "referencia_66": {
+    "numerador": 6000,
+    "denominador": 16383,
+    "razao": 0.366233,
+    "pct": 36.6233,
+    "contexto": "observado_6_6",
+    "prova_73": false,
+    "max_brightness_73": null,
+    "canal_73": "desconhecido"
+  },
+  "modelo": {
+    "tipo": "linear_hipotetico",
+    "hipotetico": true,
+    "provado_73": false,
+    "curva_real": "desconhecida",
+    "gamma": null,
+    "arredondamento": "desconhecido",
+    "pontos": [
+      {
+        "entrada_pct": 0,
+        "saida_pct": 0,
+        "provado_73": false
+      },
+      {
+        "entrada_pct": 1,
+        "saida_pct": 1,
+        "provado_73": false
+      },
+      {
+        "entrada_pct": 10,
+        "saida_pct": 10,
+        "provado_73": false
+      },
+      {
+        "entrada_pct": 25,
+        "saida_pct": 25,
+        "provado_73": false
+      },
+      {
+        "entrada_pct": 50,
+        "saida_pct": 50,
+        "provado_73": false
+      },
+      {
+        "entrada_pct": 75,
+        "saida_pct": 75,
+        "provado_73": false
+      },
+      {
+        "entrada_pct": 90,
+        "saida_pct": 90,
+        "provado_73": false
+      },
+      {
+        "entrada_pct": 99,
+        "saida_pct": 99,
+        "provado_73": false
+      },
+      {
+        "entrada_pct": 100,
+        "saida_pct": 100,
+        "provado_73": false
+      }
+    ]
+  }
+}

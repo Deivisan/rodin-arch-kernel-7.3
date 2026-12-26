@@ -1,0 +1,139 @@
+{
+ "lane": "w8-73-gates8",
+ "kernel": "7.3",
+ "device": "rodin/MT6899",
+ "flashable": false,
+ "authorizes": false,
+ "executar": false,
+ "hw": 0,
+ "veredito": "bloqueado-nenhum-gate-cumprido-nao-flashable",
+ "acoes_agora": [],
+ "gates_cumpridos": [],
+ "proibidos": [
+  "dl0-playback",
+  "evidencia-expirada-aceita",
+  "fastboot",
+  "flash",
+  "gpt-write",
+  "promover-gate",
+  "reboot",
+  "reusar-evidencia",
+  "slot-switch",
+  "ufs-write"
+ ],
+ "politica": {
+  "validade_horas": 72,
+  "tolerancia_futuro_s": 120,
+  "exige_cadeia": true,
+  "exige_nonce_unico": true,
+  "exige_mesmo_commit": true,
+  "aplicado": false,
+  "medido": false
+ },
+ "gates": [
+  {
+   "gate": "G0",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "registrado_em": null,
+   "nonce": null,
+   "faltam": [
+    "commit-real-da-arvore-7.3",
+    "artefato-com-hash-real"
+   ],
+   "lacuna": "sem evidencia real nesta lane; custodia e desenho"
+  },
+  {
+   "gate": "G1",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "registrado_em": null,
+   "nonce": null,
+   "faltam": [
+    "dtc-checkpatch-pycompile-rc0",
+    "testes-unitarios-registrados"
+   ],
+   "lacuna": "sem evidencia real nesta lane; custodia e desenho"
+  },
+  {
+   "gate": "G2",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "registrado_em": null,
+   "nonce": null,
+   "faltam": [
+    "build-limpo-registrado",
+    "config-com-hash-real"
+   ],
+   "lacuna": "sem evidencia real nesta lane; custodia e desenho"
+  },
+  {
+   "gate": "G3",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "registrado_em": null,
+   "nonce": null,
+   "faltam": [
+    "qemu-smoke-registrado",
+    "marcos-de-boot-registrados"
+   ],
+   "lacuna": "sem evidencia real nesta lane; custodia e desenho"
+  },
+  {
+   "gate": "G4",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "registrado_em": null,
+   "nonce": null,
+   "faltam": [
+    "dtb-com-hash-real",
+    "matriz-subsistemas-fechada"
+   ],
+   "lacuna": "sem evidencia real nesta lane; custodia e desenho"
+  },
+  {
+   "gate": "G5",
+   "estado": "nao-cumprido",
+   "evidencia_sha256": null,
+   "registrado_em": null,
+   "nonce": null,
+   "faltam": [
+    "revisao-humana-registrada",
+    "plano-rollback-com-hash-real"
+   ],
+   "lacuna": "sem evidencia real nesta lane; custodia e desenho"
+  }
+ ],
+ "revogados": [],
+ "exemplos_cadeia": {
+  "avaliado_em": "2026-12-26T00:00:00-03:00",
+  "commit_sha": "b3d38ccaf97b875d96e8b83c19cb515015ca4d8a",
+  "entradas": [
+   {
+    "gate": "G0",
+    "evidencia_sha256": "98137af9b26b6fdd929aa5d36578ab4987454bcbcd47dcf31353820da8496146",
+    "registrado_em": "2026-12-25T00:00:00-03:00",
+    "nonce": "nonce-sintetico-g0",
+    "anterior_sha256": "aeb93365bc7c44535414971397ab79db5dbc502b9faa107fa6f30ed5c8fb9a3a",
+    "elo_sha256": "a7d4368bca8dedfe769204324b77d4c49f6e6ab8ee5d2468672cd324976a8546"
+   },
+   {
+    "gate": "G1",
+    "evidencia_sha256": "64462fffea8329f0ce6c2dbaedabbfbd494a687d190c4249cdccadcf5be8a0c2",
+    "registrado_em": "2026-12-25T01:00:00-03:00",
+    "nonce": "nonce-sintetico-g1",
+    "anterior_sha256": "a7d4368bca8dedfe769204324b77d4c49f6e6ab8ee5d2468672cd324976a8546",
+    "elo_sha256": "77e0f9e74c5101179f1315900694a3e220ce8ba22810fcbc31c480a65c171a5f"
+   },
+   {
+    "gate": "G2",
+    "evidencia_sha256": "98137af9b26b6fdd929aa5d36578ab4987454bcbcd47dcf31353820da8496146",
+    "registrado_em": "2026-12-25T02:00:00-03:00",
+    "nonce": "nonce-sintetico-g2",
+    "anterior_sha256": "77e0f9e74c5101179f1315900694a3e220ce8ba22810fcbc31c480a65c171a5f",
+    "elo_sha256": "5c98ea75fdb981cf34e08ea0ec6e2354202b1c5efcc6c3e945dd353d211ba5b6"
+   }
+  ]
+ },
+ "notas": "cadeia sintetica rotulada; nenhum gate real cumprido"
+}

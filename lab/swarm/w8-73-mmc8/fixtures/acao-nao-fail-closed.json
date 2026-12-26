@@ -1,0 +1,13 @@
+{
+ "lane": "w8-73-mmc8",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "ERRO_ACAO_NAO_FAIL_CLOSED",
+ "mutacao": {
+  "op": "set",
+  "caminho": "erros.classes.0.acao",
+  "valor": "continuar"
+ }
+}

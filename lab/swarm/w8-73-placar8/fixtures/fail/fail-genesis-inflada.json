@@ -1,0 +1,68 @@
+{
+  "schema": "placar8-hashchain-v1",
+  "kernel": "7.3",
+  "verdict": "NAO-FLASHABLE",
+  "authorizes": false,
+  "denominator": 190,
+  "offline_cells": 54,
+  "hw_cells": 0,
+  "pct_x100": 2842,
+  "links": [
+    {
+      "seq": 0,
+      "lane": "w1-73-placar",
+      "kernel": "7.3",
+      "verdict": "NAO-FLASHABLE",
+      "authorizes": false,
+      "denominator": 190,
+      "offline_cells": 55,
+      "hw_cells": 0,
+      "pct_x100": 2895,
+      "delta_cells": 0,
+      "evidence": null,
+      "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "seq": 1,
+      "lane": "w3-73-placar3",
+      "kernel": "7.3",
+      "verdict": "NAO-FLASHABLE",
+      "authorizes": false,
+      "denominator": 190,
+      "offline_cells": 54,
+      "hw_cells": 0,
+      "pct_x100": 2842,
+      "delta_cells": 0,
+      "evidence": null,
+      "prev_sha256": "174f294c5000257336a38752da7824af47932fbe913294bca208e0f9477760a7"
+    },
+    {
+      "seq": 2,
+      "lane": "w5-73-placar5",
+      "kernel": "7.3",
+      "verdict": "NAO-FLASHABLE",
+      "authorizes": false,
+      "denominator": 190,
+      "offline_cells": 54,
+      "hw_cells": 0,
+      "pct_x100": 2842,
+      "delta_cells": 0,
+      "evidence": null,
+      "prev_sha256": "61e5c13f0cf94c77f7673072bdc9b5a1518a61a3c8737679f412366dad645d14"
+    },
+    {
+      "seq": 3,
+      "lane": "w8-73-placar8",
+      "kernel": "7.3",
+      "verdict": "NAO-FLASHABLE",
+      "authorizes": false,
+      "denominator": 190,
+      "offline_cells": 54,
+      "hw_cells": 0,
+      "pct_x100": 2842,
+      "delta_cells": 0,
+      "evidence": null,
+      "prev_sha256": "63eee5d49172b9d70e4f3d904a7e496641b3721284c391f81720121e4b9491d9"
+    }
+  ]
+}

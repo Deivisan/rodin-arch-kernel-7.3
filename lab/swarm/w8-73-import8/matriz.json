@@ -1,0 +1,13 @@
+{
+  "authorizes": false,
+  "diferenca_import_anterior": "w1-73-import inventariou snapshot (totais/sha/colisao); import8 valida o plano de copia idempotente, sem executar copia",
+  "eixo": "bijecao origem-destino + conservacao waves=277 + idempotencia no-clobber + conteudo sem duplicar",
+  "fixtures": 28,
+  "fixtures_negativas": 27,
+  "flashable": false,
+  "hw_evidence": 0,
+  "kernel": "7.3",
+  "lane": "w8-73-import8",
+  "preserved_dirs": 277,
+  "teto": "PLANO_OFFLINE_VALIDO_PEDIR_REVISAO_IMPORT_PROIBIDO"
+}

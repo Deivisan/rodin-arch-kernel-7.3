@@ -1,0 +1,144 @@
+{
+ "lane": "w8-73-mmc8",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_MMC8",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "storage_principal": "ufs_fora_de_escopo",
+ "notas": "FSM generica modelada offline; estado real do rodin desconhecido, nenhum estado alcancado ou provado, nenhum IO permitido. UFS e storage principal fora de escopo.",
+ "estado_atual_rodin": "desconhecido",
+ "estados": [
+  {
+   "codigo": "desconhecido",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "idle",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "ready",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "ident",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "stby",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "tran",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "data",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "rcv",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "prg",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "dis",
+   "alcance_provado": false,
+   "permite_io": false
+  },
+  {
+   "codigo": "ina",
+   "alcance_provado": false,
+   "permite_io": false
+  }
+ ],
+ "transicoes": [
+  {
+   "de": "idle",
+   "para": "ready",
+   "comando": "ACMD41",
+   "autorizada": false,
+   "provada_rodin": false
+  },
+  {
+   "de": "idle",
+   "para": "ina",
+   "comando": "CMD15",
+   "autorizada": false,
+   "provada_rodin": false
+  },
+  {
+   "de": "ready",
+   "para": "ident",
+   "comando": "CMD2",
+   "autorizada": false,
+   "provada_rodin": false
+  },
+  {
+   "de": "ident",
+   "para": "stby",
+   "comando": "CMD3",
+   "autorizada": false,
+   "provada_rodin": false
+  },
+  {
+   "de": "stby",
+   "para": "tran",
+   "comando": "CMD7",
+   "autorizada": false,
+   "provada_rodin": false
+  },
+  {
+   "de": "tran",
+   "para": "stby",
+   "comando": "CMD7",
+   "autorizada": false,
+   "provada_rodin": false
+  },
+  {
+   "de": "tran",
+   "para": "data",
+   "comando": "CMD17",
+   "autorizada": false,
+   "provada_rodin": false
+  },
+  {
+   "de": "data",
+   "para": "tran",
+   "comando": "CMD12",
+   "autorizada": false,
+   "provada_rodin": false
+  },
+  {
+   "de": "tran",
+   "para": "dis",
+   "comando": "CMD15",
+   "autorizada": false,
+   "provada_rodin": false
+  },
+  {
+   "de": "stby",
+   "para": "dis",
+   "comando": "CMD15",
+   "autorizada": false,
+   "provada_rodin": false
+  }
+ ]
+}

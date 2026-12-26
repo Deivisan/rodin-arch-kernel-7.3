@@ -1,0 +1,14 @@
+{
+ "lane": "w8-73-mmc8",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PROIBIDAS_INCOMPLETAS",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "proibidas.proibidas",
+  "campo": "codigo",
+  "valor": "CONFUNDIR_UFS_COM_MMCBLK"
+ }
+}

@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "escala.referencia_66.max_brightness_73",
+    "valor": 16383
+  }
+}

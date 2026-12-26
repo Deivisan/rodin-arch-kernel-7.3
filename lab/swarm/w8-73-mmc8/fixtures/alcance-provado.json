@@ -1,0 +1,13 @@
+{
+ "lane": "w8-73-mmc8",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "ALCANCE_PROVADO_SEM_HW",
+ "mutacao": {
+  "op": "set",
+  "caminho": "fsm.estados.5.alcance_provado",
+  "valor": true
+ }
+}

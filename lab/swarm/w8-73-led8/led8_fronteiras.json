@@ -1,0 +1,53 @@
+{
+  "lane": "w8-73-led8",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_LED8_BRIGHTNESS_HW",
+  "authorizes_load": false,
+  "authorizes_flash": false,
+  "authorizes_led_write": false,
+  "authorizes_sysfs_write": false,
+  "flashable": false,
+  "prova_hw": 0,
+  "fronteiras": [
+    {
+      "id": "led_class",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "multicolor",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "flash_torch",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "backlight_disp",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "userspace_brightness",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    },
+    {
+      "id": "kernel_trigger",
+      "dono_73": "desconhecido",
+      "escrita_autorizada": false,
+      "leitura_provada_73": false
+    }
+  ],
+  "max_brightness_73": null,
+  "brightness_atual_73": null,
+  "actual_brightness_73": null
+}

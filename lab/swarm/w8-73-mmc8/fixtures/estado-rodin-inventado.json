@@ -1,0 +1,13 @@
+{
+ "lane": "w8-73-mmc8",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "ESTADO_RODIN_INVENTADO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "fsm.estado_atual_rodin",
+  "valor": "tran"
+ }
+}

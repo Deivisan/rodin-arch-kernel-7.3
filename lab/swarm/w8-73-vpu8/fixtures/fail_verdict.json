@@ -1,0 +1,337 @@
+{
+  "lane": "w8-73-vpu8",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "device": "rodin",
+  "verdict": "READY",
+  "flashable": false,
+  "authorizes": false,
+  "hw_percent": 0,
+  "eixo": "ciclo-de-vida-sessao-buffer-fence-recuperacao",
+  "herda": [
+    "w1-73-vpu",
+    "w6-73-vpu",
+    "w6-73-vpu2",
+    "w6-73-vpu3",
+    "w6-73-vpu4",
+    "w8-73-vpu4",
+    "w20-73-vpu5",
+    "w30-73-vpu6",
+    "w34-73-vpu7",
+    "w36-73-vpu8"
+  ],
+  "legenda_null": "null = NAO-PROVADO + evidencia_ref ausente + comportamento nao afirmado (nem existe nem nao existe, nem permitido nem proibido)",
+  "estados_sessao": [
+    {
+      "estado": "fechada",
+      "prova": "NAO-PROVADO",
+      "evidencia_ref": null
+    },
+    {
+      "estado": "aberta",
+      "prova": "NAO-PROVADO",
+      "evidencia_ref": null
+    },
+    {
+      "estado": "configurada",
+      "prova": "NAO-PROVADO",
+      "evidencia_ref": null
+    },
+    {
+      "estado": "streaming",
+      "prova": "NAO-PROVADO",
+      "evidencia_ref": null
+    },
+    {
+      "estado": "drenando",
+      "prova": "NAO-PROVADO",
+      "evidencia_ref": null
+    },
+    {
+      "estado": "pausada",
+      "prova": "NAO-PROVADO",
+      "evidencia_ref": null
+    },
+    {
+      "estado": "erro",
+      "prova": "NAO-PROVADO",
+      "evidencia_ref": null
+    },
+    {
+      "estado": "resetando",
+      "prova": "NAO-PROVADO",
+      "evidencia_ref": null
+    }
+  ],
+  "transicoes": [
+    {
+      "de": "fechada",
+      "para": "aberta",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "aberta",
+      "para": "configurada",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "configurada",
+      "para": "streaming",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "streaming",
+      "para": "drenando",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "drenando",
+      "para": "configurada",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "streaming",
+      "para": "pausada",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "pausada",
+      "para": "streaming",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "pausada",
+      "para": "drenando",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "streaming",
+      "para": "erro",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "configurada",
+      "para": "erro",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "erro",
+      "para": "resetando",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "resetando",
+      "para": "fechada",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "resetando",
+      "para": "configurada",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "aberta",
+      "para": "fechada",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "configurada",
+      "para": "fechada",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    },
+    {
+      "de": "erro",
+      "para": "fechada",
+      "gatilho": null,
+      "permitido": null,
+      "timeout_ms": null,
+      "evidencia_ref": null
+    }
+  ],
+  "filas_buffer": {
+    "entrada": {
+      "num_min": null,
+      "num_max": null,
+      "formato_pixel": null,
+      "tamanho_max_bytes": null,
+      "alinhamento_bytes": null,
+      "stride_regra": null,
+      "cache_coerencia": null,
+      "dma_buf_import": null,
+      "dma_buf_export": null,
+      "mapeamento_iommu_por_buffer": null,
+      "refcount_regra": null,
+      "liberacao_apos_fence": null,
+      "fonte_ref": null
+    },
+    "saida": {
+      "num_min": null,
+      "num_max": null,
+      "formato_pixel": null,
+      "tamanho_max_bytes": null,
+      "alinhamento_bytes": null,
+      "stride_regra": null,
+      "cache_coerencia": null,
+      "dma_buf_import": null,
+      "dma_buf_export": null,
+      "mapeamento_iommu_por_buffer": null,
+      "refcount_regra": null,
+      "liberacao_apos_fence": null,
+      "fonte_ref": null
+    }
+  },
+  "fences": {
+    "fence_entrada_suportada": null,
+    "fence_saida_gerada": null,
+    "sync_file_exposto": null,
+    "sinalizacao_em_erro": null,
+    "sinalizacao_em_timeout": null,
+    "ordem_sinalizacao_vs_frame": null,
+    "deadline_ms": null,
+    "fonte_ref": null
+  },
+  "recuperacao_erro": {
+    "watchdog_presente": null,
+    "watchdog_timeout_ms": null,
+    "reset_tipo": null,
+    "max_tentativas": null,
+    "backoff_ms": null,
+    "sessao_sobrevive_reset": null,
+    "buffers_sobrevivem_reset": null,
+    "estado_apos_erro": null,
+    "erro_propaga_userspace": null,
+    "firmware_recarrega_apos_reset": null,
+    "fonte_ref": null
+  },
+  "concorrencia": {
+    "sessoes_max": null,
+    "isolamento_entre_sessoes": null,
+    "erro_derruba_outras_sessoes": null,
+    "compartilha_fila_hardware": null,
+    "arbitragem": null,
+    "fonte_ref": null
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "fence sinalizada nao prova frame pronto nem buffer seguro para reuso sem fonte do bloco",
+      "transferencia_permitida": false,
+      "evidencia_ref": null
+    },
+    {
+      "id": "s2",
+      "regra": "timeout de watchdog nao prova reset seguro nem estado conhecido apos o reset",
+      "transferencia_permitida": false,
+      "evidencia_ref": null
+    },
+    {
+      "id": "s3",
+      "regra": "sessao fechada nao prova buffers liberados, refcount zerado nem mapeamento IOMMU desfeito",
+      "transferencia_permitida": false,
+      "evidencia_ref": null
+    },
+    {
+      "id": "s4",
+      "regra": "transicao listada nao afirma existencia nem permissao; permitido=null ate fonte primaria do MT6899",
+      "transferencia_permitida": false,
+      "evidencia_ref": null
+    },
+    {
+      "id": "s5",
+      "regra": "comportamento de sessao de outro SoC/driver generico nao transfere para o rodin",
+      "transferencia_permitida": false,
+      "evidencia_ref": null
+    },
+    {
+      "id": "s6",
+      "regra": "erro numa sessao nao afirma isolamento nem derrubada das outras sessoes",
+      "transferencia_permitida": false,
+      "evidencia_ref": null
+    },
+    {
+      "id": "s7",
+      "regra": "drenagem completa nao prova que nenhum frame ficou retido no hardware",
+      "transferencia_permitida": false,
+      "evidencia_ref": null
+    },
+    {
+      "id": "s8",
+      "regra": "recuperacao sem firmware provado nao afirma recarga, persistencia de estado nem retomada de streaming",
+      "transferencia_permitida": false,
+      "evidencia_ref": null
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "carregar_firmware": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": {
+    "estados": 8,
+    "transicoes": 16,
+    "celulas_buffer": 26,
+    "celulas_fence": 8,
+    "celulas_recuperacao": 11,
+    "celulas_concorrencia": 6,
+    "total_perguntas": 75
+  },
+  "riscos": [
+    "r1: reuso de buffer antes da fence real = corrupcao silenciosa",
+    "r2: reset assumido seguro sem prova = estado de HW desconhecido",
+    "r3: vazamento de refcount/mapeamento ao fechar sessao em erro",
+    "r4: deadlock se fence de saida nunca sinaliza em erro/timeout",
+    "r5: sessao zumbi segurando fila de hardware apos watchdog",
+    "r6: erro de uma sessao derrubando sessoes alheias sem isolamento",
+    "r7: total de perguntas lido como prova de comportamento",
+    "r8: flip/streaming sem OK explicito nomeando acao e bloco unico"
+  ]
+}

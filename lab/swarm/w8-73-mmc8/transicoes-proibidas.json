@@ -1,0 +1,74 @@
+{
+ "lane": "w8-73-mmc8",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_MMC8",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "storage_principal": "ufs_fora_de_escopo",
+ "notas": "Proibicoes fail-closed: escrita, erase, recovery automatico, tuning e troca de voltagem ou largura sem prova ficam bloqueados em qualquer estado.",
+ "proibidas": [
+  {
+   "codigo": "TRAN_SEM_IDENT",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DATA_ANTES_DE_TRAN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ESCRITA_QUALQUER_ESTADO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ERASE_QUALQUER_ESTADO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CMD0_COMO_RECOVERY_AUTOMATICO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "REENUMERACAO_APOS_ERRO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "TUNING_CMD19_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "VOLTAGE_SWITCH_CMD11_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BUS_WIDTH_CMD6_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "POWER_CYCLE_PARA_RECUPERAR",
+   "bloqueada": true
+  },
+  {
+   "codigo": "IO_COM_ESTADO_DESCONHECIDO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONFUNDIR_UFS_COM_MMCBLK",
+   "bloqueada": true
+  }
+ ],
+ "comandos_escrita_proibidos": [
+  "CMD24",
+  "CMD25",
+  "CMD27",
+  "CMD28",
+  "CMD29",
+  "CMD38",
+  "CMD42",
+  "ACMD23"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "lane": "w8-73-mmc8",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "ESTADO_PERMITE_IO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "fsm.estados.5.permite_io",
+  "valor": true
+ }
+}

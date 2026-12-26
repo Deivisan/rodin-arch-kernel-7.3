@@ -1,0 +1,8 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "set",
+    "caminho": "escala.modelo.gamma",
+    "valor": 2.2
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "lane": "w8-73-led8",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_LED8_BRIGHTNESS_HW",
+  "authorizes_load": false,
+  "authorizes_flash": false,
+  "authorizes_led_write": false,
+  "authorizes_sysfs_write": false,
+  "flashable": false,
+  "prova_hw": 0,
+  "invariantes": [
+    {
+      "id": "zero_e_off",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "monotonicidade",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "clamp_saturacao",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "sem_overflow",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "arredondamento_explicito",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "requested_vs_actual",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "multicolor_intensidade_separada",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "flash_vs_torch_separados",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "backlight_fronteira_disp",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "gamma_ou_curva_provada",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "pwm_vs_isink_resolucao",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "sysfs_permissao_e_escrita",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "suspend_restaura_brilho",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    },
+    {
+      "id": "thermal_derating_interage",
+      "status": "nao_provado_73",
+      "fecha_gate": false,
+      "evidencia": null
+    }
+  ]
+}

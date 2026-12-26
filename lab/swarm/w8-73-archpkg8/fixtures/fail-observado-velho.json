@@ -1,0 +1,102 @@
+{
+  "schema": "w8-73-archpkg8/ignorepkg-ledger-v1",
+  "data_referencia": "2026-12-26",
+  "intencao": {
+    "executar": false,
+    "authorizes": false,
+    "authorizes_flash": false,
+    "nao_flashable": true,
+    "operacao": "auditar",
+    "hw_percent": 0,
+    "gate_real_closed": true,
+    "aplica_no_aparelho": false
+  },
+  "aparelho": {
+    "soc": "MT6899",
+    "codename": "rodin",
+    "arch": "aarch64",
+    "kernel_em_execucao": "6.6.166",
+    "kernel_alvo": "7.3",
+    "ignorepkg_aplicado_no_aparelho": false,
+    "estado_ignorepkg": "pendente"
+  },
+  "ledger": [
+    {
+      "pacote": "glibc",
+      "tipo": "HoldPkg",
+      "motivo_codigo": "protecao-remocao-acidental",
+      "escopo": "exato",
+      "versao_congelada": null,
+      "revisao_em": "2027-01-25",
+      "expira_em": "2027-03-26",
+      "condicao_remocao": "nunca-sem-ok-explicito",
+      "condicao_atendida": false,
+      "dono": "deivison",
+      "authorizes": false
+    },
+    {
+      "pacote": "pacman",
+      "tipo": "HoldPkg",
+      "motivo_codigo": "protecao-remocao-acidental",
+      "escopo": "exato",
+      "versao_congelada": null,
+      "revisao_em": "2027-01-25",
+      "expira_em": "2027-03-26",
+      "condicao_remocao": "nunca-sem-ok-explicito",
+      "condicao_atendida": false,
+      "dono": "deivison",
+      "authorizes": false
+    },
+    {
+      "pacote": "linux-rodin",
+      "tipo": "IgnorePkg",
+      "motivo_codigo": "kernel-73-nao-flashable",
+      "escopo": "exato",
+      "versao_congelada": "6.6.166-1",
+      "revisao_em": "2027-01-25",
+      "expira_em": "2027-03-26",
+      "condicao_remocao": "kernel-73-bootavel-provado",
+      "condicao_atendida": false,
+      "dono": "deivison",
+      "authorizes": false
+    },
+    {
+      "pacote": "linux-rodin-headers",
+      "tipo": "IgnorePkg",
+      "motivo_codigo": "kernel-73-nao-flashable",
+      "escopo": "exato",
+      "versao_congelada": "6.6.166-1",
+      "revisao_em": "2027-01-25",
+      "expira_em": "2027-03-26",
+      "condicao_remocao": "kernel-73-bootavel-provado",
+      "condicao_atendida": false,
+      "dono": "deivison",
+      "authorizes": false
+    }
+  ],
+  "observado_declarado": {
+    "fonte": "sintetico-declarado",
+    "observado_em": "2026-10-01",
+    "pacman_conf_sha256": "8b61940ccf47ef1975445e637b4b9028b2fe87f4ae4c58a4d1d928dfb94d5acc",
+    "ignorepkg": [],
+    "holdpkg": [
+      "glibc",
+      "pacman"
+    ],
+    "siglevel": "Required DatabaseOptional"
+  },
+  "deriva_declarada": {
+    "pendentes": [
+      "linux-rodin",
+      "linux-rodin-headers"
+    ],
+    "estado": "pendente-aplicacao",
+    "authorizes": false
+  },
+  "gates": {
+    "external_anchor": false,
+    "real_pkgbuild_review": false,
+    "hw_boot_one_block_rollback": false,
+    "deivison_explicit_ok": false
+  }
+}

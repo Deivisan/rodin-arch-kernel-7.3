@@ -1,0 +1,86 @@
+{
+  "schema": "placar8-hashchain-v1",
+  "kernel": "7.3",
+  "verdict": "NAO-FLASHABLE",
+  "authorizes": false,
+  "denominator": 190,
+  "offline_cells": 55,
+  "hw_cells": 0,
+  "pct_x100": 2895,
+  "links": [
+    {
+      "seq": 0,
+      "lane": "w1-73-placar",
+      "kernel": "7.3",
+      "verdict": "NAO-FLASHABLE",
+      "authorizes": false,
+      "denominator": 190,
+      "offline_cells": 54,
+      "hw_cells": 0,
+      "pct_x100": 2842,
+      "delta_cells": 0,
+      "evidence": null,
+      "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "seq": 1,
+      "lane": "w3-73-placar3",
+      "kernel": "7.3",
+      "verdict": "NAO-FLASHABLE",
+      "authorizes": false,
+      "denominator": 190,
+      "offline_cells": 54,
+      "hw_cells": 0,
+      "pct_x100": 2842,
+      "delta_cells": 0,
+      "evidence": null,
+      "prev_sha256": "a23fe7a87da52ea43dcb9dec5f62eb20aa300b8b994746d1502837cabe899bb3"
+    },
+    {
+      "seq": 2,
+      "lane": "w5-73-placar5",
+      "kernel": "7.3",
+      "verdict": "NAO-FLASHABLE",
+      "authorizes": false,
+      "denominator": 190,
+      "offline_cells": 54,
+      "hw_cells": 0,
+      "pct_x100": 2842,
+      "delta_cells": 0,
+      "evidence": null,
+      "prev_sha256": "de5a654fd81c783d33ba066cc3ea189de8cf68660523c0083982ba20e3c041a3"
+    },
+    {
+      "seq": 3,
+      "lane": "w8-73-placar8",
+      "kernel": "7.3",
+      "verdict": "NAO-FLASHABLE",
+      "authorizes": false,
+      "denominator": 190,
+      "offline_cells": 54,
+      "hw_cells": 0,
+      "pct_x100": 2842,
+      "delta_cells": 0,
+      "evidence": null,
+      "prev_sha256": "3ea7b61766893ec6ecc1ec77986229d552814e18dad61c08a8ca3dc912a0de24"
+    },
+    {
+      "seq": 4,
+      "lane": "w9-73-placar9",
+      "kernel": "7.3",
+      "verdict": "NAO-FLASHABLE",
+      "authorizes": false,
+      "denominator": 190,
+      "offline_cells": 55,
+      "hw_cells": 0,
+      "pct_x100": 2895,
+      "delta_cells": 1,
+      "evidence": {
+        "ref": "/tmp/evidencia.json",
+        "rc": 0,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "prev_sha256": "dfadcca62d372270ad776be9dd4b4d4b43a51e614afb48658263c3f7d4c53904"
+    }
+  ]
+}

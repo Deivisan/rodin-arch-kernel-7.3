@@ -1,0 +1,108 @@
+{
+ "lane": "w8-73-iommu8",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "its_present": false,
+ "msi_via_iommu": false,
+ "domains": [
+  {
+   "name": "dom-disp",
+   "asid": 1,
+   "stage": 1,
+   "granule": 4096,
+   "page_sizes": [
+    4096,
+    2097152
+   ],
+   "iova_bits": 34
+  },
+  {
+   "name": "dom-cam",
+   "asid": 2,
+   "stage": 1,
+   "granule": 16384,
+   "page_sizes": [
+    16384,
+    2097152
+   ],
+   "iova_bits": 34
+  }
+ ],
+ "groups": [
+  {
+   "name": "grp-disp",
+   "id": 0,
+   "domain": "dom-disp",
+   "devices": [
+    "disp0"
+   ]
+  },
+  {
+   "name": "grp-cam",
+   "id": 1,
+   "domain": "dom-cam",
+   "devices": [
+    "cam0",
+    "cam1"
+   ]
+  }
+ ],
+ "operations": [
+  {
+   "op": "attach",
+   "group": "grp-disp"
+  },
+  {
+   "op": "attach",
+   "group": "grp-cam"
+  },
+  {
+   "op": "map",
+   "domain": "dom-disp",
+   "va": 268435456,
+   "size": 4096,
+   "prot": "r"
+  },
+  {
+   "op": "map",
+   "domain": "dom-cam",
+   "va": 268435456,
+   "size": 16384,
+   "prot": "w"
+  },
+  {
+   "op": "unmap",
+   "domain": "dom-cam",
+   "va": 268435456,
+   "size": 16384
+  },
+  {
+   "op": "invalidate",
+   "domain": "dom-cam",
+   "va": 268435456,
+   "size": 16384
+  },
+  {
+   "op": "detach",
+   "group": "grp-cam"
+  },
+  {
+   "op": "unmap",
+   "domain": "dom-disp",
+   "va": 268435456,
+   "size": 4096
+  },
+  {
+   "op": "invalidate",
+   "domain": "dom-disp",
+   "va": 268435456,
+   "size": 4096
+  },
+  {
+   "op": "detach",
+   "group": "grp-disp"
+  }
+ ]
+}

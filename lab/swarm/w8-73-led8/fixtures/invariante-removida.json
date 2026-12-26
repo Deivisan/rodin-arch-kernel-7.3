@@ -1,0 +1,9 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "op": "remove_where",
+    "caminho": "invariantes.invariantes",
+    "campo": "id",
+    "valor": "zero_e_off"
+  }
+}

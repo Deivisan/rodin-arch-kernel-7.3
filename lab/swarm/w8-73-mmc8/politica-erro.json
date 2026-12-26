@@ -1,0 +1,106 @@
+{
+ "lane": "w8-73-mmc8",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_MMC8",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "storage_principal": "ufs_fora_de_escopo",
+ "notas": "Erro implica parar e reportar; sem retry automatico, sem ciclo de energia, sem reenumeracao. Timeout e tentativas desconhecidos, nao inventados.",
+ "classes": [
+  {
+   "codigo": "timeout_cmd",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  },
+  {
+   "codigo": "timeout_dados",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  },
+  {
+   "codigo": "crc_cmd",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  },
+  {
+   "codigo": "crc_dados",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  },
+  {
+   "codigo": "erro_resposta_r1",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  },
+  {
+   "codigo": "cartao_removido",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  },
+  {
+   "codigo": "busy_prolongado",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  },
+  {
+   "codigo": "tuning_falha",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  },
+  {
+   "codigo": "voltagem_nao_suportada",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  },
+  {
+   "codigo": "estado_ilegal",
+   "acao": "parar_e_reportar",
+   "retry_automatico": false,
+   "power_cycle": false,
+   "reenumerar": false,
+   "timeout_ms": null,
+   "tentativas_max": null
+  }
+ ]
+}
