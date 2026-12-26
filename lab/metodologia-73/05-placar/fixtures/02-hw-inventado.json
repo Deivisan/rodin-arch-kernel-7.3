@@ -1,0 +1,10 @@
+{
+  "name": "hw-inventado",
+  "op": "set",
+  "path": [
+    "score",
+    "hw_numerator"
+  ],
+  "value": 1,
+  "expect": "BLOCKED"
+}

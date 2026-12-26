@@ -1,0 +1,15 @@
+# Fragmento pra quando a arvore real pousar: colar em drivers/mfd/Kconfig
+# e a linha do Makefile.mt6375-rodin no drivers/mfd/Makefile.
+config MFD_MT6375_RODIN
+	tristate "MediaTek MT6375 charger PMIC (rodin, fail-closed)"
+	depends on I2C && OF
+	help
+	  Esqueleto fail-closed do MT6375 (pmic@34 em i2c5, filhos
+	  charger/gauge) do POCO X7 Pro (rodin/MT6899), Linux 7.3
+	  NAO-FLASHABLE, HW=0.  Os nos nascem disabled e o probe
+	  recusa com -ENODEV antes de qualquer transferencia I2C:
+	  sem i2c5/IRQ/supplies/mapa de registradores provados em HW,
+	  nenhum caminho liga o charger.  Nao e driver de carga.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called mt6375-rodin.

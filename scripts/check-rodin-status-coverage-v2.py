@@ -33,15 +33,21 @@ Rules, all must hold or exit 1:
      again, and even if the node is outside every fixed list and
      even under a disabled parent.  The DT alias "ok" and any
      other status value (or a non-string status) fail.
-  2. Pinned inventory (measured on origin/main 96a07a2, the
-     consolidated tree; re-baseline deliberately, never silently):
-     409 merged nodes = 1 okay + 158 disabled + 250 no-status
-     (116 ancestor-disabled + 134 implicit-structural).
+  2. Pinned inventory (measured on the consolidated tree at
+     2cab468; re-baseline deliberately, never silently):
+     409 merged nodes = 1 okay + 164 disabled + 244 no-status
+     (110 ancestor-disabled + 134 implicit-structural).
      Adding/removing any node, or moving a node between classes,
      fails until the pin is updated with the change reviewed.
-     NOTE: the lane brief said 370 nodes; 401 is what the current
-     main actually merges to (see STAGING.md) -- the pin follows
-     the measured tree, not the brief.
+     Re-baseline 158/116/220 -> 164/110/230 reviewed node by
+     node (lane07 coord-dts-1127): +6 connsys connfem children
+     (nofem/wlan7207h/wlan7207c/qm42195/qm45197/vc536411) moved
+     ancestor-disabled -> disabled-explicit, +5 rodin.dts USB
+     re-disable overrides (ssusb/usb_host/u3phy/u2port0/
+     u3port0, class unchanged), -1 goodix spi1 dedup assignment
+     (merged node stays disabled via mt6899-i2c-spi.dtsi).
+     Total/okay/implicit/labels/files unchanged; the single
+     okay is still uart0 only.
   3. Missing include, include cycle, unknown &label, label
      redefined onto a different path, unbalanced braces, a line
      this parser does not model, /delete-node/, /delete-property/,
@@ -62,15 +68,15 @@ from pathlib import Path
 UART0_PATH = "/soc/serial@11001000"
 UART0_LABEL = "uart0"
 
-# Pinned measured inventory on origin/main 96a07a2 (see STAGING.md).
+# Pinned measured inventory on consolidated 2cab468 (lane07
+# re-baseline, accounting in the docstring rule 2 above).
 PIN = {
     "total": 409,
     "okay-explicit": 1,
-    "disabled-explicit": 158,
-    "no-status/ancestor-disabled": 116,
+    "disabled-explicit": 164,
+    "no-status/ancestor-disabled": 110,
     "no-status/implicit": 134,
-    "status-assignments": 220,   # 219 disabled + 1 okay, pre-merge
-    # (+4 rodin re-disable lane09: gpio/topckgen/apmixedsys/hw_ccf)
+    "status-assignments": 230,   # 229 disabled + 1 okay, pre-merge
     "labels": 267,
     "files": 28,
 }

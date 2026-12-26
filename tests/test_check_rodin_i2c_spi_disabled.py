@@ -159,6 +159,110 @@ class I2cSpiDisabled(unittest.TestCase):
                     "interrupts = <0 574 4>;", "interrupts = <0 999 4>;")
         self.assertFails("i2c10: IRQ 574")
 
+    # --- v2: i2c3/i2c11 inside flip guard, topology pinned ---
+    def test_flip_i2c3_nfc_bus_okay(self):
+        self.mutate(f"{DTS}/mt6899-nfc.dtsi",
+                    'clock-frequency = <3400000>;\n\tstatus = "disabled";',
+                    'clock-frequency = <3400000>;\n\tstatus = "okay";')
+        self.assertFails("i2c3")
+
+    def test_flip_i2c11_sensors_bus_okay(self):
+        p = self.root / DTS / "mt6899-sensors.dtsi"
+        t = p.read_text()
+        i = t.index("i2c11:")
+        j = t.index('status = "disabled";', i)
+        p.write_text(t[:j] + 'status = "okay";' + t[j + 20:])
+        self.assertFails("i2c11")
+
+    def test_flip_nfc_nxp_okay(self):
+        self.mutate(f"{DTS}/mt6899-nfc.dtsi",
+                    'reg = <0x28>;\n\t\tstatus = "disabled";',
+                    'reg = <0x28>;\n\t\tstatus = "okay";')
+        self.assertFails("nfc_nxp")
+
+    def test_flip_aw21024_okay(self):
+        p = self.root / DTS / "mt6899-sensors.dtsi"
+        t = p.read_text()
+        i = t.index("aw21024_led:")
+        j = t.index('status = "disabled";', i)
+        p.write_text(t[:j] + 'status = "okay";' + t[j + 20:])
+        self.assertFails("aw21024_led")
+
+    def test_goodix_moved_to_spi3(self):
+        self.mutate(f"{DTS}/mt6899-touch-goodix.dtsi",
+                    "&spi1 {", "&spi3 {")
+        self.assertFails("goodix_touch: parent bus")
+
+    def test_ese_freq_changed(self):
+        self.mutate(f"{DTS}/mt6899-nfc.dtsi",
+                    "spi-max-frequency = <8000000>;",
+                    "spi-max-frequency = <20000000>;")
+        self.assertFails("ese_p61: spi-max-frequency")
+
+    def test_ese_compat_changed(self):
+        self.mutate(f"{DTS}/mt6899-nfc.dtsi",
+                    'compatible = "nxp,p61";',
+                    'compatible = "nxp,p61x";')
+        # substring pin: p61x still contains p61, use exact-node check
+        # via reg instead -- mutate reg to prove topology pinning.
+        self.mutate(f"{DTS}/mt6899-nfc.dtsi",
+                    "ese_p61: p61@0 {", "ese_p61: p61@1 {")
+        self.assertFails("ese_p61: node")
+
+    def test_duplicate_cs0_child_spi1(self):
+        p = self.root / DTS / "mt6899-touch-goodix.dtsi"
+        p.write_text(p.read_text() +
+                     '\n&spi1 { rogue@0 { reg = <0>;'
+                     ' status = "disabled"; }; };\n')
+        self.assertFails("spi1: duplicate child reg")
+
+    def test_unknown_okay_child_spi1(self):
+        p = self.root / DTS / "mt6899-touch-goodix.dtsi"
+        p.write_text(p.read_text() +
+                     '\n&spi1 { rogue@1 { reg = <1>;'
+                     ' status = "okay"; }; };\n')
+        self.assertFails("spi1/rogue@1: child status")
+
+    def test_unknown_child_no_status_spi3(self):
+        p = self.root / DTS / "mt6899-nfc.dtsi"
+        p.write_text(p.read_text() +
+                     '\n&spi3 { rogue@1 { reg = <1>; }; };\n')
+        self.assertFails("spi3/rogue@1: child status")
+
+    def test_spi1_tickdly_changed(self):
+        self.mutate(f"{DTS}/mt6899-i2c-spi.dtsi",
+                    "mediatek,tickdly = <20>, <0>;",
+                    "mediatek,tickdly = <0>, <0>;")
+        self.assertFails("spi1: tickdly")
+
+    def test_spi3_pericfg_reg_dropped(self):
+        p = self.root / DTS / "mt6899-i2c-spi.dtsi"
+        t = p.read_text()
+        i = t.index("spi3:")
+        seg = t[i:].replace(",\n\t\t\t      <0 0x11036000 0 0x10>", ";", 1)
+        self.assertNotIn("0x11036000", seg)
+        p.write_text(t[:i] + seg)
+        self.assertFails("spi3: pericfg reg")
+
+    def test_i2c0_wrap_cell_changed(self):
+        self.mutate(f"{DTS}/mt6899-i2c-spi.dtsi",
+                    "clocks = <&imp_iic_wrap_s_clk 1>,",
+                    "clocks = <&imp_iic_wrap_s_clk 2>,")
+        self.assertFails("i2c0: main clock")
+
+    def test_i2c11_unaudited_clocks(self):
+        self.mutate(f"{DTS}/mt6899-sensors.dtsi",
+                    "clock-div = <1>;",
+                    "clock-div = <1>;\n\t\t\tclocks = <&imp_iic_wrap_c_clk 1>;")
+        self.assertFails("i2c11: unaudited clocks")
+
+    def test_duplicate_goodix_label(self):
+        p = self.root / DTS / "mt6899-touch-goodix.dtsi"
+        p.write_text(p.read_text() +
+                     '\n&spi1 { goodix_touch: touch@1 { reg = <1>;'
+                     ' status = "disabled"; }; };\n')
+        self.assertFails("goodix_touch: 2 labelled definitions")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

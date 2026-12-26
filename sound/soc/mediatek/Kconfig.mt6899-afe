@@ -1,0 +1,26 @@
+# Fragment for sound/soc/mediatek/Kconfig when the real 7.3 tree
+# lands.  NAO-FLASHABLE, HW=0.
+#
+# Default is n on purpose: every MT6899 audio node is disabled,
+# there are zero dai-link nodes, and even built-in this driver
+# only refuses probe with -ENODEV.  Do not add a "default y/m"
+# here and do not enable it in rodin_defconfig; the DL0/FS19xx
+# path stays forbidden until Deivison re-authorises it by name.
+config SND_SOC_MT6899_AFE
+	tristate "MediaTek MT6899 AFE (rodin, fail-closed skeleton)"
+	depends on SND_SOC && OF
+	help
+	  Skeleton for the MT6899 audio front end
+	  (mediatek,mt6899-sound) on the POCO X7 Pro (rodin).
+	  The DTS describes the AFE window and IRQ but no
+	  clocks, power-domains, DMA or pinctrl providers, no
+	  links, and no register map has been proven or
+	  HW-validated.
+
+	  This driver performs no register access, registers
+	  no ASoC component, PCM or link, and enables no
+	  clock: probe always fails with -ENODEV.  It exists
+	  so the compatible is claimed by an explicit refusal
+	  instead of silently falling through.
+
+	  If unsure, say N.

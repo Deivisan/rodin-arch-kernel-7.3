@@ -23,10 +23,19 @@ portados). Este checker le os arquivos reais e reprova:
   * propriedade desconhecida no no, no gpu duplicado, provider como
     numero cru em vez de phandle <&label ...>, clock-names com
     contagem != clocks, interrupt-names com contagem != interrupts;
-  * binding presente sem compatible/required dos providers, ou
-    flip "okay" sem binding (o binding mediatek,mt6899-mali.yaml e
-    gated: so entra com providers reais, nao sozinho; enquanto
-    ausente e status disabled, nao e violacao);
+  * binding presente sem o gate estrutural (YAML parseado, nao
+    substring: compatible const, unevaluatedProperties false,
+    allOf okay->todos os providers / disabled->nenhum provider,
+    sem opp-hz/rate inventado, exemplo disabled), ou flip "okay"
+    sem binding;
+  * flip escondido fora dos dois arquivos: qualquer outro .dts/.dtsi
+    da pasta com &gpu, gpu@13000000 ou o compatible, redefinicao do
+    no no rodin.dts, /delete-node/ ou /delete-property/ sobre gpu/
+    status, include-chain quebrada/duplicada (mt6899.dtsi inclui
+    mt6899-gpu.dtsi 1x, rodin inclui mt6899.dtsi 1x);
+  * provider misto phandle+numero cru, mali-supply/OPP com mais de
+    um phandle, interrupt-names fora da ordem vendor/duplicado,
+    clock-names vazio/duplicado, IRQ extra cru alem dos 6 vendor;
   * arquivo vazio/ilegivel, caminho home/IP/segredo vazado no texto.
 
 Comentarios /* */ e // sao removidos antes da analise: status ou
@@ -35,7 +44,9 @@ provider apenas comentado nao conta (nem para aprovar, nem reprova).
 Uso:
   check-rodin-gpu-mali-disabled.py [--gpu-dtsi <mt6899-gpu.dtsi>
       --rodin-dts <mt6899-rodin.dts>] [--binding <yaml>]
-  (defaults: paths do repo; binding default so se existir)
+      [--soc-dtsi <mt6899.dtsi>] [--dts-dir <pasta mediatek>]
+  (defaults: paths do repo; binding default so se existir; a pasta
+  DTS inteira e varrida atras de flip escondido)
 Exit: 0 = PASS, 1 = FAIL (violacao), 2 = uso/IO.
 """
 import argparse
@@ -49,6 +60,12 @@ EXPECTED_REG = [0, 0x13000000, 0, 0x480000]
 EXPECTED_IRQS = [648, 647, 646, 649, 650, 654]
 EXPECTED_L2_HASH = [0xB, 0xE, 0x0]
 EXPECTED_COHERENCY = [0]
+# Nomes na ordem vendor dos IRQs acima; renomear/reordenar reprova.
+EXPECTED_IRQ_NAMES = ["job", "mmu", "gpu", "event", "pwr", "gpueb-mbox1"]
+BASE_REQUIRED = ("compatible", "reg", "interrupts", "l2-hash-values",
+                 "system-coherency", "status")
+# Supply e tabela OPP sao um phandle so; lista = meio-ligado/inventado.
+SINGLE_PHANDLE = ("mali-supply", "operating-points-v2")
 
 PROVIDERS = (
     "clocks", "clock-names", "mali-supply", "power-domains",
@@ -65,7 +82,6 @@ LEAK_RE = re.compile(
     r"(/home/|/Users/|\.env\b|token|secret|password|passwd|api[_-]?key"
     r"|\.pyc\b|BEGIN [A-Z ]*PRIVATE KEY)", re.IGNORECASE)
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
-PHANDLE_RE = re.compile(r"<\s*&[A-Za-z_][\w-]*(\s+[^<>]*)?>")
 STRING_RE = re.compile(r'"([^"]*)"')
 
 
@@ -159,6 +175,34 @@ def check_status(props, what, errs, required):
     return strings[0]
 
 
+PHANDLE_GROUP_RE = re.compile(
+    r"<\s*&[A-Za-z_][\w-]*((?:\s+(?:0[xX][0-9a-fA-F]+|\d+))*)\s*>")
+
+
+def phandle_groups(value):
+    """Grupos <&label cells...> se o valor for SO isso, senao None.
+
+    Reprova misto phandle+numero cru (`<&clk>, <12345>`), que um
+    search simples deixaria passar.
+    """
+    parts = [p.strip() for p in value.split(",")]
+    if not parts or any(not PHANDLE_GROUP_RE.fullmatch(p) for p in parts):
+        return None
+    return parts
+
+
+def string_list(value):
+    """Lista de strings DTS estrita, ou None."""
+    parts = [p.strip() for p in value.split(",")]
+    out = []
+    for part in parts:
+        m = re.fullmatch(r'"([^"]*)"', part)
+        if not m:
+            return None
+        out.append(m.group(1))
+    return out
+
+
 def check_providers(merged, status, errs):
     present = [p for p in PROVIDERS if p in merged]
     if status == "disabled" and present:
@@ -175,48 +219,127 @@ def check_providers(merged, status, errs):
     for name in present:
         value = merged[name]
         if name in ("clock-names", "interrupt-names"):
-            if not STRING_RE.findall(value):
+            names = string_list(value)
+            if not names or any(not n for n in names):
                 errs.append(f"gpu.{name}: lista de strings vazia/invalida")
-        elif not PHANDLE_RE.search(value):
-            errs.append(
-                f"gpu.{name}: deve referenciar phandle <&label ...>, "
-                "nao numero cru/valor inventado")
+            elif len(set(names)) != len(names):
+                errs.append(f"gpu.{name}: nome duplicado {names}")
+        else:
+            groups = phandle_groups(value)
+            if groups is None:
+                errs.append(
+                    f"gpu.{name}: deve ser so phandle(s) <&label ...>, "
+                    "sem numero cru/misto/valor inventado")
+            elif name in SINGLE_PHANDLE and len(groups) != 1:
+                errs.append(f"gpu.{name}: exatamente 1 phandle")
     if "clocks" in merged and "clock-names" in merged:
-        n_clk = len(PHANDLE_RE.findall(merged["clocks"]))
-        n_names = len(STRING_RE.findall(merged["clock-names"]))
-        if n_clk != n_names:
+        groups = phandle_groups(merged["clocks"]) or []
+        names = string_list(merged["clock-names"]) or []
+        if len(groups) != len(names):
             errs.append(
-                f"gpu: clocks ({n_clk}) != clock-names ({n_names})")
+                f"gpu: clocks ({len(groups)}) != clock-names ({len(names)})")
     if "interrupt-names" in merged:
-        n_names = len(STRING_RE.findall(merged["interrupt-names"]))
-        if n_names != len(EXPECTED_IRQS):
+        names = string_list(merged["interrupt-names"])
+        if names != EXPECTED_IRQ_NAMES:
             errs.append(
-                f"gpu: interrupt-names ({n_names}) != interrupts "
-                f"({len(EXPECTED_IRQS)}); nao inventar/remover IRQ vendor")
+                f"gpu.interrupt-names: esperado {EXPECTED_IRQ_NAMES} "
+                f"(ordem vendor), veio {names}")
 
 
 def check_binding(text, errs):
-    for needle in EXPECTED_COMPATIBLE:
-        if needle not in text:
-            errs.append(f"binding: compatible {needle!r} ausente")
-    m = re.search(r"^required:\s*\n((?:\s+-\s+.+\n?)+)", text, flags=re.M)
-    if not m:
-        errs.append("binding: bloco required: ausente")
+    """Binding parseado como YAML; substring/comentario nao satisfaz."""
+    if re.search(r"opp-hz|operating-points(?!-v2)|assigned-clock-rates",
+                 text):
+        errs.append("binding: rate/OPP inventado proibido (zero OPP)")
+    try:
+        import yaml
+    except ImportError:
+        errs.append("binding: PyYAML ausente (fail-closed, nao aprova "
+                    "binding sem parse)")
         return
-    required = set(re.findall(r"-\s+([A-Za-z0-9,_-]+)", m.group(1)))
-    for name in ("compatible", "reg", "interrupts") + PROVIDERS:
+    try:
+        doc = yaml.safe_load(text)
+    except yaml.YAMLError:
+        errs.append("binding: YAML invalido")
+        return
+    if not isinstance(doc, dict):
+        errs.append("binding: documento nao e um mapa YAML")
+        return
+    if not str(doc.get("$id", "")).endswith(
+            "gpu/mediatek,mt6899-mali.yaml#"):
+        errs.append("binding: $id deve terminar em "
+                    "gpu/mediatek,mt6899-mali.yaml#")
+    if doc.get("unevaluatedProperties") is not False:
+        errs.append("binding: unevaluatedProperties deve ser false")
+    props = doc.get("properties") or {}
+    compat = ((props.get("compatible") or {}).get("items") or [])
+    consts = [i.get("const") for i in compat if isinstance(i, dict)]
+    if consts != EXPECTED_COMPATIBLE:
+        errs.append(f"binding: compatible const esperado "
+                    f"{EXPECTED_COMPATIBLE}, veio {consts}")
+    for name in PROVIDERS:
+        if name not in props or props[name] is False:
+            errs.append(f"binding: properties.{name} ausente/false")
+    status = props.get("status") or {}
+    if status.get("const") == "okay" or (
+            "enum" in status
+            and not set(status["enum"]) <= {"disabled", "okay"}):
+        errs.append("binding: status nao pode fixar/liberar alem de "
+                    "disabled/okay")
+    required = set(doc.get("required") or [])
+    for name in BASE_REQUIRED:
         if name not in required:
             errs.append(f"binding: required sem {name!r}")
-    # Sem regex aninhada (backtracking catastrofico em YAML indentado).
-    if re.search(r"const:\s*okay\b", text):
-        errs.append("binding: nao pode fixar status okay")
+    if required & set(PROVIDERS):
+        errs.append("binding: provider em required plano quebra o no "
+                    "disabled; gate e via allOf if/then")
+    # Gate: okay -> todos os providers; disabled -> nenhum.
+    gates = {}
+    for rule in doc.get("allOf") or []:
+        if not isinstance(rule, dict):
+            continue
+        cond = ((rule.get("if") or {}).get("properties") or {})
+        const = (cond.get("status") or {}).get("const")
+        if const in ("okay", "disabled"):
+            gates[const] = rule.get("then") or {}
+    if set((gates.get("okay") or {}).get("required") or []) != set(PROVIDERS):
+        errs.append("binding: allOf status=okay deve exigir todos os "
+                    "providers " + ", ".join(PROVIDERS))
+    forbidden = set()
+    for sub in ((gates.get("disabled") or {}).get("not") or {}).get(
+            "anyOf") or []:
+        forbidden |= set((sub or {}).get("required") or [])
+    if forbidden != set(PROVIDERS):
+        errs.append("binding: allOf status=disabled deve proibir todos "
+                    "os providers (meio-ligado)")
+    for example in doc.get("examples") or []:
+        ex = strip_comments(str(example))
+        if 'status = "okay"' in ex or any(
+                re.search(rf"\b{re.escape(p)}\s*=", ex)
+                for p in PROVIDERS):
+            errs.append("binding: exemplo deve ser disabled sem provider")
+
+GPU_REF_RE = re.compile(r"&gpu\b|gpu@13000000|mediatek,mt6899-mali")
+DELETE_RE = re.compile(
+    r"/delete-(?:node|property)/\s*(?:&?gpu\b|gpu@13000000|status\b)")
+INVENTED_RE = re.compile(
+    r"\bopp-hz\b|\boperating-points(?!-v2)|\bassigned-clock-rates\b")
 
 
-def validate(gpu_text, rodin_text, binding_text=None):
+def validate(gpu_text, rodin_text, binding_text=None, soc_text=None,
+             extra_texts=None):
+    """extra_texts: {nome: texto} dos demais .dts/.dtsi da pasta.
+
+    Qualquer referencia ao no GPU fora de mt6899-gpu.dtsi (definicao)
+    e do override &gpu do rodin reprova: flip escondido em terceiro
+    arquivo nao passa.  soc_text liga a checagem de include-chain.
+    """
     errs = []
     items = [("gpu-dtsi", gpu_text), ("rodin-dts", rodin_text)]
     if binding_text is not None:
         items.append(("binding", binding_text))
+    # soc/extras: so referencia GPU/include, sem varredura de leak
+    # (arquivos de outras lanes nao sao escopo deste checker).
     for what, text in items:
         if not text.strip():
             errs.append(f"{what}: arquivo vazio")
@@ -227,6 +350,39 @@ def validate(gpu_text, rodin_text, binding_text=None):
             errs.append(f"{what}: IP literal proibido")
     if errs:
         return errs
+
+    # Flip escondido / delecao / OPP inventado fora do bloco auditado.
+    for what, text in (("gpu-dtsi", gpu_text), ("rodin-dts", rodin_text)):
+        clean = strip_comments(text)
+        if DELETE_RE.search(clean):
+            errs.append(f"{what}: /delete-node|property/ sobre gpu/status "
+                        "proibido (status ausente = enabled no DT)")
+        if INVENTED_RE.search(clean):
+            errs.append(f"{what}: opp-hz/operating-points v1/"
+                        "assigned-clock-rates inventado proibido")
+    if re.search(r"&gpu\s*\{", strip_comments(gpu_text)):
+        errs.append("gpu-dtsi: override &gpu dentro da definicao proibido")
+    if "gpu@13000000" in strip_comments(rodin_text):
+        errs.append("rodin-dts: redefinicao gpu@13000000 proibida "
+                    "(so override &gpu)")
+    for name, text in (extra_texts or {}).items():
+        clean = strip_comments(text)
+        if GPU_REF_RE.search(clean) or DELETE_RE.search(clean):
+            errs.append(f"{name}: referencia ao no GPU fora de "
+                        "mt6899-gpu.dtsi/rodin (flip escondido?)")
+    if soc_text is not None:
+        clean_soc = strip_comments(soc_text)
+        if GPU_REF_RE.search(clean_soc) or DELETE_RE.search(clean_soc):
+            errs.append("soc-dtsi: referencia direta ao no GPU proibida "
+                        "(so o #include de mt6899-gpu.dtsi)")
+        for what, text, inc in (
+                ("soc-dtsi", soc_text, "mt6899-gpu.dtsi"),
+                ("rodin-dts", rodin_text, "mt6899.dtsi")):
+            n = len(re.findall(rf'#include\s+"{re.escape(inc)}"',
+                               strip_comments(text)))
+            if n != 1:
+                errs.append(f"{what}: #include \"{inc}\" exatamente 1x "
+                            f"(veio {n}; include-chain quebrada)")
 
     gpu_body = extract_block(
         strip_comments(gpu_text),
@@ -253,8 +409,18 @@ def validate(gpu_text, rodin_text, binding_text=None):
         errs.append(f"gpu.reg: esperado {EXPECTED_REG} (0x13000000/0x480000)")
     irqs = single(gpu, "interrupts", "gpu", errs)
     if irqs is not None:
-        found = [int(n) for n in re.findall(r"GIC_SPI\s+(\d+)", irqs)]
-        types = re.findall(r"GIC_SPI\s+\d+\s+(\w+)", irqs)
+        # Estrito: so os 6 grupos vendor, sem entrada crua extra.
+        groups = [g.strip() for g in irqs.split(",")]
+        found, types = [], []
+        for group in groups:
+            m = re.fullmatch(
+                r"<\s*GIC_SPI\s+(\d+)\s+(\w+)\s*>", group)
+            if not m:
+                errs.append(f"gpu.interrupts: grupo invalido {group!r} "
+                            "(so <GIC_SPI n IRQ_TYPE_LEVEL_HIGH>)")
+                continue
+            found.append(int(m.group(1)))
+            types.append(m.group(2))
         if found != EXPECTED_IRQS:
             errs.append(f"gpu.interrupts: SPI esperado {EXPECTED_IRQS}, veio {found}")
         if types != ["IRQ_TYPE_LEVEL_HIGH"] * len(EXPECTED_IRQS):
@@ -301,23 +467,37 @@ def main(argv):
     ap.add_argument("--rodin-dts", default=str(dts / "mt6899-rodin.dts"))
     ap.add_argument("--binding", default=None,
                     help="default: binding do repo se existir (gated)")
+    ap.add_argument("--soc-dtsi", default=str(dts / "mt6899.dtsi"))
+    ap.add_argument("--dts-dir", default=str(dts),
+                    help="pasta varrida atras de flip escondido")
     args = ap.parse_args(argv[1:])
     if args.binding is None:
         cand = (root / "Documentation/devicetree/bindings/gpu"
                 / "mediatek,mt6899-mali.yaml")
         args.binding = str(cand) if cand.is_file() else None
-    paths = [args.gpu_dtsi, args.rodin_dts]
-    if args.binding:
-        paths.append(args.binding)
-    texts = []
-    for path in paths:
-        try:
-            texts.append(Path(path).read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError) as exc:
-            print(f"FAIL {path}: ilegivel ({exc.__class__.__name__})")
-            return 2
-    errs = validate(texts[0], texts[1],
-                    texts[2] if len(texts) > 2 else None)
+
+    def read(path):
+        return Path(path).read_text(encoding="utf-8")
+
+    try:
+        gpu_text = read(args.gpu_dtsi)
+        rodin_text = read(args.rodin_dts)
+        binding_text = read(args.binding) if args.binding else None
+        soc_text = read(args.soc_dtsi)
+        known = {Path(p).resolve() for p in
+                 (args.gpu_dtsi, args.rodin_dts, args.soc_dtsi)}
+        extras = {}
+        for path in sorted(Path(args.dts_dir).glob("*.dts*")):
+            if path.suffix not in (".dts", ".dtsi"):
+                continue
+            if path.resolve() in known:
+                continue
+            extras[path.name] = read(path)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"FAIL ilegivel ({exc.__class__.__name__})")
+        return 2
+    errs = validate(gpu_text, rodin_text, binding_text,
+                    soc_text=soc_text, extra_texts=extras)
     if errs:
         print("FAIL gpu-mali-mt6899 (NAO-FLASHABLE)")
         for e in errs:

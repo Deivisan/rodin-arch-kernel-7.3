@@ -764,6 +764,9 @@ CONFIG_GPIO_AGGREGATOR=m
 # CONFIG_NVMEM_REBOOT_MODE is not set
 CONFIG_POWER_SEQUENCING_PCIE_M2=m
 # CONFIG_BATTERY_SBS is not set
+# POWER_SUPPLY=y explicito: sem ele o kconfig descarta BQ27XXX=m em
+# silencio. Gauge segue disabled no DTS; nada aqui autoriza probe.
+CONFIG_POWER_SUPPLY=y
 CONFIG_BATTERY_BQ27XXX=m
 CONFIG_BATTERY_BQ27XXX_I2C=m
 # CONFIG_BATTERY_MAX17042 is not set

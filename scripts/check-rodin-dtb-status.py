@@ -30,8 +30,18 @@ This checker enumerates *every* node instead of sampling:
       (scp_share / atf / tee / videolfb / framebuffer) -- the rule the
       build script comments on but never checks.
   R5  no regulator-always-on / regulator-boot-on anywhere in the tree.
-  R6  chosen stdout-path/bootargs still point at uart0 (serial0 /
-      0x11001000), when a chosen node is present.
+  R6  /chosen must exist; stdout-path/bootargs point at uart0 and
+      /aliases serial0..serial3 resolve to uart0..uart3 (deleting
+      chosen or repointing serial0 at uart1 fails, not skips).
+  R7  uart0 identity: reg exactly <0 0x11001000 0 0x1000> and
+      compatible contains mediatek,mt6577-uart (the one okay node
+      cannot be silently re-addressed under the same path).
+  R8  anti-truncation floors on CLI runs: >=300 nodes, >=100
+      disabled (real census 409 nodes / 165 status / 164 disabled
+      + 1 okay), so a stub tree cannot pass by having no nodes.
+  R3 also covers compatible-without-reg implicit nodes, and the
+  DTS parser fails closed on /delete-node//delete-property/
+  (which would otherwise erase a status in dtc but not here).
 
 Inputs (no dtc/fdtget dependency -- this VM has neither):
   *.dtb   parsed as a raw FDT blob (magic/bounds/tokens validated).
@@ -59,6 +69,8 @@ RESERVED_POOLS = [
 ]
 PMSG = "/reserved-memory/pmsg@6ec00000"
 PMSG_REG = (0, 0x6EC00000, 0, 0x410000)
+UART0_REG = (0, 0x11001000, 0, 0x1000)
+MIN_NODES, MIN_DISABLED = 300, 100
 LK_RESERVED_HINTS = ("scp_share", "scp-share", "atf", "tee", "videolfb",
                      "framebuffer", "lk-")
 # Structural nodes that are legitimately available without a status:
@@ -67,7 +79,7 @@ IMPLICIT_OK_ALLOW = [
     re.compile(r"^/$"), re.compile(r"^/soc$"), re.compile(r"^/odm$"),
     re.compile(r"^/cpus(/|$)"), re.compile(r"^/interrupt-controller@"),
     re.compile(r"^/timer$"), re.compile(r"^/psci$"),
-    re.compile(r"^/clk(13|26)m$"), re.compile(r"^/aliases$"),
+    re.compile(r"^/clk(13|26)m$"), re.compile(r"^/ulposc$"), re.compile(r"^/aliases$"),
     re.compile(r"^/chosen$"), re.compile(r"^/memory@"),
     re.compile(r"^/reserved-memory(/|$)"), re.compile(r"^/thermal-zones(/|$)"),
     re.compile(r"^/__symbols__$"), re.compile(r"^/__fixups__$"),
@@ -140,7 +152,11 @@ def parse_dtb(data):
             pos += 8
             if pos + length > end_struct:
                 raise Fail("dtb: PROP value out of bounds")
-            nodes[stack[-1]][prop_name(name_off)] = bytes(data[pos:pos + length])
+            pname = prop_name(name_off)
+            if pname in nodes[stack[-1]]:
+                raise Fail("dtb: duplicate property %s on %s"
+                           % (pname, stack[-1]))
+            nodes[stack[-1]][pname] = bytes(data[pos:pos + length])
             pos = (pos + length + 3) & ~3
         elif token == 4:  # NOP
             continue
@@ -151,6 +167,8 @@ def parse_dtb(data):
             raise Fail("dtb: unknown token %d" % token)
     if not seen_end or stack or "/" not in nodes:
         raise Fail("dtb: truncated structure block")
+    if any(data[totalsize:]):
+        raise Fail("dtb: non-zero trailing bytes past totalsize")
     return nodes
 
 
@@ -169,7 +187,17 @@ def normalise_dtb(nodes):
     for path, props in nodes.items():
         rec = {"props": set(props)}
         if "status" in props:
-            rec["status"] = _dtb_str(props["status"])
+            raw = props["status"]
+            if not raw.endswith(b"\0") or b"\0" in raw[:-1]:
+                raise Fail("dtb: status on %s not a single string" % path)
+            rec["status"] = _dtb_str(raw)
+        if "compatible" in props:
+            rec["compatible"] = [s.decode("utf-8", "strict") for s in
+                                 props["compatible"].split(b"\0") if s]
+        for i in range(4):
+            key = "serial%d" % i
+            if key in props:
+                rec[key] = _dtb_str(props[key])
         if "reg" in props:
             rec["reg"] = _dtb_cells(props["reg"])
         for key in ("stdout-path", "bootargs"):
@@ -184,6 +212,8 @@ def parse_dts(text):
     if not isinstance(text, str) or not text.strip():
         raise Fail("dts: empty input")
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    if re.search(r"/(delete-node|delete-property|plugin)/", text):
+        raise Fail("dts: /delete-*/ or /plugin/ not modelled; fail closed")
     text = re.sub(r"^#.*$", "", text, flags=re.M)
     parts, cur, inq = [], "", False
     for ch in text:
@@ -219,6 +249,9 @@ def parse_dts(text):
                 stack.append(path)
                 nodes.setdefault(path, {"props": set()})
                 if lab:
+                    if lab in labels and labels[lab] != path:
+                        raise Fail("dts: label %s redefined %s -> %s"
+                                   % (lab, labels[lab], path))
                     labels[lab] = path
         elif delim == "}":
             if not stack:
@@ -245,15 +278,22 @@ def parse_dts(text):
                 sm = re.search(r'"([^"]*)"', val)
                 if sm:
                     rec[prop] = sm.group(1)
+            elif prop == "compatible":
+                rec["compatible"] = re.findall(r'"([^"]*)"', val)
+            elif re.fullmatch(r"serial[0-3]", prop):
+                rec[prop] = val.strip()  # &uartN label or quoted path
     if stack or "/" not in nodes:
         raise Fail("dts: unbalanced braces / no root node")
     return nodes
 
 
 # ------------------------------------------------------------------- checks
-def check(nodes):
+def check(nodes, floors=False):
     """Return list of violation strings (empty = pass)."""
     bad = []
+    if floors and len(nodes) < MIN_NODES:
+        bad.append("R8 only %d nodes, want >=%d (truncated/stub tree?)"
+                   % (len(nodes), MIN_NODES))
     status = {p: r["status"] for p, r in nodes.items() if "status" in r}
     okay = sorted(p for p, s in status.items() if s == "okay")
     if okay != [UART0]:
@@ -265,6 +305,9 @@ def check(nodes):
         elif path != UART0 and status.get(path) != "disabled":
             bad.append("R1 %s status=%r, want disabled"
                        % (path, status.get(path)))
+    if floors and sum(1 for s in status.values()
+                      if s == "disabled") < MIN_DISABLED:
+        bad.append("R8 disabled census below floor %d" % MIN_DISABLED)
     for path, st in sorted(status.items()):
         if st not in ("okay", "disabled"):
             bad.append("R2 %s status=%r (only okay/disabled allowed; "
@@ -278,10 +321,10 @@ def check(nodes):
     for path, rec in sorted(nodes.items()):
         if "status" in rec or ancestor_disabled(path):
             continue
-        if {"compatible", "reg"} <= rec["props"] and not any(
+        if "compatible" in rec["props"] and not any(
                 rx.search(path) for rx in IMPLICIT_OK_ALLOW):
-            bad.append("R3 implicit-okay probeable node (compatible+reg, "
-                       "no status): %s" % path)
+            bad.append("R3 implicit-okay node (compatible, no status, "
+                       "reg=%s): %s" % ("reg" in rec["props"], path))
         for prop in ("regulator-always-on", "regulator-boot-on"):
             if prop in rec["props"]:
                 bad.append("R5 %s present on %s" % (prop, path))
@@ -305,20 +348,42 @@ def check(nodes):
         if path.startswith("/reserved-memory/") and path != PMSG and \
                 any(h in path.rsplit("/", 1)[-1] for h in LK_RESERVED_HINTS):
             bad.append("R4 LK-owned reserved region described: %s" % path)
-    chosen = nodes.get("/chosen", {})
-    if "stdout-path" in chosen and \
-            not chosen["stdout-path"].startswith(("serial0", UART0)):
-        bad.append("R6 chosen stdout-path=%r, want serial0/uart0"
-                   % chosen["stdout-path"])
-    if "bootargs" in chosen and "0x11001000" not in chosen["bootargs"]:
-        bad.append("R6 chosen bootargs lacks uart0 earlycon 0x11001000: %r"
-                   % chosen["bootargs"])
+    chosen = nodes.get("/chosen")
+    if chosen is None:
+        bad.append("R6 /chosen missing")
+    else:
+        if not chosen.get("stdout-path", "").startswith(("serial0", UART0)):
+            bad.append("R6 chosen stdout-path=%r, want serial0/uart0"
+                       % chosen.get("stdout-path"))
+        if "0x11001000" not in chosen.get("bootargs", ""):
+            bad.append("R6 chosen bootargs lacks uart0 earlycon "
+                       "0x11001000: %r" % chosen.get("bootargs"))
+    aliases = nodes.get("/aliases", {})
+    for i in range(4):
+        want = ("/soc/serial@1100%d000" % (i + 1), "&uart%d" % i,
+                '"/soc/serial@1100%d000"' % (i + 1))
+        if aliases.get("serial%d" % i) not in want:
+            bad.append("R6 aliases serial%d=%r, want uart%d %s"
+                       % (i, aliases.get("serial%d" % i), i, want[0]))
+    uart0 = nodes.get(UART0, {})
+    if tuple(uart0.get("reg", ())) != UART0_REG:
+        bad.append("R7 uart0 reg=%r, want %r"
+                   % (uart0.get("reg"), UART0_REG))
+    if "mediatek,mt6577-uart" not in uart0.get("compatible", []):
+        bad.append("R7 uart0 compatible=%r, want mediatek,mt6577-uart"
+                   % uart0.get("compatible"))
     return bad
 
 
 def audit_script(script_text, nodes):
     """Diff a build script's hardcoded fdtget list vs the status census."""
     status_paths = {p for p, r in nodes.items() if "status" in r}
+    for line in script_text.splitlines():
+        code = line.split("#", 1)[0]
+        if re.search(r"(check-rodin-status-coverage|"
+                     r"check-rodin-dtb-status)\.py", code) and \
+                ("$dtb" in code or "$pre" in code):
+            return set(status_paths), [], []  # total-tree delegation
     listed = set()
     for m in re.finditer(r"for path in ([^;]+); do", script_text, re.S):
         listed.update(t for t in m.group(1).split() if t.startswith("/"))
@@ -355,7 +420,7 @@ def main(argv=None):
           % (kind, len(nodes), len(status),
              sum(1 for s in status.values() if s == "disabled"),
              sum(1 for s in status.values() if s == "okay")))
-    bad = check(nodes)
+    bad = check(nodes, floors=True)
     if args.audit_script:
         try:
             with open(args.audit_script) as fh:

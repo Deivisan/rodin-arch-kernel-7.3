@@ -3,26 +3,51 @@
 """Fail-closed checker: MT6368 rail consumers (rodin/MT6899, 7.3).
 
 NAO-FLASHABLE, HW=0.  Rules, all must hold or exit 1 with FAIL:
- 1. Exactly the 23 known mt6368_* regulator labels are defined in
-    arch/arm64/boot/dts/mediatek/mt6899*.dts(i); no extra, none missing.
+ 1. Exactly the 23 known mt6368_* regulator labels are defined, once
+    each, in the series DTS under arch/arm64/boot/dts/mediatek/
+    (*.dts(i)/.dtso, every file, not only mt6899*); regulator-name,
+    when present, equals the label and regulator-min-microvolt <=
+    regulator-max-microvolt.  Standalone *-shape.dts staging files
+    (separate dtc translation units: not #included by any scanned
+    file and not named in Makefile/Makefile.rodin) may carry stub
+    definitions of known rails so their phandles resolve standalone;
+    a stub of an unknown rail, or the same rail stubbed twice in one
+    shape, fails.  A *-shape.dts that is included or built is series
+    DTS again, duplicates included -- renaming cannot mask a rail.
  2. No dangling reference: every &mt6368_* phandle (comments stripped)
-    resolves to a defined label (or &mt6368 itself).
- 3. regulator-always-on / regulator-boot-on in real (non-comment) DTS
-    is rejected unless docs/power/mt6368-rail-consumers.md carries a
-    proof line `always-on-proof: <rail> <evidence>` for that rail AND
-    the rail has a real -supply consumer.  Vendor always-on (VUSB/
-    VANT18, SX9373/VRF18_AIF) is not proof.
- 4. Every rail without a real -supply consumer must have a registered
-    decision row in the map doc:
+    resolves to a defined label in the same translation unit (series
+    refs to series definitions or &mt6368 itself; shape refs to a
+    stub in that same shape file).
+ 3. Every regulator-always-on / regulator-boot-on occurrence must sit
+    directly in a &mt6368_<rail> override or rail definition block
+    (brace-matched; a stray one anywhere else fails, even if another
+    rail in the same file is attributed) and is rejected unless
+    docs/power/mt6368-rail-consumers.md carries a proof line
+    `always-on-proof: <rail> <evidence, >=3 words>` for that rail AND
+    the rail has a real -supply consumer in a node that is not
+    status="disabled" (a disabled consumer never probes, so it does
+    not stop the regulator core from disabling the rail).  Vendor
+    always-on (VUSB/VANT18, SX9373/VRF18_AIF) is not proof.  A
+    consumer that only exists in a *-shape.dts never counts (it does
+    not ship in the series DTB), and always/boot-on inside a shape
+    stub is rejected outright, proof or not: promoting the shape
+    must not smuggle an always-on rail into the series.
+ 4. Every rail without such an enabled consumer must have exactly one
+    registered decision row in the map doc:
         | mt6368_<rail> | ... | decision: <token> | ... |
     token in {keep-disabled-no-consumer, future-consumer:<name>,
-              board-constraint-only, vendor-always-on-dropped}.
-    A board override (&rail { regulator-min/max }) is a constraint,
-    NOT a consumer, and does not satisfy this rule by itself.
- 5. &spmi and &mt6368 stay status = "disabled" in mt6899-rodin.dts
-    while no regulator driver is ported/measured: if the driver ever
-    probes with full constraints, the regulator core may disable
-    every consumer-less rail the bootloader left on.
+              board-constraint-only, vendor-always-on-dropped},
+    <name> non-empty.  Duplicate rows and rows for unknown rails
+    fail.  A board override (&rail { regulator-min/max }) is a
+    constraint, NOT a consumer, and does not satisfy this rule.
+ 5. &spmi and &mt6368 stay status = "disabled": every status
+    assignment to those nodes in every scanned file must be
+    "disabled" (a later status="okay" override wins in DTS, so one
+    disabled block does not excuse another), /delete-property/
+    status on them fails, and mt6899-rodin.dts must carry the
+    explicit disabled override for both.  While no regulator driver
+    is ported/measured, a flip risks regulator_init_complete()
+    disabling every consumer-less rail the bootloader left on.
 
 Usage: check-rodin-mt6368-rail-consumers.py [repo-root]
 """
@@ -44,8 +69,92 @@ DECISIONS = ("keep-disabled-no-consumer", "board-constraint-only",
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove /* */ and // comments, respecting double-quoted strings."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+class Frame:
+    __slots__ = ("header", "file", "parent", "props")
+
+    def __init__(self, header, file, parent):
+        self.header = " ".join(header.split())
+        self.file = file
+        self.parent = parent
+        self.props = []
+
+    def label(self):
+        m = re.match(r"([a-z0-9_]+)\s*:", self.header)
+        return m.group(1) if m else None
+
+    def ref(self):
+        m = re.match(r"&([a-z0-9_]+)$", self.header)
+        return m.group(1) if m else None
+
+    def status(self):
+        for p in self.props:
+            m = re.match(r'status\s*=\s*"([^"]*)"$', p)
+            if m:
+                return m.group(1)
+        return None
+
+    def chain_disabled(self):
+        f = self
+        while f is not None:
+            if f.status() == "disabled":
+                return True
+            f = f.parent
+        return False
+
+
+def parse_frames(text, fname):
+    """Brace-matched block parse; returns (frames, unbalanced_bool)."""
+    frames, stack, buf, i, n = [], [], [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            buf.append(text[i:j + 1])
+            i = j + 1
+            continue
+        if c == "{":
+            frame = Frame("".join(buf), fname, stack[-1] if stack else None)
+            frames.append(frame)
+            stack.append(frame)
+            buf = []
+        elif c == "}":
+            if not stack:
+                return frames, True
+            stack.pop()
+            buf = []
+        elif c == ";":
+            stmt = " ".join("".join(buf).split())
+            if stack and stmt:
+                stack[-1].props.append(stmt)
+            buf = []
+        else:
+            buf.append(c)
+        i += 1
+    return frames, bool(stack)
 
 
 def main(argv):
@@ -54,39 +163,122 @@ def main(argv):
     doc_path = root / "docs/power/mt6368-rail-consumers.md"
     fails = []
 
-    files = sorted(mediatek.glob("mt6899*.dts")) + sorted(mediatek.glob("mt6899*.dtsi"))
+    files = sorted(p for pat in ("*.dts", "*.dtsi", "*.dtso")
+                   for p in mediatek.glob(pat))
     if not files:
-        print(f"FAIL: no mt6899 DTS under {mediatek}")
+        print(f"FAIL: no DTS under {mediatek}")
         return 1
-    clean = {f.name: strip_comments(f.read_text(errors="ignore")) for f in files}
-
-    defined = set()
+    clean = {f.name: strip_comments(f.read_text(errors="ignore"))
+             for f in files}
+    # Standalone shape staging = its own dtc translation unit.  It only
+    # counts as shape while nothing builds or includes it; otherwise
+    # it is series DTS and every series rule applies to it.
+    makefiles = "".join(
+        (mediatek / name).read_text(errors="ignore")
+        for name in ("Makefile", "Makefile.rodin")
+        if (mediatek / name).is_file())
+    shapes = set()
+    for name in clean:
+        if not name.endswith("-shape.dts") or name in makefiles:
+            continue
+        if any(other != name and re.search(
+                r'#include\s*"' + re.escape(name) + r'"', text)
+               for other, text in clean.items()):
+            continue
+        shapes.add(name)
+    frames = []
     for name, text in clean.items():
-        defined |= set(re.findall(r"\b(mt6368_[a-z0-9_]+)\s*:\s*[a-z0-9-]+\s*\{", text))
-    if defined != EXPECTED:
-        fails.append(f"rail set mismatch missing={sorted(EXPECTED-defined)} "
-                     f"extra={sorted(defined-EXPECTED)}")
+        parsed, unbalanced = parse_frames(text, name)
+        if unbalanced:
+            fails.append(f"{name}: unbalanced braces")
+        frames += parsed
 
-    consumers = {}   # rail -> [(file, prop)]
+    defined, shape_defined = {}, {}
+    for fr in frames:
+        lab = fr.label()
+        if lab and lab.startswith("mt6368_"):
+            if fr.file in shapes:
+                shape_defined.setdefault(fr.file, {}).setdefault(
+                    lab, []).append(fr)
+            else:
+                defined.setdefault(lab, []).append(fr)
+        if (lab in EXPECTED) or (fr.ref() in EXPECTED):
+            lab = lab or fr.ref()
+            for p in fr.props:
+                m = re.match(r'regulator-name\s*=\s*"([^"]*)"$', p)
+                if m and m.group(1) != lab:
+                    fails.append(f"{lab} ({fr.file}): regulator-name "
+                                 f"{m.group(1)!r} != label")
+            lo = hi = None
+            for p in fr.props:
+                m = re.match(r"regulator-min-microvolt\s*=\s*<\s*(\d+)\s*>$", p)
+                if m:
+                    lo = int(m.group(1))
+                m = re.match(r"regulator-max-microvolt\s*=\s*<\s*(\d+)\s*>$", p)
+                if m:
+                    hi = int(m.group(1))
+            if lo is not None and hi is not None and lo > hi:
+                fails.append(f"{lab} ({fr.file}): min {lo} > max {hi} uV")
+    for lab, defs in sorted(defined.items()):
+        if len(defs) > 1:
+            fails.append(f"{lab}: defined {len(defs)}x "
+                         f"({[d.file for d in defs]})")
+    if set(defined) != EXPECTED:
+        fails.append(f"rail set mismatch missing={sorted(EXPECTED-set(defined))} "
+                     f"extra={sorted(set(defined)-EXPECTED)}")
+    for fname, stubs in sorted(shape_defined.items()):
+        for lab, defs in sorted(stubs.items()):
+            if lab not in EXPECTED:
+                fails.append(f"{lab} ({fname}): stub of unknown rail "
+                             f"in shape file")
+            if len(defs) > 1:
+                fails.append(f"{lab}: defined {len(defs)}x in shape "
+                             f"{fname}")
+
+    consumers, disabled_consumers, always_on = {}, {}, {}
+    shape_consumers, shape_disabled = {}, {}
+    for fr in frames:
+        rail_of_frame = fr.ref() or fr.label()
+        in_shape = fr.file in shapes
+        for p in fr.props:
+            for prop, rail in re.findall(
+                    r"([a-z0-9_-]*-supply)\s*=\s*<&([a-z0-9_]+)", p):
+                if rail.startswith("mt6368_"):
+                    # Shape consumers do not ship: report only, they
+                    # never satisfy always-on or a decision row.
+                    if in_shape:
+                        bucket = (shape_disabled if fr.chain_disabled()
+                                  else shape_consumers)
+                    else:
+                        bucket = (disabled_consumers
+                                  if fr.chain_disabled() else consumers)
+                    bucket.setdefault(rail, []).append((fr.file, prop))
+            if re.match(r"regulator-(always|boot)-on$", p):
+                if in_shape:
+                    fails.append(f"{fr.file}: {p} in shape stub "
+                                 f"(in {fr.header!r}); always/boot-on "
+                                 f"never rides in via a shape file")
+                elif rail_of_frame in EXPECTED:
+                    always_on.setdefault(rail_of_frame, []).append(fr.file)
+                else:
+                    fails.append(f"{fr.file}: {p} outside a rail block "
+                                 f"(in {fr.header!r})")
+
     refs = set()
-    always_on = {}   # rail -> file (nearest preceding label in its block)
     for name, text in clean.items():
-        for prop, rail in re.findall(r"([a-z0-9_-]*-supply)\s*=\s*<&([a-z0-9_]+)>", text):
-            if rail.startswith("mt6368_"):
-                consumers.setdefault(rail, []).append((name, prop))
-        refs |= {r for r in re.findall(r"&([a-z0-9_]+)", text)
-                 if r.startswith("mt6368")}
-        # attribute always-on/boot-on to enclosing &rail/label block
-        for m in re.finditer(r"(?:&|\b)(mt6368_[a-z0-9_]+)\s*(?::\s*[a-z0-9-]+\s*)?\{(.*?)\};",
-                             text, flags=re.S):
-            if re.search(r"regulator-(always|boot)-on\s*;", m.group(2)):
-                always_on[m.group(1)] = name
-        # any stray always-on not attributed above still fails closed
-        stray = len(re.findall(r"regulator-(always|boot)-on\s*;", text))
-        if stray and not any(f == name for f in always_on.values()):
-            fails.append(f"{name}: unattributed regulator-always/boot-on")
-
-    dangling = refs - defined - {"mt6368"}
+        file_refs = {r for r in re.findall(r"&([a-z0-9_]+)", text)
+                     if r.startswith("mt6368")}
+        if name in shapes:
+            # Standalone TU: refs must resolve to stubs in this file.
+            local = {fr.label() for fr in frames
+                     if fr.file == name and fr.label()}
+            dangling = file_refs - local
+            if dangling:
+                fails.append(f"{name}: dangling &mt6368_* reference(s) "
+                             f"in shape file: {sorted(dangling)}")
+        else:
+            refs |= file_refs
+    dangling = refs - set(defined) - {"mt6368"}
     if dangling:
         fails.append(f"dangling &mt6368_* reference(s): {sorted(dangling)}")
 
@@ -96,42 +288,76 @@ def main(argv):
     else:
         doc = doc_path.read_text(errors="ignore")
 
-    for rail, fname in sorted(always_on.items()):
-        proof = re.search(rf"always-on-proof:\s*{rail}\s+(\S.*)", doc)
-        if not proof or rail not in consumers:
-            fails.append(f"{rail} ({fname}): regulator-always/boot-on without "
-                         f"proof line + real consumer")
+    for rail, fnames in sorted(always_on.items()):
+        proof = re.search(rf"always-on-proof:\s*{rail}\s+(.+)", doc)
+        words = len(proof.group(1).split()) if proof else 0
+        if words < 3 or rail not in consumers:
+            fails.append(f"{rail} ({fnames}): regulator-always/boot-on "
+                         f"without proof line (>=3 words) + enabled "
+                         f"consumer")
 
     decided = {}
     for rail, token in re.findall(
-            r"\|\s*(mt6368_[a-z0-9_]+)\s*\|[^|]*\|\s*decision:\s*([a-z0-9_:-]+)",
+            r"\|\s*(mt6368_[a-z0-9_]+)\s*\|[^|]*\|\s*decision:\s*([a-z0-9_:-]*)",
             doc):
+        if rail in decided:
+            fails.append(f"{rail}: duplicate decision rows")
+        if rail not in EXPECTED:
+            fails.append(f"{rail}: decision row for unknown rail")
         decided[rail] = token
     for rail in sorted(EXPECTED):
         if rail in consumers:
             continue
-        token = decided.get(rail, "")
-        if not (token in DECISIONS or token.startswith("future-consumer:")):
-            fails.append(f"{rail}: no consumer and no registered decision "
-                         f"(got {token!r})")
+        token = decided.get(rail)
+        ok = token in DECISIONS or bool(
+            token and re.fullmatch(r"future-consumer:[a-z0-9][a-z0-9_-]*",
+                                   token))
+        if not ok:
+            fails.append(f"{rail}: no enabled consumer and no registered "
+                         f"decision (got {token!r})")
 
-    rodin = clean.get("mt6899-rodin.dts", "")
+    rodin_disabled = set()
+    for fr in frames:
+        node = fr.ref() or fr.label()
+        if node not in ("spmi", "mt6368"):
+            continue
+        for p in fr.props:
+            if re.match(r"/delete-property/\s*status$", p):
+                fails.append(f"&{node} ({fr.file}): /delete-property/ status")
+        st = fr.status()
+        if st is not None and st != "disabled":
+            fails.append(f"&{node} ({fr.file}): status={st!r}, "
+                         f"must stay disabled")
+        if fr.ref() == node and st == "disabled" \
+                and fr.file == "mt6899-rodin.dts":
+            rodin_disabled.add(node)
     for node in ("spmi", "mt6368"):
-        if not re.search(rf"&{node}\s*\{{\s*status\s*=\s*\"disabled\"\s*;", rodin):
-            fails.append(f"&{node} not explicitly disabled in mt6899-rodin.dts")
+        if node not in rodin_disabled:
+            fails.append(f"&{node} not explicitly disabled in "
+                         f"mt6899-rodin.dts")
 
     n_cons = sum(1 for r in EXPECTED if r in consumers)
     print(f"rails={len(defined)} consumers={n_cons} "
-          f"no-consumer={len(EXPECTED)-n_cons} always-on={len(always_on)} "
-          f"decisions={len(decided)}")
+          f"disabled-consumers={len(disabled_consumers)} "
+          f"no-consumer={len(EXPECTED)-n_cons} "
+          f"always-on={len(always_on)} decisions={len(decided)} "
+          f"shapes={len(shapes)}")
     for rail in sorted(consumers):
         print(f"  consumer {rail}: {consumers[rail]}")
+    for rail in sorted(disabled_consumers):
+        print(f"  disabled-consumer {rail}: {disabled_consumers[rail]}")
+    for rail in sorted(shape_consumers):
+        print(f"  shape-consumer {rail}: {shape_consumers[rail]}")
+    for rail in sorted(shape_disabled):
+        print(f"  shape-disabled-consumer {rail}: "
+              f"{shape_disabled[rail]}")
     if fails:
         for f in fails:
             print(f"FAIL: {f}")
         return 1
     print("PASS: 23 rails, no dangling label, no unproven always/boot-on, "
-          "every consumer-less rail has a registered decision")
+          "every rail without enabled consumer has a registered decision, "
+          "spmi/mt6368 disabled everywhere")
     return 0
 
 

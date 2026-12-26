@@ -40,6 +40,10 @@ um dominio sem bus-protection pode travar o barramento/EMI, logo:
   FAIL  mapa de dominios quebrado: IDs nao-contiguos, total != 32,
         reg de power-domain fora do ID space, duplicado, ou dominio
         HW-voter/mm-infra exposto no controlador direct-ctl
+  FAIL  registry completo NAO habilita: bp_cfg/BUS_PROT direto,
+        syscon nao-disabled, access-controllers ou bus-prot em
+        override, /delete-property/ status -- tudo segue fail
+        ate lowering provado + ENABLE_ALLOWED + phandles
   FAIL  bypass lane11 (provados rc=0 no checker anterior): status
         duplicado disabled+okay, override em .dts/.dtso fora do glob
         mt6899*, reabertura por unit-address, .bp_cfg[i] indexado,
@@ -94,6 +98,7 @@ STEP_RE = re.compile(
     r"(0[xX][0-9a-fA-F]+|\d+)\s*,\s*"
     r"(0[xX][0-9a-fA-F]+|\d+)\s*,\s*"
     r"(0[xX][0-9a-fA-F]+|\d+)\s*,\s*"
+    r"(true|false)\s*,\s*"
     r'"([^"]*)"\s*\)')
 
 
@@ -170,12 +175,13 @@ def parse_steps(registry, by_name, errors):
     raw = len(re.findall(r"\bMT6899_BP_STEP\s*\(", body))
     steps = []
     for m in STEP_RE.finditer(body):
-        ctrl_e, dom, reg_e, set_o, clr_o, sta_o, mask, ref = m.groups()
+        (ctrl_e, dom, reg_e, set_o, clr_o, sta_o, mask, ign,
+         ref) = m.groups()
         step = {"ctrl": CTRL_ENUM.get(ctrl_e), "domain": dom,
                 "regmap": REGMAP_ENUM.get(reg_e),
                 "set": int(set_o, 0), "clr": int(clr_o, 0),
                 "sta": int(sta_o, 0), "mask": int(mask, 0),
-                "vendor_ref": ref}
+                "ignore_clr_ack": ign == "true", "vendor_ref": ref}
         if step["ctrl"] is None:
             errors.append(f"step: unknown ctrl {ctrl_e}")
         if step["regmap"] is None:
@@ -209,7 +215,7 @@ def parse_steps(registry, by_name, errors):
         steps.append(step)
     if raw != len(steps):
         errors.append(f"{raw - len(steps)} MT6899_BP_STEP call(s) not "
-                      "in structured 8-arg form (unauditable)")
+                      "in structured 9-arg form (unauditable)")
     tuples = [tuple(sorted(s.items())) for s in steps]
     for t, n in Counter(tuples).items():
         if n > 1:
@@ -220,6 +226,20 @@ def parse_steps(registry, by_name, errors):
         if n > REGMAP_COUNTS[regmap]:
             errors.append(f"regmap {regmap}: {n} steps > vendor "
                           f"count {REGMAP_COUNTS[regmap]}")
+    # semantica vendor: 59 BUS_PROT_IGN, so os 3 steps do md esperam ack
+    non_ign = [s for s in steps if not s["ignore_clr_ack"]]
+    if len(steps) == VENDOR_STEPS and (
+            len(non_ign) != 3 or any(
+                s["domain"] != "MT6899_POWER_DOMAIN_MD"
+                for s in non_ign)):
+        errors.append(f"ignore_clr_ack: {len(non_ign)} non-IGN steps "
+                      f"{[s['domain'] for s in non_ign]} != 3 md-only "
+                      "(vendor BUS_PROT vs BUS_PROT_IGN)")
+    for s in steps:
+        if s["regmap"] in ("emi-nemicfg-ao", "emi-semicfg-ao") \
+                and s["ignore_clr_ack"]:
+            errors.append(f"step {s['domain']}: EMI step must wait "
+                          "for clear ack (ignore_clr_ack=false)")
     per_domain = Counter((s["ctrl"], s["domain"]) for s in steps)
     for (ctrl, dom), n in sorted(per_domain.items()):
         if n > MAX_PER_DOMAIN:
@@ -265,9 +285,11 @@ def check_manifest(root, steps, errors, info):
         if not isinstance(s, dict):
             return None
         try:
+            if not isinstance(s["ignore_clr_ack"], bool):
+                return None
             return (s["ctrl"], s["domain"], s["regmap"], int(s["set"]),
                     int(s["clr"]), int(s["sta"]), int(s["mask"]),
-                    s["vendor_ref"])
+                    s["ignore_clr_ack"], s["vendor_ref"])
         except (KeyError, TypeError, ValueError):
             return None
     man_tuples = Counter(norm(s) for s in msteps)
@@ -276,7 +298,8 @@ def check_manifest(root, steps, errors, info):
         del man_tuples[None]
     hdr_tuples = Counter(
         (s["ctrl"], s["domain"], s["regmap"], s["set"], s["clr"],
-         s["sta"], s["mask"], s["vendor_ref"]) for s in steps)
+         s["sta"], s["mask"], s["ignore_clr_ack"], s["vendor_ref"])
+        for s in steps)
     if hdr_tuples != man_tuples:
         only_hdr = sum((hdr_tuples - man_tuples).values())
         only_man = sum((man_tuples - hdr_tuples).values())
@@ -352,9 +375,10 @@ def check(root):
                 and src_name == "bp-steps.h":
             errors.append("bp-steps.h registry carries direct "
                           "bp_cfg/BUS_PROT code (registry is data)")
-    if direct and not proven:
+    if direct:
         errors.append(f"direct bp_cfg/BUS_PROT entries ({direct}) "
-                      "without proven complete manifest (bypass)")
+                      "lowered without proven upstream_block mapping "
+                      "(registry-complete is not enablement; bypass)")
     for m in re.finditer(
             r"\[(MT6899_BP_REGMAP_\w+)\]\s*=\s*(-?\d+)", registry):
         if int(m.group(2)) != -1:
@@ -393,18 +417,66 @@ def check(root):
                               f"&{labels[r]} has no label definition "
                               "in DTS tree (dangling phandle)")
     present = present_by_ctrl["scpsys"]
-    mentioned = [r for r in REGMAPS if r in dtsi or labels[r] in dtsi]
-    if mentioned and any(len(v) != len(REGMAPS)
-                          for v in present_by_ctrl.values()):
-        errors.append(f"bus-prot regmaps mentioned {mentioned} but "
-                      f"mediatek,bus-prot phandles per controller "
-                      f"{present_by_ctrl} (string/comment is not a "
-                      "phandle; both controllers need all 4, "
-                      "partial set is fail-closed)")
+    if any(present_by_ctrl.values()) and any(
+            len(v) != len(REGMAPS) for v in present_by_ctrl.values()):
+        errors.append(f"mediatek,bus-prot phandles per controller "
+                      f"{present_by_ctrl} (both controllers need all "
+                      "4, partial set is fail-closed)")
+    if "bus-prot-names" in dtsi:
+        errors.append("bus-prot-names string list is not a phandle "
+                      "(string/comment is not a phandle)")
+    # wiring prematuro em qualquer .dts/.dtsi/.dtso (override incluso)
+    for fname, txt in sorted(dts_text.items()):
+        if "access-controllers" in txt:
+            errors.append(f"{fname}: access-controllers wired before "
+                          "EMI upstream blocks exist (indices would "
+                          "misalign bus_prot_blocks)")
+        if fname != "mt6899-scpsys.dtsi" and "mediatek,bus-prot" in txt:
+            errors.append(f"{fname}: mediatek,bus-prot in override "
+                          "file (wiring only in controller definition)")
+        if re.search(r"/delete-property/\s*status\s*;", txt):
+            errors.append(f"{fname}: /delete-property/ status "
+                          "removes disabled (= okay, flip bypass)")
+        if re.search(r"/delete-node/\s*&?(scpsys|hfrpsys)\b", txt):
+            errors.append(f"{fname}: /delete-node/ controller "
+                          "(gate node removal bypass)")
+    # 4 syscons: definidos 1x, reg exato, disabled (flip so c/ bp completo)
+    SYSCONS = {"infra_ifrbus_ao": 0x1002C000, "emi_nemicfg_ao": 0x10270000,
+               "emi_semicfg_ao": 0x1030E000, "vlpcfg": 0x1C00C000}
+    syscon_flip = []
+    for label, base in SYSCONS.items():
+        defs = re.findall(rf"\b{label}\s*:\s*syscon@([0-9a-fA-F]+)\s*\{{",
+                          dtsi)
+        if len(defs) != 1 or int(defs[0], 16) != base:
+            errors.append(f"syscon {label}: defined {len(defs)}x "
+                          f"unit={defs} != 1x @{base:x}")
+            continue
+        body = balanced_block(dtsi, re.search(
+            rf"\b{label}\s*:\s*syscon@[0-9a-fA-F]+\s*\{{", dtsi).end())
+        reg = re.findall(r"reg\s*=\s*<0\s+(0x[0-9a-fA-F]+)\s+0\s+"
+                         r"(0x[0-9a-fA-F]+)>", body or "")
+        if len(reg) != 1 or int(reg[0][0], 16) != base or \
+                int(reg[0][1], 16) != 0x1000:
+            errors.append(f"syscon {label}: reg {reg} != {base:#x}/0x1000")
+        sts = re.findall(r'status\s*=\s*"([^"]*)"', body or "")
+        if len(sts) != 1:
+            errors.append(f"syscon {label}: status x{len(sts)} {sts}")
+        elif sts[0] != "disabled":
+            syscon_flip.append(f"{label} definition={sts[0]}")
+        for fname, txt in sorted(dts_text.items()):
+            for m in re.finditer(rf"&{label}\s*\{{", txt):
+                b = balanced_block(txt, m.end()) or ""
+                for s in re.findall(r'status\s*=\s*"([^"]*)"', b):
+                    if s != "disabled":
+                        syscon_flip.append(f"&{label} in {fname}: {s}")
+    info.append(f"bus-prot syscons disabled, flips={syscon_flip}")
     info.append(f"bus-prot regmap phandles in DTS: {present_by_ctrl}")
 
     bp_complete = (proven and allowed == 1 and all(
         len(v) == len(REGMAPS) for v in present_by_ctrl.values()))
+    if syscon_flip and not bp_complete:
+        errors.append(f"syscon flip {syscon_flip} without complete "
+                      "proven bp (fail closed)")
     if allowed == 1 and not bp_complete:
         errors.append("ENABLE_ALLOWED=1 but bp_cfg incomplete/unproven "
                       f"(steps={nsteps}/{VENDOR_STEPS}, proven={proven}, "

@@ -127,5 +127,86 @@ class PhandlesTest(unittest.TestCase):
         self.assertIn("duplicate label", out)
 
 
+    # --- lane05: sem provider, nao ligar ---
+    def test_wired_to_non_provider_fails_each_category(self):
+        # &plain exists and statuses match, but it declares no
+        # #*-cells / regulator-*: wiring to it must fail closed.
+        for prop in ("clocks", "assigned-clocks", "power-domains",
+                     "iommus", "resets", "vdd-supply"):
+            with self.subTest(prop=prop):
+                text = ("/ { plain: dev@1 { status = \"disabled\"; }; "
+                        f"cons: dev@2 {{ {prop} = <&plain 1>; "
+                        "status = \"disabled\"; }; };")
+                rc, out = self.run_tree({"board.dts": text})
+                self.assertEqual(rc, 1, out)
+                self.assertIn("NOT-A-PROVIDER", out)
+
+    def test_wrong_type_provider_fails(self):
+        # A clock provider is not a reset/power/iommu provider.
+        for prop in ("resets", "power-domains", "iommus"):
+            with self.subTest(prop=prop):
+                text = ("/ { clk: c@1 { #clock-cells = <1>; "
+                        "status = \"disabled\"; }; "
+                        f"cons: dev@2 {{ {prop} = <&clk 1>; "
+                        "status = \"disabled\"; }; };")
+                rc, out = self.run_tree({"board.dts": text})
+                self.assertEqual(rc, 1, out)
+                self.assertIn("NOT-A-PROVIDER", out)
+
+    def test_cells_arity_mismatch_fails(self):
+        for ref in ("<&prov>", "<&prov 1 2>"):
+            with self.subTest(ref=ref):
+                text = PROVIDER_DISABLED % f"""
+        cons: dev@2000 {{ resets = {ref}; status = "disabled"; }};"""
+                rc, out = self.run_tree({"board.dts": text})
+                self.assertEqual(rc, 1, out)
+                self.assertIn("CELLS-ARITY", out)
+
+    def test_supply_to_regulator_passes_with_args_fails(self):
+        base = ("/ { reg: r@1 { regulator-name = \"v\"; "
+                "status = \"disabled\"; }; "
+                "cons: dev@2 { vdd-supply = <%s>; "
+                "status = \"disabled\"; }; };")
+        rc, out = self.run_tree({"board.dts": base % "&reg"})
+        self.assertEqual(rc, 0, out)
+        rc, out = self.run_tree({"board.dts": base % "&reg 1"})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("CELLS-ARITY", out)
+
+    def test_override_adding_reset_cells_makes_provider(self):
+        text = ("/ { rst: r@1 { status = \"disabled\"; }; "
+                "cons: dev@2 { resets = <&rst 3>; "
+                "status = \"disabled\"; }; };"
+                "\n&rst { #reset-cells = <1>; };\n")
+        rc, out = self.run_tree({"board.dts": text})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("reset providers: 1", out)
+
+    def test_no_reset_provider_reported(self):
+        rc, out = self.run_tree(
+            {"board.dts": self.consumer("clocks", "disabled")})
+        self.assertEqual(rc, 0, out)
+        # synthetic prov declares #reset-cells, so not the zero case
+        self.assertIn("reset providers: 1", out)
+        rc, out = self.run_tree(
+            {"board.dts": "/ { cons: dev@1 { status = \"disabled\"; }; };"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("reset providers: 0", out)
+        self.assertIn("SEM PROVIDER", out)
+
+    def test_override_of_undefined_label_fails(self):
+        rc, out = self.run_tree(
+            {"board.dts": "/ { };\n&ghost { status = \"disabled\"; };\n"})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("override of undefined label", out)
+
+    def test_conflicting_cells_fails(self):
+        text = ("/ { rst: r@1 { #reset-cells = <1>; "
+                "status = \"disabled\"; }; };"
+                "\n&rst { #reset-cells = <2>; };\n")
+        rc, out = self.run_tree({"board.dts": text})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("conflicting #reset-cells", out)
+
 if __name__ == "__main__":
     unittest.main()

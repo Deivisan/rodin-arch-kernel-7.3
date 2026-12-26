@@ -2,9 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0
 """Fail-closed checker: rodin MT6899 I2C/SPI buses stay disabled (7.3).
 
-NAO-FLASHABLE, HW=0.  Audits i2c0/5/6/10, spi1 (touch), spi3
-(eSE, owner contested -- fingerprint is spi2), spi2 (fingerprint)
-and their disabled children in the expanded mt6899-rodin.dts.
+NAO-FLASHABLE, HW=0.  Audits i2c0/3/5/6/10/11, spi1 (touch),
+spi3 (eSE, owner contested -- fingerprint is spi2), spi2
+(fingerprint) and their disabled children in the expanded
+mt6899-rodin.dts.  v2: i2c3 (NFC) and i2c11 (sensors) were
+described in the tree but outside the flip guard; child
+parentage/CS/compatible/frequency and unknown-child flips
+under an audited bus were unchecked.  All closed below.
 
 Rules (any violation -> exit 1):
  1. Exactly one labelled source definition of each bus node.
@@ -40,17 +44,38 @@ import sys
 from pathlib import Path
 
 DTS_REL = "arch/arm64/boot/dts/mediatek"
-# label -> (node name, compatible, irq, expected definitions)
+# label -> (node name, compatible, irq, definitions, main-clock)
+# main-clock: (wrap label, cell) pinned, or None = no clocks ref
+# may exist yet (provider not ported; wiring one is unaudited).
 BUSES = {
-    "i2c0": ("i2c@11d00000", "mediatek,mt6899-i2c", "564", 1),
-    "i2c5": ("i2c@11f01000", "mediatek,mt6899-i2c", "569", 1),
-    "i2c6": ("i2c@11e00000", "mediatek,mt6899-i2c", "570", 1),
-    "i2c10": ("i2c@11280000", "mediatek,mt6899-i2c", "574", 1),
-    "spi1": ("spi@11011800", "mediatek,mt6899-spi", "753", 1),
-    "spi3": ("spi@11013800", "mediatek,mt6899-spi", "755", 2),
-    "spi2": ("spi2@11012800", "mediatek,mt6899-spi", "754", 1),
+    "i2c0": ("i2c@11d00000", "mediatek,mt6899-i2c", "564", 1,
+             ("imp_iic_wrap_s_clk", "1")),
+    "i2c3": ("i2c@11f00000", "mediatek,mt6989-i2c", "567", 1, None),
+    "i2c5": ("i2c@11f01000", "mediatek,mt6899-i2c", "569", 1,
+             ("imp_iic_wrap_n_clk", "3")),
+    "i2c6": ("i2c@11e00000", "mediatek,mt6899-i2c", "570", 1,
+             ("imp_iic_wrap_w_clk", "1")),
+    "i2c10": ("i2c@11280000", "mediatek,mt6899-i2c", "574", 1,
+              ("imp_iic_wrap_c_clk", "1")),
+    "i2c11": ("i2c@11281000", "mediatek,mt6989-i2c", "575", 1, None),
+    "spi1": ("spi@11011800", "mediatek,mt6899-spi", "753", 1, None),
+    "spi3": ("spi@11013800", "mediatek,mt6899-spi", "755", 2, None),
+    "spi2": ("spi2@11012800", "mediatek,mt6899-spi", "754", 1, None),
 }
-CHILDREN = ["goodix_touch", "ese_p61", "xiaomi_fingerprint", "goodix_fp",
+# Vendor SPI pad facts pinned per bus: (reset-bit, tickdly0) or
+# None where vendor values are not modelled (spi3: do not invent).
+SPI_PAD = {"spi1": ("17", "20"), "spi2": ("16", "12"), "spi3": None}
+# label -> (parent bus, node name, compatible, reg, spi-max-freq)
+CHILD_SPEC = {
+    "goodix_touch": ("spi1", "touch@0", "xiaomi,touch-spi", "0",
+                     "15000000"),
+    "ese_p61": ("spi3", "p61@0", "nxp,p61", "0", "8000000"),
+    "nfc_nxp": ("i2c3", "nxp@28", "qcom,nq-nci", "0x28", None),
+    "aw21024_led": ("i2c11", "led@30", "awinic,aw21024_led",
+                    "0x30", None),
+}
+CHILDREN = ["goodix_touch", "ese_p61", "nfc_nxp", "aw21024_led",
+            "xiaomi_fingerprint", "goodix_fp",
             "mt6375", "mt6375_chg", "mt6375_gauge", "fuel_gauge",
             "charge_pump_bq25985", "charge_pump_sc858x"]
 WRAPS = ["imp_iic_wrap_c_clk", "imp_iic_wrap_s_clk",
@@ -121,13 +146,15 @@ def parse_nodes(text):
             header = re.sub(r"\s+", " ", buf).strip()
             buf = ""
             m = NODE_RE.match(header + " {")
+            parent = stack[-1] if stack else None
             if not m:
                 node = {"label": None, "name": "?", "props": {},
-                        "override": False}
+                        "override": False, "parent": parent}
             else:
                 label, name = m.group(1), m.group(2)
                 node = {"label": label, "name": name, "props": {},
-                        "override": name.startswith("&")}
+                        "override": name.startswith("&"),
+                        "parent": parent}
                 if node["override"]:
                     node["label"] = name[1:]
             nodes.append(node)
@@ -196,7 +223,27 @@ def check(root):
                 f'flip okay sem clocks/pinctrl: {label} ({name}) '
                 f'status="{st}" missing={missing or ["re-audit"]}')
 
-    for label, (name, compat, irq, want) in BUSES.items():
+    # Duplicate audited label definition: dtc would merge silently.
+    for label in list(BUSES) + CHILDREN + WRAPS:
+        n = sum(1 for nd in nodes
+                if nd["label"] == label and not nd["override"])
+        if n > 1:
+            errors.append(f"{label}: {n} labelled definitions, "
+                          "expected at most 1")
+
+    def bus_of(node):
+        """Audited bus label a node sits under, or None."""
+        cur = node["parent"]
+        while cur is not None:
+            if cur["label"] in BUSES:
+                return cur["label"]
+            for bl, (bn, *_rest) in BUSES.items():
+                if cur["name"] == bn and not cur["override"]:
+                    return bl
+            cur = cur["parent"]
+        return None
+
+    for label, (name, compat, irq, want, main_clk) in BUSES.items():
         found = defs.get(name, [])
         if len(found) != want:
             errors.append(
@@ -223,7 +270,7 @@ def check(root):
             found = labelled
         for node in found:
             props = node["props"]
-            if compat not in props.get("compatible", ""):
+            if props.get("compatible", "").strip('"') != compat:
                 errors.append(f"{label}: compatible {props.get('compatible')!r}"
                               f" != {compat}")
             if irq not in re.findall(r"\d+", props.get("interrupts", "")):
@@ -235,17 +282,34 @@ def check(root):
                 errors.append(f"{label}: definition without status")
             flip_guard(label, name, node)
             # Provider state pinned: re-audit before wiring any.
-            if label.startswith("spi"):
-                for prov in ("clocks", "pinctrl-0"):
-                    if prov in props:
-                        errors.append(f"{label}: unaudited {prov} reference; "
-                                      "re-audit providers before wiring")
-            else:
-                if "clocks" not in props:
-                    errors.append(f"{label}: clocks reference lost")
-                if "pinctrl-0" in props:
-                    errors.append(f"{label}: unaudited pinctrl-0 reference; "
+            if "pinctrl-0" in props:
+                errors.append(f"{label}: unaudited pinctrl-0 reference; "
+                              "re-audit providers before wiring")
+            if main_clk is None:
+                if "clocks" in props:
+                    errors.append(f"{label}: unaudited clocks reference; "
                                   "re-audit providers before wiring")
+            else:
+                wrap, cell = main_clk
+                want_clk = f"&{wrap} {cell}"
+                if want_clk not in props.get("clocks", ""):
+                    errors.append(f"{label}: main clock {want_clk!r} not "
+                                  f"in clocks {props.get('clocks')!r}")
+                if "&pericfg_ao_clk 38" not in props.get("clocks", ""):
+                    errors.append(f"{label}: dma clock &pericfg_ao_clk 38 "
+                                  "lost")
+            if label in SPI_PAD:
+                if "0x11036000" not in props.get("reg", ""):
+                    errors.append(f"{label}: pericfg reg 0x11036000 lost")
+                pad = SPI_PAD[label]
+                if pad is not None:
+                    if props.get("mediatek,pad-select") != "<0>":
+                        errors.append(f"{label}: pad-select != <0>")
+                    if props.get("mediatek,reset-bit") != f"<{pad[0]}>":
+                        errors.append(f"{label}: reset-bit != <{pad[0]}>")
+                    if not props.get("mediatek,tickdly", "").startswith(
+                            f"<{pad[1]}>"):
+                        errors.append(f"{label}: tickdly != <{pad[1]}>, <0>")
         for node in nodes:
             if node["override"] and node["label"] == label:
                 flip_guard(label, name, node)
@@ -265,6 +329,70 @@ def check(root):
         for node in nodes:
             if node["label"] == label:
                 flip_guard(label, node["name"], node)
+
+    # Child topology pinned: parent bus, name, compatible, CS/addr,
+    # SPI frequency.  Moving goodix to spi3 or eSE to spi1 fails.
+    for label, (bus, cname, compat, reg, freq) in CHILD_SPEC.items():
+        defs_c = [nd for nd in nodes if nd["label"] == label
+                   and not nd["override"]]
+        if len(defs_c) != 1:
+            errors.append(f"{label}: {len(defs_c)} definition(s), "
+                          "expected exactly 1")
+            continue
+        nd = defs_c[0]
+        if bus_of(nd) != bus:
+            errors.append(f"{label}: parent bus {bus_of(nd)!r} != {bus!r} "
+                          f"(must attach under {bus} only)")
+        if nd["name"] != cname:
+            errors.append(f"{label}: node {nd['name']!r} != {cname!r}")
+        if nd["props"].get("compatible", "").strip('"') != compat:
+            errors.append(f"{label}: compatible "
+                          f"{nd['props'].get('compatible')!r} != {compat}")
+        try:
+            reg_ok = int(nd["props"].get("reg", "").strip("<> "), 0) == int(reg, 0)
+        except ValueError:
+            reg_ok = False
+        if not reg_ok:
+            errors.append(f"{label}: reg {nd['props'].get('reg')!r} "
+                          f"!= <{reg}>")
+        if freq is not None and nd["props"].get(
+                "spi-max-frequency", "").strip("<> ") != freq:
+            errors.append(f"{label}: spi-max-frequency "
+                          f"{nd['props'].get('spi-max-frequency')!r} "
+                          f"!= <{freq}>")
+    if any(nd["label"] == "ese_p61" and
+           nd["props"].get("nxp,nfcc", "").strip('"') != "3-0028"
+           for nd in nodes if not nd["override"]):
+        errors.append('ese_p61: nxp,nfcc != "3-0028"')
+
+    # Subtree guard: every direct child of an audited bus carries
+    # status="disabled" (unknown children included), and CS/addr
+    # is unique per bus -- a second CS0 child would alias touch/eSE.
+    seen_addr = {}
+    for nd in nodes:
+        if nd["override"]:
+            continue
+        bus = bus_of(nd)
+        if bus is None or nd["label"] in BUSES:
+            continue
+        direct = nd["parent"] is not None and (
+            nd["parent"]["label"] == bus or
+            nd["parent"]["name"] == BUSES[bus][0])
+        if direct:
+            st = nd["props"].get("status", "").strip('"')
+            if st != "disabled":
+                errors.append(f"{bus}/{nd['name']}: child status "
+                              f"{st!r} != 'disabled' (fail-closed)")
+            reg = nd["props"].get("reg", "").strip("<> ")
+            if reg:
+                try:
+                    key = (bus, int(reg, 0))
+                except ValueError:
+                    key = (bus, reg.lower())
+                if key in seen_addr:
+                    errors.append(f"{bus}: duplicate child reg <{reg}> "
+                                  f"({seen_addr[key]} and {nd['name']})")
+                seen_addr[key] = nd["name"]
 
     for fname in LANE_FILES:
         fpath = dts_dir / fname
@@ -311,8 +439,9 @@ def main(argv=None):
         for e in errors:
             print(f"FAIL: {e}", file=sys.stderr)
         return 1
-    print("PASS: i2c0/5/6/10 spi1 spi3 spi2 + children disabled, "
-          "single spi@11011800, flip guard armed (NAO-FLASHABLE HW=0)")
+    print("PASS: i2c0/3/5/6/10/11 spi1 spi3 spi2 + children disabled, "
+          "single spi@11011800, goodix@spi1 eSE@spi3 pinned, "
+          "flip guard armed (NAO-FLASHABLE HW=0)")
     return 0
 
 

@@ -24,10 +24,25 @@ Rules, all must hold or exit 1:
      and the DT alias "ok" all fail.
   3. Exactly one status = "okay" in the whole expanded tree and it
      belongs to uart0; any status outside {okay, disabled} fails.
-  4. No enroll/DL0/TEE wiring in code: enroll, dl0, mitee, optee,
-     trustzone, biometric tokens, and no probe-enabling properties
-     (pinctrl-*, *-supply, clocks, gpio/irq props) on the three
-     nodes, until a driver+TEE lane lands with explicit authorisation.
+  4. No enroll/DL0/TEE wiring in code: enrol*, dl0, mitee, optee,
+     tee, ffa, trustzone, secure-monitor, biometric tokens, and no
+     probe-enabling properties on the three nodes, until a
+     driver+TEE lane lands with explicit authorisation.  Generic
+     CONFIG_TEE/CONFIG_OPTEE in defconfig is inert without a DT
+     tee node; the DT node, a fingerprint driver and a fingerprint
+     config are the blockers (rule 6).
+  6. Exact vendor facts, no drift: each definition carries only
+     its allowlisted properties with exact values (spi2 reg/IRQ
+     754/pad/reset/tickdly, xiaomi 8 MHz/netlink 29/power-type 1,
+     goodix compatible only), sits under its vendor parent
+     (odm / root / soc), has no children, and every &label board
+     override carries status only -- no compatible fallback, reg
+     move or extra child smuggled through an override.  &odm has
+     exactly the one sensor child.  No fingerprint driver source
+     (xiaomi-fp/goodix-fp compatible, enrol*/mitee token under
+     drivers/ or include/) and no CONFIG_*FINGERPRINT* /
+     *BIOMETRIC* =y|m in arch/arm64/configs; missing drivers/ or
+     configs/ next to the DTS fails closed (unprovable).
   5. Missing include, include cycle, unbalanced braces,
      /delete-node/, /delete-property/, /incbin/ or a .dtb include
      fail closed (semantics this text parser does not model).
@@ -57,14 +72,50 @@ UART0_LABEL, UART0_NAME = "uart0", "serial@11001000"
 SCOPE_RE = re.compile(
     r"(?i)fingerprint|goodix-fp|xiaomi-fp|spi2@|spi@11012800")
 FORBIDDEN = [
-    ("enroll", re.compile(r"(?i)enroll")),
+    ("enroll", re.compile(r"(?i)enrol")),
     ("DL0", re.compile(r"(?i)\bdl0\b")),
-    ("TEE", re.compile(r"(?i)\b(mitee|optee|trustzone|biometric)\b")),
+    ("TEE", re.compile(
+        r"(?i)\b(mitee|optee|tee|ffa|trustzone|biometric|"
+        r"secure[-_]monitor|secure[-_]world)\b")),
 ]
+
+# Exact definition properties (normalised statement text), vendor
+# facts from mt6899-fingerprint.dtsi header.  Anything else on the
+# node -- wiring, boolean flag, drifted reg/IRQ/frequency -- fails.
+EXPECTED = {
+    "xiaomi_fingerprint": ("odm", {
+        "compatible": 'compatible = "xiaomi,xiaomi-fp"',
+        "reg": "reg = <0>",
+        "spi-max-frequency": "spi-max-frequency = <8000000>",
+        "netlink-event": "netlink-event = <29>",
+        "power-type": "power-type = <1>",
+        "status": 'status = "disabled"',
+    }),
+    "goodix_fp": ("/", {
+        "compatible": 'compatible = "mediatek,goodix-fp"',
+        "status": 'status = "disabled"',
+    }),
+    "spi2": ("soc", {
+        "compatible": 'compatible = "mediatek,mt6899-spi"',
+        "mediatek,pad-select": "mediatek,pad-select = <0>",
+        "mediatek,reset-bit": "mediatek,reset-bit = <16>",
+        "mediatek,tickdly": "mediatek,tickdly = <12>, <0>",
+        "reg": "reg = <0 0x11012800 0 0x100>, <0 0x11036000 0 0x10>",
+        "interrupts": "interrupts = <GIC_SPI 754 IRQ_TYPE_LEVEL_HIGH>",
+        "#address-cells": "#address-cells = <1>",
+        "#size-cells": "#size-cells = <0>",
+        "status": 'status = "disabled"',
+    }),
+}
+DRIVER_RE = re.compile(r"(?i)xiaomi-fp|goodix-fp|enrol|\bmitee\b")
+CONFIG_RE = re.compile(
+    r"^CONFIG_[A-Z0-9_]*(FINGERPRINT|BIOMETRIC)[A-Z0-9_]*=[ym]$")
 # Probe-enabling wiring must not appear on the three nodes yet.
 WIRING_RE = re.compile(
     r"^(pinctrl-\d+|pinctrl-names|clocks|clock-names|interrupts|"
     r"interrupt-parent|[\w,-]+-supply|[\w,-]*gpio[\w,-]*|"
+    r"power-domains|dmas|dma-names|iommus|resets|reset-names|"
+    r"assigned-[\w,-]+|memory-region|wakeup-source|"
     r"firmware-name|[\w,-]*firmware[\w,-]*)\s*=")
 # spi2 legitimately carries its vendor interrupt line (inert, disabled).
 WIRING_OK = {("spi2", "interrupts")}
@@ -223,9 +274,11 @@ def parse(lines):
         m = COMPAT_RE.match(stmt)
         if m:
             node.compatibles.extend(re.findall(r'"([^"]*)"', m.group(1)))
-        pm = re.match(r"^([\w,-]+)\s*=", stmt)
+        pm = re.match(r"^([#\w,-]+)\s*=", stmt)
         if pm:
             node.props.append((pm.group(1), stmt, where))
+        elif re.fullmatch(r"[#\w,-]+", stmt):
+            node.props.append((stmt, stmt, where))  # boolean flag
 
     i, in_str = 0, False
     while i < len(stream):
@@ -334,6 +387,31 @@ def check(lines):
                 if WIRING_RE.match(stmt) and (label, prop) not in WIRING_OK:
                     errors.append(f"{where}: {label} wiring {prop!r} "
                                   "before driver+TEE lane, fail closed")
+        parent_name, expected = EXPECTED[label]
+        if node.parent is None or node.parent.name != parent_name:
+            errors.append(f"{label}: parent "
+                          f"{node.parent.name if node.parent else None!r} "
+                          f"!= vendor parent {parent_name!r}")
+        got = {}
+        for prop, stmt, where in node.props:
+            if prop in got:
+                errors.append(f"{where}: {label} duplicate prop {prop!r}")
+            got[prop] = stmt
+        if got != expected:
+            errors.append(f"{label}: props {got} != exact vendor "
+                          f"allowlist {expected} (drift/wiring, "
+                          "fail closed)")
+        for b in blocks[1:]:  # &label override: status only
+            for prop, stmt, where in b.props:
+                if prop != "status":
+                    errors.append(f"{where}: &{label} override prop "
+                                  f"{prop!r} not allowed, status only "
+                                  "(no compatible/reg smuggling)")
+        for b in blocks:
+            for child in defs:
+                if child.parent is b:
+                    errors.append(f"{child.where}: child {child.name} "
+                                  f"under {label}, fail closed")
 
     # No duplicate sensor: any other fingerprint-looking definition,
     # and no child at all under the spi2 definition.
@@ -356,6 +434,25 @@ def check(lines):
             errors.append(f"{node.where}: child {node.name} under spi2 "
                           "duplicates the &odm sensor node, fail closed")
 
+    odm_defs = [n for n in defs if "odm" in n.labels]
+    if len(odm_defs) != 1:
+        errors.append(f"odm: want exactly 1 definition, "
+                      f"found {len(odm_defs)}")
+    else:
+        odm_children = [n.name for n in defs
+                        if n.parent is odm_defs[0]]
+        if odm_children != ["xiaomi-fingerprint@0"]:
+            errors.append(f"odm children {odm_children} != "
+                          "['xiaomi-fingerprint@0'] (second sensor "
+                          "under &odm, fail closed)")
+        for n in nodes:
+            if n.ref_label == "odm":
+                for child in defs:
+                    if child.parent is n:
+                        errors.append(f"{child.where}: child "
+                                      f"{child.name} under &odm "
+                                      "override, fail closed")
+
     okay = []
     for node in nodes:
         for value, where in node.statuses:
@@ -374,6 +471,50 @@ def check(lines):
     return errors, notes, len(nodes)
 
 
+def check_driver_config(dts_path):
+    """No fingerprint driver/config next to the DTS (TEE blocker).
+
+    Root is derived from .../arch/arm64/boot/dts/mediatek/<dts>.
+    Missing drivers/ or configs/ is unprovable, hence FAIL.
+    """
+    errors = []
+    root = dts_path.resolve().parents[5]
+    drivers, include = root / "drivers", root / "include"
+    configs = root / "arch" / "arm64" / "configs"
+    if not drivers.is_dir() or not configs.is_dir():
+        return [f"drivers/ or arch/arm64/configs/ missing under "
+                f"{root}: cannot prove no fingerprint driver/config, "
+                "fail closed"]
+    for base in (drivers, include):
+        if not base.is_dir():
+            continue
+        for f in sorted(base.rglob("*")):
+            if f.suffix not in (".c", ".h") and f.name not in (
+                    "Kconfig", "Makefile"):
+                continue
+            try:
+                text = f.read_text(encoding="utf-8", errors="strict")
+            except (OSError, UnicodeDecodeError) as exc:
+                errors.append(f"{f}: unreadable, fail closed: {exc}")
+                continue
+            for lineno, line in enumerate(text.splitlines(), 1):
+                if DRIVER_RE.search(line):
+                    errors.append(
+                        f"{f.relative_to(root)}:{lineno}: fingerprint "
+                        f"driver token before TEE lane: {line.strip()}")
+    for f in sorted(configs.iterdir()):
+        if not f.is_file():
+            continue
+        for lineno, line in enumerate(
+                f.read_text(encoding="utf-8", errors="strict")
+                .splitlines(), 1):
+            if CONFIG_RE.match(line.strip()):
+                errors.append(f"arch/arm64/configs/{f.name}:{lineno}: "
+                              f"fingerprint config enabled: "
+                              f"{line.strip()}")
+    return errors
+
+
 def main(argv):
     if len(argv) > 2 or (len(argv) == 2 and argv[1] in ("-h", "--help")):
         print("usage: check_fingerprint_disabled.py [mt6899-rodin.dts]",
@@ -384,6 +525,7 @@ def main(argv):
         files = []
         lines = expand(target, [], files)
         errors, notes, nnodes = check(lines)
+        errors += check_driver_config(target)
     except Fail as exc:
         print(f"FAIL: {exc}")
         return 1
@@ -398,8 +540,9 @@ def main(argv):
         for err in errors:
             print(f"FAIL: {err}")
         return 1
-    print("PASS: fingerprint xiaomi/goodix/spi2 disabled, no duplicate, "
-          "sole okay = uart0, zero enroll/DL0/TEE")
+    print("PASS: fingerprint xiaomi/goodix/spi2 disabled, exact vendor "
+          "props, no duplicate/child/driver/config, sole okay = "
+          "uart0, zero enroll/DL0/TEE")
     return 0
 
 

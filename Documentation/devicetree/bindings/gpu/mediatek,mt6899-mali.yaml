@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/gpu/mediatek,mt6899-mali.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 Mali-G720 GPU
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Mali-G720 (CSF) GPU in the MT6899, described disabled in
+  mt6899-gpu.dtsi (NAO-FLASHABLE, HW=0).  Vendor clock, voltage and
+  power go through ged -> gpufreq_wrapper -> ghpm/GPUEB firmware and
+  none of those providers is ported to 7.3, so no clocks, supply,
+  power domain, IOMMU or operating point is described yet and no
+  rate or voltage is claimed here.
+
+  Fail-closed gate, enforced by this schema itself: status "okay"
+  requires every provider below, and status "disabled" forbids all
+  of them (a half-wired node referencing an unported provider or an
+  invented OPP table must not validate).  Flipping the node is one
+  change carrying binding, providers and proof together.
+
+properties:
+  compatible:
+    items:
+      - const: mediatek,mt6899-mali
+      - const: arm,mali-valhall-csf
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    minItems: 6
+    maxItems: 6
+
+  interrupt-names:
+    items:
+      - const: job
+      - const: mmu
+      - const: gpu
+      - const: event
+      - const: pwr
+      - const: gpueb-mbox1
+
+  clocks:
+    minItems: 1
+
+  clock-names:
+    minItems: 1
+
+  mali-supply: true
+
+  power-domains:
+    minItems: 1
+
+  iommus:
+    minItems: 1
+
+  operating-points-v2:
+    maxItems: 1
+
+  l2-hash-values:
+    items:
+      - const: 0xb
+      - const: 0xe
+      - const: 0x0
+
+  system-coherency:
+    const: 0
+
+  status:
+    enum:
+      - disabled
+      - okay
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - l2-hash-values
+  - system-coherency
+  - status
+
+allOf:
+  - if:
+      properties:
+        status:
+          const: okay
+      required:
+        - status
+    then:
+      required:
+        - clocks
+        - clock-names
+        - mali-supply
+        - power-domains
+        - iommus
+        - operating-points-v2
+        - interrupt-names
+  - if:
+      properties:
+        status:
+          const: disabled
+      required:
+        - status
+    then:
+      not:
+        anyOf:
+          - required: [clocks]
+          - required: [clock-names]
+          - required: [mali-supply]
+          - required: [power-domains]
+          - required: [iommus]
+          - required: [operating-points-v2]
+          - required: [interrupt-names]
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        gpu: gpu@13000000 {
+            compatible = "mediatek,mt6899-mali", "arm,mali-valhall-csf";
+            reg = <0x0 0x13000000 0x0 0x480000>;
+            interrupts = <0 648 4>, <0 647 4>, <0 646 4>,
+                         <0 649 4>, <0 650 4>, <0 654 4>;
+            l2-hash-values = <0xb 0xe 0x0>;
+            system-coherency = <0>;
+            status = "disabled";
+        };
+    };

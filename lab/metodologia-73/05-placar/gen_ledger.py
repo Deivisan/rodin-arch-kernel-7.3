@@ -27,8 +27,6 @@ EXTRA = [("boot-dt", "image")]  # 21*9 + 1 = 190
 ATTRIBUTED = {
     "boot-dt/build": ("build-stub", "tests/test_qemu_smoke_rodin.py",
                       "python3 -B -m unittest tests.test_qemu_smoke_rodin"),
-    "clocks/test": ("test", "tests/test_clk_mt6899.py",
-                    "python3 -B -m unittest tests.test_clk_mt6899"),
     "pinctrl/checker": ("checker", "scripts/check-pinctrl-mt6899.sh",
                         "bash scripts/check-pinctrl-mt6899.sh"),
     "pinctrl/test": ("test", "tests/test_pinctrl_mt6899.py",
@@ -69,17 +67,46 @@ ATTRIBUTED = {
                     "python3 -B scripts/check-rodin-nfc-ese.py"),
     "fingerprint/checker": ("checker", "scripts/check_fingerprint_disabled.py",
                             "python3 -B scripts/check_fingerprint_disabled.py"),
+    # Lane09 reauditoria 2026-12-26 (HEAD 2cab468): rc=0 rodados nesta lane.
+    "boot-dt/checker": ("checker", "scripts/check-mt6899-dtsi-includes.py",
+                        "python3 -B scripts/check-mt6899-dtsi-includes.py"),
+    "boot-dt/test": ("test", "tests/test_mt6899_dtsi_includes.py",
+                     "python3 -B -m unittest tests.test_mt6899_dtsi_includes"),
+    "clocks/checker": ("checker", "scripts/check-rodin-clk-parents.py",
+                       "python3 -B scripts/check-rodin-clk-parents.py"),
+    "iommu-smi/checker": ("checker", "scripts/check-rodin-emi-busprot.py",
+                          "python3 -B scripts/check-rodin-emi-busprot.py"),
+    "iommu-smi/test": ("test", "tests/test_check_rodin_emi_busprot.py",
+                       "python3 -B -m unittest tests.test_check_rodin_emi_busprot"),
+    "gpu/test": ("test", "tests/test_check_rodin_gpu_mali_disabled.py",
+                 "python3 -B -m unittest tests.test_check_rodin_gpu_mali_disabled"),
+    "audio/test": ("test", "tests/test_rodin_audio_afe_disabled.py",
+                   "python3 -B -m unittest tests.test_rodin_audio_afe_disabled"),
+    "modem-ccci/test": ("test", "tests/test_check_modem_ccci_disabled.py",
+                        "python3 -B tests/test_check_modem_ccci_disabled.py"),
+    "camera/test": ("test", "tests/test_rodin_camera_disabled.py",
+                    "python3 -B -m unittest tests.test_rodin_camera_disabled"),
+    "sensores/checker": ("checker", "scripts/check-scp-mt6899.sh",
+                         "bash scripts/check-scp-mt6899.sh"),
+    "termica-lvts/test": ("test", "tests/test_lvts_flip_gate.py",
+                          "python3 -B -m unittest tests.test_lvts_flip_gate"),
+    "usb/test": ("test", "tests/test_check_rodin_usb_disabled.py",
+                 "python3 -B -m unittest tests.test_check_rodin_usb_disabled"),
+    "ufs/test": ("test", "tests/test_rodin_storage_guard.py",
+                 "python3 -B -m unittest tests.test_rodin_storage_guard"),
+    "nfc/test": ("test", "tests/test_rodin_nfc_ese.py",
+                 "python3 -B -m unittest tests.test_rodin_nfc_ese"),
+    "fingerprint/test": ("test", "tests/test_check_fingerprint_disabled.py",
+                         "python3 -B -m unittest tests.test_check_fingerprint_disabled"),
 }
 
 # Tentativas sem rc=0 nesta lane: NAO atribuidas (registro honesto).
 REJECTED = [
-    "boot-dt/test: test_check_rodin_status_coverage timeout>30s (sem rc)",
-    "boot-dt/checker: check-rodin-status-coverage exige DTB; sem dtc na VM",
+    "clocks/test: REVOGADO lane09: test_clk_mt6899 rc=1 no HEAD (mux 3 != 4, 2 falhas); credito so volta com rc=0",
     "boot-dt/image: build Image+DTB documentado e da arvore stage16, nao desta main",
-    "termica-lvts/test: test_lvts_mt6899 timeout>30s (sem rc)",
-    "iommu-smi/checker, sensores/checker, opp-cpufreq/checker: exigem DTB",
-    "opp-cpufreq/checker: check-rodin-cpufreq-cooling rc=1 (uso/contrato)",
-    "boot-dt/test: test_mt6899_compatibles e test_mt6899_phandles rc=1",
+    "opp-cpufreq/checker: check-rodin-opp-cpufreq-disabled.sh exige DTB+fdtget (rc=1 sem arg)",
+    "modem-ccci/checker, suspend/*, gps-connsys/*: sem checker/teste especifico rc=0 (connsys ja prova wifi-bt; reusar seria double-count)",
+    "clocks/test alternativo test_check_rodin_clk_parents rc=0 recusado: embrulha o mesmo checker de clocks/checker (double-count semantico)",
 ]
 
 
@@ -112,7 +139,7 @@ def main(repo):
             })
     decomposed = len(ATTRIBUTED)
     ledger = {
-        "lane": "05-placar-ledger",
+        "lane": "09-placar-ledger-reaudit",
         "kernel_target": "7.3", "device": "rodin", "soc": "MT6899",
         "claimed_verdict": "NAO-FLASHABLE",
         "flashable": False, "authorizes_flash": False,

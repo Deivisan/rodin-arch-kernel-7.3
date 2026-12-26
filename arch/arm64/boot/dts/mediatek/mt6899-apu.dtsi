@@ -34,8 +34,9 @@
  * apu_top_3 and status are unchanged; final path is
  * /soc/apu-top-3@1c000000.
  * MDLA core-num=<2> version=<0x68990505>, MVPU core-num=<1> vendor.
- * Vendor compatibles with a space ("mediatek, mdla-rv" etc.) kept
- * verbatim -- fixing them is a binding decision, not this lane.
+ * Vendor compatibles with a space ("mediatek, mdla-rv" etc.) were
+ * normalized spaceless with no fallback in mt6899-apu-root.dtsi
+ * (lane 08); compatibles in this file never carried a space.
  */
 
 apusys_rv: apusys-rv@190e1000 {

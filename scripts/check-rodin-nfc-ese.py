@@ -26,6 +26,20 @@ path + Deivison's explicit OK; eSE additionally is never a target):
   6. Config: core NFC/NCI never =y; no chip-specific NFC driver
      enabled (chip unidentified; qcom,nq-nci has no mainline
      binding, vendor nxp_i2c char device is reference only).
+     Applies to rodin_defconfig AND every configs/*.config
+     fragment, so a fragment cannot smuggle the driver in.
+  7. No fragment anywhere re-enables &i2c3/&nfc_nxp/&spi3/
+     &ese_p61/&pio: every such override tree-wide is disabled.
+     (Checking only rodin.dts left every other .dtsi open.)
+  8. Vendor values do not drift silently: i2c3/spi3 reg+IRQ,
+     i2c3 clock-frequency, eSE nxp,nfcc endpoint and
+     spi-max-frequency are exact; NFC pin claims are exactly
+     GPIO27-30 SPI3 + GPIO37/38/84, with no GPIO36 (vendor
+     qcom,nq-firm, commented out) and no GPIO145 claim.
+  9. No driver under drivers/ binds qcom,nq-nci or nxp,p61:
+     a probe path for an unidentified NFCC / a secure element
+     must be a deliberate, reviewed checker change, not a
+     drive-by compatible string.
 """
 import re
 import sys
@@ -107,7 +121,9 @@ for label, pat in (("nfc_nxp", r"nfc_nxp: nxp@28 \{(.*?)\n\t\};"),
     m = re.search(pat, nfc, re.S)
     body = m.group(1) if m else ""
     bad = [p for p in ("gpios", "pinctrl", "clocks", "-supply",
-                       "interrupts", "interrupt-names", "resets")
+                       "interrupts", "interrupt-names", "resets",
+                       "firmware-name", "power-domains", "dmas",
+                       "wakeup-source", "spi-cpol", "spi-cpha")
            if p in body]
     check(bool(m) and not bad,
           f"{label}: no invented wiring (found={bad})")
@@ -152,6 +168,63 @@ chip_drivers = [s for s in cfg if s.startswith("CONFIG_NFC_")
                 and s not in ("CONFIG_NFC_NCI",) and cfg[s] in ("y", "m")]
 check(not chip_drivers,
       f"no chip-specific NFC driver enabled (found={chip_drivers})")
+
+# 7. no fragment anywhere re-enables the NFC/eSE chain or &pio
+for label in ("i2c3", "nfc_nxp", "spi3", "ese_p61", "pio"):
+    bad = [n for n, txt in code.items()
+           for m in re.finditer(rf"&{label} \{{(.*?)\}};", txt, re.S)
+           if '"okay"' in m.group(1)]
+    check(not bad, f"no &{label} status=okay override anywhere "
+                   f"(found={bad})")
+
+# 8. vendor values exact; NFC pin claims exact, GPIO36/145 unclaimed
+for needle, where, msg in (
+        ("reg = <0 0x11f00000 0 0x1000>", nfc, "i2c3 reg"),
+        ("interrupts = <GIC_SPI 567 IRQ_TYPE_LEVEL_HIGH>", nfc,
+         "i2c3 IRQ 567"),
+        ("clock-frequency = <3400000>", nfc, "i2c3 clock-frequency"),
+        ('nxp,nfcc = "3-0028"', nfc, "eSE nxp,nfcc endpoint 3-0028"),
+        ("spi-max-frequency = <8000000>", nfc, "eSE spi-max-frequency"),
+        ("reg = <0 0x11013800 0 0x100>", i2cspi, "spi3 reg"),
+        ("interrupts = <0 755 4>", i2cspi, "spi3 IRQ 755")):
+    check(needle in where, f"{msg} unchanged ({needle})")
+nfc_pins = {("27", "SPI3_CLK"), ("28", "SPI3_CSB"), ("29", "SPI3_MI"),
+            ("30", "SPI3_MO"), ("37", "GPIO37"), ("38", "GPIO38"),
+            ("84", "GPIO84")}
+claimed = [c for c in claims
+           if c[0] in ("27", "28", "29", "30", "36", "37", "38", "84",
+                       "145")]
+check(set(claimed) == nfc_pins and len(claimed) == len(nfc_pins),
+      f"NFC/eSE pin claims exactly GPIO27-30/37/38/84, no GPIO36 "
+      f"firm, no GPIO145 (found={sorted(claimed)})")
+
+# 9a. no driver binds the unidentified NFCC or the eSE
+drivers = ROOT / "drivers"
+check(drivers.is_dir(), "drivers/ present (missing tree is FAIL)")
+binders = []
+if drivers.is_dir():
+    for f in sorted(drivers.rglob("*")):
+        if f.is_file() and (f.suffix in (".c", ".h")
+                            or f.name in ("Kconfig", "Makefile")):
+            txt = f.read_text(errors="ignore")
+            if "qcom,nq-nci" in txt or "nxp,p61" in txt:
+                binders.append(str(f.relative_to(ROOT)))
+check(not binders, f"no drivers/ file binds qcom,nq-nci/nxp,p61 "
+                   f"(found={binders})")
+
+# 9b. config fragments obey the same fence as rodin_defconfig
+cfgdir = ROOT / "arch/arm64/configs"
+frags = sorted(cfgdir.glob("*.config")) if cfgdir.is_dir() else []
+check(bool(frags), f"{len(frags)} config fragments under configs/")
+for frag in frags:
+    fcfg = dict(re.findall(r"^(CONFIG_[A-Z0-9_]+)=(.*)$",
+                           frag.read_text(), re.M))
+    bad = [s for s, v in fcfg.items()
+           if (s in ("CONFIG_NFC", "CONFIG_NFC_NCI") and v == "y")
+           or (s.startswith("CONFIG_NFC_") and s != "CONFIG_NFC_NCI"
+               and v in ("y", "m"))]
+    check(not bad, f"{frag.name}: no NFC core =y / chip driver "
+                   f"(found={bad})")
 
 if fails:
     print(f"\nFAIL: {len(fails)} check(s) -- NFC/eSE fence broken")

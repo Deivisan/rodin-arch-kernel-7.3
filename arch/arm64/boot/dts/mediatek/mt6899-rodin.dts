@@ -9,19 +9,15 @@
  * Scope of this lane: exactly one peripheral enabled, uart0 (vendor
  * serial@11001000, GIC_SPI 761, mediatek,mt6577-uart -- the same
  * compatible the 7.3 tree already binds in 8250_mtk.c, including its
- * OF_EARLYCON_DECLARE).  uart1-uart3, apdma, pericfg_ao_clk and pio stay
- * OF_EARLYCON_DECLARE).  uart1-uart3, apdma, pericfg_ao_clk,
- * watchdog and the spmi/mt6685_mfd/mt6685_rtc chain stay
- * explicitly disabled below; every other SoC block is simply not
- * described yet.  Do not flip any of them to "okay" without its driver
- * ported and measured on the deivihome build first.
- * OF_EARLYCON_DECLARE).  uart1-uart3, apdma and pericfg_ao_clk stay
- * explicitly disabled below; storage (mmc1, mmc2, ufsphy, ufshci and
- * the ufscfg syscons, mt6899-storage.dtsi) is described but likewise
- * explicitly disabled -- UFS is the boot storage and 7.3 must not
- * touch it.  Every other SoC block is simply not described yet.  Do
- * not flip any of them to "okay" without its driver ported and
- * measured on the deivihome build first.
+ * OF_EARLYCON_DECLARE).  uart1-uart3, apdma, pericfg_ao_clk, pio,
+ * watchdog and the spmi/mt6685_mfd/mt6685_rtc chain stay explicitly
+ * disabled below; storage (mmc1, mmc2, ufsphy, ufshci and the ufscfg
+ * syscons, mt6899-storage.dtsi) is described but likewise explicitly
+ * disabled -- UFS is the boot storage and 7.3 must not touch it.
+ * Every other SoC block is simply not described yet.  Do not flip any
+ * of them to "okay" without its driver ported and measured on the
+ * deivihome build first.  Watchdog/RTC/suspend gate:
+ * scripts/check-rodin-watchdog-rtc-suspend.py (fail-closed, HW=0).
  *
  * Memory: vendor mt6899.dts ships memory@40000000 = 1 GiB as a
  * placeholder the bootloader patches with the real size (12 GiB on
@@ -557,7 +553,7 @@
  * on purpose (lane25), so no fragment flip can silently arm the
  * board: no apusys driver, firmware, rpmsg transport, apu_top_3
  * power sequencing or APU IOMMU driver exists in 7.3 yet, and no
- * iommus=/apusys-power/*-supply/power-domains phandle may appear
+ * iommus, apusys-power, supply e power-domains phandle may appear
  * until its provider is ported.  Verify with
  * scripts/check-rodin-apu-iommu-power.py (source) and
  * scripts/check-rodin-apu-iommu-power-disabled.sh (DTB).

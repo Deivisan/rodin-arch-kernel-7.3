@@ -139,6 +139,13 @@ def validate(led, repo=None):
                     errs.append(f"{cid}: sha256 diverge do repo {ref}")
             if not isinstance(ev["command"], str) or not ev["command"]:
                 errs.append(f"{cid}: command vazio")
+            elif isinstance(ref, str) and ref \
+                    and pathlib.Path(ref).stem not in ev["command"] \
+                    and ref not in ev["command"]:
+                errs.append(f"{cid}: command nao cita a evidencia {ref}")
+            if isinstance(ref, str) and (ref.startswith(
+                    ("lab/swarm/", "docs/swarm/", "tests/test_swarm_"))):
+                errs.append(f"{cid}: evidencia de papel (swarm) {ref}")
         elif c["status"] == "not-credited":
             if c["evidence"] is not None:
                 errs.append(f"{cid}: not-credited com evidencia escondida")
@@ -154,6 +161,13 @@ def validate(led, repo=None):
     if not is_int(led["unattributed"]) \
             or led["unattributed"] != 54 - decomposed:
         errs.append("invariante decomposed+unattributed=54 quebrado")
+    rej = led["rejected_attempts"]
+    if not isinstance(rej, list) or not rej or len(set(rej)) != len(rej) \
+            or not all(isinstance(x, str) and x for x in rej):
+        errs.append("rejected_attempts invalido (lista nao-vazia unica)")
+    for k in ("lane", "soc", "taxonomy_note", "proof_rule"):
+        if not isinstance(led[k], str) or not led[k]:
+            errs.append(f"{k} vazio/nao-string")
     blob = json.dumps(led)
     if "/home/" in blob or re.search(r"\b100\.\d+\.\d+\.\d+\b", blob):
         errs.append("caminho-home/IP no ledger")

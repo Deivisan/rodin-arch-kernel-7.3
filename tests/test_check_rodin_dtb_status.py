@@ -82,6 +82,9 @@ def good_tree():
     soc["gpu@13000000"] = {"props": {"status": S("disabled")}}
     return {"props": {"compatible": S("xiaomi,rodin")},
             "kids": {
+                "aliases": {"props": {
+                    "serial%d" % i: S("/soc/serial@1100%d000" % (i + 1))
+                    for i in range(4)}},
                 "chosen": {"props": {
                     "stdout-path": S("serial0:921600n8"),
                     "bootargs": S("earlycon=mtk8250,mmio32,0x11001000 "
@@ -218,6 +221,8 @@ class TestDtbMalformed(unittest.TestCase):
 DTS_GOOD = """
 /dts-v1/;
 / {
+    aliases { serial0 = &uart0; serial1 = &uart1;
+              serial2 = &uart2; serial3 = &uart3; };
     chosen { stdout-path = "serial0:921600n8";
              bootargs = "earlycon=mtk8250,mmio32,0x11001000"; };
     reserved-memory {
@@ -289,15 +294,75 @@ class TestRealTree(unittest.TestCase):
         self.assertEqual([p for p, s in status.items() if s == "okay"],
                          [chk.UART0])
         self.assertGreaterEqual(len(status), 150)
-        # ...but the shipped build script only samples part of the census.
+        # Build script delegates to total-tree checkers (not a sampled
+        # path list), so the audit must report full coverage.
         with open(os.path.join(REPO, "scripts/build-rodin-dtb.sh")) as fh:
-            listed, unchecked, stale = chk.audit_script(fh.read(), nodes)
-        self.assertEqual(stale, [])
-        self.assertGreater(len(unchecked), 50,
-                           "coverage gap closed upstream? update audit")
+            script = fh.read()
+        listed, unchecked, stale = chk.audit_script(script, nodes)
+        self.assertEqual((unchecked, stale), ([], []))
+        self.assertIn("check-rodin-dtb-status.py", script)
+        # Floors pass on the real census, fail on a stub.
+        self.assertEqual(chk.check(nodes, floors=True), [])
+        self.assertNotEqual(chk.check({}, floors=True), [])
         print("\nreal census: %d status nodes, script lists %d, "
               "unchecked %d" % (len(status), len(listed), len(unchecked)))
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLane04Mutations(unittest.TestCase):
+    """Whole-tree hardening: each mutation must be caught."""
+    def soc(self, tree):
+        return tree["kids"]["soc"]["kids"]
+
+    def mutate(self, fn):
+        tree = copy.deepcopy(good_tree()); fn(tree)
+        self.assertNotEqual(check_tree(tree), [])
+
+    def test_chosen_deleted(self):
+        self.mutate(lambda t: t["kids"].pop("chosen"))
+
+    def test_alias_serial0_repointed_uart1(self):
+        self.mutate(lambda t: t["kids"]["aliases"]["props"]
+                    .__setitem__("serial0", S("/soc/serial@11002000")))
+
+    def test_aliases_deleted(self):
+        self.mutate(lambda t: t["kids"].pop("aliases"))
+
+    def test_uart0_reg_readdressed(self):
+        self.mutate(lambda t: self.soc(t)["serial@11001000"]["props"]
+                    .__setitem__("reg", CELLS(0, 0x11002000, 0, 0x1000)))
+
+    def test_uart0_compatible_swapped(self):
+        self.mutate(lambda t: self.soc(t)["serial@11001000"]["props"]
+                    .__setitem__("compatible", S("mediatek,mt6899-uart")))
+
+    def test_implicit_compatible_without_reg(self):
+        self.mutate(lambda t: self.soc(t).__setitem__(
+            "sound", {"props": {"compatible": S("mediatek,mt6899-afe")}}))
+
+    def test_status_multi_string_dtb(self):
+        tree = copy.deepcopy(good_tree())
+        self.soc(tree)["gpu@13000000"]["props"]["status"] = \
+            b"disabled\0okay\0"
+        with self.assertRaises(chk.Fail):
+            check_tree(tree)
+
+    def test_delete_property_dts_fails_closed(self):
+        with self.assertRaises(chk.Fail):
+            chk.parse_dts(DTS_GOOD +
+                          '\n&uart1 { /delete-property/ status; };\n')
+
+    def test_audit_comment_only_delegation_not_coverage(self):
+        nodes = chk.parse_dts(DTS_GOOD)
+        script = "# check-rodin-dtb-status.py \"$dtb\"\n"
+        _l, unchecked, _s = chk.audit_script(script, nodes)
+        self.assertTrue(unchecked)
+
+    def test_audit_real_delegation_is_coverage(self):
+        nodes = chk.parse_dts(DTS_GOOD)
+        script = 'python3 "$root/scripts/check-rodin-dtb-status.py" "$dtb"\n'
+        _l, unchecked, stale = chk.audit_script(script, nodes)
+        self.assertEqual((unchecked, stale), ([], []))

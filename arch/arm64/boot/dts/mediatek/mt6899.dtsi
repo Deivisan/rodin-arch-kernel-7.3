@@ -606,12 +606,11 @@
 		 * MFD is modelled as the RTC's interrupt-parent with
 		 * #interrupt-cells = <2>, so IRQ 9 is not misread as a
 		 * GIC specifier; labels keep the vendor names.
+		 */
 
 		/*
-		 * Vendor SPMI bus (mt6899.dts spmi@1cc04000,
-		 * mediatek,mt6899-spmi) + MT6368 sub-PMIC regulators
-		 * (mt6368.dtsi second_pmic@5, reg <0x5 SPMI_USID>,
-		 * SPMI_USID=0 per dt-bindings/spmi/spmi.h).
+		 * Same vendor SPMI bus, MT6368 side: sub-PMIC regulators
+		 * (mt6368.dtsi second_pmic@5, reg <0x5 SPMI_USID>).
 		 *
 		 * DISABLED, fail-closed: no mt6899-spmi / mt6368 regulator
 		 * driver ported to 7.3 yet, and rails must never be
@@ -621,7 +620,8 @@
 		 * interrupts-extended via &pio (253/255) omitted (pio not
 		 * described); GIC SPIs kept 3-cell.  MT6685 main PMIC
 		 * (USID 0x9) has no regulator node in vendor DTS (clkbuf/
-		 * rtc only) and is not described here.
+		 * rtc only); above it is described only as the disabled
+		 * MFD+RTC chain, never as a regulator provider.
 		 */
 		spmi: spmi@1cc04000 {
 			compatible = "mediatek,mt6899-spmi";

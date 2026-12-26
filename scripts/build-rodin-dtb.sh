@@ -43,6 +43,10 @@ command -v fdtget >/dev/null 2>&1 || {
 }
 DTC="$dtc" FDTGET=fdtget python3 \
 	"$root/scripts/check-rodin-status-coverage.py" "$dtb"
+# Whole-tree second opinion, no dtc/fdtget dependency (raw FDT parse):
+# chosen/aliases/uart0 identity, reserved-memory, every regulator
+# (not just vusb below), implicit compatible nodes, census floors.
+python3 "$root/scripts/check-rodin-dtb-status.py" "$dtb"
 
 # Non-status invariants the coverage checker does not model:
 # pmsg reg must stay verbatim, no regulator may be always-on.

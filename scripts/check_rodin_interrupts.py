@@ -40,6 +40,21 @@ Rules, all must hold or exit 1:
      board DTS (mt6899-apu-iommu-power.dtsi, whose SPI 302/307
      duplicated mt6899-iommu-smi.dtsi, was deleted in orch1/lane08).
   8. interrupt-names count matches specifier count per node.
+  9. EINT matrix (mediatek,pins): exactly 152 <id instance index
+     debounce> tuples, ids exactly 0-130 + 235-255 (gap 131-234
+     has no EINT and must not gain one), no duplicate id or
+     (instance, index), per-instance indices contiguous with
+     counts 12/46/40/33/21, debounce 1 only on ids 0-34,
+     instance-num = <5>, total-pin-number = <256>, 5 reg windows
+     and reg-names eint-e/s/w/n/c in order.
+ 10. PCIe wake IRQ145: GPIO145 sits in the 131-234 EINT gap, so
+     the vendor &pio IRQ145 claim cannot route on MT6899 as
+     described; pcie-eint stays exactly once, disabled, with no
+     interrupts/interrupt-parent until vendor fragments are
+     re-read on deivihome and the contradiction is resolved.
+ 11. Malformed shape: an interrupts value must be a comma list
+     of <...> groups only (a string, empty value or missing
+     comma is malformed, not silently zero specifiers).
 
 Usage: check_rodin_interrupts.py [mt6899-rodin.dts]
 Exit: 0 PASS, 1 FAIL, 2 usage/IO error.
@@ -184,6 +199,10 @@ def main(argv):
     # --- Specifiers -------------------------------------------------
     for occ in occurrences:
         for val, w in occ["props"].get("interrupts", []):
+            if not re.fullmatch(r"<[^>]*>(\s*,\s*<[^>]*>)*", val):
+                fail(f"{w} {occ['node']}: malformed interrupts "
+                     f"value {val!r} (want comma list of <...> groups)")
+                continue
             groups = re.findall(r"<([^>]*)>", val)
             names = occ["props"].get("interrupt-names", [])
             if names:
@@ -248,6 +267,67 @@ def main(argv):
             fail("EINT must not carry #interrupt-cells")
         if e["props"].get("status", [("", "")])[0][0] != '"disabled"':
             fail(f"EINT {e['where']}: status != disabled")
+        # Rule 9: sparse pin matrix, gap 131-234 must stay empty.
+        def one(prop):
+            vals = e["props"].get(prop, [])
+            return vals[0][0] if len(vals) == 1 else None
+        if one("mediatek,instance-num") != "<5>":
+            fail(f"EINT {e['where']}: instance-num != <5>")
+        if one("mediatek,total-pin-number") != "<256>":
+            fail(f"EINT {e['where']}: total-pin-number != <256>")
+        reg = one("reg") or ""
+        if len(re.findall(r"<[^>]*>", reg)) != 5:
+            fail(f"EINT {e['where']}: reg windows != 5")
+        if re.findall(r'"([^"]+)"', one("reg-names") or "") != [
+                "eint-e", "eint-s", "eint-w", "eint-n", "eint-c"]:
+            fail(f"EINT {e['where']}: reg-names != eint-e/s/w/n/c")
+        pins_val = one("mediatek,pins") or ""
+        tuples = []
+        for g in re.findall(r"<([^>]*)>", pins_val):
+            toks = g.split()
+            if len(toks) != 4 or not all(t.isdigit() for t in toks):
+                fail(f"EINT {e['where']}: malformed mediatek,pins "
+                     f"tuple <{g}> (want 4 numeric cells)")
+            else:
+                tuples.append(tuple(int(t) for t in toks))
+        if not re.fullmatch(r"<[^>]*>(\s*,\s*<[^>]*>)*", pins_val):
+            fail(f"EINT {e['where']}: malformed mediatek,pins value")
+        ids = [t[0] for t in tuples]
+        want_ids = list(range(0, 131)) + list(range(235, 256))
+        if ids != want_ids:
+            gap = [i for i in ids if 131 <= i <= 234]
+            fail(f"EINT {e['where']}: mediatek,pins ids != "
+                 f"0-130+235-255 (152 tuples, gap 131-234 empty); "
+                 f"got {len(ids)} tuples, gap ids {gap}")
+        if len({(t[1], t[2]) for t in tuples}) != len(tuples):
+            fail(f"EINT {e['where']}: duplicate (instance, index) "
+                 f"in mediatek,pins")
+        for inst, count in enumerate((12, 46, 40, 33, 21)):
+            idx = sorted(t[2] for t in tuples if t[1] == inst)
+            if idx != list(range(count)):
+                fail(f"EINT {e['where']}: instance {inst} indices "
+                     f"!= contiguous 0..{count - 1}")
+        for pin_id, inst, _idx, deb in tuples:
+            if inst > 4 or deb not in (0, 1) or (deb == 1) != (pin_id <= 34):
+                fail(f"EINT {e['where']}: pin {pin_id} instance/"
+                     f"debounce {inst}/{deb} invalid (debounce "
+                     f"only on ids 0-34)")
+                break
+    # Rule 10: vendor IRQ145 is in the EINT gap; keep it unrouted.
+    wake = [o for o in occurrences if o["node"] == "pcie-eint"]
+    if len(wake) != 1:
+        fail(f"pcie-eint nodes: {len(wake)}, want 1 (IRQ145 gap guard)")
+    else:
+        wnode = wake[0]
+        if wnode["props"].get("status", [("", "")])[0][0] != '"disabled"':
+            fail(f"pcie-eint {wnode['where']}: IRQ145 in EINT gap "
+                 f"131-234, status must stay disabled")
+        for prop in ("interrupts", "interrupt-parent",
+                     "interrupts-extended"):
+            if prop in wnode["props"]:
+                fail(f"pcie-eint {wnode['where']}: {prop} present "
+                     f"but IRQ145 is in EINT gap 131-234 (no EINT "
+                     f"entry); re-read vendor fragments first")
     if "&eint" in text:
         fail("&eint referenced: no consumer may route via EINT yet")
     if re.search(r"mediatek,eint\s*=", text):
@@ -290,6 +370,7 @@ def main(argv):
           f"{max(s[1] for s in spi)}, PPI {len(ppi)} range "
           f"{min(s[1] for s in ppi)}..{max(s[1] for s in ppi)}), "
           f"merge-duplicates 753/755 only, EINT SPI910 disabled, "
+          f"pins 152 gap131-234 empty, IRQ145 unrouted, "
           f"parents/cells exact, no orphans")
     return 0
 

@@ -99,6 +99,33 @@ class TestLedger(unittest.TestCase):
         self.assertTrue(mut(lambda l: l.update(extra=1)))
         self.assertTrue(mut(lambda l: l["subsystems"].pop()))
 
+    def test_fixtures_negativas(self):
+        # fixtures/*.json: mutacao declarada tem que reprovar (BLOCKED)
+        files = sorted((HERE / "fixtures").glob("*.json"))
+        self.assertGreaterEqual(len(files), 8)
+        for p in files:
+            fx = json.loads(p.read_text())
+            self.assertEqual(fx["expect"], "BLOCKED", p.name)
+            def apply(led, fx=fx):
+                if fx["op"] == "set":
+                    node = led
+                    for k in fx["path"][:-1]:
+                        node = node[k]
+                    node[fx["path"][-1]] = fx["value"]
+                elif fx["op"] == "set_first_evidence":
+                    first_attributed(led)["evidence"][fx["field"]] = fx["value"]
+                else:
+                    raise AssertionError(f"op desconhecida {fx['op']}")
+            self.assertTrue(mut(apply), f"fixture {p.name} passou (devia BLOCKED)")
+
+    def test_clocks_test_revogado_sem_rc0(self):
+        # lane09: test_clk_mt6899 rc=1 no HEAD -> celula nao creditada
+        cell = next(c for c in BASE["cells"] if c["cell_id"] == "clocks/test")
+        self.assertEqual(cell["status"], "not-credited")
+        self.assertIsNone(cell["evidence"])
+        self.assertTrue(any("clocks/test" in r and "REVOGADO" in r
+                            for r in BASE["rejected_attempts"]))
+
     def test_repo_sha_confere_e_diverge(self):
         with tempfile.TemporaryDirectory() as td:
             repo = pathlib.Path(td)

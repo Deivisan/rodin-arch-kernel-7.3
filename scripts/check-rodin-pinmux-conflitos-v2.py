@@ -30,11 +30,20 @@ only checking that a group-name string is absent:
      touch nodes stay disabled. msdc1 owner NOT decided (vendor mmc1
      is disabled there too; touch described, msdc1 omitted).
 
-Global fences: zero pinctrl-N properties outside comments in every
-mediatek .dts/.dtsi, &pio status="disabled" in mt6899.dtsi,
-mt6899-pinmux.dtsi and mt6899-rodin.dts, no pin in two pinmux groups,
+Global fences: zero pinctrl-N/pinctrl-names properties outside comments
+in every mediatek .dts/.dtsi, &pio status="disabled" in mt6899.dtsi,
+mt6899-pinmux.dtsi and mt6899-rodin.dts, no pin in two pinmux groups
+(claims are scanned in EVERY fragment, not only mt6899-pinmux.dtsi --
+a rival group appended to mt6899-pcie/connsys.dtsi must fail too),
 every macro used exists in pinfunc, and no <&pio N ...> GPIO phandle
 in code for any conflict pin (comment mentions do not count).
+Disabled fences cover EVERY occurrence of a node/override, in every
+fragment: DTS applies later overrides over earlier ones, so a second
+&i2c3/&connfem/... { status = "okay"; } appended anywhere (the classic
+mutation) must fail even though the first block stays disabled.
+GPIO111/112 (pinfunc ANT_SEL20/21 second option, connsys header) stay
+unclaimed like GPIO173-186 until the ANTSEL pin set is measured; the
+UNDECIDED documentation itself is fenced (deleting it fails).
 
 Usage: check-rodin-pinmux-conflitos-v2.py [tree-root]
 Missing file/pattern is FAIL, never skip.
@@ -69,22 +78,24 @@ def strip_comments(text):
     return re.sub(r"//[^\n]*", "", text)
 
 
-def block(code, header_re):
-    """Brace-counted body of first node matching header_re, or None."""
-    m = re.search(header_re + r"\s*\{", code)
-    if not m:
-        return None
-    depth, i = 1, m.end()
-    while i < len(code) and depth:
-        depth += {"{": 1, "}": -1}.get(code[i], 0)
-        i += 1
-    return code[m.end():i - 1] if depth == 0 else None
+def blocks(code, header_re):
+    """Brace-counted bodies of ALL nodes matching header_re."""
+    out = []
+    for m in re.finditer(header_re + r"\s*\{", code):
+        depth, i = 1, m.end()
+        while i < len(code) and depth:
+            depth += {"{": 1, "}": -1}.get(code[i], 0)
+            i += 1
+        out.append(code[m.end():i - 1] if depth == 0 else None)
+    return out
 
 
 def disabled(code, header_re, label):
-    body = block(code, header_re)
-    check(body is not None and 'status = "disabled"' in body
-          and '"okay"' not in body, f"{label} status=disabled")
+    bodies = blocks(code, header_re)
+    check(bool(bodies) and all(
+        b is not None and 'status = "disabled"' in b
+        and '"okay"' not in b for b in bodies),
+        f"{label} status=disabled (all {len(bodies)} block(s))")
 
 
 files = sorted(DTS.glob("*.dts")) + sorted(DTS.glob("*.dtsi"))
@@ -97,8 +108,22 @@ rodin = code.get("mt6899-rodin.dts", "")
 
 # Global: zero pinctrl-N consumers, pio disabled, no double-claim.
 consumers = [n for n, t in code.items()
-             if re.search(r"\bpinctrl-\d+\s*=", t)]
-check(not consumers, f"zero pinctrl-N properties (found: {consumers})")
+             if re.search(r"\bpinctrl-(?:\d+|names)\s*=", t)]
+check(not consumers,
+      f"zero pinctrl-N/pinctrl-names properties (found: {consumers})")
+# Later DTS overrides win: no fenced label may be flipped to okay by a
+# duplicate &label block in ANY fragment, not only its home file.
+FENCED_LABELS = ("pio", "i2c3", "nfc_nxp", "pcie0", "pcie1", "pciephy0",
+                 "pciephy1", "pcie_eint", "consys", "wifi", "bt",
+                 "connfem", "xiaomi_fingerprint", "goodix_fp", "spi2",
+                 "spi1", "goodix_touch", "mmc1", "mmc2")
+for label in FENCED_LABELS:
+    flipped = [n for n, t in code.items()
+               for b in blocks(t, rf"&{label}(?![\w-])")
+               if b is None or '"okay"' in b]
+    check(not flipped,
+          f"no duplicate &{label} override to okay anywhere "
+          f"(found: {flipped})")
 disabled(code.get("mt6899.dtsi", ""), r"pio:\s*pinctrl@10005000",
          "mt6899.dtsi pio")
 disabled(pinmux, r"&pio", "mt6899-pinmux.dtsi &pio")
@@ -106,7 +131,12 @@ disabled(rodin, r"&pio", "mt6899-rodin.dts &pio")
 check(not any(re.search(r"&pio\s*\{[^}]*status\s*=\s*\"okay\"", t, re.S)
               for t in code.values()), "no &pio status=okay anywhere")
 
-claims = re.findall(r"PINMUX_GPIO(\d+)__FUNC_([A-Z0-9_]+)", pinmux)
+# Claims in every fragment: a rival group hidden outside
+# mt6899-pinmux.dtsi is still a claim on the pin.
+claims = [(n, f) for t in code.values()
+          for n, f in re.findall(r"PINMUX_GPIO(\d+)__FUNC_([A-Z0-9_]+)", t)]
+pin_groups = [g for t in code.values()
+              for g in re.findall(r"\b\w+:\s*([\w-]*-pins)\s*\{", t)]
 claim_set = {(int(n), f) for n, f in claims}
 pins = [int(n) for n, _ in claims]
 dups = sorted({n for n in pins if pins.count(n) > 1})
@@ -117,8 +147,8 @@ missing = [f"GPIO{n}_{f}" for n, f in claims
            if f"#define PINMUX_GPIO{n}__FUNC_{f} " not in pinfunc]
 check(not missing, f"every pinmux macro defined in pinfunc (missing={missing})")
 
-conflict_pins = ({11, 12, 13, 14, 72, 73, 74, 75, 76, 77, 143, 144, 145}
-                 | set(range(173, 187)))
+conflict_pins = ({11, 12, 13, 14, 72, 73, 74, 75, 76, 77, 111, 112,
+                  143, 144, 145} | set(range(173, 187)))
 phandles = [(n, int(p)) for n, t in code.items()
             for p in re.findall(r"<&pio\s+(\d+)\b", t)
             if int(p) in conflict_pins]
@@ -152,7 +182,8 @@ check(pcie_funcs == ["PINMUX_GPIO173__FUNC_PCIE_PERSTN",
       f"A pinfunc PCIE_* funcs only on 173/174/175 (got {pcie_funcs})")
 check(not any(f.startswith("PCIE_") for _, f in claim_set),
       "A no PCIE_* function claimed in pinmux")
-check("pcie" not in pinmux.lower(), "A no pcie pinmux group described")
+check(not any("pcie" in g for g in pin_groups),
+      f"A no pcie pinmux group described (groups={pin_groups})")
 pcie = code.get("mt6899-pcie.dtsi", "")
 for label in ("pcie0", "pcie1", "pciephy0", "pciephy1"):
     disabled(pcie, rf"{label}: [\w@]+", f"A {label}")
@@ -171,8 +202,22 @@ for n, sel in ((11, 18), (12, 19), (13, 20), (14, 21)):
           f"B pinfunc ANT_SEL{sel} alternate exists on GPIO{n} (capability)")
 check(not any(f.startswith("ANT_SEL") for _, f in claim_set),
       "B no ANT_SEL function claimed in pinmux")
-check("antsel" not in pinmux.lower(), "B no antsel pinmux group")
+check(not any("antsel" in g for g in pin_groups),
+      "B no antsel pinmux group in any fragment")
 unclaimed(set(range(173, 187)), "B vendor connfem ANTSEL range")
+# Second ANTSEL option in pinfunc/connsys header: also UNDECIDED, so
+# GPIO111/112 stay unclaimed in any function, not only ANT_SEL*.
+for n, sel in ((111, 20), (112, 21)):
+    check(f"#define PINMUX_GPIO{n}__FUNC_ANT_SEL{sel} " in pinfunc,
+          f"B pinfunc ANT_SEL{sel} alternate exists on GPIO{n} (capability)")
+unclaimed({111, 112}, "B ANTSEL second option GPIO111/112")
+connsys_raw = raw.get("mt6899-connsys.dtsi", "")
+check("ANTSEL" in connsys_raw and "GPIO111/112" in connsys_raw
+      and "unresolved" in connsys_raw,
+      "B connsys header still documents ANTSEL set as unresolved")
+pinmux_raw = raw.get("mt6899-pinmux.dtsi", "")
+check("owner NOT decided" in pinmux_raw and "ANTSEL" in pinmux_raw,
+      "pinmux header still documents owner NOT decided (UNDECIDED)")
 connsys = code.get("mt6899-connsys.dtsi", "")
 for label, hdr in (("consys", r"consys: consys@18000000"),
                    ("wifi", r"wifi: wifi@18000000"),
@@ -197,7 +242,8 @@ for n, f in ((72, "MSDC1_CLK"), (73, "MSDC1_CMD"), (74, "MSDC1_DAT0"),
           f"C pinfunc {f} alternate exists on GPIO{n} (capability)")
 check(not any(f.startswith("MSDC1_") for _, f in claim_set),
       "C no MSDC1_* function claimed in pinmux")
-check("msdc1" not in pinmux.lower(), "C no msdc1 pinmux group")
+check(not any("msdc1" in g for g in pin_groups),
+      "C no msdc1 pinmux group in any fragment")
 storage = code.get("mt6899-storage.dtsi", "")
 disabled(storage, r"mmc1: mmc@11240000", "C mmc1 (msdc1) fragment")
 disabled(storage, r"mmc2: mmc@11242000", "C mmc2 fragment")

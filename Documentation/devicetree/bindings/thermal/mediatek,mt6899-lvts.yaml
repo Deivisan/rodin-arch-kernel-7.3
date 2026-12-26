@@ -32,9 +32,11 @@ properties:
     const: mediatek,mt6899-lvts
 
   reg:
+    minItems: 4
     maxItems: 4
 
   interrupts:
+    minItems: 4
     maxItems: 4
 
   "#thermal-sensor-cells":

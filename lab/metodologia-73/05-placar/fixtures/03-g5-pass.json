@@ -1,0 +1,10 @@
+{
+  "name": "g5-pass",
+  "op": "set",
+  "path": [
+    "gates",
+    "G5"
+  ],
+  "value": "pass",
+  "expect": "BLOCKED"
+}

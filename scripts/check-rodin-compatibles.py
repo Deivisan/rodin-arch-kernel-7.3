@@ -108,21 +108,21 @@ def audit(dts_dir):
                     compat_nodes[c].append(f'{f}:{line}')
                     if c in GENERIC:
                         continue
-                    if ' ' in c or c != c.strip():
-                        if comps[0] == c.replace(' ', ''):
-                            add('WARN', 'compatible-verbatim-fallback', f,
-                                line, f'"{c}" verbatim vendor como fallback '
-                                f'de "{comps[0]}" (ok, documentado)')
-                        else:
-                            add('ERROR', 'compatible-space', f, line,
-                                f'"{c}" tem espaco e sem forma normalizada '
-                                f'antes: nunca casa binding/driver')
+                    if any(ch.isspace() for ch in c):
+                        # Sem fallback espacado: vendor "mediatek, mdla-rv"
+                        # nao casa binding/driver; so a forma normalizada.
+                        add('ERROR', 'compatible-space', f, line,
+                            f'"{c}" tem whitespace: normalizar sem '
+                            f'fallback espacado')
                     elif not COMPAT_RE.match(c):
                         add('ERROR', 'compatible-form', f, line,
                             f'"{c}" fora de vendor,model minusculo')
                     elif '_' in c.split(',', 1)[1]:
                         add('WARN', 'compatible-underscore', f, line,
                             f'"{c}" model com "_" (convencao upstream: "-")')
+                if len(comps) != len(set(comps)):
+                    add('ERROR', 'compatible-dup', f, line,
+                        f'duplicata em {comps}')
                 if comps and all(c not in GENERIC for c in comps) \
                         and len(comps) == 1:
                     add('INFO', 'compatible-sem-fallback', f, line,

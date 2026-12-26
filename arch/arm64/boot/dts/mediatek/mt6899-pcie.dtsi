@@ -71,7 +71,13 @@ pcie0: pcie@16910000 {
 
 	/* Vendor: mediatek,pcie-eint-wake, &pio IRQ145 edge-falling,
 	 * okay.  Disabled here: pinctrl/EINT not ported, wake source
-	 * must not arm.  Nested under pcie0 (no reg: as a simple-bus
+	 * must not arm.  Contradiction (lane03): GPIO145 lies in the
+	 * MT6899 EINT gap 131-234 (mediatek,pins has no entry for
+	 * it), so IRQ145 cannot route as described; do not add
+	 * interrupts/interrupt-parent until the vendor rodin/cust
+	 * fragments are re-read on deivihome.  Guarded by
+	 * scripts/check_rodin_interrupts.py rule 10.  Nested under
+	 * pcie0 (no reg: as a simple-bus
 	 * child it drew dtc simple_bus_reg); label/compatible/status
 	 * unchanged, final path /soc/pcie@16910000/pcie-eint.  A
 	 * future host driver must skip this non-PCI child.

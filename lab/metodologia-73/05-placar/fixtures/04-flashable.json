@@ -1,0 +1,9 @@
+{
+  "name": "flashable",
+  "op": "set",
+  "path": [
+    "flashable"
+  ],
+  "value": true,
+  "expect": "BLOCKED"
+}

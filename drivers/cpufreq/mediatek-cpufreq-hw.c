@@ -71,6 +71,18 @@ struct mtk_cpufreq_variant {
 	 * engine owns the rails; skip the gate for such SoCs.
 	 */
 	const bool no_cpu_supply;
+	/*
+	 * No proven cooling-device/trip/cooling-map exists for this
+	 * SoC (vendor ships cooling-maps = 0, LVTS sensor disabled,
+	 * HW unmeasured).  CPUFREQ_IS_COOLING_DEV would let the
+	 * cpufreq core register a cooling device the moment a
+	 * policy exists and CPU_THERMAL is on, and register_em
+	 * would publish an unmeasured EM power model for the
+	 * power-allocator governor.  Both are actuation claims
+	 * without proof: gate them off per-variant, fail-closed,
+	 * until cooler+trip are measured on hardware.
+	 */
+	const bool no_cooling_dev;
 };
 
 static const struct mtk_cpufreq_variant cpufreq_mtk_base_variant = {
@@ -104,6 +116,7 @@ static const struct mtk_cpufreq_variant cpufreq_mtk_mt6899_variant = {
 	},
 	.perf_state_is_freq = true,
 	.no_cpu_supply = true,
+	.no_cooling_dev = true,
 };
 
 static int mtk_cpufreq_hw_mt8196_init(struct mtk_cpufreq_priv *priv)
@@ -472,6 +485,18 @@ static int mtk_cpufreq_hw_driver_probe(struct platform_device *pdev)
 
 	platform_set_drvdata(pdev, priv);
 	cpufreq_mtk_hw_driver.driver_data = pdev;
+	/*
+	 * Deterministic per-variant, both ways: a re-probe of a
+	 * cooling-capable SoC restores the flag/callback instead
+	 * of inheriting the previous SoC's gate.
+	 */
+	if (priv->variant->no_cooling_dev) {
+		cpufreq_mtk_hw_driver.flags &= ~CPUFREQ_IS_COOLING_DEV;
+		cpufreq_mtk_hw_driver.register_em = NULL;
+	} else {
+		cpufreq_mtk_hw_driver.flags |= CPUFREQ_IS_COOLING_DEV;
+		cpufreq_mtk_hw_driver.register_em = mtk_cpufreq_register_em;
+	}
 
 	ret = cpufreq_register_driver(&cpufreq_mtk_hw_driver);
 	if (ret)

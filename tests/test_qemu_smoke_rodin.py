@@ -96,14 +96,14 @@ class QemuSmokeRodinTest(unittest.TestCase):
         r = subprocess.run(["bash", str(SCRIPT), "--self-test"],
                            capture_output=True, text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("25/25", r.stdout)
+        self.assertIn("34/34", r.stdout)
 
     def test_virt_mode_omits_dtb_and_uses_pl011_earlycon(self):
         with tempfile.TemporaryDirectory() as t:
             d = Path(t); make_fixtures(d)
             stub = make_stub(d, 'printf "%s\n" "$@" > "$STUB_ARGS"\n' + STUB_LOG)
             env = dict(os.environ, QEMU_BIN=str(stub), QEMU_SMOKE_TIMEOUT="3",
-                       STUB_LINES="Linux version 7.3.11\nKernel panic - not syncing: VFS: Unable to mount root fs",
+                       STUB_LINES="Linux version 7.3.11\nRun /init as init process",
                        STUB_RC="0", STUB_ARGS=str(d / "args.txt"))
             r = subprocess.run(["bash", str(SCRIPT), "--virt", str(d / "Image")],
                                capture_output=True, text=True, timeout=30, env=env)
@@ -163,6 +163,88 @@ class QemuSmokeRodinTest(unittest.TestCase):
             stub = make_stub(d, STUB_LOG)
             r = self.run_smoke(d, stub, "Linux version 7.3.11\nRun /init", timeout="61")
             self.assertNotEqual(r.returncode, 0)
+
+    def run_virt(self, d, stub, lines, rc="0", initrd=False, extra_env=None):
+        env = dict(os.environ, QEMU_BIN=str(stub), QEMU_SMOKE_TIMEOUT="3",
+                   STUB_LINES=lines, STUB_RC=rc)
+        if extra_env:
+            env.update(extra_env)
+        cmd = ["bash", str(SCRIPT), "--virt", str(d / "Image")]
+        if initrd:
+            (d / "initrd").write_bytes(b"070701" + b"0" * 104)
+            cmd.append(str(d / "initrd"))
+        return subprocess.run(cmd, capture_output=True, text=True,
+                              timeout=30, env=env)
+
+    def test_fail_virt_vfs_panic_is_not_proof(self):
+        # --virt sem rootfs: panic VFS prova só que NÃO chegou ao /init
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            r = self.run_virt(d, stub, "Linux version 7.3.11\nKernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)")
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("panic VFS", r.stderr)
+
+    def test_fail_virt_freeing_without_run_init(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            r = self.run_virt(d, stub, "Linux version 7.3.11\nFreeing unused kernel image")
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("Run /init", r.stderr)
+
+    def test_fail_virt_panic_after_initramfs_ok(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            r = self.run_virt(d, stub, "Linux version 7.3.11\nRun /init as init process\nRODIN_INITRAMFS_OK\nKernel panic - not syncing: late", initrd=True)
+            self.assertNotEqual(r.returncode, 0)
+
+    def test_fail_virt_timeout_after_ok_marker(self):
+        # marcador perfeito mas QEMU morto por timeout (hang): FAIL
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            r = self.run_virt(d, stub, "Linux version 7.3.11\nRun /init as init process\nRODIN_INITRAMFS_OK", rc="124", initrd=True)
+            self.assertNotEqual(r.returncode, 0)
+
+    def test_pass_virt_initramfs_ok_clean_exit(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            r = self.run_virt(d, stub, "Linux version 7.3.11\nRun /init as init process\nRODIN_INITRAMFS_OK", initrd=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("QEMU_SMOKE_OK", r.stdout)
+
+    def test_fail_virt_stale_symlink_log_target_intact(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, "exit 1\n")
+            (d / "alvo.log").write_text("Linux version 7.3\nRun /init\nRODIN_INITRAMFS_OK\n")
+            (d / "link.log").symlink_to(d / "alvo.log")
+            r = self.run_virt(d, stub, "", initrd=True,
+                              extra_env={"QEMU_SMOKE_LOG": str(d / "link.log")})
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("RODIN_INITRAMFS_OK", (d / "alvo.log").read_text())
+
+    def test_fail_log_alias_image_preserves_image(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            before = (d / "Image").read_bytes()
+            r = self.run_virt(d, stub, "Linux version 7.3\nRun /init",
+                              extra_env={"QEMU_SMOKE_LOG": str(d / "Image")})
+            self.assertNotEqual(r.returncode, 0)
+            self.assertEqual((d / "Image").read_bytes(), before)
+
+    def test_fail_log_dev_null_rejected(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); make_fixtures(d)
+            stub = make_stub(d, STUB_LOG)
+            r = self.run_virt(d, stub, "Linux version 7.3\nRun /init",
+                              extra_env={"QEMU_SMOKE_LOG": "/dev/null"})
+            self.assertNotEqual(r.returncode, 0)
+            self.assertTrue(Path("/dev/null").exists())
 
 
 if __name__ == "__main__":

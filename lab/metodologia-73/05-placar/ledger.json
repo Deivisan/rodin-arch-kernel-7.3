@@ -25,15 +25,27 @@
     {
       "cell_id": "boot-dt/checker",
       "dim": "checker",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B scripts/check-mt6899-dtsi-includes.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-mt6899-dtsi-includes.py",
+        "sha256": "86ae4b0691a66896f6728217f380047e5f9e4c3d2fd4ae76dd6e959f1ef28c8a"
+      },
+      "status": "attributed-legacy",
       "subsystem": "boot-dt"
     },
     {
       "cell_id": "boot-dt/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_mt6899_dtsi_includes",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_mt6899_dtsi_includes.py",
+        "sha256": "f8dd23be6789deea45770de952d50c802c113fb7f3a4735dc4b5de40d8dad62a"
+      },
+      "status": "attributed-legacy",
       "subsystem": "boot-dt"
     },
     {
@@ -94,21 +106,21 @@
     {
       "cell_id": "clocks/checker",
       "dim": "checker",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-clk-parents.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-clk-parents.py",
+        "sha256": "9c6daa867ec59f507aec75332953c596d4eade6292a80bb0605e74811bc62960"
+      },
+      "status": "attributed-legacy",
       "subsystem": "clocks"
     },
     {
       "cell_id": "clocks/test",
       "dim": "test",
-      "evidence": {
-        "command": "python3 -B -m unittest tests.test_clk_mt6899",
-        "kind": "test",
-        "rc": 0,
-        "ref": "tests/test_clk_mt6899.py",
-        "sha256": "4cd42e523535dd74eceb5575be18558a2217273223e4f52f1218d15c376c9cda"
-      },
-      "status": "attributed-legacy",
+      "evidence": null,
+      "status": "not-credited",
       "subsystem": "clocks"
     },
     {
@@ -238,15 +250,27 @@
     {
       "cell_id": "iommu-smi/checker",
       "dim": "checker",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-emi-busprot.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-emi-busprot.py",
+        "sha256": "42ffa6232b60f9792d3a6241762c3aea2f66a1ba9a525f2376694be1d9ba9ba9"
+      },
+      "status": "attributed-legacy",
       "subsystem": "iommu-smi"
     },
     {
       "cell_id": "iommu-smi/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_check_rodin_emi_busprot",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_check_rodin_emi_busprot.py",
+        "sha256": "3c22a80128c23cbef89cf09864dc819e7c9ca3cfe81f0e1e583fc112f172c5db"
+      },
+      "status": "attributed-legacy",
       "subsystem": "iommu-smi"
     },
     {
@@ -389,8 +413,14 @@
     {
       "cell_id": "gpu/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_check_rodin_gpu_mali_disabled",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_check_rodin_gpu_mali_disabled.py",
+        "sha256": "15e77f40e9b6ce07e870cdeaed357a683d01c1b5b31316bd02e156c45f6c55c1"
+      },
+      "status": "attributed-legacy",
       "subsystem": "gpu"
     },
     {
@@ -533,8 +563,14 @@
     {
       "cell_id": "audio/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_rodin_audio_afe_disabled",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_rodin_audio_afe_disabled.py",
+        "sha256": "2157ba44f2021546b12cb861b01fe2303d02cee74f7a4aa57183377a79f5adcd"
+      },
+      "status": "attributed-legacy",
       "subsystem": "audio"
     },
     {
@@ -596,8 +632,14 @@
     {
       "cell_id": "modem-ccci/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B tests/test_check_modem_ccci_disabled.py",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_check_modem_ccci_disabled.py",
+        "sha256": "ec71a168b0567200d7645f157a9d301a20f468033e9a9988f7d5b4a74e4e275c"
+      },
+      "status": "attributed-legacy",
       "subsystem": "modem-ccci"
     },
     {
@@ -740,8 +782,14 @@
     {
       "cell_id": "camera/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_rodin_camera_disabled",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_rodin_camera_disabled.py",
+        "sha256": "f9ad8578d9b8ec60a105dd38a38f5038823fe7e00a7410b9fbfc76b535b971dd"
+      },
+      "status": "attributed-legacy",
       "subsystem": "camera"
     },
     {
@@ -796,8 +844,14 @@
     {
       "cell_id": "sensores/checker",
       "dim": "checker",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "bash scripts/check-scp-mt6899.sh",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-scp-mt6899.sh",
+        "sha256": "d194531d82bb885244cc73b8d02364ebf24171f5f7ff7c9ad15254880c815ce3"
+      },
+      "status": "attributed-legacy",
       "subsystem": "sensores"
     },
     {
@@ -878,8 +932,14 @@
     {
       "cell_id": "termica-lvts/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_lvts_flip_gate",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_lvts_flip_gate.py",
+        "sha256": "8731bcc3caae86528fdbd8e0af29b5d0c22c879fb0a96e160c255f3ca2ba48ab"
+      },
+      "status": "attributed-legacy",
       "subsystem": "termica-lvts"
     },
     {
@@ -1022,8 +1082,14 @@
     {
       "cell_id": "usb/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_check_rodin_usb_disabled",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_check_rodin_usb_disabled.py",
+        "sha256": "a9e0c0f9984d87b5b36202fac710441bed0cf24c4c90405cd0e35ab328b5a83b"
+      },
+      "status": "attributed-legacy",
       "subsystem": "usb"
     },
     {
@@ -1091,8 +1157,14 @@
     {
       "cell_id": "ufs/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_rodin_storage_guard",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_rodin_storage_guard.py",
+        "sha256": "98ac94d843c5bcc07d4ba4363d14292b0b32b93a783082027c6183e559075008"
+      },
+      "status": "attributed-legacy",
       "subsystem": "ufs"
     },
     {
@@ -1292,8 +1364,14 @@
     {
       "cell_id": "nfc/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_rodin_nfc_ese",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_rodin_nfc_ese.py",
+        "sha256": "ee85910f47863f0f9dd27c78264480b4ec91039e1a38319005a7ddb09b4f7a52"
+      },
+      "status": "attributed-legacy",
       "subsystem": "nfc"
     },
     {
@@ -1361,8 +1439,14 @@
     {
       "cell_id": "fingerprint/test",
       "dim": "test",
-      "evidence": null,
-      "status": "not-credited",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_check_fingerprint_disabled",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_check_fingerprint_disabled.py",
+        "sha256": "d79bb95bc3171ffbdf4f03a31cf3e6c509b5409ea8eab8daf79a5b3e172de656"
+      },
+      "status": "attributed-legacy",
       "subsystem": "fingerprint"
     },
     {
@@ -1465,7 +1549,7 @@
     }
   ],
   "claimed_verdict": "NAO-FLASHABLE",
-  "decomposed": 22,
+  "decomposed": 36,
   "device": "rodin",
   "dims": [
     "dt",
@@ -1499,17 +1583,15 @@
     "G5": "blocked"
   },
   "kernel_target": "7.3",
-  "lane": "05-placar-ledger",
+  "lane": "09-placar-ledger-reaudit",
   "legacy_pool": 54,
   "proof_rule": "Celula atribuida exige checker/teste especifico do subsistema rodado nesta lane com rc=0, ref relativa e sha256 do arquivo; um arquivo prova no maximo uma celula. Presenca de DTS/driver/patch/doc nao conta.",
   "rejected_attempts": [
-    "boot-dt/test: test_check_rodin_status_coverage timeout>30s (sem rc)",
-    "boot-dt/checker: check-rodin-status-coverage exige DTB; sem dtc na VM",
+    "clocks/test: REVOGADO lane09: test_clk_mt6899 rc=1 no HEAD (mux 3 != 4, 2 falhas); credito so volta com rc=0",
     "boot-dt/image: build Image+DTB documentado e da arvore stage16, nao desta main",
-    "termica-lvts/test: test_lvts_mt6899 timeout>30s (sem rc)",
-    "iommu-smi/checker, sensores/checker, opp-cpufreq/checker: exigem DTB",
-    "opp-cpufreq/checker: check-rodin-cpufreq-cooling rc=1 (uso/contrato)",
-    "boot-dt/test: test_mt6899_compatibles e test_mt6899_phandles rc=1"
+    "opp-cpufreq/checker: check-rodin-opp-cpufreq-disabled.sh exige DTB+fdtget (rc=1 sem arg)",
+    "modem-ccci/checker, suspend/*, gps-connsys/*: sem checker/teste especifico rc=0 (connsys ja prova wifi-bt; reusar seria double-count)",
+    "clocks/test alternativo test_check_rodin_clk_parents rc=0 recusado: embrulha o mesmo checker de clocks/checker (double-count semantico)"
   ],
   "score": {
     "denominator": 190,
@@ -1565,5 +1647,5 @@
     "gps-connsys"
   ],
   "taxonomy_note": "Taxonomia nova proposta nesta lane (21 subsistemas x 9 dimensoes de evidencia + boot-dt/image = 190). A lista original das 54 legadas nao existe no repo (so o pin 54/190 de w1-73-placar); atribuicao != recuperacao da lista original e nao sobe o placar.",
-  "unattributed": 32
+  "unattributed": 18
 }

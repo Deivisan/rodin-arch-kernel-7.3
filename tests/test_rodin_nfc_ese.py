@@ -6,7 +6,9 @@ Copies the minimal tree the checker reads into a temp dir, proves
 the clean tree passes, then each mutation must fail (rc != 0):
 enabling NFCC/eSE/spi3, inventing wiring/chip model/owner, second
 spi3 definition, pinctrl consumer, chip driver or =y in config,
-missing file. Run: python3 -m unittest tests.test_rodin_nfc_ese
+missing file, re-enabling via another fragment, a drivers/ file
+binding the compatible, chip driver smuggled in a config
+fragment, GPIO36 firm claim, vendor-value drift. Run: python3 -m unittest tests.test_rodin_nfc_ese
 or directly; tree root = $RODIN_TREE or repo root above tests/.
 """
 import os
@@ -33,8 +35,9 @@ class NfcEseFence(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         shutil.copytree(ROOT / "arch/arm64/boot/dts/mediatek",
                         self.tmp / "arch/arm64/boot/dts/mediatek")
-        (self.tmp / "arch/arm64/configs").mkdir(parents=True)
-        shutil.copy(ROOT / DEFCONFIG, self.tmp / DEFCONFIG)
+        shutil.copytree(ROOT / "arch/arm64/configs",
+                        self.tmp / "arch/arm64/configs")
+        (self.tmp / "drivers").mkdir()
 
     def run_checker(self):
         return subprocess.run(
@@ -110,6 +113,60 @@ class NfcEseFence(unittest.TestCase):
 
     def test_core_nfc_builtin_fails(self):
         self.mutate(DEFCONFIG, 'CONFIG_NFC=m', 'CONFIG_NFC=y')
+
+    def append_mutate(self, rel, text):
+        p = self.tmp / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a") as f:
+            f.write(text)
+        self.assertNotEqual(self.run_checker(), 0,
+                            f"append accepted: {rel} {text!r}")
+
+    def test_enable_via_other_fragment_fails(self):
+        self.append_mutate(PCIE, '\n&nfc_nxp {\n\tstatus = "okay";\n};\n')
+
+    def test_enable_pio_board_override_fails(self):
+        self.mutate(RODIN, '&pio {\n\tstatus = "disabled";',
+                    '&pio {\n\tstatus = "okay";')
+
+    def test_invented_firmware_name_fails(self):
+        self.mutate(NFC, 'reg = <0x28>;',
+                    'reg = <0x28>;\n\t\tfirmware-name = "nfc.bin";')
+
+    def test_ese_endpoint_drift_fails(self):
+        self.mutate(NFC, 'nxp,nfcc = "3-0028";', 'nxp,nfcc = "3-0029";')
+
+    def test_ese_spi_frequency_drift_fails(self):
+        self.mutate(NFC, 'spi-max-frequency = <8000000>;',
+                    'spi-max-frequency = <10000000>;')
+
+    def test_gpio36_firm_claim_fails(self):
+        self.mutate(PINMUX, '<PINMUX_GPIO84__FUNC_GPIO84>;',
+                    '<PINMUX_GPIO84__FUNC_GPIO84>,\n'
+                    '\t\t\t <PINMUX_GPIO36__FUNC_GPIO36>;')
+
+    def test_gpio145_claim_fails(self):
+        self.mutate(PINMUX, '<PINMUX_GPIO84__FUNC_GPIO84>;',
+                    '<PINMUX_GPIO84__FUNC_GPIO84>,\n'
+                    '\t\t\t <PINMUX_GPIO145__FUNC_GPIO145>;')
+
+    def test_driver_binding_nfcc_fails(self):
+        self.append_mutate("drivers/nfc/nxp-nci.c",
+                           'static const struct of_device_id ids[] = '
+                           '{{ .compatible = "qcom,nq-nci" }};\n')
+
+    def test_driver_binding_ese_fails(self):
+        self.append_mutate("drivers/misc/p61.c",
+                           '/* .compatible = "nxp,p61" */\n')
+
+    def test_chip_driver_in_config_fragment_fails(self):
+        self.append_mutate(
+            "arch/arm64/configs/rodin-73-i2c-spi.config",
+            "CONFIG_NFC_NXP_NCI_I2C=m\n")
+
+    def test_core_nfc_builtin_in_fragment_fails(self):
+        self.append_mutate("arch/arm64/configs/seed-off.config",
+                           "CONFIG_NFC=y\n")
 
     def test_missing_fragment_fails(self):
         (self.tmp / NFC).unlink()

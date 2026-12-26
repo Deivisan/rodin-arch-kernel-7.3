@@ -1,0 +1,7 @@
+{
+  "name": "comando-fake",
+  "op": "set_first_evidence",
+  "field": "command",
+  "value": "true",
+  "expect": "BLOCKED"
+}

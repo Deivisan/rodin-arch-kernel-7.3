@@ -4,14 +4,12 @@
  * See mt6899-apu.dtsi header for source/omissions.  mvpu gains
  * #address/#size-cells <2>/<2> (vendor omitted them, dtc warned on
  * dma-ranges length).
- * Lane 08 (compatibles/bindings): vendor compatibles below carry a
- * space after the comma ("mediatek, mdla-rv"), which no dt-schema
- * binding can declare.  Each node now lists the same string without
- * the space first (the form a future binding/driver must use) and
- * keeps the vendor-verbatim string as fallback, so a vendor driver
- * matching the spaced form still binds.  No model was renamed and
- * no binding is invented here; dropping the fallback is a separate
- * decision once the APU driver/binding lands.
+ * Lane 08 (compatibles): vendor compatibles below carried a space
+ * after the comma ("mediatek, mdla-rv"), which no dt-schema binding
+ * can declare.  Normalized to the spaceless form only, with NO
+ * spaced fallback kept: a future binding/driver must match
+ * "mediatek,mdla-rv" etc. exactly.  No model was renamed and no
+ * binding is invented here.  All nodes stay disabled.
  */
 
 apusys_apummu: apusys-apummu {
@@ -25,7 +23,7 @@ apusys_apummu: apusys-apummu {
 mtk_apu_mem_data: mtk-apu-mem-data {
 	#address-cells = <2>;
 	#size-cells = <2>;
-	compatible = "mediatek,apu_mem_data", "mediatek, apu_mem_data";
+	compatible = "mediatek,apu_mem_data";
 	type = <2>;
 	mask = /bits/ 64 <0x00000003ffffffff>;
 	dma-ranges = <0x0 0x0 0x0 0x0 0x4 0x0>;
@@ -35,7 +33,7 @@ mtk_apu_mem_data: mtk-apu-mem-data {
 mtk_apu_mem_code: mtk-apu-mem-code {
 	#address-cells = <2>;
 	#size-cells = <2>;
-	compatible = "mediatek,apu_mem_code", "mediatek, apu_mem_code";
+	compatible = "mediatek,apu_mem_code";
 	type = <1>;
 	mask = /bits/ 64 <0x00000003ffffffff>;
 	dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
@@ -45,7 +43,7 @@ mtk_apu_mem_code: mtk-apu-mem-code {
 mdla: mdla {
 	#address-cells = <2>;
 	#size-cells = <2>;
-	compatible = "mediatek,mdla-rv", "mediatek, mdla-rv";
+	compatible = "mediatek,mdla-rv";
 	core-num = <2>;
 	version = <0x68990505>;
 	dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
@@ -55,7 +53,7 @@ mdla: mdla {
 mvpu: mvpu {
 	#address-cells = <2>;
 	#size-cells = <2>;
-	compatible = "mediatek,mt6899-mvpu", "mediatek, mt6899-mvpu";
+	compatible = "mediatek,mt6899-mvpu";
 	core-num = <1>;
 	mask = /bits/ 64 <0x00000003ffffffff>;
 	dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;

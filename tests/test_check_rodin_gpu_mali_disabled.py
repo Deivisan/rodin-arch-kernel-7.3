@@ -37,24 +37,58 @@ gpu: gpu@13000000 {
 RODIN = '&gpu {\n\tstatus = "disabled";\n};\n'
 # Binding real e gated (fora da arvore ate providers reais); fixture
 # sintetica minima com o required que o checker exige.
-BINDING_TEXT = """title: fixture
+BINDING_TEXT = """$id: http://devicetree.org/schemas/gpu/mediatek,mt6899-mali.yaml#
 properties:
   compatible:
     items:
       - const: mediatek,mt6899-mali
       - const: arm,mali-valhall-csf
+  reg: true
+  interrupts: true
+  interrupt-names: true
+  clocks: true
+  clock-names: true
+  mali-supply: true
+  power-domains: true
+  iommus: true
+  operating-points-v2: true
+  l2-hash-values: true
+  system-coherency: true
+  status:
+    enum: [disabled, okay]
 required:
   - compatible
   - reg
   - interrupts
-  - clocks
-  - clock-names
-  - mali-supply
-  - power-domains
-  - iommus
-  - operating-points-v2
-  - interrupt-names
+  - l2-hash-values
+  - system-coherency
+  - status
+allOf:
+  - if:
+      properties:
+        status: {const: okay}
+      required: [status]
+    then:
+      required: [clocks, clock-names, mali-supply, power-domains,
+                 iommus, operating-points-v2, interrupt-names]
+  - if:
+      properties:
+        status: {const: disabled}
+      required: [status]
+    then:
+      not:
+        anyOf:
+          - required: [clocks]
+          - required: [clock-names]
+          - required: [mali-supply]
+          - required: [power-domains]
+          - required: [iommus]
+          - required: [operating-points-v2]
+          - required: [interrupt-names]
+unevaluatedProperties: false
 """
+SOC = '#include "mt6899-gpu.dtsi"\n'
+RODIN_INC = '#include "mt6899.dtsi"\n' + RODIN
 
 PROVIDERS = {
     "clocks": "clocks = <&clk_ficticio 1>;",
@@ -188,7 +222,9 @@ class TestGpuMaliChecker(unittest.TestCase):
     def test_binding_ausente_ou_incompleto(self):
         self.assertTrue(self.errs(binding=""))
         self.assertTrue(self.errs(binding="title: x\n"))
-        sem_opp = BINDING_TEXT.replace("  - operating-points-v2\n", "")
+        sem_opp = BINDING_TEXT.replace(
+            "iommus, operating-points-v2, interrupt-names",
+            "iommus, interrupt-names")
         self.assertTrue(self.errs(binding=sem_opp))
         sem_compat = BINDING_TEXT.replace("mediatek,mt6899-mali", "x,y")
         self.assertTrue(self.errs(binding=sem_compat))
@@ -199,20 +235,133 @@ class TestGpuMaliChecker(unittest.TestCase):
         self.assertTrue(self.errs(gpu=GPU + "/* /home/alguem/x */"))
         self.assertTrue(self.errs(gpu=GPU + "/* 192.168.0.1 */"))
 
+    def test_flip_escondido_terceiro_arquivo_fail(self):
+        for extra in ('&gpu {\n\tstatus = "okay";\n};\n',
+                      'gpu: gpu@13000000 {\n\tstatus = "okay";\n};\n',
+                      'x { compatible = "mediatek,mt6899-mali"; };\n',
+                      '/delete-node/ &gpu;\n'):
+            with self.subTest(extra=extra[:20]):
+                self.assertTrue(mod.validate(
+                    GPU, RODIN, BINDING_TEXT,
+                    extra_texts={"mt6899-outro.dtsi": extra}))
+        # Comentario em terceiro arquivo nao reprova.
+        self.assertEqual(mod.validate(
+            GPU, RODIN, BINDING_TEXT,
+            extra_texts={"x.dtsi": '/* &gpu { status = "okay"; }; */\n'}),
+            [])
+
+    def test_redefinicao_e_delete_fail(self):
+        self.assertTrue(self.errs(
+            rodin=RODIN + 'gpu: gpu@13000000 {\n'
+                          '\tstatus = "okay";\n};\n'))
+        self.assertTrue(self.errs(gpu=GPU + '&gpu {\n'
+                                            '\tstatus = "okay";\n};\n'))
+        for bad in ('&gpu {\n\t/delete-property/ status;\n};\n',
+                    RODIN + '/delete-node/ &gpu;\n',
+                    RODIN + '/delete-property/ status;\n'):
+            with self.subTest(bad=bad[:30]):
+                self.assertTrue(self.errs(rodin=bad))
+
+    def test_include_chain_fail(self):
+        self.assertEqual(mod.validate(GPU, RODIN_INC, BINDING_TEXT,
+                                      soc_text=SOC), [])
+        self.assertTrue(mod.validate(GPU, RODIN_INC, BINDING_TEXT,
+                                     soc_text="soc {};\n"))
+        self.assertTrue(mod.validate(GPU, RODIN_INC, BINDING_TEXT,
+                                     soc_text=SOC + SOC))
+        self.assertTrue(mod.validate(GPU, RODIN, BINDING_TEXT,
+                                     soc_text=SOC))
+        self.assertTrue(mod.validate(
+            GPU, RODIN_INC, BINDING_TEXT,
+            soc_text=SOC + '&gpu {\n\tstatus = "okay";\n};\n'))
+
+    def test_provider_misto_e_single_phandle_fail(self):
+        base = "\n\t".join(PROVIDERS.values())
+        for bad in (base.replace("clocks = <&clk_ficticio 1>;",
+                                 "clocks = <&clk_ficticio 1>, <12345>;"),
+                    base.replace("mali-supply = <&reg_ficticio>;",
+                                 "mali-supply = <&a>, <&b>;"),
+                    base.replace("operating-points-v2 = <&opp_ficticio>;",
+                                 "operating-points-v2 = <&a>, <&b>;"),
+                    base.replace('clock-names = "core";',
+                                 'clock-names = "";'),
+                    base.replace('"job", "mmu"', '"mmu", "job"'),
+                    base.replace('"event", "pwr"', '"event", "event"')):
+            with self.subTest(bad=bad[:40]):
+                self.assertTrue(self.errs(gpu=gpu_with(bad, "okay"),
+                                          rodin=rodin_with("okay")))
+
+    def test_irq_extra_cru_e_opp_inventado_fail(self):
+        self.assertTrue(self.errs(gpu=GPU.replace(
+            "<GIC_SPI 654 IRQ_TYPE_LEVEL_HIGH>;",
+            "<GIC_SPI 654 IRQ_TYPE_LEVEL_HIGH>, <0 999 4>;")))
+        for bad in ("opp = <&x>; opp-hz = <1>;",
+                    "operating-points = <1>;"):
+            with self.subTest(bad=bad):
+                self.assertTrue(self.errs(gpu=gpu_with(bad)))
+
+    def test_binding_estrutural_fail(self):
+        cases = [
+            "title: [invalido\n",  # YAML invalido c/ substrings certas
+            BINDING_TEXT.replace("unevaluatedProperties: false",
+                                 "unevaluatedProperties: true"),
+            BINDING_TEXT.replace("gpu/mediatek,mt6899-mali.yaml#",
+                                 "gpu/outro.yaml#"),
+            # compatible so em comentario nao satisfaz o parse
+            BINDING_TEXT.replace("- const: mediatek,mt6899-mali",
+                                 "- const: x,y # mediatek,mt6899-mali"),
+            BINDING_TEXT.replace("enum: [disabled, okay]",
+                                 "const: okay"),
+            BINDING_TEXT.replace("  clocks: true", "  clocks: false"),
+            # required plano de provider quebra o disabled: proibido
+            BINDING_TEXT.replace("  - status\n",
+                                 "  - status\n  - clocks\n"),
+            BINDING_TEXT + "examples:\n  - |\n"
+                           "    gpu { status = \"okay\"; };\n",
+            BINDING_TEXT.replace("title:", "opp-hz: 1\ntitle:")
+            if "title:" in BINDING_TEXT else BINDING_TEXT + "opp-hz: 1\n",
+        ]
+        # sem o gate disabled->nenhum provider
+        sem_gate = BINDING_TEXT.split("  - if:\n      properties:\n"
+                                      "        status: {const: disabled}")[0]
+        sem_gate += "unevaluatedProperties: false\n"
+        cases.append(sem_gate)
+        for i, binding in enumerate(cases):
+            with self.subTest(case=i):
+                self.assertTrue(self.errs(binding=binding))
+
+    def test_binding_real_do_repo_pass(self):
+        real = (ROOT / "Documentation/devicetree/bindings/gpu"
+                / "mediatek,mt6899-mali.yaml")
+        self.assertTrue(real.is_file(), "binding real ausente")
+        self.assertEqual(mod.validate(GPU, RODIN,
+                                      real.read_text(encoding="utf-8")),
+                         [])
+
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
             (td / "gpu.dtsi").write_text(GPU)
-            (td / "rodin.dts").write_text(RODIN)
+            (td / "rodin.dts").write_text(RODIN_INC)
+            (td / "soc.dtsi").write_text(SOC)
             (td / "binding.yaml").write_text(BINDING_TEXT)
             cmd = [sys.executable, str(CHECKER), "--gpu-dtsi",
                    str(td / "gpu.dtsi"), "--rodin-dts",
                    str(td / "rodin.dts"), "--binding",
-                   str(td / "binding.yaml")]
+                   str(td / "binding.yaml"), "--soc-dtsi",
+                   str(td / "soc.dtsi"), "--dts-dir", str(td)]
             self.assertEqual(subprocess.run(cmd).returncode, 0)
-            (td / "rodin.dts").write_text(rodin_with("okay"))
+            (td / "rodin.dts").write_text(
+                '#include "mt6899.dtsi"\n' + rodin_with("okay"))
             self.assertEqual(subprocess.run(cmd).returncode, 1)
-            cmd[-1] = str(td / "nao-existe.yaml")
+            # flip escondido em terceiro arquivo da pasta
+            (td / "rodin.dts").write_text(RODIN_INC)
+            (td / "outro.dtsi").write_text(
+                '&gpu {\n\tstatus = "okay";\n};\n')
+            self.assertEqual(subprocess.run(cmd).returncode, 1)
+            (td / "outro.dtsi").unlink()
+            cmd[cmd.index(str(td / "binding.yaml"))] = str(
+                td / "nao-existe.yaml")
             self.assertEqual(subprocess.run(cmd).returncode, 2)
 
 

@@ -68,6 +68,24 @@ CASES = [
     ("flip-uart1-na-lista",
      lambda r: append_rodin(r, '\n&uart1 {\n\tstatus = "okay";\n};\n'),
      1, "serial@11002000: status \"okay\""),
+    # --- lane07 re-baseline flips: newly explicit nodes ---
+    ("flip-connfem-nofem-okay-fail",
+     lambda r: append_rodin(r, '\n&nofem {\n\tstatus = "okay";\n};\n'),
+     1, "connfem/nofem: status \"okay\""),
+    ("flip-ssusb-okay-fail",
+     lambda r: append_rodin(r, '\n&ssusb {\n\tstatus = "okay";\n};\n'),
+     1, "usb0@11201000: status \"okay\""),
+    ("remover-status-connfem-drift-fail",
+     lambda r: edit(r, "mt6899-connsys.dtsi",
+                    '\t\tnofem: nofem {\n\t\t\tvid = <0>;\n'
+                    '\t\t\tpid = <0>;\n\t\t\tstatus = "disabled";\n',
+                    '\t\tnofem: nofem {\n\t\t\tvid = <0>;\n'
+                    '\t\t\tpid = <0>;\n'),
+     1, "pinned disabled-explicit=164, measured 163"),
+    ("remover-override-usb-rodin-drift-fail",
+     lambda r: edit(r, "mt6899-rodin.dts",
+                    '&ssusb {\n\tstatus = "disabled";\n};\n', ''),
+     1, "pinned status-assignments=230, measured 229"),
     ("okay-depois-disabled-continua-fail",
      lambda r: append_rodin(
          r, '\n&mdla {\n\tstatus = "okay";\n};\n'

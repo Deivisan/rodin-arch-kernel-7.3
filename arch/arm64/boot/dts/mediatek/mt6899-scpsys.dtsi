@@ -13,8 +13,11 @@
  * Vendor facts (mt6899.dts, kernel_device_modules-6.6, deivihome):
  *  - scpsys: power-controller@1c001000, reg 0x1c001000/0x1000,
  *    clocks peri_audio/adsp_ao from topckgen (omitted: no driver),
- *    bus-prot regmap phandles infra-ifrbus-ao / emi-*-ao / vlpcfg
- *    (omitted: blocks not described in 7.3 yet).
+ *    bus-prot regmaps infra-ifrbus-ao / emi-*-ao / vlpcfg are
+ *    described below as disabled syscons, unreferenced: no
+ *    mediatek,bus-prot / access-controllers wiring until the
+ *    upstream EMI blocks and their order exist (wiring early
+ *    would misalign bus_prot_blocks indices).
  *  - hfrpsys: vendor node is power-controller@1ec3e000 but its reg
  *    says 0x1163e000/0x1000 -- unit address and reg disagree in the
  *    vendor source.  reg is kept verbatim and the unit address made
@@ -31,6 +34,30 @@
  * mminfra-hwv regmap nodes first and are deliberately absent, so
  * referencing them fails closed instead of probing half-powered.
  */
+
+infra_ifrbus_ao: syscon@1002c000 {
+	compatible = "mediatek,mt6899-infra-ifrbus-ao", "syscon";
+	reg = <0 0x1002c000 0 0x1000>;
+	status = "disabled";
+};
+
+emi_nemicfg_ao: syscon@10270000 {
+	compatible = "mediatek,mt6899-emi-nemicfg-ao", "syscon";
+	reg = <0 0x10270000 0 0x1000>;
+	status = "disabled";
+};
+
+emi_semicfg_ao: syscon@1030e000 {
+	compatible = "mediatek,mt6899-emi-semicfg-ao", "syscon";
+	reg = <0 0x1030e000 0 0x1000>;
+	status = "disabled";
+};
+
+vlpcfg: syscon@1c00c000 {
+	compatible = "mediatek,mt6899-vlpcfg", "syscon";
+	reg = <0 0x1c00c000 0 0x1000>;
+	status = "disabled";
+};
 
 scpsys: power-controller@1c001000 {
 	compatible = "mediatek,mt6899-power-controller";

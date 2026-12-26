@@ -146,6 +146,65 @@ def test_gpio_phandle_73_fails():
     assert r.returncode == 1 and "phandle" in r.stdout
 
 
+def append(tmp, name, text):
+    p = tmp / DTS_REL / name
+    p.write_text(p.read_text() + text)
+
+
+def test_dup_override_okay_fails():
+    # DTS later overrides win: first &i2c3 stays disabled, appended
+    # second block flips it -- must fail (owner still UNDECIDED).
+    r = mutated(lambda t: append(t, "mt6899-rodin.dts",
+                                 '\n&i2c3 { status = "okay"; };\n'))
+    assert r.returncode == 1 and "duplicate &i2c3" in r.stdout
+
+
+def test_dup_override_okay_other_fragment_fails():
+    r = mutated(lambda t: append(t, "mt6899-connsys.dtsi",
+                                 '\n&connfem { status = "okay"; };\n'))
+    assert r.returncode == 1 and "duplicate &connfem" in r.stdout
+
+
+def test_antsel_group_outside_pinmux_fails():
+    r = mutated(lambda t: append(
+        t, "mt6899-connsys.dtsi",
+        "\n&pio { antsel_pins: antsel-pins {"
+        " pinmux = <PINMUX_GPIO13__FUNC_ANT_SEL20>; }; };\n"))
+    assert r.returncode == 1 and "ANT_SEL" in r.stdout
+
+
+def test_gpio145_group_outside_pinmux_fails():
+    r = mutated(lambda t: append(
+        t, "mt6899-pcie.dtsi",
+        "\n&pio { pcie_pins: pcie-pins {"
+        " pinmux = <PINMUX_GPIO145__FUNC_GPIO145>; }; };\n"))
+    assert r.returncode == 1 and "GPIO145" in r.stdout
+
+
+def test_b_antsel_second_option_111_112_claim_fails():
+    # Plain-GPIO claim on the ANT_SEL20/21 second-option pins still
+    # invents an owner for the unresolved ANTSEL set.
+    r = mutated(lambda t: add_group(
+        t, "\tconnfem_pins: connfem-pins {\n"
+           "\t\tpinmux = <PINMUX_GPIO111__FUNC_GPIO111>,"
+           " <PINMUX_GPIO112__FUNC_GPIO112>;\n\t};"))
+    assert r.returncode == 1 and "GPIO111/112" in r.stdout
+
+
+def test_pinctrl_names_only_fails():
+    r = mutated(lambda t: append(
+        t, "mt6899-nfc.dtsi",
+        '\n&nfc_nxp { pinctrl-names = "default"; };\n'))
+    assert r.returncode == 1 and "pinctrl-names" in r.stdout
+
+
+def test_undecided_doc_deleted_fails():
+    r = mutated(lambda t: edit(t, "mt6899-connsys.dtsi",
+                               "GPIO111/112 ANT_SEL20/21",
+                               "(removed)"))
+    assert r.returncode == 1 and "unresolved" in r.stdout
+
+
 if __name__ == "__main__":
     for name, fn in sorted(dict(globals()).items()):
         if name.startswith("test_"):

@@ -19,6 +19,14 @@
  * log names what is missing, then returns -ENODEV.  No
  * temperature is ever reported: an uncalibrated number feeding
  * the described critical trip would be worse than no sensor.
+ *
+ * If nvmem-cell-names ever appears in DT it is only checked
+ * against the exact lvts_e_data1..9 name gate (string
+ * inspection, no cell acquisition or read) so a partial or
+ * reordered calibration is named in the log; even an exact
+ * match still refuses probe.  Likewise the channel gate in
+ * the header has no success path: channels 0..28 are inert
+ * and 29+ is -EINVAL, never an aliased sensor.
  */
 
 #include <linux/errno.h>
@@ -32,6 +40,9 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	const struct mt6899_lvts_data *data;
+	const char *efuse_names[MT6899_LVTS_NUM_EFUSE_CELLS];
+	int efuse_count, efuse_gate = -ENODEV;
+	int i;
 	struct mt6899_lvts_dt_presence dt = {
 		.has_nvmem_cells =
 			of_property_present(dev->of_node, "nvmem-cells"),
@@ -45,12 +56,35 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 
 	data = of_device_get_match_data(dev);
 
+	/*
+	 * Name inspection only: count/read the DT strings, never
+	 * acquire or read an nvmem cell.  More names than the 9
+	 * vendor cells is a mismatch by count alone.
+	 */
+	efuse_count = of_property_count_strings(dev->of_node,
+						"nvmem-cell-names");
+	if (efuse_count > 0 &&
+	    efuse_count <= (int)MT6899_LVTS_NUM_EFUSE_CELLS) {
+		for (i = 0; i < efuse_count; i++) {
+			if (of_property_read_string_index(dev->of_node,
+					"nvmem-cell-names", i,
+					&efuse_names[i]))
+				efuse_names[i] = NULL;
+		}
+		efuse_gate = mt6899_lvts_efuse_names_gate(efuse_names,
+							  efuse_count);
+	} else if (efuse_count != -EINVAL) {
+		/* Present but wrong count (or unreadable): mismatch. */
+		efuse_gate = -EINVAL;
+	}
+
 	dev_err(dev,
 		"MT6899 LVTS not HW-validated on rodin "
-		"(nvmem-cells=%d clocks=%d resets=%d power-domains=%d); "
+		"(nvmem-cells=%d clocks=%d resets=%d power-domains=%d "
+		"efuse-names=%d efuse-gate=%d); "
 		"refusing to probe (fail-closed, no thermal sensor)\n",
 		dt.has_nvmem_cells, dt.has_clocks, dt.has_resets,
-		dt.has_power_domains);
+		dt.has_power_domains, efuse_count, efuse_gate);
 
 	return mt6899_lvts_probe_guard(data, &dt);
 }

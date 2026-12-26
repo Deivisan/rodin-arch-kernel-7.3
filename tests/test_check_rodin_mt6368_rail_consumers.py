@@ -2,9 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0
 """Tests for check-rodin-mt6368-rail-consumers.py (fail-closed).
 
-Positive: real tree + staged map doc passes.  Negatives mutate a
-throwaway copy: unproven always-on/boot-on, rail without decision,
-dangling label, extra rail, spmi/mt6368 flipped okay.
+Positive: real tree + staged map doc passes; proven always-on with
+an enabled consumer passes.  Negatives mutate a throwaway copy:
+unproven always-on/boot-on, stray always-on masked by an attributed
+one, disabled-node consumer, trivial proof, rail without decision,
+duplicate/unknown/empty-future decision, dangling label, extra or
+duplicate rail, later spmi/mt6368 okay override (DTS last-wins),
+/delete-property/ status, always-on in a non-mt6899 file.
 Run: python3 -m unittest -v test_check_rodin_mt6368_rail_consumers
 Env RODIN_TREE overrides the source tree (staging runs).
 """
@@ -29,8 +33,12 @@ class CheckerTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         dst = self.tmp / "arch/arm64/boot/dts/mediatek"
         dst.mkdir(parents=True)
-        for f in MEDIATEK.glob("mt6899*.dts*"):
-            shutil.copy2(f, dst / f.name)
+        for pat in ("*.dts", "*.dtsi", "*.dtso"):
+            for f in MEDIATEK.glob(pat):
+                shutil.copy2(f, dst / f.name)
+        for name in ("Makefile", "Makefile.rodin"):
+            if (MEDIATEK / name).is_file():
+                shutil.copy2(MEDIATEK / name, dst / name)
         doc = self.tmp / "docs/power"
         doc.mkdir(parents=True)
         shutil.copy2(DOC, doc / DOC.name)
@@ -89,6 +97,147 @@ class CheckerTest(unittest.TestCase):
         self.mutate(self.rodin, "&mt6368 {\n\tstatus = \"disabled\";",
                     "&mt6368 {\n\tstatus = \"okay\";")
         self.assert_rejected("mt6368 okay sem driver/consumidores")
+
+    def append_rodin(self, text):
+        self.rodin.write_text(self.rodin.read_text() + text)
+
+    def append_doc(self, text):
+        self.doc.write_text(self.doc.read_text() + text)
+
+    def test_later_mt6368_okay_override_rejected(self):
+        # DTS: a later override wins over the disabled block above.
+        self.append_rodin('\n&mt6368 { status = "okay"; };\n')
+        self.assert_rejected("override okay tardio do mt6368")
+
+    def test_later_spmi_okay_in_other_file_rejected(self):
+        other = self.rodin.parent / "mt6899-usb.dtsi"
+        other.write_text(other.read_text() +
+                         '\n&spmi { status = "okay"; };\n')
+        self.assert_rejected("spmi okay em outro arquivo")
+
+    def test_delete_property_status_rejected(self):
+        self.append_rodin("\n&mt6368 { /delete-property/ status; };\n")
+        self.assert_rejected("delete-property status")
+
+    def test_stray_always_on_masked_rejected(self):
+        self.append_rodin(
+            "\n&mt6368_vio28 { regulator-always-on; };\n"
+            "foo { regulator-always-on; };\n"
+            "bar { x-supply = <&mt6368_vio28>; };\n")
+        self.append_doc("\nalways-on-proof: mt6368_vio28 medido no "
+                        "vendor com osciloscopio\n")
+        self.assert_rejected("stray always-on mascarado")
+
+    def test_disabled_consumer_does_not_satisfy_always_on(self):
+        self.append_rodin(
+            "\n&mt6368_vio28 { regulator-always-on; };\n"
+            'bar { status = "disabled";'
+            " x-supply = <&mt6368_vio28>; };\n")
+        self.append_doc("\nalways-on-proof: mt6368_vio28 medido no "
+                        "vendor com osciloscopio\n")
+        self.assert_rejected("consumidor disabled nao probe")
+
+    def test_trivial_proof_rejected(self):
+        self.append_rodin(
+            "\n&mt6368_vio28 { regulator-always-on; };\n"
+            "bar { x-supply = <&mt6368_vio28>; };\n")
+        self.append_doc("\nalways-on-proof: mt6368_vio28 x\n")
+        self.assert_rejected("prova trivial")
+
+    def test_proven_always_on_enabled_consumer_passes(self):
+        self.append_rodin(
+            "\n&mt6368_vio28 { regulator-always-on; };\n"
+            "bar { x-supply = <&mt6368_vio28>; };\n")
+        self.append_doc("\nalways-on-proof: mt6368_vio28 medido no "
+                        "vendor com osciloscopio\n")
+        r = self.run_checker()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("consumers=1", r.stdout)
+
+    def test_duplicate_decision_rejected(self):
+        self.append_doc("\n| mt6368_vefuse | dup | decision: "
+                        "keep-disabled-no-consumer | x |\n")
+        self.assert_rejected("decisao duplicada")
+
+    def test_unknown_rail_decision_rejected(self):
+        self.append_doc("\n| mt6368_vnope | x | decision: "
+                        "keep-disabled-no-consumer | x |\n")
+        self.assert_rejected("decisao de rail desconhecido")
+
+    def test_empty_future_consumer_rejected(self):
+        self.mutate(self.doc, "decision: future-consumer:fingerprint",
+                    "decision: future-consumer:")
+        self.assert_rejected("future-consumer vazio")
+
+    def test_duplicate_rail_definition_rejected(self):
+        self.append_rodin(
+            "\n/ { mt6368_vefuse: vefuse2 {"
+            ' regulator-name = "mt6368_vefuse"; }; };\n')
+        self.assert_rejected("rail definido 2x")
+
+    def test_always_on_in_non_mt6899_file_rejected(self):
+        extra = self.rodin.parent / "rodin-extra.dtsi"
+        extra.write_text("&mt6368_vefuse { regulator-always-on; };\n")
+        self.assert_rejected("always-on fora do glob mt6899*")
+
+    def test_min_above_max_rejected(self):
+        # board override block: min>max must fail even w/o consumer
+        self.mutate(self.rodin, "regulator-min-microvolt = <1800000>;",
+                    "regulator-min-microvolt = <3300000>;")
+        self.assert_rejected("min > max")
+
+    # *-shape.dts: standalone dtc staging (stub labels, disabled panel
+    # consumers) is a separate translation unit, not a duplicate rail
+    # definition -- but it must never mask a real always-on/consumer.
+    SHAPE = "mt6899-rodin-panel-o10-shape.dts"
+
+    def shape_path(self):
+        return self.rodin.parent / self.SHAPE
+
+    def test_always_on_in_shape_stub_rejected(self):
+        # Even with proof + enabled series consumer: shape never rides in.
+        self.mutate(self.shape_path(), "mt6368_vio28: regulator-vio28 { };",
+                    "mt6368_vio28: regulator-vio28"
+                    " { regulator-always-on; };")
+        self.append_rodin("\nbar { x-supply = <&mt6368_vio28>; };\n")
+        self.append_doc("\nalways-on-proof: mt6368_vio28 medido no "
+                        "vendor com osciloscopio\n")
+        self.assert_rejected("always-on em stub de shape")
+
+    def test_shape_enabled_consumer_does_not_satisfy_always_on(self):
+        self.mutate(self.shape_path(),
+                    '\t\tstatus = "disabled";\n\n\t\tports {',
+                    '\t\tstatus = "okay";\n\n\t\tports {')
+        self.mutate(self.shape_path(),
+                    'vibr30-supply = <&mt6368_vibr>;\n\t\t\tstatus = "disabled";',
+                    'vibr30-supply = <&mt6368_vibr>;\n\t\t\tstatus = "okay";')
+        self.append_rodin("\n&mt6368_vibr { regulator-always-on; };\n")
+        self.append_doc("\nalways-on-proof: mt6368_vibr medido no "
+                        "vendor com osciloscopio\n")
+        self.assert_rejected("consumidor enabled so no shape nao conta")
+
+    def test_duplicate_stub_in_same_shape_rejected(self):
+        p = self.shape_path()
+        p.write_text(p.read_text() +
+                     "\n/ { mt6368_vibr: regulator-vibr2 { }; };\n")
+        self.assert_rejected("stub duplicado no mesmo shape")
+
+    def test_unknown_rail_stub_in_shape_rejected(self):
+        p = self.shape_path()
+        p.write_text(p.read_text() +
+                     "\n/ { mt6368_vbuck9: regulator-vbuck9 { }; };\n")
+        self.assert_rejected("stub de rail desconhecido no shape")
+
+    def test_dangling_ref_in_shape_rejected(self):
+        p = self.shape_path()
+        p.write_text(p.read_text() +
+                     "\n/ { foo { x-supply = <&mt6368_vefuse>; }; };\n")
+        self.assert_rejected("ref sem stub no proprio shape")
+
+    def test_included_shape_is_series_again(self):
+        # Including a shape makes its stubs duplicate series rails.
+        self.append_rodin(f'\n#include "{self.SHAPE}"\n')
+        self.assert_rejected("shape incluido volta a ser serie")
 
     def test_comment_always_on_ignored(self):
         self.rodin.write_text(self.rodin.read_text() +

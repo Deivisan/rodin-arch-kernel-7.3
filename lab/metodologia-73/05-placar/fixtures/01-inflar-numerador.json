@@ -1,0 +1,10 @@
+{
+  "name": "inflar-numerador",
+  "op": "set",
+  "path": [
+    "score",
+    "offline_numerator"
+  ],
+  "value": 55,
+  "expect": "BLOCKED"
+}

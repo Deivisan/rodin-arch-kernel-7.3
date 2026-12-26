@@ -1,0 +1,9 @@
+{
+  "name": "rejected-vazio",
+  "op": "set",
+  "path": [
+    "rejected_attempts"
+  ],
+  "value": [],
+  "expect": "BLOCKED"
+}

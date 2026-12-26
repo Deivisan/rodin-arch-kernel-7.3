@@ -14,13 +14,16 @@ def build(tmp, mutate=None):
     (root / "arch/arm64/configs").mkdir(parents=True)
     for f in (TREE / "arch/arm64/boot/dts/mediatek").glob("*.dts*"):
         shutil.copy(f, root / "arch/arm64/boot/dts/mediatek")
-    for cfg in ("rodin-73-ramoops.config", "rodin-73-reserved-memory.config"):
+    for cfg in ("rodin-73-ramoops.config", "rodin-73-reserved-memory.config",
+                "rodin_defconfig", "seed-off.config"):
         src = HERE / "arch/arm64/configs" / cfg
         shutil.copy(src if src.exists() else TREE / "arch/arm64/configs" / cfg,
                     root / "arch/arm64/configs")
     if mutate:
-        p = root / "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
-        p.write_text(mutate(p.read_text()))
+        rel, fn = mutate if isinstance(mutate, tuple) else \
+            ("arch/arm64/boot/dts/mediatek/mt6899-rodin.dts", mutate)
+        p = root / rel
+        p.write_text(fn(p.read_text()))
     return root
 
 def run(root):
@@ -70,6 +73,64 @@ class T(unittest.TestCase):
         r = self.check(lambda t: t.replace("\t\t\treusable;\n",
                                            "\t\t\treusable;\n\t\t\tno-map;\n"))
         self.assertNotEqual(r.returncode, 0)
+
+    # --- lane06 coord: holes that PASSed the previous checker ---
+    def test_neg_flip_via_label_override(self):
+        r = self.check(lambda t: t + '\n&ssmr_cma_mem { status = "okay"; };\n')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_duplicate_status_last_wins(self):
+        r = self.check(lambda t: t.replace(
+            'alignment = <0x0 0x1000000>;\n\t\t\tstatus = "disabled";',
+            'alignment = <0x0 0x1000000>;\n\t\t\tstatus = "disabled";'
+            '\n\t\t\tstatus = "okay";'))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_lk_atf_node_outside_reserved(self):
+        r = self.check(lambda t: t +
+            '\n/ { atf@0 { compatible = "arm,atf";'
+            ' reg = <0 0 0 0x1000>; }; };\n')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_ramoops_node_outside_reserved(self):
+        r = self.check(lambda t: t +
+            '\n/ { ramoops@6ec00000 { compatible = "ramoops";'
+            ' reg = <0 0x6ec00000 0 0x410000>; }; };\n')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_dynamic_pool_with_reg(self):
+        r = self.check(lambda t: t.replace(
+            'size = <0x0 0x10000>;',
+            'reg = <0x0 0x40000000 0x0 0x10000>;\n\t\t\tsize = <0x0 0x10000>;'))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_pool_resized(self):
+        r = self.check(lambda t: t.replace("size = <0x0 0x10000000>;",
+                                           "size = <0x0 0x20000000>;"))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_pmsg_ramoops_props(self):
+        r = self.check(lambda t: t.replace(
+            "reg = <0x0 0x6ec00000 0x0 0x410000>;",
+            "reg = <0x0 0x6ec00000 0x0 0x410000>;\n\t\t\trecord-size = <0x10000>;"))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_bootargs_memmap(self):
+        r = self.check(lambda t: t.replace(
+            'console=ttyS0,921600n8"', 'console=ttyS0,921600n8 memmap=4M$0x6ec00000"'))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_fragment_module(self):
+        r = self.check(("arch/arm64/configs/rodin-73-ramoops.config",
+                        lambda t: t + "CONFIG_PSTORE_RAM=m\n"))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_defconfig_pstore_on(self):
+        r = self.check(("arch/arm64/configs/rodin_defconfig",
+                        lambda t: t.replace("# CONFIG_PSTORE_RAM is not set",
+                                            "CONFIG_PSTORE_RAM=y")))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0]], verbosity=2)

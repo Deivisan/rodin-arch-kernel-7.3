@@ -19,11 +19,12 @@
  *    0xF28/0xF2C).  Mapped to sta_mask/sta2nd_mask with
  *    pwr_sta_offs == ctl_offs, keeping the non-simple ctl power
  *    sequence so SRAM power-down bits still run.  Unproven on HW.
- *  - Bus protection (vendor bp_table over infra-ifrbus-ao, EMI
- *    nemicfg/semicfg-ao and vlpcfg regmaps) is NOT ported: upstream
- *    bus-prot blocks have no EMI/VLP entries yet.  bp_cfg is empty,
- *    so enabling a domain would skip bus protection entirely.
- *    Do not flip the DTS node to "okay" before this is ported.
+ *  - Bus protection: all 62 vendor bp_table steps are registered
+ *    verbatim in mt6899-bp-steps.h, but none is lowered into
+ *    bp_cfg: upstream bus-prot blocks have no EMI nemi/semi entry
+ *    and the IFR/VLP regmap mapping is unproven, so bp_cfg stays
+ *    empty and enabling a domain would skip bus protection.
+ *    Do not flip the DTS node to "okay" before lowering + HW.
  *  - Vendor WAIT_VCP / VCP-ready checks (HFRP) and basic/subsys
  *    clock names are not ported; clocks come from the DTS child
  *    nodes once topckgen/camsys clock drivers exist.
@@ -52,16 +53,14 @@
  *
  * Vendor bp_table (mtk-scpsys-mt6899.c) has 62 steps over the 32
  * domains (7 SPM + 25 HFRP) on the infra-ifrbus-ao, emi-nemicfg-ao,
- * emi-semicfg-ao and vlpcfg regmaps.  Upstream bus-prot has no
- * EMI/VLP blocks yet, so zero steps are ported and bp_cfg stays
- * empty: powering a domain would skip bus protection entirely.
- *
- * Porting a step means extracting it from the vendor source into
- * both the registry in mt6899-bp-steps.h (one structured
+ * emi-semicfg-ao and vlpcfg regmaps.  All 62 steps are extracted
+ * into the registry in mt6899-bp-steps.h (structured
  * MT6899_BP_STEP(ctrl, domain, regmap, set, clr, sta, mask,
- * vendor_ref) line) and scripts/mt6899-bp-vendor-manifest.json
- * (identical tuple, vendor file sha256 pinned), then bumping
- * MT6899_BP_PORTED_STEPS to match.  scripts/check-rodin-emi-busprot.py
+ * ignore_clr_ack, vendor_ref)) and, tuple-for-tuple, into
+ * scripts/mt6899-bp-vendor-manifest.json (vendor sha256 pinned),
+ * so MT6899_BP_PORTED_STEPS is 62 -- registry-complete, NOT
+ * lowered: bp_cfg stays empty, upstream_block[] stays -1 and
+ * MT6899_SCPSYS_ENABLE_ALLOWED stays 0.  The checker
  * recounts, cross-checks registry against manifest tuple-for-tuple
  * (62 invented steps without vendor proof fail), requires the four
  * regmaps as mediatek,bus-prot phandles in the DTS, and refuses any
@@ -69,7 +68,7 @@
  * Do not raise MT6899_SCPSYS_ENABLE_ALLOWED before then.
  */
 #define MT6899_BP_VENDOR_STEPS		62
-#define MT6899_BP_PORTED_STEPS		0
+#define MT6899_BP_PORTED_STEPS		62
 #define MT6899_SCPSYS_ENABLE_ALLOWED	0
 
 #include "mt6899-bp-steps.h"

@@ -1,0 +1,2 @@
+# Fragment for sound/soc/mediatek/Makefile.  NAO-FLASHABLE.
+obj-$(CONFIG_SND_SOC_MT6899_AFE)	+= mt6899/mt6899-afe.o

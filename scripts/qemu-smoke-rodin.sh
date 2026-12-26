@@ -18,8 +18,16 @@
 #   - log contém "Linux version" E marcador de boot tardio ANTES de qualquer
 #     panic ("Run /init"/"Freeing unused kernel"; sem initramfs, panic VFS
 #     sem rootfs = chegou ao VFS). Com initramfs, só "Run /init" prova PASS.
+#   - --virt é mais estrito (prova da Image): PASS só com "Run /init" depois
+#     de "Linux version" (+ RODIN_INITRAMFS_OK depois, com initramfs),
+#     ZERO "Kernel panic" no log (panic VFS = FAIL, não é prova) e rc=0 do
+#     QEMU (timeout/hang depois do marcador = FAIL; /init tem que desligar,
+#     ex. make-initramfs-min.sh). "Freeing unused kernel" sozinho não passa.
 #   - abort em gic_of_init é FAIL sempre, mesmo com marcador depois no log
-#   - QEMU_SMOKE_LOG é removido antes da rodada: log stale nunca vira PASS
+#   - QEMU_SMOKE_LOG é removido antes da rodada e conferido ausente:
+#     log stale nunca vira PASS. Log que é a própria Image/dtb/initramfs,
+#     diretório, device/FIFO ou em diretório inexistente = FAIL sem apagar
+#     nada (symlink stale sai, o alvo fica intacto).
 # Qualquer dúvida = FAIL rc!=0. Nunca "|| true".
 set -u
 
@@ -68,11 +76,13 @@ check_dtb() {
     [ "$magic" = "d00dfeed" ] || fail "dtb sem magic d00dfeed (=$magic): $f"
 }
 
-verdict() { # logfile qemu_rc has_initrd(0|1) -- retorna 1 em FAIL, nunca exit
-    local log="$1" rc="$2" has_initrd="${3:-0}"
+verdict() { # logfile qemu_rc has_initrd(0|1) is_virt(0|1) -- 1 em FAIL, nunca exit
+    local log="$1" rc="$2" has_initrd="${3:-0}" is_virt="${4:-0}"
     vfail() { echo "QEMU_SMOKE_FAIL: $*" >&2; return 1; }
     [ -s "$log" ] || { vfail "log QEMU vazio (rc=$rc)"; return 1; }
-    grep -q "Linux version" "$log" || { vfail "sem 'Linux version' no log (rc=$rc) — kernel não arrancou"; return 1; }
+    local linux_l
+    linux_l="$(grep -n -m1 "Linux version" "$log" | cut -d: -f1)"
+    [ -n "$linux_l" ] || { vfail "sem 'Linux version' no log (rc=$rc) — kernel não arrancou"; return 1; }
     # abort de GIC é incompatibilidade DTB x machine: FAIL mesmo se um
     # marcador tardio aparecer depois no mesmo log (ordem importa).
     if grep -q "gic_of_init" "$log" && grep -q "synchronous external abort" "$log"; then
@@ -83,6 +93,27 @@ verdict() { # logfile qemu_rc has_initrd(0|1) -- retorna 1 em FAIL, nunca exit
     free_l="$(grep -n -m1 "Freeing unused kernel" "$log" | cut -d: -f1)"
     vfs_l="$(grep -n -m1 "VFS: Unable to mount root fs" "$log" | cut -d: -f1)"
     panic_l="$(grep -n -m1 "Kernel panic" "$log" | cut -d: -f1)"
+    if [ "$is_virt" = 1 ]; then
+        # --virt prova a Image até userspace: panic VFS (sem rootfs) NÃO
+        # é PASS aqui -- sem initramfs/rootfs que rode /init, é FAIL.
+        # Qualquer panic, antes ou depois do marcador, reprova; e o QEMU
+        # tem que sair rc=0 (poweroff do /init), timeout = hang = FAIL.
+        if [ -n "$panic_l" ]; then
+            if [ -n "$vfs_l" ]; then
+                vfail "--virt: panic VFS sem rootfs (linha $panic_l) não prova boot até /init; passe initramfs (rc=$rc)"; return 1
+            fi
+            vfail "--virt: Kernel panic (linha $panic_l) reprova o smoke (rc=$rc)"; return 1
+        fi
+        [ -n "$init_l" ] || { vfail "--virt: sem 'Run /init' no log (Freeing/VFS não provam userspace, rc=$rc)"; return 1; }
+        [ "$init_l" -gt "$linux_l" ] || { vfail "--virt: 'Run /init' (linha $init_l) antes de 'Linux version' (linha $linux_l): log concatenado/stale (rc=$rc)"; return 1; }
+        if [ "$has_initrd" = 1 ]; then
+            local ok_l; ok_l="$(grep -n -m1 "RODIN_INITRAMFS_OK" "$log" | cut -d: -f1)"
+            [ -n "$ok_l" ] && [ "$ok_l" -gt "$init_l" ] || { vfail "--virt: Run /init sem RODIN_INITRAMFS_OK posterior: /init nao executou (rc=$rc)"; return 1; }
+        fi
+        [ "$rc" = 0 ] || { vfail "--virt: QEMU rc=$rc != 0 (124=timeout/hang após marcador; /init tem que desligar)"; return 1; }
+        echo "QEMU_SMOKE_OK: kernel 7.3 --virt bootou até Run /init sem panic (rc=$rc)"
+        return 0
+    fi
     if [ "$has_initrd" = 1 ]; then
         # com initramfs pedido, VFS/Freeing nao provam o initramfs:
         # exige Run /init E RODIN_INITRAMFS_OK depois dele (orch5,
@@ -135,8 +166,32 @@ run_smoke() {
     if [ -n "$LOG_FILE" ]; then
         log="$LOG_FILE"
         [ -d "$log" ] && fail "QEMU_SMOKE_LOG é diretório: $log"
+        # log nunca pode ser um insumo: rm abaixo apagaria a Image/dtb/
+        # initramfs conferidos e o veredito leria o insumo como log.
+        local input
+        for input in "$image" "$dtb" "$initrd"; do
+            [ -n "$input" ] && [ "$input" != "--virt" ] || continue
+            if [ "$log" = "$input" ] || { [ -e "$log" ] && [ "$log" -ef "$input" ]; }; then
+                fail "QEMU_SMOKE_LOG é o próprio insumo ($input): recusado sem apagar nada"
+            fi
+        done
+        # device/FIFO/socket existente não é log descartável: recusar
+        # ANTES do rm (ex. /dev/null). Symlink stale é ok: sai o link.
+        if [ -e "$log" ] && [ ! -f "$log" ] && [ ! -L "$log" ]; then
+            fail "QEMU_SMOKE_LOG existe e não é arquivo regular nem symlink: $log"
+        fi
+        case "$log" in
+            */*)
+                local log_dir="${log%/*}"; [ -n "$log_dir" ] || log_dir="/"
+                [ -d "$log_dir" ] || fail "diretório do QEMU_SMOKE_LOG inexistente: $log_dir" ;;
+        esac
         # nunca ler log de rodada anterior: remove antes (symlink sai, alvo fica)
         rm -f -- "$log" || fail "não consegui remover log anterior: $log"
+        # prova de frescor determinística: depois do rm o caminho tem que
+        # estar ausente; o que o veredito ler foi criado nesta rodada.
+        if [ -e "$log" ] || [ -L "$log" ]; then
+            fail "log stale não removido, recusando ler: $log"
+        fi
     else
         log="$(mktemp "${TMPDIR:-/tmp}/qemu-smoke-rodin.XXXXXX.log")" || fail "mktemp falhou"
         cleanup=1
@@ -159,8 +214,10 @@ run_smoke() {
     rc=$?
     end="$(date +%s)"
     echo "qemu rc=$rc elapsed=$((end-start))s timeout=${TIMEOUT_S}s log=$log"
-    local has_initrd=0; [ -n "$initrd" ] && has_initrd=1
-    if verdict "$log" "$rc" "$has_initrd"; then
+    local has_initrd=0 is_virt=0
+    [ -n "$initrd" ] && has_initrd=1
+    [ "$dtb" = "--virt" ] && is_virt=1
+    if verdict "$log" "$rc" "$has_initrd" "$is_virt"; then
         [ "$cleanup" = 1 ] && rm -f "$log"
         return 0
     fi
@@ -227,6 +284,20 @@ PY
     expect_fail "initramfs magic errado" bash "$0" "$d/Image" "$d/rodin.dtb" "$d/badinitrd"
     expect_fail "init sem RODIN_INITRAMFS_OK" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process')" bash "$0" "$d/Image" "$d/rodin.dtb" "$d/initrd"
     expect_fail "panic antes marcador" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3\nKernel panic - not syncing: early\nRun /init')" bash "$0" "$d/Image" "$d/rodin.dtb"
+    # --virt fail-closed: só Run /init (+OK c/ initramfs), zero panic, rc=0
+    expect_fail "--virt panic VFS"    env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3\nKernel panic - not syncing: VFS: Unable to mount root fs')" bash "$0" --virt "$d/Image"
+    expect_fail "--virt Freeing só"   env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3\nFreeing unused kernel image')" bash "$0" --virt "$d/Image"
+    expect_fail "--virt panic pós-OK" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process\nRODIN_INITRAMFS_OK\nKernel panic - not syncing: late')" bash "$0" --virt "$d/Image" "$d/initrd"
+    expect_fail "--virt OK rc=124"    env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_RC=124 STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process\nRODIN_INITRAMFS_OK')" bash "$0" --virt "$d/Image" "$d/initrd"
+    expect_fail "--virt Run pré-Linux" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Run /init as init process\nLinux version 7.3')" bash "$0" --virt "$d/Image"
+    printf 'Linux version 7.3\nRun /init\nRODIN_INITRAMFS_OK\n' > "$d/stale-alvo.log"
+    ln -s "$d/stale-alvo.log" "$d/stale-link.log"
+    expect_fail "--virt log stale symlink" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 QEMU_SMOKE_LOG="$d/stale-link.log" STUB_WRITE=0 STUB_RC=1 STUB_LINES=x bash "$0" --virt "$d/Image" "$d/initrd"
+    grep -q "RODIN_INITRAMFS_OK" "$d/stale-alvo.log" || { echo "SELFTEST_FAIL: alvo do symlink stale foi apagado/truncado" >&2; fails=$((fails+1)); }
+    expect_fail "log é a Image"       env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 QEMU_SMOKE_LOG="$d/Image" STUB_LINES=x bash "$0" --virt "$d/Image"
+    [ -s "$d/Image" ] || { echo "SELFTEST_FAIL: Image apagada via QEMU_SMOKE_LOG" >&2; fails=$((fails+1)); }
+    expect_fail "log /dev/null"       env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 QEMU_SMOKE_LOG=/dev/null STUB_LINES=x bash "$0" --virt "$d/Image"
+    expect_fail "log dir inexistente" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 QEMU_SMOKE_LOG="$d/sem-dir/qemu.log" STUB_LINES=x bash "$0" --virt "$d/Image"
     # controle positivo: sem ele, script que sempre falha passaria nos negativos
     expect_pass() {
         local name="$1"; shift
@@ -235,17 +306,18 @@ PY
     }
     expect_pass "stub Run /init"      env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process')" bash "$0" "$d/Image" "$d/rodin.dtb"
     expect_pass "stub initramfs OK"    env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process\nRODIN_INITRAMFS_OK')" bash "$0" "$d/Image" "$d/rodin.dtb" "$d/initrd"
-    expect_pass "--virt stub VFS"     env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_ARGS="$d/args.txt" STUB_LINES="$(printf 'Linux version 7.3\nKernel panic: VFS: Unable to mount root fs')" bash "$0" --virt "$d/Image"
+    expect_pass "--virt stub Run /init" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_ARGS="$d/args.txt" STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process')" bash "$0" --virt "$d/Image"
+    expect_pass "--virt initramfs OK"  env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process\nRODIN_INITRAMFS_OK')" bash "$0" --virt "$d/Image" "$d/initrd"
     if grep -q -- "-dtb" "$d/args.txt" 2>/dev/null; then
         echo "SELFTEST_FAIL: --virt passou -dtb ao QEMU" >&2; fails=$((fails+1))
     else echo "selftest ok (rejeitou): --virt sem -dtb"; fi
     [ "$fails" = 0 ] || fail "self-test: $fails casos errados"
-    echo "QEMU_SMOKE_SELFTEST_OK: 25/25 negativos rejeitados + 3/3 positivos stub (fail-closed)"
+    echo "QEMU_SMOKE_SELFTEST_OK: 34/34 negativos rejeitados + 4/4 positivos stub (fail-closed)"
 }
 
 case "${1:-}" in
     --self-test) [ $# -eq 1 ] || fail "--self-test não aceita args extras"; self_test ;;
     --virt) [ $# -le 3 ] || fail "args demais (máx --virt Image [initramfs])"; run_smoke "${2:-}" "--virt" "${3:-}" ;;
-    -h|--help) [ $# -eq 1 ] || fail "--help não aceita args extras"; sed -n '2,22p' "$0" ;;
+    -h|--help) [ $# -eq 1 ] || fail "--help não aceita args extras"; sed -n '2,31p' "$0" ;;
     *) run_smoke "$@" ;;
 esac

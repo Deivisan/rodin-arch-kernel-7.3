@@ -18,6 +18,17 @@ NAO-FLASHABLE, HW=0. Checker: `scripts/check-rodin-mt6368-rail-consumers.py`.
 - Labels pendurados (`&mt6368_*` sem definição): **0**. As lanes que
   citam supplies futuros (apu/fingerprint/touch/storage/sensors) os
   mantêm só em comentário — correto, phandle pendurado não compila.
+- Shapes standalone (`mt6899-rodin-display-ports-shape.dts`,
+  `mt6899-rodin-panel-o10-shape.dts`): staging p/ dtc, fora do
+  `Makefile.rodin` (só `mt6899-rodin.dtb`) e sem `#include` na série.
+  Cada um define stubs `mt6368_vio28`/`mt6368_vibr` e um panel
+  `status="disabled"` com `vio18-supply`/`vibr30-supply` — unidade de
+  tradução separada, **não** é definição duplicada nem consumidor
+  real (não entra no DTB da série). O checker trata shape assim só
+  enquanto ele não for incluído nem buildado; always/boot-on em stub
+  de shape reprova sempre, consumidor só-no-shape nunca satisfaz
+  prova/decisão, e stub de rail desconhecido, duplicado no mesmo
+  shape ou referência sem stub no próprio shape reprovam.
 
 ## Risco: desligamento pelo regulator core
 
@@ -81,3 +92,39 @@ Total 23 — o checker reprova rail sem consumidor e sem linha aqui.
 3. Nenhuma mudança em DTS: nenhum `-supply` novo, nenhum always-on —
    consumidor só entra junto com o driver da lane dona, referenciando
    label já definido acima.
+
+## Reauditoria 2026-12-26 (lane power 03/10, HEAD `2cab468`)
+
+Mapa reconferido na árvore atual: segue **23 rails, 0 consumidores
+reais, 0 always/boot-on, `&spmi`/`&mt6368` disabled** — nenhuma
+mudança de DTS nesta lane. O checker foi endurecido (brace-matched,
+scan de todos os `*.dts(i)/.dtso` de `mediatek/`, não só `mt6899*`)
+após 6 furos provados por mutação contra a versão anterior, todos
+passando com rc=0 antes e rejeitados agora:
+
+1. Override tardio `&mt6368 { status = "okay"; }` após o bloco
+   disabled (DTS: o último vence) — agora todo `status` de
+   `&spmi`/`&mt6368` em qualquer arquivo tem de ser `disabled`, e
+   `/delete-property/ status` reprova.
+2. `regulator-always-on` stray mascarado por um atribuído no mesmo
+   arquivo — agora cada ocorrência tem de estar direto num bloco
+   de rail, senão reprova.
+3. Consumidor em nó `status = "disabled"` contando como real (não
+   probe, não segura o rail contra o `regulator_init_complete`) —
+   agora só consumidor **enabled** satisfaz always-on/dispensa a
+   linha de decisão; consumidor disabled é só reportado.
+4. Linha de decisão duplicada, de rail desconhecido ou
+   `future-consumer:` vazio — agora reprovam; prova de always-on
+   exige evidência com ≥3 palavras (não `x`).
+5. Rail definido 2x (label duplicado) — agora reprova, idem
+   `regulator-name` ≠ label e min > max (definição e override).
+6. Always-on/consumidor em arquivo fora do glob `mt6899*` invisível
+   — scan cobre todo o diretório `mediatek/`.
+
+Limite conhecido: merge entre arquivos não é modelado — um
+consumidor enabled cujo pai é desabilitado por override em outro
+arquivo ainda conta como enabled (direção conservadora só para
+always-on com prova; a decisão registrada continua exigida até o
+consumidor existir enabled no mesmo bloco). Flip de
+`&spmi`/`&mt6368` segue proibido sem driver portado/medido e OK do
+Deivison. NAO-FLASHABLE, HW=0.

@@ -38,11 +38,18 @@
 
 #ifdef __KERNEL__
 #include <linux/errno.h>
+#include <linux/string.h>
 #include <linux/types.h>
 #else
 #include <errno.h>
 #include <stdbool.h>
+#include <string.h>
 #endif
+
+/* Channels described by the 29 thermal-zones: 0..28, no more. */
+#define MT6899_LVTS_NUM_CHANNELS 29U
+/* Vendor calibration cells named in the DTS comment only. */
+#define MT6899_LVTS_NUM_EFUSE_CELLS 9U
 
 struct mt6899_lvts_data {
 	/* Compatible of the single LVTS node in mt6899.dtsi. */
@@ -64,7 +71,7 @@ struct mt6899_lvts_data {
 static const struct mt6899_lvts_data mt6899_lvts_data = {
 	.compatible = "mediatek,mt6899-lvts",
 	.num_reg_windows = 4,
-	.num_channels = 29,
+	.num_channels = MT6899_LVTS_NUM_CHANNELS,
 	.hw_validated = false,
 	.calibration_described = false,
 	.providers_described = false,
@@ -108,6 +115,68 @@ mt6899_lvts_probe_guard(const struct mt6899_lvts_data *data,
 		return -ENODEV;
 
 	/* No proven register map or conversion: still refuse. */
+	return -ENODEV;
+}
+
+/*
+ * Expected vendor calibration cell names, in order.  This is a
+ * name table only: no efuse provider is described in the tree,
+ * no cell is ever acquired or read here, and matching names do
+ * not prove calibration contents, offsets or decoding.
+ */
+static const char *const
+mt6899_lvts_efuse_cell_names[MT6899_LVTS_NUM_EFUSE_CELLS] = {
+	"lvts_e_data1", "lvts_e_data2", "lvts_e_data3",
+	"lvts_e_data4", "lvts_e_data5", "lvts_e_data6",
+	"lvts_e_data7", "lvts_e_data8", "lvts_e_data9",
+};
+
+/*
+ * Channel gate for any future sensor read path.
+ *
+ * -EINVAL: no data, a channel count other than the 29 zones
+ * described, or a channel outside 0..28 (a zone referencing
+ * channel 29+ must never alias a real sensor).
+ * -ENODEV: channel is in range but inert -- there is no proven
+ * register map, calibration or HW validation, so no
+ * temperature exists to report.  There is no success return.
+ */
+static inline int
+mt6899_lvts_channel_gate(const struct mt6899_lvts_data *data,
+			 unsigned int channel)
+{
+	if (!data || data->num_channels != MT6899_LVTS_NUM_CHANNELS)
+		return -EINVAL;
+	if (channel >= MT6899_LVTS_NUM_CHANNELS)
+		return -EINVAL;
+
+	return -ENODEV;
+}
+
+/*
+ * Efuse-name gate over nvmem-cell-names as written in DT.
+ *
+ * -EINVAL: count other than 9, a NULL entry, or any name out of
+ * the exact lvts_e_data1..9 order (partial, duplicated or
+ * reordered calibration must never be treated as complete).
+ * -ENODEV: names match exactly, but that proves nothing about
+ * the efuse provider, cell contents or conversion, and this
+ * skeleton reads no cell -- still refuse.  No success return.
+ */
+static inline int
+mt6899_lvts_efuse_names_gate(const char *const *names,
+			     unsigned int count)
+{
+	unsigned int i;
+
+	if (!names || count != MT6899_LVTS_NUM_EFUSE_CELLS)
+		return -EINVAL;
+	for (i = 0; i < MT6899_LVTS_NUM_EFUSE_CELLS; i++) {
+		if (!names[i] ||
+		    strcmp(names[i], mt6899_lvts_efuse_cell_names[i]))
+			return -EINVAL;
+	}
+
 	return -ENODEV;
 }
 

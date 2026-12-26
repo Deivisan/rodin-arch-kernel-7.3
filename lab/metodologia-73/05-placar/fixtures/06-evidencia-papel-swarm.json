@@ -1,0 +1,7 @@
+{
+  "name": "evidencia-papel-swarm",
+  "op": "set_first_evidence",
+  "field": "ref",
+  "value": "lab/swarm/x/check_x.py",
+  "expect": "BLOCKED"
+}

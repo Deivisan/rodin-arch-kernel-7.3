@@ -42,6 +42,14 @@ class CheckerTest(unittest.TestCase):
         hdr = self.tmp / "include" / "dt-bindings" / "pinctrl"
         hdr.mkdir(parents=True)
         shutil.copy2(PINFUNC, hdr / PINFUNC.name)
+        # Rule 6: checker proves no fingerprint driver/config, so
+        # the throwaway tree needs drivers/ (empty) + real configs.
+        (self.tmp / "drivers").mkdir()
+        cfg = self.tmp / "arch" / "arm64" / "configs"
+        cfg.mkdir(parents=True)
+        for f in (SRC / "arch" / "arm64" / "configs").iterdir():
+            if f.is_file():
+                shutil.copy2(f, cfg / f.name)
         self.rodin = self.dst / "mt6899-rodin.dts"
         self.fprint = self.dst / "mt6899-fingerprint.dtsi"
 
@@ -172,6 +180,70 @@ class CheckerTest(unittest.TestCase):
     def test_delete_node_rejected(self):
         self.append_rodin("\n/delete-node/ &goodix_fp;\n")
         self.assert_rejected("/delete-node/ unmodelled")
+
+    # ---- rule 6: TEE generic, override smuggling, drift ----------
+    def test_generic_tee_and_ffa_nodes_rejected(self):
+        for compat in ("mediatek,tee", "arm,ffa"):
+            with self.subTest(compat=compat):
+                self.setUp()
+                self.append_rodin(
+                    f'\n/ {{\n\ttee: tee {{\n\t\tcompatible = '
+                    f'"{compat}";\n\t\tstatus = "disabled";\n'
+                    '\t};\n};\n')
+                self.assert_rejected(f"generic TEE node {compat}")
+
+    def test_override_compatible_and_reg_smuggling_rejected(self):
+        for prop in ('compatible = "mediatek,mt6899-spi", "arm,pl022";',
+                     "reg = <0 0x11012000 0 0x100>;"):
+            with self.subTest(prop=prop):
+                self.setUp()
+                self.append_rodin(f"\n&spi2 {{\n\t{prop}\n}};\n")
+                self.assert_rejected(f"&spi2 override {prop}")
+
+    def test_child_under_sensor_and_second_odm_child_rejected(self):
+        self.append_rodin(
+            '\n&xiaomi_fingerprint {\n\tsensor@0 {\n'
+            '\t\tcompatible = "vendor,fp-sensor";\n\t\treg = <0>;\n'
+            '\t\tstatus = "disabled";\n\t};\n};\n')
+        self.assert_rejected("child under &xiaomi_fingerprint")
+        self.setUp()
+        self.append_rodin(
+            '\n&odm {\n\tfp@1 {\n\t\tcompatible = "vendor,fp";\n'
+            '\t\treg = <1>;\n\t\tstatus = "disabled";\n\t};\n};\n')
+        self.assert_rejected("second innocuous sensor under &odm")
+
+    def test_power_domain_dma_and_enrol_wiring_rejected(self):
+        for frag in ("&xiaomi_fingerprint {\n\tpower-domains = <&spi2>;",
+                     "&spi2 {\n\tdmas = <&spi2 0>;",
+                     "&xiaomi_fingerprint {\n\txiaomi,enrol-enable = <1>;",
+                     "&goodix_fp {\n\twakeup-source;"):
+            with self.subTest(frag=frag):
+                self.setUp()
+                self.append_rodin(f"\n{frag}\n}};\n")
+                self.assert_rejected(frag)
+
+    def test_vendor_fact_drift_rejected(self):
+        self.mutate(self.fprint, "interrupts = <GIC_SPI 754",
+                    "interrupts = <GIC_SPI 753")
+        self.assert_rejected("spi2 IRQ drift 754 -> 753 (touch IRQ)")
+        self.setUp()
+        self.mutate(self.fprint, "spi-max-frequency = <8000000>",
+                    "spi-max-frequency = <24000000>")
+        self.assert_rejected("xiaomi spi-max-frequency drift")
+
+    def test_fingerprint_driver_and_config_rejected(self):
+        drv = self.tmp / "drivers" / "input" / "fp.c"
+        drv.parent.mkdir(parents=True)
+        drv.write_text('static const struct of_device_id ids[] = {\n'
+                       '\t{ .compatible = "xiaomi,xiaomi-fp" }, { } };\n')
+        self.assert_rejected("fingerprint driver compatible in drivers/")
+        self.setUp()
+        cfg = self.tmp / "arch" / "arm64" / "configs" / "rodin_defconfig"
+        cfg.write_text(cfg.read_text() + "CONFIG_FINGERPRINT_GOODIX=y\n")
+        self.assert_rejected("CONFIG_FINGERPRINT_*=y")
+        self.setUp()
+        shutil.rmtree(self.tmp / "drivers")
+        self.assert_rejected("drivers/ missing = unprovable, fail closed")
 
     def test_empty_and_missing_input_rejected(self):
         empty = self.tmp / "empty.dts"

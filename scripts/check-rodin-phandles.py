@@ -6,6 +6,13 @@ strip comments (so phandles mentioned in prose do not count), then check
 every in-scope property reference:
 
   FAIL  dangling &label (not defined in the reachable tree)
+  FAIL  NOT-A-PROVIDER: consumer wired to a node that does not declare
+        the matching provider property (#clock-cells for clocks,
+        #reset-cells for resets, #power-domain-cells, #iommu-cells,
+        regulator-* for *-supply) -- sem provider, nao ligar
+  FAIL  CELLS-ARITY: argument count after &label != provider #*-cells
+        (a *-supply phandle takes 0 arguments)
+  FAIL  &label override of a label never defined in the reachable tree
   FAIL  effectively-enabled consumer -> effectively-disabled provider
   FAIL  duplicate label definition, missing/cyclic include, malformed DTS
   INFO  disabled consumer -> disabled provider (intentional fail-closed
@@ -29,6 +36,12 @@ IN_SCOPE = re.compile(
 INCLUDE_RE = re.compile(r'^\s*#include\s*(?:"([^"]+)"|<([^>]+)>)')
 LABEL_RE = r"[A-Za-z_][A-Za-z0-9_]*"
 REF_RE = re.compile(r"&(" + LABEL_RE + r")\b")
+PROVIDER_CELLS = {
+    "clocks": "#clock-cells", "assigned-clocks": "#clock-cells",
+    "power-domains": "#power-domain-cells", "iommus": "#iommu-cells",
+    "resets": "#reset-cells",
+}
+CELLS_PROPS = frozenset(PROVIDER_CELLS.values())
 STATUS_RE = re.compile(r'^status\s*=\s*"([^"]*)"\s*$')
 NODE_RE = re.compile(
     r"^(?:(" + LABEL_RE + r")\s*:\s*)?(&" + LABEL_RE + r"|/|[^\s{};]+)\s*$"
@@ -131,6 +144,7 @@ def parse(lines):
     refs: dicts with prop/consumer frame/provider label/location
     """
     labels, final_status, refs, errors = {}, {}, [], []
+    provider_props, overrides = {}, {}  # label -> {cells, regulator}
     stack, fid = [], 0
     # Flatten to a char stream tagged with (path, lineno) per line.
     stmt, stmt_loc = [], None
@@ -149,6 +163,8 @@ def parse(lines):
                 if label:
                     raise BadInput(f"{loc[0].name}:{loc[1]}: labelled override")
                 label = name[1:]
+            if override:
+                overrides.setdefault(label, loc)
             fid += 1
             frame = Frame(label, name, override, loc[0], loc[1],
                           tuple(stack), fid)
@@ -181,13 +197,51 @@ def parse(lines):
                     final_status[f"#{frame.fid}"] = sm.group(1)
                 return
             pm = re.match(r"^([^\s=]+)\s*=(.*)$", text)
-            if pm and IN_SCOPE.match(pm.group(1)):
-                for provider in REF_RE.findall(pm.group(2)):
-                    refs.append({
-                        "prop": pm.group(1), "consumer": frame,
-                        "provider": provider,
-                        "path": loc[0], "lineno": loc[1],
-                    })
+            if not pm:
+                return
+            prop, value = pm.group(1), pm.group(2).strip()
+            if frame.label and (prop in CELLS_PROPS or
+                                prop.startswith("regulator-") or
+                                (prop == "compatible" and
+                                 "regulator" in value)):
+                info = provider_props.setdefault(
+                    frame.label, {"cells": {}, "regulator": False})
+                if prop in CELLS_PROPS:
+                    cm = re.fullmatch(r"<\s*(\d+)\s*>", value)
+                    if not cm:
+                        errors.append(
+                            f"{loc[0].name}:{loc[1]}: malformed {prop} "
+                            f"{value!r}")
+                    elif prop in info["cells"] and \
+                            info["cells"][prop] != int(cm.group(1)):
+                        errors.append(
+                            f"conflicting {prop} for &{frame.label}: "
+                            f"{info['cells'][prop]} vs {cm.group(1)}")
+                    else:
+                        info["cells"][prop] = int(cm.group(1))
+                else:
+                    info["regulator"] = True
+            if IN_SCOPE.match(prop):
+                groups = re.findall(r"<([^<>]*)>", value)
+                if not groups:  # bare &label: arity unknowable, still audit
+                    for provider in REF_RE.findall(value):
+                        refs.append({"prop": prop, "consumer": frame,
+                                     "provider": provider, "args": None,
+                                     "path": loc[0], "lineno": loc[1]})
+                for group in groups:
+                    toks = [t.strip(",") for t in group.split()]
+                    for i, tok in enumerate(toks):
+                        rm = re.fullmatch(r"&(" + LABEL_RE + r")", tok)
+                        if not rm:
+                            continue
+                        args = 0
+                        for nxt in toks[i + 1:]:
+                            if nxt.startswith("&"):
+                                break
+                            args += 1
+                        refs.append({"prop": prop, "consumer": frame,
+                                     "provider": rm.group(1), "args": args,
+                                     "path": loc[0], "lineno": loc[1]})
         elif delim == "}":
             if text:
                 raise BadInput(f"{loc[0].name}:{loc[1]}: junk {text!r}")
@@ -216,7 +270,12 @@ def parse(lines):
         raise BadInput("unbalanced {: %d node(s) never closed" % len(stack))
     if "".join(stmt).strip():
         raise BadInput("trailing text without ; or }")
-    return labels, final_status, refs, errors
+    for label, loc in sorted(overrides.items()):
+        if label not in labels:
+            errors.append(
+                f"override of undefined label &{label} "
+                f"({loc[0].name}:{loc[1]})")
+    return labels, final_status, refs, errors, provider_props
 
 
 def effective(frame, labels, final_status):
@@ -232,7 +291,7 @@ def effective(frame, labels, final_status):
 def audit(entry: Path):
     seen = []
     lines = strip_comments(list(expand(entry, seen=seen)))
-    labels, final_status, refs, errors = parse(lines)
+    labels, final_status, refs, errors, provider_props = parse(lines)
     counts, kinds = Counter(), Counter()
     for ref in refs:
         counts[ref["prop"]] += 1
@@ -246,6 +305,37 @@ def audit(entry: Path):
                 f"&{ref['provider']} (not defined in reachable tree)")
             kinds["dangling"] += 1
             continue
+        info = provider_props.get(ref["provider"],
+                                  {"cells": {}, "regulator": False})
+        required = PROVIDER_CELLS.get(ref["prop"])
+        if required is not None:
+            cells = info["cells"].get(required)
+            if cells is None:
+                errors.append(
+                    f"NOT-A-PROVIDER {loc} {cname} {ref['prop']} -> "
+                    f"&{ref['provider']} lacks {required} "
+                    f"({provider.path.name}:{provider.lineno}); "
+                    f"sem provider, nao ligar")
+                kinds["not-a-provider"] += 1
+            elif ref["args"] is not None and ref["args"] != cells:
+                errors.append(
+                    f"CELLS-ARITY {loc} {cname} {ref['prop']} -> "
+                    f"&{ref['provider']} takes {cells} arg(s), "
+                    f"got {ref['args']}")
+                kinds["cells-arity"] += 1
+        elif not info["regulator"]:
+            errors.append(
+                f"NOT-A-PROVIDER {loc} {cname} {ref['prop']} -> "
+                f"&{ref['provider']} has no regulator-* property "
+                f"({provider.path.name}:{provider.lineno}); "
+                f"sem provider, nao ligar")
+            kinds["not-a-provider"] += 1
+        elif ref["args"] not in (None, 0):
+            errors.append(
+                f"CELLS-ARITY {loc} {cname} {ref['prop']} -> "
+                f"&{ref['provider']} supply takes 0 args, "
+                f"got {ref['args']}")
+            kinds["cells-arity"] += 1
         cstat = effective(consumer, labels, final_status)
         pstat = effective(provider, labels, final_status)
         ref["detail"] = (f"{loc} &{cname}({cstat}) {ref['prop']} -> "
@@ -257,7 +347,23 @@ def audit(entry: Path):
                 f"ENABLED->DISABLED {loc} {cname} {ref['prop']} -> "
                 f"&{ref['provider']} ({provider.path.name}:"
                 f"{provider.lineno})")
-    return seen, labels, refs, counts, kinds, errors
+    inventory = {}
+    refcount = Counter(r["provider"] for r in refs)
+    for kind, cells_prop in (("clock", "#clock-cells"),
+                             ("reset", "#reset-cells"),
+                             ("power-domain", "#power-domain-cells"),
+                             ("iommu", "#iommu-cells")):
+        inventory[kind] = sorted(
+            (label, effective(labels[label], labels, final_status),
+             refcount.get(label, 0))
+            for label, info in provider_props.items()
+            if cells_prop in info["cells"] and label in labels)
+    inventory["regulator"] = sorted(
+        (label, effective(labels[label], labels, final_status),
+         refcount.get(label, 0))
+        for label, info in provider_props.items()
+        if info["regulator"] and label in labels)
+    return seen, labels, refs, counts, kinds, errors, inventory
 
 
 def main(argv=None):
@@ -267,7 +373,8 @@ def main(argv=None):
                     help="list every in-scope reference")
     args = ap.parse_args(argv)
     try:
-        seen, labels, refs, counts, kinds, errors = audit(args.entry)
+        seen, labels, refs, counts, kinds, errors, inventory = \
+            audit(args.entry)
     except (BadInput, OSError, UnicodeDecodeError) as exc:
         print(f"ERROR: {exc}")
         return 2
@@ -285,6 +392,17 @@ def main(argv=None):
     for kind in sorted(kinds):
         print(f"  consumer->provider {kind}: {kinds[kind]}")
     print(f"  unreachable_siblings: {unreachable or 'none'}")
+    for kind in ("clock", "reset", "power-domain", "iommu", "regulator"):
+        provs = inventory[kind]
+        orphan = sum(1 for _, _, n in provs if n == 0)
+        line = (f"  {kind} providers: {len(provs)} "
+                f"(sem consumidor: {orphan})")
+        if kind == "reset" and not provs:
+            line += " -- SEM PROVIDER: resets nao pode ser ligado"
+        print(line)
+        if kind != "regulator" or args.verbose:
+            for label, stat, n in provs:
+                print(f"    &{label}({stat}) refs={n}")
     if args.verbose:
         for ref in refs:
             print("  ref: " + ref.get("detail", f"&{ref['provider']} DANGLING"))

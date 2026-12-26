@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Testes do gate EMI bus-protection (lane 37: registry + manifest).
+"""Testes do gate EMI bus-protection (registry 62/62 + syscons).
 
 Rodar da raiz do repo (ou do staging path-final):
   python3 -B -m unittest tests.test_check_rodin_emi_busprot -v
@@ -11,6 +11,7 @@ desalinhado, mask zero, vendor_ref invalido, regmap so como string,
 BUS_PROT direto e flip de status sem bp provado falham todos.
 """
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -70,7 +71,7 @@ def synthetic_steps(n=62):
         steps.append({
             "ctrl": "SPM", "domain": "MT6899_POWER_DOMAIN_MD",
             "regmap": REGMAP_NAMES[ri], "set": 0x84, "clr": 0x88,
-            "sta": 0x8c, "mask": 0xc0,
+            "sta": 0x8c, "mask": 0xc0, "ignore_clr_ack": False,
             "vendor_ref": f"mtk-scpsys-mt6899.c:{ref}",
             "_enum": REGMAP_ENUMS[ri]})
     for i in range(60):
@@ -82,6 +83,7 @@ def synthetic_steps(n=62):
             "regmap": REGMAP_NAMES[ri],
             "set": 0x10 + 4 * i, "clr": 0x210 + 4 * i,
             "sta": 0x410 + 4 * i, "mask": 1 << (i % 16),
+            "ignore_clr_ack": i != 0,  # i=0: md IFR espera ack
             "vendor_ref": f"mtk-scpsys-mt6899.c:{100 + i}",
             "_enum": REGMAP_ENUMS[ri],
         })
@@ -92,6 +94,7 @@ def step_line(s):
     return (f"\tMT6899_BP_STEP(MT6899_BP_CTRL_{s['ctrl']}, "
             f"{s['domain']}, {s['_enum']}, {s['set']:#x}, "
             f"{s['clr']:#x}, {s['sta']:#x}, {s['mask']:#x}, "
+            f"{'true' if s['ignore_clr_ack'] else 'false'}, "
             f"\"{s['vendor_ref']}\"),")
 
 
@@ -136,13 +139,16 @@ class EmiBusprotGate(unittest.TestCase):
     def install_steps(self, steps, manifest_steps=None, extracted=True,
                       sha=VENDOR_SHA256, ported=None):
         lines = "\n".join(step_line(s) for s in steps)
-        self.mutate(REGISTRY,
-                    "static const struct mt6899_bp_step "
-                    "mt6899_bp_steps[] __maybe_unused = {\n};",
-                    "static const struct mt6899_bp_step "
-                    "mt6899_bp_steps[] __maybe_unused = {\n"
-                    + lines + "\n};")
-        self.mutate(HEADER, "#define MT6899_BP_PORTED_STEPS\t\t0",
+        p = self.tmp / REGISTRY
+        t2, n = re.subn(
+            r"static const struct mt6899_bp_step mt6899_bp_steps\[\]"
+            r" __maybe_unused = \{.*?\n\};",
+            "static const struct mt6899_bp_step "
+            "mt6899_bp_steps[] __maybe_unused = {\n" + lines + "\n};",
+            p.read_text(), flags=re.S)
+        self.assertEqual(n, 1)
+        p.write_text(t2)
+        self.mutate(HEADER, "#define MT6899_BP_PORTED_STEPS\t\t62",
                     f"#define MT6899_BP_PORTED_STEPS\t\t"
                     f"{len(steps) if ported is None else ported}")
         man = json.loads((self.tmp / MANIFEST).read_text())
@@ -159,23 +165,23 @@ class EmiBusprotGate(unittest.TestCase):
         prop = ("mediatek,bus-prot = <&infra_ifrbus_ao "
                 "&emi_nemicfg_ao &emi_semicfg_ao &vlpcfg>;\n\t")
         p = self.tmp / SCPSYS
-        p.write_text(p.read_text().replace(
-            'status = "disabled";', prop + 'status = "okay";'))
-        # labels dos 4 regmaps definidos (phandle pendurado falha)
-        dtsi = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
-        dtsi.write_text(dtsi.read_text() + "".join(
-            f"{lbl}: syscon {{ }};\n" for lbl in (
-                "infra_ifrbus_ao", "emi_nemicfg_ao",
-                "emi_semicfg_ao", "vlpcfg")))
+        head, sep, tail = p.read_text().partition("\nscpsys:")
+        # syscons (head) okay; controladores (tail) prop + okay
+        head = head.replace('status = "disabled";', 'status = "okay";')
+        tail = tail.replace('status = "disabled";',
+                            prop + 'status = "okay";')
+        p.write_text(head + sep + tail)
 
-    # --- positivo real: 0/62, disabled, sem prova inventada ---
+    # --- positivo real: 62/62 provado, disabled, ENABLE=0 ---
     def test_real_tree_passes_disabled_incomplete(self):
         rc, out = self.run_checker()
         self.assertEqual(rc, 0, out)
         self.assertIn("total=32", out)
-        self.assertIn("counted=0/62", out)
-        self.assertIn("domains_covered=0/32", out)
-        self.assertIn("proven_complete=False", out)
+        self.assertIn("counted=62/62", out)
+        self.assertIn("domains_covered=21/32", out)
+        self.assertIn("proven_complete=True", out)
+        self.assertIn("enable_allowed=0", out)
+        self.assertIn("syscons disabled, flips=[]", out)
 
     def test_complete_proven_bp_allows_flip(self):
         # So prova que o gate nao e um "nunca": 62 steps estruturados
@@ -214,16 +220,18 @@ class EmiBusprotGate(unittest.TestCase):
         # forma antiga aceita pelo checker pre-lane37
         lines = "\n".join(f"MT6899_BP_STEP({i % 32}, infra, {i * 4:#x});"
                           for i in range(62))
-        self.mutate(REGISTRY,
-                    "static const struct mt6899_bp_step "
-                    "mt6899_bp_steps[] __maybe_unused = {\n};",
-                    lines + "\nstatic const struct mt6899_bp_step "
-                    "mt6899_bp_steps[] __maybe_unused = {\n};")
-        self.mutate(HEADER, "#define MT6899_BP_PORTED_STEPS\t\t0",
-                    "#define MT6899_BP_PORTED_STEPS\t\t62")
+        p = self.tmp / REGISTRY
+        t2, n = re.subn(
+            r"static const struct mt6899_bp_step mt6899_bp_steps\[\]"
+            r" __maybe_unused = \{.*?\n\};",
+            lines + "\nstatic const struct mt6899_bp_step "
+            "mt6899_bp_steps[] __maybe_unused = {\n};",
+            p.read_text(), flags=re.S)
+        self.assertEqual(n, 1)
+        p.write_text(t2)
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
-        self.assertIn("not in structured 8-arg form", out)
+        self.assertIn("not in structured 9-arg form", out)
 
     # --- steps malformados ---
     def test_duplicate_step_fails(self):
@@ -286,24 +294,32 @@ class EmiBusprotGate(unittest.TestCase):
         self.assertIn("bypass", out)
 
     def test_regmap_names_as_strings_only_fail(self):
-        self.mutate(SCPSYS, 'status = "disabled";',
-                    'bus-prot-names = "infra-ifrbus-ao", '
-                    '"emi-nemicfg-ao", "emi-semicfg-ao", "vlpcfg";\n'
-                    '\tstatus = "disabled";')
+        p = self.tmp / SCPSYS
+        head, sep, tail = p.read_text().partition("\nscpsys:")
+        p.write_text(head + sep + tail.replace(
+            'status = "disabled";',
+            'bus-prot-names = "infra-ifrbus-ao", "emi-nemicfg-ao", '
+            '"emi-semicfg-ao", "vlpcfg";\n\tstatus = "disabled";', 1))
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
         self.assertIn("string/comment is not a phandle", out)
 
     def test_partial_regmap_phandles_fail(self):
-        self.mutate(SCPSYS, 'status = "disabled";',
-                    "mediatek,bus-prot = <&emi_nemicfg_ao>;\n"
-                    '\tstatus = "disabled";')
+        p = self.tmp / SCPSYS
+        head, sep, tail = p.read_text().partition("\nscpsys:")
+        p.write_text(head + sep + tail.replace(
+            'status = "disabled";',
+            "mediatek,bus-prot = <&emi_nemicfg_ao>;\n"
+            '\tstatus = "disabled";', 1))
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
         self.assertIn("phandles per controller", out)
 
     def test_flip_scpsys_okay_fails(self):
-        self.mutate(SCPSYS, 'status = "disabled";', 'status = "okay";')
+        p = self.tmp / SCPSYS
+        head, sep, tail = p.read_text().partition("\nscpsys:")
+        p.write_text(head + sep + tail.replace(
+            'status = "disabled";', 'status = "okay";', 1))
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
         self.assertIn("scpsys status flip", out)
@@ -326,16 +342,19 @@ class EmiBusprotGate(unittest.TestCase):
         self.assertIn("flip_attempts", out)
 
     def test_missing_status_is_okay_and_fails(self):
-        self.mutate(SCPSYS, '\tstatus = "disabled";\n', "", count=1)
+        p = self.tmp / SCPSYS
+        head, sep, tail = p.read_text().partition("\nscpsys:")
+        p.write_text(head + sep + tail.replace(
+            '\tstatus = "disabled";\n', "", 1))
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
 
     def test_lying_ported_define_fails(self):
-        self.mutate(HEADER, "#define MT6899_BP_PORTED_STEPS\t\t0",
-                    "#define MT6899_BP_PORTED_STEPS\t\t62")
+        self.mutate(HEADER, "#define MT6899_BP_PORTED_STEPS\t\t62",
+                    "#define MT6899_BP_PORTED_STEPS\t\t61")
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
-        self.assertIn("!= counted 0", out)
+        self.assertIn("!= counted 62", out)
 
     def test_enable_allowed_without_bp_fails(self):
         self.mutate(HEADER, "#define MT6899_SCPSYS_ENABLE_ALLOWED\t0",
@@ -360,8 +379,11 @@ class EmiBusprotGate(unittest.TestCase):
 
     # --- lane11: bypasses provados rc=0 no checker anterior ---
     def test_dup_status_disabled_then_okay_fails(self):
-        self.mutate(SCPSYS, 'status = "disabled";',
-                    'status = "disabled";\n\tstatus = "okay";')
+        p = self.tmp / SCPSYS
+        head, sep, tail = p.read_text().partition("\nscpsys:")
+        p.write_text(head + sep + tail.replace(
+            'status = "disabled";',
+            'status = "disabled";\n\tstatus = "okay";', 1))
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
         self.assertIn("duplicate status", out)
@@ -439,6 +461,64 @@ class EmiBusprotGate(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("no vendor bp_table", out)
         self.assertIn("vendor_ref", out)
+
+    # --- power01: registry completo nao habilita; syscon/wiring ---
+    def test_syscon_flip_and_override_fail(self):
+        self.mutate(SCPSYS, 'status = "disabled";', 'status = "okay";')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("syscon flip", out)
+
+    def test_syscon_override_okay_fails(self):
+        p = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+        p.write_text(p.read_text() +
+                     '&emi_nemicfg_ao {\n\tstatus = "okay";\n};\n')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("syscon flip", out)
+
+    def test_access_controllers_and_busprot_override_fail(self):
+        p = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+        p.write_text(p.read_text() +
+                     '&scpsys {\n\taccess-controllers = '
+                     '<&emi_nemicfg_ao>;\n\tmediatek,bus-prot = '
+                     '<&emi_nemicfg_ao>;\n};\n')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("access-controllers wired", out)
+        self.assertIn("mediatek,bus-prot in override", out)
+
+    def test_delete_property_status_fails(self):
+        p = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+        p.write_text(p.read_text() +
+                     '&scpsys {\n\t/delete-property/ status;\n};\n')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("/delete-property/ status", out)
+
+    def test_emi_ignore_clr_ack_true_fails(self):
+        steps = synthetic_steps()
+        steps[0]["ignore_clr_ack"] = True  # EMI nemi espera ack
+        self.install_steps(steps)
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("EMI step must wait", out)
+
+    def test_ignore_flag_manifest_mismatch_fails(self):
+        steps = synthetic_steps()
+        man = [dict(s) for s in steps]
+        man[5]["ignore_clr_ack"] = not man[5]["ignore_clr_ack"]
+        self.install_steps(steps, manifest_steps=man)
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("registry/manifest mismatch", out)
+
+    def test_syscon_reg_tamper_fails(self):
+        self.mutate(SCPSYS, "reg = <0 0x10270000 0 0x1000>;",
+                    "reg = <0 0x10270000 0 0x2000>;")
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("syscon emi_nemicfg_ao: reg", out)
 
     def test_missing_registry_is_bad_input(self):
         (self.tmp / REGISTRY).unlink()

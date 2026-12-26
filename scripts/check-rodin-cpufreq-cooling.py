@@ -22,7 +22,13 @@ Contract (until cooler+trip measured on HW + explicit Deivison OK):
   * Config: effective config must have ARM_MEDIATEK_CPUFREQ_HW=m
     (not =y), SCHEDUTIL/PM_OPP/THERMAL on, and every OPP-path or
     cooling-registering symbol OFF (not =m: a module still
-    registers a cooling device once its policy exists).
+    registers a cooling device once its policy exists). Both LVTS
+    symbols stay OFF too: MTK_LVTS_THERMAL is the upstream driver
+    for other SoCs (no mediatek,mt6899-lvts match) and
+    MTK_MT6899_LVTS_THERMAL is an unproven skeleton; the node is
+    disabled with no calibration, so requiring either =m would
+    arm a sensor feeding the critical trip without proof. The
+    fragment and rodin_defconfig both keep them not-set.
 
 Modes:
   check.py <root> --fragment <cfg>
@@ -55,8 +61,7 @@ PROVEN_COOLERS = {}
 REQUIRED = {"CPU_FREQ": "y", "CPU_FREQ_GOV_SCHEDUTIL": "y",
             "PM_OPP": "y", "ARM_MEDIATEK_CPUFREQ_HW": "m",
             "THERMAL": "y", "THERMAL_OF": "y",
-            "THERMAL_GOV_STEP_WISE": "y", "THERMAL_NETLINK": "y",
-            "MTK_LVTS_THERMAL": "m"}
+            "THERMAL_GOV_STEP_WISE": "y", "THERMAL_NETLINK": "y"}
 FORBIDDEN_ON = [
     # OPP/regulator/firmware-foreign cpufreq paths: no table/provider.
     "CPUFREQ_DT", "CPUFREQ_DT_PLATDEV", "ARM_MEDIATEK_CPUFREQ",
@@ -65,7 +70,11 @@ FORBIDDEN_ON = [
     "CPU_FREQ_GOV_ONDEMAND", "CPU_FREQ_GOV_CONSERVATIVE",
     # Cooling-registering: no proven cooler/trip/map.
     "CPU_THERMAL", "DEVFREQ_THERMAL", "CPU_IDLE_THERMAL",
-    "THERMAL_GOV_POWER_ALLOCATOR", "THERMAL_GOV_USER_SPACE",
+    "THERMAL_GOV_POWER_ALLOCATOR", "THERMAL_GOV_FAIR_SHARE",
+    # LVTS: upstream (other SoCs, no mt6899 match) + mt6899
+    # skeleton, both unproven; node disabled, no calibration.
+    "MTK_LVTS_THERMAL", "MTK_MT6899_LVTS_THERMAL",
+    "THERMAL_GOV_USER_SPACE",
     "THERMAL_GOV_BANG_BANG", "THERMAL_EMULATION",
     "THERMAL_STATISTICS", "MTK_THERMAL", "GENERIC_ADC_THERMAL",
     "POWERCAP", "DTPM", "DTPM_CPU", "DTPM_DEVFREQ"]
@@ -87,7 +96,27 @@ def fail(m):
 
 
 def strip_comments(text):
-    return re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", text, flags=re.S))
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] == '"':  # string literal: copy verbatim
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            if j < 0:  # unterminated comment: fail closed, drop rest
+                break
+            out.append("\n" * text[i:j].count("\n"))
+            i = j + 2
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def read(root, rel):
@@ -112,13 +141,15 @@ def node_bodies(code):
 
 def check_cooling(rel, code, all_nodes):
     """Any cooling-maps must reference a proven cooling-device."""
-    if "#cooling-cells" in code and not re.search(r"cooling-maps\s*\{", code):
-        # A provider advertising cooling with no map is still an
-        # unproven cooler claim while PROVEN_COOLERS is empty.
-        for label, body in node_bodies(code).items():
-            if "#cooling-cells" in body and label not in PROVEN_COOLERS:
-                fail(f"{rel}: node &{label} advertises #cooling-cells "
-                     f"but is not a proven cooling-device")
+    if "#cooling-cells" in code and not PROVEN_COOLERS:
+        # Any provider advertising cooling (labeled or not, with
+        # or without a map in the same file) is an unproven
+        # cooler claim while PROVEN_COOLERS is empty.
+        fail(f"{rel}: #cooling-cells advertised but no proven "
+             f"cooling-device exists (PROVEN_COOLERS empty, HW=0)")
+    if re.search(r"cooling-device\s*=\s*<\s*&\{", code):
+        fail(f"{rel}: cooling-device via path phandle &{{...}} "
+             f"(unresolvable here; invented cooler?)")
     for m in re.finditer(r"cooling-device\s*=\s*<&([\w-]+)([^>]*)>;", code):
         label = m.group(1)
         if label not in all_nodes:
@@ -192,9 +223,13 @@ def parse_config(name, text):
     """symbol -> value or None (not set). Duplicate = FAIL."""
     out = {}
     for line in text.splitlines():
-        m = re.match(r"CONFIG_(\w+)=(\S+)$", line) or \
+        m = re.match(r'CONFIG_(\w+)=("[^"]*"|\S+)$', line) or \
             re.match(r"# CONFIG_(\w+) is not set$", line)
         if not m:
+            if re.match(r"\s*#?\s*CONFIG_\w+", line):
+                # e.g. "CONFIG_CPU_THERMAL=y " / "=y # x": merge
+                # tools differ on these; never guess, fail closed.
+                fail(f"{name}: malformed config line {line!r}")
             continue
         sym = m.group(1)
         val = m.group(2) if m.lastindex == 2 else None
@@ -243,7 +278,8 @@ def main(argv):
         print(f"FAIL: root not a directory: {root}", file=sys.stderr)
         return 1
     dts_dir = root / "arch/arm64/boot/dts/mediatek"
-    files = sorted(dts_dir.glob("*.dtsi")) + sorted(dts_dir.glob("*.dts"))
+    files = sorted(dts_dir.glob("*.dtsi")) + sorted(dts_dir.glob("*.dts")) \
+        + sorted(dts_dir.glob("*.dtso"))
     if not files:
         fail("no mediatek DTS/DTSI files found (fail-closed)")
     codes = {str(p.relative_to(root)):
@@ -268,6 +304,21 @@ def main(argv):
                     r"cpu_idle_cooling_register"):
             if re.search(pat, drv):
                 fail(f"{DRIVER}: cooling registration {pat} without proof")
+        # CPUFREQ_IS_COOLING_DEV makes the cpufreq core register
+        # a cooling device per policy (with CPU_THERMAL); the
+        # static flag is only acceptable gated per-variant.
+        if "CPUFREQ_IS_COOLING_DEV" in drv:
+            blk = re.search(r"cpufreq_mtk_mt6899_variant\s*=\s*\{"
+                            r"(.*?)\n\};", drv, re.S)
+            if not blk or not re.search(r"\.no_cooling_dev\s*=\s*true",
+                                        blk.group(1)):
+                fail(f"{DRIVER}: mt6899 variant lacks "
+                     f".no_cooling_dev = true (cooling ungated)")
+            for need in (r"flags\s*&=\s*~CPUFREQ_IS_COOLING_DEV",
+                         r"register_em\s*=\s*NULL"):
+                if not re.search(need, drv):
+                    fail(f"{DRIVER}: CPUFREQ_IS_COOLING_DEV present "
+                         f"but MT6899 gate missing: {need}")
     # --- config modes ---
     def load(path):
         p = pathlib.Path(path)

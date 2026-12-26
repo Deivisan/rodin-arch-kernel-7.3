@@ -21,6 +21,11 @@ for path in /reserved-memory/mkp-kernel-code-protection-memory \
 	st=$(fdtget "$dtb" "$path" status) || { echo "FAIL: missing $path" >&2; exit 1; }
 	[ "$st" = "disabled" ] || { echo "FAIL: $path status=$st, want disabled" >&2; exit 1; }
 	echo "OK $path disabled"
+	# A reg would turn the disabled dynamic pool into a fixed
+	# carve-out the early scan reserves regardless of status.
+	if fdtget "$dtb" "$path" reg >/dev/null 2>&1; then
+		echo "FAIL: $path has reg (fixed carve-out)" >&2; exit 1
+	fi
 done
 
 reg=$(fdtget -t x "$dtb" /reserved-memory/pmsg@6ec00000 reg) \
@@ -47,6 +52,12 @@ if fdtget "$dtb" /reserved-memory/pmsg@6ec00000 status >/dev/null 2>&1; then
 	echo "FAIL: pmsg has status (bare reservation, neither flip nor disable)" >&2; exit 1
 fi
 echo "OK pmsg has no status"
+for prop in record-size console-size pmsg-size ftrace-size ecc-info max-reason; do
+	if fdtget "$dtb" /reserved-memory/pmsg@6ec00000 "$prop" >/dev/null 2>&1; then
+		echo "FAIL: pmsg has $prop (ramoops layout claim)" >&2; exit 1
+	fi
+done
+echo "OK pmsg has no ramoops properties"
 
 # No duplicating the LK: none of its live-DT-only regions may
 # appear in this static DT.
