@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+# Fail closed: MT6899 audio (AFE) stays fully off in the rodin DTS.
+# NAO-FLASHABLE, HW=0 -- ZERO DL0/FS19xx playback: that path dropped
+# the unit on 6.6 and stays forbidden until Deivison re-authorises it
+# by name.  Passing this check authorises no playback, capture, mixer
+# write, flash, reboot or UFS access.
+#
+# Source-level companion to check-rodin-audio-afe-disabled.sh (which
+# checks the compiled DTB): the DTB check alone cannot see a dai-link
+# or clock consumer that a future flip would arm, and counting
+# status="okay" nodes cannot tell uart0 from a swapped-in afe.
+#
+# Usage: check-rodin-audio-afe-disabled.py [--root <repo-root>]
+# Missing/empty files, duplicate/missing nodes, any status other
+# than "disabled", any extra property/child/reference, and any
+# forbidden token outside comments are failures, never skips.
+import argparse
+import re
+import sys
+from pathlib import Path
+
+# label -> (node name, compatible, allowed properties)
+NODES = {
+    "afe_clk": ("syscon@11050000", '"mediatek,mt6899-audiosys", "syscon"',
+                {"compatible", "reg", "#clock-cells", "status"}),
+    "afe": ("mt6899-afe-pcm@11050000", "mediatek,mt6899-sound",
+            {"compatible", "reg", "interrupts", "status"}),
+    "audio_sram": ("audio-sram@11060000", "mediatek,audio_sram",
+                   {"compatible", "reg", "prefer-mode", "mode-size",
+                    "block-size", "status"}),
+    "btcvsd_snd": ("mtk-btcvsd-snd@18830000", "mediatek,mtk-btcvsd-snd",
+                   {"compatible", "reg", "interrupts", "status"}),
+    # mediatek,ipm=<1> is vendor-verbatim and inert while disabled;
+    # it is NOT an IPIC node/property, which must stay absent.
+    "sound": ("sound", "mediatek,mt6899-mt6368-sound",
+              {"compatible", "mediatek,platform", "mediatek,ipm",
+               "status"}),
+    "snd_audio_dsp": ("snd-audio-dsp", "mediatek,snd-audio-dsp",
+                      {"compatible", "status"}),
+}
+# Zero playback surface anywhere in the DTS (outside comments).
+FORBIDDEN = ("dai-link", "dailink", "dl0", "fs19", "ipic",
+             "playback", "downlink", "audio-routing",
+             "simple-audio-card")
+# No MT6899/MT6368 audio driver may be built in or modular yet:
+# there is no provider, and a driver binding a disabled node is
+# one status flip away from the forbidden playback path.
+BAD_CONFIG = re.compile(
+    r"^CONFIG_[A-Z0-9_]*(MT6899[A-Z0-9_]*(SND|AUDIO|AFE)"
+    r"|(SND|AUDIO)[A-Z0-9_]*MT6899|FS19|BTCVSD|SND_AUDIO_DSP"
+    r"|MT6368[A-Z0-9_]*SND|SND[A-Z0-9_]*MT6368)[A-Z0-9_]*=[ym]$")
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", " ", text)
+
+
+def node_bodies(text, label):
+    """Yield (node_name, body) for every `label: name { ... };`."""
+    out = []
+    for m in re.finditer(r"\b" + re.escape(label) +
+                         r"\s*:\s*([A-Za-z0-9_,.@+-]+)\s*\{", text):
+        depth, i, in_str = 1, m.end(), False
+        while i < len(text) and depth:
+            c = text[i]
+            if c == '"':
+                in_str = not in_str
+            elif not in_str:
+                depth += (c == "{") - (c == "}")
+            i += 1
+        if depth:
+            out.append((m.group(1), None))  # unbalanced: fail closed
+        else:
+            out.append((m.group(1), text[m.end():i - 1]))
+    return out
+
+
+def top_level(body):
+    """Split a node body into (properties dict, child headers)."""
+    props, children, depth, in_str, start = {}, [], 0, False, 0
+    for i, c in enumerate(body):
+        if c == '"':
+            in_str = not in_str
+        elif in_str:
+            continue
+        elif c == "{":
+            if depth == 0:
+                children.append(body[start:i].strip())
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                start = i + 1
+        elif c == ";" and depth == 0:
+            stmt = body[start:i].strip()
+            start = i + 1
+            if not stmt:
+                continue
+            name, _, value = stmt.partition("=")
+            name = name.strip()
+            if name in props:
+                props[name] = None  # duplicate property: fail closed
+            else:
+                props[name] = re.sub(r"\s+", " ", value.strip())
+    if depth != 0 or body[start:].strip().strip(";"):
+        children.append("<unparsed tail>")
+    return props, children
+
+
+def check(root):
+    fails = []
+    dtsdir = root / "arch/arm64/boot/dts/mediatek"
+    files = sorted(dtsdir.glob("mt6899*.dts")) + \
+        sorted(dtsdir.glob("mt6899*.dtsi"))
+    texts = {}
+    if not files:
+        return [f"no mt6899 DTS under {dtsdir}"]
+    for f in files:
+        raw = f.read_text(errors="strict") if f.is_file() else ""
+        if not raw.strip():
+            fails.append(f"{f.name}: missing or empty")
+        texts[f.name] = strip_comments(raw)
+    soc = texts.get("mt6899.dtsi", "")
+    board = texts.get("mt6899-rodin.dts", "")
+    if not soc or not board:
+        fails.append("mt6899.dtsi/mt6899-rodin.dts missing or empty")
+
+    for name, text in texts.items():
+        low = text.lower()
+        for tok in FORBIDDEN:
+            if tok in low:
+                fails.append(f"{name}: forbidden token {tok!r} "
+                             "(zero dai-link/DL0/FS19xx/IPIC/playback)")
+
+    for label, (node, compat, allowed) in NODES.items():
+        defs = [(fn, n, b) for fn, t in texts.items()
+                for n, b in node_bodies(t, label)]
+        if len(defs) != 1 or defs[0][0] != "mt6899.dtsi":
+            fails.append(f"{label}: want exactly 1 definition in "
+                         f"mt6899.dtsi, got {[(d[0], d[1]) for d in defs]}")
+            continue
+        _, got_node, body = defs[0]
+        if got_node != node or body is None:
+            fails.append(f"{label}: node {got_node!r} != {node!r} "
+                         "or unbalanced braces")
+            continue
+        props, children = top_level(body)
+        if children:
+            fails.append(f"{label}: child nodes forbidden: {children}")
+        extra = set(props) - allowed
+        if extra:
+            fails.append(f"{label}: properties not allowlisted "
+                         f"(provider/playback surface): {sorted(extra)}")
+        want_compat = compat if compat.startswith('"') else f'"{compat}"'
+        if props.get("compatible") != want_compat:
+            fails.append(f"{label}: compatible={props.get('compatible')!r}"
+                         f", want {compat!r}")
+        if props.get("status") != '"disabled"':
+            fails.append(f"{label}: status={props.get('status')!r}, "
+                         'want exactly "disabled"')
+        if label == "sound":
+            if props.get("mediatek,platform") != "<&afe>":
+                fails.append("sound: mediatek,platform must be <&afe>")
+            if props.get("mediatek,ipm") != "<1>":
+                fails.append("sound: mediatek,ipm must stay <1> "
+                             "(vendor-verbatim, no IPIC)")
+
+        # Board level: exactly one override, status only, disabled.
+        overs = re.findall(r"&" + re.escape(label) + r"\s*\{([^{}]*)\}",
+                           board)
+        if len(overs) != 1:
+            fails.append(f"&{label}: want exactly 1 board override, "
+                         f"got {len(overs)}")
+        else:
+            props, children = top_level(overs[0])
+            if children or props != {"status": '"disabled"'}:
+                fails.append(f"&{label}: board override must be only "
+                             f'status="disabled", got {props} {children}')
+
+        # No other consumer reference anywhere (clocks=<&afe_clk>,
+        # power-domains, platform phandles, ... would arm the path).
+        refs = [(fn, m.start()) for fn, t in texts.items()
+                for m in re.finditer(r"&" + re.escape(label) + r"\b", t)]
+        want = 2 if label == "afe" else 1  # board + sound platform
+        if len(refs) != want:
+            fails.append(f"&{label}: {len(refs)} references, want "
+                         f"{want} (board override"
+                         + (" + sound platform" if label == "afe" else "")
+                         + "); extra consumer forbidden")
+
+    defconfig = root / "arch/arm64/configs/rodin_defconfig"
+    if not defconfig.is_file() or not defconfig.read_text().strip():
+        fails.append("rodin_defconfig missing or empty")
+    else:
+        for line in defconfig.read_text().splitlines():
+            if BAD_CONFIG.match(line.strip()):
+                fails.append(f"defconfig: audio driver enabled: {line}")
+    return fails
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(Path(__file__).resolve()
+                                          .parents[1]))
+    args = ap.parse_args()
+    try:
+        fails = check(Path(args.root))
+    except Exception as exc:  # unreadable input is a failure
+        print(f"FAIL: audio-afe check error: {exc}", file=sys.stderr)
+        return 1
+    for f in fails:
+        print(f"FAIL: {f}", file=sys.stderr)
+    if fails:
+        return 1
+    print("verify OK: afe/afe_clk/audio-sram/btcvsd/sound/"
+          "snd-audio-dsp disabled (SoC+board), zero dai-link/DL0/"
+          "FS19xx/IPIC/playback, no audio driver in defconfig")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

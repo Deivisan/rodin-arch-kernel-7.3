@@ -42,6 +42,15 @@
  * Flip order, when Deivison authorises it: pinctrl/EINT + regulators
  * + spi2 clocks first, driver + TEE path second, enroll last -- and
  * only with his explicit OK.
+ *
+ * TEE dependency (blocker, HW=0): biometric matching runs in the
+ * TEE (vendor mitee); this tree has no TEE/mitee node, no secure
+ * world channel and no fingerprint driver, so even a probed sensor
+ * could not enroll or match.  Do not add a tee/mitee/optee node,
+ * supply/pinctrl/clock wiring or a sensor child under &spi2 (the
+ * vendor node is the &odm one above; an SPI child would duplicate
+ * it) until that lane lands.  scripts/check_fingerprint_disabled.py
+ * enforces all of this fail-closed, incl. status = "ok".
  */
 
 / {

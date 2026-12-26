@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Negative tests for scripts/check-rodin-connsys-disabled.py.
+
+NAO-FLASHABLE, HW=0: every mutation below is applied to a throwaway
+copy of the files the checker reads; the real tree is never touched.
+A flip of any connsys/wifi/bt/connfem node (dtsi, rodin.dts override
+or FEM child) or of a combo/wifi/bt config symbol must be rejected
+while providers/firmware are absent, and the data invariants (25 reg
+windows, EMI sums, distinct IRQs, FEM ids) must hold regardless.
+"""
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECKER = ROOT / "scripts/check-rodin-connsys-disabled.py"
+FILES = [
+    "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi",
+    "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+    "arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi",
+    "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c",
+    "arch/arm64/configs/rodin_defconfig",
+    "arch/arm64/configs/rodin-73-connsys.config",
+    "arch/arm64/configs/rodin-73-connsys-driver.config",
+]
+DTSI, RODIN, SCPSYS, C_SRC, DEFCONFIG, FRAG, FRAG_DRV = FILES
+
+
+class ConnsysDisabledChecker(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="connsys-check-"))
+        for rel in FILES:
+            dst = self.tmp / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / rel, dst)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def run_checker(self, root=None):
+        return subprocess.run(
+            [sys.executable, str(CHECKER), str(root or self.tmp)],
+            capture_output=True, text=True, timeout=30)
+
+    def mutate(self, rel, old, new, count=1):
+        p = self.tmp / rel
+        text = p.read_text()
+        self.assertIn(old, text, f"{rel}: mutation anchor missing")
+        p.write_text(text.replace(old, new, count))
+
+    def assert_rejected(self, needle):
+        r = self.run_checker()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn(needle, r.stdout)
+
+    def test_real_tree_passes(self):
+        r = self.run_checker(ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("PASS", r.stdout)
+
+    def test_pristine_copy_passes(self):
+        r = self.run_checker()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    # -- flips without providers/firmware ------------------------------
+    def test_flip_consys_in_dtsi_rejected(self):
+        self.mutate(DTSI, 'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\tstatus = "disabled";',
+                    'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\tstatus = "okay";')
+        self.assert_rejected("flip without providers/firmware")
+
+    def test_flip_wifi_override_in_rodin_rejected(self):
+        self.mutate(RODIN, '&wifi {\n\tstatus = "disabled";',
+                    '&wifi {\n\tstatus = "okay";')
+        self.assert_rejected("&wifi")
+
+    def test_drop_bt_override_pin_rejected(self):
+        self.mutate(RODIN, '&bt {\n\tstatus = "disabled";\n};\n', '')
+        self.assert_rejected("&bt override missing")
+
+    def test_flip_fem_child_rejected(self):
+        self.mutate(DTSI, 'pid = <4>;\n\t\tstatus = "disabled";',
+                    'pid = <4>;\n\t\tstatus = "okay";')
+        self.assert_rejected("connfem child wlan7207h")
+
+    def test_fem_child_without_status_rejected(self):
+        self.mutate(DTSI, 'pid = <1>;\n\t\tstatus = "disabled";',
+                    'pid = <1>;')
+        self.assert_rejected("explicitly disabled")
+
+    def test_enable_combo_config_rejected(self):
+        self.mutate(FRAG, "# CONFIG_MTK_COMBO is not set",
+                    "CONFIG_MTK_COMBO=y")
+        self.assert_rejected("CONFIG_MTK_COMBO enabled")
+
+    def test_enable_chip_config_rejected(self):
+        self.mutate(FRAG, "# CONFIG_MTK_COMBO_CHIP_CONSYS_6899 is not set",
+                    "CONFIG_MTK_COMBO_CHIP_CONSYS_6899=y")
+        self.assert_rejected("CONFIG_MTK_COMBO_CHIP_CONSYS_6899 enabled")
+
+    def test_enable_bt_in_defconfig_rejected(self):
+        self.mutate(DEFCONFIG, "# CONFIG_BT is not set", "CONFIG_BT=m")
+        self.assert_rejected("CONFIG_BT enabled")
+
+    def test_enable_cfg80211_rejected(self):
+        self.mutate(DEFCONFIG, "# CONFIG_CFG80211 is not set",
+                    "CONFIG_CFG80211=y")
+        self.assert_rejected("CONFIG_CFG80211 enabled")
+
+    def test_enable_skeleton_driver_rejected(self):
+        self.mutate(FRAG_DRV, "# CONFIG_MTK_CONNSYS_MT6899 is not set",
+                    "CONFIG_MTK_CONNSYS_MT6899=y")
+        self.assert_rejected("CONFIG_MTK_CONNSYS_MT6899 enabled")
+
+    def test_unpin_wlan_vendor_rejected(self):
+        self.mutate(DEFCONFIG,
+                    "# CONFIG_WLAN_VENDOR_MEDIATEK is not set\n", "")
+        self.assert_rejected("CONFIG_WLAN_VENDOR_MEDIATEK not pinned off")
+
+    def test_flip_with_only_power_domains_still_rejected(self):
+        self.mutate(DTSI, 'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\tstatus = "disabled";',
+                    'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\tstatus = "okay";')
+        self.mutate(DTSI, "\temi-addr = <0>;",
+                    "\tpower-domains = <&scpsys 1>;\n\temi-addr = <0>;")
+        r = self.run_checker()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("firmware-name", r.stdout)
+        self.assertIn("clocks on consys", r.stdout)
+        self.assertNotIn("power-domains (scpsys CONN) on consys;",
+                         r.stdout.split("missing:")[1])
+
+    def test_flip_with_all_providers_passes_gate(self):
+        # Synthetic complete provider set: the gate is about missing
+        # providers/firmware, not a permanent ban.  Still NAO-FLASHABLE
+        # in reality -- HW=0, nothing here was measured on hardware.
+        self.mutate(DTSI, 'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\tstatus = "disabled";',
+                    'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\tstatus = "okay";')
+        self.mutate(DTSI, "\temi-addr = <0>;",
+                    "\tpower-domains = <&scpsys 1>;\n"
+                    "\tclocks = <&topckgen 1>;\n"
+                    "\tresets = <&infracfg 1>;\n"
+                    '\tfirmware-name = "mt6899/connsys.bin";\n'
+                    "\tmemory-region = <&consys_emi>;\n"
+                    "\temi-addr = <0>;")
+        self.mutate(DTSI, "connfem: connfem {\n\tcompatible",
+                    "connfem: connfem {\n\tpinctrl-0 = <&antsel>;\n"
+                    "\tcompatible")
+        self.mutate(SCPSYS, 'status = "disabled";', 'status = "okay";')
+        self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
+        r = self.run_checker()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    # -- data invariants -------------------------------------------------
+    def test_drop_reg_window_rejected(self):
+        self.mutate(DTSI, "\t      <0 0x1803e000 0 0x34>;\t"
+                    "/* 24. ccif bgf2ap swirq */",
+                    "\t      <0 0x1803c000 0 0x34>;")
+        self.assert_rejected("reg windows")
+
+    def test_overlap_reg_window_rejected(self):
+        self.mutate(DTSI, "<0 0x18012000 0 0x98>", "<0 0x18011000 0 0x98>")
+        self.assert_rejected("overlap")
+
+    def test_emi_sum_break_rejected(self):
+        self.mutate(DTSI, "rw-emi-size = <0x480000>;",
+                    "rw-emi-size = <0x470000>;")
+        self.assert_rejected("EMI")
+
+    def test_emi_ro_part_break_rejected(self):
+        self.mutate(DTSI, "ro-gps-emi-size = <0x0a0000>;",
+                    "ro-gps-emi-size = <0x0b0000>;")
+        self.assert_rejected("ro parts")
+
+    def test_duplicate_irq_rejected(self):
+        self.mutate(DTSI, "GIC_SPI 441", "GIC_SPI 437")
+        self.assert_rejected("IRQ")
+
+    def test_fem_id_drift_rejected(self):
+        self.mutate(DTSI, "vid = <5>;", "vid = <6>;")
+        self.assert_rejected("FEM")
+
+    def test_probe_refusal_removed_rejected(self):
+        self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
+        self.assert_rejected("-EOPNOTSUPP")
+
+    def test_banned_call_rejected(self):
+        self.mutate(C_SRC, "return -EOPNOTSUPP;",
+                    "request_firmware(NULL, NULL, NULL);\n"
+                    "\treturn -EOPNOTSUPP;")
+        self.assert_rejected("request_firmware")
+
+    def test_missing_file_rejected(self):
+        (self.tmp / DTSI).unlink()
+        self.assert_rejected("missing file")
+
+    # -- probe hardening pinned in source --------------------------------
+    def test_probe_validates_full_emi_and_extra_reg(self):
+        c = (ROOT / C_SRC).read_text()
+        for prop in ("emi-size", "ro-bt-emi-size", "ro-gps-emi-size",
+                     "ro-wifi-emi-size", "ro-emi-size", "rw-emi-size",
+                     "emi-alignment", "emi-max-addr", "ppb-emi-offset",
+                     "emi-addr"):
+            self.assertIn(f'"{prop}"', c, prop)
+        self.assertIn("IORESOURCE_MEM, data->num_regs", c)
+
+
+if __name__ == "__main__":
+    unittest.main()

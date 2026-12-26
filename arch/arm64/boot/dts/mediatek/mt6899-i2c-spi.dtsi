@@ -21,12 +21,30 @@
  *    scl/sda-gpio-id and fifo-use-polling not ported (no upstream
  *    binding).  Only the four buses the vendor board DTS uses
  *    (i2c0/5/6/10) are described; the rest do not exist yet.
- *  - SPI: spi1 = touch, spi3 = fingerprint on vendor DT.  Clocks,
- *    pinctrl and vendor reset-bit are not modelled upstream and
- *    spi-mt65xx has no proven mt6899 compat data in 7.3, so no
- *    clocks/pinctrl references are invented here.
+ *  - SPI: spi1 = touch (goodix_touch child, added by
+ *    mt6899-touch-goodix.dtsi via &spi1 -- this file is the ONLY
+ *    definition of spi@11011800; do not redefine the bus there).
+ *    spi3 carries the disabled eSE child from mt6899-nfc.dtsi;
+ *    its owner is contested (eSE vs fingerprint claims in older
+ *    lanes) and fingerprint proper is spi2 (mt6899-fingerprint
+ *    .dtsi), also disabled -- never label spi3 as fingerprint.
+ *    The nfc fragment is included (via mt6899.dtsi) before this
+ *    file, so it cannot reopen &spi3 yet; its spi@11013800 merge
+ *    node carries only status="disabled" plus the eSE child and
+ *    must not redeclare compatible/reg/interrupts, so include
+ *    order cannot silently drop the pericfg reg range modelled
+ *    once in the spi3 node below.  Clocks and pinctrl
+ *    are not modelled upstream and spi-mt65xx has no proven
+ *    mt6899 compat data in 7.3, so no clocks/pinctrl references
+ *    are invented here; vendor pad-select/reset-bit/tickdly and
+ *    the pericfg reg range are kept as measured facts only.
  * Do not flip any node to "okay" without its clock/pinctrl
  * providers ported, a deivihome build proof and Deivison's OK.
+ * I2C nodes reference clocks but have no pinctrl and their
+ * imp_iic_wrap providers above are themselves disabled; SPI
+ * nodes have neither clocks nor pinctrl.  The checker
+ * scripts/check_rodin_i2c_spi_disabled.py fails closed on any
+ * flip in that state.
  */
 
 / {
@@ -116,11 +134,22 @@
 			status = "disabled";
 		};
 
-		/* Vendor: spi1 touch (IRQ 753), spi3 fingerprint (755). */
+		/*
+		 * Vendor: spi1 touch (IRQ 753, mt6899.dts:15057, pad/
+		 * reset/tickdly/clock-source from the touch lane audit),
+		 * spi3 eSE/contested (IRQ 755).  Single labelled definition of
+		 * each bus; children attach via &spi1 / the child-only
+		 * nfc merge node for spi3 (see header).
+		 */
 		spi1: spi@11011800 {
 			compatible = "mediatek,mt6899-spi";
-			reg = <0 0x11011800 0 0x100>;
+			mediatek,pad-select = <0>;
+			mediatek,reset-bit = <17>;
+			mediatek,tickdly = <20>, <0>;
+			reg = <0 0x11011800 0 0x100>,
+			      <0 0x11036000 0 0x10>;
 			interrupts = <0 753 4>; /* GIC_SPI 753 LEVEL_HIGH */
+			clock-source-type = "univpll";
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";
@@ -128,7 +157,8 @@
 
 		spi3: spi@11013800 {
 			compatible = "mediatek,mt6899-spi";
-			reg = <0 0x11013800 0 0x100>;
+			reg = <0 0x11013800 0 0x100>,
+			      <0 0x11036000 0 0x10>;
 			interrupts = <0 755 4>; /* GIC_SPI 755 LEVEL_HIGH */
 			#address-cells = <1>;
 			#size-cells = <0>;

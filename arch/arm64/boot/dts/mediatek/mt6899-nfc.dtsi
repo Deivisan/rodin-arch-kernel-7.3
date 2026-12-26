@@ -37,6 +37,13 @@
  *  - eSE (nxp,p61) stays disabled permanently in this lane: it is
  *    a secure element, never a bring-up target.
  *
+ * GPIO143/144 owner UNDECIDED: i2c3-pins describes SCL3/SDA3
+ * (this NFC bus) while vendor rodin.dts muxes GPIO143/144/145 as
+ * pcie0 PERSTN/CLKREQN (mt6899-pcie.dtsi).  Neither claim is
+ * proven on this board; both sides stay disabled and no pinctrl
+ * consumer exists until the owner is measured -- do not invent
+ * an owner to enable either side.
+ *
  * The i2c3/spi3 bus nodes below are the minimal disabled carriers
  * for the NFC children, with vendor reg/IRQ only.  When the
  * i2c/spi lane lands its full bus description, it replaces these
@@ -59,20 +66,21 @@ i2c3: i2c@11f00000 {
 	nfc_nxp: nxp@28 {
 		compatible = "qcom,nq-nci";
 		reg = <0x28>;
-		interrupt-names = "nfc_irq";
 		status = "disabled";
 	};
 };
 
-/* Vendor spi3@11013800 (renamed spi@ for dtc): mt6899-spi, SPI 755. */
-/* label spi3 already defined by mt6899-i2c-spi.dtsi; node merges */
+/*
+ * spi3 (spi@11013800, GIC_SPI 755) is defined exactly once, in
+ * mt6899-i2c-spi.dtsi; this fragment only merges the disabled eSE
+ * child into it.  Do not redeclare compatible/reg/interrupts
+ * here: a second definition silently overwrites the first at
+ * dtc merge time (the vendor 0x11036000 second range was being
+ * dropped that way; it is modelled once, in the spi3 definition
+ * in mt6899-i2c-spi.dtsi).  spi3 is the eSE bus, never
+ * fingerprint (spi2).
+ */
 spi@11013800 {
-	compatible = "mediatek,mt6899-spi";
-	reg = <0 0x11013800 0 0x100>,
-	      <0 0x11036000 0 0x10>;
-	interrupts = <GIC_SPI 755 IRQ_TYPE_LEVEL_HIGH>;
-	#address-cells = <1>;
-	#size-cells = <0>;
 	status = "disabled";
 
 	/*

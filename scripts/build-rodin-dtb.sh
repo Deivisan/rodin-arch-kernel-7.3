@@ -13,6 +13,14 @@ outdir=${1:-"$root/out"}
 dtc=${DTC:-dtc}
 cpp=${CPP:-cpp}
 
+# Fingerprint guard first: xiaomi/goodix/spi2 disabled, no duplicate,
+# no enroll/TEE wiring (fail closed before compiling anything).
+python3 "$root/scripts/check_fingerprint_disabled.py" \
+	"$dtsdir/mt6899-rodin.dts"
+# Audio AFE fail-closed at source level too: zero dai-link/DL0/
+# FS19xx/IPIC/playback and all 6 nodes disabled (SoC + board).
+python3 "$root/scripts/check-rodin-audio-afe-disabled.py" --root "$root"
+
 mkdir -p "$outdir"
 pre="$outdir/mt6899-rodin.pre.dts"
 dtb="$outdir/mt6899-rodin.dtb"
@@ -36,6 +44,14 @@ if command -v fdtget >/dev/null 2>&1; then
 		echo "$path status=$st"
 		[ "$st" = "okay" ] && okay=$((okay + 1))
 	done
+	# Fingerprint: exactly "disabled", not merely "not okay"
+	# (status = "ok" would enable it without bumping the count).
+	for path in /odm/xiaomi-fingerprint@0 /fingerprint \
+		/soc/spi2@11012800; do
+		st=$(fdtget "$dtb" "$path" status)
+		echo "$path status=$st"
+		[ "$st" = "disabled" ] || { echo "FAIL: $path not disabled" >&2; exit 1; }
+	done
 	# Reserved memory: the four vendor dynamic pools must stay
 	# disabled (they allocate nothing while disabled) and no
 	# LK-owned region (scp_share/ATF/TEE/framebuffer) may be
@@ -55,6 +71,7 @@ if command -v fdtget >/dev/null 2>&1; then
 	if fdtget "$dtb" /soc/spmi@1cc04000/second-pmic@5/regulators/vusb regulator-always-on >/dev/null 2>&1; then echo "FAIL: regulator-always-on present" >&2; exit 1; fi
 	echo "verify OK: exactly 1 okay node (uart0), rest disabled"
 	"$root/scripts/check-rodin-pinmux-disabled.sh" "$dtb"
+	"$root/scripts/check-rodin-audio-afe-disabled.sh" "$dtb"
 else
 	echo "FAIL: fdtget not found; status check is mandatory (fail-closed)" >&2; exit 1
 fi
