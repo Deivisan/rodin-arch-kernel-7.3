@@ -27,6 +27,13 @@
  * placeholder the bootloader patches with the real size (12 GiB on
  * this unit).  Kept verbatim so nobody mistakes it for a measured
  * map; a real boot must take the bootloader-patched node.
+ *
+ * Reserved memory: only the regions the vendor DTS itself declares
+ * are described below.  Regions the LK injects into the live DT at
+ * boot (SCP share, ATF/TEE, framebuffer) are deliberately NOT
+ * described here -- duplicating an LK-owned reservation with a
+ * guessed reg would double-reserve or, worse, reserve the wrong
+ * range.  See the reserved-memory node for the full rule.
  */
 
 /dts-v1/;
@@ -54,6 +61,85 @@
 	memory@40000000 {
 		device_type = "memory";
 		reg = <0 0x40000000 0 0x40000000>;
+	};
+
+	/*
+	 * Reserved memory -- vendor mt6899.dts:1358-1407 only.
+	 *
+	 * The vendor node (marked "TODO: add reserved memory node
+	 * here") has four dynamic size/alloc-ranges children and no
+	 * fixed reg.  All four are copied verbatim but disabled:
+	 *  - mkp would allocate at 0x40000000, the kernel load
+	 *    address, with no mkp driver ported to 7.3;
+	 *  - both dpmaif pools belong to the modem (CCCI), which
+	 *    has no driver and must stay off until HS1 is proven;
+	 *  - ssmr is a 256 MiB reusable CMA pool with no consumer
+	 *    described yet; enabling it would silently shrink
+	 *    usable RAM on a NAO-FLASHABLE bring-up DT.
+	 * A disabled reserved-memory child is skipped by the early
+	 * DT scan, so none of these allocate anything.
+	 *
+	 * NOT described, on purpose (no duplicating the LK): the
+	 * SCP share (mediatek,reserve-memory-scp_share), ATF/TEE
+	 * and the LK framebuffer (atag,videolfb) exist only in the
+	 * live DT the LK builds and patches at boot, together with
+	 * the real memory banks.  They have no reg in the vendor
+	 * DTS, so any address written here would be invented and
+	 * would collide with the LK-injected node.  Extract them
+	 * from an authorised live DT before describing any of
+	 * them; until then the LK copy is the only copy.
+	 */
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		mkp_mem: mkp-kernel-code-protection-memory {
+			compatible = "mkp-kernel-protection";
+			size = <0x0 0x10000>;
+			alloc-ranges = <0x0 0x40000000 0x0 0x10000>;
+			status = "disabled";
+		};
+
+		dpmaif_resv_cache_mem: ccci-dpmaif-cache-memory {
+			compatible = "mediatek,dpmaif-resv-cache-mem";
+			size = <0x0 0x00190000>;
+			alignment = <0x0 0x10000>;
+			alloc-ranges = <0x0 0x40000000 0x0 0xf0000000>;
+			status = "disabled";
+		};
+
+		dpmaif_resv_nocache_mem: ccci-dpmaif-nocache-memory {
+			compatible = "mediatek,dpmaif-resv-nocache-mem";
+			no-map;
+			size = <0x0 0x0050000>;
+			alignment = <0x0 0x10000>;
+			alloc-ranges = <0x0 0x40000000 0x0 0xf0000000>;
+			status = "disabled";
+		};
+
+		ssmr_cma_mem: ssmr-reserved-cma-memory {
+			compatible = "shared-dma-pool";
+			reusable;
+			size = <0x0 0x10000000>;
+			alignment = <0x0 0x1000000>;
+			status = "disabled";
+		};
+
+		/*
+		 * The one fixed vendor reservation (mt6899.dts:
+		 * 1393-1407): Xiaomi bootmonitor_pmsg/mtdoops_pmsg
+		 * share 0x6ec00000/0x410000.  Reserved no-map with
+		 * no compatible, protecting the area without
+		 * claiming an unmeasured ramoops layout.  If an
+		 * authorised live DT shows the LK injecting an
+		 * equivalent pmsg/ramoops node at this address,
+		 * drop this static node instead of duplicating it.
+		 */
+		pmsg@6ec00000 {
+			reg = <0x0 0x6ec00000 0x0 0x410000>;
+			no-map;
+		};
 	};
 };
 
