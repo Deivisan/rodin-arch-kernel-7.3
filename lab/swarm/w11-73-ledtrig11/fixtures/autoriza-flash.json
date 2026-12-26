@@ -1,0 +1,10 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "gates",
+      "authorizes_flash"
+    ],
+    "valor": true
+  }
+}

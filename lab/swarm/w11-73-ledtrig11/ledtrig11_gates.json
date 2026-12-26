@@ -1,0 +1,128 @@
+{
+  "lane": "w11-73-ledtrig11",
+  "kernel": "7.3",
+  "dispositivo": "rodin/MT6899",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_LEDTRIG11_HW",
+  "authorizes_load": false,
+  "authorizes_flash": false,
+  "authorizes_led_write": false,
+  "authorizes_sysfs_write": false,
+  "authorizes_trigger_write": false,
+  "flashable": false,
+  "prova_hw": 0,
+  "gates": [
+    {
+      "id": "presenca-kconfig-trigger",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "CONFIG_LEDS_TRIGGER_* presentes no 7.3 rodin: nao inventariados"
+    },
+    {
+      "id": "canal-led-73",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "canal LED/controller no 7.3 desconhecido (w1); trigger sem canal nao liga"
+    },
+    {
+      "id": "default-trigger-dt",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "linux,default-trigger no DT 7.3 ausente/desconhecido"
+    },
+    {
+      "id": "escrita-sysfs-trigger",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "permissao/semantica de escrita em trigger nao provada; nao escrever"
+    },
+    {
+      "id": "escala-brilho-ref66",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "6000/16383 so referencia 6.6; max/brightness 7.3 null"
+    },
+    {
+      "id": "timer-limites",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "delay_on/off min/max e resolucao desconhecidos"
+    },
+    {
+      "id": "pattern-tuplas",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "formato/limite de tuplas e repeat desconhecidos no canal real"
+    },
+    {
+      "id": "heartbeat-semantica",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "invert/load thresholds nao provados"
+    },
+    {
+      "id": "netdev-modo",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "device_name/mode link/tx/rx sem netdev provado"
+    },
+    {
+      "id": "energia-charging-full",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "power_supply fonte charging/full nao provada nesta lane"
+    },
+    {
+      "id": "torch-flash-exclusao",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "trigger generico nunca dirige torch/flash/strobe"
+    },
+    {
+      "id": "backlight-fronteira-disp",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "backlight e fronteira disp, nao trigger LED desta lane"
+    },
+    {
+      "id": "suspend-resume-restore",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "restauracao de trigger/brightness apos suspend desconhecida"
+    },
+    {
+      "id": "panic-oops",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "comportamento em panic sem prova; contexto atomico"
+    },
+    {
+      "id": "remocao-cleanup",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "unbind/remove limpa timer/pattern sem leak: nao provado"
+    },
+    {
+      "id": "multicolor-canal",
+      "estado": "nao_provado_73",
+      "evidencia": "ausente",
+      "fecha_gate": false,
+      "detalhe": "canal multicolor/RGB e intensidade por cor desconhecidos"
+    }
+  ]
+}

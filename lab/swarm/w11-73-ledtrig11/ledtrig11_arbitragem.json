@@ -1,0 +1,174 @@
+{
+  "lane": "w11-73-ledtrig11",
+  "kernel": "7.3",
+  "dispositivo": "rodin/MT6899",
+  "rotulo": "NAO-FLASHABLE",
+  "veredito": "NO_GO_LEDTRIG11_HW",
+  "authorizes_load": false,
+  "authorizes_flash": false,
+  "authorizes_led_write": false,
+  "authorizes_sysfs_write": false,
+  "authorizes_trigger_write": false,
+  "flashable": false,
+  "prova_hw": 0,
+  "prioridades": [
+    {
+      "nome": "panic",
+      "prioridade": 100,
+      "exclusivo_com": [
+        "timer",
+        "pattern",
+        "heartbeat"
+      ],
+      "provado_73": false
+    },
+    {
+      "nome": "charging",
+      "prioridade": 80,
+      "exclusivo_com": [
+        "full"
+      ],
+      "provado_73": false
+    },
+    {
+      "nome": "full",
+      "prioridade": 79,
+      "exclusivo_com": [
+        "charging"
+      ],
+      "provado_73": false
+    },
+    {
+      "nome": "rfkill-any",
+      "prioridade": 70,
+      "exclusivo_com": [],
+      "provado_73": false
+    },
+    {
+      "nome": "transient",
+      "prioridade": 60,
+      "exclusivo_com": [
+        "pattern",
+        "timer"
+      ],
+      "provado_73": false
+    },
+    {
+      "nome": "pattern",
+      "prioridade": 55,
+      "exclusivo_com": [
+        "timer",
+        "transient"
+      ],
+      "provado_73": false
+    },
+    {
+      "nome": "timer",
+      "prioridade": 50,
+      "exclusivo_com": [
+        "pattern",
+        "transient"
+      ],
+      "provado_73": false
+    },
+    {
+      "nome": "heartbeat",
+      "prioridade": 40,
+      "exclusivo_com": [],
+      "provado_73": false
+    },
+    {
+      "nome": "netdev",
+      "prioridade": 35,
+      "exclusivo_com": [],
+      "provado_73": false
+    },
+    {
+      "nome": "disk-activity",
+      "prioridade": 30,
+      "exclusivo_com": [],
+      "provado_73": false
+    },
+    {
+      "nome": "cpu",
+      "prioridade": 25,
+      "exclusivo_com": [],
+      "provado_73": false
+    },
+    {
+      "nome": "gpio",
+      "prioridade": 20,
+      "exclusivo_com": [],
+      "provado_73": false
+    },
+    {
+      "nome": "default-on",
+      "prioridade": 10,
+      "exclusivo_com": [],
+      "provado_73": false
+    },
+    {
+      "nome": "none",
+      "prioridade": 0,
+      "exclusivo_com": [],
+      "provado_73": false
+    }
+  ],
+  "estados": [
+    "unbound",
+    "bound_inactive",
+    "active",
+    "suspended",
+    "removed"
+  ],
+  "transicoes": [
+    [
+      "unbound",
+      "bound_inactive"
+    ],
+    [
+      "bound_inactive",
+      "active"
+    ],
+    [
+      "bound_inactive",
+      "unbound"
+    ],
+    [
+      "bound_inactive",
+      "removed"
+    ],
+    [
+      "active",
+      "bound_inactive"
+    ],
+    [
+      "active",
+      "suspended"
+    ],
+    [
+      "active",
+      "removed"
+    ],
+    [
+      "suspended",
+      "active"
+    ],
+    [
+      "suspended",
+      "bound_inactive"
+    ],
+    [
+      "suspended",
+      "removed"
+    ]
+  ],
+  "regras": {
+    "um_trigger_por_led": true,
+    "troca_limpa_estado_anterior": "desenho_nao_provado_73",
+    "brightness_apos_troca_73": null,
+    "suspend_restaura_73": "desconhecido",
+    "torch_flash_fora_do_desenho": true,
+    "backlight_dono": "fronteira_disp_desconhecido_73"
+  }
+}

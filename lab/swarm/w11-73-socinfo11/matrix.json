@@ -1,0 +1,72 @@
+{
+ "lane": "w11-73-socinfo11",
+ "flashable": false,
+ "authorizes": false,
+ "hw": 0,
+ "rows": [
+  {
+   "name": "family",
+   "class": "coarse_public",
+   "present": false,
+   "value": null,
+   "mode": 292,
+   "gate": "fonte_family_machine_provada"
+  },
+  {
+   "name": "machine",
+   "class": "coarse_public",
+   "present": false,
+   "value": null,
+   "mode": 292,
+   "gate": "fonte_family_machine_provada"
+  },
+  {
+   "name": "revision",
+   "class": "coarse_but_unproven",
+   "present": false,
+   "value": null,
+   "mode": 292,
+   "gate": "fonte_revision_stepping_provada"
+  },
+  {
+   "name": "soc_id",
+   "class": "coarse_but_unproven",
+   "present": false,
+   "value": null,
+   "mode": 292,
+   "gate": "fonte_soc_id_mapping_provada"
+  },
+  {
+   "name": "type",
+   "class": "coarse_public",
+   "present": false,
+   "value": null,
+   "mode": 292,
+   "gate": "abi_soc0_upstream_conferida"
+  },
+  {
+   "name": "serial_number",
+   "class": "unique_identifier_forbidden",
+   "present": false,
+   "value": null,
+   "mode": null,
+   "gate": "revisao_privacidade_aprovada"
+  },
+  {
+   "name": "imei",
+   "class": "unique_identifier_forbidden",
+   "present": false,
+   "value": null,
+   "mode": null,
+   "gate": "revisao_privacidade_aprovada"
+  },
+  {
+   "name": "chip_uid",
+   "class": "unique_identifier_forbidden",
+   "present": false,
+   "value": null,
+   "mode": null,
+   "gate": "revisao_privacidade_aprovada"
+  }
+ ]
+}

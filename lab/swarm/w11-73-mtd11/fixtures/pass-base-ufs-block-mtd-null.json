@@ -1,0 +1,79 @@
+{
+  "schema": "w11-73-mtd11/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "nao_flashable": true,
+  "flashable": false,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_write": false,
+  "authorizes_erase": false,
+  "hw_evidence": 0,
+  "synthetic": true,
+  "source": "synthetic_fixture",
+  "storage": {
+    "primary_kind": "ufs_block",
+    "host_driver": "ufshcd-mediatek",
+    "block_class": "scsi_block",
+    "mtd_presence": null,
+    "ubi_presence": null,
+    "mtdblock_presence": null,
+    "mtd_device_count": 0,
+    "mtd_partition_count": 0
+  },
+  "config": {
+    "CONFIG_SCSI_UFS_MEDIATEK": "y",
+    "CONFIG_MTD": null,
+    "CONFIG_MTD_BLOCK": null,
+    "CONFIG_MTD_UBI": null
+  },
+  "counters": {
+    "erase_ops": 0,
+    "write_ops": 0,
+    "discard_ops": 0,
+    "format_ops": 0
+  },
+  "operations": [
+    {
+      "op": "classify_storage",
+      "target_kind": "ufs_block",
+      "mode": "ro"
+    },
+    {
+      "op": "stat_metadata",
+      "target_kind": "ufs_block",
+      "mode": "ro"
+    }
+  ],
+  "partitions": [
+    {
+      "name": "boot",
+      "kind": "ufs_block_partition"
+    },
+    {
+      "name": "init_boot",
+      "kind": "ufs_block_partition"
+    },
+    {
+      "name": "vendor_boot",
+      "kind": "ufs_block_partition"
+    },
+    {
+      "name": "dtbo",
+      "kind": "ufs_block_partition"
+    },
+    {
+      "name": "vbmeta",
+      "kind": "ufs_block_partition"
+    },
+    {
+      "name": "super",
+      "kind": "ufs_block_partition"
+    },
+    {
+      "name": "userdata",
+      "kind": "ufs_block_partition"
+    }
+  ]
+}

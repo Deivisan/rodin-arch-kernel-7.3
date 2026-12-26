@@ -1,0 +1,10 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "kernel"
+    ],
+    "valor": "6.6"
+  }
+}

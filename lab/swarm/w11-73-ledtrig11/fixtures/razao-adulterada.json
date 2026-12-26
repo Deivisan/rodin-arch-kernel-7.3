@@ -1,0 +1,11 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "referencia_escala_66",
+      "razao"
+    ],
+    "valor": 0.5
+  }
+}

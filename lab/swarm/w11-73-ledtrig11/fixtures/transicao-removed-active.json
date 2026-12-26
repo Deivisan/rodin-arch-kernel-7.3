@@ -1,0 +1,55 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "arbitragem",
+      "transicoes"
+    ],
+    "valor": [
+      [
+        "unbound",
+        "bound_inactive"
+      ],
+      [
+        "bound_inactive",
+        "active"
+      ],
+      [
+        "bound_inactive",
+        "unbound"
+      ],
+      [
+        "bound_inactive",
+        "removed"
+      ],
+      [
+        "active",
+        "bound_inactive"
+      ],
+      [
+        "active",
+        "suspended"
+      ],
+      [
+        "active",
+        "removed"
+      ],
+      [
+        "suspended",
+        "active"
+      ],
+      [
+        "suspended",
+        "bound_inactive"
+      ],
+      [
+        "suspended",
+        "removed"
+      ],
+      [
+        "removed",
+        "active"
+      ]
+    ]
+  }
+}

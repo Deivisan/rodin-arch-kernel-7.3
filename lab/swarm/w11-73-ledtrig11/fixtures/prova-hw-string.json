@@ -1,0 +1,10 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "prova_hw"
+    ],
+    "valor": "0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "referencia_escala_66",
+      "max_brightness_73"
+    ],
+    "valor": 16383
+  }
+}

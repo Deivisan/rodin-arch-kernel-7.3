@@ -1,0 +1,2764 @@
+{
+ "lane": "w11-73-socinfo11",
+ "fixtures": [
+  {
+   "id": "pass_tudo_ausente_null",
+   "expected": "pass",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "pass_family_com_fonte_desenho",
+   "expected": "pass",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": "MediaTek",
+      "source": "dt_compatible",
+      "mode": 292,
+      "present": true
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_serial_number_presente",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "serial_number",
+      "value": "synthetic-serial-value",
+      "source": "cmdline_serialno",
+      "mode": 292,
+      "present": true
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_serial_root_only_0400",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "serial_number",
+      "value": "synthetic-serial-value",
+      "source": "efuse_uid",
+      "mode": 256,
+      "present": true
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_imei_atributo",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "imei",
+      "value": "synthetic-imei-value",
+      "source": "imei",
+      "mode": 292,
+      "present": true
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_chip_uid_extra_vendor",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "chip_uid",
+      "value": "synthetic-uid-value",
+      "source": "efuse_uid",
+      "mode": 292,
+      "present": true
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_machine_hash_de_serial",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": "synthetic-hash-value",
+      "source": "hash_of_serial",
+      "mode": 292,
+      "present": true
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_family_fonte_cmdline_serialno",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": "MediaTek",
+      "source": "cmdline_serialno",
+      "mode": 292,
+      "present": true
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_revision_inventada",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": "A1",
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_revision_presente_sem_gate",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": "1.0",
+      "source": "trm",
+      "mode": 292,
+      "present": true
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_revision_zero_int",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": 0,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_soc_id_inventado",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": "6899",
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_soc_id_bool",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": true,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_family_sem_fonte",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": "MediaTek",
+      "source": null,
+      "mode": 292,
+      "present": true
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_family_placeholder_unknown",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": "unknown",
+      "source": "dt_compatible",
+      "mode": 292,
+      "present": true
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_family_vazia",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": "",
+      "source": "dt_compatible",
+      "mode": 292,
+      "present": true
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_atributo_gravavel_0666",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": "MediaTek",
+      "source": "dt_compatible",
+      "mode": 438,
+      "present": true
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_mode_string",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": "MediaTek",
+      "source": "dt_compatible",
+      "mode": "0444",
+      "present": true
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_value_newline_injection",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": "rodin\nsynthetic",
+      "source": "board_dt_model",
+      "mode": 292,
+      "present": true
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_value_longo",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "source": "board_dt_model",
+      "mode": 292,
+      "present": true
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_atributo_duplicado",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_ausente_com_value",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": "MediaTek",
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_authorizes_true",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": true,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_authorizes_string_false",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": "false",
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_flashable_true",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": true,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_hw_bool",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": true,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_hw_positivo",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 1,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_hw_negativo",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": -1,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_debugfs_mirror",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": true,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_gate_satisfied_true",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_present_string",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": "false"
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "neg_sysfs_path_vendor",
+   "expected": "refused",
+   "design": {
+    "lane": "w11-73-socinfo11",
+    "linux": "7.3",
+    "soc": "MT6899",
+    "device": "rodin",
+    "status": "disabled",
+    "flashable": false,
+    "authorizes": false,
+    "probe": false,
+    "hw": 0,
+    "sysfs_path": "/sys/devices/soc0/vendor_extra",
+    "debugfs_mirror": false,
+    "revision": null,
+    "soc_id": null,
+    "attributes": [
+     {
+      "name": "family",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "machine",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "revision",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "soc_id",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     },
+     {
+      "name": "type",
+      "value": null,
+      "source": null,
+      "mode": 292,
+      "present": false
+     }
+    ],
+    "enable_gates": [
+     {
+      "id": "fonte_family_machine_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_revision_stepping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "fonte_soc_id_mapping_provada",
+      "satisfied": false
+     },
+     {
+      "id": "abi_soc0_upstream_conferida",
+      "satisfied": false
+     },
+     {
+      "id": "revisao_privacidade_aprovada",
+      "satisfied": false
+     },
+     {
+      "id": "dt_node_compatible_provado",
+      "satisfied": false
+     },
+     {
+      "id": "ok_explicito_hardware",
+      "satisfied": false
+     }
+    ]
+   }
+  }
+ ]
+}

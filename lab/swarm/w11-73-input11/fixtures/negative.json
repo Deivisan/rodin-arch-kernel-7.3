@@ -1,0 +1,331 @@
+[
+  {
+    "id": "flashable_true",
+    "patch": {
+      "flashable": true
+    }
+  },
+  {
+    "id": "hw_evidence_1",
+    "patch": {
+      "hw_evidence": 1
+    }
+  },
+  {
+    "id": "hw_evidence_bool",
+    "patch": {
+      "hw_evidence": false
+    }
+  },
+  {
+    "id": "authorizes_string",
+    "patch": {
+      "authorizes": "false"
+    }
+  },
+  {
+    "id": "status_enabled",
+    "patch": {
+      "status": "enabled"
+    }
+  },
+  {
+    "id": "node_asserted",
+    "patch": {
+      "node": "/dev/input/event3"
+    }
+  },
+  {
+    "id": "advertised_caps",
+    "patch": {
+      "advertised": [
+        "EV_ABS",
+        "EV_KEY"
+      ]
+    }
+  },
+  {
+    "id": "identity_chip_asserted",
+    "patch": {
+      "identity.chip": "GT9999"
+    }
+  },
+  {
+    "id": "identity_compatible_asserted",
+    "patch": {
+      "identity.compatible": "goodix,gt9999"
+    }
+  },
+  {
+    "id": "identity_vendor_asserted",
+    "patch": {
+      "identity.vendor": 1
+    }
+  },
+  {
+    "id": "cell_selected",
+    "patch": {
+      "cells.0.selected": "ev_syn_abs_key_candidate"
+    }
+  },
+  {
+    "id": "cell_ev_bits",
+    "patch": {
+      "cells.0.ev_bits": [
+        0,
+        1,
+        3
+      ]
+    }
+  },
+  {
+    "id": "cell_slot_count",
+    "patch": {
+      "cells.1.slot_count": 10
+    }
+  },
+  {
+    "id": "cell_tracking_max",
+    "patch": {
+      "cells.1.tracking_id_max": 65535
+    }
+  },
+  {
+    "id": "cell_abs_max",
+    "patch": {
+      "cells.6.abs_max": 2712
+    }
+  },
+  {
+    "id": "cell_resolution",
+    "patch": {
+      "cells.6.resolution": 10
+    }
+  },
+  {
+    "id": "cell_pressure_max",
+    "patch": {
+      "cells.1.pressure_max": 255
+    }
+  },
+  {
+    "id": "cell_clock_id",
+    "patch": {
+      "cells.8.clock_id": 1
+    }
+  },
+  {
+    "id": "cell_repeat_delay",
+    "patch": {
+      "cells.19.repeat_delay": 250
+    }
+  },
+  {
+    "id": "touch_gains_key_codes",
+    "patch": {
+      "cells.3.applicability": "applicable"
+    }
+  },
+  {
+    "id": "keys_gain_abs_mt",
+    "patch": {
+      "cells.11.applicability": "applicable"
+    }
+  },
+  {
+    "id": "cell_proof_true",
+    "patch": {
+      "cells.0.proof": true
+    }
+  },
+  {
+    "id": "cell_registered_true",
+    "patch": {
+      "cells.0.registered": true
+    }
+  },
+  {
+    "id": "button_asserted_73",
+    "patch": {
+      "buttons_ref66.asserted_73": true
+    }
+  },
+  {
+    "id": "button_scope_73",
+    "patch": {
+      "buttons_ref66.scope": "asserted_7.3"
+    }
+  },
+  {
+    "id": "button_code_swap",
+    "patch": {
+      "buttons_ref66.codes.0.code": 115
+    }
+  },
+  {
+    "id": "button_name_swap",
+    "patch": {
+      "buttons_ref66.codes.2.name": "KEY_VOLUMEUP"
+    }
+  },
+  {
+    "id": "button_gpio_invented",
+    "patch": {
+      "buttons_ref66.gpio": 9
+    }
+  },
+  {
+    "id": "button_debounce_invented",
+    "patch": {
+      "buttons_ref66.debounce_ms": 20
+    }
+  },
+  {
+    "id": "button_wakeup_asserted",
+    "patch": {
+      "buttons_ref66.wakeup_source": true
+    }
+  },
+  {
+    "id": "button_pmic_owner",
+    "patch": {
+      "buttons_ref66.pmic_owner": "mt6363"
+    }
+  },
+  {
+    "id": "storm_135_as_threshold",
+    "patch": {
+      "storm_quarantine.symptom_ref66.is_threshold": true
+    }
+  },
+  {
+    "id": "storm_135_as_expected",
+    "patch": {
+      "storm_quarantine.symptom_ref66.is_expected": true
+    }
+  },
+  {
+    "id": "storm_rate_threshold_135",
+    "patch": {
+      "storm_quarantine.rate_threshold": 135
+    }
+  },
+  {
+    "id": "storm_window_invented",
+    "patch": {
+      "storm_quarantine.window_ms": 1000
+    }
+  },
+  {
+    "id": "storm_cooldown_invented",
+    "patch": {
+      "storm_quarantine.cooldown_ms": 5000
+    }
+  },
+  {
+    "id": "storm_auto_exit",
+    "patch": {
+      "storm_quarantine.auto_exit": true
+    }
+  },
+  {
+    "id": "storm_disable_irq",
+    "patch": {
+      "storm_quarantine.actions.disable_irq": true
+    }
+  },
+  {
+    "id": "storm_mask_irq",
+    "patch": {
+      "storm_quarantine.actions.mask_irq": true
+    }
+  },
+  {
+    "id": "storm_drop_events",
+    "patch": {
+      "storm_quarantine.actions.drop_events": true
+    }
+  },
+  {
+    "id": "storm_synthesize_events",
+    "patch": {
+      "storm_quarantine.actions.synthesize_events": true
+    }
+  },
+  {
+    "id": "storm_unregister_input",
+    "patch": {
+      "storm_quarantine.actions.unregister_input": true
+    }
+  },
+  {
+    "id": "storm_reset_touch",
+    "patch": {
+      "storm_quarantine.actions.reset_touch": true
+    }
+  },
+  {
+    "id": "storm_transition_guard",
+    "patch": {
+      "storm_quarantine.transitions.0.guard": "rate>135"
+    }
+  },
+  {
+    "id": "register_input_action",
+    "patch": {
+      "actions.register_input": true
+    }
+  },
+  {
+    "id": "uinput_create_action",
+    "patch": {
+      "actions.uinput_create": true
+    }
+  },
+  {
+    "id": "inject_event_action",
+    "patch": {
+      "actions.inject_event": true
+    }
+  },
+  {
+    "id": "gate_approved",
+    "patch": {
+      "gates.0.status": "approved"
+    }
+  },
+  {
+    "id": "gate_evidence_invented",
+    "patch": {
+      "gates.0.evidence_ref": "hw-run-1"
+    }
+  },
+  {
+    "id": "summary_tamper",
+    "patch": {
+      "summary.cells": 19
+    }
+  },
+  {
+    "id": "extra_top_key",
+    "patch": {
+      "extra_assertion": true
+    }
+  },
+  {
+    "id": "delete_cell",
+    "patch": {
+      "cells.0": {
+        "__delete__": true
+      }
+    }
+  },
+  {
+    "id": "delete_storm",
+    "patch": {
+      "storm_quarantine": {
+        "__delete__": true
+      }
+    }
+  }
+]

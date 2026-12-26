@@ -1,0 +1,12 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "catalogo",
+      2,
+      "pode_dirigir_torch_flash"
+    ],
+    "valor": true
+  }
+}

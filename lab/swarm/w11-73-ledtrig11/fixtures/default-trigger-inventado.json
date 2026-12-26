@@ -1,0 +1,10 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "default_trigger_73"
+    ],
+    "valor": "default-on"
+  }
+}

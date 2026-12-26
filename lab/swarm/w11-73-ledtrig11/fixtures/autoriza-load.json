@@ -1,0 +1,10 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "authorizes_load"
+    ],
+    "valor": true
+  }
+}

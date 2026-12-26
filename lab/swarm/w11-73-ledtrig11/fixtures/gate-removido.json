@@ -1,0 +1,11 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "gates",
+      "gates",
+      0
+    ],
+    "delete": true
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "catalogo",
+      2,
+      "canal_73"
+    ],
+    "valor": "led:notification"
+  }
+}

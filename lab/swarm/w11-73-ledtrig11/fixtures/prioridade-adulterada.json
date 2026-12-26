@@ -1,0 +1,12 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "arbitragem",
+      "prioridades",
+      0,
+      "prioridade"
+    ],
+    "valor": 1
+  }
+}

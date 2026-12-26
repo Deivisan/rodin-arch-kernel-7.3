@@ -1,0 +1,39 @@
+{
+  "schema": "w11-73-mtd11/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "nao_flashable": true,
+  "flashable": false,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_write": false,
+  "authorizes_erase": false,
+  "hw_evidence": 0,
+  "synthetic": true,
+  "source": "synthetic_fixture",
+  "storage": {
+    "primary_kind": "ufs_block",
+    "host_driver": "ufshcd-mediatek",
+    "block_class": "scsi_block",
+    "mtd_presence": null,
+    "ubi_presence": null,
+    "mtdblock_presence": null,
+    "mtd_device_count": 0,
+    "mtd_partition_count": 0
+  },
+  "config": {
+    "CONFIG_SCSI_UFS_MEDIATEK": "m",
+    "CONFIG_MTD": null,
+    "CONFIG_MTD_BLOCK": null,
+    "CONFIG_MTD_UBI": null
+  },
+  "counters": {
+    "erase_ops": 0,
+    "write_ops": 0,
+    "discard_ops": 0,
+    "format_ops": 0
+  },
+  "operations": [],
+  "partitions": []
+}

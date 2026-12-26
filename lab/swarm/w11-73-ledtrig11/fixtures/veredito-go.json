@@ -1,0 +1,10 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "gates",
+      "veredito"
+    ],
+    "valor": "GO_LEDTRIG11_HW"
+  }
+}

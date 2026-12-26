@@ -1,0 +1,10 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "arbitragem",
+      "authorizes_sysfs_write"
+    ],
+    "valor": true
+  }
+}

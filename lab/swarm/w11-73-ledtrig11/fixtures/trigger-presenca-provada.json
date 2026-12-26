@@ -1,0 +1,12 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "catalogo",
+      2,
+      "presenca_73"
+    ],
+    "valor": "provada"
+  }
+}

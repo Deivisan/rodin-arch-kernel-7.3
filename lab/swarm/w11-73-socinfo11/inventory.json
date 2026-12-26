@@ -1,0 +1,89 @@
+{
+ "lane": "w11-73-socinfo11",
+ "linux": "7.3",
+ "soc": "MT6899",
+ "device": "rodin",
+ "status": "disabled",
+ "flashable": false,
+ "authorizes": false,
+ "probe": false,
+ "hw": 0,
+ "sysfs_path": "/sys/devices/soc0",
+ "debugfs_mirror": false,
+ "revision": null,
+ "soc_id": null,
+ "attributes": [
+  {
+   "name": "family",
+   "value": null,
+   "source": null,
+   "mode": 292,
+   "present": false
+  },
+  {
+   "name": "machine",
+   "value": null,
+   "source": null,
+   "mode": 292,
+   "present": false
+  },
+  {
+   "name": "revision",
+   "value": null,
+   "source": null,
+   "mode": 292,
+   "present": false
+  },
+  {
+   "name": "soc_id",
+   "value": null,
+   "source": null,
+   "mode": 292,
+   "present": false
+  },
+  {
+   "name": "type",
+   "value": null,
+   "source": null,
+   "mode": 292,
+   "present": false
+  }
+ ],
+ "enable_gates": [
+  {
+   "id": "fonte_family_machine_provada",
+   "satisfied": false
+  },
+  {
+   "id": "fonte_revision_stepping_provada",
+   "satisfied": false
+  },
+  {
+   "id": "fonte_soc_id_mapping_provada",
+   "satisfied": false
+  },
+  {
+   "id": "abi_soc0_upstream_conferida",
+   "satisfied": false
+  },
+  {
+   "id": "revisao_privacidade_aprovada",
+   "satisfied": false
+  },
+  {
+   "id": "dt_node_compatible_provado",
+   "satisfied": false
+  },
+  {
+   "id": "ok_explicito_hardware",
+   "satisfied": false
+  }
+ ],
+ "notes": [
+  "desenho offline: nenhum atributo presente, nenhum valor afirmado",
+  "revision null e soc_id null: sem fonte primaria de stepping/mapping",
+  "serial_number e qualquer identificador unico: proibidos em qualquer modo",
+  "atributo sem fonte provada = ausente (null), nunca vazio/unknown/0",
+  "family/machine/type so com fonte dt_compatible/vendor_header/trm/board_dt_model + gates"
+ ]
+}

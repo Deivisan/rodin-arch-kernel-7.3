@@ -1,0 +1,12 @@
+{
+  "esperado": "FAIL",
+  "mutacao": {
+    "path": [
+      "triggers",
+      "catalogo",
+      2,
+      "ativa_73"
+    ],
+    "valor": true
+  }
+}
