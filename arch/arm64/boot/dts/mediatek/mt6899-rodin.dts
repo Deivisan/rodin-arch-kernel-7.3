@@ -65,3 +65,11 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* Crash-log carve-out: described in mt6899.dtsi, owned by the Xiaomi
+ * bootmonitor/mtdoops format in vendor, persistence across reset
+ * unproven on 7.3.  Redundantly disabled at board level so a SoC-side
+ * flip cannot enable ramoops on rodin by accident. */
+&ramoops {
+	status = "disabled";
+};

@@ -297,6 +297,58 @@
 		clock-frequency = <13000000>;
 	};
 
+	/*
+	 * Crash-log region, described but NOT enabled.
+	 *
+	 * Vendor mt6899.dts has no ramoops/pstore node.  What it does
+	 * have, verbatim, is a Xiaomi pmsg carve-out:
+	 *   bootmonitor_pmsg@6ec00000 and mtdoops_pmsg@6EC00000, both
+	 *   reg = <0 0x6ec00000 0 0x410000>, console-size = <0x200000>,
+	 *   pmsg-size = <0x200000>.
+	 * The upstream ramoops layout below reuses exactly that region
+	 * and those two sizes; the remaining 0x10000 of the carve-out
+	 * becomes record-size, so record+console+pmsg == 0x410000 with
+	 * nothing invented and nothing overrunning the vendor region.
+	 *
+	 * Fail-closed, two reasons this stays "disabled":
+	 *  1. Ownership: ramoops and the Xiaomi bootmonitor/mtdoops
+	 *     drivers cannot both own 0x6ec00000 -- their on-RAM formats
+	 *     differ, and whatever the bootloader/Android side expects
+	 *     to read back after a crash is unproven on 7.3.  Enabling
+	 *     ramoops is a decision to retire the Xiaomi format, not a
+	 *     status flip.
+	 *  2. Persistence is unproven: nobody has shown this DRAM
+	 *     window survives the rodin reset path untouched (no
+	 *     scrubbing by bootloader/TEE) on this unit.  A pstore that
+	 *     silently loses or corrupts records is worse than none.
+	 * Flip to "okay" only with CONFIG_PSTORE_RAM built in (see
+	 * arch/arm64/configs/rodin-73-ramoops.config), the ownership
+	 * question answered, and a deliberate crash+reboot cycle --
+	 * which itself needs Deivison's explicit OK -- proving records
+	 * survive.  NAO-FLASHABLE until then.
+	 *
+	 * Note: "no-map" + reserved-memory keeps the allocator out of
+	 * the carve-out even while the ramoops device is disabled;
+	 * that matches the vendor intent for this window.
+	 */
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		ramoops: ramoops@6ec00000 {
+			compatible = "ramoops";
+			reg = <0 0x6ec00000 0 0x410000>;
+			no-map;
+			record-size = <0x10000>;
+			console-size = <0x200000>;
+			ftrace-size = <0>;
+			pmsg-size = <0x200000>;
+			ecc-size = <0>;
+			status = "disabled";
+		};
+	};
+
 	soc {
 		compatible = "simple-bus";
 		#address-cells = <2>;
