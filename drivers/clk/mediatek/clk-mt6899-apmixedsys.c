@@ -28,6 +28,7 @@
 #include <linux/clk-provider.h>
 #include <linux/delay.h>
 #include <linux/io.h>
+#include <linux/iopoll.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
@@ -91,11 +92,27 @@ static int mt6899_pll_is_prepared(struct clk_hw *hw)
 static int mt6899_pll_prepare(struct clk_hw *hw)
 {
 	struct mtk_clk_pll *pll = to_mtk_clk_pll(hw);
+	u32 val;
+	int ret;
 
 	writel(BIT(pll->data->pll_en_bit), pll->base_addr + PLL_EN_SET);
 	usleep_range(20, 40);
 
-	return 0;
+	/*
+	 * Fail-closed: do not report prepared until the same PLL_EN
+	 * bit is_prepared() reads is actually set (poll window mirrors
+	 * the HW-voter done poll below). On timeout withdraw the
+	 * enable request: clk core does not call unprepare() after a
+	 * failed prepare(), so leaving it asserted would be fail-open.
+	 */
+	ret = readl_poll_timeout(pll->base_addr + PLL_EN, val,
+				 val & BIT(pll->data->pll_en_bit),
+				 10, 10000);
+	if (ret)
+		writel(BIT(pll->data->pll_en_bit),
+		       pll->base_addr + PLL_EN_CLR);
+
+	return ret;
 }
 
 static void mt6899_pll_unprepare(struct clk_hw *hw)
@@ -146,10 +163,22 @@ static int mt6899_hwv_pll_prepare(struct clk_hw *hw)
 	if (ret)
 		return ret;
 
-	return regmap_read_poll_timeout(hwv->hwv_regmap, HWV_CG_9_DONE,
-					val,
-					val & BIT(hwv->pll.data->pll_en_bit),
-					10, 10000);
+	ret = regmap_read_poll_timeout(hwv->hwv_regmap, HWV_CG_9_DONE,
+				       val,
+				       val & BIT(hwv->pll.data->pll_en_bit),
+				       10, 10000);
+	if (ret) {
+		/*
+		 * Fail-closed: withdraw the vote on timeout/error.
+		 * clk core does not call unprepare() after a failed
+		 * prepare(), so a leftover SET vote would keep the
+		 * PLL voted on while the framework thinks it is off.
+		 */
+		regmap_write(hwv->hwv_regmap, HWV_CG_9_CLR,
+			     BIT(hwv->pll.data->pll_en_bit));
+	}
+
+	return ret;
 }
 
 static void mt6899_hwv_pll_unprepare(struct clk_hw *hw)
@@ -374,17 +403,23 @@ static int clk_mt6899_apmixed_probe(struct platform_device *pdev)
 		goto free_data;
 	}
 
-	r = mtk_clk_register_plls(&pdev->dev, apmixed_plls,
-				  ARRAY_SIZE(apmixed_plls), data->clk_data);
-	if (r)
-		goto free_clk_data;
-
+	/*
+	 * Resolve the HW voter before registering anything: a deferred
+	 * or broken hw_ccf regmap must defer/fail the whole probe with
+	 * zero clocks registered, not after the plain PLLs are already
+	 * visible in the clk framework by name.
+	 */
 	hwv_regmap = mtk_clk_get_hwv_regmap(pdev->dev.of_node);
 	if (IS_ERR(hwv_regmap)) {
 		r = dev_err_probe(&pdev->dev, PTR_ERR(hwv_regmap),
 				  "cannot find hardware voter regmap\n");
-		goto unregister_plls;
+		goto free_clk_data;
 	}
+
+	r = mtk_clk_register_plls(&pdev->dev, apmixed_plls,
+				  ARRAY_SIZE(apmixed_plls), data->clk_data);
+	if (r)
+		goto free_clk_data;
 	if (hwv_regmap) {
 		r = mt6899_register_hwv_plls(pdev, data, hwv_regmap);
 		if (r)

@@ -17,19 +17,26 @@
  * Both nodes status = "disabled", fail-closed:
  *  - mediatek,gpio is a vendor-only compatible with no upstream
  *    driver; the same 0x10005000 base is also reg[0] ("gpio") of
- *    the pio pinctrl node (swarm/73-real-pinctrl lane, 235 GPIOs,
- *    mediatek,eint = <&eint>). Enabling both would double-claim
- *    the window; the pinctrl node is the upstream-shaped owner,
- *    this gpio node is kept only as vendor record.
- *  - No mt6899 pinctrl/EINT driver exists in 7.3 yet, so nothing
- *    may route an external interrupt through eint; consumers
- *    (touch GPIO9 INT storm included) stay undescribed until
- *    the driver is ported and measured on the deivihome build.
+ *    the pio pinctrl node in mt6899.dtsi (235 GPIOs; vendor
+ *    mediatek,eint = <&eint> is NOT present there yet, and the
+ *    pinctrl driver does not parse it). Enabling both would
+ *    double-claim the window; the pinctrl node is the
+ *    upstream-shaped owner, this gpio node is vendor record.
+ *  - A fail-closed mt6899 pinctrl driver exists in 7.3
+ *    (drivers/pinctrl/mediatek/pinctrl-mt6899.c) but no EINT
+ *    driver does, so nothing may route an external interrupt
+ *    through eint; consumers (touch GPIO9 INT storm included)
+ *    stay undescribed until the EINT driver is ported and
+ *    measured on the deivihome build.
  *  - mediatek,pins has 152 entries: pins 0-130 and 235-255.
  *    Pins 131-234 have no EINT in vendor and must not gain one
  *    here. Tuple form is vendor <pin instance eint-num flag>.
- *  - Vendor property is "reg-name" (singular), kept verbatim;
- *    rename to "reg-names" only with the driver binding port.
+ *  - Vendor property "reg-name" (singular) renamed to the
+ *    standard "reg-names" with the EINT binding port
+ *    (mediatek,mt6983-eint.yaml); values/order unchanged.
+ *    The rename alone enables nothing: node stays disabled,
+ *    no IRQ is routed and touch GPIO9 stays masked until
+ *    sparse EINT support + storm root-cause + OK.
  * Do not flip either node to "okay" without that driver + proof.
  */
 
@@ -48,7 +55,7 @@
 				<0 0x11ee0000 0 0x1000>,
 				<0 0x11fe0000 0 0x1000>,
 				<0 0x1c01e000 0 0x1000>;
-			reg-name = "eint-e", "eint-s", "eint-w", "eint-n", "eint-c";
+			reg-names = "eint-e", "eint-s", "eint-w", "eint-n", "eint-c";
 			interrupts = <0 910 4> /* GIC_SPI 910 LEVEL_HIGH, vendor 4th cell dropped */;
 			mediatek,instance-num = <5>;
 			mediatek,total-pin-number = <256>;

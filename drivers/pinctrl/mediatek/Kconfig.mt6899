@@ -9,6 +9,22 @@ config PINCTRL_MT6899
 	help
 	  Pin control driver for the MediaTek MT6899 SoC (rodin).
 	  Fail-closed skeleton: validates the DT description and
-	  refuses probe until the vendor pin/function table and the
-	  EINT binding are ported.  The DTS node ships disabled.
+	  refuses probe until the vendor pin/function table is
+	  ported and sparse EINT support lands (binding/data are
+	  in, node still disabled).  The DTS node ships disabled.
 	  Say M if unsure; it touches no hardware.
+
+config EINT_MTK_MT6899
+	bool "MediaTek MT6899 EINT driver data"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on EINT_MTK
+	help
+	  Vendor pin matrix, instance windows, register offsets
+	  and debounce steps for the MT6899 external interrupt
+	  controller (vendor compatible mediatek,mt6983-eint),
+	  plus a validator for the table invariants.
+
+	  This does not route interrupts yet: the vendor id space
+	  is sparse (131-234 absent) and upstream mtk_eint_pin
+	  has no enabled flag, so the table must not be handed to
+	  mtk_eint_do_init() until sparse support lands.

@@ -6,7 +6,10 @@
  * 5 HW-voter PLLs) but rates are unmeasured on 7.3, so no
  * mux may probe or be selected. Flip only with measured
  * PLL rates + Deivison OK.
- * Include inside soc{} of mt6899.dtsi when lanes consolidate.
+ * This file opens / { soc { ... } } itself: include it at
+ * root level only (as mt6899-rodin.dts does), never inside
+ * soc{} of mt6899.dtsi, or the controllers land under a
+ * bogus /soc/soc and no consumer ever probes.
  */
 
 / {
@@ -32,12 +35,15 @@
 			/*
 			 * Output order is CLK_APMIXED_* id order
 			 * (mt6899-clk.h). No mediatek,hardware-voter
-			 * phandle on purpose: the hw_ccf voter node
-			 * is not described yet, so mainpll/univpll/
-			 * mmpll/imgpll/tvdpll stay unregistered
-			 * holes instead of voting through a guessed
-			 * regmap. Add the phandle only with the
-			 * voter node ported from vendor source.
+			 * phandle on purpose: hw_ccf (syscon@10320000,
+			 * mt6899-hw-ccf-voter.dtsi) is described but
+			 * disabled, and pointing at a disabled syscon
+			 * turns the driver's graceful "HW-voter PLLs
+			 * unregistered" path into a hard probe failure
+			 * if this node is ever flipped first. So
+			 * mainpll/univpll/mmpll/imgpll/tvdpll stay
+			 * unregistered holes; add the phandle only
+			 * together with hw_ccf enabled and measured.
 			 */
 			clock-output-names = "apll2", "apll1",
 					     "emipll2", "msdcpll",
