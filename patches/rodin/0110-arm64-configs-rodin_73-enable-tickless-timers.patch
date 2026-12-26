@@ -1,0 +1,29 @@
+From d8571713b4460f38f5ac5f63dec3a2d38c3a3263 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 11:30:07 -0300
+Subject: [PATCH 110/112] arm64: configs: rodin_73: enable tickless timers
+
+HIGH_RES_TIMERS + NO_HZ_IDLE (ii220; ww cancelado sem patch,
+
+criado na consolidacao mmmm). CNTFRQ 13 MHz provado HH97.
+
+NAO-FLASHABLE.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/configs/rodin_73_defconfig | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index a089c7c8c..22c912778 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -962,3 +962,5 @@ CONFIG_MODULE_DECOMPRESS=y
+ CONFIG_MODULE_COMPRESS_ALL=y
+ # CONFIG_MODULE_FORCE_UNLOAD is not set
+ # CONFIG_MODULE_ALLOW_MISSING_NAMESPACE_IMPORTS is not set
++CONFIG_HIGH_RES_TIMERS=y
++CONFIG_NO_HZ_IDLE=y
+-- 
+2.56.1
+

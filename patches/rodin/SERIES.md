@@ -1,0 +1,82 @@
+# Série real 0105–0122 — rodin (MT6899) sobre Linux 7.3.11
+
+**NAO-FLASHABLE.** Zero flash/reboot/UFS/GPT. Nenhum flip de
+`status="okay"` sem gate do bloco + OK explícito do Deivison,
+1 bloco por boot de teste. HW provado nesta série: **0**.
+
+Importado em 2026-12-26 (lane 7.3 real A) da fonte no deivihome
+(ponte `bloco-mmmm-73-consolidacao`, `bloco-tttt-73-enable`,
+`bloco-mmmm2-73-enable2`), hashes conferidos contra os
+`SHA256SUMS` de origem (18/18 OK antes da regeneração 0119+).
+
+## Cadeia pinada (hashes exatos, medidos na fonte)
+
+| Ponto | Commit |
+|---|---|
+| Linux 7.3.11 upstream (stable) | `5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f` |
+| Série 0001–0104 aplicada (base kk-stage16) | `62c5f01a150fab1e6f27e62a93a807602b4e2aa8` |
+| + 0105–0112 (mmmm-consolidacao) | `48245b351f5a906e708a84b6ff69c35ec0a95ec0` |
+| + 0113–0118 (tttt enable gradual PROPOSTO) | `c5573e09d77f6fdc387ba5bb6071538d125330d4` |
+| + 0119–0122 regenerados (B7 display PROPOSTO) | `396f12256d180d55f50ec09083c63428e405be1f` |
+
+Total: 122 commits sobre o 7.3.11. **Atenção:** 0105–0122
+**não aplicam sozinhos sobre o 7.3.11 vanilla** — dependem da
+série 0001–0104 (DTS `mt6899-rodin.dts`, `rodin_73_defconfig`,
+bindings/drivers mt6899), que ainda não está neste repo.
+Importar 0001–0104 é o próximo passo do rebase total
+(`docs/rebase-total-73.md`); até lá esta pasta é a série real
+pinada, não uma árvore buildável standalone.
+
+Árvore 7.3.11 localizada no deivihome em
+`muse-builds/linux-7.3` (Makefile VERSION=7 PATCHLEVEL=3
+SUBLEVEL=11, remote kernel.org stable, HEAD de trabalho com
+7 commits mt6899 sobre `5e357b17c`) e a cadeia completa nas
+worktrees NVMe `mmmm-consolidacao/wt` / `tttt-enable/wt`.
+
+## Série (ordem de aplicação = arquivo `series`)
+
+- 0105–0112 consolidação: cgroup v2, CONFIG-SEGURA, crypto CE
+  AES/CCM/GHASH, ssusb completo disabled (DT vivo HH97),
+  module unload/decompress, tickless, reserved-memory real,
+  consys/wifi reserved labels. DTS: 1 okay (uart0) ao fim.
+  Gates de origem: checkpatch --strict 0/0/0, Image+dtbs rc0,
+  dtbs_check rc0, QEMU 2/2 PASS (recibo mmmm).
+- 0113–0118 enable gradual PROPOSTO (nada flipado em HW):
+  B1 clocks, B2 pinctrl+eint, B3 spmi+regulators, B4 UFS,
+  B5 USB gate sem flip, B6 SMI/IOMMU disp. DTS proposto:
+  20 okay / 88 disabled. Gates de origem: apply 6/6,
+  checkpatch --strict 0/0/0, dtc PASS (recibo tttt).
+- 0119–0122 display/DSI B7 PROPOSTO, nós disabled:
+  B7a syscons (mmsys0/1, ovlsys, hfrpsys), B7b pipeline
+  (mutex/ovl0-2l/dsc0), B7c dsi0 completo (IRQ 488, clocks,
+  phys, supplies panel@0), B7 gate sem flip.
+
+## Regeneração 0119–0122 (2026-12-26)
+
+Os originais eram manuscritos **sem cabeçalho `diff --git`** e
+não aplicavam (`git am` rc128). Foram regenerados via
+`format-patch` real aplicando as linhas `+` verbatim nos
+anchors do DTS em `c5573e09d`, com 2 desvios documentados:
+indent com tabs (checkpatch) e `#clock-cells = <0>` no
+`dsiphy0` (0121, fix do warning dtc `clocks_property` do
+clock hs). SHA256 originais: 0119 `83d76ed1…`, 0120
+`e625c03d…`, 0121 `ed7d116e…`, 0122 `af084af3…` (completos
+no recibo mmmm2); os regenerados estão em `SHA256SUMS`.
+
+Gates medidos nesta lane (deivihome, flock build-lock,
+`nice -n 10 -j12`, sem compilar na VM):
+- `git am`/apply da cadeia até 0122: PASS (122 commits).
+- checkpatch --strict 0119–0122: 0 errors/0 warnings/0 checks.
+- `rodin_73_defconfig` + `dtbs`: rc0; `mt6899-rodin.dtb`
+  31255 B, sha256
+  `64497f7353255e531fe246874a54e03f567d3d6aa26d41c775798332856798be`.
+- Único warning dtc: `interrupts_property` do RTC
+  (pré-existente, anterior a esta série).
+- DTS final: 20 okay / 95 disabled (nenhum flip novo).
+
+## Não provado
+
+Nada em hardware. Display segue sem driver mt6899-dsi/disp
+upstream, painel O10 sem timings/DSC extraídos, USB B5
+bloqueado (xsphy/typec/extcon). Placar não sobe com esta
+importação: só prova HW + offline conta.

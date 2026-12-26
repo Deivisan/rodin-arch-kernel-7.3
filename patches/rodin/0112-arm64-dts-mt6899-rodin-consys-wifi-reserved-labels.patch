@@ -1,0 +1,60 @@
+From 48245b351f5a906e708a84b6ff69c35ec0a95ec0 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 11:30:07 -0300
+Subject: [PATCH 112/112] arm64: dts: mt6899-rodin: consys/wifi reserved labels
+
+Closure mm sobre DT vivo ll: regs ja presentes no ll;
+
+labels consys_emi/wifi_pool/consys_scp_emi + compatible
+
+shared-dma-pool, sem duplicar nos. NAO-FLASHABLE.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index c6b43245f..f51851bb9 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -289,15 +289,16 @@ mm-ccu-reserved@80000000 {
+ 			reg = <0x0 0x80000000 0x0 0x100000>;
+ 			no-map;
+ 		};
+-		consys-emi-reserved@87e00000 {
++		consys_emi: consys-emi-reserved@87e00000 {
+ 			reg = <0x0 0x87e00000 0x0 0xd00000>;
+ 			no-map;
+ 		};
+-		shared-dma-pool-wifi-reserve-memory-dma@88b00000 {
++		wifi_pool: shared-dma-pool-wifi-reserve-memory-dma@88b00000 {
++			compatible = "shared-dma-pool";
+ 			reg = <0x0 0x88b00000 0x0 0x1400000>;
+ 			no-map;
+ 		};
+-		consys-scp-emi-reserved@89f00000 {
++		consys_scp_emi: consys-scp-emi-reserved@89f00000 {
+ 			reg = <0x0 0x89f00000 0x0 0x20000>;
+ 			no-map;
+ 		};
+@@ -953,6 +954,8 @@ consys: connectivity@18000000 {
+ 			<0 0x1803c000 0 0x34>,
+ 			<0 0x1803e000 0 0x34>;
+ 		mediatek,emi-size = <0x0c00000>;
++		memory-region = <&consys_emi &wifi_pool
++				 &consys_scp_emi>;
+ 		status = "disabled";
+ 	};
+ 	soc { compatible = "simple-bus"; #address-cells = <2>; #size-cells = <2>; ranges;
+@@ -1178,6 +1181,7 @@ gpu: gpu@13000000 {
+ 			reg = <0x0 0x13000000 0x0 0x480000>;
+ 			interrupts = <0 648 4>, <0 647 4>, <0 646 4>;
+ 			interrupt-names = "job", "mmu", "gpu";
++			#cooling-cells = <2>;
+ 			status = "disabled";
+ 		};
+ 	};
+-- 
+2.56.1
+

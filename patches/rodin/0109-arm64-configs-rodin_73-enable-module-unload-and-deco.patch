@@ -1,0 +1,48 @@
+From 44d1a243220d80ab62f827b2ab50bfeaa3c2ef56 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 10:27:53 -0300
+Subject: [PATCH 109/112] arm64: configs: rodin_73: enable module unload and
+ decompress
+
+Applies ii311-ka from fila II177-EW on top of series 106
+(ss-config-segura 8a3ac2594; zz ssusb had not landed, so this is
+patch 0107).
+
+MODULE_UNLOAD=y restores delete_module so a stuck driver can be
+rolled back without a reboot cycle during gradual enable.
+MODULE_DECOMPRESS=y lets finit_module accept the .ko.zst files
+that MODULE_COMPRESS_ALL=y (now pinned) produces; before this,
+only a zstd-capable userspace modprobe could load them.
+Fail-closed pins: MODULE_FORCE_UNLOAD and
+MODULE_ALLOW_MISSING_NAMESPACE_IMPORTS stay not set
+(MODULE_FORCE_LOAD/MODVERSIONS already pinned in 0106).
+No DTS change, no new okay. NAO-FLASHABLE.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/configs/rodin_73_defconfig | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index ea9de227e..a089c7c8c 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -950,3 +950,15 @@ CONFIG_ARM_GIC_V3=y
+ # CONFIG_ZRAM_MULTI_COMP is not set
+ # CONFIG_ZRAM_WRITEBACK is not set
+ # CONFIG_ZSWAP is not set
++
++# --- modulos ii311-ka (fila II177-EW) ---
++# MODULE_UNLOAD: delete_module/rollback sem reboot (help: if unsure, say Y).
++# MODULE_DECOMPRESS: finit_module aceita .ko.zst (COMPRESS_ALL gera .ko.zst;
++# sem decompress no kernel, so modprobe userspace com zstd carregava).
++# Pins fail-closed: FORCE_UNLOAD/ALLOW_MISSING_NAMESPACE_IMPORTS not set
++# (FORCE_LOAD/MODVERSIONS ja pinados no bloco config-segura 0106).
++CONFIG_MODULE_UNLOAD=y
++CONFIG_MODULE_DECOMPRESS=y
++CONFIG_MODULE_COMPRESS_ALL=y
++# CONFIG_MODULE_FORCE_UNLOAD is not set
++# CONFIG_MODULE_ALLOW_MISSING_NAMESPACE_IMPORTS is not set
+-- 
+2.56.1
+

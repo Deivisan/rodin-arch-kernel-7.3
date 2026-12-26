@@ -1,0 +1,63 @@
+From cbb4c2be772c2f0cbe42acba1fc59f7946d91fad Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Sat, 26 Dec 2026 03:39:18 -0300
+Subject: [PATCH 120/122] arm64: dts: mt6899-rodin: B7b disp pipeline
+ (PROPOSTO)
+
+mutex/ovl0-2l/dsc0 do DT vivo HH97, disabled.
+
+PROPOSTO enable2 sobre tttt c5573e09d. NAO APLICAR sem gate +
+OK Deivison. NAO-FLASHABLE.
+
+Regenerado via format-patch real (original manuscrito sem
+cabecalho diff --git, nao aplicava; sha256 original no
+manifesto da serie). Linhas '+' preservadas verbatim, exceto
+indent tabs (checkpatch) e #clock-cells=<0> no dsiphy0
+(0121, fix dtc clocks_property do clock hs).
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 27 +++++++++++++++++++
+ 1 file changed, 27 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index cedbb68b0..edbca705d 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -820,6 +820,33 @@ dsiphy0: phy@11e90000 {
+ 		#phy-cells = <0>;
+ 		status = "disabled";
+ 	};
++	/* B7b pipeline minimo DT vivo HH97, disabled. */
++	disp1_mutex0: disp1-mutex0@14201000 {
++		compatible = "mediatek,mt6899-disp-mutex";
++		reg = <0x0 0x14001000 0x0 0x1000>,
++		      <0x0 0x14201000 0x0 0x1000>,
++		      <0x0 0x14401000 0x0 0x1000>;
++		interrupts = <0 475 4>, <0 442 4>, <0 678 4>;
++		clocks = <&dispsys_config_clk 3>,
++			 <&dispsys1_config_clk 3>,
++			 <&ovlsys_config_clk 7>;
++		power-domains = <&hfrpsys 21>;
++		status = "disabled"; };
++	disp_ovl0_2l: disp-ovl0-2l@14402000 {
++		compatible = "mediatek,mt6899-disp-ovl";
++		reg = <0x0 0x14402000 0x0 0x1000>;
++		interrupts = <0 679 4>;
++		clocks = <&ovlsys_config_clk 9>;
++		power-domains = <&hfrpsys 22>;
++		iommus = <&disp_iommu 1>, <&disp_iommu 0>;
++		mediatek,larb = <&smi_larb0 1>, <&smi_larb1 32>;
++		status = "disabled"; };
++	disp_dsc_wrap0: disp1-dsc-wrap0@14206000 {
++		compatible = "mediatek,mt6899-disp-dsc";
++		reg = <0x0 0x14206000 0x0 0x1000>;
++		interrupts = <0 481 4>;
++		clocks = <&dispsys1_config_clk 21>;
++		status = "disabled"; };
+ 	/* Vendor mt6899.dts:4034: 4 regs, SPI 892/893/290/656,
+ 	 * 9 eFuse e_data cells (offsets 0x2d4-0x35c, parent efuse
+ 	 * node not yet ported, so nvmem-cells omitted). Driver
+-- 
+2.56.1
+

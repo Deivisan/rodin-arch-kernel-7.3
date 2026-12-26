@@ -1,0 +1,48 @@
+From 2e87fe4f6336bc7ef869e5b516607326569b0efd Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Fri, 25 Dec 2026 10:11:34 -0300
+Subject: [PATCH 105/112] arm64: configs: rodin_73: enable cgroup v2
+ controllers
+
+CGROUPS=y alone leaves systemd resource control inert: without
+MEMCG/CGROUP_SCHED/BLK_CGROUP/CGROUP_PIDS/CPUSETS/CGROUP_FREEZER
+MemoryMax, CPUQuota, IOWeight and TasksMax have no controller,
+systemd-oomd has no PSI signal, and v2 device control needs
+CGROUP_BPF. BPF_JIT avoids the interpreter fallback. TMPFS
+ACL/xattr and AUTOFS_FS cover measured userspace gaps (II68-AR,
+fila II177-EW bloco 2). Userspace config only: no DTS node
+changes, no new okay.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/configs/rodin_73_defconfig | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index 876202743..36017231b 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -297,3 +297,20 @@ CONFIG_PSTORE_COMPRESS=y
+ CONFIG_PSTORE_CONSOLE=y
+ CONFIG_PSTORE_PMSG=y
+ CONFIG_PSTORE_RAM=y
++
++# --- Stage16 bloco2: cgroup v2 controllers (II68-AR, fila II177-EW) ---
++# systemd sobe sem eles, mas MemoryMax/CPUQuota/IOWeight/TasksMax,
++# systemd-oomd (PSI) e device control v2 (CGROUP_BPF) ficam inertes.
++# Config de userspace: nenhum no DTS muda, nenhum okay novo.
++CONFIG_MEMCG=y
++CONFIG_CGROUP_PIDS=y
++CONFIG_CGROUP_SCHED=y
++CONFIG_CPUSETS=y
++CONFIG_BLK_CGROUP=y
++CONFIG_CGROUP_FREEZER=y
++CONFIG_PSI=y
++CONFIG_TMPFS_POSIX_ACL=y
++CONFIG_TMPFS_XATTR=y
++CONFIG_AUTOFS_FS=y
++CONFIG_CGROUP_BPF=y
++CONFIG_BPF_JIT=y
+-- 
+2.56.1
+
