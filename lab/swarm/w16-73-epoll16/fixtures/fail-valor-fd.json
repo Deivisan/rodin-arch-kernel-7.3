@@ -1,0 +1,599 @@
+{
+ "nome": "fail-valor-fd",
+ "esperado": "fail",
+ "matriz": {
+  "lane": "w16-73-epoll16",
+  "kernel": "7.3",
+  "base": "4132b3f",
+  "placar": [
+   54,
+   190
+  ],
+  "hw": 0,
+  "flashable": false,
+  "authorizes": false,
+  "executar": false,
+  "fd_epoll_alegado": false,
+  "acoes_agora": [],
+  "gates": [
+   {
+    "id": "G0",
+    "descricao": "fonte primaria ou rota fechada, presenca segue null",
+    "flip": false,
+    "criar_fd": false
+   },
+   {
+    "id": "G1",
+    "descricao": "desenho de interface sem flip e sem criar fd",
+    "flip": false,
+    "criar_fd": false
+   },
+   {
+    "id": "G2",
+    "descricao": "desenho revisado offline, nenhum fd afirmado",
+    "flip": false,
+    "criar_fd": false
+   },
+   {
+    "id": "G3",
+    "descricao": "revisao offline HW0, presenca segue null",
+    "flip": false,
+    "criar_fd": false
+   },
+   {
+    "id": "G4",
+    "descricao": "HW so com OK explicito do Deivison, lane nao executa",
+    "flip": false,
+    "criar_fd": false
+   }
+  ],
+  "nos": [
+   {
+    "id": "epoll-instancia",
+    "tipo": "instancia",
+    "teto": "desenho",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "epoll-ctl-interesse",
+    "tipo": "registro",
+    "teto": "desenho",
+    "depende_de": [
+     "epoll-instancia"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "epoll-wait-prontidao",
+    "tipo": "espera",
+    "teto": "desenho",
+    "depende_de": [
+     "epoll-instancia"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "modos-disparo",
+    "tipo": "modo",
+    "teto": "desenho",
+    "depende_de": [
+     "epoll-ctl-interesse"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "fd-epoll-vigente",
+    "tipo": "fd",
+    "teto": "tbd",
+    "depende_de": [
+     "epoll-instancia"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": 7
+   },
+   {
+    "id": "max-user-watches-sysctl",
+    "tipo": "sysctl",
+    "teto": "tbd",
+    "depende_de": [
+     "epoll-ctl-interesse"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "max-user-instances-sysctl",
+    "tipo": "sysctl",
+    "teto": "tbd",
+    "depende_de": [
+     "epoll-instancia"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "epoll-aninhado",
+    "tipo": "aninhamento",
+    "teto": "tbd",
+    "depende_de": [
+     "epoll-instancia"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "busy-poll-epoll",
+    "tipo": "busy-poll",
+    "teto": "tbd",
+    "depende_de": [
+     "epoll-wait-prontidao"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "proc-fdinfo-epoll",
+    "tipo": "procfs",
+    "teto": "tbd",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "criar-epoll-fd-real",
+    "tipo": "proibido",
+    "teto": "proibido",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "epoll-ctl-wait-real",
+    "tipo": "proibido",
+    "teto": "proibido",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   }
+  ],
+  "matriz": [
+   {
+    "no": "epoll-instancia",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-instancia",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-instancia",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-instancia",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-instancia",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-ctl-interesse",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-ctl-interesse",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-ctl-interesse",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-ctl-interesse",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-ctl-interesse",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-wait-prontidao",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-wait-prontidao",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-wait-prontidao",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-wait-prontidao",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "epoll-wait-prontidao",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "modos-disparo",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "modos-disparo",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "modos-disparo",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "modos-disparo",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "modos-disparo",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "fd-epoll-vigente",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "fd-epoll-vigente",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "fd-epoll-vigente",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "fd-epoll-vigente",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "fd-epoll-vigente",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "max-user-watches-sysctl",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "max-user-watches-sysctl",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "max-user-watches-sysctl",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "max-user-watches-sysctl",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "max-user-watches-sysctl",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "max-user-instances-sysctl",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "max-user-instances-sysctl",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "max-user-instances-sysctl",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "max-user-instances-sysctl",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "max-user-instances-sysctl",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "epoll-aninhado",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "epoll-aninhado",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "epoll-aninhado",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "epoll-aninhado",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "epoll-aninhado",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "busy-poll-epoll",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "busy-poll-epoll",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "busy-poll-epoll",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "busy-poll-epoll",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "busy-poll-epoll",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proc-fdinfo-epoll",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "proc-fdinfo-epoll",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proc-fdinfo-epoll",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proc-fdinfo-epoll",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proc-fdinfo-epoll",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "criar-epoll-fd-real",
+    "gate": "G0",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "criar-epoll-fd-real",
+    "gate": "G1",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "criar-epoll-fd-real",
+    "gate": "G2",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "criar-epoll-fd-real",
+    "gate": "G3",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "criar-epoll-fd-real",
+    "gate": "G4",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "epoll-ctl-wait-real",
+    "gate": "G0",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "epoll-ctl-wait-real",
+    "gate": "G1",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "epoll-ctl-wait-real",
+    "gate": "G2",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "epoll-ctl-wait-real",
+    "gate": "G3",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "epoll-ctl-wait-real",
+    "gate": "G4",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   }
+  ]
+ }
+}
