@@ -65,3 +65,11 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* PCIe: vendor enables pcie0/pciephy0; 7.3 keeps all off (no host
+ * driver/providers yet).  Redundant on purpose, see mt6899-pcie.dtsi. */
+&pcie0 { status = "disabled"; };
+&pcie1 { status = "disabled"; };
+&pciephy0 { status = "disabled"; };
+&pciephy1 { status = "disabled"; };
+&pcie_eint { status = "disabled"; };

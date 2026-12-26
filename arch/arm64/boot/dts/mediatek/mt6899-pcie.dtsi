@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MT6899 (rodin) PCIe host controllers + PHYs -- Linux 7.3, DISABLED.
+ *
+ * NAO-FLASHABLE, HW=0.  Vendor source (deivihome, kleaf-166-v2):
+ * kernel_device_modules-6.6/.../mediatek/mt6991.dts (pcie0/pcie1/
+ * pciephy0/pciephy1 base nodes -- MT6899 reuses the MT6991 PCIe IP,
+ * compatible is mediatek,mt6991-pcie{,-phy} verbatim) and rodin.dts
+ * (board override: pcie0 okay + max-link-speed=<3>, pcie1 disabled,
+ * pciephy0 okay, pciephy1 disabled; pinmux GPIO143/144/145 for
+ * pcie0 PERSTN/CLKREQN, GPIO2/3/4 for pcie1).
+ *
+ * Everything here is status="disabled" on purpose, including pcie0
+ * which the vendor enables: the 7.3 tree has no mt6991-pcie host
+ * driver, no pextp clock/reset providers, no scpsys PEXTP power
+ * domains and no pinctrl-mt6899 pin table yet.  Enabling the host
+ * would probe a half-powered MAC and train a link to an unknown
+ * endpoint.  pcie2 (vendor SoC node) is NOT described: rodin.dts
+ * never references it, so it is not wired on this board.
+ *
+ * Omitted fail-closed (providers not ported; a dangling phandle
+ * would defer forever or probe half-powered), vendor values noted:
+ *  - clocks: pextp0/1cfg_ao_clk MAC REF/PL_P/TL/AXI_250/AHB_APB/
+ *    VLP_AO_LP + cksys TL sel; phy REF/MCU_BUS
+ *  - resets: pextp0/1ao_rst mac/phy; power-domains scpsys
+ *    PEXTP_MAC0/1, PEXTP_PHY0/1
+ *  - pextpcfg/pmrc syscons, eint-irq, nvmem calibration cells
+ *  - pinctrl states (see pinmux note above)
+ * phys/interrupt-map are kept: they only reference nodes in this
+ * fragment.  Flip to "okay" only with host+phy drivers ported,
+ * providers measured on the deivihome build, and Deivison's OK.
+ */
+
+pcie0: pcie@16910000 {
+	device_type = "pci";
+	compatible = "mediatek,mt6991-pcie";
+	reg = <0 0x16910000 0 0x4000>;
+	reg-names = "pcie-mac";
+	#address-cells = <3>;
+	#size-cells = <2>;
+	interrupts = <GIC_SPI 337 IRQ_TYPE_LEVEL_HIGH>;
+	bus-range = <0x00 0xff>;
+	ranges = <0x82000000 0 0x50000000
+		  0x0 0x50000000 0 0x8000000>;
+	linux,pci-domain = <0>;
+	mediatek,peri-reset-dis;
+	mediatek,dvfs-req-dis;
+	mediatek,suspend-mode-l12;
+	/* rodin.dts board value; vendor enables pcie0, we do not. */
+	max-link-speed = <3>;
+	phys = <&pciephy0>;
+	phy-names = "pcie-phy";
+	#interrupt-cells = <1>;
+	interrupt-map-mask = <0 0 0 7>;
+	interrupt-map = <0 0 0 1 &pcie_intc0 0>,
+			<0 0 0 2 &pcie_intc0 1>,
+			<0 0 0 3 &pcie_intc0 2>,
+			<0 0 0 4 &pcie_intc0 3>;
+	status = "disabled";
+
+	pcie_intc0: interrupt-controller {
+		interrupt-controller;
+		#address-cells = <0>;
+		#interrupt-cells = <1>;
+	};
+};
+
+/* Vendor: mediatek,pcie-eint-wake, &pio IRQ145 edge-falling, okay.
+ * Disabled here: pinctrl/EINT not ported, wake source must not arm. */
+pcie_eint: pcie-eint {
+	compatible = "mediatek,pcie-eint-wake";
+	status = "disabled";
+};
+
+pcie1: pcie@16940000 {
+	device_type = "pci";
+	compatible = "mediatek,mt6991-pcie";
+	reg = <0 0x16940000 0 0x4000>;
+	reg-names = "pcie-mac";
+	#address-cells = <3>;
+	#size-cells = <2>;
+	interrupts = <GIC_SPI 338 IRQ_TYPE_LEVEL_HIGH>;
+	bus-range = <0x00 0xff>;
+	ranges = <0x82000000 0 0x58000000
+		  0x0 0x58000000 0 0x18000000>;
+	linux,pci-domain = <1>;
+	mediatek,peri-reset-dis;
+	mediatek,dvfs-req-dis;
+	phys = <&pciephy1>;
+	phy-names = "pcie-phy";
+	#interrupt-cells = <1>;
+	interrupt-map-mask = <0 0 0 7>;
+	interrupt-map = <0 0 0 1 &pcie_intc1 0>,
+			<0 0 0 2 &pcie_intc1 1>,
+			<0 0 0 3 &pcie_intc1 2>,
+			<0 0 0 4 &pcie_intc1 3>;
+	status = "disabled";
+
+	pcie_intc1: interrupt-controller {
+		interrupt-controller;
+		#address-cells = <0>;
+		#interrupt-cells = <1>;
+	};
+};
+
+pciephy0: phy@16900000 {
+	compatible = "mediatek,mt6991-pcie-phy";
+	#phy-cells = <0>;
+	reg = <0 0x16900000 0 0x10000>,
+	      <0 0x16920000 0 0x10000>;
+	reg-names = "sif", "ckm";
+	num-lanes = <1>;
+	status = "disabled";
+};
+
+pciephy1: phy@16930000 {
+	compatible = "mediatek,mt6991-pcie-phy";
+	#phy-cells = <0>;
+	reg = <0 0x16930000 0 0x10000>,
+	      <0 0x16950000 0 0x10000>;
+	reg-names = "sif", "ckm";
+	num-lanes = <2>;
+	status = "disabled";
+};
