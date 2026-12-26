@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 charger + battery -- Linux 7.3 bring-up (rodin).
+ * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot,
+ * slot switch or UFS write is authorised by this file.
+ *
+ * Fragment to include after mt6899-i2c-spi.dtsi (lane
+ * swarm/73-real-i2c-spi), which defines the &i2c5 / &i2c10 bus
+ * labels, both status = "disabled".  This fragment only adds the
+ * power devices on those buses; it does not redefine the buses.
+ *
+ * Vendor facts (arch-linux-rodin docs/power-arch1.md,
+ * docs/arch1-gauge.md, lab/rodin_gauge_ro.c, stage14 patch 0084,
+ * vendor rodin.dts / xiaomi_mt6899_common.dts):
+ *  - MT6375 charger MFD at 0x34 on i2c5 (0x11f01000, I2C, not
+ *    SPMI); children mediatek,mt6375-chg (charger) and
+ *    mediatek,mt6375-gauge (battery gauge).  Enabling i2c5 wakes
+ *    a charger/TCPC that writes charge current/CV/OTG/PD, so the
+ *    whole subtree stays disabled.
+ *  - TI BQ28Z610 fuel gauge at 0x55 on i2c10 (0x11280000).
+ *    Upstream compatible ti,bq28z610 (binding: compatible + reg
+ *    only, interrupts forbidden for this chip).  No
+ *    monitored-battery and no vendor shutdown thresholds: no
+ *    measured design capacity/energy, and vendor thresholds are
+ *    Xiaomi policy, not voltage-min-design (stage14 0084 audit).
+ *    Vendor driver writes via MAC in probe and must not be
+ *    loaded; upstream bq27xxx is read-only for this chip.
+ *  - Charge pumps on the same i2c10: TI BQ25985 at 0x6e
+ *    (ti,bq25985) and SC858x at 0x6f (sc,sc858x-standalone).
+ *    No upstream driver/binding is claimed for either; the
+ *    compatibles are vendor values kept only so the addresses
+ *    are reserved and cannot be silently reused.
+ *
+ * Deliberately omitted, fail-closed: interrupts, pinctrl,
+ * regulators/supplies, charger algorithm nodes
+ * (mediatek,charger / pd_cp_manager / lk_charger), battery
+ * capacity/voltage limits and every vendor charging policy
+ * property.  Nothing here may actuate charging.
+ *
+ * ALL nodes status = "disabled".  Do not flip any of them (or
+ * the parent buses) to "okay" without the I2C bus HW-validated,
+ * a deivihome build proof and Deivison's explicit OK.
+ */
+
+&i2c5 {
+	/* Charger MFD -- disabled, see header. */
+	mt6375: pmic@34 {
+		compatible = "mediatek,mt6375";
+		reg = <0x34>;
+		status = "disabled";
+
+		mt6375_chg: charger {
+			compatible = "mediatek,mt6375-chg";
+			status = "disabled";
+		};
+
+		mt6375_gauge: gauge {
+			compatible = "mediatek,mt6375-gauge";
+			status = "disabled";
+		};
+	};
+};
+
+&i2c10 {
+	/* Fuel gauge -- disabled, no monitored-battery, see header. */
+	fuel_gauge: fuel-gauge@55 {
+		compatible = "ti,bq28z610";
+		reg = <0x55>;
+		status = "disabled";
+	};
+
+	/* Charge pumps -- address reservation only, disabled. */
+	charge_pump_bq25985: charge-pump@6e {
+		compatible = "ti,bq25985";
+		reg = <0x6e>;
+		status = "disabled";
+	};
+
+	charge_pump_sc858x: charge-pump@6f {
+		compatible = "sc,sc858x-standalone";
+		reg = <0x6f>;
+		status = "disabled";
+	};
+};
