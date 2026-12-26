@@ -150,7 +150,8 @@
 };
 
 /* Explicitly off -- redundant with mt6899.dtsi on purpose, so a future
- * board edit cannot silently inherit an enabled node. */
+ * board edit cannot silently inherit an enabled node.
+ */
 &uart1 {
 	status = "disabled";
 };
@@ -180,7 +181,8 @@
  * all describe 0x10005000; pio is the upstream-shaped owner, gpio
  * stays off even if pio flips. Clock providers/voter stay off
  * until parents register and PLL rates are measured (topckgen
- * probe defers -EPROBE_DEFER meanwhile). */
+ * probe defers -EPROBE_DEFER meanwhile).
+ */
 &gpio {
 	status = "disabled";
 };
@@ -285,7 +287,8 @@
 };
 
 /* Audio stays off at board level too (lane Q): no DL0 playback and
- * no FS19xx amp until Deivison re-authorises that path by name. */
+ * no FS19xx amp until Deivison re-authorises that path by name.
+ */
 &afe_clk {
 	status = "disabled";
 };
@@ -312,18 +315,21 @@
 
 /* Watchdog: described in mt6899.dtsi, never armed from here.  Vendor
  * enables it implicitly (no status); that is deliberately not copied
- * until handoff/timeout/nowayout/pet are proven. */
+ * until handoff/timeout/nowayout/pet are proven.
+ */
 &watchdog {
 	status = "disabled";
 };
 
 /* SPMI + MT6685 MFD + RTC chain: all off.  Vendor flips the RTC to
  * "okay" at board level; not copied -- no SPMI/MFD/RTC driver in 7.3
- * yet, and no RTC write (set_time/alarm/wakealarm) is authorised. */
+ * yet, and no RTC write (set_time/alarm/wakealarm) is authorised.
+ */
 /* SPMI + MT6368 regulators: explicitly off (see mt6899.dtsi).
  * Board constraints from vendor rodin.dts kept for the future
  * port (panel vio18=1.8V via VIO28, vibr30=3.0V via VIBR);
- * they constrain nothing while the PMIC is disabled. */
+ * they constrain nothing while the PMIC is disabled.
+ */
 &spmi {
 	status = "disabled";
 };
@@ -337,7 +343,8 @@
 };
 
 /* RTC children: implicit-enabled no vendor; explicit off here too,
- * so a future parent flip cannot probe fg/ext-32k by accident. */
+ * so a future parent flip cannot probe fg/ext-32k by accident.
+ */
 &fg_init {
 	status = "disabled";
 };
@@ -363,8 +370,10 @@
 	regulator-min-microvolt = <3000000>;
 	regulator-max-microvolt = <3000000>;
 };
+
 /* Storage explicitly off -- redundant with mt6899-storage.dtsi on
- * purpose.  Verify with scripts/check-rodin-storage-disabled.sh. */
+ * purpose.  Verify with scripts/check-rodin-storage-disabled.sh.
+ */
 &mmc1 {
 	status = "disabled";
 };
@@ -391,7 +400,8 @@
 
 /* Integrator v2 board overrides: redundant disabled on purpose,
  * so no board edit can silently enable these lanes. NAO-FLASHABLE;
- * no enroll, no modem start, no charging actuation, no DL0. */
+ * no enroll, no modem start, no charging actuation, no DL0.
+ */
 &i2c3 {
 	status = "disabled";
 };
@@ -496,7 +506,6 @@
 	status = "disabled";
 };
 
-
 /* Consolidacao local: fragmentos root/&label, todos disabled. */
 #include "mt6899-mipi-dphy.dtsi"
 #include "mt6899-scp-sensorhub.dtsi"
@@ -507,7 +516,8 @@
  * (MTU3 + mtk-xhci + xsphy, NOT DWC3), so no board edit can
  * silently enable it before phys/clocks/power-domain/vusb33/
  * role-switch providers are ported and proven.  Verify with
- * scripts/check-rodin-usb-disabled.py.  NAO-FLASHABLE. */
+ * scripts/check-rodin-usb-disabled.py.  NAO-FLASHABLE.
+ */
 &ssusb {
 	status = "disabled";
 };

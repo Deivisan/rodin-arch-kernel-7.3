@@ -1,0 +1,1569 @@
+{
+  "authorizes_flash": false,
+  "cells": [
+    {
+      "cell_id": "boot-dt/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "boot-dt"
+    },
+    {
+      "cell_id": "boot-dt/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "boot-dt"
+    },
+    {
+      "cell_id": "boot-dt/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "boot-dt"
+    },
+    {
+      "cell_id": "boot-dt/checker",
+      "dim": "checker",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "boot-dt"
+    },
+    {
+      "cell_id": "boot-dt/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "boot-dt"
+    },
+    {
+      "cell_id": "boot-dt/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "boot-dt"
+    },
+    {
+      "cell_id": "boot-dt/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "boot-dt"
+    },
+    {
+      "cell_id": "boot-dt/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "boot-dt"
+    },
+    {
+      "cell_id": "boot-dt/build",
+      "dim": "build",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_qemu_smoke_rodin",
+        "kind": "build-stub",
+        "rc": 0,
+        "ref": "tests/test_qemu_smoke_rodin.py",
+        "sha256": "4731b071998892bc5b1492caff49cc03daee300b359833b85b13e86e9924a15a"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "boot-dt"
+    },
+    {
+      "cell_id": "clocks/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "clocks/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "clocks/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "clocks/checker",
+      "dim": "checker",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "clocks/test",
+      "dim": "test",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_clk_mt6899",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_clk_mt6899.py",
+        "sha256": "4cd42e523535dd74eceb5575be18558a2217273223e4f52f1218d15c376c9cda"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "clocks/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "clocks/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "clocks/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "clocks/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "clocks"
+    },
+    {
+      "cell_id": "pinctrl/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "pinctrl"
+    },
+    {
+      "cell_id": "pinctrl/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "pinctrl"
+    },
+    {
+      "cell_id": "pinctrl/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "pinctrl"
+    },
+    {
+      "cell_id": "pinctrl/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "bash scripts/check-pinctrl-mt6899.sh",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-pinctrl-mt6899.sh",
+        "sha256": "5a4dac4bfdc46d00aac1c02ff8e487aa8af0464f8d43661b80935a80572b015b"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "pinctrl"
+    },
+    {
+      "cell_id": "pinctrl/test",
+      "dim": "test",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_pinctrl_mt6899",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_pinctrl_mt6899.py",
+        "sha256": "425c8434eaac2c4c344d53987256324bc85a367a23f324f91476c5ed0c9fabec"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "pinctrl"
+    },
+    {
+      "cell_id": "pinctrl/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "pinctrl"
+    },
+    {
+      "cell_id": "pinctrl/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "pinctrl"
+    },
+    {
+      "cell_id": "pinctrl/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "pinctrl"
+    },
+    {
+      "cell_id": "pinctrl/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "pinctrl"
+    },
+    {
+      "cell_id": "iommu-smi/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "iommu-smi"
+    },
+    {
+      "cell_id": "iommu-smi/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "iommu-smi"
+    },
+    {
+      "cell_id": "iommu-smi/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "iommu-smi"
+    },
+    {
+      "cell_id": "iommu-smi/checker",
+      "dim": "checker",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "iommu-smi"
+    },
+    {
+      "cell_id": "iommu-smi/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "iommu-smi"
+    },
+    {
+      "cell_id": "iommu-smi/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "iommu-smi"
+    },
+    {
+      "cell_id": "iommu-smi/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "iommu-smi"
+    },
+    {
+      "cell_id": "iommu-smi/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "iommu-smi"
+    },
+    {
+      "cell_id": "iommu-smi/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "iommu-smi"
+    },
+    {
+      "cell_id": "display/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "display"
+    },
+    {
+      "cell_id": "display/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "display"
+    },
+    {
+      "cell_id": "display/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "display"
+    },
+    {
+      "cell_id": "display/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-display-panel-disabled.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-display-panel-disabled.py",
+        "sha256": "a5f4cd397855ecb808a422a921d029fa9c0351c2699c1ab4f2e8a9a78cdb81f0"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "display"
+    },
+    {
+      "cell_id": "display/test",
+      "dim": "test",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_check_rodin_display_panel_disabled",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_check_rodin_display_panel_disabled.py",
+        "sha256": "6a2c258c3e9baf545d85190edb8e8ede75961e5159e90963289e22047491d0a2"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "display"
+    },
+    {
+      "cell_id": "display/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "display"
+    },
+    {
+      "cell_id": "display/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "display"
+    },
+    {
+      "cell_id": "display/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "display"
+    },
+    {
+      "cell_id": "display/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "display"
+    },
+    {
+      "cell_id": "gpu/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gpu"
+    },
+    {
+      "cell_id": "gpu/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gpu"
+    },
+    {
+      "cell_id": "gpu/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gpu"
+    },
+    {
+      "cell_id": "gpu/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-gpu-mali-disabled.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-gpu-mali-disabled.py",
+        "sha256": "6b8a123b7abdfb6b2d42fa59fab0e43c864a7cd744cf2bbbf0210719b49a0b97"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "gpu"
+    },
+    {
+      "cell_id": "gpu/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gpu"
+    },
+    {
+      "cell_id": "gpu/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gpu"
+    },
+    {
+      "cell_id": "gpu/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gpu"
+    },
+    {
+      "cell_id": "gpu/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gpu"
+    },
+    {
+      "cell_id": "gpu/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gpu"
+    },
+    {
+      "cell_id": "touch/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "touch"
+    },
+    {
+      "cell_id": "touch/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "touch"
+    },
+    {
+      "cell_id": "touch/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "touch"
+    },
+    {
+      "cell_id": "touch/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check_display_touch_disabled.py arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check_display_touch_disabled.py",
+        "sha256": "932dc608817b33244cbc7fb3893bdfb799cb3c91a84cd25e37c26349e764f082"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "touch"
+    },
+    {
+      "cell_id": "touch/test",
+      "dim": "test",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_goodix_gt9916r_storm_guard",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_goodix_gt9916r_storm_guard.py",
+        "sha256": "8adf7e43d61f29315488b99aab344938e57665dedfc8313c2531763731bc88c0"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "touch"
+    },
+    {
+      "cell_id": "touch/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "touch"
+    },
+    {
+      "cell_id": "touch/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "touch"
+    },
+    {
+      "cell_id": "touch/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "touch"
+    },
+    {
+      "cell_id": "touch/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "touch"
+    },
+    {
+      "cell_id": "audio/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "audio"
+    },
+    {
+      "cell_id": "audio/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "audio"
+    },
+    {
+      "cell_id": "audio/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "audio"
+    },
+    {
+      "cell_id": "audio/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-audio-afe-disabled.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-audio-afe-disabled.py",
+        "sha256": "c0caf64eb49e6659468776ef0bbd23212e193f0ef274895403505845915bf7af"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "audio"
+    },
+    {
+      "cell_id": "audio/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "audio"
+    },
+    {
+      "cell_id": "audio/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "audio"
+    },
+    {
+      "cell_id": "audio/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "audio"
+    },
+    {
+      "cell_id": "audio/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "audio"
+    },
+    {
+      "cell_id": "audio/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "audio"
+    },
+    {
+      "cell_id": "modem-ccci/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "modem-ccci/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "modem-ccci/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "modem-ccci/checker",
+      "dim": "checker",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "modem-ccci/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "modem-ccci/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "modem-ccci/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "modem-ccci/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "modem-ccci/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "modem-ccci"
+    },
+    {
+      "cell_id": "wifi-bt/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "wifi-bt"
+    },
+    {
+      "cell_id": "wifi-bt/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "wifi-bt"
+    },
+    {
+      "cell_id": "wifi-bt/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "wifi-bt"
+    },
+    {
+      "cell_id": "wifi-bt/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-connsys-disabled.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-connsys-disabled.py",
+        "sha256": "a403017e3775736e251558fbc6110744e15b1230e44d7d1510ecfeedbd0b513c"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "wifi-bt"
+    },
+    {
+      "cell_id": "wifi-bt/test",
+      "dim": "test",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_connsys_mt6899",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_connsys_mt6899.py",
+        "sha256": "66d33971f2c503a7542b2e844369e86ed433f09fd269aff7224a81cca71d22a9"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "wifi-bt"
+    },
+    {
+      "cell_id": "wifi-bt/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "wifi-bt"
+    },
+    {
+      "cell_id": "wifi-bt/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "wifi-bt"
+    },
+    {
+      "cell_id": "wifi-bt/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "wifi-bt"
+    },
+    {
+      "cell_id": "wifi-bt/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "wifi-bt"
+    },
+    {
+      "cell_id": "camera/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "camera"
+    },
+    {
+      "cell_id": "camera/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "camera"
+    },
+    {
+      "cell_id": "camera/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "camera"
+    },
+    {
+      "cell_id": "camera/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-camera-disabled.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-camera-disabled.py",
+        "sha256": "4010222cda242cdf0cf678493032596784beee181cd2ca6a3cceead5817ada0a"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "camera"
+    },
+    {
+      "cell_id": "camera/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "camera"
+    },
+    {
+      "cell_id": "camera/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "camera"
+    },
+    {
+      "cell_id": "camera/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "camera"
+    },
+    {
+      "cell_id": "camera/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "camera"
+    },
+    {
+      "cell_id": "camera/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "camera"
+    },
+    {
+      "cell_id": "sensores/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "sensores"
+    },
+    {
+      "cell_id": "sensores/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "sensores"
+    },
+    {
+      "cell_id": "sensores/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "sensores"
+    },
+    {
+      "cell_id": "sensores/checker",
+      "dim": "checker",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "sensores"
+    },
+    {
+      "cell_id": "sensores/test",
+      "dim": "test",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_scp_mt6899",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_scp_mt6899.py",
+        "sha256": "4a0637887984327b6b6104f10bc51ac8a7b187c84189caccedc4d6b9bbf0f9a4"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "sensores"
+    },
+    {
+      "cell_id": "sensores/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "sensores"
+    },
+    {
+      "cell_id": "sensores/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "sensores"
+    },
+    {
+      "cell_id": "sensores/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "sensores"
+    },
+    {
+      "cell_id": "sensores/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "sensores"
+    },
+    {
+      "cell_id": "termica-lvts/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "termica-lvts"
+    },
+    {
+      "cell_id": "termica-lvts/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "termica-lvts"
+    },
+    {
+      "cell_id": "termica-lvts/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "termica-lvts"
+    },
+    {
+      "cell_id": "termica-lvts/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-lvts-mt6899.py --staging .",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-lvts-mt6899.py",
+        "sha256": "2d581fc9a17d31cdb7ed6f3754243a36dfc4c1733729074777f9b987b2198bc9"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "termica-lvts"
+    },
+    {
+      "cell_id": "termica-lvts/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "termica-lvts"
+    },
+    {
+      "cell_id": "termica-lvts/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "termica-lvts"
+    },
+    {
+      "cell_id": "termica-lvts/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "termica-lvts"
+    },
+    {
+      "cell_id": "termica-lvts/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "termica-lvts"
+    },
+    {
+      "cell_id": "termica-lvts/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "termica-lvts"
+    },
+    {
+      "cell_id": "charger/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "charger"
+    },
+    {
+      "cell_id": "charger/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "charger"
+    },
+    {
+      "cell_id": "charger/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "charger"
+    },
+    {
+      "cell_id": "charger/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-mt6363-disabled.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-mt6363-disabled.py",
+        "sha256": "c51ba7ccd36e47536f05bb653fdfdeecd0a2c6aa7a6f11dc1d21c56c2fe85c7f"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "charger"
+    },
+    {
+      "cell_id": "charger/test",
+      "dim": "test",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_check_rodin_mt6363_disabled",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_check_rodin_mt6363_disabled.py",
+        "sha256": "81e9a923ed190e745d6cf39d1b9631621739d42c7fea826c5dbee62d9c9eddac"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "charger"
+    },
+    {
+      "cell_id": "charger/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "charger"
+    },
+    {
+      "cell_id": "charger/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "charger"
+    },
+    {
+      "cell_id": "charger/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "charger"
+    },
+    {
+      "cell_id": "charger/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "charger"
+    },
+    {
+      "cell_id": "usb/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "usb"
+    },
+    {
+      "cell_id": "usb/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "usb"
+    },
+    {
+      "cell_id": "usb/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "usb"
+    },
+    {
+      "cell_id": "usb/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-usb-disabled.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-usb-disabled.py",
+        "sha256": "8abf8f2be3b387c10dcce8905fd5f93577ec66e0808665cf88779ce3509412dc"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "usb"
+    },
+    {
+      "cell_id": "usb/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "usb"
+    },
+    {
+      "cell_id": "usb/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "usb"
+    },
+    {
+      "cell_id": "usb/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "usb"
+    },
+    {
+      "cell_id": "usb/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "usb"
+    },
+    {
+      "cell_id": "usb/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "usb"
+    },
+    {
+      "cell_id": "ufs/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "ufs"
+    },
+    {
+      "cell_id": "ufs/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "ufs"
+    },
+    {
+      "cell_id": "ufs/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "ufs"
+    },
+    {
+      "cell_id": "ufs/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-storage-guard.py --dts arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi --defconfig arch/arm64/configs/rodin_defconfig",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-storage-guard.py",
+        "sha256": "1697896b981b4bee4336c168c7db83173f64685e164ae95ec20cce2f3e5c8151"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "ufs"
+    },
+    {
+      "cell_id": "ufs/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "ufs"
+    },
+    {
+      "cell_id": "ufs/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "ufs"
+    },
+    {
+      "cell_id": "ufs/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "ufs"
+    },
+    {
+      "cell_id": "ufs/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "ufs"
+    },
+    {
+      "cell_id": "ufs/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "ufs"
+    },
+    {
+      "cell_id": "suspend/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "suspend/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "suspend/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "suspend/checker",
+      "dim": "checker",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "suspend/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "suspend/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "suspend/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "suspend/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "suspend/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "suspend"
+    },
+    {
+      "cell_id": "opp-cpufreq/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "opp-cpufreq"
+    },
+    {
+      "cell_id": "opp-cpufreq/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "opp-cpufreq"
+    },
+    {
+      "cell_id": "opp-cpufreq/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "opp-cpufreq"
+    },
+    {
+      "cell_id": "opp-cpufreq/checker",
+      "dim": "checker",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "opp-cpufreq"
+    },
+    {
+      "cell_id": "opp-cpufreq/test",
+      "dim": "test",
+      "evidence": {
+        "command": "python3 -B -m unittest tests.test_cpufreq_hw_mt6899",
+        "kind": "test",
+        "rc": 0,
+        "ref": "tests/test_cpufreq_hw_mt6899.py",
+        "sha256": "ec195d9d21cc0b069e6f9d5b0be7f505a1dcb1eb7906353f9d626d02c5531454"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "opp-cpufreq"
+    },
+    {
+      "cell_id": "opp-cpufreq/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "opp-cpufreq"
+    },
+    {
+      "cell_id": "opp-cpufreq/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "opp-cpufreq"
+    },
+    {
+      "cell_id": "opp-cpufreq/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "opp-cpufreq"
+    },
+    {
+      "cell_id": "opp-cpufreq/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "opp-cpufreq"
+    },
+    {
+      "cell_id": "nfc/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "nfc"
+    },
+    {
+      "cell_id": "nfc/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "nfc"
+    },
+    {
+      "cell_id": "nfc/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "nfc"
+    },
+    {
+      "cell_id": "nfc/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check-rodin-nfc-ese.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check-rodin-nfc-ese.py",
+        "sha256": "d7d50c06c7ca63fdad77790dfd08615fb2629edd9887e9f0679d867825e9ca98"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "nfc"
+    },
+    {
+      "cell_id": "nfc/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "nfc"
+    },
+    {
+      "cell_id": "nfc/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "nfc"
+    },
+    {
+      "cell_id": "nfc/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "nfc"
+    },
+    {
+      "cell_id": "nfc/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "nfc"
+    },
+    {
+      "cell_id": "nfc/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "nfc"
+    },
+    {
+      "cell_id": "fingerprint/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "fingerprint"
+    },
+    {
+      "cell_id": "fingerprint/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "fingerprint"
+    },
+    {
+      "cell_id": "fingerprint/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "fingerprint"
+    },
+    {
+      "cell_id": "fingerprint/checker",
+      "dim": "checker",
+      "evidence": {
+        "command": "python3 -B scripts/check_fingerprint_disabled.py",
+        "kind": "checker",
+        "rc": 0,
+        "ref": "scripts/check_fingerprint_disabled.py",
+        "sha256": "f987f7f0214f95e1425728810ca1617998cc7a0a880b0df7ed9c5c41f798fd80"
+      },
+      "status": "attributed-legacy",
+      "subsystem": "fingerprint"
+    },
+    {
+      "cell_id": "fingerprint/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "fingerprint"
+    },
+    {
+      "cell_id": "fingerprint/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "fingerprint"
+    },
+    {
+      "cell_id": "fingerprint/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "fingerprint"
+    },
+    {
+      "cell_id": "fingerprint/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "fingerprint"
+    },
+    {
+      "cell_id": "fingerprint/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "fingerprint"
+    },
+    {
+      "cell_id": "gps-connsys/dt",
+      "dim": "dt",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "gps-connsys/driver",
+      "dim": "driver",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "gps-connsys/defconfig",
+      "dim": "defconfig",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "gps-connsys/checker",
+      "dim": "checker",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "gps-connsys/test",
+      "dim": "test",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "gps-connsys/doc",
+      "dim": "doc",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "gps-connsys/patch",
+      "dim": "patch",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "gps-connsys/binding",
+      "dim": "binding",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "gps-connsys/build",
+      "dim": "build",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "gps-connsys"
+    },
+    {
+      "cell_id": "boot-dt/image",
+      "dim": "image",
+      "evidence": null,
+      "status": "not-credited",
+      "subsystem": "boot-dt"
+    }
+  ],
+  "claimed_verdict": "NAO-FLASHABLE",
+  "decomposed": 22,
+  "device": "rodin",
+  "dims": [
+    "dt",
+    "driver",
+    "defconfig",
+    "checker",
+    "test",
+    "doc",
+    "patch",
+    "binding",
+    "build"
+  ],
+  "executes_hardware": false,
+  "extra_cells": [
+    "boot-dt/image"
+  ],
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": {
+    "G0": "pass-offline",
+    "G1": "pending",
+    "G2": "pending",
+    "G3": "pending",
+    "G4": "pending",
+    "G5": "blocked"
+  },
+  "kernel_target": "7.3",
+  "lane": "05-placar-ledger",
+  "legacy_pool": 54,
+  "proof_rule": "Celula atribuida exige checker/teste especifico do subsistema rodado nesta lane com rc=0, ref relativa e sha256 do arquivo; um arquivo prova no maximo uma celula. Presenca de DTS/driver/patch/doc nao conta.",
+  "rejected_attempts": [
+    "boot-dt/test: test_check_rodin_status_coverage timeout>30s (sem rc)",
+    "boot-dt/checker: check-rodin-status-coverage exige DTB; sem dtc na VM",
+    "boot-dt/image: build Image+DTB documentado e da arvore stage16, nao desta main",
+    "termica-lvts/test: test_lvts_mt6899 timeout>30s (sem rc)",
+    "iommu-smi/checker, sensores/checker, opp-cpufreq/checker: exigem DTB",
+    "opp-cpufreq/checker: check-rodin-cpufreq-cooling rc=1 (uso/contrato)",
+    "boot-dt/test: test_mt6899_compatibles e test_mt6899_phandles rc=1"
+  ],
+  "score": {
+    "denominator": 190,
+    "hw_numerator": 0,
+    "offline_numerator": 54,
+    "pct_x100": 2842
+  },
+  "soc": "MT6899",
+  "subsystems": [
+    "boot-dt",
+    "clocks",
+    "pinctrl",
+    "iommu-smi",
+    "display",
+    "gpu",
+    "touch",
+    "audio",
+    "modem-ccci",
+    "wifi-bt",
+    "camera",
+    "sensores",
+    "termica-lvts",
+    "charger",
+    "usb",
+    "ufs",
+    "suspend",
+    "opp-cpufreq",
+    "nfc",
+    "fingerprint",
+    "gps-connsys"
+  ],
+  "subsystems_not_reaudited": [
+    "boot-dt",
+    "clocks",
+    "pinctrl",
+    "iommu-smi",
+    "display",
+    "gpu",
+    "touch",
+    "audio",
+    "modem-ccci",
+    "wifi-bt",
+    "camera",
+    "sensores",
+    "termica-lvts",
+    "charger",
+    "usb",
+    "ufs",
+    "suspend",
+    "opp-cpufreq",
+    "nfc",
+    "fingerprint",
+    "gps-connsys"
+  ],
+  "taxonomy_note": "Taxonomia nova proposta nesta lane (21 subsistemas x 9 dimensoes de evidencia + boot-dt/image = 190). A lista original das 54 legadas nao existe no repo (so o pin 54/190 de w1-73-placar); atribuicao != recuperacao da lista original e nao sobe o placar.",
+  "unattributed": 32
+}

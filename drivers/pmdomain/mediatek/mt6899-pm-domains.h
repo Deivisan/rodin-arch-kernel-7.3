@@ -47,6 +47,28 @@
 #include <dt-bindings/power/mediatek,mt6899-power.h>
 #include "mtk-pm-domains.h"
 
+/*
+ * EMI bus-protection gate (fail-closed, NAO-FLASHABLE, HW=0).
+ *
+ * Vendor bp_table (mtk-scpsys-mt6899.c) has 62 steps over the 32
+ * domains (7 SPM + 25 HFRP) on the infra-ifrbus-ao, emi-nemicfg-ao,
+ * emi-semicfg-ao and vlpcfg regmaps.  Upstream bus-prot has no
+ * EMI/VLP blocks yet, so zero steps are ported and bp_cfg stays
+ * empty: powering a domain would skip bus protection entirely.
+ *
+ * Porting a step means adding one countable MT6899_BP_STEP(...)
+ * entry (domain, regmap block, set/clr/ack offsets) and bumping
+ * MT6899_BP_PORTED_STEPS to match; scripts/check-rodin-emi-busprot.py
+ * recounts the steps, cross-checks the DTS regmap phandles and
+ * refuses any scpsys/hfrpsys status flip to "okay" until all 62
+ * steps and all four regmaps are present.  Do not raise
+ * MT6899_SCPSYS_ENABLE_ALLOWED before that checker passes on a
+ * complete table measured against the vendor source.
+ */
+#define MT6899_BP_VENDOR_STEPS		62
+#define MT6899_BP_PORTED_STEPS		0
+#define MT6899_SCPSYS_ENABLE_ALLOWED	0
+
 #define MT6899_PWR_ACK			BIT(30)
 #define MT6899_PWR_ACK_2ND		BIT(31)
 

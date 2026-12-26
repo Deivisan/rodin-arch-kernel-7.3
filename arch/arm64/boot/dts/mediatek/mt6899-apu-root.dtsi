@@ -11,7 +11,8 @@
  * keeps the vendor-verbatim string as fallback, so a vendor driver
  * matching the spaced form still binds.  No model was renamed and
  * no binding is invented here; dropping the fallback is a separate
- * decision once the APU driver/binding lands. */
+ * decision once the APU driver/binding lands.
+ */
 
 apusys_apummu: apusys-apummu {
 	#address-cells = <2>;

@@ -55,7 +55,8 @@
 				<0 0x11fe0000 0 0x1000>,
 				<0 0x1c01e000 0 0x1000>;
 			reg-names = "eint-e", "eint-s", "eint-w", "eint-n", "eint-c";
-			interrupts = <0 910 4> /* GIC_SPI 910 LEVEL_HIGH, vendor 4th cell dropped */;
+			/* GIC_SPI 910 LEVEL_HIGH, vendor 4th cell dropped */
+			interrupts = <0 910 4>;
 			mediatek,instance-num = <5>;
 			mediatek,total-pin-number = <256>;
 			mediatek,pins = <0 3 0 1>,<1 3 1 1>,<2 3 2 1>,<3 3 3 1>,
