@@ -21,7 +21,7 @@ command -v fdtdump >/dev/null 2>&1 || {
 }
 
 for path in \
-	/soc/syscon@11050000 \
+	/soc/mt6899-afe-pcm@11050000/syscon@11050000 \
 	/soc/mt6899-afe-pcm@11050000 \
 	/soc/audio-sram@11060000 \
 	/soc/mtk-btcvsd-snd@18830000 \
