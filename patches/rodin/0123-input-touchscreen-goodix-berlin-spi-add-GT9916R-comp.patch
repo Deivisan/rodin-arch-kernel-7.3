@@ -1,0 +1,57 @@
+From b17a6615af43337abbdcee3905d3572854d8b83b Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Sat, 26 Dec 2026 03:50:35 -0300
+Subject: [PATCH 123/124] input: touchscreen: goodix-berlin-spi: add GT9916R
+ compatible
+
+The rodin GT9916R uses the Berlin D SPI framing (0xF1 + BE addr + 3 dummy bytes), identical to the existing gt9916 data. Add goodix,gt9916r (and the spi id) reusing it, plus the binding enum. The vendor xiaomi,touch-spi compatible is not claimed: that node is second-sourced with FocalTech and binding it could probe the wrong controller. NAO-FLASHABLE: DT node stays disabled until providers and the IRQ storm are resolved.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../bindings/input/touchscreen/goodix,gt9916.yaml      |  1 +
+ drivers/input/touchscreen/goodix_berlin_spi.c          | 10 ++++++++++
+ 2 files changed, 11 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/input/touchscreen/goodix,gt9916.yaml b/Documentation/devicetree/bindings/input/touchscreen/goodix,gt9916.yaml
+index c40d92b7f..bfe5b708c 100644
+--- a/Documentation/devicetree/bindings/input/touchscreen/goodix,gt9916.yaml
++++ b/Documentation/devicetree/bindings/input/touchscreen/goodix,gt9916.yaml
+@@ -21,6 +21,7 @@ properties:
+     enum:
+       - goodix,gt9897
+       - goodix,gt9916
++      - goodix,gt9916r
+ 
+   reg:
+     maxItems: 1
+diff --git a/drivers/input/touchscreen/goodix_berlin_spi.c b/drivers/input/touchscreen/goodix_berlin_spi.c
+index 01f850f48..73903bd58 100644
+--- a/drivers/input/touchscreen/goodix_berlin_spi.c
++++ b/drivers/input/touchscreen/goodix_berlin_spi.c
+@@ -175,6 +175,7 @@ static const struct goodix_berlin_ic_data gt9916_data = {
+ static const struct spi_device_id goodix_berlin_spi_ids[] = {
+ 	{ .name = "gt9897", .driver_data = (long)&gt9897_data },
+ 	{ .name = "gt9916", .driver_data = (long)&gt9916_data },
++	{ .name = "gt9916r", .driver_data = (long)&gt9916_data },
+ 	{ },
+ };
+ MODULE_DEVICE_TABLE(spi, goodix_berlin_spi_ids);
+@@ -182,6 +183,15 @@ MODULE_DEVICE_TABLE(spi, goodix_berlin_spi_ids);
+ static const struct of_device_id goodix_berlin_spi_of_match[] = {
+ 	{ .compatible = "goodix,gt9897", .data = &gt9897_data },
+ 	{ .compatible = "goodix,gt9916", .data = &gt9916_data },
++	/*
++	 * GT9916R (rodin): vendor SPI read uses 3 dummy bytes
++	 * (0xF1 + addr BE + 3x 0xff), i.e. the Berlin "D"
++	 * variant already described by gt9916_data.  The vendor
++	 * "xiaomi,touch-spi" compatible is deliberately not
++	 * claimed: that node is second-sourced with a FocalTech
++	 * controller, so binding it here could probe the wrong IC.
++	 */
++	{ .compatible = "goodix,gt9916r", .data = &gt9916_data },
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(of, goodix_berlin_spi_of_match);
+-- 
+2.56.1
+
