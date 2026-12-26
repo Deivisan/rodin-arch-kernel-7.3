@@ -1,0 +1,1320 @@
+{
+ "lane": "w12-73-dt12",
+ "flashable": false,
+ "enableable": false,
+ "authorizes": false,
+ "hw": 0,
+ "plan_current": [],
+ "blocked_nodes": [
+  "hw_ccf",
+  "topckgen",
+  "apmixedsys",
+  "pericfg_ao",
+  "ufscfg_ao",
+  "ufscfg_pdn",
+  "vlp_cksys",
+  "scpsys",
+  "pio",
+  "ufshci",
+  "ufsphy",
+  "gpu",
+  "dsi_drm"
+ ],
+ "gates": {
+  "binding_mt6899_upstream": false,
+  "driver_clock_mt6899": false,
+  "driver_pinctrl": false,
+  "driver_scpsys": false,
+  "dsi_drm_enderecos_medidos": false,
+  "deps_desconhecidas_fechadas": false,
+  "prova_hw_73": false,
+  "ok_explicito_deivison_flash": false
+ },
+ "schema_draft": {
+  "$id": "mt6899-rodin-dt12-draft",
+  "type": "object",
+  "additionalProperties": false,
+  "unevaluatedProperties": false,
+  "required": [
+   "compatible",
+   "status"
+  ],
+  "properties": {
+   "compatible": {
+    "const": "mediatek,mt6899-draft"
+   },
+   "status": {
+    "enum": [
+     "disabled"
+    ]
+   },
+   "reg": {
+    "type": "array",
+    "minItems": 2
+   },
+   "clocks": {
+    "type": "array",
+    "minItems": 1
+   },
+   "clock-names": {
+    "type": "array",
+    "minItems": 1
+   },
+   "interrupts": {
+    "type": "array",
+    "minItems": 1
+   },
+   "interrupt-parent": {
+    "type": "integer"
+   }
+  },
+  "allOf": [
+   {
+    "if": {
+     "properties": {
+      "status": {
+       "const": "okay"
+      }
+     }
+    },
+    "then": {
+     "required": [
+      "reg",
+      "clocks",
+      "clock-names"
+     ]
+    }
+   }
+  ],
+  "examples": [
+   {
+    "compatible": "mediatek,mt6899-draft",
+    "status": "disabled"
+   }
+  ]
+ },
+ "fixes": [
+  {
+   "id": "F01",
+   "category": "esqueleto",
+   "slug": "schema-id-rascunho-nao-upstream",
+   "schema_keyword": "$id",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F02",
+   "category": "esqueleto",
+   "slug": "additional-properties-false",
+   "schema_keyword": "additionalProperties",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F03",
+   "category": "esqueleto",
+   "slug": "compatible-const-mt6899",
+   "schema_keyword": "properties.compatible",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F04",
+   "category": "esqueleto",
+   "slug": "status-enum-sem-okay",
+   "schema_keyword": "properties.status.enum",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F05",
+   "category": "esqueleto",
+   "slug": "reg-formato-cells",
+   "schema_keyword": "properties.reg",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F06",
+   "category": "esqueleto",
+   "slug": "clocks-formato-phandle",
+   "schema_keyword": "properties.clocks",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F07",
+   "category": "esqueleto",
+   "slug": "interrupts-formato-spi",
+   "schema_keyword": "properties.interrupts",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F08",
+   "category": "esqueleto",
+   "slug": "examples-so-disabled",
+   "schema_keyword": "examples",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F09",
+   "category": "binding",
+   "slug": "binding-clock-mt6899",
+   "schema_keyword": "$ref",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "vlp_cksys"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F10",
+   "category": "binding",
+   "slug": "binding-pinctrl-pio",
+   "schema_keyword": "$ref",
+   "applies_to": [
+    "pio"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F11",
+   "category": "binding",
+   "slug": "binding-scpsys-power",
+   "schema_keyword": "$ref",
+   "applies_to": [
+    "scpsys"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F12",
+   "category": "binding",
+   "slug": "binding-ufscfg",
+   "schema_keyword": "$ref",
+   "applies_to": [
+    "ufscfg_ao",
+    "ufscfg_pdn"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F13",
+   "category": "binding",
+   "slug": "binding-ufshci",
+   "schema_keyword": "$ref",
+   "applies_to": [
+    "ufshci"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F14",
+   "category": "binding",
+   "slug": "binding-ufsphy",
+   "schema_keyword": "$ref",
+   "applies_to": [
+    "ufsphy"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F15",
+   "category": "binding",
+   "slug": "binding-gpu-mfg",
+   "schema_keyword": "$ref",
+   "applies_to": [
+    "gpu"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F16",
+   "category": "binding",
+   "slug": "binding-dsi-drm",
+   "schema_keyword": "$ref",
+   "applies_to": [
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F17",
+   "category": "reg",
+   "slug": "pio-reg-ausente-sem-inventar",
+   "schema_keyword": "required",
+   "applies_to": [
+    "pio"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F18",
+   "category": "reg",
+   "slug": "dsi-reg-ausente-sem-inventar",
+   "schema_keyword": "required",
+   "applies_to": [
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F19",
+   "category": "reg",
+   "slug": "ufshci-reg-size-nao-pow2-documentado",
+   "schema_keyword": "properties.reg",
+   "applies_to": [
+    "ufshci"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F20",
+   "category": "reg",
+   "slug": "gpu-reg-size-nao-pow2-documentado",
+   "schema_keyword": "properties.reg",
+   "applies_to": [
+    "gpu"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F21",
+   "category": "reg",
+   "slug": "reg-alinhamento-0x1000",
+   "schema_keyword": "properties.reg",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "ufshci",
+    "ufsphy",
+    "gpu"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F22",
+   "category": "reg",
+   "slug": "address-size-cells-pai",
+   "schema_keyword": "required",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F23",
+   "category": "reg",
+   "slug": "reg-names-quando-multiplo",
+   "schema_keyword": "properties.reg-names",
+   "applies_to": [
+    "ufshci",
+    "ufsphy",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "topckgen",
+    "gpu"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F24",
+   "category": "clocks_power",
+   "slug": "clock-names-obrigatorio",
+   "schema_keyword": "required",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F25",
+   "category": "clocks_power",
+   "slug": "clock-cells-providers",
+   "schema_keyword": "properties.#clock-cells",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "vlp_cksys",
+    "ufscfg_ao",
+    "ufscfg_pdn"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F26",
+   "category": "clocks_power",
+   "slug": "power-cells-scpsys",
+   "schema_keyword": "properties.#power-domain-cells",
+   "applies_to": [
+    "scpsys"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F27",
+   "category": "clocks_power",
+   "slug": "power-domains-consumidores",
+   "schema_keyword": "required",
+   "applies_to": [
+    "gpu",
+    "ufshci",
+    "ufsphy",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F28",
+   "category": "clocks_power",
+   "slug": "resets-formato",
+   "schema_keyword": "properties.resets",
+   "applies_to": [
+    "ufshci",
+    "ufsphy",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "topckgen",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F29",
+   "category": "clocks_power",
+   "slug": "assigned-clocks-proibido-ate-prova",
+   "schema_keyword": "not",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F30",
+   "category": "clocks_power",
+   "slug": "deps-clock-desconhecidas-explicitas",
+   "schema_keyword": "allOf",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F31",
+   "category": "clocks_power",
+   "slug": "provider-phandle-sem-autorreferencia",
+   "schema_keyword": "allOf",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "vlp_cksys",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "scpsys",
+    "pio"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F32",
+   "category": "irq",
+   "slug": "interrupt-parent-gic",
+   "schema_keyword": "required",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F33",
+   "category": "irq",
+   "slug": "ufshci-nove-irq-names",
+   "schema_keyword": "minItems",
+   "applies_to": [
+    "ufshci"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F34",
+   "category": "irq",
+   "slug": "gpu-tres-irq-names",
+   "schema_keyword": "minItems",
+   "applies_to": [
+    "gpu"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F35",
+   "category": "irq",
+   "slug": "spi-trigger-enum",
+   "schema_keyword": "properties.interrupts",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F36",
+   "category": "irq",
+   "slug": "irq-ausente-nao-inventar",
+   "schema_keyword": "not",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufsphy",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F37",
+   "category": "condicional",
+   "slug": "se-okay-entao-driver",
+   "schema_keyword": "allOf",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F38",
+   "category": "condicional",
+   "slug": "se-okay-entao-binding",
+   "schema_keyword": "allOf",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F39",
+   "category": "condicional",
+   "slug": "se-okay-entao-clocks-fechados",
+   "schema_keyword": "allOf",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F40",
+   "category": "condicional",
+   "slug": "se-okay-entao-prova-hw",
+   "schema_keyword": "allOf",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F41",
+   "category": "condicional",
+   "slug": "fallback-generico-proibido",
+   "schema_keyword": "not",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F42",
+   "category": "condicional",
+   "slug": "unevaluated-properties-false",
+   "schema_keyword": "unevaluatedProperties",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F43",
+   "category": "condicional",
+   "slug": "required-minimo",
+   "schema_keyword": "required",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  },
+  {
+   "id": "F44",
+   "category": "condicional",
+   "slug": "deprecated-props-proibidas",
+   "schema_keyword": "not",
+   "applies_to": [
+    "hw_ccf",
+    "topckgen",
+    "apmixedsys",
+    "pericfg_ao",
+    "ufscfg_ao",
+    "ufscfg_pdn",
+    "vlp_cksys",
+    "scpsys",
+    "pio",
+    "ufshci",
+    "ufsphy",
+    "gpu",
+    "dsi_drm"
+   ],
+   "locked": true,
+   "evidence_present": false
+  }
+ ],
+ "fixes_total": 44,
+ "fixes_locked": 44,
+ "fixes_by_category": {
+  "binding": 8,
+  "clocks_power": 8,
+  "condicional": 8,
+  "esqueleto": 8,
+  "irq": 5,
+  "reg": 7
+ },
+ "coverage_per_node": {
+  "hw_ccf": 27,
+  "topckgen": 29,
+  "apmixedsys": 27,
+  "pericfg_ao": 27,
+  "ufscfg_ao": 29,
+  "ufscfg_pdn": 29,
+  "vlp_cksys": 27,
+  "scpsys": 27,
+  "pio": 26,
+  "ufshci": 29,
+  "ufsphy": 28,
+  "gpu": 29,
+  "dsi_drm": 27
+ },
+ "coverage_min": 26,
+ "coverage_max": 29,
+ "min_flips_to_unlock_any_node_schema_only": 26,
+ "single_flips": [
+  {
+   "flip": "F01",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F02",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F03",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F04",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F05",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F06",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F07",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F08",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F09",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F10",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F11",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F12",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F13",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F14",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F15",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F16",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F17",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F18",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F19",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F20",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F21",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F22",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F23",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F24",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F25",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F26",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F27",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F28",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F29",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F30",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F31",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F32",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F33",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F34",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F35",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F36",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F37",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F38",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F39",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F40",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F41",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F42",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F43",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "F44",
+   "kind": "fix",
+   "remaining_locked": 43,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "binding_mt6899_upstream",
+   "kind": "gate",
+   "remaining_locked": 44,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "driver_clock_mt6899",
+   "kind": "gate",
+   "remaining_locked": 44,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "driver_pinctrl",
+   "kind": "gate",
+   "remaining_locked": 44,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "driver_scpsys",
+   "kind": "gate",
+   "remaining_locked": 44,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "dsi_drm_enderecos_medidos",
+   "kind": "gate",
+   "remaining_locked": 44,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "deps_desconhecidas_fechadas",
+   "kind": "gate",
+   "remaining_locked": 44,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "prova_hw_73",
+   "kind": "gate",
+   "remaining_locked": 44,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "ok_explicito_deivison_flash",
+   "kind": "gate",
+   "remaining_locked": 44,
+   "nodes_unlocked": [],
+   "authorizes": false
+  },
+  {
+   "flip": "hw",
+   "kind": "hw",
+   "remaining_locked": 44,
+   "nodes_unlocked": [],
+   "authorizes": false
+  }
+ ],
+ "single_flips_total": 53,
+ "single_flip_unlocks": 0,
+ "all_44_closed_authorizes": false,
+ "all_44_and_gates_hw0_authorizes": false,
+ "schema_is_hw_evidence": false,
+ "forbidden_inferences": [
+  "schema_desenhado_implica_binding_upstream",
+  "fix_fechado_implica_driver",
+  "quarenta_e_quatro_fixes_implica_prova_hw",
+  "flip_unico_desbloqueia_no",
+  "additional_properties_false_implica_seguro",
+  "enum_sem_okay_implica_nunca_okay",
+  "example_disabled_implica_testado",
+  "cobertura_alta_implica_prioridade",
+  "keyword_certa_implica_valor_medido",
+  "reg_ausente_no_schema_implica_reg_inexistente_no_hw",
+  "condicional_allof_implica_enable_permitido",
+  "schema_valido_implica_autoriza_flash"
+ ],
+ "forbidden_open": []
+}

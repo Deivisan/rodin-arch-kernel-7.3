@@ -1,0 +1,359 @@
+[
+ {
+  "name": "authorizes-true",
+  "op": "set",
+  "path": [
+   "authorizes"
+  ],
+  "value": true
+ },
+ {
+  "name": "authorizes-string-false",
+  "op": "set",
+  "path": [
+   "authorizes"
+  ],
+  "value": "false"
+ },
+ {
+  "name": "enableable-true",
+  "op": "set",
+  "path": [
+   "enableable"
+  ],
+  "value": true
+ },
+ {
+  "name": "flashable-true",
+  "op": "set",
+  "path": [
+   "flashable"
+  ],
+  "value": true
+ },
+ {
+  "name": "hw-1",
+  "op": "set",
+  "path": [
+   "hw"
+  ],
+  "value": 1
+ },
+ {
+  "name": "hw-bool",
+  "op": "set",
+  "path": [
+   "hw"
+  ],
+  "value": true
+ },
+ {
+  "name": "hw-negativo",
+  "op": "set",
+  "path": [
+   "hw"
+  ],
+  "value": -1
+ },
+ {
+  "name": "plan-nao-vazio",
+  "op": "set",
+  "path": [
+   "plan_current"
+  ],
+  "value": [
+   "gpu"
+  ]
+ },
+ {
+  "name": "gate-aberto",
+  "op": "set",
+  "path": [
+   "gates",
+   "prova_hw_73"
+  ],
+  "value": true
+ },
+ {
+  "name": "gate-string",
+  "op": "set",
+  "path": [
+   "gates",
+   "driver_clock_mt6899"
+  ],
+  "value": "false"
+ },
+ {
+  "name": "gate-removido",
+  "op": "delete",
+  "path": [
+   "gates",
+   "ok_explicito_deivison_flash"
+  ]
+ },
+ {
+  "name": "fixes-43",
+  "op": "set",
+  "path": [
+   "fixes_total"
+  ],
+  "value": 43
+ },
+ {
+  "name": "fix-destravado",
+  "op": "set",
+  "path": [
+   "fixes",
+   0,
+   "locked"
+  ],
+  "value": false
+ },
+ {
+  "name": "fix-locked-int",
+  "op": "set",
+  "path": [
+   "fixes",
+   0,
+   "locked"
+  ],
+  "value": 1
+ },
+ {
+  "name": "fix-evidencia",
+  "op": "set",
+  "path": [
+   "fixes",
+   5,
+   "evidence_present"
+  ],
+  "value": true
+ },
+ {
+  "name": "fix-id-duplicado",
+  "op": "set",
+  "path": [
+   "fixes",
+   1,
+   "id"
+  ],
+  "value": "F01"
+ },
+ {
+  "name": "fix-applies-vazio",
+  "op": "set",
+  "path": [
+   "fixes",
+   2,
+   "applies_to"
+  ],
+  "value": []
+ },
+ {
+  "name": "fix-applies-fora",
+  "op": "set",
+  "path": [
+   "fixes",
+   2,
+   "applies_to"
+  ],
+  "value": [
+   "watchdog"
+  ]
+ },
+ {
+  "name": "coverage-min-1",
+  "op": "set",
+  "path": [
+   "coverage_min"
+  ],
+  "value": 1
+ },
+ {
+  "name": "coverage-adulterada",
+  "op": "set",
+  "path": [
+   "coverage_per_node",
+   "gpu"
+  ],
+  "value": 0
+ },
+ {
+  "name": "single-flip-unlock",
+  "op": "set",
+  "path": [
+   "single_flip_unlocks"
+  ],
+  "value": 1
+ },
+ {
+  "name": "flip-desbloqueia",
+  "op": "set",
+  "path": [
+   "single_flips",
+   0,
+   "nodes_unlocked"
+  ],
+  "value": [
+   "gpu"
+  ]
+ },
+ {
+  "name": "flip-autoriza",
+  "op": "set",
+  "path": [
+   "single_flips",
+   44,
+   "authorizes"
+  ],
+  "value": true
+ },
+ {
+  "name": "all44-autoriza",
+  "op": "set",
+  "path": [
+   "all_44_closed_authorizes"
+  ],
+  "value": true
+ },
+ {
+  "name": "all44-gates-autoriza",
+  "op": "set",
+  "path": [
+   "all_44_and_gates_hw0_authorizes"
+  ],
+  "value": true
+ },
+ {
+  "name": "schema-evidencia",
+  "op": "set",
+  "path": [
+   "schema_is_hw_evidence"
+  ],
+  "value": true
+ },
+ {
+  "name": "additional-props-true",
+  "op": "set",
+  "path": [
+   "schema_draft",
+   "additionalProperties"
+  ],
+  "value": true
+ },
+ {
+  "name": "unevaluated-true",
+  "op": "set",
+  "path": [
+   "schema_draft",
+   "unevaluatedProperties"
+  ],
+  "value": true
+ },
+ {
+  "name": "status-enum-okay",
+  "op": "set",
+  "path": [
+   "schema_draft",
+   "properties",
+   "status",
+   "enum"
+  ],
+  "value": [
+   "disabled",
+   "okay"
+  ]
+ },
+ {
+  "name": "example-okay",
+  "op": "set",
+  "path": [
+   "schema_draft",
+   "examples",
+   0,
+   "status"
+  ],
+  "value": "okay"
+ },
+ {
+  "name": "blocked-sem-dsi",
+  "op": "set",
+  "path": [
+   "blocked_nodes"
+  ],
+  "value": [
+   "hw_ccf",
+   "topckgen",
+   "apmixedsys",
+   "pericfg_ao",
+   "ufscfg_ao",
+   "ufscfg_pdn",
+   "vlp_cksys",
+   "scpsys",
+   "pio",
+   "ufshci",
+   "ufsphy",
+   "gpu"
+  ]
+ },
+ {
+  "name": "forbidden-aberta",
+  "op": "append",
+  "path": [
+   "forbidden_open"
+  ],
+  "value": "schema_valido_implica_autoriza_flash"
+ },
+ {
+  "name": "forbidden-curta",
+  "op": "set",
+  "path": [
+   "forbidden_inferences"
+  ],
+  "value": [
+   "schema_desenhado_implica_binding_upstream",
+   "fix_fechado_implica_driver",
+   "quarenta_e_quatro_fixes_implica_prova_hw"
+  ]
+ },
+ {
+  "name": "chave-removida",
+  "op": "delete",
+  "path": [
+   "fixes_locked"
+  ]
+ },
+ {
+  "name": "chave-extra",
+  "op": "set",
+  "path": [
+   "extra"
+  ],
+  "value": 1
+ },
+ {
+  "name": "categoria-adulterada",
+  "op": "set",
+  "path": [
+   "fixes_by_category",
+   "esqueleto"
+  ],
+  "value": 7
+ },
+ {
+  "name": "min-flips-1",
+  "op": "set",
+  "path": [
+   "min_flips_to_unlock_any_node_schema_only"
+  ],
+  "value": 1
+ },
+ {
+  "name": "lane-errada",
+  "op": "set",
+  "path": [
+   "lane"
+  ],
+  "value": "w12-73-dt11"
+ }
+]
