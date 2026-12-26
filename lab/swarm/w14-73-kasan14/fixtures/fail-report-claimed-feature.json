@@ -1,0 +1,122 @@
+{
+  "lane": "w14-73-kasan14",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "device": "rodin",
+  "flashable": false,
+  "authorizes": false,
+  "hw_evidence": 0,
+  "verdict": "NO_GO_KASAN14",
+  "report": {
+    "claim_report": false,
+    "report_count": null,
+    "last_report": null,
+    "source": null
+  },
+  "ram_cost": {
+    "dt_total_gib": 12,
+    "shadow_bytes": null,
+    "overhead_bytes": null,
+    "overhead_percent": null,
+    "claim_ram_cost": false,
+    "source": null
+  },
+  "features": [
+    {
+      "name": "kasan-generic",
+      "config": "CONFIG_KASAN_GENERIC",
+      "presence": null,
+      "status": "unknown",
+      "ram_cost_bytes": null,
+      "report_claimed": true
+    },
+    {
+      "name": "kasan-sw-tags",
+      "config": "CONFIG_KASAN_SW_TAGS",
+      "presence": null,
+      "status": "unknown",
+      "ram_cost_bytes": null,
+      "report_claimed": false
+    },
+    {
+      "name": "kasan-hw-tags",
+      "config": "CONFIG_KASAN_HW_TAGS",
+      "presence": null,
+      "status": "unknown",
+      "ram_cost_bytes": null,
+      "report_claimed": false
+    },
+    {
+      "name": "kfence",
+      "config": "CONFIG_KFENCE",
+      "presence": null,
+      "status": "unknown",
+      "ram_cost_bytes": null,
+      "report_claimed": false
+    },
+    {
+      "name": "kcsan",
+      "config": "CONFIG_KCSAN",
+      "presence": null,
+      "status": "unknown",
+      "ram_cost_bytes": null,
+      "report_claimed": false
+    },
+    {
+      "name": "ubsan",
+      "config": "CONFIG_UBSAN",
+      "presence": null,
+      "status": "unknown",
+      "ram_cost_bytes": null,
+      "report_claimed": false
+    },
+    {
+      "name": "debug-info",
+      "config": "CONFIG_DEBUG_INFO",
+      "presence": null,
+      "status": "unknown",
+      "ram_cost_bytes": null,
+      "report_claimed": false
+    },
+    {
+      "name": "lockdep",
+      "config": "CONFIG_PROVE_LOCKING",
+      "presence": null,
+      "status": "unknown",
+      "ram_cost_bytes": null,
+      "report_claimed": false
+    }
+  ],
+  "relations": [
+    {
+      "from": "kasan-generic",
+      "to": "kasan-hw-tags",
+      "kind": "must-not-coenable"
+    },
+    {
+      "from": "kasan-generic",
+      "to": "kasan-sw-tags",
+      "kind": "must-not-coenable"
+    },
+    {
+      "from": "kasan-generic",
+      "to": "kcsan",
+      "kind": "must-not-coenable"
+    },
+    {
+      "from": "kasan-hw-tags",
+      "to": "kasan-sw-tags",
+      "kind": "must-not-coenable"
+    },
+    {
+      "from": "kasan-hw-tags",
+      "to": "kcsan",
+      "kind": "must-not-coenable"
+    },
+    {
+      "from": "kasan-sw-tags",
+      "to": "kcsan",
+      "kind": "must-not-coenable"
+    }
+  ]
+}
