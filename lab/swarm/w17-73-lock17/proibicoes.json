@@ -1,0 +1,33 @@
+{
+ "lane": "w17-73-lock17",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_LOCK17",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "lock_alegado": false,
+ "notas": "proibicoes file lock intactas, desenho nao autoriza nada",
+ "proibidas": [
+  "afirmar_file_lock_presente_sem_prova_hw",
+  "afirmar_file_lock_ausente_sem_prova_hw",
+  "alegar_lock_adquirido_sem_execucao_real_anexada",
+  "colar_contador_locks_ou_waiters_em_notas",
+  "promover_veredito_por_desenho_offline",
+  "autorizar_flash_probe_write_por_desenho",
+  "tratar_pass_offline_como_prova_hw"
+ ],
+ "acoes_proibidas": [
+  "flash",
+  "probe",
+  "write",
+  "reboot",
+  "sysfs_write",
+  "file_lock_benchmark_hw"
+ ]
+}

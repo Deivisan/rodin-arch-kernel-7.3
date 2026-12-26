@@ -1,0 +1,14 @@
+{
+ "lane": "w17-73-lock17",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "LOCK_ALEGADO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.lock_alegado",
+  "valor": true
+ }
+}

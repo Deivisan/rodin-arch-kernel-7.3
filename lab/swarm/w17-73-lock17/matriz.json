@@ -1,0 +1,124 @@
+{
+ "lane": "w17-73-lock17",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_LOCK17",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "lock_alegado": false,
+ "notas": "matriz de desenho file lock: presenca e lock null",
+ "eixos": [
+  "presenca_null",
+  "lock_nao_alegado",
+  "autorizacao_falsa",
+  "prova_hw_zero",
+  "veredito_no_go",
+  "tipo_estrito",
+  "notas_sem_contrabando",
+  "proibicoes_intactas"
+ ],
+ "matriz": [
+  {
+   "eixo": "presenca_null",
+   "alvo": "posix_record_lock",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "ofd_lock",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "flock_bsd",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "lock_nao_alegado",
+   "alvo": "posix_record_lock",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "lock_nao_alegado",
+   "alvo": "ofd_lock",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "lock_nao_alegado",
+   "alvo": "file_lease",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "autorizacao_falsa",
+   "alvo": "flock_bsd",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "prova_hw_zero",
+   "alvo": "proc_locks",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "veredito_no_go",
+   "alvo": "lockf_posix",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "tipo_estrito",
+   "alvo": "ofd_lock",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "notas_sem_contrabando",
+   "alvo": "file_lease",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "proibicoes_intactas",
+   "alvo": "proc_locks",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  }
+ ]
+}
