@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment for drivers/phy/mediatek/Makefile when the rodin 7.3
+# tree is assembled; own file so this lane owns its paths only.
+obj-$(CONFIG_PHY_MTK_MIPI_DPHY_MT6899) += phy-mtk-mipi-dphy-mt6899.o

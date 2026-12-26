@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment to be sourced from drivers/phy/mediatek/Kconfig when
+# the rodin 7.3 tree is assembled.  Kept as its own file so this
+# lane never edits a file another lane owns.
+#
+# Default n and both DTS instances disabled: building this
+# skeleton must never be enough to power the panel PHY.  Flip
+# only with series 0121 + MT6989 PLL sequence ported, proven on
+# the deivihome build, and Deivison authorising hardware work.
+# NAO-FLASHABLE.
+
+config PHY_MTK_MIPI_DPHY_MT6899
+	tristate "MediaTek MT6899 MIPI TX D-PHY (rodin skeleton, NAO-FLASHABLE)"
+	depends on OF && COMMON_CLK_MEDIATEK
+	select GENERIC_PHY_MIPI_DPHY
+	help
+	  Skeleton for the MT6899 (POCO X7 Pro / rodin) MIPI TX
+	  D-PHY at 0x11e90000/0x11ea0000, consumed by dsi0/dsi1 as
+	  clock "hs" and phys "dphy".  Probe validates the vendor
+	  contract (reg block, clk26m parent, dispsys-sel-offset)
+	  and refuses to drive hardware until the PLL sequence
+	  and dispsys select path are ported.
+
+	  Say N unless you are porting that path.  The DTS nodes
+	  stay status="disabled" regardless of this symbol.
