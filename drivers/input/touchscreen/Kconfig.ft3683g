@@ -1,0 +1,17 @@
+# Fragment for drivers/input/touchscreen/Kconfig -- rodin 7.3.
+# Splice in when the full tree lands; not a standalone Kconfig.
+config TOUCHSCREEN_FOCALTECH_FT3683G
+	tristate "FocalTech FT3683G touchscreen (rodin second source)"
+	depends on SPI
+	help
+	  FocalTech FT3683G ("focal3683g") on the rodin spi1 touch
+	  child, second source alongside the Goodix GT9916R.
+
+	  The driver is currently a fail-closed skeleton: it only
+	  matches "focaltech,ft3683g" (never the shared
+	  "xiaomi,touch-spi"), validates the board contract and
+	  refuses probe until the vendor register/chip-ID/report
+	  protocol is ported.  Build as a module, never built-in,
+	  so nothing can probe the shared touch child at boot.
+
+	  If unsure, say N.
