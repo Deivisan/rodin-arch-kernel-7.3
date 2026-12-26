@@ -23,6 +23,7 @@
 /dts-v1/;
 
 #include "mt6899.dtsi"
+#include "mt6899-sensors.dtsi"
 
 / {
 	model = "Xiaomi POCO X7 Pro (rodin)";
@@ -63,5 +64,20 @@
 };
 
 &pericfg_ao_clk {
+	status = "disabled";
+};
+
+/* Sensors lane: explicitly off, redundant on purpose (see
+ * mt6899-sensors.dtsi).  Motion/ALS sensors live behind the SCP
+ * and have no AP nodes to enable. */
+&i2c11 {
+	status = "disabled";
+};
+
+&aw21024_led {
+	status = "disabled";
+};
+
+&irtx_pwm {
 	status = "disabled";
 };

@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Xiaomi POCO X7 Pro (rodin, MT6899) -- sensor-adjacent AP nodes,
+ * Linux 7.3 bring-up.  NAO-FLASHABLE: offline dtc validation only.
+ * No flash, reboot, slot switch or UFS write.
+ *
+ * Honest scope, read from vendor source on deivihome (kleaf-166-v2,
+ * kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/):
+ * rodin-sensor-common.dtsi + mt6899.dts.
+ *
+ * The motion/ambient sensors themselves (LSM6DSVQ accel/gyro,
+ * QMC6308 magnetometer, TSL2522 ALS -- proven alive on 6.6 via
+ * sensorhub.ko + hf_manager.ko) have NO AP-side DTS nodes in the
+ * vendor tree: they sit behind the SCP/sensorhub, which is not
+ * ported to 7.3 (sensorhub failed on 6.6 audit with SCP absent).
+ * Inventing AP I2C nodes for them would fake a topology that does
+ * not exist, so they are deliberately not described here.  They
+ * enter this tree only with the SCP/sensorhub port.
+ *
+ * What the vendor AP DTS does describe, all disabled here:
+ *  - aw21024_led@30 on i2c11 (vendor status="okay"), reset-gpio
+ *    <&pio 3 0> omitted: pinctrl is a separate lane, and a dangling
+ *    phandle would not compile / would defer.
+ *  - irtx-pwm (vendor pwm-ch=<1> in mt6899.dts, overridden to
+ *    pwm_ch=<0> by rodin-sensor-common.dtsi; pinctrl groups on
+ *    GPIO119 and pwm-supply mt6368_vio28 omitted, providers not
+ *    ported).
+ *  - SX9373 SAR: vendor only forces its mt6368 VRF18_AIF rail
+ *    regulator-always-on at 1.8 V; there is no AP node for the
+ *    chip.  That always-on is deliberately NOT reproduced:
+ *    nothing may power a rail without the regulator driver ported
+ *    and measured.
+ *
+ * i2c11 clocks (<&imp_iic_wrap_c_clk ...>, <&pericfg_ao_clk ...>)
+ * omitted: clock providers not ported to 7.3; referencing them
+ * would defer.  Interrupt is vendor GIC_SPI 575, 3-cell form.
+ */
+
+/ {
+	soc {
+		i2c11: i2c@11281000 {
+			compatible = "mediatek,mt6989-i2c";
+			reg = <0 0x11281000 0 0x1000>,
+			      <0 0x11300c80 0 0x80>;
+			interrupts = <GIC_SPI 575 IRQ_TYPE_LEVEL_HIGH>;
+			clock-div = <1>;
+			scl-gpio-id = <159>;
+			sda-gpio-id = <160>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			aw21024_led: led@30 {
+				compatible = "awinic,aw21024_led";
+				reg = <0x30>;
+				apse_mode;
+				/* 0:16M 1:8M 2:1M 3:512K 4:256K 5:125K 6:62K 7:31K */
+				clk_pwm = <1>;
+				/* 255 1023 2047 */
+				max_brightness = <255>;
+				led_current = <63>;
+				led_wbr = <255>;
+				led_wbg = <255>;
+				led_wbb = <255>;
+				brightness = <125>;
+				status = "disabled";
+			};
+		};
+
+	};
+
+	/* Vendor places irtx-pwm outside the simple-bus soc node. */
+	irtx_pwm: irtx-pwm {
+		compatible = "mediatek,irtx-pwm";
+		pwm-ch = <0>;
+		pwm-data-invert = <0>;
+		status = "disabled";
+	};
+};
