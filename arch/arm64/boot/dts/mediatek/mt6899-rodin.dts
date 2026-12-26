@@ -65,3 +65,37 @@
 &pericfg_ao_clk {
 	status = "disabled";
 };
+
+/* APU: explicitly off, redundant with mt6899-apu.dtsi on purpose.
+ * No apusys driver/firmware/power in 7.3; flip only with proof + OK. */
+&apusys_rv {
+	status = "disabled";
+};
+
+&apusys_hw_logger {
+	status = "disabled";
+};
+
+&apu_top_3 {
+	status = "disabled";
+};
+
+&apusys_apummu {
+	status = "disabled";
+};
+
+&mtk_apu_mem_data {
+	status = "disabled";
+};
+
+&mtk_apu_mem_code {
+	status = "disabled";
+};
+
+&mdla {
+	status = "disabled";
+};
+
+&mvpu {
+	status = "disabled";
+};
