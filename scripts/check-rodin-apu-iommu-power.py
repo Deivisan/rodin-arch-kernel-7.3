@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Fail-closed source gate: MT6899 APU / APU-IOMMU / APU power (lane25).
+
+NAO-FLASHABLE, HW=0.  No apusys driver, firmware loader, rpmsg
+transport, apu_top_3 power sequencing or APU IOMMU driver is ported
+to 7.3, so every APU node must stay status = "disabled" twice over:
+in its defining fragment AND as a redundant &label override in
+mt6899-rodin.dts (one flipped fragment must not arm the board).
+No consumer/power phandle may appear either: iommus=,
+mediatek,apusys-power, *-supply, power-domains and firmware-name
+all point at providers that do not exist in this tree yet; adding
+one half-probes or defers against a half-powered APU.  The orphan
+mt6899-apu-iommu-power.dtsi (duplicate apu_iommu0/1) must not come
+back, and the apusys/remoteproc config symbols must stay off.
+
+Source-only (no dtc/fdtget needed); the DTB twin is
+check-rodin-apu-iommu-power-disabled.sh.  Usage: $0 [repo-root]
+"""
+import re
+import sys
+from pathlib import Path
+
+DTS = "arch/arm64/boot/dts/mediatek"
+# label -> defining fragment
+NODES = {
+    "apusys_rv": "mt6899-apu.dtsi",
+    "apusys_hw_logger": "mt6899-apu.dtsi",
+    "apu_top_3": "mt6899-apu.dtsi",
+    "apu_iommu0": "mt6899-iommu-smi.dtsi",
+    "apu_iommu1": "mt6899-iommu-smi.dtsi",
+    "apusys_apummu": "mt6899-apu-root.dtsi",
+    "mtk_apu_mem_data": "mt6899-apu-root.dtsi",
+    "mtk_apu_mem_code": "mt6899-apu-root.dtsi",
+    "mdla": "mt6899-apu-root.dtsi",
+    "mvpu": "mt6899-apu-root.dtsi",
+}
+FORBIDDEN = [
+    r"\biommus\s*=",
+    r"mediatek,apusys-power\s*=",
+    r"\b[\w,-]*-supply\s*=",
+    r"\bpower-domains\s*=",
+    r"\bfirmware-name\s*=",
+]
+CONFIG_OFF = ["CONFIG_MTK_APUSYS_SUPPORT", "CONFIG_MTK_APUSYS_MDLA_SUPPORT",
+              "CONFIG_MTK_APUSYS_VPU", "CONFIG_REMOTEPROC"]
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def block(text, header_re):
+    """Body of the first node matching header_re, brace-balanced."""
+    m = re.search(header_re, text)
+    if not m:
+        return None
+    i = text.index("{", m.start())
+    depth = 0
+    for j in range(i, len(text)):
+        depth += (text[j] == "{") - (text[j] == "}")
+        if depth == 0:
+            return text[i + 1:j]
+    return None
+
+
+def status_of(body):
+    m = re.search(r'\bstatus\s*=\s*"([^"]*)"', body or "")
+    return m.group(1) if m else None
+
+
+def check(root):
+    errs = []
+    texts = {}
+    for name in set(NODES.values()) | {"mt6899-rodin.dts", "mt6899.dtsi"}:
+        p = root / DTS / name
+        if not p.is_file():
+            errs.append(f"MISSING {DTS}/{name}")
+            texts[name] = ""
+        else:
+            texts[name] = strip_comments(p.read_text())
+
+    for label, frag in NODES.items():
+        # exactly one definition across all fragments (no duplicates)
+        defs = sum(len(re.findall(rf"\b{label}\s*:", t))
+                   for t in texts.values())
+        if defs != 1:
+            errs.append(f"{label}: {defs} definitions, want exactly 1")
+            continue
+        body = block(texts[frag], rf"\b{label}\s*:\s*[\w@.-]+\s*\{{")
+        if body is None:
+            errs.append(f"{label}: not defined in {frag}")
+        elif status_of(body) != "disabled":
+            errs.append(f"{label}: status={status_of(body)!r} in {frag}, "
+                        "want disabled")
+        # redundant board override, also disabled
+        over = block(texts["mt6899-rodin.dts"], rf"&{label}\s*\{{")
+        if over is None:
+            errs.append(f"&{label}: no override in mt6899-rodin.dts")
+        elif status_of(over) != "disabled":
+            errs.append(f"&{label}: override status={status_of(over)!r}, "
+                        "want disabled")
+
+    # no power/consumer phandle in the APU fragments or IOMMU blocks
+    scope = texts["mt6899-apu.dtsi"] + texts["mt6899-apu-root.dtsi"]
+    for label in ("apu_iommu0", "apu_iommu1"):
+        scope += block(texts["mt6899-iommu-smi.dtsi"],
+                       rf"\b{label}\s*:\s*[\w@.-]+\s*\{{") or ""
+    for pat in FORBIDDEN:
+        if re.search(pat, scope):
+            errs.append(f"forbidden property matching {pat!r} in APU scope")
+
+    # orphan duplicate fragment must stay gone and unincluded
+    if (root / DTS / "mt6899-apu-iommu-power.dtsi").exists():
+        errs.append("orphan mt6899-apu-iommu-power.dtsi reappeared")
+    if "mt6899-apu-iommu-power" in texts["mt6899.dtsi"]:
+        errs.append("mt6899.dtsi includes orphan apu-iommu-power fragment")
+
+    # config: fragment pins every symbol off; defconfig enables none
+    frag = root / "arch/arm64/configs/rodin-73-apu.config"
+    ftext = frag.read_text() if frag.is_file() else ""
+    if not ftext:
+        errs.append("MISSING arch/arm64/configs/rodin-73-apu.config")
+    for sym in CONFIG_OFF:
+        if f"# {sym} is not set" not in ftext:
+            errs.append(f"{sym}: not pinned off in rodin-73-apu.config")
+    dtext = (root / "arch/arm64/configs/rodin_defconfig").read_text()
+    for sym in CONFIG_OFF:
+        if re.search(rf"^{sym}=[ym]", dtext, flags=re.M):
+            errs.append(f"{sym} enabled in rodin_defconfig")
+    return errs
+
+
+def main():
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else \
+        Path(__file__).resolve().parent.parent
+    errs = check(root)
+    for e in errs:
+        print(f"FAIL: {e}")
+    if errs:
+        return 1
+    print(f"PASS: {len(NODES)} APU/IOMMU/power nodes disabled "
+          "(fragment + rodin override), no power phandles, config off")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

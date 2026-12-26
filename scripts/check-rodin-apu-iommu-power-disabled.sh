@@ -11,7 +11,10 @@ command -v fdtget >/dev/null 2>&1 || {
 }
 
 for path in /soc/iommu@19010000 /soc/iommu@19015000 \
-	    /soc/apu-top-3@1c000000 /soc/apusys-rv@190e1000; do
+	    /soc/apu-top-3@1c000000 /soc/apusys-rv@190e1000 \
+	    /soc/apusys-hw-logger@19024000 \
+	    /apusys-apummu /mtk-apu-mem-data /mtk-apu-mem-code \
+	    /mdla /mvpu; do
 	st=$(fdtget "$dtb" "$path" status) || {
 		echo "FAIL: $path missing or has no status" >&2
 		exit 1
@@ -23,4 +26,4 @@ for path in /soc/iommu@19010000 /soc/iommu@19015000 \
 	}
 done
 
-echo "PASS: APU IOMMU/power nodes disabled"
+echo "PASS: 10 APU/IOMMU/power nodes disabled"

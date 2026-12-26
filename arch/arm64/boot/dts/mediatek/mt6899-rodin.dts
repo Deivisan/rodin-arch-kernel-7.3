@@ -551,3 +551,53 @@
 &u3port0 {
 	status = "disabled";
 };
+
+/* APU / APU-IOMMU / APU power explicitly off -- redundant with
+ * mt6899-apu.dtsi, mt6899-apu-root.dtsi and mt6899-iommu-smi.dtsi
+ * on purpose (lane25), so no fragment flip can silently arm the
+ * board: no apusys driver, firmware, rpmsg transport, apu_top_3
+ * power sequencing or APU IOMMU driver exists in 7.3 yet, and no
+ * iommus=/apusys-power/*-supply/power-domains phandle may appear
+ * until its provider is ported.  Verify with
+ * scripts/check-rodin-apu-iommu-power.py (source) and
+ * scripts/check-rodin-apu-iommu-power-disabled.sh (DTB).
+ * NAO-FLASHABLE, HW=0. */
+&apusys_rv {
+	status = "disabled";
+};
+
+&apusys_hw_logger {
+	status = "disabled";
+};
+
+&apu_top_3 {
+	status = "disabled";
+};
+
+&apu_iommu0 {
+	status = "disabled";
+};
+
+&apu_iommu1 {
+	status = "disabled";
+};
+
+&apusys_apummu {
+	status = "disabled";
+};
+
+&mtk_apu_mem_data {
+	status = "disabled";
+};
+
+&mtk_apu_mem_code {
+	status = "disabled";
+};
+
+&mdla {
+	status = "disabled";
+};
+
+&mvpu {
+	status = "disabled";
+};
