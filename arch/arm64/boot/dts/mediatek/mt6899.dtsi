@@ -378,5 +378,7 @@
 			uart-line = <3>;
 			status = "disabled";
 		};
+
+#include "mt6899-iommu-smi.dtsi"
 	};
 };
