@@ -1,0 +1,113 @@
+{
+ "authorizes_background_access": false,
+ "authorizes_collection": false,
+ "authorizes_flash": false,
+ "authorizes_identity_binding": false,
+ "authorizes_location": false,
+ "authorizes_network": false,
+ "authorizes_precise_location": false,
+ "authorizes_retention": false,
+ "authorizes_rf": false,
+ "authorizes_sensitive_inference": false,
+ "authorizes_sharing": false,
+ "authorizes_tracking": false,
+ "authorizes_write": false,
+ "device": "rodin",
+ "flashable": false,
+ "hw_evidence": 0,
+ "kernel": "7.3",
+ "operations": [
+  {
+   "mode": "design_only",
+   "op": "check_data_minimization",
+   "state": "absent",
+   "target": "gnss_fix"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_purpose_binding",
+   "state": "absent",
+   "target": "navigation"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_retention_design",
+   "state": "absent",
+   "target": "fix_history"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_consent_gate",
+   "state": "absent",
+   "target": "background"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_precision_design",
+   "state": "absent",
+   "target": "precise"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_sharing_design",
+   "state": "absent",
+   "target": "third_party"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_identity_binding",
+   "state": "absent",
+   "target": "account"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_user_control_design",
+   "state": "absent",
+   "target": "toggle"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_transparency_design",
+   "state": "absent",
+   "target": "notice"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_alternative_source",
+   "state": "absent",
+   "target": "wifi_positioning"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_sensitive_place_design",
+   "state": "absent",
+   "target": "home"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_encryption_design",
+   "state": "absent",
+   "target": "at_rest"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_alternative_source",
+   "state": "disabled",
+   "target": "cell_tower"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_precision_design",
+   "state": "disabled",
+   "target": "approximate"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_consent_gate",
+   "state": "disabled",
+   "target": "always"
+  }
+ ],
+ "schema": "w12-73-gps12/v1",
+ "soc": "mt6899"
+}

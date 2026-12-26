@@ -1,0 +1,95 @@
+{
+ "authorizes_background_access": false,
+ "authorizes_collection": false,
+ "authorizes_flash": false,
+ "authorizes_identity_binding": false,
+ "authorizes_location": false,
+ "authorizes_network": false,
+ "authorizes_precise_location": false,
+ "authorizes_retention": false,
+ "authorizes_rf": false,
+ "authorizes_sensitive_inference": false,
+ "authorizes_sharing": false,
+ "authorizes_tracking": false,
+ "authorizes_write": false,
+ "device": "rodin",
+ "flashable": false,
+ "hw_evidence": 0,
+ "kernel": "7.3",
+ "operations": [
+  {
+   "mode": "design_only",
+   "op": "check_data_minimization",
+   "state": "no_collection",
+   "target": "gnss_fix"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_purpose_binding",
+   "state": "purpose_denied",
+   "target": "navigation"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_retention_design",
+   "state": "zero_retention",
+   "target": "fix_history"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_consent_gate",
+   "state": "opt_in_required_closed",
+   "target": "background"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_precision_design",
+   "state": "denied",
+   "target": "precise"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_sharing_design",
+   "state": "no_sharing",
+   "target": "third_party"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_identity_binding",
+   "state": "unbound",
+   "target": "account"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_user_control_design",
+   "state": "declared_default_off",
+   "target": "toggle"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_transparency_design",
+   "state": "declared_no_collection",
+   "target": "notice"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_alternative_source",
+   "state": "denied",
+   "target": "wifi_positioning"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_sensitive_place_design",
+   "state": "no_inference",
+   "target": "home"
+  },
+  {
+   "mode": "design_only",
+   "op": "check_encryption_design",
+   "state": "not_applicable_no_data",
+   "target": "at_rest"
+  }
+ ],
+ "schema": "w7-73-gps7/v1",
+ "soc": "mt6899"
+}

@@ -1,0 +1,22 @@
+{
+ "authorizes_background_access": false,
+ "authorizes_collection": false,
+ "authorizes_flash": false,
+ "authorizes_identity_binding": false,
+ "authorizes_location": false,
+ "authorizes_network": false,
+ "authorizes_precise_location": false,
+ "authorizes_retention": false,
+ "authorizes_rf": false,
+ "authorizes_sensitive_inference": false,
+ "authorizes_sharing": false,
+ "authorizes_tracking": false,
+ "authorizes_write": false,
+ "device": "rodin",
+ "flashable": false,
+ "hw_evidence": 0,
+ "kernel": "7.3",
+ "operations": [],
+ "schema": "w12-73-gps12/v1",
+ "soc": "mt6899"
+}
