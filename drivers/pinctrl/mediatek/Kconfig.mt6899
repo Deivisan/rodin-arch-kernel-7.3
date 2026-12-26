@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment merged into drivers/pinctrl/mediatek/Kconfig (before
+# endmenu) by scripts/ci/mini-build.sh when overlaying this repo on
+# the pinned v7.3.11 tree. Kept as a fragment because this repo is
+# not a full kernel tree; do not source it as-is.
+# No select PINCTRL_MTK_PARIS yet: the skeleton does not use the
+# paris core until the vendor pin/function table is ported.
+config PINCTRL_MT6899
+	tristate "MediaTek MT6899 pin control"
+	depends on OF
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	help
+	  Pin control driver for the MediaTek MT6899 SoC (rodin).
+	  Built-in (=y in rodin_defconfig) so it links into Image
+	  and registers at arch_initcall like the other MediaTek
+	  pinctrl drivers, but the DTS node ships disabled and
+	  probe refuses with -ENODEV until the vendor pin table
+	  and the EINT binding are ported. It muxes no pin and
+	  touches no hardware. NAO-FLASHABLE, HW=0.

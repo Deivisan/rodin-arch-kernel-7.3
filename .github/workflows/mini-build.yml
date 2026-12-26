@@ -27,10 +27,10 @@ jobs:
             echo "FAIL: smoke falso" >&2; exit 1
           fi
           bash -n scripts/ci/mini-build.sh
-          python3 -B -m unittest tests.test_73_real_ci_defconfig -v
+          python3 -B -m unittest tests.test_73_real_ci_defconfig tests.test_73_clk_pinctrl_image -v
   kernel-mini:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -45,5 +45,5 @@ jobs:
         with:
           path: .kernel-tree
           key: linux-v7.3.11-5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f
-      - name: defconfig + objetos + dtc + checkpatch
+      - name: defconfig + objetos + Image + dtc + checkpatch
         run: bash scripts/ci/mini-build.sh

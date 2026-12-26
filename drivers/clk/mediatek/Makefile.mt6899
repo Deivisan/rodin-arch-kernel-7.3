@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0
+# Line merged into drivers/clk/mediatek/Makefile by
+# scripts/ci/mini-build.sh when overlaying on the pinned tree.
+obj-$(CONFIG_COMMON_CLK_MT6899) += clk-mt6899.o

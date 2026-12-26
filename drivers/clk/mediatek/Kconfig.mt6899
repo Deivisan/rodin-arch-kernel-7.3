@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment merged into drivers/clk/mediatek/Kconfig (before endmenu)
+# by scripts/ci/mini-build.sh when overlaying this repo on the pinned
+# v7.3.11 tree. Kept as a fragment because this repo is not a full
+# kernel tree; do not source it as-is.
+# select (not depends on) COMMON_CLK_MEDIATEK: that symbol is
+# promptless, so a defconfig line for it is dropped by Kconfig and
+# clk-mt6899.o would never link. Selecting it is how every other
+# per-SoC MediaTek clock driver wires itself up.
+config COMMON_CLK_MT6899
+	tristate "MediaTek MT6899 topckgen clocks"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	select COMMON_CLK_MEDIATEK
+	help
+	  Topckgen mux driver for the MediaTek MT6899 SoC (rodin).
+	  Built-in (=y in rodin_defconfig) so it links into Image,
+	  but the DTS clock-controller nodes ship status="disabled"
+	  and the apmixedsys PLL parents are not ported yet, so the
+	  driver only registers and never probes on the rodin.
+	  NAO-FLASHABLE, HW=0.

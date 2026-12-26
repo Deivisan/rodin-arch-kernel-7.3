@@ -7,9 +7,11 @@
 # Correcoes vs desenho w1/w13 conferidas no Kconfig 7.3.11:
 #   SERIAL_8250_MTK -> SERIAL_8250_MT6577 (o primeiro nao existe upstream)
 #   MTK_WATCHDOG    -> MEDIATEK_WATCHDOG (idem)
-#   PINCTRL_MEDIATEK / COMMON_CLK_MEDIATEK nao entram: sao promptless,
-#   selecionados pelo driver por-SoC, e nao ha PINCTRL_MT6899 nem
-#   clk-mt6899 upstream ainda. MTK_TIMER e selecionado por ARCH_MEDIATEK.
+#   PINCTRL_MEDIATEK / COMMON_CLK_MEDIATEK nao entram como linha: sao
+#   promptless, selecionados pelo driver por-SoC. Os drivers MT6899
+#   deste repo (clk-mt6899/pinctrl-mt6899) entram =y no fim do arquivo
+#   e linkam no Image; nos DTS seguem disabled. MTK_TIMER e
+#   selecionado por ARCH_MEDIATEK.
 # HW=0: nada aqui prova boot no aparelho. Sem flash/reboot/UFS.
 CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"
 CONFIG_ARCH_MEDIATEK=y
@@ -52,3 +54,9 @@ CONFIG_PHY_MTK_UFS=y
 CONFIG_EXT4_FS=y
 CONFIG_VFAT_FS=y
 # CONFIG_DEVMEM is not set
+# clk/pinctrl MT6899 built-in: linkam no Image (nao .ko). Registro
+# apenas: nos DTS disabled, probe nao roda (pinctrl recusaria com
+# -ENODEV mesmo se flipado). COMMON_CLK_MEDIATEK e promptless e
+# entra via select do COMMON_CLK_MT6899, nao por linha aqui.
+CONFIG_COMMON_CLK_MT6899=y
+CONFIG_PINCTRL_MT6899=y
