@@ -1,0 +1,35 @@
+name: ci-testes-a
+# NAO-FLASHABLE, HW=0. Fail-closed: nenhum rc mascarado.
+# Shard 1/2 dos testes das lanes reais (scripts/ci/run-lane-tests.sh),
+# workflow independente do mini-build e do outro shard: concurrency
+# propria, entao push agrupado do swarm nao cancela este run na main
+# nem espera a fila do mini/kernel-mini. A uniao dos 2 shards cobre a
+# lista unica inteira (glob + explicitos, sort -u); explicito ausente
+# reprova os dois shards. push so na main, igual ao mini-build: branch
+# com PR ja dispara via pull_request, sem duplicar no mesmo commit.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-testes-a-${{ github.ref }}
+  # main NUNCA cancela run em andamento (mesma regra do mini-build):
+  # sem cancel, o GitHub mantem 1 pendente por grupo e pushes agrupados
+  # colapsam no mais novo pendente. PR/dispatch cancelam superseded.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  testes-a:
+    runs-on: ubuntu-24.04 # pinado: runner flutuante muda toolchain sem aviso
+    timeout-minutes: 5 # metade da lista; o job mini inteiro cabia em 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: testes lanes reais shard 1/2
+        run: |
+          set -euo pipefail
+          test -s scripts/ci/run-lane-tests.sh
+          bash scripts/ci/run-lane-tests.sh 1/2

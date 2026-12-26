@@ -1,0 +1,81 @@
+name: ci-dtbs
+# NAO-FLASHABLE, HW=0. Fail-closed: nenhum rc mascarado.
+# Workflow INDEPENDENTE e paralelo ao ci-build (nao entra no
+# kernel-mini: nao precisa de clang/lld/QEMU nem compilar Image).
+# Jobs: dtb-real (DTS rodin compila em DTB com dtc/cpp do runner +
+# checker i2c-spi existente) e dtbs-check (dt-binding fase A:
+# forma/conjunto/excecoes dos 22 bindings + mutantes + cobertura,
+# scripts/ci/dt-binding-check.sh; NAO e dt_binding_check/dtbs_check
+# upstream, que e a fase B em scripts/ci/DT-BINDING-FASE-A.md).
+# push so na main, mesmo motivo do ci-guardas: push+PR no mesmo
+# commit duplicaria o run; branch sem PR roda via PR ou dispatch.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # grupo proprio: nao cancela nem e cancelado pelos demais ci-*.
+  group: ci-dtbs-${{ github.ref }}
+  # main NUNCA cancela run em andamento (mesma regra dos demais ci-*:
+  # push agrupado do swarm cancelava todo run anterior). Sem cancel,
+  # o GitHub mantem 1 pendente por grupo e colapsa no mais novo.
+  # PR/dispatch seguem cancelando superseded.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  dtb-real:
+    # Mesmo passo "dtb real" do job mini, isolado em paralelo:
+    # prova que o DTS rodin compila em DTB com dtc/cpp do runner.
+    # Sem artifact: o caminho de saida e do build-rodin-dtb.sh e
+    # nao e inventado aqui; prova com artifact e o job dtbs-check.
+    runs-on: ubuntu-24.04 # pinado: runner flutuante muda toolchain
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: dtb real + checker i2c-spi existente (fail-closed)
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          test -s scripts/build-rodin-dtb.sh
+          test -s scripts/check-rodin-i2c-spi-bindings.py
+          test -s tests/test_rodin_i2c_spi_bindings.py
+          python3 scripts/check-rodin-i2c-spi-bindings.py
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler cpp >/dev/null
+          bash scripts/build-rodin-dtb.sh
+  dtbs-check:
+    # dt-binding fase A pos-LTS: forma/conjunto/excecoes dos 22 bindings
+    # + mutantes + cobertura. NAO e dt_binding_check/dtbs_check upstream
+    # (overlay nao copia Documentation/ p/ arvore pinada; dtschema sem
+    # pin testado = fase B, scripts/ci/DT-BINDING-FASE-A.md).
+    # NAO-FLASHABLE, HW=0: valida descricao, nao habilita no.
+    runs-on: ubuntu-24.04 # pinado, igual aos demais jobs
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: dt-binding fase A fail-closed (mutantes + forma + cobertura)
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-yaml >/dev/null
+          test -s scripts/ci/dt-binding-check.sh
+          mkdir -p .dtbs-out
+          bash scripts/ci/dt-binding-check.sh 2>&1 | tee .dtbs-out/dt-binding.log
+          test -s .dtbs-out/cobertura.txt
+      - name: artifact log+cobertura (prova fora do log)
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rodin-dt-binding-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            .dtbs-out/dt-binding.log
+            .dtbs-out/cobertura.txt

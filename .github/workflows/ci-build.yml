@@ -1,0 +1,73 @@
+name: ci-build
+# NAO-FLASHABLE, HW=0. Fail-closed: nenhum rc mascarado.
+# Divisao do antigo workflow unico em workflows independentes
+# (ci-guardas / ci-build / ci-apply-check): cada um com concurrency
+# propria por workflow+ref, re-run e fila independentes; o build longo
+# nao segura mais as guardas nem o apply-check no mesmo grupo.
+# push so na main: branch com PR ja dispara via pull_request (push+PR
+# no mesmo commit = builds duplicados, refs diferentes nao se cancelam).
+# Branch sem PR nao roda CI ate abrir PR ou workflow_dispatch.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-build-${{ github.ref }}
+  # main NUNCA cancela run em andamento: push agrupado do swarm (intervalo
+  # menor que o build) cancelava todo run anterior e nenhum estado
+  # intermediario era provado. Sem cancel, o GitHub mantem 1 pendente
+  # por grupo: pushes agrupados colapsam no mais novo pendente, o em
+  # andamento termina. PR/dispatch seguem cancelando superseded
+  # (ref de PR/dispatch != refs/heads/main, logo cancel = true).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  kernel-mini:
+    # Prova real (defconfig/objetos/dtb/Image) que o ci-guardas nao faz.
+    # Timeout a medir no 1o run; 5min do ci-guardas nao cobre Image.
+    runs-on: ubuntu-24.04 # pinado (ver ci-guardas)
+    timeout-minutes: 35 # 30 de build (step) + 5 reservados p/ artifact
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: deps + mini-build real fail-closed
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          # clang/lld 18 pinados por major (ubuntu-24.04); versao exata
+          # de apt nao e pinada: o arquivo some do archive em update de
+          # seguranca e quebraria o CI sem mudanca no repo. O major e
+          # conferido de novo no mini-build.sh (EXPECTED_LLVM_MAJOR).
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler bc flex bison libssl-dev libelf-dev qemu-system-arm binutils >/dev/null
+          LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=4 bash scripts/ci/mini-build.sh
+          # smoke real da Image recem-compilada (machine virt, sem DTB rodin:
+          # prova boot da Image, NAO prova console/GIC MT6899 nem HW)
+          # initramfs minimo: sem ele o --virt entra em panic VFS sem rootfs
+          # e o veredito estrito reprova (CI 51963792692); com ele, PASS exige
+          # Run /init + RODIN_INITRAMFS_OK + zero panic + poweroff do /init
+          bash scripts/make-initramfs-min.sh .kernel-out/initramfs-min.cpio.gz
+          bash scripts/qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image .kernel-out/initramfs-min.cpio.gz
+          sha256sum .kernel-out/arch/arm64/boot/Image .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+          test -s .kernel-out/arch/arm64/boot/Image
+          test -s .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+          test -s .kernel-out/.config
+          (cd .kernel-out && sha256sum arch/arm64/boot/Image arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb .config > SHA256SUMS && sha256sum -c SHA256SUMS)
+          cat .kernel-out/SHA256SUMS
+      # sem passo incondicional (guarda proibe): so sobe com build+smoke verdes;
+      # if-no-files-found:error = artifact vazio/ausente reprova o run.
+      - name: artifact Image+DTB+sha (prova fora do log)
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rodin-mini-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            .kernel-out/arch/arm64/boot/Image
+            .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+            .kernel-out/.config
+            .kernel-out/SHA256SUMS

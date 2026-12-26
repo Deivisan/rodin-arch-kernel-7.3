@@ -1,0 +1,39 @@
+name: ci-apply-check
+# NAO-FLASHABLE, HW=0. Fail-closed: nenhum rc mascarado.
+# Divisao do antigo workflow unico em workflows independentes
+# (ci-guardas / ci-build / ci-apply-check): cada um com concurrency
+# propria por workflow+ref, re-run e fila independentes; o build longo
+# nao segura mais as guardas nem o apply-check no mesmo grupo.
+# push so na main: branch com PR ja dispara via pull_request (push+PR
+# no mesmo commit = builds duplicados, refs diferentes nao se cancelam).
+# Branch sem PR nao roda CI ate abrir PR ou workflow_dispatch.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-apply-check-${{ github.ref }}
+  # main NUNCA cancela run em andamento: push agrupado do swarm (intervalo
+  # menor que o build) cancelava todo run anterior e nenhum estado
+  # intermediario era provado. Sem cancel, o GitHub mantem 1 pendente
+  # por grupo: pushes agrupados colapsam no mais novo pendente, o em
+  # andamento termina. PR/dispatch seguem cancelando superseded
+  # (ref de PR/dispatch != refs/heads/main, logo cancel = true).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  apply-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: apply-check serie patches/rodin sobre base pinada
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          test -s scripts/ci/apply-check-series.sh
+          bash scripts/ci/apply-check-series.sh

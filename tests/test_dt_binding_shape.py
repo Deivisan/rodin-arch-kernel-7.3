@@ -1,0 +1,117 @@
+"""Mutantes do gate dt-binding fase A: cada mutacao TEM que falhar
+nomeando o binding. Fixture autoral minima (sem arvore kernel)."""
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CHECKER = ROOT / "scripts/ci/check-binding-shape.py"
+
+STRONG = """\
+$id: http://devicetree.org/schemas/test/strong.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+title: fixture forte
+maintainers: [Fixture <fixture@example.invalid>]
+properties:
+  compatible: {const: "test,strong"}
+  reg: {maxItems: 1}
+required: [compatible, reg]
+unevaluatedProperties: false
+examples:
+  - |
+    node@0 {
+        compatible = "test,strong";
+        reg = <0 0x1000>;
+        status = "disabled";
+    };
+"""
+
+WEAK = """\
+$id: http://devicetree.org/schemas/test/weak.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+title: fixture fraca
+maintainers: [Fixture <fixture@example.invalid>]
+properties:
+  compatible: {const: "test,weak"}
+required: [compatible]
+additionalProperties: false
+examples:
+  - |
+    node { compatible = "test,weak"; status = "disabled"; };
+"""
+
+
+class DtBindingShapeTest(unittest.TestCase):
+    _seq = 0
+
+    def run_checker(self, files, exceptions="", today="2026-12-26"):
+        type(self)._seq += 1
+        base = ROOT / ".dtbs-out" / f"test-{os.getpid()}-{self._seq}"
+        shutil.rmtree(base, ignore_errors=True)
+        base.mkdir(parents=True)
+        self.addCleanup(shutil.rmtree, base, ignore_errors=True)
+        for rel, text in files.items():
+            p = base / "bindings" / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text)
+        (base / "expected.txt").write_text(
+            "\n".join(sorted(files)) + "\n")
+        (base / "exceptions.txt").write_text(exceptions)
+        return subprocess.run(
+            [sys.executable, "-B", str(CHECKER),
+             "--bindings-dir", str(base / "bindings"),
+             "--expected", str(base / "expected.txt"),
+             "--exceptions", str(base / "exceptions.txt"),
+             "--today", today],
+            capture_output=True, text=True)
+
+    def test_fixture_valida_passa(self):
+        r = self.run_checker(
+            {"test/strong.yaml": STRONG, "test/weak.yaml": WEAK},
+            "test/weak.yaml\tfixture\texpira:2027-01-31\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_mutante_sem_examples_falha(self):
+        mut = STRONG.split("examples:")[0]
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("test/strong.yaml", r.stderr)
+        self.assertIn("sem examples", r.stderr)
+
+    def test_mutante_fechamento_aberto_falha(self):
+        mut = STRONG.replace("unevaluatedProperties: false",
+                             "unevaluatedProperties: true")
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("fechamento aberto", r.stderr)
+
+    def test_mutante_fraco_sem_excecao_falha(self):
+        r = self.run_checker({"test/weak.yaml": WEAK})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("sem excecao nomeada", r.stderr)
+
+    def test_mutante_excecao_vencida_falha(self):
+        r = self.run_checker(
+            {"test/weak.yaml": WEAK},
+            "test/weak.yaml\tfixture\texpira:2026-01-01\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("VENCIDA", r.stderr)
+
+    def test_mutante_id_errado_falha(self):
+        mut = STRONG.replace("test/strong.yaml", "test/outro.yaml")
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("$id != caminho", r.stderr)
+
+    def test_mutante_example_okay_falha(self):
+        mut = STRONG.replace('status = "disabled"', 'status = "okay"')
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("example com status okay", r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
