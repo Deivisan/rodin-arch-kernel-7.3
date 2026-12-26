@@ -1,0 +1,69 @@
+{
+ "lane": "w1-73-i2c",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "buses": [
+  {
+   "name": "i2c0",
+   "id": 0,
+   "reg": [
+    285212672,
+    4096
+   ],
+   "irq": 100,
+   "clock_hz": 26000000,
+   "speed_hz": 400000,
+   "timing": {
+    "scl_high_ns": 600,
+    "scl_low_ns": 1900
+   },
+   "addressing_bits": 8,
+   "pullup_ohms": 2200,
+   "dma_channels": [
+    0,
+    1
+   ],
+   "devices": [
+    {
+     "name": "touch0",
+     "addr": 56,
+     "compatible": "vendor,touch"
+    }
+   ]
+  },
+  {
+   "name": "i2c1",
+   "id": 1,
+   "reg": [
+    285216768,
+    4096
+   ],
+   "irq": 101,
+   "clock_hz": 26000000,
+   "speed_hz": 100000,
+   "timing": {
+    "scl_high_ns": 4000,
+    "scl_low_ns": 6000
+   },
+   "addressing_bits": 7,
+   "pullup_ohms": 2200,
+   "dma_channels": [
+    2
+   ],
+   "devices": [
+    {
+     "name": "charger0",
+     "addr": 107,
+     "compatible": "vendor,charger"
+    },
+    {
+     "name": "fuel0",
+     "addr": 85,
+     "compatible": "vendor,fuel-gauge"
+    }
+   ]
+  }
+ ]
+}

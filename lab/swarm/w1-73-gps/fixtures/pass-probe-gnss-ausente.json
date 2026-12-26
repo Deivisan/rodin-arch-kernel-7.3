@@ -1,0 +1,32 @@
+{
+  "name": "pass-probe-gnss-ausente",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w1-73-gps/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_rf": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "probe_driver",
+        "driver": "mtk_gnss",
+        "state": "absent",
+        "mode": "readonly"
+      },
+      {
+        "op": "read_metadata",
+        "target": "protect1",
+        "mode": "ro"
+      },
+      {
+        "op": "list_devices",
+        "mode": "ro"
+      }
+    ]
+  }
+}

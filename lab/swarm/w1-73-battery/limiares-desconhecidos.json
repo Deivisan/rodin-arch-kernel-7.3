@@ -1,0 +1,104 @@
+{
+ "lane": "w1-73-battery",
+ "kernel": "7.3",
+ "device": "rodin",
+ "soc": "MT6899",
+ "veredito": "NO_GO_BATTERY",
+ "flashable": false,
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "prova_hw": 0,
+ "limiares": [
+  {
+   "codigo": "vbat_min_shutdown",
+   "descricao": "VBAT minimo/shutdown",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "vbat_max",
+   "descricao": "VBAT maximo",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "soc_critico",
+   "descricao": "SOC critico",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "temp_min_carga",
+   "descricao": "temperatura minima de carga",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "temp_max_carga",
+   "descricao": "temperatura maxima de carga",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "temp_shutdown",
+   "descricao": "temperatura de shutdown termico",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "ibat_max_descarga",
+   "descricao": "corrente maxima de descarga",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "soh_minimo",
+   "descricao": "SOH minimo aceitavel",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "resistencia_max",
+   "descricao": "resistencia interna maxima",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "histerese_soc",
+   "descricao": "histerese de SOC/shutdown",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  }
+ ]
+}

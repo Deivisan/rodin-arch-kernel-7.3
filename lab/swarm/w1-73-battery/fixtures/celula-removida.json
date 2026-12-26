@@ -1,0 +1,13 @@
+{
+ "lane": "w1-73-battery",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "MATRIZ_INCOMPLETA",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "matriz.celulas",
+  "campo": "gate",
+  "valor": "DT_BATTERY_AUSENTE"
+ }
+}

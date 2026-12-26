@@ -1,0 +1,467 @@
+{
+ "lane": "w1-73-import",
+ "kernel": "7.3",
+ "flashable": false,
+ "executar": false,
+ "authorizes": false,
+ "push_autorizado": false,
+ "merge_autorizado": false,
+ "importar_agora_autorizado": false,
+ "flash_reboot_ufs_autorizado": false,
+ "acoes_agora": [],
+ "proibidos": [
+  "push",
+  "merge",
+  "flash",
+  "reboot",
+  "UFS",
+  "delete-branch",
+  "force-push",
+  "importar-sem-revisao"
+ ],
+ "total_lanes": 49,
+ "total_arquivos": 1103,
+ "lanes": [
+  {
+   "id": "w1-archpkg",
+   "estado": "vazia",
+   "arquivos": 0,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "",
+   "evidencia": "snapshot staging w1-archpkg: 0 arquivos lab=0 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-audio",
+   "estado": "pronta",
+   "arquivos": 28,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-audio: 28 arquivos lab=26 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-battery",
+   "estado": "pronta",
+   "arquivos": 25,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-battery: 25 arquivos lab=23 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-boot",
+   "estado": "pronta",
+   "arquivos": 28,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-boot: 28 arquivos lab=26 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-bt",
+   "estado": "pronta",
+   "arquivos": 8,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-bt: 8 arquivos lab=6 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-cam",
+   "estado": "pronta",
+   "arquivos": 13,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-cam: 13 arquivos lab=11 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-charger",
+   "estado": "pronta",
+   "arquivos": 23,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-charger: 23 arquivos lab=21 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-checkpatch",
+   "estado": "vazia",
+   "arquivos": 0,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "VAZIA_NAO_IMPORTAR",
+   "evidencia": "snapshot staging w1-checkpatch: 0 arquivos lab=0 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-ci",
+   "estado": "incompleta",
+   "arquivos": 30,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "AGUARDAR_LANE_COMPLETA_LAB_DOCS_TESTS",
+   "evidencia": "snapshot staging w1-ci: 30 arquivos lab=30 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-clk",
+   "estado": "pronta",
+   "arquivos": 27,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-clk: 27 arquivos lab=25 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-connsys",
+   "estado": "incompleta",
+   "arquivos": 32,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "AGUARDAR_LANE_COMPLETA_LAB_DOCS_TESTS",
+   "evidencia": "snapshot staging w1-connsys: 32 arquivos lab=32 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-defconfig",
+   "estado": "incompleta",
+   "arquivos": 3,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "AGUARDAR_LANE_COMPLETA_LAB_DOCS_TESTS",
+   "evidencia": "snapshot staging w1-defconfig: 3 arquivos lab=3 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-disp",
+   "estado": "pronta",
+   "arquivos": 30,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-disp: 30 arquivos lab=28 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-dt",
+   "estado": "pronta",
+   "arquivos": 6,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-dt: 6 arquivos lab=4 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-fprint",
+   "estado": "pronta",
+   "arquivos": 34,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-fprint: 34 arquivos lab=32 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-gates",
+   "estado": "pronta",
+   "arquivos": 4,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-gates: 4 arquivos lab=2 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-gpio",
+   "estado": "incompleta",
+   "arquivos": 27,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "AGUARDAR_LANE_COMPLETA_LAB_DOCS_TESTS",
+   "evidencia": "snapshot staging w1-gpio: 27 arquivos lab=27 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-gps",
+   "estado": "pronta",
+   "arquivos": 35,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-gps: 35 arquivos lab=33 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-gpu",
+   "estado": "pronta",
+   "arquivos": 30,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-gpu: 30 arquivos lab=28 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-i2c",
+   "estado": "pronta",
+   "arquivos": 31,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-i2c: 31 arquivos lab=29 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-initramfs",
+   "estado": "pronta",
+   "arquivos": 35,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-initramfs: 35 arquivos lab=33 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-iommu",
+   "estado": "pronta",
+   "arquivos": 27,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-iommu: 27 arquivos lab=25 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-keys",
+   "estado": "pronta",
+   "arquivos": 5,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-keys: 5 arquivos lab=3 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-led",
+   "estado": "pronta",
+   "arquivos": 28,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-led: 28 arquivos lab=26 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-mailbox",
+   "estado": "incompleta",
+   "arquivos": 31,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "AGUARDAR_LANE_COMPLETA_LAB_DOCS_TESTS",
+   "evidencia": "snapshot staging w1-mailbox: 31 arquivos lab=31 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-mmc",
+   "estado": "incompleta",
+   "arquivos": 1,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "AGUARDAR_LANE_COMPLETA_LAB_DOCS_TESTS",
+   "evidencia": "snapshot staging w1-mmc: 1 arquivos lab=1 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-modem",
+   "estado": "pronta",
+   "arquivos": 29,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-modem: 29 arquivos lab=27 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-net",
+   "estado": "pronta",
+   "arquivos": 35,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-net: 35 arquivos lab=33 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-nfc",
+   "estado": "pronta",
+   "arquivos": 35,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-nfc: 35 arquivos lab=33 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-opp",
+   "estado": "pronta",
+   "arquivos": 22,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-opp: 22 arquivos lab=20 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-overlay",
+   "estado": "pronta",
+   "arquivos": 39,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-overlay: 39 arquivos lab=36 docs=1 tests=2 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-pac",
+   "estado": "pronta",
+   "arquivos": 49,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-pac: 49 arquivos lab=47 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-pinctrl",
+   "estado": "pronta",
+   "arquivos": 7,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-pinctrl: 7 arquivos lab=5 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-placar",
+   "estado": "pronta",
+   "arquivos": 41,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-placar: 41 arquivos lab=39 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-pmic",
+   "estado": "pronta",
+   "arquivos": 33,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-pmic: 33 arquivos lab=31 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-qemu",
+   "estado": "pronta",
+   "arquivos": 6,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-qemu: 6 arquivos lab=4 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-regulator",
+   "estado": "pronta",
+   "arquivos": 32,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-regulator: 32 arquivos lab=30 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-rtc",
+   "estado": "incompleta",
+   "arquivos": 2,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "AGUARDAR_LANE_COMPLETA_LAB_DOCS_TESTS",
+   "evidencia": "snapshot staging w1-rtc: 2 arquivos lab=2 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-scp",
+   "estado": "incompleta",
+   "arquivos": 2,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "AGUARDAR_LANE_COMPLETA_LAB_DOCS_TESTS",
+   "evidencia": "snapshot staging w1-scp: 2 arquivos lab=1 docs=0 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-sens",
+   "estado": "pronta",
+   "arquivos": 6,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-sens: 6 arquivos lab=4 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-spi",
+   "estado": "pronta",
+   "arquivos": 27,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-spi: 27 arquivos lab=25 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-suspend",
+   "estado": "pronta",
+   "arquivos": 28,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-suspend: 28 arquivos lab=26 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-tear",
+   "estado": "incompleta",
+   "arquivos": 14,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "AGUARDAR_LANE_COMPLETA_LAB_DOCS_TESTS",
+   "evidencia": "snapshot staging w1-tear: 14 arquivos lab=14 docs=0 tests=0 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-therm",
+   "estado": "pronta",
+   "arquivos": 27,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-therm: 27 arquivos lab=25 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-touch",
+   "estado": "pronta",
+   "arquivos": 25,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-touch: 25 arquivos lab=23 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-ufs",
+   "estado": "pronta",
+   "arquivos": 33,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-ufs: 33 arquivos lab=31 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-usb",
+   "estado": "pronta",
+   "arquivos": 25,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-usb: 25 arquivos lab=23 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-vpu",
+   "estado": "pronta",
+   "arquivos": 38,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-vpu: 38 arquivos lab=36 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "w1-wifi",
+   "estado": "pronta",
+   "arquivos": 7,
+   "metodo_offline": "conferir path/bytes/sha256 contra inventario.json; sem copiar p/ repo",
+   "gate": "G1_REVISAO_HUMANA+G2_SEM_COLISAO_DESTINO+G3_OK_EXPLICITO_IMPORT",
+   "evidencia": "snapshot staging w1-wifi: 7 arquivos lab=5 docs=1 tests=1 outro=0",
+   "acoes_permitidas": []
+  }
+ ]
+}

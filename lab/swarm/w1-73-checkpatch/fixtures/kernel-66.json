@@ -1,0 +1,10 @@
+{
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "codigo_esperado": "LANE_DIVERGENTE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "modos.kernel",
+  "valor": "6.6"
+ }
+}

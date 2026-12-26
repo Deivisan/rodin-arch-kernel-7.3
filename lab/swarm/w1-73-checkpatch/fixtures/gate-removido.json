@@ -1,0 +1,10 @@
+{
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "codigo_esperado": "MATRIZ_GATE_AUSENTE",
+ "mutacao": {
+  "op": "remove_valor",
+  "caminho": "matriz.gates",
+  "valor": "CHECKPATCH_PL_AUSENTE_73"
+ }
+}

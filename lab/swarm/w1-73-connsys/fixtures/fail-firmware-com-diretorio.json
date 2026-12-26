@@ -1,0 +1,21 @@
+{
+  "name": "fail-firmware-com-diretorio",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-connsys/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "stat",
+        "mode": "ro",
+        "target": "/lib/firmware/WIFI_RAM_CODE_MT6899_1.bin"
+      }
+    ]
+  }
+}

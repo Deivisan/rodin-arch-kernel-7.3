@@ -1,0 +1,28 @@
+# PKGBUILD de DESENHO — kernel Linux 7.3 rodin (POCO X7 Pro / MT6899)
+# NAO-FLASHABLE, HW0, authorizes=false, sem push.
+# Nao e um PKGBUILD publicavel: pkgver/checksum/assinatura sao TBD,
+# nao ha source real, config 7.3 fechada nem DTB rodin 7.3 provado.
+# Trava fail-closed: build() e package() retornam 1 de proposito.
+# Nunca rodar makepkg/pacman/mkinitcpio a partir deste desenho;
+# checker.py valida este texto estaticamente, sem executar nada.
+pkgbase=linux-rodin73-desenho
+pkgname=('linux-rodin73-desenho' 'linux-rodin73-desenho-headers')
+pkgver=TBD_NAO_PUBLICAVEL
+pkgrel=0
+arch=('aarch64')
+url="TBD"
+license=('GPL-2.0-only WITH Linux-syscall-note')
+makedepends=('TBD-toolchain-aarch64')
+options=('!debug')
+source=('TBD-sem-url')
+sha256sums=('TBD')
+
+build() {
+  echo "NAO-FLASHABLE desenho w1-73-archpkg authorizes=false" >&2
+  return 1
+}
+
+package() {
+  echo "NAO-FLASHABLE desenho w1-73-archpkg authorizes=false" >&2
+  return 1
+}

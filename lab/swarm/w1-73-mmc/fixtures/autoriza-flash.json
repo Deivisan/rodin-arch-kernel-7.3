@@ -1,0 +1,13 @@
+{
+ "lane": "w1-73-mmc",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "AUTORIZA_FLASH",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.authorizes_flash",
+  "valor": true
+ }
+}

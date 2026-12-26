@@ -1,0 +1,200 @@
+{
+ "authorizes_flash": false,
+ "claimed_verdict": "NAO-FLASHABLE",
+ "components": {
+  "block-discovery": {
+   "evidence": [
+    {
+     "kind": "primary-source",
+     "rc": 0,
+     "ref": "lab/swarm/w1-73-initramfs/block-discovery.json",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "status": "verified-offline"
+  },
+  "console": {
+   "evidence": [
+    {
+     "kind": "primary-source",
+     "rc": 0,
+     "ref": "lab/swarm/w1-73-initramfs/console.json",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "status": "verified-offline"
+  },
+  "firmware-load": {
+   "evidence": [
+    {
+     "kind": "primary-source",
+     "rc": 0,
+     "ref": "lab/swarm/w1-73-initramfs/firmware-load.json",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "status": "verified-offline"
+  },
+  "modules-load": {
+   "evidence": [
+    {
+     "kind": "primary-source",
+     "rc": 0,
+     "ref": "lab/swarm/w1-73-initramfs/modules-load.json",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "status": "verified-offline"
+  },
+  "root-filesystem": {
+   "evidence": [
+    {
+     "kind": "primary-source",
+     "rc": 0,
+     "ref": "lab/swarm/w1-73-initramfs/root-filesystem.json",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "status": "verified-offline"
+  },
+  "switch-root": {
+   "evidence": [
+    {
+     "kind": "primary-source",
+     "rc": 0,
+     "ref": "lab/swarm/w1-73-initramfs/switch-root.json",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "status": "verified-offline"
+  },
+  "ufs-storage": {
+   "evidence": [
+    {
+     "kind": "primary-source",
+     "rc": 0,
+     "ref": "lab/swarm/w1-73-initramfs/ufs-storage.json",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "status": "verified-offline"
+  }
+ },
+ "early_userspace": {
+  "evidence": [
+   {
+    "kind": "test",
+    "rc": 0,
+    "ref": "tests/test_swarm_w1_73_initramfs.py",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "init": "mkinitcpio-init",
+  "status": "verified-offline"
+ },
+ "executes_hardware": false,
+ "flashable": false,
+ "forbidden_actions": [
+  "flash",
+  "reboot",
+  "ufs-write",
+  "gpt-write",
+  "dl0-playback"
+ ],
+ "gates": [
+  {
+   "evidence": [
+    {
+     "kind": "doc",
+     "rc": 0,
+     "ref": "docs/swarm/w1-73-initramfs.md",
+     "sha256": null
+    }
+   ],
+   "id": "G0",
+   "name": "inventory",
+   "status": "pass-offline"
+  },
+  {
+   "evidence": [
+    {
+     "kind": "doc",
+     "rc": 0,
+     "ref": "docs/swarm/w1-73-initramfs.md",
+     "sha256": null
+    }
+   ],
+   "id": "G1",
+   "name": "format-builder-compression",
+   "status": "pass-offline"
+  },
+  {
+   "evidence": [
+    {
+     "kind": "doc",
+     "rc": 0,
+     "ref": "docs/swarm/w1-73-initramfs.md",
+     "sha256": null
+    }
+   ],
+   "id": "G2",
+   "name": "storage-root-discovery",
+   "status": "pass-offline"
+  },
+  {
+   "evidence": [
+    {
+     "kind": "doc",
+     "rc": 0,
+     "ref": "docs/swarm/w1-73-initramfs.md",
+     "sha256": null
+    }
+   ],
+   "id": "G3",
+   "name": "modules-firmware",
+   "status": "pass-offline"
+  },
+  {
+   "evidence": [
+    {
+     "kind": "doc",
+     "rc": 0,
+     "ref": "docs/swarm/w1-73-initramfs.md",
+     "sha256": null
+    }
+   ],
+   "id": "G4",
+   "name": "console-switch-root",
+   "status": "pass-offline"
+  },
+  {
+   "evidence": [],
+   "id": "G5",
+   "name": "flash-authorization",
+   "status": "blocked"
+  }
+ ],
+ "initramfs": {
+  "archive_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "archive_size_bytes": 1048576,
+  "builder": "mkinitcpio",
+  "builder_status": "verified-offline",
+  "compression": "zstd",
+  "compression_status": "verified-offline",
+  "device": "rodin",
+  "entry_count": 128,
+  "format": "cpio-newc",
+  "kernel_modules_status": "modules-missing",
+  "root_device": "PARTUUID=12345678-1234-1234-1234-123456789abc",
+  "root_device_status": "verified-primary-source",
+  "root_fstype": "ext4",
+  "root_fstype_status": "verified-primary-source",
+  "soc": "MT6899"
+ },
+ "kernel_target": "7.3",
+ "lane": "w1-73-initramfs",
+ "score": {
+  "hw_percent": 0,
+  "offline_percent": 100
+ }
+}

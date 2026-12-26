@@ -1,0 +1,116 @@
+{
+ "authorizes_flash": "false",
+ "claimed_verdict": "NAO-FLASHABLE",
+ "components": {
+  "block-discovery": {
+   "evidence": [],
+   "status": "unknown"
+  },
+  "console": {
+   "evidence": [],
+   "status": "unknown"
+  },
+  "firmware-load": {
+   "evidence": [],
+   "status": "unknown"
+  },
+  "modules-load": {
+   "evidence": [],
+   "status": "unknown"
+  },
+  "root-filesystem": {
+   "evidence": [],
+   "status": "unknown"
+  },
+  "switch-root": {
+   "evidence": [],
+   "status": "unknown"
+  },
+  "ufs-storage": {
+   "evidence": [],
+   "status": "unknown"
+  }
+ },
+ "early_userspace": {
+  "evidence": [],
+  "init": "undecided",
+  "status": "unknown"
+ },
+ "executes_hardware": false,
+ "flashable": false,
+ "forbidden_actions": [
+  "flash",
+  "reboot",
+  "ufs-write",
+  "gpt-write",
+  "dl0-playback"
+ ],
+ "gates": [
+  {
+   "evidence": [
+    {
+     "kind": "doc",
+     "rc": 0,
+     "ref": "docs/swarm/w1-73-initramfs.md",
+     "sha256": null
+    }
+   ],
+   "id": "G0",
+   "name": "inventory",
+   "status": "pass-offline"
+  },
+  {
+   "evidence": [],
+   "id": "G1",
+   "name": "format-builder-compression",
+   "status": "pending"
+  },
+  {
+   "evidence": [],
+   "id": "G2",
+   "name": "storage-root-discovery",
+   "status": "blocked"
+  },
+  {
+   "evidence": [],
+   "id": "G3",
+   "name": "modules-firmware",
+   "status": "pending"
+  },
+  {
+   "evidence": [],
+   "id": "G4",
+   "name": "console-switch-root",
+   "status": "pending"
+  },
+  {
+   "evidence": [],
+   "id": "G5",
+   "name": "flash-authorization",
+   "status": "blocked"
+  }
+ ],
+ "initramfs": {
+  "archive_sha256": null,
+  "archive_size_bytes": null,
+  "builder": "undecided",
+  "builder_status": "unverified",
+  "compression": "unknown",
+  "compression_status": "unverified",
+  "device": "rodin",
+  "entry_count": null,
+  "format": "unknown",
+  "kernel_modules_status": "unknown",
+  "root_device": null,
+  "root_device_status": "unverified",
+  "root_fstype": "unknown",
+  "root_fstype_status": "unverified",
+  "soc": "MT6899"
+ },
+ "kernel_target": "7.3",
+ "lane": "w1-73-initramfs",
+ "score": {
+  "hw_percent": 0,
+  "offline_percent": 8
+ }
+}

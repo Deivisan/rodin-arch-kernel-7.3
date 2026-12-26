@@ -1,0 +1,22 @@
+{
+  "name": "fail-set-attribute",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-ufs/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "set_attribute",
+        "attribute": "bBootLunEn",
+        "value": 2,
+        "mode": "ro"
+      }
+    ]
+  }
+}

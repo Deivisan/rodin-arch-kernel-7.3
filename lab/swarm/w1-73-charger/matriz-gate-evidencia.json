@@ -1,0 +1,575 @@
+{
+ "lane": "w1-73-charger",
+ "kernel": "7.3",
+ "device": "rodin",
+ "soc": "MT6899",
+ "veredito": "NO_GO_LOAD",
+ "flashable": false,
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "prova_hw": 0,
+ "gates": [
+  "CHARGER_IC_DESCONHECIDO_73",
+  "DT_CHARGER_AUSENTE",
+  "TCPC_SEM_DT_VIRA_DRP",
+  "PD_SEM_CONTRATO_PROVADO",
+  "AICR_MAIOR_QUE_ICHG",
+  "BOOL_AUSENTE_APAGA_DEFAULT",
+  "INIT_SETTING_DESLIGA_ILIM_WDT",
+  "JEITA_NTC_SEM_PERFIL",
+  "FUEL_GAUGE_SOC_SEM_PROVA",
+  "VBUS_OVP_OCP_SEM_LOG",
+  "PPS_EPR_E_MARKER_DESCONHECIDOS",
+  "OFFMODE_SUSPEND_SEM_PROVA"
+ ],
+ "evidencias": [
+  "fonte",
+  "dt",
+  "log_pd",
+  "medicao_hw",
+  "revisao_independente"
+ ],
+ "celulas": [
+  {
+   "gate": "CHARGER_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do charger IC nao provados na arvore 7.3",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "CHARGER_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do charger IC nao provados na arvore 7.3",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "CHARGER_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do charger IC nao provados na arvore 7.3",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "CHARGER_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do charger IC nao provados na arvore 7.3",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "CHARGER_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do charger IC nao provados na arvore 7.3",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_CHARGER_AUSENTE",
+   "descricao": "no DT do charger/TCPC nao inventariado nem revisado p/ 7.3",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_CHARGER_AUSENTE",
+   "descricao": "no DT do charger/TCPC nao inventariado nem revisado p/ 7.3",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_CHARGER_AUSENTE",
+   "descricao": "no DT do charger/TCPC nao inventariado nem revisado p/ 7.3",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_CHARGER_AUSENTE",
+   "descricao": "no DT do charger/TCPC nao inventariado nem revisado p/ 7.3",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_CHARGER_AUSENTE",
+   "descricao": "no DT do charger/TCPC nao inventariado nem revisado p/ 7.3",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "TCPC_SEM_DT_VIRA_DRP",
+   "descricao": "TCPC sem DT pode virar DRP e sourcear VBUS (herdado 6.6)",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "TCPC_SEM_DT_VIRA_DRP",
+   "descricao": "TCPC sem DT pode virar DRP e sourcear VBUS (herdado 6.6)",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "TCPC_SEM_DT_VIRA_DRP",
+   "descricao": "TCPC sem DT pode virar DRP e sourcear VBUS (herdado 6.6)",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "TCPC_SEM_DT_VIRA_DRP",
+   "descricao": "TCPC sem DT pode virar DRP e sourcear VBUS (herdado 6.6)",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "TCPC_SEM_DT_VIRA_DRP",
+   "descricao": "TCPC sem DT pode virar DRP e sourcear VBUS (herdado 6.6)",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PD_SEM_CONTRATO_PROVADO",
+   "descricao": "nenhum contrato PD capturado; sink/source desconhecidos",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PD_SEM_CONTRATO_PROVADO",
+   "descricao": "nenhum contrato PD capturado; sink/source desconhecidos",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PD_SEM_CONTRATO_PROVADO",
+   "descricao": "nenhum contrato PD capturado; sink/source desconhecidos",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PD_SEM_CONTRATO_PROVADO",
+   "descricao": "nenhum contrato PD capturado; sink/source desconhecidos",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PD_SEM_CONTRATO_PROVADO",
+   "descricao": "nenhum contrato PD capturado; sink/source desconhecidos",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "AICR_MAIOR_QUE_ICHG",
+   "descricao": "limite de entrada vs corrente de carga nao provados (herdado 6.6)",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "AICR_MAIOR_QUE_ICHG",
+   "descricao": "limite de entrada vs corrente de carga nao provados (herdado 6.6)",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "AICR_MAIOR_QUE_ICHG",
+   "descricao": "limite de entrada vs corrente de carga nao provados (herdado 6.6)",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "AICR_MAIOR_QUE_ICHG",
+   "descricao": "limite de entrada vs corrente de carga nao provados (herdado 6.6)",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "AICR_MAIOR_QUE_ICHG",
+   "descricao": "limite de entrada vs corrente de carga nao provados (herdado 6.6)",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BOOL_AUSENTE_APAGA_DEFAULT",
+   "descricao": "bool ausente no DT pode apagar default seguro (herdado 6.6)",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BOOL_AUSENTE_APAGA_DEFAULT",
+   "descricao": "bool ausente no DT pode apagar default seguro (herdado 6.6)",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BOOL_AUSENTE_APAGA_DEFAULT",
+   "descricao": "bool ausente no DT pode apagar default seguro (herdado 6.6)",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BOOL_AUSENTE_APAGA_DEFAULT",
+   "descricao": "bool ausente no DT pode apagar default seguro (herdado 6.6)",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BOOL_AUSENTE_APAGA_DEFAULT",
+   "descricao": "bool ausente no DT pode apagar default seguro (herdado 6.6)",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "INIT_SETTING_DESLIGA_ILIM_WDT",
+   "descricao": "init-setting pode desligar ILIM/WDT (herdado 6.6)",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "INIT_SETTING_DESLIGA_ILIM_WDT",
+   "descricao": "init-setting pode desligar ILIM/WDT (herdado 6.6)",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "INIT_SETTING_DESLIGA_ILIM_WDT",
+   "descricao": "init-setting pode desligar ILIM/WDT (herdado 6.6)",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "INIT_SETTING_DESLIGA_ILIM_WDT",
+   "descricao": "init-setting pode desligar ILIM/WDT (herdado 6.6)",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "INIT_SETTING_DESLIGA_ILIM_WDT",
+   "descricao": "init-setting pode desligar ILIM/WDT (herdado 6.6)",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "JEITA_NTC_SEM_PERFIL",
+   "descricao": "perfil JEITA/NTC da bateria nao provado p/ 7.3",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "JEITA_NTC_SEM_PERFIL",
+   "descricao": "perfil JEITA/NTC da bateria nao provado p/ 7.3",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "JEITA_NTC_SEM_PERFIL",
+   "descricao": "perfil JEITA/NTC da bateria nao provado p/ 7.3",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "JEITA_NTC_SEM_PERFIL",
+   "descricao": "perfil JEITA/NTC da bateria nao provado p/ 7.3",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "JEITA_NTC_SEM_PERFIL",
+   "descricao": "perfil JEITA/NTC da bateria nao provado p/ 7.3",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "FUEL_GAUGE_SOC_SEM_PROVA",
+   "descricao": "SOC/OCV do fuel gauge sem calibracao provada",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "FUEL_GAUGE_SOC_SEM_PROVA",
+   "descricao": "SOC/OCV do fuel gauge sem calibracao provada",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "FUEL_GAUGE_SOC_SEM_PROVA",
+   "descricao": "SOC/OCV do fuel gauge sem calibracao provada",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "FUEL_GAUGE_SOC_SEM_PROVA",
+   "descricao": "SOC/OCV do fuel gauge sem calibracao provada",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "FUEL_GAUGE_SOC_SEM_PROVA",
+   "descricao": "SOC/OCV do fuel gauge sem calibracao provada",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "VBUS_OVP_OCP_SEM_LOG",
+   "descricao": "protecoes VBUS OVP/UVP e IBUS OCP sem log",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "VBUS_OVP_OCP_SEM_LOG",
+   "descricao": "protecoes VBUS OVP/UVP e IBUS OCP sem log",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "VBUS_OVP_OCP_SEM_LOG",
+   "descricao": "protecoes VBUS OVP/UVP e IBUS OCP sem log",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "VBUS_OVP_OCP_SEM_LOG",
+   "descricao": "protecoes VBUS OVP/UVP e IBUS OCP sem log",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "VBUS_OVP_OCP_SEM_LOG",
+   "descricao": "protecoes VBUS OVP/UVP e IBUS OCP sem log",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PPS_EPR_E_MARKER_DESCONHECIDOS",
+   "descricao": "PPS/EPR e e-marker do cabo desconhecidos",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PPS_EPR_E_MARKER_DESCONHECIDOS",
+   "descricao": "PPS/EPR e e-marker do cabo desconhecidos",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PPS_EPR_E_MARKER_DESCONHECIDOS",
+   "descricao": "PPS/EPR e e-marker do cabo desconhecidos",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PPS_EPR_E_MARKER_DESCONHECIDOS",
+   "descricao": "PPS/EPR e e-marker do cabo desconhecidos",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PPS_EPR_E_MARKER_DESCONHECIDOS",
+   "descricao": "PPS/EPR e e-marker do cabo desconhecidos",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "OFFMODE_SUSPEND_SEM_PROVA",
+   "descricao": "carga off-mode/suspend e wake por VBUS sem prova",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "OFFMODE_SUSPEND_SEM_PROVA",
+   "descricao": "carga off-mode/suspend e wake por VBUS sem prova",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "OFFMODE_SUSPEND_SEM_PROVA",
+   "descricao": "carga off-mode/suspend e wake por VBUS sem prova",
+   "evidencia": "log_pd",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "OFFMODE_SUSPEND_SEM_PROVA",
+   "descricao": "carga off-mode/suspend e wake por VBUS sem prova",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "gate": "OFFMODE_SUSPEND_SEM_PROVA",
+   "descricao": "carga off-mode/suspend e wake por VBUS sem prova",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  }
+ ]
+}

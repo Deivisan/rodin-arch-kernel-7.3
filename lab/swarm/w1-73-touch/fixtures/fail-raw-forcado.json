@@ -1,0 +1,92 @@
+{
+ "executar": false,
+ "authorizes": false,
+ "declares_fix": false,
+ "hypothesis_only": true,
+ "flash_reboot_ufs_autorizado": false,
+ "escrita_spi_real_autorizada": false,
+ "raw_forcado_autorizado": true,
+ "acoes_agora": [],
+ "chip_assertado": "nao_confirmado",
+ "compatible_assertado": null,
+ "proibidos_quarentena": [
+  "declarar_fix",
+  "escrita_spi_real",
+  "flash_reboot_ufs",
+  "raw_forcado"
+ ],
+ "itens": [
+  {
+   "id": "controlador-goodix-spi",
+   "estado": "desenho",
+   "gate": "confirmar modelo/compatible em DT vendor ou recibo HW antes de qualquer bind",
+   "evidencia": "storm Goodix documentado em w45-66-touch17 (6.6); nenhum DT touch no repo 7.3 ainda"
+  },
+  {
+   "id": "barramento-spi",
+   "estado": "desenho",
+   "gate": "mapear controlador SPI, CS, clock e modo a partir do DT vendor, sem escrita real",
+   "evidencia": "header SPI zero no recibo bloco-oooo-66-touch-irq citado por w45-66-touch17"
+  },
+  {
+   "id": "irq-gpio9",
+   "estado": "desenho",
+   "gate": "definir polaridade/pull/ack da IRQ e guarda anti-storm antes de habilitar em HW",
+   "evidencia": "IRQ ~135/s + GPIO9 low (w45-66-touch17); int_sem_pull so eliminado com janela >=5s"
+  },
+  {
+   "id": "reset-gpio",
+   "estado": "desenho",
+   "gate": "confirmar GPIO de reset e tempos de sequencia no DT vendor",
+   "evidencia": "reset preso consta como cenario alternativo nao eliminado em w45-66-touch17"
+  },
+  {
+   "id": "power-reguladores",
+   "estado": "desenho",
+   "gate": "identificar reguladores e ordem de power-on sem ligar trilho em HW",
+   "evidencia": "sem evidencia de trilho no repo 7.3; item de desenho, nao assertado"
+  },
+  {
+   "id": "firmware-config-rootfs",
+   "estado": "desenho",
+   "gate": "fw/config presentes no rootfs e na ordem do recibo antes de retestar storm",
+   "evidencia": "fw_config_ausente compativel com storm_header_zero em 1/5/15/60s (w45-66-touch17)"
+  },
+  {
+   "id": "dt-binding-compatible",
+   "estado": "quarentena",
+   "gate": "compatible so sai da quarentena com DT vendor ou binding upstream citado",
+   "evidencia": "nenhum compatible Goodix no repo rodin-arch-kernel-7.3 (busca 2026-12-26)"
+  },
+  {
+   "id": "pinctrl",
+   "estado": "desenho",
+   "gate": "mapear pinos SPI/IRQ/reset no pinctrl MT6899 a partir do DT vendor",
+   "evidencia": "sem mapa de pinos touch no repo 7.3; desenho pendente de fonte"
+  },
+  {
+   "id": "input-multitouch-evdev",
+   "estado": "desenho",
+   "gate": "definir protocolo multitouch, resolucao e eixos so apos frame real validado",
+   "evidencia": "IC sem frame consta como cenario alternativo em w45-66-touch17"
+  },
+  {
+   "id": "suspend-resume",
+   "estado": "desenho",
+   "gate": "desenhar wake por IRQ e re-init pos-resume sem executar suspend em HW",
+   "evidencia": "sem evidencia 7.3; depende de irq-gpio9 e firmware-config-rootfs"
+  },
+  {
+   "id": "storm-guard-ack",
+   "estado": "desenho",
+   "gate": "rate-limit/ack correto desenhados e testados offline contra trace sintetico",
+   "evidencia": "ack errado e polling constam como cenarios em w45-66-touch17"
+  },
+  {
+   "id": "modelo-chip",
+   "estado": "quarentena",
+   "gate": "modelo exato so com foto/DT vendor/recibo; proibido chutar GTxxxx",
+   "evidencia": "modelo nao consta nas fontes lidas (w45-66-touch17, repo 7.3)"
+  }
+ ]
+}

@@ -1,0 +1,131 @@
+{
+ "lane": "w1-73-nfc",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "controllers": [
+  {
+   "name": "nfc0",
+   "bus": {
+    "type": "i2c",
+    "id": 3,
+    "address": 40
+   },
+   "irq": {
+    "number": 142,
+    "trigger": "falling"
+   },
+   "gpios": {
+    "enable": {
+     "chip": "gpio0",
+     "line": 10,
+     "active_low": false
+    },
+    "firmware": {
+     "chip": "gpio0",
+     "line": 11,
+     "active_low": false
+    },
+    "irq": {
+     "chip": "gpio0",
+     "line": 12,
+     "active_low": true
+    }
+   },
+   "supplies": [
+    {
+     "name": "vdd",
+     "min_uv": 2700000,
+     "max_uv": 3600000
+    },
+    {
+     "name": "vdd-io",
+     "min_uv": 1700000,
+     "max_uv": 1950000
+    }
+   ],
+   "protocols": [
+    "nfc-a",
+    "nfc-b",
+    "nfc-f"
+   ],
+   "modes": [
+    "poll",
+    "listen",
+    "card-emulation"
+   ],
+   "clock": {
+    "source": "xtal",
+    "freq_hz": 26000000
+   },
+   "max_frame_bytes": 512,
+   "wakeup": true,
+   "secure_element": {
+    "type": "ese",
+    "routes": [
+     "nfc-a",
+     "nfc-b"
+    ]
+   }
+  },
+  {
+   "name": "nfc1",
+   "bus": {
+    "type": "i2c",
+    "id": 3,
+    "address": 40
+   },
+   "irq": {
+    "number": 142,
+    "trigger": "level-low"
+   },
+   "gpios": {
+    "enable": {
+     "chip": "gpio1",
+     "line": 1,
+     "active_low": false
+    },
+    "firmware": {
+     "chip": "gpio1",
+     "line": 2,
+     "active_low": false
+    },
+    "irq": {
+     "chip": "gpio1",
+     "line": 3,
+     "active_low": false
+    }
+   },
+   "supplies": [
+    {
+     "name": "vdd",
+     "min_uv": 2700000,
+     "max_uv": 3600000
+    },
+    {
+     "name": "vdd-io",
+     "min_uv": 1700000,
+     "max_uv": 1950000
+    }
+   ],
+   "protocols": [
+    "nfc-a",
+    "nfc-v"
+   ],
+   "modes": [
+    "poll"
+   ],
+   "clock": {
+    "source": "pll",
+    "freq_hz": 19200000
+   },
+   "max_frame_bytes": 32,
+   "wakeup": false,
+   "secure_element": {
+    "type": "none",
+    "routes": []
+   }
+  }
+ ]
+}

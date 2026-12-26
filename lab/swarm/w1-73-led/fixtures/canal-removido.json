@@ -1,0 +1,16 @@
+{
+ "lane": "w1-73-led",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "authorizes_led_write": false,
+ "flashable": false,
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "canais.canais",
+  "campo": "codigo",
+  "valor": "flash_strobe"
+ },
+ "codigo_esperado": "CANAIS_INCOMPLETOS"
+}

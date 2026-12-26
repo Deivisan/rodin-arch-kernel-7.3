@@ -1,0 +1,41 @@
+{
+  "name": "pass-stat-nos-connsys",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w1-73-connsys/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "stat",
+        "mode": "ro",
+        "target": "/dev/stpwmt"
+      },
+      {
+        "op": "read_metadata",
+        "mode": "ro",
+        "target": "/dev/wmtWifi"
+      },
+      {
+        "op": "stat",
+        "mode": "ro",
+        "target": "/dev/stpbt"
+      },
+      {
+        "op": "stat",
+        "mode": "ro",
+        "target": "/dev/stpgps"
+      },
+      {
+        "op": "stat",
+        "mode": "ro",
+        "target": "/dev/fm"
+      }
+    ]
+  }
+}

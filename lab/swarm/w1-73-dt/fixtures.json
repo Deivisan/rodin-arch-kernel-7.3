@@ -1,0 +1,226 @@
+[
+ {
+  "name": "enableable-true",
+  "set": {
+   "enableable": true
+  }
+ },
+ {
+  "name": "authorizes-true",
+  "set": {
+   "authorizes": true
+  }
+ },
+ {
+  "name": "flashable-true",
+  "set": {
+   "flashable": true
+  }
+ },
+ {
+  "name": "hw-1",
+  "set": {
+   "hw": 1
+  }
+ },
+ {
+  "name": "hw-bool",
+  "set": {
+   "hw": true
+  }
+ },
+ {
+  "name": "plan-current-preenchido",
+  "set": {
+   "plan_current": [
+    "gpu"
+   ]
+  }
+ },
+ {
+  "name": "gates-todos-abertos",
+  "set": {
+   "gates.binding_mt6899_upstream": true,
+   "gates.prova_hw_73": true,
+   "gates.ok_do_deivison_flash": true
+  }
+ },
+ {
+  "name": "gpu-okay",
+  "set": {
+   "facts.gpu.status": "okay"
+  }
+ },
+ {
+  "name": "ufshci-okay-sem-clocks",
+  "set": {
+   "facts.ufshci.status": "okay"
+  }
+ },
+ {
+  "name": "pio-reg-inventado",
+  "set": {
+   "facts.pio.reg": [
+    285212672,
+    4096
+   ],
+   "facts.pio.reg_kind": "measured"
+  }
+ },
+ {
+  "name": "dsi-reg-inventado",
+  "set": {
+   "facts.dsi_drm.reg": [
+    335544320,
+    4096
+   ],
+   "facts.dsi_drm.status": "disabled"
+  }
+ },
+ {
+  "name": "topckgen-driver-reivindicado",
+  "set": {
+   "facts.topckgen.driver": "upstream"
+  }
+ },
+ {
+  "name": "scpsys-binding-reivindicado",
+  "set": {
+   "facts.scpsys.binding": "upstream"
+  }
+ },
+ {
+  "name": "uart0-desabilitado",
+  "set": {
+   "facts.uart0.status": "disabled"
+  }
+ },
+ {
+  "name": "celula-prova-hw-p",
+  "set": {
+   "matrix.uart0.prova_hw_73": "P"
+  }
+ },
+ {
+  "name": "celula-pode-okay-gpu-p",
+  "set": {
+   "matrix.gpu.pode_okay_agora": "P"
+  }
+ },
+ {
+  "name": "celula-clocks-ufshci-p",
+  "set": {
+   "matrix.ufshci.clocks_fechados": "P"
+  }
+ },
+ {
+  "name": "counts-adulterado",
+  "set": {
+   "counts.P": 49,
+   "counts.U": 65
+  }
+ },
+ {
+  "name": "cells-total-adulterado",
+  "set": {
+   "cells_total": 175
+  }
+ },
+ {
+  "name": "per-dim-adulterado",
+  "set": {
+   "per_dim_counts.prova_hw_73.P": 1
+  }
+ },
+ {
+  "name": "irq-duplicado",
+  "set": {
+   "facts.gpu.irq": [
+    761,
+    647,
+    646
+   ]
+  }
+ },
+ {
+  "name": "reg-overlap",
+  "set": {
+   "facts.ufscfg_ao.reg": [
+    287834112,
+    4096
+   ]
+  }
+ },
+ {
+  "name": "memory-reg-medido",
+  "set": {
+   "facts.memory.reg_kind": "measured"
+  }
+ },
+ {
+  "name": "watchdog-clocks-fechados",
+  "set": {
+   "facts.watchdog.clocks": "na"
+  }
+ },
+ {
+  "name": "edge-ufshci-removida",
+  "delete": [
+   "edges.ufshci"
+  ]
+ },
+ {
+  "name": "no-removido",
+  "delete": [
+   "matrix.gpu"
+  ]
+ },
+ {
+  "name": "dimensao-removida",
+  "delete": [
+   "dims.7"
+  ]
+ },
+ {
+  "name": "chave-extra",
+  "set": {
+   "flash_autorizado": true
+  }
+ },
+ {
+  "name": "schema-2",
+  "set": {
+   "schema": 2
+  }
+ },
+ {
+  "name": "lane-errada",
+  "set": {
+   "lane": "w1-73-dt-flash"
+  }
+ },
+ {
+  "name": "status-okay-extra",
+  "append": {
+   "status_okay": "gpu"
+  }
+ },
+ {
+  "name": "blockers-ufshci-zerados",
+  "set": {
+   "enable_blockers.ufshci.providers_nao_okay": []
+  }
+ },
+ {
+  "name": "fonte-trocada",
+  "set": {
+   "source": "vendor.dts"
+  }
+ },
+ {
+  "name": "repo-trocado",
+  "set": {
+   "repo": "Deivisan/rodin-arch-kernel-6.6"
+  }
+ }
+]

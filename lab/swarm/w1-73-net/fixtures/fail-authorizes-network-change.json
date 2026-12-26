@@ -1,0 +1,21 @@
+{
+  "name": "fail-authorizes-network-change",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-net/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_network_change": true,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "list_interfaces",
+        "mode": "ro"
+      }
+    ]
+  }
+}

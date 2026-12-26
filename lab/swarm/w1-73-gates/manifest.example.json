@@ -1,0 +1,76 @@
+{
+  "marker": "NAO-FLASHABLE",
+  "flashable": false,
+  "lane": "w1-73-gates",
+  "kernel_version": "7.3.0",
+  "commit_sha": "0000000000000000000000000000000000000000",
+  "gates": {
+    "G0": {
+      "commit_sha": "0000000000000000000000000000000000000000",
+      "tree_clean": true,
+      "source_tree": "rodin-arch-kernel-7.3",
+      "artifact_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "status": "PASS",
+      "checked_at": "2026-12-26T00:00:00-03:00",
+      "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "G1": {
+      "dtc_rc": 0,
+      "checkpatch_rc": 0,
+      "py_compile_rc": 0,
+      "unit_tests_passed": 12,
+      "unit_tests_failed": 0,
+      "status": "PASS",
+      "checked_at": "2026-12-26T01:00:00-03:00",
+      "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "G2": {
+      "build_rc": 0,
+      "compiler": "clang (preencher)",
+      "config_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "objects_built": 1,
+      "warnings": 0,
+      "status": "PASS",
+      "checked_at": "2026-12-26T02:00:00-03:00",
+      "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "G3": {
+      "qemu_rc": 0,
+      "elapsed_s": 1,
+      "milestones": [
+        "Linux version 7.3",
+        "Kernel command line:",
+        "Run /init as init process",
+        "W1-73-QEMU-OK"
+      ],
+      "panic_count": 0,
+      "status": "PASS",
+      "checked_at": "2026-12-26T03:00:00-03:00",
+      "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "G4": {
+      "dtb_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "compatible": [
+        "xiaomi,rodin",
+        "mediatek,mt6899"
+      ],
+      "subsystems_total": 1,
+      "subsystems_passed": 1,
+      "reserved_memory_checked": true,
+      "status": "PASS",
+      "checked_at": "2026-12-26T04:00:00-03:00",
+      "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "G5": {
+      "approver": "Deivison",
+      "approval_ref": "preencher",
+      "scope": "review-only",
+      "rollback_plan_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "battery_percent": 50,
+      "backup_verified": true,
+      "status": "PASS",
+      "checked_at": "2026-12-26T05:00:00-03:00",
+      "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

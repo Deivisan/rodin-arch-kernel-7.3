@@ -1,0 +1,120 @@
+{
+  "authorizes_flash": false,
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w1-73-gpu.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G1",
+      "name": "dt-compatible",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "clocks-power-iommu",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "driver-firmware",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "userspace-thermal-opp",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "gpu": {
+    "architecture": "unknown",
+    "compatible": [],
+    "compatible_status": "unverified",
+    "core_count": null,
+    "csf_status": "unknown",
+    "device": "rodin",
+    "driver_candidate": "panthor",
+    "driver_support_status": "unverified",
+    "firmware": {
+      "name": null,
+      "sha256": null,
+      "status": "unknown"
+    },
+    "gpu_id": null,
+    "model": "Mali-G720",
+    "soc": "MT6899"
+  },
+  "kernel_target": "7.3",
+  "lane": "w1-73-gpu",
+  "score": {
+    "hw_percent": 0,
+    "offline_percent": 8
+  },
+  "subsystems": {
+    "clocks": {
+      "evidence": [
+        {
+          "kind": "dts",
+          "ref": "lab/swarm/w1-73-gpu/x.dts",
+          "sha256": "abc123",
+          "rc": 0
+        }
+      ],
+      "status": "verified-offline"
+    },
+    "iommu-smi": {
+      "evidence": [],
+      "status": "unknown"
+    },
+    "opp-devfreq": {
+      "evidence": [],
+      "status": "unknown"
+    },
+    "power-domain": {
+      "evidence": [],
+      "status": "unknown"
+    },
+    "reset": {
+      "evidence": [],
+      "status": "unknown"
+    },
+    "thermal": {
+      "evidence": [],
+      "status": "unknown"
+    }
+  },
+  "userspace": {
+    "evidence": [],
+    "stack": "undecided",
+    "status": "unknown"
+  }
+}

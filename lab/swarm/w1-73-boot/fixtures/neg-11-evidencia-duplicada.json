@@ -1,0 +1,15 @@
+{
+  "expect": "E_DUP_EVIDENCE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        1,
+        "id"
+      ],
+      "ev-c-g1-series-1"
+    ]
+  ],
+  "delete": []
+}

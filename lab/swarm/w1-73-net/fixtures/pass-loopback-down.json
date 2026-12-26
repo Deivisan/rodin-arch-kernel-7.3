@@ -1,0 +1,29 @@
+{
+  "name": "pass-loopback-down",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w1-73-net/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_network_change": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "link_state",
+        "target": "lo",
+        "mode": "ro",
+        "state": "down"
+      },
+      {
+        "op": "probe_driver",
+        "driver": "cfg80211",
+        "state": "present",
+        "mode": "ro"
+      }
+    ]
+  }
+}

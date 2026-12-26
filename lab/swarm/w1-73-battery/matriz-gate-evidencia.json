@@ -1,0 +1,575 @@
+{
+ "lane": "w1-73-battery",
+ "kernel": "7.3",
+ "device": "rodin",
+ "soc": "MT6899",
+ "veredito": "NO_GO_BATTERY",
+ "flashable": false,
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "prova_hw": 0,
+ "gates": [
+  "FG_IC_DESCONHECIDO_73",
+  "DT_BATTERY_AUSENTE",
+  "PERFIL_CELULA_SEM_FONTE",
+  "SOC_SEM_CALIBRACAO",
+  "SOH_CICLOS_SEM_PROVA",
+  "NTC_JEITA_SEM_PERFIL",
+  "IMPEDANCIA_IR_SEM_MODELO",
+  "SHUTDOWN_VBAT_SEM_LIMIAR",
+  "POWER_SUPPLY_ABI_SEM_PROVA",
+  "BMS_PROTECAO_SEM_LOG",
+  "SUSPEND_OFFMODE_DRAIN_SEM_MEDICAO",
+  "CHARGER_FG_ACOPLAMENTO_SEM_PROVA"
+ ],
+ "evidencias": [
+  "fonte",
+  "dt",
+  "log_fg",
+  "medicao_hw",
+  "revisao_independente"
+ ],
+ "celulas": [
+  {
+   "gate": "FG_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do fuel-gauge IC nao provados na arvore 7.3",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "FG_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do fuel-gauge IC nao provados na arvore 7.3",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "FG_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do fuel-gauge IC nao provados na arvore 7.3",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "FG_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do fuel-gauge IC nao provados na arvore 7.3",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "FG_IC_DESCONHECIDO_73",
+   "descricao": "identidade/driver do fuel-gauge IC nao provados na arvore 7.3",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_BATTERY_AUSENTE",
+   "descricao": "no battery/monitored-battery e phandle power-supply ausentes/sem revisao",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_BATTERY_AUSENTE",
+   "descricao": "no battery/monitored-battery e phandle power-supply ausentes/sem revisao",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_BATTERY_AUSENTE",
+   "descricao": "no battery/monitored-battery e phandle power-supply ausentes/sem revisao",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_BATTERY_AUSENTE",
+   "descricao": "no battery/monitored-battery e phandle power-supply ausentes/sem revisao",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "DT_BATTERY_AUSENTE",
+   "descricao": "no battery/monitored-battery e phandle power-supply ausentes/sem revisao",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PERFIL_CELULA_SEM_FONTE",
+   "descricao": "quimica, capacidade design e curva OCV da celula sem fonte",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PERFIL_CELULA_SEM_FONTE",
+   "descricao": "quimica, capacidade design e curva OCV da celula sem fonte",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PERFIL_CELULA_SEM_FONTE",
+   "descricao": "quimica, capacidade design e curva OCV da celula sem fonte",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PERFIL_CELULA_SEM_FONTE",
+   "descricao": "quimica, capacidade design e curva OCV da celula sem fonte",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "PERFIL_CELULA_SEM_FONTE",
+   "descricao": "quimica, capacidade design e curva OCV da celula sem fonte",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOC_SEM_CALIBRACAO",
+   "descricao": "SOC coulomb-counting vs OCV sem calibracao/learn-cycle, drift desconhecido",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOC_SEM_CALIBRACAO",
+   "descricao": "SOC coulomb-counting vs OCV sem calibracao/learn-cycle, drift desconhecido",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOC_SEM_CALIBRACAO",
+   "descricao": "SOC coulomb-counting vs OCV sem calibracao/learn-cycle, drift desconhecido",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOC_SEM_CALIBRACAO",
+   "descricao": "SOC coulomb-counting vs OCV sem calibracao/learn-cycle, drift desconhecido",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOC_SEM_CALIBRACAO",
+   "descricao": "SOC coulomb-counting vs OCV sem calibracao/learn-cycle, drift desconhecido",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOH_CICLOS_SEM_PROVA",
+   "descricao": "SOH, contagem de ciclos e capacidade full sem prova",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOH_CICLOS_SEM_PROVA",
+   "descricao": "SOH, contagem de ciclos e capacidade full sem prova",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOH_CICLOS_SEM_PROVA",
+   "descricao": "SOH, contagem de ciclos e capacidade full sem prova",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOH_CICLOS_SEM_PROVA",
+   "descricao": "SOH, contagem de ciclos e capacidade full sem prova",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SOH_CICLOS_SEM_PROVA",
+   "descricao": "SOH, contagem de ciclos e capacidade full sem prova",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "NTC_JEITA_SEM_PERFIL",
+   "descricao": "NTC/temperatura da celula e perfil JEITA sem prova no lado bateria",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "NTC_JEITA_SEM_PERFIL",
+   "descricao": "NTC/temperatura da celula e perfil JEITA sem prova no lado bateria",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "NTC_JEITA_SEM_PERFIL",
+   "descricao": "NTC/temperatura da celula e perfil JEITA sem prova no lado bateria",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "NTC_JEITA_SEM_PERFIL",
+   "descricao": "NTC/temperatura da celula e perfil JEITA sem prova no lado bateria",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "NTC_JEITA_SEM_PERFIL",
+   "descricao": "NTC/temperatura da celula e perfil JEITA sem prova no lado bateria",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "IMPEDANCIA_IR_SEM_MODELO",
+   "descricao": "impedancia interna/modelo de compensacao de carga sem fonte",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "IMPEDANCIA_IR_SEM_MODELO",
+   "descricao": "impedancia interna/modelo de compensacao de carga sem fonte",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "IMPEDANCIA_IR_SEM_MODELO",
+   "descricao": "impedancia interna/modelo de compensacao de carga sem fonte",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "IMPEDANCIA_IR_SEM_MODELO",
+   "descricao": "impedancia interna/modelo de compensacao de carga sem fonte",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "IMPEDANCIA_IR_SEM_MODELO",
+   "descricao": "impedancia interna/modelo de compensacao de carga sem fonte",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SHUTDOWN_VBAT_SEM_LIMIAR",
+   "descricao": "limiar VBAT/SOC de shutdown e histerese desconhecidos",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SHUTDOWN_VBAT_SEM_LIMIAR",
+   "descricao": "limiar VBAT/SOC de shutdown e histerese desconhecidos",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SHUTDOWN_VBAT_SEM_LIMIAR",
+   "descricao": "limiar VBAT/SOC de shutdown e histerese desconhecidos",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SHUTDOWN_VBAT_SEM_LIMIAR",
+   "descricao": "limiar VBAT/SOC de shutdown e histerese desconhecidos",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SHUTDOWN_VBAT_SEM_LIMIAR",
+   "descricao": "limiar VBAT/SOC de shutdown e histerese desconhecidos",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "POWER_SUPPLY_ABI_SEM_PROVA",
+   "descricao": "props capacity/status/health/present/voltage_now sem prova de ABI",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "POWER_SUPPLY_ABI_SEM_PROVA",
+   "descricao": "props capacity/status/health/present/voltage_now sem prova de ABI",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "POWER_SUPPLY_ABI_SEM_PROVA",
+   "descricao": "props capacity/status/health/present/voltage_now sem prova de ABI",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "POWER_SUPPLY_ABI_SEM_PROVA",
+   "descricao": "props capacity/status/health/present/voltage_now sem prova de ABI",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "POWER_SUPPLY_ABI_SEM_PROVA",
+   "descricao": "props capacity/status/health/present/voltage_now sem prova de ABI",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BMS_PROTECAO_SEM_LOG",
+   "descricao": "protecao de celula OVP/UVP/OCP/OTP sem log nem fonte",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BMS_PROTECAO_SEM_LOG",
+   "descricao": "protecao de celula OVP/UVP/OCP/OTP sem log nem fonte",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BMS_PROTECAO_SEM_LOG",
+   "descricao": "protecao de celula OVP/UVP/OCP/OTP sem log nem fonte",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BMS_PROTECAO_SEM_LOG",
+   "descricao": "protecao de celula OVP/UVP/OCP/OTP sem log nem fonte",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "BMS_PROTECAO_SEM_LOG",
+   "descricao": "protecao de celula OVP/UVP/OCP/OTP sem log nem fonte",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SUSPEND_OFFMODE_DRAIN_SEM_MEDICAO",
+   "descricao": "dreno em suspend/off-mode e salto de SOC no wake sem medicao",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SUSPEND_OFFMODE_DRAIN_SEM_MEDICAO",
+   "descricao": "dreno em suspend/off-mode e salto de SOC no wake sem medicao",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SUSPEND_OFFMODE_DRAIN_SEM_MEDICAO",
+   "descricao": "dreno em suspend/off-mode e salto de SOC no wake sem medicao",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SUSPEND_OFFMODE_DRAIN_SEM_MEDICAO",
+   "descricao": "dreno em suspend/off-mode e salto de SOC no wake sem medicao",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "SUSPEND_OFFMODE_DRAIN_SEM_MEDICAO",
+   "descricao": "dreno em suspend/off-mode e salto de SOC no wake sem medicao",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "CHARGER_FG_ACOPLAMENTO_SEM_PROVA",
+   "descricao": "terminacao/EOC dependem do FG; lane charger 7.3 segue NO_GO_LOAD",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "CHARGER_FG_ACOPLAMENTO_SEM_PROVA",
+   "descricao": "terminacao/EOC dependem do FG; lane charger 7.3 segue NO_GO_LOAD",
+   "evidencia": "dt",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "CHARGER_FG_ACOPLAMENTO_SEM_PROVA",
+   "descricao": "terminacao/EOC dependem do FG; lane charger 7.3 segue NO_GO_LOAD",
+   "evidencia": "log_fg",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "CHARGER_FG_ACOPLAMENTO_SEM_PROVA",
+   "descricao": "terminacao/EOC dependem do FG; lane charger 7.3 segue NO_GO_LOAD",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "gate": "CHARGER_FG_ACOPLAMENTO_SEM_PROVA",
+   "descricao": "terminacao/EOC dependem do FG; lane charger 7.3 segue NO_GO_LOAD",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "fecha_gate": false,
+   "necessaria": true,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  }
+ ]
+}

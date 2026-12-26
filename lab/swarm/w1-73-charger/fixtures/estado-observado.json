@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-charger",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "ESTADO_OBSERVADO_SEM_EVIDENCIA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "estados.estados.4.observado_em_hw",
+  "valor": true
+ }
+}

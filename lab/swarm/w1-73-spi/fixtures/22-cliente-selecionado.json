@@ -1,0 +1,102 @@
+{
+ "authorizes": false,
+ "blockers": [
+  "clocks",
+  "ese_nfcc_dependency",
+  "fingerprint_tee",
+  "pericfg_0x11036000",
+  "pinctrl",
+  "reset_bit_vendor",
+  "spi3_owner",
+  "spi_mt65xx_compat_data",
+  "touch_thp_daemon"
+ ],
+ "clients": [
+  {
+   "controller": "spi1",
+   "cs": 0,
+   "excluded_from_ensaio": false,
+   "in_ensaio": false,
+   "irq_gpio": 9,
+   "name": "touch",
+   "reset_gpio": 134,
+   "selected": "gt9916r",
+   "status": "disabled"
+  },
+  {
+   "controller": null,
+   "cs": null,
+   "excluded_from_ensaio": true,
+   "in_ensaio": false,
+   "irq_gpio": 8,
+   "name": "fingerprint",
+   "reset_gpio": 60,
+   "selected": null,
+   "status": "disabled"
+  },
+  {
+   "controller": "spi3",
+   "cs": 0,
+   "excluded_from_ensaio": true,
+   "in_ensaio": false,
+   "irq_gpio": null,
+   "name": "ese",
+   "reset_gpio": null,
+   "selected": null,
+   "status": "disabled"
+  }
+ ],
+ "controllers": [
+  {
+   "compatible": "mediatek,mt6899-spi",
+   "irq": 753,
+   "name": "spi1",
+   "reg": "0x11011800",
+   "role": "touch",
+   "status": "disabled"
+  },
+  {
+   "compatible": "mediatek,mt6899-spi",
+   "irq": 755,
+   "name": "spi3",
+   "reg": "0x11013800",
+   "role": "contested",
+   "status": "disabled"
+  }
+ ],
+ "ensaio": false,
+ "flip": false,
+ "gates": [
+  {
+   "authorizes": false,
+   "executed": false,
+   "id": "G0"
+  },
+  {
+   "authorizes": false,
+   "executed": false,
+   "id": "G1"
+  },
+  {
+   "authorizes": false,
+   "executed": false,
+   "id": "G2"
+  },
+  {
+   "authorizes": false,
+   "executed": false,
+   "id": "G3"
+  }
+ ],
+ "hw": 0,
+ "lane": "w1-73-spi",
+ "nao_flashable": true,
+ "spi3_conflict": {
+  "claimants": [
+   "ese",
+   "fingerprint"
+  ],
+  "owner": null,
+  "unresolved": true
+ }
+}

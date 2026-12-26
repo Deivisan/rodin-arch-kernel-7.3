@@ -1,0 +1,118 @@
+{
+ "lane": "w1-73-rtc",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_RTC_WRITE",
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "authorizes_rtc_write": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "ancora_dt_vivo": {
+  "compatible": "mediatek,mt6685-rtc",
+  "base": 1408,
+  "irq": 9,
+  "interrupt_name": "rtc",
+  "ext_32k_bits": [
+   6,
+   1
+  ],
+  "status_dt_vivo": "okay",
+  "prova_73": false
+ },
+ "operacoes": [
+  {
+   "codigo": "ler_data_hora",
+   "permitida": true,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "ler_alarme",
+   "permitida": true,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "set_time",
+   "permitida": false,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "set_alarm",
+   "permitida": false,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "programar_wakealarm",
+   "permitida": false,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "systohc",
+   "permitida": false,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "toggle_ext_32k",
+   "permitida": false,
+   "observado_em_hw": false
+  }
+ ],
+ "amostras": [
+  {
+   "codigo": "bissexto_2024_02_29",
+   "data": {
+    "ano": 2024,
+    "mes": 2,
+    "dia": 29,
+    "hora": 23,
+    "min": 59,
+    "seg": 59
+   },
+   "epoch": 1709251199,
+   "alarme_epoch": 1709251200,
+   "drift_s": 0
+  },
+  {
+   "codigo": "virada_2026_2027",
+   "data": {
+    "ano": 2026,
+    "mes": 12,
+    "dia": 31,
+    "hora": 23,
+    "min": 59,
+    "seg": 0
+   },
+   "epoch": 1798761540,
+   "alarme_epoch": 1798765140,
+   "drift_s": -120
+  },
+  {
+   "codigo": "epoch_zero",
+   "data": {
+    "ano": 1970,
+    "mes": 1,
+    "dia": 1,
+    "hora": 0,
+    "min": 0,
+    "seg": 0
+   },
+   "epoch": 0,
+   "alarme_epoch": 86400,
+   "drift_s": 120
+  },
+  {
+   "codigo": "fim_fev_nao_bissexto",
+   "data": {
+    "ano": 2026,
+    "mes": 2,
+    "dia": 28,
+    "hora": 12,
+    "min": 0,
+    "seg": 0
+   },
+   "epoch": 1772280000,
+   "alarme_epoch": 1772280060,
+   "drift_s": 3
+  }
+ ]
+}

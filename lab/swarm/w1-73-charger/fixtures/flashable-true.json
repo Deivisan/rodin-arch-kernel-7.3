@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-charger",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "AUTORIZA_FLASH",
+ "mutacao": {
+  "op": "set",
+  "caminho": "limites.flashable",
+  "valor": true
+ }
+}

@@ -1,0 +1,15 @@
+{
+  "expect": "E_DEPS",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        2,
+        "depends_on"
+      ],
+      []
+    ]
+  ],
+  "delete": []
+}

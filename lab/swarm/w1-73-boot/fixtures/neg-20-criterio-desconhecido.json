@@ -1,0 +1,17 @@
+{
+  "expect": "E_CRITERION_SET",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        5,
+        "criteria",
+        2,
+        "id"
+      ],
+      "C-G5-INVENTADO"
+    ]
+  ],
+  "delete": []
+}

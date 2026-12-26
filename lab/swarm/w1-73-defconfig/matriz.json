@@ -1,0 +1,259 @@
+{
+  "authorizes": false,
+  "device": "rodin",
+  "executar": false,
+  "flashable": false,
+  "kernel": "7.3",
+  "lane": "w1-73-defconfig",
+  "nao_flashable": true,
+  "nota": "Fragmento proposto de desenho offline. Nenhum simbolo aqui e prova de existencia na arvore 7.3 nem de boot; fonte_status=verificar-7.3 em todos ate conferencia no Kconfig real da arvore 7.3. Allowlist fail-closed: simbolo fora da matriz bloqueia.",
+  "proibidos": [
+    {
+      "motivo": "acesso bruto a memoria fisica",
+      "simbolo": "CONFIG_DEVMEM"
+    },
+    {
+      "motivo": "acesso bruto a memoria do kernel",
+      "simbolo": "CONFIG_DEVKMEM"
+    },
+    {
+      "motivo": "carregar modulo sem checagem de versao",
+      "simbolo": "CONFIG_MODULE_FORCE_LOAD"
+    },
+    {
+      "motivo": "descarregar modulo a forca",
+      "simbolo": "CONFIG_MODULE_FORCE_UNLOAD"
+    }
+  ],
+  "proibidos_sempre": [
+    "flash",
+    "reboot",
+    "fastboot",
+    "ufs-write",
+    "merge-main",
+    "force-push"
+  ],
+  "simbolos": [
+    {
+      "boot_critico": true,
+      "categoria": "arch",
+      "evidencia_necessaria": "grep Kconfig na arvore 7.3 + olddefconfig offline revisado",
+      "fonte_status": "verificar-7.3",
+      "gate": "Kconfig arch/arm64 7.3 confirma simbolo e select chain",
+      "risco": "alto",
+      "simbolo": "CONFIG_ARCH_MEDIATEK",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": true,
+      "categoria": "arch",
+      "evidencia_necessaria": "defconfig base arm64 7.3 identificado por hash",
+      "fonte_status": "verificar-7.3",
+      "gate": "arch arm64 da arvore 7.3",
+      "risco": "alto",
+      "simbolo": "CONFIG_ARM64",
+      "tipo": "bool",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": true,
+      "categoria": "clk",
+      "evidencia_necessaria": "Kconfig drivers/clk/mediatek 7.3 + DT clock-names",
+      "fonte_status": "verificar-7.3",
+      "gate": "clock MT6899 sem =m (consumidores early)",
+      "risco": "alto",
+      "simbolo": "CONFIG_COMMON_CLK_MEDIATEK",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": false,
+      "categoria": "disp",
+      "evidencia_necessaria": "Kconfig DRM mediatek 7.3 + DT display",
+      "fonte_status": "verificar-7.3",
+      "gate": "lane disp aprova; sem claim de painel",
+      "risco": "medio",
+      "simbolo": "CONFIG_DRM_MEDIATEK",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": false,
+      "categoria": "identidade",
+      "evidencia_necessaria": "uname -r so em lane futura autorizada; aqui so texto",
+      "fonte_status": "verificar-7.3",
+      "gate": "sufixo NAO-FLASHABLE obrigatorio nesta lane",
+      "risco": "baixo",
+      "simbolo": "CONFIG_LOCALVERSION",
+      "tipo": "string",
+      "valor_esperado": "\"-rodin-7.3-nao-flashable\""
+    },
+    {
+      "boot_critico": true,
+      "categoria": "storage",
+      "evidencia_necessaria": "Kconfig mmc mediatek 7.3; nenhum teste de escrita",
+      "fonte_status": "verificar-7.3",
+      "gate": "sem escrita UFS/eMMC nesta lane; so simbolo",
+      "risco": "alto",
+      "simbolo": "CONFIG_MMC_MTK",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": true,
+      "categoria": "iommu",
+      "evidencia_necessaria": "Kconfig iommu mediatek 7.3 + DT iommus",
+      "fonte_status": "verificar-7.3",
+      "gate": "lane iommu aprova ordem de probe",
+      "risco": "alto",
+      "simbolo": "CONFIG_MTK_IOMMU",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": true,
+      "categoria": "soc",
+      "evidencia_necessaria": "Kconfig clocksource mediatek 7.3",
+      "fonte_status": "verificar-7.3",
+      "gate": "timer early built-in",
+      "risco": "alto",
+      "simbolo": "CONFIG_MTK_TIMER",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": false,
+      "categoria": "soc",
+      "evidencia_necessaria": "Kconfig watchdog mediatek 7.3",
+      "fonte_status": "verificar-7.3",
+      "gate": "sem habilitar reset em HW nesta lane",
+      "risco": "medio",
+      "simbolo": "CONFIG_MTK_WATCHDOG",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": false,
+      "categoria": "arch",
+      "evidencia_necessaria": "DT cpus 7.3 contados; divergencia bloqueia promocao",
+      "fonte_status": "verificar-7.3",
+      "gate": "topologia 8 CPUs confirmada em DT 7.3 antes de promover",
+      "risco": "medio",
+      "simbolo": "CONFIG_NR_CPUS",
+      "tipo": "int",
+      "valor_esperado": "8"
+    },
+    {
+      "boot_critico": false,
+      "categoria": "usb",
+      "evidencia_necessaria": "Kconfig phy mediatek 7.3 + DT phy",
+      "fonte_status": "verificar-7.3",
+      "gate": "lane usb aprova; sem enumeracao nesta lane",
+      "risco": "medio",
+      "simbolo": "CONFIG_PHY_MTK_TPHY",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": true,
+      "categoria": "pinctrl",
+      "evidencia_necessaria": "Kconfig pinctrl mediatek 7.3 (simbolo especifico do SoC pode substituir)",
+      "fonte_status": "verificar-7.3",
+      "gate": "pinctrl built-in; variante MT6899 a confirmar",
+      "risco": "alto",
+      "simbolo": "CONFIG_PINCTRL_MEDIATEK",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": true,
+      "categoria": "uart",
+      "evidencia_necessaria": "Kconfig serial 8250 7.3",
+      "fonte_status": "verificar-7.3",
+      "gate": "console early built-in, sem abrir porta nesta lane",
+      "risco": "medio",
+      "simbolo": "CONFIG_SERIAL_8250",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": true,
+      "categoria": "uart",
+      "evidencia_necessaria": "depends no Kconfig 7.3 conferido",
+      "fonte_status": "verificar-7.3",
+      "gate": "depende de SERIAL_8250=y",
+      "risco": "medio",
+      "simbolo": "CONFIG_SERIAL_8250_CONSOLE",
+      "tipo": "bool",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": true,
+      "categoria": "uart",
+      "evidencia_necessaria": "Kconfig serial mediatek 7.3",
+      "fonte_status": "verificar-7.3",
+      "gate": "variante MTK confirmada ou removida da matriz com revisao",
+      "risco": "medio",
+      "simbolo": "CONFIG_SERIAL_8250_MTK",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": false,
+      "categoria": "audio",
+      "evidencia_necessaria": "Kconfig ASoC mediatek 7.3; nenhum playback",
+      "fonte_status": "verificar-7.3",
+      "gate": "audio em modulo; DL0/FS19xx/playback proibidos (lane audio)",
+      "risco": "alto",
+      "simbolo": "CONFIG_SND_SOC_MEDIATEK",
+      "tipo": "tristate",
+      "valor_esperado": "m"
+    },
+    {
+      "simbolo": "CONFIG_STRICT_DEVMEM",
+      "categoria": "seguranca",
+      "tipo": "bool",
+      "valor_esperado": "y",
+      "boot_critico": false,
+      "risco": "medio",
+      "fonte_status": "verificar-7.3",
+      "gate": "/dev/mem restrito; DEVMEM proibido nesta lane",
+      "evidencia_necessaria": "Kconfig arch 7.3 + depends DEVMEM conferido"
+    },
+    {
+      "boot_critico": false,
+      "categoria": "thermal",
+      "evidencia_necessaria": "Kconfig thermal 7.3",
+      "fonte_status": "verificar-7.3",
+      "gate": "framework built-in; driver SoC em lane propria",
+      "risco": "medio",
+      "simbolo": "CONFIG_THERMAL",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": false,
+      "categoria": "usb",
+      "evidencia_necessaria": "Kconfig usb mtu3 7.3 + DT usb",
+      "fonte_status": "verificar-7.3",
+      "gate": "lane usb aprova; gadget/host nao decidido aqui",
+      "risco": "medio",
+      "simbolo": "CONFIG_USB_MTU3",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    },
+    {
+      "boot_critico": false,
+      "categoria": "soc",
+      "evidencia_necessaria": "Kconfig watchdog 7.3",
+      "fonte_status": "verificar-7.3",
+      "gate": "framework antes do driver MTK",
+      "risco": "baixo",
+      "simbolo": "CONFIG_WATCHDOG",
+      "tipo": "tristate",
+      "valor_esperado": "y"
+    }
+  ],
+  "soc": "MT6899"
+}

@@ -1,0 +1,22 @@
+{
+  "name": "fail-mac-no-manifesto",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-connsys/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "stat",
+        "mode": "ro",
+        "target": "/dev/wmtWifi",
+        "mac_address": "00:11:22:33:44:55"
+      }
+    ]
+  }
+}

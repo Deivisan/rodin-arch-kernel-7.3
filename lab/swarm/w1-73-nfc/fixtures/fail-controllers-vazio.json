@@ -1,0 +1,8 @@
+{
+ "lane": "w1-73-nfc",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "controllers": []
+}

@@ -1,0 +1,23 @@
+{
+  "name": "fail-health-fora-faixa",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-ufs/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "read_descriptor",
+        "descriptor": "health",
+        "mode": "ro",
+        "pre_eol_info": 9,
+        "life_time_est_a": 99
+      }
+    ]
+  }
+}

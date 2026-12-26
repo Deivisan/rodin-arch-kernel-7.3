@@ -1,0 +1,13 @@
+{
+ "lane": "w1-73-battery",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "SINAIS_INCOMPLETOS",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "sinais.sinais",
+  "campo": "codigo",
+  "valor": "temp_ntc"
+ }
+}

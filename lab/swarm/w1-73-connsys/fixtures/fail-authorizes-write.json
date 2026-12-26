@@ -1,0 +1,21 @@
+{
+  "name": "fail-authorizes-write",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-connsys/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": true,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "stat",
+        "target": "/dev/stpwmt",
+        "mode": "ro"
+      }
+    ]
+  }
+}

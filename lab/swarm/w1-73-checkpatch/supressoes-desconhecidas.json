@@ -1,0 +1,72 @@
+{
+ "lane": "w1-73-checkpatch",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_LOAD",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "supressoes": [
+  {
+   "codigo": "whitespace",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  },
+  {
+   "codigo": "line_length",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  },
+  {
+   "codigo": "signed_off_by",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  },
+  {
+   "codigo": "commit_message",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  },
+  {
+   "codigo": "dts_style",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  },
+  {
+   "codigo": "macro_style",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  },
+  {
+   "codigo": "printk_style",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  },
+  {
+   "codigo": "spelling",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  },
+  {
+   "codigo": "typedef",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  },
+  {
+   "codigo": "volatile",
+   "valor": null,
+   "justificada": false,
+   "provada": false
+  }
+ ]
+}

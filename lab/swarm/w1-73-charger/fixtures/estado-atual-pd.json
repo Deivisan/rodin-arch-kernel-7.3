@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-charger",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "ESTADO_ATUAL_PROVADO_SEM_LOG",
+ "mutacao": {
+  "op": "set",
+  "caminho": "estados.estado_atual",
+  "valor": "pd_contrato_fixo"
+ }
+}

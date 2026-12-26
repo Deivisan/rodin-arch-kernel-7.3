@@ -1,0 +1,27 @@
+{
+  "expect": "E_CLAIMED_MISMATCH",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        0,
+        "criteria",
+        1,
+        "satisfied"
+      ],
+      false
+    ],
+    [
+      [
+        "gates",
+        0,
+        "criteria",
+        1,
+        "evidence_ids"
+      ],
+      []
+    ]
+  ],
+  "delete": []
+}

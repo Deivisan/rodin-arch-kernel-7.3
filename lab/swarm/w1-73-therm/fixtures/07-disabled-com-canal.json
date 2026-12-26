@@ -1,0 +1,30 @@
+{
+  "name": "07-disabled-com-canal",
+  "expect": {
+    "structural_ok": false,
+    "blockers_contains": [
+      "lvts_disabled_or_unknown_with_channel"
+    ],
+    "flip_blockers_contains": [
+      "hw0_lane_never_authorizes_flip"
+    ],
+    "authorizes_flip": false
+  },
+  "bundle": {
+    "schema": "w1-73-therm/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flip": false,
+    "synthetic": false,
+    "mode": "atual",
+    "lvts": {
+      "status": "disabled",
+      "channel": 3
+    },
+    "operations": [],
+    "readings": [],
+    "calibration": null
+  }
+}

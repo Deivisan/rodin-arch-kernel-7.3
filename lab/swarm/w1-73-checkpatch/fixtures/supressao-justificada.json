@@ -1,0 +1,10 @@
+{
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "codigo_esperado": "SUPRESSAO_INVENTADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "supressoes.supressoes.0.justificada",
+  "valor": true
+ }
+}

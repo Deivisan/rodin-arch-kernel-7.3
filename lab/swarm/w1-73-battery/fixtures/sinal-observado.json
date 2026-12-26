@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-battery",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "SINAL_OBSERVADO_SEM_EVIDENCIA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "sinais.sinais.0.observado_em_hw",
+  "valor": true
+ }
+}

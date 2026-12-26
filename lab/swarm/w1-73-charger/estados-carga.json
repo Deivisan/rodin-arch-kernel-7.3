@@ -1,0 +1,99 @@
+{
+ "lane": "w1-73-charger",
+ "kernel": "7.3",
+ "device": "rodin",
+ "soc": "MT6899",
+ "veredito": "NO_GO_LOAD",
+ "flashable": false,
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "prova_hw": 0,
+ "estado_atual": "desconhecido",
+ "estados": [
+  {
+   "codigo": "sem_cabo",
+   "descricao": "CC open, sem VBUS provado",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "sink_default",
+   "descricao": "sink Rp default hipotetico",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "sink_1a5",
+   "descricao": "sink Rp 1.5A hipotetico",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "sink_3a0",
+   "descricao": "sink Rp 3.0A hipotetico",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "pd_contrato_fixo",
+   "descricao": "contrato PD fixo hipotetico",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "pd_pps",
+   "descricao": "PPS hipotetico",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "precharge",
+   "descricao": "pre-charge (VBAT baixo) hipotetico",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "cc_cv",
+   "descricao": "CC/CV hipotetico",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "terminacao",
+   "descricao": "terminacao/top-off hipotetica",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "thermal_throttle",
+   "descricao": "reducao termica hipotetica",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "fault_latch",
+   "descricao": "fault latched hipotetico",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "offmode",
+   "descricao": "off-mode charging hipotetico",
+   "observado_em_hw": false,
+   "permite_carga": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  }
+ ]
+}

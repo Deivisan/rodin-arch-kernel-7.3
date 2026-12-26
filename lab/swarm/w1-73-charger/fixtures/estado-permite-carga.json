@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-charger",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "ESTADO_PERMITE_CARGA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "estados.estados.4.permite_carga",
+  "valor": true
+ }
+}

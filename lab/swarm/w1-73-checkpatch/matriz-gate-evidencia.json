@@ -1,0 +1,453 @@
+{
+ "lane": "w1-73-checkpatch",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_LOAD",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "gates": [
+  "CHECKPATCH_PL_AUSENTE_73",
+  "VERSAO_CHECKPATCH_NAO_FIXADA",
+  "CONF_CHECKPATCH_AUSENTE",
+  "MODO_STRICT_NAO_DEFINIDO",
+  "TIPOS_ERROR_WARNING_CHECK_SEM_POLITICA",
+  "EXIT_CODE_SEM_SEMANTICA_DE_GATE",
+  "IGNORE_LIST_SEM_JUSTIFICATIVA",
+  "PATCH_VS_FILE_MODE_NAO_DEFINIDO",
+  "SIGNED_OFF_SEM_ENFORCEMENT_PROVADO",
+  "FALSO_POSITIVO_VENDOR_DTS_SEM_TRIAGEM",
+  "DELTA_ONLY_VS_ARVORE_TODA_SEM_REGRA",
+  "CI_MINIBUILD_SEM_CHECKPATCH_PROVADO"
+ ],
+ "evidencias": [
+  "fonte",
+  "execucao_local",
+  "log_ci",
+  "patch_amostra",
+  "revisao_independente"
+ ],
+ "celulas": [
+  {
+   "gate": "CHECKPATCH_PL_AUSENTE_73",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CHECKPATCH_PL_AUSENTE_73",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CHECKPATCH_PL_AUSENTE_73",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CHECKPATCH_PL_AUSENTE_73",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CHECKPATCH_PL_AUSENTE_73",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VERSAO_CHECKPATCH_NAO_FIXADA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VERSAO_CHECKPATCH_NAO_FIXADA",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VERSAO_CHECKPATCH_NAO_FIXADA",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VERSAO_CHECKPATCH_NAO_FIXADA",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VERSAO_CHECKPATCH_NAO_FIXADA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CONF_CHECKPATCH_AUSENTE",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CONF_CHECKPATCH_AUSENTE",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CONF_CHECKPATCH_AUSENTE",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CONF_CHECKPATCH_AUSENTE",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CONF_CHECKPATCH_AUSENTE",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "MODO_STRICT_NAO_DEFINIDO",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "MODO_STRICT_NAO_DEFINIDO",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "MODO_STRICT_NAO_DEFINIDO",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "MODO_STRICT_NAO_DEFINIDO",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "MODO_STRICT_NAO_DEFINIDO",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TIPOS_ERROR_WARNING_CHECK_SEM_POLITICA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TIPOS_ERROR_WARNING_CHECK_SEM_POLITICA",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TIPOS_ERROR_WARNING_CHECK_SEM_POLITICA",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TIPOS_ERROR_WARNING_CHECK_SEM_POLITICA",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TIPOS_ERROR_WARNING_CHECK_SEM_POLITICA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXIT_CODE_SEM_SEMANTICA_DE_GATE",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXIT_CODE_SEM_SEMANTICA_DE_GATE",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXIT_CODE_SEM_SEMANTICA_DE_GATE",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXIT_CODE_SEM_SEMANTICA_DE_GATE",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXIT_CODE_SEM_SEMANTICA_DE_GATE",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IGNORE_LIST_SEM_JUSTIFICATIVA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IGNORE_LIST_SEM_JUSTIFICATIVA",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IGNORE_LIST_SEM_JUSTIFICATIVA",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IGNORE_LIST_SEM_JUSTIFICATIVA",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IGNORE_LIST_SEM_JUSTIFICATIVA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PATCH_VS_FILE_MODE_NAO_DEFINIDO",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PATCH_VS_FILE_MODE_NAO_DEFINIDO",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PATCH_VS_FILE_MODE_NAO_DEFINIDO",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PATCH_VS_FILE_MODE_NAO_DEFINIDO",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PATCH_VS_FILE_MODE_NAO_DEFINIDO",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SIGNED_OFF_SEM_ENFORCEMENT_PROVADO",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SIGNED_OFF_SEM_ENFORCEMENT_PROVADO",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SIGNED_OFF_SEM_ENFORCEMENT_PROVADO",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SIGNED_OFF_SEM_ENFORCEMENT_PROVADO",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SIGNED_OFF_SEM_ENFORCEMENT_PROVADO",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "FALSO_POSITIVO_VENDOR_DTS_SEM_TRIAGEM",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "FALSO_POSITIVO_VENDOR_DTS_SEM_TRIAGEM",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "FALSO_POSITIVO_VENDOR_DTS_SEM_TRIAGEM",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "FALSO_POSITIVO_VENDOR_DTS_SEM_TRIAGEM",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "FALSO_POSITIVO_VENDOR_DTS_SEM_TRIAGEM",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DELTA_ONLY_VS_ARVORE_TODA_SEM_REGRA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DELTA_ONLY_VS_ARVORE_TODA_SEM_REGRA",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DELTA_ONLY_VS_ARVORE_TODA_SEM_REGRA",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DELTA_ONLY_VS_ARVORE_TODA_SEM_REGRA",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DELTA_ONLY_VS_ARVORE_TODA_SEM_REGRA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CI_MINIBUILD_SEM_CHECKPATCH_PROVADO",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CI_MINIBUILD_SEM_CHECKPATCH_PROVADO",
+   "evidencia": "execucao_local",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CI_MINIBUILD_SEM_CHECKPATCH_PROVADO",
+   "evidencia": "log_ci",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CI_MINIBUILD_SEM_CHECKPATCH_PROVADO",
+   "evidencia": "patch_amostra",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CI_MINIBUILD_SEM_CHECKPATCH_PROVADO",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  }
+ ]
+}

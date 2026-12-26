@@ -1,0 +1,144 @@
+{
+  "authorizes_flip": false,
+  "consumers": [
+    {
+      "clock": "top_bus",
+      "id": "cons_bus"
+    },
+    {
+      "clock": "top_disp",
+      "id": "cons_disp"
+    }
+  ],
+  "final_cfg_words": {
+    "top_ao": 4096,
+    "top_bus": 49,
+    "top_disp": 17
+  },
+  "gate_real_closed": false,
+  "hw_percent": 0,
+  "initial_cfg_words": {
+    "top_ao": 4096,
+    "top_bus": 16,
+    "top_disp": 0
+  },
+  "muxes": [
+    {
+      "cfg": {
+        "div_shift": 4,
+        "div_width": 5,
+        "gate_bit": 12,
+        "mux_shift": 0,
+        "mux_width": 2
+      },
+      "critical": false,
+      "div_max": 32,
+      "div_min": 1,
+      "divider": 2,
+      "glitch_free": false,
+      "id": "top_bus",
+      "initial_gate_on": false,
+      "parent": "clk26m",
+      "parents": [
+        "clk26m",
+        "pll_main"
+      ],
+      "rate_max_hz": 208000000,
+      "rate_min_hz": 13000000,
+      "update_us": 50
+    },
+    {
+      "cfg": {
+        "div_shift": 4,
+        "div_width": 5,
+        "gate_bit": 12,
+        "mux_shift": 0,
+        "mux_width": 2
+      },
+      "critical": false,
+      "div_max": 32,
+      "div_min": 1,
+      "divider": 1,
+      "glitch_free": true,
+      "id": "top_disp",
+      "initial_gate_on": false,
+      "parent": "clk26m",
+      "parents": [
+        "clk26m",
+        "pll_alt"
+      ],
+      "rate_max_hz": 624000000,
+      "rate_min_hz": 26000000,
+      "update_us": 80
+    },
+    {
+      "cfg": {
+        "div_shift": 4,
+        "div_width": 5,
+        "gate_bit": 12,
+        "mux_shift": 0,
+        "mux_width": 2
+      },
+      "critical": true,
+      "div_max": 32,
+      "div_min": 1,
+      "divider": 1,
+      "glitch_free": false,
+      "id": "top_ao",
+      "initial_gate_on": true,
+      "parent": "clk26m",
+      "parents": [
+        "clk26m"
+      ],
+      "rate_max_hz": 26000000,
+      "rate_min_hz": 26000000,
+      "update_us": 20
+    }
+  ],
+  "nao_flashable": true,
+  "ops": [
+    {
+      "op": "enable_source",
+      "source": "pll_main",
+      "t_us": 0
+    },
+    {
+      "clock": "top_bus",
+      "op": "gate_on",
+      "t_us": 10
+    },
+    {
+      "clock": "top_bus",
+      "divider": 4,
+      "op": "set_cfg",
+      "parent": "pll_main",
+      "t_us": 20
+    }
+  ],
+  "qemu": {
+    "declared": true,
+    "executed": false,
+    "timeout_s": 60
+  },
+  "schema": "w1-73-clk/topckgen-v1",
+  "sources": [
+    {
+      "critical": true,
+      "id": "clk26m",
+      "initial_on": true,
+      "rate_hz": 26000000
+    },
+    {
+      "critical": false,
+      "id": "pll_main",
+      "initial_on": false,
+      "rate_hz": 832000000
+    },
+    {
+      "critical": false,
+      "id": "pll_alt",
+      "initial_on": false,
+      "rate_hz": 624000000
+    }
+  ]
+}

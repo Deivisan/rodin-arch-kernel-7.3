@@ -1,0 +1,21 @@
+{
+  "name": "fail-erase-protect1",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-modem/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "erase",
+        "target": "/dev/block/by-name/protect1",
+        "mode": "ro"
+      }
+    ]
+  }
+}

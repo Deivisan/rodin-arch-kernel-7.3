@@ -1,0 +1,172 @@
+{
+  "lane": "w1-73-keys",
+  "kernel": "7.3",
+  "nao_flashable": true,
+  "hw": "HW0",
+  "realidade_herdada": {
+    "dts73_keys_presente": false,
+    "heranca_como_prova_73": false,
+    "gpio_volume_conhecido": false,
+    "pmic_keys_bound_73": false
+  },
+  "identidade_desenho": {
+    "power_via": "mediatek,pmic-keys-proposta",
+    "volume_via": "gpio-keys-proposta",
+    "keycodes": {
+      "power": "KEY_POWER",
+      "volume-up": "KEY_VOLUMEUP",
+      "volume-down": "KEY_VOLUMEDOWN"
+    },
+    "gpio_volume_up": 1,
+    "gpio_volume_down": null,
+    "active_low": null,
+    "debounce_ms": null,
+    "wakeup_source": false,
+    "config_aplicada": false,
+    "dts_aplicado": false
+  },
+  "ordem_ativacao": [
+    "power",
+    "volume-up",
+    "volume-down"
+  ],
+  "ordem_teardown": [
+    "volume-down",
+    "volume-up",
+    "power"
+  ],
+  "teclas": [
+    {
+      "id": "power",
+      "estado": "somente-desenho",
+      "bound": false,
+      "escritas_executadas": false,
+      "evdev_alegado": false,
+      "wakeup_authorized": false
+    },
+    {
+      "id": "volume-up",
+      "estado": "somente-desenho",
+      "bound": false,
+      "escritas_executadas": false,
+      "evdev_alegado": false,
+      "wakeup_authorized": false
+    },
+    {
+      "id": "volume-down",
+      "estado": "somente-desenho",
+      "bound": false,
+      "escritas_executadas": false,
+      "evdev_alegado": false,
+      "wakeup_authorized": false
+    }
+  ],
+  "gates": [
+    {
+      "id": "dts-73-keys",
+      "estado": "bloqueado"
+    },
+    {
+      "id": "binding-verificado",
+      "estado": "bloqueado"
+    },
+    {
+      "id": "gpio-pinctrl-eint",
+      "estado": "bloqueado"
+    },
+    {
+      "id": "pmic-keys-dono",
+      "estado": "bloqueado"
+    },
+    {
+      "id": "polaridade-debounce",
+      "estado": "bloqueado"
+    },
+    {
+      "id": "wakeup-suspend",
+      "estado": "bloqueado"
+    },
+    {
+      "id": "ok-explicito-hw",
+      "estado": "bloqueado"
+    }
+  ],
+  "matriz_tecla_gate": {
+    "power": {
+      "dts-73-keys": {
+        "estado": "B"
+      },
+      "binding-verificado": {
+        "estado": "B"
+      },
+      "gpio-pinctrl-eint": {
+        "estado": "B"
+      },
+      "pmic-keys-dono": {
+        "estado": "B"
+      },
+      "polaridade-debounce": {
+        "estado": "B"
+      },
+      "wakeup-suspend": {
+        "estado": "B"
+      },
+      "ok-explicito-hw": {
+        "estado": "B"
+      }
+    },
+    "volume-up": {
+      "dts-73-keys": {
+        "estado": "B"
+      },
+      "binding-verificado": {
+        "estado": "B"
+      },
+      "gpio-pinctrl-eint": {
+        "estado": "B"
+      },
+      "pmic-keys-dono": {
+        "estado": "B"
+      },
+      "polaridade-debounce": {
+        "estado": "B"
+      },
+      "wakeup-suspend": {
+        "estado": "B"
+      },
+      "ok-explicito-hw": {
+        "estado": "B"
+      }
+    },
+    "volume-down": {
+      "dts-73-keys": {
+        "estado": "B"
+      },
+      "binding-verificado": {
+        "estado": "B"
+      },
+      "gpio-pinctrl-eint": {
+        "estado": "B"
+      },
+      "pmic-keys-dono": {
+        "estado": "B"
+      },
+      "polaridade-debounce": {
+        "estado": "B"
+      },
+      "wakeup-suspend": {
+        "estado": "B"
+      },
+      "ok-explicito-hw": {
+        "estado": "B"
+      }
+    }
+  },
+  "evidencia": {
+    "sintetica_como_prova": false,
+    "evtest_alegado": false,
+    "pressionamento_alegado": false
+  },
+  "authorizes": false,
+  "flash_authorized": false
+}

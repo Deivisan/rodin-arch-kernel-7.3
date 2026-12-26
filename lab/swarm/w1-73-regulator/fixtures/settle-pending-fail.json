@@ -1,0 +1,176 @@
+{
+  "authorizes_flip": false,
+  "consumers": [
+    {
+      "id": "cons_core",
+      "load_ma": 800,
+      "max_uv": 900000,
+      "min_uv": 700000,
+      "rail": "vcore"
+    },
+    {
+      "id": "cons_core2",
+      "load_ma": 1500,
+      "max_uv": 900000,
+      "min_uv": 700000,
+      "rail": "vcore"
+    },
+    {
+      "id": "cons_io",
+      "load_ma": 300,
+      "max_uv": 1900000,
+      "min_uv": 1700000,
+      "rail": "vio"
+    },
+    {
+      "id": "cons_child",
+      "load_ma": 200,
+      "max_uv": 1600000,
+      "min_uv": 1100000,
+      "rail": "vchild"
+    }
+  ],
+  "final_cfg_words": {
+    "vao": 256,
+    "vchild": 0,
+    "vcore": 3,
+    "vio": 0
+  },
+  "gate_real_closed": false,
+  "hw_percent": 0,
+  "initial_cfg_words": {
+    "vao": 256,
+    "vchild": 0,
+    "vcore": 2,
+    "vio": 0
+  },
+  "nao_flashable": true,
+  "ops": [
+    {
+      "op": "enable",
+      "rail": "vcore",
+      "t_us": 0
+    },
+    {
+      "consumer": "cons_core",
+      "op": "consumer_start",
+      "t_us": 10
+    }
+  ],
+  "qemu": {
+    "declared": true,
+    "executed": false,
+    "timeout_s": 60
+  },
+  "rails": [
+    {
+      "cfg": {
+        "enable_bit": 8,
+        "mode_bit": 9,
+        "vsel_shift": 0,
+        "vsel_width": 3
+      },
+      "critical": false,
+      "dropout_uv": 100000,
+      "enable_delay_us": 100,
+      "id": "vcore",
+      "initial_on": false,
+      "max_load_ma": 2000,
+      "max_step_uv": 100000,
+      "max_uv": 1000000,
+      "min_uv": 600000,
+      "selector": 2,
+      "selectors_uv": [
+        600000,
+        700000,
+        800000,
+        900000,
+        1000000,
+        1100000
+      ],
+      "settle_us": 50,
+      "supply": "vbat"
+    },
+    {
+      "cfg": {
+        "enable_bit": 8,
+        "mode_bit": 9,
+        "vsel_shift": 0,
+        "vsel_width": 3
+      },
+      "critical": false,
+      "dropout_uv": 200000,
+      "enable_delay_us": 120,
+      "id": "vio",
+      "initial_on": false,
+      "max_load_ma": 1000,
+      "max_step_uv": 1000000,
+      "max_uv": 3300000,
+      "min_uv": 1800000,
+      "selector": 0,
+      "selectors_uv": [
+        1800000,
+        2800000,
+        3300000
+      ],
+      "settle_us": 80,
+      "supply": "vbat"
+    },
+    {
+      "cfg": {
+        "enable_bit": 8,
+        "mode_bit": 9,
+        "vsel_shift": 0,
+        "vsel_width": 3
+      },
+      "critical": true,
+      "dropout_uv": 200000,
+      "enable_delay_us": 50,
+      "id": "vao",
+      "initial_on": true,
+      "max_load_ma": 500,
+      "max_step_uv": 100000,
+      "max_uv": 1800000,
+      "min_uv": 1800000,
+      "selector": 0,
+      "selectors_uv": [
+        1800000
+      ],
+      "settle_us": 20,
+      "supply": "vbat"
+    },
+    {
+      "cfg": {
+        "enable_bit": 8,
+        "mode_bit": 9,
+        "vsel_shift": 0,
+        "vsel_width": 3
+      },
+      "critical": false,
+      "dropout_uv": 400000,
+      "enable_delay_us": 60,
+      "id": "vchild",
+      "initial_on": false,
+      "max_load_ma": 500,
+      "max_step_uv": 300000,
+      "max_uv": 1500000,
+      "min_uv": 1200000,
+      "selector": 0,
+      "selectors_uv": [
+        1200000,
+        1500000
+      ],
+      "settle_us": 40,
+      "supply": "vio"
+    }
+  ],
+  "schema": "w1-73-regulator/rails-v1",
+  "supplies": [
+    {
+      "critical": true,
+      "id": "vbat",
+      "initial_on": true,
+      "voltage_uv": 4200000
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+ "lane": "w1-73-scp",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "cores": [
+  {
+   "name": "scp-core0",
+   "id": 0
+  }
+ ],
+ "firmware": {
+  "name": "scp-sintetico.img",
+  "present": true,
+  "size": 1048576,
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "load_authorized": false
+ },
+ "regions": [
+  {
+   "name": "fw-region",
+   "kind": "firmware",
+   "base": 1342177280,
+   "size": 2097152
+  },
+  {
+   "name": "shared-region",
+   "kind": "shared",
+   "base": 1344274432,
+   "size": 65536
+  },
+  {
+   "name": "log-region",
+   "kind": "log",
+   "base": 1344339968,
+   "size": 65536
+  }
+ ],
+ "channels": [
+  {
+   "name": "ipi-audio",
+   "id": 0,
+   "core": "nope",
+   "region": "shared-region",
+   "direction": "bidirectional",
+   "max_payload": 256,
+   "irq": 120
+  }
+ ],
+ "sequence": [
+  {
+   "action": "load_firmware",
+   "target": null
+  },
+  {
+   "action": "start_core",
+   "target": "scp-core0"
+  },
+  {
+   "action": "open_channel",
+   "target": "ipi-audio"
+  },
+  {
+   "action": "send_ipi",
+   "target": "ipi-audio"
+  },
+  {
+   "action": "close_channel",
+   "target": "ipi-audio"
+  },
+  {
+   "action": "stop_core",
+   "target": "scp-core0"
+  },
+  {
+   "action": "unload_firmware",
+   "target": null
+  }
+ ]
+}

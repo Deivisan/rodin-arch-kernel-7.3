@@ -1,0 +1,125 @@
+{
+ "acoes_agora": [],
+ "authorizes": false,
+ "binding": "mediatek,mt6899-cpufreq-hw",
+ "bloqueios": [
+  {
+   "evidencia": "HH32 bloqueio 1: probe upstream mediatek-cpufreq-hw exige cpu-supply por CPU; bucks MT6319 sem nodes/driver mainline na serie",
+   "gate": "node/driver mainline dos bucks MT6319 ou decisao explicita do Deivison sobre stub; stub mascara voltagem real",
+   "id": "cpu-supply-mt6319"
+  },
+  {
+   "evidencia": "HH32 bloqueio 2: LUT em CSRAM (firmware MCUPM), sem boot HW 7.3, serie NAO-FLASHABLE; voltagem HW DVFS/SVS faixa 300000-1193750 uV sem valor por OPP",
+   "gate": "prova offline/boot autorizado de que firmware MCUPM popula a LUT CSRAM em boot mainline",
+   "id": "lut-csram-mcupm-nao-provada"
+  },
+  {
+   "evidencia": "HH32 bloqueio 3: hw_ccf ausente, gates topckgen nao extraidos, zero thermal-zones; DVFS sem thermal trip e inseguro",
+   "gate": "clocks/PLL CPU extraidos + thermal-zones/trips definidos antes de qualquer enable",
+   "id": "clocks-pll-thermal"
+  },
+  {
+   "evidencia": "HH32 bloqueio 4 + RAG: operating-points-v2 mt6899 0 hits; passos intermediarios e voltagem por OPP nao existem no RAG nem no DTS/driver vendor",
+   "gate": "coleta read-only scaling_available_frequencies por policy no 166-v2 pelo Grok/Deivison",
+   "id": "opp-intermediarios-sem-coleta-hw"
+  }
+ ],
+ "coleta_scaling_available_frequencies": false,
+ "driver": "mediatek-cpufreq-hw",
+ "enable_autorizado": false,
+ "executar": false,
+ "flashable": false,
+ "fontes": [
+  "hh32-dvfs-audit.md (2026-12-25): serie GG Stage12 0039/0042/0049/0050/0051 + feedback HW 6.6.166-v2",
+  "docs/metodologia-73.md: lane = matriz gate x evidencia, checker fail-closed, NAO-FLASHABLE"
+ ],
+ "hw_autorizado": false,
+ "lut_csram_provada": false,
+ "nodes": [
+  {
+   "compatible": "mediatek,mt6899-cpufreq-hw",
+   "evidencia": "HH32 (0051): 3 dominios 0x120 em c0dd360/c0dd480/c0dd5a0, disabled, sem performance-domains nos CPUs; binding 0049 HW DVFS MCUPM/SVS sem operating-points descritos",
+   "nome": "performance-controller@c0dd360",
+   "performance_domains_nos_cpus": false,
+   "status": "disabled"
+  },
+  {
+   "compatible": null,
+   "evidencia": "HH32 (0051): fdvfs@c068200 disabled na serie 7.3",
+   "nome": "fdvfs@c068200",
+   "performance_domains_nos_cpus": false,
+   "status": "disabled"
+  },
+  {
+   "compatible": "mediatek,cpufreq-hybrid",
+   "evidencia": "HH32 (0051): cpuhvfs@c0de750 mediatek,cpufreq-hybrid disabled; driver 0050 variante MT6899 = init hybrid mt8196, offsets vendor conferem",
+   "nome": "cpuhvfs@c0de750",
+   "performance_domains_nos_cpus": false,
+   "status": "disabled"
+  }
+ ],
+ "policies": [
+  {
+   "acoes_permitidas": [],
+   "cpu_supply": "ausente_bloqueio",
+   "evidencia": "HH32: endpoint HW medido 6.6.166-v2 CPUFreq 3/3 schedutil 300-2100 MHz; tabela operating-points-v2 so endpoints, opp-shared, disabled, nao referenciada (0039+0042+0051)",
+   "gate": "G1 cpu-supply MT6319 + G2 LUT CSRAM provada + G3 thermal + G4 coleta HW read-only + OK Deivison",
+   "governor_66_observado": "schedutil",
+   "governor_73": null,
+   "max_mhz": 2100,
+   "min_mhz": 300,
+   "nome": "policy0",
+   "opp_intermediarios_mhz": [],
+   "opp_microvolt": null,
+   "opp_shared": true,
+   "referenciada": false,
+   "status": "disabled"
+  },
+  {
+   "acoes_permitidas": [],
+   "cpu_supply": "ausente_bloqueio",
+   "evidencia": "HH32: endpoint HW medido 6.6.166-v2 CPUFreq 3/3 schedutil 400-3000 MHz; tabela operating-points-v2 so endpoints, opp-shared, disabled, nao referenciada (0039+0042+0051)",
+   "gate": "G1 cpu-supply MT6319 + G2 LUT CSRAM provada + G3 thermal + G4 coleta HW read-only + OK Deivison",
+   "governor_66_observado": "schedutil",
+   "governor_73": null,
+   "max_mhz": 3000,
+   "min_mhz": 400,
+   "nome": "policy4",
+   "opp_intermediarios_mhz": [],
+   "opp_microvolt": null,
+   "opp_shared": true,
+   "referenciada": false,
+   "status": "disabled"
+  },
+  {
+   "acoes_permitidas": [],
+   "cpu_supply": "ausente_bloqueio",
+   "evidencia": "HH32: endpoint HW medido 6.6.166-v2 CPUFreq 3/3 schedutil 1000-3250 MHz; tabela operating-points-v2 so endpoints, opp-shared, disabled, nao referenciada (0039+0042+0051)",
+   "gate": "G1 cpu-supply MT6319 + G2 LUT CSRAM provada + G3 thermal + G4 coleta HW read-only + OK Deivison",
+   "governor_66_observado": "schedutil",
+   "governor_73": null,
+   "max_mhz": 3250,
+   "min_mhz": 1000,
+   "nome": "policy7",
+   "opp_intermediarios_mhz": [],
+   "opp_microvolt": null,
+   "opp_shared": true,
+   "referenciada": false,
+   "status": "disabled"
+  }
+ ],
+ "quarentena": [
+  "enable-cpufreq",
+  "opp-microvolt-inventado",
+  "opp-intermediario-inventado",
+  "stub-cpu-supply-sem-decisao",
+  "flash"
+ ],
+ "schema": "w1-73-opp/v1",
+ "thermal_zones": 0,
+ "voltagem_faixa_uv": [
+  300000,
+  1193750
+ ],
+ "voltagem_por_opp": null
+}

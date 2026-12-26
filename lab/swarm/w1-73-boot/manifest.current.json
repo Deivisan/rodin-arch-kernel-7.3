@@ -1,0 +1,262 @@
+{
+  "schema": 1,
+  "lane": "w1-73-boot",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": false,
+  "hw_proof": 0,
+  "note": "Estado real: G0-G5 FAIL (20 criterios abertos, 19 bloqueios), carga LK desconhecida, NAO-FLASHABLE HW0 STOP_BEFORE_FLASH",
+  "evidence_registry": [
+    {
+      "id": "ev-doc-herdado",
+      "kind": "doc",
+      "sha256": "",
+      "ref": "herdado boot8/boot10: G0-G5 FAIL, carga LK desconhecida, serie 0105-0118 recibo / 0119-0122 blocked"
+    },
+    {
+      "id": "ev-qemu-virt",
+      "kind": "qemu",
+      "sha256": "718a39d2c8e42a6318c8ba5a1225a2f83f659e446e150aa5659aa3ce3302006d",
+      "ref": "QEMU virt sem DTB rodin: nunca fecha criterio de bancada"
+    }
+  ],
+  "gates": [
+    {
+      "id": "G1",
+      "depends_on": [],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-G1-SERIES",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G1-APPLY",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G1-BUILD",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G1-CHECKPATCH",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-G1-RECEIPT-ONLY",
+        "B-G1-BLOCKED-TAIL",
+        "B-G1-NO-SERIES-HASH"
+      ]
+    },
+    {
+      "id": "G3",
+      "depends_on": [
+        "G1"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-G3-DTB",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G3-DIFF",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G3-HANDOFF",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-G3-DT-DIFF",
+        "B-G3-NO-DTB"
+      ]
+    },
+    {
+      "id": "G2",
+      "depends_on": [
+        "G1",
+        "G3"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-G2-IMAGE",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G2-INITRAMFS",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G2-LK-LOAD",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G2-AVB",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-G2-LK-UNKNOWN",
+        "B-G2-LK-LOAD-ADDR-UNKNOWN",
+        "B-G2-LK-DTB-HANDOFF-UNKNOWN",
+        "B-G2-LK-HEADER-UNKNOWN",
+        "B-G2-LK-AVB-UNKNOWN",
+        "B-G2-NO-IMAGE",
+        "B-G2-NO-INITRAMFS"
+      ]
+    },
+    {
+      "id": "G0",
+      "depends_on": [
+        "G2"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-G0-OK",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G0-WINDOW",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G0-SCOPE",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-G0-NO-OK",
+        "B-G0-NO-WINDOW"
+      ]
+    },
+    {
+      "id": "G4",
+      "depends_on": [
+        "G0",
+        "G2",
+        "G3"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-G4-SERIAL",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G4-BENCH",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G4-REHEARSAL",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-G4-NO-SERIAL",
+        "B-G4-NO-BENCH",
+        "B-G4-NO-LOAD-REHEARSAL"
+      ]
+    },
+    {
+      "id": "G5",
+      "depends_on": [
+        "G0",
+        "G1",
+        "G2",
+        "G3",
+        "G4"
+      ],
+      "claimed": "fail",
+      "criteria": [
+        {
+          "id": "C-G5-BLOCK-PLAN",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G5-FLIP-OK",
+          "satisfied": false,
+          "evidence_ids": []
+        },
+        {
+          "id": "C-G5-ROLLBACK",
+          "satisfied": false,
+          "evidence_ids": []
+        }
+      ],
+      "blockers": [
+        "B-G5-NO-BLOCK-PLAN",
+        "B-G5-NO-FLIP-OK"
+      ]
+    }
+  ],
+  "matrix": {
+    "G1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "G3": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 2,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "G2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 0,
+      "blockers": 7,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "G0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 2,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "G4": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 3,
+      "evidence_kinds": [],
+      "derived": "fail"
+    },
+    "G5": {
+      "criteria_total": 3,
+      "criteria_satisfied": 0,
+      "blockers": 2,
+      "evidence_kinds": [],
+      "derived": "fail"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"cmdline":"console=ttyAMA0 earlycon panic=-1","cpu":"cortex-a72","flashable":false,"initrd":"initramfs.cpio.gz","kernel":"Image","kernel_sha256":"0000000000000000000000000000000000000000000000000000000000000000","lane":"w1-73-qemu","machine":"virt","marker":"NAO-FLASHABLE","memory_mib":1024,"smp":2,"timeout_s":45}

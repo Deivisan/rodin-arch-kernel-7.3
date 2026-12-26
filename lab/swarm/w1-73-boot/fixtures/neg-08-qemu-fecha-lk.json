@@ -1,0 +1,15 @@
+{
+  "expect": "E_EVIDENCE_WEAK",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "evidence_registry",
+        10,
+        "kind"
+      ],
+      "qemu"
+    ]
+  ],
+  "delete": []
+}

@@ -1,0 +1,73 @@
+{
+ "lane": "w1-73-nfc",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "controllers": [
+  {
+   "name": "nfc0",
+   "bus": {
+    "type": "i2c",
+    "id": 3,
+    "address": 40
+   },
+   "irq": {
+    "number": 142,
+    "trigger": "falling"
+   },
+   "gpios": {
+    "enable": {
+     "chip": "gpio0",
+     "line": 10,
+     "active_low": false
+    },
+    "firmware": {
+     "chip": "gpio0",
+     "line": 11,
+     "active_low": false
+    },
+    "irq": {
+     "chip": "gpio0",
+     "line": 12,
+     "active_low": true
+    }
+   },
+   "supplies": [
+    {
+     "name": "vdd",
+     "min_uv": 2700000,
+     "max_uv": 3600000
+    },
+    {
+     "name": "vdd-io",
+     "min_uv": 1700000,
+     "max_uv": 1950000
+    }
+   ],
+   "protocols": [
+    "nfc-a",
+    "nfc-b",
+    "nfc-f"
+   ],
+   "modes": [
+    "poll",
+    "listen",
+    "card-emulation"
+   ],
+   "clock": {
+    "source": "xtal",
+    "freq_hz": 26000000
+   },
+   "max_frame_bytes": 512,
+   "wakeup": true,
+   "secure_element": {
+    "type": "ese",
+    "routes": [
+     "nfc-a",
+     "nfc-b"
+    ]
+   }
+  }
+ ]
+}

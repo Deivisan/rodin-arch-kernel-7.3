@@ -1,0 +1,104 @@
+{
+ "lane": "w1-73-charger",
+ "kernel": "7.3",
+ "device": "rodin",
+ "soc": "MT6899",
+ "veredito": "NO_GO_LOAD",
+ "flashable": false,
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "prova_hw": 0,
+ "limites": [
+  {
+   "codigo": "aicr",
+   "descricao": "corrente de entrada (AICR)",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "ichg",
+   "descricao": "corrente de carga (ICHG)",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "vchg",
+   "descricao": "tensao de carga (VCHG)",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "ieoc",
+   "descricao": "corrente de terminacao (IEOC)",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "vbus_ovp",
+   "descricao": "teto VBUS OVP",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "ibus_ocp",
+   "descricao": "teto IBUS OCP",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "tbat_jeita",
+   "descricao": "faixas JEITA por temperatura",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "wdt",
+   "descricao": "watchdog do charger",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "ilim",
+   "descricao": "ILIM de hardware",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "vconn_ocp",
+   "descricao": "teto VCONN OCP",
+   "valor": null,
+   "unidade": null,
+   "provado": false,
+   "default_seguro_provado": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log PD/TCPC + VBUS/IBUS/VBAT medidos em janela autorizada separada"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-charger",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "VEREDITO_GO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "estados.veredito",
+  "valor": "GO_LOAD"
+ }
+}

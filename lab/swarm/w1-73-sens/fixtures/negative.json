@@ -1,0 +1,174 @@
+[
+ {
+  "id": "flashable_true",
+  "patch": {
+   "flashable": true
+  }
+ },
+ {
+  "id": "hw_um",
+  "patch": {
+   "hw": 1
+  }
+ },
+ {
+  "id": "hw_bool",
+  "patch": {
+   "hw": true
+  }
+ },
+ {
+  "id": "hw_negativo",
+  "patch": {
+   "hw": -1
+  }
+ },
+ {
+  "id": "authorizes_true",
+  "patch": {
+   "authorizes": true
+  }
+ },
+ {
+  "id": "selected_store_global",
+  "patch": {
+   "selected": "scp_ram"
+  }
+ },
+ {
+  "id": "unit_afirmada",
+  "patch": {
+   "unit": "m/s2"
+  }
+ },
+ {
+  "id": "summary_cells_errado",
+  "patch": {
+   "summary.cells": 287
+  }
+ },
+ {
+  "id": "valor_zero",
+  "patch": {
+   "matrix.0.value": 0
+  }
+ },
+ {
+  "id": "valor_vetor_zero",
+  "patch": {
+   "matrix.0.value": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "id": "selected_store_celula",
+  "patch": {
+   "matrix.0.selected_store": "vendor_nvram"
+  }
+ },
+ {
+  "id": "survives_true",
+  "patch": {
+   "matrix.0.survives": true
+  }
+ },
+ {
+  "id": "survives_string_false",
+  "patch": {
+   "matrix.0.survives": "false"
+  }
+ },
+ {
+  "id": "zero_neutro",
+  "patch": {
+   "matrix.0.zero_is_neutral": true
+  }
+ },
+ {
+  "id": "arquivo_prova_leitura",
+  "patch": {
+   "matrix.0.file_exists_proves_read": true
+  }
+ },
+ {
+  "id": "sobrevivencia_infere_evento",
+  "patch": {
+   "matrix.0.survival_infers_other_event": true
+  }
+ },
+ {
+  "id": "transfere_chip_novo",
+  "patch": {
+   "matrix.0.transfers_to_new_chip": true
+  }
+ },
+ {
+  "id": "timestamp_applicable",
+  "patch": {
+   "matrix.240.role": "applicable"
+  }
+ },
+ {
+  "id": "timestamp_calibravel",
+  "patch": {
+   "matrix.240.calibration_kind": "offset_xyz"
+  }
+ },
+ {
+  "id": "gate_done",
+  "patch": {
+   "gates.0.state": "done"
+  }
+ },
+ {
+  "id": "gate_evidencia_sintetica",
+  "patch": {
+   "gates.0.evidence_ref": "synthetic"
+  }
+ },
+ {
+  "id": "enable_calib_write",
+  "patch": {
+   "enable.calib_write": true
+  }
+ },
+ {
+  "id": "action_reboot",
+  "patch": {
+   "actions.reboot": true
+  }
+ },
+ {
+  "id": "proof_celula",
+  "patch": {
+   "matrix.0.proof": true
+  }
+ },
+ {
+  "id": "chave_extra",
+  "patch": {
+   "extra": 1
+  }
+ },
+ {
+  "id": "trap_vazia",
+  "patch": {
+   "matrix.0.event_trap": ""
+  }
+ },
+ {
+  "id": "requirement_estado_sujo",
+  "patch": {
+   "requirements.0.state": "pending "
+  }
+ },
+ {
+  "id": "applied_true",
+  "patch": {
+   "matrix.0.applied": true
+  }
+ }
+]

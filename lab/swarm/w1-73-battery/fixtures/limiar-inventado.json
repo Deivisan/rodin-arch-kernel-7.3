@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-battery",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "LIMIAR_INVENTADO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "limiares.limiares.0.valor",
+  "valor": 3400
+ }
+}

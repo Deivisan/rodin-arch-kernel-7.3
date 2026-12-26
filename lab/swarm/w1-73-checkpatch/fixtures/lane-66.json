@@ -1,0 +1,10 @@
+{
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "codigo_esperado": "LANE_DIVERGENTE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.lane",
+  "valor": "w1-66-checkpatch"
+ }
+}

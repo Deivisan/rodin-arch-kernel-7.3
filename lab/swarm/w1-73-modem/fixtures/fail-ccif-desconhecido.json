@@ -1,0 +1,22 @@
+{
+  "name": "fail-ccif-desconhecido",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-modem/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "probe_driver",
+        "driver": "ccif",
+        "state": "unknown",
+        "mode": "ro"
+      }
+    ]
+  }
+}

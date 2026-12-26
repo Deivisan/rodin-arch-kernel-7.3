@@ -1,0 +1,19 @@
+{
+  "expect": "E_HUMAN_KIND_GATE",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        0,
+        "criteria",
+        0,
+        "evidence_ids"
+      ],
+      [
+        "ev-c-g0-ok-1"
+      ]
+    ]
+  ],
+  "delete": []
+}

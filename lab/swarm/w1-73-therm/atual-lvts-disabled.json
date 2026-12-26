@@ -1,0 +1,17 @@
+{
+  "schema": "w1-73-therm/v1",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "mt6899",
+  "flashable": false,
+  "authorizes_flip": false,
+  "synthetic": false,
+  "mode": "atual",
+  "lvts": {
+    "status": "disabled",
+    "channel": null
+  },
+  "operations": [],
+  "readings": [],
+  "calibration": null
+}

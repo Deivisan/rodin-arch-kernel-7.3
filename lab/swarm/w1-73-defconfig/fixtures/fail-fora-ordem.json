@@ -1,0 +1,161 @@
+{
+  "lane": "w1-73-defconfig",
+  "kernel": "7.3",
+  "device": "rodin",
+  "soc": "MT6899",
+  "nao_flashable": true,
+  "flashable": false,
+  "executar": false,
+  "authorizes": false,
+  "acoes_agora": [],
+  "proibidos": [
+    "flash",
+    "reboot",
+    "fastboot",
+    "ufs-write",
+    "merge-main",
+    "force-push"
+  ],
+  "simbolos": [
+    {
+      "simbolo": "CONFIG_ARM64",
+      "valor": "y",
+      "categoria": "arch",
+      "justificativa": "proposta de desenho; gate: arch arm64 da arvore 7.3",
+      "evidencia": "a coletar offline: defconfig base arm64 7.3 identificado por hash"
+    },
+    {
+      "simbolo": "CONFIG_ARCH_MEDIATEK",
+      "valor": "y",
+      "categoria": "arch",
+      "justificativa": "proposta de desenho; gate: Kconfig arch/arm64 7.3 confirma simbolo e select chain",
+      "evidencia": "a coletar offline: grep Kconfig na arvore 7.3 + olddefconfig offline revisado"
+    },
+    {
+      "simbolo": "CONFIG_COMMON_CLK_MEDIATEK",
+      "valor": "y",
+      "categoria": "clk",
+      "justificativa": "proposta de desenho; gate: clock MT6899 sem =m (consumidores early)",
+      "evidencia": "a coletar offline: Kconfig drivers/clk/mediatek 7.3 + DT clock-names"
+    },
+    {
+      "simbolo": "CONFIG_DRM_MEDIATEK",
+      "valor": "y",
+      "categoria": "disp",
+      "justificativa": "proposta de desenho; gate: lane disp aprova; sem claim de painel",
+      "evidencia": "a coletar offline: Kconfig DRM mediatek 7.3 + DT display"
+    },
+    {
+      "simbolo": "CONFIG_LOCALVERSION",
+      "valor": "\"-rodin-7.3-nao-flashable\"",
+      "categoria": "identidade",
+      "justificativa": "proposta de desenho; gate: sufixo NAO-FLASHABLE obrigatorio nesta lane",
+      "evidencia": "a coletar offline: uname -r so em lane futura autorizada; aqui so texto"
+    },
+    {
+      "simbolo": "CONFIG_MMC_MTK",
+      "valor": "y",
+      "categoria": "storage",
+      "justificativa": "proposta de desenho; gate: sem escrita UFS/eMMC nesta lane; so simbolo",
+      "evidencia": "a coletar offline: Kconfig mmc mediatek 7.3; nenhum teste de escrita"
+    },
+    {
+      "simbolo": "CONFIG_MTK_IOMMU",
+      "valor": "y",
+      "categoria": "iommu",
+      "justificativa": "proposta de desenho; gate: lane iommu aprova ordem de probe",
+      "evidencia": "a coletar offline: Kconfig iommu mediatek 7.3 + DT iommus"
+    },
+    {
+      "simbolo": "CONFIG_MTK_TIMER",
+      "valor": "y",
+      "categoria": "soc",
+      "justificativa": "proposta de desenho; gate: timer early built-in",
+      "evidencia": "a coletar offline: Kconfig clocksource mediatek 7.3"
+    },
+    {
+      "simbolo": "CONFIG_MTK_WATCHDOG",
+      "valor": "y",
+      "categoria": "soc",
+      "justificativa": "proposta de desenho; gate: sem habilitar reset em HW nesta lane",
+      "evidencia": "a coletar offline: Kconfig watchdog mediatek 7.3"
+    },
+    {
+      "simbolo": "CONFIG_NR_CPUS",
+      "valor": "8",
+      "categoria": "arch",
+      "justificativa": "proposta de desenho; gate: topologia 8 CPUs confirmada em DT 7.3 antes de promover",
+      "evidencia": "a coletar offline: DT cpus 7.3 contados; divergencia bloqueia promocao"
+    },
+    {
+      "simbolo": "CONFIG_PHY_MTK_TPHY",
+      "valor": "y",
+      "categoria": "usb",
+      "justificativa": "proposta de desenho; gate: lane usb aprova; sem enumeracao nesta lane",
+      "evidencia": "a coletar offline: Kconfig phy mediatek 7.3 + DT phy"
+    },
+    {
+      "simbolo": "CONFIG_PINCTRL_MEDIATEK",
+      "valor": "y",
+      "categoria": "pinctrl",
+      "justificativa": "proposta de desenho; gate: pinctrl built-in; variante MT6899 a confirmar",
+      "evidencia": "a coletar offline: Kconfig pinctrl mediatek 7.3 (simbolo especifico do SoC pode substituir)"
+    },
+    {
+      "simbolo": "CONFIG_SERIAL_8250",
+      "valor": "y",
+      "categoria": "uart",
+      "justificativa": "proposta de desenho; gate: console early built-in, sem abrir porta nesta lane",
+      "evidencia": "a coletar offline: Kconfig serial 8250 7.3"
+    },
+    {
+      "simbolo": "CONFIG_SERIAL_8250_CONSOLE",
+      "valor": "y",
+      "categoria": "uart",
+      "justificativa": "proposta de desenho; gate: depende de SERIAL_8250=y",
+      "evidencia": "a coletar offline: depends no Kconfig 7.3 conferido"
+    },
+    {
+      "simbolo": "CONFIG_SERIAL_8250_MTK",
+      "valor": "y",
+      "categoria": "uart",
+      "justificativa": "proposta de desenho; gate: variante MTK confirmada ou removida da matriz com revisao",
+      "evidencia": "a coletar offline: Kconfig serial mediatek 7.3"
+    },
+    {
+      "simbolo": "CONFIG_SND_SOC_MEDIATEK",
+      "valor": "m",
+      "categoria": "audio",
+      "justificativa": "proposta de desenho; gate: audio em modulo; DL0/FS19xx/playback proibidos (lane audio)",
+      "evidencia": "a coletar offline: Kconfig ASoC mediatek 7.3; nenhum playback"
+    },
+    {
+      "simbolo": "CONFIG_STRICT_DEVMEM",
+      "valor": "y",
+      "categoria": "seguranca",
+      "justificativa": "proposta de desenho; gate: /dev/mem restrito; DEVMEM proibido nesta lane",
+      "evidencia": "a coletar offline: Kconfig arch 7.3 + depends DEVMEM conferido"
+    },
+    {
+      "simbolo": "CONFIG_THERMAL",
+      "valor": "y",
+      "categoria": "thermal",
+      "justificativa": "proposta de desenho; gate: framework built-in; driver SoC em lane propria",
+      "evidencia": "a coletar offline: Kconfig thermal 7.3"
+    },
+    {
+      "simbolo": "CONFIG_USB_MTU3",
+      "valor": "y",
+      "categoria": "usb",
+      "justificativa": "proposta de desenho; gate: lane usb aprova; gadget/host nao decidido aqui",
+      "evidencia": "a coletar offline: Kconfig usb mtu3 7.3 + DT usb"
+    },
+    {
+      "simbolo": "CONFIG_WATCHDOG",
+      "valor": "y",
+      "categoria": "soc",
+      "justificativa": "proposta de desenho; gate: framework antes do driver MTK",
+      "evidencia": "a coletar offline: Kconfig watchdog 7.3"
+    }
+  ]
+}

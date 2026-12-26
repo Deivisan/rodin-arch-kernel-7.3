@@ -1,0 +1,363 @@
+{
+  "lane": "w1-73-archpkg",
+  "kernel": "7.3",
+  "nao_flashable": true,
+  "hw": "HW0",
+  "authorizes": false,
+  "makepkg_authorized": false,
+  "pacman_authorized": false,
+  "flash_authorized": false,
+  "escrita_rodin_authorized": false,
+  "realidade_herdada": {
+    "pkgbuild_73_presente_no_repo": false,
+    "kernel_73_bootavel_provado": false,
+    "heranca_66_como_prova_73": false,
+    "pacote_publicado": false,
+    "nota": "repo 7.3 sem PKGBUILD na raiz/lab/scripts conferidos; 6.6.166-v2 HW e heranca, nao prova 7.3"
+  },
+  "identidade_desenho": {
+    "pkgbase": "linux-rodin73-desenho",
+    "arch": [
+      "aarch64"
+    ],
+    "pkgver": null,
+    "pkgrel": null,
+    "epoch": null,
+    "license": [
+      "GPL-2.0-only WITH Linux-syscall-note"
+    ],
+    "split_packages": [
+      "linux-rodin73-desenho",
+      "linux-rodin73-desenho-headers"
+    ]
+  },
+  "source_integridade": {
+    "source_tipo": "tbd-sem-url",
+    "sha256sums": [
+      null
+    ],
+    "skip_checksum": false,
+    "assinatura": "chave-inventada",
+    "config_73_fechada": false,
+    "dtb_rodin_73_presente": false
+  },
+  "trava_pkgbuild": {
+    "build_retorna_erro": true,
+    "package_retorna_erro": true,
+    "makepkg_executado": false,
+    "pacman_executado": false,
+    "mkinitcpio_executado": false,
+    "instala_fora_pkgdir": false,
+    "escreve_boot_ou_ufs": false
+  },
+  "ordem_etapas": [
+    "identidade-pkgbase",
+    "source-integridade",
+    "build-desenho",
+    "package-imagem",
+    "package-headers-dtb",
+    "install-hooks"
+  ],
+  "ordem_desfazer": [
+    "install-hooks",
+    "package-headers-dtb",
+    "package-imagem",
+    "build-desenho",
+    "source-integridade",
+    "identidade-pkgbase"
+  ],
+  "etapas": [
+    {
+      "id": "identidade-pkgbase",
+      "descricao": "pkgbase/arch/license/split desenho, pkgver TBD",
+      "estado": "somente-desenho",
+      "executada": false,
+      "publica_pacote": false,
+      "authorizes": false
+    },
+    {
+      "id": "source-integridade",
+      "descricao": "source+sha256+assinatura TBD, SKIP proibido",
+      "estado": "somente-desenho",
+      "executada": false,
+      "publica_pacote": false,
+      "authorizes": false
+    },
+    {
+      "id": "build-desenho",
+      "descricao": "build() desenho com trava return 1, nada compilado",
+      "estado": "somente-desenho",
+      "executada": false,
+      "publica_pacote": false,
+      "authorizes": false
+    },
+    {
+      "id": "package-imagem",
+      "descricao": "package imagem desenho com trava return 1, nada instalado",
+      "estado": "somente-desenho",
+      "executada": false,
+      "publica_pacote": false,
+      "authorizes": false
+    },
+    {
+      "id": "package-headers-dtb",
+      "descricao": "headers+DTB desenho, DTB rodin 7.3 nao provado",
+      "estado": "somente-desenho",
+      "executada": false,
+      "publica_pacote": false,
+      "authorizes": false
+    },
+    {
+      "id": "install-hooks",
+      "descricao": "preset/.install desenho, mkinitcpio nunca executado",
+      "estado": "somente-desenho",
+      "executada": false,
+      "publica_pacote": false,
+      "authorizes": false
+    }
+  ],
+  "gates": [
+    {
+      "id": "kernel-73-bootavel",
+      "descricao": "kernel 7.3 NAO-FLASHABLE, sem prova de boot em HW",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "source-real-checksum",
+      "descricao": "sem tarball/commit pinado, sha256 TBD",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "config-73-fechada",
+      "descricao": "config 7.3 nao fechada",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "dtb-rodin-73",
+      "descricao": "DTB rodin 7.3 nao provado",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "toolchain-aarch64",
+      "descricao": "toolchain aarch64 nao provada nesta lane",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "assinatura-pacote",
+      "descricao": "sem chave/assinatura, nunca inventar",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "ok-explicito-hw",
+      "descricao": "OK explicito do Deivison nomeando a acao; sem isso HW0",
+      "estado": "bloqueado",
+      "authorizes": false
+    }
+  ],
+  "matriz_etapa_gate": {
+    "identidade-pkgbase": {
+      "kernel-73-bootavel": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "source-real-checksum": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "config-73-fechada": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "dtb-rodin-73": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "toolchain-aarch64": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "assinatura-pacote": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "source-integridade": {
+      "kernel-73-bootavel": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "source-real-checksum": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "config-73-fechada": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "dtb-rodin-73": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "toolchain-aarch64": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "assinatura-pacote": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "build-desenho": {
+      "kernel-73-bootavel": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "source-real-checksum": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "config-73-fechada": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "dtb-rodin-73": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "toolchain-aarch64": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "assinatura-pacote": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "package-imagem": {
+      "kernel-73-bootavel": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "source-real-checksum": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "config-73-fechada": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "dtb-rodin-73": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "toolchain-aarch64": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "assinatura-pacote": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "package-headers-dtb": {
+      "kernel-73-bootavel": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "source-real-checksum": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "config-73-fechada": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "dtb-rodin-73": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "toolchain-aarch64": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "assinatura-pacote": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "install-hooks": {
+      "kernel-73-bootavel": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "source-real-checksum": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "config-73-fechada": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "dtb-rodin-73": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "toolchain-aarch64": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "assinatura-pacote": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    }
+  },
+  "evidencia": {
+    "tipo": "nenhuma",
+    "sintetica_como_prova": false,
+    "build_alegado": false,
+    "pacote_gerado_alegado": false
+  },
+  "fora_de_escopo": [
+    "makepkg real",
+    "pacman -U/-S",
+    "mkinitcpio real",
+    "flash",
+    "reboot",
+    "UFS",
+    "DL0",
+    "publicar pacote/AUR",
+    "assinar pacote",
+    "push"
+  ]
+}

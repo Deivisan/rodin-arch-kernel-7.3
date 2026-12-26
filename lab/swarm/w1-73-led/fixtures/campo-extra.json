@@ -1,0 +1,15 @@
+{
+ "lane": "w1-73-led",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "authorizes_led_write": false,
+ "flashable": false,
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.chip_inventado",
+  "valor": "x"
+ },
+ "codigo_esperado": "CHAVE_DESCONHECIDA"
+}

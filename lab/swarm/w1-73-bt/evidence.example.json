@@ -1,0 +1,61 @@
+{
+ "authorizes": false,
+ "claims": {
+  "hw_validated": false,
+  "placar_hw_pct": 0,
+  "precal_as_hci": false
+ },
+ "config": {
+  "BT": "m",
+  "BT_BREDR": "y",
+  "BT_HCIUART": "m",
+  "BT_HCIVHCI": "n",
+  "BT_LE": "y"
+ },
+ "device": "rodin",
+ "executes": false,
+ "flashable": false,
+ "kernel": "7.3",
+ "prerequisites": {
+  "bms_genuine": true,
+  "bt_fw_cfg_bytes": 999,
+  "bt_fw_cfg_sha256_pinned": true,
+  "conninfra_declared": true,
+  "emi_fw_version_pinned": true,
+  "l3_correlated": true,
+  "recovery_usb": true,
+  "single_operator": true
+ },
+ "provenance": {
+  "age_s": 3600,
+  "atomic_swap": true,
+  "redacted": true,
+  "source": "offline_inventory"
+ },
+ "safety": {
+  "dl0_playback": false,
+  "firmware_written": false,
+  "flash_attempted": false,
+  "pairing_attempted": false,
+  "radio_opened": false,
+  "ufs_written": false
+ },
+ "schema": "w1-73-bt/1",
+ "soc": "mt6899",
+ "transport": {
+  "bluez_claimed_ready": false,
+  "bridge_design_reviewed": false,
+  "dual_open": false,
+  "exclusive_owner": true,
+  "hci0_claimed": false,
+  "selected": "chrdev_stpbt",
+  "uart_node_proven": false
+ },
+ "vendor": {
+  "cfg_support_bluez": 0,
+  "stpbt_node": true,
+  "support_beif": 1,
+  "support_bin2img": 1,
+  "use_device_node": 1
+ }
+}

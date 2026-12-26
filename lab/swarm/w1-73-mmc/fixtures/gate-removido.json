@@ -1,0 +1,13 @@
+{
+ "lane": "w1-73-mmc",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "MATRIZ_GATE_AUSENTE",
+ "mutacao": {
+  "op": "remove_valor",
+  "caminho": "matriz.gates",
+  "valor": "SLOT_SD_EXISTENCIA_NAO_PROVADA"
+ }
+}

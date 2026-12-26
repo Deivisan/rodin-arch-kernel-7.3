@@ -1,0 +1,76 @@
+{
+ "lane": "w1-73-gpio",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "ngpio": 32,
+ "reserved_offsets": [
+  31
+ ],
+ "lines": [
+  {
+   "offset": 9,
+   "name": "irq-in",
+   "direction": "in",
+   "bias": "pull-up",
+   "drive": "push-pull",
+   "active_low": true,
+   "initial": null,
+   "hog": false
+  },
+  {
+   "offset": 9,
+   "name": "sync-in",
+   "direction": "in",
+   "bias": "none",
+   "drive": "push-pull",
+   "active_low": false,
+   "initial": null,
+   "hog": false
+  },
+  {
+   "offset": 12,
+   "name": "led-status",
+   "direction": "out",
+   "bias": "disable",
+   "drive": "open-drain",
+   "active_low": false,
+   "initial": 0,
+   "hog": false
+  },
+  {
+   "offset": 13,
+   "name": "rail-enable",
+   "direction": "out",
+   "bias": "pull-down",
+   "drive": "push-pull",
+   "active_low": false,
+   "initial": 0,
+   "hog": true
+  }
+ ],
+ "consumers": [
+  {
+   "name": "sensor",
+   "line": 9,
+   "flags": [
+    "input",
+    "active-low",
+    "bias-pull-up"
+   ],
+   "trigger": "falling",
+   "wakeup": true
+  },
+  {
+   "name": "led",
+   "line": 12,
+   "flags": [
+    "output",
+    "open-drain"
+   ],
+   "trigger": "none",
+   "wakeup": false
+  }
+ ]
+}

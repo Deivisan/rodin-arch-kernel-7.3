@@ -1,0 +1,31 @@
+{
+  "name": "pass-hash-nvram-e-list",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w1-73-connsys/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "hash_readonly",
+        "mode": "ro",
+        "target": "/dev/block/by-name/nvram",
+        "hash_algo": "sha256",
+        "read_count": 2,
+        "hashes": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      {
+        "op": "list_devices",
+        "mode": "ro"
+      }
+    ]
+  }
+}

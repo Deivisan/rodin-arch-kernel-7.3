@@ -1,0 +1,52 @@
+{
+ "lane": "w1-73-scp",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "cores": [
+  {
+   "name": "scp-core0",
+   "id": 0
+  }
+ ],
+ "firmware": {
+  "name": "scp-sintetico.img",
+  "present": false,
+  "size": 0,
+  "sha256": null,
+  "load_authorized": false
+ },
+ "regions": [
+  {
+   "name": "fw-region",
+   "kind": "firmware",
+   "base": 1342177280,
+   "size": 2097152
+  },
+  {
+   "name": "shared-region",
+   "kind": "shared",
+   "base": 1344274432,
+   "size": 65536
+  },
+  {
+   "name": "log-region",
+   "kind": "log",
+   "base": 1344339968,
+   "size": 65536
+  }
+ ],
+ "channels": [
+  {
+   "name": "ipi-audio",
+   "id": 0,
+   "core": "scp-core0",
+   "region": "shared-region",
+   "direction": "bidirectional",
+   "max_payload": 256,
+   "irq": 120
+  }
+ ],
+ "sequence": []
+}

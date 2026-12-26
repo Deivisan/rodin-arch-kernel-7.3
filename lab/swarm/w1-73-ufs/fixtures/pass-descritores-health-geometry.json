@@ -1,0 +1,32 @@
+{
+  "name": "pass-descritores-health-geometry",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w1-73-ufs/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "read_descriptor",
+        "descriptor": "health",
+        "mode": "ro",
+        "pre_eol_info": 1,
+        "life_time_est_a": 2,
+        "life_time_est_b": 2
+      },
+      {
+        "op": "read_descriptor",
+        "descriptor": "geometry",
+        "mode": "readonly",
+        "sector_size": 4096,
+        "block_count": 1000,
+        "capacity_bytes": 4096000
+      }
+    ]
+  }
+}

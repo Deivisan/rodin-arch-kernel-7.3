@@ -1,0 +1,37 @@
+{
+ "lane": "w1-73-i2c",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "buses": [
+  {
+   "name": "i2c5",
+   "id": 5,
+   "reg": [
+    285233152,
+    4096
+   ],
+   "irq": 105,
+   "clock_hz": 26000000,
+   "speed_hz": 1000000,
+   "timing": {
+    "scl_high_ns": 260,
+    "scl_low_ns": 740
+   },
+   "addressing_bits": 10,
+   "pullup_ohms": 1000,
+   "dma_channels": [
+    7,
+    8
+   ],
+   "devices": [
+    {
+     "name": "sensor10",
+     "addr": 677,
+     "compatible": "vendor,sensor10"
+    }
+   ]
+  }
+ ]
+}

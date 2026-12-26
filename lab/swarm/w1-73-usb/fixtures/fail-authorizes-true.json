@@ -1,0 +1,349 @@
+{
+  "lane": "w1-73-usb",
+  "kernel": "7.3",
+  "nao_flashable": true,
+  "hw": "HW0",
+  "authorizes": true,
+  "flash_authorized": false,
+  "bind_authorized": false,
+  "vbus_authorized": false,
+  "escrita_rodin_authorized": false,
+  "realidade_herdada": {
+    "mt6375_chg": "UNBOUND",
+    "mt6375_tcpc": "UNBOUND",
+    "dts73_ssusb_mtu3_tcpc_phy_presentes": false,
+    "ecm_66_166_v2": "0 drops em HW; heranca de ordem, nao prova 7.3",
+    "heranca_como_prova_73": false
+  },
+  "identidade_desenho": {
+    "phy_tipo": "xs-phy",
+    "phy_tphy": false,
+    "mtu3_compatible": "mediatek,mtu3",
+    "tcpc_estado": "proposta",
+    "tcpc_merged": false,
+    "maximum_speed": "high-speed",
+    "superspeed": false,
+    "config_aplicada": false
+  },
+  "energia": {
+    "vbus_dono": "nenhum-ate-gate",
+    "vbus_dono_unico": true,
+    "vusb33_e_vbus": false,
+    "vbus_mv": null
+  },
+  "ordem_ativacao": [
+    "phy-xs",
+    "ssusb-mtu3",
+    "tcpc-role",
+    "gadget-ecm",
+    "gadget-acm",
+    "host-otg"
+  ],
+  "ordem_teardown": [
+    "host-otg",
+    "gadget-acm",
+    "gadget-ecm",
+    "tcpc-role",
+    "ssusb-mtu3",
+    "phy-xs"
+  ],
+  "funcoes": [
+    {
+      "id": "phy-xs",
+      "descricao": "XS-PHY power/clock/reset/calibracao (desenho)",
+      "estado": "somente-desenho",
+      "bound": false,
+      "escritas_executadas": false,
+      "sourceia_vbus": false,
+      "authorizes": false
+    },
+    {
+      "id": "ssusb-mtu3",
+      "descricao": "controller ssusb/mtu3 fallback mediatek,mtu3 (desenho)",
+      "estado": "somente-desenho",
+      "bound": false,
+      "escritas_executadas": false,
+      "sourceia_vbus": false,
+      "authorizes": false
+    },
+    {
+      "id": "tcpc-role",
+      "descricao": "role Type-C via TCPC MT6375 proposta (desenho)",
+      "estado": "somente-desenho",
+      "bound": false,
+      "escritas_executadas": false,
+      "sourceia_vbus": false,
+      "authorizes": false
+    },
+    {
+      "id": "gadget-ecm",
+      "descricao": "gadget ECM configfs/UDC (desenho)",
+      "estado": "somente-desenho",
+      "bound": false,
+      "escritas_executadas": false,
+      "sourceia_vbus": false,
+      "authorizes": false
+    },
+    {
+      "id": "gadget-acm",
+      "descricao": "gadget ACM configfs/UDC (desenho)",
+      "estado": "somente-desenho",
+      "bound": false,
+      "escritas_executadas": false,
+      "sourceia_vbus": false,
+      "authorizes": false
+    },
+    {
+      "id": "host-otg",
+      "descricao": "host/OTG + source VBUS (desenho, ultimo)",
+      "estado": "somente-desenho",
+      "bound": false,
+      "escritas_executadas": false,
+      "sourceia_vbus": false,
+      "authorizes": false
+    }
+  ],
+  "gates": [
+    {
+      "id": "dts-73-usb",
+      "descricao": "nos ssusb/mtu3+tcpc+phy ausentes no DTS 7.3",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "binding-verificado",
+      "descricao": "binding/compatible conferido, sem inventar mediatek,mt6899-*",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "clocks-resets-supplies",
+      "descricao": "clocks pericfg, resets e supplies por mapear",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "tcpc-proposta-vs-merged",
+      "descricao": "TCPC MT6375 e proposta, nao merged; nao tratar como prova",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "vbus-dono-unico",
+      "descricao": "VBUS OTG MT6375 dono unico; vusb33 MT6368 nao e VBUS",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "velocidade-high-speed",
+      "descricao": "maximum-speed=high-speed, nunca SuperSpeed",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "ok-explicito-hw",
+      "descricao": "OK explicito do Deivison nomeando a acao; sem isso HW0",
+      "estado": "bloqueado",
+      "authorizes": false
+    }
+  ],
+  "matriz_funcao_gate": {
+    "phy-xs": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-verificado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "velocidade-high-speed": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "ssusb-mtu3": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-verificado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "velocidade-high-speed": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "tcpc-role": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-verificado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "velocidade-high-speed": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "gadget-ecm": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-verificado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "velocidade-high-speed": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "gadget-acm": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-verificado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "velocidade-high-speed": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    },
+    "host-otg": {
+      "dts-73-usb": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "binding-verificado": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "clocks-resets-supplies": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "tcpc-proposta-vs-merged": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "vbus-dono-unico": {
+        "estado": "B",
+        "authorizes": false
+      },
+      "velocidade-high-speed": {
+        "estado": "P",
+        "authorizes": false
+      },
+      "ok-explicito-hw": {
+        "estado": "B",
+        "authorizes": false
+      }
+    }
+  },
+  "evidencia": {
+    "tipo": "nenhuma",
+    "sintetica_como_prova": false,
+    "enumeracao_alegada": false
+  },
+  "fora_de_escopo": [
+    "flash",
+    "reboot",
+    "UFS",
+    "DL0",
+    "bind UDC",
+    "bind chg/tcpc",
+    "source VBUS",
+    "host OTG real",
+    "SuperSpeed",
+    "extcon"
+  ]
+}

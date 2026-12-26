@@ -1,0 +1,190 @@
+{
+ "authorizes": false,
+ "device": "rodin",
+ "flash_authorized": false,
+ "forbidden_actions": [
+  "flash",
+  "reboot",
+  "fastboot",
+  "slot-switch",
+  "ufs-write",
+  "rtcwake",
+  "write-sys-power-state",
+  "write-wakealarm",
+  "dl0-playback"
+ ],
+ "gates": [
+  {
+   "authorizes": false,
+   "closed": false,
+   "evidence": "desenho",
+   "id": "inventario-ro"
+  },
+  {
+   "authorizes": false,
+   "closed": false,
+   "evidence": "desenho",
+   "id": "mem-sleep-lido-ro"
+  },
+  {
+   "authorizes": false,
+   "closed": false,
+   "evidence": "desenho",
+   "id": "wakeup-sources-lidas-ro"
+  },
+  {
+   "authorizes": false,
+   "closed": false,
+   "evidence": "desenho",
+   "id": "spm-provado"
+  },
+  {
+   "authorizes": false,
+   "closed": false,
+   "evidence": "desenho",
+   "id": "deep-provado"
+  },
+  {
+   "authorizes": false,
+   "closed": false,
+   "evidence": "desenho",
+   "id": "ok-explicito-deivison"
+  }
+ ],
+ "kernel": "7.3",
+ "lane": "w1-73-suspend",
+ "measurements": {
+  "consumo_deep_mw": null,
+  "consumo_s2idle_mw": null,
+  "latencia_resume_ms": null,
+  "taxa_sucesso_suspend_pct": null
+ },
+ "parser_examples": [
+  {
+   "esperado": {
+    "deep_disponivel": false,
+    "opcoes": [
+     "s2idle"
+    ],
+    "selecionado": "s2idle"
+   },
+   "id": "mem-sleep-s2idle",
+   "texto": "[s2idle]",
+   "tipo": "mem_sleep"
+  },
+  {
+   "esperado": {
+    "deep_disponivel": false,
+    "opcoes": [],
+    "selecionado": null
+   },
+   "id": "mem-sleep-vazio",
+   "texto": "",
+   "tipo": "mem_sleep"
+  },
+  {
+   "esperado": {
+    "disk": false,
+    "estados": [
+     "freeze",
+     "mem"
+    ]
+   },
+   "id": "power-state-freeze-mem",
+   "texto": "freeze mem",
+   "tipo": "power_state"
+  },
+  {
+   "esperado": 0,
+   "id": "wakeup-count-zero",
+   "texto": "0\n",
+   "tipo": "wakeup_count"
+  },
+  {
+   "esperado": null,
+   "id": "wakeup-count-vazio",
+   "texto": "",
+   "tipo": "wakeup_count"
+  }
+ ],
+ "prerequisites_deep": [
+  "spm-firmware-e-driver",
+  "dram-self-refresh",
+  "pmic-irq-wake",
+  "rtc-wake-cap-e-irq",
+  "resume-de-drivers-auditado",
+  "inventario-ro-rodin",
+  "ok-explicito-deivison"
+ ],
+ "soc": "MT6899",
+ "states": {
+  "deep": {
+   "claimed_available": false,
+   "evidence": "desenho",
+   "proven_on_rodin_73": false
+  },
+  "disk": {
+   "claimed_available": false,
+   "evidence": "desenho",
+   "proven_on_rodin_73": false
+  },
+  "s2idle": {
+   "claimed_available": true,
+   "evidence": "desenho",
+   "proven_on_rodin_73": false
+  },
+  "shallow": {
+   "claimed_available": true,
+   "evidence": "desenho",
+   "proven_on_rodin_73": false
+  }
+ },
+ "status": "NAO-FLASHABLE",
+ "wakeup_sources": [
+  {
+   "enabled_claim": false,
+   "id": "power-button",
+   "proven_on_rodin_73": false
+  },
+  {
+   "enabled_claim": false,
+   "id": "rtc",
+   "proven_on_rodin_73": false
+  },
+  {
+   "enabled_claim": false,
+   "id": "pmic-irq",
+   "proven_on_rodin_73": false
+  },
+  {
+   "enabled_claim": false,
+   "id": "touch",
+   "proven_on_rodin_73": false
+  },
+  {
+   "enabled_claim": false,
+   "id": "fingerprint",
+   "proven_on_rodin_73": false
+  },
+  {
+   "enabled_claim": false,
+   "id": "usb-typec",
+   "proven_on_rodin_73": false
+  },
+  {
+   "enabled_claim": false,
+   "id": "conninfra",
+   "proven_on_rodin_73": false
+  },
+  {
+   "enabled_claim": false,
+   "id": "modem-ccci",
+   "proven_on_rodin_73": false
+  },
+  {
+   "enabled_claim": false,
+   "id": "scp-sensor-hub",
+   "proven_on_rodin_73": false
+  }
+ ]
+}

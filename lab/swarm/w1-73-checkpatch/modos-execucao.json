@@ -1,0 +1,73 @@
+{
+ "lane": "w1-73-checkpatch",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_LOAD",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "modo_atual": "desconhecido",
+ "modos": [
+  {
+   "codigo": "patch",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  },
+  {
+   "codigo": "file",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  },
+  {
+   "codigo": "git_commit",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  },
+  {
+   "codigo": "strict",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  },
+  {
+   "codigo": "no_tree",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  },
+  {
+   "codigo": "ignore",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  },
+  {
+   "codigo": "types",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  },
+  {
+   "codigo": "showfile",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  },
+  {
+   "codigo": "max_line_length",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  },
+  {
+   "codigo": "summary_file",
+   "provado_em_73": false,
+   "autoriza_merge": false,
+   "politica": "nao_definida"
+  }
+ ]
+}

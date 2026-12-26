@@ -1,0 +1,96 @@
+{
+ "lane": "w1-73-mailbox",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "remotes": [
+  "remote-a",
+  "remote-b"
+ ],
+ "controllers": [
+  {
+   "name": "mbox0",
+   "reg": [
+    352321536,
+    4096
+   ],
+   "irq": 120,
+   "num_channels": 4,
+   "slot_size": 32,
+   "fifo_depth": 8
+  },
+  {
+   "name": "mbox1",
+   "reg": [
+    352325632,
+    4096
+   ],
+   "irq": 121,
+   "num_channels": 2,
+   "slot_size": 64,
+   "fifo_depth": 16
+  }
+ ],
+ "shmem": [
+  {
+   "name": "ipi-shmem",
+   "base": 2147483648,
+   "size": 4096
+  }
+ ],
+ "clients": [
+  {
+   "name": "client-a",
+   "controller": "mbox0",
+   "channel": 0,
+   "peer": "remote-a",
+   "direction": "both",
+   "msg_size": 16,
+   "queue_depth": 4,
+   "tx_done": "ack",
+   "timeout_ms": 100,
+   "ack_required": true,
+   "shmem": "ipi-shmem"
+  },
+  {
+   "name": "client-b",
+   "controller": "mbox0",
+   "channel": 1,
+   "peer": "remote-b",
+   "direction": "tx",
+   "msg_size": 16,
+   "queue_depth": 4,
+   "tx_done": "irq",
+   "timeout_ms": 50,
+   "ack_required": false,
+   "shmem": null
+  },
+  {
+   "name": "client-c",
+   "controller": "mbox1",
+   "channel": 0,
+   "peer": "remote-a",
+   "direction": "rx",
+   "msg_size": 64,
+   "queue_depth": 16,
+   "tx_done": "none",
+   "timeout_ms": 0,
+   "ack_required": false,
+   "shmem": null
+  },
+  {
+   "name": "client-d",
+   "controller": "mbox0",
+   "channel": 2,
+   "peer": "remote-a",
+   "direction": "both",
+   "msg_size": 16,
+   "queue_depth": 4,
+   "tx_done": "poll",
+   "timeout_ms": 5000,
+   "ack_required": false,
+   "shmem": "ipi-shmem"
+  }
+ ]
+}

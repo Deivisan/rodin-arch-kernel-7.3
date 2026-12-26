@@ -1,0 +1,116 @@
+{
+ "lane": "w1-73-audio",
+ "kernel": "7.3",
+ "flashable": false,
+ "executar": false,
+ "authorizes": false,
+ "dl0_autorizado": false,
+ "fs19xx_autorizado": false,
+ "playback_autorizado": false,
+ "captura_autorizada": false,
+ "mixer_write_autorizado": false,
+ "flash_reboot_ufs_autorizado": false,
+ "acoes_agora": [],
+ "proibidos": [
+  "DL0",
+  "FS19xx",
+  "playback",
+  "captura",
+  "mixer-write",
+  "flash",
+  "reboot",
+  "UFS"
+ ],
+ "superficies": [
+  {
+   "id": "fe-playback-dl0",
+   "estado": "quarentena",
+   "risco": "critico",
+   "metodo_offline": "ler matriz/DT fonte e registrar rota; nenhuma abertura de PCM",
+   "gate": "PROIBIDO_SEMPRE_DL0_PLAYBACK",
+   "evidencia": "6.6: Playback_1 FE playback0->DL0, I2SOUT0_CH1/2 selecionam DL0_CH1/2 via DAPM; playback DL0/FS19xx ja derrubou o aparelho",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "be-i2sout0-fs19xx",
+   "estado": "quarentena",
+   "risco": "baixo",
+   "metodo_offline": "inventariar compatible/firmware declarados em fonte; sem energizar amp",
+   "gate": "PROIBIDO_SEMPRE_FS19XX_PLAYBACK",
+   "evidencia": "6.6: spk-i2s 21/20 (I2S_OUT0/IN0), backend Speaker Codec/Ref associa FS19xx; firmware/ganho/limite nao provados p/ 7.3",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "fe-playback-dl1",
+   "estado": "quarentena",
+   "risco": "alto",
+   "metodo_offline": "registrar existencia do FE na matriz; sem rota alternativa de playback",
+   "gate": "PROIBIDO_PLAYBACK_NESTA_LANE_QUALQUER_DL",
+   "evidencia": "6.6: Playback_12 FE playback1->DL1; trocar DL0 por DL1 nao remove o risco de playback nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "fe-capture-ul2",
+   "estado": "desenho",
+   "risco": "medio",
+   "metodo_offline": "mapear FE/BE e canais em fonte; mic/ganho/alimentacao como lacunas nomeadas",
+   "gate": "G1_DT_EFETIVO_73+G2_ROTA_UL2_IDENTIFICADA+G3_OK_EXPLICITO_CAPTURA",
+   "evidencia": "6.6: Capture_7 capture2->UL2, UL2 seleciona ADDA_UL_CH1-4; PCM existir nao identifica mic/ganho/alimentacao",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "adda-ul-mux-dmic",
+   "estado": "desenho",
+   "risco": "medio",
+   "metodo_offline": "ler enum do mux em fonte e listar fontes possiveis sem selecionar nenhuma",
+   "gate": "G1_DT_EFETIVO_73+G2_FONTE_MIC_DECLARADA",
+   "evidencia": "6.6: ADDA_UL_Mux MTKAIF/AP_DMIC; kcontrol existir nao prova rota nem fonte fisica",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "codec-mt6368-accdet",
+   "estado": "desenho",
+   "risco": "medio",
+   "metodo_offline": "conferir compatible/DAI/accdet em DT fonte 7.3 quando existir; sem probe",
+   "gate": "G1_COMPATIBLE_DT_73+G2_VAUD18+G3_ACCDET_IDENTIFICADO",
+   "evidencia": "6.6: card mt6899mt6368, snd-soc-mt6368, mt6368codec+accdet no DT; codec de audio comprovado e mt6368",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "vaud18-regulator",
+   "estado": "desenho",
+   "risco": "medio",
+   "metodo_offline": "registrar estado declarado do regulador em fonte; nunca habilitar p/ testar",
+   "gate": "G1_DT_EFETIVO_73+G2_CONSUMIDORES_IDENTIFICADOS",
+   "evidencia": "6.6: mt6368_vaud18 disabled/0 users no snapshot; habilitar sem consumidor identificado e escrita de HW disfarcada",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "bt-cvsd",
+   "estado": "quarentena",
+   "risco": "alto",
+   "metodo_offline": "apenas registrar a hipotese; sem pareamento nem rota de voz",
+   "gate": "FORA_DE_ESCOPO_SEM_EVIDENCIA_73",
+   "evidencia": "6.6: mtk-btcvsd opcional no DT fonte; sem evidencia 7.3/rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "usb-audio-externo",
+   "estado": "desenho",
+   "risco": "baixo",
+   "metodo_offline": "desenhar criterios de enumeracao/classe; nao substitui prova do codec interno",
+   "gate": "G1_ENUMERACAO_USB+G2_OK_EXPLICITO",
+   "evidencia": "sem evidencia rodin nesta lane; desenho apenas, classe USB generica nao prova audio interno",
+   "acoes_permitidas": []
+  },
+  {
+   "id": "mt6375-hipotese-codec",
+   "estado": "quarentena",
+   "risco": "alto",
+   "metodo_offline": "exigir compatible+DAI names+fonte primaria antes de qualquer desenho",
+   "gate": "SEM_EVIDENCIA_NAO_CRIAR_DAI",
+   "evidencia": "repo: mt6375 aparece em BMS/charger, nenhum DAI/codec de audio; inventar link seria inventar hardware",
+   "acoes_permitidas": []
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "lane": "w1-73-led",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_LED_HW",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "authorizes_led_write": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "limites": [
+  {
+   "codigo": "corrente_max_canal",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "corrente_torch",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "corrente_flash",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "timeout_strobe",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "max_brightness",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "pwm_frequencia",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "pwm_duty_max",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "thermal_derating_temp",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "tensao_supply",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "rampa_fade",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  }
+ ]
+}

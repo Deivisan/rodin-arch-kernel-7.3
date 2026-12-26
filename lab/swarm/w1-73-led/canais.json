@@ -1,0 +1,70 @@
+{
+ "lane": "w1-73-led",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_LED_HW",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "authorizes_led_write": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "canal_atual": "desconhecido",
+ "canais": [
+  {
+   "codigo": "notificacao",
+   "presenca_confirmada": false,
+   "acende_autorizado": false,
+   "brightness_atual": null,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "indicador_carga",
+   "presenca_confirmada": false,
+   "acende_autorizado": false,
+   "brightness_atual": null,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "torch",
+   "presenca_confirmada": false,
+   "acende_autorizado": false,
+   "brightness_atual": null,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "flash_strobe",
+   "presenca_confirmada": false,
+   "acende_autorizado": false,
+   "brightness_atual": null,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "rgb_vermelho",
+   "presenca_confirmada": false,
+   "acende_autorizado": false,
+   "brightness_atual": null,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "rgb_verde",
+   "presenca_confirmada": false,
+   "acende_autorizado": false,
+   "brightness_atual": null,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "rgb_azul",
+   "presenca_confirmada": false,
+   "acende_autorizado": false,
+   "brightness_atual": null,
+   "observado_em_hw": false
+  },
+  {
+   "codigo": "backlight_fronteira_disp",
+   "presenca_confirmada": false,
+   "acende_autorizado": false,
+   "brightness_atual": null,
+   "observado_em_hw": false
+  }
+ ]
+}

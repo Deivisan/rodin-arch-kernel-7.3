@@ -1,0 +1,98 @@
+{
+ "lane": "w1-73-mmc",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_MMC",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "notas": "offline; nenhum hardware tocado; UFS/GPT/DL0 intocados",
+ "parametros": [
+  {
+   "codigo": "compatible",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "reg_base",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "irq",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "clock_fonte",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "clock_teto_hz",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "bus_width",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "modos_uhs",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "vmmc_uv",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "vqmmc_uv",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "cd_gpio",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "wp_gpio",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "pinctrl_estados",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "dma_canal",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  },
+  {
+   "codigo": "tuning",
+   "valor": null,
+   "provado": false,
+   "default_seguro_provado": false
+  }
+ ]
+}

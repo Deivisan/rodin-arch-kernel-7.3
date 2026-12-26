@@ -1,0 +1,185 @@
+{
+  "authorizes_flash": false,
+  "baseline": {
+    "denominator": 190,
+    "hw_numerator": 0,
+    "hw_percent": 0,
+    "offline_numerator": 54,
+    "offline_percent": 28.42,
+    "source": "preserved-7.3-staging-inventory",
+    "stagings_preserved": 277
+  },
+  "claimed_verdict": "NAO-FLASHABLE",
+  "device": "rodin",
+  "executes_hardware": false,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "/etc/passwd",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G1",
+      "name": "dt-compatible",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "clocks-power-iommu",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "driver-firmware",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "userspace-thermal-opp",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "kernel_target": "7.3",
+  "lane": "w1-73-placar",
+  "score": {
+    "denominator": 190,
+    "hw_numerator": 0,
+    "hw_percent": 0,
+    "offline_numerator": 54,
+    "offline_percent": 28.42
+  },
+  "soc": "MT6899",
+  "subsystems": [
+    {
+      "evidence": [],
+      "id": "boot-dt",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "clocks",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "pinctrl",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "iommu-smi",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "display",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "gpu",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "touch",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "audio",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "modem-ccci",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "wifi-bt",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "camera",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "sensores",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "termica-lvts",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "charger",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "usb",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "ufs",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "suspend",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "opp-cpufreq",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "nfc",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "fingerprint",
+      "status": "not-reaudited"
+    },
+    {
+      "evidence": [],
+      "id": "gps-connsys",
+      "status": "not-reaudited"
+    }
+  ]
+}

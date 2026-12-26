@@ -1,0 +1,410 @@
+{
+  "schema": 1,
+  "lane": "w1-73-boot",
+  "target": "rodin-mt6899",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "stop_before_flash": true,
+  "synthetic": true,
+  "hw_proof": 0,
+  "note": "SYNTHETIC_NOT_AUTHORIZATION: exemplo interno do checker; nenhum gate real passou, NAO-FLASHABLE HW0",
+  "evidence_registry": [
+    {
+      "id": "ev-c-g1-series-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-G1-SERIES prova 1",
+      "sha256": "20f47d316f02a0e1258218c8d8098925e19db7d6bed611ab626bc957c0708f73"
+    },
+    {
+      "id": "ev-c-g1-apply-1",
+      "kind": "static_check",
+      "ref": "sintetico C-G1-APPLY prova 1",
+      "sha256": "0a77843792938613c87e3e6b3616e70d05c44b911e34b3bd0c201c7a70ace3a4"
+    },
+    {
+      "id": "ev-c-g1-build-1",
+      "kind": "static_check",
+      "ref": "sintetico C-G1-BUILD prova 1",
+      "sha256": "23a09ddaef69bb173be43400abc9534fc5f01f0ec7a96a4f707c8983543663ec"
+    },
+    {
+      "id": "ev-c-g1-build-2",
+      "kind": "static_check",
+      "ref": "sintetico C-G1-BUILD prova 2",
+      "sha256": "ec2634af682c57d37100289d2935ad838c3a1ec0bd9538e279195e408213a9a5"
+    },
+    {
+      "id": "ev-c-g1-checkpatch-1",
+      "kind": "static_check",
+      "ref": "sintetico C-G1-CHECKPATCH prova 1",
+      "sha256": "34b655ecfec3f39782c001c32b67cfbea22df7f1589ae7138662e2f5c704ba04"
+    },
+    {
+      "id": "ev-c-g3-dtb-1",
+      "kind": "static_check",
+      "ref": "sintetico C-G3-DTB prova 1",
+      "sha256": "e9a5fab80459d2efc0e3a8f2bfdb9f821b447a3ca3b705e292a413d664e8f608"
+    },
+    {
+      "id": "ev-c-g3-diff-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-G3-DIFF prova 1",
+      "sha256": "e8395965355e0404053f07924c3950bcdd624a6105d91e894755e34234457e95"
+    },
+    {
+      "id": "ev-c-g3-handoff-1",
+      "kind": "bench_ro",
+      "ref": "sintetico C-G3-HANDOFF prova 1",
+      "sha256": "827c64ad1c019cb05b189c74513de8caf32a02e0f29743cb4df3a222fd92b7dd"
+    },
+    {
+      "id": "ev-c-g2-image-1",
+      "kind": "static_check",
+      "ref": "sintetico C-G2-IMAGE prova 1",
+      "sha256": "3aba96f6a8ead46b6456aa1b4dda514abfaafa1b285b21232337ce0b62bf6061"
+    },
+    {
+      "id": "ev-c-g2-initramfs-1",
+      "kind": "static_check",
+      "ref": "sintetico C-G2-INITRAMFS prova 1",
+      "sha256": "c61002dfb6ee52fbc2780d56642c9b19300a52e522196e5550697ec578239c5d"
+    },
+    {
+      "id": "ev-c-g2-lk-load-1",
+      "kind": "bench_ro",
+      "ref": "sintetico C-G2-LK-LOAD prova 1",
+      "sha256": "f22a783ff7529f73fca1fcc6aa70909936dd4469ddcb817b125b04cb3b058daa"
+    },
+    {
+      "id": "ev-c-g2-avb-1",
+      "kind": "static_check",
+      "ref": "sintetico C-G2-AVB prova 1",
+      "sha256": "4f5e65914f34743c5348666626a73c2cb8d3cbc4339174c453386f06522ad417"
+    },
+    {
+      "id": "ev-c-g0-ok-1",
+      "kind": "human_ok",
+      "ref": "sintetico C-G0-OK prova 1",
+      "sha256": "99e481971e61d4738f775b98f340cac7143e8078a80b2e66d381168a45b021a0"
+    },
+    {
+      "id": "ev-c-g0-window-1",
+      "kind": "human_ok",
+      "ref": "sintetico C-G0-WINDOW prova 1",
+      "sha256": "86929ec75d4ea8de15e42d0d1154b3972c854557a20f04efc04526d6f25f0db0"
+    },
+    {
+      "id": "ev-c-g0-scope-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-G0-SCOPE prova 1",
+      "sha256": "6292f17b3a29a9fea6fd00d32caa04cdbad248a91f379efadff1284b6717ac94"
+    },
+    {
+      "id": "ev-c-g4-serial-1",
+      "kind": "bench_ro",
+      "ref": "sintetico C-G4-SERIAL prova 1",
+      "sha256": "ba9f449369929bb05f6cff653abeff5934b02eced64a445fe21c9d1ba0ccfd4a"
+    },
+    {
+      "id": "ev-c-g4-bench-1",
+      "kind": "bench_ro",
+      "ref": "sintetico C-G4-BENCH prova 1",
+      "sha256": "aa4fa094755bae82bf39279579f70b38251ea2c408cd746c97f468b4ae71b550"
+    },
+    {
+      "id": "ev-c-g4-rehearsal-1",
+      "kind": "bench_ro",
+      "ref": "sintetico C-G4-REHEARSAL prova 1",
+      "sha256": "776bb03993fc4780288ce0b5e7c00009aadb22b2e04c3ca6aab15604ed61938e"
+    },
+    {
+      "id": "ev-c-g5-block-plan-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-G5-BLOCK-PLAN prova 1",
+      "sha256": "ab9b1744b6a492db9f059b417ea297a5d9e610511b0b7fb7a2575249c07a3a02"
+    },
+    {
+      "id": "ev-c-g5-flip-ok-1",
+      "kind": "human_ok",
+      "ref": "sintetico C-G5-FLIP-OK prova 1",
+      "sha256": "83ff87f4cb2baa8281f3c0033bceda9b2a97fb246b751ab6bc4eb88f9aee3093"
+    },
+    {
+      "id": "ev-c-g5-rollback-1",
+      "kind": "paper_audit",
+      "ref": "sintetico C-G5-ROLLBACK prova 1",
+      "sha256": "bd10625c437d0f32888e42dd4af926ecda90798196dea3aa4eaea54fcbf5eb8b"
+    }
+  ],
+  "gates": [
+    {
+      "id": "G1",
+      "depends_on": [],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-G1-SERIES",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g1-series-1"
+          ]
+        },
+        {
+          "id": "C-G1-APPLY",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g1-apply-1"
+          ]
+        },
+        {
+          "id": "C-G1-BUILD",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g1-build-1",
+            "ev-c-g1-build-2"
+          ]
+        },
+        {
+          "id": "C-G1-CHECKPATCH",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g1-checkpatch-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "G3",
+      "depends_on": [
+        "G1"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-G3-DTB",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g3-dtb-1"
+          ]
+        },
+        {
+          "id": "C-G3-DIFF",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g3-diff-1"
+          ]
+        },
+        {
+          "id": "C-G3-HANDOFF",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g3-handoff-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "G2",
+      "depends_on": [
+        "G1",
+        "G3"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-G2-IMAGE",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g2-image-1"
+          ]
+        },
+        {
+          "id": "C-G2-INITRAMFS",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g2-initramfs-1"
+          ]
+        },
+        {
+          "id": "C-G2-LK-LOAD",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g2-lk-load-1"
+          ]
+        },
+        {
+          "id": "C-G2-AVB",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g2-avb-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "G0",
+      "depends_on": [
+        "G2"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-G0-OK",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g0-ok-1"
+          ]
+        },
+        {
+          "id": "C-G0-WINDOW",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g0-window-1"
+          ]
+        },
+        {
+          "id": "C-G0-SCOPE",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g0-scope-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "G4",
+      "depends_on": [
+        "G0",
+        "G2",
+        "G3"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-G4-SERIAL",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g4-serial-1"
+          ]
+        },
+        {
+          "id": "C-G4-BENCH",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g4-bench-1"
+          ]
+        },
+        {
+          "id": "C-G4-REHEARSAL",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g4-rehearsal-1"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    {
+      "id": "G5",
+      "depends_on": [
+        "G0",
+        "G1",
+        "G2",
+        "G3",
+        "G4"
+      ],
+      "claimed": "pass",
+      "criteria": [
+        {
+          "id": "C-G5-BLOCK-PLAN",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g5-block-plan-1"
+          ]
+        },
+        {
+          "id": "C-G5-FLIP-OK",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g5-flip-ok-1"
+          ]
+        },
+        {
+          "id": "C-G5-ROLLBACK",
+          "satisfied": true,
+          "evidence_ids": [
+            "ev-c-g5-rollback-1"
+          ]
+        }
+      ],
+      "blockers": []
+    }
+  ],
+  "matrix": {
+    "G1": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "G3": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro",
+        "paper_audit",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "G2": {
+      "criteria_total": 4,
+      "criteria_satisfied": 4,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro",
+        "static_check"
+      ],
+      "derived": "pass"
+    },
+    "G0": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "human_ok",
+        "paper_audit"
+      ],
+      "derived": "pass"
+    },
+    "G4": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "bench_ro"
+      ],
+      "derived": "pass"
+    },
+    "G5": {
+      "criteria_total": 3,
+      "criteria_satisfied": 3,
+      "blockers": 0,
+      "evidence_kinds": [
+        "human_ok",
+        "paper_audit"
+      ],
+      "derived": "pass"
+    }
+  }
+}

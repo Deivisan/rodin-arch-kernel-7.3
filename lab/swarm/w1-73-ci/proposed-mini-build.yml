@@ -1,0 +1,55 @@
+# Proposta da lane w1-73-ci (NAO-FLASHABLE): mini-build fail-closed.
+# NAO esta em .github/workflows/ (fora do owns desta lane): aplicar e
+# decisao de quem integra. Diferenca p/ o atual: nenhum rc!=0 e
+# mascarado, permissions explicito read-only, check vazio (sem .dts /
+# sem .sh) reprova em vez de passar vacuamente. QEMU fica fora ate
+# existir kernel real p/ smoke (G4 blocked no manifesto).
+name: mini-build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: mini-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [python, shell, dtc, docs]
+    steps:
+      - uses: actions/checkout@v4
+      - name: ${{ matrix.check }}
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          case "${{ matrix.check }}" in
+            python)
+              python3 -B -c "import ast,pathlib,sys; [ast.parse(p.read_text()) for p in pathlib.Path('.').rglob('*.py') if '.git' not in p.parts]"
+              python3 -B -m unittest discover -s tests -v
+              ;;
+            shell)
+              find . -path ./.git -prune -o -name '*.sh' -print | grep -q .
+              find . -path ./.git -prune -o -name '*.sh' -exec bash -n {} +
+              ;;
+            dtc)
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq device-tree-compiler >/dev/null
+              find . -path ./.git -prune -o -name '*.dts' -print | grep -q .
+              find . -path ./.git -prune -o -name '*.dts' -print0 |
+                while IFS= read -r -d '' dts; do
+                  dtc -I dts -O dtb -o /dev/null "$dts"
+                done
+              ;;
+            docs)
+              grep -q "NAO-FLASHABLE" README.md
+              grep -q "NAO-FLASHABLE" AGENTS.md
+              if git ls-files | grep -E '\.pyc$|__pycache__'; then
+                echo "bytecode versionado proibido" >&2
+                exit 1
+              fi
+              ;;
+          esac

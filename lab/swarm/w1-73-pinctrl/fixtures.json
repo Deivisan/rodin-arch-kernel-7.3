@@ -1,0 +1,225 @@
+{
+ "fixtures": [
+  {
+   "id": "pass-base",
+   "expect": "PASS"
+  },
+  {
+   "id": "fail-authorizes-true",
+   "expect": "FAIL",
+   "path": "top.authorizes",
+   "value": true
+  },
+  {
+   "id": "fail-authorizes-string-false",
+   "expect": "FAIL",
+   "path": "top.authorizes",
+   "value": "false"
+  },
+  {
+   "id": "fail-flashable-true",
+   "expect": "FAIL",
+   "path": "top.flashable",
+   "value": true
+  },
+  {
+   "id": "fail-hw-1-int",
+   "expect": "FAIL",
+   "path": "top.hw_authorized",
+   "value": 1
+  },
+  {
+   "id": "fail-eint-wakeup-ok",
+   "expect": "FAIL",
+   "path": "top.eint_wakeup",
+   "value": "okay"
+  },
+  {
+   "id": "fail-cube-default-liberado",
+   "expect": "FAIL",
+   "path": "cube.default.function-select.41",
+   "value": "PASS"
+  },
+  {
+   "id": "fail-cube-mux0-promovido",
+   "expect": "FAIL",
+   "path": "cube.default.function-select.41",
+   "value": "PROVADO-MUX0"
+  },
+  {
+   "id": "fail-cube-ocupado-reconfig",
+   "expect": "FAIL",
+   "path": "cube.default.bias-pull-up.9",
+   "value": "BLOQUEADO"
+  },
+  {
+   "id": "fail-cube-eletrica-bloqueado",
+   "expect": "FAIL",
+   "path": "cube.default.drive-strength.64",
+   "value": "BLOQUEADO"
+  },
+  {
+   "id": "fail-cube-sleep-bloqueado",
+   "expect": "FAIL",
+   "path": "cube.sleep.function-select.41",
+   "value": "BLOQUEADO"
+  },
+  {
+   "id": "fail-cube-vazio",
+   "expect": "FAIL",
+   "path": "cube.idle.input-enable.41",
+   "value": ""
+  },
+  {
+   "id": "fail-tcube-sleep-liberado",
+   "expect": "FAIL",
+   "path": "tcube.default.sleep.41",
+   "value": "PASS"
+  },
+  {
+   "id": "fail-tcube-sleep-bloqueado",
+   "expect": "FAIL",
+   "path": "tcube.sleep.default.41",
+   "value": "BLOQUEADO"
+  },
+  {
+   "id": "fail-tcube-ocupado",
+   "expect": "FAIL",
+   "path": "tcube.default.idle.134",
+   "value": "BLOQUEADO"
+  },
+  {
+   "id": "fail-tcube-diagonal-pass",
+   "expect": "FAIL",
+   "path": "tcube.sleep.sleep.41",
+   "value": "PASS"
+  },
+  {
+   "id": "fail-demand-pinctrl-names",
+   "expect": "FAIL",
+   "path": "demand.uart0.pinctrl_names",
+   "value": [
+    "default",
+    "sleep"
+   ]
+  },
+  {
+   "id": "fail-demand-state-sleep",
+   "expect": "FAIL",
+   "path": "demand.i2c.state_sleep",
+   "value": "i2c_sleep"
+  },
+  {
+   "id": "fail-demand-hog-true",
+   "expect": "FAIL",
+   "path": "demand.spi.hog",
+   "value": true
+  },
+  {
+   "id": "fail-demand-mux-1",
+   "expect": "FAIL",
+   "path": "demand.uart0.mux",
+   "value": 1
+  },
+  {
+   "id": "fail-row-bias-inventado",
+   "expect": "FAIL",
+   "path": "rows.41.bias",
+   "value": "pull-up"
+  },
+  {
+   "id": "fail-row-drive-ma",
+   "expect": "FAIL",
+   "path": "rows.64.drive_ma",
+   "value": 8
+  },
+  {
+   "id": "fail-row-drive-negativo",
+   "expect": "FAIL",
+   "path": "rows.64.drive_ma",
+   "value": -8
+  },
+  {
+   "id": "fail-row-wakeup-capable",
+   "expect": "FAIL",
+   "path": "rows.41.wakeup_capable",
+   "value": true
+  },
+  {
+   "id": "fail-row-states-defined",
+   "expect": "FAIL",
+   "path": "rows.41.states_defined",
+   "value": [
+    "default"
+   ]
+  },
+  {
+   "id": "fail-row-mux-bool",
+   "expect": "FAIL",
+   "path": "rows.41.mux_gpio",
+   "value": false
+  },
+  {
+   "id": "fail-gate-g11-aberto",
+   "expect": "FAIL",
+   "path": "gates.G11_estados_transicoes_pinctrl",
+   "value": "PASS"
+  },
+  {
+   "id": "fail-gate-g12-aberto",
+   "expect": "FAIL",
+   "path": "gates.G12_config_eletrica",
+   "value": "okay"
+  },
+  {
+   "id": "fail-counts-allowed-1",
+   "expect": "FAIL",
+   "path": "counts.allowed_cells",
+   "value": 1
+  },
+  {
+   "id": "fail-counts-bool",
+   "expect": "FAIL",
+   "path": "counts.allowed_cells",
+   "value": false
+  },
+  {
+   "id": "fail-counts-total",
+   "expect": "FAIL",
+   "path": "counts.total_accounted_cells",
+   "value": 8688
+  },
+  {
+   "id": "fail-facts-mediatek-pins",
+   "expect": "FAIL",
+   "path": "facts.mediatek_pins_copied",
+   "value": true
+  },
+  {
+   "id": "fail-axes-states",
+   "expect": "FAIL",
+   "path": "axes.states",
+   "value": [
+    "default"
+   ]
+  },
+  {
+   "id": "fail-lane",
+   "expect": "FAIL",
+   "path": "top.lane",
+   "value": "w36-73-pinctrl8"
+  },
+  {
+   "id": "fail-kernel-66",
+   "expect": "FAIL",
+   "path": "top.kernel",
+   "value": "6.6"
+  },
+  {
+   "id": "fail-extra-key",
+   "expect": "FAIL",
+   "path": "top.extra_injetado",
+   "value": true
+  }
+ ]
+}

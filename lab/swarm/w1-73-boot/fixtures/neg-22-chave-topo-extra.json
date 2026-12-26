@@ -1,0 +1,13 @@
+{
+  "expect": "E_KEYS",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "flash_agora"
+      ],
+      true
+    ]
+  ],
+  "delete": []
+}

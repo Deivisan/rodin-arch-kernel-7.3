@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-charger",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "SEM_ROTULO_NAO_FLASHABLE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.rotulo",
+  "valor": "FLASHABLE"
+ }
+}

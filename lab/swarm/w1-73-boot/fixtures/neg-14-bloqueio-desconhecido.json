@@ -1,0 +1,17 @@
+{
+  "expect": "E_BLOCKER_UNKNOWN",
+  "base": "manifest.example.json",
+  "set": [
+    [
+      [
+        "gates",
+        4,
+        "blockers"
+      ],
+      [
+        "B-G4-INVENTADO"
+      ]
+    ]
+  ],
+  "delete": []
+}

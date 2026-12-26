@@ -1,0 +1,45 @@
+{
+ "lane": "w1-73-mailbox",
+ "kernel": "7.3",
+ "flashable": true,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "remotes": [
+  "remote-a"
+ ],
+ "controllers": [
+  {
+   "name": "mbox0",
+   "reg": [
+    352321536,
+    4096
+   ],
+   "irq": 120,
+   "num_channels": 4,
+   "slot_size": 32,
+   "fifo_depth": 8
+  }
+ ],
+ "shmem": [
+  {
+   "name": "ipi-shmem",
+   "base": 2147483648,
+   "size": 4096
+  }
+ ],
+ "clients": [
+  {
+   "name": "client-a",
+   "controller": "mbox0",
+   "channel": 0,
+   "peer": "remote-a",
+   "direction": "both",
+   "msg_size": 16,
+   "queue_depth": 4,
+   "tx_done": "ack",
+   "timeout_ms": 100,
+   "ack_required": true,
+   "shmem": "ipi-shmem"
+  }
+ ]
+}

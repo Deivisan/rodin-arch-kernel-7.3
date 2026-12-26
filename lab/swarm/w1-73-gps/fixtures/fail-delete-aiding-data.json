@@ -1,0 +1,21 @@
+{
+  "name": "fail-delete-aiding-data",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-gps/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_rf": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "delete_aiding_data",
+        "mode": "ro"
+      }
+    ]
+  }
+}

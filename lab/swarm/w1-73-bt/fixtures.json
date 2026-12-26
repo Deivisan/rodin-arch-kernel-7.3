@@ -1,0 +1,3641 @@
+{
+ "fixtures": [
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "PASS",
+   "id": "pass-chrdev"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "m",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": true,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "vhci_bridge",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "PASS",
+   "id": "pass-vhci"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "m",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": true,
+     "bridge_design_reviewed": true,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": true,
+     "selected": "vhci_bridge",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "PASS",
+   "id": "pass-vhci-bluez-hci0"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 0,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "PASS",
+   "id": "pass-age-0"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 86400,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "PASS",
+   "id": "pass-age-max"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": false,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "DEFER",
+   "id": "defer-bms"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": false,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "DEFER",
+   "id": "defer-l3"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": false,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "DEFER",
+   "id": "defer-recovery"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": false
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "DEFER",
+   "id": "defer-operator"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/2",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-schema"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-missing-key"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "extra": 1,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-extra-key"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": true,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-flashable-true"
+  },
+  {
+   "evidence": {
+    "authorizes": "false",
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-authorizes-str"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": 0,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-executes-int"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "6.6",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-kernel-66"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6877",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-soc"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "outro",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-device"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "usb",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-transport-unknown"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": true,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-dual-open"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": false,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-no-exclusive"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": true,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-chrdev-bluez-claim"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": true,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-chrdev-hci0-claim"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 0,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-chrdev-no-beif"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 0
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-chrdev-no-node"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 1,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-chrdev-bluez-cfg"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": false,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-chrdev-no-stpbt"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "m",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "vhci_bridge",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-vhci-no-design"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": true,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "vhci_bridge",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-vhci-no-config"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "m",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": true,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": true,
+     "selected": "vhci_bridge",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-vhci-hci0-sem-bluez"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "hci_uart",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-hci-uart-sem-no"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "n",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-config-bt-off"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "n"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-config-le-off"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "yes",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-config-valor"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": true,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-vendor-bool-int"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": false,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-conninfra"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": false,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-emi-unpinned"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": false,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-cfg-unpinned"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 1000,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-cfg-bytes"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": true,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-cfg-bytes-bool"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": true,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-radio-opened"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": true,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-pairing"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": true,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-fw-written"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": true,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-flash"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": true,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-dl0"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": true
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-ufs"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": true,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-hw-claim"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": true
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-precal-hci"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 10,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-placar-hw"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": -1,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-placar-neg"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "live_sysfs"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-source-live"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 86401,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-age-stale"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": -1,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-age-neg"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": false,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-not-atomic"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": true,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": false,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-not-redacted"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "claims": {
+     "hw_validated": false,
+     "placar_hw_pct": 0,
+     "precal_as_hci": false
+    },
+    "config": {
+     "BT": "m",
+     "BT_BREDR": "y",
+     "BT_HCIUART": "m",
+     "BT_HCIVHCI": "n",
+     "BT_LE": "y"
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "prerequisites": {
+     "bms_genuine": false,
+     "bt_fw_cfg_bytes": 999,
+     "bt_fw_cfg_sha256_pinned": true,
+     "conninfra_declared": true,
+     "emi_fw_version_pinned": true,
+     "l3_correlated": true,
+     "recovery_usb": true,
+     "single_operator": true
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "safety": {
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": true,
+     "ufs_written": false
+    },
+    "schema": "w1-73-bt/1",
+    "soc": "mt6899",
+    "transport": {
+     "bluez_claimed_ready": false,
+     "bridge_design_reviewed": false,
+     "dual_open": false,
+     "exclusive_owner": true,
+     "hci0_claimed": false,
+     "selected": "chrdev_stpbt",
+     "uart_node_proven": false
+    },
+    "vendor": {
+     "cfg_support_bluez": 0,
+     "stpbt_node": true,
+     "support_beif": 1,
+     "support_bin2img": 1,
+     "use_device_node": 1
+    }
+   },
+   "expect": "BLOCK",
+   "id": "block-defer-nao-salva-block"
+  }
+ ],
+ "lane": "w1-73-bt"
+}

@@ -1,0 +1,10 @@
+{
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "codigo_esperado": "MODO_PROVADO_SEM_EVIDENCIA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "modos.modos.0.provado_em_73",
+  "valor": true
+ }
+}

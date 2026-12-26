@@ -1,0 +1,88 @@
+{
+  "name": "06-canal-inventado-sem-hw",
+  "expect": {
+    "structural_ok": false,
+    "blockers_contains": [
+      "desenho_must_be_synthetic",
+      "lvts_channel_proof_source_untrusted",
+      "lvts_channel_not_hw_validated"
+    ],
+    "flip_blockers_contains": [
+      "hw0_lane_never_authorizes_flip"
+    ],
+    "authorizes_flip": false
+  },
+  "bundle": {
+    "schema": "w1-73-therm/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flip": false,
+    "synthetic": false,
+    "mode": "desenho_sintetico",
+    "lvts": {
+      "status": "okay",
+      "channel": 3,
+      "proof": {
+        "source": "synthetic_fixture",
+        "reference": "fixture-02",
+        "hw_validated": false,
+        "synthetic": true
+      }
+    },
+    "operations": [
+      {
+        "op": "read_sysfs_temp",
+        "target": "/sys/class/thermal/thermal_zone0/temp",
+        "mode": "ro"
+      },
+      {
+        "op": "read_sysfs_type",
+        "target": "/sys/class/thermal/thermal_zone0/type",
+        "mode": "readonly"
+      },
+      {
+        "op": "dump_dt_lvts",
+        "target": "/proc/device-tree/soc/lvts@1100b000",
+        "mode": "ro",
+        "hash_algo": "sha256",
+        "hashes": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "read_count": 2
+      },
+      {
+        "op": "read_cooling_state",
+        "target": "/sys/class/thermal/cooling_device0/max_state",
+        "mode": "ro"
+      }
+    ],
+    "readings": [
+      {
+        "channel": 3,
+        "ts_ms": 0,
+        "raw_mc": 38500,
+        "temp_mc": 40000
+      },
+      {
+        "channel": 3,
+        "ts_ms": 1000,
+        "raw_mc": 39500,
+        "temp_mc": 41000
+      },
+      {
+        "channel": 3,
+        "ts_ms": 2000,
+        "raw_mc": 40500,
+        "temp_mc": 42000
+      }
+    ],
+    "calibration": {
+      "offset_mc": 1500,
+      "source": "synthetic_fixture",
+      "reference": "fixture-02"
+    }
+  }
+}

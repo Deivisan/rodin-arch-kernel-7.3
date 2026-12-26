@@ -1,0 +1,31 @@
+{
+  "name": "pass-probe-driver-link",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w1-73-ufs/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "probe_driver",
+        "driver": "ufshcd-mediatek",
+        "state": "present",
+        "mode": "ro",
+        "gear": 4,
+        "lanes": 2,
+        "rate": "B"
+      },
+      {
+        "op": "probe_driver",
+        "driver": "phy-mtk-ufs",
+        "state": "absent",
+        "mode": "ro"
+      }
+    ]
+  }
+}

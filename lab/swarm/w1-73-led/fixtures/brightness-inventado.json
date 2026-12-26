@@ -1,0 +1,15 @@
+{
+ "lane": "w1-73-led",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "authorizes_led_write": false,
+ "flashable": false,
+ "mutacao": {
+  "op": "set",
+  "caminho": "canais.canais.0.brightness_atual",
+  "valor": 255
+ },
+ "codigo_esperado": "BRIGHTNESS_SEM_EVIDENCIA"
+}

@@ -1,0 +1,112 @@
+{
+  "caso": "23-sha-skip",
+  "entrada": {
+    "artefatos": [
+      {
+        "modo": "0644",
+        "path": "/boot/vmlinuz-linux-rodin",
+        "sha256": "00d2611c4edc75156ff01ac721e9ec639c3b544aca15d70e0742965319d3a1e3",
+        "tipo": "kernel"
+      },
+      {
+        "modo": "0644",
+        "path": "/boot/dtbs/mt6899-rodin.dtb",
+        "sha256": "6ebcb6179dae00c46af36bfb0e6351530feecab197deedf71b58213255a869eb",
+        "tipo": "dtb"
+      },
+      {
+        "modo": "0644",
+        "path": "/usr/lib/modules/7.3.1-rodin/modules.dep",
+        "sha256": "1d8ca2c1aa34a4ae582aa48b2f8fcea19e06381d14eeeac9e8815ef37af05b7e",
+        "tipo": "modulos"
+      },
+      {
+        "modo": "0644",
+        "path": "/etc/mkinitcpio.d/linux-rodin.preset",
+        "sha256": "fd66c40a8e0a02931b130f221c92988eae0d1fabc38d10cedf637b8387340384",
+        "tipo": "preset"
+      }
+    ],
+    "authorizes_flash": false,
+    "executar": false,
+    "gate_real_closed": true,
+    "hw_percent": 0,
+    "kernel": {
+      "config_sha256": "6eff7122dce8ab237a24c6c83852f7a23ba116fb060e3e57af91eacf1801fe15",
+      "dtbs": [
+        "mt6899-rodin.dtb"
+      ],
+      "imagem": "vmlinuz-linux-rodin",
+      "localversion": "-rodin",
+      "modules_dir": "/usr/lib/modules/7.3.1-rodin",
+      "versao": "7.3.1"
+    },
+    "nao_flashable": true,
+    "operacao": "auditar",
+    "pacote": {
+      "arch": [
+        "aarch64"
+      ],
+      "backup": [
+        "etc/mkinitcpio.d/linux-rodin.preset"
+      ],
+      "conflicts": [
+        "linux"
+      ],
+      "depends": [
+        "coreutils",
+        "kmod",
+        "mkinitcpio"
+      ],
+      "epoch": 0,
+      "hooks": [
+        "90-linux-rodin.hook"
+      ],
+      "install": "linux-rodin.install",
+      "license": [
+        "GPL-2.0-only"
+      ],
+      "makedepends": [
+        "bc",
+        "cpio",
+        "dtc",
+        "pahole",
+        "python"
+      ],
+      "options": [
+        "!strip",
+        "!debug"
+      ],
+      "pkgname": "linux-rodin",
+      "pkgrel": 1,
+      "pkgver": "7.3.1",
+      "provides": [
+        "linux=7.3.1"
+      ],
+      "replaces": [],
+      "sha256sums": [
+        "SKIP",
+        "6eff7122dce8ab237a24c6c83852f7a23ba116fb060e3e57af91eacf1801fe15"
+      ],
+      "source": [
+        "https://example.invalid/linux-7.3.1.tar.xz",
+        "config-rodin-7.3"
+      ]
+    },
+    "schema": "w1-73-pac/manifesto-v1",
+    "srcinfo": {
+      "arch": [
+        "aarch64"
+      ],
+      "epoch": 0,
+      "pkgbase": "linux-rodin",
+      "pkgname": "linux-rodin",
+      "pkgrel": 1,
+      "pkgver": "7.3.1"
+    }
+  },
+  "esperado": {
+    "codigo": "sha256sums",
+    "rc": 1
+  }
+}

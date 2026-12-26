@@ -1,0 +1,10 @@
+{
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "codigo_esperado": "MODO_ATUAL_PROVADO_SEM_LOG",
+ "mutacao": {
+  "op": "set",
+  "caminho": "modos.modo_atual",
+  "valor": "patch"
+ }
+}

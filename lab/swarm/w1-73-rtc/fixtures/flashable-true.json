@@ -1,0 +1,5 @@
+{
+ "caminho": "contrato.flashable",
+ "op": "set",
+ "valor": true
+}

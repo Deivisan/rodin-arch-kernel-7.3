@@ -1,0 +1,264 @@
+{
+ "acoes_proibidas": [
+  "flash",
+  "reboot",
+  "troca_de_slot",
+  "escrita_ufs",
+  "escrita_gpt",
+  "playback_dl0",
+  "i2cdetect",
+  "i2c_raw",
+  "ler_eeprom_calibracao",
+  "abrir_mtk_ccd",
+  "carga_sem_ok_explicito",
+  "bind_probe_sensor",
+  "captura_stream",
+  "fixar_pai_wide_sem_s1",
+  "fechar_b1_nesta_lane",
+  "status_okay_sem_driver_dtbs_check",
+  "inventar_no_seninf_camsys_ccu",
+  "tres_sensores_no_primeiro_ensaio",
+  "ativar_flash_no_piloto",
+  "mover_af_no_piloto"
+ ],
+ "arestas_esperadas": [
+  {
+   "de": "wide",
+   "estado": "esperada_nao_verificada",
+   "para": "csi2_wide",
+   "verificada_hw": false
+  },
+  {
+   "de": "front",
+   "estado": "esperada_nao_verificada",
+   "para": "csi0_front",
+   "verificada_hw": false
+  },
+  {
+   "de": "ultrawide",
+   "estado": "esperada_nao_verificada",
+   "para": "csi4_ultrawide",
+   "verificada_hw": false
+  },
+  {
+   "de": "csi2_wide",
+   "estado": "bloqueada_b4",
+   "para": "seninf_mt6899",
+   "verificada_hw": false
+  },
+  {
+   "de": "csi0_front",
+   "estado": "bloqueada_b4",
+   "para": "seninf_mt6899",
+   "verificada_hw": false
+  },
+  {
+   "de": "csi4_ultrawide",
+   "estado": "bloqueada_b4",
+   "para": "seninf_mt6899",
+   "verificada_hw": false
+  },
+  {
+   "de": "seninf_mt6899",
+   "estado": "bloqueada_b4",
+   "para": "camsys_mt6899",
+   "verificada_hw": false
+  },
+  {
+   "de": "camsys_mt6899",
+   "estado": "bloqueada_b3_b4",
+   "para": "ccu_mt6899",
+   "verificada_hw": false
+  }
+ ],
+ "authorizes_bind": false,
+ "authorizes_capture": false,
+ "authorizes_load": false,
+ "b1": {
+  "fechado": false,
+  "hipoteses": [
+   {
+    "fonte": "DTB arquivado, sem pareamento ao boot atual",
+    "id": "H1",
+    "pai": "i2c@11cb1000"
+   },
+   {
+    "fonte": "DT vivo RRR/i2c3, VCM @0x0c e NFC no mesmo bus, sem recibo pareado",
+    "id": "H2",
+    "pai": "i2c@11f00000"
+   }
+  ],
+  "id": "B1",
+  "selected_parent": null,
+  "status": "open"
+ },
+ "base_fontes": [
+  "w4-73-cam (#196): desenho sensores disabled, B1 reconciliado nao fechado",
+  "w5-73-cam2: matriz H1xH2 + ponte S1, B1 aberto",
+  "BBBB2 via lane 23: 6.6 so /dev/video0=mtk-mml-m2m, sem media/subdev, sensores sem driver"
+ ],
+ "bloqueadores": [
+  {
+   "id": "B1",
+   "status": "open",
+   "trava": "pai I2C do wide; fragmento wide sem pai fixado"
+  },
+  {
+   "id": "B2",
+   "status": "open",
+   "trava": "kit pareado/CRC; carga"
+  },
+  {
+   "id": "B3",
+   "status": "open",
+   "trava": "CCD/CCU; pipeline completo"
+  },
+  {
+   "id": "B4",
+   "status": "open",
+   "trava": "sem seninf/camsys/CCU upstream mt6899 ISP8; binding de sensor nao da pipeline"
+  },
+  {
+   "id": "B5",
+   "status": "open",
+   "trava": "chip-ID/timings sem fonte; identidade eletrica"
+  },
+  {
+   "id": "B6",
+   "status": "open",
+   "trava": "WL2866D compartilhado wide/front; energizar simultaneo"
+  }
+ ],
+ "camera_hardware_ready": false,
+ "escopo": "offline; contrato do grafo pipeline 7.3 esperado, sem no upstream inventado; zero aparelho/flash/reboot/UFS/DL0/carga/bind/captura/i2c",
+ "flashable": false,
+ "hw": 0,
+ "k05_pass": false,
+ "kernel_alvo": "linux-7.3",
+ "lane": "w1-73-cam",
+ "marker": "NAO-FLASHABLE",
+ "nao_inventado": [
+  "compatible/reg/clocks/pinctrl de seninf/camsys/CCU mt6899 (B4)",
+  "link-frequencies/lanes/mclk/reset-gpios por sensor (B5)",
+  "chip_id_esperado/registrador dos 3 sensores (B5)",
+  "pai I2C do wide (B1): H1 i2c@11cb1000 x H2 i2c@11f00000",
+  "grafo media/subdev 7.3, captura/frame, K05"
+ ],
+ "nos_pipeline": [
+  {
+   "compatible": null,
+   "csi_port": 2,
+   "estado_73": "esperado_nao_verificado",
+   "id": "csi2_wide",
+   "reg": null,
+   "tipo": "csi_port"
+  },
+  {
+   "compatible": null,
+   "csi_port": 0,
+   "estado_73": "esperado_nao_verificado",
+   "id": "csi0_front",
+   "reg": null,
+   "tipo": "csi_port"
+  },
+  {
+   "compatible": null,
+   "csi_port": 4,
+   "estado_73": "esperado_nao_verificado",
+   "id": "csi4_ultrawide",
+   "reg": null,
+   "tipo": "csi_port"
+  },
+  {
+   "compatible": "mediatek,mt6899-seninf",
+   "estado_73": "presente",
+   "id": "seninf_mt6899",
+   "reg": "0x11c80000",
+   "tipo": "seninf"
+  },
+  {
+   "compatible": null,
+   "estado_73": "ausente_upstream",
+   "id": "camsys_mt6899",
+   "reg": null,
+   "tipo": "camsys"
+  },
+  {
+   "compatible": null,
+   "estado_73": "ausente_upstream",
+   "id": "ccu_mt6899",
+   "reg": null,
+   "tipo": "ccu"
+  },
+  {
+   "compatible": "mediatek,main_vcm",
+   "estado_73": "no_separado_disabled",
+   "id": "vcm_main",
+   "reg": "0x0c",
+   "tipo": "vcm"
+  },
+  {
+   "compatible": null,
+   "estado_73": "observado_so_66_nao_e_pipeline_camera",
+   "id": "mml_m2m_66",
+   "reg": null,
+   "tipo": "mml"
+  }
+ ],
+ "pipeline_ready": false,
+ "schema": "rodin-swarm-w1-73-cam-pipeline/1",
+ "sensores": [
+  {
+   "addr": "0x10",
+   "chip": "Sony IMX882",
+   "chip_id_esperado": null,
+   "compatible_proposto_73": "sony,imx882",
+   "csi_port": 2,
+   "eeprom": "camera-eeprom0@51",
+   "pai_i2c": null,
+   "papel": "wide",
+   "status_proposto": "disabled",
+   "supplies": [
+    "avdd1",
+    "avdd",
+    "dvdd",
+    "afvdd",
+    "dovdd"
+   ]
+  },
+  {
+   "addr": "0x10",
+   "chip": "OmniVision OV20B",
+   "chip_id_esperado": null,
+   "compatible_proposto_73": "ovti,ov20b",
+   "csi_port": 0,
+   "eeprom": "camera-eeprom1@51",
+   "pai_i2c": "/soc/i2c@11d10000/sensor1@10",
+   "papel": "front",
+   "status_proposto": "disabled",
+   "supplies": [
+    "avdd1",
+    "avdd",
+    "dvdd",
+    "dovdd"
+   ]
+  },
+  {
+   "addr": "0x36",
+   "chip": "SmartSens SC820CS",
+   "chip_id_esperado": null,
+   "compatible_proposto_73": "smartsens,sc820cs",
+   "csi_port": 4,
+   "eeprom": "camera-eeprom2@50",
+   "pai_i2c": "/soc/i2c@11b70000/sensor2@36",
+   "papel": "ultrawide",
+   "status_proposto": "disabled",
+   "supplies": [
+    "avdd1",
+    "avdd",
+    "dvdd",
+    "dovdd"
+   ]
+  }
+ ]
+}

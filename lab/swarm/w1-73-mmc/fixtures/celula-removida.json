@@ -1,0 +1,14 @@
+{
+ "lane": "w1-73-mmc",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "MATRIZ_INCOMPLETA",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "matriz.celulas",
+  "campo": "gate",
+  "valor": "VMMC_VQMMC_SEM_FONTE"
+ }
+}

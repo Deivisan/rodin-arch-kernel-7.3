@@ -1,0 +1,454 @@
+{
+ "lane": "w1-73-rtc",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_RTC_WRITE",
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "authorizes_rtc_write": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "gates": [
+  "DRIVER_MT6685_73_DESCONHECIDO",
+  "DT_73_RTC_AUSENTE",
+  "BASE_0X580_SEM_PROVA_73",
+  "IRQ9_SEM_PROVA_73",
+  "EXT_32K_SEM_PROVA",
+  "ALARME_WAKEUP_SEM_PROVA",
+  "HCTOSYS_SEM_PROVA",
+  "DRIFT_SEM_MEDICAO_HW",
+  "RANGE_ANO_DESCONHECIDO",
+  "SUSPEND_WAKEALARM_SEM_PROVA",
+  "SPMI_REGMAP_SEM_PROVA",
+  "ESCRITA_HW_SEM_GATE"
+ ],
+ "evidencias": [
+  "fonte",
+  "dt",
+  "log_boot",
+  "medicao_hw",
+  "revisao_independente"
+ ],
+ "celulas": [
+  {
+   "gate": "DRIVER_MT6685_73_DESCONHECIDO",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DRIVER_MT6685_73_DESCONHECIDO",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DRIVER_MT6685_73_DESCONHECIDO",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DRIVER_MT6685_73_DESCONHECIDO",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DRIVER_MT6685_73_DESCONHECIDO",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DT_73_RTC_AUSENTE",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DT_73_RTC_AUSENTE",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DT_73_RTC_AUSENTE",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DT_73_RTC_AUSENTE",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DT_73_RTC_AUSENTE",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BASE_0X580_SEM_PROVA_73",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BASE_0X580_SEM_PROVA_73",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BASE_0X580_SEM_PROVA_73",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BASE_0X580_SEM_PROVA_73",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BASE_0X580_SEM_PROVA_73",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IRQ9_SEM_PROVA_73",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IRQ9_SEM_PROVA_73",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IRQ9_SEM_PROVA_73",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IRQ9_SEM_PROVA_73",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "IRQ9_SEM_PROVA_73",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXT_32K_SEM_PROVA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXT_32K_SEM_PROVA",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXT_32K_SEM_PROVA",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXT_32K_SEM_PROVA",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EXT_32K_SEM_PROVA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALARME_WAKEUP_SEM_PROVA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALARME_WAKEUP_SEM_PROVA",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALARME_WAKEUP_SEM_PROVA",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALARME_WAKEUP_SEM_PROVA",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALARME_WAKEUP_SEM_PROVA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "HCTOSYS_SEM_PROVA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "HCTOSYS_SEM_PROVA",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "HCTOSYS_SEM_PROVA",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "HCTOSYS_SEM_PROVA",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "HCTOSYS_SEM_PROVA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DRIFT_SEM_MEDICAO_HW",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DRIFT_SEM_MEDICAO_HW",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DRIFT_SEM_MEDICAO_HW",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DRIFT_SEM_MEDICAO_HW",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DRIFT_SEM_MEDICAO_HW",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "RANGE_ANO_DESCONHECIDO",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "RANGE_ANO_DESCONHECIDO",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "RANGE_ANO_DESCONHECIDO",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "RANGE_ANO_DESCONHECIDO",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "RANGE_ANO_DESCONHECIDO",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SUSPEND_WAKEALARM_SEM_PROVA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SUSPEND_WAKEALARM_SEM_PROVA",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SUSPEND_WAKEALARM_SEM_PROVA",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SUSPEND_WAKEALARM_SEM_PROVA",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SUSPEND_WAKEALARM_SEM_PROVA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SPMI_REGMAP_SEM_PROVA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SPMI_REGMAP_SEM_PROVA",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SPMI_REGMAP_SEM_PROVA",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SPMI_REGMAP_SEM_PROVA",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SPMI_REGMAP_SEM_PROVA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ESCRITA_HW_SEM_GATE",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ESCRITA_HW_SEM_GATE",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ESCRITA_HW_SEM_GATE",
+   "evidencia": "log_boot",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ESCRITA_HW_SEM_GATE",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ESCRITA_HW_SEM_GATE",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  }
+ ]
+}

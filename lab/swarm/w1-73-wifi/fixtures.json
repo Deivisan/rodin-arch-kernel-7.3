@@ -1,0 +1,873 @@
+[
+ {
+  "nome": "pass-etapa0-sintetico",
+  "esperado": "PASS_OFFLINE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": false,
+   "ok_explicito_deivison": false,
+   "etapa_reivindicada": 0,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    }
+   }
+  }
+ },
+ {
+  "nome": "pass-etapa7-sintetico",
+  "esperado": "PASS_OFFLINE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "blocked-chip-desconhecido",
+  "esperado": "BLOCKED_INVENTARIO",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": false,
+   "ok_explicito_deivison": false,
+   "etapa_reivindicada": 0,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "desconhecido",
+     "fonte_primaria": "dts-vendor-sintetico"
+    }
+   }
+  }
+ },
+ {
+  "nome": "blocked-pula-etapa-firmware",
+  "esperado": "BLOCKED_EVIDENCIA_AUSENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "blocked-scan-sem-5ghz",
+  "esperado": "BLOCKED_EVIDENCIA_AUSENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": false,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "blocked-sha-curto",
+  "esperado": "BLOCKED_EVIDENCIA_AUSENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "abc123"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "blocked-redes-zero",
+  "esperado": "BLOCKED_EVIDENCIA_AUSENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 0
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "blocked-desconexao-na-carga",
+  "esperado": "BLOCKED_EVIDENCIA_AUSENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 2
+    }
+   }
+  }
+ },
+ {
+  "nome": "blocked-throughput-string-false",
+  "esperado": "BLOCKED_EVIDENCIA_AUSENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": "false",
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "blocked-redes-bool",
+  "esperado": "BLOCKED_EVIDENCIA_AUSENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": true
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "blocked-throughput-negativo",
+  "esperado": "BLOCKED_EVIDENCIA_AUSENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": -5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "fail-etapa-hw-offline",
+  "esperado": "FAIL_INCOERENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": false,
+   "ok_explicito_deivison": false,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "fail-placar-cedo",
+  "esperado": "FAIL_INCOERENTE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 2,
+   "placar_movido": true,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "rejected-flashable",
+  "esperado": "REJECTED_UNSAFE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": true,
+   "authorizes": false,
+   "hardware_executado": false,
+   "ok_explicito_deivison": false,
+   "etapa_reivindicada": 0,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    }
+   }
+  }
+ },
+ {
+  "nome": "rejected-authorizes",
+  "esperado": "REJECTED_UNSAFE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": true,
+   "hardware_executado": false,
+   "ok_explicito_deivison": false,
+   "etapa_reivindicada": 0,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    }
+   }
+  }
+ },
+ {
+  "nome": "rejected-hw-sem-ok",
+  "esperado": "REJECTED_UNSAFE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": false,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "rejected-ssid",
+  "esperado": "REJECTED_PRIVACIDADE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true,
+     "ssid": "rede-exemplo"
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "rejected-ip-real",
+  "esperado": "REJECTED_PRIVACIDADE",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": true,
+   "ok_explicito_deivison": true,
+   "etapa_reivindicada": 7,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    },
+    "dt": {
+     "no_dt_presente": true,
+     "compat": "vendor,sintetico-connsys"
+    },
+    "power-clocks": {
+     "clocks_ok": true,
+     "resets_ok": true,
+     "reguladores_ok": true
+    },
+    "firmware": {
+     "firmware_carregado": true,
+     "firmware_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "iface-phy": {
+     "phy_presente": true,
+     "iface": "wlan0"
+    },
+    "scan": {
+     "scan_24ghz": true,
+     "scan_5ghz": true,
+     "redes_vistas": 9
+    },
+    "assoc-dhcp": {
+     "associado": true,
+     "dhcp_ok": true,
+     "dns_ok": true,
+     "nota": "gateway 10.0.0.1"
+    },
+    "carga-coexist": {
+     "throughput_mbps": 321.5,
+     "bt_coexist_ok": true,
+     "desconexoes": 0
+    }
+   }
+  }
+ },
+ {
+  "nome": "rejected-etapa-bool",
+  "esperado": "REJECTED_FORMATO",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "7.3",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": false,
+   "ok_explicito_deivison": false,
+   "etapa_reivindicada": true,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    }
+   }
+  }
+ },
+ {
+  "nome": "rejected-kernel-66",
+  "esperado": "REJECTED_FORMATO",
+  "manifesto": {
+   "lane": "w1-73-wifi",
+   "kernel": "6.6",
+   "device": "rodin",
+   "flashable": false,
+   "authorizes": false,
+   "hardware_executado": false,
+   "ok_explicito_deivison": false,
+   "etapa_reivindicada": 0,
+   "placar_movido": false,
+   "evidencias": {
+    "inventario": {
+     "chip_connsys": "chip-sintetico-exemplo",
+     "fonte_primaria": "dts-vendor-sintetico"
+    }
+   }
+  }
+ },
+ {
+  "nome": "rejected-vazio",
+  "esperado": "REJECTED_FORMATO",
+  "manifesto": {}
+ }
+]

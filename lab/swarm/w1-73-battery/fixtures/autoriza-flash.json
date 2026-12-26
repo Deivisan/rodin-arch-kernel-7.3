@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-battery",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "AUTORIZA_FLASH",
+ "mutacao": {
+  "op": "set",
+  "caminho": "sinais.authorizes_flash",
+  "valor": true
+ }
+}

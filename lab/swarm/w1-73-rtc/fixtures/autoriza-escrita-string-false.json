@@ -1,0 +1,5 @@
+{
+ "caminho": "contrato.authorizes_rtc_write",
+ "op": "set",
+ "valor": "false"
+}

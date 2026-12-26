@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-battery",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "VEREDITO_GO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "sinais.veredito",
+  "valor": "GO_BATTERY"
+ }
+}

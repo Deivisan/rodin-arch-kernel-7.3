@@ -1,0 +1,11 @@
+{
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "codigo_esperado": "MATRIZ_INCOMPLETA",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "matriz.celulas",
+  "campo": "gate",
+  "valor": "CHECKPATCH_PL_AUSENTE_73"
+ }
+}

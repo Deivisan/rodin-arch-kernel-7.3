@@ -1,0 +1,117 @@
+{
+  "authorizes_flash": false,
+  "claimed_verdict": "NAO-FLASHABLE",
+  "executes_hardware": true,
+  "flashable": false,
+  "forbidden_actions": [
+    "flash",
+    "reboot",
+    "ufs-write",
+    "gpt-write",
+    "dl0-playback",
+    "stream-playback"
+  ],
+  "gates": [
+    {
+      "evidence": [
+        {
+          "kind": "doc",
+          "rc": 0,
+          "ref": "docs/swarm/w1-73-vpu.md",
+          "sha256": null
+        }
+      ],
+      "id": "G0",
+      "name": "inventory",
+      "status": "pass-offline"
+    },
+    {
+      "evidence": [],
+      "id": "G1",
+      "name": "dt-compatible",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G2",
+      "name": "clocks-power-iommu",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G3",
+      "name": "driver-firmware",
+      "status": "blocked"
+    },
+    {
+      "evidence": [],
+      "id": "G4",
+      "name": "codec-userspace-opp-thermal",
+      "status": "pending"
+    },
+    {
+      "evidence": [],
+      "id": "G5",
+      "name": "flash-authorization",
+      "status": "blocked"
+    }
+  ],
+  "kernel_target": "7.3",
+  "lane": "w1-73-vpu",
+  "score": {
+    "hw_percent": 0,
+    "offline_percent": 8
+  },
+  "subsystems": {
+    "clocks": {
+      "evidence": [],
+      "status": "unknown"
+    },
+    "iommu-smi": {
+      "evidence": [],
+      "status": "unknown"
+    },
+    "opp-devfreq": {
+      "evidence": [],
+      "status": "unknown"
+    },
+    "power-domain": {
+      "evidence": [],
+      "status": "unknown"
+    },
+    "reset": {
+      "evidence": [],
+      "status": "unknown"
+    },
+    "thermal": {
+      "evidence": [],
+      "status": "unknown"
+    }
+  },
+  "userspace": {
+    "evidence": [],
+    "stack": "undecided",
+    "status": "unknown"
+  },
+  "vpu": {
+    "block_model": "unknown",
+    "codec_profiles": [],
+    "codec_status": "unverified",
+    "compatible": [],
+    "compatible_status": "unverified",
+    "decoder_status": "unknown",
+    "device": "rodin",
+    "driver_candidate": "undecided",
+    "driver_support_status": "unverified",
+    "encoder_status": "unknown",
+    "firmware": {
+      "name": null,
+      "sha256": null,
+      "status": "unknown"
+    },
+    "instance_count": null,
+    "max_height": null,
+    "max_width": null,
+    "soc": "MT6899"
+  }
+}

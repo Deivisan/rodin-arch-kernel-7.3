@@ -1,0 +1,47 @@
+{
+ "lane": "w1-73-mmc",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_MMC",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "notas": "offline; nenhum hardware tocado; UFS/GPT/DL0 intocados",
+ "estado_atual": "desconhecido",
+ "hosts": [
+  {
+   "codigo": "msdc_sd",
+   "existe": null,
+   "status": "desconhecido",
+   "probe_provado": false,
+   "enumeracao_provada": false,
+   "permite_uso": false
+  },
+  {
+   "codigo": "msdc_emmc",
+   "existe": null,
+   "status": "desconhecido",
+   "probe_provado": false,
+   "enumeracao_provada": false,
+   "permite_uso": false
+  },
+  {
+   "codigo": "msdc_sdio",
+   "existe": null,
+   "status": "desconhecido",
+   "probe_provado": false,
+   "enumeracao_provada": false,
+   "permite_uso": false
+  },
+  {
+   "codigo": "ufs_fora_de_escopo",
+   "existe": null,
+   "status": "desconhecido",
+   "probe_provado": false,
+   "enumeracao_provada": false,
+   "permite_uso": false
+  }
+ ]
+}

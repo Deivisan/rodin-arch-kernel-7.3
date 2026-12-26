@@ -1,0 +1,31 @@
+{
+ "authorizes": false,
+ "executes": false,
+ "flashable": false,
+ "gates": {
+  "G0": "schema exato, tipos estritos (bool!=int, 'false' nao serve), redacao sem endereco/IP/segredo",
+  "G1": "identidade 7.3/mt6899/rodin",
+  "G2": "transporte coerente: chrdev BEIF sem claim BlueZ/HCI, VHCI so com desenho revisado+config, HCIUART so com no UART provado, dono unico sem dual_open",
+  "G3": "config BT/BREDR/LE ligados, valores y/m/n",
+  "G4": "conninfra declarado, FW EMI pinado, BT_FW.cfg 999B pinado (BLOCK); BMS/L3/recuperacao/operador unico (DEFER)",
+  "G5": "zero radio/pareamento/firmware/flash/DL0/UFS",
+  "G6": "claims HW0: sem hw_validated, pre-cal nao e HCI, placar_hw_pct=0",
+  "G7": "proveniencia offline_inventory fresca <=86400s, atomica, redigida",
+  "G8": "matriz: BLOCK vence DEFER; PASS segue NAO-FLASHABLE"
+ },
+ "kernel": "7.3",
+ "lane": "w1-73-bt",
+ "scenarios": {
+  "S1": "chrdev_stpbt coerente passa offline",
+  "S10": "schema/tipo/redacao invalidos bloqueiam fail-closed",
+  "S2": "vhci_bridge com desenho+BT_HCIVHCI passa offline",
+  "S3": "hci_uart sem no provado bloqueia (BEIF nao e tty)",
+  "S4": "claim BlueZ/hci0 sobre chrdev bloqueia",
+  "S5": "dual_open ou sem dono unico bloqueia",
+  "S6": "BMS/L3/recuperacao/operador faltando defere, nao passa",
+  "S7": "inventario sem pino EMI/BT_FW.cfg bloqueia",
+  "S8": "qualquer acao fisica declarada bloqueia",
+  "S9": "claim HW/pre-cal-como-HCI bloqueia (7.3 HW0)"
+ },
+ "soc": "mt6899"
+}

@@ -1,0 +1,53 @@
+{
+ "lane": "w1-73-rtc",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_RTC_WRITE",
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "authorizes_rtc_write": false,
+ "flashable": false,
+ "prova_hw": 0,
+ "limites": [
+  {
+   "codigo": "ano_min",
+   "valor": null,
+   "provado": false
+  },
+  {
+   "codigo": "ano_max",
+   "valor": null,
+   "provado": false
+  },
+  {
+   "codigo": "resolucao_s",
+   "valor": null,
+   "provado": false
+  },
+  {
+   "codigo": "drift_max_s",
+   "valor": null,
+   "provado": false
+  },
+  {
+   "codigo": "alarme_granularidade_s",
+   "valor": null,
+   "provado": false
+  },
+  {
+   "codigo": "ext_32k_freq_hz",
+   "valor": null,
+   "provado": false
+  },
+  {
+   "codigo": "wakeup_latencia_s",
+   "valor": null,
+   "provado": false
+  },
+  {
+   "codigo": "hctosys_timeout_s",
+   "valor": null,
+   "provado": false
+  }
+ ]
+}

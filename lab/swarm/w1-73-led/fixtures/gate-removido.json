@@ -1,0 +1,15 @@
+{
+ "lane": "w1-73-led",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "authorizes_led_write": false,
+ "flashable": false,
+ "mutacao": {
+  "op": "remove_valor",
+  "caminho": "matriz.gates",
+  "valor": "TORCH_FLASH_STROBE_TIMEOUT_SEM_PROVA"
+ },
+ "codigo_esperado": "MATRIZ_GATE_AUSENTE"
+}

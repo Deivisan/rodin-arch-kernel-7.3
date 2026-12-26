@@ -1,0 +1,16 @@
+{
+  "name": "19-bundle-vazio-multi-erro",
+  "expect": {
+    "structural_ok": false,
+    "blockers_contains": [
+      "schema_mismatch",
+      "bundle_claims_flashable_or_invalid",
+      "lvts_missing"
+    ],
+    "flip_blockers_contains": [
+      "hw0_lane_never_authorizes_flip"
+    ],
+    "authorizes_flip": false
+  },
+  "bundle": {}
+}

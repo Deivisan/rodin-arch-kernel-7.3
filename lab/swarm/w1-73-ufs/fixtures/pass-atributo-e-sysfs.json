@@ -1,0 +1,31 @@
+{
+  "name": "pass-atributo-e-sysfs",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w1-73-ufs/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "read_attribute",
+        "attribute": "bBootLunEn",
+        "value": 1,
+        "mode": "ro"
+      },
+      {
+        "op": "read_metadata",
+        "target": "/sys/class/scsi_host/host0",
+        "mode": "ro"
+      },
+      {
+        "op": "list_devices",
+        "mode": "ro"
+      }
+    ]
+  }
+}

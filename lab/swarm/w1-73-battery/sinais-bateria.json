@@ -1,0 +1,123 @@
+{
+ "lane": "w1-73-battery",
+ "kernel": "7.3",
+ "device": "rodin",
+ "soc": "MT6899",
+ "veredito": "NO_GO_BATTERY",
+ "flashable": false,
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_load": false,
+ "prova_hw": 0,
+ "sinal_atual": "desconhecido",
+ "sinais": [
+  {
+   "codigo": "vbat",
+   "descricao": "tensao da celula",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "ibat",
+   "descricao": "corrente da celula (sinal/descarga)",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "soc",
+   "descricao": "state of charge %",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "soh",
+   "descricao": "state of health %",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "temp_ntc",
+   "descricao": "temperatura via NTC",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "ciclo_contagem",
+   "descricao": "contagem de ciclos",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "capacidade_full",
+   "descricao": "capacidade full-charge",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "capacidade_design",
+   "descricao": "capacidade de projeto",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "ocv",
+   "descricao": "tensao de circuito aberto",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "impedancia",
+   "descricao": "impedancia interna",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "tempo_restante",
+   "descricao": "time-to-empty/full estimado",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  },
+  {
+   "codigo": "status_power_supply",
+   "descricao": "status/health/present via power_supply",
+   "valor": null,
+   "unidade": null,
+   "observado_em_hw": false,
+   "confiavel": false,
+   "evidencia_exigida": "fonte 7.3 + DT revisado + log fuel-gauge/power_supply + VBAT/IBAT/NTC medidos em janela autorizada separada"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "codigo_esperado": "MODOS_INCOMPLETOS",
+ "mutacao": {
+  "op": "remove_where",
+  "caminho": "modos.modos",
+  "campo": "codigo",
+  "valor": "patch"
+ }
+}

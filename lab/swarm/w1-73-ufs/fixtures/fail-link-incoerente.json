@@ -1,0 +1,25 @@
+{
+  "name": "fail-link-incoerente",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-ufs/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "probe_driver",
+        "driver": "ufshcd-mediatek",
+        "state": "present",
+        "mode": "ro",
+        "gear": 9,
+        "lanes": 4,
+        "rate": "C"
+      }
+    ]
+  }
+}

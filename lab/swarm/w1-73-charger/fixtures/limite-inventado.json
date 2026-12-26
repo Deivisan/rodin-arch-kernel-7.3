@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-charger",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "LIMITE_INVENTADO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "limites.limites.0.valor",
+  "valor": 3000
+ }
+}

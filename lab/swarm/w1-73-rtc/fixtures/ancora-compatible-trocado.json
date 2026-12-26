@@ -1,0 +1,5 @@
+{
+ "caminho": "contrato.ancora_dt_vivo.compatible",
+ "op": "set",
+ "valor": "mediatek,mt6357-rtc"
+}

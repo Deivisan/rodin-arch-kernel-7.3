@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-battery",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "MATRIZ_GATE_AUSENTE",
+ "mutacao": {
+  "op": "remove_valor",
+  "caminho": "matriz.gates",
+  "valor": "SOC_SEM_CALIBRACAO"
+ }
+}

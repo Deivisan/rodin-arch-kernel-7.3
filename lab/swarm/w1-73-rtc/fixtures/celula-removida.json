@@ -1,0 +1,6 @@
+{
+ "caminho": "matriz.celulas",
+ "op": "remove_where",
+ "campo": "gate",
+ "valor": "IRQ9_SEM_PROVA_73"
+}

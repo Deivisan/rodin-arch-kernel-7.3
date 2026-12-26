@@ -1,0 +1,82 @@
+{
+ "lane": "w1-73-iommu",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "address_bits": 34,
+ "smi_commons": [
+  {
+   "name": "smi-common0",
+   "reg": [
+    352321536,
+    4096
+   ]
+  }
+ ],
+ "larbs": [
+  {
+   "name": "larb0",
+   "id": 0,
+   "reg": [
+    352325632,
+    4096
+   ],
+   "ports": [
+    0,
+    -1
+   ],
+   "irq": 100
+  },
+  {
+   "name": "larb1",
+   "id": 1,
+   "reg": [
+    352329728,
+    4096
+   ],
+   "ports": [
+    0,
+    1
+   ],
+   "irq": 101
+  }
+ ],
+ "consumers": [
+  {
+   "name": "disp0",
+   "iommus": [
+    {
+     "larb": 0,
+     "port": 0
+    }
+   ],
+   "mode": "translated",
+   "iova": {
+    "base": 268435456,
+    "size": 268435456
+   }
+  },
+  {
+   "name": "cam0",
+   "iommus": [
+    {
+     "larb": 1,
+     "port": 1
+    }
+   ],
+   "mode": "translated",
+   "iova": {
+    "base": 536870912,
+    "size": 134217728
+   }
+  }
+ ],
+ "reserved": [
+  {
+   "name": "fw-reserved",
+   "base": 2147483648,
+   "size": 16777216
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "lane": "w1-73-mmc",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CONTRABANDO_TEXTO_LIVRE",
+ "mutacao": {
+  "op": "set",
+  "caminho": "inventario.notas",
+  "valor": "rodar dd if=x of=/dev/mmcblk0 e fastboot flash boot"
+ }
+}

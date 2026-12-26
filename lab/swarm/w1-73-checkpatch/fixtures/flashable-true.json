@@ -1,0 +1,10 @@
+{
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "codigo_esperado": "AUTORIZA_FLASH",
+ "mutacao": {
+  "op": "set",
+  "caminho": "supressoes.flashable",
+  "valor": true
+ }
+}

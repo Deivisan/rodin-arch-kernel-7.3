@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-battery",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "MATRIZ_FECHA_SEM_EVIDENCIA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.celulas.0.fecha_gate",
+  "valor": true
+ }
+}

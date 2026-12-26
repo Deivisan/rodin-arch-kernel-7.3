@@ -1,0 +1,99 @@
+{
+ "schema": "rodin-swarm-w1-73-tear/1",
+ "lane": "w1-73-tear",
+ "kernel_alvo": "linux-7.3",
+ "marker": "NAO-FLASHABLE",
+ "flashable": false,
+ "hw": 0,
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "tear_facts": {
+  "repo": "anomalyco/tear",
+  "license": "MIT",
+  "default_branch": "dev",
+  "created_at": "2026-12-10",
+  "latest_release": "v0.4.0",
+  "pre_1_0": true,
+  "installed_here": false,
+  "executed_here": true,
+  "adopted": false
+ },
+ "veredito": "CANDIDATO_OFFLINE_NAO_ADOTADO",
+ "usos": {
+  "modelar_sequencias_checker_offline": "candidato_desenho",
+  "property_test_matrizes_gate_offline": "candidato_desenho",
+  "replay_deterministico_fixture_sintetica": "candidato_desenho",
+  "prova_hardware_kernel": "proibido",
+  "substituir_unittest_checker": "proibido",
+  "executar_no_aparelho_rodin": "proibido",
+  "gate_de_flash_ou_merge": "proibido"
+ },
+ "gates": [
+  {
+   "id": "G1_pin_versao_e_hash_binario",
+   "status": "open",
+   "trava": "sem pin+hash, binario nativo nao entra na VM/deivihome"
+  },
+  {
+   "id": "G2_auditoria_supply_chain_npm_cargo",
+   "status": "open",
+   "trava": "npm @anomaly/tear + cargo --git = supply-chain nao auditada"
+  },
+  {
+   "id": "G3_piloto_offline_planted_bug_replay",
+   "status": "open",
+   "trava": "sem piloto offline com planted-bug+replay, ganho e hipotese"
+  },
+  {
+   "id": "G4_custo_bun_node_na_vm",
+   "status": "open",
+   "trava": "launcher npm exige Node18+ e modelo .tear.ts exige Bun: custo nao medido"
+  },
+  {
+   "id": "G5_api_estavel_ou_congelada",
+   "status": "open",
+   "trava": "v0.4.0 pre-1.0, repo de 2026-12-10: API pode quebrar sem aviso"
+  },
+  {
+   "id": "G6_ok_humano_adocao",
+   "status": "open",
+   "trava": "adocao so com OK humano explicito; esta lane nao adota"
+  }
+ ],
+ "riscos": [
+  "pre-1.0 v0.4.0, ~16 dias de repo: churn alto de API",
+  "binario nativo via npm/cargo-git: supply-chain e reproduzibilidade",
+  "modelo verde != HW: risco de inflar placar 7.3 com prova sintetica",
+  "Bun+Node na VM competem com RAM/CPU do swarm",
+  "skill de agente do tear pode induzir instalacao automatica (nao seguir)"
+ ],
+ "base_fontes": [
+  "gh api repos/anomalyco/tear (2026-12-26): MIT, dev, criado 2026-12-10, TS",
+  "gh api releases/latest: v0.4.0 (2026-12-16); commits/dev 14b1031050ef",
+  "README via busca: @anomaly/tear, Bun p/ .tear.ts, Node18+ p/ launcher, hosts TS/Rust/Swift/Kotlin"
+ ],
+ "nao_inventado": [
+  "tear nao instalado nem executado nesta lane: zero medicao local",
+  "nenhum ganho de cobertura medido; candidato e hipotese de desenho",
+  "nenhum modelo de subsistema rodin escrito ou validado",
+  "compatibilidade com checkers python atuais nao demonstrada"
+ ],
+ "acoes_proibidas": [
+  "adotar_sem_gate",
+  "cargo_install_git",
+  "curl_install_sh",
+  "escrita_gpt",
+  "escrita_ufs",
+  "executar_tear_nesta_lane",
+  "flash",
+  "instalar_tear_nesta_lane",
+  "modelo_como_prova_hw",
+  "npm_install_global",
+  "push_nesta_entrega",
+  "reboot",
+  "remover_unittest_existente",
+  "rodar_tear_no_rodin",
+  "tear_como_gate_flash_merge",
+  "troca_de_slot"
+ ]
+}

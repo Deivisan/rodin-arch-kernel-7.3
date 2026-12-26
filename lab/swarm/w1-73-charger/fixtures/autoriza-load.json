@@ -1,0 +1,12 @@
+{
+ "lane": "w1-73-charger",
+ "authorizes_load": false,
+ "authorizes_flash": false,
+ "esperado": "FAIL",
+ "codigo_esperado": "AUTORIZA_LOAD",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.authorizes_load",
+  "valor": true
+ }
+}

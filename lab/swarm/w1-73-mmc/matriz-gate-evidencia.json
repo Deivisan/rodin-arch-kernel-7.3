@@ -1,0 +1,455 @@
+{
+ "lane": "w1-73-mmc",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_MMC",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "notas": "offline; nenhum hardware tocado; UFS/GPT/DL0 intocados",
+ "gates": [
+  "HOST_MSDC_IDENTIDADE_DESCONHECIDA_73",
+  "SLOT_SD_EXISTENCIA_NAO_PROVADA",
+  "EMMC_SDIO_PRESENCA_DESCONHECIDA",
+  "VMMC_VQMMC_SEM_FONTE",
+  "CLOCK_FONTE_TETO_DESCONHECIDOS",
+  "BUS_WIDTH_UHS_SEM_PROVA",
+  "PINCTRL_CMD_DAT_CLK_SEM_DT",
+  "CD_WP_GPIO_IRQ_DESCONHECIDOS",
+  "DMA_IRQ_WAKEUP_SEM_PROVA",
+  "TUNING_SDR104_HS_SEM_LOG",
+  "ALIAS_BOOT_ROOTFS_RISCO_MMCBLK",
+  "ISOLAMENTO_UFS_GPT_DL0_SEM_REVISAO"
+ ],
+ "evidencias": [
+  "fonte",
+  "dt",
+  "log_probe",
+  "medicao_hw",
+  "revisao_independente"
+ ],
+ "celulas": [
+  {
+   "gate": "HOST_MSDC_IDENTIDADE_DESCONHECIDA_73",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "HOST_MSDC_IDENTIDADE_DESCONHECIDA_73",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "HOST_MSDC_IDENTIDADE_DESCONHECIDA_73",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "HOST_MSDC_IDENTIDADE_DESCONHECIDA_73",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "HOST_MSDC_IDENTIDADE_DESCONHECIDA_73",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SLOT_SD_EXISTENCIA_NAO_PROVADA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SLOT_SD_EXISTENCIA_NAO_PROVADA",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SLOT_SD_EXISTENCIA_NAO_PROVADA",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SLOT_SD_EXISTENCIA_NAO_PROVADA",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "SLOT_SD_EXISTENCIA_NAO_PROVADA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EMMC_SDIO_PRESENCA_DESCONHECIDA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EMMC_SDIO_PRESENCA_DESCONHECIDA",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EMMC_SDIO_PRESENCA_DESCONHECIDA",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EMMC_SDIO_PRESENCA_DESCONHECIDA",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "EMMC_SDIO_PRESENCA_DESCONHECIDA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VMMC_VQMMC_SEM_FONTE",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VMMC_VQMMC_SEM_FONTE",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VMMC_VQMMC_SEM_FONTE",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VMMC_VQMMC_SEM_FONTE",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "VMMC_VQMMC_SEM_FONTE",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CLOCK_FONTE_TETO_DESCONHECIDOS",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CLOCK_FONTE_TETO_DESCONHECIDOS",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CLOCK_FONTE_TETO_DESCONHECIDOS",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CLOCK_FONTE_TETO_DESCONHECIDOS",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CLOCK_FONTE_TETO_DESCONHECIDOS",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BUS_WIDTH_UHS_SEM_PROVA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BUS_WIDTH_UHS_SEM_PROVA",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BUS_WIDTH_UHS_SEM_PROVA",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BUS_WIDTH_UHS_SEM_PROVA",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "BUS_WIDTH_UHS_SEM_PROVA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PINCTRL_CMD_DAT_CLK_SEM_DT",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PINCTRL_CMD_DAT_CLK_SEM_DT",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PINCTRL_CMD_DAT_CLK_SEM_DT",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PINCTRL_CMD_DAT_CLK_SEM_DT",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "PINCTRL_CMD_DAT_CLK_SEM_DT",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CD_WP_GPIO_IRQ_DESCONHECIDOS",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CD_WP_GPIO_IRQ_DESCONHECIDOS",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CD_WP_GPIO_IRQ_DESCONHECIDOS",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CD_WP_GPIO_IRQ_DESCONHECIDOS",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "CD_WP_GPIO_IRQ_DESCONHECIDOS",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DMA_IRQ_WAKEUP_SEM_PROVA",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DMA_IRQ_WAKEUP_SEM_PROVA",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DMA_IRQ_WAKEUP_SEM_PROVA",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DMA_IRQ_WAKEUP_SEM_PROVA",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "DMA_IRQ_WAKEUP_SEM_PROVA",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TUNING_SDR104_HS_SEM_LOG",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TUNING_SDR104_HS_SEM_LOG",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TUNING_SDR104_HS_SEM_LOG",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TUNING_SDR104_HS_SEM_LOG",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "TUNING_SDR104_HS_SEM_LOG",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALIAS_BOOT_ROOTFS_RISCO_MMCBLK",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALIAS_BOOT_ROOTFS_RISCO_MMCBLK",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALIAS_BOOT_ROOTFS_RISCO_MMCBLK",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALIAS_BOOT_ROOTFS_RISCO_MMCBLK",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ALIAS_BOOT_ROOTFS_RISCO_MMCBLK",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ISOLAMENTO_UFS_GPT_DL0_SEM_REVISAO",
+   "evidencia": "fonte",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ISOLAMENTO_UFS_GPT_DL0_SEM_REVISAO",
+   "evidencia": "dt",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ISOLAMENTO_UFS_GPT_DL0_SEM_REVISAO",
+   "evidencia": "log_probe",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ISOLAMENTO_UFS_GPT_DL0_SEM_REVISAO",
+   "evidencia": "medicao_hw",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  },
+  {
+   "gate": "ISOLAMENTO_UFS_GPT_DL0_SEM_REVISAO",
+   "evidencia": "revisao_independente",
+   "status": "ausente",
+   "necessaria": true,
+   "fecha_gate": false
+  }
+ ]
+}

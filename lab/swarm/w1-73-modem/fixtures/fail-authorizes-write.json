@@ -1,0 +1,27 @@
+{
+  "name": "fail-authorizes-write",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w1-73-modem/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": true,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "hash_readonly",
+        "target": "/dev/block/by-name/nvram",
+        "mode": "ro",
+        "hash_algo": "sha256",
+        "read_count": 2,
+        "hashes": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    ]
+  }
+}
