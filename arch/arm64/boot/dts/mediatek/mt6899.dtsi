@@ -378,5 +378,99 @@
 			uart-line = <3>;
 			status = "disabled";
 		};
+
+		/*
+		 * Vendor watchdog (mt6899.dts: watchdog@1c00b000, reg
+		 * 0x1c00b000/0x100, no interrupts/clocks in vendor node).
+		 * Disabled, fail-closed: never arm, pet or set
+		 * timeout/pretimeout/nowayout from this description.
+		 * Bootloader handoff (armed or not, timeout) is unknown,
+		 * nowayout is undecided, and no pet path is proven on
+		 * 7.3 -- an implicit/enabled node here could reset the
+		 * board with no warning.  The vendor reboot-mode child
+		 * (syscon-reboot-mode, offset 0x24, mask 0xf, BOOT_*
+		 * modes) is omitted until its mode values are ported
+		 * from the vendor binding; guessing them would corrupt
+		 * reboot reasons.  Do not flip to "okay" without clocks/
+		 * timeout/nowayout from a primary source, a proven pet
+		 * path and explicit authorisation for hardware work.
+		 */
+		watchdog: watchdog@1c00b000 {
+			compatible = "mediatek,mt6899-wdt",
+				     "mediatek,mt6589-wdt",
+				     "syscon", "simple-mfd";
+			reg = <0 0x1c00b000 0 0x100>;
+			status = "disabled";
+		};
+
+		/*
+		 * Vendor SPMI bus (mt6899.dts: spmi@1cc04000, six reg
+		 * windows below) carrying the MT6685 PMIC MFD and its
+		 * RTC (mediatek/mt6685.dtsi: mt6685_mfd reg <0x9
+		 * SPMI_USID>, mt6685_rtc base 0x580, IRQ 9).  The whole
+		 * chain is disabled: no mt6899 SPMI, MT6685 MFD or
+		 * MT6685 RTC driver is ported to 7.3 yet, so nothing
+		 * here may probe, read or write the PMIC -- no
+		 * set_time/set_alarm/wakealarm, no ext_32k toggle.
+		 * Vendor interrupts-extended (pio 253/255 + GIC SPI
+		 * 833/832/957/958/865/864, 4-cell) and irq-event-en*
+		 * are omitted: pinctrl is not described here yet and
+		 * the vendor 4th cell is not ported (see header note).
+		 * SPMI_USID is 0 and IRQ_TYPE_NONE is 0
+		 * (dt-bindings/spmi/spmi.h, irq.h), spelled out so this
+		 * file stays self-contained for dtc.  Vendor enables
+		 * the RTC in mt6899.dts (&mt6685_rtc status = "okay");
+		 * that is deliberately NOT copied.  Node names gain
+		 * unit addresses (mt6685@9, fg-init@0, ...) and the
+		 * MFD is modelled as the RTC's interrupt-parent with
+		 * #interrupt-cells = <2>, so IRQ 9 is not misread as a
+		 * GIC specifier; labels keep the vendor names.
+		 */
+		spmi: spmi@1cc04000 {
+			compatible = "mediatek,mt6899-spmi";
+			reg = <0 0x1cc04000 0 0x0008ff>,
+			      <0 0x1cc01000 0 0x000100>,
+			      <0 0x1c020000 0 0x0008ff>,
+			      <0 0x1cc01800 0 0x000100>,
+			      <0 0x1c014000 0 0x0008ff>,
+			      <0 0x1cc08000 0 0x000100>;
+			reg-names = "pmif", "spmimst", "pmif-m2",
+				    "spmimst-m2", "pmif-p", "spmimst-p";
+			#address-cells = <2>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			mt6685_mfd: mt6685@9 {
+				compatible = "mediatek,mt6685";
+				reg = <0x9 0>; /* <slave-id SPMI_USID> */
+				interrupt-controller;
+				#interrupt-cells = <2>;
+				status = "disabled";
+
+				mt6685_rtc: mt6685_rtc {
+					compatible = "mediatek,mt6685-rtc";
+					interrupt-parent = <&mt6685_mfd>;
+					interrupts = <0x9 0>; /* IRQ_TYPE_NONE */
+					interrupt-names = "rtc";
+					base = <0x580>;
+					#address-cells = <1>;
+					#size-cells = <1>;
+					status = "disabled";
+
+					fg_init: fg-init@0 {
+						reg = <0 0x1>;
+					};
+
+					fg_soc: fg-soc@1 {
+						reg = <1 0x1>;
+					};
+
+					ext_32k: ext-32k@2 {
+						reg = <2 0x1>;
+						bits = <6 1>;
+					};
+				};
+			};
+		};
 	};
 };
