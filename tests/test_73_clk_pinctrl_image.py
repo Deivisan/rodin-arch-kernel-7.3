@@ -36,8 +36,12 @@ class TestClkPinctrlImage(unittest.TestCase):
         self.assertIn("depends on OF", pin)
 
     def test_makefile_obj(self):
-        self.assertIn("obj-$(CONFIG_COMMON_CLK_MT6899) += clk-mt6899.o",
-                      read("drivers/clk/mediatek/Makefile.mt6899"))
+        # Consolidada: mesma linha linka topckgen + apmixedsys.
+        clk_mk = read("drivers/clk/mediatek/Makefile.mt6899")
+        self.assertRegex(
+            clk_mk,
+            r"obj-\$\(CONFIG_COMMON_CLK_MT6899\)\s*\+=.*\bclk-mt6899\.o\b")
+        self.assertIn("clk-mt6899-apmixedsys.o", clk_mk)
         self.assertIn("obj-$(CONFIG_PINCTRL_MT6899) += pinctrl-mt6899.o",
                       read("drivers/pinctrl/mediatek/Makefile.mt6899"))
 

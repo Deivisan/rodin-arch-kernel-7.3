@@ -4,6 +4,7 @@
 # is not a full kernel tree; do not source it as-is.
 config PINCTRL_MT6899
 	tristate "MediaTek MT6899 pin control"
+	depends on OF
 	depends on ARCH_MEDIATEK || COMPILE_TEST
 	help
 	  Pin control driver for the MediaTek MT6899 SoC (rodin).
