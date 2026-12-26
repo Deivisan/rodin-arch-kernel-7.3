@@ -1,0 +1,68 @@
+{
+  "authorizes": false,
+  "cmdline_embutido": null,
+  "cmdline_sha256": null,
+  "device": "rodin",
+  "entradas": null,
+  "estado": "desconhecido",
+  "executes_hardware": false,
+  "firmware": null,
+  "gates": [
+    {
+      "estado": "blocked",
+      "id": "G0-inventario-conteudo"
+    },
+    {
+      "estado": "blocked",
+      "id": "G1-entradas-links-devices"
+    },
+    {
+      "estado": "blocked",
+      "id": "G2-reprodutibilidade"
+    },
+    {
+      "estado": "blocked",
+      "id": "G3-superficie-orcamento"
+    },
+    {
+      "estado": "blocked",
+      "id": "G4-flash-autorizacao"
+    }
+  ],
+  "hw_percent": 0,
+  "imagem_sha256": null,
+  "kernel": "7.3",
+  "modulos": {
+    "assinados": null,
+    "quantidade": null,
+    "vermagic_confere": null,
+    "versao_kernel": null
+  },
+  "nao_flashable": true,
+  "operacao": "auditar-conteudo",
+  "orcamento": {
+    "fallback_presente": null,
+    "fallback_sha256": null,
+    "tamanho_comprimido": null,
+    "teto_bytes": null
+  },
+  "reprodutibilidade": {
+    "compressao_deterministica": null,
+    "mtime_normalizado": null,
+    "nivel_compressao": null,
+    "ordenacao": null,
+    "source_date_epoch": null,
+    "uid_gid_normalizados": null
+  },
+  "schema": "w7-73-initramfs7/manifesto-v1",
+  "soc": "MT6899",
+  "superficie": {
+    "chaves_privadas": null,
+    "device_nodes": null,
+    "segredos_embutidos": null,
+    "servidor_rede": null,
+    "setuid": null,
+    "shell_debug": null,
+    "world_writable": null
+  }
+}

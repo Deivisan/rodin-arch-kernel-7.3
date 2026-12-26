@@ -1,0 +1,144 @@
+{
+ "acoes_agora": [],
+ "authorizes": false,
+ "carga_autorizada": false,
+ "decisao": {
+  "autoridade_full": "nenhuma",
+  "lacuna": "nenhuma fonte tem autoridade de full nesta lane; veto desconhecido de maior prioridade vigora",
+  "terminacao": "permitida",
+  "veto_vigente": "temp_fora_da_janela"
+ },
+ "device": "rodin",
+ "executar": false,
+ "gauge_hipotese": "bq28z610 (hipotese do 6.6, nao provado no 7.3)",
+ "kernel": "7.3",
+ "lane": "w7-73-charger7",
+ "proibidos": [
+  "carga",
+  "terminacao-automatica",
+  "pd-request",
+  "pps",
+  "ilim-write",
+  "ichg-write",
+  "gauge-write",
+  "learning-cycle",
+  "jeita-bypass",
+  "fault-clear",
+  "offmode",
+  "flash",
+  "reboot",
+  "ufs-write"
+ ],
+ "prova_hw": 0,
+ "rotulo": "NAO-FLASHABLE",
+ "soc": "MT6899",
+ "telemetria": [
+  {
+   "fonte": "charger",
+   "idade_s": 1,
+   "lacuna": "status do charger nao lido no 7.3; limite e orcamento de desenho",
+   "limite_frescor_s": 2,
+   "plausivel": true,
+   "sinal": "charger_status"
+  },
+  {
+   "fonte": "gauge",
+   "idade_s": 2,
+   "lacuna": "corrente do gauge hipotetico nao medida; sinal de sinal nao provado",
+   "limite_frescor_s": 5,
+   "plausivel": true,
+   "sinal": "ibat"
+  },
+  {
+   "fonte": "gauge",
+   "idade_s": 3,
+   "lacuna": "temperatura do gauge nao e NTC da celula sem prova de acoplamento termico",
+   "limite_frescor_s": 10,
+   "plausivel": true,
+   "sinal": "temp_gauge"
+  },
+  {
+   "fonte": "gauge",
+   "idade_s": 4,
+   "lacuna": "tensao nao medida no 7.3; teto de vbat segue desconhecido da w1",
+   "limite_frescor_s": 10,
+   "plausivel": true,
+   "sinal": "vbat"
+  },
+  {
+   "fonte": "charger",
+   "idade_s": 5,
+   "lacuna": "IEOC desconhecido; taper declarado pelo charger nao prova fim de carga",
+   "limite_frescor_s": 15,
+   "plausivel": true,
+   "sinal": "taper_ieoc"
+  },
+  {
+   "fonte": "gauge",
+   "idade_s": 10,
+   "lacuna": "SOC sem calibracao nem learning cycle provados; percentual nao sustenta full",
+   "limite_frescor_s": 30,
+   "plausivel": true,
+   "sinal": "soc"
+  }
+ ],
+ "veredito": "NO_GO_LOAD",
+ "vetos": [
+  {
+   "estado": "desconhecido",
+   "id": "temp_fora_da_janela",
+   "lacuna": "janela termica do gauge nao provada no 7.3",
+   "origem": "gauge",
+   "prioridade": 1
+  },
+  {
+   "estado": "desconhecido",
+   "id": "vbat_acima_do_teto",
+   "lacuna": "teto de vbat desconhecido",
+   "origem": "gauge",
+   "prioridade": 2
+  },
+  {
+   "estado": "desconhecido",
+   "id": "charger_fault",
+   "lacuna": "registro de fault do charger nao inventariado no 7.3",
+   "origem": "charger",
+   "prioridade": 3
+  },
+  {
+   "estado": "desconhecido",
+   "id": "taper_nao_atingido",
+   "lacuna": "criterio de taper sem fonte primaria 7.3",
+   "origem": "charger",
+   "prioridade": 4
+  },
+  {
+   "estado": "desconhecido",
+   "id": "soc_abaixo_de_full",
+   "lacuna": "limiar de SOC full nao calibrado",
+   "origem": "gauge",
+   "prioridade": 5
+  },
+  {
+   "estado": "desconhecido",
+   "id": "ibat_acima_do_taper",
+   "lacuna": "comparacao ibat vs taper exige os dois lados provados",
+   "origem": "gauge",
+   "prioridade": 6
+  },
+  {
+   "estado": "desconhecido",
+   "id": "telemetria_stale",
+   "lacuna": "orcamento de frescor e desenho, nao medicao de polling real",
+   "origem": "arbitragem",
+   "prioridade": 7
+  },
+  {
+   "estado": "desconhecido",
+   "id": "telemetria_implausivel",
+   "lacuna": "faixas de plausibilidade sem fonte; salto de SOC nao caracterizado",
+   "origem": "arbitragem",
+   "prioridade": 8
+  }
+ ]
+}

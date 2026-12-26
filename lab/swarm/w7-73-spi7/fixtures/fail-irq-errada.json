@@ -1,0 +1,147 @@
+{
+  "lane": "w7-73-spi7",
+  "kernel": "7.3",
+  "device": "rodin/MT6899",
+  "eixo": "header_zero_quarentena_inferencia_rx",
+  "flashable": false,
+  "hw": 0,
+  "authorizes": false,
+  "executar": false,
+  "ensaio": false,
+  "flip": false,
+  "sintoma_herdado": {
+    "header_rx": "zero",
+    "origem": "observacao_6.6_herdada",
+    "prova_hw_7_3": false,
+    "separa_hipoteses": false,
+    "irq_touch_e_limiar": false
+  },
+  "controladores": [
+    {
+      "id": "spi1",
+      "reg": "0x11011800",
+      "irq": 754,
+      "status": "disabled",
+      "cliente": "touch_goodix",
+      "cs": 0,
+      "owner": "touch_goodix"
+    },
+    {
+      "id": "spi3",
+      "reg": "0x11013800",
+      "irq": 755,
+      "status": "disabled",
+      "cliente": null,
+      "cs": null,
+      "owner": null
+    }
+  ],
+  "causas_compativeis": [
+    {
+      "id": "miso_idle_baixo",
+      "eliminada": false,
+      "confirmada": false,
+      "probabilidade": null
+    },
+    {
+      "id": "cs_nao_assertado",
+      "eliminada": false,
+      "confirmada": false,
+      "probabilidade": null
+    },
+    {
+      "id": "clock_ausente_ou_gated",
+      "eliminada": false,
+      "confirmada": false,
+      "probabilidade": null
+    },
+    {
+      "id": "device_em_reset_ou_sem_fw",
+      "eliminada": false,
+      "confirmada": false,
+      "probabilidade": null
+    },
+    {
+      "id": "tx_dummy_ou_comando_errado",
+      "eliminada": false,
+      "confirmada": false,
+      "probabilidade": null
+    },
+    {
+      "id": "framing_offset_deslocado",
+      "eliminada": false,
+      "confirmada": false,
+      "probabilidade": null
+    },
+    {
+      "id": "buffer_rx_nao_inicializado",
+      "eliminada": false,
+      "confirmada": false,
+      "probabilidade": null
+    },
+    {
+      "id": "dma_nao_completou",
+      "eliminada": false,
+      "confirmada": false,
+      "probabilidade": null
+    },
+    {
+      "id": "mode_cpol_cpha_mismatch",
+      "eliminada": false,
+      "confirmada": false,
+      "probabilidade": null
+    }
+  ],
+  "inferencias_proibidas": [
+    "bus_morto",
+    "device_ausente",
+    "mode_errado_provado",
+    "cs_errado_provado",
+    "dma_quebrado_provado",
+    "fw_ausente_provado",
+    "retry_seguro",
+    "raw_forcado_seguro"
+  ],
+  "conclusao": null,
+  "parametros_nulos": {
+    "clock_hz": null,
+    "cpha": null,
+    "cpol": null,
+    "cs_assertion": null,
+    "dma_completion": null,
+    "dummy_bytes": null,
+    "frame_offset": null,
+    "miso_level": null,
+    "tx_pattern": null
+  },
+  "acoes_permitidas": [],
+  "gates": [
+    {
+      "id": "G0",
+      "executado": false,
+      "autoriza": false
+    },
+    {
+      "id": "G1",
+      "executado": false,
+      "autoriza": false
+    },
+    {
+      "id": "G2",
+      "executado": false,
+      "autoriza": false
+    },
+    {
+      "id": "G3",
+      "executado": false,
+      "autoriza": false
+    }
+  ],
+  "blockers": [
+    "fonte_primaria_header_goodix",
+    "logica_miso_sem_medicao",
+    "semantica_dummy_tx",
+    "spi_mt65xx_compat_data",
+    "touch_thp_daemon"
+  ]
+}

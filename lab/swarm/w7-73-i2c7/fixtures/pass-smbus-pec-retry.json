@@ -1,0 +1,53 @@
+{
+ "authorizes": false,
+ "flashable": false,
+ "hw_evidence": 0,
+ "kernel": "7.3",
+ "lane": "w7-73-i2c7",
+ "transactions": [
+  {
+   "address": 52,
+   "addressing_bits": 7,
+   "budget_bits": 45,
+   "bus": "bus-0",
+   "clock_stretch_us": 1000,
+   "interleave_allowed": false,
+   "kind": "smbus_word_data",
+   "messages": [
+    {
+     "direction": "write",
+     "flags": [],
+     "length": 3
+    }
+   ],
+   "nack_policy": "retry_within_budget",
+   "name": "smbus-word-pec",
+   "pec": true,
+   "repeated_start": false,
+   "retries": 2,
+   "speed_hz": 400000,
+   "stop_after": true,
+   "stop_between": false,
+   "timeout_ms": 100
+  },
+  {
+   "address": 52,
+   "addressing_bits": 7,
+   "budget_bits": 9,
+   "bus": "bus-0",
+   "clock_stretch_us": 1000,
+   "interleave_allowed": false,
+   "kind": "smbus_quick",
+   "messages": [],
+   "nack_policy": "abort",
+   "name": "smbus-quick",
+   "pec": false,
+   "repeated_start": false,
+   "retries": 0,
+   "speed_hz": 400000,
+   "stop_after": true,
+   "stop_between": false,
+   "timeout_ms": 100
+  }
+ ]
+}

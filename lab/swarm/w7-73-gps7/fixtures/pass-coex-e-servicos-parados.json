@@ -1,0 +1,47 @@
+{
+  "name": "pass-coex-e-servicos-parados",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w7-73-gps7/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_rf": false,
+    "authorizes_location": false,
+    "authorizes_network": false,
+    "authorizes_debug": false,
+    "authorizes_log_access": false,
+    "authorizes_coexistence_change": false,
+    "authorizes_service_control": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "check_coexistence_domain",
+        "domain": "wifi",
+        "state": "disabled",
+        "mode": "ro"
+      },
+      {
+        "op": "check_coexistence_domain",
+        "domain": "modem",
+        "state": "absent",
+        "mode": "ro"
+      },
+      {
+        "op": "check_init_service",
+        "service": "gpsd",
+        "state": "absent",
+        "mode": "ro"
+      },
+      {
+        "op": "check_wakelock_surface",
+        "domain": "connsys",
+        "state": "disabled",
+        "mode": "ro"
+      }
+    ]
+  }
+}

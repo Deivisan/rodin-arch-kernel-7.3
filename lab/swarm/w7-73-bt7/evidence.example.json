@@ -1,0 +1,58 @@
+{
+ "authorizes": false,
+ "bd_addr": {
+  "address_type": "public",
+  "collision_check_done": true,
+  "persisted_across_reboot": true,
+  "source": "nvram_factory",
+  "state": "provisioned_redacted",
+  "unique_per_unit": true,
+  "value_token": "BD_ADDR_REDACTED"
+ },
+ "bluez": {
+  "adapter_claimed_ready": true,
+  "bonding_persistence_claimed": true,
+  "discoverable_claimed": false,
+  "pairable_claimed": true
+ },
+ "claims": {
+  "bt53_on_73_claimed": false,
+  "hci0_73_claimed": false,
+  "hw_validated": false,
+  "placar_hw_pct": 0
+ },
+ "device": "rodin",
+ "executes": false,
+ "flashable": false,
+ "kernel": "7.3",
+ "privacy": {
+  "csrk_logged": false,
+  "identity_exposed_in_logs": false,
+  "irk_logged": false,
+  "irk_present_redacted": true,
+  "ltk_logged": false,
+  "rpa_rotation_s": null
+ },
+ "provenance": {
+  "age_s": 3600,
+  "atomic_swap": true,
+  "redacted": true,
+  "source": "offline_inventory"
+ },
+ "reference_66": {
+  "bt_version": "5.3",
+  "hci0_observed": true,
+  "transferable_to_73": false
+ },
+ "safety": {
+  "address_written_to_nvram": false,
+  "dl0_playback": false,
+  "firmware_written": false,
+  "flash_attempted": false,
+  "pairing_attempted": false,
+  "radio_opened": false,
+  "ufs_written": false
+ },
+ "schema": "w7-73-bt7/1",
+ "soc": "mt6899"
+}

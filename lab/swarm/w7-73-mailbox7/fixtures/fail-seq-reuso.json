@@ -1,0 +1,52 @@
+{
+  "lane": "w7-73-mailbox7",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "hw_evidence": 0,
+  "channels": [
+    {
+      "name": "scp-chan",
+      "kind": "scp-ipi",
+      "bound": true,
+      "trace": [
+        {
+          "t_ms": 0,
+          "event": "probe",
+          "epoch": 0,
+          "seq": null
+        },
+        {
+          "t_ms": 10,
+          "event": "ready",
+          "epoch": 0,
+          "seq": null
+        },
+        {
+          "t_ms": 20,
+          "event": "send",
+          "epoch": 0,
+          "seq": 1
+        },
+        {
+          "t_ms": 30,
+          "event": "ack",
+          "epoch": 0,
+          "seq": 1
+        },
+        {
+          "t_ms": 40,
+          "event": "send",
+          "epoch": 0,
+          "seq": 1
+        },
+        {
+          "t_ms": 50,
+          "event": "ack",
+          "epoch": 0,
+          "seq": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+ "authorizes": false,
+ "flashable": false,
+ "hw_evidence": 0,
+ "kernel": "7.3",
+ "lane": "w7-73-i2c7",
+ "transactions": []
+}

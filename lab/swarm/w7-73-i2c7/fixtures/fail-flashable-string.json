@@ -1,0 +1,41 @@
+{
+ "authorizes": false,
+ "flashable": "false",
+ "hw_evidence": 0,
+ "kernel": "7.3",
+ "lane": "w7-73-i2c7",
+ "transactions": [
+  {
+   "address": 72,
+   "addressing_bits": 7,
+   "budget_bits": 45,
+   "bus": "bus-0",
+   "clock_stretch_us": 1000,
+   "interleave_allowed": false,
+   "kind": "combined_write_read",
+   "messages": [
+    {
+     "direction": "write",
+     "flags": [],
+     "length": 1
+    },
+    {
+     "direction": "read",
+     "flags": [
+      "I2C_M_RD"
+     ],
+     "length": 2
+    }
+   ],
+   "nack_policy": "abort",
+   "name": "ler-reg-combinado",
+   "pec": false,
+   "repeated_start": true,
+   "retries": 0,
+   "speed_hz": 400000,
+   "stop_after": true,
+   "stop_between": false,
+   "timeout_ms": 100
+  }
+ ]
+}

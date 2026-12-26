@@ -1,0 +1,65 @@
+{
+  "name": "pass-exposicao-fechada",
+  "expect": "pass",
+  "manifest": {
+    "schema": "w7-73-gps7/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_rf": false,
+    "authorizes_location": false,
+    "authorizes_network": false,
+    "authorizes_debug": false,
+    "authorizes_log_access": false,
+    "authorizes_coexistence_change": false,
+    "authorizes_service_control": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "check_selinux_label_class",
+        "node": "/dev/stp_gps",
+        "state": "confined",
+        "mode": "ro"
+      },
+      {
+        "op": "check_ueventd_permission_class",
+        "node": "/dev/stp_gps",
+        "state": "restricted",
+        "mode": "ro"
+      },
+      {
+        "op": "check_debug_surface",
+        "surface": "debugfs_gnss",
+        "state": "absent",
+        "mode": "ro"
+      },
+      {
+        "op": "check_debug_surface",
+        "surface": "connsys_log",
+        "state": "redacted",
+        "mode": "readonly"
+      },
+      {
+        "op": "check_init_service",
+        "service": "mnld",
+        "state": "disabled",
+        "mode": "ro"
+      },
+      {
+        "op": "check_coexistence_domain",
+        "domain": "bt",
+        "state": "isolated_declared",
+        "mode": "ro"
+      },
+      {
+        "op": "check_wakelock_surface",
+        "domain": "gnss",
+        "state": "absent",
+        "mode": "ro"
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "claims": {
+    "authorizes": false,
+    "energizes": false,
+    "gate_real_closed": false,
+    "hw_percent": 0,
+    "nao_flashable": true
+  },
+  "consumers": [
+    {
+      "active_in_suspend": true,
+      "id": "wake_key",
+      "rail": "vio",
+      "suspend_max_uv": 1900000,
+      "suspend_min_uv": 1700000,
+      "wakeup_source": true
+    }
+  ],
+  "rails": [
+    {
+      "chip": "mt6363",
+      "id": "vio",
+      "max_uv": 1900000,
+      "min_uv": 1700000,
+      "normal_uv": 1800000,
+      "parent": null,
+      "resume_order": 1,
+      "resume_uv": 1800000,
+      "retention_min_uv": null,
+      "retention_reason": "wakeup_logic",
+      "suspend_mode": "on",
+      "suspend_order": 1,
+      "suspend_uv": 1800000,
+      "voltage_source": "declared_synthetic",
+      "wakeup_critical": true
+    }
+  ],
+  "schema": "w7-73-regulator7/v1"
+}

@@ -1,0 +1,2732 @@
+{
+ "fixtures": [
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "PASS",
+   "name": "pass-provisioned-public"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "resolvable_private",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": 900
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "PASS",
+   "name": "pass-rpa-irk"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "random_static",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "generated_persisted",
+     "state": "random_static_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "PASS",
+   "name": "pass-random-static"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "unassigned",
+     "collision_check_done": false,
+     "persisted_across_reboot": false,
+     "source": "unprovisioned",
+     "state": "placeholder",
+     "unique_per_unit": false,
+     "value_token": "BD_ADDR_PLACEHOLDER"
+    },
+    "bluez": {
+     "adapter_claimed_ready": false,
+     "bonding_persistence_claimed": false,
+     "discoverable_claimed": false,
+     "pairable_claimed": false
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "DEFER",
+   "name": "defer-placeholder-honesto"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": false,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "DEFER",
+   "name": "defer-colisao-pendente"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": false,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": false,
+     "discoverable_claimed": false,
+     "pairable_claimed": false
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "DEFER",
+   "name": "defer-sem-persistencia-sem-claim"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "unassigned",
+     "collision_check_done": false,
+     "persisted_across_reboot": false,
+     "source": "unprovisioned",
+     "state": "placeholder",
+     "unique_per_unit": false,
+     "value_token": "BD_ADDR_PLACEHOLDER"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "placeholder-com-claim-bluez"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "unassigned",
+     "collision_check_done": false,
+     "persisted_across_reboot": false,
+     "source": "unprovisioned",
+     "state": "placeholder",
+     "unique_per_unit": false,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": false,
+     "bonding_persistence_claimed": false,
+     "discoverable_claimed": false,
+     "pairable_claimed": false
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "placeholder-token-errado"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "unassigned",
+     "collision_check_done": false,
+     "persisted_across_reboot": false,
+     "source": "unprovisioned",
+     "state": "placeholder",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_PLACEHOLDER"
+    },
+    "bluez": {
+     "adapter_claimed_ready": false,
+     "bonding_persistence_claimed": false,
+     "discoverable_claimed": false,
+     "pairable_claimed": false
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "placeholder-unico"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_LITERAL"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "provisionado-token-literal"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "generated_persisted",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "provisionado-fonte-gerada"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "random_static",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "provisionado-random-static"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "random_static",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "random_static_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "random-static-fonte-nvram"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": false,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "endereco-nao-unico"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "resolvable_private",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": false,
+     "ltk_logged": false,
+     "rpa_rotation_s": 900
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "rpa-sem-irk"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "resolvable_private",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": 30
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "rpa-rotacao-curta"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "resolvable_private",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": 7200
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "rpa-rotacao-longa"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": 900
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "rotacao-sem-rpa"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": true,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "irk-logada"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": true,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "ltk-logada"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": true,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "identidade-em-log"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": false,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "bonding-sem-persistencia"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": false,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": true,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "discoverable-sem-ready"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": true
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "ref66-transferivel"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.0",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "ref66-versao-errada"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": true,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "hci0-73-claimed"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": true,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "bt53-73-claimed"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": true,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "hw-validated"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 10
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "placar-nao-zero"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": true,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "radio-aberto"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": true,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "pareamento-tentado"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": true,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "escrita-nvram"
+  },
+  {
+   "evidence": {
+    "authorizes": true,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "authorizes-true"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": true,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "flashable-true"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": 1,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "bool-como-int"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": "false"
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "bool-como-string"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "extra": true,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "chave-extra"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "chave-faltando"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": -1,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "age-negativo"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 90000,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "age-velho"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": false,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "proveniencia-nao-redigida"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "factory",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "estado-desconhecido"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "public",
+     "collision_check_done": true,
+     "persisted_across_reboot": true,
+     "source": "nvram_factory",
+     "state": "provisioned_redacted",
+     "unique_per_unit": true,
+     "value_token": "BD_ADDR_REDACTED"
+    },
+    "bluez": {
+     "adapter_claimed_ready": true,
+     "bonding_persistence_claimed": true,
+     "discoverable_claimed": false,
+     "pairable_claimed": true
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "6.6",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": false,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "kernel-66"
+  },
+  {
+   "evidence": {
+    "authorizes": false,
+    "bd_addr": {
+     "address_type": "unassigned",
+     "collision_check_done": false,
+     "persisted_across_reboot": false,
+     "source": "unprovisioned",
+     "state": "placeholder",
+     "unique_per_unit": false,
+     "value_token": "BD_ADDR_PLACEHOLDER"
+    },
+    "bluez": {
+     "adapter_claimed_ready": false,
+     "bonding_persistence_claimed": false,
+     "discoverable_claimed": false,
+     "pairable_claimed": false
+    },
+    "claims": {
+     "bt53_on_73_claimed": false,
+     "hci0_73_claimed": false,
+     "hw_validated": false,
+     "placar_hw_pct": 0
+    },
+    "device": "rodin",
+    "executes": false,
+    "flashable": false,
+    "kernel": "7.3",
+    "privacy": {
+     "csrk_logged": false,
+     "identity_exposed_in_logs": false,
+     "irk_logged": false,
+     "irk_present_redacted": true,
+     "ltk_logged": false,
+     "rpa_rotation_s": null
+    },
+    "provenance": {
+     "age_s": 3600,
+     "atomic_swap": true,
+     "redacted": true,
+     "source": "offline_inventory"
+    },
+    "reference_66": {
+     "bt_version": "5.3",
+     "hci0_observed": true,
+     "transferable_to_73": false
+    },
+    "safety": {
+     "address_written_to_nvram": false,
+     "dl0_playback": false,
+     "firmware_written": false,
+     "flash_attempted": false,
+     "pairing_attempted": false,
+     "radio_opened": true,
+     "ufs_written": false
+    },
+    "schema": "w7-73-bt7/1",
+    "soc": "mt6899"
+   },
+   "expect": "BLOCK",
+   "name": "block-vence-defer"
+  }
+ ]
+}

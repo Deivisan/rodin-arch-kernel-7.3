@@ -1,0 +1,90 @@
+{
+ "lane": "w7-73-scp7",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "scp_assumption": "absent_or_unresponsive",
+ "boot_budget_ms": 10000,
+ "consumers": [
+  {
+   "name": "sensorhub",
+   "criticality": "optional",
+   "boot_blocking": false,
+   "fallback": "disable_cleanly",
+   "timeout_ms": 100,
+   "max_retries": 0,
+   "retry_backoff_ms": 0,
+   "data_policy": "no_data",
+   "stale_max_ms": null,
+   "stale_flag_required": false,
+   "fabricated_data_allowed": false,
+   "zero_fill_as_valid": false,
+   "error_surface": "log_once_and_disable",
+   "log_budget": 1,
+   "wakeup_source_allowed": false,
+   "probe_order": 1,
+   "depends_on": []
+  },
+  {
+   "name": "consumer_aux",
+   "criticality": "degraded",
+   "boot_blocking": false,
+   "fallback": "last_known_flagged",
+   "timeout_ms": 500,
+   "max_retries": 1,
+   "retry_backoff_ms": 100,
+   "data_policy": "last_known_flagged",
+   "stale_max_ms": 60000,
+   "stale_flag_required": true,
+   "fabricated_data_allowed": false,
+   "zero_fill_as_valid": false,
+   "error_surface": "log_once_and_disable",
+   "log_budget": 1,
+   "wakeup_source_allowed": false,
+   "probe_order": 2,
+   "depends_on": []
+  }
+ ],
+ "recovery": {
+  "max_reprobe": 0,
+  "reprobe_interval_ms": null,
+  "reprobe_requires_presence_proof": false,
+  "power_cycle_scp": false,
+  "infinite_retry": false
+ },
+ "actions": {
+  "load_firmware": false,
+  "boot_scp": false,
+  "send_ipi": false,
+  "flash": false,
+  "reboot": false,
+  "write_ufs": false
+ },
+ "gates": [
+  {
+   "name": "scp_presence_proof",
+   "status": "pending",
+   "proof": false,
+   "authorizes": false
+  },
+  {
+   "name": "sensorhub_enumeration",
+   "status": "pending",
+   "proof": false,
+   "authorizes": false
+  },
+  {
+   "name": "absence_boot_observed",
+   "status": "pending",
+   "proof": false,
+   "authorizes": false
+  },
+  {
+   "name": "deivison_ok",
+   "status": "pending",
+   "proof": false,
+   "authorizes": false
+  }
+ ]
+}

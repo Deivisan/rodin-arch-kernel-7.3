@@ -1,0 +1,106 @@
+{
+  "claims": {
+    "authorizes": false,
+    "energizes": false,
+    "gate_real_closed": false,
+    "hw_percent": 0,
+    "nao_flashable": true
+  },
+  "consumers": [
+    {
+      "active_in_suspend": true,
+      "id": "wake_key",
+      "rail": "vio",
+      "suspend_max_uv": 1900000,
+      "suspend_min_uv": 1700000,
+      "wakeup_source": true
+    },
+    {
+      "active_in_suspend": true,
+      "id": "sram",
+      "rail": "vret",
+      "suspend_max_uv": 900000,
+      "suspend_min_uv": 750000,
+      "wakeup_source": false
+    },
+    {
+      "active_in_suspend": false,
+      "id": "sensor",
+      "rail": "voff",
+      "suspend_max_uv": null,
+      "suspend_min_uv": null,
+      "wakeup_source": false
+    }
+  ],
+  "rails": [
+    {
+      "chip": "mt6363",
+      "id": "vio",
+      "max_uv": 1900000,
+      "min_uv": 1700000,
+      "normal_uv": 1800000,
+      "parent": "voff",
+      "resume_order": 1,
+      "resume_uv": 1800000,
+      "retention_min_uv": null,
+      "retention_reason": "wakeup_logic",
+      "suspend_mode": "on",
+      "suspend_order": 4,
+      "suspend_uv": 1800000,
+      "voltage_source": "declared_synthetic",
+      "wakeup_critical": true
+    },
+    {
+      "chip": "mt6363",
+      "id": "vret",
+      "max_uv": 1100000,
+      "min_uv": 700000,
+      "normal_uv": 1000000,
+      "parent": "vio",
+      "resume_order": 2,
+      "resume_uv": 1000000,
+      "retention_min_uv": 750000,
+      "retention_reason": "sram_retention",
+      "suspend_mode": "standby",
+      "suspend_order": 3,
+      "suspend_uv": 800000,
+      "voltage_source": "declared_synthetic",
+      "wakeup_critical": false
+    },
+    {
+      "chip": "mt6368",
+      "id": "voff",
+      "max_uv": 1300000,
+      "min_uv": 1100000,
+      "normal_uv": 1200000,
+      "parent": "vret",
+      "resume_order": 3,
+      "resume_uv": 1200000,
+      "retention_min_uv": null,
+      "retention_reason": "none",
+      "suspend_mode": "off",
+      "suspend_order": 2,
+      "suspend_uv": null,
+      "voltage_source": "declared_synthetic",
+      "wakeup_critical": false
+    },
+    {
+      "chip": "mt6319",
+      "id": "vbuck",
+      "max_uv": 1193750,
+      "min_uv": 300000,
+      "normal_uv": null,
+      "parent": null,
+      "resume_order": 4,
+      "resume_uv": null,
+      "retention_min_uv": null,
+      "retention_reason": "none",
+      "suspend_mode": "off",
+      "suspend_order": 1,
+      "suspend_uv": null,
+      "voltage_source": "range_only_unproven",
+      "wakeup_critical": false
+    }
+  ],
+  "schema": "w7-73-regulator7/v1"
+}

@@ -1,0 +1,32 @@
+{
+ "authorizes": false,
+ "device": "rodin",
+ "eixo": "identidade BD_ADDR/privacidade (vs transporte w1-73-bt)",
+ "fixture_counts": {
+  "BLOCK": 38,
+  "DEFER": 3,
+  "PASS": 3
+ },
+ "flashable": false,
+ "gates": {
+  "G0": "schema exato, bool!=int, vazamento, flags false",
+  "G1": "identidade rodin/mt6899/7.3 + ref 6.6 nao transferivel",
+  "G2": "estado BD_ADDR coerente; placeholder=DEFER, com claim=BLOCK",
+  "G3": "RPA exige IRK redigida e rotacao 60..3600s; chave sem log",
+  "G4": "persistencia x bonding/pairable; discoverable exige ready",
+  "G5": "zero acao fisica (radio/pareamento/NVRAM/flash/UFS/DL0)",
+  "G6": "claims HW0: sem hw/hci0/BT5.3 no 7.3, placar 0",
+  "G7": "proveniencia offline fresca atomica redigida"
+ },
+ "hw_pct": 0,
+ "kernel": "7.3",
+ "lane": "w7-73-bt7",
+ "referencia_66": "hci0 BT 5.3 observado no 6.6, nao transferivel",
+ "schema": "w7-73-bt7/1",
+ "soc": "mt6899",
+ "verdicts": {
+  "BLOCK": 2,
+  "DEFER": 3,
+  "PASS": 0
+ }
+}

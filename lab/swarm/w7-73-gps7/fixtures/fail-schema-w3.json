@@ -1,0 +1,27 @@
+{
+  "name": "fail-schema-w3",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w3-73-gps3/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_rf": false,
+    "authorizes_location": false,
+    "authorizes_network": false,
+    "authorizes_debug": false,
+    "authorizes_log_access": false,
+    "authorizes_coexistence_change": false,
+    "authorizes_service_control": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "list_devices",
+        "mode": "ro"
+      }
+    ]
+  }
+}

@@ -1,0 +1,174 @@
+{
+ "lane": "w7-73-rtc7",
+ "status": "NAO-FLASHABLE",
+ "hw": 0,
+ "authorizes": true,
+ "rtcwake_authorized": false,
+ "rtc_write_authorized": false,
+ "flash_authorized": false,
+ "cntfrq_hz": 13000000,
+ "cntfrq_provado_hw": false,
+ "tick_ns": {
+  "numerador": 1000,
+  "denominador": 13
+ },
+ "conversoes": [
+  {
+   "id": "zero",
+   "ticks": 0,
+   "ns_piso": 0,
+   "resto": 0
+  },
+  {
+   "id": "um-tick",
+   "ticks": 1,
+   "ns_piso": 76,
+   "resto": 12
+  },
+  {
+   "id": "treze-ticks",
+   "ticks": 13,
+   "ns_piso": 1000,
+   "resto": 0
+  },
+  {
+   "id": "um-segundo",
+   "ticks": 13000000,
+   "ns_piso": 1000000000,
+   "resto": 0
+  },
+  {
+   "id": "amostra",
+   "ticks": 123456789,
+   "ns_piso": 9496676076,
+   "resto": 12
+  }
+ ],
+ "drift": [
+  {
+   "id": "hora-20ppm",
+   "segundos": 3600,
+   "ppm": 20,
+   "erro_ns": 72000000
+  },
+  {
+   "id": "dia-menos-50ppm",
+   "segundos": 86400,
+   "ppm": -50,
+   "erro_ns": -4320000000
+  },
+  {
+   "id": "minuto-0ppm",
+   "segundos": 60,
+   "ppm": 0,
+   "erro_ns": 0
+  },
+  {
+   "id": "semana-100ppm",
+   "segundos": 604800,
+   "ppm": 100,
+   "erro_ns": 60480000000
+  }
+ ],
+ "wrap64": {
+  "largura_bits": 64,
+  "valor_ticks": 18446744073696551616,
+  "ticks_ate_wrap": 13000000,
+  "segundos_ate_wrap_piso": 1
+ },
+ "delta32": [
+  {
+   "id": "cruza-wrap",
+   "de": 4294967280,
+   "para": 16,
+   "delta": 32
+  },
+  {
+   "id": "retrocede",
+   "de": 10,
+   "para": 5,
+   "delta": -5
+  },
+  {
+   "id": "igual",
+   "de": 42,
+   "para": 42,
+   "delta": 0
+  }
+ ],
+ "relogios": [
+  {
+   "id": "suspend-600s",
+   "monotonic_delta_s": 1000,
+   "boottime_delta_s": 1600,
+   "realtime_delta_s": 1602,
+   "suspend_delta_s": 600,
+   "discrepancia_s": 2
+  },
+  {
+   "id": "sem-suspend",
+   "monotonic_delta_s": 500,
+   "boottime_delta_s": 500,
+   "realtime_delta_s": 499,
+   "suspend_delta_s": 0,
+   "discrepancia_s": -1
+  },
+  {
+   "id": "zero",
+   "monotonic_delta_s": 0,
+   "boottime_delta_s": 0,
+   "realtime_delta_s": 0,
+   "suspend_delta_s": 0,
+   "discrepancia_s": 0
+  }
+ ],
+ "gates": [
+  {
+   "id": "cntfrq-medido-hw",
+   "estado": "pendente",
+   "authorizes": false
+  },
+  {
+   "id": "rtc-vs-monotonic-medido",
+   "estado": "pendente",
+   "authorizes": false
+  },
+  {
+   "id": "drift-ppm-medido",
+   "estado": "pendente",
+   "authorizes": false
+  },
+  {
+   "id": "suspend-accounting-hw",
+   "estado": "pendente",
+   "authorizes": false
+  },
+  {
+   "id": "alarm-quantizacao",
+   "estado": "pendente",
+   "authorizes": false
+  },
+  {
+   "id": "ok-explicito-escrita-rtc",
+   "estado": "pendente",
+   "authorizes": false
+  }
+ ],
+ "nao_prova": [
+  "CNTFRQ real do rodin (13 MHz e brief, nao medido)",
+  "drift ppm real do RTC mt6685 ou do arch timer",
+  "contabilidade de suspend em HW",
+  "granularidade/quantizacao do alarme RTC",
+  "qualquer wake de deep ou escrita no RTC"
+ ],
+ "proibido": [
+  "rtcwake",
+  "escrita-rtc",
+  "flash",
+  "reboot",
+  "ufs",
+  "wakealarm",
+  "systohc",
+  "hctosys"
+ ]
+}

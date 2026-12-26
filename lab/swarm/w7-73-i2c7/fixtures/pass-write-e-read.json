@@ -1,0 +1,61 @@
+{
+ "authorizes": false,
+ "flashable": false,
+ "hw_evidence": 0,
+ "kernel": "7.3",
+ "lane": "w7-73-i2c7",
+ "transactions": [
+  {
+   "address": 80,
+   "addressing_bits": 7,
+   "budget_bits": 36,
+   "bus": "bus-0",
+   "clock_stretch_us": 1000,
+   "interleave_allowed": false,
+   "kind": "write",
+   "messages": [
+    {
+     "direction": "write",
+     "flags": [],
+     "length": 3
+    }
+   ],
+   "nack_policy": "abort",
+   "name": "escrever-reg",
+   "pec": false,
+   "repeated_start": false,
+   "retries": 0,
+   "speed_hz": 400000,
+   "stop_after": true,
+   "stop_between": false,
+   "timeout_ms": 100
+  },
+  {
+   "address": 80,
+   "addressing_bits": 7,
+   "budget_bits": 45,
+   "bus": "bus-1",
+   "clock_stretch_us": 1000,
+   "interleave_allowed": false,
+   "kind": "read",
+   "messages": [
+    {
+     "direction": "read",
+     "flags": [
+      "I2C_M_RD"
+     ],
+     "length": 4
+    }
+   ],
+   "nack_policy": "abort",
+   "name": "ler-direto",
+   "pec": false,
+   "repeated_start": false,
+   "retries": 0,
+   "speed_hz": 400000,
+   "stop_after": true,
+   "stop_between": false,
+   "timeout_ms": 100
+  }
+ ]
+}

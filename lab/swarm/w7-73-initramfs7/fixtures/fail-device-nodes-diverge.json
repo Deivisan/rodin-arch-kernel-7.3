@@ -1,0 +1,304 @@
+{
+  "authorizes": false,
+  "cmdline_embutido": false,
+  "cmdline_sha256": null,
+  "device": "rodin",
+  "entradas": [
+    {
+      "alvo": "usr/bin",
+      "gid": 0,
+      "modo": "0755",
+      "path": "bin",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "symlink",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "dev",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0600",
+      "path": "dev/console",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "device",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0660",
+      "path": "dev/null",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "device",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "etc",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0644",
+      "path": "etc/mkinitcpio.conf",
+      "sha256": "9c53d993ce45ae162bcb85011179b9d7907708ec6bc1cb9d0a07d844656f93cc",
+      "tamanho": 512,
+      "tipo": "arquivo",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "init",
+      "sha256": "60e979cd5ac68a0cce0ba5769c87137bfb6065fc9c58bce7c8f839c5768a9a9d",
+      "tamanho": 4096,
+      "tipo": "arquivo",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/bin",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/bin/busybox",
+      "sha256": "323bd17801503aabe9de9281c3f07d1650f1a20521c8bd5b3884d8b67e8e3252",
+      "tamanho": 1048576,
+      "tipo": "arquivo",
+      "uid": 0
+    },
+    {
+      "alvo": "usr/bin/busybox",
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/bin/sh",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "hardlink",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/lib",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/lib/firmware",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/lib/firmware/mediatek",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/lib/firmware/mediatek/mt6899",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0644",
+      "path": "usr/lib/firmware/mediatek/mt6899/scp.img",
+      "sha256": "854d67808c20549709ad918738e6d59120c76e024d41da8d485e5382153a8251",
+      "tamanho": 262144,
+      "tipo": "arquivo",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/lib/modules",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/lib/modules/7.3.0-rodin",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/lib/modules/7.3.0-rodin/kernel",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/lib/modules/7.3.0-rodin/kernel/drivers",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0755",
+      "path": "usr/lib/modules/7.3.0-rodin/kernel/drivers/ufs",
+      "sha256": null,
+      "tamanho": 0,
+      "tipo": "diretorio",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0644",
+      "path": "usr/lib/modules/7.3.0-rodin/kernel/drivers/ufs/ufs-mediatek.ko",
+      "sha256": "efe0fe3ac8cbd2312f851c2699a6a58c8d604ca704a929d177c6ce535b291834",
+      "tamanho": 131072,
+      "tipo": "arquivo",
+      "uid": 0
+    },
+    {
+      "alvo": null,
+      "gid": 0,
+      "modo": "0644",
+      "path": "usr/lib/modules/7.3.0-rodin/modules.dep",
+      "sha256": "2b9f74509d3c9bc284f27095a3e17d016fb4415e4375d9b484a11e5c8a26f8f2",
+      "tamanho": 2048,
+      "tipo": "arquivo",
+      "uid": 0
+    }
+  ],
+  "estado": "declarado",
+  "executes_hardware": false,
+  "firmware": [
+    {
+      "nome": "usr/lib/firmware/mediatek/mt6899/scp.img",
+      "sha256": "854d67808c20549709ad918738e6d59120c76e024d41da8d485e5382153a8251"
+    }
+  ],
+  "gates": [
+    {
+      "estado": "pass-offline",
+      "id": "G0-inventario-conteudo"
+    },
+    {
+      "estado": "pass-offline",
+      "id": "G1-entradas-links-devices"
+    },
+    {
+      "estado": "pass-offline",
+      "id": "G2-reprodutibilidade"
+    },
+    {
+      "estado": "pass-offline",
+      "id": "G3-superficie-orcamento"
+    },
+    {
+      "estado": "blocked",
+      "id": "G4-flash-autorizacao"
+    }
+  ],
+  "hw_percent": 0,
+  "imagem_sha256": "bda41a245b9b1aa550b0f0590c025f430bb7dbb4080b6f0dfa541516538685ea",
+  "kernel": "7.3",
+  "modulos": {
+    "assinados": true,
+    "quantidade": 1,
+    "vermagic_confere": true,
+    "versao_kernel": "7.3.0-rodin"
+  },
+  "nao_flashable": true,
+  "operacao": "auditar-conteudo",
+  "orcamento": {
+    "fallback_presente": true,
+    "fallback_sha256": "78ffabf628755aa46497700bd8dac67e8a9fa836867a44acd0772116286e9d87",
+    "tamanho_comprimido": 8388608,
+    "teto_bytes": 67108864
+  },
+  "reprodutibilidade": {
+    "compressao_deterministica": true,
+    "mtime_normalizado": true,
+    "nivel_compressao": 19,
+    "ordenacao": "lexicografica",
+    "source_date_epoch": 0,
+    "uid_gid_normalizados": true
+  },
+  "schema": "w7-73-initramfs7/manifesto-v1",
+  "soc": "MT6899",
+  "superficie": {
+    "chaves_privadas": false,
+    "device_nodes": 9,
+    "segredos_embutidos": false,
+    "servidor_rede": false,
+    "setuid": 0,
+    "shell_debug": false,
+    "world_writable": 0
+  }
+}

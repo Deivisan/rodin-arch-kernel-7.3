@@ -1,0 +1,1562 @@
+{
+ "lane": "w7-73-suspend7",
+ "kernel": "7.3",
+ "device": "rodin/MT6899",
+ "flashable": false,
+ "authorizes": false,
+ "executar": false,
+ "hw": 0,
+ "acoes_agora": [],
+ "proibidos": [
+  "devmem",
+  "dl0-playback",
+  "fastboot",
+  "flash",
+  "i2cset",
+  "inhibitor-create-real",
+  "logind-config-write",
+  "modprobe",
+  "reboot",
+  "slot-switch",
+  "suspend-execute",
+  "systemctl-suspend",
+  "ufs-write",
+  "wakelock-write",
+  "write-sys-power-state",
+  "write-wakealarm",
+  "write-wakeup-count"
+ ],
+ "medicoes": {
+  "consumo_s2idle_mw": null,
+  "latencia_resume_ms": null,
+  "dreno_bateria_pct_h": null,
+  "taxa_oscilacao_histerese_pct": null
+ },
+ "limiares": {
+  "critica_pct": 5,
+  "baixa_pct": 15,
+  "histerese_pct": 3,
+  "aplicado": false,
+  "medido": false
+ },
+ "celulas": [
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "nenhum",
+   "estado": "s2idle-desenho",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com nenhum pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "nenhum",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-sem-deep",
+   "faltam": [
+    "spm-dram-self-refresh",
+    "fonte-wake-provada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com nenhum pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "nenhum",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-disk-sem-resume",
+   "faltam": [
+    "resume-device",
+    "imagem-hibernacao",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com nenhum pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "block-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com block-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "block-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com block-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "block-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com block-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "delay-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com delay-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "delay-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com delay-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "delay-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com delay-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "wakelock-kernel",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com wakelock-kernel pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "wakelock-kernel",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com wakelock-kernel pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tampa-fechada",
+   "inibidor": "wakelock-kernel",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tampa-fechada com wakelock-kernel pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "nenhum",
+   "estado": "s2idle-desenho",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com nenhum pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "nenhum",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-sem-deep",
+   "faltam": [
+    "spm-dram-self-refresh",
+    "fonte-wake-provada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com nenhum pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "nenhum",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-disk-sem-resume",
+   "faltam": [
+    "resume-device",
+    "imagem-hibernacao",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com nenhum pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "block-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com block-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "block-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com block-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "block-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com block-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "delay-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com delay-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "delay-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com delay-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "delay-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com delay-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "wakelock-kernel",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com wakelock-kernel pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "wakelock-kernel",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com wakelock-kernel pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "tecla-power",
+   "inibidor": "wakelock-kernel",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho tecla-power com wakelock-kernel pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "nenhum",
+   "estado": "s2idle-desenho",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com nenhum pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "nenhum",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-sem-deep",
+   "faltam": [
+    "spm-dram-self-refresh",
+    "fonte-wake-provada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com nenhum pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "nenhum",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-disk-sem-resume",
+   "faltam": [
+    "resume-device",
+    "imagem-hibernacao",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com nenhum pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "block-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com block-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "block-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com block-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "block-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com block-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "delay-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com delay-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "delay-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com delay-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "delay-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com delay-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "wakelock-kernel",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com wakelock-kernel pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "wakelock-kernel",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com wakelock-kernel pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "idle-timeout",
+   "inibidor": "wakelock-kernel",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho idle-timeout com wakelock-kernel pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "nenhum",
+   "estado": "s2idle-desenho",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com nenhum pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "nenhum",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-sem-deep",
+   "faltam": [
+    "spm-dram-self-refresh",
+    "fonte-wake-provada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com nenhum pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "nenhum",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-disk-sem-resume",
+   "faltam": [
+    "resume-device",
+    "imagem-hibernacao",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com nenhum pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "block-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com block-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "block-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com block-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "block-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com block-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "delay-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com delay-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "delay-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com delay-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "delay-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com delay-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "wakelock-kernel",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com wakelock-kernel pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "wakelock-kernel",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com wakelock-kernel pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-baixa",
+   "inibidor": "wakelock-kernel",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-baixa com wakelock-kernel pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "nenhum",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-critica-exige-desligar-desenho",
+   "faltam": [
+    "politica-critica-desenho",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com nenhum pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "nenhum",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-critica-exige-desligar-desenho",
+   "faltam": [
+    "politica-critica-desenho",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com nenhum pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "nenhum",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-critica-exige-desligar-desenho",
+   "faltam": [
+    "politica-critica-desenho",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com nenhum pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "block-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com block-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "block-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com block-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "block-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com block-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "delay-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com delay-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "delay-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com delay-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "delay-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com delay-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "wakelock-kernel",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com wakelock-kernel pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "wakelock-kernel",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com wakelock-kernel pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "bateria-critica",
+   "inibidor": "wakelock-kernel",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho bateria-critica com wakelock-kernel pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "nenhum",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-termica-nao-suspende",
+   "faltam": [
+    "politica-termica-desenho",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com nenhum pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "nenhum",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-termica-nao-suspende",
+   "faltam": [
+    "politica-termica-desenho",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com nenhum pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "nenhum",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-termica-nao-suspende",
+   "faltam": [
+    "politica-termica-desenho",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com nenhum pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "block-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com block-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "block-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com block-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "block-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com block-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "delay-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com delay-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "delay-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com delay-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "delay-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com delay-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "wakelock-kernel",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com wakelock-kernel pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "wakelock-kernel",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com wakelock-kernel pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "termica-alta",
+   "inibidor": "wakelock-kernel",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho termica-alta com wakelock-kernel pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "nenhum",
+   "estado": "s2idle-desenho",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com nenhum pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "nenhum",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-sem-deep",
+   "faltam": [
+    "spm-dram-self-refresh",
+    "fonte-wake-provada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com nenhum pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "nenhum",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-disk-sem-resume",
+   "faltam": [
+    "resume-device",
+    "imagem-hibernacao",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com nenhum pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "block-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com block-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "block-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com block-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "block-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com block-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "delay-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com delay-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "delay-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com delay-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "delay-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com delay-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "wakelock-kernel",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com wakelock-kernel pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "wakelock-kernel",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com wakelock-kernel pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "carregador-removido",
+   "inibidor": "wakelock-kernel",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho carregador-removido com wakelock-kernel pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "nenhum",
+   "estado": "s2idle-desenho",
+   "veredito": "desenho-s2idle-sem-autorizacao",
+   "faltam": [
+    "inventario-ro-rodin",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com nenhum pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "nenhum",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-sem-deep",
+   "faltam": [
+    "spm-dram-self-refresh",
+    "fonte-wake-provada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com nenhum pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "nenhum",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-disk-sem-resume",
+   "faltam": [
+    "resume-device",
+    "imagem-hibernacao",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com nenhum pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "block-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com block-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "block-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com block-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "block-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com block-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "delay-logind",
+   "estado": "s2idle-desenho",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com delay-logind pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "delay-logind",
+   "estado": "deep-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com delay-logind pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "delay-logind",
+   "estado": "disk-hipotetico",
+   "veredito": "adiado-inibidor-delay",
+   "faltam": [
+    "janela-delay-expirada",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com delay-logind pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "wakelock-kernel",
+   "estado": "s2idle-desenho",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com wakelock-kernel pedindo s2idle-desenho",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "wakelock-kernel",
+   "estado": "deep-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com wakelock-kernel pedindo deep-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  },
+  {
+   "gatilho": "chamada-modem",
+   "inibidor": "wakelock-kernel",
+   "estado": "disk-hipotetico",
+   "veredito": "bloqueado-inibidor-block",
+   "faltam": [
+    "inibidor-liberado",
+    "ok-explicito"
+   ],
+   "criterio": "politica desenho chamada-modem com wakelock-kernel pedindo disk-hipotetico",
+   "gate": "revisao-offline-politica",
+   "evidencia": "matriz sintetica rotulada, sem leitura no aparelho",
+   "lacuna": "sem inventario somente-leitura do rodin nesta lane",
+   "acoes_permitidas": []
+  }
+ ],
+ "parser_exemplos": {
+  "logind": [
+   {
+    "texto": "",
+    "esperado": {
+     "HandleLidSwitch": null,
+     "HandlePowerKey": null,
+     "IdleAction": null,
+     "SuspendMode": null
+    }
+   },
+   {
+    "texto": "HandleLidSwitch=lock\nHandlePowerKey=ignore\n",
+    "esperado": {
+     "HandleLidSwitch": "lock",
+     "HandlePowerKey": "ignore",
+     "IdleAction": null,
+     "SuspendMode": null
+    }
+   }
+  ],
+  "inibidores": [
+   {
+    "texto": "",
+    "esperado": []
+   },
+   {
+    "texto": "download:rede:delay\nchamada:modem:block\n",
+    "esperado": [
+     {
+      "quem": "download",
+      "oque": "rede",
+      "modo": "delay"
+     },
+     {
+      "quem": "chamada",
+      "oque": "modem",
+      "modo": "block"
+     }
+    ]
+   }
+  ],
+  "bateria": [
+   {
+    "anterior": null,
+    "pct": 4,
+    "esperado": "critica"
+   },
+   {
+    "anterior": null,
+    "pct": 15,
+    "esperado": "baixa"
+   },
+   {
+    "anterior": "baixa",
+    "pct": 17,
+    "esperado": "baixa"
+   },
+   {
+    "anterior": "baixa",
+    "pct": 19,
+    "esperado": "normal"
+   }
+  ]
+ },
+ "notas": "desenho de politica userspace offline; teto e pedir revisao"
+}

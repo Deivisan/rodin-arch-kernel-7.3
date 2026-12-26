@@ -1,0 +1,95 @@
+{
+ "lane": "w7-73-nfc7",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "device": {
+  "node": "/dev/nfc0",
+  "driver": "nxp_i2c",
+  "bus": "i2c",
+  "ese_present": false,
+  "nfcee": [
+   "host"
+  ],
+  "permissions": "0660",
+  "owner": "nfc",
+  "group": "nfc",
+  "open": {
+   "exclusive": true,
+   "max_openers": 1,
+   "blocking": true,
+   "nonblocking": true
+  },
+  "framing": {
+   "header_bytes": 3,
+   "length_field_offset": 2,
+   "length_includes_header": false,
+   "max_payload_bytes": 255,
+   "max_packet_bytes": 258,
+   "read_whole_packet": true,
+   "write_atomic": true,
+   "mt_values": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "gid_max": 15,
+   "oid_max": 63
+  },
+  "poll_events": [
+   "in",
+   "err",
+   "hup"
+  ],
+  "ioctls": [
+   {
+    "name": "nfc7_reset",
+    "direction": "none",
+    "arg_bytes": 0
+   },
+   {
+    "name": "nfc7_set_power",
+    "direction": "in",
+    "arg_bytes": 4
+   },
+   {
+    "name": "nfc7_get_info",
+    "direction": "out",
+    "arg_bytes": 16
+   }
+  ],
+  "errors": [
+   {
+    "condition": "second-open",
+    "errno": -16
+   },
+   {
+    "condition": "oversize-write",
+    "errno": -90
+   },
+   {
+    "condition": "bad-header",
+    "errno": -22
+   },
+   {
+    "condition": "i2c-nack",
+    "errno": -5
+   },
+   {
+    "condition": "io-timeout",
+    "errno": -110
+   },
+   {
+    "condition": "suspended-io",
+    "errno": -11
+   }
+  ],
+  "power": {
+   "suspend_blocks_io": true,
+   "wake_on_irq": true,
+   "resume_requires_reopen": false
+  }
+ }
+}

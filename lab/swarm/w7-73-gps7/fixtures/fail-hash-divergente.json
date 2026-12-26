@@ -1,0 +1,34 @@
+{
+  "name": "fail-hash-divergente",
+  "expect": "fail",
+  "manifest": {
+    "schema": "w7-73-gps7/v1",
+    "kernel": "7.3",
+    "device": "rodin",
+    "soc": "mt6899",
+    "flashable": false,
+    "authorizes_flash": false,
+    "authorizes_write": false,
+    "authorizes_rf": false,
+    "authorizes_location": false,
+    "authorizes_network": false,
+    "authorizes_debug": false,
+    "authorizes_log_access": false,
+    "authorizes_coexistence_change": false,
+    "authorizes_service_control": false,
+    "synthetic": true,
+    "operations": [
+      {
+        "op": "hash_readonly",
+        "target": "nvram",
+        "mode": "ro",
+        "hash_algo": "sha256",
+        "read_count": 2,
+        "hashes": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ]
+      }
+    ]
+  }
+}

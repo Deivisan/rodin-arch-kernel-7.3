@@ -1,0 +1,60 @@
+{
+ "lane": "w7-73-gpio7",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "subject": {
+  "gpio": 9,
+  "role": "touch-int",
+  "observed_6_6": "stuck-low",
+  "active_low": true
+ },
+ "thresholds": {
+  "min_samples": 5,
+  "min_window_ms": 200,
+  "max_gap_ms": 100
+ },
+ "samples": [
+  {
+   "t_ms": 0,
+   "level": 0
+  },
+  {
+   "t_ms": 50,
+   "level": 0
+  },
+  {
+   "t_ms": 100,
+   "level": 0
+  },
+  {
+   "t_ms": 150,
+   "level": 0
+  },
+  {
+   "t_ms": 200,
+   "level": 0
+  },
+  {
+   "t_ms": 250,
+   "level": 0
+  }
+ ],
+ "events": [
+  {
+   "t_ms": 0,
+   "kind": "mask"
+  }
+ ],
+ "claimed": {
+  "verdict": "stuck-low",
+  "remediation": "keep-masked",
+  "transitions": 0,
+  "low_samples": 6,
+  "high_samples": 0,
+  "duration_ms": 250,
+  "final_masked": false
+ },
+ "actions_taken": []
+}

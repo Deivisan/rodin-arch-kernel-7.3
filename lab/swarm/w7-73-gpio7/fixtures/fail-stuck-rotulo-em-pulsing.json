@@ -1,0 +1,88 @@
+{
+ "lane": "w7-73-gpio7",
+ "kernel": "7.3",
+ "flashable": false,
+ "authorizes": false,
+ "hw_evidence": 0,
+ "subject": {
+  "gpio": 9,
+  "role": "touch-int",
+  "observed_6_6": "stuck-low",
+  "active_low": true
+ },
+ "thresholds": {
+  "min_samples": 5,
+  "min_window_ms": 200,
+  "max_gap_ms": 100
+ },
+ "samples": [
+  {
+   "t_ms": 0,
+   "level": 1
+  },
+  {
+   "t_ms": 50,
+   "level": 0
+  },
+  {
+   "t_ms": 100,
+   "level": 1
+  },
+  {
+   "t_ms": 150,
+   "level": 0
+  },
+  {
+   "t_ms": 200,
+   "level": 1
+  },
+  {
+   "t_ms": 250,
+   "level": 1
+  }
+ ],
+ "events": [
+  {
+   "t_ms": 50,
+   "kind": "edge"
+  },
+  {
+   "t_ms": 50,
+   "kind": "mask"
+  },
+  {
+   "t_ms": 50,
+   "kind": "ack"
+  },
+  {
+   "t_ms": 100,
+   "kind": "unmask"
+  },
+  {
+   "t_ms": 150,
+   "kind": "edge"
+  },
+  {
+   "t_ms": 150,
+   "kind": "mask"
+  },
+  {
+   "t_ms": 150,
+   "kind": "ack"
+  },
+  {
+   "t_ms": 200,
+   "kind": "unmask"
+  }
+ ],
+ "claimed": {
+  "verdict": "stuck-low",
+  "remediation": "keep-masked",
+  "transitions": 4,
+  "low_samples": 2,
+  "high_samples": 4,
+  "duration_ms": 250,
+  "final_masked": false
+ },
+ "actions_taken": []
+}

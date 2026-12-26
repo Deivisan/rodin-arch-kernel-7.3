@@ -1,0 +1,119 @@
+{
+  "lane": "w7-73-mailbox7",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "hw_evidence": 0,
+  "channels": [
+    {
+      "name": "gpueb-chan",
+      "kind": "gpueb",
+      "bound": true,
+      "trace": [
+        {
+          "t_ms": 0,
+          "event": "probe",
+          "epoch": 0,
+          "seq": null
+        },
+        {
+          "t_ms": 5,
+          "event": "ready",
+          "epoch": 0,
+          "seq": null
+        },
+        {
+          "t_ms": 10,
+          "event": "suspend",
+          "epoch": 0,
+          "seq": null
+        },
+        {
+          "t_ms": 100,
+          "event": "resume",
+          "epoch": 0,
+          "seq": null
+        },
+        {
+          "t_ms": 110,
+          "event": "ready",
+          "epoch": 0,
+          "seq": null
+        },
+        {
+          "t_ms": 120,
+          "event": "send",
+          "epoch": 0,
+          "seq": 1
+        },
+        {
+          "t_ms": 130,
+          "event": "ack",
+          "epoch": 0,
+          "seq": 1
+        }
+      ]
+    },
+    {
+      "name": "gce-chan",
+      "kind": "gce",
+      "bound": true,
+      "trace": [
+        {
+          "t_ms": 0,
+          "event": "probe",
+          "epoch": 0,
+          "seq": null
+        },
+        {
+          "t_ms": 5,
+          "event": "ready",
+          "epoch": 0,
+          "seq": null
+        },
+        {
+          "t_ms": 10,
+          "event": "send",
+          "epoch": 0,
+          "seq": 7
+        },
+        {
+          "t_ms": 20,
+          "event": "restart",
+          "epoch": 1,
+          "seq": null
+        },
+        {
+          "t_ms": 30,
+          "event": "ready",
+          "epoch": 1,
+          "seq": null
+        },
+        {
+          "t_ms": 40,
+          "event": "send",
+          "epoch": 1,
+          "seq": 1
+        },
+        {
+          "t_ms": 50,
+          "event": "ack",
+          "epoch": 1,
+          "seq": 1
+        }
+      ]
+    },
+    {
+      "name": "modem-ccif-chan",
+      "kind": "modem-ccif",
+      "bound": false,
+      "trace": []
+    },
+    {
+      "name": "adsp-chan",
+      "kind": "adsp-ipic",
+      "bound": false,
+      "trace": []
+    }
+  ]
+}
