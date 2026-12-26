@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+# Fail closed: MT6899 SCP + sensorhub on rodin, Linux 7.3.
+#
+# NAO-FLASHABLE, HW=0.  scp@1c400000 (mediatek,mt6899-scp) and the
+# reg-less sensorhub node (mediatek,mt6899-sensorhub) in
+# mt6899-scp-sensorhub.dtsi must stay status = "disabled", with no
+# provider wiring, until the whole tinysys contract is ported and
+# measured: firmware load address/format, IPI ids + shared buffer,
+# mbox0-4 layout, watchdog/reset, clocks, scpsys power domain,
+# reserved-memory carveouts (sram 0x240000 / dram 0x200000) and the
+# hf_manager sensor path behind the SCP.  None of that exists in
+# 7.3: the driver data probe validates shape and refuses -ENODEV,
+# host_to_scp_reg/ipi_buf_offset are 0 (unproven), and there is no
+# AP-side sensor node.  A one-line flip, provider prop, config
+# enable or hardware call must not half-probe the coprocessor.
+#
+# The old check-scp-mt6899.sh never looked at DTS/configs beyond
+# one fragment, stripped /*... to end-of-line (so /*x*/ writel
+# passed), and banned only a fixed call list in the .c.  This
+# checker is the gate; the .sh DTB check stays as a second layer.
+#
+# Usage: check-rodin-scp-sensorhub.py [tree-root]
+# Exit 0 = PASS (fail-closed state intact), 1 = FAIL with reasons.
+import pathlib
+import re
+import sys
+
+DTSI = "arch/arm64/boot/dts/mediatek/mt6899-scp-sensorhub.dtsi"
+RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+C = "drivers/remoteproc/mtk_scp_mt6899.c"
+H = "drivers/remoteproc/mtk_scp_mt6899.h"
+KCONFIG = "drivers/remoteproc/Kconfig.mt6899-scp"
+MAKEFILE = "drivers/remoteproc/Makefile.mt6899-scp"
+CFG_DIR = "arch/arm64/configs"
+FRAG = f"{CFG_DIR}/rodin-73-scp-sensorhub.config"
+FRAG_DRV = f"{CFG_DIR}/rodin-73-scp-driver.config"
+
+# Vendor-measured (stage16 0038/0039/0097): reg triples, IRQs.
+REGS = [(0x1C400000, 0x340000), (0x1CB24000, 0x1000),
+        (0x1CB21000, 0x1000)]
+REG_NAMES = ["sram", "cfg", "clk"]
+IRQS = list(range(835, 842))
+IRQ_NAMES = ["ipc0", "ipc1", "mbox0", "mbox1", "mbox2", "mbox3",
+             "mbox4"]
+DEFINES = {
+    "MT6899_SCP_SRAM_BASE": 0x1C400000, "MT6899_SCP_SRAM_SIZE":
+    0x340000, "MT6899_SCP_CFG_BASE": 0x1CB24000,
+    "MT6899_SCP_CLK_BASE": 0x1CB21000, "MT6899_SCP_REG_SIZE":
+    0x1000, "MT6899_SCP_IRQ_FIRST": 835, "MT6899_SCP_IRQ_LAST": 841,
+    "MT6899_SCP_NUM_IRQS": 7, "MT6899_SCP_NUM_MBOX": 5,
+    "MT6899_SCP_CORE_NUMS": 1, "MT6899_SCP_TWOHART": 1,
+    "MT6899_SCP_FW_SRAM_SIZE": 0x240000,
+    "MT6899_SCP_FW_DRAM_SIZE": 0x200000,
+}
+# Provider wiring on either node = flip before the tinysys port.
+PROVIDERS = ["clocks", "clock-names", "power-domains", "resets",
+             "reset-names", "memory-region", "firmware-name",
+             "mboxes", "mbox-names", "dmas", "dma-names", "iommus",
+             "interconnects", "pinctrl-0", "pinctrl-names",
+             "wakeup-source", "mediatek,scp-clk", "regulator",
+             "vcore-supply", "sram-supply"]
+# Symbols that may never be =y/=m anywhere (driver-data =m is the
+# single exception, pinned in FRAG_DRV only).
+FLIP_SYMBOLS = ["MTK_SCP", "REMOTEPROC", "REMOTEPROC_CDEV",
+                "MAILBOX", "MTK_TINYSYS_IPI", "MTK_SCP_IPI",
+                "HF_MANAGER", "MTK_SENSORHUB", "SENSORHUB"]
+PINNED_OFF = [("REMOTEPROC", FRAG), ("REMOTEPROC_CDEV", FRAG),
+              ("MAILBOX", FRAG), ("IIO", FRAG), ("MTK_SCP", FRAG_DRV)]
+BANNED = re.compile(
+    r"\b(?:__raw_\w+|writel\w*|readl\w*|writeq\w*|readq\w*|"
+    r"ioremap\w*|devm_ioremap\w*|of_iomap|request_firmware\w*|"
+    r"firmware_request\w*|clk_\w+|reset_control\w*|pm_runtime\w*|"
+    r"regulator_\w+|mbox_\w+|rproc_\w+|scp_ipi\w*|ipi_\w+|"
+    r"of_platform_populate|platform_get_resource\w*|"
+    r"devm_platform_ioremap\w*|dma_\w+|request_irq\w*|"
+    r"devm_request_irq\w*|wakeup_source_\w+)\s*\(")
+
+
+def strip_comments(text):
+    """Remove /* */ and // comments, preserving string literals."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def blocks(text, header_re):
+    """Bodies of every block whose header matches header_re."""
+    res = []
+    for m in re.finditer(header_re, text):
+        j = text.find("{", m.start())
+        depth = 0
+        for k in range(j, len(text)):
+            if text[k] == "{":
+                depth += 1
+            elif text[k] == "}":
+                depth -= 1
+                if depth == 0:
+                    res.append(text[j + 1:k])
+                    break
+    return res
+
+
+def top_props(body):
+    """Property names at depth 0 of a node body (children excluded)."""
+    props, depth, cur = [], 0, ""
+    for ch in body:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif depth == 0:
+            cur += ch
+            if ch == ";":
+                m = re.match(r"\s*([\w,.-]+)\s*(?:=|;)", cur)
+                if m:
+                    props.append(m.group(1))
+                cur = ""
+    return props
+
+
+def check_node(body, label, errors):
+    sts = re.findall(r'\bstatus\s*=\s*"([^"]*)"', body)
+    if sts != ["disabled"]:
+        errors.append(f"{label}: status {sts}, want exactly "
+                      f'["disabled"]')
+    if "/delete-" in body:
+        errors.append(f"{label}: /delete-* is a flip")
+    for p in top_props(body):
+        if p in PROVIDERS or p.startswith("pinctrl-"):
+            errors.append(f"{label}: provider prop {p} before "
+                          "tinysys port")
+
+
+def main():
+    root = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else \
+        pathlib.Path(__file__).resolve().parents[1]
+    errors = []
+
+    def read(rel):
+        p = root / rel
+        if not p.is_file():
+            errors.append(f"missing file: {rel}")
+            return ""
+        return p.read_text()
+
+    dtsi = strip_comments(read(DTSI))
+    rodin = strip_comments(read(RODIN))
+    c = strip_comments(read(C))
+    h = strip_comments(read(H))
+    kconfig = read(KCONFIG)
+    makefile = read(MAKEFILE)
+
+    # --- DTS nodes: exactly one scp + one sensorhub, disabled ---
+    scp = blocks(dtsi, r"\bscp\s*:\s*scp@1c400000\s*\{")
+    hub = blocks(dtsi, r"\bsensorhub\s*:\s*sensorhub\s*\{")
+    if len(scp) != 1:
+        errors.append(f"dtsi: {len(scp)} scp nodes, want 1")
+    if len(hub) != 1:
+        errors.append(f"dtsi: {len(hub)} sensorhub nodes, want 1")
+    if scp:
+        b = scp[0]
+        check_node(b, "scp", errors)
+        if '"mediatek,mt6899-scp"' not in b:
+            errors.append("scp: compatible drift")
+        regs = [(int(a, 0), int(s, 0)) for a, s in re.findall(
+            r"<0x0\s+(0x[0-9a-fA-F]+)\s+0x0\s+(0x[0-9a-fA-F]+)>", b)]
+        if regs != REGS:
+            errors.append(f"scp: reg {regs}, want {REGS}")
+        names = re.findall(r'reg-names\s*=\s*([^;]+);', b)
+        if not names or re.findall(r'"([^"]+)"', names[0]) != REG_NAMES:
+            errors.append("scp: reg-names drift")
+        irqs = [int(x) for x in re.findall(
+            r"GIC_SPI\s+(\d+)\s+IRQ_TYPE_LEVEL_HIGH", b)]
+        if irqs != IRQS:
+            errors.append(f"scp: interrupts {irqs}, want {IRQS}")
+        inames = re.findall(r'interrupt-names\s*=\s*([^;]+);', b)
+        if not inames or re.findall(r'"([^"]+)"', inames[0]) != IRQ_NAMES:
+            errors.append("scp: interrupt-names drift")
+        for prop, want in [("mediatek,core-nums", 1),
+                           ("mediatek,twohart", 1),
+                           ("mediatek,mbox-count", 5)]:
+            m = re.search(rf"{re.escape(prop)}\s*=\s*<\s*(\d+)\s*>", b)
+            if not m or int(m.group(1)) != want:
+                errors.append(f"scp: {prop} drift, want <{want}>")
+        if "{" in b:
+            errors.append("scp: unexpected child node")
+    if hub:
+        b = hub[0]
+        check_node(b, "sensorhub", errors)
+        if '"mediatek,mt6899-sensorhub"' not in b:
+            errors.append("sensorhub: compatible drift")
+        # Reg-less on purpose: no AP reg is proven for hf_manager.
+        for p in top_props(b):
+            if p not in ("compatible", "status"):
+                errors.append(f"sensorhub: unexpected prop {p} "
+                              "(reg-less reserved node)")
+        if "{" in b:
+            errors.append("sensorhub: unexpected child node")
+
+    # --- rodin.dts: include once; any override pins disabled only
+    if rodin.count('#include "mt6899-scp-sensorhub.dtsi"') != 1:
+        errors.append("rodin: scp-sensorhub include count != 1")
+    for label in ("scp", "sensorhub"):
+        for b in blocks(rodin, rf"&{label}\s*\{{"):
+            check_node(b, f"rodin &{label}", errors)
+            extra = [p for p in top_props(b) if p != "status"]
+            if extra or "{" in b:
+                errors.append(f"rodin &{label}: override may only "
+                              f"pin status, got {extra}")
+        if re.search(rf"\b{label}\s*:\s*{label}[@\s{{]", rodin):
+            errors.append(f"rodin: duplicate {label} node definition")
+    if "/delete-node/" in rodin and re.search(
+            r"/delete-node/\s*&?(scp|sensorhub)", rodin):
+        errors.append("rodin: /delete-node of scp/sensorhub")
+
+    # --- driver data: defines, unproven fields 0, refuse probe --
+    for name, want in DEFINES.items():
+        m = re.search(rf"#define {name}\s+(0x[0-9a-fA-F]+|\d+)U", h)
+        if not m or int(m.group(1), 0) != want:
+            errors.append(f"h: {name} drift, want {want:#x}")
+    if DEFINES["MT6899_SCP_FW_SRAM_SIZE"] > \
+            DEFINES["MT6899_SCP_SRAM_SIZE"]:
+        errors.append("h: fw sram exceeds sram window")
+    for field in ("host_to_scp_reg", "ipi_buf_offset"):
+        vals = re.findall(rf"\.{field}\s*=\s*([^,]+),", c)
+        if vals != ["0"]:
+            errors.append(f"c: {field} {vals}, want exactly [0] "
+                          "(unproven, must stay unset)")
+    if '"mediatek,mt6899-scp"' not in c:
+        errors.append("c: compatible drift")
+    if re.search(r'\.compatible\s*=\s*"mediatek,mt6899-sensorhub"',
+                 c):
+        errors.append("c: sensorhub must not bind before hf port")
+    probe = blocks(c, r"mt6899_scp_probe\s*\([^)]*\)\s*\{")
+    if len(probe) != 1 or "return -ENODEV;" not in probe[0]:
+        errors.append("c: probe must refuse with -ENODEV")
+    if probe and re.search(r"return\s+0\s*;", probe[0]):
+        errors.append("c: probe returning 0 is a flip")
+    for rel, text in ((C, c), (H, h)):
+        for m in BANNED.finditer(text):
+            errors.append(f"{rel}: banned call {m.group(0)} "
+                          "in fail-closed driver data")
+
+    # --- Kconfig/Makefile fragments ---
+    if not re.search(r"^config MTK_SCP_MT6899$", kconfig, re.M):
+        errors.append("kconfig: MTK_SCP_MT6899 missing")
+    if not re.search(r"^\s*tristate\b", kconfig, re.M):
+        errors.append("kconfig: must stay tristate")
+    if re.search(r"^\s*default\s+[ym]\b", kconfig, re.M):
+        errors.append("kconfig: default y/m is a flip")
+    if re.search(r"^\s*select\s+(REMOTEPROC|MAILBOX)\b",
+                 kconfig, re.M):
+        errors.append("kconfig: select REMOTEPROC/MAILBOX is a flip")
+    objs = [ln.strip() for ln in makefile.splitlines()
+            if ln.strip().startswith("obj-")]
+    if objs != ["obj-$(CONFIG_MTK_SCP_MT6899) += mtk_scp_mt6899.o"]:
+        errors.append(f"makefile: obj lines {objs}, want only "
+                      "obj-$(CONFIG_MTK_SCP_MT6899)")
+
+    # --- configs: scan every fragment + defconfig ---
+    cfg_files = sorted((root / CFG_DIR).glob("*.config")) + \
+        [root / CFG_DIR / "rodin_defconfig"]
+    seen_drv_m = 0
+    for p in cfg_files:
+        if not p.is_file():
+            errors.append(f"missing config: {p.name}")
+            continue
+        for ln in p.read_text().splitlines():
+            m = re.match(r"CONFIG_([A-Z0-9_]+)=([ym])$", ln.strip())
+            if not m:
+                continue
+            sym, val = m.groups()
+            if sym in FLIP_SYMBOLS:
+                errors.append(f"{p.name}: CONFIG_{sym}={val} is a "
+                              "flip before tinysys port")
+            if sym == "MTK_SCP_MT6899":
+                if val == "y":
+                    errors.append(f"{p.name}: MTK_SCP_MT6899=y "
+                                  "never built-in before port")
+                elif p.name != pathlib.Path(FRAG_DRV).name:
+                    errors.append(f"{p.name}: MTK_SCP_MT6899=m "
+                                  "outside driver fragment")
+                else:
+                    seen_drv_m += 1
+    if seen_drv_m != 1:
+        errors.append(f"configs: MTK_SCP_MT6899=m pinned "
+                      f"{seen_drv_m}x in driver fragment, want 1")
+    for sym, rel in PINNED_OFF:
+        if f"# CONFIG_{sym} is not set" not in read(rel):
+            errors.append(f"{rel}: CONFIG_{sym} must pin off")
+
+    if errors:
+        for e in errors:
+            print(f"FAIL: {e}", file=sys.stderr)
+        return 1
+    print("check-rodin-scp-sensorhub: PASS (scp+sensorhub "
+          "disabled, no providers, probe refuses -ENODEV, "
+          "NAO-FLASHABLE HW=0)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

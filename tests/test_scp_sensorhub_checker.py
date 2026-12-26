@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Negative tests for scripts/check-rodin-scp-sensorhub.py.
+
+NAO-FLASHABLE, HW=0: mutations run on a throwaway copy of the
+files the checker reads; the real tree is never touched.  The
+8 bypasses that passed the old check-scp-mt6899.sh (DTS flip,
+rodin override flip, nonzero host_to_scp_reg, /*x*/ writel,
+mbox/rproc calls, config enable in another fragment, provider
+props, Kconfig default y) must all be rejected here.
+"""
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECKER = ROOT / "scripts/check-rodin-scp-sensorhub.py"
+DTSI = "arch/arm64/boot/dts/mediatek/mt6899-scp-sensorhub.dtsi"
+RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+C = "drivers/remoteproc/mtk_scp_mt6899.c"
+H = "drivers/remoteproc/mtk_scp_mt6899.h"
+KCONFIG = "drivers/remoteproc/Kconfig.mt6899-scp"
+MAKEFILE = "drivers/remoteproc/Makefile.mt6899-scp"
+FRAG = "arch/arm64/configs/rodin-73-scp-sensorhub.config"
+FRAG_DRV = "arch/arm64/configs/rodin-73-scp-driver.config"
+FILES = [DTSI, RODIN, C, H, KCONFIG, MAKEFILE]
+
+
+class ScpSensorhubChecker(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="scp-check-"))
+        for rel in FILES:
+            dst = self.tmp / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / rel, dst)
+        cfg = ROOT / "arch/arm64/configs"
+        for p in list(cfg.glob("*.config")) + [cfg / "rodin_defconfig"]:
+            dst = self.tmp / "arch/arm64/configs" / p.name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, dst)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def run_checker(self, root=None):
+        return subprocess.run(
+            [sys.executable, str(CHECKER), str(root or self.tmp)],
+            capture_output=True, text=True, timeout=30)
+
+    def mutate(self, rel, old, new, count=1):
+        p = self.tmp / rel
+        text = p.read_text()
+        self.assertIn(old, text, f"{rel}: mutation anchor missing")
+        p.write_text(text.replace(old, new, count))
+
+    def append(self, rel, text):
+        p = self.tmp / rel
+        p.write_text(p.read_text() + text)
+
+    def assert_rejected(self, needle):
+        r = self.run_checker()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn(needle, r.stdout + r.stderr)
+
+    def test_real_tree_passes(self):
+        r = self.run_checker(ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("PASS", r.stdout)
+
+    def test_pristine_copy_passes(self):
+        self.assertEqual(self.run_checker().returncode, 0)
+
+    # -- the 8 bypasses of the old shell checker -------------------
+    def test_flip_dtsi_rejected(self):
+        self.mutate(DTSI, 'status = "disabled"', 'status = "okay"', 2)
+        self.assert_rejected("status")
+
+    def test_flip_rodin_override_rejected(self):
+        self.append(RODIN, '\n&scp { status = "okay"; };\n'
+                           '&sensorhub { status = "okay"; };\n')
+        self.assert_rejected("rodin &scp")
+
+    def test_host_reg_nonzero_rejected(self):
+        self.mutate(C, ".host_to_scp_reg = 0",
+                    ".host_to_scp_reg = 0x1234")
+        self.assert_rejected("host_to_scp_reg")
+
+    def test_comment_then_writel_rejected(self):
+        self.append(C, "\nstatic void x(void){ /*x*/ writel(1,0); }\n")
+        self.assert_rejected("banned call")
+
+    def test_mbox_rproc_rejected(self):
+        self.append(C, "\nstatic int y(void){ return "
+                       "mbox_send_message(0,0)+rproc_boot(0); }\n")
+        self.assert_rejected("banned call")
+
+    def test_config_enable_other_fragment_rejected(self):
+        self.append(FRAG, "CONFIG_MTK_SCP=y\nCONFIG_REMOTEPROC=y\n"
+                          "CONFIG_MAILBOX=y\n")
+        self.assert_rejected("flip")
+
+    def test_provider_props_rejected(self):
+        self.mutate(DTSI, "mediatek,mbox-count = <5>;",
+                    "mediatek,mbox-count = <5>;\n"
+                    "\t\t\tclocks = <&topckgen 1>;\n"
+                    "\t\t\tpower-domains = <&scpsys 2>;\n"
+                    '\t\t\tfirmware-name = "scp.img";\n'
+                    "\t\t\tmemory-region = <&scp_dram>;")
+        self.assert_rejected("provider prop")
+
+    def test_kconfig_default_y_rejected(self):
+        self.append(KCONFIG, "\n\tdefault y\n")
+        self.assert_rejected("default y/m")
+
+    # -- more flip shapes -------------------------------------------
+    def test_delete_status_rejected(self):
+        self.append(RODIN, "\n&scp { /delete-property/ status; };\n")
+        self.assert_rejected("rodin &scp")
+
+    def test_duplicate_status_rejected(self):
+        self.mutate(DTSI, 'status = "disabled";',
+                    'status = "disabled";\n\t\t\tstatus = "okay";')
+        self.assert_rejected("status")
+
+    def test_sensorhub_reg_rejected(self):
+        self.mutate(DTSI, 'compatible = "mediatek,mt6899-sensorhub";',
+                    'compatible = "mediatek,mt6899-sensorhub";\n'
+                    "\t\treg = <0x0 0x1c500000 0x0 0x1000>;")
+        self.assert_rejected("sensorhub: unexpected prop reg")
+
+    def test_sensorhub_child_rejected(self):
+        self.mutate(DTSI, 'compatible = "mediatek,mt6899-sensorhub";',
+                    'compatible = "mediatek,mt6899-sensorhub";\n'
+                    '\t\taccel { status = "okay"; };')
+        self.assert_rejected("sensorhub")
+
+    def test_reg_drift_rejected(self):
+        self.mutate(DTSI, "0x1cb24000", "0x1cb25000")
+        self.assert_rejected("scp: reg")
+
+    def test_irq_drift_rejected(self):
+        self.mutate(DTSI, "GIC_SPI 841", "GIC_SPI 842")
+        self.assert_rejected("interrupts")
+
+    def test_mbox_count_drift_rejected(self):
+        self.mutate(DTSI, "mediatek,mbox-count = <5>;",
+                    "mediatek,mbox-count = <4>;")
+        self.assert_rejected("mbox-count")
+
+    def test_define_drift_rejected(self):
+        self.mutate(H, "#define MT6899_SCP_NUM_MBOX\t\t5U",
+                    "#define MT6899_SCP_NUM_MBOX\t\t4U")
+        self.assert_rejected("MT6899_SCP_NUM_MBOX")
+
+    def test_ipi_offset_nonzero_rejected(self):
+        self.mutate(C, ".ipi_buf_offset = 0", ".ipi_buf_offset = 0x40")
+        self.assert_rejected("ipi_buf_offset")
+
+    def test_probe_return_zero_rejected(self):
+        self.mutate(C, "\t/* Unreachable until host_to_scp_reg/"
+                       "ipi_buf_offset land. */\n\treturn -ENODEV;",
+                    "\treturn 0;")
+        self.assert_rejected("probe")
+
+    def test_banned_in_header_rejected(self):
+        self.append(H, "\nstatic inline void z(void){ "
+                       "__raw_writel(1,0); }\n")
+        self.assert_rejected("banned call")
+
+    def test_firmware_request_rejected(self):
+        self.append(C, "\nstatic int w(void){ return "
+                       "request_firmware_nowait(0,0,0,0,0,0,0); }\n")
+        self.assert_rejected("banned call")
+
+    def test_builtin_config_rejected(self):
+        self.mutate(FRAG_DRV, "CONFIG_MTK_SCP_MT6899=m",
+                    "CONFIG_MTK_SCP_MT6899=y")
+        self.assert_rejected("never built-in")
+
+    def test_unpinned_off_rejected(self):
+        self.mutate(FRAG, "# CONFIG_MAILBOX is not set\n", "")
+        self.assert_rejected("must pin off")
+
+    def test_makefile_obj_y_rejected(self):
+        self.mutate(MAKEFILE, "obj-$(CONFIG_MTK_SCP_MT6899)",
+                    "obj-y")
+        self.assert_rejected("makefile")
+
+    def test_include_removed_rejected(self):
+        self.mutate(RODIN, '#include "mt6899-scp-sensorhub.dtsi"\n',
+                    "")
+        self.assert_rejected("include count")
+
+    def test_provider_in_comment_passes(self):
+        # Commented-out wiring is not wiring: must not false-fail.
+        self.append(RODIN, "\n/* &scp { status = \"okay\"; "
+                           "clocks = <&x>; }; */\n")
+        self.assertEqual(self.run_checker().returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
