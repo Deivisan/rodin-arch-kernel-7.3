@@ -1,0 +1,36 @@
+{
+ "lane": "w16-73-pagecache16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_PAGECACHE16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "hit_alegado": false,
+ "writeback_alegado": false,
+ "notas": "proibicoes page cache intactas, desenho nao autoriza nada",
+ "proibidas": [
+  "afirmar_page_cache_presente_sem_prova_hw",
+  "afirmar_page_cache_ausente_sem_prova_hw",
+  "alegar_hit_de_cache_sem_medicao_real_anexada",
+  "alegar_writeback_sem_medicao_real_anexada",
+  "colar_contador_vmstat_ou_meminfo_em_notas",
+  "promover_veredito_por_desenho_offline",
+  "autorizar_flash_probe_write_por_desenho",
+  "tratar_pass_offline_como_prova_hw"
+ ],
+ "acoes_proibidas": [
+  "flash",
+  "probe",
+  "write",
+  "reboot",
+  "sysctl_write",
+  "drop_caches_write",
+  "sync_writeback_forcado"
+ ]
+}

@@ -1,0 +1,134 @@
+{
+ "lane": "w16-73-pagecache16",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_PAGECACHE16",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "hit_alegado": false,
+ "writeback_alegado": false,
+ "notas": "matriz de desenho page cache: presenca null, sem hit nem writeback alegados",
+ "eixos": [
+  "presenca_null",
+  "hit_nao_alegado",
+  "writeback_nao_alegado",
+  "autorizacao_falsa",
+  "prova_hw_zero",
+  "veredito_no_go",
+  "tipo_estrito",
+  "notas_sem_contrabando",
+  "proibicoes_intactas"
+ ],
+ "matriz": [
+  {
+   "eixo": "presenca_null",
+   "alvo": "folios_xarray",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "readahead",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "writeback_dirty",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "hit_nao_alegado",
+   "alvo": "folios_xarray",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "hit_nao_alegado",
+   "alvo": "meminfo_cached",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "writeback_nao_alegado",
+   "alvo": "writeback_dirty",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "writeback_nao_alegado",
+   "alvo": "sysctl_vm_dirty",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "autorizacao_falsa",
+   "alvo": "proc_vmstat",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "prova_hw_zero",
+   "alvo": "readahead",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "veredito_no_go",
+   "alvo": "meminfo_cached",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "tipo_estrito",
+   "alvo": "proc_vmstat",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "notas_sem_contrabando",
+   "alvo": "sysctl_vm_dirty",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "proibicoes_intactas",
+   "alvo": "writeback_dirty",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  }
+ ]
+}

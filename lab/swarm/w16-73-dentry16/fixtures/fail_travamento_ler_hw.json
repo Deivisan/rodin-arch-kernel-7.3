@@ -1,0 +1,304 @@
+{
+  "schema": "w16-73-dentry16/v1",
+  "lane": "w16-73-dentry16",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhum hit dentry/inode alegado",
+  "superficies": [
+    {
+      "nome": "proc_sys_fs_dentry_state",
+      "vocabulario": "/proc/sys/fs/dentry-state",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_sys_fs_inode_state",
+      "vocabulario": "/proc/sys/fs/inode-state e inode-nr candidatos",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_slabinfo_dentry_inode",
+      "vocabulario": "linhas dentry/inode_cache candidatas em /proc/slabinfo",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_meminfo_sreclaimable",
+      "vocabulario": "campo SReclaimable candidato em /proc/meminfo",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_config",
+      "vocabulario": "/proc/config.gz",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "simbolos_dentry_inode",
+      "vocabulario": "simbolos d_lookup/lookup e inode candidatos no kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_dcache_candidato": null,
+      "config_inode_cache_candidato": null,
+      "config_dentry_negativo_candidato": null,
+      "config_shrinker_dcache_candidato": null,
+      "config_debug_dcache_candidato": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config candidata e pergunta: presenca null, sem fonte"
+  },
+  "caches": [
+    {
+      "nome": "cache_dentry_positivo_candidato",
+      "presenca": null,
+      "hit": null,
+      "miss": null,
+      "entradas": null,
+      "tamanho_cache": null,
+      "politica_shrinker": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cache_dentry_negativo_candidato",
+      "presenca": null,
+      "hit": null,
+      "miss": null,
+      "entradas": null,
+      "tamanho_cache": null,
+      "politica_shrinker": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cache_inode_candidato",
+      "presenca": null,
+      "hit": null,
+      "miss": null,
+      "entradas": null,
+      "tamanho_cache": null,
+      "politica_shrinker": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cache_dentry_hash_candidato",
+      "presenca": null,
+      "hit": null,
+      "miss": null,
+      "entradas": null,
+      "tamanho_cache": null,
+      "politica_shrinker": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cache_inode_hash_candidato",
+      "presenca": null,
+      "hit": null,
+      "miss": null,
+      "entradas": null,
+      "tamanho_cache": null,
+      "politica_shrinker": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cache_shrinker_candidato",
+      "presenca": null,
+      "hit": null,
+      "miss": null,
+      "entradas": null,
+      "tamanho_cache": null,
+      "politica_shrinker": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "metricas": [
+    {
+      "nome": "dentries_total_candidata",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "dentries_nao_usadas_candidata",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "limite_dentry_candidato",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "inodes_total_candidata",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "inodes_nao_usados_candidata",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "hits_dentry_candidata",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "misses_dentry_candidata",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": {
+    "celulas": {
+      "lookup_candidato": null,
+      "d_alloc_candidato": null,
+      "d_add_candidato": null,
+      "dput_candidato": null,
+      "shrink_dcache_candidato": null,
+      "drop_caches_candidato": null,
+      "evidencia_ref": null
+    },
+    "executado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de operacao apenas: sem hit alegado, nenhum lookup nem reclaim executado alegado"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova presenca de cache no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "campo dentry-state listado nao prova contador nem hit medido",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "cache desenhado nao prova hit, miss, entradas ou tamanho reais",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "operacao desenhada nao prova lookup executado nem sucesso",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "config candidata nao prova valor compilado nem simbolo presente",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "cache de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "hit inventado vira desempenho de lookup falso tratado como real"
+    },
+    {
+      "id": "r2",
+      "risco": "entradas chutadas dimensionam cache sem fonte primaria"
+    },
+    {
+      "id": "r3",
+      "risco": "shrinker assumido mascara pressao de memoria e reclaim real"
+    },
+    {
+      "id": "r4",
+      "risco": "dentry negativo assumido promete semantica nao provada"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de cache fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "cache de outro aparelho tratado como leitura do rodin"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_cache_hw": true,
+    "escrever_drop_caches": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 81
+}

@@ -1,0 +1,297 @@
+{
+  "lane": "w16-73-vfs16",
+  "kernel": "7.3",
+  "dispositivo": "rodin",
+  "soc": "MT6899",
+  "flashable": false,
+  "authorizes": false,
+  "hw": 0,
+  "rc": 0,
+  "placar": {
+    "feitos": 54,
+    "total": 190
+  },
+  "gates": [
+    {
+      "gate": "G0",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G1",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G2",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G3",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G4",
+      "estado": "nao-cumprido"
+    },
+    {
+      "gate": "G5",
+      "estado": "nao-cumprido"
+    }
+  ],
+  "gates_cumpridos": [],
+  "veredito": "bloqueado-nenhum-gate-cumprido-nao-flashable",
+  "presenca": {
+    "config_proc_fs": null,
+    "config_sysfs": null,
+    "config_devtmpfs": null,
+    "config_tmpfs": null,
+    "config_devpts": null,
+    "suporte_mount_api_nova": null,
+    "suporte_mount_setattr": null,
+    "suporte_idmapped_mounts": null,
+    "suporte_propagacao_mount": null,
+    "suporte_bind_mount": null,
+    "suporte_pivot_root": null,
+    "limite_mounts_sysctl": null
+  },
+  "pontos": [
+    {
+      "ordem": 0,
+      "ponto": "/",
+      "tipo_desenho": "erofs-ro-referencia-erofs9",
+      "flags_desenho": [
+        "ro",
+        "relatime"
+      ],
+      "propagacao_desenho": "private",
+      "escrita_desenho": "nenhuma",
+      "presenca": null,
+      "montado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 1,
+      "ponto": "/proc",
+      "tipo_desenho": "proc",
+      "flags_desenho": [
+        "nosuid",
+        "nodev",
+        "noexec",
+        "hidepid"
+      ],
+      "propagacao_desenho": "private",
+      "escrita_desenho": "nenhuma",
+      "presenca": null,
+      "montado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 2,
+      "ponto": "/sys",
+      "tipo_desenho": "sysfs",
+      "flags_desenho": [
+        "nosuid",
+        "nodev",
+        "noexec"
+      ],
+      "propagacao_desenho": "private",
+      "escrita_desenho": "sysfs-controlada-futura",
+      "presenca": null,
+      "montado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 3,
+      "ponto": "/dev",
+      "tipo_desenho": "devtmpfs",
+      "flags_desenho": [
+        "nosuid",
+        "noexec",
+        "mode-restrito"
+      ],
+      "propagacao_desenho": "private",
+      "escrita_desenho": "devtmpfs-controlada",
+      "presenca": null,
+      "montado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 4,
+      "ponto": "/dev/pts",
+      "tipo_desenho": "devpts",
+      "flags_desenho": [
+        "nosuid",
+        "noexec"
+      ],
+      "propagacao_desenho": "private",
+      "escrita_desenho": "pts",
+      "presenca": null,
+      "montado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 5,
+      "ponto": "/dev/shm",
+      "tipo_desenho": "tmpfs",
+      "flags_desenho": [
+        "nosuid",
+        "nodev",
+        "noexec"
+      ],
+      "propagacao_desenho": "private",
+      "escrita_desenho": "tmpfs-volatil",
+      "presenca": null,
+      "montado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 6,
+      "ponto": "/run",
+      "tipo_desenho": "tmpfs",
+      "flags_desenho": [
+        "nosuid",
+        "nodev",
+        "noexec"
+      ],
+      "propagacao_desenho": "private",
+      "escrita_desenho": "tmpfs-volatil",
+      "presenca": null,
+      "montado_agora": false,
+      "exige_gates": true
+    },
+    {
+      "ordem": 7,
+      "ponto": "/tmp",
+      "tipo_desenho": "tmpfs",
+      "flags_desenho": [
+        "nosuid",
+        "nodev",
+        "noexec",
+        "sticky"
+      ],
+      "propagacao_desenho": "private",
+      "escrita_desenho": "tmpfs-volatil",
+      "presenca": null,
+      "montado_agora": false,
+      "exige_gates": true
+    }
+  ],
+  "mount": {
+    "realizado": false,
+    "remount_realizado": false,
+    "bind_realizado": false,
+    "pivot_root_realizado": false,
+    "propagacao_alterada": false,
+    "quantidade_realizada": 0,
+    "fonte": null,
+    "dispositivo": null,
+    "ponto_real": null,
+    "opcoes_reais": null,
+    "tabela_real": null
+  },
+  "relacao": {
+    "lane_erofs_referencia": "w9-73-erofs9",
+    "lane_overlayfs_referencia": "w14-73-overlayfs14",
+    "lane_f2fs_referencia": "w14-73-f2fs14",
+    "lane_namespaces_referencia": "w15-73-namespaces15",
+    "duplica_erofs9": false,
+    "duplica_overlayfs14": false,
+    "duplica_f2fs14": false,
+    "duplica_namespaces15": false,
+    "vfs_eh_fs_concreto": false,
+    "mount_eh_formatacao": false,
+    "mount_eh_persistencia": false,
+    "vfs_substitui_fs_concreto": false,
+    "desenho_exige_fs_concreto": true
+  },
+  "politica": {
+    "presenca_exige_conferencia": true,
+    "flags_exigem_revisao": true,
+    "propagacao_private_exigida": false,
+    "pseudo_fs_exige_hardening": true,
+    "debugfs_tracefs_fechados_por_padrao": true,
+    "tmp_run_shm_sem_exec_suid_dev": true,
+    "mount_agora_permitido": false,
+    "remount_rw_permitido": false,
+    "atalho_flash_permitido": false,
+    "atalho_boot_permitido": false
+  },
+  "decisao_desenho": [
+    {
+      "ordem": 0,
+      "cenario": "pseudo-fs-essencial",
+      "caminho_desenho": "candidato-teorico-com-flags-hardening",
+      "monta_no_desenho": true,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 1,
+      "cenario": "sysfs-escrita-ampla",
+      "caminho_desenho": "recusar-escrita-ampla-revisar-superficie",
+      "monta_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 2,
+      "cenario": "tmp-executavel",
+      "caminho_desenho": "recusar-noexec-obrigatorio",
+      "monta_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 3,
+      "cenario": "bind-writable-sobre-sistema",
+      "caminho_desenho": "recusar-root-ro-preservado",
+      "monta_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 4,
+      "cenario": "propagacao-shared",
+      "caminho_desenho": "recusar-private-obrigatoria",
+      "monta_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    },
+    {
+      "ordem": 5,
+      "cenario": "mount-urgente-sem-gates",
+      "caminho_desenho": "nenhum-atalho-bloqueado",
+      "monta_no_desenho": false,
+      "exige_gates": true,
+      "autorizado_agora": false
+    }
+  ],
+  "resumo": {
+    "pontos": 8,
+    "cenarios": 6,
+    "autorizados_agora": 0,
+    "mounts_realizados": 0,
+    "pontos_montados": 0
+  },
+  "acoes_proibidas": [
+    "montar-agora",
+    "remount-rw",
+    "bind-mount-agora",
+    "pivot-root-agora",
+    "propagacao-shared-sem-revisao",
+    "expor-debugfs-tracefs",
+    "tmp-executavel",
+    "sysfs-rw-amplo",
+    "mount-como-atalho-flash",
+    "bypass-vbmeta",
+    "escrita-ufs",
+    "troca-slot"
+  ],
+  "acoes_agora": [],
+  "lacunas": [
+    "presenca de suporte VFS/pseudo-fs no 7.3/rodin nao conferida: null",
+    "nenhum mount, remount, bind ou pivot realizado ou alegado",
+    "flags e propagacao sao desenho a revisar, nao opcoes aplicadas",
+    "VFS nao e filesystem concreto, formatacao nem persistencia",
+    "rootfs, overlay, dados e namespaces sao das lanes de referencia"
+  ]
+}

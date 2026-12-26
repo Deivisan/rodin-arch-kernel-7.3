@@ -1,0 +1,14 @@
+{
+ "lane": "w16-73-pagecache16",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "WRITEBACK_HW_ALEGADO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.writeback_executado_hw",
+  "valor": true
+ }
+}

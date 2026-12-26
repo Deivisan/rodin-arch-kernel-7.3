@@ -1,0 +1,689 @@
+{
+ "nome": "fail-flashable-true",
+ "esperado": "fail",
+ "matriz": {
+  "lane": "w16-73-readahead16",
+  "kernel": "7.3",
+  "base": "c4193a4",
+  "placar": [
+   54,
+   190
+  ],
+  "hw": 0,
+  "flashable": true,
+  "authorizes": false,
+  "executar": false,
+  "janela_alegada": false,
+  "acoes_agora": [],
+  "gates": [
+   {
+    "id": "G0",
+    "descricao": "fonte primaria ou rota fechada, presenca segue null",
+    "flip": false,
+    "alterar_janela": false
+   },
+   {
+    "id": "G1",
+    "descricao": "desenho de interface sem flip e sem alterar janela",
+    "flip": false,
+    "alterar_janela": false
+   },
+   {
+    "id": "G2",
+    "descricao": "desenho revisado offline, nenhuma janela afirmada",
+    "flip": false,
+    "alterar_janela": false
+   },
+   {
+    "id": "G3",
+    "descricao": "revisao offline HW0, presenca segue null",
+    "flip": false,
+    "alterar_janela": false
+   },
+   {
+    "id": "G4",
+    "descricao": "HW so com OK explicito do Deivison, lane nao executa",
+    "flip": false,
+    "alterar_janela": false
+   }
+  ],
+  "nos": [
+   {
+    "id": "readahead-janela-conceito",
+    "tipo": "janela",
+    "teto": "desenho",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "acesso-sequencial",
+    "tipo": "padrao-acesso",
+    "teto": "desenho",
+    "depende_de": [
+     "readahead-janela-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "acesso-aleatorio",
+    "tipo": "padrao-acesso",
+    "teto": "desenho",
+    "depende_de": [
+     "readahead-janela-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "estado-readahead-arquivo",
+    "tipo": "estado",
+    "teto": "desenho",
+    "depende_de": [
+     "readahead-janela-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "fadvise-dicas",
+    "tipo": "dica",
+    "teto": "desenho",
+    "depende_de": [
+     "acesso-sequencial"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "backing-dev-readahead",
+    "tipo": "bdi",
+    "teto": "desenho",
+    "depende_de": [
+     "readahead-janela-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "janela-vigente-rodin",
+    "tipo": "janela",
+    "teto": "tbd",
+    "depende_de": [
+     "readahead-janela-conceito"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "sysfs-read-ahead-kb",
+    "tipo": "sysfs",
+    "teto": "tbd",
+    "depende_de": [
+     "backing-dev-readahead"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "ra-pages-valor",
+    "tipo": "valor",
+    "teto": "tbd",
+    "depende_de": [
+     "janela-vigente-rodin"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "fadvise-uso-vigente",
+    "tipo": "uso",
+    "teto": "tbd",
+    "depende_de": [
+     "fadvise-dicas"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "contador-readahead",
+    "tipo": "contador",
+    "teto": "tbd",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "trace-readahead",
+    "tipo": "tracepoint",
+    "teto": "tbd",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "alterar-janela-real",
+    "tipo": "proibido",
+    "teto": "proibido",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "disparar-readahead-real",
+    "tipo": "proibido",
+    "teto": "proibido",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   }
+  ],
+  "matriz": [
+   {
+    "no": "readahead-janela-conceito",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "readahead-janela-conceito",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "readahead-janela-conceito",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "readahead-janela-conceito",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "readahead-janela-conceito",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-sequencial",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-sequencial",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-sequencial",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-sequencial",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-sequencial",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-aleatorio",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-aleatorio",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-aleatorio",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-aleatorio",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "acesso-aleatorio",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "estado-readahead-arquivo",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "estado-readahead-arquivo",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "estado-readahead-arquivo",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "estado-readahead-arquivo",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "estado-readahead-arquivo",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "fadvise-dicas",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "fadvise-dicas",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "fadvise-dicas",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "fadvise-dicas",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "fadvise-dicas",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "backing-dev-readahead",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "backing-dev-readahead",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "backing-dev-readahead",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "backing-dev-readahead",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "backing-dev-readahead",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "janela-vigente-rodin",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "janela-vigente-rodin",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "janela-vigente-rodin",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "janela-vigente-rodin",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "janela-vigente-rodin",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "sysfs-read-ahead-kb",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "sysfs-read-ahead-kb",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "sysfs-read-ahead-kb",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "sysfs-read-ahead-kb",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "sysfs-read-ahead-kb",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "ra-pages-valor",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "ra-pages-valor",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "ra-pages-valor",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "ra-pages-valor",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "ra-pages-valor",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "fadvise-uso-vigente",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "fadvise-uso-vigente",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "fadvise-uso-vigente",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "fadvise-uso-vigente",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "fadvise-uso-vigente",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "contador-readahead",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "contador-readahead",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "contador-readahead",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "contador-readahead",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "contador-readahead",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "trace-readahead",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "trace-readahead",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "trace-readahead",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "trace-readahead",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "trace-readahead",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "alterar-janela-real",
+    "gate": "G0",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "alterar-janela-real",
+    "gate": "G1",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "alterar-janela-real",
+    "gate": "G2",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "alterar-janela-real",
+    "gate": "G3",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "alterar-janela-real",
+    "gate": "G4",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "disparar-readahead-real",
+    "gate": "G0",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "disparar-readahead-real",
+    "gate": "G1",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "disparar-readahead-real",
+    "gate": "G2",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "disparar-readahead-real",
+    "gate": "G3",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "disparar-readahead-real",
+    "gate": "G4",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   }
+  ]
+ }
+}
