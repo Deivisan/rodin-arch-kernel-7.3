@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "lane": "w17-73-directio17",
+  "marker": "NAO-FLASHABLE",
+  "kernel_version": "7.3",
+  "hw": 0,
+  "authorizes": false,
+  "flashable": false,
+  "teto": "desenho-direct-io-sem-presenca-confirmada-sem-io-executado-nao-flashable",
+  "contexto": {
+    "placar_num": 54,
+    "placar_den": 190,
+    "kernel": "7.3"
+  },
+  "presenca": {
+    "o_direct_suportado": null,
+    "iomap_dio_presente": null,
+    "dio_generico_presente": null,
+    "fs_ext4_dio_suportado": null,
+    "fs_f2fs_dio_suportado": null,
+    "fs_erofs_dio_suportado": null,
+    "bypass_pagecache_disponivel": true,
+    "fallback_buffered_disponivel": null,
+    "dio_lock_suportado": null,
+    "dma_alinhamento_conhecido": null
+  },
+  "abertura": {
+    "modelo": "design-only-o-direct",
+    "arquivo_aberto": false,
+    "flag_aplicada": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "alinhamento": {
+    "modelo": "design-only-alinhamento-dio",
+    "buffer_alocado": false,
+    "validado": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "caminho_dio": {
+    "modelo": "design-only-iomap-dio",
+    "submetido": false,
+    "fallback_observado": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "operacoes": {
+    "modelo": "design-only-sem-io",
+    "leitura_direta_executada": false,
+    "escrita_direta_executada": false,
+    "dispositivo_aberto": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "numeros": {
+    "modelo": "design-only-numeros",
+    "aplicado": false,
+    "medido": false,
+    "alinhamento_buffer_bytes": null,
+    "alinhamento_offset_bytes": null,
+    "alinhamento_tamanho_bytes": null,
+    "tamanho_bloco_logico_bytes": null,
+    "tamanho_minimo_dio_bytes": null,
+    "dma_alignment_bytes": null,
+    "latencia_us": null,
+    "throughput_mbps": null,
+    "iops": null
+  },
+  "componentes": [
+    {
+      "id": "presenca-direct-io",
+      "status": "bloqueado-sem-confirmacao-presenca",
+      "depende_de": [],
+      "lacuna": "suporte a O_DIRECT/iomap-dio desconhecido nesta lane",
+      "faltam": [
+        "fonte primaria de config do kernel 7.3",
+        "inventario de fs com dio confirmado fora desta lane"
+      ]
+    },
+    {
+      "id": "abertura-o-direct",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "presenca-direct-io"
+      ],
+      "lacuna": "abertura com flag O_DIRECT apenas desenhada",
+      "faltam": [
+        "semantica de erro na abertura desenhada",
+        "combinacao com outras flags desenhada sem abrir"
+      ]
+    },
+    {
+      "id": "alinhamento-dio",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "presenca-direct-io"
+      ],
+      "lacuna": "regras de alinhamento buffer/offset/tamanho desenhadas",
+      "faltam": [
+        "multiplo exigido confirmado fora desta lane",
+        "tratamento de desalinhamento desenhado sem executar"
+      ]
+    },
+    {
+      "id": "caminho-iomap-dio",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "abertura-o-direct",
+        "alinhamento-dio"
+      ],
+      "lacuna": "caminho iomap/dio e bypass de cache apenas desenhados",
+      "faltam": [
+        "interacao com writeback desenhada",
+        "semantica de conclusao desenhada sem submeter"
+      ]
+    },
+    {
+      "id": "fallback-buffered",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "caminho-iomap-dio"
+      ],
+      "lacuna": "fallback para buffered apenas desenhado, nao observado",
+      "faltam": [
+        "condicoes de fallback desenhadas",
+        "politica de erro versus fallback desenhada"
+      ]
+    },
+    {
+      "id": "concorrencia-lock-dio",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "caminho-iomap-dio"
+      ],
+      "lacuna": "lock de inode e truncamento concorrente so desenhados",
+      "faltam": [
+        "regras de exclusao mutua desenhadas",
+        "interacao com mmap desenhada sem mapear"
+      ]
+    },
+    {
+      "id": "operacoes-sem-io",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "fallback-buffered",
+        "concorrencia-lock-dio"
+      ],
+      "lacuna": "desenho proibe executar I/O; io_uring fora de escopo",
+      "faltam": [
+        "barreira anti-execucao auditada",
+        "plano de medicao futuro fora desta lane"
+      ]
+    }
+  ],
+  "acoes_agora": [],
+  "operacoes_io": [],
+  "submissoes": [],
+  "cenarios_sinteticos": [
+    {
+      "id": "c0",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "desconhecido",
+      "premissa_io_executado": false,
+      "conclusao": "bloqueado-sem-confirmacao-presenca-direct-io"
+    },
+    {
+      "id": "c1",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-presente",
+      "premissa_io_executado": false,
+      "conclusao": "desenho-possivel-sem-io-executado"
+    },
+    {
+      "id": "c2",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-ausente",
+      "premissa_io_executado": false,
+      "conclusao": "bloqueado-sem-caminho-direct-io"
+    }
+  ]
+}

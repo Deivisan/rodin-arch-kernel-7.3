@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "lane": "w17-73-aio17",
+  "marker": "NAO-FLASHABLE",
+  "kernel_version": "7.3",
+  "hw": 0,
+  "authorizes": false,
+  "flashable": false,
+  "teto": "desenho-aio-sem-presenca-confirmada-sem-submissao-zero-write-nao-flashable",
+  "contexto": {
+    "placar_num": -54,
+    "placar_den": 190,
+    "kernel": "7.3"
+  },
+  "presenca": {
+    "aio_presente": null,
+    "config_aio_habilitada": null,
+    "syscall_io_setup_disponivel": null,
+    "syscall_io_submit_disponivel": null,
+    "syscall_io_getevents_disponivel": null,
+    "syscall_io_cancel_disponivel": null,
+    "contexto_aio_criado": null,
+    "odirect_suportado_no_alvo": null,
+    "eventfd_resfd_suportado": null
+  },
+  "contexto_aio": {
+    "modelo": "design-only-io-setup",
+    "criado": false,
+    "destruido": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "submissao": {
+    "modelo": "design-only-io-submit",
+    "submetido": false,
+    "iocb_enfileirado": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "conclusao": {
+    "modelo": "design-only-io-getevents-eventfd",
+    "evento_recebido": false,
+    "eventfd_sinalizado": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "cancelamento": {
+    "modelo": "design-only-io-cancel",
+    "cancelado": false,
+    "confirmado": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "numeros": {
+    "modelo": "design-only-numeros",
+    "aplicado": false,
+    "medido": false,
+    "aio_max_nr": null,
+    "aio_nr": null,
+    "maxevents_contexto": null,
+    "nr_iocb_por_submissao": null,
+    "min_nr_getevents": null,
+    "timeout_getevents_ms": null,
+    "alinhamento_odirect_bytes": null,
+    "profundidade_fila": null
+  },
+  "ufs": {
+    "modelo": "design-only-zero-write",
+    "escrita_permitida": false,
+    "comando_escrita_permitido": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "componentes": [
+    {
+      "id": "presenca-aio",
+      "status": "bloqueado-sem-confirmacao-presenca",
+      "depende_de": [],
+      "lacuna": "presenca/config/syscalls desconhecidas nesta lane",
+      "faltam": [
+        "fonte primaria de config do kernel 7.3",
+        "prova de syscall em ambiente controlado"
+      ]
+    },
+    {
+      "id": "contexto-io-setup",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "presenca-aio"
+      ],
+      "lacuna": "ciclo io_setup/io_destroy apenas desenhado",
+      "faltam": [
+        "maxevents confirmado em fonte primaria",
+        "limites aio-max-nr confirmados"
+      ]
+    },
+    {
+      "id": "submissao-iocb",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "contexto-io-setup"
+      ],
+      "lacuna": "io_submit com iocb apenas desenhado, nada enfileirado",
+      "faltam": [
+        "comandos iocb de leitura revisados",
+        "politica de erro parcial desenhada"
+      ]
+    },
+    {
+      "id": "conclusao-io-getevents-eventfd",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "submissao-iocb"
+      ],
+      "lacuna": "io_getevents/eventfd apenas desenhados, sem conclusao",
+      "faltam": [
+        "min_nr e timeout desenhados",
+        "sinalizacao eventfd revisada"
+      ]
+    },
+    {
+      "id": "cancelamento-io-cancel",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "submissao-iocb"
+      ],
+      "lacuna": "io_cancel apenas desenhado; sucesso nao e garantido",
+      "faltam": [
+        "semantica de cancelamento revisada",
+        "corrida conclusao/cancelamento desenhada"
+      ]
+    },
+    {
+      "id": "odirect-alinhamento",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "presenca-aio"
+      ],
+      "lacuna": "requisito O_DIRECT/alinhamento apenas desenhado",
+      "faltam": [
+        "alinhamento do alvo confirmado",
+        "fallback sem O_DIRECT desenhado"
+      ]
+    },
+    {
+      "id": "interacao-ufs-zero-write",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "submissao-iocb"
+      ],
+      "lacuna": "desenho proibe comando de escrita; nada enfileirado",
+      "faltam": [
+        "lista de comandos de leitura revisada",
+        "barreira anti-escrita auditada"
+      ]
+    }
+  ],
+  "acoes_agora": [],
+  "comandos_escrita": [],
+  "submissoes": [],
+  "cenarios_sinteticos": [
+    {
+      "id": "c0",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "desconhecido",
+      "premissa_escrita_ufs": false,
+      "conclusao": "bloqueado-sem-confirmacao-presenca"
+    },
+    {
+      "id": "c1",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-presente",
+      "premissa_escrita_ufs": false,
+      "conclusao": "desenho-possivel-sem-submissao-zero-write"
+    },
+    {
+      "id": "c2",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-ausente",
+      "premissa_escrita_ufs": false,
+      "conclusao": "bloqueado-sem-aio"
+    }
+  ]
+}

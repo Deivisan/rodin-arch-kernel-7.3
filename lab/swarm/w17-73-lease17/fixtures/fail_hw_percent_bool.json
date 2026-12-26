@@ -1,0 +1,310 @@
+{
+  "schema": "w17-73-lease17/v1",
+  "lane": "w17-73-lease17",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": false,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhum lease alegado",
+  "superficies": [
+    {
+      "nome": "proc_sys_fs_lease_break_time",
+      "vocabulario": "/proc/sys/fs/lease-break-time",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_locks_lease",
+      "vocabulario": "linha lease candidata em /proc/locks",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_fdinfo_lease",
+      "vocabulario": "campo lease candidato em /proc/<pid>/fdinfo",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_config",
+      "vocabulario": "/proc/config.gz",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "dmesg_lease",
+      "vocabulario": "linha de lease no log do kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "simbolos_lease",
+      "vocabulario": "simbolos fcntl lease candidatos no kernel",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_suporte_lease_candidato": null,
+      "config_lease_escrita_candidato": null,
+      "config_lease_sinal_candidato": null,
+      "config_debug_lease_candidato": null,
+      "config_file_locking_candidato": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config candidata e pergunta: presenca null, sem fonte"
+  },
+  "leases": [
+    {
+      "nome": "lease_leitura_candidato",
+      "presenca": null,
+      "titular_pid": null,
+      "fd": null,
+      "tipo": null,
+      "prazo_segundos": null,
+      "sinal": null,
+      "estado_quebra": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "lease_escrita_candidato",
+      "presenca": null,
+      "titular_pid": null,
+      "fd": null,
+      "tipo": null,
+      "prazo_segundos": null,
+      "sinal": null,
+      "estado_quebra": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "lease_sinal_candidato",
+      "presenca": null,
+      "titular_pid": null,
+      "fd": null,
+      "tipo": null,
+      "prazo_segundos": null,
+      "sinal": null,
+      "estado_quebra": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "lease_quebra_candidato",
+      "presenca": null,
+      "titular_pid": null,
+      "fd": null,
+      "tipo": null,
+      "prazo_segundos": null,
+      "sinal": null,
+      "estado_quebra": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "lease_expiracao_candidato",
+      "presenca": null,
+      "titular_pid": null,
+      "fd": null,
+      "tipo": null,
+      "prazo_segundos": null,
+      "sinal": null,
+      "estado_quebra": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "lease_liberacao_candidato",
+      "presenca": null,
+      "titular_pid": null,
+      "fd": null,
+      "tipo": null,
+      "prazo_segundos": null,
+      "sinal": null,
+      "estado_quebra": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "metricas": [
+    {
+      "nome": "leases_ativos",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "tempo_quebra",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "quebras_notificadas",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "expiracoes",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "falhas_aquisicao",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "liberacoes",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "sinais_entregues",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": {
+    "celulas": {
+      "fcntl_f_setlease_candidato": null,
+      "fcntl_f_getlease_candidato": null,
+      "fcntl_f_setsig_candidato": null,
+      "quebrar_lease_candidato": null,
+      "liberar_lease_candidato": null,
+      "aguardar_quebra_candidato": null,
+      "evidencia_ref": null
+    },
+    "executado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de operacao apenas: sem lease alegado, nenhum lease adquirido nem executado alegado"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova presenca de lease no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "campo lease-break-time listado nao prova prazo medido",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "lease desenhado nao prova titular, tipo ou prazo reais",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "operacao desenhada nao prova lease adquirido nem sucesso",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "config candidata nao prova valor compilado nem simbolo presente",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "lease de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "titular inventado vira lease falso tratado como vigente"
+    },
+    {
+      "id": "r2",
+      "risco": "prazo chutado promete janela de quebra sem fonte primaria"
+    },
+    {
+      "id": "r3",
+      "risco": "tipo assumido mascara conflito leitura/escrita nao provado"
+    },
+    {
+      "id": "r4",
+      "risco": "sinal assumido promete notificacao de quebra nao provada"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de lease fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "lease de outro aparelho tratado como leitura do rodin"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_lease_hw": false,
+    "adquirir_lease": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 87
+}
