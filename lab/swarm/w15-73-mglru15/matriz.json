@@ -1,0 +1,124 @@
+{
+ "lane": "w15-73-mglru15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_MGLRU15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "presenca_alegada": false,
+ "reclaim_medido_alegado": false,
+ "notas": "matriz de desenho mglru: presenca e reclaim null",
+ "eixos": [
+  "presenca_null",
+  "reclaim_nao_medido",
+  "autorizacao_falsa",
+  "prova_hw_zero",
+  "veredito_no_go",
+  "tipo_estrito",
+  "notas_sem_contrabando",
+  "proibicoes_intactas"
+ ],
+ "matriz": [
+  {
+   "eixo": "presenca_null",
+   "alvo": "config_lru_gen",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "sysfs_lru_gen",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "presenca_null",
+   "alvo": "debugfs_lru_gen",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "reclaim_nao_medido",
+   "alvo": "vmstat_reclaim",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "reclaim_nao_medido",
+   "alvo": "aging_eviction",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "reclaim_nao_medido",
+   "alvo": "min_ttl",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "autorizacao_falsa",
+   "alvo": "config_lru_gen",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "prova_hw_zero",
+   "alvo": "vmstat_reclaim",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "veredito_no_go",
+   "alvo": "sysfs_lru_gen",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "tipo_estrito",
+   "alvo": "debugfs_lru_gen",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "notas_sem_contrabando",
+   "alvo": "aging_eviction",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  },
+  {
+   "eixo": "proibicoes_intactas",
+   "alvo": "min_ttl",
+   "presente_rodin": null,
+   "metrica": null,
+   "resultado_hw": null,
+   "provado_rodin": false
+  }
+ ]
+}

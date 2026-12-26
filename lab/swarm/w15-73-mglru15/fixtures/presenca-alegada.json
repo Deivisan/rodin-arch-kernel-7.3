@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-mglru15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PRESENCA_ALEGADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.presenca_alegada",
+  "valor": true
+ }
+}

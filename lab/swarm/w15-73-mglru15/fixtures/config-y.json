@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-mglru15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "METRICA_OU_CONFIG_AFIRMADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "desenho.config_lru_gen",
+  "valor": "y"
+ }
+}

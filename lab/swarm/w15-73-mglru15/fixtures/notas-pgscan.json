@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-mglru15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CONTRABANDO_NOTAS",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.notas",
+  "valor": "pgscan alto ontem"
+ }
+}

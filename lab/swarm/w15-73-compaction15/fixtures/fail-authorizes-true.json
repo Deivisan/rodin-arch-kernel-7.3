@@ -1,0 +1,599 @@
+{
+ "nome": "fail-authorizes-true",
+ "esperado": "fail",
+ "matriz": {
+  "lane": "w15-73-compaction15",
+  "kernel": "7.3",
+  "base": "1f7476c",
+  "placar": [
+   54,
+   190
+  ],
+  "hw": 0,
+  "flashable": false,
+  "authorizes": true,
+  "executar": false,
+  "compactacao_alegada": false,
+  "acoes_agora": [],
+  "gates": [
+   {
+    "id": "G0",
+    "descricao": "fonte primaria ou rota fechada, presenca segue null",
+    "flip": false,
+    "compactar": false
+   },
+   {
+    "id": "G1",
+    "descricao": "desenho de binding/config sem flip e sem compactar",
+    "flip": false,
+    "compactar": false
+   },
+   {
+    "id": "G2",
+    "descricao": "desenho revisado offline, nenhum valor afirmado",
+    "flip": false,
+    "compactar": false
+   },
+   {
+    "id": "G3",
+    "descricao": "revisao offline HW0, presenca segue null",
+    "flip": false,
+    "compactar": false
+   },
+   {
+    "id": "G4",
+    "descricao": "HW so com OK explicito do Deivison, lane nao executa",
+    "flip": false,
+    "compactar": false
+   }
+  ],
+  "nos": [
+   {
+    "id": "compaction-core",
+    "tipo": "mm",
+    "teto": "desenho",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "direct-compaction",
+    "tipo": "alocacao",
+    "teto": "desenho",
+    "depende_de": [
+     "compaction-core"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "page-migration",
+    "tipo": "migracao",
+    "teto": "desenho",
+    "depende_de": [
+     "compaction-core"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "kcompactd",
+    "tipo": "daemon",
+    "teto": "tbd",
+    "depende_de": [
+     "compaction-core"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "proactive-compaction",
+    "tipo": "proativo",
+    "teto": "tbd",
+    "depende_de": [
+     "kcompactd"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "compact-memory-proc",
+    "tipo": "procfs",
+    "teto": "tbd",
+    "depende_de": [
+     "compaction-core"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "proactiveness-extfrag-sysctl",
+    "tipo": "sysctl",
+    "teto": "tbd",
+    "depende_de": [
+     "proactive-compaction"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "sysfs-node-compact",
+    "tipo": "sysfs",
+    "teto": "tbd",
+    "depende_de": [
+     "compaction-core"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "thp-interacao",
+    "tipo": "hugepage",
+    "teto": "tbd",
+    "depende_de": [
+     "direct-compaction"
+    ],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "vmstat-compact-contadores",
+    "tipo": "vmstat",
+    "teto": "tbd",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "disparar-compactacao-real",
+    "tipo": "proibido",
+    "teto": "proibido",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   },
+   {
+    "id": "escrever-sysctl-compaction",
+    "tipo": "proibido",
+    "teto": "proibido",
+    "depende_de": [],
+    "presenca": null,
+    "config_presenca": null,
+    "valor_atual": null
+   }
+  ],
+  "matriz": [
+   {
+    "no": "compaction-core",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "compaction-core",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "compaction-core",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "compaction-core",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "compaction-core",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "direct-compaction",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "direct-compaction",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "direct-compaction",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "direct-compaction",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "direct-compaction",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "page-migration",
+    "gate": "G0",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "page-migration",
+    "gate": "G1",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "page-migration",
+    "gate": "G2",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "page-migration",
+    "gate": "G3",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "page-migration",
+    "gate": "G4",
+    "status": "desenho",
+    "evidencia": "desenho generico da interface, presenca null nao medida",
+    "criterio_saida": "sair so com fonte primaria e lane futura autorizada"
+   },
+   {
+    "no": "kcompactd",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "kcompactd",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "kcompactd",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "kcompactd",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "kcompactd",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proactive-compaction",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "proactive-compaction",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proactive-compaction",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proactive-compaction",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proactive-compaction",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "compact-memory-proc",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "compact-memory-proc",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "compact-memory-proc",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "compact-memory-proc",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "compact-memory-proc",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proactiveness-extfrag-sysctl",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "proactiveness-extfrag-sysctl",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proactiveness-extfrag-sysctl",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proactiveness-extfrag-sysctl",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "proactiveness-extfrag-sysctl",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "sysfs-node-compact",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "sysfs-node-compact",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "sysfs-node-compact",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "sysfs-node-compact",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "sysfs-node-compact",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "thp-interacao",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "thp-interacao",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "thp-interacao",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "thp-interacao",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "thp-interacao",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "vmstat-compact-contadores",
+    "gate": "G0",
+    "status": "tbd",
+    "evidencia": "sem fonte primaria nesta lane, presenca null nao medida",
+    "criterio_saida": "fechar G0 com fonte primaria, sem presumir presenca"
+   },
+   {
+    "no": "vmstat-compact-contadores",
+    "gate": "G1",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "vmstat-compact-contadores",
+    "gate": "G2",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "vmstat-compact-contadores",
+    "gate": "G3",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "vmstat-compact-contadores",
+    "gate": "G4",
+    "status": "bloqueado",
+    "evidencia": "bloqueado ate G0 fechar com fonte primaria",
+    "criterio_saida": "aguardar G0 do no, sem avancar por analogia"
+   },
+   {
+    "no": "disparar-compactacao-real",
+    "gate": "G0",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "disparar-compactacao-real",
+    "gate": "G1",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "disparar-compactacao-real",
+    "gate": "G2",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "disparar-compactacao-real",
+    "gate": "G3",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "disparar-compactacao-real",
+    "gate": "G4",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysctl-compaction",
+    "gate": "G0",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysctl-compaction",
+    "gate": "G1",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysctl-compaction",
+    "gate": "G2",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysctl-compaction",
+    "gate": "G3",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   },
+   {
+    "no": "escrever-sysctl-compaction",
+    "gate": "G4",
+    "status": "proibido",
+    "evidencia": "proibido nesta lane em todos os gates, sem excecao",
+    "criterio_saida": "nao sai nesta lane; exige decisao nova do Deivison"
+   }
+  ]
+ }
+}

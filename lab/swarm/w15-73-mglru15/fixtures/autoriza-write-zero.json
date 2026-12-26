@@ -1,0 +1,14 @@
+{
+ "lane": "w15-73-mglru15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "AUTORIZACAO_NAO_FALSA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "proibicoes.authorizes_write",
+  "valor": 0
+ }
+}
