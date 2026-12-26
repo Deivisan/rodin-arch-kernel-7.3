@@ -79,9 +79,9 @@ EOF
     "$cc" -static -O2 -s -Wall -Wextra -Werror \
         -o "$d/init" "$d/init.c" || fail "compilar /init falhou ($cc)"
     [ -s "$d/init" ] || fail "/init compilado vazio"
-    readelf -h "$d/init" 2>/dev/null | grep -q "Machine:.*AArch64" \
+    LC_ALL=C readelf -h "$d/init" 2>/dev/null | grep -q "Machine:.*AArch64" \
         || fail "/init não é AArch64"
-    if readelf -l "$d/init" 2>/dev/null | grep -q INTERP; then
+    if LC_ALL=C readelf -l "$d/init" 2>/dev/null | grep -q INTERP; then
         fail "/init dinâmico (INTERP presente); tem que ser estático"
     fi
     python3 - "$d/init" >"$d/initramfs.cpio" <<'PY' || fail "gerar cpio newc falhou"
