@@ -313,12 +313,7 @@
 		 * pericfg clock driver in 7.3 yet, and hw-voter-regmap
 		 * points at a vendor-only node that is not ported.
 		 */
-		pericfg_ao_clk: syscon@11036000 {
-			compatible = "mediatek,mt6899-pericfg_ao", "syscon";
-			reg = <0 0x11036000 0 0x1000>;
-			#clock-cells = <1>;
-			status = "disabled";
-		};
+		/* pericfg_ao_clk: single copy in mt6899-clocks.dtsi */
 
 		/* Vendor APDMA (UART DMA).  Disabled, see header note. */
 		apdma: dma-controller@11300e80 {
@@ -837,6 +832,10 @@
 #include "mt6899-gpu.dtsi"
 #include "mt6899-modem.dtsi"
 #include "mt6899-connsys.dtsi"
+#include "mt6899-hw-ccf-voter.dtsi"
+#include "mt6899-opp-cpufreq.dtsi"
+#include "mt6899-pcie.dtsi"
+#include "mt6899-scpsys.dtsi"
 	};
 
 	sound: sound {

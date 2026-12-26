@@ -39,6 +39,7 @@
 /dts-v1/;
 
 #include "mt6899.dtsi"
+#include "mt6899-clocks.dtsi"
 #include "mt6899-storage.dtsi"
 #include "mt6899-camera.dtsi"
 #include "mt6899-gpio-eint.dtsi"
@@ -459,3 +460,9 @@
 	status = "disabled";
 };
 
+
+/* Consolidacao local: fragmentos root/&label, todos disabled. */
+#include "mt6899-mipi-dphy.dtsi"
+#include "mt6899-scp-sensorhub.dtsi"
+#include "mt6899-pinmux.dtsi"
+#include "mt6899-touch-focaltech.dtsi"
