@@ -1,0 +1,141 @@
+{
+  "acoes_agora": [],
+  "authorizes": false,
+  "carregamento": {
+    "finit_module": "nao_invocado",
+    "insmod": "nao_invocado",
+    "lsmod": "nao_executado",
+    "modprobe": "nao_invocado",
+    "modulos_alegados": [],
+    "modulos_carregados": [],
+    "proc_modules": "nao_lido"
+  },
+  "device": "rodin",
+  "executar": false,
+  "flashable": false,
+  "hw": 0,
+  "kernel": "7.3",
+  "lane": "w14-73-modules14",
+  "nao_flashable": true,
+  "nulos": [
+    {
+      "bloqueia_promocao": false,
+      "dono": "seguranca",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "prova-lane-dona",
+      "motivo": "depende-module-sig",
+      "simbolo": "MODULE_SIG_ALL",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": true,
+      "dono": "seguranca",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "decisao-deivison",
+      "motivo": "depende-module-sig",
+      "simbolo": "MODULE_SIG_FORCE",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": false,
+      "dono": "seguranca",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "conferir-kconfig-7.3",
+      "motivo": "depende-module-sig",
+      "simbolo": "MODULE_SIG_HASH",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": false,
+      "dono": "kernel-7.3",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "conferir-kconfig-7.3",
+      "motivo": "aguardando-kconfig-7.3",
+      "simbolo": "MODVERSIONS",
+      "valor": null
+    }
+  ],
+  "proibidos": [
+    "fastboot",
+    "flash",
+    "force-push",
+    "merge-main",
+    "module-load",
+    "reboot",
+    "ufs-write"
+  ],
+  "referencias": [
+    {
+      "carregamento_alegado": false,
+      "estado_7_3": null,
+      "estado_referencia": "ausente",
+      "evidencia_faltante": "conferir arvore 7.3 real em lane dona",
+      "kernel_referencia": "6.6",
+      "nome": "ccci_ccif",
+      "papel": "somente-referencia",
+      "transfere_prova": false
+    }
+  ],
+  "soc": "MT6899",
+  "taint": {
+    "alegado": false,
+    "consequencias_desenho": [
+      {
+        "causa": "modulo-sem-assinatura",
+        "estado": "hipotese-nao-observada",
+        "flag": "E"
+      },
+      {
+        "causa": "carga-forcada",
+        "estado": "hipotese-nao-observada",
+        "flag": "F"
+      },
+      {
+        "causa": "modulo-out-of-tree",
+        "estado": "hipotese-nao-observada",
+        "flag": "O"
+      }
+    ],
+    "estado": "nao_observado",
+    "evidencia_faltante": "observar so com kernel rodando e OK",
+    "flags_observadas": []
+  },
+  "vermagic": {
+    "alegado": false,
+    "componentes": [
+      {
+        "estado": "nao_alegado",
+        "nome": "arch",
+        "valor": null
+      },
+      {
+        "estado": "nao_alegado",
+        "nome": "mod_unload",
+        "valor": null
+      },
+      {
+        "estado": "nao_alegado",
+        "nome": "modversions",
+        "valor": null
+      },
+      {
+        "estado": "nao_alegado",
+        "nome": "preempt",
+        "valor": null
+      },
+      {
+        "estado": "nao_alegado",
+        "nome": "release",
+        "valor": null
+      },
+      {
+        "estado": "nao_alegado",
+        "nome": "smp",
+        "valor": null
+      }
+    ],
+    "estado": "nao_medido",
+    "evidencia_faltante": "medir em build 7.3 real, lane propria",
+    "string": null
+  }
+}

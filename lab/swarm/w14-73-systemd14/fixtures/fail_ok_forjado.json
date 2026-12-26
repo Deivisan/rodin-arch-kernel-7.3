@@ -1,0 +1,306 @@
+{
+  "schema": "w14-73-systemd14/v1",
+  "lane": "w14-73-systemd14",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; comportamento nao afirmado (nem existe nem nao existe)",
+  "units_desenho": [
+    {
+      "nome": "rodin-profile.service",
+      "tipo": "service",
+      "proposito_desenho": "perfil do aparelho via setpriv (referencia 6.6)",
+      "desenho_estado": "DESENHO-SEM-INSTALACAO-ALEGADA",
+      "enable": "NAO-ALEGADO",
+      "instalado": null,
+      "wanted_by": null,
+      "exec_start": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "rodin-hardware-quirks.service",
+      "tipo": "service",
+      "proposito_desenho": "quirks de hardware do rodin em desenho",
+      "desenho_estado": "DESENHO-SEM-INSTALACAO-ALEGADA",
+      "enable": "NAO-ALEGADO",
+      "instalado": null,
+      "wanted_by": null,
+      "exec_start": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "rodin-network.service",
+      "tipo": "service",
+      "proposito_desenho": "rede em desenho, sem ativacao alegada",
+      "desenho_estado": "DESENHO-SEM-INSTALACAO-ALEGADA",
+      "enable": "NAO-ALEGADO",
+      "instalado": null,
+      "wanted_by": null,
+      "exec_start": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "rodin-audio.service",
+      "tipo": "service",
+      "proposito_desenho": "audio em desenho, sem ativacao alegada",
+      "desenho_estado": "DESENHO-SEM-INSTALACAO-ALEGADA",
+      "enable": "NAO-ALEGADO",
+      "instalado": null,
+      "wanted_by": null,
+      "exec_start": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "rodin-display.service",
+      "tipo": "service",
+      "proposito_desenho": "display em desenho, sem ativacao alegada",
+      "desenho_estado": "DESENHO-SEM-INSTALACAO-ALEGADA",
+      "enable": "NAO-ALEGADO",
+      "instalado": null,
+      "wanted_by": null,
+      "exec_start": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "rodin-sensors.service",
+      "tipo": "service",
+      "proposito_desenho": "sensores em desenho, sem ativacao alegada",
+      "desenho_estado": "DESENHO-SEM-INSTALACAO-ALEGADA",
+      "enable": "NAO-ALEGADO",
+      "instalado": null,
+      "wanted_by": null,
+      "exec_start": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "rodin-power.service",
+      "tipo": "service",
+      "proposito_desenho": "energia em desenho, sem ativacao alegada",
+      "desenho_estado": "DESENHO-SEM-INSTALACAO-ALEGADA",
+      "enable": "NAO-ALEGADO",
+      "instalado": null,
+      "wanted_by": null,
+      "exec_start": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "rodin-firstboot.service",
+      "tipo": "service",
+      "proposito_desenho": "primeiro boot em desenho, sem execucao alegada",
+      "desenho_estado": "DESENHO-SEM-INSTALACAO-ALEGADA",
+      "enable": "NAO-ALEGADO",
+      "instalado": null,
+      "wanted_by": null,
+      "exec_start": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "targets_desenho": [
+    {
+      "nome": "sysinit.target",
+      "alcancado": "NAO-ALEGADO",
+      "ordem_desenho": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "basic.target",
+      "alcancado": "NAO-ALEGADO",
+      "ordem_desenho": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "local-fs.target",
+      "alcancado": "NAO-ALEGADO",
+      "ordem_desenho": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "network.target",
+      "alcancado": "NAO-ALEGADO",
+      "ordem_desenho": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "network-online.target",
+      "alcancado": "NAO-ALEGADO",
+      "ordem_desenho": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "multi-user.target",
+      "alcancado": "NAO-ALEGADO",
+      "ordem_desenho": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "graphical.target",
+      "alcancado": "NAO-ALEGADO",
+      "ordem_desenho": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "emergency.target",
+      "alcancado": "NAO-ALEGADO",
+      "ordem_desenho": null,
+      "evidencia_ref": null,
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "rodin_profile_setpriv": {
+    "referencia": "rodin-profile setpriv (referencia 6.6, nao transferida)",
+    "transferencia_6_6_para_7_3_permitida": false,
+    "celulas": {
+      "referencia_6_6_fonte": null,
+      "comando_setpriv_exato": null,
+      "usuario_alvo": null,
+      "grupo_alvo": null,
+      "capabilities": null,
+      "bounding_set": null,
+      "ambient_capabilities": null,
+      "no_new_privs": null,
+      "securebits": null,
+      "dumpable": null,
+      "exec_pos_setpriv": null,
+      "evidencia_ref": null
+    },
+    "estado": "REFERENCIA-NAO-TRANSFERIDA"
+  },
+  "enable_instalacao": {
+    "alegacoes": {
+      "systemctl_enable": "NAO-ALEGADO",
+      "preset_aplicado": "NAO-ALEGADO",
+      "symlink_wants": "NAO-ALEGADO",
+      "symlink_alias": "NAO-ALEGADO",
+      "ativacao_dbus": "NAO-ALEGADO",
+      "ativacao_socket": "NAO-ALEGADO",
+      "ativacao_timer": "NAO-ALEGADO"
+    },
+    "celulas": {
+      "preset_fonte": null,
+      "wants_dir": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "enable nao alegado: nem true nem false sem fonte do rootfs"
+  },
+  "boot": {
+    "boot": "NAO-ALEGADO",
+    "celulas": {
+      "pid1": null,
+      "versao_systemd": null,
+      "journal_disponivel": null,
+      "tempo_boot": null,
+      "target_final": null,
+      "servicos_falhos": null,
+      "emergency_acionado": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "boot nao alegado: desenho de units nao e boot provado"
+  },
+  "hardening_desenho": {
+    "celulas": {
+      "private_devices": null,
+      "protect_system": null,
+      "protect_home": null,
+      "no_new_privileges_unit": null,
+      "capability_bounding_set_unit": null,
+      "device_allow": null,
+      "sandbox_testado": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO"
+  },
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "unit desenhada nao prova unit instalada no rootfs Arch",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "unit instalada nao prova enable nem symlink em wants",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "enable ou preset desenhado nao prova boot no kernel 7.3",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "rodin-profile setpriv do 6.6 nao transfere ao 7.3 sem fonte e prova",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "WantedBy em desenho nao prova symlink nem ordem de ativacao",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "target alcancado em outro SoC ou distro nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "enable alegado sem symlink deixa servico ausente no boot real"
+    },
+    {
+      "id": "r2",
+      "risco": "setpriv com capabilities assumidas amplia privilegio sem medicao"
+    },
+    {
+      "id": "r3",
+      "risco": "ordem de target assumida sobe servico antes da dependencia"
+    },
+    {
+      "id": "r4",
+      "risco": "firstboot desenhado como executado mascara provisionamento pendente"
+    },
+    {
+      "id": "r5",
+      "risco": "hardening desenhado como aplicado esconde superficie real do servico"
+    },
+    {
+      "id": "r6",
+      "risco": "boot alegado sem journal confunde desenho com validacao em hardware"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "habilitar_units": false,
+    "instalar_units": false,
+    "executar_boot": false,
+    "executar_hw": false,
+    "bloco_unico": "systemd",
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 87
+}

@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "lane": "w14-73-netfilter14",
+  "marker": "NAO-FLASHABLE",
+  "kernel_version": "7.3",
+  "hw": 1,
+  "authorizes": false,
+  "flashable": false,
+  "teto": "desenho-netfilter-sem-presenca-confirmada-nao-flashable",
+  "contexto": {
+    "soc": "MT6899",
+    "placar_num": 54,
+    "placar_den": 190
+  },
+  "presenca": {
+    "netfilter_presente": null,
+    "nftables_presente": null,
+    "conntrack_presente": null,
+    "nat_presente": null,
+    "modulo_carregado": null,
+    "tabela_ativa": null
+  },
+  "desenho": {
+    "modelo": "design-only-netfilter",
+    "aplicado": false,
+    "medido": false,
+    "hook_prioridade": null,
+    "conntrack_max": null,
+    "conntrack_timeout_s": null,
+    "set_max_elementos": null,
+    "cadeias_por_tabela": null,
+    "regras_por_cadeia": null
+  },
+  "componentes": [
+    {
+      "id": "nf-core",
+      "status": "bloqueado-sem-confirmacao-presenca",
+      "depende_de": [],
+      "lacuna": "presenca de netfilter desconhecida nesta lane",
+      "faltam": [
+        "fonte primaria de config do kernel",
+        "registro de subsistema no boot"
+      ]
+    },
+    {
+      "id": "nftables",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "nf-core"
+      ],
+      "lacuna": "frontend nftables apenas desenhado, nada criado",
+      "faltam": [
+        "familias suportadas confirmadas",
+        "contrato de tabelas desenhado"
+      ]
+    },
+    {
+      "id": "hooks-cadeias",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "nf-core"
+      ],
+      "lacuna": "hooks e cadeias apenas desenhados, sem ordem provada",
+      "faltam": [
+        "prioridades de hook confirmadas",
+        "politica padrao desenhada"
+      ]
+    },
+    {
+      "id": "conntrack",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "nf-core"
+      ],
+      "lacuna": "rastreio de conexoes apenas desenhado, nada rastreado",
+      "faltam": [
+        "tamanho de tabela confirmado",
+        "timeouts confirmados"
+      ]
+    },
+    {
+      "id": "nat",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "conntrack",
+        "hooks-cadeias"
+      ],
+      "lacuna": "traducao de enderecos apenas desenhada, nada traduzido",
+      "faltam": [
+        "modo de traducao desenhado",
+        "faixas de portas confirmadas"
+      ]
+    },
+    {
+      "id": "sets-mapas",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "nftables"
+      ],
+      "lacuna": "sets e mapas apenas desenhados, nenhum elemento inserido",
+      "faltam": [
+        "tipos de chave desenhados",
+        "limite de elementos confirmado"
+      ]
+    },
+    {
+      "id": "log-auditoria",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "hooks-cadeias"
+      ],
+      "lacuna": "registro de eventos apenas desenhado, nada registrado",
+      "faltam": [
+        "destino de log desenhado",
+        "limite de taxa confirmado"
+      ]
+    }
+  ],
+  "acoes_agora": [],
+  "regras_aplicadas": [],
+  "tabelas_aplicadas": [],
+  "cenarios_sinteticos": [
+    {
+      "id": "c0",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "desconhecido",
+      "premissa_aplicado": false,
+      "conclusao": "bloqueado-sem-confirmacao-presenca"
+    },
+    {
+      "id": "c1",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-presente",
+      "premissa_aplicado": false,
+      "conclusao": "desenho-regras-possivel-nao-aplicado"
+    },
+    {
+      "id": "c2",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-ausente",
+      "premissa_aplicado": false,
+      "conclusao": "bloqueado-sem-netfilter"
+    }
+  ]
+}

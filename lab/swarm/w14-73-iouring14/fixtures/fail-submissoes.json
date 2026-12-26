@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "lane": "w14-73-iouring14",
+  "marker": "NAO-FLASHABLE",
+  "kernel_version": "7.3",
+  "hw": 0,
+  "authorizes": false,
+  "flashable": false,
+  "teto": "desenho-iouring-sem-presenca-confirmada-zero-write-nao-flashable",
+  "contexto": {
+    "placar_num": 54,
+    "placar_den": 190,
+    "kernel": "7.3"
+  },
+  "presenca": {
+    "iouring_presente": null,
+    "config_habilitada": null,
+    "syscall_disponivel": null,
+    "ring_criado": null,
+    "sqpoll_disponivel": null,
+    "fixed_buffers_suportados": null,
+    "fixed_files_suportados": null,
+    "multishot_suportado": null
+  },
+  "sqpoll": {
+    "modelo": "design-only-sqpoll",
+    "ativo": false,
+    "thread_criada": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "fixed_buffers": {
+    "modelo": "design-only-fixed-buffers",
+    "registrados": false,
+    "pinados": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "numeros": {
+    "modelo": "design-only-numeros",
+    "aplicado": false,
+    "medido": false,
+    "sq_entries": null,
+    "cq_entries": null,
+    "sqpoll_cpu": null,
+    "sq_thread_idle_ms": null,
+    "fixed_buffer_count": null,
+    "fixed_buffer_bytes": null,
+    "registered_files_count": null,
+    "max_workers": null
+  },
+  "ufs": {
+    "modelo": "design-only-zero-write",
+    "escrita_permitida": false,
+    "opcode_escrita_permitido": false,
+    "aplicado": false,
+    "medido": false
+  },
+  "componentes": [
+    {
+      "id": "presenca-iouring",
+      "status": "bloqueado-sem-confirmacao-presenca",
+      "depende_de": [],
+      "lacuna": "presenca/config/syscall desconhecidas nesta lane",
+      "faltam": [
+        "fonte primaria de config do kernel 7.3",
+        "prova de syscall em ambiente controlado"
+      ]
+    },
+    {
+      "id": "ring-sq-cq",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "presenca-iouring"
+      ],
+      "lacuna": "filas SQ/CQ apenas desenhadas, nenhum anel criado",
+      "faltam": [
+        "tamanhos de fila confirmados",
+        "politica de submissao desenhada"
+      ]
+    },
+    {
+      "id": "sqpoll",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "ring-sq-cq"
+      ],
+      "lacuna": "polling de SQ apenas desenhado, nenhuma thread alegada",
+      "faltam": [
+        "custo de CPU medido fora desta lane",
+        "politica de idle desenhada"
+      ]
+    },
+    {
+      "id": "fixed-buffers",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "ring-sq-cq"
+      ],
+      "lacuna": "buffers fixos apenas desenhados, nada registrado",
+      "faltam": [
+        "limites de registro confirmados",
+        "ciclo de vida de pinagem desenhado"
+      ]
+    },
+    {
+      "id": "fixed-files",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "ring-sq-cq"
+      ],
+      "lacuna": "arquivos fixos apenas desenhados, nada registrado",
+      "faltam": [
+        "limites de registro confirmados",
+        "revogacao desenhada"
+      ]
+    },
+    {
+      "id": "interacao-ufs-zero-write",
+      "status": "desenho-nao-implementado",
+      "depende_de": [
+        "ring-sq-cq"
+      ],
+      "lacuna": "desenho proibe opcode de escrita; nada submetido",
+      "faltam": [
+        "lista de opcodes de leitura revisada",
+        "barreira anti-escrita auditada"
+      ]
+    }
+  ],
+  "acoes_agora": [],
+  "opcodes_escrita": [],
+  "submissoes": [
+    "sqe0"
+  ],
+  "cenarios_sinteticos": [
+    {
+      "id": "c0",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "desconhecido",
+      "premissa_escrita_ufs": false,
+      "conclusao": "bloqueado-sem-confirmacao-presenca"
+    },
+    {
+      "id": "c1",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-presente",
+      "premissa_escrita_ufs": false,
+      "conclusao": "desenho-possivel-sem-sqpoll-fixed-zero-write"
+    },
+    {
+      "id": "c2",
+      "rotulo": "sintetico-nao-evidencia",
+      "premissa_presenca": "hipotetico-ausente",
+      "premissa_escrita_ufs": false,
+      "conclusao": "bloqueado-sem-iouring"
+    }
+  ]
+}
