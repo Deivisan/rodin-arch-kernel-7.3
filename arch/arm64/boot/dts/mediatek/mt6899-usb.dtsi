@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 USB -- Linux 7.3 bring-up (rodin). NAO-FLASHABLE.
+ *
+ * Correction to the lane brief: rodin USB is NOT DWC3. Vendor source
+ * (kernel_device_modules-6.6 mt6899.dts, ssusb/xhci0/u3phy) is
+ * MediaTek MTU3 (gadget/OTG) + mtk-xhci (host) + xsphy/tphy.
+ * CONFIG_USB_DWC3 must stay off; see rodin-73-usb.config.
+ *
+ * All nodes status = "disabled": clocks (topckgen/pericfg_ao),
+ * power-domain (scpsys PERI_USB0), vusb33 supply and typec role
+ * switch providers are not ported to 7.3 yet, so phys/clocks/
+ * power-domains/supply references are deliberately omitted rather
+ * than pointing at providers with no driver (would defer forever
+ * or, worse, probe half-powered). reg/interrupts/compatible are
+ * vendor values verbatim (IRQ specifiers converted to upstream
+ * 3-cell GIC form, dropping vendor's 4th ppi-partition cell).
+ * Do not flip to "okay" without those providers + build proof.
+ */
+
+/ {
+	soc {
+		ssusb: usb0@11201000 {
+			compatible = "mediatek,mt6899-mtu3", "mediatek,mtu3";
+			reg = <0 0x11201000 0 0x2e00>,
+			      <0 0x11203e00 0 0x0100>;
+			reg-names = "mac", "ippc";
+			interrupts = <0 697 4>; /* GIC_SPI 697 LEVEL_HIGH */
+			#address-cells = <2>;
+			#size-cells = <2>;
+			ranges;
+			dr_mode = "otg";
+			maximum-speed = "high-speed";
+			status = "disabled";
+
+			usb_host: xhci0@11200000 {
+				compatible = "mediatek,mtk-xhci";
+				reg = <0 0x11200000 0 0x1000>;
+				reg-names = "mac";
+				interrupts = <0 698 4>; /* GIC_SPI 698 */
+				status = "disabled";
+			};
+		};
+
+		u3phy: usb-phy0@11c90000 {
+			compatible = "mediatek,xsphy";
+			reg = <0 0x11c93000 0 0x200>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			ranges;
+			status = "disabled";
+
+			u2port0: usb2-phy0@11c90000 {
+				reg = <0 0x11c90000 0 0x400>;
+				#phy-cells = <1>;
+				status = "disabled";
+			};
+
+			u3port0: usb3-phy0@11c93000 {
+				reg = <0 0x11c93400 0 0x500>;
+				#phy-cells = <1>;
+				status = "disabled";
+			};
+		};
+	};
+};
