@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/cpufreq/mediatek,cpufreq-hybrid.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek CPUHVFS (cpufreq-hybrid) and FDVFS blocks
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Vendor CPUHVFS (mediatek,cpufreq-hybrid, cpuhvfs@0c0de750) and
+  FDVFS (mediatek,fdvfs, fdvfs@0c068200) nodes as described, both
+  status = "disabled" (NAO-FLASHABLE), in mt6899-opp-cpufreq.dtsi.
+  No driver consumes either node; properties below are exactly
+  the vendor ones present in the DTS, nothing invented. Known
+  vendor inconsistency kept verbatim: cpuhvfs has 4 reg windows
+  but only 3 reg-names (USRAM/CSRAM/ESRAM) -- the binding pins
+  both counts so "fixing" it needs a deliberate binding change.
+  mediatek,fdvfs has no SoC prefix; renaming it (e.g.
+  mediatek,mt6899-fdvfs) is a DTS+driver decision, not done here.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,cpufreq-hybrid
+      - mediatek,fdvfs
+
+  reg:
+    minItems: 3
+    maxItems: 4
+
+  reg-names:
+    items:
+      - const: USRAM
+      - const: CSRAM
+      - const: ESRAM
+
+  cslog-range:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 2
+    maxItems: 2
+
+  tbl-off:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 4
+    maxItems: 4
+
+  mcucfg-ver:
+    $ref: /schemas/types.yaml#/definitions/uint32
+
+  pll-con:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 4
+    maxItems: 4
+
+  clk-div:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 4
+    maxItems: 4
+
+required:
+  - compatible
+  - reg
+
+allOf:
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,cpufreq-hybrid
+    then:
+      properties:
+        reg:
+          minItems: 4
+          maxItems: 4
+      required:
+        - reg-names
+        - cslog-range
+        - tbl-off
+        - mcucfg-ver
+        - pll-con
+        - clk-div
+    else:
+      # mediatek,fdvfs: 3 reg windows, no other property in DTS.
+      properties:
+        reg:
+          minItems: 3
+          maxItems: 3
+        reg-names: false
+        cslog-range: false
+        tbl-off: false
+        mcucfg-ver: false
+        pll-con: false
+        clk-div: false
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        fdvfs: fdvfs@c068200 {
+            compatible = "mediatek,fdvfs";
+            reg = <0 0x0c068200 0 0x20>,
+                  <0 0x0c068220 0 0x4>,
+                  <0 0x0c0de474 0 0x4>;
+        };
+    };

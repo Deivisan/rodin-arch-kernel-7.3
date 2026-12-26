@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mfd/mediatek,mt6375.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6375 charger PMIC
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  I2C charger MFD as described, status = "disabled"
+  (NAO-FLASHABLE), in mt6899-charger-battery.dtsi: pmic@34,
+  compatible mediatek,mt6375, reg <0x34>, with charger
+  (mediatek,mt6375-chg) and gauge (mediatek,mt6375-gauge)
+  children carrying no property besides compatible/status in
+  the DTS. No interrupt, supply or monitored-battery is
+  described, so none is allowed yet (fail-closed); the child
+  compatibles are pinned here only as child nodes -- a real
+  charger/gauge driver must extend this binding before enabling.
+
+properties:
+  compatible:
+    const: mediatek,mt6375
+
+  reg:
+    maxItems: 1
+
+  charger:
+    type: object
+    properties:
+      compatible:
+        const: mediatek,mt6375-chg
+    required:
+      - compatible
+    unevaluatedProperties: false
+
+  gauge:
+    type: object
+    properties:
+      compatible:
+        const: mediatek,mt6375-gauge
+    required:
+      - compatible
+    unevaluatedProperties: false
+
+required:
+  - compatible
+  - reg
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    i2c {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        mt6375: pmic@34 {
+            compatible = "mediatek,mt6375";
+            reg = <0x34>;
+
+            charger {
+                compatible = "mediatek,mt6375-chg";
+            };
+
+            gauge {
+                compatible = "mediatek,mt6375-gauge";
+            };
+        };
+    };

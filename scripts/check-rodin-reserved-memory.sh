@@ -43,11 +43,15 @@ if fdtget "$dtb" /reserved-memory/pmsg@6ec00000 compatible >/dev/null 2>&1; then
 	echo "FAIL: pmsg has compatible (ramoops claim unmeasured)" >&2; exit 1
 fi
 echo "OK pmsg has no compatible"
+if fdtget "$dtb" /reserved-memory/pmsg@6ec00000 status >/dev/null 2>&1; then
+	echo "FAIL: pmsg has status (bare reservation, neither flip nor disable)" >&2; exit 1
+fi
+echo "OK pmsg has no status"
 
 # No duplicating the LK: none of its live-DT-only regions may
 # appear in this static DT.
 dump=$(fdtdump "$dtb")
-for bad in scp_share scp-share videolfb atag atf tee framebuffer; do
+for bad in scp_share scp-share videolfb atag atf tee framebuffer ramoops; do
 	case "$dump" in
 	*"$bad"*) echo "FAIL: LK-owned region described: $bad" >&2; exit 1 ;;
 	esac

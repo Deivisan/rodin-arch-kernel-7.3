@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/power/mediatek,mt6899-power-controller.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 SCPSYS/HFRPSYS power controllers
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  SCPSYS (mediatek,mt6899-power-controller, reg 0x1c001000/0x1000)
+  and HFRPSYS (mediatek,mt6899-hfrp-power-controller, reg
+  0x1163e000/0x1000) as described, both status = "disabled"
+  (NAO-FLASHABLE), in mt6899-scpsys.dtsi. Child power-domain@N
+  nodes carry only reg (domain ID, dt-bindings/power/
+  mediatek,mt6899-power.h) and may nest. No clocks, bus-protection
+  or voter phandles are described in the DTS yet, so none are
+  allowed here: adding one must extend this binding first
+  (fail-closed). NOTE for integration: upstream already has
+  Documentation/devicetree/bindings/power/mediatek,power-controller.yaml;
+  on a full tree prefer adding these two compatibles to its enum
+  over landing this standalone file.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6899-power-controller
+      - mediatek,mt6899-hfrp-power-controller
+
+  reg:
+    maxItems: 1
+
+  "#power-domain-cells":
+    const: 1
+
+  "#address-cells":
+    const: 1
+
+  "#size-cells":
+    const: 0
+
+patternProperties:
+  "^power-domain@[0-9a-f]+$":
+    type: object
+    description: A single power domain; may nest sub-domains.
+    properties:
+      reg:
+        maxItems: 1
+      "#address-cells":
+        const: 1
+      "#size-cells":
+        const: 0
+    patternProperties:
+      "^power-domain@[0-9a-f]+$":
+        type: object
+        properties:
+          reg:
+            maxItems: 1
+          "#address-cells":
+            const: 1
+          "#size-cells":
+            const: 0
+        patternProperties:
+          "^power-domain@[0-9a-f]+$":
+            type: object
+            properties:
+              reg:
+                maxItems: 1
+            required:
+              - reg
+            unevaluatedProperties: false
+        required:
+          - reg
+        unevaluatedProperties: false
+    required:
+      - reg
+    unevaluatedProperties: false
+
+required:
+  - compatible
+  - reg
+  - "#power-domain-cells"
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        scpsys: power-controller@1c001000 {
+            compatible = "mediatek,mt6899-power-controller";
+            reg = <0 0x1c001000 0 0x1000>;
+            #power-domain-cells = <1>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+
+            power-domain@0 {
+                reg = <0>;
+            };
+        };
+    };

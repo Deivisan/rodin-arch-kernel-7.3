@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mfd/mediatek,mt6363.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6363/MT6368/MT6685 SPMI PMICs
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  SPMI PMICs as described, all status = "disabled"
+  (NAO-FLASHABLE): mediatek,mt6363 (main-pmic@4,
+  mt6899-mt6363.dtsi), mediatek,mt6368 (second-pmic@5,
+  mt6899.dtsi) and mediatek,mt6685 (mt6685@9, mt6899.dtsi).
+  Properties are exactly those in the DTS. Regulator children
+  under regulators{} use regulator-compatible/regulator-name and
+  standard regulator properties; they are delegated to the
+  generic regulator schema rather than re-enumerated here, so no
+  rail name or voltage is invented by this binding. The
+  mediatek,mt6685-rtc child of mt6685 is NOT covered (follow-up).
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6363
+      - mediatek,mt6368
+      - mediatek,mt6685
+
+  reg:
+    maxItems: 1
+    description: SPMI <USID SPMI_USID> pair as in the DTS.
+
+  interrupts:
+    maxItems: 1
+
+  interrupt-controller: true
+
+  "#interrupt-cells":
+    const: 2
+
+  "#address-cells":
+    const: 0
+
+  regulators:
+    type: object
+    description: Regulator rails of mt6363/mt6368.
+    patternProperties:
+      "^[a-z0-9-]+$":
+        $ref: /schemas/regulator/regulator.yaml#
+    unevaluatedProperties: false
+
+required:
+  - compatible
+  - reg
+  - interrupt-controller
+  - "#interrupt-cells"
+
+allOf:
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6685
+    then:
+      # mt6685 in DTS: no interrupts, no #address-cells, no regulators{}.
+      properties:
+        interrupts: false
+        "#address-cells": false
+        regulators: false
+    else:
+      required:
+        - interrupts
+        - "#address-cells"
+        - regulators
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    spmi {
+        #address-cells = <1>;
+        #size-cells = <1>;
+
+        mt6363: main-pmic@4 {
+            compatible = "mediatek,mt6363";
+            reg = <0x4 0>;
+            interrupts = <4>;
+            #address-cells = <0>;
+            interrupt-controller;
+            #interrupt-cells = <2>;
+
+            regulators {
+            };
+        };
+    };
