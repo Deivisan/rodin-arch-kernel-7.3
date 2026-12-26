@@ -87,7 +87,6 @@ properties:
   status:
     const: disabled
 
-
 patternProperties:
   "^connfem(@.*)?$":
     type: object
@@ -141,7 +140,6 @@ patternProperties:
       - interrupts
       - status
     additionalProperties: false
-
 
 required:
   - compatible

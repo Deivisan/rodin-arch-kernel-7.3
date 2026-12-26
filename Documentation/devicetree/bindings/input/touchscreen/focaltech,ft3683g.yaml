@@ -30,7 +30,6 @@ properties:
     const: focaltech,ft3683g
 
   reg:
-    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
     description: SPI chip-select; CS0 is the only rodin touch CS.
 

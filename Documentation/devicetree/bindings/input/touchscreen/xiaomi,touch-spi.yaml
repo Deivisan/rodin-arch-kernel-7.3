@@ -26,7 +26,6 @@ properties:
     const: xiaomi,touch-spi
 
   reg:
-    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
 
   spi-max-frequency:
