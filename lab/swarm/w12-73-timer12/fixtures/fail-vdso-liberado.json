@@ -1,0 +1,166 @@
+{
+  "schema": "w12-73-timer12/v1",
+  "lane": "w12-73-timer12",
+  "verdict": "NO_GO_CLOCKSOURCE_REGISTER",
+  "nao_flashable": true,
+  "authorizes": false,
+  "authorizes_flash": false,
+  "authorizes_hw_write": false,
+  "prova_hw": 0,
+  "hw": 0,
+  "cntfrq": {
+    "hz": 13000000,
+    "fonte": "referencia-brief",
+    "provado_hw": false,
+    "divergencia": "fail-closed-sem-registro",
+    "tick_ns_num": 1000,
+    "tick_ns_den": 13,
+    "ticks_por_us": 13,
+    "ticks_por_ms": 13000,
+    "ticks_por_s": 13000000
+  },
+  "clocksource": {
+    "nome_proposto": "arch_sys_counter",
+    "rating_proposto": 400,
+    "rating_provado": false,
+    "mask_bits": 64,
+    "mult": 322638769,
+    "shift": 22,
+    "mult_regra": "round(1e9*2^shift/hz)",
+    "shift_regra": "maior-shift-mult32-maxdelta>=alvo",
+    "alvo_maxsec": 3600,
+    "erro_ppb_num": -46875,
+    "erro_ppb_den": 65536,
+    "max_delta_cycles": 57174604685,
+    "max_delta_s_piso": 4398,
+    "contador": "cntvct-vs-cntpct-pendente-7.3",
+    "vdso": "liberado",
+    "watchdog": "pendente"
+  },
+  "clockevent": {
+    "modo_proposto": "oneshot",
+    "comparador": "cval-64bits",
+    "tval_bits": 32,
+    "min_delta_ticks_proposto": 130,
+    "min_delta_ns": 10000,
+    "min_delta_provado": false,
+    "max_delta_ticks": 2147483647,
+    "max_delta_ns_piso": 165191049769,
+    "max_delta_s_piso": 165
+  },
+  "ppi_referencia": [
+    {
+      "nome": "hyp-phys",
+      "ppi": 26,
+      "provado_rodin": false
+    },
+    {
+      "nome": "virt",
+      "ppi": 27,
+      "provado_rodin": false
+    },
+    {
+      "nome": "secure-phys",
+      "ppi": 29,
+      "provado_rodin": false
+    },
+    {
+      "nome": "nonsecure-phys",
+      "ppi": 30,
+      "provado_rodin": false
+    }
+  ],
+  "exemplos_cyc2ns": [
+    {
+      "cycles": 0,
+      "ns_exato_piso": 0,
+      "ns_mult_shift": 0,
+      "diff_ns": 0
+    },
+    {
+      "cycles": 13,
+      "ns_exato_piso": 1000,
+      "ns_mult_shift": 999,
+      "diff_ns": -1
+    },
+    {
+      "cycles": 13000,
+      "ns_exato_piso": 1000000,
+      "ns_mult_shift": 999999,
+      "diff_ns": -1
+    },
+    {
+      "cycles": 13000000,
+      "ns_exato_piso": 1000000000,
+      "ns_mult_shift": 999999999,
+      "diff_ns": -1
+    },
+    {
+      "cycles": 2147483647,
+      "ns_exato_piso": 165191049769,
+      "ns_mult_shift": 165191049651,
+      "diff_ns": -118
+    }
+  ],
+  "gates": [
+    {
+      "id": "cntfrq-lido-hw-13mhz",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "contador-cntvct-vs-cntpct-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "mult-shift-confere-fonte-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "rating-vs-inventario-clocksources",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "vdso-acesso-el0-cntkctl",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "ppi-dt-rodin-7.3",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "clockevent-min-delta-latencia-hw",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "contador-em-suspend",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "watchdog-clocksource",
+      "status": "pendente",
+      "fecha_offline": false
+    },
+    {
+      "id": "ok-explicito-registro-hw",
+      "status": "pendente",
+      "fecha_offline": false
+    }
+  ],
+  "proibido": [
+    "flash",
+    "reboot",
+    "escrita-ufs",
+    "registro-clocksource-hw",
+    "programar-comparador-hw",
+    "rtcwake",
+    "escrita-rtc"
+  ]
+}
