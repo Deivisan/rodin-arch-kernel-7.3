@@ -59,11 +59,15 @@ class AudioAfeDisabled(unittest.TestCase):
                     '\t\t\tcompatible = "mediatek,mt6899-sound";\n'
                     '\t\t\treg = <0 0x11050000 0 0x10000>;\n'
                     '\t\t\tinterrupts = <GIC_SPI 701 IRQ_TYPE_LEVEL_HIGH>;\n'
+                    '\t\t\t#address-cells = <2>;\n'
+                    '\t\t\t#size-cells = <2>;\n'
                     '\t\t\tstatus = "disabled";',
                     'afe: mt6899-afe-pcm@11050000 {\n'
                     '\t\t\tcompatible = "mediatek,mt6899-sound";\n'
                     '\t\t\treg = <0 0x11050000 0 0x10000>;\n'
                     '\t\t\tinterrupts = <GIC_SPI 701 IRQ_TYPE_LEVEL_HIGH>;\n'
+                    '\t\t\t#address-cells = <2>;\n'
+                    '\t\t\t#size-cells = <2>;\n'
                     '\t\t\tstatus = "okay";')
         self.assert_rejected("flip afe SoC")
 

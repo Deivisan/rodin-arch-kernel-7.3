@@ -68,8 +68,10 @@ class ConnsysDisabledChecker(unittest.TestCase):
     # -- flips without providers/firmware ------------------------------
     def test_flip_consys_in_dtsi_rejected(self):
         self.mutate(DTSI, 'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\t#address-cells = <2>;\n\t#size-cells = <2>;\n'
                     '\tstatus = "disabled";',
                     'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\t#address-cells = <2>;\n\t#size-cells = <2>;\n'
                     '\tstatus = "okay";')
         self.assert_rejected("flip without providers/firmware")
 
@@ -83,12 +85,12 @@ class ConnsysDisabledChecker(unittest.TestCase):
         self.assert_rejected("&bt override missing")
 
     def test_flip_fem_child_rejected(self):
-        self.mutate(DTSI, 'pid = <4>;\n\t\tstatus = "disabled";',
-                    'pid = <4>;\n\t\tstatus = "okay";')
+        self.mutate(DTSI, 'pid = <4>;\n\t\t\tstatus = "disabled";',
+                    'pid = <4>;\n\t\t\tstatus = "okay";')
         self.assert_rejected("connfem child wlan7207h")
 
     def test_fem_child_without_status_rejected(self):
-        self.mutate(DTSI, 'pid = <1>;\n\t\tstatus = "disabled";',
+        self.mutate(DTSI, 'pid = <1>;\n\t\t\tstatus = "disabled";',
                     'pid = <1>;')
         self.assert_rejected("explicitly disabled")
 
@@ -123,8 +125,10 @@ class ConnsysDisabledChecker(unittest.TestCase):
 
     def test_flip_with_only_power_domains_still_rejected(self):
         self.mutate(DTSI, 'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\t#address-cells = <2>;\n\t#size-cells = <2>;\n'
                     '\tstatus = "disabled";',
                     'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\t#address-cells = <2>;\n\t#size-cells = <2>;\n'
                     '\tstatus = "okay";')
         self.mutate(DTSI, "\temi-addr = <0>;",
                     "\tpower-domains = <&scpsys 1>;\n\temi-addr = <0>;")
@@ -140,8 +144,10 @@ class ConnsysDisabledChecker(unittest.TestCase):
         # providers/firmware, not a permanent ban.  Still NAO-FLASHABLE
         # in reality -- HW=0, nothing here was measured on hardware.
         self.mutate(DTSI, 'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\t#address-cells = <2>;\n\t#size-cells = <2>;\n'
                     '\tstatus = "disabled";',
                     'ppb-emi-offset = <0x0089fff0>;\n'
+                    '\t#address-cells = <2>;\n\t#size-cells = <2>;\n'
                     '\tstatus = "okay";')
         self.mutate(DTSI, "\temi-addr = <0>;",
                     "\tpower-domains = <&scpsys 1>;\n"
@@ -150,9 +156,9 @@ class ConnsysDisabledChecker(unittest.TestCase):
                     '\tfirmware-name = "mt6899/connsys.bin";\n'
                     "\tmemory-region = <&consys_emi>;\n"
                     "\temi-addr = <0>;")
-        self.mutate(DTSI, "connfem: connfem {\n\tcompatible",
-                    "connfem: connfem {\n\tpinctrl-0 = <&antsel>;\n"
-                    "\tcompatible")
+        self.mutate(DTSI, "connfem: connfem {\n\t\tcompatible",
+                    "connfem: connfem {\n\t\tpinctrl-0 = <&antsel>;\n"
+                    "\t\tcompatible")
         self.mutate(SCPSYS, 'status = "disabled";', 'status = "okay";')
         self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
         r = self.run_checker()

@@ -24,7 +24,8 @@ NODES = {
     "afe_clk": ("syscon@11050000", '"mediatek,mt6899-audiosys", "syscon"',
                 {"compatible", "reg", "#clock-cells", "status"}),
     "afe": ("mt6899-afe-pcm@11050000", "mediatek,mt6899-sound",
-            {"compatible", "reg", "interrupts", "status"}),
+            {"compatible", "reg", "interrupts", "#address-cells",
+             "#size-cells", "status"}),
     "audio_sram": ("audio-sram@11060000", "mediatek,audio_sram",
                    {"compatible", "reg", "prefer-mode", "mode-size",
                     "block-size", "status"}),
@@ -146,8 +147,11 @@ def check(root):
                          "or unbalanced braces")
             continue
         props, children = top_level(body)
-        if children:
-            fails.append(f"{label}: child nodes forbidden: {children}")
+        # afe_clk syscon is nested under afe (same vendor base,
+        # dtc unique_unit_address); it is checked as its own node.
+        want_children = ["afe_clk: syscon@11050000"] if label == "afe" else []
+        if children != want_children:
+            fails.append(f"{label}: child nodes {children} != {want_children}")
         extra = set(props) - allowed
         if extra:
             fails.append(f"{label}: properties not allowlisted "
