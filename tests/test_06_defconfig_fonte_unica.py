@@ -9,7 +9,7 @@ import unittest
 
 ROOT = pathlib.Path(os.environ.get(
     "RODIN_ROOT",
-    pathlib.Path(__file__).resolve().parents[2] / "orch2-v2"))
+    pathlib.Path(__file__).resolve().parents[1]))
 CFG = ROOT / "arch/arm64/configs"
 
 

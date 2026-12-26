@@ -98,6 +98,15 @@
 			 <PINMUX_GPIO134__FUNC_GPIO134>;
 	};
 
+	/* Panel reset/pm-enable/dvdd/esd-irq, vendor GPIO mode.
+	 * No bias/pull: no vendor value recorded (see header). */
+	display_gpio_pins: display-gpio-pins {
+		pinmux = <PINMUX_GPIO41__FUNC_GPIO41>,
+			 <PINMUX_GPIO64__FUNC_GPIO64>,
+			 <PINMUX_GPIO72__FUNC_GPIO72>,
+			 <PINMUX_GPIO122__FUNC_GPIO122>;
+	};
+
 	spi2_fingerprint_pins: spi2-fingerprint-pins {
 		pinmux = <PINMUX_GPIO11__FUNC_SPI2_CLK>,
 			 <PINMUX_GPIO12__FUNC_SPI2_CSB>,

@@ -55,6 +55,20 @@ struct mt6899_mipi_pll_step {
 /* Vendor rate floor: below 125 Mbps config returns -EINVAL. */
 #define MT6899_MIPI_PLL_MIN_RATE_MBPS	125U
 #define MT6899_MIPI_PLL_REF_MHZ		26U
+/*
+ * PCW encoding ceiling, NOT a vendor hardware maximum (that
+ * value is not in the sources read and must replace/lower this
+ * before any flip to "okay").  PCW packs an 8.24 value:
+ * integer = (rate/2 * txdiv) / 26 must fit 8 bits.  In the
+ * txdiv=1 band that bounds rate <= 2 * 26 * 255 = 13260 Mbps;
+ * above it pcw_pack silently truncated with & 0xff (e.g.
+ * 20000 Mbps -> integer 384 -> 0x80).  Rates above the ceiling
+ * now return -EINVAL/0 instead of a wrapped PCW.  Probe still
+ * refuses -ENODEV and both DTS instances stay disabled, so
+ * this ceiling alone never enables a rate on hardware.
+ */
+#define MT6899_MIPI_PLL_MAX_RATE_MBPS	13260U
+#define MT6899_MIPI_PLL_MAX_RATE_KHZ	13260000U
 
 int mt6899_mipi_pll_txdiv(u32 rate_mbps, u32 *txdiv, u32 *posdiv);
 u32 mt6899_mipi_pll_pcw(u32 rate_mbps, u32 txdiv);

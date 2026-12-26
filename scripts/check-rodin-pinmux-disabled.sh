@@ -23,7 +23,7 @@ st=$(fdtget "$dtb" "$pio" status) || { echo "FAIL: $pio status unreadable" >&2; 
 echo "$pio status=disabled"
 
 groups="uart0-pins i2c0-pins i2c3-pins i2c5-pins i2c6-pins i2c11-pins
-spi1-touch-pins touch-gpio-pins spi2-fingerprint-pins
+spi1-touch-pins touch-gpio-pins display-gpio-pins spi2-fingerprint-pins
 fingerprint-gpio-pins spi3-ese-pins nfc-gpio-pins msdc2-pins"
 for g in $groups; do
 	vals=$(fdtget -t x "$dtb" "$pio/$g" pinmux) \

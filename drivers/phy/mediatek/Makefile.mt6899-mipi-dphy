@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0
 # Fragment for drivers/phy/mediatek/Makefile when the rodin 7.3
 # tree is assembled; own file so this lane owns its paths only.
+# PLL object under the same symbol: it was orphaned (no Makefile
+# entry, no caller) before orch3-lanes2/02.  Same config gate, so
+# symbol-off still builds neither object.  NAO-FLASHABLE.
 obj-$(CONFIG_PHY_MTK_MIPI_DPHY_MT6899) += phy-mtk-mipi-dphy-mt6899.o
+obj-$(CONFIG_PHY_MTK_MIPI_DPHY_MT6899) += phy-mtk-mipi-tx-pll-mt6899.o

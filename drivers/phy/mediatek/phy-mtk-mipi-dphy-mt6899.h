@@ -50,6 +50,24 @@ enum mt6899_mipi_tx_phy_type {
 	MT6899_MIPI_TX_DPHY = 0,	/* vendor .phy = MIPITX_DPHY */
 };
 
+/*
+ * SSC (N4) and impedance (MT6897) were bare bools: they claimed a
+ * family existed but carried no state a validator could refuse
+ * on.  They are now explicit state.  Only NOT_PORTED_OFF is a
+ * known value; any other value (future port, corrupted data)
+ * must fail probe validation until the vendor sequence is
+ * transcribed as pure data like the PLL and measured.  No SSC
+ * modulation parameter or impedance register/value is known
+ * from the sources read, so none is invented here.
+ */
+enum mt6899_mipi_ssc_state {
+	MT6899_MIPI_SSC_NOT_PORTED_OFF = 0, /* explicit off, see PLL steps */
+};
+
+enum mt6899_mipi_impedance_state {
+	MT6899_MIPI_IMPEDANCE_NOT_PORTED = 0, /* no backup/refill known */
+};
+
 struct mt6899_mipi_tx_data {
 	enum mt6899_mipi_tx_phy_type phy_type;
 	u32 reg_size;
@@ -58,8 +76,14 @@ struct mt6899_mipi_tx_data {
 	/* Vendor implementation families, for the real port. */
 	bool pll_mt6989_family;		/* prepare/unprepare/PCW */
 	bool data_rate_n4;		/* _dsi_get_data_rate_N4 */
-	bool ssc_n4;			/* mtk_mipi_tx_ssc_en_N4 */
-	bool impedance_mt6897;		/* backup/refill impedance */
+	enum mt6899_mipi_ssc_state ssc_state;	/* N4 not ported: off */
+	enum mt6899_mipi_impedance_state impedance_state; /* MT6897 n/p */
+	/*
+	 * Vendor backs up/refills impedance around power cycles
+	 * (family recorded, sequence unknown): a second power_on
+	 * without that refill must be refused, not assumed safe.
+	 */
+	bool impedance_refill_required;
 	bool cphy;			/* false: rodin is D-PHY */
 };
 

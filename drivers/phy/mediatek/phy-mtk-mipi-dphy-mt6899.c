@@ -29,6 +29,7 @@
 #include <linux/platform_device.h>
 
 #include "phy-mtk-mipi-dphy-mt6899.h"
+#include "phy-mtk-mipi-tx-pll-mt6899.h"
 
 const struct mt6899_mipi_tx_data mt6899_mipi_tx_data = {
 	.phy_type = MT6899_MIPI_TX_DPHY,
@@ -40,8 +41,9 @@ const struct mt6899_mipi_tx_data mt6899_mipi_tx_data = {
 	},
 	.pll_mt6989_family = true,
 	.data_rate_n4 = true,
-	.ssc_n4 = true,
-	.impedance_mt6897 = true,
+	.ssc_state = MT6899_MIPI_SSC_NOT_PORTED_OFF,
+	.impedance_state = MT6899_MIPI_IMPEDANCE_NOT_PORTED,
+	.impedance_refill_required = true,
 	.cphy = false,
 };
 EXPORT_SYMBOL_GPL(mt6899_mipi_tx_data);
@@ -85,6 +87,30 @@ static int mt6899_mipi_tx_validate_sel_offset(struct device *dev,
 	return 0;
 }
 
+/*
+ * Fail-closed policy gate: unknown SSC/impedance state, or a
+ * data table claiming refill is not required while the MT6897
+ * sequence is unported, refuses.  Known state still ends in
+ * -ENODEV below; this only stops silent drift.
+ */
+static int mt6899_mipi_tx_validate_policy(struct device *dev,
+					  const struct mt6899_mipi_tx_data *data)
+{
+	if (data->ssc_state != MT6899_MIPI_SSC_NOT_PORTED_OFF) {
+		dev_err(dev, "SSC state %d not ported/known, refusing\n",
+			data->ssc_state);
+		return -ENODEV;
+	}
+	if (data->impedance_state != MT6899_MIPI_IMPEDANCE_NOT_PORTED ||
+	    !data->impedance_refill_required) {
+		dev_err(dev, "impedance state %d/refill %d inconsistent, refusing\n",
+			data->impedance_state,
+			data->impedance_refill_required);
+		return -ENODEV;
+	}
+	return 0;
+}
+
 /* Unreachable while probe refuses; kept fail-closed for the port. */
 static int mt6899_mipi_tx_phy_init(struct phy *phy)
 {
@@ -102,8 +128,20 @@ static int mt6899_mipi_tx_phy_configure(struct phy *phy,
 					union phy_configure_opts *opts)
 {
 	struct phy_configure_opts_mipi_dphy *cfg = &opts->mipi_dphy;
+	u32 rate_mbps, txdiv, posdiv;
 
 	if (!cfg->lanes || cfg->lanes > MT6899_MIPI_TX_DATA_LANES)
+		return -EINVAL;
+	/*
+	 * Tie the PLL object to a real caller and reject rates
+	 * outside the floor/PCW-encoding ceiling before the
+	 * unconditional refusal.  hs_clk_rate is Hz per lane.
+	 */
+	if (cfg->hs_clk_rate >
+	    (unsigned long)MT6899_MIPI_PLL_MAX_RATE_MBPS * 1000000UL)
+		return -EINVAL;
+	rate_mbps = (u32)(cfg->hs_clk_rate / 1000000UL);
+	if (mt6899_mipi_pll_txdiv(rate_mbps, &txdiv, &posdiv))
 		return -EINVAL;
 	return mt6899_mipi_tx_phy_init(phy);
 }
@@ -144,6 +182,10 @@ static int mt6899_mipi_tx_probe(struct platform_device *pdev)
 		return ret;
 
 	ret = mt6899_mipi_tx_validate_sel_offset(dev, tx->data);
+	if (ret)
+		return ret;
+
+	ret = mt6899_mipi_tx_validate_policy(dev, tx->data);
 	if (ret)
 		return ret;
 

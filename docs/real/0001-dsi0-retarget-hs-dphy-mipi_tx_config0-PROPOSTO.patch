@@ -1,0 +1,63 @@
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Subject: [PATCH PROPOSTO orch3-01] arm64: dts: mt6899-rodin: dsi0 hs/dphy
+ -> &mipi_tx_config0, drop dsiphy0 duplicado (disabled, NAO-FLASHABLE)
+
+Amendment ao 0121 ANTES da regeneracao format-patch, NAO aplicar
+sobre o consolidado cce2bc1 sem revisao + gate 0122 + OK Deivison.
+
+Gap: 0121 cria dsiphy0: phy@11e90000 compatible
+"mediatek,mt6899-mipi-dphy" (sem clock-output-names, sem
+dispsys-sel-offset, sem clocks clk26m). O consolidado ja tem
+mipi_tx_config0: mipi-tx-config0@11e90000 compatible vendor
+"mediatek,mt6899-mipi-tx" (unico que o driver PHY bind-a),
+clock-output-names "mipi_tx0_pll", dispsys-sel-offset
+<0x170 0x174>, disabled, em mt6899-mipi-dphy.dtsi. Aplicar o
+0121 como esta = dois nos no mesmo reg 0x11e90000 e hs/dphy
+apontando p/ no sem driver (probe DSI defer/fail p/ sempre,
+fail-closed acidental, nao funcional).
+
+Correcao minima: retarget hs/phys p/ &mipi_tx_config0 e remover
+o no dsiphy0 do 0121. Label em si nao bind-a nada; compatible+
+props sao o contrato. NAO adicionar clocks=<&clk26m> ainda:
+consolidado omite de proposito (sem provider clk26m na 7.3,
+phandle pendurado quebra dtc); entra junto do provider.
+Status segue "disabled" em dsi0/panel/mipi_tx_config0.
+Zero escrita: drivers DSI/PHY recusam -ENODEV apos validar.
+
+Base/contexto: linhas do hunk do 0121 (tttt), nao do
+consolidado (onde dsi0 ainda nao tem clocks/phys).
+NAO-FLASHABLE, HW=0.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts | 11 ++---------
+ 1 file changed, 2 insertions(+), 9 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -794,11 +794,11 @@
+ 	dsi0: dsi@1420a000 {
+ 		compatible = "mediatek,mt6899-dsi";
+ 		reg = <0x0 0x1420a000 0x0 0x1000>;
+ 		interrupts = <0 488 4>;
+ 		clocks = <&dispsys1_config_clk 29>,
+-			 <&dispsys1_config_clk 53>, <&dsiphy0>;
++			 <&dispsys1_config_clk 53>, <&mipi_tx_config0>;
+ 		clock-names = "engine", "digital", "hs";
+-		phys = <&dsiphy0>; phy-names = "dphy";
++		phys = <&mipi_tx_config0>; phy-names = "dphy";
+ 		#address-cells = <1>;
+ 		#size-cells = <0>;
+ 		status = "disabled";
+@@ -826,9 +826,2 @@
+-	dsiphy0: phy@11e90000 {
+-		compatible = "mediatek,mt6899-mipi-dphy";
+-		reg = <0x0 0x11e90000 0x0 0x1000>;
+-		#phy-cells = <0>;
+-		#clock-cells = <0>;
+-		status = "disabled";
+-	};
+ 	/* B7b pipeline minimo DT vivo HH97, disabled. */
+-- 
+orch3-01 staging local, sem push
