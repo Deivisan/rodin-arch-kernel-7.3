@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * STAGING NAO-FLASHABLE HW=0 -- fragmento NAO incluido em mt6899.dtsi.
+ * Regmaps de bus-protection vendor (mt6899.dts kernel_device_modules-6.6,
+ * linhas 1767-1781 e 2094-2097), todos disabled. Upstream consome via
+ * access-controllers = <&infra_ifrbus_ao &vlpcfg_bus ...> na ordem de
+ * soc_data.bus_prot_blocks (mtk-pm-domains.c scpsys_get_bus_protection,
+ * exige num_handles == num_bus_prot_blocks, senao -EINVAL fail-closed).
+ * EMI nemi/semi nao tem BUS_PROT_BLOCK_* upstream: nao declarar na
+ * lista ate o enum existir, senao o indice desalinharia (md).
+ */
+infra_ifrbus_ao: syscon@1002c000 {
+	compatible = "mediatek,mt6899-infra_ifrbus_ao_reg_bus", "syscon";
+	reg = <0 0x1002c000 0 0x1000>;
+	status = "disabled";
+};
+
+emi_nemicfg_ao: syscon@10270000 {
+	compatible = "mediatek,mt6899-emi_nemicfg_ao_mem_prot_reg_bus",
+		     "syscon";
+	reg = <0 0x10270000 0 0x1000>;
+	status = "disabled";
+};
+
+emi_semicfg_ao: syscon@1030e000 {
+	compatible = "mediatek,mt6899-emi_semicfg_ao_mem_prot_reg_bus",
+		     "syscon";
+	reg = <0 0x1030e000 0 0x1000>;
+	status = "disabled";
+};
+
+vlpcfg_bus: syscon@1c00c000 {
+	compatible = "mediatek,mt6899-vlpcfg_bus", "syscon";
+	reg = <0 0x1c00c000 0 0x1000>;
+	status = "disabled";
+};

@@ -1,0 +1,30 @@
+# rodin 7.3 thermal/LVTS -- fragmento corretivo sobre rodin_defconfig
+# NAO-FLASHABLE, HW=0. Aplicar substituindo as linhas existentes
+# (nao anexar: config duplicada e bloqueada pelo checker) e re-rodar
+# olddefconfig para confirmar o round-trip antes de integrar.
+#
+# Achado (auditoria orch4 thermal-lvts, HEAD e2325e3): o defconfig
+# liga duas superficies de escrita userspace enquanto o sensor LVTS
+# esta disabled, sem driver para mediatek,mt6899-lvts e com uma zona
+# critical (soc-max, 119000 mC) descrita:
+#   CONFIG_THERMAL_EMULATION=y     -> emul_temp gravavel por zona;
+#      se o LVTS for habilitado depois, emulacao esquecida pode
+#      disparar o trip critical / poweroff sem temperatura real.
+#   CONFIG_THERMAL_GOV_USER_SPACE=y -> governor controlado por
+#      userspace sem nenhum cooler descrito (cooling-maps=0).
+# Ambas inertes hoje (zona nao registra sem sensor), mas sao
+# exatamente o tipo de armadilha que sobrevive ao flip. Desligar
+# agora; religar so com HW provado e justificativa na lane.
+# CONFIG_THERMAL_EMULATION is not set
+# CONFIG_THERMAL_GOV_USER_SPACE is not set
+#
+# Mantidos de proposito (sem mudanca neste fragmento):
+#   CONFIG_MTK_LVTS_THERMAL=m  -- driver upstream existe, mas sem
+#      compatible mediatek,mt6899-lvts; modulo nao casa com o no
+#      disabled. Util para o port futuro, inofensivo hoje.
+#   CONFIG_MTK_THERMAL=m / CONFIG_GENERIC_ADC_THERMAL=m -- idem,
+#      nenhum no habilitado casa.
+#   CONFIG_CPU_THERMAL=y / CONFIG_DEVFREQ_THERMAL=y /
+#   CONFIG_THERMAL_GOV_POWER_ALLOCATOR=y -- coolers/governor sem
+#      cooling-maps: inertes ate existir cooler real medido.
+#      Nao inventar cooling-maps para "usar" essas opcoes.

@@ -1,0 +1,165 @@
+{
+ "verdict": "PASS_DISABLED_COHERENT",
+ "flashable": false,
+ "hw_percent": 0,
+ "authorizes_flip": false,
+ "files": 28,
+ "rails_mt6368": 23,
+ "rails": {
+  "mt6368_vant18": [
+   600000,
+   2100000
+  ],
+  "mt6368_vaud18": [
+   600000,
+   2100000
+  ],
+  "mt6368_vaux18": [
+   1800000,
+   3300000
+  ],
+  "mt6368_vbuck1": [
+   300000,
+   1193750
+  ],
+  "mt6368_vbuck2": [
+   300000,
+   1193750
+  ],
+  "mt6368_vbuck3": [
+   300000,
+   1193750
+  ],
+  "mt6368_vbuck4": [
+   300000,
+   1193750
+  ],
+  "mt6368_vbuck5": [
+   300000,
+   1193750
+  ],
+  "mt6368_vbuck6": [
+   300000,
+   1193750
+  ],
+  "mt6368_vcn33_1": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vcn33_2": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vefuse": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vfp": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vibr": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vio28": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vmc": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vmch": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vmch_eint_high": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vmch_eint_low": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vrf13_aif": [
+   600000,
+   2100000
+  ],
+  "mt6368_vrf18_aif": [
+   600000,
+   2100000
+  ],
+  "mt6368_vtp": [
+   1200000,
+   3500000
+  ],
+  "mt6368_vusb": [
+   1200000,
+   3500000
+  ]
+ },
+ "supplies_in_code": [],
+ "always_on_in_code": 0,
+ "orphan_refs_in_code": [],
+ "unreferenced_rails": [
+  "mt6368_vant18",
+  "mt6368_vaud18",
+  "mt6368_vaux18",
+  "mt6368_vbuck1",
+  "mt6368_vbuck2",
+  "mt6368_vbuck3",
+  "mt6368_vbuck4",
+  "mt6368_vbuck5",
+  "mt6368_vbuck6",
+  "mt6368_vcn33_1",
+  "mt6368_vcn33_2",
+  "mt6368_vefuse",
+  "mt6368_vfp",
+  "mt6368_vmc",
+  "mt6368_vmch",
+  "mt6368_vmch_eint_high",
+  "mt6368_vmch_eint_low",
+  "mt6368_vrf13_aif",
+  "mt6368_vrf18_aif",
+  "mt6368_vtp",
+  "mt6368_vusb"
+ ],
+ "missing_providers": {
+  "mt6363_vbuck2": "apu vcore",
+  "mt6363_vsram_apu": "apu vsram",
+  "mt6363_vufs18": "fingerprint vufs18-supply",
+  "mt6363_vio18": "mmc2 supply",
+  "mt6363_vemc": "ufshci supply"
+ },
+ "comment_only_consumers": {
+  "mt6368_vbuck2": "apu vapu",
+  "mt6368_vfp": "fingerprint vfp-supply",
+  "mt6368_vibr": "fingerprint vibr-supply + panel vibr30-supply",
+  "mt6368_vio28": "panel vio18-supply + sensors pwm-supply",
+  "mt6368_vtp": "touch iovdd/iovdd_focal-supply",
+  "mt6368_vmch_eint_high": "mmc1/mmc2 supply (vendor)",
+  "mt6368_vmc": "mmc1 supply (vendor)",
+  "mt6368_vrf18_aif": "SX9373 SAR (vendor always-on 1.8V, NAO reproduzir)"
+ },
+ "errors": [],
+ "blockers_before_any_flip": [
+  "provider ausente mt6363_vbuck2 (apu vcore)",
+  "provider ausente mt6363_vemc (ufshci supply)",
+  "provider ausente mt6363_vio18 (mmc2 supply)",
+  "provider ausente mt6363_vsram_apu (apu vsram)",
+  "provider ausente mt6363_vufs18 (fingerprint vufs18-supply)",
+  "supply so em comentario: mt6368_vbuck2 -> apu vapu",
+  "supply so em comentario: mt6368_vfp -> fingerprint vfp-supply",
+  "supply so em comentario: mt6368_vibr -> fingerprint vibr-supply + panel vibr30-supply",
+  "supply so em comentario: mt6368_vio28 -> panel vio18-supply + sensors pwm-supply",
+  "supply so em comentario: mt6368_vmc -> mmc1 supply (vendor)",
+  "supply so em comentario: mt6368_vmch_eint_high -> mmc1/mmc2 supply (vendor)",
+  "supply so em comentario: mt6368_vrf18_aif -> SX9373 SAR (vendor always-on 1.8V, NAO reproduzir)",
+  "supply so em comentario: mt6368_vtp -> touch iovdd/iovdd_focal-supply",
+  "21/23 rails sem consumidor em codigo: ligar SPMI/MT6368 faria o regulator core poder desligar rail 'unused' (risco CPU/firmware)",
+  "MT6685 sem nenhum regulator descrito (so MFD+RTC disabled); mt6685-consys citado em connsys sem no",
+  "nenhum vin-supply descrito; ranges LDO genericos 1.2-3.5/0.6-2.1V nao medidos",
+  "sem constraint de placa p/ vtp/vfp/vrf18_aif (1.8V vendor)"
+ ]
+}
