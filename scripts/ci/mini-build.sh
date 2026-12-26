@@ -113,6 +113,15 @@ MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64 LLVM=1
 fail=0
 while IFS= read -r line; do
 	case "$line" in
+	CONFIG_*=m)
+		# =m pedido pode resolver =y (select/deps): mais forte, ok.
+		# Ausente/not-set = simbolo morto ou dep desligada: FAIL.
+		sym=${line%%=*}
+		if ! grep -qxE "$sym=[ym]" "$OUT/.config"; then
+			echo "FAIL defconfig: $line descartado pelo Kconfig" >&2
+			fail=1
+		fi
+		;;
 	CONFIG_*=*)
 		if ! grep -qxF "$line" "$OUT/.config"; then
 			echo "FAIL defconfig: $line descartado/alterado pelo Kconfig" >&2
@@ -120,8 +129,11 @@ while IFS= read -r line; do
 		fi
 		;;
 	"# CONFIG_"*" is not set")
-		if ! grep -qxF "$line" "$OUT/.config"; then
-			echo "FAIL defconfig: $line nao confirmado no .config" >&2
+		# Pin fail-closed: ausente do .config tambem e off (dep
+		# desligada omite a linha); FAIL so se ligou =y/=m.
+		sym=${line#\# }; sym=${sym%% *}
+		if grep -qxE "$sym=[ym]" "$OUT/.config"; then
+			echo "FAIL defconfig: $line violado no .config" >&2
 			fail=1
 		fi
 		;;

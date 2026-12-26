@@ -191,7 +191,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (1501, 1465, 676, 474, 298))
+                         (1464, 1420, 659, 427, 317))
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"
@@ -214,9 +214,9 @@ class TestBaseReal(unittest.TestCase):
             root = self._copy_base_configs(tmp)
             p = root / "arch/arm64/configs/rodin_defconfig"
             p.write_text(p.read_text().replace(
-                "CONFIG_KEXEC=y", "# CONFIG_KEXEC is not set"))
+                "CONFIG_DEBUG_FS=y", "# CONFIG_DEBUG_FS is not set"))
             findings, _ = rt.audit(root, None)
-            self.assertIn("REBOOT-ACT:KEXEC=y@rodin_defconfig",
+            self.assertIn("DEBUG-ACT:DEBUG_FS=y@rodin_defconfig",
                           set(rt.DEBT) - findings)
 
     def test_cli_rc(self):

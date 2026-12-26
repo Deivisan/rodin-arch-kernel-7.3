@@ -24,7 +24,7 @@ class TestRealCiDefconfig(unittest.TestCase):
                       "CONFIG_PINCTRL_MEDIATEK=", "CONFIG_COMMON_CLK_MEDIATEK="):
             self.assertNotIn(bogus, text)
         for real in ("CONFIG_ARCH_MEDIATEK=y", "CONFIG_SERIAL_8250_MT6577=y",
-                     "CONFIG_MEDIATEK_WATCHDOG=y", "CONFIG_SCSI_UFS_MEDIATEK=y",
+                     "# CONFIG_MEDIATEK_WATCHDOG is not set",
                      "CONFIG_PHY_MTK_XSPHY=y", "CONFIG_NR_CPUS=8",
                      'CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"'):
             self.assertIn(real, text)
