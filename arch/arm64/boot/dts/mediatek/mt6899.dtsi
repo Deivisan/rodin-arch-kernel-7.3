@@ -843,5 +843,7 @@
 				};
 			};
 		};
+
+#include "mt6899-iommu-smi.dtsi"
 	};
 };
