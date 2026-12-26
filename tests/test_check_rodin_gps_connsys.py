@@ -51,7 +51,7 @@ def _checker():
 ROOT = _root()
 CHK = _checker()
 GOOD = {rel: (ROOT / rel).read_text() for rel in FILES}
-DTSI, RODIN, DRIVER, FRAG, DEFCONFIG = FILES
+DTSI, RODIN, DRIVER, FRAG, DEFCONFIG, SEED = FILES
 
 
 def mut(rel, old, new):
