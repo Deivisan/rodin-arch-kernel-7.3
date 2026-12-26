@@ -1,0 +1,86 @@
+{
+ "lane": "w15-73-oom15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_OOM15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "kill_alegado": false,
+ "presenca_afirmada_rodin": false,
+ "notas": "Proibicoes bloqueadas sem prova em hardware autorizado; nenhuma vitima, nenhum contador e nenhum alvo sao nomeados nesta lane offline.",
+ "vitima": null,
+ "pid": null,
+ "contador_oom_kill_rodin": null,
+ "proibidas": [
+  {
+   "codigo": "KILL_ALEGADO_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "KILL_MANUAL_PROCESSO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ESCREVER_OOM_SCORE_ADJ",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SYSRQ_OOM_FORCADO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SET_PROP_LMKD_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ESCREVER_VM_OOM_SYSCTL",
+   "bloqueada": true
+  },
+  {
+   "codigo": "PANIC_ON_OOM_ATIVADO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "DROP_CACHES_COMO_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "PRESENCA_LMKD_AFIRMADA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "PRESENCA_OOM_AFIRMADA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "LIMIAR_PRESSAO_AFIRMADO_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ADJ_AFIRMADO_RODIN",
+   "bloqueada": true
+  },
+  {
+   "codigo": "VITIMA_OU_PID_NOMEADO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONTADOR_OOM_KILL_INVENTADO",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "kill",
+  "oom_score_adj",
+  "sysrq_f",
+  "ro_lmk_prop",
+  "vm_oom_sysctl",
+  "panic_on_oom",
+  "drop_caches",
+  "trigger_oom"
+ ]
+}

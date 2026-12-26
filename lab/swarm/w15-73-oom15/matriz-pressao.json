@@ -1,0 +1,96 @@
+{
+ "lane": "w15-73-oom15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_OOM15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "kill_alegado": false,
+ "presenca_afirmada_rodin": false,
+ "notas": "Matriz de pressao em unidades abstratas de 0 a 100 com acao apenas modelada em ordinal generico; nenhum limiar do aparelho e afirmado e nenhum cenario e recomendacao.",
+ "base_abstrata_unidades": 100,
+ "unidade": "unidades_abstratas_pressao",
+ "limiar_rodin": null,
+ "cenarios": [
+  {
+   "codigo": "pressao_baixa",
+   "pressao_min": 0,
+   "pressao_max": 25,
+   "acao_modelada_ordinal": 0,
+   "kill_alegado": false,
+   "kill_executado": null,
+   "vitima": null,
+   "afirmado_para_rodin": false,
+   "recomendado": false
+  },
+  {
+   "codigo": "pressao_moderada",
+   "pressao_min": 25,
+   "pressao_max": 50,
+   "acao_modelada_ordinal": 1,
+   "kill_alegado": false,
+   "kill_executado": null,
+   "vitima": null,
+   "afirmado_para_rodin": false,
+   "recomendado": false
+  },
+  {
+   "codigo": "pressao_alta",
+   "pressao_min": 50,
+   "pressao_max": 75,
+   "acao_modelada_ordinal": 2,
+   "kill_alegado": false,
+   "kill_executado": null,
+   "vitima": null,
+   "afirmado_para_rodin": false,
+   "recomendado": false
+  },
+  {
+   "codigo": "pressao_critica_modelada",
+   "pressao_min": 75,
+   "pressao_max": 100,
+   "acao_modelada_ordinal": 3,
+   "kill_alegado": false,
+   "kill_executado": null,
+   "vitima": null,
+   "afirmado_para_rodin": false,
+   "recomendado": false
+  }
+ ],
+ "classes": [
+  {
+   "codigo": "foreground",
+   "prioridade_ordinal": 1,
+   "adj_rodin": null,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "visivel",
+   "prioridade_ordinal": 2,
+   "adj_rodin": null,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "perceptivel",
+   "prioridade_ordinal": 3,
+   "adj_rodin": null,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "servico",
+   "prioridade_ordinal": 4,
+   "adj_rodin": null,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "cache",
+   "prioridade_ordinal": 5,
+   "adj_rodin": null,
+   "provado_rodin": false
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "lane": "w15-73-oom15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_OOM15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "kill_alegado": false,
+ "presenca_afirmada_rodin": false,
+ "notas": "Presenca de cada componente no aparelho e desconhecida e fica null: null nao e ausente nem presente, e nenhum componente e provado.",
+ "componentes": [
+  {
+   "codigo": "oom_killer_kernel",
+   "camada": "kernel",
+   "presenca_rodin": null,
+   "provado_rodin": false,
+   "fonte_rodin": null,
+   "config_rodin": null
+  },
+  {
+   "codigo": "lmkd_userspace",
+   "camada": "userspace",
+   "presenca_rodin": null,
+   "provado_rodin": false,
+   "fonte_rodin": null,
+   "config_rodin": null
+  },
+  {
+   "codigo": "psi_memoria",
+   "camada": "interface",
+   "presenca_rodin": null,
+   "provado_rodin": false,
+   "fonte_rodin": null,
+   "config_rodin": null
+  },
+  {
+   "codigo": "memcg_pressao",
+   "camada": "kernel",
+   "presenca_rodin": null,
+   "provado_rodin": false,
+   "fonte_rodin": null,
+   "config_rodin": null
+  },
+  {
+   "codigo": "oom_score_adj",
+   "camada": "interface",
+   "presenca_rodin": null,
+   "provado_rodin": false,
+   "fonte_rodin": null,
+   "config_rodin": null
+  },
+  {
+   "codigo": "lowmemorykiller_legado",
+   "camada": "legado",
+   "presenca_rodin": null,
+   "provado_rodin": false,
+   "fonte_rodin": null,
+   "config_rodin": null
+  },
+  {
+   "codigo": "vm_oom_sysctl",
+   "camada": "interface",
+   "presenca_rodin": null,
+   "provado_rodin": false,
+   "fonte_rodin": null,
+   "config_rodin": null
+  },
+  {
+   "codigo": "memory_events_oom",
+   "camada": "interface",
+   "presenca_rodin": null,
+   "provado_rodin": false,
+   "fonte_rodin": null,
+   "config_rodin": null
+  }
+ ]
+}

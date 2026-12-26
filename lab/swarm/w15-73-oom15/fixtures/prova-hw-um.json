@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-oom15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PROVA_HW_INVENTADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "presenca.prova_hw",
+  "valor": 1
+ }
+}

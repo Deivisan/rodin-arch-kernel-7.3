@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-oom15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CONFIG_RODIN_AFIRMADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "presenca.componentes.2.config_rodin",
+  "valor": "CONFIG_EXEMPLO=y"
+ }
+}

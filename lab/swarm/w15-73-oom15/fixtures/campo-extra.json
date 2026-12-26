@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-oom15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "CAMPO_DESCONHECIDO",
+ "mutacao": {
+  "op": "set",
+  "caminho": "presenca.campo_extra",
+  "valor": 1
+ }
+}

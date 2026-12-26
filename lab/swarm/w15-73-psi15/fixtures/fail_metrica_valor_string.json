@@ -1,0 +1,273 @@
+{
+  "schema": "w15-73-psi15/v1",
+  "lane": "w15-73-psi15",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhuma pressao medida alegada",
+  "superficies": [
+    {
+      "nome": "proc_cpu",
+      "caminho_vocabulario": "/proc/pressure/cpu",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_memory",
+      "caminho_vocabulario": "/proc/pressure/memory",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_io",
+      "caminho_vocabulario": "/proc/pressure/io",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cgroup_cpu",
+      "caminho_vocabulario": "cpu.pressure",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cgroup_memory",
+      "caminho_vocabulario": "memory.pressure",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "cgroup_io",
+      "caminho_vocabulario": "io.pressure",
+      "presenca": null,
+      "legivel": null,
+      "formato_confirmado": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_psi": null,
+      "config_psi_default_disabled": null,
+      "cmdline_psi": null,
+      "proc_montado": null,
+      "cgroup_v2_montado": null,
+      "permissao_leitura": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config e cmdline sao perguntas: presenca null, sem fonte"
+  },
+  "metricas": [
+    {
+      "nome": "some_avg10",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "some_avg60",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "some_avg300",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "some_total",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "full_avg10",
+      "valor": "0.00",
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "full_avg60",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "full_avg300",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "full_total",
+      "valor": null,
+      "unidade_confirmada": null,
+      "evidencia_ref": null,
+      "medido": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "gatilhos": {
+    "celulas": {
+      "escrita_trigger": null,
+      "poll_epoll": null,
+      "limiar": null,
+      "janela": null,
+      "disparo": null,
+      "acao_associada": null,
+      "evidencia_ref": null
+    },
+    "acionado": "NAO-ALEGADO",
+    "estado": "NAO-PROVADO",
+    "nota": "desenho de gatilho apenas: nada armado, nada disparado alegado"
+  },
+  "consumidores": [
+    {
+      "nome": "systemd_oomd",
+      "presenca": null,
+      "consome_psi": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "lmkd_android",
+      "presenca": null,
+      "consome_psi": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "monitor_userspace",
+      "presenca": null,
+      "consome_psi": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "coletor_metricas",
+      "presenca": null,
+      "consome_psi": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova presenca nem CONFIG_PSI no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "presenca de arquivo PSI nao prova pressao medida nem valor",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "some nao prova full, e avg nao prova total nem causa",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "gatilho desenhado nao prova gatilho armado nem disparo",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "consumidor listado nao prova consumo de PSI nem acao tomada",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "PSI de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "pressao inventada vira diagnostico falso de memoria ou io"
+    },
+    {
+      "id": "r2",
+      "risco": "limiar de gatilho chutado dispara acao sem medicao real"
+    },
+    {
+      "id": "r3",
+      "risco": "some lido como full superestima stall de todas as tarefas"
+    },
+    {
+      "id": "r4",
+      "risco": "acao de oomd ou lmkd assumida mata processo sem prova"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de PSI fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "media de janela curta tratada como tendencia confunde causa"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "ler_pressao_hw": false,
+    "armar_gatilho": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": null,
+    "data_ok": null
+  },
+  "cobertura": 56
+}
