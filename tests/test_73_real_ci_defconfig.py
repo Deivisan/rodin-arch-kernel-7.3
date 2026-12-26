@@ -69,7 +69,7 @@ class TestRealCiDefconfig(unittest.TestCase):
         self.assertNotRegex(text, r"\|\|\s*true")
         self.assertIn("5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f", text)
         for etapa in ("rodin_defconfig", "8250_mtk.o", "mtk_wdt.o",
-                      "ufs-mediatek.o", "phy-mtk-xsphy.o",
+                      "phy-mtk-xsphy.o",
                       "mt6899-rodin.dtb", "checkpatch.pl"):
             self.assertIn(etapa, text)
 

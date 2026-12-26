@@ -13,7 +13,7 @@
  * (fail-closed) instead of being guessed.
  *
  * None of the 17 unique parents named below (tck_26m_mx9_ck,
- * osc_d4/d8/d20, mainpll_d*/univpll_d* fixed-factor dividers and
+ * osc_d4/d8/d20, mainpll/univpll fixed-factor dividers and
  * univpll_192m_ck) is registered anywhere in this tree yet: the
  * fixed/divider lane has not landed and mainpll/univpll stay
  * unregistered HW-voter holes in clk-mt6899-apmixedsys.c while

@@ -3,7 +3,7 @@
 # Fail-closed: qualquer etapa que falhar derruba o job (set -euo pipefail,
 # nenhum mascaramento de rc). Prova tres coisas na arvore pinada:
 #   1. rodin_defconfig resolve no Kconfig real (simbolo descartado = FAIL)
-#   2. objetos reais compilam (8250_mtk, mtk_wdt, ufs-mediatek, xsphy,
+#   2. objetos reais compilam (8250_mtk, mtk_wdt, xsphy,
 #      clk-mt6899, pinctrl-mt6899)
 #   3. clk/pinctrl MT6899 =y linkam no Image (simbolos no System.map,
 #      nenhum .ko): registro apenas, nos DTS disabled, sem probe
@@ -158,7 +158,8 @@ echo "defconfig OK: todos os simbolos resolveram"
 OBJECTS=(
 	drivers/tty/serial/8250/8250_mtk.o
 	drivers/watchdog/mtk_wdt.o
-	drivers/ufs/host/ufs-mediatek.o
+	# ufs-mediatek.o fora: SCSI_UFS_MEDIATEK off (PM off, fail-closed);
+	# objeto upstream nem compila sem PM (dev_pm_info). Volta com PM.
 	drivers/phy/mediatek/phy-mtk-xsphy.o
 	drivers/clk/mediatek/clk-mt6899.o
 	drivers/clk/mediatek/clk-mt6899-apmixedsys.o
