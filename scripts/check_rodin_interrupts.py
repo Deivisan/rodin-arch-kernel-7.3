@@ -23,12 +23,12 @@ Rules, all must hold or exit 1:
      mt6899-i2c-spi.dtsi + mt6899-touch-goodix.dtsi, spi@11013800
      SPI 755 in mt6899-i2c-spi.dtsi + mt6899-nfc.dtsi) with an
      identical specifier; anything else is a conflict.
-  4. Non-GIC interrupts: only mt6685_rtc <0x9 0> (2-cell, parent
-     &mt6685_mfd, #interrupt-cells = <2>).  A bare 1-cell specifier
-     under the 3-cell GIC (the old mt6368 <5>/mt6363 <4>) is malformed and
-     fails.  interrupts-extended must not appear (vendor &pio
+  4. Non-GIC interrupts: mt6685_rtc <0x9 0> (2-cell, parent
+     &mt6685_mfd) and lane-11 PMICs mt6363 <4 0 4> + mt6368 <5 0 4>
+     (3-cell, parent &spmi, #interrupt-cells = <3>, both together).
+     A bare 1-cell specifier (old vendor <4>/<5>) is malformed.  interrupts-extended must not appear (vendor &pio
      253/255 routing is omitted until pinctrl/EINT are ported).
-  5. Secondary controllers keep their cell counts: pio <2>,
+  5. Secondary controllers keep their cell counts: spmi <3>, pio <2>,
      mt6685_mfd <2>, mt6363 <2>, mt6368 <2>, PCIe host + intc <1> (x4),
      and every interrupt-map entry targets its own pcie_intcN.
   6. EINT: apirq@11ce0000 (mediatek,mt6983-eint) exactly once,
@@ -166,14 +166,15 @@ def main(argv):
             parents.append((val, occ["node"], w))
         for val, w in occ["props"].get("#interrupt-cells", []):
             cells.append((val, occ["node"], w))
-    want_parents = sorted(["<&gic>", "<&gic>", "<&mt6685_mfd>"])
+    want_parents = sorted(["<&gic>", "<&gic>", "<&mt6685_mfd>",
+                           "<&spmi>", "<&spmi>"])
     got_parents = sorted(p[0] for p in parents)
     if got_parents != want_parents:
-        fail(f"interrupt-parents {parents}, want root+timer &gic "
-             f"and mt6685_rtc &mt6685_mfd only")
-    want_cells = sorted(["<3>"] + ["<2>"] * 4 + ["<1>"] * 4)
+        fail(f"interrupt-parents {parents}, want root+timer &gic, "
+             f"mt6685_rtc &mt6685_mfd, mt6363+mt6368 &spmi")
+    want_cells = sorted(["<3>"] * 2 + ["<2>"] * 4 + ["<1>"] * 4)
     if sorted(c[0] for c in cells) != want_cells:
-        fail(f"#interrupt-cells {cells}, want GIC<3> pio/mt6685/"
+        fail(f"#interrupt-cells {cells}, want GIC+spmi<3> pio/mt6685/"
              f"mt6363/mt6368<2> pcie<1>x4")
 
     if "interrupts-extended" in text:
@@ -203,6 +204,9 @@ def main(argv):
                         fail(f"{w} {occ['node']}: numeric type {toks[2]} != 4")
                 elif occ["node"] == "mt6685_rtc" and toks == ["0x9", "0"]:
                     continue  # 2-cell via &mt6685_mfd, rule 4
+                elif (occ["node"], toks) in (("main-pmic@4", ["4", "0", "4"]),
+                                             ("second-pmic@5", ["5", "0", "4"])):
+                    continue  # 3-cell via &spmi, lane 11 rule 4
                 else:
                     fail(f"{w} {occ['node']}: malformed/non-GIC "
                          f"specifier <{g}> under 3-cell GIC")

@@ -7,14 +7,15 @@
  * absent until their mux/gate tables are ported from that
  * source, not guessed.
  *
- * Factor ids below are DERIVED, not vendor-verbatim: 113 +
- * top_divs[] index (84 muxes + 29 composites precede 132
- * factors), as recorded in patches/rodin/0026 and anchored by
- * the measured CLK_TOP_MAINPLL_D4=115, CLK_TOP_MAINPLL_D4_D2=116
- * and CLK_TOP_UNIVPLL_D6=140. Only the factors the driver
- * registers are listed; osc_d4/d8/d20 (derived 182/185/187)
- * join when their ulposc root is verified. Do not renumber:
- * consumers may already reference the anchored ids.
+ * Factor ids: mainpll/univpll below match the vendor
+ * header values read in kernel_device_modules-6.6
+ * include/dt-bindings/clock/mt6899-clk.h (lane 10 audit).
+ * The tail ids are vendor-verbatim from that header:
+ * CLK_TOP_TCK_26M_MX9=176 (lane 03 derived 177 -- off by
+ * one, corrected here), CLK_TOP_OSC_D4=181, OSC_D8=184,
+ * OSC_D20=186 (patches/rodin/0056 derived 182/185/187 --
+ * also off by one; vendor wins). Only the factors the
+ * driver registers are listed. Do not renumber.
  */
 #ifndef _DT_BINDINGS_CLOCK_MT6899_H
 #define _DT_BINDINGS_CLOCK_MT6899_H
@@ -37,7 +38,10 @@
 #define CLK_TOP_UNIVPLL_D6_D4		142
 #define CLK_TOP_UNIVPLL_D6_D8		143
 #define CLK_TOP_UNIVPLL_192M		146
-#define CLK_TOP_TCK_26M_MX9		177
+#define CLK_TOP_TCK_26M_MX9		176
+#define CLK_TOP_OSC_D4			181
+#define CLK_TOP_OSC_D8			184
+#define CLK_TOP_OSC_D20			186
 
 #define CLK_TOP_NR_CLK			245
 

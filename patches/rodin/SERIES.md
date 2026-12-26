@@ -96,7 +96,8 @@ em 0019/0020, integral não aplicava); 0124 storm guard; 0125
 fix oscillation (era 0126, "Apply after 0124"); 0126 pci (era
 0125). `series`/`SHA256SUMS` = 126, checker
 `scripts/check_series.py patches/rodin` PASS errors=0.
-0127 pmdomain segue em `QUARANTINE.txt`: inclui
-`mt6899-pm-domains.h` que nenhum patch cria — bloqueado.
+0127 pmdomain (lane 09) segue em `QUARANTINE.txt`: agora cria
+`mt6899-pm-domains.h` + dt-bindings verbatim (checker PASS), mas
+`git am` integral sobre 7.3.11 pinado não provado.
 git am do prefixo sobre 7.3.11 pinado: não provado nesta
 integração (só checker); NAO-FLASHABLE HW=0.

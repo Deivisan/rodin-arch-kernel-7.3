@@ -23,10 +23,13 @@
  * mt6685 is @9, both already in mt6899.dtsi.  Label/node renamed
  * to mt6363/main-pmic@4 following the mt6368 precedent there.
  * reg <0x4 0>: vendor <0x4 SPMI_USID>, SPMI_USID=0 (as already
- * recorded for mt6368 in mt6899.dtsi).  Vendor interrupts <4>
- * omitted (lane07): 1-cell specifier is malformed under the
- * root 3-cell GIC parent, same as mt6368 <5>; restore with a
- * real SPMI interrupt-parent at driver port time.
+ * recorded for mt6368 in mt6899.dtsi).  Lane 11: vendor 1-cell
+ * interrupts <4> corrected to <4 0 4> under the 3-cell SPMI
+ * interrupt parent, together with mt6368 <5 0 4> in mt6899.dtsi
+ * (fragmento so entra com os dois corrigidos).  The lane-11
+ * 7-rail upstream-shape fragment is NOT copied over this richer
+ * 36-rail vendor fragment (duplicate labels/regression); only
+ * its interrupt correction + checker gate are integrated.
  *
  * Rails: all 36 vendor regulators verbatim (compatible/name/
  * min/max/ramp/modes/allow-set-load), except:
@@ -68,7 +71,8 @@
 	mt6363: main-pmic@4 {
 		compatible = "mediatek,mt6363";
 		reg = <0x4 0>; /* <USID SPMI_USID> */
-		/* interrupts = <4> omitted: see header (malformed 1-cell) */
+		interrupt-parent = <&spmi>;
+		interrupts = <4 0 4>; /* USID, peripheral, LEVEL_HIGH */
 		#address-cells = <0>;
 		interrupt-controller;
 		#interrupt-cells = <2>;

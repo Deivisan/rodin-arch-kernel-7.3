@@ -45,7 +45,7 @@ class TestClkMt6899(unittest.TestCase):
         muxes = re.findall(
             r"MUX_CLR_SET_UPD\(CLK_TOP_\w+, \"\w+\", (\w+),\s+"
             r"CLK_CFG_\d+, \w+, \w+,\s+\d+, (\d+),", DRV)
-        self.assertEqual(len(muxes), 4)
+        self.assertEqual(len(muxes), 3)  # spi0 HW-voter hole, nao plain
         for var, width in muxes:
             self.assertIn(var, parents)
             self.assertGreater(parents[var], 1)
@@ -69,7 +69,7 @@ class TestClkMt6899(unittest.TestCase):
         muxes = re.findall(
             r"MUX_CLR_SET_UPD\(CLK_TOP_\w+, \"\w+\", \w+,\s+"
             r"(CLK_CFG_\d+), \w+, \w+,\s+(\d+), (\d+),", DRV)
-        self.assertEqual(len(muxes), 4)
+        self.assertEqual(len(muxes), 3)  # spi0 HW-voter hole, nao plain
         seen = {}
         for reg, shift, width in muxes:
             bits = set(range(int(shift), int(shift) + int(width)))

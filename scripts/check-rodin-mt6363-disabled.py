@@ -84,9 +84,12 @@ def main():
             ]:
         if not re.search(pat, code):
             fails.append(f"missing/wrong {what}")
-    if re.search(r"interrupts\s*=", code):
-        fails.append("interrupts present: vendor 1-cell <4> is "
-                     "malformed under 3-cell GIC, must stay omitted")
+    if not re.search(r"interrupt-parent = <&spmi>;\s*"
+                     r"interrupts = <4 0 4>;", code):
+        fails.append("want lane11 interrupts=<4 0 4> under &spmi "
+                     "(3-cell), junto com mt6368 <5 0 4>")
+    if re.search(r"interrupts = <4>;", code):
+        fails.append("vendor 1-cell interrupts=<4> malformed")
     statuses = re.findall(r'status = "([^"]+)";', code)
     if statuses != ["disabled"]:
         fails.append(f"status values {statuses}, want exactly "

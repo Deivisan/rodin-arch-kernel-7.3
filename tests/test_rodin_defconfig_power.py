@@ -118,7 +118,7 @@ class TestPowerPurge(unittest.TestCase):
         for bad in ("", "  \n", GOOD + "CONFIG_BT=false\n",
                     GOOD + "CONFIG_BT=2\n", GOOD + "CONFIG_BT\n",
                     GOOD + "CONFIG_CPU_FREQ=y\n",
-                    GOOD.replace("NAO-FLASHABLE", "FLASHABLE", 1)):
+                    GOOD.replace("NAO-FLASHABLE", "FLASHABLE")):
             with self.subTest(bad=bad[:40]):
                 rc, out = run(bad)
                 self.assertEqual(rc, 1, out)

@@ -149,9 +149,13 @@ static const struct scpsys_soc_data mt6899_scpsys_data = {
 
 /*
  * HFRP direct-control domains.  HW-voter domains (isp-vcore, vde*,
- * ven*, cam-vcore, dis1-shutdown) are holes here (sta_mask == 0,
- * rejected fail-closed by the probe path) and live in the HWV table
- * below; mm-infra is a hole in both, see header note.
+ * ven*, cam-vcore, dis1-shutdown) are holes here (.name == NULL,
+ * sta_mask == 0) and live in the HWV table below; mm-infra (ID 0)
+ * is a hole in both, see header note.  Hole behaviour of the
+ * upstream probe path is NOT proven, so fail-closed is enforced
+ * structurally instead: the DTS lists no child for any hole ID and
+ * scripts/check_mt6899_pmdomain.py refuses a DTS/patch that
+ * references one.  Do not rely on the driver rejecting a hole.
  */
 #define MT6899_HFRP_DOMAIN(_name, _ctl)					\
 	{								\
@@ -166,6 +170,8 @@ static const struct scpsys_soc_data mt6899_scpsys_data = {
 	}
 
 static const struct scpsys_domain_data hfrpsys_domain_data_mt6899[] = {
+	/* holes: MM_INFRA(0) both tables; ISP_VCORE(1), VDE0/1(5,6),
+	 * VEN0/1(7,8), CAM_VCORE(9), DIS1_SHUTDOWN(18) in HWV table */
 	[MT6899_POWER_DOMAIN_ISP_MAIN] =
 		MT6899_HFRP_DOMAIN("isp-main", 0xE48),
 	[MT6899_POWER_DOMAIN_ISP_TRAW] =
@@ -282,6 +288,12 @@ static const struct scpsys_soc_data mt6899_hfrpsys_data = {
  *  set_sta 0x146c / clr_sta 0x1470, shift = hwv_shift).
  * The regmap base is a separate DT node upstream; until the
  * mm-hw-ccf block is described, no DTS node references this data.
+ * Indexed by HFRP domain ID, so the array is sparse: IDs without
+ * an entry (incl. MM_INFRA 0 and every direct-ctl ID) are holes
+ * with .name == NULL, and num_hwv_domains == DIS1_SHUTDOWN + 1
+ * (19), not the entry count (7).  Vendor shift 2 is unassigned in
+ * the recorded data (between cam-vcore 1 and vde0 3); it is left
+ * unused rather than attributed to mm-infra without evidence.
  */
 #define MT6899_HWV_DOMAIN(_name, _shift)				\
 	{								\
@@ -320,5 +332,21 @@ static const struct scpsys_soc_data mt6899_hfrpsys_hwv_data = {
 	.num_hwv_domains = ARRAY_SIZE(hfrpsys_hwv_domain_data_mt6899),
 	.type = SCPSYS_MTCMOS_TYPE_HW_VOTER,
 };
+
+/*
+ * Shape guards: a renumbered NR/last dt-bindings ID or a truncated
+ * table must break the build.  (Dropping a middle entry keeps
+ * ARRAY_SIZE, so per-entry name/ctl checks live in the checker.)  Hole/name checks are not ICEs, so they live
+ * in scripts/check_mt6899_pmdomain.py + tests/host_test_pmdomain.c.
+ */
+static_assert(ARRAY_SIZE(scpsys_domain_data_mt6899) ==
+	      MT6899_SPM_POWER_DOMAIN_NR, "spm table size");
+static_assert(ARRAY_SIZE(hfrpsys_domain_data_mt6899) ==
+	      MT6899_HFRP_POWER_DOMAIN_NR, "hfrp table size");
+static_assert(ARRAY_SIZE(hfrpsys_hwv_domain_data_mt6899) ==
+	      MT6899_POWER_DOMAIN_DIS1_SHUTDOWN + 1, "hwv sparse size");
+static_assert(MT6899_BP_PORTED_STEPS <= MT6899_BP_VENDOR_STEPS, "bp steps");
+static_assert(MT6899_SCPSYS_ENABLE_ALLOWED == 0 ||
+	      MT6899_BP_PORTED_STEPS == MT6899_BP_VENDOR_STEPS, "enable gate");
 
 #endif /* __PMDOMAIN_MEDIATEK_MT6899_PM_DOMAINS_H */

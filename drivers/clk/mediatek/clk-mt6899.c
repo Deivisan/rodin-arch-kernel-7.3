@@ -10,28 +10,35 @@
  * compatible "mediatek,mt6899-topckgen"), as already carried by
  * the consolidado skeleton this staging advances.
  *
- * Parents: 14 of the 17 unique mux parents are now described
- * as fixed-factor dividers. The (name, parent, mult, div)
+ * Parents: all 17 unique mux parents are now described as
+ * fixed-factor dividers. The (name, parent, mult, div)
  * tuples are the vendor top_divs[] entries transcribed in
  * patches/rodin/0026 (tck_26m_mx9_ck) and 0057 (mainpll_*,
- * univpll_*) of the consolidado repo, whose commit messages
- * cite the vendor clk-mt6899.c (oppo-mt6899-kdm corpus); no
- * factor or rate is derived from a clock name here. Roots:
- * clk26m is the fixed-clock in mt6899.dtsi; mainpll/univpll
- * are the HW-voter PLLs of clk-mt6899-apmixedsys.c, which
- * register only with a mediatek,hardware-voter phandle.
- * Factor ids are derived (113 + top_divs[] index, patch 0026),
- * anchored by the measured CLK_TOP_MAINPLL_D4=115,
- * CLK_TOP_MAINPLL_D4_D2=116 and CLK_TOP_UNIVPLL_D6=140; they
- * are marked derived in mt6899-clk.h, not vendor-verbatim.
+ * univpll_*, osc_*); no factor or rate is derived from a
+ * clock name here. Roots: clk26m and ulposc are the
+ * fixed-clocks in mt6899.dtsi; mainpll/univpll are the
+ * HW-voter PLLs of clk-mt6899-apmixedsys.c, which register
+ * only with a mediatek,hardware-voter phandle.
+ *
+ * ulposc (lane 10, vendor-verbatim, read in
+ * kernel_device_modules-6.6 on the build host):
+ * arch/arm64/boot/dts/mediatek/mt6899.dts:1724-1728 has
+ * "ulposc: ulposc { compatible = "fixed-clock";
+ * #clock-cells = <0>; clock-frequency = <520000000>; }"
+ * with no clock-output-names, and drivers/clk/mediatek/
+ * clk-mt6899.c:569-580 parents osc_d4/d8/d20 on "ulposc"
+ * with div 4/8/20. Nominal rates are therefore
+ * 130/65/26 MHz by arithmetic only: vendor calibrates
+ * ulposc through the SCP (do-ulposc-cali in mt6899.dts),
+ * which is not ported or measured here, so the fixed
+ * 520 MHz is the vendor nominal value, not a measured
+ * rate. Factor ids are vendor-verbatim from
+ * include/dt-bindings/clock/mt6899-clk.h (osc_d4=181,
+ * osc_d8=184, osc_d20=186; the 182/185/187 derived in
+ * patches/rodin/0056 and lane 03 were off by one, as was
+ * tck_26m_mx9 177 vs vendor 176 -- both corrected).
  *
  * Still missing, deliberately not registered:
- *  - osc_d4, osc_d8, osc_d20: vendor top_divs[] parents them
- *    on "ulposc", but no ulposc fixed-clock node or frequency
- *    exists in this tree (patch 0057's comment claims a
- *    520 MHz vendor-DTS clock; that node is not in hand, so
- *    the rate is not invented here). Registering the osc_*
- *    factors now would publish orphans reporting rate 0.
  *  - spi0_b_sel (CLK_TOP_SPI0_BCLK_SEL=27): vendor
  *    MUX_MULT_HWV gate (hw_ccf CG_3, patches 0026/0057), not
  *    a plain mux. The skeleton described it as a plain mux;
@@ -44,17 +51,18 @@
  *    univpll_d6_d2 (CLK_CFG_6 shift 24 width 3, update
  *    shift 27).
  *
- * Probe therefore still defers: axi_sel/peri_faxi_sel keep
- * osc_* parents, so registering the muxes today would
- * publish selectable orphan parents. Flip checklist for the
- * lane that removes the guard, all measured, none guessed:
- *  1. ulposc fixed-clock node with vendor-verbatim frequency
- *     plus the three osc_* FACTOR entries (ids 182/185/187,
- *     derived as above);
- *  2. apmixedsys + hw_ccf nodes enabled together so the
- *     mainpll/univpll roots actually register;
- *  3. spi0_b_sel either HW-voter-gated or left as a hole;
- *  4. this node flipped from disabled only with Deivison OK.
+ * Probe therefore still defers: the mainpll/univpll roots
+ * only register with the apmixedsys hardware voter, and
+ * that node (plus hw_ccf) stays disabled with unmeasured
+ * PLL rates, so registering the muxes today would publish
+ * selectable orphan parents. Flip checklist for the lane
+ * that removes the guard, all measured, none guessed:
+ *  1. apmixedsys + hw_ccf nodes enabled together so the
+ *     mainpll/univpll roots actually register, rates
+ *     measured (ulposc/osc_* are described as of lane 10,
+ *     nominal vendor rate, SCP calibration unported);
+ *  2. spi0_b_sel either HW-voter-gated or left as a hole;
+ *  3. this node flipped from disabled only with Deivison OK.
  */
 #include <linux/clk-provider.h>
 #include <linux/module.h>
@@ -82,11 +90,11 @@
 static DEFINE_SPINLOCK(mt6899_top_lock);
 
 /*
- * Vendor top_divs[] subset covering every mux parent whose
- * root is described in this tree. osc_d4/d8/d20 are absent
- * on purpose: their ulposc root has no verified frequency
- * here (see file header), so they stay unregistered holes
- * and probe defers instead of publishing rate-0 orphans.
+ * Vendor top_divs[] subset covering every mux parent.
+ * osc_d4/d8/d20 parent on the ulposc fixed-clock in
+ * mt6899.dtsi (vendor-verbatim 520 MHz nominal, see file
+ * header). Probe still defers on the mainpll/univpll
+ * HW-voter roots, so nothing registers yet.
  */
 static const struct mtk_fixed_factor top_divs[] = {
 	FACTOR(CLK_TOP_TCK_26M_MX9, "tck_26m_mx9_ck", "clk26m", 1, 1),
@@ -103,6 +111,9 @@ static const struct mtk_fixed_factor top_divs[] = {
 	FACTOR(CLK_TOP_UNIVPLL_D6_D4, "univpll_d6_d4", "univpll", 1, 24),
 	FACTOR(CLK_TOP_UNIVPLL_D6_D8, "univpll_d6_d8", "univpll", 1, 48),
 	FACTOR(CLK_TOP_UNIVPLL_192M, "univpll_192m_ck", "univpll", 1, 13),
+	FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),
+	FACTOR(CLK_TOP_OSC_D8, "osc_d8", "ulposc", 1, 8),
+	FACTOR(CLK_TOP_OSC_D20, "osc_d20", "ulposc", 1, 20),
 };
 
 static const char * const axi_parents[] = {
@@ -151,10 +162,11 @@ static const struct mtk_mux top_muxes[] = {
 };
 
 /*
- * Flip to true only in the lane that registers the osc_*
- * parents from a verified ulposc root and enables the
- * apmixedsys HW-voter roots, with measured rates. Until
- * then probe defers instead of publishing orphan muxes.
+ * Flip to true only in the lane that enables the
+ * apmixedsys HW-voter roots (mainpll/univpll) with
+ * measured rates. Until then probe defers instead of
+ * publishing orphan muxes. The osc/ulposc parents are
+ * described (lane 10) but that alone does not lift this.
  */
 static bool mt6899_top_parents_registered(void)
 {
@@ -168,8 +180,7 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 	int r;
 
 	/*
-	 * Fail-closed: osc_d4/d8/d20 have no verified ulposc
-	 * root in this tree and the mainpll/univpll roots only
+	 * Fail-closed: the mainpll/univpll roots only
 	 * register with the apmixedsys hardware voter (see
 	 * file header). There is no exported clk lookup by
 	 * name to test parents at runtime, and the DTS
@@ -181,7 +192,7 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 	 */
 	if (!mt6899_top_parents_registered())
 		return dev_err_probe(dev, -EPROBE_DEFER,
-				     "topckgen parents unregistered: osc_*/ulposc unverified\n");
+				     "topckgen parents unregistered: mainpll/univpll HW-voter roots disabled\n");
 
 	clk_data = mtk_alloc_clk_data(CLK_TOP_NR_CLK);
 	if (!clk_data)

@@ -297,6 +297,22 @@
 		clock-frequency = <13000000>;
 	};
 
+	/*
+	 * Vendor-verbatim (kernel_device_modules-6.6
+	 * arch/arm64/boot/dts/mediatek/mt6899.dts:1724-1728):
+	 * ulposc fixed clock, 520 MHz nominal, root of the
+	 * osc_d* topckgen factors. No clock-output-names in
+	 * vendor; the fixed-clock name is the node name.
+	 * NAO-FLASHABLE/HW=0: nominal rate only -- vendor
+	 * calibrates ulposc via SCP (do-ulposc-cali), not
+	 * ported/measured here; topckgen stays disabled.
+	 */
+	ulposc: ulposc {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <520000000>;
+	};
+
 #include "mt6899-apu-root.dtsi"
 
 	soc {
@@ -616,6 +632,15 @@
 				    "spmimst-m2", "pmif-p", "spmimst-p";
 			#address-cells = <2>;
 			#size-cells = <0>;
+			/*
+			 * Lane 11: SPMI is the 3-cell interrupt parent
+			 * {USID, peripheral, flags} for the PMICs below
+			 * (upstream MFD shape; vendor 1-cell <4>/<5>
+			 * was malformed under the GIC).  Bus and every
+			 * child stay disabled, HW=0.
+			 */
+			interrupt-controller;
+			#interrupt-cells = <3>;
 			status = "disabled";
 
 			mt6685_mfd: mt6685@9 {
@@ -657,16 +682,16 @@
 				compatible = "mediatek,mt6368";
 				reg = <0x5 0>; /* <USID SPMI_USID> */
 				/*
-				 * Vendor interrupts = <5> omitted: a
-				 * 1-cell specifier is malformed under
-				 * the root 3-cell GIC parent (spmi has
-				 * no interrupt-controller/#interrupt-
-				 * cells here) and no mt6368 driver is
-				 * ported to consume it.  Restore with
-				 * the correct parent/specifier, read
-				 * from vendor mt6368.dtsi, at port
-				 * time; node stays disabled meanwhile.
+				 * Lane 11, junto com MT6363: vendor
+				 * 1-cell interrupts = <5> corrected to
+				 * the 3-cell SPMI parent {USID 5,
+				 * peripheral 0, LEVEL_HIGH 4}, same
+				 * shape as mt6363 <4 0 4>.  Flags not
+				 * HW-verified; no driver ported, node
+				 * stays disabled.
 				 */
+				interrupt-parent = <&spmi>;
+				interrupts = <5 0 4>;
 				#address-cells = <0>;
 				interrupt-controller;
 				#interrupt-cells = <2>;

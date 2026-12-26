@@ -50,7 +50,7 @@ class TestClkParents(unittest.TestCase):
         r = self.mutated(
             REL_C, 'FACTOR(CLK_TOP_TCK_26M_MX9, "tck_26m_mx9_ck", "clk26m", 1, 1),',
             'FACTOR(CLK_TOP_TCK_26M_MX9, "tck_26m_mx9_ck", "clk26m", 1, 1),\n'
-            '\tFACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),')
+            '\tFACTOR(CLK_TOP_OSC_D2, "osc_d2", "ulposc", 1, 2),')
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_neg_divisor_alterado(self):
@@ -77,8 +77,8 @@ class TestClkParents(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_neg_id_renumerado(self):
-        r = self.mutated(REL_H, "#define CLK_TOP_TCK_26M_MX9\t\t177",
-                         "#define CLK_TOP_TCK_26M_MX9\t\t178")
+        r = self.mutated(REL_H, "#define CLK_TOP_TCK_26M_MX9\t\t176",
+                         "#define CLK_TOP_TCK_26M_MX9\t\t177")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_neg_dts_okay(self):

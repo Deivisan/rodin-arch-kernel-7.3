@@ -1,6 +1,7 @@
 # Patch fora da series 0001-0126: NAO aplicar via series.
-# 0127 BLOQUEADO: inclui mt6899-pm-domains.h e usa mt6899_*_data
-# que nenhum patch da series cria; sem header format-patch.
-# Entra so com o patch do header + series/SHA regenerados.
+# 0127 lane09: agora cria mt6899-pm-domains.h + dt-bindings verbatim
+# (checker scripts/check_mt6899_pmdomain.py PASS), mas git am integral
+# sobre 7.3.11 pinado NAO provado (contexto mtk-pm-domains.c/yaml do
+# patch antigo). Entra na series so com apply provado + SHA regenerado.
 # NAO-FLASHABLE HW=0.
-0127-pmdomain-mediatek-add-mt6899-scpsys-hfrpsys.patch  # bloqueado, ver acima
+0127-pmdomain-mediatek-add-mt6899-scpsys-hfrpsys.patch  # quarentena, ver acima

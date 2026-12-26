@@ -31,8 +31,11 @@ EXPECTED_FACTORS = {
     ("CLK_TOP_UNIVPLL_D6_D4", "univpll_d6_d4", "univpll", 1, 24),
     ("CLK_TOP_UNIVPLL_D6_D8", "univpll_d6_d8", "univpll", 1, 48),
     ("CLK_TOP_UNIVPLL_192M", "univpll_192m_ck", "univpll", 1, 13),
+    ("CLK_TOP_OSC_D4", "osc_d4", "ulposc", 1, 4),
+    ("CLK_TOP_OSC_D8", "osc_d8", "ulposc", 1, 8),
+    ("CLK_TOP_OSC_D20", "osc_d20", "ulposc", 1, 20),
 }
-BLOCKED_PARENTS = {"osc_d4", "osc_d8", "osc_d20"}  # raiz ulposc sem freq verificada
+BLOCKED_PARENTS = set()  # lane10: ulposc vendor-verbatim, osc_* descritos
 EXPECTED_IDS = {
     "CLK_TOP_AXI_SEL": 0, "CLK_TOP_P_FAXI_SEL": 1, "CLK_TOP_UART_SEL": 26,
     "CLK_TOP_MAINPLL_D4_D4": 117, "CLK_TOP_MAINPLL_D5_D4": 121,
@@ -41,7 +44,8 @@ EXPECTED_IDS = {
     "CLK_TOP_MAINPLL_D7_D8": 129, "CLK_TOP_UNIVPLL_D4_D4": 135,
     "CLK_TOP_UNIVPLL_D5_D4": 139, "CLK_TOP_UNIVPLL_D6_D2": 141,
     "CLK_TOP_UNIVPLL_D6_D4": 142, "CLK_TOP_UNIVPLL_D6_D8": 143,
-    "CLK_TOP_UNIVPLL_192M": 146, "CLK_TOP_TCK_26M_MX9": 177,
+    "CLK_TOP_UNIVPLL_192M": 146, "CLK_TOP_TCK_26M_MX9": 176,
+    "CLK_TOP_OSC_D4": 181, "CLK_TOP_OSC_D8": 184, "CLK_TOP_OSC_D20": 186,
     "CLK_TOP_NR_CLK": 245,
 }
 
@@ -68,11 +72,11 @@ code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
 factors = {(m, n, par, int(a), int(b)) for m, n, par, a, b in re.findall(
     r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)', code)}
 check(factors == EXPECTED_FACTORS,
-      f"14 fatores exatos vendor top_divs (extra={sorted(factors-EXPECTED_FACTORS)} "
+      f"17 fatores exatos vendor top_divs (extra={sorted(factors-EXPECTED_FACTORS)} "
       f"faltando={sorted(EXPECTED_FACTORS-factors)})")
-check(not any(n.startswith("osc_") or "ulposc" in (n, par)
-              for _, n, par, _, _ in factors),
-      "nenhum fator osc_*/ulposc registrado (raiz nao verificada)")
+check({n for _, n, par, _, _ in factors if par == "ulposc"}
+      == {"osc_d4", "osc_d8", "osc_d20"},
+      "osc_d4/d8/d20 exatos sobre ulposc (lane10 vendor)")
 check(not re.search(r"520000000|26000000|192000000|clk_hw_register_fixed|"
                     r"\.rate\s*=|CLK_FIXED", code),
       "nenhum rate literal/fixed-clock inventado no codigo")
