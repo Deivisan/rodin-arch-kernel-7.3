@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Lane10: series checker is fail-closed; real series stays broken
-on purpose until 0123/0125/0127 are regenerated (NAO-FLASHABLE).
-This test pins that state so nobody 'fixes' it by regenerating
-SHA/series over incomplete patches, and that a clean fixture
-passes (checker is not a tautology)."""
+"""Series checker fail-closed (NAO-FLASHABLE). Pos lane 23 a
+serie tem 128 patches (0127 header + 0128 registro pmdomain,
+git am provado); restam 2 bloqueios reais pinados aqui:
+ZERO_FROM_HASH do 0125 e o gate PROPOSTO 0113-0122. Ninguem
+'conserta' regenerando SHA/series sobre patch incompleto."""
 import hashlib
 import subprocess
 import sys
@@ -26,18 +26,18 @@ class Series(unittest.TestCase):
     def test_real_series_fails_closed(self):
         rc, out = run("--patches-dir", str(PATCHES))
         self.assertEqual(rc, 1)
-        self.assertIn("DUP_PREFIX", out)
+        self.assertIn("ZERO_FROM_HASH", out)
         self.assertIn("ENABLE_PROPOSTO_GATE", out)
+        self.assertIn("RESULT FAIL 2", out)
+        self.assertIn("128 patches efetivos", out)
 
-    def test_proposed_map_leaves_only_content_blockers(self):
+    def test_ack_gate_leaves_only_zero_from_hash(self):
         rc, out = run("--patches-dir", str(PATCHES),
-                      "--map", str(PATCHES / "renumber-map.proposed.tsv"),
                       "--acknowledge-proposto-gate")
         self.assertEqual(rc, 1)
-        for tag in ("ZERO_FROM_HASH", "SCPSYS_HEADER_NOT_IN_PATCH",
-                    "DUP_GT9916R_OF_MATCH"):
-            self.assertIn(tag, out)
-        self.assertIn("RESULT FAIL 3", out)
+        self.assertIn("ZERO_FROM_HASH", out)
+        self.assertNotIn("SCPSYS_HEADER_NOT_IN_PATCH", out)
+        self.assertIn("RESULT FAIL 1", out)
 
     def test_clean_fixture_passes_and_tamper_fails(self):
         with tempfile.TemporaryDirectory() as td:

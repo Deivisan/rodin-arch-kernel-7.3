@@ -39,17 +39,13 @@
  * tck_26m_mx9 177 vs vendor 176 -- both corrected).
  *
  * Still missing, deliberately not registered:
- *  - spi0_b_sel (CLK_TOP_SPI0_BCLK_SEL=27): vendor
- *    MUX_MULT_HWV gate (hw_ccf CG_3, patches 0026/0057), not
- *    a plain mux. The skeleton described it as a plain mux;
- *    exposing it ungated would be fail-open, so id 27 stays
- *    a hole until the HW-voter mux ops are wired with a
- *    mediatek,hardware-voter phandle on this node. Its
- *    vendor parents, for that lane: tck_26m_mx9_ck,
- *    univpll_d6_d4, univpll_d5_d4, mainpll_d4_d4,
- *    univpll_d4_d4, mainpll_d6_d2, univpll_192m_ck,
- *    univpll_d6_d2 (CLK_CFG_6 shift 24 width 3, update
- *    shift 27).
+ * spi0_b_sel (CLK_TOP_SPI0_BCLK_SEL=27) is wired below as
+ * the vendor MUX_MULT_HWV gate it is (hw_ccf CG_3, cksta
+ * fenc; lane 16, rebased over lanes 03/10): it registers
+ * only when the mediatek,hardware-voter phandle resolves
+ * in probe, otherwise id 27 stays a hole -- never a plain
+ * mux. Probe still defers while the parents guard below
+ * is closed, so nothing registers today (NAO-FLASHABLE).
  *
  * Probe therefore still defers: the mainpll/univpll roots
  * only register with the apmixedsys hardware voter, and
@@ -86,6 +82,13 @@
 #define TOP_MUX_AXI_SHIFT	0
 #define TOP_MUX_PERI_FAXI_SHIFT	1
 #define TOP_MUX_UART_SHIFT	26
+#define TOP_MUX_SPI0_BCLK_SHIFT	27
+
+/* hw_ccf HW-voter group 3 + topckgen clock status (vendor) */
+#define HWV_CG_3_SET		0x0018
+#define HWV_CG_3_CLR		0x001c
+#define HWV_CG_3_DONE		0x1c0c
+#define CKSTA_REG		0x0230
 
 static DEFINE_SPINLOCK(mt6899_top_lock);
 
@@ -143,10 +146,17 @@ static const char * const uart_parents[] = {
 	"univpll_d6_d2",
 };
 
-/*
- * spi0_b_sel (id 27) is absent on purpose: it is a vendor
- * HW-voter mux gate, not a plain mux (see file header).
- */
+static const char * const spi0_b_parents[] = {
+	"tck_26m_mx9_ck",
+	"univpll_d6_d4",
+	"univpll_d5_d4",
+	"mainpll_d4_d4",
+	"univpll_d4_d4",
+	"mainpll_d6_d2",
+	"univpll_192m_ck",
+	"univpll_d6_d2",
+};
+
 static const struct mtk_mux top_muxes[] = {
 	/* CLK_CFG_0 */
 	MUX_CLR_SET_UPD(CLK_TOP_AXI_SEL, "axi_sel", axi_parents,
@@ -159,6 +169,25 @@ static const struct mtk_mux top_muxes[] = {
 	MUX_CLR_SET_UPD(CLK_TOP_UART_SEL, "uart_sel", uart_parents,
 			CLK_CFG_6, CLK_CFG_6_SET, CLK_CFG_6_CLR,
 			16, 2, CLK_CFG_UPDATE, TOP_MUX_UART_SHIFT),
+};
+
+/*
+ * Vendor MUX_MULT_HWV gate (patch 0057 verbatim): mux field
+ * CLK_CFG_6 shift 24 width 3, gate shift 31, update shift
+ * 27, votes through hw_ccf CG_3, fenc monitor CKSTA_REG
+ * shift 4. Kept in its own array so probe can leave id 27
+ * a hole when no hardware-voter phandle is present instead
+ * of ever registering it as an ungated plain mux.
+ */
+static const struct mtk_mux top_hwv_muxes[] = {
+	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI0_BCLK_SEL,
+				      "spi0_b_sel", spi0_b_parents,
+				      CLK_CFG_6, CLK_CFG_6_SET,
+				      CLK_CFG_6_CLR, HWV_CG_3_DONE,
+				      HWV_CG_3_SET, HWV_CG_3_CLR,
+				      24, 3, 31, CLK_CFG_UPDATE,
+				      TOP_MUX_SPI0_BCLK_SHIFT,
+				      CKSTA_REG, 4),
 };
 
 /*
@@ -177,6 +206,7 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct clk_hw_onecell_data *clk_data;
+	struct regmap *hwv_regmap;
 	int r;
 
 	/*
@@ -193,6 +223,58 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 	if (!mt6899_top_parents_registered())
 		return dev_err_probe(dev, -EPROBE_DEFER,
 				     "topckgen parents unregistered: mainpll/univpll HW-voter roots disabled\n");
+
+	/*
+	 * Resolve the HW voter before registering anything: a
+	 * deferred or broken hw_ccf regmap must defer/fail the
+	 * whole probe with zero clocks registered (same rule
+	 * as apmixedsys CG_9), not after the plain muxes are
+	 * already visible by name. No phandle at all returns
+	 * NULL and spi0_b_sel stays a hole below.
+	 */
+	hwv_regmap = mtk_clk_get_hwv_regmap(dev->of_node);
+	if (IS_ERR(hwv_regmap))
+		return dev_err_probe(dev, PTR_ERR(hwv_regmap),
+				     "cannot find hardware voter regmap\n");
+
+	clk_data = mtk_alloc_clk_data(CLK_TOP_NR_CLK);
+	if (!clk_data)
+		return -ENOMEM;
+
+	r = mtk_clk_register_factors(top_divs, ARRAY_SIZE(top_divs),
+				     clk_data);
+	if (r)
+		goto free_clk_data;
+
+	r = mtk_clk_register_muxes(dev, top_muxes, ARRAY_SIZE(top_muxes),
+				   dev->of_node, &mt6899_top_lock,
+				   clk_data);
+	if (r)
+		goto unregister_factors;
+
+	if (hwv_regmap) {
+		r = mtk_clk_register_muxes(dev, top_hwv_muxes,
+					   ARRAY_SIZE(top_hwv_muxes),
+					   dev->of_node,
+					   &mt6899_top_lock, clk_data);
+		if (r)
+			goto unregister_muxes;
+	} else {
+		dev_warn(dev,
+			 "no hardware-voter: spi0_b_sel unregistered\n");
+	}
+
+	if (hwv_regmap) {
+		r = mtk_clk_register_muxes(dev, top_hwv_muxes,
+					   ARRAY_SIZE(top_hwv_muxes),
+					   dev->of_node,
+					   &mt6899_top_lock, clk_data);
+		if (r)
+			goto unregister_muxes;
+	} else {
+		dev_warn(dev,
+			 "no hardware-voter: spi0_b_sel unregistered\n");
+	}
 
 	clk_data = mtk_alloc_clk_data(CLK_TOP_NR_CLK);
 	if (!clk_data)
@@ -212,12 +294,15 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 	r = of_clk_add_hw_provider(dev->of_node, of_clk_hw_onecell_get,
 				   clk_data);
 	if (r)
-		goto unregister_muxes;
+		goto unregister_hwv_muxes;
 
 	platform_set_drvdata(pdev, clk_data);
 
 	return 0;
 
+unregister_hwv_muxes:
+	mtk_clk_unregister_muxes(top_hwv_muxes,
+				 ARRAY_SIZE(top_hwv_muxes), clk_data);
 unregister_muxes:
 	mtk_clk_unregister_muxes(top_muxes, ARRAY_SIZE(top_muxes), clk_data);
 unregister_factors:
@@ -233,6 +318,9 @@ static void clk_mt6899_top_remove(struct platform_device *pdev)
 	struct clk_hw_onecell_data *clk_data = platform_get_drvdata(pdev);
 
 	of_clk_del_provider(pdev->dev.of_node);
+	/* Hole-safe: unregister skips ERR/NULL ids (no voter). */
+	mtk_clk_unregister_muxes(top_hwv_muxes,
+				 ARRAY_SIZE(top_hwv_muxes), clk_data);
 	mtk_clk_unregister_muxes(top_muxes, ARRAY_SIZE(top_muxes), clk_data);
 	mtk_clk_unregister_factors(top_divs, ARRAY_SIZE(top_divs), clk_data);
 	mtk_free_clk_data(clk_data);

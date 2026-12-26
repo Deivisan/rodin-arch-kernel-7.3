@@ -97,15 +97,17 @@ def main():
 
     # blockers de conteudo sobre a serie efetiva
     gt9916r_of = []
+    scpsys_header_seen = False
     for n in names:
         txt = (d / eff[n]).read_text(errors="replace")
         if re.search(r'^\+\s*\{ \.compatible = "goodix,gt9916r"', txt, re.M):
             gt9916r_of.append(n)
-        if "mt6899-pm-domains.h" in txt and \
-           "diff --git a/drivers/pmdomain/mediatek/mt6899-pm-domains.h" not in txt:
+        if "diff --git a/drivers/pmdomain/mediatek/mt6899-pm-domains.h" in txt:
+            scpsys_header_seen = True
+        elif "mt6899-pm-domains.h" in txt and not scpsys_header_seen:
             errs.append(f"SCPSYS_HEADER_NOT_IN_PATCH {n} "
-                        "(inclui mt6899-pm-domains.h mas nao o adiciona; "
-                        "serie em 7.3.11 limpo nao compila)")
+                        "(inclui mt6899-pm-domains.h mas nenhum patch "
+                        "anterior da serie o adiciona; nao compila)")
         # numerador tem que bater com o prefixo; denominador e o tamanho
         # historico do lote (86/102/104/112/118/122/124), nao o total
         m = re.search(r"^Subject: \[PATCH (\d+)/(\d+)\]", txt, re.M)

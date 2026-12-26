@@ -89,10 +89,10 @@ class Lane12(unittest.TestCase):
         self.assertEqual(d.get("KEXEC"), "n")  # explicito lane07/12
 
     def test_sem_simbolo_inventado(self):
-        # Contagem fechada lane12: 1418 simbolos, KEXEC explicito.
+        # Contagem fechada lane12+21: 1419 simbolos, KEXEC explicito.
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
-        self.assertEqual(len(d), 1418)
+        self.assertEqual(len(d), 1419)
 
     def test_mutacao_cada_divergencia_falha(self):
         for sym, (val, _names) in RECONCILIADO.items():

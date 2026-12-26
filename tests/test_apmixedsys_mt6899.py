@@ -79,7 +79,8 @@ class TestApmixedsysMt6899(unittest.TestCase):
         self.assertEqual(got, [n.lower() for n in EXPECTED])
         # exactly one voter phandle, on apmixedsys only, to the
         # disabled hw_ccf syscon: described, never probed/voted
-        self.assertEqual(DTS.count("mediatek,hardware-voter ="), 1)
+        # apmixedsys (CG_9) + topckgen spi0 (CG_3, lane16)
+        self.assertEqual(DTS.count("mediatek,hardware-voter ="), 2)
         node = DTS.split("apmixedsys_clk:")[1].split("};")[0]
         self.assertIn("mediatek,hardware-voter = <&hw_ccf>;", node)
         self.assertIn('status = "disabled"', node)

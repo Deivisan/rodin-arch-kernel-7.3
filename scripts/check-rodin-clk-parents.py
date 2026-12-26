@@ -38,6 +38,7 @@ EXPECTED_FACTORS = {
 BLOCKED_PARENTS = set()  # lane10: ulposc vendor-verbatim, osc_* descritos
 EXPECTED_IDS = {
     "CLK_TOP_AXI_SEL": 0, "CLK_TOP_P_FAXI_SEL": 1, "CLK_TOP_UART_SEL": 26,
+    "CLK_TOP_SPI0_BCLK_SEL": 27,
     "CLK_TOP_MAINPLL_D4_D4": 117, "CLK_TOP_MAINPLL_D5_D4": 121,
     "CLK_TOP_MAINPLL_D5_D8": 122, "CLK_TOP_MAINPLL_D6_D2": 124,
     "CLK_TOP_MAINPLL_D7_D2": 127, "CLK_TOP_MAINPLL_D7_D4": 128,
@@ -88,23 +89,24 @@ check(ids == EXPECTED_IDS, f"ids CLK_TOP exatos ({ids})")
 check(len(set(ids.values())) == len(ids), "ids unicos")
 check(all(v < ids["CLK_TOP_NR_CLK"] for k, v in ids.items()
           if k != "CLK_TOP_NR_CLK"), "ids < CLK_TOP_NR_CLK=245")
-check("CLK_TOP_SPI0_BCLK_SEL" not in ids, "id27 spi0 segue hole (HW-voter)")
+check(ids.get("CLK_TOP_SPI0_BCLK_SEL") == 27,
+      "id27 spi0 HW-voter lane16 (nunca plain)")
 
 # --- pais dos muxes = fatores + bloqueados, nada alem ---
 arrays = re.findall(r"static const char \* const (\w+_parents)\[\] = \{(.*?)\};",
                     code, re.S)
 parents = {name: re.findall(r'"([^"]+)"', body) for name, body in arrays}
-check(set(parents) == {"axi_parents", "peri_faxi_parents", "uart_parents"},
-      f"3 tabelas de pais, sem spi0 plain ({sorted(parents)})")
+check(set(parents) == {"axi_parents", "peri_faxi_parents",
+                       "spi0_b_parents", "uart_parents"},
+      f"3 tabelas plain + spi0 HW-voter ({sorted(parents)})")
 unique = {p for v in parents.values() for p in v}
 factor_names = {n for _, n, *_ in factors}
 check(unique <= factor_names | BLOCKED_PARENTS and BLOCKED_PARENTS <= unique,
       f"pais dos muxes cobertos por fatores+bloqueados (extra={sorted(unique-factor_names-BLOCKED_PARENTS)})")
-check(len(unique) == 13, f"13 pais unicos nos 3 muxes plain ({len(unique)})")
+check(len(unique) == 17, f"17 pais unicos plain+spi0 ({len(unique)})")
 # fatores fora dos muxes plain sao os pais so-do-spi0 (HW-voter, id27 hole)
-check(factor_names - unique == {"mainpll_d6_d2", "univpll_d4_d4",
-                                "univpll_d5_d4", "univpll_192m_ck"},
-      f"4 fatores reservados ao spi0 HW-voter ({sorted(factor_names-unique)})")
+check(factor_names - unique == set(),
+      f"nenhum fator reservado pos lane16 ({sorted(factor_names-unique)})")
 
 # --- muxes: 3 plain, largura cobre pais, sem overlap ---
 muxes = re.findall(
@@ -155,7 +157,7 @@ check(probe.find("unregister_muxes:") < probe.find("unregister_factors:")
 check(dtsi.count('status = "disabled";') == 4, "4 nos disabled no clocks.dtsi")
 check('status = "okay"' not in dtsi, "nenhum status okay")
 top = dtsi[dtsi.find("mediatek,mt6899-topckgen"):]
-check('status = "disabled";' in top[:300], "topckgen disabled")
+check('status = "disabled";' in top[:900], "topckgen disabled")
 check("mediatek,hardware-voter = <&hw_ccf>;" in dtsi,
       "apmixedsys mantem hardware-voter (raizes main/univ)")
 

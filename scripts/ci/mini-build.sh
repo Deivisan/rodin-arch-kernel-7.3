@@ -57,7 +57,7 @@ done
 if [ -n "$EXPECTED_LLVM_MAJOR" ]; then
 	for tool in "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX"; do
 		ver="$("$tool" --version | head -n 1)"
-		major="$(printf '%s\n' "$ver" | sed -nE 's/.*version ([0-9]+)[.].*/\1/p')"
+		major="$(printf '%s\n' "$ver" | sed -nE 's/.*(version |LLD )([0-9]+)[.].*/\2/p')"
 		if [ -z "$major" ] || [ "$major" != "$EXPECTED_LLVM_MAJOR" ]; then
 			echo "FAIL toolchain: $tool major '$major' != pinado $EXPECTED_LLVM_MAJOR ($ver)" >&2; exit 1
 		fi

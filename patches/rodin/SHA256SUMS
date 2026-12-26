@@ -124,3 +124,5 @@ a85c2b650448facad12b11760008d5f3df22bb35df2646dcf647d817ae69a18a  0114-arm64-dts
 30555384e5e37ff2c1df5f9db62dd30888d56e80bac49e92f0416fca7541069a  0124-input-touchscreen-goodix-berlin-add-IRQ-storm-guard.patch
 472154cf8184c3a51d3c54995988e55ff302e3a66dadbfbc049d3d78dd438a09  0125-input-touchscreen-goodix-berlin-storm-guard-oscillation-rearm-race.patch
 8f5fdd246e4ba03076b25a2f90ff9fdbd8b7f8babd300748684da5eff1b3d8e6  0126-pci-mediatek-gen3-mt6991-host-data.patch
+2bfa66ded79ae06b016ced14b86f1dfcb29dce1292470e446bfaa7d3b38c0db1  0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch
+41da8b3428b756313420ecf490e84611339a087b2a6fc9c9ff7ce71421154bbd  0128-pmdomain-mediatek-add-MT6899-SCPSYS-HFRPSYS-data.patch

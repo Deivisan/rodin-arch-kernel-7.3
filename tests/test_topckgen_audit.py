@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
-"""Auditoria estatica lane 01 clk topckgen mt6899 (timeout 60).
+"""Auditoria estatica clk topckgen mt6899 (timeout 60).
+
+Pos lane 03 (clk-parents: 3 muxes plain + 17 fatores top_divs),
+lane 10 (ulposc vendor + osc_d4/d8/d20) e lane 16 (spi0_b_sel
+MUX_MULT_HWV CG_3, tabela propria, so registra com phandle). A versao lane 01 esperava 4 muxes/4 tabelas/
+26 slots/17 pais, bania fixed_factor e exigia ioremap/unwind
+pre-fatores -- tudo desatualizado; os pins abaixo sao os
+medidos na main, nao relaxamento generico.
 
 Uso: test_topckgen_audit.py [clk-mt6899.c] [worktree]
-Sem args: arquivo do staging + worktree orch2-v2 (leitura).
+Sem args: drivers/clk/mediatek/clk-mt6899.c da raiz do repo.
 Exit 0 = PASS. Casos negativos sao exercitados pelo runner
-mutando copias em /tmp e esperando exit != 0.
+mutando copias e esperando exit != 0.
 """
 import math
 import re
@@ -28,15 +35,31 @@ def check(cond, msg):
 
 text = SRC.read_text()
 
-# --- pais: inventario exato, nenhum registrado na arvore ---
+# --- pais: 3 muxes plain + spi0 HW-voter (lane 16), exatos ---
 arrays = re.findall(r"static const char \* const (\w+_parents)\[\] = \{(.*?)\};",
                     text, re.S)
 parents = {name: re.findall(r'"([^"]+)"', body) for name, body in arrays}
-check(len(parents) == 4, f"4 tabelas de pais ({len(parents)})")
-slots = sum(len(v) for v in parents.values())
+check(sorted(parents) == ["axi_parents", "peri_faxi_parents",
+                          "spi0_b_parents", "uart_parents"],
+      f"3 tabelas plain + spi0 HW-voter ({sorted(parents)})")
+check(parents["spi0_b_parents"] ==
+      ["tck_26m_mx9_ck", "univpll_d6_d4", "univpll_d5_d4",
+       "mainpll_d4_d4", "univpll_d4_d4", "mainpll_d6_d2",
+       "univpll_192m_ck", "univpll_d6_d2"],
+      "spi0_b_parents ordem vendor exata (8)")
+plain = {k: v for k, v in parents.items() if k != "spi0_b_parents"}
+slots = sum(len(v) for v in plain.values())
 unique = sorted({p for v in parents.values() for p in v})
-check(slots == 26, f"26 slots de pai ({slots})")
-check(len(unique) == 17, f"17 pais unicos ({len(unique)}): {unique}")
+check(slots == 18, f"18 slots plain ({slots}) + 8 spi0")
+check(unique == ["mainpll_d4_d4", "mainpll_d5_d4", "mainpll_d5_d8",
+                 "mainpll_d6_d2", "mainpll_d7_d2", "mainpll_d7_d4",
+                 "mainpll_d7_d8", "osc_d20", "osc_d4", "osc_d8",
+                 "tck_26m_mx9_ck", "univpll_192m_ck", "univpll_d4_d4",
+                 "univpll_d5_d4", "univpll_d6_d2", "univpll_d6_d4",
+                 "univpll_d6_d8"],
+      f"17 pais unicos exatos ({len(unique)}): {unique}")
+check("spi0" not in text.split("top_muxes[]")[1].split("};")[0],
+      "spi0_b_sel fora dos muxes plain (so HW-voter id 27)")
 
 tree_src = ""
 for rel in ("drivers/clk/mediatek/clk-mt6899-apmixedsys.c",
@@ -44,35 +67,64 @@ for rel in ("drivers/clk/mediatek/clk-mt6899-apmixedsys.c",
     tree_src += (WT / rel).read_text()
 registered = [p for p in unique if f'"{p}"' in tree_src]
 check(not registered,
-      f"nenhum pai registrado na arvore (achados: {registered})")
+      f"nenhum pai registrado fora do topckgen (achados: {registered})")
 check("mainpll" in tree_src and "univpll" in tree_src,
       "raizes mainpll/univpll existem so como HW-voter holes")
 
-# --- fail-closed no probe, antes de ioremap/alloc/register ---
+# --- fail-closed no probe, antes de alloc/register ---
 guard = text.find("mt6899_top_parents_registered()")
 check(guard != -1 and "return false;" in text,
       "guarda de pais presente e fechada (return false)")
 check("-EPROBE_DEFER" in text and "dev_err_probe" in text,
       "probe defere com dev_err_probe(-EPROBE_DEFER)")
-for token in ("devm_platform_ioremap_resource", "mtk_alloc_clk_data",
+for token in ("mtk_alloc_clk_data", "mtk_clk_register_factors",
               "mtk_clk_register_muxes", "of_clk_add_hw_provider"):
     check(0 < guard < text.find(token),
           f"guarda antes de {token}")
 
-# --- sem rate/fator inventado ---
+# --- fatores vendor top_divs: pin exato, sem rate inventado ---
 code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-check(not re.search(r"CLK_FIXED|fixed_factor|26000000|192000000|"
+check(not re.search(r"CLK_FIXED|26000000|192000000|520000000|"
                     r"\.rate\s*=|clk_hw_register_fixed", code),
-      "nenhum rate/fator inventado no driver")
+      "nenhum rate literal/fixed-rate inventado no driver")
+factors = re.findall(
+    r'FACTOR\((CLK_TOP_\w+), "([^"]+)", "([^"]+)", (\d+), (\d+)\)',
+    code)
+check(len(factors) == 17, f"17 fatores top_divs ({len(factors)})")
+check(all(m == "1" and int(d) > 0 for _, _, _, m, d in factors),
+      "mult=1 e div>0 em todos os fatores")
+check(sorted({root for _, _, root, _, _ in factors}) ==
+      ["clk26m", "mainpll", "ulposc", "univpll"],
+      "raizes dos fatores exatas (clk26m/mainpll/univpll/ulposc)")
+osc = {name: (cid, root, int(div))
+       for cid, name, root, _, div in factors if name.startswith("osc_")}
+check(osc == {"osc_d4": ("CLK_TOP_OSC_D4", "ulposc", 4),
+              "osc_d8": ("CLK_TOP_OSC_D8", "ulposc", 8),
+              "osc_d20": ("CLK_TOP_OSC_D20", "ulposc", 20)},
+      f"osc_* lane 10 sobre ulposc div 4/8/20 ({osc})")
+factor_names = {name for _, name, _, _, _ in factors}
+check(set(unique) <= factor_names,
+      "17 pais (plain+spi0) cobertos por fatores")
+check(sorted(factor_names - set(unique)) == [],
+      "nenhum fator reservado/orfao pos lane 16")
 
 # --- muxes: largura cobre pais, campos sem overlap, ids do header ---
 hdr = (WT / "include/dt-bindings/clock/mt6899-clk.h").read_text()
 ids = dict(re.findall(r"#define (CLK_TOP_\w+)\s+(\d+)", hdr))
-check(ids.get("CLK_TOP_NR_CLK") == "245", "CLK_TOP_NR_CLK=245 (241 holes)")
+check(ids.get("CLK_TOP_NR_CLK") == "245" and len(ids) == 22 and
+      ids.get("CLK_TOP_SPI0_BCLK_SEL") == "27",
+      f"CLK_TOP_NR_CLK=245, 21 ids + NR (224 holes, {len(ids)} defines)")
+check(ids.get("CLK_TOP_TCK_26M_MX9") == "176" and
+      ids.get("CLK_TOP_OSC_D4") == "181" and
+      ids.get("CLK_TOP_OSC_D8") == "184" and
+      ids.get("CLK_TOP_OSC_D20") == "186",
+      "ids vendor tck_26m_mx9=176 osc_d4/d8/d20=181/184/186 (lane 10)")
 muxes = re.findall(
     r"MUX_CLR_SET_UPD\((CLK_TOP_\w+), \"(\w+)\", (\w+_parents),\s*"
     r"(\w+), \w+, \w+,\s*(\d+), (\d+), CLK_CFG_UPDATE, (\w+)\)", text)
-check(len(muxes) == 4, f"4 muxes descritos ({len(muxes)})")
+check([name for _, name, *_ in muxes] ==
+      ["axi_sel", "peri_faxi_sel", "uart_sel"],
+      f"3 muxes plain exatos ({[name for _, name, *_ in muxes]})")
 fields = {}
 for cid, name, parr, reg, shift, width, upd in muxes:
     shift, width = int(shift), int(width)
@@ -86,19 +138,27 @@ for cid, name, parr, reg, shift, width, upd in muxes:
               f"{name}: sem overlap em {reg}")
     fields.setdefault(reg, []).append((shift, width))
 
-# --- unwind: falha no register nao chama unregister de novo ---
+# --- unwind pos lane 03: muxes -> fatores -> free, sem duplo ---
 probe = text[text.find("clk_mt6899_top_probe"):]
-check(re.search(r"mtk_clk_register_muxes\(.*?\);\s*if \(r\)\s*"
+check(re.search(r"mtk_clk_register_factors\(.*?\);\s*if \(r\)\s*"
                 r"goto free_clk_data;", probe, re.S) is not None,
-      "falha em register_muxes -> free_clk_data (sem double-unregister)")
+      "falha em register_factors -> free_clk_data")
+check(re.search(r"mtk_clk_register_muxes\(.*?\);\s*if \(r\)\s*"
+                r"goto unregister_factors;", probe, re.S) is not None,
+      "falha em register_muxes -> unregister_factors (sem double)")
 check("goto unregister_muxes;" in probe,
       "falha em of_clk_add_hw_provider -> unregister_muxes")
+labels = [probe.find(lbl) for lbl in
+          ("unregister_muxes:", "unregister_factors:", "free_clk_data:")]
+check(all(i != -1 for i in labels) and labels == sorted(labels),
+      "ordem dos labels de unwind muxes -> fatores -> free")
 
 # --- DTS segue disabled (fail-closed na DT tambem) ---
 dtsi = (WT / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi").read_text()
 node = dtsi[dtsi.find("mediatek,mt6899-topckgen"):]
-check('status = "disabled";' in node[:300],
+check('status = "disabled";' in node[:900],
       "no topckgen status=disabled no DTSI")
+check('status = "okay"' not in dtsi, "nenhum status okay no clocks.dtsi")
 
 print(f"\n{'FAIL' if fails else 'PASS'}: {len(fails)} falhas")
 sys.exit(1 if fails else 0)

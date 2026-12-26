@@ -34,7 +34,8 @@ KEYBOARD_MTK_PMIC TYPEC_MT6360 RTC_DRV_MT6397 ARM_SCMI_PROTOCOL
 ARM_SCMI_TRANSPORT_VIRTIO ARM_SCPI_PROTOCOL COMMON_CLK_SCMI
 COMMON_CLK_SCPI CMA_DEBUGFS DMABUF_HEAPS_CMA
 TOUCHSCREEN_GOODIX USB_DWC3 USB_DWC2 I2C_CHARDEV SPI_SPIDEV UIO
-VFIO VFIO_PCI
+VFIO VFIO_PCI KEYBOARD_ADC IIO NVMEM MTK_THERMAL MTK_LVTS_THERMAL
+NVMEM_LAYOUT_SL28_VPD NVMEM_RMEM EEPROM_AT24 EEPROM_AT25
 """.split())
 
 # Families: any member =y/=m is FAIL, including symbols added later
@@ -66,12 +67,27 @@ REQUIRED = {
     # useful and hides the missing transport; _I2C alone is orphan.
     "BATTERY_BQ27XXX": "m", "BATTERY_BQ27XXX_I2C": "m",
     "TOUCHSCREEN_GOODIX_BERLIN_SPI": "m",
+    # Lane21 orfaos: pai THERMAL explicito (passivo, fragmento
+    # cpufreq-cooling); LVTS off (sob if MTK_THERMAL, off);
+    # IIO/NVMEM off (HARD_OFF).
+    "THERMAL": "y",
 }
 # Parent off => child =y/=m is an orphan Kconfig would silently
 # drop (or worse, resurrect via select): FAIL, do not rely on drop.
 ORPHAN_CHILDREN = {
     "BT": ("BT_",), "MAC80211": ("MAC80211_",), "DTPM": ("DTPM_",),
     "REMOTEPROC": ("REMOTEPROC_",), "CPUFREQ_DT": ("CPUFREQ_DT_",),
+}
+# Lane21: filhos exatos cujo pai tem de estar explicito no defconfig
+# completo (fragmento e espelho parcial, nao standalone: nao se
+# aplica a fragmento). Pai off/ausente + filho =y/=m = orfao que o
+# Kconfig descartaria em silencio no olddefconfig.
+ORPHAN_EXACT = {
+    "IIO": ("KEYBOARD_ADC",),
+    "THERMAL": ("THERMAL_NETLINK",),
+    "MTK_THERMAL": ("MTK_LVTS_THERMAL",),
+    "NVMEM": ("NVMEM_LAYOUT_SL28_VPD", "NVMEM_RMEM",
+              "EEPROM_AT24", "EEPROM_AT25", "NVMEM_MTK_EFUSE"),
 }
 # Fragment-vs-defconfig divergences that are NOT power actuation and
 # are already owned by other lanes (infra =y vs =m, media/IIO core).
@@ -150,6 +166,15 @@ def check_cfg(cfg, label, errors, require_explicit_off):
                     sym.startswith(prefixes):
                 errors.append(f"{label}: CONFIG_{sym}={val} orphan "
                               f"under CONFIG_{parent} off/absent")
+    if require_explicit_off:
+        for parent, children in ORPHAN_EXACT.items():
+            if cfg.get(parent) in ("y", "m"):
+                continue
+            for sym in children:
+                if cfg.get(sym) in ("y", "m"):
+                    errors.append(f"{label}: CONFIG_{sym}="
+                                  f"{cfg[sym]} orphan under "
+                                  f"CONFIG_{parent} off/absent")
     # Gauge pair, wherever either half appears.
     core, i2c = cfg.get("BATTERY_BQ27XXX"), cfg.get("BATTERY_BQ27XXX_I2C")
     if (core is None) != (i2c is None):

@@ -193,7 +193,7 @@ FRAG-ONLY-UNCLASSIFIED:DMA_CMA=n@rodin-73-reserved-memory.config
 FRAG-ONLY-UNCLASSIFIED:PSTORE=n@rodin-73-power-failclosed.config
 FRAG-ONLY-UNCLASSIFIED:PSTORE=n@rodin-73-ramoops.config
 HEADER-CONTRADICTION@rodin_defconfig
-HEADER-LINECOUNT:claim=1451,actual=1466@rodin_defconfig
+HEADER-LINECOUNT:claim=1451,actual=1467@rodin_defconfig
 LOCAL-IN-DEFCONFIG:MTK_SENINF=n@rodin_defconfig
 LOCAL-IN-DEFCONFIG:VIDEO_MTK_CAMSYS=n@rodin_defconfig
 MODPROBE-PATH:"/system/bin/modprobe"@rodin_defconfig
@@ -226,7 +226,6 @@ TEST-IN-PROD:SND_SOC_TOPOLOGY_KUNIT_TEST=m@rodin_defconfig
 TEST-IN-PROD:SND_SOC_UTILS_KUNIT_TEST=m@rodin_defconfig
 TEST-IN-PROD:TIME_KUNIT_TEST=m@rodin_defconfig
 TEST-IN-PROD:UAPI_HEADER_TEST=y@rodin_defconfig
-THERMAL-POWEROFF-DELAY:100@rodin_defconfig
 """.split())
 
 SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.*)$")

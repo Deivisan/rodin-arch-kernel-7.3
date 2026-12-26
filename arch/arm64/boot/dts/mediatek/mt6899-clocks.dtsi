@@ -18,6 +18,18 @@
 			compatible = "mediatek,mt6899-topckgen";
 			reg = <0 0x10000000 0 0x1000>;
 			#clock-cells = <1>;
+			/*
+			 * spi0_b_sel (id 27) is a vendor HW-voter mux
+			 * gate voting through hw_ccf CG_3; without
+			 * this phandle it stays an unregistered hole,
+			 * never a plain mux. Node stays disabled
+			 * (NAO-FLASHABLE): do NOT flip topckgen alone,
+			 * syscon regmap lookup ignores status, so a
+			 * lone flip could vote blind. Flip together
+			 * with hw_ccf + apmixedsys, measured, with
+			 * Deivison OK.
+			 */
+			mediatek,hardware-voter = <&hw_ccf>;
 			status = "disabled";
 		};
 

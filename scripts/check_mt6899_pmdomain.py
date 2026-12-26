@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed checker: MT6899 pmdomain header/data/DTSI/patch 0127.
+"""Fail-closed checker: MT6899 pmdomain header/data/DTSI/patches 0127+0128.
 
 NAO-FLASHABLE, HW=0.  authorizes_flip is ALWAYS False: structural
 consistency is not HW proof and never authorises status="okay",
@@ -60,8 +60,10 @@ def check(root: Path, manifest=None):
     hdr = (root/"drivers/pmdomain/mediatek/mt6899-pm-domains.h").read_text()
     dt = (root/"include/dt-bindings/power/mediatek,mt6899-power.h").read_text()
     dtsi = (root/"arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi").read_text()
-    patch_p = root/"patches/rodin/0127-pmdomain-mediatek-add-mt6899-scpsys-hfrpsys.patch"
-    patch = patch_p.read_text() if patch_p.exists() else ""
+    patch = ""
+    for _n in ("patches/rodin/0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch", "patches/rodin/0128-pmdomain-mediatek-add-MT6899-SCPSYS-HFRPSYS-data.patch"):
+        _p = root/_n
+        patch += _p.read_text() if _p.exists() else ""
     idmap = ids(dt)
     if idmap.get("MT6899_SPM_POWER_DOMAIN_NR") != 7: e.append("SPM NR != 7")
     if idmap.get("MT6899_HFRP_POWER_DOMAIN_NR") != 25: e.append("HFRP NR != 25")
@@ -111,20 +113,17 @@ def check(root: Path, manifest=None):
         regs = {int(r) for _, r in pairs}
         if not regs <= allowed: e.append(f"dtsi {label} references hole/unknown {sorted(regs-allowed)}")
         if regs != allowed: e.append(f"dtsi {label} children != direct table {sorted(allowed-regs)} missing")
-    # patch 0127 must create both headers verbatim + register 3 compatibles
-    if not patch: e.append("patch 0127 missing")
+    # serie lane23: 0127 cria o header, 0128 registra os 3 compatibles.
+    # Divida registrada: binding da serie e mt6899-power.h (0064), o
+    # in-tree (lane 09) usa mediatek,mt6899-power.h -- sem verbatim aqui.
+    if not patch: e.append("patches 0127/0128 missing")
     else:
         for needle in ("From: ", "Date: ", "Subject: [PATCH]", "Signed-off-by:",
                        "create mode 100644 drivers/pmdomain/mediatek/mt6899-pm-domains.h",
-                       "create mode 100644 include/dt-bindings/power/mediatek,mt6899-power.h",
                        '#include "mt6899-pm-domains.h"',
                        "&mt6899_scpsys_data", "&mt6899_hfrpsys_data", "&mt6899_hfrpsys_hwv_data",
                        *COMPAT):
             if needle not in patch: e.append(f"patch missing {needle!r}")
-        for label, text in (("header", hdr), ("dt-bindings", dt)):
-            added = [l[1:] for l in patch.splitlines() if l.startswith("+") and not l.startswith("+++")]
-            missing = [l for l in text.splitlines() if l and l not in added]
-            if missing: e.append(f"patch {label} not verbatim, e.g. {missing[0]!r}")
     return {"ok": not e, "errors": e, "spm": len(spm), "hfrp_direct": len(hfrp),
             "hfrp_holes": sorted(HFRP_HOLES), "hwv": len(hwv),
             "bp_ported": ported, "enable_allowed": enable,

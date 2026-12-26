@@ -57,7 +57,7 @@ DTB_MAGIC = bytes.fromhex("d00dfeed")
 # 1 okay, 154 disabled, 215 no-status, 0 unexplained).
 STRUCTURAL_EXACT = {
     "/", "/aliases", "/chosen", "/__symbols__",
-    "/clk13m", "/clk26m",                    # fixed-clock
+    "/clk13m", "/clk26m", "/ulposc",         # fixed-clock (ulposc: lane 10 vendor)
     "/interrupt-controller@c400000",          # arm,gic-v3
     "/memory@40000000", "/odm", "/soc",       # memory, simple-bus
     "/psci", "/timer",                        # arm,psci-1.0, armv8-timer

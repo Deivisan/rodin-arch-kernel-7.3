@@ -15,7 +15,8 @@ class Gate(unittest.TestCase):
         for _rel in ("drivers/pmdomain/mediatek/mt6899-pm-domains.h",
                     "include/dt-bindings/power/mediatek,mt6899-power.h",
                     "arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi",
-                    "patches/rodin/0127-pmdomain-mediatek-add-mt6899-scpsys-hfrpsys.patch"):
+                    "patches/rodin/0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch",
+                    "patches/rodin/0128-pmdomain-mediatek-add-MT6899-SCPSYS-HFRPSYS-data.patch"):
             (d/_rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT/_rel, d/_rel)
         p = d / rel; t = p.read_text(); self.assertIn(old, t)
@@ -67,7 +68,7 @@ class Gate(unittest.TestCase):
         self.assertFalse(check(d)["ok"])  # reg still 2 -> child set mismatch/hole path
 
     def test_patch_header_removed_rejected(self):
-        d = self.mutated("patches/rodin/0127-pmdomain-mediatek-add-mt6899-scpsys-hfrpsys.patch",
+        d = self.mutated("patches/rodin/0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch",
                          "create mode 100644 drivers/pmdomain/mediatek/mt6899-pm-domains.h",
                          "create mode 100644 drivers/pmdomain/mediatek/other.h")
         self.assertFalse(check(d)["ok"])

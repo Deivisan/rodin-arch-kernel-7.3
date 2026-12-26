@@ -23,7 +23,7 @@
 #define CLK_TOP_AXI_SEL			0
 #define CLK_TOP_P_FAXI_SEL		1
 #define CLK_TOP_UART_SEL		26
-/* 27 CLK_TOP_SPI0_BCLK_SEL: HW-voter mux gate, hole for now */
+#define CLK_TOP_SPI0_BCLK_SEL		27
 
 #define CLK_TOP_MAINPLL_D4_D4		117
 #define CLK_TOP_MAINPLL_D5_D4		121

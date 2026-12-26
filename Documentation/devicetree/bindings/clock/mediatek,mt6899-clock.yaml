@@ -58,11 +58,13 @@ properties:
     $ref: /schemas/types.yaml#/definitions/phandle
     description: |
       Phandle to the hw_ccf hardware-voter syscon, only valid
-      for mediatek,mt6899-apmixedsys (enforced below). The
-      mainpll, univpll, mmpll, imgpll and tvdpll PLLs vote
-      through CG_9 of that region. Without this phandle those
-      five PLLs stay unregistered; they are never enabled
-      through the plain apmixedsys set/clr path.
+      for mediatek,mt6899-apmixedsys and
+      mediatek,mt6899-topckgen (enforced below). The mainpll,
+      univpll, mmpll, imgpll and tvdpll PLLs vote through
+      CG_9 of that region; spi0_b_sel votes through CG_3.
+      Without this phandle those five PLLs and spi0_b_sel
+      stay unregistered; they are never enabled through a
+      plain set/clr path or exposed as an ungated mux.
 
 required:
   - compatible
@@ -79,6 +81,16 @@ allOf:
     then:
       properties:
         clock-output-names: false
+  - if:
+      properties:
+        compatible:
+          not:
+            contains:
+              enum:
+                - mediatek,mt6899-apmixedsys
+                - mediatek,mt6899-topckgen
+    then:
+      properties:
         mediatek,hardware-voter: false
 
 additionalProperties: false

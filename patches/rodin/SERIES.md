@@ -96,8 +96,11 @@ em 0019/0020, integral não aplicava); 0124 storm guard; 0125
 fix oscillation (era 0126, "Apply after 0124"); 0126 pci (era
 0125). `series`/`SHA256SUMS` = 126, checker
 `scripts/check_series.py patches/rodin` PASS errors=0.
-0127 pmdomain (lane 09) segue em `QUARANTINE.txt`: agora cria
-`mt6899-pm-domains.h` + dt-bindings verbatim (checker PASS), mas
-`git am` integral sobre 7.3.11 pinado não provado.
-git am do prefixo sobre 7.3.11 pinado: não provado nesta
-integração (só checker); NAO-FLASHABLE HW=0.
+0127 pmdomain (lane 09) saiu da quarentena na lane 23: dividido em
+0127 (header `mt6899-pm-domains.h` + IDs no binding da serie) +
+0128 (registro SCPSYS/HFRPSYS, antigo 0127 renumerado), format-patch
+real, `git am` 0001-0128 PASS sobre 7.3.11 pinado e
+`mtk-pm-domains.o` compila (deivihome, nice10 -j12). Series/SHA256SUMS
+= 128. Divida registrada: o header in-tree (lane 09) usa binding
+`mediatek,mt6899-power.h`, a serie usa `mt6899-power.h` (0064);
+reconciliar nome e lane propria. NAO-FLASHABLE HW=0.
