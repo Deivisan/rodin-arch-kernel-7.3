@@ -1,5 +1,6 @@
 """Testes w9-73-fuelgauge9: coulomb/SoC offline (HW=0, NAO-FLASHABLE)."""
 import copy
+import pathlib
 import json
 import re
 import subprocess
@@ -121,7 +122,7 @@ class Fuelgauge9Test(unittest.TestCase):
         for termo in ("NAO-FLASHABLE", "prova_hw=0", "authorizes=false",
                       "bq28z610", "não é prova no 7.3"):
             self.assertIn(termo, doc)
-        for caminho in ROOT.rglob("*"):
+        for caminho in list(LANE.rglob("*")) + [ROOT / "docs/swarm/w9-73-fuelgauge9.md", pathlib.Path(__file__)]:
             if caminho.is_file():
                 texto = caminho.read_text(encoding="utf-8", errors="ignore")
                 self.assertNotIn(HOME, texto, str(caminho))

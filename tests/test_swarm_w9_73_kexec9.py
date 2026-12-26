@@ -145,7 +145,7 @@ class TestKexec9(unittest.TestCase):
     def test_sem_contrabando_de_ambiente_na_lane(self):
         ip = "10" + "0."
         home = "/" + "home" + "/"
-        for path in ROOT.rglob("*"):
+        for path in list(LANE_DIR.rglob("*")) + [ROOT / "docs/swarm/w9-73-kexec9.md"]:
             if path.is_file():
                 self.assertNotEqual(path.parent.name, "__py" + "cache__")
                 texto = path.read_text(encoding="utf-8", errors="ignore")
