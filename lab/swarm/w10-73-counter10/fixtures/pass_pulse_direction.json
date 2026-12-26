@@ -1,0 +1,93 @@
+{
+ "meta": {
+  "nao_flashable": true,
+  "hw_percent": 0,
+  "authorizes": false
+ },
+ "modo": "desenho",
+ "executar": false,
+ "presenca": null,
+ "compatible": null,
+ "bloco": null,
+ "sinais": [
+  {
+   "nome": "sig_p",
+   "tipo": "pulse",
+   "gpio": null
+  },
+  {
+   "nome": "sig_d",
+   "tipo": "direction",
+   "gpio": null
+  }
+ ],
+ "contadores": [
+  {
+   "nome": "cnt0",
+   "canal": 0,
+   "funcao": "pulse_direction",
+   "direcao": "forward",
+   "floor": null,
+   "ceiling": null,
+   "gate_limites": "G-C1 limites sem fonte vendor/DT",
+   "valor_inicial": null,
+   "acao_teto": "saturate",
+   "acao_piso": "saturate",
+   "sinapses": [
+    {
+     "sinal": "sig_p",
+     "acao": "rising_edge"
+    },
+    {
+     "sinal": "sig_d",
+     "acao": "both_edges"
+    }
+   ],
+   "preset": null,
+   "eventos": [
+    {
+     "tipo": "overflow"
+    }
+   ]
+  }
+ ],
+ "passos": [
+  {
+   "acao": "signal_enable",
+   "sinal": "sig_p"
+  },
+  {
+   "acao": "signal_enable",
+   "sinal": "sig_d"
+  },
+  {
+   "acao": "count_enable",
+   "contador": "cnt0"
+  },
+  {
+   "acao": "read",
+   "contador": "cnt0",
+   "resultado": null
+  },
+  {
+   "acao": "count_disable",
+   "contador": "cnt0"
+  },
+  {
+   "acao": "signal_disable",
+   "sinal": "sig_d"
+  },
+  {
+   "acao": "signal_disable",
+   "sinal": "sig_p"
+  }
+ ],
+ "aquisicao": [
+  "sig_p",
+  "cnt0"
+ ],
+ "cleanup": [
+  "cnt0",
+  "sig_p"
+ ]
+}

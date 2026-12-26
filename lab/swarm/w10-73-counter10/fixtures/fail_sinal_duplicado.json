@@ -1,0 +1,136 @@
+{
+ "meta": {
+  "nao_flashable": true,
+  "hw_percent": 0,
+  "authorizes": false
+ },
+ "modo": "desenho",
+ "executar": false,
+ "presenca": null,
+ "compatible": null,
+ "bloco": null,
+ "sinais": [
+  {
+   "nome": "sig_a",
+   "tipo": "quadrature_a",
+   "gpio": null
+  },
+  {
+   "nome": "sig_b",
+   "tipo": "quadrature_b",
+   "gpio": null
+  },
+  {
+   "nome": "sig_idx",
+   "tipo": "index",
+   "gpio": null
+  },
+  {
+   "nome": "sig_a",
+   "tipo": "quadrature_a",
+   "gpio": null
+  }
+ ],
+ "contadores": [
+  {
+   "nome": "cnt0",
+   "canal": 0,
+   "funcao": "quadrature_x4",
+   "direcao": "forward",
+   "floor": null,
+   "ceiling": null,
+   "gate_limites": "G-C1 limites sem fonte vendor/DT",
+   "valor_inicial": null,
+   "acao_teto": "saturate",
+   "acao_piso": "saturate",
+   "sinapses": [
+    {
+     "sinal": "sig_a",
+     "acao": "both_edges"
+    },
+    {
+     "sinal": "sig_b",
+     "acao": "both_edges"
+    },
+    {
+     "sinal": "sig_idx",
+     "acao": "rising_edge"
+    }
+   ],
+   "preset": {
+    "gatilho": "index",
+    "valor": null
+   },
+   "eventos": [
+    {
+     "tipo": "overflow"
+    },
+    {
+     "tipo": "underflow"
+    },
+    {
+     "tipo": "threshold",
+     "limiar": null,
+     "gate_limiar": "G-C2 limiar pendente"
+    }
+   ]
+  }
+ ],
+ "passos": [
+  {
+   "acao": "signal_enable",
+   "sinal": "sig_a"
+  },
+  {
+   "acao": "signal_enable",
+   "sinal": "sig_b"
+  },
+  {
+   "acao": "signal_enable",
+   "sinal": "sig_idx"
+  },
+  {
+   "acao": "count_enable",
+   "contador": "cnt0"
+  },
+  {
+   "acao": "event_enable",
+   "contador": "cnt0"
+  },
+  {
+   "acao": "read",
+   "contador": "cnt0",
+   "resultado": null
+  },
+  {
+   "acao": "event_disable",
+   "contador": "cnt0"
+  },
+  {
+   "acao": "count_disable",
+   "contador": "cnt0"
+  },
+  {
+   "acao": "signal_disable",
+   "sinal": "sig_idx"
+  },
+  {
+   "acao": "signal_disable",
+   "sinal": "sig_b"
+  },
+  {
+   "acao": "signal_disable",
+   "sinal": "sig_a"
+  }
+ ],
+ "aquisicao": [
+  "sig_a",
+  "sig_b",
+  "cnt0"
+ ],
+ "cleanup": [
+  "cnt0",
+  "sig_b",
+  "sig_a"
+ ]
+}
