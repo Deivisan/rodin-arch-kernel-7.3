@@ -1,0 +1,67 @@
+From 32338dc06469530960968daed60524796b97ebc9 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Sat, 26 Dec 2026 03:57:34 -0300
+Subject: [PATCH] pci: mediatek-gen3: reserve mt6991 (mt6899/rodin) host data
+ fail-closed
+
+Vendor mt6991_data hooks (pre/post init, L1.2, control vote v2, clkbuf) need pextpcfg/pmrc/clkbuf/scpsys providers absent in 7.3; DTS nodes stay disabled. Reserve compatible with vendor phy reset naming and SYS_CLK_RDY 10us, power_up returns -EOPNOTSUPP.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/pci/controller/pcie-mediatek-gen3.c | 33 +++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
+diff --git a/drivers/pci/controller/pcie-mediatek-gen3.c b/drivers/pci/controller/pcie-mediatek-gen3.c
+index bcbd08c82..29f1030ad 100644
+--- a/drivers/pci/controller/pcie-mediatek-gen3.c
++++ b/drivers/pci/controller/pcie-mediatek-gen3.c
+@@ -1395,6 +1395,38 @@ static const struct dev_pm_ops mtk_pcie_pm_ops = {
+ 				  mtk_pcie_resume_noirq)
+ };
+ 
++/*
++ * MT6991 PCIe IP as reused by MT6899 (rodin).  Vendor driver-data
++ * (kernel_device_modules-6.6 pcie-mediatek-gen3.c, mt6991_data):
++ * pre_init (APSRC_ACK, AXI0 slave-error mask, WCPL 4ms, SYS_CLK_RDY
++ * 10us, lowpower clock sel, PMRC bypass), post_init (port1 MSI
++ * groups 2/3 to ADSP, AER, CPLTO 10ms, PME D0 only), suspend/resume
++ * L1.2 (BBCK1/BBCK2 bind via clkbuf, 32K/26M lowpower clock sel),
++ * control_vote v2 and clkbuf force-26M.  None of those providers
++ * (pextpcfg/pmrc syscons, clkbuf, scpsys PEXTP domains, pextp
++ * clock/reset providers) exist in this tree yet, and the rodin DTS
++ * nodes are status="disabled".  Reserve the compatible with the
++ * vendor reset naming ("mac"/"phy") and SYS_CLK_RDY time, but fail
++ * power_up closed: never train a link half-powered.  Replace this
++ * stub with the vendor sequence only once the providers are ported
++ * and measured, with Deivison's OK for any "okay" flip.
++ */
++static int mtk_pcie_mt6991_power_up(struct mtk_gen3_pcie *pcie)
++{
++	dev_err(pcie->dev,
++		"mt6991 pcie: pextp/clkbuf/scpsys providers not ported, refusing power up\n");
++	return -EOPNOTSUPP;
++}
++
++static const struct mtk_gen3_pcie_pdata mtk_pcie_soc_mt6991 = {
++	.power_up = mtk_pcie_mt6991_power_up,
++	.phy_resets = {
++		.id[0] = "phy",
++		.num_resets = 1,
++	},
++	.sys_clk_rdy_time_us = 10,
++};
++
+ static const struct mtk_gen3_pcie_pdata mtk_pcie_soc_mt8192 = {
+ 	.power_up = mtk_pcie_power_up,
+ 	.phy_resets = {
+@@ -1427,6 +1459,7 @@ static const struct of_device_id mtk_pcie_of_match[] = {
+ 	{ .compatible = "airoha,en7581-pcie", .data = &mtk_pcie_soc_en7581 },
+ 	{ .compatible = "mediatek,mt8192-pcie", .data = &mtk_pcie_soc_mt8192 },
+ 	{ .compatible = "mediatek,mt8196-pcie", .data = &mtk_pcie_soc_mt8196 },
++	{ .compatible = "mediatek,mt6991-pcie", .data = &mtk_pcie_soc_mt6991 },
+ 	{},
+ };
+ MODULE_DEVICE_TABLE(of, mtk_pcie_of_match);
+-- 
+2.56.1
+
