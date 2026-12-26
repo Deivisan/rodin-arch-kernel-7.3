@@ -1,0 +1,75 @@
+{
+ "actions": {
+  "dl0": false,
+  "flash": false,
+  "open_radio": false,
+  "pair": false,
+  "ufs_write": false,
+  "write_nvram": false
+ },
+ "authorizes": false,
+ "device": "rodin",
+ "executes": false,
+ "flashable": false,
+ "hci_design": {
+  "claims": {
+   "bluez_ready": false,
+   "bonding_ready": false,
+   "discoverable": false,
+   "hci0_ready": false,
+   "pairable": false
+  },
+  "framing": {
+   "acl_channel": true,
+   "command_channel": true,
+   "event_channel": true,
+   "length_bounds_declared": true,
+   "malformed_frame_drop": true,
+   "sco_channel": false
+  },
+  "lifecycle": {
+   "error_recovery_designed": true,
+   "max_retries": 2,
+   "power_ownership_exclusive": true,
+   "reset_sequence": [
+    "power_state_declared",
+    "reset_assert_declared",
+    "controller_state_unknown_declared",
+    "hci_reset_declared",
+    "bd_addr_placeholder_check_declared",
+    "ready_gate_blocked_declared"
+   ],
+   "retry_without_reset": false,
+   "teardown_designed": true,
+   "timeout_ms": 2000
+  },
+  "queues": {
+   "backpressure_declared": true,
+   "command_credits_declared": true,
+   "max_acl_queue": 128,
+   "max_command_queue": 8,
+   "max_event_queue": 64
+  },
+  "transport": "vhci_bridge_design",
+  "uart_node_proven": false
+ },
+ "hw_validated": false,
+ "identity": {
+  "bd_addr_real_present": false,
+  "bd_addr_state": "placeholder_pending",
+  "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+  "persisted": false,
+  "provisioning_pending": true,
+  "unique": false
+ },
+ "kernel": "7.3",
+ "placar_hw_pct": 0,
+ "provenance": {
+  "age_s": 60,
+  "atomic": true,
+  "redacted": true,
+  "source": "offline_inventory"
+ },
+ "schema": "w12-73-bt12/v1",
+ "soc": "mt6899"
+}

@@ -1,0 +1,34 @@
+{
+ "authorizes": false,
+ "block": 40,
+ "defer": 2,
+ "fixtures": 42,
+ "flashable": false,
+ "gates": {
+  "G0": "schema exato/tipos estritos/redacao/vazamento",
+  "G1": "identidade kernel/device/soc + HW0",
+  "G2": "BD_ADDR placeholder pendente travado (teto DEFER)",
+  "G3": "desenho HCI: transporte/framing/filas limitadas",
+  "G4": "ciclo de vida: reset ordenado/timeout/retry/teardown/recovery",
+  "G5": "claims HCI/BlueZ proibidos com placeholder/HW0",
+  "G6": "acoes fisicas proibidas",
+  "G7": "proveniencia offline fresca atomica redigida"
+ },
+ "hw_validated": false,
+ "pass_reachable": false,
+ "placar_hw_pct": 0,
+ "reset_sequence": [
+  "power_state_declared",
+  "reset_assert_declared",
+  "controller_state_unknown_declared",
+  "hci_reset_declared",
+  "bd_addr_placeholder_check_declared",
+  "ready_gate_blocked_declared"
+ ],
+ "schema": "w12-73-bt12/v1",
+ "verdicts": {
+  "BLOCK": 2,
+  "DEFER": 3,
+  "PASS": 0
+ }
+}

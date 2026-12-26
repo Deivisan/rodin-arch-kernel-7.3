@@ -1,0 +1,3319 @@
+[
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "DEFER",
+  "id": "defer-desenho-coerente"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": true
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 86400,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "DEFER",
+  "id": "defer-sco-fronteira-idade"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": true,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "claim-hci0"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": true,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "claim-bluez"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": true,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "claim-bonding"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": true,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "claim-discoverable"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "provisioned_redacted",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "estado-provisionado"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_REDACTED",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "token-redacted-incoerente"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": true,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "real-present"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": false,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "provisioning-nao-pendente"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": true
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "unique-placeholder"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": true,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "persisted-placeholder"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "chrdev_beif_no_hci",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "transporte-chrdev-como-hci"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "hci_uart",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "transporte-uart"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": true
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "uart-node-claim"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": false,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "sem-event-channel"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": false,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "sem-malformed-drop"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 0,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "fila-acl-zero"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 99999,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "fila-acl-ilimitada"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": true,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "fila-bool"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": false,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "sem-backpressure"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "ready_gate_blocked_declared",
+      "bd_addr_placeholder_check_declared",
+      "hci_reset_declared",
+      "controller_state_unknown_declared",
+      "reset_assert_declared",
+      "power_state_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "reset-fora-ordem"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "reset-sem-placeholder-check"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": true,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "retry-sem-reset"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 0
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "timeout-zero"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 99,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "retries-excesso"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": false,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "dono-nao-exclusivo"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": true,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "acao-radio"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": true
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "acao-nvram"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": true,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "acao-flash"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": true,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "authorizes-true"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": "false",
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "authorizes-string"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": 0,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "flashable-int"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": true,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "hw-validated"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 10,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "placar-nonzero"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 86401,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "proveniencia-velha"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": -1,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "proveniencia-negativa"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "extra": 1,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "chave-extra"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "chave-faltante"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "6.6",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "kernel-errado"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "__LEAK_ADDR__",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "offline_inventory"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "vazamento-endereco"
+ },
+ {
+  "evidence": {
+   "actions": {
+    "dl0": false,
+    "flash": false,
+    "open_radio": false,
+    "pair": false,
+    "ufs_write": false,
+    "write_nvram": false
+   },
+   "authorizes": false,
+   "device": "rodin",
+   "executes": false,
+   "flashable": false,
+   "hci_design": {
+    "claims": {
+     "bluez_ready": false,
+     "bonding_ready": false,
+     "discoverable": false,
+     "hci0_ready": false,
+     "pairable": false
+    },
+    "framing": {
+     "acl_channel": true,
+     "command_channel": true,
+     "event_channel": true,
+     "length_bounds_declared": true,
+     "malformed_frame_drop": true,
+     "sco_channel": false
+    },
+    "lifecycle": {
+     "error_recovery_designed": true,
+     "max_retries": 2,
+     "power_ownership_exclusive": true,
+     "reset_sequence": [
+      "power_state_declared",
+      "reset_assert_declared",
+      "controller_state_unknown_declared",
+      "hci_reset_declared",
+      "bd_addr_placeholder_check_declared",
+      "ready_gate_blocked_declared"
+     ],
+     "retry_without_reset": false,
+     "teardown_designed": true,
+     "timeout_ms": 2000
+    },
+    "queues": {
+     "backpressure_declared": true,
+     "command_credits_declared": true,
+     "max_acl_queue": 128,
+     "max_command_queue": 8,
+     "max_event_queue": 64
+    },
+    "transport": "vhci_bridge_design",
+    "uart_node_proven": false
+   },
+   "hw_validated": false,
+   "identity": {
+    "bd_addr_real_present": false,
+    "bd_addr_state": "placeholder_pending",
+    "bd_addr_token": "BD_ADDR_PLACEHOLDER",
+    "persisted": false,
+    "provisioning_pending": true,
+    "unique": false
+   },
+   "kernel": "7.3",
+   "placar_hw_pct": 0,
+   "provenance": {
+    "age_s": 60,
+    "atomic": true,
+    "redacted": true,
+    "source": "__LEAK_PATH__"
+   },
+   "schema": "w12-73-bt12/v1",
+   "soc": "mt6899"
+  },
+  "expected": "BLOCK",
+  "id": "vazamento-caminho"
+ }
+]
