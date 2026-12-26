@@ -1,0 +1,181 @@
+{
+ "lane": "w11-73-devlink11",
+ "flashable": false,
+ "hw": 0,
+ "enableable": false,
+ "authorizes": false,
+ "plan_current": [],
+ "nodes_total": 22,
+ "status_counts": {
+  "okay": 1,
+  "implicit": 8,
+  "disabled": 12,
+  "absent": 1
+ },
+ "bindable_suppliers": [
+  "root",
+  "cpus8",
+  "psci",
+  "timer",
+  "clk26m",
+  "gic"
+ ],
+ "links": [
+  {
+   "consumer": "uart0",
+   "supplier": "clk26m",
+   "consumer_status": "okay",
+   "supplier_status": "implicit",
+   "supplier_bindable": true,
+   "managed_now": "realizavel",
+   "stateless_now": "pm_only_sem_gate_probe",
+   "no_link_now": "sem_gate_probe",
+   "pm_runtime_allowed": false,
+   "safe_design": "managed_autoprobe"
+  },
+  {
+   "consumer": "ufshci",
+   "supplier": "ufsphy",
+   "consumer_status": "disabled",
+   "supplier_status": "disabled",
+   "supplier_bindable": false,
+   "managed_now": "envenenado",
+   "stateless_now": "pm_only_sem_gate_probe",
+   "no_link_now": "sem_gate_probe",
+   "pm_runtime_allowed": false,
+   "safe_design": "managed_so_apos_supplier_bindable"
+  },
+  {
+   "consumer": "ufshci",
+   "supplier": "topckgen",
+   "consumer_status": "disabled",
+   "supplier_status": "disabled",
+   "supplier_bindable": false,
+   "managed_now": "envenenado",
+   "stateless_now": "pm_only_sem_gate_probe",
+   "no_link_now": "sem_gate_probe",
+   "pm_runtime_allowed": false,
+   "safe_design": "managed_so_apos_supplier_bindable"
+  },
+  {
+   "consumer": "ufshci",
+   "supplier": "ufscfg_ao",
+   "consumer_status": "disabled",
+   "supplier_status": "disabled",
+   "supplier_bindable": false,
+   "managed_now": "envenenado",
+   "stateless_now": "pm_only_sem_gate_probe",
+   "no_link_now": "sem_gate_probe",
+   "pm_runtime_allowed": false,
+   "safe_design": "managed_so_apos_supplier_bindable"
+  },
+  {
+   "consumer": "ufshci",
+   "supplier": "ufscfg_pdn",
+   "consumer_status": "disabled",
+   "supplier_status": "disabled",
+   "supplier_bindable": false,
+   "managed_now": "envenenado",
+   "stateless_now": "pm_only_sem_gate_probe",
+   "no_link_now": "sem_gate_probe",
+   "pm_runtime_allowed": false,
+   "safe_design": "managed_so_apos_supplier_bindable"
+  }
+ ],
+ "links_total": 5,
+ "links_realizable_managed_now": 1,
+ "links_poisoned_managed_now": 4,
+ "poisoned_consumers": [
+  "ufshci"
+ ],
+ "consumers_known": [
+  "uart0",
+  "ufshci"
+ ],
+ "suppliers_known": [
+  "clk26m",
+  "topckgen",
+  "ufscfg_ao",
+  "ufscfg_pdn",
+  "ufsphy"
+ ],
+ "supplier_fanout": {
+  "clk26m": [
+   "uart0"
+  ],
+  "topckgen": [
+   "ufshci"
+  ],
+  "ufscfg_ao": [
+   "ufshci"
+  ],
+  "ufscfg_pdn": [
+   "ufshci"
+  ],
+  "ufsphy": [
+   "ufshci"
+  ]
+ },
+ "max_unbind_cascade_nodes": 2,
+ "longest_known_chain": 2,
+ "linear_extensions_known_poset": 112400072777760768000,
+ "unknown_clock_nodes": [
+  "hw_ccf",
+  "topckgen",
+  "apmixedsys",
+  "pericfg_ao",
+  "ufscfg_ao",
+  "ufscfg_pdn",
+  "vlp_cksys",
+  "scpsys",
+  "pio",
+  "ufsphy",
+  "gpu",
+  "watchdog"
+ ],
+ "candidate_suppliers": [
+  "clk26m",
+  "hw_ccf",
+  "topckgen",
+  "apmixedsys",
+  "pericfg_ao",
+  "ufscfg_ao",
+  "ufscfg_pdn",
+  "vlp_cksys",
+  "scpsys"
+ ],
+ "potential_unknown_edges": 100,
+ "potential_edges_to_bindable_clk26m": 12,
+ "potential_edges_to_disabled_supplier": 88,
+ "pm_runtime_links_allowed_now": 0,
+ "stateless_safe_as_probe_gate": 0,
+ "no_link_safe_as_probe_gate": 0,
+ "blocked_nodes_w2": 13,
+ "blockages_w2": 52,
+ "gates": {
+  "binding_mt6899_upstream": false,
+  "driver_clock_mt6899": false,
+  "driver_pinctrl": false,
+  "driver_scpsys": false,
+  "supplier_drivers_ufs": false,
+  "deps_desconhecidas_fechadas": false,
+  "runtime_pm_provado": false,
+  "prova_hw_73": false,
+  "ok_deivison_flash": false
+ },
+ "forbidden_inferences": {
+  "managed_link_supplier_disabled_e_seguro": false,
+  "stateless_substitui_ordem_de_probe": false,
+  "sem_link_consumer_proba_seguro": false,
+  "fw_devlink_purge_e_prova_de_independencia": false,
+  "deferred_para_sempre_e_falha_de_probe": false,
+  "habilitar_consumer_antes_do_supplier_ok": false,
+  "pm_runtime_sem_driver_supplier_ok": false,
+  "autoprobe_consumer_garante_probe": false,
+  "ordem_topologica_conhecida_e_ordem_real": false,
+  "link_realizavel_uart_prova_hw": false,
+  "cascade_unbind_medido_em_hw": false,
+  "desenho_de_links_autoriza_enable": false
+ },
+ "is_hw_evidence": false
+}

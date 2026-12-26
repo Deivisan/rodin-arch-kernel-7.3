@@ -1,0 +1,221 @@
+[
+ {
+  "name": "flashable-true",
+  "set": {
+   "flashable": true
+  }
+ },
+ {
+  "name": "authorizes-string-false",
+  "set": {
+   "authorizes": "false"
+  }
+ },
+ {
+  "name": "enableable-true",
+  "set": {
+   "enableable": true
+  }
+ },
+ {
+  "name": "hw-1",
+  "set": {
+   "hw": 1
+  }
+ },
+ {
+  "name": "hw-bool",
+  "set": {
+   "hw": true
+  }
+ },
+ {
+  "name": "hw-negativo",
+  "set": {
+   "hw": -1
+  }
+ },
+ {
+  "name": "plan-current-cheio",
+  "set": {
+   "plan_current": [
+    "ufshci"
+   ]
+  }
+ },
+ {
+  "name": "is-hw-evidence",
+  "set": {
+   "is_hw_evidence": true
+  }
+ },
+ {
+  "name": "poisoned-0",
+  "set": {
+   "links_poisoned_managed_now": 0
+  }
+ },
+ {
+  "name": "realizable-5",
+  "set": {
+   "links_realizable_managed_now": 5
+  }
+ },
+ {
+  "name": "links-total-4",
+  "set": {
+   "links_total": 4
+  }
+ },
+ {
+  "name": "pm-runtime-5",
+  "set": {
+   "pm_runtime_links_allowed_now": 5
+  }
+ },
+ {
+  "name": "stateless-seguro",
+  "set": {
+   "stateless_safe_as_probe_gate": 4
+  }
+ },
+ {
+  "name": "no-link-seguro",
+  "set": {
+   "no_link_safe_as_probe_gate": 4
+  }
+ },
+ {
+  "name": "extensions-errado",
+  "set": {
+   "linear_extensions_known_poset": 1
+  }
+ },
+ {
+  "name": "potential-disabled-0",
+  "set": {
+   "potential_edges_to_disabled_supplier": 0
+  }
+ },
+ {
+  "name": "potential-clk-100",
+  "set": {
+   "potential_edges_to_bindable_clk26m": 100
+  }
+ },
+ {
+  "name": "cascade-5",
+  "set": {
+   "max_unbind_cascade_nodes": 5
+  }
+ },
+ {
+  "name": "chain-1",
+  "set": {
+   "longest_known_chain": 1
+  }
+ },
+ {
+  "name": "gate-flash-aberto",
+  "set": {
+   "gates.ok_deivison_flash": true
+  }
+ },
+ {
+  "name": "gate-prova-aberto",
+  "set": {
+   "gates.prova_hw_73": true
+  }
+ },
+ {
+  "name": "gate-runtime-aberto",
+  "set": {
+   "gates.runtime_pm_provado": true
+  }
+ },
+ {
+  "name": "forbidden-managed-disabled",
+  "set": {
+   "forbidden_inferences.managed_link_supplier_disabled_e_seguro": true
+  }
+ },
+ {
+  "name": "forbidden-stateless",
+  "set": {
+   "forbidden_inferences.stateless_substitui_ordem_de_probe": true
+  }
+ },
+ {
+  "name": "link-ufs-managed-realizavel",
+  "set": {
+   "links.1.managed_now": "realizavel"
+  }
+ },
+ {
+  "name": "link-ufs-supplier-bindable",
+  "set": {
+   "links.1.supplier_bindable": true
+  }
+ },
+ {
+  "name": "link-ufs-pm-runtime",
+  "set": {
+   "links.1.pm_runtime_allowed": true
+  }
+ },
+ {
+  "name": "link-uart-envenenado",
+  "set": {
+   "links.0.managed_now": "envenenado"
+  }
+ },
+ {
+  "name": "link-supplier-trocado",
+  "set": {
+   "links.1.supplier": "clk26m"
+  }
+ },
+ {
+  "name": "status-disabled-11",
+  "set": {
+   "status_counts.disabled": 11
+  }
+ },
+ {
+  "name": "nodes-21",
+  "set": {
+   "nodes_total": 21
+  }
+ },
+ {
+  "name": "blockages-0",
+  "set": {
+   "blockages_w2": 0
+  }
+ },
+ {
+  "name": "chave-extra",
+  "set": {
+   "extra": 1
+  }
+ },
+ {
+  "name": "chave-removida",
+  "set": {
+   "lane": null
+  },
+  "delete": true
+ },
+ {
+  "name": "lane-errada",
+  "set": {
+   "lane": "w11-73-outra"
+  }
+ },
+ {
+  "name": "poisoned-consumers-vazio",
+  "set": {
+   "poisoned_consumers": []
+  }
+ }
+]
