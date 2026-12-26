@@ -30,12 +30,13 @@ if command -v fdtget >/dev/null 2>&1; then
 		echo "$node status=$st"
 		[ "$st" = "okay" ] && okay=$((okay + 1))
 	done
-	for path in /soc/dma-controller@11300e80 /soc/syscon@11036000; do
+	for path in /soc/dma-controller@11300e80 /soc/syscon@11036000 /soc/spmi@1cc04000 /soc/spmi@1cc04000/second-pmic@5; do
 		st=$(fdtget "$dtb" "$path" status)
 		echo "$path status=$st"
 		[ "$st" = "okay" ] && okay=$((okay + 1))
 	done
 	[ "$okay" -eq 1 ] || { echo "FAIL: $okay okay nodes, want exactly 1 (uart0)" >&2; exit 1; }
+	if fdtget "$dtb" /soc/spmi@1cc04000/second-pmic@5/regulators/vusb regulator-always-on >/dev/null 2>&1; then echo "FAIL: regulator-always-on present" >&2; exit 1; fi
 	echo "verify OK: exactly 1 okay node (uart0), rest disabled"
 else
 	echo "fdtget not found: dtc compile only, status check skipped" >&2
