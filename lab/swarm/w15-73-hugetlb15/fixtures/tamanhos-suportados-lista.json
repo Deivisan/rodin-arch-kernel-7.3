@@ -1,0 +1,15 @@
+{
+ "lane": "w15-73-hugetlb15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "TAMANHOS_SUPORTADOS_AFIRMADOS",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.tamanhos_suportados_rodin",
+  "valor": [
+   2097152
+  ]
+ }
+}

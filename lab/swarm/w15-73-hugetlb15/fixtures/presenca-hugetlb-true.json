@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-hugetlb15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PRESENCA_HUGETLB_AFIRMADA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.presenca_hugetlb_rodin",
+  "valor": true
+ }
+}

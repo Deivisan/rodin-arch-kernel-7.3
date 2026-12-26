@@ -1,0 +1,84 @@
+{
+ "lane": "w15-73-hugetlb15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_HUGETLB15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "pagina_alegada": false,
+ "presenca_afirmada_rodin": false,
+ "notas": "Reserva de pool, montagem, boot param e alocacao hugetlb bloqueados sem fonte e prova; THP nao substitui hugetlb.",
+ "pool_rodin": null,
+ "proibidas": [
+  {
+   "codigo": "AFIRMAR_PRESENCA_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_TAMANHO_PAGINA_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "AFIRMAR_QUANTIDADE_PAGINAS_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "RESERVAR_POOL_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "ESCREVER_NR_HUGEPAGES",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MONTAR_HUGETLBFS_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BOOT_PARAM_HUGEPAGESZ_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CONFUNDIR_THP_COM_HUGETLB",
+   "bloqueada": true
+  },
+  {
+   "codigo": "MMAP_MAP_HUGETLB_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "SHM_HUGETLB_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "CGROUP_HUGETLB_SEM_PROVA",
+   "bloqueada": true
+  },
+  {
+   "codigo": "APLICAR_POOL_NO_APARELHO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "LER_SYSFS_SEM_AUTORIZACAO",
+   "bloqueada": true
+  },
+  {
+   "codigo": "BENCHMARK_INVENTADO_COMO_PROVA",
+   "bloqueada": true
+  }
+ ],
+ "acoes_proibidas": [
+  "nr_hugepages",
+  "hugetlbfs_mount",
+  "hugepagesz",
+  "default_hugepagesz",
+  "map_hugetlb",
+  "shm_hugetlb",
+  "cgroup_hugetlb",
+  "sysctl_vm"
+ ]
+}

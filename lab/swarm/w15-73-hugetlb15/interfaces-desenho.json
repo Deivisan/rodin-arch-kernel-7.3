@@ -1,0 +1,91 @@
+{
+ "lane": "w15-73-hugetlb15",
+ "kernel": "7.3",
+ "soc": "MT6899",
+ "rotulo": "NAO-FLASHABLE",
+ "veredito": "NO_GO_HUGETLB15",
+ "prova_hw": 0,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "pagina_alegada": false,
+ "presenca_afirmada_rodin": false,
+ "notas": "Interfaces sao taxonomia generica de desenho; presenca, caminho observado e montagem no aparelho sao desconhecidos (null), sem leitura nem escrita.",
+ "interface_selecionada": null,
+ "montagem_rodin": null,
+ "interfaces": [
+  {
+   "codigo": "proc_nr_hugepages",
+   "tipo": "proc_sys_vm",
+   "presenca_rodin": null,
+   "caminho_observado_rodin": null,
+   "leitura_feita": false,
+   "escrita_permitida": false,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "sysfs_hugepages",
+   "tipo": "sysfs_mm",
+   "presenca_rodin": null,
+   "caminho_observado_rodin": null,
+   "leitura_feita": false,
+   "escrita_permitida": false,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "hugetlbfs_mount",
+   "tipo": "filesystem",
+   "presenca_rodin": null,
+   "caminho_observado_rodin": null,
+   "leitura_feita": false,
+   "escrita_permitida": false,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "mmap_map_hugetlb",
+   "tipo": "syscall_flag",
+   "presenca_rodin": null,
+   "caminho_observado_rodin": null,
+   "leitura_feita": false,
+   "escrita_permitida": false,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "shmget_shm_hugetlb",
+   "tipo": "syscall_flag",
+   "presenca_rodin": null,
+   "caminho_observado_rodin": null,
+   "leitura_feita": false,
+   "escrita_permitida": false,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "cgroup_hugetlb",
+   "tipo": "cgroup_controller",
+   "presenca_rodin": null,
+   "caminho_observado_rodin": null,
+   "leitura_feita": false,
+   "escrita_permitida": false,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "boot_param_hugepagesz",
+   "tipo": "boot_param",
+   "presenca_rodin": null,
+   "caminho_observado_rodin": null,
+   "leitura_feita": false,
+   "escrita_permitida": false,
+   "provado_rodin": false
+  },
+  {
+   "codigo": "libhugetlbfs",
+   "tipo": "userspace_lib",
+   "presenca_rodin": null,
+   "caminho_observado_rodin": null,
+   "leitura_feita": false,
+   "escrita_permitida": false,
+   "provado_rodin": false
+  }
+ ]
+}

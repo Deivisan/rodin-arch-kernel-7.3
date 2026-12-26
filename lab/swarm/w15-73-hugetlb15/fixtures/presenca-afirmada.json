@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-hugetlb15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PRESENCA_AFIRMADA_PARA_RODIN",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.presenca_afirmada_rodin",
+  "valor": true
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-hugetlb15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "INTERFACE_SELECIONADA_SEM_PROVA",
+ "mutacao": {
+  "op": "set",
+  "caminho": "interfaces.interface_selecionada",
+  "valor": "hugetlbfs_mount"
+ }
+}

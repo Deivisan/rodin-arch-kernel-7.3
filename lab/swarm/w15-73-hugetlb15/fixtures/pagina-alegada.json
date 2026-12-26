@@ -1,0 +1,13 @@
+{
+ "lane": "w15-73-hugetlb15",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes_flash": false,
+ "authorizes_probe": false,
+ "authorizes_write": false,
+ "codigo_esperado": "PAGINA_ALEGADA_PARA_RODIN",
+ "mutacao": {
+  "op": "set",
+  "caminho": "matriz.pagina_alegada",
+  "valor": true
+ }
+}
