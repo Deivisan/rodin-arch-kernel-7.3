@@ -178,12 +178,12 @@ class ScpSensorhubChecker(unittest.TestCase):
         self.assert_rejected("banned call")
 
     def test_builtin_config_rejected(self):
-        self.mutate(FRAG_DRV, "CONFIG_MTK_SCP_MT6899=m",
+        self.mutate(FRAG_DRV, "# CONFIG_MTK_SCP_MT6899 is not set",
                     "CONFIG_MTK_SCP_MT6899=y")
-        self.assert_rejected("never built-in")
+        self.assert_rejected("flip")
 
     def test_unpinned_off_rejected(self):
-        self.mutate(FRAG, "# CONFIG_MAILBOX is not set\n", "")
+        self.mutate(FRAG, "# CONFIG_REMOTEPROC is not set\n", "")
         self.assert_rejected("must pin off")
 
     def test_makefile_obj_y_rejected(self):
@@ -219,11 +219,11 @@ class ScpSensorhubChecker(unittest.TestCase):
 
     def test_scp_m_third_fragment_rejected(self):
         self.append(FRAG, "CONFIG_MTK_SCP_MT6899=m\n")
-        self.assert_rejected("outside pinned mirrors")
+        self.assert_rejected("flip")
 
-    def test_scp_m_power_mirror_missing_rejected(self):
-        self.mutate(FRAG_POWER, "CONFIG_MTK_SCP_MT6899=m\n", "")
-        self.assert_rejected("mirror drift")
+    def test_scp_pin_missing_rejected(self):
+        self.mutate(FRAG_DRV, "# CONFIG_MTK_SCP_MT6899 is not set\n", "")
+        self.assert_rejected("must pin off")
 
     def test_rodin_status_mirror_missing_rejected(self):
         self.mutate(RODIN, '&scp {\n\tstatus = "disabled";\n};\n',

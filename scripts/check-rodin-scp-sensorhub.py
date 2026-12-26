@@ -71,17 +71,20 @@ PROVIDERS = ["clocks", "clock-names", "power-domains", "resets",
 # (or the LSM6DSX/MAGN drivers for the SCP-behind sensors, or the
 # foreign CROS_EC sensor path) in any other fragment/defconfig
 # passed this checker -- proven by mutation on 7f75f7f.
-FLIP_SYMBOLS = ["MTK_SCP", "REMOTEPROC", "REMOTEPROC_CDEV",
-                "MAILBOX", "MTK_TINYSYS_IPI", "MTK_SCP_IPI",
+# MAILBOX e framework generico =y no defconfig, sem cliente/
+# canal nao atua; flip e o cliente tinysys (IPI/SCP). SCP driver
+# agora OFF em tudo (lote 1874-1929), nao mais =m espelhado.
+FLIP_SYMBOLS = ["MTK_SCP", "MTK_SCP_MT6899", "REMOTEPROC",
+                "REMOTEPROC_CDEV", "MTK_TINYSYS_IPI", "MTK_SCP_IPI",
                 "HF_MANAGER", "MTK_SENSORHUB", "SENSORHUB",
                 "IIO", "IIO_BUFFER", "IIO_KFIFO_BUF",
                 "IIO_ST_LSM6DSX", "IIO_ST_MAGN_3AXIS",
                 "IIO_CROS_EC_SENSORS", "IIO_CROS_EC_SENSORS_CORE",
                 "IIO_CROS_EC_LIGHT_PROX", "IIO_CROS_EC_BARO"]
 PINNED_OFF = [("REMOTEPROC", FRAG), ("REMOTEPROC_CDEV", FRAG),
-              ("MAILBOX", FRAG), ("IIO", FRAG),
+              ("MTK_SCP_MT6899", FRAG), ("IIO", FRAG),
               ("IIO_BUFFER", FRAG), ("IIO_KFIFO_BUF", FRAG),
-              ("MTK_SCP", FRAG_DRV)]
+              ("MTK_SCP", FRAG_DRV), ("MTK_SCP_MT6899", FRAG_DRV)]
 BANNED = re.compile(
     r"\b(?:__raw_\w+|writel\w*|readl\w*|writeq\w*|readq\w*|"
     r"ioremap\w*|devm_ioremap\w*|of_iomap|request_firmware\w*|"
@@ -328,21 +331,6 @@ def main():
             if sym in FLIP_SYMBOLS:
                 errors.append(f"{p.name}: CONFIG_{sym}={val} is a "
                               "flip before tinysys port")
-            if sym == "MTK_SCP_MT6899":
-                if val == "y":
-                    errors.append(f"{p.name}: MTK_SCP_MT6899=y "
-                                  "never built-in before port")
-                elif p.name not in seen_m:
-                    errors.append(f"{p.name}: MTK_SCP_MT6899=m "
-                                  "outside pinned mirrors "
-                                  f"{sorted(seen_m)}")
-                else:
-                    seen_m[p.name] += 1
-    for name, count in seen_m.items():
-        if count != 1:
-            errors.append(f"configs: MTK_SCP_MT6899=m pinned "
-                          f"{count}x in {name}, want exactly 1 "
-                          "(mirror drift)")
     for sym, rel in PINNED_OFF:
         if f"# CONFIG_{sym} is not set" not in read(rel):
             errors.append(f"{rel}: CONFIG_{sym} must pin off")
