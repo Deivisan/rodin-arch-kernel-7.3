@@ -1,0 +1,303 @@
+{
+  "lane": "w9-73-typecpd9",
+  "status": "NAO-FLASHABLE",
+  "hw_proof": 0,
+  "authorizes": false,
+  "herdado": {
+    "dts_73": "ssusb/mtu3+tcpc+phy ausentes",
+    "mt6375_tcpc": "UNBOUND",
+    "mt6375_chg": "UNBOUND",
+    "tcpc_proposta_merged": false,
+    "phy": "XS-PHY",
+    "mtu3_fallback": "mediatek,mtu3",
+    "maximum_speed": "high-speed",
+    "vbus_mv": null,
+    "heranca_como_prova_73": false
+  },
+  "pd": {
+    "negociacao_alegada": false,
+    "contrato_ativo": null,
+    "rdo": null,
+    "pdo_selecionado": null,
+    "explicit_contract": false,
+    "implicit_contract_alegado": false,
+    "sink_pdos": [
+      {
+        "id": "sink-fixed",
+        "tipo": "fixed",
+        "tensao_mv": null,
+        "corrente_ma": null,
+        "ofertado": false,
+        "aceito": false
+      },
+      {
+        "id": "sink-pps",
+        "tipo": "augmented-pps",
+        "tensao_min_mv": null,
+        "tensao_max_mv": null,
+        "corrente_ma": null,
+        "ofertado": false,
+        "aceito": false
+      },
+      {
+        "id": "sink-battery",
+        "tipo": "battery",
+        "tensao_min_mv": null,
+        "tensao_max_mv": null,
+        "potencia_mw": null,
+        "ofertado": false,
+        "aceito": false
+      },
+      {
+        "id": "sink-variable",
+        "tipo": "variable",
+        "tensao_min_mv": null,
+        "tensao_max_mv": null,
+        "corrente_ma": null,
+        "ofertado": false,
+        "aceito": false
+      }
+    ],
+    "source_pdos": [
+      {
+        "id": "source-fixed",
+        "tipo": "fixed",
+        "tensao_mv": null,
+        "corrente_ma": null,
+        "ofertado": false,
+        "aceito": false
+      },
+      {
+        "id": "source-pps",
+        "tipo": "augmented-pps",
+        "tensao_min_mv": null,
+        "tensao_max_mv": null,
+        "corrente_ma": null,
+        "ofertado": false,
+        "aceito": false
+      }
+    ],
+    "pps": {
+      "suportado": null,
+      "tensao_solicitada_mv": null,
+      "corrente_solicitada_ma": null,
+      "keep_alive_executado": false
+    },
+    "epr": {
+      "alegado": false,
+      "tensao_mv": null,
+      "corrente_ma": null,
+      "enter_epr_executado": false
+    },
+    "mensagens": [
+      {
+        "id": "source-capabilities",
+        "enviada": false,
+        "recebida": false,
+        "executado": false
+      },
+      {
+        "id": "sink-capabilities",
+        "enviada": false,
+        "recebida": false,
+        "executado": false
+      },
+      {
+        "id": "request",
+        "enviada": false,
+        "recebida": false,
+        "executado": false
+      },
+      {
+        "id": "accept",
+        "enviada": false,
+        "recebida": false,
+        "executado": false
+      },
+      {
+        "id": "ps-rdy",
+        "enviada": false,
+        "recebida": false,
+        "executado": true
+      },
+      {
+        "id": "reject",
+        "enviada": false,
+        "recebida": false,
+        "executado": false
+      },
+      {
+        "id": "wait",
+        "enviada": false,
+        "recebida": false,
+        "executado": false
+      },
+      {
+        "id": "soft-reset",
+        "enviada": false,
+        "recebida": false,
+        "executado": false
+      },
+      {
+        "id": "hard-reset",
+        "enviada": false,
+        "recebida": false,
+        "executado": false
+      },
+      {
+        "id": "vdm",
+        "enviada": false,
+        "recebida": false,
+        "executado": false
+      }
+    ]
+  },
+  "roles": {
+    "desenho": [
+      "source",
+      "sink",
+      "drp"
+    ],
+    "power_role_atual": null,
+    "data_role_atual": null,
+    "vconn_owner": null,
+    "try_src": null,
+    "try_snk": null,
+    "rp": null,
+    "rd": null,
+    "cc_orientacao": null,
+    "cc1": null,
+    "cc2": null,
+    "pr_swap_executado": false,
+    "dr_swap_executado": false,
+    "vconn_swap_executado": false
+  },
+  "alt_mode": {
+    "dp": {
+      "suportado": null,
+      "svid": null,
+      "pin_assignment": null,
+      "hpd": null,
+      "lanes": null,
+      "entered": false
+    },
+    "thunderbolt": {
+      "suportado": null,
+      "entered": false
+    },
+    "vdm_executado": false,
+    "discover_identity_executado": false
+  },
+  "gates": [
+    {
+      "id": "tcpc-binding",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "dts-typec-pd",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "pdo-medicao-bancada",
+      "estado": "pendente",
+      "authorizes": false
+    },
+    {
+      "id": "contrato-prova-hw",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "altmode-dp-prova",
+      "estado": "bloqueado",
+      "authorizes": false
+    },
+    {
+      "id": "ok-explicito-hw",
+      "estado": "bloqueado",
+      "authorizes": false
+    }
+  ],
+  "matriz_item_gate": {
+    "sink-pdo-fixed": [
+      "B",
+      "B",
+      "P",
+      "B",
+      "B",
+      "B"
+    ],
+    "sink-pdo-pps": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ],
+    "source-pdo": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ],
+    "contrato-rdo": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ],
+    "pr-swap": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ],
+    "dr-swap": [
+      "B",
+      "B",
+      "P",
+      "B",
+      "B",
+      "B"
+    ],
+    "vconn-swap": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ],
+    "altmode-dp": [
+      "B",
+      "B",
+      "P",
+      "B",
+      "B",
+      "B"
+    ],
+    "epr": [
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B"
+    ]
+  },
+  "evidencia": {
+    "sha256": null,
+    "sintetico_como_prova": false,
+    "log_pd_66_como_prova": false,
+    "captura_cc_como_prova": false
+  }
+}
