@@ -1,0 +1,75 @@
+{
+ "lane": "w13-73-checkpatch13",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "hw": 0,
+ "prova_hw": 0,
+ "vigente": false,
+ "contagens": {
+  "ERROR": null,
+  "WARNING": null,
+  "CHECK": null
+ },
+ "documento": "invariantes-monotonicidade",
+ "monotonicidade": {
+  "vigente": false,
+  "delta_maximo_por_severidade": {
+   "ERROR": 0,
+   "WARNING": 0,
+   "CHECK": 0
+  },
+  "melhoria_livre": true,
+  "downgrade_severidade_e_melhoria": false
+ },
+ "invariantes": [
+  {
+   "id": "I01",
+   "texto": "contagens null enquanto estado AUSENTE; zero nunca substitui null",
+   "provada": false,
+   "obrigacao": "teste de coleta real com log"
+  },
+  {
+   "id": "I02",
+   "texto": "conjunto de fingerprints vigente so encolhe ou mantem por severidade",
+   "provada": false,
+   "obrigacao": "replay sobre historico real"
+  },
+  {
+   "id": "I03",
+   "texto": "nenhuma transicao pula EM_REVISAO para VIGENTE",
+   "provada": false,
+   "obrigacao": "auditoria do grafo executado"
+  },
+  {
+   "id": "I04",
+   "texto": "CAS impede sobrescrita concorrente silenciosa",
+   "provada": false,
+   "obrigacao": "teste concorrente real"
+  },
+  {
+   "id": "I05",
+   "texto": "replay idempotente nao duplica nem ressuscita achado",
+   "provada": false,
+   "obrigacao": "teste de replay real"
+  },
+  {
+   "id": "I06",
+   "texto": "confirmacao atomica: leitor ve baseline antiga ou nova, nunca parcial",
+   "provada": false,
+   "obrigacao": "teste de falha no meio"
+  },
+  {
+   "id": "I07",
+   "texto": "rollback restaura hash anterior exato e registra log",
+   "provada": false,
+   "obrigacao": "exercicio de rollback"
+  },
+  {
+   "id": "I08",
+   "texto": "ratchet nunca autoriza load, flash ou merge sozinho",
+   "provada": false,
+   "obrigacao": "revisao de gate"
+  }
+ ]
+}

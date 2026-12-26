@@ -1,0 +1,110 @@
+{
+ "lane": "w13-73-checkpatch13",
+ "kernel": "7.3",
+ "rotulo": "NAO-FLASHABLE",
+ "authorizes": false,
+ "hw": 0,
+ "prova_hw": 0,
+ "vigente": false,
+ "contagens": {
+  "ERROR": null,
+  "WARNING": null,
+  "CHECK": null
+ },
+ "documento": "estados-transicoes",
+ "estado_atual": "AUSENTE",
+ "alcancados": [
+  "AUSENTE"
+ ],
+ "estados": [
+  "AUSENTE",
+  "COLETANDO",
+  "EM_REVISAO",
+  "VIGENTE",
+  "CONGELADA",
+  "REVERTIDA",
+  "INVALIDADA"
+ ],
+ "transicoes": [
+  {
+   "de": "AUSENTE",
+   "para": "COLETANDO",
+   "guarda": "fonte_e_versao_fixadas",
+   "exige_log": true,
+   "exige_revisao_independente": false,
+   "autoriza_flash": false
+  },
+  {
+   "de": "COLETANDO",
+   "para": "EM_REVISAO",
+   "guarda": "coleta_completa_com_log",
+   "exige_log": true,
+   "exige_revisao_independente": false,
+   "autoriza_flash": false
+  },
+  {
+   "de": "EM_REVISAO",
+   "para": "VIGENTE",
+   "guarda": "revisao_independente_aprovada",
+   "exige_log": true,
+   "exige_revisao_independente": true,
+   "autoriza_flash": false
+  },
+  {
+   "de": "EM_REVISAO",
+   "para": "REVERTIDA",
+   "guarda": "revisao_rejeitou",
+   "exige_log": true,
+   "exige_revisao_independente": true,
+   "autoriza_flash": false
+  },
+  {
+   "de": "COLETANDO",
+   "para": "REVERTIDA",
+   "guarda": "coleta_abortada",
+   "exige_log": true,
+   "exige_revisao_independente": false,
+   "autoriza_flash": false
+  },
+  {
+   "de": "VIGENTE",
+   "para": "CONGELADA",
+   "guarda": "divergencia_ou_suspeita",
+   "exige_log": true,
+   "exige_revisao_independente": true,
+   "autoriza_flash": false
+  },
+  {
+   "de": "VIGENTE",
+   "para": "INVALIDADA",
+   "guarda": "fonte_ou_versao_mudou",
+   "exige_log": true,
+   "exige_revisao_independente": true,
+   "autoriza_flash": false
+  },
+  {
+   "de": "CONGELADA",
+   "para": "EM_REVISAO",
+   "guarda": "causa_esclarecida_com_log",
+   "exige_log": true,
+   "exige_revisao_independente": true,
+   "autoriza_flash": false
+  },
+  {
+   "de": "REVERTIDA",
+   "para": "AUSENTE",
+   "guarda": "rollback_confirmado",
+   "exige_log": true,
+   "exige_revisao_independente": false,
+   "autoriza_flash": false
+  },
+  {
+   "de": "INVALIDADA",
+   "para": "AUSENTE",
+   "guarda": "descarte_registrado",
+   "exige_log": true,
+   "exige_revisao_independente": true,
+   "autoriza_flash": false
+  }
+ ]
+}

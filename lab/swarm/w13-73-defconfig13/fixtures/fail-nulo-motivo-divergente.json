@@ -1,0 +1,199 @@
+{
+  "acoes_agora": [],
+  "authorizes": false,
+  "device": "rodin",
+  "executar": false,
+  "flashable": false,
+  "fragmento_sha256": "e1d29935bf689be084b2bfcbbc5348c9c92a0ffbd531cf5a95faba81c4cc0e28",
+  "hw": 0,
+  "kernel": "7.3",
+  "lane": "w13-73-defconfig13",
+  "nao_flashable": true,
+  "nulos": [
+    {
+      "bloqueia_promocao": true,
+      "dono": "boot",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "conferir-kconfig-7.3",
+      "motivo": "hipotese-arch-generico-incompativel",
+      "simbolo": "ACPI",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": false,
+      "dono": "observabilidade",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "medir-custo-offline",
+      "motivo": "custo-tamanho-boot-nao-medido",
+      "simbolo": "BPF_SYSCALL",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": false,
+      "dono": "kernel-7.3",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "prova-lane-dona",
+      "motivo": "aguardando-lane-dona",
+      "simbolo": "CRASH_DUMP",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": false,
+      "dono": "observabilidade",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "medir-custo-offline",
+      "motivo": "custo-tamanho-boot-nao-medido",
+      "simbolo": "DEBUG_INFO_BTF",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": true,
+      "dono": "boot",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "conferir-kconfig-7.3",
+      "motivo": "hipotese-arch-generico-incompativel",
+      "simbolo": "EFI_STUB",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": false,
+      "dono": "observabilidade",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "medir-custo-offline",
+      "motivo": "custo-tamanho-boot-nao-medido",
+      "simbolo": "FTRACE",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": false,
+      "dono": "kernel-7.3",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "conferir-kconfig-7.3",
+      "motivo": "aguardando-kconfig-7.3",
+      "simbolo": "IKCONFIG_PROC",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": true,
+      "dono": "boot",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "decisao-deivison",
+      "motivo": "aguardando-kconfig-7.3",
+      "simbolo": "KEXEC",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": true,
+      "dono": "seguranca",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "decisao-deivison",
+      "motivo": "aguardando-lane-dona",
+      "simbolo": "LOCK_DOWN_KERNEL",
+      "valor": null
+    },
+    {
+      "bloqueia_promocao": true,
+      "dono": "seguranca",
+      "evidencia_faltante": "resolver null via gate declarado",
+      "gate": "prova-lane-dona",
+      "motivo": "aguardando-lane-dona",
+      "simbolo": "MODULE_SIG",
+      "valor": null
+    }
+  ],
+  "proibidos": [
+    "fastboot",
+    "flash",
+    "force-push",
+    "merge-main",
+    "reboot",
+    "ufs-write"
+  ],
+  "resolvidos": [
+    {
+      "categoria": "soc",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "ARCH_MEDIATEK",
+      "valor": "y"
+    },
+    {
+      "categoria": "arch",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "ARM64",
+      "valor": "y"
+    },
+    {
+      "categoria": "userspace-arch",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "BLK_DEV_INITRD",
+      "valor": "y"
+    },
+    {
+      "categoria": "userspace-arch",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "CGROUPS",
+      "valor": "y"
+    },
+    {
+      "categoria": "userspace-arch",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "DEVTMPFS",
+      "valor": "y"
+    },
+    {
+      "categoria": "userspace-arch",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "DEVTMPFS_MOUNT",
+      "valor": "y"
+    },
+    {
+      "categoria": "identidade",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "LOCALVERSION",
+      "valor": "\"-rodin-7.3-nao-flashable\""
+    },
+    {
+      "categoria": "arch",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "MODULES",
+      "valor": "y"
+    },
+    {
+      "categoria": "userspace-arch",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "NAMESPACES",
+      "valor": "y"
+    },
+    {
+      "categoria": "seguranca",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "SECCOMP",
+      "valor": "y"
+    },
+    {
+      "categoria": "seguranca",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "STRICT_DEVMEM",
+      "valor": "y"
+    },
+    {
+      "categoria": "userspace-arch",
+      "evidencia_faltante": "conferir Kconfig 7.3 real e depends",
+      "justificativa": "desenho Arch rodin; verificar-7.3",
+      "simbolo": "TMPFS",
+      "valor": "y"
+    }
+  ],
+  "soc": "MT6899"
+}

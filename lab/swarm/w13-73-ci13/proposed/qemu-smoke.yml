@@ -1,0 +1,18 @@
+# Proposta ci13 (NAO-FLASHABLE, HW=0): substitui o qemu-smoke fake-OK.
+# Sem kernel real nao existe smoke: manual-only e vermelho honesto.
+# Nunca dispara em PR/push, entao nao vira verde vacuo nem required check.
+name: qemu-smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qemu-absent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: sem kernel, sem smoke (NAO-FLASHABLE)
+        run: |
+          set -euo pipefail
+          echo "NAO-FLASHABLE: sem kernel real, smoke nao existe" >&2
+          exit 1

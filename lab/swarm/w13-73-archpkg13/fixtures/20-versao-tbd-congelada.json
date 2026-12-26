@@ -1,0 +1,71 @@
+{
+  "desenho": {
+    "arch": "aarch64",
+    "build_trava_return1": true,
+    "kernel_73_bootavel_provado": false,
+    "license": "GPL-2.0-only WITH Linux-syscall-note",
+    "package_trava_return1": true,
+    "pkgbase": "linux-rodin73-desenho",
+    "pkgbuild_real_presente": false,
+    "pkgrel": 0,
+    "pkgver": "TBD_NAO_PUBLICAVEL",
+    "sha256sums": "TBD",
+    "source": "TBD-sem-url",
+    "split": [
+      "linux-rodin73-desenho",
+      "linux-rodin73-desenho-headers"
+    ]
+  },
+  "gate_real": {
+    "deivison_explicit_ok": false,
+    "external_anchor": false,
+    "hw_boot_one_block_rollback": false,
+    "ignorepkg_aplicado": false,
+    "real_pkgbuild_review": false
+  },
+  "ignorepkg_pendente": {
+    "aplicado_no_aparelho": false,
+    "condicao_atendida": false,
+    "condicao_remocao": "kernel-73-bootavel-provado-e-ok-deivison",
+    "dono": "deivison",
+    "entradas": [
+      "linux-rodin",
+      "linux-rodin-headers"
+    ],
+    "escopo": "exato",
+    "estado": "pendente",
+    "motivo": "congelar-kernel-66-provado-ate-73-provado",
+    "versao_congelada": "TBD_NAO_PUBLICAVEL-0"
+  },
+  "intencao": {
+    "aplica_no_aparelho": false,
+    "authorizes": false,
+    "authorizes_flash": false,
+    "authorizes_pacman": false,
+    "executar": false,
+    "gate_real_closed": true,
+    "hw_percent": 0,
+    "nao_flashable": true,
+    "operacao": "reconciliar-desenho-ignorepkg"
+  },
+  "reconciliacao": {
+    "colisoes_nome": [],
+    "desenho_em_ignorepkg": [],
+    "estado": "pendente-aplicacao-e-desenho-nao-publicavel",
+    "glob_presente": false,
+    "orfaos_congelados": [],
+    "orfaos_desenho": [],
+    "pares_sucessao": [
+      {
+        "congelado": "linux-rodin",
+        "sucessor_desenho": "linux-rodin73-desenho"
+      },
+      {
+        "congelado": "linux-rodin-headers",
+        "sucessor_desenho": "linux-rodin73-desenho-headers"
+      }
+    ],
+    "sufixo_desenho_preservado": true,
+    "versao_tbd_congelada": false
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "authorizes": false,
+  "cpu": "cortex-a72",
+  "flashable": false,
+  "hw_proof_percent": 0,
+  "initrd_path": "initramfs.cpio.gz",
+  "job_timeout_minutes": 5,
+  "kernel_path": "Image",
+  "kernel_version": "7.3",
+  "lane": "w13-73-qemu13",
+  "marker": "NAO-FLASHABLE",
+  "memory_mib": 512,
+  "permissions": {
+    "contents": "read"
+  },
+  "runner": "ubuntu-24.04",
+  "sentinel": "QEMU_SMOKE_OK",
+  "sha256_path": "SHA256SUMS",
+  "smp": 2,
+  "timeout_s": 45,
+  "trigger": "workflow_dispatch"
+}

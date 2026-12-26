@@ -1,0 +1,94 @@
+{
+  "good.json": {
+    "code": "OK",
+    "verdict": "PASS_DESIGN_ONLY"
+  },
+  "neg-authorizes.json": {
+    "code": "AUTHORIZES_NOT_FALSE",
+    "verdict": "REJECTED"
+  },
+  "neg-cpu-host.json": {
+    "code": "CPU_NOT_ALLOWLISTED",
+    "verdict": "REJECTED"
+  },
+  "neg-extra-args.json": {
+    "code": "UNKNOWN_KEY",
+    "verdict": "REJECTED"
+  },
+  "neg-extra-steps.json": {
+    "code": "UNKNOWN_KEY",
+    "verdict": "REJECTED"
+  },
+  "neg-flashable-str.json": {
+    "code": "FLASHABLE_NOT_FALSE",
+    "verdict": "REJECTED"
+  },
+  "neg-hw-bool.json": {
+    "code": "HW_NOT_ZERO",
+    "verdict": "REJECTED"
+  },
+  "neg-job-10min.json": {
+    "code": "JOB_TIMEOUT_OUT_OF_RANGE",
+    "verdict": "REJECTED"
+  },
+  "neg-kernel-bootimg.json": {
+    "code": "FLASHABLE_ARTIFACT",
+    "verdict": "REJECTED"
+  },
+  "neg-kernel-devnull.json": {
+    "code": "FORBIDDEN_TOKEN",
+    "verdict": "REJECTED"
+  },
+  "neg-marker.json": {
+    "code": "MARKER_MISSING",
+    "verdict": "REJECTED"
+  },
+  "neg-memory.json": {
+    "code": "MEMORY_NOT_MULTIPLE_128",
+    "verdict": "REJECTED"
+  },
+  "neg-missing-sha.json": {
+    "code": "MISSING_KEY",
+    "verdict": "REJECTED"
+  },
+  "neg-path-traversal.json": {
+    "code": "KERNEL_PATH_INVALID",
+    "verdict": "REJECTED"
+  },
+  "neg-perm-write.json": {
+    "code": "PERMISSIONS_NOT_READ_ONLY",
+    "verdict": "REJECTED"
+  },
+  "neg-runner-latest.json": {
+    "code": "RUNNER_NOT_ALLOWLISTED",
+    "verdict": "REJECTED"
+  },
+  "neg-runner-self.json": {
+    "code": "RUNNER_NOT_ALLOWLISTED",
+    "verdict": "REJECTED"
+  },
+  "neg-secret-ref.json": {
+    "code": "FORBIDDEN_TOKEN",
+    "verdict": "REJECTED"
+  },
+  "neg-sentinel.json": {
+    "code": "SENTINEL_MISMATCH",
+    "verdict": "REJECTED"
+  },
+  "neg-smp-zero.json": {
+    "code": "SMP_OUT_OF_RANGE",
+    "verdict": "REJECTED"
+  },
+  "neg-timeout-61.json": {
+    "code": "TIMEOUT_OUT_OF_RANGE",
+    "verdict": "REJECTED"
+  },
+  "neg-timeout-bool.json": {
+    "code": "TIMEOUT_OUT_OF_RANGE",
+    "verdict": "REJECTED"
+  },
+  "neg-trigger-push.json": {
+    "code": "TRIGGER_NOT_MINIMAL",
+    "verdict": "REJECTED"
+  }
+}

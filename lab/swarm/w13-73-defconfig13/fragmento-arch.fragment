@@ -1,0 +1,15 @@
+# rodin/MT6899 kernel 7.3 fragmento Arch (desenho)
+# NAO-FLASHABLE HW=0 authorizes=false
+# simbolos null NAO sao emitidos aqui; ver ledger no plano
+CONFIG_ARCH_MEDIATEK=y
+CONFIG_ARM64=y
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_CGROUPS=y
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"
+CONFIG_MODULES=y
+CONFIG_NAMESPACES=y
+CONFIG_SECCOMP=y
+CONFIG_STRICT_DEVMEM=y
+CONFIG_TMPFS=y

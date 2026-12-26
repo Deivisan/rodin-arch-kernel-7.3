@@ -1,0 +1,67 @@
+{
+  "lane": "w13-73-iommu13",
+  "kernel": "7.3",
+  "flashable": false,
+  "authorizes": false,
+  "hw_evidence": 0,
+  "design": {
+    "interrupt_model": "wired_spi_only",
+    "fault_delivery": "wired_spi",
+    "msi_policy": "prohibited_no_its",
+    "fallback": "none_fail_closed"
+  },
+  "gic": {
+    "model": "gicv3_no_its",
+    "its_present": false,
+    "lpi_supported": false,
+    "msi_via_its": false,
+    "spi_range": [
+      32,
+      511
+    ]
+  },
+  "iommu": {
+    "name": "smmu-synth",
+    "fault_irq": {
+      "type": "wired_spi",
+      "spi": 200,
+      "trigger": "level_high"
+    },
+    "msi_parent": "its0",
+    "doorbell": null,
+    "translates_msi": false
+  },
+  "consumers": [
+    {
+      "name": "dma-a",
+      "interrupts": [
+        {
+          "type": "wired_spi",
+          "spi": 201,
+          "trigger": "level_high"
+        }
+      ],
+      "msi_vectors": 0,
+      "msi_parent": null,
+      "uses_its": false
+    },
+    {
+      "name": "dma-b",
+      "interrupts": [
+        {
+          "type": "wired_spi",
+          "spi": 202,
+          "trigger": "edge_rising"
+        },
+        {
+          "type": "wired_spi",
+          "spi": 203,
+          "trigger": "level_low"
+        }
+      ],
+      "msi_vectors": 0,
+      "msi_parent": null,
+      "uses_its": false
+    }
+  ]
+}

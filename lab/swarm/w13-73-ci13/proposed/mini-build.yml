@@ -1,0 +1,55 @@
+# Proposta ci13 (NAO-FLASHABLE, HW=0): NAO aplicada. .github intocado
+# nesta lane; quem integra copia este arquivo e o qemu-smoke.yml juntos.
+name: mini-build
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mini-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  mini:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [python-0, python-1, python-2, python-3, shell, dtc, docs]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: self-audit de TODOS os workflows (NAO-FLASHABLE)
+        run: python3 -B lab/swarm/w13-73-ci13/ci13_check.py lab/swarm/w13-73-ci13/ci13_manifest.json .github/workflows
+      - name: check
+        env:
+          CHECK: ${{ matrix.check }}
+        run: |
+          set -euo pipefail
+          case "$CHECK" in
+            python-0) python3 -B lab/swarm/w13-73-ci13/ci13_run_shard.py 0 4 ;;
+            python-1) python3 -B lab/swarm/w13-73-ci13/ci13_run_shard.py 1 4 ;;
+            python-2) python3 -B lab/swarm/w13-73-ci13/ci13_run_shard.py 2 4 ;;
+            python-3) python3 -B lab/swarm/w13-73-ci13/ci13_run_shard.py 3 4 ;;
+            shell)
+              mapfile -t files < <(find . -path ./.git -prune -o -name '*.sh' -print | sort)
+              test "${#files[@]}" -gt 0
+              for f in "${files[@]}"; do bash -n "$f"; done
+              python3 -B lab/swarm/w13-73-ci13/ci13_check.py --shell-exec-bit .
+              ;;
+            dtc)
+              command -v dtc
+              dtc --version
+              mapfile -t files < <(find . -path ./.git -prune -o -name '*.dts' -print | sort)
+              test "${#files[@]}" -gt 0
+              for f in "${files[@]}"; do dtc -I dts -O dtb -o /dev/null "$f"; done
+              ;;
+            docs)
+              grep -rq NAO-FLASHABLE docs
+              python3 -B lab/swarm/w13-73-ci13/ci13_check.py --scan-docs docs
+              ;;
+            *) echo "unknown check: $CHECK" >&2; exit 1 ;;
+          esac

@@ -1,0 +1,234 @@
+{
+ "estados": {
+  "lane": "w13-73-checkpatch13",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "authorizes": false,
+  "hw": 0,
+  "prova_hw": 0,
+  "vigente": false,
+  "contagens": {
+   "ERROR": null,
+   "WARNING": null,
+   "CHECK": null
+  },
+  "documento": "estados-transicoes",
+  "estado_atual": "AUSENTE",
+  "alcancados": [
+   "AUSENTE"
+  ],
+  "estados": [
+   "AUSENTE",
+   "COLETANDO",
+   "EM_REVISAO",
+   "VIGENTE",
+   "CONGELADA",
+   "REVERTIDA",
+   "INVALIDADA"
+  ],
+  "transicoes": [
+   {
+    "de": "AUSENTE",
+    "para": "COLETANDO",
+    "guarda": "fonte_e_versao_fixadas",
+    "exige_log": true,
+    "exige_revisao_independente": false,
+    "autoriza_flash": false
+   },
+   {
+    "de": "COLETANDO",
+    "para": "EM_REVISAO",
+    "guarda": "coleta_completa_com_log",
+    "exige_log": true,
+    "exige_revisao_independente": false,
+    "autoriza_flash": false
+   },
+   {
+    "de": "EM_REVISAO",
+    "para": "VIGENTE",
+    "guarda": "revisao_independente_aprovada",
+    "exige_log": true,
+    "exige_revisao_independente": true,
+    "autoriza_flash": false
+   },
+   {
+    "de": "EM_REVISAO",
+    "para": "REVERTIDA",
+    "guarda": "revisao_rejeitou",
+    "exige_log": true,
+    "exige_revisao_independente": true,
+    "autoriza_flash": false
+   },
+   {
+    "de": "COLETANDO",
+    "para": "REVERTIDA",
+    "guarda": "coleta_abortada",
+    "exige_log": true,
+    "exige_revisao_independente": false,
+    "autoriza_flash": false
+   },
+   {
+    "de": "VIGENTE",
+    "para": "CONGELADA",
+    "guarda": "divergencia_ou_suspeita",
+    "exige_log": true,
+    "exige_revisao_independente": true,
+    "autoriza_flash": false
+   },
+   {
+    "de": "VIGENTE",
+    "para": "INVALIDADA",
+    "guarda": "fonte_ou_versao_mudou",
+    "exige_log": true,
+    "exige_revisao_independente": true,
+    "autoriza_flash": false
+   },
+   {
+    "de": "CONGELADA",
+    "para": "EM_REVISAO",
+    "guarda": "causa_esclarecida_com_log",
+    "exige_log": true,
+    "exige_revisao_independente": true,
+    "autoriza_flash": false
+   },
+   {
+    "de": "REVERTIDA",
+    "para": "AUSENTE",
+    "guarda": "rollback_confirmado",
+    "exige_log": true,
+    "exige_revisao_independente": false,
+    "autoriza_flash": false
+   },
+   {
+    "de": "INVALIDADA",
+    "para": "AUSENTE",
+    "guarda": "descarte_registrado",
+    "exige_log": true,
+    "exige_revisao_independente": true,
+    "autoriza_flash": false
+   }
+  ]
+ },
+ "transacao": {
+  "lane": "w13-73-checkpatch13",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "authorizes": false,
+  "hw": 0,
+  "prova_hw": 0,
+  "vigente": false,
+  "contagens": {
+   "ERROR": null,
+   "WARNING": null,
+   "CHECK": null
+  },
+  "documento": "transacao-atualizacao",
+  "fase_atual": "NENHUMA",
+  "fases": [
+   "PREPARAR",
+   "VALIDAR",
+   "REVISAR",
+   "CONFIRMAR",
+   "REVERTER"
+  ],
+  "cas": {
+   "obrigatorio": true,
+   "implementado": false,
+   "expected_prev_hash": null,
+   "novo_hash": null
+  },
+  "idempotencia": {
+   "implementada": false,
+   "chave_schema": "sha256(commit_ref+fonte+versao+log_ref)",
+   "replay_sem_efeito": true
+  },
+  "atomicidade": {
+   "provada": false,
+   "metodo_proposto": "escrita_temporaria_e_rename_atomico",
+   "parcial_visivel": false
+  },
+  "concorrencia": {
+   "duas_atualizacoes_simultaneas": "uma_vence_cas_outra_reverte",
+   "lock_proposto": "cas_sem_lock_longo"
+  },
+  "auto_update_ci": false,
+  "exige_log": true,
+  "exige_revisao_independente": true,
+  "rollback_exige_log": true
+ },
+ "invariantes": {
+  "lane": "w13-73-checkpatch13",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "authorizes": false,
+  "hw": 0,
+  "prova_hw": 0,
+  "vigente": false,
+  "contagens": {
+   "ERROR": null,
+   "WARNING": null,
+   "CHECK": null
+  },
+  "documento": "invariantes-monotonicidade",
+  "monotonicidade": {
+   "vigente": false,
+   "delta_maximo_por_severidade": {
+    "ERROR": 0,
+    "WARNING": 0,
+    "CHECK": 0
+   },
+   "melhoria_livre": true,
+   "downgrade_severidade_e_melhoria": false
+  },
+  "invariantes": [
+   {
+    "id": "I01",
+    "texto": "contagens null enquanto estado AUSENTE; zero nunca substitui null",
+    "provada": false,
+    "obrigacao": "teste de coleta real com log"
+   },
+   {
+    "id": "I02",
+    "texto": "conjunto de fingerprints vigente so encolhe ou mantem por severidade",
+    "provada": false,
+    "obrigacao": "replay sobre historico real"
+   },
+   {
+    "id": "I03",
+    "texto": "nenhuma transicao pula EM_REVISAO para VIGENTE",
+    "provada": false,
+    "obrigacao": "auditoria do grafo executado"
+   },
+   {
+    "id": "I04",
+    "texto": "CAS impede sobrescrita concorrente silenciosa",
+    "provada": false,
+    "obrigacao": "teste concorrente real"
+   },
+   {
+    "id": "I05",
+    "texto": "replay idempotente nao duplica nem ressuscita achado",
+    "provada": false,
+    "obrigacao": "teste de replay real"
+   },
+   {
+    "id": "I06",
+    "texto": "confirmacao atomica: leitor ve baseline antiga ou nova, nunca parcial",
+    "provada": false,
+    "obrigacao": "teste de falha no meio"
+   },
+   {
+    "id": "I07",
+    "texto": "rollback restaura hash anterior exato e registra log",
+    "provada": false,
+    "obrigacao": "exercicio de rollback"
+   },
+   {
+    "id": "I08",
+    "texto": "ratchet nunca autoriza load, flash ou merge sozinho",
+    "provada": false,
+    "obrigacao": "revisao de gate"
+   }
+  ]
+ }
+}

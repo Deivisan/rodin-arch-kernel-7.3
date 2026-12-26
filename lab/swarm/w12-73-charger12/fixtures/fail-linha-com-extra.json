@@ -1,0 +1,111 @@
+{
+  "lane": "w12-73-charger12",
+  "kernel": "7.3",
+  "rotulo": "NAO-FLASHABLE",
+  "prova_hw": 0,
+  "authorizes": false,
+  "executar": false,
+  "carga_autorizada": false,
+  "flashable": false,
+  "mecanismo": "ignorepkg",
+  "ignorepkg_linha": "IgnorePkg = kernel-rodin-design firmware-charger-design tcpc-pd-stack-design gauge-tools-design power-userspace-design pacote-extra-design",
+  "acoes_agora": [],
+  "proibidos": [
+    "carga",
+    "remover-ignorepkg",
+    "upgrade-pacote-charger",
+    "editar-pacman-conf",
+    "pd-request",
+    "pps",
+    "ilim-write",
+    "ichg-write",
+    "gauge-write",
+    "fault-clear",
+    "offmode",
+    "flash",
+    "reboot",
+    "ufs-write"
+  ],
+  "entradas": [
+    {
+      "pacote": "kernel-rodin-design",
+      "ordem": 1,
+      "risco": "critico",
+      "estado": "pendente-travado",
+      "evidencia": "ausente",
+      "motivo": "kernel novo pode mudar driver charger/TCPC sem prova 7.3",
+      "lacuna": "nome real do pacote e fonte/DT charger 7.3 ausentes",
+      "desbloqueio_exige": [
+        "fonte-primaria-7.3",
+        "revisao-independente",
+        "ok-explicito-deivison"
+      ],
+      "remover_autorizado": false,
+      "upgrade_autorizado": false
+    },
+    {
+      "pacote": "firmware-charger-design",
+      "ordem": 2,
+      "risco": "critico",
+      "estado": "pendente-travado",
+      "evidencia": "ausente",
+      "motivo": "firmware pode mudar limites de carga sem log",
+      "lacuna": "identidade do IC charger e firmware 7.3 ausentes",
+      "desbloqueio_exige": [
+        "fonte-primaria-7.3",
+        "revisao-independente",
+        "ok-explicito-deivison"
+      ],
+      "remover_autorizado": false,
+      "upgrade_autorizado": false
+    },
+    {
+      "pacote": "tcpc-pd-stack-design",
+      "ordem": 3,
+      "risco": "alto",
+      "estado": "pendente-travado",
+      "evidencia": "ausente",
+      "motivo": "stack PD pode mudar contrato/Rp sem log PD",
+      "lacuna": "TCPC/DT e log PD 7.3 ausentes",
+      "desbloqueio_exige": [
+        "fonte-primaria-7.3",
+        "revisao-independente",
+        "ok-explicito-deivison"
+      ],
+      "remover_autorizado": false,
+      "upgrade_autorizado": false
+    },
+    {
+      "pacote": "gauge-tools-design",
+      "ordem": 4,
+      "risco": "alto",
+      "estado": "pendente-travado",
+      "evidencia": "ausente",
+      "motivo": "ferramenta de gauge pode escrever calibracao",
+      "lacuna": "gauge confirmado no 7.3 ausente; hipotese 6.6 nao transfere",
+      "desbloqueio_exige": [
+        "fonte-primaria-7.3",
+        "revisao-independente",
+        "ok-explicito-deivison"
+      ],
+      "remover_autorizado": false,
+      "upgrade_autorizado": false
+    },
+    {
+      "pacote": "power-userspace-design",
+      "ordem": 5,
+      "risco": "medio",
+      "estado": "pendente-travado",
+      "evidencia": "ausente",
+      "motivo": "userspace pode pedir perfil de carga divergente",
+      "lacuna": "politica userspace x limites provados ausente",
+      "desbloqueio_exige": [
+        "fonte-primaria-7.3",
+        "revisao-independente",
+        "ok-explicito-deivison"
+      ],
+      "remover_autorizado": false,
+      "upgrade_autorizado": false
+    }
+  ]
+}
