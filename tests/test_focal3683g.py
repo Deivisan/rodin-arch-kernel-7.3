@@ -7,7 +7,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 C = (ROOT / "drivers/input/touchscreen/focaltech-ft3683g.c").read_text()
 H = (ROOT / "drivers/input/touchscreen/focaltech-ft3683g.h").read_text()
-CFG = (ROOT / "arch/arm64/configs/rodin-73-focal3683g.config").read_text()
+CFG = (ROOT / "arch/arm64/configs/rodin-73-display-touch.config").read_text()
 
 
 class Focal3683gTest(unittest.TestCase):

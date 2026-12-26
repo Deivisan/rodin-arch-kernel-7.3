@@ -29,6 +29,16 @@
 # COMMON_CLK_MEDIATEK e promptless: vem do select, nunca linha direta.
 CONFIG_COMMON_CLK_MT6899=y
 CONFIG_PINCTRL_MT6899=y
+# Touch module-only (orch3-07): a peca e Goodix GT9916R em SPI1
+# (TOUCHSCREEN_GOODIX_BERLIN_SPI=m no corpo); TOUCHSCREEN_GOODIX
+# legado e o driver I2C gt9xx upstream, nao e a peca, e vinha =y do
+# seed GKI -- unico touch built-in, contra a politica (IRQ storm
+# GPIO9: tem que descarregar sem reboot). BERLIN_I2C sem fiacao.
+# Explicitos aqui (savedefconfig omitiria o default n) p/ o CI
+# fail-closed confirmar o off no .config resolvido. Fonte unica
+# display/touch: rodin-73-display-touch.config (simbolos locais).
+# CONFIG_TOUCHSCREEN_GOODIX is not set
+# CONFIG_TOUCHSCREEN_GOODIX_BERLIN_I2C is not set
 CONFIG_UAPI_HEADER_TEST=y
 CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"
 CONFIG_SYSVIPC=y

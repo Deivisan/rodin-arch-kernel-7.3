@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Checker defconfig display/touch rodin 7.3 -- NAO-FLASHABLE, HW=0.
+
+Fonte unica (orch3 lane 07):
+  - arch/arm64/configs/rodin_defconfig: unica fonte do CI; so simbolos
+    vanilla 7.3.11 (+ excecoes explicitas de cabecalho clk/pinctrl).
+  - arch/arm64/configs/rodin-73-display-touch.config: unico fragmento
+    display/touch; carrega os simbolos locais (Kconfig fragment nesta
+    arvore) que nao podem entrar no defconfig ate pousarem na pinada.
+Fragmentos antigos substituidos nao podem voltar (duplicidade foi a
+origem do conflito): dsi/focal3683g/goodix-gt9916r/mipi-dphy/
+mipi-pll/touch-focaltech/aw21024.
+
+Politica touch: module-only. A peca do rodin e Goodix GT9916R em SPI1
+(TOUCHSCREEN_GOODIX_BERLIN_SPI=m); TOUCHSCREEN_GOODIX legado e o
+driver I2C gt9xx upstream, nao e a peca, e era o unico touch =y do
+defconfig (heranca seed GKI) contra a politica (IRQ storm GPIO9:
+controller que storma tem que ser descarregavel sem reboot).
+Nenhum driver de touch =y; BERLIN_I2C off (sem fiacao I2C no rodin);
+FT3683G (2a fonte) =m; DSI/DPHY locais off (fail-closed, DTS
+disabled); AW21024 =m. Simbolo promptless/select nunca vai em linha
+direta (GOODIX_BERLIN_CORE, GENERIC_PHY*): savedefconfig omite e
+merge_config so gera ruido/deriva.
+"""
+import argparse
+import pathlib
+import re
+import sys
+
+DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
+FRAGMENT = "arch/arm64/configs/rodin-73-display-touch.config"
+SUPERSEDED = (
+    "rodin-73-dsi.config",
+    "rodin-73-focal3683g.config",
+    "rodin-73-goodix-gt9916r.config",
+    "rodin-73-mipi-dphy.config",
+    "rodin-73-mipi-pll.config",
+    "rodin-73-touch-focaltech.config",
+    "rodin-73-aw21024.config",
+)
+# Simbolos locais: Kconfig fragment nesta arvore, nao vanilla.
+LOCAL = {
+    "TOUCHSCREEN_FOCALTECH_FT3683G": "m",
+    "DRM_MEDIATEK_DSI_MT6899": "n",
+    "PHY_MTK_MIPI_DPHY_MT6899": "n",
+    "LEDS_AW21024": "m",
+}
+# Esperado identico nas duas fontes (vanilla + vendor bogus off).
+SHARED = {
+    "INPUT_TOUCHSCREEN": "y",
+    "TOUCHSCREEN_GOODIX_BERLIN_SPI": "m",
+    "TOUCHSCREEN_GOODIX_BERLIN_I2C": "n",
+    "TOUCHSCREEN_GOODIX": "n",
+    "TOUCHSCREEN_FOCALTECH_TOUCH": "n",
+}
+# Promptless/select: linha direta proibida nas duas fontes.
+PROMPTLESS = ("TOUCHSCREEN_GOODIX_BERLIN_CORE", "GENERIC_PHY",
+              "GENERIC_PHY_MIPI_DPHY")
+SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.*)$")
+UNSET_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
+
+
+def parse(text):
+    """dict simbolo->valor ('n' p/ not set) + lista de duplicados."""
+    out, dups = {}, []
+    for line in text.splitlines():
+        m = SET_RE.match(line) or UNSET_RE.match(line)
+        if not m:
+            continue
+        sym = m.group(1)
+        val = m.group(2) if m.re is SET_RE else "n"
+        if sym in out:
+            dups.append(sym)
+        out[sym] = val
+    return out, dups
+
+
+def check(root):
+    errs = []
+    cfg_dir = root / "arch/arm64/configs"
+    for name in SUPERSEDED:
+        if (cfg_dir / name).exists():
+            errs.append(f"fragmento substituido voltou: {name} "
+                        f"(fonte unica e {FRAGMENT})")
+    texts = {}
+    for rel in (DEFCONFIG, FRAGMENT):
+        p = root / rel
+        if not p.is_file():
+            errs.append(f"ausente: {rel}")
+            continue
+        texts[rel] = p.read_text()
+        if "NAO-FLASHABLE" not in texts[rel]:
+            errs.append(f"{rel}: sem marcador NAO-FLASHABLE")
+    if len(texts) < 2:
+        return errs
+    defc, dups = parse(texts[DEFCONFIG])
+    frag, fdups = parse(texts[FRAGMENT])
+    for sym in dups:
+        errs.append(f"defconfig: simbolo duplicado {sym}")
+    for sym in fdups:
+        errs.append(f"fragmento: simbolo duplicado {sym}")
+    # Conflito central + politica module-only.
+    for sym, want in SHARED.items():
+        for label, got in (("defconfig", defc), ("fragmento", frag)):
+            # FOCALTECH_TOUCH e bogus upstream: no defconfig a ausencia
+            # e o off (linha direta derrubaria o CI fail-closed).
+            if label == "defconfig" and sym == "TOUCHSCREEN_FOCALTECH_TOUCH":
+                if sym in got:
+                    errs.append(f"defconfig: {sym} presente "
+                                f"(bogus upstream, CI derruba)")
+                continue
+            if got.get(sym) != want:
+                errs.append(f"{label}: {sym}={got.get(sym)!r} "
+                            f"esperado {want!r}")
+    for label, got in (("defconfig", defc), ("fragmento", frag)):
+        for sym, val in sorted(got.items()):
+            if sym.startswith("TOUCHSCREEN_") and val == "y":
+                errs.append(f"{label}: touch built-in {sym}=y "
+                            f"(politica module-only)")
+            if sym in PROMPTLESS:
+                errs.append(f"{label}: {sym} promptless/select em "
+                            f"linha direta")
+    # Locais: so no fragmento, no valor fail-closed.
+    for sym, want in LOCAL.items():
+        if sym in defc:
+            errs.append(f"defconfig: simbolo local {sym} presente "
+                        f"(nao vanilla, CI derruba; vai no fragmento)")
+        if frag.get(sym) != want:
+            errs.append(f"fragmento: {sym}={frag.get(sym)!r} "
+                        f"esperado {want!r}")
+    # Fragmento enxuto: nada alem do contrato display/touch.
+    extra = set(frag) - set(SHARED) - set(LOCAL)
+    for sym in sorted(extra):
+        errs.append(f"fragmento: simbolo fora do contrato {sym}")
+    return errs
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--root", default=str(
+        pathlib.Path(__file__).resolve().parent.parent))
+    args = ap.parse_args(argv)
+    errs = check(pathlib.Path(args.root))
+    for e in errs:
+        print(f"FAIL {e}", file=sys.stderr)
+    if errs:
+        print(f"check_defconfig_display_touch: {len(errs)} falha(s)",
+              file=sys.stderr)
+        return 1
+    print("check_defconfig_display_touch OK NAO-FLASHABLE HW=0 "
+          "(GOODIX legado off, BERLIN_SPI=m, fonte unica)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

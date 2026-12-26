@@ -39,7 +39,7 @@ ausentes** + 1 rebaixado. `CONFIG_I2C_CHARDEV=y` sobreviveu.
   reset-gpios opcional via gpiod. Fora de propósito: sysfs `reg`
   (escrita arbitrária de registrador), tabelas de efeito/breath.
 - `CONFIG_LEDS_AW21024=m` fica em fragmento
-  (`arch/arm64/configs/rodin-73-aw21024.config`), **não** no
+  (`arch/arm64/configs/rodin-73-display-touch.config`), **não** no
   `rodin_defconfig`: o CI é fail-closed contra Kconfig vanilla e o
   símbolo só entra no defconfig quando o driver pousar na árvore
   pinada do CI, pelo processo seed→olddefconfig→savedefconfig.

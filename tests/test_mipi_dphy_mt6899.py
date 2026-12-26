@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 C = (ROOT / "drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c").read_text()
 H = (ROOT / "drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.h").read_text()
 DTSI = (ROOT / "arch/arm64/boot/dts/mediatek/mt6899-mipi-dphy.dtsi").read_text()
-CFG = (ROOT / "arch/arm64/configs/rodin-73-mipi-dphy.config").read_text()
+CFG = (ROOT / "arch/arm64/configs/rodin-73-display-touch.config").read_text()
 
 
 class TestMipiDphyMt6899(unittest.TestCase):
