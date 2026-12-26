@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           ran=0
-          for t in tests/test_73_real_*.py tests/test_qemu_smoke_rodin.py; do
+          for t in tests/test_73_real_*.py tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py; do
             [ -e "$t" ] || continue
             echo "== $t"
             PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "$(basename "$t")" -v
@@ -68,3 +68,18 @@ jobs:
           else
             echo "sem scripts/build-rodin-dtb.sh nesta branch: DTB nao provado aqui"
           fi
+  kernel-mini:
+    # Prova real (defconfig/objetos/dtb/Image) que o job mini nao faz.
+    # Timeout a medir no 1o run; 5min do job mini nao cobre Image.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: deps + mini-build real fail-closed
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu device-tree-compiler bc flex bison libssl-dev libelf-dev >/dev/null
+          JOBS=4 bash scripts/ci/mini-build.sh

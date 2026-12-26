@@ -20,6 +20,12 @@ OUT="${KERNEL_OUT:-$ROOT/.kernel-out}"
 DEFCONFIG="$ROOT/arch/arm64/configs/rodin_defconfig"
 DTS="$ROOT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 JOBS="${JOBS:-$(nproc)}"
+[ "$JOBS" -le 12 ] || JOBS=12 # teto deivihome/CI: nunca -j16+
+for tool in git python3 perl dtc readelf "${CROSS_COMPILE:-aarch64-linux-gnu-}gcc"; do
+	command -v "$tool" >/dev/null || { echo "FAIL preflight: $tool ausente" >&2; exit 1; }
+done
+grep -qxF "CONFIG_COMMON_CLK_MT6899=y" "$DEFCONFIG" || { echo "FAIL defconfig: COMMON_CLK_MT6899=y ausente (nao =m)" >&2; exit 1; }
+grep -qxF "CONFIG_PINCTRL_MT6899=y" "$DEFCONFIG" || { echo "FAIL defconfig: PINCTRL_MT6899=y ausente (nao =m)" >&2; exit 1; }
 
 test -s "$DEFCONFIG"
 test -s "$DTS"
@@ -42,6 +48,15 @@ echo "arvore pinada OK: $PIN"
 # Quando a arvore for importada/submodule, este passo some.
 cp "$DEFCONFIG" "$TREE/arch/arm64/configs/rodin_defconfig"
 cp "$DTS" "$TREE/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+# DTS consolidado inclui fragmentos mt6899*.dtsi (recursivo) e
+# dt-bindings/pinctrl/mt6899-pinfunc.h: sem copiar, dtb nao compila
+# na arvore pinada (includes nao existem upstream).
+for f in "$ROOT"/arch/arm64/boot/dts/mediatek/mt6899*.dtsi; do
+	cp "$f" "$TREE/arch/arm64/boot/dts/mediatek/$(basename "$f")"
+done
+mkdir -p "$TREE/include/dt-bindings/pinctrl"
+cp "$ROOT/include/dt-bindings/pinctrl/mt6899-pinfunc.h" \
+	"$TREE/include/dt-bindings/pinctrl/mt6899-pinfunc.h"
 # Drivers clk/pinctrl MT6899 deste repo + header de clock ids.
 for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/clk/mediatek/clk-mt6899-apmixedsys.c \
@@ -119,7 +134,7 @@ while IFS= read -r line; do
 done <"$DEFCONFIG"
 # Selecionados por ARCH_MEDIATEK, nao pedidos no defconfig:
 # COMMON_CLK_MEDIATEK=y tem que vir do select do COMMON_CLK_MT6899.
-for sym in CONFIG_MTK_TIMER=y CONFIG_ARM_GIC=y CONFIG_PINCTRL=y CONFIG_COMMON_CLK_MEDIATEK=y; do
+for sym in CONFIG_MTK_TIMER=y CONFIG_ARM_GIC=y CONFIG_PINCTRL=y CONFIG_COMMON_CLK_MEDIATEK=y CONFIG_COMMON_CLK_MEDIATEK_PLL=y CONFIG_COMMON_CLK_MEDIATEK_PLLFHCTL=y; do
 	if ! grep -qxF "$sym" "$OUT/.config"; then
 		echo "FAIL defconfig: select esperado ausente: $sym" >&2
 		fail=1
@@ -179,6 +194,7 @@ echo "Image OK: $(stat -c%s "$IMAGE") bytes, clk/pinctrl built-in"
 perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f "$DTS"
 perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f \
 	"$ROOT/drivers/clk/mediatek/clk-mt6899.c" \
+	"$ROOT/drivers/clk/mediatek/clk-mt6899-apmixedsys.c" \
 	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c"
 echo "checkpatch OK: mt6899-rodin.dts + clk/pinctrl MT6899"
 echo "MINI_BUILD_OK NAO-FLASHABLE HW=0"
