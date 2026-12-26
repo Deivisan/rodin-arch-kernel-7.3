@@ -18,15 +18,23 @@ RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FRAG = "arch/arm64/configs/rodin-73-camera.config"
 KEEP = [DTSI, RODIN, DEFCONFIG, FRAG]
+USB_FRAG = "arch/arm64/configs/rodin-73-usb.config"
 
 
 def mini_root(tmp):
-    """Copy only the files the checker reads into a temp root."""
+    """Copy the files the checker reads into a temp root: the
+    whole mt6899 DTS set and every config fragment, since the
+    checker scans both sets (media in any fragment is a flip)."""
     root = pathlib.Path(tmp)
-    for rel in KEEP:
-        dst = root / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / rel, dst)
+    dts = root / "arch/arm64/boot/dts/mediatek"
+    cfg = root / "arch/arm64/configs"
+    dts.mkdir(parents=True, exist_ok=True)
+    cfg.mkdir(parents=True, exist_ok=True)
+    for f in (ROOT / dts.relative_to(root)).glob("mt6899*.dts*"):
+        shutil.copy(f, dts / f.name)
+    for f in (ROOT / cfg.relative_to(root)).glob("*.config"):
+        shutil.copy(f, cfg / f.name)
+    shutil.copy(ROOT / DEFCONFIG, root / DEFCONFIG)
     return root
 
 
@@ -156,6 +164,88 @@ class CameraDisabled(unittest.TestCase):
     def test_neg_missing_file_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assert_reject(pathlib.Path(tmp))
+
+    # --- negative: lane28 bypasses (all passed the old checker) ---
+    def test_neg_seninf_top_status_removed_child_poses(self):
+        self.assert_reject(self.mutate(DTSI, lambda s: s.replace(
+            '\t\t\tstatus = "disabled";\n\n\t\t\tseninf_csi_0:',
+            '\n\t\t\tseninf_csi_0:', 1)))
+
+    def test_neg_duplicate_status_disabled_okay(self):
+        self.assert_reject(self.mutate(DTSI, lambda s: s.replace(
+            'status = "disabled";\n\t\t};\n\n\t\tcam_raw_a:',
+            'status = "disabled";\n\t\t\tstatus = "okay";'
+            '\n\t\t};\n\n\t\tcam_raw_a:', 1)))
+
+    def test_neg_delete_property_status(self):
+        self.assert_reject(self.mutate(DTSI, lambda s: s.replace(
+            'interrupts = <0 353 4>;\n\t\t\tstatus = "disabled";',
+            'interrupts = <0 353 4>;\n\t\t\tstatus = "disabled";'
+            '\n\t\t\t/delete-property/ status;', 1)))
+
+    def test_neg_extra_seninf_csi_okay(self):
+        self.assert_reject(self.mutate(DTSI, lambda s: s.replace(
+            "\t};\n};\n",
+            '\t\tseninf_csi_6: seninf-csi@11c30000 {\n'
+            '\t\t\tcompatible = "mediatek,seninf-csi";\n'
+            '\t\t\treg = <0 0x11c30000 0 0xf00>;\n'
+            '\t\t\tstatus = "okay";\n\t\t};\n\t};\n};\n', 1)))
+
+    def test_neg_invented_sensor_board(self):
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&soc {\n\tsensor@10 {\n'
+            '\t\tcompatible = "sony,imx882";\n'
+            '\t\treg = <0x10>;\n\t\tstatus = "okay";'
+            '\n\t};\n};\n'))
+
+    def test_neg_path_override_okay(self):
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&{/soc/camisp@1a000000} {\n'
+            '\tstatus = "okay";\n};\n'))
+
+    def test_neg_nested_override_disabled_okay(self):
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&camisp {\n\tstatus = "disabled";\n'
+            '\tport { reg = <0>; };\n'
+            '\tstatus = "okay";\n};\n'))
+
+    def test_neg_camera_include_dropped(self):
+        self.assert_reject(self.mutate(RODIN, lambda s: s.replace(
+            '#include "mt6899-camera.dtsi"\n', '', 1)))
+
+    def test_neg_media_in_other_fragment(self):
+        self.assert_reject(self.mutate(
+            USB_FRAG, lambda s: s + "CONFIG_MEDIA_SUPPORT=y\n"))
+
+    def test_neg_mtk_imgsensor_symbol(self):
+        self.assert_reject(self.mutate(
+            DEFCONFIG, lambda s: s + "CONFIG_MTK_IMGSENSOR=y\n"))
+
+    def test_neg_assigned_clocks_pinctrl_provider(self):
+        self.assert_reject(self.mutate(DTSI, lambda s: s.replace(
+            'compatible = "mediatek,cam-raw";',
+            'compatible = "mediatek,cam-raw";\n'
+            '\t\t\tassigned-clocks = <&cam_clk 0>;\n'
+            '\t\t\tpinctrl-0 = <&cam_pins>;', 1)))
+
+    def test_neg_second_compatible_value(self):
+        self.assert_reject(self.mutate(DTSI, lambda s: s.replace(
+            'compatible = "mediatek,mt6899-camisp";',
+            'compatible = "mediatek,mt6899-camisp", '
+            '"mediatek,camisp-v2";', 1)))
+
+    def test_neg_reg_drift(self):
+        self.assert_reject(self.mutate(DTSI, lambda s: s.replace(
+            'reg = <0 0x1a000000 0 0x1000>,',
+            'reg = <0 0x1a000000 0 0x2000>,', 1)))
+
+    def test_neg_eeprom_hyphen_vcm_upper_board(self):
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&soc {\n'
+            '\tcamera-eeprom@50 { compatible = '
+            '"mediatek,camera-eeprom"; status = "okay"; };\n'
+            '\tvcm@0c { compatible = "mediatek,VCM"; '
+            'status = "okay"; };\n};\n'))
 
 
 if __name__ == "__main__":

@@ -12,47 +12,83 @@ capture) -- so there is no proven camera state to enable.
 
 Therefore, until a driver lane lands with providers + deivihome
 build proof + explicit OK from Deivison, ALL of these are FAIL:
-  * any camera node missing, renamed, or status != "disabled"
-    (a flip to "okay" fails even if clocks/power/iommu are added:
-    there is still no driver to bind);
-  * clocks/power-domains/iommus/operating-points/mboxes/*-supply/
-    remote-endpoint references in the camera DTSI (pointing at
-    unported providers = defer-forever or probe half-powered);
-  * any imgsensor/camera_eeprom/VCM node or mediatek,imgsensor
-    compatible in the mt6899 DTS set (no sensor may be invented;
-    the 3 board sensors stay undescribed, without pipeline);
-  * a board-level &seninf_top/&camisp/&cam_raw_a/&seninf_csi_*
-    override that is not explicitly "disabled";
-  * media/camera config enabled in rodin_defconfig or in the
-    rodin-73-camera.config fragment (MEDIA_SUPPORT, camsys,
-    seninf, generic sensor/CSI-2RX drivers that are not the rodin
-    parts), or the explicit-off lines going missing.
+  * any of the 9 camera nodes missing, renamed, duplicated, or
+    with own status != exactly one "disabled" (a flip to "okay"
+    fails even with clocks/power/iommu added: no driver to bind;
+    a child status must not pose as the parent's, a second status
+    or /delete-property/ status is a flip: DTS merge, last wins);
+  * reg/interrupts drift from the vendor values pinned below;
+  * any extra node/compatible/status in mt6899-camera.dtsi beside
+    the expected 9 (no 7th seninf-csi, no second compatible);
+  * provider references (clocks/assigned-clocks/power-domains/
+    iommus/operating-points/mboxes/resets/pinctrl-*/interconnects/
+    memory-region/firmware-name/*-supply/remote-endpoint) in the
+    camera DTSI or in a board override;
+  * any imgsensor/eeprom/VCM/image-sensor node or sensor
+    compatible (sony,imx*/ov*/s5k*...) in the mt6899 DTS set:
+    no sensor may be invented, the 3 board sensors stay
+    undescribed, without pipeline;
+  * a board &label or &{/path} camera override that is not
+    exactly one explicit "disabled", or the camera include
+    dropping out of mt6899-rodin.dts;
+  * media/camera config enabled in rodin_defconfig or in ANY
+    arch/arm64/configs/*.config fragment, or the explicit-off
+    lines going missing from defconfig/camera fragment.
 
 Usage: check-rodin-camera-disabled.py [repo-root]
 Exit 0 = PASS, 2 = FAIL (including unreadable input: fail closed).
 """
+import collections
 import pathlib
 import re
 import sys
 
-# label -> (node name, compatible); vendor reg/IRQ live in the DTSI.
+# label -> (node name, compatible, reg, interrupts); reg/IRQ are
+# vendor values verbatim, whitespace-normalised for comparison.
 EXPECTED_NODES = {
-    "seninf_top": ("seninf-top@1a300000", "mediatek,seninf-core"),
-    "seninf_csi_0": ("seninf-csi@11c00000", "mediatek,seninf-csi"),
-    "seninf_csi_1": ("seninf-csi@11c08000", "mediatek,seninf-csi"),
-    "seninf_csi_2": ("seninf-csi@11c10000", "mediatek,seninf-csi"),
-    "seninf_csi_3": ("seninf-csi@11c18000", "mediatek,seninf-csi"),
-    "seninf_csi_4": ("seninf-csi@11c20000", "mediatek,seninf-csi"),
-    "seninf_csi_5": ("seninf-csi@11c28000", "mediatek,seninf-csi"),
-    "camisp": ("camisp@1a000000", "mediatek,mt6899-camisp"),
-    "cam_raw_a": ("cam-raw-a@1a800000", "mediatek,cam-raw"),
+    "seninf_top": ("seninf-top@1a300000", "mediatek,seninf-core",
+                   "<0 0x1a300000 0 0x1000>,<0 0x1a301000 0 0x1000>,"
+                   "<0 0x1a302000 0 0x1000>,<0 0x11c00f00 0 0x0100>,"
+                   "<0 0x11c10f00 0 0x0100>",
+                   "<0 400 4>,<0 401 4>,<0 402 4>,<0 403 4>,"
+                   "<0 404 4>"),
+    "seninf_csi_0": ("seninf-csi@11c00000", "mediatek,seninf-csi",
+                     "<0 0x11c00000 0 0xf00>", None),
+    "seninf_csi_1": ("seninf-csi@11c08000", "mediatek,seninf-csi",
+                     "<0 0x11c08000 0 0xf00>", None),
+    "seninf_csi_2": ("seninf-csi@11c10000", "mediatek,seninf-csi",
+                     "<0 0x11c10000 0 0xf00>", None),
+    "seninf_csi_3": ("seninf-csi@11c18000", "mediatek,seninf-csi",
+                     "<0 0x11c18000 0 0xf00>", None),
+    "seninf_csi_4": ("seninf-csi@11c20000", "mediatek,seninf-csi",
+                     "<0 0x11c20000 0 0xf00>", None),
+    "seninf_csi_5": ("seninf-csi@11c28000", "mediatek,seninf-csi",
+                     "<0 0x11c28000 0 0xf00>", None),
+    "camisp": ("camisp@1a000000", "mediatek,mt6899-camisp",
+               "<0 0x1a000000 0 0x1000>,<0 0x1a430000 0 0x1000>,"
+               "<0 0x1a440000 0 0x1000>,<0 0x1a0a0000 0 0x800>",
+               "<0 372 4>,<0 373 4>,<0 379 4>"),
+    "cam_raw_a": ("cam-raw-a@1a800000", "mediatek,cam-raw",
+                  "<0 0x1a800000 0 0x8000>,<0 0x1a808000 0 0x8000>,"
+                  "<0 0x1a810000 0 0x8000>,<0 0x1a818000 0 0x8000>,"
+                  "<0 0x1a0b0000 0 0x400>",
+                  "<0 353 4>"),
 }
-PROVIDER_PROPS = ("clocks", "clock-names", "power-domains", "iommus",
-                  "operating-points-v2", "operating-points", "mboxes",
-                  "remote-endpoint", "interconnects", "resets")
-FORBIDDEN_DTS = ("mediatek,imgsensor", "camera_eeprom", "imgsensor",
-                 "seninf-endpoint", "vcm")
-# Must never be =y/=m in defconfig or fragment.
+PROVIDER_RE = re.compile(
+    r"(?<![\w-])(?:clocks|clock-names|assigned-clocks[\w-]*|"
+    r"power-domains|power-domain-names|iommus|iommu-map|"
+    r"operating-points[\w-]*|mboxes|mbox-names|remote-endpoint|"
+    r"interconnects|interconnect-names|resets|reset-names|"
+    r"pinctrl-\d+|pinctrl-names|memory-region|firmware-name|"
+    r"[\w-]+-supply)\s*=")
+FORBIDDEN_RE = re.compile(
+    r"imgsensor|eeprom|image-sensor|camera-sensor|seninf-endpoint|"
+    r"(?<![\w-])vcm(?![\w-])", re.I)
+# A sensor compatible invented on the board (no sensor is known).
+SENSOR_COMPAT_RE = re.compile(
+    r'compatible\s*=\s*"[^"]*(?:imx\d|ov\d{4}|s5k\w|gc\d{4}|'
+    r"sensor(?!hub)|seninf|camisp|cam-raw|camsys)[^\"]*\"", re.I)
+# Must never be =y/=m in defconfig or any fragment.
 HARD_OFF = frozenset("""
 MEDIA_SUPPORT MEDIA_CAMERA_SUPPORT MEDIA_USB_SUPPORT VIDEO_DEV
 VIDEO_V4L2 V4L_PLATFORM_DRIVERS SDR_PLATFORM_DRIVERS
@@ -62,75 +98,150 @@ VIDEO_MEDIATEK_VCODEC VIDEO_MEDIATEK_MDP3 VIDEO_CADENCE_CSI2RX
 VIDEO_IMX219 VIDEO_IMX412 VIDEO_OV5640 VIDEO_OV5645 VIDEO_S5KJN1
 VIDEO_MAX96712
 """.split())
-# Explicit "# CONFIG_X is not set" required in BOTH files, so the
-# off state is reviewed, not an accident of savedefconfig omission.
+# Explicit "# CONFIG_X is not set" required in defconfig and in the
+# camera fragment, so off is reviewed, not a savedefconfig accident.
 EXPLICIT_OFF = frozenset("""
 MEDIA_SUPPORT MEDIA_CAMERA_SUPPORT VIDEO_MTK_CAMSYS MTK_SENINF
 VIDEO_IMX219 VIDEO_IMX412 VIDEO_OV5640 VIDEO_OV5645 VIDEO_S5KJN1
 VIDEO_CADENCE_CSI2RX VIDEO_MAX96712
 """.split())
+FAMILY_RE = re.compile(
+    r"(VIDEO_|MEDIA_|V4L_|MTK_SENINF|.*CAMSYS|.*IMGSENSOR|"
+    r".*CAMISP|.*CAMERA.*)")
 
 SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.+)$")
 OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove /* */ and // comments, preserving string literals."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
-def node_body(text, label):
-    """Body of `label: name { ... }` (brace-counted) or None."""
-    m = re.search(rf"\b{re.escape(label)}\s*:\s*[^{{]+\{{", text)
-    if not m:
-        return None
-    depth, i = 1, m.end()
+def block_body(text, open_brace):
+    """Body after text[open_brace] == '{' (brace-counted) or None."""
+    depth, i = 1, open_brace + 1
     while i < len(text) and depth:
         depth += {"{": 1, "}": -1}.get(text[i], 0)
         i += 1
-    return text[m.end():i - 1] if depth == 0 else None
+    return text[open_brace + 1:i - 1] if depth == 0 else None
+
+
+def own_props(body):
+    """Body with child node blocks blanked: only own properties.
+
+    A child header (label: name) stays, its block does not, so a
+    child status/compatible can never pose as the parent's.
+    """
+    out, depth = [], 0
+    for ch in body:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif depth == 0:
+            out.append(ch)
+    return "".join(out)
+
+
+def prop_values(own, prop):
+    """All values of `prop = ...;` in own-props text."""
+    return re.findall(rf"(?<![\w-]){re.escape(prop)}\s*=\s*([^;]*);",
+                      own)
+
+
+def check_node(label, spec, body_all, errors):
+    name, compat, reg, irqs = spec
+    defs = list(re.finditer(
+        rf"\b{re.escape(label)}\s*:\s*{re.escape(name)}\s*\{{",
+        body_all))
+    if len(defs) != 1:
+        errors.append(f"camera: node {label}: {name} defined "
+                      f"{len(defs)}x, want exactly 1")
+        return
+    body = block_body(body_all, defs[0].end() - 1)
+    if body is None:
+        errors.append(f"camera: {label} body unparseable")
+        return
+    own = own_props(body)
+    if "/delete-property/" in own or "/delete-node/" in own:
+        errors.append(f"camera: {label} /delete-*/ is a flip")
+    status = [v.strip().strip('"')
+              for v in prop_values(own, "status")]
+    if status != ["disabled"]:
+        errors.append(f"camera: {label} own status={status}, want "
+                      "exactly ['disabled'] (no driver/clocks/"
+                      "power/IOMMU provider ported; HW=0)")
+    compats = []
+    for v in prop_values(own, "compatible"):
+        compats += re.findall(r'"([^"]*)"', v)
+    if compats != [compat]:
+        errors.append(f"camera: {label} compatible={compats}, "
+                      f"want exactly [{compat!r}]")
+    for prop, want in (("reg", reg), ("interrupts", irqs)):
+        got = ["".join(v.split()) for v in prop_values(own, prop)]
+        want_list = [] if want is None else [want.replace(" ", "")]
+        # reg pin above keeps single spaces inside <...>; compare
+        # with all whitespace removed on both sides.
+        if got != want_list:
+            errors.append(f"camera: {label} {prop} drift: {got}, "
+                          f"want vendor {want_list}")
 
 
 def check_camera_dtsi(text, errors):
     body_all = strip_comments(text)
     if "NAO-FLASHABLE" not in text:
-        errors.append("mt6899-camera.dtsi: NAO-FLASHABLE header missing")
-    for label, (name, compat) in EXPECTED_NODES.items():
-        if f"{label}: {name}" not in body_all:
-            errors.append(f"camera: node {label}: {name} missing/renamed")
-            continue
-        body = node_body(body_all, label)
-        if body is None:
-            errors.append(f"camera: {label} body unparseable")
-            continue
-        # Only this node's own status: for seninf_top the first
-        # status is its own (children follow it).
-        st = re.search(r'status\s*=\s*"([^"]*)"', body)
-        if not st:
-            errors.append(f"camera: {label} has no status (implicit "
-                          "okay is a flip without clocks/power/IOMMU)")
-        elif st.group(1) != "disabled":
-            errors.append(f"camera: {label} status={st.group(1)!r}, "
-                          "want disabled (no driver/clocks/power/"
-                          "IOMMU provider ported; HW=0)")
-        if f'compatible = "{compat}"' not in body:
-            errors.append(f"camera: {label} compatible != {compat}")
-    # No extra camera-ish node may sneak in beside the expected set.
-    for m in re.finditer(r'compatible\s*=\s*"([^"]*(?:seninf|camisp|'
-                         r'cam-raw|camsys)[^"]*)"', body_all):
-        if m.group(1) not in {c for _, c in EXPECTED_NODES.values()}:
-            errors.append(f"camera: unexpected compatible {m.group(1)!r}")
-    for prop in PROVIDER_PROPS:
-        if re.search(rf"(?<![\w-]){re.escape(prop)}\s*=", body_all):
-            errors.append(f"camera: provider property {prop!r} present "
-                          "while providers are unported (fail closed)")
-    if re.search(r"(?<![\w-])[\w-]+-supply\s*=", body_all):
-        errors.append("camera: *-supply present while regulators/"
-                      "sensors are undescribed (fail closed)")
-    for bad in FORBIDDEN_DTS:
-        if bad in body_all:
-            errors.append(f"camera: forbidden {bad!r} described; the 3 "
-                          "imgsensors stay undescribed, no pipeline")
+        errors.append("mt6899-camera.dtsi: NAO-FLASHABLE header "
+                      "missing")
+    for label, spec in EXPECTED_NODES.items():
+        check_node(label, spec, body_all, errors)
+    # Exact set: no extra labelled node, compatible or status may
+    # sneak in beside the expected 9 (e.g. a 7th seninf-csi okay).
+    labels = re.findall(r"(?m)^\s*(\w+)\s*:\s*[\w@.-]+\s*\{",
+                        body_all)
+    if sorted(labels) != sorted(EXPECTED_NODES):
+        errors.append(f"camera: labelled nodes {sorted(labels)}, "
+                      f"want exactly {sorted(EXPECTED_NODES)}")
+    compats = collections.Counter()
+    for v in re.findall(r'compatible\s*=\s*([^;]*);', body_all):
+        compats.update(re.findall(r'"([^"]*)"', v))
+    want = collections.Counter(c for _, c, _, _
+                               in EXPECTED_NODES.values())
+    if compats != want:
+        errors.append(f"camera: compatibles {dict(compats)}, want "
+                      f"exactly {dict(want)}")
+    statuses = re.findall(r'status\s*=\s*"([^"]*)"', body_all)
+    if statuses != ["disabled"] * len(EXPECTED_NODES):
+        errors.append(f"camera: statuses {statuses}, want 9x "
+                      "disabled and nothing else")
+    if "/delete-property/" in body_all or \
+            "/delete-node/" in body_all:
+        errors.append("camera: /delete-*/ in dtsi is a flip")
+    for m in PROVIDER_RE.finditer(body_all):
+        errors.append(f"camera: provider property {m.group(0)!r} "
+                      "present while providers are unported "
+                      "(fail closed)")
+    for m in FORBIDDEN_RE.finditer(body_all):
+        errors.append(f"camera: forbidden {m.group(0)!r} "
+                      "described; the 3 imgsensors stay "
+                      "undescribed, no pipeline")
 
 
 def check_board_dts(dts_dir, errors):
@@ -138,20 +249,44 @@ def check_board_dts(dts_dir, errors):
     if not files:
         errors.append("board: no mt6899*.dts* found (fail closed)")
         return
+    rodin = dts_dir / "mt6899-rodin.dts"
+    if rodin not in files:
+        errors.append("board: mt6899-rodin.dts missing")
+    elif strip_comments(rodin.read_text()).count(
+            '#include "mt6899-camera.dtsi"') != 1:
+        errors.append("board: mt6899-rodin.dts must include "
+                      "mt6899-camera.dtsi exactly once")
     for f in files:
         if f.name == "mt6899-camera.dtsi":
             continue
         text = strip_comments(f.read_text())
-        for bad in ("mediatek,imgsensor", "camera_eeprom"):
-            if bad in text:
-                errors.append(f"{f.name}: forbidden {bad!r} described")
+        for m in FORBIDDEN_RE.finditer(text):
+            errors.append(f"{f.name}: forbidden {m.group(0)!r} "
+                          "described (no invented sensor)")
+        for m in SENSOR_COMPAT_RE.finditer(text):
+            errors.append(f"{f.name}: sensor/camera compatible "
+                          f"{m.group(0)!r} described on board")
+        if re.search(r"&\{[^}]*(?:camisp|seninf|cam-raw)",
+                     text):
+            errors.append(f"{f.name}: &{{/path}} camera override "
+                          "is a flip (use no override at all)")
+        if re.search(r"/delete-node/\s*&(?:seninf_top|"
+                     r"seninf_csi_\d|camisp|cam_raw_a)\b", text):
+            errors.append(f"{f.name}: /delete-node/ camera node")
         for m in re.finditer(
-                r"&(seninf_top|seninf_csi_\d|camisp|cam_raw_a)\s*\{"
-                r"([^}]*)\}", text):
-            st = re.search(r'status\s*=\s*"([^"]*)"', m.group(2))
-            if not st or st.group(1) != "disabled":
-                errors.append(f"{f.name}: &{m.group(1)} override is "
-                              "not explicitly disabled")
+                r"&(seninf_top|seninf_csi_\d|camisp|cam_raw_a)"
+                r"\s*\{", text):
+            body = block_body(text, m.end() - 1)
+            own = own_props(body) if body is not None else ""
+            status = [v.strip().strip('"')
+                      for v in prop_values(own, "status")]
+            if status != ["disabled"] or \
+                    "/delete-property/" in own or \
+                    PROVIDER_RE.search(own):
+                errors.append(
+                    f"{f.name}: &{m.group(1)} override own "
+                    f"status={status}, want exactly ['disabled'] "
+                    "with no provider/delete (fail closed)")
 
 
 def parse_cfg(text, label, errors):
@@ -161,7 +296,8 @@ def parse_cfg(text, label, errors):
         return cfg
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
-        if not line or (line.startswith("#") and not OFF_RE.match(line)):
+        if not line or (line.startswith("#")
+                        and not OFF_RE.match(line)):
             continue
         m = SET_RE.match(line) or OFF_RE.match(line)
         if not m:
@@ -170,7 +306,8 @@ def parse_cfg(text, label, errors):
         sym = m.group(1)
         val = m.group(2).strip() if SET_RE.match(line) else "n"
         if sym in cfg:
-            errors.append(f"{label}:{lineno}: duplicate CONFIG_{sym}")
+            errors.append(f"{label}:{lineno}: duplicate "
+                          f"CONFIG_{sym}")
         if val not in ("y", "m", "n") and not re.fullmatch(
                 r'"[^"]*"|-?[0-9]+|0x[0-9a-fA-F]+', val):
             errors.append(f"{label}:{lineno}: bad value "
@@ -179,21 +316,23 @@ def parse_cfg(text, label, errors):
     return cfg
 
 
-def check_cfg(text, label, errors):
+def check_cfg(text, label, errors, explicit=False):
     cfg = parse_cfg(text, label, errors)
     for sym in sorted(HARD_OFF):
         if cfg.get(sym) in ("y", "m"):
-            errors.append(f"{label}: CONFIG_{sym}={cfg[sym]} media/"
-                          "camera on without driver/pipeline (HW=0)")
+            errors.append(f"{label}: CONFIG_{sym}={cfg[sym]} "
+                          "media/camera on without driver/"
+                          "pipeline (HW=0)")
     for sym, val in sorted(cfg.items()):
-        if val in ("y", "m") and sym not in HARD_OFF and re.match(
-                r"(VIDEO_|MEDIA_|V4L_|MTK_SENINF|.*CAMSYS)", sym):
-            errors.append(f"{label}: CONFIG_{sym}={val} media/camera "
-                          "family enabled (fail closed)")
-    for sym in sorted(EXPLICIT_OFF):
-        if cfg.get(sym) != "n":
-            errors.append(f"{label}: CONFIG_{sym} must be explicit "
-                          "'is not set'")
+        if val in ("y", "m") and sym not in HARD_OFF and \
+                FAMILY_RE.match(sym):
+            errors.append(f"{label}: CONFIG_{sym}={val} media/"
+                          "camera family enabled (fail closed)")
+    if explicit:
+        for sym in sorted(EXPLICIT_OFF):
+            if cfg.get(sym) != "n":
+                errors.append(f"{label}: CONFIG_{sym} must be "
+                              "explicit 'is not set'")
     return cfg
 
 
@@ -202,13 +341,25 @@ def check(root):
     dts_dir = root / "arch/arm64/boot/dts/mediatek"
     cfg_dir = root / "arch/arm64/configs"
     try:
-        check_camera_dtsi((dts_dir / "mt6899-camera.dtsi").read_text(),
-                          errors)
+        check_camera_dtsi((dts_dir / "mt6899-camera.dtsi")
+                          .read_text(), errors)
         check_board_dts(dts_dir, errors)
+        # Every fragment is a merge input: media resurrected in
+        # any rodin-73-*.config is the same flip as in defconfig.
+        frags = sorted(cfg_dir.glob("*.config"))
+        if not frags:
+            errors.append("configs: no *.config fragment found "
+                          "(fail closed)")
         check_cfg((cfg_dir / "rodin_defconfig").read_text(),
-                  "rodin_defconfig", errors)
-        check_cfg((cfg_dir / "rodin-73-camera.config").read_text(),
-                  "rodin-73-camera.config", errors)
+                  "rodin_defconfig", errors, explicit=True)
+        for frag in frags:
+            check_cfg(frag.read_text(), frag.name, errors,
+                      explicit=frag.name ==
+                      "rodin-73-camera.config")
+        if "rodin-73-camera.config" not in \
+                {f.name for f in frags}:
+            errors.append("configs: rodin-73-camera.config "
+                          "missing (fail closed)")
     except OSError as exc:
         errors.append(f"unreadable input: {exc} (fail closed)")
     return errors
@@ -225,8 +376,8 @@ def main(argv):
         for e in errors:
             print(f"FAIL: {e}", file=sys.stderr)
         return 2
-    print("PASS: seninf/camisp/cam-raw disabled, no imgsensor node, "
-          "media/camsys config off (NAO-FLASHABLE, HW=0)")
+    print("PASS: seninf/camisp/cam-raw disabled, no imgsensor "
+          "node, media/camsys config off (NAO-FLASHABLE, HW=0)")
     return 0
 
 
