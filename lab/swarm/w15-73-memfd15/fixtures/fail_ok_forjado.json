@@ -1,0 +1,293 @@
+{
+  "schema": "w15-73-memfd15/v1",
+  "lane": "w15-73-memfd15",
+  "kernel": "7.3",
+  "soc": "MT6899",
+  "verdict": "BLOCKED",
+  "flashable": "NAO-FLASHABLE",
+  "hw_percent": 0,
+  "authorizes": false,
+  "placar": {
+    "provados": 54,
+    "total": 190
+  },
+  "legenda_null": "NAO-PROVADO: sem evidencia; presenca e comportamento nao afirmados (nem existe nem nao existe); nenhum fd alegado",
+  "superficies": [
+    {
+      "nome": "syscall_memfd_create",
+      "vocabulario": "memfd_create(2)",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "proc_self_fd",
+      "vocabulario": "/proc/self/fd",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "fcntl_seals",
+      "vocabulario": "F_ADD_SEALS/F_GET_SEALS",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "shmem_backing",
+      "vocabulario": "shmem",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "hugetlb_backing",
+      "vocabulario": "MFD_HUGETLB",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "scm_rights_passing",
+      "vocabulario": "SCM_RIGHTS",
+      "presenca": null,
+      "utilizavel": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "configuracao": {
+    "celulas": {
+      "config_shmem": null,
+      "config_tmpfs": null,
+      "config_hugetlb": null,
+      "seccomp_memfd_create": null,
+      "lsm_memfd": null,
+      "sysctl_vm_overcommit": null,
+      "evidencia_ref": null
+    },
+    "estado": "NAO-PROVADO",
+    "nota": "config e politica sao perguntas: presenca null, sem fonte"
+  },
+  "flags": [
+    {
+      "nome": "mfd_cloexec",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "mfd_allow_sealing",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "mfd_hugetlb",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "mfd_noexec_seal",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "mfd_exec",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "mfd_huge_shift",
+      "suportada": null,
+      "efeito_confirmado": null,
+      "evidencia_ref": null,
+      "fd_criado": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "operacoes": [
+    {
+      "nome": "ftruncate",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "write_read",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "mmap_shared",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "add_seals",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "get_seals",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "pass_fd_scm_rights",
+      "presenca": null,
+      "semantica_confirmada": null,
+      "evidencia_ref": null,
+      "executada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "consumidores": [
+    {
+      "nome": "systemd",
+      "presenca": null,
+      "usa_memfd": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "pipewire_pulseaudio",
+      "presenca": null,
+      "usa_memfd": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "compositor_wayland",
+      "presenca": null,
+      "usa_memfd": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    },
+    {
+      "nome": "navegador_chromium",
+      "presenca": null,
+      "usa_memfd": null,
+      "evidencia_ref": null,
+      "acao_tomada": "NAO-ALEGADO",
+      "estado": "NAO-PROVADO"
+    }
+  ],
+  "regras_nao_transferencia": [
+    {
+      "id": "s1",
+      "regra": "superficie listada nao prova syscall nem config no rodin",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s2",
+      "regra": "flag listada nao prova suporte nem efeito da flag",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s3",
+      "regra": "memfd desenhado nao prova fd criado nem numero de fd",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s4",
+      "regra": "seal desenhado nao prova selo aplicado nem imutabilidade",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s5",
+      "regra": "consumidor listado nao prova uso de memfd nem fd recebido",
+      "transferencia_permitida": false
+    },
+    {
+      "id": "s6",
+      "regra": "memfd de outro SoC, distro ou Android nao transfere ao rodin",
+      "transferencia_permitida": false
+    }
+  ],
+  "riscos": [
+    {
+      "id": "r1",
+      "risco": "fd inventado vira prova falsa de IPC ou buffer compartilhado"
+    },
+    {
+      "id": "r2",
+      "risco": "seal assumido trata buffer mutavel como imutavel e confiavel"
+    },
+    {
+      "id": "r3",
+      "risco": "exec assumido em memfd abre caminho de execucao nao provado"
+    },
+    {
+      "id": "r4",
+      "risco": "hugetlb assumido dimensiona memoria sobre backing inexistente"
+    },
+    {
+      "id": "r5",
+      "risco": "ausencia assumida de memfd fecha investigacao que nem abriu"
+    },
+    {
+      "id": "r6",
+      "risco": "cloexec assumido vaza ou fecha fd em exec sem prova alguma"
+    }
+  ],
+  "travamento": {
+    "flip_permitido": false,
+    "ok_explicito_deivison": false,
+    "criar_memfd_hw": false,
+    "aplicar_seal": false,
+    "executar_hw": false,
+    "bloco_unico": null,
+    "acao_nomeada": "criar_memfd",
+    "data_ok": null
+  },
+  "cobertura": 57
+}
