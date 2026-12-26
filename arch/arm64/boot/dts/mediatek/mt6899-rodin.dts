@@ -99,3 +99,13 @@
 &mvpu {
 	status = "disabled";
 };
+
+/* APU IOMMU: explicitly off, redundant on purpose (see
+ * mt6899-apu-iommu-power.dtsi).  No driver/power in 7.3. */
+&apu_iommu0 {
+	status = "disabled";
+};
+
+&apu_iommu1 {
+	status = "disabled";
+};

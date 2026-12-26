@@ -306,6 +306,7 @@
 		ranges;
 
 #include "mt6899-apu.dtsi"
+#include "mt6899-apu-iommu-power.dtsi"
 
 		/*
 		 * Vendor pericfg_ao clock syscon.  Disabled: no mt6899
