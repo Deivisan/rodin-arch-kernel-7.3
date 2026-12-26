@@ -35,6 +35,21 @@ if command -v fdtget >/dev/null 2>&1; then
 		echo "$path status=$st"
 		[ "$st" = "okay" ] && okay=$((okay + 1))
 	done
+	# Reserved memory: the four vendor dynamic pools must stay
+	# disabled (they allocate nothing while disabled) and no
+	# LK-owned region (scp_share/ATF/TEE/framebuffer) may be
+	# described here -- duplicating the LK is a failure.
+	for path in /reserved-memory/mkp-kernel-code-protection-memory \
+		/reserved-memory/ccci-dpmaif-cache-memory \
+		/reserved-memory/ccci-dpmaif-nocache-memory \
+		/reserved-memory/ssmr-reserved-cma-memory; do
+		st=$(fdtget "$dtb" "$path" status)
+		echo "$path status=$st"
+		[ "$st" = "disabled" ] || { echo "FAIL: $path not disabled" >&2; exit 1; }
+	done
+	reg=$(fdtget -t x "$dtb" /reserved-memory/pmsg@6ec00000 reg)
+	echo "/reserved-memory/pmsg@6ec00000 reg=$reg"
+	[ "$reg" = "0 6ec00000 0 410000" ] || { echo "FAIL: pmsg reg changed" >&2; exit 1; }
 	[ "$okay" -eq 1 ] || { echo "FAIL: $okay okay nodes, want exactly 1 (uart0)" >&2; exit 1; }
 	echo "verify OK: exactly 1 okay node (uart0), rest disabled"
 else
