@@ -14,29 +14,55 @@
 # label with no proven driver) is likewise rejected -- wiring those
 # is a later lane with build proof + Deivison's explicit OK.
 #
+# Hardened (lane27): comment stripping is string-aware (a "/*"
+# inside a string cannot hide a later status), status matching is
+# whitespace-flexible, each node has an exact property allowlist
+# and exact reg/reg-names/interrupts/cells, direct children are
+# exact, the board must contain exactly one &label block per USB
+# label (a second block wins the DTS merge) with no
+# /delete-property/ or /delete-node/ on them, the #include must
+# survive comment stripping, and every arch/arm64/configs file is
+# scanned: no CONFIG_USB_DWC2/3* symbol may be on anywhere, no
+# mirrored symbol may diverge in another fragment, and duplicate
+# definitions of a gated symbol are rejected (last-wins hiding).
+#
 # Usage: check-rodin-usb-disabled.py [--dtsi F] [--fragment F]
-#        [--defconfig F] [--board F]   (defaults: in-tree paths)
+#        [--defconfig F] [--board F] [--configs-dir D]
+#        (defaults: in-tree paths)
 import argparse
 import pathlib
 import re
 import sys
 
-# label: (node@unit-addr, compatible or None, first reg addr, irq|None)
+# label: (node@unit-addr, compatible or None, reg tuples, irq|None,
+#         reg-names or None, direct child labels, extra own props)
 NODES = {
     "ssusb": ("usb0@11201000",
               '"mediatek,mt6899-mtu3", "mediatek,mtu3"',
-              "0x11201000", "697"),
+              (("0x11201000", "0x2e00"), ("0x11203e00", "0x0100")),
+              "697", '"mac", "ippc"', ("usb_host",),
+              ("#address-cells = <2>;", "#size-cells = <2>;",
+               "ranges;", 'dr_mode = "otg";',
+               'maximum-speed = "high-speed";')),
     "usb_host": ("xhci0@11200000", '"mediatek,mtk-xhci"',
-                 "0x11200000", "698"),
+                 (("0x11200000", "0x1000"),), "698", '"mac"', (), ()),
     "u3phy": ("usb-phy0@11c93000", '"mediatek,xsphy"',
-              "0x11c93000", None),
-    "u2port0": ("usb2-phy0@11c90000", None, "0x11c90000", None),
-    "u3port0": ("usb3-phy0@11c93400", None, "0x11c93400", None),
+              (("0x11c93000", "0x200"),), None, None,
+              ("u2port0", "u3port0"),
+              ("#address-cells = <2>;", "#size-cells = <2>;",
+               "ranges;")),
+    "u2port0": ("usb2-phy0@11c90000", None,
+                (("0x11c90000", "0x400"),), None, None, (),
+                ("#phy-cells = <1>;",)),
+    "u3port0": ("usb3-phy0@11c93400", None,
+                (("0x11c93400", "0x500"),), None, None, (),
+                ("#phy-cells = <1>;",)),
 }
 # Providers that must exist (ported + proven) before any "okay".
 PREREQS = ("phys", "clocks", "power-domains", "vusb33-supply",
            "usb-role-switch")
-# Symbol: value required identically in fragment AND defconfig.
+# Symbol: value required identically in fragment AND defconfig,
+# and in any other config file that mentions it.
 CONFIG = {
     "CONFIG_USB_XHCI_HCD": "y",
     "CONFIG_USB_XHCI_MTK": "m",
@@ -49,16 +75,37 @@ CONFIG = {
     "CONFIG_USB_DWC3": None,   # rodin is NOT DWC3: must stay off
     "CONFIG_USB_DWC2": None,
 }
+STATUS = re.compile(r'status\s*=\s*"([^"]*)"\s*;')
+DWC_SYM = re.compile(r"CONFIG_USB_DWC[23]\w*")
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove /* */ and // comments, never inside a string."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def block(code, label):
     """(node-name, body) of `label: name { ... };` brace-matched."""
-    m = re.search(rf"\b{label}:\s*([\w@.-]+)\s*\{{", code)
+    m = re.search(rf"\b{label}:\s*([\w@.-]+)\s*{{", code)
     if not m:
         return None, None
     depth, i = 1, m.end()
@@ -68,16 +115,55 @@ def block(code, label):
     return m.group(1), code[m.end():i - 1]
 
 
+def split_own(body):
+    """(own top-level text, [(child-label|None, child-name), ...])."""
+    own, children, i, n = [], [], 0, len(body)
+    while i < n:
+        m = re.compile(
+            r"(?:(\w+):\s*)?([\w@#.-]+)\s*\{").match(body, i)
+        if m:
+            depth, j = 1, m.end()
+            while j < n and depth:
+                depth += {"{": 1, "}": -1}.get(body[j], 0)
+                j += 1
+            children.append((m.group(1), m.group(2)))
+            own.append(" ")
+            i = j + (1 if j < n and body[j] == ";" else 0)
+        else:
+            own.append(body[i])
+            i += 1
+    return "".join(own), children
+
+
+def prop_names(own):
+    # Segment by ';' so a property sharing a line with another
+    # (dr_mode = "otg"; vbus-supply = <&x>;) is still counted.
+    names = []
+    for seg in own.split(";"):
+        m = re.match(r"\s*(#?[\w-]+)\s*(?:=|$)", seg)
+        if m:
+            names.append(m.group(1))
+    return names
+
+
 def parse_config(text):
-    out = {}
+    """({symbol: value|None}, [duplicate gated symbols])."""
+    out, dups = {}, []
     for line in text.splitlines():
-        m = re.match(r"(CONFIG_\w+)=(\S+)$", line.strip())
+        line = line.strip()
+        m = re.match(r"(CONFIG_\w+)=(\S+)$", line)
         if m:
-            out[m.group(1)] = m.group(2)
-        m = re.match(r"# (CONFIG_\w+) is not set$", line.strip())
-        if m:
-            out[m.group(1)] = None
-    return out
+            sym, val = m.group(1), m.group(2)
+        else:
+            m = re.match(r"# (CONFIG_\w+) is not set$", line)
+            if not m:
+                continue
+            sym, val = m.group(1), None
+        if sym in out and (sym in CONFIG or sym == "CONFIG_USB"
+                           or DWC_SYM.fullmatch(sym)):
+            dups.append(sym)
+        out[sym] = val
+    return out, dups
 
 
 def main():
@@ -86,14 +172,17 @@ def main():
     cfg = root / "arch/arm64/configs"
     ap = argparse.ArgumentParser()
     ap.add_argument("--dtsi", default=str(dts / "mt6899-usb.dtsi"))
-    ap.add_argument("--fragment", default=str(cfg / "rodin-73-usb.config"))
-    ap.add_argument("--defconfig", default=str(cfg / "rodin_defconfig"))
+    ap.add_argument("--fragment",
+                    default=str(cfg / "rodin-73-usb.config"))
+    ap.add_argument("--defconfig",
+                    default=str(cfg / "rodin_defconfig"))
     ap.add_argument("--board", default=str(dts / "mt6899-rodin.dts"))
+    ap.add_argument("--configs-dir", default=str(cfg))
     a = ap.parse_args()
     fails = []
     texts = {}
-    for name, path in vars(a).items():
-        p = pathlib.Path(path)
+    for name in ("dtsi", "fragment", "defconfig", "board"):
+        p = pathlib.Path(getattr(a, name))
         if not p.is_file():
             print(f"FAIL: no such {name}: {p}")
             return 1
@@ -106,13 +195,19 @@ def main():
                      "MTU3+mtk-xhci+xsphy, not DWC3")
     if re.search(r"dwc[23]", board, re.I):
         fails.append("DWC3/DWC2 in board DTS")
-    if 'maximum-speed = "high-speed";' not in code:
-        fails.append('maximum-speed != "high-speed" (no SuperSpeed '
-                     "claim without phy/clocks proof)")
-    if 'dr_mode = "otg";' not in code:
-        fails.append('dr_mode != "otg"')
+    for tok in ("/delete-property/", "/delete-node/"):
+        if tok in code:
+            fails.append(f"{tok} in mt6899-usb.dtsi")
+    labels = re.findall(r"\b(\w+):\s*[\w@.-]+\s*\{", code)
+    if sorted(labels) != sorted(NODES):
+        fails.append(f"dtsi labels {sorted(labels)}, want exactly "
+                     f"{sorted(NODES)} (extra/duplicate node)")
+    for prop in ("dr_mode", "maximum-speed"):
+        if len(re.findall(rf"(?<![\w-]){prop}\s*=", code)) != 1:
+            fails.append(f"{prop}: want exactly one, in ssusb")
 
-    for label, (node, compat, reg, irq) in NODES.items():
+    for label, spec in NODES.items():
+        node, compat, regs, irq, reg_names, kids, extra = spec
         name, body = block(code, label)
         if body is None:
             fails.append(f"{label}: node missing")
@@ -120,44 +215,73 @@ def main():
         if name != node:
             fails.append(f"{label}: node {name} != {node} "
                          "(unit-address must equal first reg)")
-        if compat and f"compatible = {compat};" not in body:
-            fails.append(f"{label}: compatible != {compat}")
-        if not re.search(rf"reg = <0 {reg} 0 0x[0-9a-f]+>", body):
-            fails.append(f"{label}: first reg != {reg}")
-        if irq and f"interrupts = <0 {irq} 4>;" not in body:
-            fails.append(f"{label}: interrupts != <0 {irq} 4>")
-        st = re.findall(r'status = "([^"]+)";', body)
-        # ssusb/u3phy bodies contain child nodes with own status;
-        # only the first (own) status counts here, children are
-        # checked under their own labels.
-        own = st[:1]
-        if own != ["disabled"]:
+        own, children = split_own(body)
+        if [c[0] for c in children] != list(kids):
+            fails.append(f"{label}: children {children}, "
+                         f"want labels {list(kids)}")
+        want_props = {"reg", "status"}
+        if compat:
+            want_props.add("compatible")
+            if f"compatible = {compat};" not in own:
+                fails.append(f"{label}: compatible != {compat}")
+        m = re.search(r"reg\s*=\s*([^;]+);", own)
+        got = re.findall(r"<0 (0x[0-9a-f]+) 0 (0x[0-9a-f]+)>",
+                         m.group(1)) if m else []
+        if got != list(regs):
+            fails.append(f"{label}: reg {got} != {list(regs)} "
+                         "(addr+size exact, unit-address)")
+        if reg_names:
+            want_props.add("reg-names")
+            if f"reg-names = {reg_names};" not in own:
+                fails.append(f"{label}: reg-names != {reg_names}")
+        if irq:
+            want_props.add("interrupts")
+            if f"interrupts = <0 {irq} 4>;" not in own:
+                fails.append(f"{label}: interrupts != <0 {irq} 4>")
+        for prop in extra:
+            want_props.add(prop.split()[0].rstrip(";"))
+            if prop not in own:
+                fails.append(f"{label}: missing {prop}")
+        if set(prop_names(own)) != want_props:
+            fails.append(
+                f"{label}: props {sorted(set(prop_names(own)))}, "
+                f"want exactly {sorted(want_props)} (provider/"
+                "invented reference while disabled)")
+        own_status = STATUS.findall(own)
+        if own_status != ["disabled"]:
             missing = [p for p in PREREQS
                        if not re.search(rf"\b{re.escape(p)}\s*=", body)]
             fails.append(
-                f"{label}: status {own}, checker exige disabled; "
-                f"flip okay sem provider provado (faltam: "
-                f"{', '.join(missing) or 'prova HW/build'})")
-        for prop in PREREQS + ("phy-names", "clock-names"):
-            if re.search(rf"(?<![\w-]){re.escape(prop)}\s*=", body):
-                fails.append(f"{label}: {prop} reference present "
-                             "while disabled: provider nao provado/"
-                             "inventado nesta lane")
-    statuses = re.findall(r'status = "([^"]+)";', code)
+                f"{label}: status {own_status}, checker exige "
+                f"disabled; flip okay sem provider provado "
+                f"(faltam: {', '.join(missing) or 'prova HW/build'})")
+    statuses = STATUS.findall(code)
     if statuses != ["disabled"] * len(NODES):
         fails.append(f"status values {statuses}, want exactly "
                      f"{len(NODES)}x disabled")
+    if len(re.findall(r"(?<![\w-])status\b", code)) != len(statuses):
+        fails.append("status token not in status = \"...\"; form")
 
-    if '#include "mt6899-usb.dtsi"' not in texts["board"]:
-        fails.append("board DTS does not include mt6899-usb.dtsi")
+    if len(re.findall(r'(?m)^#include "mt6899-usb\.dtsi"$',
+                      board)) != 1:
+        fails.append("board DTS does not include mt6899-usb.dtsi "
+                     "(exactly once, outside comments)")
     for label in NODES:
-        if not re.search(rf"&{label}\s*\{{\s*status = \"disabled\";"
-                         r"\s*\};", board):
-            fails.append(f"board: &{label} redundant disabled "
-                         "override missing (or flipped okay)")
+        refs = re.findall(rf"&{label}\b", board)
+        pins = re.findall(
+            rf'&{label}\s*\{{\s*status\s*=\s*"disabled"\s*;\s*\}};',
+            board)
+        if len(refs) != 1 or len(pins) != 1:
+            fails.append(f"board: &{label} refs={len(refs)} "
+                         f"disabled-pins={len(pins)}, want 1/1 "
+                         "(2nd block/delete/flip wins DTS merge)")
 
-    frag = parse_config(texts["fragment"])
-    defc = parse_config(texts["defconfig"])
+    frag, frag_dups = parse_config(texts["fragment"])
+    defc, defc_dups = parse_config(texts["defconfig"])
+    for where, dups in (("fragment", frag_dups),
+                        ("defconfig", defc_dups)):
+        for sym in dups:
+            fails.append(f"{where}: duplicate {sym} (last-wins)")
     if frag.get("CONFIG_USB") != "y":
         fails.append("fragment: CONFIG_USB != y")
     for sym, want in CONFIG.items():
@@ -171,6 +295,30 @@ def main():
         if frag.get(sym) != defc.get(sym):
             fails.append(f"mirror break: {sym} fragment="
                          f"{frag.get(sym)} defconfig={defc.get(sym)}")
+    for where, conf in (("fragment", frag), ("defconfig", defc)):
+        for sym, val in conf.items():
+            if DWC_SYM.fullmatch(sym) and val is not None:
+                fails.append(f"{where}: {sym}={val}, DWC3/DWC2 "
+                             "family must stay off (not DWC3)")
+
+    cdir = pathlib.Path(a.configs_dir)
+    if not cdir.is_dir():
+        fails.append(f"configs-dir missing: {cdir}")
+    else:
+        for p in sorted(cdir.glob("*.config")) + \
+                [cdir / "rodin_defconfig"]:
+            if not p.is_file():
+                continue
+            conf, dups = parse_config(p.read_text())
+            for sym in dups:
+                fails.append(f"{p.name}: duplicate {sym}")
+            for sym, val in conf.items():
+                if DWC_SYM.fullmatch(sym) and val is not None:
+                    fails.append(f"{p.name}: {sym}={val}, "
+                                 "DWC3/DWC2 off em todo config")
+                elif sym in CONFIG and val != CONFIG[sym]:
+                    fails.append(f"{p.name}: {sym}={val}, want "
+                                 f"{CONFIG[sym]} (mirror)")
 
     for f in fails:
         print(f"FAIL: {f}")

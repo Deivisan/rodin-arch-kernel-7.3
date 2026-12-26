@@ -21,7 +21,8 @@ DEFC = ROOT / "arch/arm64/configs/rodin_defconfig"
 CHECKER = ROOT / "scripts/check-rodin-usb-disabled.py"
 
 
-def run(dtsi=None, board=None, frag=None, defc=None):
+def run(dtsi=None, board=None, frag=None, defc=None,
+        configs=None):
     with tempfile.TemporaryDirectory() as td:
         td = pathlib.Path(td)
         args = []
@@ -33,6 +34,12 @@ def run(dtsi=None, board=None, frag=None, defc=None):
                 p = td / src.name
                 p.write_text(text)
                 args += [flag, str(p)]
+        if configs is not None:
+            cdir = td / "configs"
+            cdir.mkdir()
+            for name, text in configs.items():
+                (cdir / name).write_text(text)
+            args += ["--configs-dir", str(cdir)]
         return subprocess.run([sys.executable, str(CHECKER), *args],
                               capture_output=True, text=True, timeout=30)
 
@@ -135,6 +142,109 @@ class UsbDisabled(unittest.TestCase):
         self.assertFails(run(board=self.board.replace(
             '&u3phy {\n\tstatus = "disabled";',
             '&u3phy {\n\tstatus = "okay";')), "&u3phy")
+
+    # --- lane27: bypasses that passed the old checker ---
+    def test_board_second_block_okay_fails(self):
+        self.assertFails(run(board=self.board +
+                             '\n&ssusb { status = "okay"; };\n'),
+                         "&ssusb")
+
+    def test_board_delete_property_fails(self):
+        self.assertFails(run(board=self.board +
+                             "\n&ssusb { /delete-property/ "
+                             "status; };\n"), "&ssusb")
+
+    def test_board_delete_node_fails(self):
+        self.assertFails(run(board=self.board +
+                             "\n/delete-node/ &ssusb;\n"),
+                         "&ssusb")
+
+    def test_status_no_spaces_dup_okay_fails(self):
+        self.assertFails(run(dtsi=self.dtsi.replace(
+            'status = "disabled";',
+            'status = "disabled"; status="okay";', 1)), "ssusb")
+
+    def test_comment_string_cannot_hide_okay(self):
+        self.assertFails(run(dtsi=self.dtsi.replace(
+            'status = "disabled";',
+            'status = "disabled"; x = "/*"; '
+            'status = "okay"; y = "*/";', 1)))
+
+    def test_superspeed_with_decoy_fails(self):
+        mut = self.dtsi.replace('"high-speed"', '"super-speed"')
+        mut = mut.replace('compatible = "mediatek,mtk-xhci";',
+                          'compatible = "mediatek,mtk-xhci"; '
+                          'maximum-speed = "high-speed";')
+        self.assertFails(run(dtsi=mut), "maximum-speed")
+
+    def test_dr_mode_host_with_decoy_fails(self):
+        mut = self.dtsi.replace('dr_mode = "otg";',
+                                'dr_mode = "host";')
+        mut = mut.replace('compatible = "mediatek,mtk-xhci";',
+                          'compatible = "mediatek,mtk-xhci"; '
+                          'dr_mode = "otg";')
+        self.assertFails(run(dtsi=mut), "dr_mode")
+
+    def test_reg_size_drift_fails(self):
+        self.assertFails(run(dtsi=self.dtsi.replace(
+            "0x11201000 0 0x2e00", "0x11201000 0 0x99900")),
+            "reg")
+
+    def test_ippc_reg_drift_fails(self):
+        self.assertFails(run(dtsi=self.dtsi.replace(
+            "0x11203e00 0 0x0100", "0x11209000 0 0x0100")),
+            "reg")
+
+    def test_reg_names_swap_fails(self):
+        self.assertFails(run(dtsi=self.dtsi.replace(
+            'reg-names = "mac", "ippc";',
+            'reg-names = "ippc", "mac";')), "reg-names")
+
+    def test_include_only_in_comment_fails(self):
+        self.assertFails(run(board=self.board.replace(
+            '#include "mt6899-usb.dtsi"',
+            '/* #include "mt6899-usb.dtsi" */')), "include")
+
+    def test_dwc3_host_gadget_config_fails(self):
+        self.assertFails(run(frag=self.frag +
+                             "CONFIG_USB_DWC3_HOST=y\n"
+                             "CONFIG_USB_DWC3_GADGET=y\n"),
+                         "CONFIG_USB_DWC3_HOST")
+
+    def test_duplicate_config_symbol_fails(self):
+        self.assertFails(run(frag=self.frag.replace(
+            "# CONFIG_USB_DWC3 is not set",
+            "CONFIG_USB_DWC3=y\n"
+            "# CONFIG_USB_DWC3 is not set")), "duplicate")
+
+    def test_extra_child_node_fails(self):
+        self.assertFails(run(dtsi=self.dtsi.replace(
+            "usb_host:", 'gadget { status="okay"; }; usb_host:')),
+            "children")
+
+    def test_vbus_supply_provider_fails(self):
+        self.assertFails(run(dtsi=self.dtsi.replace(
+            'dr_mode = "otg";',
+            'dr_mode = "otg"; vbus-supply = <&x>;')),
+            "props")
+
+    def test_phy_cells_drift_fails(self):
+        self.assertFails(run(dtsi=self.dtsi.replace(
+            "#phy-cells = <1>;", "#phy-cells = <0>;", 1)),
+            "#phy-cells")
+
+    def test_dwc3_in_other_config_fails(self):
+        self.assertFails(run(configs={
+            "rodin-73-usb.config": self.frag,
+            "rodin_defconfig": self.defc,
+            "rodin-73-power-failclosed.config":
+                "CONFIG_USB_DWC3=y\n"}), "DWC3")
+
+    def test_mirror_symbol_diverges_other_config_fails(self):
+        self.assertFails(run(configs={
+            "rodin-73-usb.config": self.frag,
+            "rodin_defconfig": self.defc,
+            "extra.config": "CONFIG_USB_MTU3=m\n"}), "mirror")
 
 
 if __name__ == "__main__":
