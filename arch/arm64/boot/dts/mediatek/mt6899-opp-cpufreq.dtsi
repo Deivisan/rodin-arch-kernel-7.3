@@ -37,9 +37,19 @@
  * mt6319_7_vbuck1 for L/M/B/DSU).
  */
 
-/* Vendor: performance-controller@c0dd360, 3 domains of 0x120. */
+/*
+ * Vendor: performance-controller@c0dd360, 3 domains of 0x120.
+ * SoC-specific compatible: the base mediatek,cpufreq-hw binding
+ * allows at most 2 reg entries and its driver data reads
+ * REG_FREQ_LATENCY at 0x110, while MT6899 has 3 domains and the
+ * vendor driver reads latency at 0x114 and writes target
+ * frequencies (not LUT indices) to PERF_STATE.  See
+ * drivers/cpufreq/mediatek-cpufreq-hw.c cpufreq_mtk_mt6899_variant
+ * and Documentation/devicetree/bindings/cpufreq/
+ * mediatek,mt6899-cpufreq-hw.yaml.
+ */
 performance: performance-controller@c0dd360 {
-	compatible = "mediatek,cpufreq-hw";
+	compatible = "mediatek,mt6899-cpufreq-hw";
 	reg = <0 0x0c0dd360 0 0x120>,
 	      <0 0x0c0dd480 0 0x120>,
 	      <0 0x0c0dd5a0 0 0x120>;
@@ -89,5 +99,25 @@ csram_sys: csram-sysram@11bc00 {
 
 curve_adj: curve-adjust@c0dfd80 {
 	reg = <0 0x0c0dfd80 0 0x280>;
+	status = "disabled";
+};
+
+/*
+ * Vendor FDVFS block, separate from the performance controller
+ * (unlike MT8196, where it is the first reg of that node).
+ * reg[0]: per-CPU FDVFS request registers (cpu * 4, freq / 26000)
+ * reg[1]: CCI FDVFS request register
+ * reg[2]: support register, magic 0xABCD0001 when FDVFS is live
+ * (vendor mediatek-cpufreq-hw_fdvfs.{c,h}: FDVFS_REG/FDVFS_CCI_REG/
+ * FDVFS_SUPPORT).  Whether the magic is present on rodin is a
+ * hardware question that has not been measured; until it is, this
+ * stays disabled and the driver uses the PERF_STATE frequency
+ * path.  No upstream binding/driver consumes this node yet.
+ */
+fdvfs: fdvfs@c068200 {
+	compatible = "mediatek,fdvfs";
+	reg = <0 0x0c068200 0 0x20>,
+	      <0 0x0c068220 0 0x4>,
+	      <0 0x0c0de474 0 0x4>;
 	status = "disabled";
 };

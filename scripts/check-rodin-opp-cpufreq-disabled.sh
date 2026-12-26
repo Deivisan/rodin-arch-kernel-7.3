@@ -13,7 +13,8 @@ for node in \
 	/soc/mcusys-ao-cfg@c000000 \
 	/soc/mcusys-pll1u-top@c030000 \
 	/soc/csram-sysram@11bc00 \
-	/soc/curve-adjust@c0dfd80
+	/soc/curve-adjust@c0dfd80 \
+	/soc/fdvfs@c068200
 do
 	st=$(fdtget -t s "$dtb" "$node" status) || {
 		echo "FAIL: $node missing or no status" >&2; exit 1; }
