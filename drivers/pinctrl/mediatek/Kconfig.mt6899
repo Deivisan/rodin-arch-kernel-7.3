@@ -12,7 +12,8 @@ config PINCTRL_MT6899
 	  refuses probe until the vendor pin/function table is
 	  ported and sparse EINT support lands (binding/data are
 	  in, node still disabled).  The DTS node ships disabled.
-	  Say M if unsure; it touches no hardware.
+	  Say Y on rodin: pinmux is boot infra (built-in in
+  rodin_defconfig, never =m); M only for compile testing.
 
 config EINT_MTK_MT6899
 	bool "MediaTek MT6899 EINT driver data"
@@ -27,4 +28,7 @@ config EINT_MTK_MT6899
 	  This does not route interrupts yet: the vendor id space
 	  is sparse (131-234 absent) and upstream mtk_eint_pin
 	  has no enabled flag, so the table must not be handed to
-	  mtk_eint_do_init() until sparse support lands.
+	  mtk_eint_do_init() as a dense 256 array. The sparse
+	  bitmap/rank translation (152 slots, gap = -ENODEV, no
+	  alias to instance/index 0) and the fail-closed unmask
+	  gate are in; wiring to a real irq domain is not.

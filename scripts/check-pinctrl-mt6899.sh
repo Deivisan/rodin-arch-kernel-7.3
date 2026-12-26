@@ -15,8 +15,8 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 [ -f "$h" ] || fail "missing $h"
 
 grep -q '"mediatek,mt6899-pinctrl"' "$c" || fail "compatible missing"
-grep -q 'MT6899_NPINS.*235' "$h" || fail "npins drifted from vendor 235"
-grep -q 'MT6899_NBASES.*16' "$h" || fail "nbases drifted from vendor 16"
+grep -Eq '^#define MT6899_NPINS[[:space:]]+235$' "$h" || fail "npins drifted from vendor 235"
+grep -Eq '^#define MT6899_NBASES[[:space:]]+16$' "$h" || fail "nbases drifted from vendor 16"
 grep -q 'return -ENODEV' "$c" || fail "fail-closed probe refusal gone"
 grep -q 'MT6899_EINT_NPINS.*152' "$h" || fail "eint npins drifted from 152"
 grep -q 'MT6899_EINT_GAP_FIRST.*131' "$h" || fail "eint gap first drifted from 131"
@@ -30,13 +30,15 @@ grep -q 'IORESOURCE_MEM, MT6899_NBASES' "$c" || fail "extra reg window guard gon
 
 # No hardware access until the pin table is ported and reviewed.
 for sym in ioremap ioremap_wc ioremap_uc devm_ioremap \
-	    devm_ioremap_resource writel writel_relaxed writew \
+	    devm_ioremap_resource devm_platform_ioremap_resource \
+	    platform_ioremap_resource of_iomap memremap \
+	    regmap_init_mmio devm_regmap_init_mmio writel writel_relaxed writew \
 	    writew_relaxed writeb writeb_relaxed readl readl_relaxed \
 	    readw readw_relaxed readb readb_relaxed __raw_writel \
 	    __raw_readl regmap_write regmap_update_bits gpiochip_add \
 	    gpiochip_add_data devm_gpiochip_add_data irq_domain_add \
 	    irq_domain_create_linear irq_domain_create_tree \
-	    pinctrl_register devm_pinctrl_register; do
+	    pinctrl_register devm_pinctrl_register gpiochip_add_pin_range; do
 	if grep -q "$sym(" "$c"; then
 		fail "hardware access symbol present: $sym"
 	fi
@@ -47,7 +49,11 @@ for addr in 0x10005000 0x11b30000 0x11b40000 0x11b50000 0x11c30000 \
 	    0x11d40000 0x11d50000 0x11d60000 0x11d70000 0x11e10000 \
 	    0x11e20000 0x11e50000 0x11eb0000 0x11f20000 0x11f50000 \
 	    0x11f60000; do
-	n=$(grep -c "$addr" "$h")
+	# Count occurrences, not lines: a duplicate squeezed onto the
+	# same line, or a longer hex literal containing this address
+	# as a prefix, must not pass.
+	n=$(grep -oE "$addr([^0-9a-fA-F]|$)" "$h" | wc -l)
+	n=$(echo "$n" | tr -d ' ')
 	[ "$n" = "1" ] || fail "base $addr listed $n times, want 1"
 done
 

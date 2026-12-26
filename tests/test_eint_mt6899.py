@@ -92,12 +92,57 @@ class EintMt6899(unittest.TestCase):
         body = re.sub(r"/\*.*?\*/", "", self.dtsi, flags=re.S)
         self.assertNotIn("interrupt-parent", body)
         self.assertNotIn("&eint", body)
-        # Config fragment keeps the data-only object off.
+        # Fonte unica: rodin_defconfig; EINT data-only fica off
+        # (ausencia = off; linha "# not set" de simbolo invisivel,
+        # depends EINT_MTK, nao sobrevive ao olddefconfig).
         cfg = (ROOT / "arch/arm64/configs"
-               / "rodin-73-gpio-eint.config").read_text()
-        self.assertIn("# CONFIG_EINT_MTK_MT6899 is not set", cfg)
+               / "rodin_defconfig").read_text()
         self.assertNotIn("CONFIG_EINT_MTK_MT6899=y", cfg)
         self.assertNotIn("CONFIG_EINT_MTK_MT6899=m", cfg)
+
+    def test_sparse_bitmap_rank_no_alias(self):
+        # Bitmap literal in header must encode exactly present ids.
+        m = re.search(r"mt6899_eint_id_bitmap\[.*?\{(.*?)\};",
+                      self.header, re.S)
+        self.assertIsNotNone(m)
+        words = [int(x, 16) for x in
+                 re.findall(r"0x([0-9a-fA-F]+)ULL", m.group(1))]
+        self.assertEqual(len(words), 4)
+        present = {i for i in range(256)
+                   if words[i // 64] >> (i % 64) & 1}
+        pins = c_pins(self.header)
+        self.assertEqual(present, {p[0] for p in pins})
+        self.assertEqual(len(present), 152)
+        # Rank/slot bijection; gap ids get no slot (no alias to 0).
+        slot = {pid: n for n, pid in enumerate(sorted(present))}
+        self.assertEqual([slot[p[0]] for p in pins], list(range(152)))
+        self.assertTrue(all(i not in slot for i in range(131, 235)))
+        self.assertEqual((slot[0], slot[130], slot[235], slot[255]),
+                         (0, 130, 131, 151))
+        # Touch GPIO9: slot 9, coordinate unchanged, still gated.
+        self.assertEqual(slot[9], 9)
+        for token in ("mtk_eint_mt6899_id_to_slot",
+                      "mtk_eint_mt6899_slot_to_id",
+                      "mtk_eint_mt6899_may_unmask",
+                      "MT6899_EINT_TOUCH_ID"):
+            self.assertIn(token, self.header + self.source)
+        code = re.sub(r"/\*.*?\*/", "", self.source, flags=re.S)
+        self.assertIn("return -EPERM;", code)
+        self.assertIn("return -ENODEV;", code)
+        # Sorted table is what makes slot == table index true.
+        ids = [p[0] for p in pins]
+        self.assertEqual(ids, sorted(ids))
+
+    def test_sparse_negatives(self):
+        pins = c_pins(self.header)
+        # Any gap id, swapped order or bitmap/table drift breaks it.
+        for mutate in (
+            lambda p: p[:131] + [(200, 4, 0, 0)] + p[131:],
+            lambda p: [p[1], p[0]] + p[2:],
+            lambda p: p[:-1] + [(255, 4, 20, 1)],
+        ):
+            with self.assertRaises(AssertionError):
+                check(mutate(list(pins)))
 
     def test_negatives(self):
         pins = c_pins(self.header)

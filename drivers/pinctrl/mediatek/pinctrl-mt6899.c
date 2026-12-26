@@ -4,7 +4,7 @@
  *
  * NAO-FLASHABLE.  The DTS node ships status = "disabled", so this
  * probe normally never runs.  If somebody flips the node to "okay"
- * before the vendor pin/function table is ported, probe validates the
+ * before the paris pin descriptor table is ported, probe validates the
  * DT description against the measured vendor values and then refuses
  * with -ENODEV.  It performs no ioremap and no hardware writes: a
  * half-described pinctrl that muxes pins with invented data is worse
@@ -20,8 +20,11 @@
  *    header, with no interrupt controller registered.
  *
  * What is deliberately missing (blockers G2/G3, in order):
- *  1. vendor pin table: pin names, functions per pin, and which
- *     IOCFG window each pin belongs to (pinctrl-paris mtk_pin_desc);
+ *  1. paris pin descriptor table: pin names, function groups, and
+ *     which IOCFG window each pin belongs to (mtk_pin_desc).  The
+ *     vendor pin/function header itself is already in tree
+ *     (include/dt-bindings/pinctrl/mt6899-pinfunc.h, 1035 defines,
+ *     pins 0..234); it does not carry the IOCFG-per-pin mapping;
  *  2. register field calculations (mode/dir/di/do/ies/pu/pd/drv)
  *     measured from vendor headers, not copied from mt6878/mt6893;
  *  3. EINT driver binding (apirq@11ce0000) before any consumer may
@@ -172,11 +175,35 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 		return ret;
 
 	/*
-	 * DT matches the vendor description, but the pin/function
-	 * table and the EINT binding are not ported yet.  Fail closed:
-	 * no ioremap, no pinmux, no gpiochip, no irqchip.  Consumers
-	 * deferring on this node is the correct behaviour until the
-	 * table lands; silently registering 235 invented pins is not.
+	 * The node advertises itself as gpio + interrupt controller
+	 * with 2-cell specifiers (vendor/upstream paris shape).  If
+	 * the DTS drifts from that, the description this probe claims
+	 * to have validated is no longer the vendor one: refuse.
+	 */
+	{
+		struct device_node *np = pdev->dev.of_node;
+		u32 cells;
+
+		if (!of_property_present(np, "gpio-controller") ||
+		    !of_property_present(np, "interrupt-controller") ||
+		    of_property_read_u32(np, "#gpio-cells", &cells) ||
+		    cells != 2 ||
+		    of_property_read_u32(np, "#interrupt-cells", &cells) ||
+		    cells != 2) {
+			dev_err(&pdev->dev,
+				"gpio/interrupt-controller props drifted from vendor 2-cell shape\n");
+			return -EINVAL;
+		}
+	}
+
+	/*
+	 * DT matches the vendor description, but the paris pin
+	 * descriptor table and the EINT binding are not ported yet.
+	 * Fail closed: no ioremap, no pinmux, no gpiochip, no
+	 * irqchip.  -ENODEV is terminal for this device (no deferred
+	 * retry); consumers referencing the enabled node defer on the
+	 * missing pinctrl registration, which is the correct behaviour
+	 * until the table lands.  Registering 235 invented pins is not.
 	 */
 	dev_err(&pdev->dev,
 		"DT validated (%u windows, %u pins) but pin table/EINT not ported; refusing probe\n",
@@ -210,7 +237,12 @@ static int __init mt6899_pinctrl_init(void)
 }
 arch_initcall(mt6899_pinctrl_init);
 
-/* Kconfig is tristate and the rodin fragment sets =m: allow unload. */
+/*
+ * Kconfig is tristate for COMPILE_TEST, but rodin requires =y
+ * (rodin_defconfig / rodin-73-pinctrl.config): arch_initcall
+ * ordering only holds built-in.  module_exit keeps the =m
+ * compile-test build unloadable; it is not the rodin config.
+ */
 static void __exit mt6899_pinctrl_exit(void)
 {
 	platform_driver_unregister(&mt6899_pinctrl_driver);

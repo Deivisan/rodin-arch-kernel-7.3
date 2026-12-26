@@ -15,6 +15,7 @@
  */
 
 #include <linux/array_size.h>
+#include <linux/bitops.h>
 #include <linux/errno.h>
 #include <linux/export.h>
 #include <linux/types.h>
@@ -37,6 +38,60 @@ const struct mt6899_eint_pin *mtk_eint_mt6899_lookup(u16 id)
 	return NULL;
 }
 EXPORT_SYMBOL_GPL(mtk_eint_mt6899_lookup);
+
+bool mtk_eint_mt6899_id_present(u16 id)
+{
+	if (id >= MT6899_EINT_TOTAL_PINS)
+		return false;
+	return !!(mt6899_eint_id_bitmap[id / 64] & (1ULL << (id % 64)));
+}
+EXPORT_SYMBOL_GPL(mtk_eint_mt6899_id_present);
+
+int mtk_eint_mt6899_id_to_slot(u16 id)
+{
+	unsigned int word, slot = 0;
+
+	if (!mtk_eint_mt6899_id_present(id))
+		return -ENODEV;
+	for (word = 0; word < id / 64; word++)
+		slot += hweight64(mt6899_eint_id_bitmap[word]);
+	slot += hweight64(mt6899_eint_id_bitmap[id / 64] &
+			  ((1ULL << (id % 64)) - 1));
+	return slot;
+}
+EXPORT_SYMBOL_GPL(mtk_eint_mt6899_id_to_slot);
+
+int mtk_eint_mt6899_slot_to_id(u16 slot)
+{
+	if (slot >= MT6899_EINT_ENABLED_PINS)
+		return -ENODEV;
+	/* Table is id-sorted (validator-enforced): slot == index. */
+	return mt6899_eint_pins[slot].id;
+}
+EXPORT_SYMBOL_GPL(mtk_eint_mt6899_slot_to_id);
+
+const struct mt6899_eint_pin *mtk_eint_mt6899_lookup_by_slot(u16 slot)
+{
+	if (slot >= MT6899_EINT_ENABLED_PINS)
+		return NULL;
+	return &mt6899_eint_pins[slot];
+}
+EXPORT_SYMBOL_GPL(mtk_eint_mt6899_lookup_by_slot);
+
+int mtk_eint_mt6899_may_unmask(u16 id)
+{
+	if (!mtk_eint_mt6899_id_present(id))
+		return -ENODEV;
+	/*
+	 * NAO-FLASHABLE gate, touch GPIO9 (id 9, ~135/s storm on
+	 * 6.6) included: no present pin may be unmasked until a
+	 * real EINT driver, the storm root-cause and explicit
+	 * OK land together. Removing this gate is that change,
+	 * never a side effect of sparse-table plumbing.
+	 */
+	return -EPERM;
+}
+EXPORT_SYMBOL_GPL(mtk_eint_mt6899_may_unmask);
 
 int mtk_eint_mt6899_validate(void)
 {
@@ -90,6 +145,37 @@ int mtk_eint_mt6899_validate(void)
 		if (mt6899_eint_instances[i].max_index + 1 !=
 		    mt6899_eint_instances[i].pins)
 			return -EINVAL;
+	}
+
+	/* Sparse contract: id-sorted table, bitmap and slots agree. */
+	for (i = 1; i < ARRAY_SIZE(mt6899_eint_pins); i++)
+		if (mt6899_eint_pins[i].id <= mt6899_eint_pins[i - 1].id)
+			return -EINVAL;
+	{
+		unsigned int bits = 0, id;
+
+		for (i = 0; i < MT6899_EINT_BITMAP_WORDS; i++)
+			bits += hweight64(mt6899_eint_id_bitmap[i]);
+		if (bits != MT6899_EINT_ENABLED_PINS)
+			return -EINVAL;
+		for (id = 0; id < MT6899_EINT_TOTAL_PINS; id++) {
+			bool present = mtk_eint_mt6899_id_present(id);
+			int slot = mtk_eint_mt6899_id_to_slot(id);
+
+			if (present != !!mtk_eint_mt6899_lookup(id))
+				return -EINVAL;
+			if (!present && slot != -ENODEV)
+				return -EINVAL;
+			if (present &&
+			    (slot < 0 ||
+			     mtk_eint_mt6899_slot_to_id(slot) != (int)id ||
+			     mtk_eint_mt6899_lookup_by_slot(slot)->id != id))
+				return -EINVAL;
+			/* Nothing unmasks in this stage, touch included. */
+			if (mtk_eint_mt6899_may_unmask(id) !=
+			    (present ? -EPERM : -ENODEV))
+				return -EINVAL;
+		}
 	}
 
 	/* Debounce steps strictly increase and end at the 0 mark. */

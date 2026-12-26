@@ -4,16 +4,28 @@
 $id: http://devicetree.org/schemas/clock/mediatek,mt6899-clock.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: MediaTek MT6899 topckgen, apmixedsys and vlp_cksys clocks
+title: MediaTek MT6899 clock controllers
 
 maintainers:
   - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Clock controllers described (all status = "disabled",
+  NAO-FLASHABLE) in mt6899-clocks.dtsi. Drivers exist only
+  for topckgen (clk-mt6899.c) and apmixedsys
+  (clk-mt6899-apmixedsys.c); infra_infracfg_ao_reg and
+  pericfg_ao are vendor nodes with no 7.3 driver yet and
+  must stay disabled. mediatek,mt6899-vlp_cksys was already
+  in this enum with no DTS node or driver in the tree; it
+  is kept, unverified, rather than silently dropped.
 
 properties:
   compatible:
     enum:
       - mediatek,mt6899-topckgen
+      - mediatek,mt6899-infra_infracfg_ao_reg
       - mediatek,mt6899-apmixedsys
+      - mediatek,mt6899-pericfg_ao
       - mediatek,mt6899-vlp_cksys
 
   reg:
@@ -23,25 +35,51 @@ properties:
     const: 1
 
   clock-output-names:
+    minItems: 11
+    maxItems: 11
+    items:
+      - const: apll2
+      - const: apll1
+      - const: emipll2
+      - const: msdcpll
+      - const: emipll
+      - const: adsppll
+      - const: mainpll
+      - const: univpll
+      - const: mmpll
+      - const: imgpll
+      - const: tvdpll
     description:
       apmixedsys PLL output names in CLK_APMIXED_* id order
-      (apll2, apll1, emipll2, msdcpll, emipll, adsppll,
-      mainpll, univpll, mmpll, imgpll, tvdpll).
+      (mt6899-clk.h ids 0..10). Only valid for
+      mediatek,mt6899-apmixedsys; enforced below.
 
   mediatek,hardware-voter:
     $ref: /schemas/types.yaml#/definitions/phandle
     description: |
       Phandle to the hw_ccf hardware-voter syscon, only valid
-      for mediatek,mt6899-apmixedsys. The mainpll, univpll,
-      mmpll, imgpll and tvdpll PLLs vote through CG_9 of
-      that region. Without this phandle those five PLLs stay
-      unregistered; they are never enabled through the plain
-      apmixedsys set/clr path.
+      for mediatek,mt6899-apmixedsys (enforced below). The
+      mainpll, univpll, mmpll, imgpll and tvdpll PLLs vote
+      through CG_9 of that region. Without this phandle those
+      five PLLs stay unregistered; they are never enabled
+      through the plain apmixedsys set/clr path.
 
 required:
   - compatible
   - reg
   - "#clock-cells"
+
+allOf:
+  - if:
+      properties:
+        compatible:
+          not:
+            contains:
+              const: mediatek,mt6899-apmixedsys
+    then:
+      properties:
+        clock-output-names: false
+        mediatek,hardware-voter: false
 
 additionalProperties: false
 

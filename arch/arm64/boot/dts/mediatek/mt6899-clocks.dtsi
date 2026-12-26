@@ -34,17 +34,20 @@
 			#clock-cells = <1>;
 			/*
 			 * Output order is CLK_APMIXED_* id order
-			 * (mt6899-clk.h). No mediatek,hardware-voter
-			 * phandle on purpose: hw_ccf (syscon@10320000,
-			 * mt6899-hw-ccf-voter.dtsi) is described but
-			 * disabled, and pointing at a disabled syscon
-			 * turns the driver's graceful "HW-voter PLLs
-			 * unregistered" path into a hard probe failure
-			 * if this node is ever flipped first. So
-			 * mainpll/univpll/mmpll/imgpll/tvdpll stay
-			 * unregistered holes; add the phandle only
-			 * together with hw_ccf enabled and measured.
+			 * (mt6899-clk.h). mediatek,hardware-voter
+			 * points at hw_ccf (syscon@10320000,
+			 * mt6899-hw-ccf-voter.dtsi, included via
+			 * mt6899.dtsi before this file), the CG_9
+			 * voter for mainpll/univpll/mmpll/imgpll/
+			 * tvdpll. Both nodes stay disabled
+			 * (NAO-FLASHABLE, rates unmeasured): nothing
+			 * probes. If this node were flipped alone,
+			 * the disabled syscon makes the probe fail
+			 * hard before any PLL registers -- fail-
+			 * closed, never a blind vote. Flip only
+			 * together with hw_ccf, measured.
 			 */
+			mediatek,hardware-voter = <&hw_ccf>;
 			clock-output-names = "apll2", "apll1",
 					     "emipll2", "msdcpll",
 					     "emipll", "adsppll",

@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/pinctrl/mediatek,mt6899-pinctrl.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 pin controller and GPIO
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  MT6899 pio block: GPIO window plus 15 IOCFG windows,
+  235 GPIOs (pins 0..234). The 7.3 driver
+  (pinctrl-mt6899.c) validates exactly the 16 windows, in
+  the reg-names order below, and gpio-ranges <&pio 0 0 235>,
+  then refuses probe with -ENODEV (pin/function table and
+  EINT wiring not ported). The DTS node ships
+  status = "disabled" (NAO-FLASHABLE); this binding does
+  not authorise flipping it.
+
+  The vendor mediatek,eint phandle is deliberately not in
+  this binding: the DTS omits it and the driver does not
+  parse it. Add it only together with the EINT consumer
+  support in the driver. EINT ids are sparse (0..130 and
+  235..255, gap 131..234) and extend past the 235-GPIO
+  range; see mediatek,mt6983-eint.yaml.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-pinctrl
+
+  reg:
+    minItems: 16
+    maxItems: 16
+    description:
+      GPIO window followed by the 15 IOCFG windows, in
+      reg-names order. Each window is 4 KiB on MT6899.
+
+  reg-names:
+    minItems: 16
+    maxItems: 16
+    items:
+      - const: gpio
+      - const: iocfg_rt1
+      - const: iocfg_rt2
+      - const: iocfg_rt3
+      - const: iocfg_rb
+      - const: iocfg_bl
+      - const: iocfg_bm1
+      - const: iocfg_br
+      - const: iocfg_bm2
+      - const: iocfg_lm1
+      - const: iocfg_lm2
+      - const: iocfg_lm3
+      - const: iocfg_lb
+      - const: iocfg_tl
+      - const: iocfg_tm1
+      - const: iocfg_tm2
+
+  gpio-controller: true
+
+  "#gpio-cells":
+    const: 2
+
+  gpio-ranges:
+    maxItems: 1
+    description:
+      Single range mapping this controller, pin base 0,
+      gpio base 0, 235 pins on MT6899.
+
+  interrupt-controller: true
+
+  "#interrupt-cells":
+    const: 2
+
+patternProperties:
+  "-pins$":
+    type: object
+    description: |
+      Pinmux group (mt6899-pinmux.dtsi). Groups are inert
+      while the controller is disabled; no consumer may
+      reference one via pinctrl-0 before the driver ports
+      the pin table.
+    properties:
+      pinmux:
+        $ref: /schemas/types.yaml#/definitions/uint32-array
+    required:
+      - pinmux
+    additionalProperties: false
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - gpio-controller
+  - "#gpio-cells"
+  - gpio-ranges
+  - interrupt-controller
+  - "#interrupt-cells"
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/pinctrl/mt6899-pinfunc.h>
+
+    pio: pinctrl@10005000 {
+        compatible = "mediatek,mt6899-pinctrl";
+        reg = <0x10005000 0x1000>, <0x11b30000 0x1000>,
+              <0x11b40000 0x1000>, <0x11b50000 0x1000>,
+              <0x11c30000 0x1000>, <0x11d40000 0x1000>,
+              <0x11d50000 0x1000>, <0x11d60000 0x1000>,
+              <0x11d70000 0x1000>, <0x11e10000 0x1000>,
+              <0x11e20000 0x1000>, <0x11e50000 0x1000>,
+              <0x11eb0000 0x1000>, <0x11f20000 0x1000>,
+              <0x11f50000 0x1000>, <0x11f60000 0x1000>;
+        reg-names = "gpio", "iocfg_rt1", "iocfg_rt2",
+                    "iocfg_rt3", "iocfg_rb", "iocfg_bl",
+                    "iocfg_bm1", "iocfg_br", "iocfg_bm2",
+                    "iocfg_lm1", "iocfg_lm2", "iocfg_lm3",
+                    "iocfg_lb", "iocfg_tl", "iocfg_tm1",
+                    "iocfg_tm2";
+        gpio-controller;
+        #gpio-cells = <2>;
+        gpio-ranges = <&pio 0 0 235>;
+        interrupt-controller;
+        #interrupt-cells = <2>;
+        status = "disabled";
+
+        uart0-pins {
+            pinmux = <PINMUX_GPIO207__FUNC_UTXD0>,
+                     <PINMUX_GPIO208__FUNC_URXD0>;
+        };
+    };

@@ -31,9 +31,22 @@
  *  - per-instance indices are contiguous 0..count-1
  *    (12/46/40/33/21), debounce is supported only on ids
  *    0-34; both are checked by mtk_eint_mt6899_validate().
- *  - the DTS fragment still spells the vendor singular
- *    "reg-name"; the binding requires "reg-names". Rename in
- *    the fragment before any flip to "okay".
+ *  - the DTS fragment already spells the standard
+ *    "reg-names" (vendor singular renamed, values/order
+ *    unchanged); that rename alone enables nothing.
+ *  - sparse translation (lane 04): the 152-entry table is
+ *    sorted by id, so a pin's slot is its table index and
+ *    also the popcount rank of its id in
+ *    mt6899_eint_id_bitmap. Gap ids 131-234 have no bit, no
+ *    slot and no (instance,index): id_to_slot() returns
+ *    -ENODEV for them instead of aliasing slot/instance/
+ *    index 0. A future irq domain is sized 152 (slots), or
+ *    upstream gains an enabled flag and stays 256-wide with
+ *    gap entries disabled -- never a dense 256 walk over
+ *    zero-filled gap entries. See STAGING lane 04.
+ *  - nothing here may unmask: may_unmask() is -EPERM for
+ *    every present id (touch GPIO9 storm included) until a
+ *    real driver, storm root-cause and explicit OK land.
  *  - touch GPIO9 is id 9, instance 3, index 6, debounce 1:
  *    the ~135/s IRQ storm measured on 6.6 hardware must be
  *    root-caused before this pin is ever unmasked on 7.3.
@@ -49,6 +62,8 @@
 #define MT6899_EINT_DEBOUNCE_PINS	35
 #define MT6899_EINT_MAX_INDEX		45
 #define MT6899_EINT_SYSIRQ_SPI		910
+#define MT6899_EINT_TOUCH_ID		9
+#define MT6899_EINT_BITMAP_WORDS	4
 
 /* Register offsets within each instance window (vendor). */
 #define MT6899_EINT_REG_STAT		0x000
@@ -184,7 +199,25 @@ static const unsigned int mt6899_eint_debounce_time[] = {
 	640000, 0
 };
 
+/*
+ * Presence bitmap over the 256-wide id space: ids 0-130 and
+ * 235-255 set (152 bits), gap 131-234 clear. Cross-checked
+ * against the pin table by mtk_eint_mt6899_validate().
+ */
+static const u64 mt6899_eint_id_bitmap[MT6899_EINT_BITMAP_WORDS] = {
+	0xffffffffffffffffULL, 0xffffffffffffffffULL,
+	0x0000000000000007ULL, 0xfffff80000000000ULL,
+};
+
 int mtk_eint_mt6899_validate(void);
 const struct mt6899_eint_pin *mtk_eint_mt6899_lookup(u16 id);
+bool mtk_eint_mt6899_id_present(u16 id);
+/* Slot = rank of id among present ids, 0..151; -ENODEV if absent. */
+int mtk_eint_mt6899_id_to_slot(u16 id);
+/* Inverse of id_to_slot(); -ENODEV if slot >= 152. */
+int mtk_eint_mt6899_slot_to_id(u16 slot);
+const struct mt6899_eint_pin *mtk_eint_mt6899_lookup_by_slot(u16 slot);
+/* Fail-closed gate: -ENODEV absent, -EPERM present (NAO-FLASHABLE). */
+int mtk_eint_mt6899_may_unmask(u16 id);
 
 #endif /* __MTK_EINT_MT6899_H */

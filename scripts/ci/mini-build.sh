@@ -62,6 +62,8 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/clk/mediatek/clk-mt6899-apmixedsys.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899.h \
+	drivers/pinctrl/mediatek/mtk-eint-mt6899.c \
+	drivers/pinctrl/mediatek/mtk-eint-mt6899.h \
 	include/dt-bindings/clock/mt6899-clk.h; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
@@ -89,12 +91,17 @@ def inject_kconfig(frag_rel, target_rel, symbol):
 def inject_makefile(frag_rel, target_rel):
     lines = [ln for ln in (root / frag_rel).read_text().splitlines()
              if ln.startswith("obj-")]
-    if len(lines) != 1:
-        sys.exit(f"FAIL Makefile: {frag_rel} sem exatamente 1 linha obj-")
+    # pinctrl fragment has 2 obj- lines (pinctrl + eint data);
+    # zero lines is the fail-closed case, not "not exactly one".
+    if not lines:
+        sys.exit(f"FAIL Makefile: {frag_rel} sem linha obj-")
+    if len(set(lines)) != len(lines):
+        sys.exit(f"FAIL Makefile: {frag_rel} com linha obj- duplicada")
     target = tree / target_rel
     text = target.read_text()
-    if lines[0] not in text.splitlines():
-        target.write_text(text.rstrip() + "\n" + lines[0] + "\n")
+    missing = [ln for ln in lines if ln not in text.splitlines()]
+    if missing:
+        target.write_text(text.rstrip() + "\n" + "\n".join(missing) + "\n")
 inject_kconfig("drivers/clk/mediatek/Kconfig.mt6899",
                "drivers/clk/mediatek/Kconfig", "COMMON_CLK_MT6899")
 inject_kconfig("drivers/pinctrl/mediatek/Kconfig.mt6899",

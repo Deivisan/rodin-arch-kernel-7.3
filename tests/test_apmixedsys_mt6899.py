@@ -13,6 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DRV = (ROOT / "drivers/clk/mediatek/clk-mt6899-apmixedsys.c").read_text()
 HDR = (ROOT / "include/dt-bindings/clock/mt6899-clk.h").read_text()
 DTS = (ROOT / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi").read_text()
+VOTER = (ROOT / "arch/arm64/boot/dts/mediatek/mt6899-hw-ccf-voter.dtsi").read_text()
 CFG = (ROOT / "arch/arm64/configs/rodin-73-apmixedsys.config").read_text()
 
 # CLK_APMIXED_* id order is binding ABI (stage16 0011 + 0056).
@@ -76,8 +77,15 @@ class TestApmixedsysMt6899(unittest.TestCase):
             r"clock-output-names = ([^;]+);", DTS, re.S)[1]
         got = re.findall(r'"(\w+)"', names)
         self.assertEqual(got, [n.lower() for n in EXPECTED])
-        # no voter phandle described yet: HWV stays holes
-        self.assertNotIn("mediatek,hardware-voter =", DTS)
+        # exactly one voter phandle, on apmixedsys only, to the
+        # disabled hw_ccf syscon: described, never probed/voted
+        self.assertEqual(DTS.count("mediatek,hardware-voter ="), 1)
+        node = DTS.split("apmixedsys_clk:")[1].split("};")[0]
+        self.assertIn("mediatek,hardware-voter = <&hw_ccf>;", node)
+        self.assertIn('status = "disabled"', node)
+        hw_ccf = VOTER.split("hw_ccf:")[1].split("};")[0]
+        self.assertIn('status = "disabled"', hw_ccf)
+        self.assertNotIn('status = "okay"', VOTER)
 
     def test_config_module_only(self):
         self.assertIn("CONFIG_COMMON_CLK_MT6899=y", CFG)

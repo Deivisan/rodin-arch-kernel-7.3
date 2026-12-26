@@ -11,6 +11,18 @@
  * Only muxes whose parent tables were read from that source are
  * described; the remaining CLK_TOP_* ids stay unregistered
  * (fail-closed) instead of being guessed.
+ *
+ * None of the 17 unique parents named below (tck_26m_mx9_ck,
+ * osc_d4/d8/d20, mainpll_d*/univpll_d* fixed-factor dividers and
+ * univpll_192m_ck) is registered anywhere in this tree yet: the
+ * fixed/divider lane has not landed and mainpll/univpll stay
+ * unregistered HW-voter holes in clk-mt6899-apmixedsys.c while
+ * the apmixedsys node carries no mediatek,hardware-voter
+ * phandle. Registering these muxes now would silently create
+ * orphan clocks reporting rate 0 that consumers could enable.
+ * Probe therefore defers (fail-closed) until that lane lands;
+ * do not invent divider factors or rates from the parent names
+ * to lift the guard -- port them vendor-verbatim and measure.
  */
 #include <linux/clk-provider.h>
 #include <linux/module.h>
@@ -89,12 +101,41 @@ static const struct mtk_mux top_muxes[] = {
 			24, 3, CLK_CFG_UPDATE, TOP_MUX_SPI0_BCLK_SHIFT),
 };
 
+/*
+ * Flip to true only in the lane that registers every parent
+ * named above (fixed/divider clocks plus HW-voter
+ * mainpll/univpll), with measured rates. Until then probe
+ * defers instead of publishing orphan muxes.
+ */
+static bool mt6899_top_parents_registered(void)
+{
+	return false;
+}
+
 static int clk_mt6899_top_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct clk_hw_onecell_data *clk_data;
 	void __iomem *base;
 	int r;
+
+	/*
+	 * Fail-closed: every parent of every mux below is still
+	 * unregistered (see file header), so probing would only
+	 * publish orphan muxes with rate 0. There is no exported
+	 * clk lookup by name to test parents at runtime, and the
+	 * DTS status="disabled" alone does not stop a future
+	 * status flip from doing exactly that. Defer until the
+	 * fixed/divider lane registers the parents and the
+	 * HW-voter mainpll/univpll are enabled and measured;
+	 * removing this guard is part of that lane, together
+	 * with enabling the DTS node.
+	 */
+	if (!mt6899_top_parents_registered())
+		return dev_err_probe(dev, -EPROBE_DEFER,
+				     "topckgen parents unregistered: "
+				     "fixed/divider clocks and HW-voter "
+				     "mainpll/univpll pending\n");
 
 	base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(base))
@@ -104,10 +145,17 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 	if (!clk_data)
 		return -ENOMEM;
 
+	/*
+	 * mtk_clk_register_muxes() unwinds its own partial
+	 * registrations on failure (same contract
+	 * clk-mt6899-apmixedsys.c relies on for
+	 * mtk_clk_register_plls()); unregistering again here
+	 * would double-unregister. Only free the clk data.
+	 */
 	r = mtk_clk_register_muxes(dev, top_muxes, ARRAY_SIZE(top_muxes),
 				   base, &mtk_clk_mux_ops, clk_data);
 	if (r)
-		goto unregister_muxes;
+		goto free_clk_data;
 
 	r = of_clk_add_hw_provider(dev->of_node, of_clk_hw_onecell_get,
 				   clk_data);
@@ -120,6 +168,7 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 
 unregister_muxes:
 	mtk_clk_unregister_muxes(top_muxes, ARRAY_SIZE(top_muxes), clk_data);
+free_clk_data:
 	mtk_free_clk_data(clk_data);
 
 	return r;

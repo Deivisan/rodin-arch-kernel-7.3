@@ -10,7 +10,7 @@
 # Explicito (default do Kconfig, savedefconfig omite; CI/teste exigem):
 CONFIG_MEDIATEK_WATCHDOG=y
 # clk/pinctrl MT6899 built-in (=y, nunca =m): provider de clock e
-# pinmux sao infra de boot (arch_initcall no pinctrl, sem module_exit);
+# pinmux sao infra de boot (arch_initcall no pinctrl; module_exit so p/ =m compile-test);
 # =m so carregaria tarde demais p/ consumidores iniciais e viraria .ko
 # fora do Image. Simbolos locais: Kconfig/Makefile sao injetados pelo
 # overlay do scripts/ci/mini-build.sh na arvore pinada 7.3.11 antes do

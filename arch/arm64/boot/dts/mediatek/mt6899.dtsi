@@ -343,13 +343,19 @@
 		/*
 		 * Vendor pinctrl (mt6899.dts:7997, kernel_device_modules-6.6):
 		 * mediatek,mt6899-pinctrl, gpio base 0x10005000 plus 15 iocfg
-		 * windows, 235 GPIOs.  Disabled: no mt6899 pinctrl driver in
-		 * 7.3 yet, and no pinmux group is described, so nothing may
-		 * claim or reconfigure a pin through this node.  Vendor
+		 * windows, 235 GPIOs.  Disabled: the 7.3 driver
+		 * (pinctrl-mt6899.c) is a fail-closed skeleton that
+		 * validates this node and refuses probe with -ENODEV
+		 * until the paris pin descriptor table (incl. IOCFG
+		 * window per pin) and sparse EINT support land, and
+		 * the pinmux groups in mt6899-pinmux.dtsi are inert
+		 * (no pinctrl-0 consumer), so nothing may claim or
+		 * reconfigure a pin through this node.  Vendor
 		 * mediatek,eint = <&eint> (apirq@11ce0000,
-		 * mediatek,mt6983-eint) is omitted until the EINT block is
-		 * ported; referencing an undescribed node would not compile
-		 * and inventing it here would fake interrupt routing.
+		 * mediatek,mt6983-eint, described disabled in
+		 * mt6899-gpio-eint.dtsi) is omitted here until the
+		 * driver parses it; adding it now would fake
+		 * interrupt routing.
 		 */
 		pio: pinctrl@10005000 {
 			compatible = "mediatek,mt6899-pinctrl";

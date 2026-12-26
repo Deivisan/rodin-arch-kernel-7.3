@@ -11,7 +11,8 @@ before any DTS group is allowed to reference it:
 
   * exactly 1035 PINMUX defines, every one strictly well-formed;
   * pins 0..234 contiguous (235 pins, matching the pio node's
-    mediatek,npins = <235> in mt6899.dtsi), no gaps, none outside;
+    gpio-ranges = <&pio 0 0 235> in mt6899.dtsi; there is no
+    mediatek,npins property in that node), no gaps, none outside;
   * the pin in the symbol name always equals MTK_PIN_NO(pin);
   * mux selector in 0..7, unique (pin, mux) and unique symbol name;
   * every pin has mux 0 = FUNC_GPIO<pin> (plain GPIO fallback exists).

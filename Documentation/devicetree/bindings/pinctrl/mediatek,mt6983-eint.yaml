@@ -11,18 +11,20 @@ maintainers:
 
 description: |
   External interrupt demultiplexer behind the MediaTek pinctrl
-  block. The pinctrl node references this node with the
-  mediatek,eint phandle; consumers reference the pinctrl/gpio
-  node, not this one, so this node is not itself an
-  interrupt-controller.
+  block. Consumers reference the pinctrl/gpio node, not this
+  one, so this node is not itself an interrupt-controller.
 
   MT6899 (rodin) ships this block with the vendor compatible
   mediatek,mt6983-eint: five instance windows, a single sysirq
   to the GIC and a sparse pin matrix. Ids 131-234 do not exist
   on MT6899 and must not be described. The vendor DTS spells
-  the window names "reg-name" (singular); this binding
-  requires the standard "reg-names" spelling, so the vendor
-  fragment has to be renamed before the node may be enabled.
+  the window names "reg-name" (singular); mt6899-gpio-eint.dtsi
+  already uses the standard "reg-names" required here, with
+  values and order unchanged, and the node stays
+  status = "disabled" (NAO-FLASHABLE). The 7.3 side is data
+  validation only (mtk-eint-mt6899.c): no platform driver, no
+  sysirq request, no interrupt routing, and the pinctrl node
+  does not reference this node yet.
 
 properties:
   compatible:
@@ -42,7 +44,9 @@ properties:
       enum: [eint-e, eint-s, eint-w, eint-n, eint-c]
     description:
       Instance names, matching the reg order. On MT6899 all
-      five are present in this order.
+      five are present in this order; the count must equal
+      the reg count and mediatek,instance-num (checked by
+      the lane test, not expressible in this schema).
 
   interrupts:
     maxItems: 1
@@ -69,12 +73,13 @@ properties:
     $ref: /schemas/types.yaml#/definitions/uint32-array
     description: |
       Pin matrix as <id instance index debounce> tuples, the
-      vendor form parsed by mtk-eint.c. id must be below
-      mediatek,total-pin-number, instance below
-      mediatek,instance-num, (instance, index) pairs and ids
-      must each be unique, and debounce is 0 or 1 (1 only on
-      ids 0-34 on MT6899). Ids absent from the matrix have no
-      EINT and must not be referenced by consumers.
+      vendor form. The cell count must be a multiple of 4.
+      id must be below mediatek,total-pin-number, instance
+      below mediatek,instance-num, (instance, index) pairs
+      and ids must each be unique, and debounce is 0 or 1
+      (1 only on ids 0-34 on MT6899). Ids absent from the
+      matrix have no EINT and must not be referenced by
+      consumers.
 
 required:
   - compatible
