@@ -9,6 +9,11 @@
 # HW=0, sem flash/reboot/UFS. Detalhe: docs/real/73-defconfig-full.md
 # Explicito (default do Kconfig, savedefconfig omite; CI/teste exigem):
 CONFIG_MEDIATEK_WATCHDOG=y
+# clk/pinctrl MT6899 built-in (linkam no Image, nao .ko; nos DTS
+# disabled, registro apenas). COMMON_CLK_MEDIATEK e promptless:
+# entra via select do COMMON_CLK_MT6899, nunca por linha aqui.
+CONFIG_COMMON_CLK_MT6899=y
+CONFIG_PINCTRL_MT6899=y
 CONFIG_UAPI_HEADER_TEST=y
 CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"
 CONFIG_SYSVIPC=y

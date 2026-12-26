@@ -35,9 +35,10 @@ class TestRealCiDefconfig(unittest.TestCase):
         text = DTS.read_text()
         self.assertIn("NAO-FLASHABLE", text)
         self.assertEqual(text.count('status = "okay"'), 1)
-        self.assertIn('"mediatek,mt6577-uart"', text)
-        self.assertIn("0x11001000", text)
-        self.assertIn("GIC_SPI 761", text)
+        dtsi = (ROOT / "arch/arm64/boot/dts/mediatek/mt6899.dtsi").read_text()
+        self.assertIn('"mediatek,mt6577-uart"', dtsi)
+        self.assertIn("serial@11001000", dtsi)
+        self.assertIn("GIC_SPI 761", dtsi)
 
     def test_ci_fail_closed(self):
         self.assertTrue(WORKFLOWS, "sem workflow")
@@ -50,8 +51,12 @@ class TestRealCiDefconfig(unittest.TestCase):
         mini = (ROOT / ".github/workflows/mini-build.yml").read_text()
         self.assertIn("permissions:\n  contents: read", mini)
         self.assertIn("persist-credentials: false", mini)
-        # QEMU falso removido, nao mascarado.
-        self.assertFalse((ROOT / ".github/workflows/qemu-smoke.yml").exists())
+        # QEMU falso (-kernel /dev/null) nao volta; workflow atual e
+        # fail-closed: script ausente = exit 1, roda --self-test.
+        qemu = (ROOT / ".github/workflows/qemu-smoke.yml").read_text()
+        self.assertNotIn("-kernel /dev/null", qemu)
+        self.assertIn("scripts/qemu-smoke-rodin.sh --self-test", qemu)
+        self.assertIn("exit 1", qemu)
 
     def test_script_pin_e_etapas(self):
         text = SCRIPT.read_text()

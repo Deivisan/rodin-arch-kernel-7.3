@@ -14,7 +14,7 @@
 #   - log contém "Linux version" E marcador de boot tardio
 #     ("Run /init", "Freeing unused kernel", ou panic VFS sem rootfs = chegou ao VFS)
 #   - sem panic precoce (antes de "Freeing unused kernel"/VFS) e sem timeout sem marcador
-# Qualquer dúvida = FAIL rc!=0. Nunca "|| true".
+# Qualquer dúvida = FAIL rc!=0. Nunca mascarar rc (or-true).
 set -u
 
 MAX_TIMEOUT=60
