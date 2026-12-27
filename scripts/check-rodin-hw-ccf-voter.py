@@ -136,6 +136,17 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
             errors.append(f"{label}: reg cells {cells}, want [0,{addr:#x},0,{size:#x}]")
         if prop(body, "status") != '"disabled"':
             errors.append(f"{label}: status={prop(body, 'status')!r}, want explicit disabled")
+        # prop() reads the first assignment only: a duplicated
+        # compatible/reg/status (disabled first, okay second)
+        # passed every check above while dtc keeps the last
+        # value. Each pinned property must appear exactly once,
+        # same guard check-lvts-dts-exact.py applies to lvts.
+        for name in ("compatible", "reg", "status"):
+            n = len(re.findall(r"(?<![\w,-])" + name + r"\s*=", body))
+            if n != 1:
+                errors.append(f"{label}: {name} assigned {n}x, want "
+                              "exactly 1; a duplicate hides behind "
+                              "the first value this checker reads")
         props = set(re.findall(r"(?m)^\s*([#\w,-]+)\s*(?:=|;)", body))
         if props - {"compatible", "reg", "status"}:
             errors.append(f"{label}: extra properties {sorted(props - {'compatible','reg','status'})}")
@@ -223,6 +234,13 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
             errors.append(
                 f"consumer {label}: status={prop(bodies[0], 'status')!r}; "
                 "sem voto provado nao habilita clock")
+        elif len(re.findall(r"(?<![\w,-])status\s*=", bodies[0])) != 1:
+            # Duplicate status: first read says disabled, dtc
+            # keeps the last -- a lone consumer flip in disguise.
+            errors.append(
+                f"consumer {label}: status assigned "
+                f"{len(re.findall(r'(?<![\\w,-])status\\s*=', bodies[0]))}x, "
+                "want exactly 1; sem voto provado nao habilita clock")
 
     for label in VOTERS:
         if re.search(r"(?:^|[^\w-])(?:clocks|assigned-clocks)\s*=[^;]*<&"
