@@ -26,7 +26,8 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PATCH_OK = ("From: x\nSubject: [PATCH 1/1] a\n\n---\n"
+PATCH_OK = ("From: x\nSubject: [PATCH 1/1] a\n"
+            "Signed-off-by: Fixture <f@example.invalid>\n\n---\n"
             # caca5-07: patch valido tem diff+hunk (vazio reprova)
             "diff --git a/drivers/misc/rodin-fixture.c "
             "b/drivers/misc/rodin-fixture.c\n"
@@ -129,6 +130,8 @@ class MalformadaTest(unittest.TestCase):
         d = pathlib.Path(td)
         (d / "0001-a.patch").write_text(patch)
         (d / "series").write_text(series)
+        (d / "SERIES-BASE").write_text("0" * 40 + "\n")
+        (d / "ALLOWED-PATHS.txt").write_text("drivers/misc/\n")
         for nome, texto in (extra or {}).items():
             (d / nome).write_text(texto)
         return d

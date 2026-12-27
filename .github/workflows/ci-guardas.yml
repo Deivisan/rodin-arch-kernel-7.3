@@ -606,6 +606,7 @@ jobs:
           python3 tests/test_rodin_usb_driver_failclosed.py
           cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_nfc_fp tests/host_test_rodin_nfc_fp_gate.c
           python3 tests/test_check_spmi_status_providers.py
+          python3 scripts/check-rodin-gpu-provider-guard.py --self-test
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py
