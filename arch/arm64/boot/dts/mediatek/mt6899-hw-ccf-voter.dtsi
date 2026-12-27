@@ -17,12 +17,13 @@
  *    only the two proven 0x2000 windows are described here.
  * All nodes disabled: no voter binding/driver semantics (fenc, RCS)
  * measured in HW yet; flipping okay could vote PLLs/gates blind.
- * The only mediatek,hardware-voter phandle is on apmixedsys
- * (mt6899-clocks.dtsi, <&hw_ccf>); the clock binding forbids it
- * on topckgen, so topckgen spi0_b_sel stays a hole until a
- * binding+driver lane wires its CG_3 gate. mm_hw_ccf has no
- * consumer phandle yet. Neither syscon is a clock provider
- * (no #clock-cells): never reference them from clocks = <...>.
+ * Proven votes only (mt6899-clocks.dtsi, all consumers disabled):
+ * topckgen and apmixedsys via mediatek,hardware-voter = <&hw_ccf>,
+ * dispsys1 via mediatek,mm-hw-ccf = <&mm_hw_ccf>. Sem voto provado
+ * nao habilita clock: scripts/check-rodin-hw-ccf-voter.py enforces
+ * that allowlist fail-closed, including a lone consumer flip (the
+ * syscon lookup above ignores status). Neither syscon is a clock
+ * provider (no #clock-cells): never reference them from clocks.
  */
 hw_ccf: syscon@10320000 {
 	compatible = "mediatek,mt6899-hw_ccf", "syscon";

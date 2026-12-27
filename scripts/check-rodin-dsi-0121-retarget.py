@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Guard: patch 0121 (B7c dsi0) retarget disabled, rodin 7.3.
+
+O 0121 PROPOSTO nomeava dsiphy0/phy@11e90000
+"mediatek,mt6899-mipi-dphy" e panel@0 unico, inexistentes na
+base 5579580. Retarget fail-closed: dsi@1420a000 ganha
+clocks/phys do 0121 verbatim (engine=dispsys1 29,
+digital=dispsys1 53, hs/dphy=PHY) apontando pros labels reais
+dispsys1_config_clk + mipi_tx_config0, providers disabled,
+dsi0/panel1/panel2 disabled, sem timing/panel inventado e
+binding com status const disabled. Habilitar qualquer um sem
+prova (driver+gate+OK) = FAIL. HW=0 NAO-FLASHABLE.
+Uso: check-rodin-dsi-0121-retarget.py [--root DIR]
+Exit 0 PASS, 1 violacao, 2 ilegivel.
+"""
+import re
+import sys
+from pathlib import Path
+
+RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+CLOCKS = "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
+DPHY = "arch/arm64/boot/dts/mediatek/mt6899-mipi-dphy.dtsi"
+BIND = "Documentation/devicetree/bindings/display/mediatek,mt6899-dsi.yaml"
+TIMING = ("display-timings", "hactive", "vactive", "hsync-len",
+          "vsync-len", "clock-frequency", "panel-timing")
+
+
+def _block(text, pattern):
+    m = re.search(pattern + r"\s*\{(.*?)\n\t\t\};", text, re.S)
+    return m.group(1) if m else None
+
+
+def check_texts(rodin, clocks, dphy, bind):
+    """Pure core (mutation-testable in memory)."""
+    errs = []
+    t = re.sub(r"/\*.*?\*/", "", rodin, flags=re.S)
+    dsi = _block(t, r"dsi0:\s*dsi@1420a000")
+    if dsi is None:
+        return ["rodin sem bloco dsi0: dsi@1420a000"]
+    head = dsi.split("panel1@0")[0]
+    for needle in ('compatible = "mediatek,mt6899-dsi";',
+                   "reg = <0 0x1420a000 0 0x1000>;",
+                   "interrupts = <GIC_SPI 488 IRQ_TYPE_LEVEL_HIGH>;",
+                   "clocks = <&dispsys1_config_clk 29>,",
+                   "<&dispsys1_config_clk 53>,",
+                   "<&mipi_tx_config0>;",
+                   'clock-names = "engine", "digital", "hs";',
+                   "phys = <&mipi_tx_config0>;",
+                   'phy-names = "dphy";',
+                   'status = "disabled";'):
+        if needle not in head:
+            errs.append(f"dsi0 sem {needle!r} (0121 nao retargetado)")
+    if head.count('status = "disabled";') != 1:
+        errs.append("dsi0: status disabled ausente/duplicado")
+    for bad in ('status = "okay"', "dsiphy0", "panel@0 {",
+                "dvdd-gpios", "vio18-supply", "vibr30-supply"):
+        if bad in dsi:
+            errs.append(f"dsi0 contem proibido {bad!r}")
+    for bad in TIMING:
+        if bad in dsi:
+            errs.append(f"dsi0 com timing inventado {bad!r}")
+    for panel in ("panel1@0", "panel2@1"):
+        seg = dsi.split(panel, 1)
+        if len(seg) < 2 or 'status = "disabled";' not in seg[1][:300]:
+            errs.append(f"{panel} ausente ou nao disabled")
+        elif 'status = "okay"' in seg[1][:300]:
+            errs.append(f"{panel} com status okay")
+    # Providers reais, disabled (consumer disabled nao probeia).
+    c = re.sub(r"/\*.*?\*/", "", clocks, flags=re.S)
+    m = re.search(r"dispsys1_config_clk:\s*syscon@14200000\s*\{(.*?)\};",
+                  c, re.S)
+    if not m or 'status = "disabled";' not in m.group(1):
+        errs.append("dispsys1_config_clk ausente/nao disabled")
+    if "&dispsys1_config_clk {\n\tstatus = \"disabled\";\n};" not in t:
+        errs.append("rodin sem mirror &dispsys1_config_clk disabled")
+    d = re.sub(r"/\*.*?\*/", "", dphy, flags=re.S)
+    m = re.search(r"mipi_tx_config0:\s*mipi-tx-config0@11e90000\s*"
+                  r"\{(.*?)\n\t\t\};", d, re.S)
+    if not m:
+        errs.append("mipi_tx_config0@11e90000 ausente")
+    else:
+        for needle in ('compatible = "mediatek,mt6899-mipi-tx";',
+                       "#clock-cells = <0>;", "#phy-cells = <0>;",
+                       'status = "disabled";'):
+            if needle not in m.group(1):
+                errs.append(f"mipi_tx_config0 sem {needle!r}")
+        if 'status = "okay"' in m.group(1):
+            errs.append("mipi_tx_config0 com status okay")
+    if not re.search(r"status:\s*\n\s*const:\s*disabled", bind):
+        errs.append("binding mt6899-dsi sem status const disabled")
+    return errs
+
+
+def main(argv):
+    root = Path(".")
+    if "--root" in argv:
+        root = Path(argv[argv.index("--root") + 1])
+    try:
+        texts = [(root / p).read_text() for p in (RODIN, CLOCKS, DPHY, BIND)]
+    except OSError as e:
+        print(f"FAIL check-rodin-dsi-0121-retarget ilegivel: {e}")
+        return 2
+    errs = check_texts(*texts)
+    if errs:
+        print("FAIL check-rodin-dsi-0121-retarget")
+        for e in errs:
+            print(" -", e)
+        return 1
+    print("PASS check-rodin-dsi-0121-retarget (disabled, HW=0)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

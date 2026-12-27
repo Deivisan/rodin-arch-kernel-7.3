@@ -468,6 +468,11 @@ for checker in check-rodin-mt6363-disabled.py \
 	test -s "$ROOT/scripts/$checker" || { echo "FAIL checker ausente: $checker" >&2; exit 1; }
 	python3 "$ROOT/scripts/$checker"
 done
+# SPMI topology (noite-2142/04): janelas reg/reg-names do barramento,
+# USIDs 4/5/9 unicos, CONFIG_SPMI* off em todo fragmento e status
+# pinado no binding MT6363 -- nenhum checker anterior cobria isso.
+test -s "$ROOT/scripts/check-rodin-spmi-topology.py" || { echo "FAIL checker ausente: check-rodin-spmi-topology.py" >&2; exit 1; }
+python3 "$ROOT/scripts/check-rodin-spmi-topology.py" --root "$ROOT"
 # Vcodec/VPU: sem no DTS, VDE/VEN ausentes, config off pinado.
 python3 "$ROOT/scripts/check-rodin-vcodec-disabled.py" --root "$ROOT"
 # GPS/GNSS: consys disabled, combo+GNSS off no defconfig/fragmento.

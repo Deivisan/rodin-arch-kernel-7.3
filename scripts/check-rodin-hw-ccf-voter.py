@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Fail-closed HW-CCF voter gate for MT6899/rodin (Linux 7.3, HW=0).
+
+Sem voto provado, nao habilita clock: syscon regmap lookup ignores
+``status``, so flipping a voter consumer alone can vote PLLs/gates
+blind through a disabled hw_ccf. The DTB shell check only proves the
+two syscons are disabled; it cannot see that hazard. This source
+check therefore requires, all at once:
+
+* hw_ccf (0x10320000/0x2000) and mm_hw_ccf (0x1163a000/0x2000) exist
+  exactly once, exact compatible/reg, explicit status="disabled",
+  no extra properties and no #clock-cells (not clock providers);
+* the only voter votes are the proven allowlist below, each consumer
+  present exactly once with explicit status="disabled" (an absent
+  status means enabled in DT, so absent fails);
+* no clocks/assigned-clocks reference to a voter label anywhere
+  (a syscon vote is never a clock), and no voter property outside
+  the allowlist (unknown consumer or wrong target fails).
+
+Any "okay"/unknown status on a voter or consumer fails: enabling
+needs measured fenc/RCS vote proof plus Deivison OK, neither of
+which this tree has. NAO-FLASHABLE; this credits no HW cell.
+"""
+import re
+import sys
+from pathlib import Path
+
+VOTERS = {
+    "hw_ccf": ("mediatek,mt6899-hw_ccf", 0x10320000, 0x2000),
+    "mm_hw_ccf": ("mediatek,mt6899-mm_hw_ccf", 0x1163A000, 0x2000),
+}
+# (consumer label, property, voter label): the only proven votes.
+ALLOWED_VOTES = {
+    ("topckgen_clk", "mediatek,hardware-voter", "hw_ccf"),
+    ("apmixedsys_clk", "mediatek,hardware-voter", "hw_ccf"),
+    ("dispsys1_config_clk", "mediatek,mm-hw-ccf", "mm_hw_ccf"),
+}
+VOTER_PROPS = ("mediatek,hardware-voter", "mediatek,mm-hw-ccf")
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def nodes(text):
+    """Yield (label, body) for every labelled node, brace-matched."""
+    for m in re.finditer(r"(\w+)\s*:\s*[\w@.,+-]+\s*\{", text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        if depth:
+            raise ValueError(f"unbalanced braces at {m.group(1)}")
+        yield m.group(1), text[m.end():i - 1]
+
+
+def prop(body, name):
+    m = re.search(r"(?<![\w,-])" + re.escape(name) + r"\s*=\s*([^;]+);", body)
+    return m.group(1).strip() if m else None
+
+
+def check(voter_text, clocks_text):
+    errors = []
+    voter_text, clocks_text = strip_comments(voter_text), strip_comments(clocks_text)
+    both = voter_text + "\n" + clocks_text
+    found = {}
+    for label, body in nodes(both):
+        found.setdefault(label, []).append(body)
+
+    for label, (compat, addr, size) in VOTERS.items():
+        bodies = found.get(label, [])
+        if len(bodies) != 1:
+            errors.append(f"{label}: defined {len(bodies)}x, want exactly 1")
+            continue
+        body = bodies[0]
+        if prop(body, "compatible") != f'"{compat}", "syscon"':
+            errors.append(f"{label}: compatible={prop(body, 'compatible')!r}")
+        cells = [int(c, 0) for c in re.findall(r"0x[0-9a-fA-F]+|\d+",
+                                               prop(body, "reg") or "")]
+        if cells != [0, addr, 0, size]:
+            errors.append(f"{label}: reg cells {cells}, want [0,{addr:#x},0,{size:#x}]")
+        if prop(body, "status") != '"disabled"':
+            errors.append(f"{label}: status={prop(body, 'status')!r}, want explicit disabled")
+        props = set(re.findall(r"(?m)^\s*([#\w,-]+)\s*(?:=|;)", body))
+        if props - {"compatible", "reg", "status"}:
+            errors.append(f"{label}: extra properties {sorted(props - {'compatible','reg','status'})}")
+
+    # Every voter property anywhere must be an allowlisted vote.
+    seen_votes = set()
+    for label, body in nodes(both):
+        for p in VOTER_PROPS:
+            for target in re.findall(re.escape(p) + r"\s*=\s*<&(\w+)>", body):
+                seen_votes.add((label, p, target))
+    # Voter props outside any labelled node are unproven votes too.
+    total = sum(len(re.findall(re.escape(p) + r"\s*=", both)) for p in VOTER_PROPS)
+    if total != len(seen_votes):
+        errors.append(f"voter properties: {total} total vs {len(seen_votes)} in labelled nodes")
+    if seen_votes != ALLOWED_VOTES:
+        errors.append(f"votes {sorted(seen_votes)} != allowlist {sorted(ALLOWED_VOTES)}")
+
+    for label, _p, _v in sorted(ALLOWED_VOTES):
+        bodies = found.get(label, [])
+        if len(bodies) != 1:
+            errors.append(f"consumer {label}: defined {len(bodies)}x, want exactly 1")
+        elif prop(bodies[0], "status") != '"disabled"':
+            errors.append(
+                f"consumer {label}: status={prop(bodies[0], 'status')!r}; "
+                "sem voto provado nao habilita clock")
+
+    for label in VOTERS:
+        if re.search(r"(?:^|[^\w-])(?:clocks|assigned-clocks)\s*=[^;]*<&"
+                     + label + r"\b", both):
+            errors.append(f"{label} referenced as a clock; voter is not a provider")
+    return errors
+
+
+def main(argv):
+    root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent
+    voter = root / "arch/arm64/boot/dts/mediatek/mt6899-hw-ccf-voter.dtsi"
+    clocks = root / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
+    try:
+        errors = check(voter.read_text(), clocks.read_text())
+    except (OSError, ValueError) as exc:
+        print(f"FAIL hw_ccf voter: {exc}")
+        return 1
+    if errors:
+        for e in errors:
+            print(f"FAIL hw_ccf voter: {e}")
+        return 1
+    print("PASS hw_ccf voter fail-closed (2 voters, 3 votes, all disabled)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

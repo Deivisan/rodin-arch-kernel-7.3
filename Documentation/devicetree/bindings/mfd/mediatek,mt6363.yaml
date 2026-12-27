@@ -46,6 +46,13 @@ properties:
   "#size-cells":
     const: 0
 
+  status:
+    const: disabled
+    description: |
+      Pinned fail-closed like the SPMI bus binding: no MT6363
+      driver is ported to 7.3 and no rail was measured, so a
+      DTS-only flip to "okay" must fail dtbs_check, HW=0.
+
 patternProperties:
   "^regulators@[0-9a-f]+$":
     type: object
@@ -54,6 +61,8 @@ patternProperties:
 required:
   - compatible
   - reg
+  - interrupts
+  - status
   - interrupt-controller
   - "#interrupt-cells"
   - "#address-cells"

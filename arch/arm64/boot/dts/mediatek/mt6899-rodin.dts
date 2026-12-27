@@ -313,18 +313,25 @@
  * dsi@1420a000, compatible "mediatek,mt6899-dsi", GIC_SPI 488
  * (0121).  Live 6.6 panel is 1220x2712 on DSI-1.
  *
- * Why disabled and why the phandles above are comments, not
- * properties: 0119 disp syscons mmsys0/mmsys1/ovlsys are now
- * described disabled in mt6899-clocks.dtsi (hfrpsys is not);
- * 0120 (mutex/ovl0-2l/dsc0 pipeline), 0121 (dsi0 clocks/phys/
- * supplies) and 0122 (display gate) are PROPOSTO/BLOCKED -- no
- * mt6899-dsi, mipi-dphy, disp pipeline, pio or mt6368 regulator
- * driver is ported to 7.3 yet, so referencing those providers
- * would not compile or would defer forever.  Only self-contained
- * facts (compatible/reg/gate-ic/endpoint graph) are described.
+ * Why disabled: 0119 disp syscons mmsys0/mmsys1/ovlsys are
+ * described disabled in mt6899-clocks.dtsi (hfrpsys is not).
+ * 0121 retarget (noite-2142 lane09): the PROPOSTO patch named
+ * a dsiphy0/phy@11e90000 "mediatek,mt6899-mipi-dphy" and a
+ * single panel@0, neither of which exists at this base; the
+ * real PHY is mipi_tx_config0@11e90000
+ * ("mediatek,mt6899-mipi-tx", mt6899-mipi-dphy.dtsi, already
+ * #clock-cells/#phy-cells = <0>), so dsi0 clocks/phys below
+ * retarget 0121 verbatim (engine=29, digital=53, hs/dphy=PHY)
+ * onto dispsys1_config_clk + mipi_tx_config0, both disabled
+ * providers.  Panel gpios/supplies from 0121 stay comments
+ * above: panel1@0/panel2@1 are dual candidates and no timing
+ * is described.  0120/0122 stay PROPOSTO/BLOCKED; no
+ * mt6899-dsi, mipi-tx, disp pipeline, pio or mt6368 regulator
+ * driver is ported to 7.3 yet.  Guard:
+ * scripts/check-rodin-dsi-0121-retarget.py.
  *
  * Flip to "okay" is BLOCKED until the mmsys gate table and
- * 0120-0122 land with drivers
+ * 0120/0122 land with drivers
  * proven on the deivihome build and Deivison explicitly
  * authorises hardware work.  NAO-FLASHABLE.
  */
@@ -334,6 +341,12 @@
 			compatible = "mediatek,mt6899-dsi";
 			reg = <0 0x1420a000 0 0x1000>;
 			interrupts = <GIC_SPI 488 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&dispsys1_config_clk 29>,
+				 <&dispsys1_config_clk 53>,
+				 <&mipi_tx_config0>;
+			clock-names = "engine", "digital", "hs";
+			phys = <&mipi_tx_config0>;
+			phy-names = "dphy";
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";

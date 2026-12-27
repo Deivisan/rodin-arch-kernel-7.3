@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Host test: MT6899 LVTS calibration proof gate, fail-closed.
+ * HW=0, NAO-FLASHABLE.  All words/ranges below are synthetic
+ * test vectors, NOT calibration data and NOT proven ranges.
+ */
+#include <stdio.h>
+#include <string.h>
+
+#include "mt6899-lvts-calib.h"
+
+static int checks;
+static int failures;
+
+#define CHECK(cond, name) do { \
+	checks++; \
+	if (!(cond)) { \
+		printf("FAIL %s\n", name); \
+		failures++; \
+	} \
+} while (0)
+
+static uint32_t lens[MT6899_LVTS_CALIB_NUM_CELLS];
+static uint32_t words[MT6899_LVTS_CALIB_NUM_WORDS];
+static struct mt6899_lvts_calib_range
+	ranges[MT6899_LVTS_CALIB_NUM_WORDS];
+static struct mt6899_lvts_calib_proof proof;
+
+static void reset_synthetic(void)
+{
+	unsigned int i;
+
+	memcpy(lens, mt6899_lvts_calib_cell_lengths, sizeof(lens));
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
+		words[i] = 100U + i;	/* synthetic */
+		ranges[i].min = 10U;	/* synthetic */
+		ranges[i].max = 1000U;	/* synthetic */
+	}
+	proof.fallback_known = true;
+	proof.fallback_active = false;
+	proof.provider_proven = true;
+	proof.ranges = ranges;
+	proof.num_ranges = MT6899_LVTS_CALIB_NUM_WORDS;
+}
+
+int main(void)
+{
+	unsigned int cell, i;
+	uint32_t out;
+
+	/* Structurally proven synthetic set: validation only. */
+	reset_synthetic();
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) == 0,
+	      "sintetico-valido-so-estrutura");
+	/* ...but enabling and extraction still refuse. */
+	CHECK(mt6899_lvts_calib_enable_gate(lens, words, &proof) ==
+	      -ENODEV, "enable-sempre-enodev");
+	out = 0xdeadbeefU;
+	CHECK(mt6899_lvts_calib_coefficient(lens, words, &proof, 0,
+					    &out) == -ENODEV &&
+	      out == 0xdeadbeefU, "coeficiente-nunca-entregue");
+	CHECK(mt6899_lvts_calib_coefficient(lens, words, &proof,
+					    MT6899_LVTS_CALIB_NUM_WORDS,
+					    &out) == -EINVAL &&
+	      out == 0xdeadbeefU, "coeficiente-indice-fora");
+	CHECK(mt6899_lvts_calib_coefficient(lens, words, &proof, 0,
+					    NULL) == -EINVAL,
+	      "coeficiente-out-null");
+
+	/* NULL inputs. */
+	reset_synthetic();
+	CHECK(mt6899_lvts_calib_validate_proof(NULL, words, &proof) ==
+	      -EINVAL, "null-lengths");
+	CHECK(mt6899_lvts_calib_validate_proof(lens, NULL, &proof) ==
+	      -EINVAL, "null-words");
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, NULL) ==
+	      -EINVAL, "null-proof");
+
+	/* Exact per-cell lengths: short, long, redistributed. */
+	for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS; cell++) {
+		reset_synthetic();
+		lens[cell] -= 4U;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == -EINVAL,
+		      "celula-curta");
+		reset_synthetic();
+		lens[cell] += 4U;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == -EINVAL,
+		      "celula-longa");
+	}
+	reset_synthetic();
+	lens[0] -= 4U;
+	lens[1] += 4U;	/* total still 116 */
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -EINVAL, "redistribuido-mesmo-total");
+
+	/* Missing proof is an error, never a default. */
+	reset_synthetic();
+	proof.fallback_known = false;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "fallback-desconhecido");
+	reset_synthetic();
+	proof.fallback_active = true;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "fallback-ativo");
+	reset_synthetic();
+	proof.provider_proven = false;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "provider-nao-provado");
+	reset_synthetic();
+	proof.ranges = NULL;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "sem-tabela-faixas");
+	reset_synthetic();
+	proof.num_ranges = MT6899_LVTS_CALIB_NUM_WORDS - 1U;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "tabela-faixas-curta");
+	reset_synthetic();
+	proof.num_ranges = MT6899_LVTS_CALIB_NUM_WORDS + 1U;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "tabela-faixas-longa");
+
+	/*
+	 * Per-cell presence: one dead cell among live ones must
+	 * fail (the lab shape check passes this).  All-zero and
+	 * all-ones, each cell in turn.
+	 */
+	for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS; cell++) {
+		unsigned int first = mt6899_lvts_calib_cell_offsets[cell];
+		unsigned int count =
+			mt6899_lvts_calib_cell_lengths[cell] / 4U;
+
+		reset_synthetic();
+		for (i = 0; i < count; i++)
+			words[first + i] = 0U;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == -ENODATA,
+		      "celula-all-zero");
+		reset_synthetic();
+		for (i = 0; i < count; i++)
+			words[first + i] = 0xffffffffU;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == -ENODATA,
+		      "celula-all-ones");
+	}
+	reset_synthetic();
+	memset(words, 0, sizeof(words));
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "global-all-zero-fallback");
+	reset_synthetic();
+	memset(words, 0xff, sizeof(words));
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "global-all-ones");
+
+	/* Malformed / vacuous range tables prove nothing. */
+	reset_synthetic();
+	ranges[7].min = 1001U;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -EINVAL, "faixa-invertida");
+	reset_synthetic();
+	ranges[7].min = 0U;
+	ranges[7].max = 0xffffffffU;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -EINVAL, "faixa-vacua-full-u32");
+
+	/*
+	 * Out-of-range coefficient: -ERANGE at every position,
+	 * above and below; never clamped or defaulted.  Exact
+	 * boundaries are structurally accepted.
+	 */
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
+		reset_synthetic();
+		words[i] = ranges[i].max + 1U;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == -ERANGE,
+		      "coef-acima-da-faixa");
+		reset_synthetic();
+		words[i] = ranges[i].min - 1U;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == -ERANGE,
+		      "coef-abaixo-da-faixa");
+	}
+	reset_synthetic();
+	words[0] = ranges[0].min;
+	words[1] = ranges[1].max;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) == 0,
+	      "coef-nas-fronteiras");
+	/* Out-of-range also blocks enable/extraction, out intact. */
+	reset_synthetic();
+	words[3] = ranges[3].max + 1U;
+	out = 0xdeadbeefU;
+	CHECK(mt6899_lvts_calib_enable_gate(lens, words, &proof) ==
+	      -ERANGE, "enable-fora-da-faixa");
+	CHECK(mt6899_lvts_calib_coefficient(lens, words, &proof, 3,
+					    &out) == -ERANGE &&
+	      out == 0xdeadbeefU, "extracao-fora-da-faixa");
+
+	if (failures) {
+		printf("LVTS-CALIB HOST FAIL %d/%d\n", failures, checks);
+		return 1;
+	}
+	printf("LVTS-CALIB HOST PASS %d checks\n", checks);
+	return 0;
+}

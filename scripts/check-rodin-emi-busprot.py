@@ -402,15 +402,41 @@ def check(root):
     for txt in dts_text.values():
         defined |= set(re.findall(r"(?m)^\s*(\w+)\s*:", txt))
     present_by_ctrl = {}
+    # Forma real no DTS e phandle-array com virgulas
+    # (<&a>, <&b>, ...); a forma de celula unica (<&a &b ...>)
+    # tambem e aceita. Qualquer outra coisa (argumento apos o
+    # phandle, celula extra, string) e malformada: fail-closed.
+    # A sequencia tem que ser EXATAMENTE a ordem vendor/enum
+    # infra, emi-nemi, emi-semi, vlp -- trocar nemi/semi, duplicar
+    # ou acrescentar phandle nao e o mesmo wiring.
+    busprot_re = re.compile(
+        r"^(?:\s*<\s*&\w+\s*>\s*,?)+$"
+        r"|^\s*<\s*&\w+(?:\s+&\w+)*\s*>\s*$")
     for label in ("scpsys", "hfrpsys"):
         block = node_block(dtsi, label)
-        props = re.findall(r"mediatek,bus-prot\s*=\s*<([^>]*)>", block)
+        props = re.findall(r"mediatek,bus-prot\s*=\s*([^;]*);", block)
         if len(props) > 1:
             errors.append(f"{label}: mediatek,bus-prot duplicated "
                           f"{len(props)}x")
-        phandles = re.findall(r"&(\w+)", props[0]) if props else []
+        phandles = []
+        if props:
+            if busprot_re.match(props[0]):
+                phandles = re.findall(r"&(\w+)", props[0])
+            else:
+                errors.append(
+                    f"{label}: mediatek,bus-prot value "
+                    f"{props[0].strip()!r} is not a plain phandle "
+                    "list (args/cells/strings are fail-closed)")
+        want = [labels[r] for r in REGMAPS]
+        if phandles and phandles != want:
+            errors.append(
+                f"{label}: mediatek,bus-prot phandle sequence "
+                f"{phandles} != vendor order {want} (EMI nemi/semi "
+                "swap, duplicate or extra phandle is not the "
+                "proven wiring)")
         present_by_ctrl[label] = [r for r in REGMAPS
-                                  if labels[r] in phandles]
+                                  if labels[r] in phandles] \
+            if phandles == want else []
         for r in present_by_ctrl[label]:
             if labels[r] not in defined:
                 errors.append(f"{label}: bus-prot phandle "

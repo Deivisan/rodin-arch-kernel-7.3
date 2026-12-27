@@ -162,14 +162,14 @@ class EmiBusprotGate(unittest.TestCase):
     def enable_flip(self):
         self.mutate(HEADER, "#define MT6899_SCPSYS_ENABLE_ALLOWED\t0",
                     "#define MT6899_SCPSYS_ENABLE_ALLOWED\t1")
-        prop = ("mediatek,bus-prot = <&infra_ifrbus_ao "
-                "&emi_nemicfg_ao &emi_semicfg_ao &vlpcfg>;\n\t")
         p = self.tmp / SCPSYS
         head, sep, tail = p.read_text().partition("\nscpsys:")
-        # syscons (head) okay; controladores (tail) prop + okay
+        # syscons (head) e controladores (tail) okay; o
+        # mediatek,bus-prot (4 phandles, ordem vendor) ja esta
+        # nos dois controladores na base -- nao duplicar a prop.
         head = head.replace('status = "disabled";', 'status = "okay";')
         tail = tail.replace('status = "disabled";',
-                            prop + 'status = "okay";')
+                            'status = "okay";')
         p.write_text(head + sep + tail)
 
     # --- positivo real: 62/62 provado, disabled, ENABLE=0 ---
@@ -305,15 +305,16 @@ class EmiBusprotGate(unittest.TestCase):
         self.assertIn("string/comment is not a phandle", out)
 
     def test_partial_regmap_phandles_fail(self):
-        p = self.tmp / SCPSYS
-        head, sep, tail = p.read_text().partition("\nscpsys:")
-        p.write_text(head + sep + tail.replace(
-            'status = "disabled";',
-            "mediatek,bus-prot = <&emi_nemicfg_ao>;\n"
-            '\tstatus = "disabled";', 1))
+        # base ja tem os 4 phandles: parcial = truncar a prop
+        # existente do scpsys (1a ocorrencia), nao acrescentar outra
+        self.mutate(SCPSYS,
+                    "mediatek,bus-prot = <&infra_ifrbus_ao>, "
+                    "<&emi_nemicfg_ao>,\n\t\t\t    "
+                    "<&emi_semicfg_ao>, <&vlpcfg>;",
+                    "mediatek,bus-prot = <&emi_nemicfg_ao>;")
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
-        self.assertIn("phandles per controller", out)
+        self.assertIn("phandle sequence", out)
 
     def test_flip_scpsys_okay_fails(self):
         p = self.tmp / SCPSYS
@@ -357,6 +358,14 @@ class EmiBusprotGate(unittest.TestCase):
         self.assertIn("!= counted 62", out)
 
     def test_enable_allowed_without_bp_fails(self):
+        # registry/manifest ja provam 62/62 na base: "sem bp" aqui
+        # e phandle EMI faltante num controlador + ENABLE=1
+        self.mutate(SCPSYS,
+                    "mediatek,bus-prot = <&infra_ifrbus_ao>, "
+                    "<&emi_nemicfg_ao>,\n\t\t\t    "
+                    "<&emi_semicfg_ao>, <&vlpcfg>;",
+                    "mediatek,bus-prot = <&infra_ifrbus_ao>, "
+                    "<&vlpcfg>;")
         self.mutate(HEADER, "#define MT6899_SCPSYS_ENABLE_ALLOWED\t0",
                     "#define MT6899_SCPSYS_ENABLE_ALLOWED\t1")
         rc, out = self.run_checker()
@@ -519,6 +528,47 @@ class EmiBusprotGate(unittest.TestCase):
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
         self.assertIn("syscon emi_nemicfg_ao: reg", out)
+
+    # --- lane noite-2142/03: forma/ordem dos phandles EMI ---
+    def test_busprot_emi_nemi_semi_swap_fails(self):
+        self.mutate(SCPSYS,
+                    "<&infra_ifrbus_ao>, <&emi_nemicfg_ao>,",
+                    "<&infra_ifrbus_ao>, <&emi_semicfg_ao>,")
+        self.mutate(SCPSYS,
+                    "<&emi_semicfg_ao>, <&vlpcfg>;",
+                    "<&emi_nemicfg_ao>, <&vlpcfg>;")
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("phandle sequence", out)
+
+    def test_busprot_duplicate_and_extra_phandle_fail(self):
+        self.mutate(SCPSYS, "<&emi_semicfg_ao>, <&vlpcfg>;",
+                    "<&emi_semicfg_ao>, <&vlpcfg>, <&vlpcfg>;")
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("phandle sequence", out)
+
+    def test_busprot_phandle_with_arg_cell_fails(self):
+        self.mutate(SCPSYS, "<&emi_nemicfg_ao>,",
+                    "<&emi_nemicfg_ao 1>,")
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("not a plain phandle list", out)
+
+    def test_busprot_single_cell_form_passes(self):
+        # forma <&a &b &c &d> (sem virgulas) segue aceita
+        p = self.tmp / SCPSYS
+        t = p.read_text()
+        old = ("mediatek,bus-prot = <&infra_ifrbus_ao>, "
+               "<&emi_nemicfg_ao>,\n\t\t\t    <&emi_semicfg_ao>, "
+               "<&vlpcfg>;")
+        self.assertIn(old, t)
+        p.write_text(t.replace(
+            old,
+            "mediatek,bus-prot = <&infra_ifrbus_ao "
+            "&emi_nemicfg_ao &emi_semicfg_ao &vlpcfg>;"))
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 0, out)
 
     def test_missing_registry_is_bad_input(self):
         (self.tmp / REGISTRY).unlink()

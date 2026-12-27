@@ -1,0 +1,204 @@
+/* SPDX-License-Identifier: GPL-2.0 */
+/*
+ * MediaTek MT6899 LVTS (rodin) -- calibration proof gate,
+ * fail-closed.
+ *
+ * NAO-FLASHABLE, HW=0, node disabled, no cell credited.
+ *
+ * Proven shape only (docs/real/lvts39-evidencia-vendor.md at
+ * 5579580): 9 cells lvts_e_data1..9, lengths
+ * 52/8/4/12/20/4/4/8/4 bytes = 116 bytes / 29 words,
+ * provider mediatek,devinfo, all-zero set triggers the
+ * vendor default-coefficient fallback.  No coefficient
+ * value, field layout, sign, unit, valid range, register or
+ * temperature formula is proven in the tree, so none is
+ * hardcoded or invented here.
+ *
+ * Gaps this closes over the lab shape check
+ * (lab/lvts39-calib): that check rejects only a globally
+ * all-zero set, so one nonzero word passes with the other
+ * eight cells zero, and it accepts words of any magnitude
+ * because no range is ever consulted.  A calibration set
+ * is therefore accepted as *structurally proven* here only
+ * when every cell is individually present (not all-zero,
+ * not all-ones saturated), the fallback state is known
+ * and inactive, the provider binding is proven, and every
+ * word lies inside a caller-supplied proven range table.
+ * Absence of any of that proof is an error, never a
+ * default: unknown fallback is not "inactive", a missing
+ * range table is not "any value", and a vacuous full
+ * u32 range proves nothing.
+ *
+ * Even a structurally proven set does not enable anything:
+ * the enable gate and coefficient extraction always return
+ * -ENODEV, because layout/conversion/HW validation do not
+ * exist yet.  Adding a success path is a new reviewed
+ * change requiring HW proof and Deivison's explicit OK.
+ */
+#ifndef MT6899_LVTS_CALIB_H
+#define MT6899_LVTS_CALIB_H
+
+#ifdef __KERNEL__
+#include <linux/errno.h>
+#include <linux/types.h>
+typedef u32 mt6899_lvts_calib_u32;
+#else
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+typedef uint32_t mt6899_lvts_calib_u32;
+#endif
+
+#define MT6899_LVTS_CALIB_NUM_CELLS 9U
+#define MT6899_LVTS_CALIB_NUM_WORDS 29U
+#define MT6899_LVTS_CALIB_TOTAL_BYTES 116U
+
+/* Exact per-cell lengths described in the archived DTBs. */
+static const mt6899_lvts_calib_u32
+mt6899_lvts_calib_cell_lengths[MT6899_LVTS_CALIB_NUM_CELLS] = {
+	52U, 8U, 4U, 12U, 20U, 4U, 4U, 8U, 4U,
+};
+
+/* Word offset of each cell in the concatenated 29 words. */
+static const unsigned int
+mt6899_lvts_calib_cell_offsets[MT6899_LVTS_CALIB_NUM_CELLS] = {
+	0U, 13U, 15U, 16U, 19U, 24U, 25U, 26U, 28U,
+};
+
+/*
+ * Proven valid range for one opaque calibration word.
+ * The table is evidence supplied by a future reviewed
+ * change; this header deliberately contains no instance
+ * of it, because no range is proven today.
+ */
+struct mt6899_lvts_calib_range {
+	mt6899_lvts_calib_u32 min;
+	mt6899_lvts_calib_u32 max;
+};
+
+struct mt6899_lvts_calib_proof {
+	/* Fallback state was actually observed, not assumed. */
+	bool fallback_known;
+	/* Vendor default-coefficient fallback is active. */
+	bool fallback_active;
+	/* mediatek,devinfo provider binding is proven. */
+	bool provider_proven;
+	/* One proven range per word; NULL means unproven. */
+	const struct mt6899_lvts_calib_range *ranges;
+	unsigned int num_ranges;
+};
+
+/*
+ * Validate a calibration set as structurally proven.
+ *
+ * 0:        shape, per-cell presence, fallback, provider
+ *           and every word's proven range all check out.
+ *           This is NOT permission to enable the sensor,
+ *           extract a coefficient or report a temperature.
+ * -EINVAL:  NULL input, a cell length other than the exact
+ *           described length (short/long/redistributed),
+ *           an inverted range, or a vacuous full-u32 range.
+ * -ENODATA: proof missing -- fallback state unknown or
+ *           active, provider unproven, a cell all-zero or
+ *           all-ones, or no complete range table.
+ * -ERANGE:  a word outside its proven range.  It is never
+ *           clamped, wrapped or replaced by a default.
+ */
+static inline int
+mt6899_lvts_calib_validate_proof(
+		const mt6899_lvts_calib_u32 *lengths,
+		const mt6899_lvts_calib_u32 *words,
+		const struct mt6899_lvts_calib_proof *proof)
+{
+	unsigned int cell, i;
+
+	if (!lengths || !words || !proof)
+		return -EINVAL;
+	for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS; cell++) {
+		if (lengths[cell] !=
+		    mt6899_lvts_calib_cell_lengths[cell])
+			return -EINVAL;
+	}
+	if (!proof->fallback_known || proof->fallback_active)
+		return -ENODATA;
+	if (!proof->provider_proven)
+		return -ENODATA;
+
+	/* Each cell must individually carry data. */
+	for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS; cell++) {
+		unsigned int first = mt6899_lvts_calib_cell_offsets[cell];
+		unsigned int count =
+			mt6899_lvts_calib_cell_lengths[cell] / 4U;
+		bool any_nonzero = false;
+		bool any_not_ones = false;
+
+		for (i = 0; i < count; i++) {
+			any_nonzero = any_nonzero ||
+				words[first + i] != 0U;
+			any_not_ones = any_not_ones ||
+				words[first + i] != 0xffffffffU;
+		}
+		if (!any_nonzero || !any_not_ones)
+			return -ENODATA;
+	}
+
+	if (!proof->ranges ||
+	    proof->num_ranges != MT6899_LVTS_CALIB_NUM_WORDS)
+		return -ENODATA;
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
+		if (proof->ranges[i].min > proof->ranges[i].max)
+			return -EINVAL;
+		if (proof->ranges[i].min == 0U &&
+		    proof->ranges[i].max == 0xffffffffU)
+			return -EINVAL;
+		if (words[i] < proof->ranges[i].min ||
+		    words[i] > proof->ranges[i].max)
+			return -ERANGE;
+	}
+	return 0;
+}
+
+/*
+ * Enable gate: propagates a proof failure, otherwise still
+ * -ENODEV.  There is deliberately no success return.
+ */
+static inline int
+mt6899_lvts_calib_enable_gate(
+		const mt6899_lvts_calib_u32 *lengths,
+		const mt6899_lvts_calib_u32 *words,
+		const struct mt6899_lvts_calib_proof *proof)
+{
+	int ret = mt6899_lvts_calib_validate_proof(lengths, words,
+						   proof);
+
+	if (ret)
+		return ret;
+	return -ENODEV;
+}
+
+/*
+ * Coefficient extraction: never yields a value.  On proof
+ * failure the error propagates; on structural proof it is
+ * still -ENODEV because the field layout and conversion
+ * are unproven.  *out is left untouched in every case, so
+ * a caller can never consume a default or partial value.
+ */
+static inline int
+mt6899_lvts_calib_coefficient(
+		const mt6899_lvts_calib_u32 *lengths,
+		const mt6899_lvts_calib_u32 *words,
+		const struct mt6899_lvts_calib_proof *proof,
+		unsigned int index, mt6899_lvts_calib_u32 *out)
+{
+	int ret;
+
+	if (!out || index >= MT6899_LVTS_CALIB_NUM_WORDS)
+		return -EINVAL;
+	ret = mt6899_lvts_calib_validate_proof(lengths, words,
+					       proof);
+	if (ret)
+		return ret;
+	return -ENODEV;
+}
+
+#endif /* MT6899_LVTS_CALIB_H */
