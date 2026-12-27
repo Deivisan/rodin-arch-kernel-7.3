@@ -118,7 +118,7 @@ base_files = files_dict()
 fd, st = gate.audit(BASE, _files=base_files)
 check("lane45-inventario-orfaos-avaliados",
       not fd and st["orfaos_avaliados"]
-      and len(st["inventario"]) == 60
+      and len(st["inventario"]) == 61
       and all(n >= 0 for _, n, _ in st["inventario"]),
       f"findings={fd}")
 
