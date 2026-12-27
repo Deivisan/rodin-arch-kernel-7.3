@@ -23,7 +23,13 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
   * provider references (clocks/assigned-clocks/power-domains/
     iommus/operating-points/mboxes/resets/pinctrl-*/interconnects/
     memory-region/firmware-name/*-supply/remote-endpoint) in the
-    camera DTSI or in a board override;
+    camera DTSI or in a board override, including hidden in a
+    child node of the override (own-props blanking must not hide
+    it), and any CSI graph (ports/port/endpoint child, data-lanes/
+    link-frequencies/bus-type/clock-lane) anywhere in the camera
+    DTSI or a board override: the bindings define no graph at
+    all (unevaluatedProperties: false), so an unpaired endpoint
+    or a lane description is invented pipeline, paired or not;
   * any imgsensor/eeprom/VCM/image-sensor node or sensor
     compatible (sony,imx*/ov*/s5k*...) in the mt6899 DTS set:
     no sensor may be invented, the 3 board sensors stay
@@ -113,6 +119,16 @@ PROVIDER_RE = re.compile(
     r"interconnects|interconnect-names|resets|reset-names|"
     r"pinctrl-\d+|pinctrl-names|memory-region|firmware-name|"
     r"[\w-]+-supply)\s*=")
+# CSI/media graph: no binding here defines ports/endpoints or
+# lane properties, so any of these is invented pipeline.  Node
+# headers are matched with their brace; display endpoints in
+# board files are legitimate, so this only scans the camera
+# DTSI and camera-label override bodies, never board files whole.
+GRAPH_RE = re.compile(
+    r"(?<![\w-])(?:ports|port|endpoint)(?:@[\w-]+)?\s*\{"
+    r"|(?<![\w-])(?:data-lanes|link-frequencies|bus-type|"
+    r"clock-lane|data-clock-lane|lane-polarities|"
+    r"hs-settle-time-ns)\s*=")
 FORBIDDEN_RE = re.compile(
     r"imgsensor|imgsys|cam-mux|eeprom|image-sensor|camera-sensor|"
     r"seninf-endpoint|"
@@ -315,6 +331,19 @@ def check_camera_dtsi(text, errors):
         errors.append(f"camera: provider property {m.group(0)!r} "
                       "present while providers are unported "
                       "(fail closed)")
+    for m in GRAPH_RE.finditer(body_all):
+        errors.append(f"camera: CSI graph {m.group(0)!r} "
+                      "described; bindings define no ports/"
+                      "endpoints/lanes (fail closed)")
+    # Exact node set by brace count: / { soc { + the 9 camera
+    # nodes.  An unlabelled child (port@0, foo@0) has no label,
+    # compatible or status for the scans above to count, so
+    # only the brace total sees it.
+    if body_all.count("{") != len(EXPECTED_NODES) + 2:
+        errors.append(f"camera: {body_all.count('{')} node "
+                      f"braces, want {len(EXPECTED_NODES) + 2} "
+                      "(/, soc, 9 camera nodes; extra child "
+                      "node is invented pipeline)")
     for m in FORBIDDEN_RE.finditer(body_all):
         errors.append(f"camera: forbidden {m.group(0)!r} "
                       "described; the 3 imgsensors stay "
@@ -382,13 +411,22 @@ def check_board_dts(dts_dir, errors):
             own = own_props(body) if body is not None else ""
             status = [v.strip().strip('"')
                       for v in prop_values(own, "status")]
+            # Full body, not own-props: a child node of the
+            # override (port@0/endpoint wiring remote-endpoint
+            # to a board endpoint, or foo { clocks = ...; })
+            # is blanked out of own-props, so scanning own only
+            # let the graph/provider hide one level down.  The
+            # only legitimate override is a bare disabled.
             if status != ["disabled"] or \
                     "/delete-property/" in own or \
-                    PROVIDER_RE.search(own):
+                    body is None or "{" in body or \
+                    PROVIDER_RE.search(body) or \
+                    GRAPH_RE.search(body):
                 errors.append(
                     f"{f.name}: &{m.group(1)} override own "
                     f"status={status}, want exactly ['disabled'] "
-                    "with no provider/delete (fail closed)")
+                    "with no child node/provider/graph/delete "
+                    "(fail closed)")
 
 
 # Driver census (oracle: EXPECTED_NODES compatibles + skeleton).
