@@ -44,9 +44,7 @@ static int mt6899_afe_probe(struct platform_device *pdev)
 	data = of_device_get_match_data(dev);
 
 	dev_err(dev,
-		"MT6899 AFE not HW-validated on rodin "
-		"(clocks=%d power-domains=%d dmas=%d pinctrl=%d); "
-		"refusing to probe (fail-closed, no audio)\n",
+		"MT6899 AFE not HW-validated (clk=%d pd=%d dma=%d pin=%d)\n",
 		dt.has_clocks, dt.has_power_domains,
 		dt.has_dmas, dt.has_pinctrl);
 

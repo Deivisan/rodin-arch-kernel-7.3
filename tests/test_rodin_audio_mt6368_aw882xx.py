@@ -38,7 +38,7 @@ int main(void)
 			if (r == 0 || rodin_audio_part_may_register(&f))
 				fails++;
 			if (mask == 15 && (part == 0 || part == 1) &&
-			    r != -ENOSYS)
+			    r != -EOPNOTSUPP)
 				fails++;
 			if ((mask != 15 || part < 0 || part > 1) &&
 			    r != -ENODEV)
@@ -200,7 +200,7 @@ class Mt6368Aw882xxDisabled(unittest.TestCase):
 
     def test_politica_sucesso(self):
         self.mutate(f"{SOC}/rodin-mt6368-aw882xx.h",
-                    "\treturn -ENOSYS;", "\treturn 0;")
+                    "\treturn -EOPNOTSUPP;", "\treturn 0;")
         self.assert_rejected("return 0 na politica")
 
     def test_mock_c_exaustivo(self):

@@ -143,7 +143,7 @@ def main():
     header = read(HEADER)
     if re.search(r"return\s+0\s*;", header):
         return fail("politica de probe com return 0 (sucesso)")
-    for token in ("-ENODEV", "-ENOSYS", "rodin_audio_part_decision"):
+    for token in ("-ENODEV", "-EOPNOTSUPP", "rodin_audio_part_decision"):
         if token not in header:
             return fail(f"header sem {token}")
 

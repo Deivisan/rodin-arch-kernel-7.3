@@ -4,7 +4,7 @@
  *
  * HW=0, NAO-FLASHABLE.  Shared by the two skeleton drivers and the
  * userspace mock test.  Deliberately no success path: incomplete
- * facts yield -ENODEV, complete facts yield -ENOSYS until a reviewed
+ * facts yield -ENODEV, complete facts yield -EOPNOTSUPP until a reviewed
  * data path exists in a later, separately authorised change.
  * Returning 0 here would be a bug (negative-mutation tested).
  *
@@ -51,7 +51,7 @@ rodin_audio_part_decision(const struct rodin_audio_part_facts *facts)
 		return -ENODEV;
 
 	/* Facts complete, but no data path is implemented yet. */
-	return -ENOSYS;
+	return -EOPNOTSUPP;
 }
 
 static inline bool

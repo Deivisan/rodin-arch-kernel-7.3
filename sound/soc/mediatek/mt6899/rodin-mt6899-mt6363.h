@@ -5,7 +5,7 @@
  * This header is the single decision point shared by the kernel
  * driver and the userspace mock test.  It deliberately has no
  * success path: missing facts yield -ENODEV and complete facts
- * yield -ENOSYS until a reviewed data path exists in a later,
+ * yield -EOPNOTSUPP until a reviewed data path exists in a later,
  * separately authorised change.  Returning 0 here would be a bug
  * and is covered by a negative-mutation test.
  */
@@ -37,7 +37,7 @@ rodin_audio_probe_decision(const struct rodin_audio_probe_facts *facts)
 		return -ENODEV;
 
 	/* Provider present, but no data path is implemented yet. */
-	return -ENOSYS;
+	return -EOPNOTSUPP;
 }
 
 static inline bool

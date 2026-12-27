@@ -92,8 +92,7 @@ static int mt6899_nfc_probe(struct i2c_client *client)
 	}
 
 	dev_err(&client->dev,
-		"MT6899 NFC skeleton: chip unidentified "
-		"addr=0x%02x wiring=%d, refusing bind\n",
+		"MT6899 NFC: chip unidentified addr=0x%02x wiring=%d\n",
 		data.i2c_addr, data.wiring_described);
 	return rodin_nfc_identity_gate(&data);
 }

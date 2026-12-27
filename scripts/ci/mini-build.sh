@@ -874,7 +874,7 @@ for f in drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.c \
 done
 # Audio compile-only (noite-0621/03): fontes copiadas p/ o
 # single-target .o com SOUND/SND/SND_SOC off e nos disabled;
-# probe recusa -ENODEV/-ENOSYS, zero playback/DL0/FS19xx.
+# probe recusa -ENODEV/-EOPNOTSUPP, zero playback/DL0/FS19xx.
 # MT6363 machine nao entra (lane propria).  A descida em
 # sound/ e do inject abaixo (fail-closed, marcador unico).
 mkdir -p "$TREE/sound/soc/mediatek/mt6899"
