@@ -75,7 +75,7 @@ def family(sym):
     if sym == "MAILBOX" or sym.endswith(("_MBOX", "_MHU")) or \
             sym == "MTK_ADSP_IPC":
         return "mailbox-remoteproc"
-    if sym.startswith(("REMOTEPROC", "RPMSG_", "MTK_SCP")) or \
+    if sym == "RPMSG" or sym.startswith(("REMOTEPROC", "RPMSG_", "MTK_SCP")) or \
             sym == "CROS_EC_RPMSG" or \
             sym.endswith("_POWER_DOMAIN") or sym in (
             "PM_GENERIC_DOMAINS", "MTK_SCPSYS_PM_DOMAINS"):
@@ -114,7 +114,7 @@ ON = {  # passivo/infra, sem atuacao com nos disabled (HW=0)
     "ENERGY_MODEL": "y",  # vazio sem OPP; power_allocator off
     "CPU_IDLE_GOV_MENU": "n", "CPU_IDLE_GOV_TEO": "n",
     "ARM_PSCI_CPUIDLE": "n", "WQ_WATCHDOG": "y",
-    "MAILBOX": "y",  # select MTK_CMDQ=m (display), nos disabled
+    "MAILBOX": "y",  # core GPUEB; CMDQ/GCE off, nos gce disabled
 }
 # MFD estrangeiro residual (lane1914): conjunto exato dos 3 espelhos
 # (defconfig/seed-off/failclosed). Pin =n fora daqui tambem e FAIL:
@@ -149,6 +149,7 @@ SPMI SPMI_MTK_PMIF MTK_PMIC_WRAP KEYBOARD_MTK_PMIC RTC_DRV_MT6397
 MTK_SVS PM_SLEEP PM_USERSPACE_AUTOSLEEP PM_WAKELOCKS PM_DEBUG
 RTC_CLASS RTC_DRV_MT6685 RTC_HCTOSYS RTC_SYSTOHC RTC_LIB_KUNIT_TEST
 PM_ADVANCED_DEBUG SUSPEND HIBERNATION IDLE_INJECT
+RPMSG RPMSG_QCOM_GLINK
 REMOTEPROC REMOTEPROC_CDEV RPMSG_CHAR RPMSG_CTRL
 ARM_MHU PLATFORM_MHU MTK_ADSP_MBOX MTK_ADSP_IPC
 RPMSG_QCOM_GLINK_RPM RPMSG_VIRTIO MTK_SCP

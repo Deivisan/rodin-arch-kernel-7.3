@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mailbox/mediatek,mt6899-gce.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 CMDQ/GCE mailbox
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  CMDQ/GCE (Global Command Engine) mailbox controllers of
+  the MT6899 (rodin), series patches 0038/0039/0074:
+  gce @ 0x1e980000 (GIC_SPI 666) and gce_m @ 0x1e990000
+  (GIC_SPI 665). Vendor nodes declare #mbox-cells = <3>
+  (thread id, priority, plus a third vendor cell), unlike
+  the upstream mediatek,gce-mailbox binding const 2.
+
+  NAO-FLASHABLE, HW=0: no MT6899 GCE clock provider/gate
+  and no driver match for mediatek,mt6899-gce are proven
+  in tree, so nodes must stay status = "disabled" and
+  must not invent a clocks phandle. The clocks property
+  is declared (upstream requires it) but deliberately
+  not required while disabled; making it required, or
+  flipping status, needs the proven clock provider,
+  thread count and driver port together.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-gce
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  "#mbox-cells":
+    const: 3
+    description:
+      First cell is the GCE thread id, second is the
+      thread priority, third is the vendor MT6899 cell
+      (semantics not yet ported; do not guess).
+
+  clocks:
+    maxItems: 1
+    description:
+      GCE clock. Provider not proven in tree yet; a
+      node carrying clocks while disabled, or any
+      status flip, fails the cmdq-gce checker.
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - "#mbox-cells"
+  # Sem status o no nasce okay: obrigatorio + const
+  # disabled fecha o flip por omissao (NAO-FLASHABLE).
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        gce: gce@1e980000 {
+            compatible = "mediatek,mt6899-gce";
+            reg = <0x0 0x1e980000 0x0 0x4000>;
+            interrupts = <0 666 4>;
+            #mbox-cells = <3>;
+            status = "disabled";
+        };
+    };

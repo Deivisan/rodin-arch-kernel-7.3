@@ -198,8 +198,8 @@ DEBUG-ACT:IKHEADERS=m@rodin_defconfig
 DEBUG-ACT:KPROBES=y@rodin_defconfig
 EMPTY-FRAGMENT@rodin-73-hw-ccf-voter.config
 FOREIGN-DRIVER:DRM_MEDIATEK=m@rodin_defconfig
-FOREIGN-DRIVER:MTK_CMDQ=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_DEVAPC=m@rodin_defconfig
+FOREIGN-DRIVER:MTK_DEVAPC=m@rodin-73-emi-mpu.config
 HEADER-CONTRADICTION@rodin_defconfig
 LOCAL-IN-DEFCONFIG:ARM_MEDIATEK_CPUFREQ_HW=m@rodin_defconfig
 LOCAL-IN-DEFCONFIG:DRM_MEDIATEK_DSI_MT6899=n@rodin_defconfig

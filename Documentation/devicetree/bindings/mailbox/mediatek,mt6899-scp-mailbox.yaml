@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mailbox/mediatek,mt6899-scp-mailbox.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 SCP tinysys mailbox (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Reserved description of the SCP tinysys mailbox on the
+  MT6899 (POCO X7 Pro, rodin).  NAO-FLASHABLE, HW=0: the node
+  in mt6899-scp-rpmsg.dtsi is reg-less and disabled, no driver
+  binds this compatible, and nothing here may send IPI, load
+  SCP firmware or reset the SCP.  The vendor mbox0-4 layout
+  (base/set/clr/init ranges, IRQs 837-841 on scp@1c400000) is
+  not ported to 7.3, so reg, interrupts, clocks, power-domains
+  and #mbox-cells are deliberately not defined: adding any of
+  them requires the measured provider port plus explicit OK
+  from Deivison for hardware work, and this binding must be
+  revised in the same change.  No firmware blob is referenced.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-scp-mailbox
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    scp-mailbox {
+        compatible = "mediatek,mt6899-scp-mailbox";
+        status = "disabled";
+    };

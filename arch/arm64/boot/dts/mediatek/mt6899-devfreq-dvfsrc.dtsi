@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 devfreq / DVFSRC / EMI -- Linux 7.3 (rodin).
+ *
+ * NAO-FLASHABLE, HW=0: offline dtc validation only. No flash,
+ * reboot, slot switch or UFS write is authorised by this file.
+ *
+ * Honest state: PM_DEVFREQ=y, DEVFREQ_GOV_SIMPLE_ONDEMAND=m and
+ * DEVFREQ_GOV_PASSIVE=y are already armed in rodin_defconfig via
+ * select from DRM_PANTHOR=m, but no MT6899 devfreq/DVFSRC/EMI
+ * provider is ported, CONFIG_INTERCONNECT_MTK_DVFSRC_EMI is off,
+ * and no clock/regulator provider for a DDR/EMI devfreq device
+ * has been proven. An armed core with no device probes nothing;
+ * a device flipped to "okay" without those providers would be
+ * the dangerous half-state this fragment exists to prevent.
+ *
+ * Therefore both nodes below are status = "disabled" and carry
+ * NO reg, clocks, *-supply or operating-points: no MMIO window,
+ * clock id, rail or OPP pair is copied here because none was
+ * read from a primary MT6899 source for this block yet, and
+ * inventing any of them could vote a wrong voltage/frequency.
+ * Node names carry no unit-address for the same reason.
+ *
+ * Flip to "okay" only with, together: reg/clocks/supply from a
+ * primary source, the DVFSRC/EMI provider driver ported and
+ * enabled, binding updated (status is const disabled there),
+ * checker updated, hardware proof and Deivison's explicit OK.
+ * Gate: scripts/check-rodin-devfreq-dvfsrc-disabled.py.
+ *
+ * This fragment opens / { soc { ... } } itself (like
+ * mt6899-opp-cpufreq.dtsi): include only at the root of
+ * mt6899-rodin.dts, never inside mt6899.dtsi's soc{}, or the
+ * nodes land in /soc/soc where no consumer sees them.
+ */
+
+/ {
+	soc {
+		/* DVFSRC: firmware/resource controller for DDR DVFS. */
+		dvfsrc: dvfsrc {
+			compatible = "mediatek,mt6899-dvfsrc";
+			status = "disabled";
+		};
+
+		/* EMI devfreq device: DDR bandwidth/frequency voting. */
+		emi_devfreq: emi-devfreq {
+			compatible = "mediatek,mt6899-emi-devfreq";
+			status = "disabled";
+		};
+	};
+};

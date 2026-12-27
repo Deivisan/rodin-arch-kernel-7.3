@@ -43,6 +43,13 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
     (mediatek,mt6899-rodin-camera, any status incl. absent):
     the skeleton has no DTS node at all until a driver lane
     lands, so describing one is inventing the pipeline root;
+  * any imgsys/cam-mux node or compatible in the mt6899 DTS
+    set, any status: the imgsys/camsys pipeline root and the
+    cam mux are undescribed (no vendor reg census in tree)
+    and must not be invented, with or without a mediatek,larb
+    consumer phandle to a disabled SMI LARB (no IOMMU
+    provider ported), an *IMGSYS*/*CAM_MUX* config enabled,
+    or a driver binding an imgsys/cam-mux compatible;
   * any driver binding a camera compatible (seninf-core/csi,
     mt6899-camisp, cam-raw, imgsensor) anywhere under drivers/,
     or a second binder for mediatek,mt6899-rodin-camera: the
@@ -101,12 +108,14 @@ NODE_NAMES = tuple(spec[0] for spec in EXPECTED_NODES.values())
 PROVIDER_RE = re.compile(
     r"(?<![\w-])(?:clocks|clock-names|assigned-clocks[\w-]*|"
     r"power-domains|power-domain-names|iommus|iommu-map|"
+    r"mediatek,larb|mediatek,larb-names|"
     r"operating-points[\w-]*|mboxes|mbox-names|remote-endpoint|"
     r"interconnects|interconnect-names|resets|reset-names|"
     r"pinctrl-\d+|pinctrl-names|memory-region|firmware-name|"
     r"[\w-]+-supply)\s*=")
 FORBIDDEN_RE = re.compile(
-    r"imgsensor|eeprom|image-sensor|camera-sensor|seninf-endpoint|"
+    r"imgsensor|imgsys|cam-mux|eeprom|image-sensor|camera-sensor|"
+    r"seninf-endpoint|"
     r"(?<![\w-])vcm(?![\w-])", re.I)
 # A sensor compatible invented on the board (no sensor is known).
 # Foreign families too (ar/mt9/hi/hm/sr/vd): they escaped the
@@ -118,7 +127,8 @@ FORBIDDEN_RE = re.compile(
 SENSOR_COMPAT_RE = re.compile(
     r'compatible\s*=\s*"[^"]*(?:imx\d|ov\d{3,}|s5k\w|gc\d{4}|'
     r"ar\d{4}|mt9\w|hi\d{3,}|hm\d{4}|sr\d{3}|vd\d{2}|"
-    r"sensor(?!hub)|seninf|camisp|cam-raw|camsys|rodin-camera|camera|"
+    r"sensor(?!hub)|seninf|camisp|cam-raw|camsys|imgsys|cam-mux|"
+    r"rodin-camera|camera|"
     r"ipu[36]|rkisp|camss|dcmipp|csi2rx|sun6i|rcar-gen3-vin|"
     r"tegra210-vi|sama5d2-isc|dra7-cal|cam-isp)[^\"]*\"", re.I)
 # Codec node/compatible/override invented on the board: no
@@ -171,7 +181,8 @@ XILINX_VCU
 """.split())
 FAMILY_RE = re.compile(
     r"(VIDEO_|VIDEOBUF2_|MEDIA_|V4L2?_|MTK_SENINF|.*CAMSYS|"
-    r".*IMGSENSOR|USB_G_WEBCAM|.*CAMISP|.*CAMERA.*|"
+    r".*IMGSENSOR|.*IMGSYS.*|.*CAM_MUX.*|USB_G_WEBCAM|"
+    r".*CAMISP|.*CAMERA.*|"
     r"IPU_BRIDGE|INTEL_SKL_INT3472|V4L2_CCI|.*VCODEC|.*VCU|"
     r".*JPEG|.*MDP.*)")
 
@@ -387,11 +398,18 @@ CAMERA_DRIVER_COMPATS = (
     "mediatek,seninf-core", "mediatek,seninf-csi",
     "mediatek,mt6899-camisp", "mediatek,cam-raw",
     "mediatek,imgsensor",
+    "mediatek,mt6899-imgsys", "mediatek,imgsys",
+    "mediatek,cam-mux", "mediatek,mt6899-camsys",
 )
 SKELETON = ("drivers/media/platform/mediatek/"
             "mt6899-rodin-camera/rodin_camera.c")
 SKELETON_POLICY = ("drivers/media/platform/mediatek/"
                    "mt6899-rodin-camera/rodin_camera_policy.h")
+# Compile-only fail-closed skeleton from noite-0621 (probe
+# -ENODEV, no Makefile/Kconfig wiring): the only other file
+# allowed to name mediatek,mt6899-camsys. Any new binder FAILs.
+SKELETON_CAMSYS = ("drivers/media/platform/mediatek/rodin/"
+                   "rodin_camera.c")
 SKELETON_FORBIDDEN = (
     "v4l2_register", "media_device_register", "video_register",
     "devm_ioremap", "ioremap", "clk_get", "clk_prepare",
@@ -413,7 +431,8 @@ def check_drivers(root, errors):
         rel = str(f.relative_to(root))
         txt = f.read_text(errors="ignore")
         for compat in CAMERA_DRIVER_COMPATS:
-            if compat in txt:
+            if compat in txt and rel not in (SKELETON,
+                                             SKELETON_CAMSYS):
                 errors.append(
                     f"{rel}: driver binds {compat} with no "
                     "ported provider/pipeline (fail closed)")

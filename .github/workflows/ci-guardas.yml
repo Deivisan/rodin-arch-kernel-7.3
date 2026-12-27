@@ -119,6 +119,9 @@ jobs:
           # ganhos baratos: checkers orfaos plugados (apagar = FAIL)
           test -s scripts/check-lvts-mt6899.py && python3 scripts/check-lvts-mt6899.py --staging . --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
           test -s scripts/check_fingerprint_disabled.py && python3 scripts/check_fingerprint_disabled.py
+          # noite-0650 lane05 tee-genzone: ausencia TEE/GenZone provada
+          test -s scripts/check-rodin-tee-genzone-disabled.py && python3 scripts/check-rodin-tee-genzone-disabled.py --root .
+          test -s tests/test_73_real_tee_genzone.py && python3 tests/test_73_real_tee_genzone.py
           test -s tests/test_dt_binding_spi2_nodename.py && python3 tests/test_dt_binding_spi2_nodename.py
           test -s scripts/check_xiaomi_spi_tee_gate.py && python3 scripts/check_xiaomi_spi_tee_gate.py
           cc -std=c11 -Wall -Wextra -Werror -D__KERNEL__ -I tests/lvts-stub-include -I drivers/thermal -o /tmp/host_test_lvts_efuse tests/host_test_lvts_efuse_gate.c && /tmp/host_test_lvts_efuse

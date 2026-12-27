@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/input/awinic,aw86927-rodin-gate.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Awinic AW86927 haptics on rodin (absence gate, disabled only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Local gate, not a substitute for the upstream
+  awinic,aw86927 binding. On the rodin (MT6899) 7.3 tree the
+  only AW869x signal was an inherited CONFIG_INPUT_AW86927=m;
+  there is no vendor record with the I2C bus, address,
+  regulator supply or reset GPIO, and the mediatek,mt6368
+  binding describes no vibrator child. Describing a node
+  would invent hardware, so the node is absent from the DTS
+  and the driver is pinned off. This schema only fixes the
+  shape a future placeholder may take while the gate holds:
+  compatible plus status disabled, nothing else. Lifting the
+  gate requires the vendor record, a proven I2C provider and
+  regulator supply, removal of this gate in the same change,
+  and Deivison's explicit OK. NAO-FLASHABLE, HW=0.
+
+properties:
+  compatible:
+    const: awinic,aw86927
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    vibrator-aw86927 {
+        compatible = "awinic,aw86927";
+        status = "disabled";
+    };

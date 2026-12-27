@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Fail-closed: CMDQ/GCE MT6899 (rodin 7.3) disabled. NAO-FLASHABLE.
+
+Furo que isto fecha (main 991ab3a): series 0038/0039/0074 descrevem
+gce@1e980000/gce@1e990000 (#mbox-cells=<3>) so nos patches; na main
+nao havia no DTS, binding mailbox, nem checker, mas o defconfig
+tinha CONFIG_MAILBOX=y + CONFIG_MTK_CMDQ=m (divida FOREIGN-DRIVER
+do roundtrip) e o canon power afirmava "nos disabled" sem no.
+
+Ate clock provider + match mediatek,mt6899-gce + threads provados,
+build no deivihome e OK do Deivison, e FAIL:
+  * no gce/gce_m ausente, duplicado, reg/IRQ/#mbox-cells divergente
+    do vendor (0039), status != disabled (okay sem clocks e o caso
+    nomeado; okay com clocks tambem, provider nao provado), ou
+    clocks= inventado no no disabled;
+  * consumidor mboxes=<&gce|&gce_m ...> em qualquer mt6899*.dts*
+    (display/mmsys so referencia; provider disabled nao serve);
+  * binding sem compatible/#mbox-cells=3/status const disabled
+    obrigatorio/unevaluatedProperties false, ou exemplo com okay;
+  * MTK_CMDQ/MTK_CMDQ_MBOX =y/=m, ou pin "is not set" ausente, em
+    rodin_defconfig, seed-off.config ou rodin-73-cmdq-gce.config;
+    MAILBOX != y exato nas tres fontes;
+  * include do dtsi ausente/duplicado em mt6899-rodin.dts;
+  * este checker nao chamado por scripts/ci/mini-build.sh.
+
+Uso: check-rodin-cmdq-gce-disabled.py [--root DIR] | [DIR]
+Exit 0 = PASS, 2 = FAIL (entrada ilegivel tambem: fail closed).
+"""
+import pathlib
+import re
+import sys
+
+NODES = {  # label: (unit-addr, reg, GIC_SPI) -- vendor via 0039
+    "gce": ("1e980000", "0x0 0x1e980000 0x0 0x4000", 666),
+    "gce_m": ("1e990000", "0x0 0x1e990000 0x0 0x4000", 665),
+}
+OFF = ("MTK_CMDQ", "MTK_CMDQ_MBOX")
+SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.+)$")
+OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
+
+
+def strip_comments(text):
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def block_body(text, open_brace):
+    depth, i = 1, open_brace + 1
+    while i < len(text) and depth:
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+    return text[open_brace + 1:i - 1] if depth == 0 else None
+
+
+def check_dtsi(text, errors):
+    clean = strip_comments(text)
+    if clean.count('compatible = "mediatek,mt6899-gce"') != 2:
+        errors.append("dtsi: compatible mediatek,mt6899-gce != 2 nos")
+    for label, (addr, reg, spi) in NODES.items():
+        m = re.search(rf"\b{label}:\s*gce@{addr}\s*{{", clean)
+        if not m:
+            errors.append(f"dtsi: no {label}: gce@{addr} ausente")
+            continue
+        body = block_body(clean, m.end() - 1)
+        if body is None:
+            errors.append(f"dtsi: {label} bloco nao fecha")
+            continue
+        if f"reg = <{reg}>;" not in body:
+            errors.append(f"dtsi: {label} reg divergente do vendor")
+        if f"interrupts = <GIC_SPI {spi} IRQ_TYPE_LEVEL_HIGH>;" \
+                not in body:
+            errors.append(f"dtsi: {label} IRQ != GIC_SPI {spi}")
+        if "#mbox-cells = <3>;" not in body:
+            errors.append(f"dtsi: {label} #mbox-cells != <3> vendor")
+        status = re.search(r'status\s*=\s*"([^"]+)"', body)
+        if not status:
+            errors.append(f"dtsi: {label} sem status (nasce okay)")
+        elif status.group(1) != "disabled":
+            if "clocks" not in body:
+                errors.append(
+                    f"dtsi: {label} status={status.group(1)} sem "
+                    "clocks/mailbox provider provado (HW=0)")
+            else:
+                errors.append(
+                    f"dtsi: {label} status={status.group(1)} com "
+                    "clocks nao provado (flip sem prova, HW=0)")
+        if re.search(r"\bclocks\s*=", body):
+            errors.append(
+                f"dtsi: {label} clocks= inventado sem provider "
+                "provado em arvore")
+
+
+def check_consumers(texts, errors):
+    for name, text in texts.items():
+        clean = strip_comments(text)
+        for label in NODES:
+            if re.search(rf"mboxes\s*=\s*<&{label}\b", clean):
+                errors.append(
+                    f"{name}: consumidor mboxes=<&{label}> com "
+                    "provider GCE disabled/sem clock (HW=0)")
+
+
+def check_binding(text, errors):
+    for needle in ("const: mediatek,mt6899-gce",
+                   '"#mbox-cells":', "const: 3",
+                   "const: disabled",
+                   "unevaluatedProperties: false",
+                   'status = "disabled"'):
+        if needle not in text:
+            errors.append(f"binding: sem {needle!r}")
+    if not re.search(r"^required:\n(?:  - .+\n)+", text, re.M) or \
+            "  - status\n" not in text:
+        errors.append("binding: status nao e required")
+    if 'status = "okay"' in text:
+        errors.append("binding: exemplo com status okay")
+    if re.search(r'"#mbox-cells":\s*\n\s*const: 2\b', text):
+        errors.append("binding: #mbox-cells const 2 (upstream) "
+                      "nao serve p/ vendor MT6899 <3>")
+
+
+def check_cfg(text, label, errors):
+    cfg = {}
+    if not text.strip():
+        errors.append(f"{label}: arquivo vazio")
+        return
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        m = SET_RE.match(line) or OFF_RE.match(line)
+        if not m:
+            continue
+        sym = m.group(1)
+        if sym in cfg and sym in OFF + ("MAILBOX",):
+            errors.append(f"{label}:{lineno}: CONFIG_{sym} duplicado")
+        cfg[sym] = m.group(2).strip() if SET_RE.match(line) else "n"
+    if cfg.get("MAILBOX") != "y":
+        errors.append(f"{label}: CONFIG_MAILBOX exige pin exato =y")
+    for sym in OFF:
+        if cfg.get(sym) != "n":
+            errors.append(
+                f"{label}: CONFIG_{sym} exige pin explicito "
+                "'is not set' (sem provider/driver mt6899)")
+
+
+def check_texts(dtsi, rodin_dts, binding, defconfig, seed,
+                fragment, mini_build, consumers=None):
+    """Return list of errors (empty = PASS). Pure, p/ mutacao."""
+    errors = []
+    check_dtsi(dtsi, errors)
+    check_consumers(consumers or {}, errors)
+    check_binding(binding, errors)
+    check_cfg(defconfig, "rodin_defconfig", errors)
+    check_cfg(seed, "seed-off.config", errors)
+    check_cfg(fragment, "rodin-73-cmdq-gce.config", errors)
+    inc = '#include "mt6899-cmdq-gce.dtsi"'
+    if rodin_dts.count(inc) != 1:
+        errors.append("mt6899-rodin.dts: include cmdq-gce != 1x")
+    if "check-rodin-cmdq-gce-disabled.py" not in mini_build:
+        errors.append("mini-build.sh nao chama este checker "
+                      "(checker orfao = furo original)")
+    return errors
+
+
+def check(root):
+    dts_dir = root / "arch/arm64/boot/dts/mediatek"
+    cfg_dir = root / "arch/arm64/configs"
+    consumers = {p.name: p.read_text()
+                 for p in sorted(dts_dir.glob("mt6899*.dts*"))
+                 if p.name != "mt6899-cmdq-gce.dtsi"}
+    return check_texts(
+        (dts_dir / "mt6899-cmdq-gce.dtsi").read_text(),
+        (dts_dir / "mt6899-rodin.dts").read_text(),
+        (root / "Documentation/devicetree/bindings/mailbox/"
+         "mediatek,mt6899-gce.yaml").read_text(),
+        (cfg_dir / "rodin_defconfig").read_text(),
+        (cfg_dir / "seed-off.config").read_text(),
+        (cfg_dir / "rodin-73-cmdq-gce.config").read_text(),
+        (root / "scripts/ci/mini-build.sh").read_text(),
+        consumers)
+
+
+def main(argv):
+    args = [a for a in argv[1:] if a != "--root"]
+    root = pathlib.Path(args[0]) if args else \
+        pathlib.Path(__file__).resolve().parent.parent
+    try:
+        errors = check(root)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"FAIL cmdq-gce: entrada ilegivel: {exc}")
+        return 2
+    if errors:
+        for err in errors:
+            print(f"FAIL cmdq-gce: {err}")
+        return 2
+    print("PASS cmdq-gce: gce/gce_m disabled reg/IRQ/#mbox-cells=3 "
+          "vendor, sem clocks/consumidor inventado, binding "
+          "status const disabled, MTK_CMDQ(_MBOX) off pinado, "
+          "MAILBOX=y, include+mini-build fiados (NAO-FLASHABLE)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

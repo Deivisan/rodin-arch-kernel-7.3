@@ -36,7 +36,9 @@
 
 #include "mt6899.dtsi"
 #include "mt6899-clocks.dtsi"
+#include "mt6899-cmdq-gce.dtsi"
 #include "mt6899-opp-cpufreq.dtsi"
+#include "mt6899-devfreq-dvfsrc.dtsi"
 #include "mt6899-storage.dtsi"
 #include "mt6899-camera.dtsi"
 #include "mt6899-gpio-eint.dtsi"
@@ -441,6 +443,17 @@
 	status = "disabled";
 };
 
+/* Codec MT6368 + amp AW882xx: off explicito no board tambem
+ * (grafo em check-rodin-audio-routing-graph.py).  Sem dai-link,
+ * sem sound-dai, sem provider: flip aqui nao arma playback. */
+&rodin_mt6368_codec {
+	status = "disabled";
+};
+
+&aw882xx_amp {
+	status = "disabled";
+};
+
 /* Watchdog: described in mt6899.dtsi, never armed from here.  Vendor
  * enables it implicitly (no status); that is deliberately not copied
  * until handoff/timeout/nowayout/pet are proven.
@@ -679,6 +692,23 @@
 };
 
 &sensorhub {
+	status = "disabled";
+};
+
+/* SCP mailbox/rpmsg explicitly off -- redundant mirror of
+ * mt6899-scp-rpmsg.dtsi on purpose (noite-0650 lane08): no
+ * tinysys mailbox provider, reserved-memory carveout or
+ * firmware contract exists in 7.3 yet, so rpmsg may not flip
+ * to okay without mboxes + memory-region.  Verify with
+ * scripts/check-rodin-scp-rpmsg.py.  NAO-FLASHABLE, HW=0.
+ */
+#include "mt6899-scp-rpmsg.dtsi"
+
+&scp_mailbox {
+	status = "disabled";
+};
+
+&scp_rpmsg {
 	status = "disabled";
 };
 

@@ -548,6 +548,8 @@ test -s "$ROOT/scripts/check-rodin-sens-term-chg-build.py" || { echo "FAIL check
 python3 "$ROOT/scripts/check-rodin-sens-term-chg-build.py" --root "$ROOT"
 # Vcodec/VPU: sem no DTS, VDE/VEN ausentes, config off pinado.
 python3 "$ROOT/scripts/check-rodin-vcodec-disabled.py" --root "$ROOT"
+# CMDQ/GCE: nos disabled sem clocks/consumidor, MTK_CMDQ off pinado.
+python3 "$ROOT/scripts/check-rodin-cmdq-gce-disabled.py" --root "$ROOT"
 # GPS/GNSS: consys disabled, combo+GNSS off no defconfig/fragmento.
 python3 "$ROOT/scripts/check-rodin-gps-connsys.py" "$ROOT"
 # DMA/APDMA/CQDMA: apdma disabled, 0 dmas/cqdma, pins OFF (lane1786).
@@ -642,12 +644,17 @@ python3 "$ROOT/scripts/check-rodin-scpsys-hfrp-domains.py" --root "$ROOT"
 # Mailbox/remoteproc estrangeiro (MHU/ADSP): fonte-unica reprova
 # provider ligado ou pin MAILBOX apagado/comentado (HW=0).
 python3 "$ROOT/scripts/check-rodin-power-fonte-unica.py" --effective
+# SCP mailbox/rpmsg fail-closed (noite-0650 lane08): rpmsg okay
+# sem mboxes/memory-region, provider ou firmware = FAIL (HW=0).
+python3 "$ROOT/scripts/check-rodin-scp-rpmsg.py" "$ROOT"
 # Display/touch + fbdev legado off (checker era orfao: CI nao chamava).
 python3 "$ROOT/scripts/check_defconfig_display_touch.py" --root "$ROOT"
 # VT/VT_CONSOLE=y + DRM_VKMS=m, FB/fbcon segue off (HW=0).
 python3 "$ROOT/scripts/check-rodin-vt-vkms.py" --root "$ROOT"
 # Input keyboard/mouse/joystick estrangeiro off (L1835, HW=0).
 python3 "$ROOT/scripts/check-rodin-input-ext-disabled.py" --root "$ROOT"
+# Vibrator/haptics: AW86927/PWM off pinados, ausencia de no sem provider (HW=0).
+python3 "$ROOT/scripts/check-rodin-haptics-vibrator.py" --root "$ROOT"
 # Ethernet/PHY estrangeiros off (default y invisivel nao volta).
 python3 "$ROOT/scripts/check-rodin-ethernet-ext-disabled.py" --root "$ROOT"
 # MFD estrangeiro: pins explicitos no defconfig + espelho nos
@@ -737,6 +744,9 @@ python3 "$ROOT/scripts/check-rodin-bt-ext-disabled.py" --root "$ROOT"
 # select do FS_ENCRYPTION); trusted/encrypted sem TPM/TEE,
 # PF_KEY deprecated e xt_bpf legado off nos 3 espelhos.
 python3 "$ROOT/scripts/check-rodin-security-keys-disabled.py" --root "$ROOT"
+# TEE/GenZone (noite-0650 lane05): sem no/consumer gzvm, reserved
+# sem overlap armado, MTK_GZVM off; tambem no job Image.
+python3 "$ROOT/scripts/check-rodin-tee-genzone-disabled.py" --root "$ROOT"
 # DMA/CMA: pin off exato CMA/DMA_CMA/DMABUF_HEAPS_CMA/ZONE_DMA (lane1920).
 python3 "$ROOT/scripts/check-rodin-dma-cma-disabled.py" --root "$ROOT"
 

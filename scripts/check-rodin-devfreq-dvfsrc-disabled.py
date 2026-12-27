@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Lane07 noite-0650: devfreq/DVFSRC/EMI MT6899 fail-closed (HW=0).
+
+Lacuna fechada: PM_DEVFREQ=y + DEVFREQ_GOV_SIMPLE_ONDEMAND=m +
+DEVFREQ_GOV_PASSIVE=y ja estao armados no defconfig (select de
+DRM_PANTHOR=m), mas nao havia no DTS devfreq/DVFSRC, binding, nem
+checker ligando DTS a provider: check-rodin-interconnect-disabled.py
+so pina CONFIG_INTERCONNECT* e nao le DTS nenhum. Um no devfreq
+status="okay" sem clock/regulator provider passava em tudo e o core
+armado tentaria probe sem prova.
+
+Regra: nos dvfsrc/emi-devfreq existem, disabled, sem reg/clocks/
+supply/opp inventados; nenhum DTS mediatek tem interconnects= nem
+no devfreq/dvfsrc/emi okay; pins off exatos em defconfig, seed-off
+e fragmento; binding com status const disabled. Flip okay exige,
+no minimo, clocks + regulator supply no no E provider
+INTERCONNECT_MTK_DVFSRC_EMI ligado com fonte primaria + prova HW +
+OK do Deivison -- este checker reprova qualquer okay hoje.
+NAO-FLASHABLE: nada aqui autoriza flash/probe.
+"""
+import argparse
+import pathlib
+import re
+import sys
+
+DTSI = "arch/arm64/boot/dts/mediatek/mt6899-devfreq-dvfsrc.dtsi"
+BOARD = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+DTS_DIR = "arch/arm64/boot/dts/mediatek"
+BINDING = ("Documentation/devicetree/bindings/devfreq/"
+           "mediatek,mt6899-dvfsrc.yaml")
+NODES = {  # label: compatible exato
+    "dvfsrc": "mediatek,mt6899-dvfsrc",
+    "emi_devfreq": "mediatek,mt6899-emi-devfreq",
+}
+OFF_PINS = (
+    "ARM_MEDIATEK_CCI_DEVFREQ", "DEVFREQ_GOV_USERSPACE",
+    "DEVFREQ_GOV_PERFORMANCE", "DEVFREQ_GOV_POWERSAVE",
+    "DEVFREQ_THERMAL", "DTPM_DEVFREQ",
+    "INTERCONNECT", "INTERCONNECT_MTK",
+    "INTERCONNECT_MTK_DVFSRC_EMI",
+)
+# Core armado por select (panthor=m): estado exato documentado, nao
+# pin off -- fingir off aqui esconderia o select. Sem no okay, core
+# armado nao tem device para probe.
+ARMED = ("CONFIG_PM_DEVFREQ=y", "CONFIG_DEVFREQ_GOV_SIMPLE_ONDEMAND=m",
+         "CONFIG_DEVFREQ_GOV_PASSIVE=y")
+CONFIGS = (
+    "arch/arm64/configs/rodin_defconfig",
+    "arch/arm64/configs/seed-off.config",
+    "arch/arm64/configs/rodin-73-devfreq-dvfsrc.config",
+)
+ON = re.compile(r"^CONFIG_([A-Z0-9_]*(?:DEVFREQ|INTERCONNECT)"
+                r"[A-Z0-9_]*)=[ym]$")
+ALLOWED_ON = {"PM_DEVFREQ", "DEVFREQ_GOV_SIMPLE_ONDEMAND",
+              "DEVFREQ_GOV_PASSIVE", "PM_DEVFREQ_EVENT"}
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def node_block(text, label):
+    """Bloco { ... } do no com esse label, ou None."""
+    m = re.search(rf"\b{re.escape(label)}\s*:\s*[a-z0-9_-]+\s*\{{", text)
+    if not m:
+        return None
+    depth, i = 0, m.end() - 1
+    while i < len(text):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[m.end():i]
+        i += 1
+    return None
+
+
+def validate(texts, dts_texts):
+    """texts/dts_texts: caminho->texto (None=ausente). Lista de erros."""
+    erros = []
+
+    frag = texts.get(DTSI)
+    if frag is None:
+        erros.append(f"{DTSI}: ausente")
+    else:
+        clean = strip_comments(frag)
+        for label, compat in NODES.items():
+            block = node_block(clean, label)
+            if block is None:
+                erros.append(f"{DTSI}: no {label} ausente")
+                continue
+            if f'compatible = "{compat}"' not in block:
+                erros.append(f"{DTSI}: {label} compatible != {compat}")
+            st = re.search(r'status\s*=\s*"([^"]+)"', block)
+            if not st:
+                erros.append(f"{DTSI}: {label} sem status explicito")
+            elif st.group(1) != "disabled":
+                # Mutacao-alvo: okay sem provider reprova nomeando o
+                # que falta; com clocks+supply ainda reprova, pois
+                # provider DVFSRC/EMI nao esta ligado/provado.
+                falta = []
+                if not re.search(r"\bclocks\s*=", block):
+                    falta.append("clocks (clock provider)")
+                if not re.search(r"[a-z0-9-]+-supply\s*=", block):
+                    falta.append("*-supply (regulator provider)")
+                detalhe = ("sem " + " e ".join(falta)) if falta else (
+                    "com clocks/supply mas sem provider "
+                    "INTERCONNECT_MTK_DVFSRC_EMI provado")
+                erros.append(
+                    f"{DTSI}: {label} status={st.group(1)} {detalhe}: "
+                    "flip exige provider+prova HW+OK do Deivison")
+            for prop in ("reg", "clocks", "operating-points-v2",
+                         "opp-table"):
+                if re.search(rf"\b{prop}\s*=", block):
+                    erros.append(
+                        f"{DTSI}: {label} {prop}= inventado sem fonte "
+                        "primaria (no disabled nao descreve provider)")
+            if re.search(r"[a-z0-9-]+-supply\s*=", block):
+                erros.append(f"{DTSI}: {label} *-supply inventado")
+
+    board = texts.get(BOARD)
+    if board is None:
+        erros.append(f"{BOARD}: ausente")
+    elif board.count('#include "mt6899-devfreq-dvfsrc.dtsi"') != 1:
+        erros.append(f"{BOARD}: include devfreq-dvfsrc != 1x "
+                     "(fragmento fora do DTB nao e validado)")
+
+    for caminho, texto in sorted(dts_texts.items()):
+        if texto is None:
+            continue
+        clean = strip_comments(texto)
+        if re.search(r"\binterconnects\s*=", clean):
+            erros.append(f"{caminho}: interconnects= sem provider "
+                         "ICC MT6899 (path impossivel)")
+        if caminho != DTSI and re.search(
+                r'compatible\s*=\s*"mediatek,mt6899-(?:dvfsrc|'
+                r'emi-devfreq)"', clean):
+            erros.append(f"{caminho}: no devfreq/dvfsrc duplicado "
+                         "fora do fragmento")
+
+    binding = texts.get(BINDING)
+    if binding is None:
+        erros.append(f"{BINDING}: ausente")
+    else:
+        for needle in ("mediatek,mt6899-dvfsrc",
+                       "mediatek,mt6899-emi-devfreq",
+                       "const: disabled", "clocks:", "vcore-supply:"):
+            if needle not in binding:
+                erros.append(f"{BINDING}: falta {needle!r}")
+
+    for caminho in CONFIGS:
+        texto = texts.get(caminho)
+        if texto is None:
+            erros.append(f"{caminho}: ausente")
+            continue
+        linhas = texto.splitlines()
+        for sym in OFF_PINS:
+            pin = f"# CONFIG_{sym} is not set"
+            if linhas.count(pin) != 1:
+                erros.append(f"{caminho}: pin exato {pin!r} "
+                             f"x{linhas.count(pin)}")
+        for linha in linhas:
+            m = ON.match(linha)
+            if m and m.group(1) not in ALLOWED_ON:
+                erros.append(f"{caminho}: ligado sem prova {linha}")
+    for caminho in CONFIGS[:2]:  # defconfig + seed: core armado exato
+        texto = texts.get(caminho)
+        if texto is None:
+            continue
+        linhas = texto.splitlines()
+        for linha in ARMED:
+            if linhas.count(linha) != 1:
+                erros.append(f"{caminho}: core armado {linha!r} "
+                             f"x{linhas.count(linha)} (select panthor)")
+    return erros
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    args = ap.parse_args()
+    root = pathlib.Path(args.root)
+    texts = {}
+    for caminho in (DTSI, BOARD, BINDING) + CONFIGS:
+        p = root / caminho
+        texts[caminho] = p.read_text() if p.is_file() else None
+    dts_texts = {}
+    dts_dir = root / DTS_DIR
+    if dts_dir.is_dir():
+        for p in sorted(dts_dir.glob("*.dts*")):
+            dts_texts[f"{DTS_DIR}/{p.name}"] = p.read_text()
+    erros = validate(texts, dts_texts)
+    for e in erros:
+        print(f"FAIL devfreq-dvfsrc: {e}", file=sys.stderr)
+    if erros:
+        return 1
+    print(f"PASS devfreq-dvfsrc disabled nos={len(NODES)} "
+          f"pins={len(OFF_PINS)} configs={len(CONFIGS)} HW=0")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

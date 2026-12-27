@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/hypervisor/mediatek,geniezone-hyp.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek GenieZone hypervisor (disabled-only, rodin MT6899)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  GenieZone e o hypervisor EL2 proprietario da MediaTek; a memoria
+  segura/TEE do rodin pertence ao LK e nao tem reg no vendor DTS.
+  Disabled-only e sem reg: descrever endereco inventado duplicaria
+  a reserva que o LK injeta no live DT. Nenhum no deste binding
+  existe no DTS do rodin; ele so pode nascer disabled, e flip para
+  okay exige provider (CONFIG_MTK_GZVM), reg medido de live DT
+  autorizado e OK nomeado. HW=0, NAO-FLASHABLE.
+  Checker: scripts/check-rodin-tee-genzone-disabled.py
+
+properties:
+  compatible:
+    const: mediatek,geniezone-hyp
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    geniezone {
+        compatible = "mediatek,geniezone-hyp";
+        status = "disabled";
+    };

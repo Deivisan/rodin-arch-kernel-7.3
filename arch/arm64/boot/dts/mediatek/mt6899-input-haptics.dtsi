@@ -4,26 +4,37 @@
  * NAO-FLASHABLE: offline dtc validation only. No flash, reboot,
  * slot switch or UFS write is authorised by this file.
  *
- * Why these nodes exist at all: rodin_defconfig already arms the
- * drivers (KEYBOARD_GPIO=y built-in, KEYBOARD_GPIO_POLLED=m,
- * INPUT_AW86927=m, INPUT_PWM_VIBRA=m) while the board DTS described
- * no keys/vibrator node, and scripts/ci/mini-build.sh only counted
- * literal status = "okay" in the decompiled DTB.  A gpio-keys or
- * pwm-vibrator node added WITHOUT a status property is enabled by
- * OF default, would keep that count at 1 (uart0) and would probe --
- * KEYBOARD_GPIO is built-in, so at boot, against pio/gpio/eint
- * providers that are all still disabled.  Describing the nodes
- * explicitly disabled, and re-checking them in the mini-build
+ * Why these nodes exist at all: rodin_defconfig arms the key
+ * drivers (KEYBOARD_GPIO=y built-in, KEYBOARD_GPIO_POLLED=m)
+ * while the board DTS described no keys/vibrator node, and
+ * scripts/ci/mini-build.sh only counted literal status = "okay"
+ * in the decompiled DTB.  A gpio-keys or pwm-vibrator node added
+ * WITHOUT a status property is enabled by OF default, would keep
+ * that count at 1 (uart0) and would probe -- KEYBOARD_GPIO is
+ * built-in, so at boot, against pio/gpio/eint providers that are
+ * all still disabled.  Describing the nodes explicitly disabled,
+ * and re-checking them in the mini-build
  * (scripts/ci/check-rodin-input-haptics.py), closes that fail-open.
  *
+ * Vibrator drivers are pinned OFF (INPUT_AW86927,
+ * INPUT_PWM_VIBRA and INPUT_PWM_BEEPER not set in defconfig,
+ * seed and fragment; gate scripts/check-rodin-haptics-vibrator.py).
+ * There is deliberately NO awinic,aw86927 node here: the only
+ * AW869x signal in the tree was an inherited =m, with no vendor
+ * record of I2C bus/address, regulator supply or reset GPIO,
+ * and the mediatek,mt6368 binding describes no vibrator child.
+ * Adding either node -- even disabled with a guessed reg -- would
+ * invent hardware.  The absence is documented in
+ * Documentation/devicetree/bindings/input/awinic,aw86927-rodin-gate.yaml.
+ *
  * No gpios, pwms, interrupts or bus address is described here on
- * purpose: the vendor key GPIOs (volume/power), the vibrator PWM
- * channel and the AW86927 I2C bus/address have not been extracted
- * from an authorised vendor/live DT record for rodin, and copying
- * them from another MTK board would invent hardware.  Do not add
- * any of those properties, and do not flip either node to "okay",
- * until the vendor record is extracted, the pio/eint (keys) or
- * PWM/I2C (haptics) provider is ported and measured on the
+ * purpose: the vendor key GPIOs (volume/power) and the vibrator
+ * PWM channel have not been extracted from an authorised
+ * vendor/live DT record for rodin, and copying them from another
+ * MTK board would invent hardware.  Do not add any of those
+ * properties, and do not flip either node to "okay", until the
+ * vendor record is extracted, the pio/eint (keys) or PWM/I2C +
+ * regulator (haptics) provider is ported and measured on the
  * deivihome build, and Deivison explicitly authorises it.
  */
 

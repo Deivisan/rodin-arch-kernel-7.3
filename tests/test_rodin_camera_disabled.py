@@ -343,6 +343,51 @@ class CameraDisabled(unittest.TestCase):
             "# CONFIG_VIDEO_MT6899_RODIN_CAMERA is not set\n",
             "", 1)))
 
+    # --- negative: imgsys/cam-mux pipeline root (undescribed) ---
+    def test_neg_imgsys_okay_no_larb_iommu_provider(self):
+        # Invented imgsys okay with no larb/iommu provider at
+        # all escaped every scan (no imgsys token anywhere).
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&soc {\n\timgsys@1a400000 {\n'
+            '\t\tcompatible = "mediatek,mt6899-imgsys";\n'
+            '\t\treg = <0 0x1a400000 0 0x1000>;\n'
+            '\t\tstatus = "okay";\n\t};\n};\n'))
+
+    def test_neg_imgsys_invented_disabled_board(self):
+        # Even disabled: no vendor reg census, do not invent.
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&soc {\n\timgsys@1a400000 {\n'
+            '\t\tcompatible = "mediatek,imgsys";\n'
+            '\t\tstatus = "disabled";\n\t};\n};\n'))
+
+    def test_neg_cam_mux_okay_board(self):
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&soc {\n\tcam-mux@1a500000 {\n'
+            '\t\tcompatible = "mediatek,cam-mux";\n'
+            '\t\tstatus = "okay";\n\t};\n};\n'))
+
+    def test_neg_larb_consumer_on_disabled_camisp(self):
+        # mediatek,larb to a disabled SMI LARB, no IOMMU
+        # provider ported: provider prop, even while disabled.
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&camisp {\n\tmediatek,larb = <&smi_larb12 3>;\n'
+            '\tstatus = "disabled";\n};\n'))
+
+    def test_neg_driver_binds_imgsys(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        root = mini_root(tmp)
+        p = root / "drivers/media/imgsys.c"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('static const struct of_device_id ids[] = '
+                     '{{ .compatible = '
+                     '"mediatek,mt6899-imgsys" }};\n')
+        self.assert_reject(root)
+
+    def test_neg_imgsys_config_resurrected_fragment(self):
+        self.assert_reject(self.mutate(FRAG, lambda s: s +
+            "\nCONFIG_COMMON_CLK_MT6899_IMGSYS=y\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

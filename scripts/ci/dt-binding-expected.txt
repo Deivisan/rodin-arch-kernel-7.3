@@ -10,14 +10,17 @@ clock/mediatek,mt6899-ufscfg.yaml
 cpufreq/mediatek,cpufreq-hybrid.yaml
 cpufreq/mediatek,mt6899-cpufreq-hw.yaml
 cpuidle/mediatek,mt6899-idle-states.yaml
+devfreq/mediatek,mt6899-dvfsrc.yaml
 display/mediatek,mt6899-disp-pipeline.yaml
 display/mediatek,mt6899-dsi.yaml
 display/panel/xiaomi,rodin-o10-lcm.yaml
 display/panel/xiaomi,rodin-o10.yaml
 gpu/mediatek,mt6899-mali.yaml
+hypervisor/mediatek,geniezone-hyp.yaml
 i2c/mediatek,mt6899-i2c.yaml
 i2c/mediatek,mt6989-i2c.yaml
 iio/mediatek,mt6899-sensorhub.yaml
+input/awinic,aw86927-rodin-gate.yaml
 input/mediatek,goodix-fp.yaml
 input/touchscreen/focaltech,ft3683g.yaml
 input/touchscreen/xiaomi,touch-spi.yaml
@@ -27,6 +30,8 @@ iommu/mediatek,mt6899-smi-common.yaml
 iommu/mediatek,mt6899-smi-larb.yaml
 iommu/mediatek,rv-apummu-mt6899.yaml
 leds/awinic,aw21024_led.yaml
+mailbox/mediatek,mt6899-gce.yaml
+mailbox/mediatek,mt6899-scp-mailbox.yaml
 media/mediatek,cam-raw.yaml
 media/mediatek,mt6899-camisp.yaml
 media/mediatek,mt6899-rodin-camera.yaml
@@ -57,6 +62,7 @@ pwm/mediatek,irtx-pwm.yaml
 remoteproc/mediatek,mt6899-apusys-rv.yaml
 remoteproc/mediatek,mt6899-scp.yaml
 reserved-memory/mkp-kernel-protection.yaml
+rpmsg/mediatek,mt6899-scp-rpmsg.yaml
 rtc/mediatek,mt6685-rtc.yaml
 soc/mediatek,apu-mem.yaml
 soc/mediatek,apusys-hw-logger.yaml

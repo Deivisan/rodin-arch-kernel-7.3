@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 SCP mailbox + rpmsg -- Linux 7.3 (rodin).
+ * NAO-FLASHABLE, HW=0: offline dtc validation only.  No flash,
+ * reboot, slot switch, UFS write, firmware load or IPI here.
+ *
+ * Gap closed (noite-0650 lane08): mt6899-scp-sensorhub.dtsi
+ * describes scp@1c400000 (mbox0-4 IRQs 837-841, mbox-count=<5>)
+ * and the reg-less sensorhub, but the tinysys mailbox provider
+ * and any rpmsg transport were not described at all, and no
+ * binding/checker stopped a future rpmsg node from flipping to
+ * status = "okay" without a mailbox channel (mboxes) and a
+ * reserved-memory carveout (memory-region) behind it.  ADSP and
+ * SSPM have no proven AP reg/IRQ/clock in the audited vendor
+ * facts either, so no node is invented for them here.
+ *
+ * Fail-closed shape, same precedent as sensorhub: two reg-less
+ * reserved nodes, disabled, with NO provider wiring -- no reg,
+ * interrupts, clocks, power-domains, resets, #mbox-cells,
+ * mboxes, memory-region or firmware-name.  The mailbox layout
+ * (mbox0-4 base/set/clr/init ranges), IPI ids, shared-buffer
+ * carveouts (scp sram 0x240000 / dram 0x200000) and firmware
+ * contract are not ported to 7.3; describing any of it now
+ * would fake a topology that is not measured.  No firmware
+ * blob is referenced or shipped.
+ *
+ * Flip rule: status may only leave "disabled" together with
+ * (1) mailbox provider driver + binding with proven reg/IRQ,
+ * (2) reserved-memory carveout + memory-region on the rpmsg
+ * node, (3) mboxes channel on the rpmsg node, (4) remoteproc/
+ * rpmsg config pins reviewed, and (5) explicit OK from
+ * Deivison for hardware work.  scripts/check-rodin-scp-rpmsg.py
+ * enforces this; an rpmsg "okay" without mboxes/memory-region
+ * fails the checker (mutation-tested).
+ */
+
+/ {
+	scp_mailbox: scp-mailbox {
+		compatible = "mediatek,mt6899-scp-mailbox";
+		status = "disabled";
+	};
+
+	scp_rpmsg: scp-rpmsg {
+		compatible = "mediatek,mt6899-scp-rpmsg";
+		status = "disabled";
+	};
+};

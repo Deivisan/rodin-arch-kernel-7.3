@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * CMDQ/GCE mailbox MT6899 (rodin) -- NAO-FLASHABLE, HW=0.
+ *
+ * Nodes verbatim from the vendor values already carried by
+ * series patches 0038/0039/0074 (gce@1e980000 GIC_SPI 666,
+ * gce@1e990000 GIC_SPI 665, vendor #mbox-cells = <3>), which
+ * never landed in the main DTS: until now the tree had
+ * CONFIG_MTK_CMDQ=m + CONFIG_MAILBOX=y with no provider node
+ * at all, and no mailbox binding for mediatek,mt6899-gce.
+ *
+ * Fail-closed on purpose: both nodes stay status="disabled"
+ * and carry NO clocks property. The upstream gce binding
+ * requires clocks, but no MT6899 GCE clock provider/gate id
+ * is proven in tree (mmsys clocks are display syscons, not
+ * a GCE clock source), so inventing clocks=<&...> here would
+ * be a guessed phandle. Display/mmsys consumers must not
+ * reference &gce/&gce_m in mboxes= while disabled either.
+ *
+ * Flip to "okay" only with, together: a proven clock
+ * provider, the mediatek,mt6899-gce driver match (upstream
+ * MTK_CMDQ does not bind this compatible), thread count
+ * from the vendor source, build proof and Deivison OK.
+ * scripts/check-rodin-cmdq-gce-disabled.py enforces this.
+ */
+
+/ {
+	soc {
+		/* GCE vendor #mbox-cells=<3>, upstream usa <2> */
+		gce: gce@1e980000 {
+			compatible = "mediatek,mt6899-gce";
+			reg = <0x0 0x1e980000 0x0 0x4000>;
+			interrupts = <GIC_SPI 666 IRQ_TYPE_LEVEL_HIGH>;
+			#mbox-cells = <3>;
+			status = "disabled";
+		};
+
+		gce_m: gce@1e990000 {
+			compatible = "mediatek,mt6899-gce";
+			reg = <0x0 0x1e990000 0x0 0x4000>;
+			interrupts = <GIC_SPI 665 IRQ_TYPE_LEVEL_HIGH>;
+			#mbox-cells = <3>;
+			status = "disabled";
+		};
+	};
+};

@@ -23,6 +23,13 @@
  * Vendor also describes camsys-confg@1a000000 overlapping camisp
  * "base"; only camisp is kept here to avoid a duplicate reg range.
  *
+ * The imgsys/camsys pipeline root and the cam mux are not
+ * described at all (no vendor reg census in tree; do not invent
+ * one, and no binding YAML for an undescribed compatible).
+ * A mediatek,larb consumer phandle is likewise forbidden here
+ * and on board overrides: every SMI LARB is disabled and no
+ * IOMMU provider is ported, so it would point at a dead block.
+ *
  * Board side (rodin_mt6899_camera_v4l2.dtsi): 3x mediatek,imgsensor
  * + 3x camera_eeprom + seninf endpoints + fixed regulators/VCM.
  * None of that is described here: no sensor may power up until

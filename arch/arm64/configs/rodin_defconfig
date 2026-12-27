@@ -8,7 +8,7 @@
 # MTK_LVTS_THERMAL/NVMEM fechados fail-closed. NAO-FLASHABLE, HW=0.
 # Seed: regerar olddefconfig->savedefconfig na arvore pinada.
 # rodin / POCO X7 Pro (MT6899) - Linux 7.3.11 - NAO-FLASHABLE
-# Defconfig COMPLETO (savedefconfig canonico, 2251 linhas), nao fragmento:
+# Defconfig COMPLETO (savedefconfig canonico, 2253 linhas), nao fragmento:
 # seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (2218 linhas)
 #        + rodin.config vendor (2218 linhas) + fragmento rodin real,
 # resolvido com olddefconfig no deivihome e reduzido com savedefconfig.
@@ -981,7 +981,7 @@ CONFIG_TOUCHSCREEN_FOCALTECH_FT3683G=m
 # CONFIG_TOUCHSCREEN_EDT_FT5X06 is not set
 # CONFIG_TOUCHSCREEN_HIMAX_HX83112B is not set
 CONFIG_INPUT_MISC=y
-CONFIG_INPUT_AW86927=m
+# CONFIG_INPUT_AW86927 is not set
 CONFIG_INPUT_UINPUT=y
 # CONFIG_INPUT_PWM_BEEPER is not set
 # CONFIG_INPUT_PWM_VIBRA is not set
@@ -1855,7 +1855,8 @@ CONFIG_MAILBOX=y
 # CONFIG_SOUNDWIRE_QCOM is not set
 # CONFIG_RPMSG is not set
 # CONFIG_RPMSG_QCOM_GLINK is not set
-CONFIG_MTK_CMDQ=m
+# CONFIG_MTK_CMDQ is not set
+# CONFIG_MTK_CMDQ_MBOX is not set
 CONFIG_MTK_DEVAPC=m
 # CONFIG_MTK_PMIC_WRAP is not set
 # CONFIG_MTK_SVS is not set
@@ -1993,6 +1994,7 @@ CONFIG_OF_FPGA_REGION=m
 # CONFIG_TCG_FTPM_TEE is not set
 # CONFIG_TEE_DMABUF_HEAPS is not set
 # CONFIG_TRUSTED_KEYS_TEE is not set
+# CONFIG_MTK_GZVM is not set
 # CONFIG_INTERCONNECT_CLK is not set
 # CONFIG_INTERCONNECT_MTK is not set
 # CONFIG_INTERCONNECT_MTK_DVFSRC_EMI is not set

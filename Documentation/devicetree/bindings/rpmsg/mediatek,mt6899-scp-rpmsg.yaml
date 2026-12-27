@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/rpmsg/mediatek,mt6899-scp-rpmsg.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 SCP rpmsg transport (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Reserved description of an rpmsg transport to the SCP on
+  the MT6899 (POCO X7 Pro, rodin).  NAO-FLASHABLE, HW=0: the
+  node in mt6899-scp-rpmsg.dtsi is reg-less and disabled, no
+  driver binds this compatible, and CONFIG_RPMSG stays off.
+  An rpmsg endpoint without a mailbox channel (mboxes) and a
+  reserved-memory carveout (memory-region, scp sram/dram
+  share) cannot work and must never be described as enabled:
+  mboxes, memory-region and firmware-name are deliberately
+  not defined until the tinysys mailbox provider, the
+  carveouts and the firmware contract are ported and
+  measured.  No firmware blob is referenced or shipped.
+  Flipping status requires all of that plus explicit OK
+  from Deivison for hardware work, enforced by
+  scripts/check-rodin-scp-rpmsg.py.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-scp-rpmsg
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    scp-rpmsg {
+        compatible = "mediatek,mt6899-scp-rpmsg";
+        status = "disabled";
+    };

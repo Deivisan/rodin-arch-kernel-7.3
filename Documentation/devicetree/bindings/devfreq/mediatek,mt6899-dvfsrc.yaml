@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/devfreq/mediatek,mt6899-dvfsrc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 DVFSRC and EMI devfreq (fail-closed)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Placeholder binding for the MT6899 DVFSRC resource controller
+  and its EMI/DDR devfreq device on rodin (Linux 7.3 bring-up,
+  NAO-FLASHABLE, HW=0). No provider driver is ported yet
+  (CONFIG_INTERCONNECT_MTK_DVFSRC_EMI is off) and no reg window,
+  clock or regulator rail for this block has been read from a
+  primary source, so status is pinned to disabled and reg,
+  clocks and supplies are described here only as the properties
+  a future flip must supply together with the provider driver,
+  hardware proof and explicit owner approval. Describing a
+  guessed reg/clock/rail today would let an armed PM_DEVFREQ
+  core probe a fabricated device.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6899-dvfsrc
+      - mediatek,mt6899-emi-devfreq
+
+  reg:
+    maxItems: 1
+    description:
+      MMIO window from a primary MT6899 source. Absent while
+      disabled; required before any flip to okay.
+
+  clocks:
+    maxItems: 1
+    description:
+      Clock provider for the DVFSRC/EMI block. Absent while
+      disabled; a devfreq node without a clock provider must
+      never be okay.
+
+  clock-names:
+    items:
+      - const: dvfsrc
+
+  vcore-supply:
+    description:
+      Regulator rail voted by DDR DVFS. Absent while disabled;
+      a devfreq node without a regulator provider must never
+      be okay.
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    soc {
+        dvfsrc: dvfsrc {
+            compatible = "mediatek,mt6899-dvfsrc";
+            status = "disabled";
+        };
+
+        emi-devfreq {
+            compatible = "mediatek,mt6899-emi-devfreq";
+            status = "disabled";
+        };
+    };
