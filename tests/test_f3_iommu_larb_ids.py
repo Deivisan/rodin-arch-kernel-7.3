@@ -113,6 +113,30 @@ class F3(unittest.TestCase):
             '#include "mt6899.dtsi"\n#include "mt6899-x-shape.dts"\n')
         self.assertEqual(self.run_gate(), 1)
 
+    # G3 (noite-0942 caca7 lane04): arm/wire from another fragment
+    # without an enumerated consumer property must fail closed.
+    def test_path_redefine_okay_fails(self):
+        (self.dts / "mt6899-camera.dtsi").write_text(
+            '\tsoc { iommu@1e816000 { status = "okay"; }; };\n')
+        self.assertEqual(self.run_gate(), 1)
+
+    def test_generic_phandle_other_fragment_fails(self):
+        (self.dts / "mt6899-camera.dtsi").write_text(
+            '\tcam: cam@0 { foo = <&disp_iommu 0>; };\n')
+        self.assertEqual(self.run_gate(), 1)
+
+    def test_iommu_map_fails(self):
+        (self.dts / "mt6899-pcie.dtsi").write_text(
+            '\tpcie: pcie@0 { iommu-map = <0 &disp_iommu 0 0x100>; };\n')
+        self.assertEqual(self.run_gate(), 1)
+
+    def test_dtso_overlay_fails(self):
+        (self.dts / "mt6899-iommu-arm.dtso").write_text(
+            '/dts-v1/; /plugin/; / { fragment@0 { '
+            'target = <&disp_iommu>; __overlay__ { '
+            'status = "okay"; }; }; };\n')
+        self.assertEqual(self.run_gate(), 1)
+
     def test_missing_fragment_fails(self):
         (self.dts / "mt6899-iommu-smi.dtsi").unlink()
         self.assertEqual(self.run_gate(), 1)

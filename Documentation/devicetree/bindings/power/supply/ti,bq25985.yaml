@@ -20,7 +20,8 @@ properties:
     const: ti,bq25985
 
   reg:
-    maxItems: 1
+    items:
+      - const: 0x6e
 
   status:
     const: disabled

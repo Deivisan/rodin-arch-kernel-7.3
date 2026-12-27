@@ -73,6 +73,34 @@ for _i in range(4, 7):
                                  "s2idle")
 CPU_IDLE_REFS["cpu7"] = ("cpuoff_b", "clusteroff_b", "mcusysoff_b",
                          "system_vcore", "s2idle")
+# Caca7-07: pin exato cpu@/reg/capacity + latencias idle. Antes so
+# enable-method/refs/param eram pinados: trocar cpu1 p/ cpu@700
+# reg=<0x0700> (duplicado do cpu7, unit==reg), capacity 1024->1 e
+# entry-latency 97->999999/min-residency 6710->1 passava (rc=0);
+# o schema idle-states tem const mas dt_validate nao roda (fase A
+# so forma) e e-binding so exige presenca da prop.
+CPU_PINS = {  # cpu: (unit, reg, capacity-dmips-mhz) vendor
+    "cpu0": ("0", "0x0000", 1024), "cpu1": ("100", "0x0100", 1024),
+    "cpu2": ("200", "0x0200", 1024), "cpu3": ("300", "0x0300", 1024),
+    "cpu4": ("400", "0x0400", 955), "cpu5": ("500", "0x0500", 955),
+    "cpu6": ("600", "0x0600", 955), "cpu7": ("700", "0x0700", 971),
+}
+IDLE_LATENCY = {  # label: (entry, exit, min-residency) us, vendor
+    "cpuoff_l": (97, 252, 6710), "cpuoff_m": (53, 143, 2120),
+    "cpuoff_b": (40, 107, 2580), "clusteroff_l": (109, 325, 6710),
+    "clusteroff_m": (59, 188, 2120), "clusteroff_b": (43, 138, 2580),
+    "mcusysoff_l": (1357, 835, 6710), "mcusysoff_m": (1202, 679, 2120),
+    "mcusysoff_b": (1143, 611, 2580), "system_vcore": (940, 3500, 35200),
+    "s2idle": (10000, 10000, 4294967295),
+}
+# Props que redefinem CPU/PSCI fora do mt6899.dtsi (override &cpuN,
+# redefinicao cpus/cpu@/psci em board/fragmento fundem na arvore
+# efetiva): &cpu0{enable-method="spin-table";reg=<0x0700>;} e
+# /{psci{method="hvc";};}; na board passavam (rc=0) e quebram
+# CPU_ON/hotplug. &cpuN legitimo (opp/cooling) sem estas props ok.
+CPU_DANGER = ("enable-method", "cpu-release-addr", "reg",
+              "compatible", "device_type", "capacity-dmips-mhz",
+              "status")
 SUSPEND_SYMS = ("SUSPEND", "PM_SLEEP", "HIBERNATION",
                 "PM_USERSPACE_AUTOSLEEP")
 HARD_OFF = (
@@ -280,6 +308,9 @@ def check_dts(root, errors):
     else:
         if 'entry-method = "arm,psci";' not in idle:
             errors.append(f"{DTSI}: idle-states sem entry-method arm,psci")
+        if idle.count('compatible = "mediatek,mt6899-idle-states";') != 1:
+            errors.append(f"{DTSI}: idle-states compatible != pin "
+                          "mediatek,mt6899-idle-states unico (caca7-07)")
         n = idle.count('compatible = "arm,idle-state";')
         if n != len(IDLE_LABELS):
             errors.append(f"{DTSI}: {n} arm,idle-state, esperado "
@@ -302,15 +333,34 @@ def check_dts(root, errors):
     # e refs por cluster, suspend-param vendor exato.
     psci = node_body(dtsi, r"(?m)^\s*psci\s*\{") or ""
     for needle in ('compatible = "arm,psci-1.0";', 'method = "smc";'):
-        if needle not in psci:
-            errors.append(f"{DTSI}: psci sem {needle} (pin E-SUSP)")
+        if psci.count(needle) != 1:
+            errors.append(f"{DTSI}: psci sem {needle} unico (pin E-SUSP)")
     if re.search(r"\bstatus\s*=", psci):
         errors.append(f"{DTSI}: psci com status explicito (E-SUSP)")
+    if len(re.findall(r"\bcpu@[0-9a-f]+\s*\{", dtsi)) != 8:
+        errors.append(f"{DTSI}: nos cpu@ != 8 (NR_CPUS=8, caca7-07)")
+    if tuple(re.findall(r"cpu\s*=\s*<&(cpu\d+)>;", dtsi)) != \
+            tuple(f"cpu{i}" for i in range(8)):
+        errors.append(f"{DTSI}: cpu-map != cpu0..cpu7 em ordem "
+                      "(caca7-07, HW=0)")
     for cpu, refs in CPU_IDLE_REFS.items():
-        body = node_body(dtsi, rf"\b{cpu}\s*:\s*cpu@[0-9a-f]+\s*\{{")
-        if body is None or 'enable-method = "psci";' not in body:
-            errors.append(f"{DTSI}: {cpu} sem enable-method psci")
+        unit, reg, cap = CPU_PINS[cpu]
+        body = node_body(dtsi, rf"\b{cpu}\s*:\s*cpu@{unit}\s*\{{")
+        if body is None:
+            errors.append(f"{DTSI}: {cpu} ausente ou unit != cpu@{unit} "
+                          "(pin caca7-07, HW=0)")
             continue
+        for needle in ('device_type = "cpu";',
+                       'compatible = "arm,armv8";',
+                       f"reg = <{reg}>;",
+                       'enable-method = "psci";',
+                       f"capacity-dmips-mhz = <{cap}>;"):
+            if body.count(needle) != 1:
+                errors.append(f"{DTSI}: {cpu} sem {needle} unico "
+                              "(pin caca7-07, HW=0)")
+        if re.search(r"\bstatus\s*=|cpu-release-addr", body):
+            errors.append(f"{DTSI}: {cpu} com status/cpu-release-addr "
+                          "(caca7-07, HW=0)")
         m = re.search(r"cpu-idle-states\s*=\s*<([^>]*)>;", body, re.S)
         got = tuple(re.findall(r"&(\w+)", m.group(1))) if m else ()
         if got != refs:
@@ -321,6 +371,17 @@ def check_dts(root, errors):
         if f"arm,psci-suspend-param = <{param}>;" not in body:
             errors.append(f"{DTSI}: {label} suspend-param != {param} "
                           "(pin vendor E-SUSP, HW=0)")
+        entry, exit_, residency = IDLE_LATENCY[label]
+        for prop, val in (("entry-latency-us", entry),
+                          ("exit-latency-us", exit_),
+                          ("min-residency-us", residency)):
+            if body.count(f"{prop} = <{val}>;") != 1 or \
+                    len(re.findall(rf"(?<![\w-]){prop}\s*=", body)) != 1:
+                errors.append(f"{DTSI}: {label} {prop} != <{val}> unico "
+                              "(pin vendor caca7-07, HW=0)")
+        if len(re.findall(r"(?<![\w-])local-timer-stop\s*;", body)) != 1:
+            errors.append(f"{DTSI}: {label} sem local-timer-stop unico "
+                          "(caca7-07, HW=0)")
     if re.search(r"(?<![\w-])cpu-idle-states(?![\w-])", board):
         errors.append(f"{BOARD}: cpu-idle-states na board proibido")
 
@@ -339,6 +400,16 @@ def check_dts(root, errors):
         sorted(dts_dir.glob("*.dtsi"))
     if not dts_files:
         errors.append(f"{DTS_DIR}: nenhum .dts/.dtsi (varredura vazia)")
+    # Caca7-03: unicidade dos compatibles internos. A varredura de
+    # labels/path nao ve no NOVO: um 2o watchdog@... com so
+    # "mediatek,mt6589-wdt" (driver upstream casa o fallback),
+    # timeout-sec/nowayout/status okay, ou um 2o rtc@580 com
+    # "mediatek,mt6685-rtc" okay (a varredura pulava esse
+    # compatible), passavam inteiros. Cada compatible interno
+    # existe exatamente 1 vez (o no disabled pinado acima) e
+    # watchdog estrangeiro (wdt/watchdog/toprgu) e FAIL mesmo
+    # disabled, simetrico ao RTC externo/GPT.
+    compat_count = {}
     for path in dts_files:
         rel = f"{DTS_DIR}/{path.name}"
         text = texts.get(rel)
@@ -355,13 +426,31 @@ def check_dts(root, errors):
         for assign in re.findall(r'compatible\s*=\s*([^;]+);', text):
             for compat in re.findall(r'"([^"]+)"', assign):
                 low = compat.lower()
-                if compat == "mediatek,mt6685-rtc":
+                if compat in ("mediatek,mt6899-wdt",
+                              "mediatek,mt6589-wdt",
+                              "mediatek,mt6685-rtc"):
+                    compat_count[compat] = \
+                        compat_count.get(compat, 0) + 1
+                    continue
+                if any(k in low for k in
+                       ("wdt", "watchdog", "toprgu")):
+                    errors.append(f"{rel}: compatible watchdog "
+                                  f"estrangeiro {compat!r} proibido "
+                                  "(sem no/provider no rodin, HW=0)")
                     continue
                 if "rtc" in low or any(c in low
                                        for c in EXTERNAL_RTC_CHIPS):
                     errors.append(f"{rel}: compatible RTC externo "
                                   f"{compat!r} proibido (sem no/"
                                   "provider no rodin, HW=0)")
+
+    for compat in ("mediatek,mt6899-wdt", "mediatek,mt6589-wdt",
+                   "mediatek,mt6685-rtc"):
+        if compat_count.get(compat, 0) != 1:
+            errors.append(f"{DTS_DIR}: compatible {compat!r} x"
+                          f"{compat_count.get(compat, 0)}, esperado "
+                          "x1 (2o no watchdog/RTC armavel fora dos "
+                          "labels pinados, HW=0)")
 
     # Lane1779: os dois arquivos acima nao sao a arvore inteira. A
     # board inclui mt6899-*.dtsi no fim (pinmux, usb, apu, ...):
@@ -424,6 +513,27 @@ def check_dts(root, errors):
                              text):
                     errors.append(f"{rel}: {prop} fora do mt6899.dtsi "
                                   "proibido (E-SUSP, HW=0)")
+            # Caca7-07: CPU/PSCI so no mt6899.dtsi. Override
+            # &cpuN legitimo (opp/cooling) nao pode trazer prop
+            # que redefine enable/reg/compatible/status; psci/
+            # cpus/cpu@ redefinidos fundem igual ao override.
+            for prop in ("enable-method", "cpu-release-addr"):
+                if re.search(rf"(?<![\w-]){prop}(?![\w-])", text):
+                    errors.append(f"{rel}: {prop} fora do mt6899.dtsi "
+                                  "proibido (caca7-07, HW=0)")
+            if re.search(r"(?<![\w-])psci\s*\{", text):
+                errors.append(f"{rel}: redefinicao psci{{}} fora do "
+                              "mt6899.dtsi proibida (caca7-07, HW=0)")
+            for pat, what in ((r"&cpu\d+\s*\{", "override &cpuN"),
+                              (r"\bcpu@[0-9a-f]+\s*\{", "cpu@")):
+                for body in node_bodies(text, pat):
+                    for prop in CPU_DANGER:
+                        if re.search(rf"(?<![\w-]){re.escape(prop)}"
+                                     rf"(?![\w-])", body) or \
+                                "/delete-" in body:
+                            errors.append(
+                                f"{rel}: {what} com '{prop}'/delete "
+                                "fora do mt6899.dtsi (caca7-07, HW=0)")
         if rel not in texts and re.search(
                 r"(?<![\w-])wakeup-source(?![\w-])", text):
             errors.append(f"{rel}: wakeup-source presente (suspend "

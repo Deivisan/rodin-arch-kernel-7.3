@@ -35,6 +35,14 @@ PROVIDERS = ("clocks", "clock-names", "resets", "pinctrl-0", "pinctrl-names",
              "eint-gpios", "mmc-pwrseq", "power-domains",
              "power-domain-names", "dmas", "dma-names", "iommus",
              "interrupts-extended")
+# Allowlist EXATA (caca7/02): a denylist acima deixava passar cap
+# inventada (cap-mmc-highspeed em host no-mmc, keep-power-in-suspend),
+# provider fora da lista (assigned-clocks, pinctrl-1), prop duplicada
+# (bus-width=<4> pinado + <8> depois, que vence no DT) e filho SDIO
+# inventado. Qualquer prop/flag/filho fora do descrito = FAIL.
+BASE_PROPS = {"compatible", "reg", "interrupts", "host-index",
+              "bus-width", "max-frequency", "status"}
+ALLOWED_PROPS = {"mmc1": BASE_PROPS | {"ocr-voltage"}, "mmc2": BASE_PROPS}
 
 
 class Fail(Exception):
@@ -68,6 +76,29 @@ def node_block(text, label):
     return blocks[0]
 
 
+def check_exact(src, label, blk):
+    """Sem filho, sem prop/flag fora da allowlist, sem duplicada."""
+    if blk.count("{") != 1:
+        raise Fail(f"{src} {label}: no filho nao descrito (SDIO inventado?)")
+    props = re.findall(r"(?m)^\s*([#a-z][a-z0-9#,-]*)\s*=", blk)
+    if len(props) != len(set(props)):
+        raise Fail(f"{src} {label}: prop duplicada {sorted(props)}")
+    flags = re.findall(r"(?m)^\s*([a-z][a-z0-9-]*)\s*;", blk)
+    if len(flags) != len(set(flags)):
+        raise Fail(f"{src} {label}: flag duplicada {sorted(flags)}")
+    if src == "rodin":  # override so reafirma disabled, nada mais
+        if set(props) != {"status"} or flags:
+            raise Fail(f"rodin {label}: override com props={sorted(props)} "
+                       f"flags={sorted(flags)} != so status")
+        return
+    if set(props) != ALLOWED_PROPS[label]:
+        raise Fail(f"{src} {label}: props {sorted(set(props))} != "
+                   f"{sorted(ALLOWED_PROPS[label])} (inventada/ausente)")
+    if set(flags) != HOSTS[label][4]:
+        raise Fail(f"{src} {label}: flags {sorted(set(flags))} != "
+                   f"{sorted(HOSTS[label][4])} (cap inventada/ausente)")
+
+
 def check(root):
     dtsdir = root / "arch/arm64/boot/dts/mediatek"
     storage = (dtsdir / "mt6899-storage.dtsi").read_text()
@@ -77,6 +108,7 @@ def check(root):
             raise Fail("storage sem selo NAO-FLASHABLE")
         for label in HOSTS:
             for blk in node_blocks(text, label):
+                check_exact(src, label, blk)
                 st = re.findall(r'status\s*=\s*"([^"]*)"', blk)
                 if st != ["disabled"]:
                     raise Fail(f"{src} {label} status={st} != [disabled]")

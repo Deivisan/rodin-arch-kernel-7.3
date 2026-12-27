@@ -76,6 +76,20 @@ class MmcSdGuardTest(unittest.TestCase):
             (STORAGE, '\t\t\tsd-uhs-sdr104;\n', ''),
             (STORAGE, '<0 0x11ec0000 0 0x1000>', '<0 0x0 0 0x1000>'),
             (STORAGE, 'GIC_SPI 705 IRQ_TYPE_LEVEL_HIGH', 'GIC_SPI 705 1'),
+            # caca7/02: allowlist exata (denylist deixava passar)
+            (STORAGE, '\t\t\tno-mmc;\n\t\t\tno-sdio;',
+             '\t\t\tcap-mmc-highspeed;\n\t\t\tno-mmc;\n\t\t\tno-sdio;'),
+            (STORAGE, '\t\t\tno-mmc;\n\t\t\tno-sd;',
+             '\t\t\tassigned-clocks = <&topckgen 1>;\n'
+             '\t\t\tpinctrl-1 = <&msdc2_pins>;\n\t\t\tno-mmc;\n\t\t\tno-sd;'),
+            (STORAGE, '\t\t\tbus-width = <4>;\n\t\t\tmax-frequency',
+             '\t\t\tbus-width = <4>;\n\t\t\tbus-width = <8>;\n'
+             '\t\t\tmax-frequency'),
+            (RODIN, '&mmc2 {\n\tstatus = "disabled";\n};',
+             '&mmc2 {\n\tstatus = "disabled";\n\tsdio@1 {\n'
+             '\t\treg = <1>;\n\t};\n};'),
+            (RODIN, '&mmc1 {\n\tstatus = "disabled";',
+             '&mmc1 {\n\tcap-mmc-highspeed;\n\tstatus = "disabled";'),
         ]
         for caso in casos:
             with self.subTest(caso=caso[1][:40]):

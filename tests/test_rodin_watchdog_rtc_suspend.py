@@ -266,6 +266,72 @@ class WatchdogRtcSuspend(unittest.TestCase):
                      '\t\t\t/delete-property/ status;\n'
                      '\t\t};\n\t};\n};\n')
         self.assertFails("/delete-")
+    # Caca7-07: cpu@/reg/capacity/latencia/override CPU-PSCI.
+    def test_cpu_reg_unit_trocado_falha(self):
+        self.mutate(mod.DTSI, "cpu1: cpu@100 {", "cpu1: cpu@700 {")
+        self.mutate(mod.DTSI, "reg = <0x0100>;", "reg = <0x0700>;")
+        self.assertFails("cpu1")
+
+    def test_cpu_capacity_trocada_falha(self):
+        self.mutate(mod.DTSI,
+                    'reg = <0x0000>;\n\t\t\tenable-method = "psci";'
+                    '\n\t\t\tcapacity-dmips-mhz = <1024>;',
+                    'reg = <0x0000>;\n\t\t\tenable-method = "psci";'
+                    '\n\t\t\tcapacity-dmips-mhz = <1>;')
+        self.assertFails("capacity-dmips-mhz")
+
+    def test_idle_latencia_absurda_falha(self):
+        self.mutate(mod.DTSI, "entry-latency-us = <97>;",
+                    "entry-latency-us = <999999>;")
+        self.assertFails("entry-latency-us")
+
+    def test_idle_min_residency_trocada_falha(self):
+        self.mutate(mod.DTSI,
+                    "exit-latency-us = <252>;\n"
+                    "\t\t\t\tmin-residency-us = <6710>;",
+                    "exit-latency-us = <252>;\n"
+                    "\t\t\t\tmin-residency-us = <1>;")
+        self.assertFails("min-residency-us")
+
+    def test_board_override_cpu_psci_falha(self):
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n&cpu0 { enable-method = "spin-table"; '
+                     'reg = <0x0700>; };\n'
+                     '/ { psci { method = "hvc"; }; };\n')
+        self.assertFails("caca7-07")
+
+
+    def test_segundo_watchdog_mt6589_okay_falha(self):
+        # Caca7-03: no novo fora dos labels pinados; o driver
+        # upstream casa o fallback mt6589-wdt sozinho.
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n/ { soc { wdt2: watchdog@1c00c000 {\n'
+                     '\tcompatible = "mediatek,mt6589-wdt";\n'
+                     '\treg = <0 0x1c00c000 0 0x100>;\n'
+                     '\ttimeout-sec = <1>; nowayout;\n'
+                     '\tstatus = "okay"; }; }; };\n')
+        self.assertFails("mt6589-wdt")
+
+    def test_segundo_rtc_mt6685_okay_falha(self):
+        # Caca7-03: rtc@580 nao casa o path "rtc {" e a varredura
+        # pulava o compatible interno.
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n/ { soc { rtc2: rtc@580 {\n'
+                     '\tcompatible = "mediatek,mt6685-rtc";\n'
+                     '\tinterrupts = <0x9 0>; base = <0x580>;\n'
+                     '\tstatus = "okay"; }; }; };\n')
+        self.assertFails("mt6685-rtc")
+
+    def test_watchdog_toprgu_estrangeiro_falha(self):
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n/ { soc { toprgu@1c00b000 {\n'
+                     '\tcompatible = "mediatek,mt6899-toprgu";\n'
+                     '\tstatus = "disabled"; }; }; };\n')
+        self.assertFails("toprgu")
 
     def test_wq_watchdog_software_nao_falha(self):
         # WQ_WATCHDOG=y ja esta no defconfig e nao arma HW.

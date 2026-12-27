@@ -50,6 +50,19 @@
 # line only counts anchored ^# CONFIG_<sym> is not set$ exactly:
 # the same text inside a longer comment is not a pin.
 #
+# Caca7/06 hardening (demonstrated bypass): the flip scan only knew
+# CFG80211/MAC80211/WLAN_VENDOR_MEDIATEK + the BT family, so flipping
+# the foreign-Wi-Fi pins the connsys fragment itself carries
+# (CONFIG_WLAN=y + CONFIG_MT7921E=m, which selects MAC80211/CFG80211
+# in the resolved config), the MTK_WIFI_BT_MT6899 skeleton, or FM
+# radio (MEDIA_RADIO_SUPPORT/RADIO_*) in every mirror passed PASS;
+# and a listed symbol with a trailing comment (CONFIG_CFG80211=y # x)
+# slipped the exact-line FLIP scan that BT_FLIP_RE already hardened.
+# Now: anchored Wi-Fi/FM family scan (WIFI_FM_FLIP_RE) in every
+# config file, spaces/trailing-comment count as enabled for every
+# flip symbol, and WLAN/MTK_WIFI_BT_MT6899/MEDIA_RADIO_SUPPORT pins
+# are required, not just absent.
+#
 # Usage: check-rodin-connsys-disabled.py [tree-root]
 #   tree-root defaults to the parent of this script's directory.
 # Exit 0 = PASS (fail-closed state intact), 1 = FAIL with reasons.
@@ -102,6 +115,11 @@ PINNED_OFF = [
     ("GNSS_MTK_SERIAL", FRAG_COMBO),
     ("GNSS", DEFCONFIG),
     ("GNSS_MTK_SERIAL", DEFCONFIG),
+    # caca7/06: skeleton wifi-bt e FM pinados no defconfig que o
+    # mini-build compila; WLAN pinado no fragmento connsys.
+    ("MTK_WIFI_BT_MT6899", DEFCONFIG),
+    ("MEDIA_RADIO_SUPPORT", DEFCONFIG),
+    ("WLAN", FRAG_COMBO),
 ]
 # BT family members that must be pinned off explicitly in both the
 # defconfig and its seed-off mirror: the MediaTek combo transports
@@ -128,6 +146,25 @@ FLIP_SYMBOLS = [
 # as enabled (fail closed), spaces around '=' too.
 BT_FLIP_RE = re.compile(
     r"^CONFIG_(BT(?:_[A-Z0-9]+)*)\s*=\s*[ym](?:\s+#.*)?\s*$", re.M)
+# Wi-Fi/FM family, same anchored shape as BT_FLIP_RE: WLAN core and
+# every WLAN_VENDOR_*, the MediaTek mt76/mt79 drivers (MT76x0U has
+# mixed case; PINCTRL_MT7622/COMMON_CLK_MT7981 do not match, they do
+# not start with MT7), the MT6899 wifi-bt skeleton, the foreign
+# Wi-Fi drivers the connsys fragment pins off, MAC80211_HWSIM and
+# FM radio (MEDIA_RADIO_SUPPORT/RADIO_*).  Enabling any of them in
+# any config file is a flip: none has a provider/firmware on rodin,
+# and several select CFG80211/MAC80211 past the literal pins.
+WIFI_FM_FLIP_RE = re.compile(
+    r"^CONFIG_(WLAN(?:_[A-Z0-9]+)*|MT7[69][A-Za-z0-9_]*"
+    r"|MTK_WIFI_BT_MT6899|IWLWIFI|MWIFIEX|ATH[0-9]+K[A-Za-z0-9_]*"
+    r"|ATH6KL|CARL9170|WIL6210|B43(?:LEGACY)?|BRCM[FS]MAC"
+    r"|RTW8[89][A-Za-z0-9_]*|RTL8[A-Za-z0-9_]*|LIBERTAS[A-Za-z0-9_]*"
+    r"|RT2X00[A-Za-z0-9_]*|RT2800(?:USB|PCI)"
+    r"|RT(?:73|2500|61|2400)[A-Za-z0-9_]*|WL(?:1251|12XX|18XX)"
+    r"|CW1200|RSI_91X|ZD1211RW|ADM8211|AT76C50X_USB"
+    r"|HOSTAP[A-Za-z0-9_]*|ORINOCO[A-Za-z0-9_]*|MAC80211_HWSIM"
+    r"|MEDIA_RADIO_SUPPORT|RADIO(?:_[A-Z0-9]+)+)"
+    r"\s*=\s*[ym](?:\s+#.*)?\s*$", re.M)
 CONFIG_FILES = [DEFCONFIG, SEED_OFF, FRAG_COMBO, FRAG_DRIVER]
 # Prefix patterns: clk_prepare_enable(), writel_relaxed(),
 # request_firmware_nowait(), ioremap_wc() etc. must not slip past a
@@ -461,9 +498,14 @@ def check(root):
             flips.append(f"CONFIG_{sym} not pinned off in {rel}")
     for rel, text in configs.items():
         for sym in FLIP_SYMBOLS:
-            if re.search(rf"^CONFIG_{sym}=[ym]\s*$", text, re.M):
+            # Spaces around '=' and a trailing comment still count
+            # as enabled, exactly as BT_FLIP_RE already treated BT.
+            if re.search(rf"^CONFIG_{sym}\s*=\s*[ym]"
+                         rf"(?:\s+#.*)?\s*$", text, re.M):
                 flips.append(f"CONFIG_{sym} enabled in {rel}")
         for sym in BT_FLIP_RE.findall(text):
+            flips.append(f"CONFIG_{sym} enabled in {rel}")
+        for sym in WIFI_FM_FLIP_RE.findall(text):
             flips.append(f"CONFIG_{sym} enabled in {rel}")
 
     if not flips:

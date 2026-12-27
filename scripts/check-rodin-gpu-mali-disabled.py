@@ -26,7 +26,11 @@ portados). Este checker le os arquivos reais e reprova:
   * binding presente sem o gate estrutural (YAML parseado, nao
     substring: compatible const, unevaluatedProperties false,
     allOf okay->todos os providers / disabled->nenhum provider,
-    sem opp-hz/rate inventado, exemplo disabled), ou flip "okay"
+    superficie exata: status enum disabled/okay, consts vendor de
+    l2-hash/coerencia/interrupt-names, reg/interrupts/provider
+    min-maxItems pinados, sem additionalProperties/patternProperties
+    nem propriedade extra, sem opp-hz/rate inventado, exemplo
+    disabled), ou flip "okay"
     sem binding;
   * flip escondido fora dos dois arquivos: qualquer outro .dts/.dtsi
     da pasta com &gpu, gpu@13000000 ou o compatible, redefinicao do
@@ -297,6 +301,9 @@ def check_binding(text, errs):
     if doc.get("unevaluatedProperties") is not False:
         errs.append("binding: unevaluatedProperties deve ser false")
     props = doc.get("properties") or {}
+    if not isinstance(props, dict):
+        errs.append("binding: properties deve ser um mapa YAML")
+        props = {}
     compat = ((props.get("compatible") or {}).get("items") or [])
     consts = [i.get("const") for i in compat if isinstance(i, dict)]
     if consts != EXPECTED_COMPATIBLE:
@@ -305,12 +312,56 @@ def check_binding(text, errs):
     for name in PROVIDERS:
         if name not in props or props[name] is False:
             errs.append(f"binding: properties.{name} ausente/false")
-    status = props.get("status") or {}
-    if status.get("const") == "okay" or (
-            "enum" in status
-            and not set(status["enum"]) <= {"disabled", "okay"}):
-        errs.append("binding: status nao pode fixar/liberar alem de "
-                    "disabled/okay")
+    # Superficie exata do schema: sem isto, remover o enum de status,
+    # inventar l2-hash/coerencia, afrouxar reg/interrupts, reordenar
+    # interrupt-names ou ligar additionalProperties (que avalia as
+    # propriedades extras e esvazia o unevaluatedProperties: false)
+    # passava no checker com o DTS intacto -- binding enfraquecido
+    # aceitaria status/propriedade fora do gate fail-closed.
+    if "additionalProperties" in doc or "patternProperties" in doc:
+        errs.append("binding: additionalProperties/patternProperties "
+                    "proibido (esvazia unevaluatedProperties: false)")
+    expected_props = (set(BASE_REQUIRED) | set(PROVIDERS)
+                      | {"interrupt-names"})
+    if set(props) != expected_props:
+        errs.append(f"binding: properties esperado "
+                    f"{sorted(expected_props)}, veio {sorted(props)}")
+
+    def const_items(name):
+        items = ((props.get(name) or {}).get("items")
+                 if isinstance(props.get(name), dict) else None) or []
+        return [i.get("const") for i in items if isinstance(i, dict)]
+
+    if const_items("interrupt-names") != EXPECTED_IRQ_NAMES:
+        errs.append("binding: interrupt-names const deve ser a ordem "
+                    f"vendor {EXPECTED_IRQ_NAMES}")
+    if const_items("l2-hash-values") != EXPECTED_L2_HASH:
+        errs.append(f"binding: l2-hash-values const esperado "
+                    f"{EXPECTED_L2_HASH} (vendor, nao inventado)")
+    coherency = props.get("system-coherency")
+    if not isinstance(coherency, dict) or coherency.get("const") != 0:
+        errs.append("binding: system-coherency const deve ser 0")
+    reg = props.get("reg")
+    if not isinstance(reg, dict) or reg.get("maxItems") != 1:
+        errs.append("binding: reg maxItems deve ser 1")
+    irqs = props.get("interrupts")
+    if (not isinstance(irqs, dict) or irqs.get("minItems") != 6
+            or irqs.get("maxItems") != 6):
+        errs.append("binding: interrupts minItems/maxItems devem ser 6")
+    for name in ("clocks", "clock-names", "power-domains", "iommus"):
+        shape = props.get(name)
+        if not isinstance(shape, dict) or shape.get("minItems") != 1:
+            errs.append(f"binding: {name} minItems deve ser 1")
+    opp = props.get("operating-points-v2")
+    if not isinstance(opp, dict) or opp.get("maxItems") != 1:
+        errs.append("binding: operating-points-v2 maxItems deve ser 1")
+    if props.get("mali-supply") is not True:
+        errs.append("binding: mali-supply deve ser true")
+    status = props.get("status")
+    if (not isinstance(status, dict) or "const" in status
+            or set(status.get("enum") or []) != {"disabled", "okay"}):
+        errs.append("binding: status enum deve ser exatamente "
+                    "disabled/okay (sem enum = qualquer valor vale)")
     required = set(doc.get("required") or [])
     for name in BASE_REQUIRED:
         if name not in required:

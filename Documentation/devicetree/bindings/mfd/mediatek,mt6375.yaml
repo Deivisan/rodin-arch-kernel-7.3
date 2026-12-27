@@ -31,7 +31,8 @@ properties:
     const: mediatek,mt6375
 
   reg:
-    maxItems: 1
+    items:
+      - const: 0x34
 
   status:
     const: disabled
