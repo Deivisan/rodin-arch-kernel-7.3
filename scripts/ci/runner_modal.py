@@ -100,7 +100,7 @@ def main() -> None:
         f"--name modal-{a.preset}vcpu --labels modal,x64,kernel{a.preset} "
         "--disableupdate && ./run.sh"
     )
-    script = f"export HOME=/home/runner; exec su runner -c '{inner}'"
+    script = f"chown runner:runner /cache; export HOME=/home/runner; exec su runner -c '{inner}'"
     sb = modal.Sandbox.create(
         "bash", "-lc", script, app=app, image=imagem_arch(modal),
         # tupla (pedido, limite): trava burst e cobrança no preset exato
