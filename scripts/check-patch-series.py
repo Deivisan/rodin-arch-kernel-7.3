@@ -8,13 +8,18 @@ nenhum registro de que estao fora de proposito.
 Regras:
   - todo *.patch casa ^NNNN-slug.patch e prefixo numerico e unico
     (duplicado falha mesmo em quarentena);
-  - `series`: entradas existem, sem duplicar, contiguas de 0001;
+  - `series`: nao-vazia (tudo em quarentena nao e serie aplicada),
+    entradas existem, sem duplicar, contiguas de 0001;
   - patch no disco fora da series SO se listado em QUARANTINE.txt
-    (formato: "NNNN-slug.patch  # motivo"), com numero > max(series)
-    (quarentena nao intercala na serie aplicada);
+    (formato: "NNNN-slug.patch  # motivo"), sem duplicar, com
+    numero > max(series) (quarentena nao intercala na serie);
   - entrada de quarentena/series sem arquivo no disco falha;
-  - Subject "[PATCH n/m]": n tem que ser o prefixo do arquivo;
-  - --require-sha: SHA256SUMS cobre a series e hashes conferem.
+  - patch vazio/truncado (sem "Subject:") falha; Subject
+    "[PATCH n/m]": n tem que ser o prefixo do arquivo;
+  - --require-sha: SHA256SUMS cobre a series e hashes conferem;
+    linha malformada/duplicada/fora-da-series falha (nunca ignorada);
+  - series/QUARANTINE/SHA256SUMS nao-UTF8 ou ilegivel: FAIL claro,
+    nunca traceback nem PASS.
 
 Uso: check-patch-series.py patches/rodin [--require-sha]
 """
@@ -26,6 +31,7 @@ from pathlib import Path
 
 PATCH_RE = re.compile(r"^(\d{4})-.+\.patch$")
 SUBJECT_RE = re.compile(r"^Subject: \[PATCH (\d+)/(\d+)\]", re.M)
+SHA_LINE_RE = re.compile(r"^([0-9a-f]{64})  \*?(\S+)$")
 
 
 def read_list(path):
@@ -57,7 +63,13 @@ def check(patchdir, require_sha=False):
     series_file = patchdir / "series"
     if not series_file.is_file():
         return errors + ["arquivo series ausente"]
-    series = read_list(series_file)
+    try:
+        series = read_list(series_file)
+    except (OSError, UnicodeDecodeError) as e:
+        return errors + [f"series ilegivel/nao-UTF8: {e}"]
+    if not series:
+        errors.append("series vazia (tudo em quarentena nao e "
+                      "serie aplicada)")
     if len(series) != len(set(series)):
         errors.append("series com entrada duplicada")
     nums = []
@@ -73,7 +85,12 @@ def check(patchdir, require_sha=False):
     quarantine = []
     qfile = patchdir / "QUARANTINE.txt"
     if qfile.is_file():
-        quarantine = read_list(qfile)
+        try:
+            quarantine = read_list(qfile)
+        except (OSError, UnicodeDecodeError) as e:
+            errors.append(f"QUARANTINE.txt ilegivel/nao-UTF8: {e}")
+    if len(quarantine) != len(set(quarantine)):
+        errors.append("quarentena com entrada duplicada")
     if set(series) & set(quarantine):
         errors.append(f"patch na series E na quarentena: {sorted(set(series) & set(quarantine))}")
     max_series = max(nums) if nums else 0
@@ -92,7 +109,17 @@ def check(patchdir, require_sha=False):
         m = PATCH_RE.match(name)
         if not m:
             continue
-        head = (patchdir / name).read_bytes()[:4096].decode("utf-8", "replace")
+        try:
+            data = (patchdir / name).read_bytes()
+        except OSError as e:
+            errors.append(f"{name}: ilegivel: {e}"); continue
+        if not data.strip():
+            errors.append(f"{name}: patch vazio/truncado")
+            continue
+        head = data[:4096].decode("utf-8", "replace")
+        if not re.search(r"^Subject: ", head, re.M):
+            errors.append(f"{name}: sem Subject (patch truncado?)")
+            continue
         sm = SUBJECT_RE.search(head)
         if sm and int(sm.group(1)) != int(m.group(1)):
             errors.append(f"{name}: Subject [PATCH {sm.group(1)}/{sm.group(2)}] "
@@ -103,10 +130,28 @@ def check(patchdir, require_sha=False):
             errors.append("--require-sha mas SHA256SUMS ausente")
         else:
             sums = {}
-            for line in sums_file.read_text(encoding="utf-8").splitlines():
-                parts = line.split()
-                if len(parts) == 2:
-                    sums[parts[1].lstrip("*")] = parts[0]
+            try:
+                sum_lines = sums_file.read_text(
+                    encoding="utf-8").splitlines()
+            except (OSError, UnicodeDecodeError) as e:
+                sum_lines = []
+                errors.append(f"SHA256SUMS ilegivel/nao-UTF8: {e}")
+            for i, line in enumerate(sum_lines, 1):
+                if not line.strip():
+                    continue
+                sm = SHA_LINE_RE.match(line)
+                if not sm:
+                    errors.append(f"SHA256SUMS:{i} linha malformada: "
+                                  f"{line!r}")
+                    continue
+                digest, name = sm.groups()
+                if name in sums:
+                    errors.append(f"SHA256SUMS: entrada duplicada: "
+                                  f"{name}")
+                if name not in series:
+                    errors.append(f"SHA256SUMS: entrada fora da "
+                                  f"series: {name}")
+                sums[name] = digest
             for name in series:
                 if name not in sums:
                     errors.append(f"SHA256SUMS sem entrada da series: {name}")

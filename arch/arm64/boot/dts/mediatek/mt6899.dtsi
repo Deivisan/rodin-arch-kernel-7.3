@@ -45,10 +45,6 @@
 		serial3 = &uart3;
 	};
 
-	chosen {
-		stdout-path = "serial0:921600n8";
-	};
-
 	cpus {
 		#address-cells = <1>;
 		#size-cells = <0>;

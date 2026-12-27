@@ -213,6 +213,14 @@ jobs:
           test -s scripts/check-rodin-usb-driver.py && python3 scripts/check-rodin-usb-driver.py
           test -s scripts/check-rodin-sens-term-chg-build.py && python3 scripts/check-rodin-sens-term-chg-build.py --root .
           test -s tests/test_73_real_sens_term_chg_build.py && python3 tests/test_73_real_sens_term_chg_build.py
+          # noite-0556 lane04: coerencia disabled/okay arvore mesclada
+          # (filho okay sob pai disabled; disponivel -> provider disabled).
+          test -s scripts/check-rodin-dts-disabled-coerente.py && python3 scripts/check-rodin-dts-disabled-coerente.py
+          test -s tests/test_check_rodin_dts_disabled_coerente.py && python3 tests/test_check_rodin_dts_disabled_coerente.py
+          # noite-0556 lane08: aliases/chosen coerentes (chosen so no board;
+          # bootargs exato sem permissive/console duplicado).
+          test -s scripts/check-rodin-aliases-chosen.py && python3 scripts/check-rodin-aliases-chosen.py
+          test -s tests/test_rodin_aliases_chosen.py && python3 tests/test_rodin_aliases_chosen.py
           test -s scripts/ci/check-ci-orfaos.py && python3 scripts/ci/check-ci-orfaos.py
           test -s scripts/ci/ci-orfaos-baseline.txt
       - name: shell + python sintaxe (sem gerar pyc na arvore)

@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Fail-closed aliases/chosen coherence checker for rodin (MT6899), 7.3.
+
+NAO-FLASHABLE, HW=0: offline source validation only; authorises no
+flash, reboot, slot switch or UFS write.
+
+Why this exists (lane08 noite-0556): scripts/check-rodin-dtb-status.py
+R6 checks the *compiled* /chosen and /aliases, but source-level
+incoherence is invisible after dtc merges nodes:
+
+  - mt6899.dtsi (SoC layer) defined chosen/stdout-path=serial0 while
+    mt6899-rodin.dts (board layer) defined the identical property.
+    Any future board including the SoC dtsi would silently inherit a
+    console on uart0 even with uart0 disabled there.  The board copy
+    is the only one that may exist; the SoC copy was removed (the
+    sole includer is mt6899-rodin.dts, so the DTB is unchanged).
+  - R6 only requires bootargs to *contain* the uart0 earlycon
+    address, so appending androidboot.selinux=permissive,
+    enforcing=0 or a second console=ttyS1 would still pass.
+
+Rules (all fail-closed; missing/unparseable input is a failure):
+  A1  aliases exists exactly once, in mt6899.dtsi, and is exactly
+      serial0..serial3 -> &uart0..&uart3 (the numbering reservation
+      R6 requires; no extra alias, no alias to an undefined label,
+      no duplicate alias name).
+  A2  alias targets exist as labels in mt6899.dtsi; final status
+      (SoC node overridden by the board) is uart0="okay" and
+      uart1..uart3="disabled" -- serial1..3 deliberately reserve
+      numbering for disabled ports, serial0 must be the live one.
+  C1  chosen exists exactly once across every mediatek DTS/DTSI and
+      only in mt6899-rodin.dts; no other file may define aliases or
+      chosen.
+  C2  chosen/stdout-path is exactly "serial0:921600n8".
+  C3  chosen/bootargs is exactly, in order:
+        earlycon=mtk8250,mmio32,0x11001000 console=ttyS0,921600n8
+      Insecure tokens (permissive, enforcing=0, selinux=0,
+      androidboot.selinux=permissive, init=/bin/sh, rdinit=/bin/sh),
+      duplicate keys and any extra/missing token fail.
+  C4  rodin_defconfig CONFIG_CMDLINE (dead while chosen/bootargs
+      exists and no CONFIG_CMDLINE_FORCE/EXTEND is set, but audited
+      so it cannot become a second, divergent command line) carries
+      no insecure token and no duplicate key.
+
+Usage: check-rodin-aliases-chosen.py [--root DIR]   (default: repo root
+two levels above this script).  Exit 0 pass, 1 violations, 2 IO error.
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+DTS_DIR = "arch/arm64/boot/dts/mediatek"
+SOC = "mt6899.dtsi"
+BOARD = "mt6899-rodin.dts"
+DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
+
+EXPECTED_ALIASES = {"serial%d" % i: "uart%d" % i for i in range(4)}
+EXPECTED_STDOUT = "serial0:921600n8"
+EXPECTED_BOOTARGS = [
+    "earlycon=mtk8250,mmio32,0x11001000",
+    "console=ttyS0,921600n8",
+]
+INSECURE = {
+    "permissive",
+    "enforcing=0",
+    "selinux=0",
+    "androidboot.selinux=permissive",
+    "init=/bin/sh",
+    "rdinit=/bin/sh",
+}
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def find_blocks(text, name):
+    """Return bodies of every `name { ... };` block (brace-matched)."""
+    bodies = []
+    for m in re.finditer(r"(?<![\w-])%s\s*\{" % re.escape(name), text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        if depth:
+            raise ValueError("unbalanced braces in %s block" % name)
+        bodies.append(text[m.end():i - 1])
+    return bodies
+
+
+def prop_string(body, prop):
+    m = re.search(r"(?<![\w-])%s\s*=\s*\"([^\"]*)\"\s*;" % re.escape(prop), body)
+    return m.group(1) if m else None
+
+
+def audit_cmdline(tokens, where, bad):
+    seen = {}
+    for tok in tokens:
+        if tok in INSECURE:
+            bad.append("%s: insecure boot token %r" % (where, tok))
+        key = tok.split("=", 1)[0]
+        if key in seen:
+            bad.append("%s: duplicate boot key %r (%r, %r)"
+                       % (where, key, seen[key], tok))
+        seen[key] = tok
+
+
+def node_status(soc, board, label):
+    """Final status: board &label override wins over the SoC node."""
+    final = None
+    m = re.search(r"(?<![\w-])%s\s*:\s*[\w@.,-]+\s*\{" % label, soc)
+    if m:
+        depth, i = 1, m.end()
+        while i < len(soc) and depth:
+            depth += {"{": 1, "}": -1}.get(soc[i], 0)
+            i += 1
+        final = prop_string(soc[m.end():i - 1], "status")
+    for body in find_blocks(board, "&" + label):
+        status = prop_string(body, "status")
+        if status is not None:
+            final = status
+    return final
+
+
+def audit(soc_raw, board_raw, others, defconfig_raw):
+    """others: {filename: text} for every other mediatek DTS/DTSI."""
+    bad = []
+    soc, board = strip_comments(soc_raw), strip_comments(board_raw)
+
+    # C1: aliases/chosen placement across the whole mediatek DTS set.
+    for fname, raw in sorted(others.items()):
+        text = strip_comments(raw)
+        for node in ("aliases", "chosen"):
+            if find_blocks(text, node):
+                bad.append("%s: defines %s; only %s (aliases) / %s "
+                           "(chosen) may" % (fname, node, SOC, BOARD))
+    if find_blocks(soc, "chosen"):
+        bad.append("%s: SoC layer defines chosen; console choice is "
+                   "board policy (%s already defines it)" % (SOC, BOARD))
+    if find_blocks(board, "aliases"):
+        bad.append("%s: board redefines aliases; %s owns them"
+                   % (BOARD, SOC))
+
+    # A1/A2: aliases exact, targets defined, final status coherent.
+    alias_blocks = find_blocks(soc, "aliases")
+    if len(alias_blocks) != 1:
+        bad.append("%s: %d aliases blocks, want exactly 1"
+                   % (SOC, len(alias_blocks)))
+    else:
+        pairs = re.findall(r"([\w-]+)\s*=\s*&([\w-]+)\s*;", alias_blocks[0])
+        if len(pairs) != len(dict(pairs)):
+            bad.append("%s: duplicate alias name in %r" % (SOC, pairs))
+        if dict(pairs) != EXPECTED_ALIASES:
+            bad.append("%s: aliases %r, want exactly %r"
+                       % (SOC, dict(pairs), EXPECTED_ALIASES))
+        for alias, target in pairs:
+            if not re.search(r"(?<![\w-])%s\s*:" % re.escape(target), soc):
+                bad.append("%s: alias %s -> &%s, label not defined"
+                           % (SOC, alias, target))
+    for i in range(4):
+        want = "okay" if i == 0 else "disabled"
+        got = node_status(soc, board, "uart%d" % i)
+        if got != want:
+            bad.append("uart%d final status %r, want %r "
+                       "(serial%d alias coherence)" % (i, got, want, i))
+
+    # C1-C3: the single board chosen.
+    chosen_blocks = find_blocks(board, "chosen")
+    if len(chosen_blocks) != 1:
+        bad.append("%s: %d chosen blocks, want exactly 1"
+                   % (BOARD, len(chosen_blocks)))
+    else:
+        body = chosen_blocks[0]
+        stdout = prop_string(body, "stdout-path")
+        if stdout != EXPECTED_STDOUT:
+            bad.append("%s: stdout-path %r, want %r"
+                       % (BOARD, stdout, EXPECTED_STDOUT))
+        bootargs = prop_string(body, "bootargs")
+        if bootargs is None:
+            bad.append("%s: chosen has no bootargs" % BOARD)
+        else:
+            tokens = bootargs.split()
+            audit_cmdline(tokens, BOARD + " bootargs", bad)
+            if tokens != EXPECTED_BOOTARGS:
+                bad.append("%s: bootargs %r, want exactly %r"
+                           % (BOARD, tokens, EXPECTED_BOOTARGS))
+
+    # C4: defconfig command line cannot diverge insecurely.
+    m = re.search(r'^CONFIG_CMDLINE="([^"]*)"', defconfig_raw, flags=re.M)
+    if m:
+        audit_cmdline(m.group(1).split(), DEFCONFIG + " CONFIG_CMDLINE", bad)
+    if re.search(r"^CONFIG_CMDLINE_(FORCE|EXTEND)=y", defconfig_raw, flags=re.M):
+        bad.append("%s: CONFIG_CMDLINE_FORCE/EXTEND set; chosen/bootargs "
+                   "is no longer the single command line" % DEFCONFIG)
+    return bad
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
+    args = ap.parse_args(argv)
+    root = Path(args.root)
+    try:
+        dts = root / DTS_DIR
+        soc = (dts / SOC).read_text()
+        board = (dts / BOARD).read_text()
+        others = {p.name: p.read_text() for p in sorted(dts.iterdir())
+                  if p.suffix in (".dts", ".dtsi")
+                  and p.name not in (SOC, BOARD)}
+        defconfig = (root / DEFCONFIG).read_text()
+        if not soc.strip() or not board.strip() or not defconfig.strip():
+            raise ValueError("empty input file (truncated tree?)")
+    except (OSError, ValueError) as exc:
+        print("FAIL aliases/chosen: cannot read inputs: %s" % exc)
+        return 2
+    bad = audit(soc, board, others, defconfig)
+    for line in bad:
+        print("FAIL aliases/chosen: " + line)
+    if bad:
+        return 1
+    print("PASS aliases/chosen: serial0..3->uart0..3 (uart0 okay, "
+          "uart1..3 disabled), single board chosen, bootargs exact")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

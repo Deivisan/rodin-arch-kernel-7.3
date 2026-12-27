@@ -35,7 +35,11 @@ properties:
   clocks:
     minItems: 3
     maxItems: 3
-    description: engine, digital and hs (ports-shape form only).
+    description: |
+      engine, digital and hs, in this order, in both rodin
+      DTS forms. Required together with clock-names: a node
+      without them validated before and looked probe-ready
+      without any clock provider behind it.
 
   clock-names:
     items:
@@ -74,6 +78,8 @@ required:
   - compatible
   - reg
   - interrupts
+  - clocks
+  - clock-names
   - status
 
 unevaluatedProperties: false
@@ -84,10 +90,16 @@ examples:
         #address-cells = <2>;
         #size-cells = <2>;
 
+        clk: clock-controller {
+            #clock-cells = <1>;
+        };
+
         dsi@1420a000 {
             compatible = "mediatek,mt6899-dsi";
             reg = <0 0x1420a000 0 0x1000>;
             interrupts = <0 488 4>;
+            clocks = <&clk 29>, <&clk 53>, <&clk 0>;
+            clock-names = "engine", "digital", "hs";
             #address-cells = <1>;
             #size-cells = <0>;
             status = "disabled";

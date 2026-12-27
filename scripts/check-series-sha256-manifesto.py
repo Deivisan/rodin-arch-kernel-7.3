@@ -4,11 +4,16 @@
 Valida, sem renumerar nada:
   - patches/rodin/series: N entradas unicas, prefixos 0001..N em ordem;
   - disco == series (nenhum .patch orfao/ausente);
+  - cada patch nao-vazio e nao-truncado: tem "Subject:" e
+    "diff --git" (hash certo de arquivo vazio nao e PASS);
   - patches/rodin/SHA256SUMS: mesma ordem da series, hash == bytes reais;
   - scripts/manifesto-sha256.txt: identico ao SHA256SUMS;
-  - scripts/renumeracao.tsv: coluna `novo` == series, `sha256` == hash real.
+  - scripts/renumeracao.tsv: header exato antigo/novo/sha256, sem
+    coluna extra/faltante, coluna `novo` == series, `sha256` == real.
 Manifesto ausente so e gerado com --gerar-manifesto (a partir dos arquivos
-reais); sem a flag, ausencia e FAIL. NAO-FLASHABLE HW=0.
+reais); sem a flag, ausencia e FAIL. Flag desconhecida, argumento a
+mais e entrada nao-UTF8/ilegivel sao FAIL/uso claro, nunca PASS
+nem traceback. NAO-FLASHABLE HW=0.
 Uso: check-series-sha256-manifesto.py [raiz] [--gerar-manifesto]
 """
 import csv
@@ -19,11 +24,13 @@ from pathlib import Path
 
 NAME = re.compile(r"^(\d{4})-.+\.patch$")
 SHA_LINE = re.compile(r"^([0-9a-f]{64})  (\S+)$")
+SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
 def parse_sha(path, errs):
     entries = []
-    for i, line in enumerate(path.read_text().splitlines(), 1):
+    for i, line in enumerate(
+            path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
         m = SHA_LINE.match(line)
@@ -35,8 +42,21 @@ def parse_sha(path, errs):
 
 
 def main(argv):
-    gerar = "--gerar-manifesto" in argv
+    flags = [a for a in argv[1:] if a.startswith("--")]
     args = [a for a in argv[1:] if not a.startswith("--")]
+    if flags not in ([], ["--gerar-manifesto"]) or len(args) > 1:
+        print(f"FAIL uso: check-series-sha256-manifesto.py [raiz] "
+              f"[--gerar-manifesto] (recebido: {argv[1:]})",
+              file=sys.stderr)
+        return 2
+    try:
+        return _main(args, gerar=bool(flags))
+    except (OSError, UnicodeDecodeError, csv.Error) as e:
+        print(f"FAIL entrada ilegivel/nao-UTF8: {e}", file=sys.stderr)
+        return 1
+
+
+def _main(args, gerar):
     root = Path(args[0]) if args else Path(__file__).resolve().parent.parent
     pdir = root / "patches" / "rodin"
     errs = []
@@ -44,7 +64,9 @@ def main(argv):
     series_file = pdir / "series"
     if not series_file.is_file():
         print("FAIL series ausente"); return 1
-    series = [l.strip() for l in series_file.read_text().splitlines() if l.strip()]
+    series = [l.strip() for l in
+              series_file.read_text(encoding="utf-8").splitlines()
+              if l.strip()]
     if not series:
         errs.append("series vazia")
     if len(series) != len(set(series)):
@@ -59,8 +81,20 @@ def main(argv):
     if disk != sorted(series):
         errs.append(f"disco != series: orfaos={sorted(set(disk)-set(series))} "
                     f"ausentes={sorted(set(series)-set(disk))}")
-    real = {n: hashlib.sha256((pdir / n).read_bytes()).hexdigest()
-            for n in series if (pdir / n).is_file()}
+    real = {}
+    for n in series:
+        if not (pdir / n).is_file():
+            continue
+        data = (pdir / n).read_bytes()
+        real[n] = hashlib.sha256(data).hexdigest()
+        head = data[:8192].decode("utf-8", "replace")
+        if not data.strip():
+            errs.append(f"patch vazio/truncado: {n}")
+        elif not re.search(r"^Subject: ", head, re.M):
+            errs.append(f"patch sem Subject (truncado?): {n}")
+        elif b"\ndiff --git " not in data and \
+                not data.startswith(b"diff --git "):
+            errs.append(f"patch sem diff --git (truncado?): {n}")
 
     manifesto = root / "scripts" / "manifesto-sha256.txt"
     if gerar and not manifesto.is_file() and not errs:
@@ -82,7 +116,23 @@ def main(argv):
     if not renum.is_file():
         errs.append(f"renumeracao ausente: {renum}")
     else:
-        rows = list(csv.DictReader(renum.open(), delimiter="\t"))
+        with renum.open(encoding="utf-8", newline="") as fh:
+            reader = csv.DictReader(fh, delimiter="\t")
+            if reader.fieldnames != ["antigo", "novo", "sha256"]:
+                errs.append(f"renumeracao.tsv: header malformado: "
+                            f"{reader.fieldnames}")
+            rows = list(reader)
+        for i, r in enumerate(rows, 2):
+            if None in r or any(v is None for v in r.values()):
+                errs.append(f"renumeracao.tsv:{i} linha malformada "
+                            f"(coluna extra/faltante): {r}")
+                continue
+            if not NAME.match(r["antigo"] or ""):
+                errs.append(f"renumeracao.tsv:{i} antigo invalido: "
+                            f"{r['antigo']!r}")
+            if not SHA256.match(r["sha256"] or ""):
+                errs.append(f"renumeracao.tsv:{i} sha256 malformado: "
+                            f"{r['sha256']!r}")
         if [r.get("novo") for r in rows] != series:
             errs.append("renumeracao.tsv: coluna novo != series")
         for r in rows:
