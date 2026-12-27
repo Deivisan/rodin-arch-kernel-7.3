@@ -106,6 +106,8 @@ CONFIG_UNWIND_PATCH_PAC_INTO_SCS=y
 CONFIG_CMDLINE="console=ttynull stack_depot_disable=on cgroup_disable=pressure kasan.stacktrace=off kvm-arm.mode=protected bootconfig ioremap_guard"
 # CONFIG_DMI is not set
 # CONFIG_HIBERNATION is not set
+# CONFIG_PM_SLEEP is not set
+# CONFIG_SUSPEND is not set
 # CONFIG_PM_USERSPACE_AUTOSLEEP is not set
 # CONFIG_PM_WAKELOCKS is not set
 CONFIG_PM_DEBUG=y
