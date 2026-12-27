@@ -197,5 +197,29 @@ class CpufreqCooling(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
 
 
+    # --- mutantes orch4b-checkers (fail-open cacados) ---
+
+    def test_board_override_lvts_cpuhvfs_okay_rejected(self):
+        tmp, frag = self.mutated(
+            "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+            "&uart0 {",
+            '&lvts { status = "okay"; };\n'
+            '&cpuhvfs { status = "okay"; };\n&uart0 {')
+        self.assertFails(tmp, "re-enabled by override",
+                         "--fragment", str(frag))
+
+    def test_cooling_device_multi_phandle_rejected(self):
+        tmp, frag = self.mutated(
+            "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+            "&uart0 {",
+            "foo { cooling-maps { map { cooling-device = "
+            "<&lvts>, <&invented>; }; }; };\n&uart0 {")
+        self.assertFails(tmp, "cooling", "--fragment", str(frag))
+
+    def test_fragment_linha_malformada_rejected(self):
+        bad = FRAG.read_text() + "CONFIG_CPU_THERMAL=y # liga\n"
+        tmp, frag = self.mutated(None, "", "", frag_text=bad)
+        self.assertFails(tmp, "malformed", "--fragment", str(frag))
+
 if __name__ == "__main__":
     unittest.main()
