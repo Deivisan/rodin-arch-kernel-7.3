@@ -53,14 +53,7 @@ ALLOW_FRAGMENT_ONLY = {
     "CONFIG_MTK_CCCI_MT6899": "n",
 }
 SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
-UN# Fragmento-only fail-closed: bogus upstream (FOCALTECH_TOUCH, ausencia
-# no defconfig e o off) e esqueleto local CCCI (canon so no fragmento
-# skeleton; defconfig/seed com ele derrubam modem/display checkers).
-ALLOW_FRAGMENT_ONLY = {
-    "CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH": "n",
-    "CONFIG_MTK_CCCI_MT6899": "n",
-}
-SET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
+UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
 
 
 def parse(text, label, findings):
