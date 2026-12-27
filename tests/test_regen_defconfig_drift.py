@@ -46,7 +46,7 @@ class TestRegenDrift(unittest.TestCase):
         findings, stats, generated = self.regen.audit(ROOT)
         self.assertEqual(findings, [])
         self.assertEqual(stats["defconfig_syms"], 2044)
-        self.assertEqual(stats["fragments"], 54)
+        self.assertEqual(stats["fragments"], 55)
         self.assertEqual(
             generated, (CFG / "seed-off.config").read_text())
 

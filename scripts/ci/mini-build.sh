@@ -416,7 +416,7 @@ for entry in "${LATENT[@]}"; do
 	# as partes vem de "<obj>-y :=". Sem resolver, a guarda reprova
 	# fonte legitima e o inject descartava a parte em silencio.
 	for obj in $objs; do
-		parts="$(sed -n "s|^${obj%.o}-\(y\|objs\)[[:space:]]*:*=[[:space:]]*||p" "$ROOT/$mkfrag")"
+		parts="$(sed -nE "s#^${obj%.o}-(y|objs)[[:space:]]*:=?[[:space:]]*##p" "$ROOT/$mkfrag")"
 		if [ -n "$parts" ]; then
 			objs="${objs//$obj/$parts}"
 		fi
