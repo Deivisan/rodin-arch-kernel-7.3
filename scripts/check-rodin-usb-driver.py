@@ -154,7 +154,7 @@ def check_dts(text, label):
     if 'status = "okay";' in text:
         errs.append(f"{label}: status okay = flip proibido")
     for tok in ("mediatek,mt6899-mtu3", "mediatek,mtu3",
-                "mediatek,mtk-xhci", "mediatek,xsphy"):
+                "mediatek,mtk-xhci", "mediatek,mt6899-xsphy", "mediatek,xsphy"):
         if tok not in text:
             errs.append(f"{label}: sem compatible {tok} (MTU3)")
     if re.search(r"dwc[23]", text, re.I):

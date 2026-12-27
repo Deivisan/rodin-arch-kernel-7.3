@@ -99,7 +99,7 @@ def check(repo):
     if 'status = "okay";' in dcode:
         errs.append("dts: status okay = flip proibido")
     for tok in ("mediatek,mt6899-mtu3", "mediatek,mtu3",
-                "mediatek,mtk-xhci", "mediatek,xsphy"):
+                "mediatek,mtk-xhci", "mediatek,mt6899-xsphy", "mediatek,xsphy"):
         if tok not in dcode:
             errs.append(f"dts: sem compatible {tok}")
     for prop in ("phys =", "clocks =", "power-domains =",

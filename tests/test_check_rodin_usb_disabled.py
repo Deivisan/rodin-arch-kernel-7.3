@@ -85,8 +85,8 @@ class UsbDisabled(unittest.TestCase):
 
     def test_flip_u3phy_okay_fails(self):
         mut = self.dtsi.replace(
-            'compatible = "mediatek,xsphy";',
-            'compatible = "mediatek,xsphy";', 1)
+            'compatible = "mediatek,mt6899-xsphy", "mediatek,xsphy";',
+            'compatible = "mediatek,mt6899-xsphy", "mediatek,xsphy";', 1)
         parts = mut.split('status = "disabled";')
         mut = 'status = "disabled";'.join(parts[:3]) + \
             'status = "okay";' + 'status = "disabled";'.join(parts[3:])

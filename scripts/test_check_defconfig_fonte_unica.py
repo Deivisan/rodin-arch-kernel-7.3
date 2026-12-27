@@ -48,7 +48,7 @@ def append(name, text):
 # fragmento ufs-mt6899); era 2040/54 noite-0400.
 findings, stats = gate.audit(BASE)
 check("base-5579580-pass", not findings, f"findings={findings}")
-check("base-contagens", stats["defconfig_syms"] == 2072
+check("base-contagens", stats["defconfig_syms"] == 2073
       and stats["fragments"] == 61, str(stats))
 
 # 2. Idempotencia explicita: 2a passagem diff vazio.

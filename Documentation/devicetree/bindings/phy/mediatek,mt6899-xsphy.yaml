@@ -7,8 +7,9 @@ $schema: http://devicetree.org/meta-schemas/core.yaml#
 title: MediaTek MT6899 xsphy USB PHY (fail-closed, rodin)
 
 # Nome local mt6899-xsphy: upstream ja tem phy/mediatek,xsphy.yaml
-# (colisao de overlay fase B); compatible segue mediatek,xsphy e o
-# dt-validate casa os dois schemas (mais estrito, warning ratchet).
+# (colisao de overlay fase B); compatible especifico
+# mediatek,mt6899-xsphy primeiro (lanes-1856 lane03) com fallback
+# mediatek,xsphy; dt-validate casa os dois schemas (mais estrito).
 maintainers:
   - Deivinho (Muse) <deivinho@muse.ai>
 
@@ -30,7 +31,9 @@ description: |
 
 properties:
   compatible:
-    const: mediatek,xsphy
+    items:
+      - const: mediatek,mt6899-xsphy
+      - const: mediatek,xsphy
 
   reg:
     maxItems: 1
@@ -126,7 +129,7 @@ examples:
         #size-cells = <2>;
 
         xs-phy@11c93000 {
-            compatible = "mediatek,xsphy";
+            compatible = "mediatek,mt6899-xsphy", "mediatek,xsphy";
             reg = <0 0x11c93000 0 0x200>;
             #address-cells = <2>;
             #size-cells = <2>;

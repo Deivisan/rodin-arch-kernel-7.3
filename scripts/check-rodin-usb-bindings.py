@@ -47,7 +47,7 @@ SCHEMAS = {
         {"clocks", "clock-names", "phys", "phy-names",
          "power-domains"}),
     f"{B}/phy/mediatek,mt6899-xsphy.yaml": (
-        ["mediatek,xsphy"],
+        ["mediatek,mt6899-xsphy", "mediatek,xsphy"],
         {"compatible", "reg", "#address-cells", "#size-cells",
          "ranges", "clocks", "clock-names", "power-domains",
          "status"},
@@ -84,7 +84,8 @@ NODES = {
                  [(0x11200000, 0x1000)], [698],
                  {"compatible", "reg", "reg-names", "interrupts",
                   "status"}),
-    "u3phy": (USB_DTSI, '"mediatek,xsphy"',
+    "u3phy": (USB_DTSI,
+              '"mediatek,mt6899-xsphy", "mediatek,xsphy"',
               [(0x11C93000, 0x200)], [],
               {"compatible", "reg", "#address-cells", "#size-cells",
                "ranges", "status"}),
