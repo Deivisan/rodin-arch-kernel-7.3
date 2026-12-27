@@ -82,7 +82,10 @@ examples:
                   <0 0x190f7400 0 0x500>,
                   <0 0x19100000 0 0x40000>,
                   <0 0x19140000 0 0x1000>;
-            reg-names = "sys_vlp", "sys_spm", "apu_rcx", "apu_rcx_dla", "apu_are", "apu_vcore", "apu_md32_mbox", "apu_rpc", "apu_pcu", "apu_ao_ctl", "apu_acc", "apu_pll", "apu_rpctop_mdla", "apu_acx0", "apu_acx0_rpc_lite";
+            reg-names = "sys_vlp", "sys_spm", "apu_rcx", "apu_rcx_dla",
+                        "apu_are", "apu_vcore", "apu_md32_mbox", "apu_rpc",
+                        "apu_pcu", "apu_ao_ctl", "apu_acc", "apu_pll",
+                        "apu_rpctop_mdla", "apu_acx0", "apu_acx0_rpc_lite";
             status = "disabled";
         };
     };

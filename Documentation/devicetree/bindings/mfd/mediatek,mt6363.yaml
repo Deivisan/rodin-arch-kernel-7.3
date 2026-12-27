@@ -69,7 +69,7 @@ required:
   - "#interrupt-cells"
   - "#address-cells"
   - "#size-cells"
-  - "regulators@30"
+  - regulators@30
 
 additionalProperties: false
 

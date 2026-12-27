@@ -65,7 +65,7 @@ def check_binding(text):
     for want in ("mediatek,mt6363", '"#interrupt-cells":',
                  "const: 3", '"#address-cells":', "const: 1",
                  '"#size-cells":', "const: 0",
-                 "regulators@[0-9a-f]+",
+                 '"regulators@30":', '- regulators@30',
                  "mediatek,mt6363-regulator.yaml",
                  "additionalProperties: false"):
         if want not in text:
