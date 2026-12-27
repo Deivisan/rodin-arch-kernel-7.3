@@ -31,5 +31,8 @@ jobs:
       - name: testes lanes reais shard 2/2
         run: |
           set -euo pipefail
+          # test_check_rodin_storage_disabled_sh exige dtc (fail-closed)
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler >/dev/null
           test -s scripts/ci/run-lane-tests.sh
           bash scripts/ci/run-lane-tests.sh 2/2
