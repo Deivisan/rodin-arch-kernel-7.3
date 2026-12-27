@@ -8,6 +8,15 @@ e fragmento. Pin e linha exata 1x: substring em comentario nao conta,
 duplicado nao conta, qualquer CONFIG_INTERCONNECT*=[ym] reprova
 (default/select/seed nao ressuscita provider estrangeiro em silencio).
 Flip exige provider MT6899 com fonte primaria + DTS + OK do Deivison.
+
+Censo (reposicao-1412/06): a guarda so lia os 3 arquivos pinados, entao
+CONFIG_INTERCONNECT*=[ym] em qualquer OUTRO fragmento de
+arch/arm64/configs/ (merge_config funde todos) e interconnects=/
+#interconnect-cells/compatible *interconnect* em mt6899*.dts[i] -- o
+"sem DTS interconnects" do paragrafo acima -- passavam sem reprovar.
+validate() agora censa toda chave extra: config extra com =y/=m e DTS
+com token ICC (fora de comentario) reprovam; main() alimenta todos os
+configs + mt6899*.dts* e glob vazio e FAIL, nunca skip.
 """
 import argparse
 import pathlib
@@ -25,10 +34,24 @@ FILES = (
     "arch/arm64/configs/rodin-73-interconnect.config",
 )
 ON = re.compile(r"^CONFIG_(INTERCONNECT[A-Z0-9_]*)=[ym]$")
+DTS_ICC = re.compile(
+    r"\binterconnects\s*=|\binterconnect-names\s*="
+    r"|#interconnect-cells"
+    r'|compatible\s*=\s*"[^"]*interconnect', re.I)
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", " ", text)
 
 
 def validate(texts):
-    """texts: dict caminho->texto (None = ausente). Retorna lista de erros."""
+    """texts: dict caminho->texto (None = ausente). Retorna lista de erros.
+
+    FILES: pin exato 1x. Qualquer chave extra tambem e censada:
+    config (nao .dts/.dtsi) com CONFIG_INTERCONNECT*=[ym] reprova e
+    DTS com token ICC fora de comentario reprova.
+    """
     erros = []
     for caminho in FILES:
         texto = texts.get(caminho)
@@ -40,9 +63,20 @@ def validate(texts):
             pin = f"# CONFIG_{sym} is not set"
             if linhas.count(pin) != 1:
                 erros.append(f"{caminho}: pin exato {pin!r} x{linhas.count(pin)}")
-        for linha in linhas:
-            if ON.match(linha):
-                erros.append(f"{caminho}: ligado {linha}")
+    for caminho, texto in sorted(texts.items()):
+        if texto is None:
+            if caminho not in FILES:
+                erros.append(f"{caminho}: ausente")
+            continue
+        if caminho.endswith((".dts", ".dtsi", ".dtso")):
+            m = DTS_ICC.search(strip_comments(texto))
+            if m:
+                erros.append(f"{caminho}: token ICC {m.group(0)!r} "
+                             "(sem provider/consumidor provado)")
+            continue
+        for linha in texto.splitlines():
+            if ON.match(linha.strip()):
+                erros.append(f"{caminho}: ligado {linha.strip()}")
     return erros
 
 
@@ -55,12 +89,29 @@ def main():
     for caminho in FILES:
         p = root / caminho
         texts[caminho] = p.read_text() if p.is_file() else None
-    erros = validate(texts)
+    extras = sorted(p for p in (root / "arch/arm64/configs").glob("*")
+                    if p.is_file()
+                    and f"arch/arm64/configs/{p.name}" not in FILES)
+    dts = sorted((root / "arch/arm64/boot/dts/mediatek")
+                 .glob("mt6899*.dts*"))
+    erros = []
+    if not extras:
+        erros.append("nenhum config extra em arch/arm64/configs "
+                     "(censo vazio nao e PASS)")
+    if not dts:
+        erros.append("nenhum mt6899*.dts* em dts/mediatek "
+                     "(censo vazio nao e PASS)")
+    for p in extras:
+        texts[f"arch/arm64/configs/{p.name}"] = p.read_text()
+    for p in dts:
+        texts[f"arch/arm64/boot/dts/mediatek/{p.name}"] = p.read_text()
+    erros += validate(texts)
     for e in erros:
         print(f"FAIL interconnect: {e}", file=sys.stderr)
     if erros:
         return 1
-    print(f"PASS interconnect off pins={len(PINS)} arquivos={len(FILES)} HW=0")
+    print(f"PASS interconnect off pins={len(PINS)} arquivos={len(FILES)} "
+          f"extras={len(extras)} dts={len(dts)} HW=0")
     return 0
 
 

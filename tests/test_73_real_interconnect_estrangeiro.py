@@ -63,6 +63,33 @@ class InterconnectEstrangeiro(unittest.TestCase):
             textos.update(mut)
             self.assertNotEqual(icc.validate(textos), [], mut)
 
+    # Censo reposicao-1412/06: fora dos 3 pinados tambem reprova.
+    def test_mutacoes_extra_e_dts_falham(self):
+        base = textos_reais()
+        casos = [
+            # outro fragmento fundido pelo merge_config religando ICC
+            {"arch/arm64/configs/rodin-73-devfreq-dvfsrc.config":
+             "CONFIG_INTERCONNECT_MTK_DVFSRC_EMI=y\n"},
+            {"arch/arm64/configs/rodin-73-gpu-panthor.config":
+             "CONFIG_INTERCONNECT=m\n"},
+            # consumidor/provider DTS sem prova
+            {"arch/arm64/boot/dts/mediatek/mt6899-rodin.dts":
+             "&gpu { interconnects = <&dvfsrc 1>; };\n"},
+            {"arch/arm64/boot/dts/mediatek/mt6899.dtsi":
+             "icc: icc { compatible = \"mediatek,mt6899-interconnect\";"
+             " #interconnect-cells = <1>; };\n"},
+        ]
+        for mut in casos:
+            textos = dict(base)
+            textos.update(mut)
+            self.assertNotEqual(icc.validate(textos), [], mut)
+        # comentario DTS citando ICC nao e claim (base real tem um)
+        textos = dict(base)
+        textos["arch/arm64/boot/dts/mediatek/mt6899-devfreq-dvfsrc.dtsi"] = (
+            "/* CONFIG_INTERCONNECT_MTK_DVFSRC_EMI is off, sem "
+            "interconnects */\n")
+        self.assertEqual(icc.validate(textos), [])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
