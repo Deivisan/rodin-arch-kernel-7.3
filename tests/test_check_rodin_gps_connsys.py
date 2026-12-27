@@ -77,6 +77,31 @@ class TestGpsConnsys(unittest.TestCase):
         self.assertTrue(mut(DTSI, "ro-bt-emi-size = <0x2e0000>",
                             "ro-bt-emi-size = <0x2f0000>"))
 
+    # --- lane20: layout EMI inteiro no gate offline ---
+    def test_ro_gps_zerado(self):
+        self.assertTrue(mut(DTSI, "ro-gps-emi-size = <0x0a0000>",
+                            "ro-gps-emi-size = <0x000000>"))
+
+    def test_ro_gps_desalinhado(self):
+        self.assertTrue(mut(DTSI, "ro-gps-emi-size = <0x0a0000>",
+                            "ro-gps-emi-size = <0x0a0001>"))
+
+    def test_emi_alignment_nao_potencia_de_dois(self):
+        self.assertTrue(mut(DTSI, "emi-alignment = <0x100000>",
+                            "emi-alignment = <0x180000>"))
+
+    def test_emi_alignment_drift(self):
+        self.assertTrue(mut(DTSI, "emi-alignment = <0x100000>",
+                            "emi-alignment = <0x080000>"))
+
+    def test_emi_size_drift(self):
+        self.assertTrue(mut(DTSI, "emi-size = <0x0c00000>",
+                            "emi-size = <0x0b00000>"))
+
+    def test_rw_emi_size_drift(self):
+        self.assertTrue(mut(DTSI, "rw-emi-size = <0x480000>",
+                            "rw-emi-size = <0x470000>"))
+
     def test_no_gps_inventado(self):
         txt = dict(GOOD)
         txt[DTSI] = GOOD[DTSI] + '\ngps@0 { compatible = "mediatek,gps"; };\n'

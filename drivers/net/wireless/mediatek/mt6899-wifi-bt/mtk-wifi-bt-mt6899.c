@@ -107,6 +107,8 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 {
 	const struct mtk_wifi_bt_data *data;
 	struct device_node *np;
+	struct device_node *consys;
+	const char *fw = NULL;
 	unsigned int i;
 	u32 val;
 
@@ -116,6 +118,35 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 	np = pdev->dev.of_node;
 	if (!np)
 		return -ENODEV;
+	/*
+	 * Fail-closed firmware/WMT guard: name exactly what is
+	 * missing instead of assuming connsys power sequencing
+	 * or a firmware blob this tree does not carry.  Runs
+	 * before any registration or firmware load (none exist).
+	 */
+	if (!of_device_is_available(np)) {
+		dev_err(&pdev->dev, "%s: node disabled, refusing\n",
+			data->kind);
+		return -ENODEV;
+	}
+	consys = of_find_compatible_node(NULL, NULL,
+					 "mediatek,mt6899-consys");
+	if (!consys || !of_device_is_available(consys)) {
+		dev_err(&pdev->dev,
+			"%s: WMT/conninfra provider "
+			"mediatek,mt6899-consys absent/disabled\n",
+			data->kind);
+		of_node_put(consys);
+		return -EPROBE_DEFER;
+	}
+	of_node_put(consys);
+	if (of_property_read_string(np, "firmware-name", &fw) ||
+	    !fw || !*fw) {
+		dev_err(&pdev->dev,
+			"%s: firmware-name absent, no firmware "
+			"blob declared, deferring\n", data->kind);
+		return -EPROBE_DEFER;
+	}
 
 	for (i = 0; i < data->num_regs; i++) {
 		struct resource *res = platform_get_resource(pdev,

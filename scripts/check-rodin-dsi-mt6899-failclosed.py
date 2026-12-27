@@ -101,10 +101,16 @@ def check(root: Path):
         p = root / cfg
         if p.exists():
             cfgs[cfg] = p.read_text()
-    return check_texts(c, h, dts.read_text() if dts.exists() else None, cfgs)
+    mini = root / "scripts/ci/mini-build.sh"
+    inject = root / "scripts/ci/inject_mt6899_overlay.py"
+    return check_texts(c, h, dts.read_text() if dts.exists() else None,
+                       cfgs,
+                       mini.read_text() if mini.exists() else None,
+                       inject.read_text() if inject.exists() else None)
 
 
-def check_texts(c, h, dts_text=None, cfg_texts=None):
+def check_texts(c, h, dts_text=None, cfg_texts=None,
+                mini_text=None, inject_text=None):
     """Pure core (mutation-testable in memory, no filesystem)."""
     errs = []
     code = strip_comments(c)
@@ -175,6 +181,42 @@ def check_texts(c, h, dts_text=None, cfg_texts=None):
         errs.append("phy dphy nao-obrigatorio/ausente")
     if '"mediatek,mt6899-dsi"' not in code:
         errs.append("compatible ausente")
+
+    # Lane11: guard de no disabled ANTES de adquirir clock/PHY e
+    # provider faltante nomeado em dev_err (defer silencioso nao
+    # prova qual provider falta). Remover qualquer um reprova.
+    pos_guard = code.find("of_device_is_available(dev->of_node)")
+    if pos_guard < 0:
+        errs.append("probe sem guard of_device_is_available (fail-open)")
+    else:
+        for later in ("devm_kzalloc", "devm_clk_get", "devm_phy_get"):
+            p = code.find(later)
+            if 0 <= p < pos_guard:
+                errs.append(f"{later} antes do guard de no disabled")
+    for name in ("engine", "digital", "hs"):
+        if f"missing {name} clock provider" not in code:
+            errs.append(f"sem dev_err nomeando clock {name} faltante")
+    if "missing dphy PHY provider" not in code:
+        errs.append("sem dev_err nomeando PHY dphy faltante")
+
+    # Lane11: wiring compile-only DSI+DSC no mini-build. Objeto
+    # fora de OBJECTS, fonte sem cp, fragmento sem inject ou
+    # probe sem assert pos-Image = CI verde sem prova (fail-open
+    # por omissao). So checa quando os textos existem na raiz.
+    if mini_text is not None:
+        for needle in ("\tdrivers/gpu/drm/mediatek/mtk_dsi_mt6899.o\n",
+                       "\tdrivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.o\n",
+                       "drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.c",
+                       "Makefile.mt6899-disp-dsc:drivers/gpu/drm/mediatek",
+                       "mtk_dsi_mt6899_probe", "mtk_disp_dsc_mt6899_probe"):
+            if needle not in mini_text:
+                errs.append(f"mini-build sem wiring {needle.strip()!r}")
+    if inject_text is not None:
+        for needle in ("Kconfig.mt6899-disp-dsc",
+                       "Makefile.mt6899-disp-dsc",
+                       "DRM_MEDIATEK_DISP_DSC_MT6899"):
+            if needle not in inject_text:
+                errs.append(f"inject sem fragmento DSC {needle!r}")
 
     # DTS/defconfig quando presentes (arvore real ou mutacao).
     if dts_text is not None:

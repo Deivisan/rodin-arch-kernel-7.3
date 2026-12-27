@@ -11,11 +11,20 @@ maintainers:
 
 description: |
   Fail-closed placeholder for the MT6899 (rodin) camera/ISP block.
-  No register range, clocks, regulators, resets, interrupts, IOMMU
-  or sensor endpoints are described yet, because none have been
-  validated for this driver.  The node must remain disabled and the
-  driver probe refuses the device with -ENODEV even if it is not.
-  Extend this binding only with documented hardware facts.
+  No register range, clocks, regulators, resets, interrupts or IOMMU
+  are described yet, because none have been validated for this
+  driver, and no node for this compatible exists in
+  mt6899-camera.dtsi (the seninf/camisp/cam-raw nodes there stay
+  disabled and sensor endpoints stay undescribed).  The node must
+  remain disabled and the driver probe refuses the device with
+  -ENODEV even if it is not.  Extend this binding only with
+  documented hardware facts.
+
+  The ports/endpoint schema below is the typed CSI-2 graph contract
+  for when a sensor link is described: it does not describe one.
+  If ports is present at all, every port must carry an endpoint,
+  and every endpoint must name its remote-endpoint and its
+  data-lanes, so a broken CSI graph cannot validate.
 
 properties:
   compatible:
@@ -23,6 +32,61 @@ properties:
 
   status:
     const: disabled
+
+  ports:
+    type: object
+    description: CSI-2 receiver ports, only with a described sensor link.
+    properties:
+      "#address-cells":
+        const: 1
+      "#size-cells":
+        const: 0
+
+    patternProperties:
+      "^port@[0-9]+$":
+        type: object
+        properties:
+          reg:
+            maxItems: 1
+
+          endpoint:
+            type: object
+            properties:
+              remote-endpoint:
+                description: phandle to the sensor endpoint.
+                maxItems: 1
+
+              data-lanes:
+                description: CSI-2 data lanes used, in order.
+                minItems: 1
+                maxItems: 4
+                uniqueItems: true
+                items:
+                  enum: [1, 2, 3, 4]
+
+              link-frequencies:
+                description: CSI-2 link frequencies in Hz.
+                minItems: 1
+                items:
+                  minimum: 1
+
+            required:
+              - remote-endpoint
+              - data-lanes
+
+            unevaluatedProperties: false
+
+        required:
+          - reg
+          - endpoint
+
+        unevaluatedProperties: false
+
+    required:
+      - "#address-cells"
+      - "#size-cells"
+
+    unevaluatedProperties: false
 
 required:
   - compatible

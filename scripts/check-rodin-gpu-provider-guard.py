@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Checker fail-closed do guard de provider GPU Panthor rodin (7.3).
+
+NAO-FLASHABLE / HW=0: valida apenas fonte offline, nao autoriza
+flash/reboot/slot/UFS/DL0. Mali-G720 CSF = Panthor, nunca Panfrost.
+
+Motivo: o esqueleto drivers/gpu/rodin-mt6899-gpu/ so checava flags
+genericas provider/clk/regulator hardcoded em 0, sem ler o DT e sem
+nomear o provider faltante. Se ele crescer assumindo power-domain,
+clocks, tabela OPP e SMMU/IOMMU presentes, registra DRM sem
+provider: hang/fault em HW real e credito falso offline. O binding
+mediatek,mt6899-mali exige os quatro antes de status "okay"; este
+checker reprova se qualquer guard sumir do caminho de probe:
+
+  * probe resolve os 4 phandles exatos (power-domains, clocks,
+    operating-points-v2, iommus) via helper de phandle, fora de
+    comentario, e nomeia cada faltante com dev_err;
+  * gate no .h testa os 4 campos e retorna -EPROBE_DEFER (517) em
+    cada um, nunca sucesso (sem return 0, sem return nao-negativo);
+  * no disabled (of_device_is_available) recusa antes dos guards;
+  * guards antes de qualquer registro DRM/MMIO/clock-enable: token
+    de registro antes do ultimo guard reprova (ordem no fonte);
+  * sem compatible real no of_match (so o -skeleton), sem Panfrost,
+    sem flip status="okay" na fonte.
+
+Uso: check-rodin-gpu-provider-guard.py [--root <repo>] [--self-test]
+Exit: 0 = PASS, 1 = FAIL (violacao), 2 = uso/IO.
+"""
+import argparse
+import pathlib
+import re
+import sys
+
+SRC = "drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.c"
+HDR = "drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h"
+# (propriedade DT, campo do gate) na ordem do probe.
+PROVIDERS = (
+    ("power-domains", "power_domain_present"),
+    ("clocks", "clk_present"),
+    ("operating-points-v2", "opp_table_present"),
+    ("iommus", "iommu_present"),
+)
+REGISTER_TOKENS = (
+    "drm_dev_register", "devm_drm_dev_alloc", "drm_dev_alloc",
+    "ioremap", "devm_platform_ioremap", "clk_enable",
+    "clk_prepare_enable", "pm_runtime_get_sync", "regulator_enable",
+)
+REAL_COMPATIBLES = ("mediatek,mt6899-mali", "arm,mali-valhall-csf",
+                    "arm,mali-valhall", "arm,mali-bifrost")
+
+
+def _strip_comments(text):
+    return re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+
+
+def check(src, hdr):
+    """src/hdr: conteudo bruto. Retorna lista de violacoes."""
+    bad = []
+    if not src.strip() or not hdr.strip():
+        return ["fonte skeleton ausente/vazia"]
+    code = _strip_comments(src)
+    gate = _strip_comments(hdr)
+    if "panfrost" in code.lower() or "panfrost" in gate.lower():
+        bad.append("Panfrost na fonte (G720 CSF = Panthor)")
+    if '"okay"' in code:
+        bad.append('flip status="okay" na fonte')
+    for compat in REAL_COMPATIBLES:
+        if f'"{compat}"' in code:
+            bad.append(f"bind no compatible real {compat}")
+    if code.count(".compatible =") != 1 or \
+            '"mediatek,mt6899-mali-gpu-skeleton"' not in code:
+        bad.append("of_match != 1 compatible skeleton")
+    if re.search(r"return\s*\(?\s*0\s*\)?\s*;", code + gate):
+        bad.append("return 0 (probe/gate sucesso)")
+    if re.search(r"return\s+(?!-)", gate):
+        bad.append("gate: return nao-negativo")
+    if "#define RODIN_GPU_EPROBE_DEFER\t517" not in hdr:
+        bad.append("gate: RODIN_GPU_EPROBE_DEFER != 517")
+    if "-RODIN_GPU_EOPNOTSUPP" not in gate:
+        bad.append("gate: sem -EOPNOTSUPP final (pode ter sucesso)")
+    probe_at = code.find("rodin_mt6899_gpu_probe(")
+    if probe_at < 0:
+        return bad + ["probe ausente"]
+    probe = code[probe_at:]
+    avail = probe.find("of_device_is_available")
+    if avail < 0:
+        bad.append("probe: sem recusa de no disabled")
+    guard_end = -1
+    for prop, field in PROVIDERS:
+        resolve = re.search(
+            rf"deps\.{field}\s*=\s*rodin_mt6899_gpu_provider_resolves"
+            rf"\(np,\s*\"{re.escape(prop)}\"\)", probe, re.S)
+        if not resolve:
+            # operating-points-v2 quebra linha antes da string.
+            resolve = re.search(
+                rf"deps\.{field}\s*=.*?\"{re.escape(prop)}\"",
+                probe, re.S)
+        if not resolve:
+            bad.append(f"guard ausente: {prop} nao resolvido no probe")
+            continue
+        guard_end = max(guard_end, resolve.end())
+        if avail >= 0 and avail > resolve.start():
+            bad.append(f"guard {prop} antes da recusa de disabled")
+        if not re.search(
+                rf"if \(!gpu\.deps\.{field}\)\s*dev_err\([^;]*"
+                rf"missing provider: {re.escape(prop)}", probe, re.S):
+            bad.append(f"guard {prop}: sem dev_err nomeando o provider")
+        if not re.search(
+                rf"if \(!deps->{field}\)\s*return "
+                rf"-RODIN_GPU_EPROBE_DEFER;", gate):
+            bad.append(f"gate: {field} sem -EPROBE_DEFER")
+    gate_call = probe.find("rodin_mt6899_gpu_probe_gate(&gpu.deps)")
+    if gate_call < 0:
+        bad.append("probe: gate nao chamado")
+    elif guard_end >= 0 and gate_call < guard_end:
+        bad.append("probe: gate antes de resolver todos os providers")
+    for tok in REGISTER_TOKENS:
+        at = probe.find(tok)
+        if at >= 0 and (guard_end < 0 or at < guard_end or
+                        (0 <= gate_call and at < gate_call)):
+            bad.append(f"registro {tok} antes dos guards/gate")
+    return bad
+
+
+def self_test(src, hdr):
+    """Mutantes em memoria: remover 1 guard por vez tem que FAIL."""
+    results = []
+    base = check(src, hdr)
+    results.append(("baseline", not base, base))
+    for prop, field in PROVIDERS:
+        mutant = re.sub(
+            rf"gpu\.deps\.{field}\s*=.*?\"{re.escape(prop)}\"\);",
+            "", src, count=1, flags=re.S)
+        if mutant == src:
+            results.append((f"mutante-{prop}", False,
+                            ["mutacao nao aplicada"]))
+            continue
+        bad = check(mutant, hdr)
+        results.append((f"mutante-sem-{prop}", bool(bad), bad))
+    early = src.replace(
+        "return rodin_mt6899_gpu_probe_gate(&gpu.deps);",
+        "drm_dev_register(NULL, 0);\n\treturn "
+        "rodin_mt6899_gpu_probe_gate(&gpu.deps);", 1)
+    # Registro depois dos guards mas antes do gate tambem reprova;
+    # e registro no topo do probe reprova pela ordem.
+    bad = check(early, hdr)
+    results.append(("mutante-registro-antes-do-gate", bool(bad), bad))
+    return results
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--self-test", action="store_true")
+    args = ap.parse_args(argv)
+    root = pathlib.Path(args.root)
+    try:
+        src = (root / SRC).read_text()
+        hdr = (root / HDR).read_text()
+    except OSError as exc:
+        print(f"FAIL io: {exc}")
+        return 2
+    if args.self_test:
+        ok = True
+        for name, passed, bad in self_test(src, hdr):
+            print(f"{'PASS' if passed else 'FAIL'} {name}"
+                  + (f": {'; '.join(bad)}" if bad and name == "baseline"
+                     else ""))
+            ok = ok and passed
+        return 0 if ok else 1
+    bad = check(src, hdr)
+    for item in bad:
+        print(f"FAIL {item}")
+    if bad:
+        return 1
+    print("PASS gpu-provider-guard: 4 guards antes de registro")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

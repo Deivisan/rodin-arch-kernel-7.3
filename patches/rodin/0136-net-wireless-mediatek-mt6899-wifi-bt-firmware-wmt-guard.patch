@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Sun, 27 Dec 2026 15:10:00 -0300
+Subject: [PATCH] net: wireless: mediatek: MT6899 wifi-bt firmware/WMT guard
+
+O esqueleto wifi-bt (0133, primario da celula) validava regs/IRQs/
+EMI (guardas lanes-1149) mas nao nomeava o faltante de power/
+firmware: um probe futuro poderia registrar netdev/HCI ou pedir
+firmware assumindo sequenciamento WMT/conninfra que nao existe
+na 7.3. Renumerado de 0135 (lane19) p/ 0136: 0135 ja e o guard
+CCCI na main ada02fe; guard inline no probe (sem helper com
+return ret, que o checker probe_returns_ok reprova).
+
+Guard fail-closed antes de qualquer registro/carga (nao ha
+register_netdev/hci_register_dev/request_firmware neste driver):
+- no disabled => -ENODEV nomeando o no;
+- provider mediatek,mt6899-consys (WMT/conninfra power)
+  ausente/disabled => -EPROBE_DEFER nomeando o provider;
+- firmware-name ausente/vazio (nenhum blob declarado, nenhum
+  blob incluido) => -EPROBE_DEFER nomeando o firmware.
+Mesmo com providers presentes o probe segue recusando bind
+com -EOPNOTSUPP: compilar != habilitar. Sem flip de status,
+sem CONFIG ligado. NAO-FLASHABLE, HW=0, authorizes=False.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c | 31 +++++++++++++++++++++
+ 1 file changed, 31 insertions(+)
+
+diff --git a/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c b/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c
+--- a/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c
++++ b/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c
+@@ -107,15 +107,46 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
+ {
+ 	const struct mtk_wifi_bt_data *data;
+ 	struct device_node *np;
++	struct device_node *consys;
++	const char *fw = NULL;
+ 	unsigned int i;
+ 	u32 val;
+ 
+ 	data = of_device_get_match_data(&pdev->dev);
+ 	if (!data || !mtk_wifi_bt_mt6899_data_valid(data))
+ 		return -EINVAL;
+ 	np = pdev->dev.of_node;
+ 	if (!np)
+ 		return -ENODEV;
++	/*
++	 * Fail-closed firmware/WMT guard: name exactly what is
++	 * missing instead of assuming connsys power sequencing
++	 * or a firmware blob this tree does not carry.  Runs
++	 * before any registration or firmware load (none exist).
++	 */
++	if (!of_device_is_available(np)) {
++		dev_err(&pdev->dev, "%s: node disabled, refusing\n",
++			data->kind);
++		return -ENODEV;
++	}
++	consys = of_find_compatible_node(NULL, NULL,
++					 "mediatek,mt6899-consys");
++	if (!consys || !of_device_is_available(consys)) {
++		dev_err(&pdev->dev,
++			"%s: WMT/conninfra provider "
++			"mediatek,mt6899-consys absent/disabled\n",
++			data->kind);
++		of_node_put(consys);
++		return -EPROBE_DEFER;
++	}
++	of_node_put(consys);
++	if (of_property_read_string(np, "firmware-name", &fw) ||
++	    !fw || !*fw) {
++		dev_err(&pdev->dev,
++			"%s: firmware-name absent, no firmware "
++			"blob declared, deferring\n", data->kind);
++		return -EPROBE_DEFER;
++	}
+ 
+ 	for (i = 0; i < data->num_regs; i++) {
+ 		struct resource *res = platform_get_resource(pdev,
+-- 
+2.47.0

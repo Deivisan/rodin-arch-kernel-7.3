@@ -79,6 +79,18 @@ class ConnsysMt6899(unittest.TestCase):
                 rf"\.{field} = \{{ (\d+), (\d+) \}}", C)[0]]
             self.assertEqual(c, dts, field)
 
+    def test_emi_valid_guard_rejects_zero_gps_and_bad_alignment(self):
+        # lane20: ro_gps zerado passava se bt+wifi somassem ro_size;
+        # emi_size fora do multiplo do alignment tambem passava.
+        body = C.split("mtk_connsys_mt6899_emi_valid", 1)[1]
+        body = body.split("EXPORT_SYMBOL_GPL", 1)[0]
+        self.assertIn("!emi->ro_gps_size", body)
+        self.assertIn("emi->emi_size < emi->ro_gps_size", body)
+        self.assertIn("emi->emi_size % emi->alignment", body)
+        self.assertGreater(c_emi("ro_gps_size"), 0)
+        self.assertEqual(c_emi("emi_size") % c_emi("alignment"), 0)
+        self.assertGreaterEqual(c_emi("emi_size"), c_emi("ro_gps_size"))
+
     def test_fail_closed_contract(self):
         self.assertIn("return -EOPNOTSUPP", C)
         self.assertIn('"mediatek,mt6899-consys"', C)

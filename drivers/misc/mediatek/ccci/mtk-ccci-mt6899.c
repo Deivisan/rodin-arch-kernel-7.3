@@ -59,11 +59,40 @@ static const char *const mtk_ccci_stage_names[MTK_CCCI_NR_STAGES] = {
 	[MTK_CCCI_STAGE_DPMAIF] = "dpmaif",
 };
 
+/*
+ * Provider gate, checked before anything else in probe():
+ * a disabled node, or a node without the clock/power
+ * providers a real CCIF port would need, refuses to bind
+ * with -ENODEV before any MMIO mapping, IRQ request or
+ * doorbell could exist.  The disabled-only binding
+ * (mediatek,mt6899-ccci.yaml) deliberately has no clocks or
+ * power-domains property, so this gate always refuses
+ * today; providers alone never arm the modem either, hence
+ * the unconditional final -ENODEV.  A real port replaces
+ * that return only together with measured providers, the
+ * LK reserved-memory map and explicit OK from Deivison.
+ * Order guarded by
+ * scripts/check-rodin-modem-ccci-probe-gate.py.
+ */
+static int mtk_ccci_gate_providers(struct device *dev)
+{
+	if (!of_device_is_available(dev->of_node))
+		return -ENODEV;
+	if (!of_property_present(dev->of_node, "clocks") ||
+	    !of_property_present(dev->of_node, "power-domains"))
+		return -ENODEV;
+	return -ENODEV;
+}
+
 static int mtk_ccci_mt6899_probe(struct platform_device *pdev)
 {
 	enum mtk_ccci_stage stage =
 		(enum mtk_ccci_stage)(uintptr_t)
 		of_device_get_match_data(&pdev->dev);
+	int ret = mtk_ccci_gate_providers(&pdev->dev);
+
+	if (ret)
+		return ret;
 
 	/*
 	 * Skeleton only: never bind, never touch hardware, in

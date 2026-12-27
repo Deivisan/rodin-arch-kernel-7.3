@@ -102,6 +102,15 @@ static int parse_scaled(const struct field *f, unsigned int scale_digits,
 		value *= 10;
 		frac++;
 	}
+	/*
+	 * The integer-part cap above does not bound the scaled
+	 * result: "434303.7296" scales to 4343037296, which wraps
+	 * in s32 to a plausible 48deg07 coordinate.  Reject any
+	 * scaled value that does not fit s32 instead of letting
+	 * the cast invent a position.
+	 */
+	if (value > 2147483647LL)
+		return -EINVAL;
 	*out = (s32)value;
 	return 0;
 }
@@ -241,6 +250,8 @@ static int parse_gga(const struct field *f, int n,
 	rc = parse_scaled(&f[6], 0, &out->fix_quality);
 	if (rc || out->fix_quality > 8)
 		return -EINVAL;
+	if (out->fix_quality > 0 && lat_rc != 0)
+		return -EINVAL; /* claims a fix, carries no position */
 	rc = parse_scaled(&f[7], 0, &out->satellites);
 	if (rc && rc != -ENODATA)
 		return rc;
@@ -340,6 +351,34 @@ static int parse_vtg(const struct field *f, int n,
 	return 0;
 }
 
+static int parse_gll(const struct field *f, int n,
+		     struct rodin_nmea_fix *out)
+{
+	int rc, lat_rc, lon_rc;
+	bool active;
+
+	/* $--GLL,lat,N,lon,E,time,status[,mode] */
+	if (n != 7 && n != 8)
+		return -EINVAL;
+	lat_rc = parse_coord(&f[1], &f[2], 'N', 'S', 90, &out->lat_udeg);
+	lon_rc = parse_coord(&f[3], &f[4], 'E', 'W', 180, &out->lon_udeg);
+	if ((lat_rc && lat_rc != -ENODATA) ||
+	    (lon_rc && lon_rc != -ENODATA))
+		return -EINVAL;
+	if (!lat_rc != !lon_rc)
+		return -EINVAL; /* half a position is not a position */
+	rc = parse_utc(&f[5], &out->utc_seconds);
+	if (rc && rc != -ENODATA)
+		return rc;
+	if (f[6].len != 1 || (f[6].ptr[0] != 'A' && f[6].ptr[0] != 'V'))
+		return -EINVAL;
+	active = f[6].ptr[0] == 'A';
+	if (active && lat_rc != 0)
+		return -EINVAL; /* claims a fix, carries no position */
+	out->fix_valid = active && lat_rc == 0;
+	return 0;
+}
+
 int rodin_nmea_parse(const char *sentence, struct rodin_nmea_fix *out)
 {
 	struct field fields[MAX_FIELDS];
@@ -413,16 +452,21 @@ int rodin_nmea_parse(const char *sentence, struct rodin_nmea_fix *out)
 		tmp.type = RODIN_NMEA_VTG;
 		if (parse_vtg(fields, n, &tmp))
 			return -EINVAL;
+	} else if (memcmp(fields[0].ptr + 2, "GLL", 3) == 0) {
+		/* GLL carries a position: validate it like GGA/RMC
+		 * instead of reporting the type sight unseen, or a
+		 * 91-degree latitude would pass as a valid sentence.
+		 */
+		tmp.type = RODIN_NMEA_GLL;
+		if (parse_gll(fields, n, &tmp))
+			return -EINVAL;
 	} else if (memcmp(fields[0].ptr + 2, "GSA", 3) == 0 ||
-		   memcmp(fields[0].ptr + 2, "GSV", 3) == 0 ||
-		   memcmp(fields[0].ptr + 2, "GLL", 3) == 0) {
+		   memcmp(fields[0].ptr + 2, "GSV", 3) == 0) {
 		/* Recognised but not decoded into a fix here; report
 		 * the type honestly instead of inventing fields.
 		 */
 		tmp.type = memcmp(fields[0].ptr + 2, "GSA", 3) == 0 ?
-			RODIN_NMEA_GSA :
-			memcmp(fields[0].ptr + 2, "GSV", 3) == 0 ?
-			RODIN_NMEA_GSV : RODIN_NMEA_GLL;
+			RODIN_NMEA_GSA : RODIN_NMEA_GSV;
 	} else {
 		return -EOPNOTSUPP;
 	}

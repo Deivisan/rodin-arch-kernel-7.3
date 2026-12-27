@@ -220,6 +220,34 @@ def ensure_mediatek_misc_parent(tree):
         misc_mk.write_text(mtext.rstrip() + "\n" + line + "\n")
 
 
+def inject_camera_compile_only(root, tree):
+    """Camera skeleton compile-only (lane18): sem injetar, o
+    simbolo nao existe na pinada, o pin not-set do defconfig
+    passa por ausencia e rodin_camera.c nunca compila (guard de
+    probe sem prova). Injetar nao liga nada: simbolo segue off
+    (depends VIDEO_DEV/MEDIA_PLATFORM_SUPPORT off), nos DTS
+    disabled, probe recusa -ENODEV nomeando sensor/PHY/clocks/
+    supplies faltantes. HW=0, NAO-FLASHABLE."""
+    inject_kconfig(
+        root, tree,
+        "drivers/media/platform/mediatek/mt6899-rodin-camera/Kconfig",
+        "drivers/media/platform/mediatek/Kconfig",
+        "VIDEO_MT6899_RODIN_CAMERA", terminator=None)
+    mk = tree / "drivers/media/platform/mediatek/Makefile"
+    if not mk.is_file():
+        sys.exit("FAIL Makefile: mediatek/Makefile ausente na "
+                 "pinada (camera compile-only)")
+    line = "obj-$(CONFIG_VIDEO_MT6899_RODIN_CAMERA) += mt6899-rodin-camera/"
+    if line not in mk.read_text().splitlines():
+        mk.write_text(mk.read_text().rstrip() + "\n" + line + "\n")
+    sub = (tree / "drivers/media/platform/mediatek/"
+           "mt6899-rodin-camera/Makefile")
+    if not sub.is_file() or \
+            "rodin-mt6899-camera.o" not in sub.read_text():
+        sys.exit("FAIL Makefile: camera/Makefile sem objeto "
+                 "(overlay nao copiou o skeleton)")
+
+
 def main(argv):
     if len(argv) != 3:
         sys.exit("uso: inject_mt6899_overlay.py ROOT TREE")
@@ -258,6 +286,19 @@ def main(argv):
                     "drivers/gpu/drm/mediatek/Makefile.mt6899-dsi",
                     "drivers/gpu/drm/mediatek/Makefile")
     print("overlay clk/pinctrl/dsi MT6899 OK")
+    # DSC skeleton (lane11): mesmo tratamento do DSI -- sem
+    # inject, o fragmento Kconfig/Makefile do DSC nunca entrava
+    # na pinada e o objeto nem compilava no mini-build. Simbolo
+    # segue off (pin not-set no defconfig), no DTS disabled,
+    # probe recusa -ENODEV; nada aqui liga display.
+    inject_kconfig(root, tree,
+                   "drivers/gpu/drm/mediatek/Kconfig.mt6899-disp-dsc",
+                   "drivers/gpu/drm/mediatek/Kconfig",
+                   "DRM_MEDIATEK_DISP_DSC_MT6899", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/gpu/drm/mediatek/Makefile.mt6899-disp-dsc",
+                    "drivers/gpu/drm/mediatek/Makefile")
+    print("overlay disp-dsc MT6899 OK")
     # PHY MIPI D-PHY: sem isto o fragmento Kconfig/Makefile da lane
     # PHY nunca entrava na arvore pinada e o simbolo do fragmento
     # display-touch era descartado em silencio. Simbolo segue OFF
@@ -421,6 +462,31 @@ def main(argv):
     inject_makefile(root, tree, "drivers/usb/host/Makefile",
                     "drivers/usb/host/Makefile")
     print("overlay ufs-usb skeletons MT6899 OK (off, compile-only)")
+    # Wifi-bt skeleton compile-only (lane19): simbolo fora do
+    # if WLAN_VENDOR_MEDIATEK (vendor/CFG80211/BT off) p/ resolver
+    # not-set exato, e descida obj-y net->wireless->mediatek->
+    # mt6899-wifi-bt so p/ o alvo .o explicito existir; o obj-
+    # gated do subdir segue off, nada linka nem vira .ko, nos
+    # disabled, guard firmware/WMT recusa bind. HW=0.
+    inject_kconfig(
+        root, tree,
+        "drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig",
+        "drivers/net/wireless/mediatek/Kconfig",
+        "MTK_WIFI_BT_MT6899", terminator=None)
+    for mk_rel, line in (
+            ("drivers/net/Makefile", "obj-y += wireless/"),
+            ("drivers/net/wireless/Makefile", "obj-y += mediatek/"),
+            ("drivers/net/wireless/mediatek/Makefile",
+             "obj-y += mt6899-wifi-bt/")):
+        mk = tree / mk_rel
+        if not mk.is_file():
+            sys.exit(f"FAIL wifi-bt: {mk_rel} ausente na pinada")
+        if line not in mk.read_text().splitlines():
+            mk.write_text(mk.read_text().rstrip() + "\n" + line + "\n")
+    print("overlay wifi-bt skeleton MT6899 OK (off, compile-only)")
+    # Camera skeleton compile-only (lane18, ver funcao acima).
+    inject_camera_compile_only(root, tree)
+    print("overlay camera skeleton MT6899 OK (off, compile-only)")
     return 0
 
 

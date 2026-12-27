@@ -1,0 +1,12 @@
+// Mutante (b): capability PD/corrente inventada, sem provider.
+/dts-v1/;
+/ {
+	connector {
+		compatible = "usb-c-connector";
+		power-role = "dual";
+		data-role = "dual";
+		sink-pdos = <0x00019096>;
+		max-sink-current = <3000>;
+		status = "disabled";
+	};
+};

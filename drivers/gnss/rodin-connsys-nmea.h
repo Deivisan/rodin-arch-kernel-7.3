@@ -85,8 +85,11 @@ struct rodin_nmea_fix {
  * on entry and left untouched-by-contract on error except for the
  * zeroing, so a caller can never consume a half-parsed fix.
  *
- * A no-fix GGA (quality 0, empty position) and a void RMC (status
- * 'V') are valid sentences: they return 0 with fix_valid = false.
+ * A no-fix GGA (quality 0, empty position) and a void RMC/GLL
+ * (status 'V') are valid sentences: they return 0 with
+ * fix_valid = false.  A sentence claiming a fix (GGA quality > 0,
+ * RMC/GLL status 'A') without a position is rejected, as is any
+ * scaled field that would overflow s32.
  */
 int rodin_nmea_parse(const char *sentence, struct rodin_nmea_fix *out);
 

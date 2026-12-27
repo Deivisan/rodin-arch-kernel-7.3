@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragmento proprio (padrao Kconfig.mt6899-mipi-dphy): nao edita
+# Kconfig compartilhado de outra lane. Default n implicito (sem
+# default y/m); DTS u3phy segue disabled. NAO-FLASHABLE, HW=0.
+
+config PHY_MTK_XSPHY_MT6899
+	tristate "MediaTek MT6899 xsphy USB PHY (rodin, fail-closed)"
+	depends on OF
+	select GENERIC_PHY
+	help
+	  Esqueleto fail-closed da xsphy/tphy do MT6899 (rodin).
+	  Probe exige clocks/clock-names/power-domains do binding
+	  mediatek,mt6899-xsphy e, sem tuning com fonte no repo,
+	  retorna -ENODEV/-EPROBE_DEFER antes de qualquer MMIO.
+	  power_on nunca finge sucesso.
+
+	  Say N unless you are porting that path with providers
+	  and sourced tuning. DTS stays status="disabled".

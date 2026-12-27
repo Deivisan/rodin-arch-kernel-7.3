@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/dts-v1/;
+/*
+ * Fixture lane26: USB sem provider CC/PD provado. Nenhum connector,
+ * role, PDO, capability ou supply; no fica disabled (fail-closed).
+ * NAO-FLASHABLE, HW=0.
+ */
+/ {
+	model = "rodin typec guard fixture";
+	compatible = "mediatek,mt6899";
+
+	soc {
+		usb0: usb@11201000 {
+			compatible = "mediatek,mt6899-mtu3", "mediatek,mtu3";
+			status = "disabled";
+		};
+	};
+};

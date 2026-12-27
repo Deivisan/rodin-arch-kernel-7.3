@@ -141,6 +141,34 @@ int main(void)
 	/* Non-numeric coordinate. */
 	CHECK(parse("$GPGGA,123519,abcd,N,01131.000,E,1,08,0.9,"
 		    "545.4,M,46.9,M,,*5D", &f) < 0, "coord-alpha");
+	/* Longitude beyond the antimeridian: 181 degrees. */
+	CHECK(parse("$GPGGA,123519,4807.038,N,18100.000,E,1,08,0.9,"
+		    "545.4,M,46.9,M,,*4D", &f) < 0, "lon-181");
+	/* GGA claims a fix (quality 1) but position fields are empty:
+	 * an empty required field must not become a 0.0 coordinate.
+	 */
+	CHECK(parse("$GPGGA,123519,,,,,1,08,0.9,545.4,M,46.9,M,,*7E",
+		    &f) < 0, "gga-fix-nopos");
+	/* Scaled-field overflow: 434303.7296 scales past s32 and used
+	 * to wrap into a plausible 48deg07 fix; reject, never wrap.
+	 */
+	CHECK(parse("$GPGGA,123519,434303.7296,N,01131.000,E,1,08,0.9,"
+		    "545.4,M,46.9,M,,*7E", &f) < 0, "coord-overflow");
+	CHECK(!f.fix_valid, "coord-overflow-nofix");
+
+	/* GLL carries a position and is validated like GGA/RMC. */
+	CHECK(parse("$GPGLL,4807.038,N,01131.000,E,123519,A,A*48",
+		    &f) == 0, "gll-ok");
+	CHECK(f.type == RODIN_NMEA_GLL && f.fix_valid &&
+	      f.lat_udeg == 48117300 && f.lon_udeg == 11516666,
+	      "gll-fix");
+	CHECK(parse("$GPGLL,9100.000,N,01131.000,E,123519,A,A*40",
+		    &f) < 0, "gll-lat-91");
+	CHECK(parse("$GPGLL,,,,,123519,A,A*71", &f) < 0,
+	      "gll-active-nopos");
+	/* Void GLL: valid sentence, fix_valid false. */
+	CHECK(parse("$GPGLL,,,,,123519,V,N*69", &f) == 0, "gll-void-ok");
+	CHECK(!f.fix_valid, "gll-void-flag");
 
 	/* ---- connsys ownership: single owner or nobody ---- */
 	CHECK(rodin_connsys_ownership_check(0, 0) == 0, "own-none");

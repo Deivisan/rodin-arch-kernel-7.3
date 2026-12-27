@@ -71,7 +71,7 @@ if [ -n "$LLVM_SUFFIX" ]; then
 	fi
 	EXPECTED_LLVM_MAJOR="$suffix_major"
 fi
-for tool in git python3 perl dtc fdtget readelf "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX" "llvm-objcopy$LLVM_SUFFIX" "llvm-ar$LLVM_SUFFIX"; do
+for tool in git python3 perl dtc fdtget readelf "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX" "llvm-objcopy$LLVM_SUFFIX" "llvm-ar$LLVM_SUFFIX" "llvm-nm$LLVM_SUFFIX"; do
 	command -v "$tool" >/dev/null || { echo "FAIL preflight: $tool ausente" >&2; exit 1; }
 done
 if [ -n "$EXPECTED_LLVM_MAJOR" ]; then
@@ -348,6 +348,9 @@ python3 "$ROOT/scripts/check-rodin-audio-compile-only.py" --root "$ROOT"
 # Connsys wifi/bt: guarda existia mas nunca rodava no CI (lane1761);
 # flip de config/provider-wiring passava sem o checker. Fail-closed.
 python3 "$ROOT/scripts/check-rodin-connsys-disabled.py" "$ROOT"
+# Wifi-bt: primario/guard/objeto/pins (lane19); checker era orfao
+# do mini-build, so o connsys rodava. Fail-closed, HW=0.
+python3 "$ROOT/scripts/check-rodin-wifi-bt.py" "$ROOT"
 # USB disabled + serial/ACM estrangeiros off (checker orfao nao gateia).
 # Watchdog estrangeiro/RTC/suspend: checker era orfao (mini-build e CI
 # nao chamavam; teste nao casava test_73_real_*). Fail-closed, HW=0.
@@ -486,6 +489,9 @@ python3 "$ROOT/scripts/check-rodin-modem-ccci-skeleton.py" "$ROOT"
 # o checker existia mas o CI nunca o rodava: ligar MEDIA_SUPPORT=y
 # ou descrever sensor disabled passava (okay-count=1 nao pega).
 # CLI posicional [repo-root], sem --root (diferente do audio).
+# Lane18: objeto compile-only abaixo nao liga nada; o pin not-set
+# tem que existir no defconfig (anti-flip/anti-CONFIG explicito).
+grep -qxF "# CONFIG_VIDEO_MT6899_RODIN_CAMERA is not set" "$DEFCONFIG" || { echo "FAIL defconfig: VIDEO_MT6899_RODIN_CAMERA tem que ficar OFF (camera compile-only, NAO-FLASHABLE)" >&2; exit 1; }
 python3 "$ROOT/scripts/check-rodin-camera-disabled.py" "$ROOT"
 # IOMMU/SMI: 42 nos disabled x2 (fragmento+placa), zero iommus/
 # mediatek,larb, MTK_IOMMU off (sem driver data mt6899 no 7.3).
@@ -698,6 +704,13 @@ test -s "$ROOT/scripts/check-rodin-ufs-mt6899-driver.py"
 python3 "$ROOT/scripts/check-rodin-ufs-mt6899-driver.py" --root "$ROOT"
 test -s "$ROOT/tests/test_rodin_ufs_mt6899_driver.py"
 python3 "$ROOT/tests/test_rodin_ufs_mt6899_driver.py"
+# UFS objeto+simbolo exato (lane28): OBJECTS tinha o .o mas o
+# loop so fazia test -s/readelf; objeto sem simbolo ou de outro
+# driver passava. Checker+mutantes antes do fetch, HW=0.
+test -s "$ROOT/scripts/check-rodin-ufs-object-symbol.py"
+python3 "$ROOT/scripts/check-rodin-ufs-object-symbol.py" --root "$ROOT"
+test -s "$ROOT/tests/test_rodin_ufs_object_symbol.py"
+python3 "$ROOT/tests/test_rodin_ufs_object_symbol.py"
 # Fonte unica power: canonico+seed; devfreq estrangeiro fora do
 # canonico e FAIL antes do fetch (checker existia, ninguem chamava).
 # USB: nos MTU3/xhci/xsphy disabled + DWC2/3 e host estrangeiro
@@ -826,6 +839,8 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/input/touchscreen/focaltech-ft3683g.h \
 	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c \
 	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.h \
+	drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.c \
+	drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.h \
 	drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c \
 	drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.h \
 	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c \
@@ -911,6 +926,28 @@ for f in drivers/ufs/host/ufs-mt6899.c \
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done
+# Camera skeleton compile-only (lane18): fontes copiadas p/ o
+# objeto avulso compilar com o simbolo off; sem cp + inject +
+# OBJECTS o .c nunca compilava e o guard de probe (sensor/PHY/
+# clocks/supplies) apodrecia sem prova. Nos disabled, HW=0.
+mkdir -p "$TREE/drivers/media/platform/mediatek/mt6899-rodin-camera"
+for f in drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera.c \
+	drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera_policy.h \
+	drivers/media/platform/mediatek/mt6899-rodin-camera/Makefile; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+# Wifi-bt compile-only (lane19): fonte+header+Makefile do subdir
+# copiados p/ o objeto avulso compilar com simbolo off; descida
+# e Kconfig sao do inject abaixo. Nos disabled, guard
+# firmware/WMT recusa bind, sem blob. HW=0.
+mkdir -p "$TREE/drivers/net/wireless/mediatek/mt6899-wifi-bt"
+for f in drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c \
+	drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h \
+	drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
 # Kconfig/Makefile: injeta os fragmentos MT6899 na arvore pinada.
 # Idempotente e fail-closed: marcador ausente ou simbolo duplicado
 # derruba o build em vez de linkar pela metade.
@@ -923,6 +960,7 @@ python3 "$ROOT/scripts/ci/inject_mt6899_overlay.py" "$ROOT" "$TREE"
 # por fragmento (antes 0 iteracoes = PASS, fail-open).
 for spec in "drivers/clk/mediatek/Makefile.mt6899:drivers/clk/mediatek" \
 	"drivers/gpu/drm/mediatek/Makefile.mt6899-dsi:drivers/gpu/drm/mediatek" \
+	"drivers/gpu/drm/mediatek/Makefile.mt6899-disp-dsc:drivers/gpu/drm/mediatek" \
 	"drivers/phy/mediatek/Makefile.mt6899-mipi-dphy:drivers/phy/mediatek" \
 	"drivers/remoteproc/Makefile.mt6899-scp:drivers/remoteproc"; do
 	mkfrag="${spec%%:*}"; dir="${spec#*:}"; nobj_overlay=0
@@ -1298,6 +1336,10 @@ OBJECTS=(
 	# com CONFIG_DRM_MEDIATEK_DSI_MT6899 off (pin not-set acima);
 	# nao entra no Image nem vira .ko (conferido pos-Image).
 	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.o
+	# DSC skeleton compile-only (lane11): idem DSI acima, com
+	# CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899 off (pin not-set);
+	# nao entra no Image nem vira .ko (conferido pos-Image).
+	drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.o
 	# GPU skeleton compile-only: alvo .o explicito compila mesmo
 	# com CONFIG_RODIN_MT6899_GPU off (not-set exato acima); nao
 	# entra no Image nem vira .ko (conferido pos-Image). Compilar
@@ -1317,6 +1359,12 @@ OBJECTS=(
 	# compila com CONFIG_MTK_CCCI_MT6899 off (pin so no fragmento
 	# skeleton, fora do defconfig); nao entra no Image nem .ko.
 	drivers/misc/mediatek/ccci/mtk-ccci-mt6899.o
+	# Camera skeleton compile-only (lane18): alvo .o explicito
+	# compila com CONFIG_VIDEO_MT6899_RODIN_CAMERA off (assert
+	# not-set acima); nao entra no Image nem vira .ko. Compilar
+	# nao habilita: nos disabled, guard recusa sem sensor
+	# remote-endpoint/PHY/clocks/supplies, probe -ENODEV, HW=0.
+	drivers/media/platform/mediatek/mt6899-rodin-camera/rodin-mt6899-camera.o
 	# IOMMU/SMI: compile-only, CONFIG_MTK_MT6899_IOMMU_SMI off,
 	# 42 nos disabled e core/SMI off; sem listar, o objeto nunca
 	# compila e o CI verde nao prova iommu-smi:build.
@@ -1341,6 +1389,10 @@ OBJECTS=(
 	# e o CI verde nao prova os esqueletos; compilar != ligar.
 	drivers/nfc/nfc-mt6899-rodin.o
 	drivers/input/rodin-fingerprint.o
+	# Wifi-bt compile-only (lane19): alvo .o explicito compila
+	# com CONFIG_MTK_WIFI_BT_MT6899/CFG80211/BT off; nao entra
+	# no Image nem vira .ko. Nos disabled, guard recusa bind.
+	drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.o
 	# Audio afe/codec/amp: compile-only, SOUND/SND/SND_SOC e
 	# simbolos off, nos disabled; sem listar, as fontes nunca
 	# compilam e o CI verde nao prova audio:build (HW=0).
@@ -1373,12 +1425,34 @@ OBJECTS=(
 	# spi-mt65xx.o: prova que SPI_MT65XX=m compila (nos disabled,
 	# sem probe); estrangeiros pinados off acima (lane1826).
 )
+# Lane11: DSI+DSC compile-only nao podem sumir de OBJECTS em
+# silencio (CI verde sem compilar display = fail-open). Assert
+# estatico antes do make; pos-Image confere fora do System.map.
+for obj in drivers/gpu/drm/mediatek/mtk_dsi_mt6899.o \
+	drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.o; do
+	case " ${OBJECTS[*]} " in
+	*" $obj "*) ;;
+	*) echo "FAIL OBJECTS: $obj fora da lista (lane11)" >&2; exit 1 ;;
+	esac
+done
 "${MAKE[@]}" -j"$JOBS" "${OBJECTS[@]}"
 for obj in "${OBJECTS[@]}"; do
 	test -s "$OUT/$obj"
 	LC_ALL=C readelf -h "$OUT/$obj" | grep -q "Machine:.*AArch64"
 	echo "objeto OK: $obj"
 done
+# UFS skeleton compile-only (lane28): prova o simbolo EXATO no
+# objeto gerado, nao substring nem objeto de outro driver.
+# Fora da Image (negativo System.map pos-Image segue valendo);
+# compilar != habilitar, HW=0, zero escrita UFS.
+UFS_OBJ="$OUT/drivers/ufs/host/ufs-mt6899.o"
+test -s "$UFS_OBJ"
+if ! "llvm-nm$LLVM_SUFFIX" "$UFS_OBJ" | \
+	grep -Eq '^[0-9a-f]+ [tT] ufs_mt6899_probe$'; then
+	echo "FAIL objeto UFS: ufs_mt6899_probe exato ausente de $UFS_OBJ" >&2
+	exit 1
+fi
+echo "objeto UFS OK: ufs_mt6899_probe exato (compile-only, fora da Image)"
 
 "${MAKE[@]}" -j"$JOBS" mediatek/mt6899-rodin.dtb
 DTB="$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
@@ -1434,6 +1508,15 @@ for sym in clk_mt6899_top_probe clk_mt6899_apmixed_probe clk_mt6899_mmsys_probe 
 done
 if grep -q " mtk_dsi_mt6899_probe\$" "$OUT/System.map"; then
 	echo "FAIL Image: DSI skeleton linkado com simbolo off (fail-open)" >&2
+	exit 1
+fi
+# DSC compile-only (lane11): idem DSI, probe fora do Image/.ko.
+if grep -q " mtk_disp_dsc_mt6899_probe\$" "$OUT/System.map"; then
+	echo "FAIL Image: DSC skeleton linkado com simbolo off (fail-open)" >&2
+	exit 1
+fi
+if find "$OUT" -name "mtk_disp_dsc_mt6899.ko" -print -quit | grep -q .; then
+	echo "FAIL Image: mtk_disp_dsc_mt6899.ko existe com simbolo off" >&2
 	exit 1
 fi
 # LVTS compile-only: objeto compilado nao pode linkar no Image

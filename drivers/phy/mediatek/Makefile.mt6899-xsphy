@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragmento proprio; objeto itemizado sob simbolo exato.
+# NAO-FLASHABLE, HW=0.
+obj-$(CONFIG_PHY_MTK_XSPHY_MT6899) += phy-mtk-xsphy-mt6899.o

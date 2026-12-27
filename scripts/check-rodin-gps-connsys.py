@@ -10,6 +10,10 @@
 #   - ro-gps-emi-size do dtsi == .ro_gps_size do driver-data == 0xa0000,
 #     > 0, e ro-bt + ro-gps + ro-wifi == ro-emi-size (soma fecha com a
 #     fatia GPS dentro, nao ao lado);
+#   - layout EMI inteiro fecha dtsi == driver-data (emi-size, ro/rw,
+#     emi-alignment, emi-max-addr, ppb-emi-offset), alignment e
+#     potencia de dois, emi-size e multiplo do alignment e >= a fatia
+#     GPS, e ro + rw + alignment == emi-size (guard de cauda);
 #   - a prop DT "ro-gps-emi-size" esta mapeada p/ ro_gps_size na tabela
 #     de validacao do driver (drift dtsi<->C e rejeitado);
 #   - nenhum no/compatible/firmware-name de GPS descrito (gps@,
@@ -75,6 +79,30 @@ def check_texts(txt):
              ("ro-bt-emi-size", "ro-gps-emi-size", "ro-wifi-emi-size")]
     if None in parts or sum(parts) != dts_u32("ro-emi-size"):
         errs.append(f"ro parts {parts} nao somam ro-emi-size")
+    # Layout EMI inteiro: sem isto, emi-alignment/emi-size/rw podiam
+    # derivar no dtsi e o checker seguia verde (o probe pegaria no
+    # boot, tarde demais p/ gate offline). Fail-closed aqui.
+    emi_props = (("emi-size", "emi_size"), ("ro-emi-size", "ro_size"),
+                 ("rw-emi-size", "rw_size"),
+                 ("emi-alignment", "alignment"),
+                 ("emi-max-addr", "max_addr"),
+                 ("ppb-emi-offset", "ppb_offset"))
+    emi = {}
+    for prop, field in emi_props:
+        emi[field] = dts_u32(prop)
+        if emi[field] is None or emi[field] != c_field(field):
+            errs.append(f"{prop} dtsi={emi[field]!r} != "
+                        f".{field} C={c_field(field)!r}")
+    align, total = emi["alignment"], emi["emi_size"]
+    if not align or align & (align - 1):
+        errs.append(f"emi-alignment {align!r} nao e potencia de dois")
+    elif not total or total % align:
+        errs.append(f"emi-size {total!r} nao e multiplo do alignment")
+    if not total or not gps_dts or total < gps_dts:
+        errs.append(f"emi-size {total!r} menor que ro-gps-emi-size")
+    if None not in (emi["ro_size"], emi["rw_size"], align, total) and \
+            emi["ro_size"] + emi["rw_size"] + align != total:
+        errs.append("ro+rw+alignment nao fecha emi-size")
     if '"ro-gps-emi-size"' not in c_src or "ro_gps_size) }" not in \
             c_src.split('"ro-gps-emi-size"', 1)[-1][:80]:
         errs.append("prop ro-gps-emi-size sem mapeamento p/ ro_gps_size")

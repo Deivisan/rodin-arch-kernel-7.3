@@ -531,6 +531,61 @@ def check_drivers(root, errors):
         errors.append("skeleton Kconfig: tristate unico, depends "
                       "exatos, default n, sem select/imply "
                       "(fail closed)")
+    # Guard de probe (lane18): sensor remote-endpoint, CSI-2 PHY,
+    # clocks e supplies nomeados antes de qualquer registro
+    # V4L2/media (os tokens proibidos acima garantem que registro
+    # nenhum existe); remover o guard = grafo fantasma = FAIL.
+    for tok in ("RODIN_CAMERA_MISSING_SENSOR",
+                "RODIN_CAMERA_MISSING_PHY",
+                "RODIN_CAMERA_MISSING_CLOCKS",
+                "RODIN_CAMERA_MISSING_SUPPLIES",
+                "of_graph_get_remote_endpoint",
+                '"phys"', '"clocks"', '"-supply"',
+                "sensor remote-endpoint", "CSI-2 PHY"):
+        if tok not in skel:
+            errors.append(f"skeleton guard: {tok!r} ausente "
+                          "(probe sem guard sensor/PHY/provider, "
+                          "fail closed)")
+    for tok in ("RODIN_CAMERA_MISSING_SENSOR",
+                "RODIN_CAMERA_MISSING_PHY",
+                "RODIN_CAMERA_MISSING_CLOCKS",
+                "RODIN_CAMERA_MISSING_SUPPLIES"):
+        if tok not in policy:
+            errors.append(f"skeleton policy: {tok} ausente "
+                          "(mascara do guard, fail closed)")
+    # Wiring compile-only (lane18): cp + inject + objeto em
+    # OBJECTS + assert anti-CONFIG no defconfig; sem isto o .c
+    # nunca compila e o pin not-set passa por ausencia. Checker
+    # direto no mini-build exatamente 1x (sem duplicar teste).
+    try:
+        mini = (root / "scripts/ci/mini-build.sh").read_text()
+        inject = (root / "scripts/ci/inject_mt6899_overlay.py") \
+            .read_text()
+    except OSError as exc:
+        errors.append(f"mini-build/inject ilegivel: {exc} "
+                      "(fail closed)")
+        return
+    for tok in ("drivers/media/platform/mediatek/"
+                "mt6899-rodin-camera/rodin-mt6899-camera.o",
+                "mt6899-rodin-camera/rodin_camera.c",
+                "mt6899-rodin-camera/rodin_camera_policy.h",
+                "mt6899-rodin-camera/Makefile",
+                'grep -qxF "# CONFIG_VIDEO_MT6899_RODIN_CAMERA '
+                'is not set" "$DEFCONFIG"'):
+        if tok not in mini:
+            errors.append(f"mini-build: {tok!r} ausente "
+                          "(camera sem objeto compile-only/"
+                          "assert anti-CONFIG, fail closed)")
+    if mini.count('python3 "$ROOT/scripts/'
+                  'check-rodin-camera-disabled.py"') != 1:
+        errors.append("mini-build: checker camera direto != 1x "
+                      "(orfo ou duplicado, fail closed)")
+    for tok in ("VIDEO_MT6899_RODIN_CAMERA",
+                "obj-$(CONFIG_VIDEO_MT6899_RODIN_CAMERA) += "
+                "mt6899-rodin-camera/"):
+        if tok not in inject:
+            errors.append(f"inject: {tok!r} ausente (camera "
+                          "fora do overlay, fail closed)")
 
 
 def parse_cfg(text, label, errors):

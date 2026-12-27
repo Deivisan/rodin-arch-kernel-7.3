@@ -22,7 +22,11 @@ MK_REL = "drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile"
 DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
 CFG_REL = "arch/arm64/configs/rodin-73-wifi-bt.config"
 DEF_REL = "arch/arm64/configs/rodin_defconfig"
-NEEDED = (C_REL, H_REL, KC_REL, MK_REL, DTS_REL, CFG_REL, DEF_REL)
+MINI_REL = "scripts/ci/mini-build.sh"
+INJECT_REL = "scripts/ci/inject_mt6899_overlay.py"
+SERIES_REL = "patches/rodin/series"
+NEEDED = (C_REL, H_REL, KC_REL, MK_REL, DTS_REL, CFG_REL, DEF_REL,
+          MINI_REL, INJECT_REL, SERIES_REL)
 
 MUTATIONS = [
     ("wifi-okay", DTS_REL, 'emi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";',
@@ -58,6 +62,19 @@ MUTATIONS = [
      "CONFIG_MTK_WIFI_BT_MT6899=y"),
     ("kconfig-select", KC_REL, "\tdepends on OF\n",
      "\tdepends on OF\n\tselect MTK_WIFI_BT_MT6899\n"),
+    # lane19: guard/objeto/primario/pins (passavam antes)
+    ("guard-removido", C_REL, "of_device_is_available(np)",
+     "of_device_is_available(NULL)"),
+    ("objeto-ausente", MINI_REL,
+     "\tdrivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.o\n",
+     ""),
+    ("primario-fora-series", SERIES_REL,
+     "0133-net-wireless-mediatek-add-MT6899-wifi-bt-skeleton.patch\n", ""),
+    ("guard-fora-series", SERIES_REL,
+     "0136-net-wireless-mediatek-mt6899-wifi-bt-firmware-wmt-guard.patch\n",
+     ""),
+    ("cfg80211-y", DEF_REL, "# CONFIG_CFG80211 is not set",
+     "CONFIG_CFG80211=y"),
     ("kconfig-depends-drop", KC_REL,
      "\tdepends on ARCH_MEDIATEK || COMPILE_TEST\n", ""),
     # lanes-1149 lane05: guardas runtime do probe (IRQ/reg-names/EMI)

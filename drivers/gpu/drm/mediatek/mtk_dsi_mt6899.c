@@ -154,6 +154,17 @@ static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 	struct resource *res;
 	int ret;
 
+	/*
+	 * Fail-closed first: a disabled node must never probe, even
+	 * if a future DTS edit or platform glue instantiates it by
+	 * hand.  Refuse before allocating or acquiring anything, so
+	 * no clock, PHY or register block is ever touched.
+	 */
+	if (!of_device_is_available(dev->of_node)) {
+		dev_err(dev, "DSI node disabled, refusing probe (NAO-FLASHABLE)\n");
+		return -ENODEV;
+	}
+
 	dsi = devm_kzalloc(dev, sizeof(*dsi), GFP_KERNEL);
 	if (!dsi)
 		return -ENOMEM;
@@ -197,17 +208,33 @@ static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 	 * behaviour, not a bug to paper over with optional clocks.
 	 */
 	dsi->engine_clk = devm_clk_get(dev, "engine");
-	if (IS_ERR(dsi->engine_clk))
-		return PTR_ERR(dsi->engine_clk);
+	if (IS_ERR(dsi->engine_clk)) {
+		ret = PTR_ERR(dsi->engine_clk);
+		dev_err(dev, "missing engine clock provider: %d (fail-closed)\n",
+			ret);
+		return ret;
+	}
 	dsi->digital_clk = devm_clk_get(dev, "digital");
-	if (IS_ERR(dsi->digital_clk))
-		return PTR_ERR(dsi->digital_clk);
+	if (IS_ERR(dsi->digital_clk)) {
+		ret = PTR_ERR(dsi->digital_clk);
+		dev_err(dev, "missing digital clock provider: %d (fail-closed)\n",
+			ret);
+		return ret;
+	}
 	dsi->hs_clk = devm_clk_get(dev, "hs");
-	if (IS_ERR(dsi->hs_clk))
-		return PTR_ERR(dsi->hs_clk);
+	if (IS_ERR(dsi->hs_clk)) {
+		ret = PTR_ERR(dsi->hs_clk);
+		dev_err(dev, "missing hs clock provider: %d (fail-closed)\n",
+			ret);
+		return ret;
+	}
 	dsi->dphy = devm_phy_get(dev, "dphy");
-	if (IS_ERR(dsi->dphy))
-		return PTR_ERR(dsi->dphy);
+	if (IS_ERR(dsi->dphy)) {
+		ret = PTR_ERR(dsi->dphy);
+		dev_err(dev, "missing dphy PHY provider: %d (fail-closed)\n",
+			ret);
+		return ret;
+	}
 
 	/*
 	 * Resources check out but there is still no pipeline to

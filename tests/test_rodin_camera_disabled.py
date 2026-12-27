@@ -41,6 +41,12 @@ def mini_root(tmp):
     for name in ("rodin_camera.c", "rodin_camera_policy.h",
                  "Makefile", "Kconfig"):
         shutil.copy(ROOT / skel / name, root / skel / name)
+    # Lane18: checker exige wiring compile-only (OBJECTS/inject/
+    # assert) e checker direto 1x no mini-build.
+    for rel in ("scripts/ci/mini-build.sh",
+                "scripts/ci/inject_mt6899_overlay.py"):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / rel, root / rel)
     return root
 
 
@@ -437,6 +443,20 @@ class CameraDisabled(unittest.TestCase):
                 "mt6899-rodin-camera/Kconfig")
         self.assert_reject(self.mutate(skel, lambda s: s.replace(
             "\tdefault n\n", "\tdefault y\n", 1)))
+
+    # --- negative: guard de probe + objeto (lane18) ---
+    def test_neg_probe_guard_sensor_removed(self):
+        skel = ("drivers/media/platform/mediatek/"
+                "mt6899-rodin-camera/rodin_camera.c")
+        self.assert_reject(self.mutate(skel, lambda s: s.replace(
+            "of_graph_get_remote_endpoint",
+            "of_graph_get_remote_ep", 1)))
+
+    def test_neg_camera_object_out_of_objects(self):
+        self.assert_reject(self.mutate(
+            "scripts/ci/mini-build.sh", lambda s: s.replace(
+                "mt6899-rodin-camera/rodin-mt6899-camera.o\n",
+                "", 1)))
 
     def test_neg_skeleton_kconfig_depends_drop(self):
         skel = ("drivers/media/platform/mediatek/"

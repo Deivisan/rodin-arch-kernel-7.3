@@ -14,7 +14,8 @@ from pathlib import Path
 FORBIDDEN = ["ioremap", "devm_ioremap", "clk_prepare", "clk_enable",
              "regulator_enable", "request_irq", "devm_request_irq",
              "request_firmware", "gpio_request", "power_domain",
-             "cfg80211_register", "hci_register", "wmt", "flavor-bin"]
+             "cfg80211_register", "hci_register", "register_netdev",
+             "wmt", "flavor-bin"]
 DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
 
 def probe_returns_ok(c):
@@ -54,6 +55,9 @@ def check(tree: Path):
         dts = (tree / DTS_REL).read_text()
         cfg = (tree / "arch/arm64/configs/rodin-73-wifi-bt.config").read_text()
         defcfg = (tree / "arch/arm64/configs/rodin_defconfig").read_text()
+        mini = (tree / "scripts/ci/mini-build.sh").read_text()
+        inject = (tree / "scripts/ci/inject_mt6899_overlay.py").read_text()
+        series = (tree / "patches/rodin/series").read_text().splitlines()
     except OSError as e:
         return [f"arquivo ausente: {e.filename}"]
     def node(label):
@@ -120,6 +124,41 @@ def check(tree: Path):
                 'of_property_present(np, "emi-size")'):
         if tok not in code:
             errs.append(f"guarda runtime ausente no probe: {tok}")
+    # Lane19: primario 0133 + guard 0136 na series, objeto exigido
+    # por nome em OBJECTS, checker rodando no mini-build e descida
+    # compile-only no inject; sem isso wifi-bt volta a latente.
+    for patch in ("0133-net-wireless-mediatek-add-MT6899-wifi-bt-skeleton.patch",
+                  "0136-net-wireless-mediatek-mt6899-wifi-bt-firmware-wmt-guard.patch"):
+        if series.count(patch) != 1:
+            errs.append(f"series: {patch} exatamente uma vez")
+    obj = "drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.o"
+    if mini.count("\t" + obj + "\n") != 1:
+        errs.append("mini-build: objeto wifi-bt ausente/duplicado em OBJECTS")
+    if 'python3 "$ROOT/scripts/check-rodin-wifi-bt.py" "$ROOT"' not in mini:
+        errs.append("mini-build: checker wifi-bt nao roda no gate")
+    if "drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c" not in mini:
+        errs.append("mini-build: overlay nao copia fonte wifi-bt")
+    for line in ("obj-y += wireless/", "obj-y += mediatek/",
+                 "obj-y += mt6899-wifi-bt/"):
+        if line not in inject:
+            errs.append(f"inject: descida compile-only ausente: {line}")
+    # Guard firmware/WMT (0136) em ordem, antes das guardas de
+    # IRQ/EMI; 3x return -EPROBE_DEFER = 2 guard + 1 IRQ
+    # (lanes-1149). Nenhum blob (.bin/.fw) declarado no codigo.
+    guard = ["of_device_is_available(np)",
+             '"mediatek,mt6899-consys"',
+             'of_property_read_string(np, "firmware-name"']
+    pos = [c.find(tok) for tok in guard]
+    if any(p < 0 for p in pos) or pos != sorted(pos) or \
+            c.count("return -EPROBE_DEFER;") != 3 or \
+            pos[-1] > c.find("of_irq_count(np)"):
+        errs.append("guard firmware/WMT ausente/fora de ordem")
+    if re.search(r'"[^"]*\.(bin|fw)"', c):
+        errs.append("firmware blob declarado no driver")
+    for sym in ("CFG80211", "BT", "MTK_COMBO", "WLAN_VENDOR_MEDIATEK"):
+        if defcfg.count(f"# CONFIG_{sym} is not set") != 1 or \
+                re.search(rf"CONFIG_{sym}=[ym]", defcfg):
+            errs.append(f"defconfig: CONFIG_{sym} deve ficar not set")
     if "NAO-FLASHABLE" not in c or "NAO-FLASHABLE" not in dts:
         errs.append("marcador NAO-FLASHABLE ausente")
     # tabelas C x DTS

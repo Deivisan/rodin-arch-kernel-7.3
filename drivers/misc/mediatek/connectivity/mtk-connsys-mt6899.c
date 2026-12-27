@@ -92,7 +92,18 @@ bool mtk_connsys_mt6899_emi_valid(const struct mtk_connsys_emi_layout *emi)
 
 	if (!emi || !emi->emi_size || !emi->alignment)
 		return false;
+	/*
+	 * Every slice must exist: a zero ro_gps_size used to pass
+	 * as long as bt+wifi still summed to ro_size, describing a
+	 * combo with no GPS EMI at all.  Same for ro/rw totals.
+	 */
+	if (!emi->ro_gps_size || !emi->ro_size || !emi->rw_size)
+		return false;
+	if (emi->emi_size < emi->ro_gps_size)
+		return false;
 	if (emi->alignment & (emi->alignment - 1))
+		return false;
+	if (emi->emi_size % emi->alignment)
 		return false;
 	if (emi->max_addr < emi->emi_size)
 		return false;

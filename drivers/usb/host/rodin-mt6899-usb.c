@@ -11,6 +11,7 @@
 #include <linux/platform_device.h>
 
 #include <rodin/failclosed_probe.h>
+#include <rodin/usb_role_gate.h>
 
 static int rodin_usb_probe(struct platform_device *pdev)
 {
@@ -18,8 +19,13 @@ static int rodin_usb_probe(struct platform_device *pdev)
 	/* Clk/phy nao implementados nesta lane: gates fechados. */
 	int ret = rodin_usb_probe_decide(enabled, false, false);
 
+	/* Sem provider de clk/phy/VBUS/role/power: gate fechado
+	 * antes de MMIO/IRQ/DMA/VBUS/role/gadget (lane 24). */
+	ret = rodin_usb_role_decide(enabled, false, false, false,
+				    false, false);
+
 	dev_info(&pdev->dev,
-		 "usb fail-closed: enabled=%d clk=0 phy=0 ret=%d\n",
+		 "usb fail-closed: enabled=%d clk=0 phy=0 vbus=0 role=0 ret=%d\n",
 		 enabled, ret);
 	return ret;
 }

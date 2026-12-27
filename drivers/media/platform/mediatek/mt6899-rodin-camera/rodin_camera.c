@@ -17,7 +17,9 @@
 
 #include <linux/module.h>
 #include <linux/of.h>
+#include <linux/of_graph.h>
 #include <linux/platform_device.h>
+#include <linux/string.h>
 
 #include <media/media-device.h>
 #include <media/v4l2-device.h>
@@ -34,11 +36,69 @@ struct rodin_camera {
 	struct media_device mdev;
 };
 
+static bool rodin_camera_has_sensor(struct device_node *node)
+{
+	struct device_node *endpoint, *remote;
+
+	for_each_endpoint_of_node(node, endpoint) {
+		remote = of_graph_get_remote_endpoint(endpoint);
+		if (remote) {
+			of_node_put(remote);
+			of_node_put(endpoint);
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool rodin_camera_has_supply(struct device_node *node)
+{
+	struct property *prop;
+
+	for_each_property_of_node(node, prop) {
+		if (str_has_suffix(prop->name, "-supply"))
+			return true;
+	}
+	return false;
+}
+
+/*
+ * Guard fail-closed, before any V4L2/media registration or MMIO:
+ * without a sensor remote-endpoint, a CSI-2 PHY ("phys"), clocks
+ * and supplies described, probe refuses naming every missing
+ * provider instead of registering a ghost media graph.  Even with
+ * all of them present the ISP itself is undescribed, so the policy
+ * below still refuses with -ENODEV.
+ */
 static int rodin_camera_probe(struct platform_device *pdev)
 {
+	struct device_node *node = pdev->dev.of_node;
+	unsigned int missing = 0;
+
+	if (!node || !rodin_camera_has_sensor(node))
+		missing |= RODIN_CAMERA_MISSING_SENSOR;
+	if (!node || !of_property_present(node, "phys"))
+		missing |= RODIN_CAMERA_MISSING_PHY;
+	if (!node || !of_property_present(node, "clocks"))
+		missing |= RODIN_CAMERA_MISSING_CLOCKS;
+	if (!node || !rodin_camera_has_supply(node))
+		missing |= RODIN_CAMERA_MISSING_SUPPLIES;
+	if (missing) {
+		dev_err(&pdev->dev,
+			"refusing probe, missing provider(s):%s%s%s%s\n",
+			missing & RODIN_CAMERA_MISSING_SENSOR ?
+				" sensor remote-endpoint" : "",
+			missing & RODIN_CAMERA_MISSING_PHY ?
+				" CSI-2 PHY (phys)" : "",
+			missing & RODIN_CAMERA_MISSING_CLOCKS ?
+				" clocks" : "",
+			missing & RODIN_CAMERA_MISSING_SUPPLIES ?
+				" supplies (*-supply)" : "");
+		return -ENODEV;
+	}
 	dev_warn(&pdev->dev,
-		 "disabled fail-closed: ISP/clock/regulator/sensor not described, refusing probe\n");
-	return rodin_camera_probe_result(of_device_is_available(pdev->dev.of_node));
+		 "disabled fail-closed: ISP not described, refusing probe\n");
+	return rodin_camera_probe_result(of_device_is_available(node));
 }
 
 static void rodin_camera_remove(struct platform_device *pdev)
