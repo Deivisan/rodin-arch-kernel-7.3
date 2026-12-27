@@ -39,12 +39,12 @@
 			reg = <0 0x10000000 0 0x1000>;
 			#clock-cells = <1>;
 			/*
-			 * spi0_b_sel (id 27) is a vendor HW-voter mux
-			 * gate voting through hw_ccf CG_3;
+			 * spi0..7_b_sel (ids 27..34) are vendor HW-voter mux
+			 * gates voting through hw_ccf CG_3/CG_4/CG_5;
 			 * clk-mt6899.c resolves this phandle via
 			 * mtk_clk_get_hwv_regmap() before registering
-			 * anything, and without it spi0_b_sel stays
-			 * an unregistered hole, never a plain mux.
+			 * anything, and without it spi0..7_b_sel stay
+			 * unregistered holes, never plain muxes.
 			 * Node stays disabled (NAO-FLASHABLE), so the
 			 * phandle is inert: do NOT flip topckgen
 			 * alone, syscon regmap lookup ignores

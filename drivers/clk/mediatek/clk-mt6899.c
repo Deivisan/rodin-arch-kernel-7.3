@@ -39,12 +39,15 @@
  * tck_26m_mx9 177 vs vendor 176 -- both corrected).
  *
  * Still missing, deliberately not registered:
- * spi0_b_sel (CLK_TOP_SPI0_BCLK_SEL=27) is wired below as
- * the vendor MUX_MULT_HWV gate it is (hw_ccf CG_3, cksta
- * fenc; lane 16, rebased over lanes 03/10): it registers
- * only when the mediatek,hardware-voter phandle resolves
- * in probe, otherwise id 27 stays a hole -- never a plain
- * mux. Probe still defers while the parents guard below
+ * spi0..7_b_sel (CLK_TOP_SPI0..7_BCLK_SEL=27..34) are wired
+ * below as the vendor MUX_MULT_HWV gates they are (hw_ccf
+ * CG_3/CG_4/CG_5, cksta/cksta1 fenc; tuples verbatim from
+ * patches/rodin/0057, parents/ids from 0010/0009 -- vendor
+ * spi1..7 parent lists are identical to spi0, so they share
+ * spi0_b_parents): they register only when the
+ * mediatek,hardware-voter phandle resolves in probe,
+ * otherwise ids 27..34 stay holes -- never plain muxes.
+ * No rate is added: every spi parent is an existing factor. Probe still defers while the parents guard below
  * is closed, so nothing registers today (NAO-FLASHABLE).
  *
  * Probe therefore still defers: the mainpll/univpll roots
@@ -57,7 +60,7 @@
  *     mainpll/univpll roots actually register, rates
  *     measured (ulposc/osc_* are described as of lane 10,
  *     nominal vendor rate, SCP calibration unported);
- *  2. spi0_b_sel either HW-voter-gated or left as a hole;
+ *  2. spi0..7_b_sel either HW-voter-gated or left as holes;
  *  3. this node flipped from disabled only with Deivison OK.
  */
 #include <linux/clk-provider.h>
@@ -72,23 +75,44 @@
 #include "clk-mux.h"
 
 #define CLK_CFG_UPDATE		0x0004
+#define CLK_CFG_UPDATE1		0x0008
 #define CLK_CFG_0		0x0010
 #define CLK_CFG_0_SET		0x0014
 #define CLK_CFG_0_CLR		0x0018
 #define CLK_CFG_6		0x0070
 #define CLK_CFG_6_SET		0x0074
 #define CLK_CFG_6_CLR		0x0078
+#define CLK_CFG_7		0x0080
+#define CLK_CFG_7_SET		0x0084
+#define CLK_CFG_7_CLR		0x0088
+#define CLK_CFG_8		0x0090
+#define CLK_CFG_8_SET		0x0094
+#define CLK_CFG_8_CLR		0x0098
 
 #define TOP_MUX_AXI_SHIFT	0
 #define TOP_MUX_PERI_FAXI_SHIFT	1
 #define TOP_MUX_UART_SHIFT	26
 #define TOP_MUX_SPI0_BCLK_SHIFT	27
+#define TOP_MUX_SPI1_BCLK_SHIFT	28
+#define TOP_MUX_SPI2_BCLK_SHIFT	29
+#define TOP_MUX_SPI3_BCLK_SHIFT	30
+#define TOP_MUX_SPI4_BCLK_SHIFT	0
+#define TOP_MUX_SPI5_BCLK_SHIFT	1
+#define TOP_MUX_SPI6_BCLK_SHIFT	2
+#define TOP_MUX_SPI7_BCLK_SHIFT	3
 
 /* hw_ccf HW-voter group 3 + topckgen clock status (vendor) */
 #define HWV_CG_3_SET		0x0018
 #define HWV_CG_3_CLR		0x001c
 #define HWV_CG_3_DONE		0x1c0c
+#define HWV_CG_4_SET		0x0020
+#define HWV_CG_4_CLR		0x0024
+#define HWV_CG_4_DONE		0x1c10
+#define HWV_CG_5_SET		0x0028
+#define HWV_CG_5_CLR		0x002c
+#define HWV_CG_5_DONE		0x1c14
 #define CKSTA_REG		0x0230
+#define CKSTA_REG1		0x0234
 
 static DEFINE_SPINLOCK(mt6899_top_lock);
 
@@ -182,12 +206,52 @@ static const struct mtk_mux top_muxes[] = {
 static const struct mtk_mux top_hwv_muxes[] = {
 	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI0_BCLK_SEL,
 				      "spi0_b_sel", spi0_b_parents,
-				      CLK_CFG_6, CLK_CFG_6_SET,
-				      CLK_CFG_6_CLR, HWV_CG_3_DONE,
-				      HWV_CG_3_SET, HWV_CG_3_CLR,
+				      CLK_CFG_6, CLK_CFG_6_SET, CLK_CFG_6_CLR,
+				      HWV_CG_3_DONE, HWV_CG_3_SET, HWV_CG_3_CLR,
 				      24, 3, 31, CLK_CFG_UPDATE,
-				      TOP_MUX_SPI0_BCLK_SHIFT,
-				      CKSTA_REG, 4),
+				      TOP_MUX_SPI0_BCLK_SHIFT, CKSTA_REG, 4),
+	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI1_BCLK_SEL,
+				      "spi1_b_sel", spi0_b_parents,
+				      CLK_CFG_7, CLK_CFG_7_SET, CLK_CFG_7_CLR,
+				      HWV_CG_4_DONE, HWV_CG_4_SET, HWV_CG_4_CLR,
+				      0, 3, 7, CLK_CFG_UPDATE,
+				      TOP_MUX_SPI1_BCLK_SHIFT, CKSTA_REG, 3),
+	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI2_BCLK_SEL,
+				      "spi2_b_sel", spi0_b_parents,
+				      CLK_CFG_7, CLK_CFG_7_SET, CLK_CFG_7_CLR,
+				      HWV_CG_4_DONE, HWV_CG_4_SET, HWV_CG_4_CLR,
+				      8, 3, 15, CLK_CFG_UPDATE,
+				      TOP_MUX_SPI2_BCLK_SHIFT, CKSTA_REG, 2),
+	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI3_BCLK_SEL,
+				      "spi3_b_sel", spi0_b_parents,
+				      CLK_CFG_7, CLK_CFG_7_SET, CLK_CFG_7_CLR,
+				      HWV_CG_4_DONE, HWV_CG_4_SET, HWV_CG_4_CLR,
+				      16, 3, 23, CLK_CFG_UPDATE,
+				      TOP_MUX_SPI3_BCLK_SHIFT, CKSTA_REG, 1),
+	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI4_BCLK_SEL,
+				      "spi4_b_sel", spi0_b_parents,
+				      CLK_CFG_7, CLK_CFG_7_SET, CLK_CFG_7_CLR,
+				      HWV_CG_4_DONE, HWV_CG_4_SET, HWV_CG_4_CLR,
+				      24, 3, 31, CLK_CFG_UPDATE1,
+				      TOP_MUX_SPI4_BCLK_SHIFT, CKSTA_REG1, 31),
+	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI5_BCLK_SEL,
+				      "spi5_b_sel", spi0_b_parents,
+				      CLK_CFG_8, CLK_CFG_8_SET, CLK_CFG_8_CLR,
+				      HWV_CG_5_DONE, HWV_CG_5_SET, HWV_CG_5_CLR,
+				      0, 3, 7, CLK_CFG_UPDATE1,
+				      TOP_MUX_SPI5_BCLK_SHIFT, CKSTA_REG1, 30),
+	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI6_BCLK_SEL,
+				      "spi6_b_sel", spi0_b_parents,
+				      CLK_CFG_8, CLK_CFG_8_SET, CLK_CFG_8_CLR,
+				      HWV_CG_5_DONE, HWV_CG_5_SET, HWV_CG_5_CLR,
+				      8, 3, 15, CLK_CFG_UPDATE1,
+				      TOP_MUX_SPI6_BCLK_SHIFT, CKSTA_REG1, 29),
+	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI7_BCLK_SEL,
+				      "spi7_b_sel", spi0_b_parents,
+				      CLK_CFG_8, CLK_CFG_8_SET, CLK_CFG_8_CLR,
+				      HWV_CG_5_DONE, HWV_CG_5_SET, HWV_CG_5_CLR,
+				      16, 3, 23, CLK_CFG_UPDATE1,
+				      TOP_MUX_SPI7_BCLK_SHIFT, CKSTA_REG1, 28),
 };
 
 /*
@@ -230,7 +294,7 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 	 * whole probe with zero clocks registered (same rule
 	 * as apmixedsys CG_9), not after the plain muxes are
 	 * already visible by name. No phandle at all returns
-	 * NULL and spi0_b_sel stays a hole below.
+	 * NULL and spi0..7_b_sel stay holes below.
 	 */
 	hwv_regmap = mtk_clk_get_hwv_regmap(dev->of_node);
 	if (IS_ERR(hwv_regmap))
@@ -261,7 +325,7 @@ static int clk_mt6899_top_probe(struct platform_device *pdev)
 			goto unregister_muxes;
 	} else {
 		dev_warn(dev,
-			 "no hardware-voter: spi0_b_sel unregistered\n");
+			 "no hardware-voter: spi0..7_b_sel unregistered\n");
 	}
 
 	r = of_clk_add_hw_provider(dev->of_node, of_clk_hw_onecell_get,

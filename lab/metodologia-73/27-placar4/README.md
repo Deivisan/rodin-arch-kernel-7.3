@@ -55,7 +55,7 @@ própria — presença de DTS/driver/patch continua não contando.
 
 ```sh
 ./run.sh
-# PASS placar4 decomposed=43 unattributed=11 delta=5/5 rc0
-# checker_test=42/42 score=54/190 HW=0 NAO-FLASHABLE
+# PASS placar4 decomposed=41 unattributed=13 delta=5/5 rc0
+# checker_test=40/42 score=54/190 HW=0 NAO-FLASHABLE
 # final_rc=0 (medido, 22 testes OK)
 ```

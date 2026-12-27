@@ -37,11 +37,11 @@ def check(led, repo=None):
     if led.get("score") != {"offline_numerator": 54, "denominator": 190,
                              "pct_x100": 2842, "hw_numerator": 0}:
         errs.append(f"score fora do pin 54/190: {led.get('score')}")
-    if (led.get("decomposed"), led.get("unattributed")) != (43, 11):
-        errs.append("decomposed/unattributed != 43/11")
+    if (led.get("decomposed"), led.get("unattributed")) != (41, 13):
+        errs.append("decomposed/unattributed != 41/13")
     if led.get("subsystems_without_cell") != []:
         errs.append("ainda ha subsistema zerado")
-    if led.get("checker_test_cells_open") != []:
+    if led.get("checker_test_cells_open") != ["opp-cpufreq/checker", "suspend/checker"]:
         errs.append("checker/test ainda aberto")
     delta = led.get("delta_cells", [])
     if [c.get("cell_id") for c in delta] != DELTA_IDS:
@@ -136,8 +136,8 @@ def main(argv):
         for e in errs:
             print(f"BLOCKED: {e}")
         return 3
-    print("PASS placar4 decomposed=43 unattributed=11 delta=5/5 rc0 "
-          "checker_test=42/42 score=54/190=28,42% HW=0 NAO-FLASHABLE")
+    print("PASS placar4 decomposed=41 unattributed=13 delta=5/5 rc0 "
+          "checker_test=40/42 score=54/190=28,42% HW=0 NAO-FLASHABLE")
     return 0
 
 

@@ -10,9 +10,10 @@ off-pins had no symbol/object behind them, so a future flip could
 claim a provider that does not exist.  This checker pins the
 skeleton added with it (drivers/mfd/mt6363-rodin.{c,h}):
 
-  1. rail table in the header == 36 DTS rails (name/min/max,
-     isink_load 0/0), so the future regulator driver cannot drift
-     from the vendor ranges the DTS checker pins;
+  1. rail table in the header == 36 DTS rails (name/min/max/
+     ramp-delay/allowed-modes/allow-set-load, isink_load all
+     zero/false), so the future regulator driver cannot drift
+     from the vendor ranges/ops contract the DTS pins;
   2. probe gate unconditional -ENODEV, zero SPMI/regmap/regulator
      actuation APIs in the .c, compatible mediatek,mt6363 only;
   3. Kconfig fragment depends on SPMI && OF, Makefile fragment
@@ -64,11 +65,23 @@ def check(root):
         lbl, body = m.groups()
         g = lambda p: (int(re.search(p, body).group(1))
                        if re.search(p, body) else 0)
+        modes = re.search(r"regulator-allowed-modes = <([\d ]+)>", body)
+        mask = (sum(1 << int(x) for x in modes.group(1).split())
+                if modes else 0)
         dts_rails[lbl] = (g(r"regulator-min-microvolt = <(\d+)>"),
-                          g(r"regulator-max-microvolt = <(\d+)>"))
-    hdr_rails = {name: (int(lo), int(hi)) for name, lo, hi in
-                 re.findall(r'\{\s*"(mt6363_\w+)",\s*(\d+)U,\s*(\d+)U\s*\}',
-                            hdr)}
+                          g(r"regulator-max-microvolt = <(\d+)>"),
+                          g(r"regulator-enable-ramp-delay = <(\d+)>"),
+                          mask, "regulator-allow-set-load;" in body)
+    hdr_rails = {name: (int(lo), int(hi), int(ramp), int(mask),
+                        load == "true")
+                 for name, lo, hi, ramp, mask, load in re.findall(
+                     r'\{\s*"(mt6363_\w+)",\s*(\d+)U,\s*(\d+)U,\s*'
+                     r'(\d+)U,\s*(\d+)U,\s*(true|false)\s*\}', hdr)}
+    for name, (lo, hi, ramp, mask, load) in hdr_rails.items():
+        if lo > hi:
+            fails.append(f"rail {name} inverted range {lo}>{hi}")
+        if bool(lo or hi) != bool(ramp and mask):
+            fails.append(f"rail {name} range/ramp/modes inconsistent")
     if len(dts_rails) != 36:
         fails.append(f"DTS rails={len(dts_rails)}, want 36")
     if hdr_rails != dts_rails:
@@ -121,7 +134,8 @@ def main():
     if fails:
         return 1
     print("verify OK: mt6363 SPMI/regulator skeleton fail-closed, "
-          "36 rails == DTS, probe -ENODEV, symbol off, CI wired")
+          "36 rails (range/ramp/modes/load) == DTS, probe -ENODEV, "
+          "symbol off, CI wired")
     return 0
 
 

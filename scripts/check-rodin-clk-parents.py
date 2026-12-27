@@ -41,7 +41,10 @@ EXPECTED_FACTORS = {
 BLOCKED_PARENTS = set()  # lane10: ulposc vendor-verbatim, osc_* descritos
 EXPECTED_IDS = {
     "CLK_TOP_AXI_SEL": 0, "CLK_TOP_P_FAXI_SEL": 1, "CLK_TOP_UART_SEL": 26,
-    "CLK_TOP_SPI0_BCLK_SEL": 27,
+    "CLK_TOP_SPI0_BCLK_SEL": 27, "CLK_TOP_SPI1_BCLK_SEL": 28,
+    "CLK_TOP_SPI2_BCLK_SEL": 29, "CLK_TOP_SPI3_BCLK_SEL": 30,
+    "CLK_TOP_SPI4_BCLK_SEL": 31, "CLK_TOP_SPI5_BCLK_SEL": 32,
+    "CLK_TOP_SPI6_BCLK_SEL": 33, "CLK_TOP_SPI7_BCLK_SEL": 34,
     "CLK_TOP_MAINPLL_D4_D4": 117, "CLK_TOP_MAINPLL_D5_D4": 121,
     "CLK_TOP_MAINPLL_D5_D8": 122, "CLK_TOP_MAINPLL_D6_D2": 124,
     "CLK_TOP_MAINPLL_D7_D2": 127, "CLK_TOP_MAINPLL_D7_D4": 128,
@@ -132,18 +135,25 @@ check(len(_factor_list) == 17
 # passava em parents/rates/unittest e mudava o pai selecionado
 # em HW. Pin exato vendor + sem #define duplicado (ultimo vence).
 EXPECTED_CFG_DEFS = {
-    "CLK_CFG_UPDATE": 0x0004, "CLK_CFG_0": 0x0010,
+    "CLK_CFG_UPDATE": 0x0004, "CLK_CFG_UPDATE1": 0x0008,
+    "CLK_CFG_0": 0x0010,
     "CLK_CFG_0_SET": 0x0014, "CLK_CFG_0_CLR": 0x0018,
     "CLK_CFG_6": 0x0070, "CLK_CFG_6_SET": 0x0074,
-    "CLK_CFG_6_CLR": 0x0078, "HWV_CG_3_SET": 0x0018,
+    "CLK_CFG_6_CLR": 0x0078, "CLK_CFG_7": 0x0080,
+    "CLK_CFG_7_SET": 0x0084, "CLK_CFG_7_CLR": 0x0088,
+    "CLK_CFG_8": 0x0090, "CLK_CFG_8_SET": 0x0094,
+    "CLK_CFG_8_CLR": 0x0098, "HWV_CG_3_SET": 0x0018,
     "HWV_CG_3_CLR": 0x001c, "HWV_CG_3_DONE": 0x1c0c,
-    "CKSTA_REG": 0x0230,
+    "HWV_CG_4_SET": 0x0020, "HWV_CG_4_CLR": 0x0024,
+    "HWV_CG_4_DONE": 0x1c10, "HWV_CG_5_SET": 0x0028,
+    "HWV_CG_5_CLR": 0x002c, "HWV_CG_5_DONE": 0x1c14,
+    "CKSTA_REG": 0x0230, "CKSTA_REG1": 0x0234,
 }
-_cfg_defs = re.findall(r"#define (CLK_CFG\w+|HWV_CG_3\w+|CKSTA_REG)\s+"
+_cfg_defs = re.findall(r"#define (CLK_CFG\w+|HWV_CG_\d\w+|CKSTA_REG\d?)\s+"
                        r"(0x[0-9a-fA-F]+)\b", code)
 check(len(_cfg_defs) == len(EXPECTED_CFG_DEFS)
       and {k: int(v, 16) for k, v in _cfg_defs} == EXPECTED_CFG_DEFS,
-      f"defines CLK_CFG/HWV_CG_3/CKSTA exatos sem duplicata ({_cfg_defs})")
+      f"defines CLK_CFG/HWV_CG_3-5/CKSTA exatos sem duplicata ({_cfg_defs})")
 # Conjunto colapsa duplicata: FACTOR repetido registraria o
 # mesmo id 2x sem mudar o set. Contagem bruta + macros extras.
 check(code.count("FACTOR(CLK_TOP_") == 17,
@@ -156,11 +166,7 @@ check(code.count("MUX_CLR_SET_UPD(") == 3
 def _offsets(src):
     return {k: int(v, 16) for k, v in
             re.findall(r"#define (\w+)\s+(0x[0-9a-fA-F]+)\b", src)}
-check(_offsets(code) == {
-    "CLK_CFG_UPDATE": 0x4, "CLK_CFG_0": 0x10, "CLK_CFG_0_SET": 0x14,
-    "CLK_CFG_0_CLR": 0x18, "CLK_CFG_6": 0x70, "CLK_CFG_6_SET": 0x74,
-    "CLK_CFG_6_CLR": 0x78, "HWV_CG_3_SET": 0x18, "HWV_CG_3_CLR": 0x1c,
-    "HWV_CG_3_DONE": 0x1c0c, "CKSTA_REG": 0x230},
+check(_offsets(code) == EXPECTED_CFG_DEFS,
     f"offsets topckgen exatos ({_offsets(code)})")
 check(_offsets(apm) == {
     "AP_PLL_CON3": 0xc, "APLL1_TUNER_CON0": 0x40,
@@ -261,15 +267,11 @@ muxes = [(a, b, c, d, e, f, int(g), int(h), i) for a, b, c, d, e, f, g, h, i
              code)]
 check(muxes == EXPECTED_MUXES,
       f"muxes plain exatos reg/set/clr/shift/width/upd, spi0 fora ({muxes})")
-# spi0_b_sel: tupla HW-voter exata (gate/CG_3/fenc), nunca plain
-hwv = re.findall(
-    r"MUX_GATE_HWV_FENC_CLR_SET_UPD\(CLK_TOP_SPI0_BCLK_SEL,\s*"
-    r"\"spi0_b_sel\", spi0_b_parents,\s*CLK_CFG_6, CLK_CFG_6_SET,\s*"
-    r"CLK_CFG_6_CLR, HWV_CG_3_DONE,\s*HWV_CG_3_SET, HWV_CG_3_CLR,\s*"
-    r"24, 3, 31, CLK_CFG_UPDATE,\s*TOP_MUX_SPI0_BCLK_SHIFT,\s*"
-    r"CKSTA_REG, 4\)", code)
-check(len(hwv) == 1 and code.count("MUX_GATE_HWV_FENC_CLR_SET_UPD(") == 1,
-      "spi0_b_sel HW-voter exato: campo 24/3 gate31 CG_3 fenc CKSTA/4")
+# spi0..7_b_sel: 8 tuplas HW-voter (CG_3/4/5, fenc), nunca plain;
+# tuplas campo/gate/update/cksta exatas em check-mt6899-clk-spi-hwv.py
+check(code.count("MUX_GATE_HWV_FENC_CLR_SET_UPD(") == 8
+      and all(f'"spi{i}_b_sel"' in code for i in range(8)),
+      "spi0..7_b_sel HW-voter x8 (ids 27..34, nunca plain)")
 # Bits de update (CLK_CFG_UPDATE) sao valores, nao so nomes de
 # macro nas tuplas: colisao faz um mux disparar o update do
 # outro. Exatos, distintos e dentro de 32 bits.
@@ -277,11 +279,25 @@ upd_bits = {k: int(v) for k, v in re.findall(
     r"#define (TOP_MUX_\w+_SHIFT)\s+(\d+)", code)}
 check(upd_bits == {"TOP_MUX_AXI_SHIFT": 0, "TOP_MUX_PERI_FAXI_SHIFT": 1,
                    "TOP_MUX_UART_SHIFT": 26,
-                   "TOP_MUX_SPI0_BCLK_SHIFT": 27},
+                   "TOP_MUX_SPI0_BCLK_SHIFT": 27,
+                   "TOP_MUX_SPI1_BCLK_SHIFT": 28,
+                   "TOP_MUX_SPI2_BCLK_SHIFT": 29,
+                   "TOP_MUX_SPI3_BCLK_SHIFT": 30,
+                   "TOP_MUX_SPI4_BCLK_SHIFT": 0,
+                   "TOP_MUX_SPI5_BCLK_SHIFT": 1,
+                   "TOP_MUX_SPI6_BCLK_SHIFT": 2,
+                   "TOP_MUX_SPI7_BCLK_SHIFT": 3},
       f"bits de update TOP_MUX_* exatos ({upd_bits})")
-check(len(set(upd_bits.values())) == 4
+# spi4..7 disparam em CLK_CFG_UPDATE1, o resto em CLK_CFG_UPDATE:
+# distinto dentro de cada registrador, nao globalmente.
+_upd0 = [upd_bits[k] for k in ("TOP_MUX_AXI_SHIFT",
+         "TOP_MUX_PERI_FAXI_SHIFT", "TOP_MUX_UART_SHIFT",
+         "TOP_MUX_SPI0_BCLK_SHIFT", "TOP_MUX_SPI1_BCLK_SHIFT",
+         "TOP_MUX_SPI2_BCLK_SHIFT", "TOP_MUX_SPI3_BCLK_SHIFT")]
+_upd1 = [upd_bits[f"TOP_MUX_SPI{i}_BCLK_SHIFT"] for i in range(4, 8)]
+check(len(set(_upd0)) == 7 and len(set(_upd1)) == 4
       and all(0 <= v < 32 for v in upd_bits.values()),
-      "bits de update distintos em [0,32) (sem update cruzado)")
+      "bits de update distintos por registrador UPDATE/UPDATE1")
 # CLK_CFG_6 carrega uart (16/2) + spi0 (24/3) + gate spi0 (31):
 # o loop de overlap abaixo so ve os muxes plain, entao o campo
 # HW-voter entra aqui explicitamente.

@@ -6,26 +6,29 @@
     "sha256": "1a01fcb3dd53ea91df0af21e57f348cf0aa41c7117d05cf22d52d6491614af4a",
     "unattributed": 16
   },
-  "checker_test_cells_open": [],
+  "checker_test_cells_open": [
+    "opp-cpufreq/checker",
+    "suspend/checker"
+  ],
   "claimed_verdict": "NAO-FLASHABLE",
-  "decomposed": 43,
+  "decomposed": 41,
   "delta_cells": [
     {
       "cell_id": "clocks/test",
       "dim": "test",
       "evidence": {
-        "base": "main-f043fc2 (lane24 adaptada pos lane16)",
+        "base": "main-f043fc2 (lane24 adaptada pos lane16) +repin noite-0242 HEAD 4ef2fd6 evidencia rc0",
         "command": "python3 -B -m unittest tests.test_clk_mt6899",
         "kind": "test",
         "rc": 0,
         "ref": "tests/test_clk_mt6899.py",
-        "sha256": "34f0deebf657e841220ad6fad7dc7c94f58bc7ca7014725c06f36ebca11d47ec",
+        "sha256": "a38877951210e2291b7b183364ee5cbcfd1d41d851d427e2eedbad866701c271",
         "tail": [
-          "Ran 7 tests",
+          "Ran 9 tests",
           "",
           "OK"
         ],
-        "tests_run": 7
+        "tests_run": 9
       },
       "status": "attributed-legacy",
       "subsystem": "clocks"
@@ -34,17 +37,18 @@
       "cell_id": "gps-connsys/test",
       "dim": "test",
       "evidence": {
-        "base": "main-f043fc2+lane27",
+        "base": "main-f043fc2+lane27 +repin noite-0242 HEAD 4ef2fd6 evidencia rc0",
         "command": "python3 -B -m unittest discover -s tests -p test_check_rodin_gps_connsys.py",
         "kind": "test",
         "rc": 0,
         "ref": "tests/test_check_rodin_gps_connsys.py",
-        "sha256": "25b3eca713032a17101d2e7414f2452d21a298e11b2816918faa0eda51e03240",
+        "sha256": "4e9efcf1c45fef455b401a53e3306660b11da408a0569bca7eb72218b0159d5a",
         "tail": [
-          "Ran 10 tests",
+          "Ran 19 tests",
           "",
           "OK"
-        ]
+        ],
+        "tests_run": 19
       },
       "status": "attributed-legacy",
       "subsystem": "gps-connsys"
@@ -53,12 +57,12 @@
       "cell_id": "modem-ccci/checker",
       "dim": "checker",
       "evidence": {
-        "base": "main-f043fc2+lane27",
+        "base": "main-f043fc2+lane27 +repin noite-0242 HEAD 4ef2fd6 evidencia rc0",
         "command": "python3 -B scripts/check-rodin-modem-ccci-disabled.py .",
         "kind": "checker",
         "rc": 0,
         "ref": "scripts/check-rodin-modem-ccci-disabled.py",
-        "sha256": "c8409e8a99b76d7115981d4cd92097c098d3bc8cc964ca652ad3f74eeffc7e5f",
+        "sha256": "0f094ec6c48c6213b9aa866022bc65a40d59e88c9bffbd0a93f0d2e224e356a1",
         "tail": [
           "PASS modem-ccci mddriver/ccifdriver/dpmaif disabled dtsi+rodin sem provider pendurado sem ccci-scp/slbc defconfig sem CCCI HW=0"
         ]
@@ -70,7 +74,7 @@
       "cell_id": "suspend/test",
       "dim": "test",
       "evidence": {
-        "base": "main-f043fc2+lane27",
+        "base": "main-f043fc2+lane27 +repin noite-0242 HEAD 4ef2fd6 evidencia rc0",
         "command": "python3 -B -m unittest discover -s tests -p test_rodin_defconfig_power.py",
         "kind": "test",
         "rc": 0,
@@ -89,17 +93,18 @@
       "cell_id": "termica-lvts/test",
       "dim": "test",
       "evidence": {
-        "base": "main-f043fc2+lane27",
+        "base": "main-f043fc2+lane27 +repin noite-0242 HEAD 4ef2fd6 evidencia rc0",
         "command": "python3 -B -m unittest discover -s tests -p test_lvts_mt6899.py",
         "kind": "test",
         "rc": 0,
         "ref": "tests/test_lvts_mt6899.py",
-        "sha256": "51409e7c0b7573fc0b9bbd7180e2d63f406c88b013f35846f3231a748e4448cf",
+        "sha256": "5c34857436753de168568c26b17cfc35bfc77a7f9b710bc763e9205c5ec0f97f",
         "tail": [
-          "Ran 11 tests",
+          "Ran 15 tests",
           "",
           "OK"
-        ]
+        ],
+        "tests_run": 15
       },
       "status": "attributed-legacy",
       "subsystem": "termica-lvts"
@@ -158,8 +163,8 @@
     {
       "note": "refactor check_texts, CLI/invariantes iguais; sem celula propria (checker ja creditado)",
       "ref": "scripts/check-lvts-mt6899.py",
-      "sha256": "af618e1a3ca0f4723e961e1fa46d52b2b386bcf35df3dd81d2079d375b4bcd46"
+      "sha256": "fa0ff7d5178d580d1ea70abbf6b31d6547e9ed038c01d6df12ab347941d25561"
     }
   ],
-  "unattributed": 11
+  "unattributed": 13
 }

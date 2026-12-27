@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""MT6363 SPMI/regulator skeleton: checker PASS, mutants FAIL,
-host-compiled gate logic (probe/rail-uV) fail-closed. HW=0."""
+"""MT6363 SPMI/regulator skeleton + ops contract: checker PASS,
+mutants FAIL, host-compiled gates (probe/rail-uV/set_voltage
+window/mode/set_load/ramp) fail-closed. HW=0."""
 import pathlib
 import shutil
 import subprocess
@@ -47,6 +48,55 @@ int main(void) {
     /* isink_load idx 35: sem faixa vendor */
     assert(mt6363_rodin_rail_uv_gate(35, 1000000, true, true) == -95);
     assert(mt6363_rodin_rail_uv_gate(36, 1000000, true, true) == -22);
+
+    /* ops: janela set_voltage do vemc (idx 17) */
+    { u32 lo = 9, hi = 9;
+      assert(mt6363_rodin_rail_set_voltage_window(
+          17, 1800000, 1900000, true, true, &lo, &hi) == 0);
+      assert(lo == 1800000 && hi == 1900000);
+      assert(mt6363_rodin_rail_set_voltage_window(
+          17, 900000, 1800000, true, true, &lo, &hi) == 0);
+      assert(lo == 1200000 && hi == 1800000); /* clamp so p/ dentro */
+      assert(mt6363_rodin_rail_set_voltage_window(
+          17, 3000000, 5000000, true, true, &lo, &hi) == 0);
+      assert(lo == 3000000 && hi == 3500000);
+      assert(mt6363_rodin_rail_set_voltage_window(
+          17, 2000000, 1000000, true, true, &lo, &hi) == -22);
+      assert(lo == 0 && hi == 0); /* invertido: janela zerada */
+      assert(mt6363_rodin_rail_set_voltage_window(
+          17, 0, 1000000, true, true, &lo, &hi) == -34);
+      assert(mt6363_rodin_rail_set_voltage_window(
+          17, 3600000, 4000000, true, true, &lo, &hi) == -34);
+      assert(mt6363_rodin_rail_set_voltage_window(
+          17, 1800000, 1900000, false, true, &lo, &hi) == -19);
+      assert(mt6363_rodin_rail_set_voltage_window(
+          17, 1800000, 1900000, true, false, &lo, &hi) == -95);
+      assert(mt6363_rodin_rail_set_voltage_window(
+          35, 1000000, 1000000, true, true, &lo, &hi) == -95);
+      assert(mt6363_rodin_rail_set_voltage_window(
+          36, 1000000, 1000000, true, true, &lo, &hi) == -22);
+      assert(mt6363_rodin_rail_set_voltage_window(
+          17, 1800000, 1900000, true, true, NULL, &hi) == -22);
+    }
+    /* ops: mode (vbuck1 idx1 <0 1 2>; vsram_apu idx16 <0 2>) */
+    assert(mt6363_rodin_rail_mode_gate(1, 1, true, true) == 0);
+    assert(mt6363_rodin_rail_mode_gate(1, 3, true, true) == -22);
+    assert(mt6363_rodin_rail_mode_gate(16, 1, true, true) == -22);
+    assert(mt6363_rodin_rail_mode_gate(16, 2, true, true) == 0);
+    assert(mt6363_rodin_rail_mode_gate(35, 0, true, true) == -95);
+    assert(mt6363_rodin_rail_mode_gate(1, 0, false, true) == -19);
+    /* ops: set_load (vemc permite; vbuck1 nao) */
+    assert(mt6363_rodin_rail_set_load_gate(17, 100000, true, true) == 0);
+    assert(mt6363_rodin_rail_set_load_gate(1, 100000, true, true) == -95);
+    assert(mt6363_rodin_rail_set_load_gate(17, -1, true, true) == -22);
+    assert(mt6363_rodin_rail_set_load_gate(17, 0, true, false) == -95);
+    /* ops: ramp vendor (vemc 680us, vio075 idx28 3000us) */
+    { u32 d = 9;
+      assert(mt6363_rodin_rail_ramp_delay_us(17, &d) == 0 && d == 680);
+      assert(mt6363_rodin_rail_ramp_delay_us(28, &d) == 0 && d == 3000);
+      assert(mt6363_rodin_rail_ramp_delay_us(35, &d) == -95 && d == 0);
+      assert(mt6363_rodin_rail_ramp_delay_us(36, &d) == -22);
+    }
     puts("host gate OK");
     return 0;
 }
@@ -92,6 +142,38 @@ class Mt6363SpmiRegulatorDriver(unittest.TestCase):
         r = self.mutant("arch/arm64/configs/rodin_defconfig",
                         "# CONFIG_MFD_MT6363_RODIN is not set",
                         "CONFIG_MFD_MT6363_RODIN=y")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+
+    def test_mutant_rail_range_inverted_fails(self):
+        r = self.mutant("drivers/mfd/mt6363-rodin.h",
+                        '"mt6363_vemc", 1200000U, 3500000U',
+                        '"mt6363_vemc", 3500000U, 1200000U')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_ramp_drift_fails(self):
+        r = self.mutant("drivers/mfd/mt6363-rodin.h",
+                        '"mt6363_vemc", 1200000U, 3500000U, 680U',
+                        '"mt6363_vemc", 1200000U, 3500000U, 180U')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_modes_drift_fails(self):
+        r = self.mutant("drivers/mfd/mt6363-rodin.h",
+                        '"mt6363_vsram_apu", 400000U, 1193750U, 180U, 5U',
+                        '"mt6363_vsram_apu", 400000U, 1193750U, 180U, 7U')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_set_load_flip_fails(self):
+        r = self.mutant("drivers/mfd/mt6363-rodin.h",
+                        '"mt6363_vbuck1", 300000U, 1193750U, 180U, 7U, false',
+                        '"mt6363_vbuck1", 300000U, 1193750U, 180U, 7U, true')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_dts_limit_wrong_fails(self):
+        r = self.mutant(
+            "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi",
+            "regulator-max-microvolt = <3500000>;",
+            "regulator-max-microvolt = <3000000>;")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_host_gate_logic(self):

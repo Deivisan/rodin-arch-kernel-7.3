@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include <stdint.h>
 typedef uint32_t u32;
+typedef int32_t s32;
 #endif
 
 /* Fatos vendor-verbatim do fragmento (checker cruza com o DTS). */
@@ -110,46 +111,50 @@ struct mt6363_rodin_rail {
 	const char *name; /* == regulator-name/label no DTS */
 	u32 min_uv;
 	u32 max_uv; /* 0/0: vendor sem faixa (isink_load) */
+	u32 ramp_delay_us; /* regulator-enable-ramp-delay, 0: sem vendor */
+	u32 modes_mask; /* bit N = regulator-allowed-modes contem N */
+	bool allow_set_load; /* regulator-allow-set-load presente */
 };
 
-/* Faixas vendor-verbatim; checker exige igualdade com o DTS. */
+/* Faixa/ramp/modes/set-load vendor-verbatim do DTS; checker
+ * exige igualdade campo a campo (drift em qualquer um reprova). */
 static const struct mt6363_rodin_rail mt6363_rodin_rails[] = {
-	{ "mt6363_vs2", 300000U, 1600000U },
-	{ "mt6363_vbuck1", 300000U, 1193750U },
-	{ "mt6363_vbuck2", 300000U, 1193750U },
-	{ "mt6363_vbuck3", 300000U, 1193750U },
-	{ "mt6363_vbuck4", 300000U, 1193750U },
-	{ "mt6363_vbuck5", 300000U, 1193750U },
-	{ "mt6363_vbuck6", 300000U, 1193750U },
-	{ "mt6363_vbuck7", 300000U, 1193750U },
-	{ "mt6363_vs1", 300000U, 2200000U },
-	{ "mt6363_vs3", 300000U, 1193750U },
-	{ "mt6363_vsram_digrf", 400000U, 1193750U },
-	{ "mt6363_vsram_mdfe", 400000U, 1193750U },
-	{ "mt6363_vsram_modem", 400000U, 1193750U },
-	{ "mt6363_vsram_cpub", 400000U, 1193750U },
-	{ "mt6363_vsram_cpum", 400000U, 1193750U },
-	{ "mt6363_vsram_cpul", 400000U, 1193750U },
-	{ "mt6363_vsram_apu", 400000U, 1193750U },
-	{ "mt6363_vemc", 1200000U, 3500000U },
-	{ "mt6363_vcn13", 900000U, 1810000U },
-	{ "mt6363_vtref18", 1800000U, 3300000U },
-	{ "mt6363_vaux18", 1800000U, 3300000U },
-	{ "mt6363_vcn15", 600000U, 2100000U },
-	{ "mt6363_vufs18", 600000U, 2100000U },
-	{ "mt6363_vio18", 600000U, 2100000U },
-	{ "mt6363_vm18", 550000U, 1850000U },
-	{ "mt6363_va15", 600000U, 2100000U },
-	{ "mt6363_vrf18", 600000U, 2100000U },
-	{ "mt6363_vrfio18", 600000U, 2100000U },
-	{ "mt6363_vio075", 600000U, 800000U },
-	{ "mt6363_vufs12", 550000U, 1850000U },
-	{ "mt6363_va12_1", 600000U, 2100000U },
-	{ "mt6363_va12_2", 600000U, 2100000U },
-	{ "mt6363_vrf12", 600000U, 2100000U },
-	{ "mt6363_vrf13", 900000U, 1810000U },
-	{ "mt6363_vrf09", 900000U, 1810000U },
-	{ "mt6363_isink_load", 0U, 0U },
+	{ "mt6363_vs2", 300000U, 1600000U, 180U, 7U, true },
+	{ "mt6363_vbuck1", 300000U, 1193750U, 180U, 7U, false },
+	{ "mt6363_vbuck2", 300000U, 1193750U, 200U, 7U, false },
+	{ "mt6363_vbuck3", 300000U, 1193750U, 200U, 7U, false },
+	{ "mt6363_vbuck4", 300000U, 1193750U, 200U, 7U, false },
+	{ "mt6363_vbuck5", 300000U, 1193750U, 200U, 7U, false },
+	{ "mt6363_vbuck6", 300000U, 1193750U, 300U, 7U, false },
+	{ "mt6363_vbuck7", 300000U, 1193750U, 300U, 7U, false },
+	{ "mt6363_vs1", 300000U, 2200000U, 180U, 7U, true },
+	{ "mt6363_vs3", 300000U, 1193750U, 180U, 7U, true },
+	{ "mt6363_vsram_digrf", 400000U, 1193750U, 180U, 5U, false },
+	{ "mt6363_vsram_mdfe", 400000U, 1193750U, 180U, 5U, false },
+	{ "mt6363_vsram_modem", 400000U, 1193750U, 180U, 5U, false },
+	{ "mt6363_vsram_cpub", 400000U, 1193750U, 180U, 5U, false },
+	{ "mt6363_vsram_cpum", 400000U, 1193750U, 180U, 5U, false },
+	{ "mt6363_vsram_cpul", 400000U, 1193750U, 180U, 5U, false },
+	{ "mt6363_vsram_apu", 400000U, 1193750U, 180U, 5U, false },
+	{ "mt6363_vemc", 1200000U, 3500000U, 680U, 5U, true },
+	{ "mt6363_vcn13", 900000U, 1810000U, 180U, 5U, true },
+	{ "mt6363_vtref18", 1800000U, 3300000U, 240U, 5U, true },
+	{ "mt6363_vaux18", 1800000U, 3300000U, 240U, 5U, true },
+	{ "mt6363_vcn15", 600000U, 2100000U, 180U, 5U, true },
+	{ "mt6363_vufs18", 600000U, 2100000U, 680U, 5U, true },
+	{ "mt6363_vio18", 600000U, 2100000U, 680U, 5U, true },
+	{ "mt6363_vm18", 550000U, 1850000U, 280U, 5U, true },
+	{ "mt6363_va15", 600000U, 2100000U, 180U, 5U, true },
+	{ "mt6363_vrf18", 600000U, 2100000U, 180U, 5U, true },
+	{ "mt6363_vrfio18", 600000U, 2100000U, 180U, 5U, true },
+	{ "mt6363_vio075", 600000U, 800000U, 3000U, 5U, false },
+	{ "mt6363_vufs12", 550000U, 1850000U, 280U, 5U, true },
+	{ "mt6363_va12_1", 600000U, 2100000U, 180U, 5U, true },
+	{ "mt6363_va12_2", 600000U, 2100000U, 180U, 5U, true },
+	{ "mt6363_vrf12", 600000U, 2100000U, 180U, 5U, true },
+	{ "mt6363_vrf13", 900000U, 1810000U, 180U, 5U, true },
+	{ "mt6363_vrf09", 900000U, 1810000U, 180U, 5U, true },
+	{ "mt6363_isink_load", 0U, 0U, 0U, 0U, false },
 };
 
 /*
@@ -177,6 +182,126 @@ mt6363_rodin_rail_uv_gate(size_t idx, u32 uv, bool parent_probed,
 		return -MT6363_RODIN_EOPNOTSUPP;
 	if (uv < rail->min_uv || uv > rail->max_uv)
 		return -MT6363_RODIN_ERANGE;
+	return 0;
+}
+
+/*
+ * Ops regulator (degrau apos o gate de enable): logica pura do
+ * contrato que o futuro driver vai expor via regulator_ops, sem
+ * registrador/step inventado.  Fonte de tudo: propriedades vendor
+ * ja no mt6899-mt6363.dtsi (ramp-delay/allowed-modes/allow-set-
+ * load).  Sem parent provado: -ENODEV; sem consumidor validado:
+ * -EOPNOTSUPP -- igual ao rail_uv_gate, nada aqui atua em HW.
+ */
+static inline const struct mt6363_rodin_rail *
+mt6363_rodin_rail_at(size_t idx)
+{
+	if (idx >= sizeof(mt6363_rodin_rails) /
+		   sizeof(mt6363_rodin_rails[0]))
+		return NULL;
+	return &mt6363_rodin_rails[idx];
+}
+
+static inline int
+mt6363_rodin_ops_preamble(const struct mt6363_rodin_rail *rail,
+			  bool parent_probed, bool consumer_validated)
+{
+	if (!rail)
+		return -MT6363_RODIN_EINVAL;
+	if (!parent_probed)
+		return -MT6363_RODIN_ENODEV;
+	if (!consumer_validated)
+		return -MT6363_RODIN_EOPNOTSUPP;
+	return 0;
+}
+
+/*
+ * Janela de set_voltage(req_min, req_max): intersecao do pedido
+ * com a faixa vendor do rail.  Pedido invertido: -EINVAL (nunca
+ * trocar min/max em silencio).  Sem intersecao: -ERANGE (nunca
+ * clamp p/ fora do pedido).  Sucesso devolve so a janela viavel:
+ * o seletor/step exato dentro dela exige mapa upstream provado,
+ * que esta lane nao inventa.  Rail sem faixa: -EOPNOTSUPP.
+ */
+static inline int
+mt6363_rodin_rail_set_voltage_window(size_t idx, u32 req_min_uv,
+				     u32 req_max_uv, bool parent_probed,
+				     bool consumer_validated,
+				     u32 *win_min_uv, u32 *win_max_uv)
+{
+	const struct mt6363_rodin_rail *rail = mt6363_rodin_rail_at(idx);
+	int ret = mt6363_rodin_ops_preamble(rail, parent_probed,
+					    consumer_validated);
+
+	if (!win_min_uv || !win_max_uv)
+		return -MT6363_RODIN_EINVAL;
+	*win_min_uv = 0U;
+	*win_max_uv = 0U;
+	if (ret)
+		return ret;
+	if (req_min_uv > req_max_uv)
+		return -MT6363_RODIN_EINVAL;
+	if (!rail->min_uv && !rail->max_uv)
+		return -MT6363_RODIN_EOPNOTSUPP;
+	if (req_max_uv < rail->min_uv || req_min_uv > rail->max_uv)
+		return -MT6363_RODIN_ERANGE;
+	*win_min_uv = req_min_uv > rail->min_uv ? req_min_uv : rail->min_uv;
+	*win_max_uv = req_max_uv < rail->max_uv ? req_max_uv : rail->max_uv;
+	return 0;
+}
+
+/* set_mode: so ids vendor de regulator-allowed-modes do rail. */
+static inline int
+mt6363_rodin_rail_mode_gate(size_t idx, u32 mode, bool parent_probed,
+			    bool consumer_validated)
+{
+	const struct mt6363_rodin_rail *rail = mt6363_rodin_rail_at(idx);
+	int ret = mt6363_rodin_ops_preamble(rail, parent_probed,
+					    consumer_validated);
+
+	if (ret)
+		return ret;
+	if (!rail->modes_mask)
+		return -MT6363_RODIN_EOPNOTSUPP;
+	if (mode >= 32U || !(rail->modes_mask & (1U << mode)))
+		return -MT6363_RODIN_EINVAL;
+	return 0;
+}
+
+/*
+ * set_load: permissao vendor (regulator-allow-set-load) apenas.
+ * O teto de carga em uA nao esta no DTS e nao e inventado aqui;
+ * o driver real tem que capa-lo da fonte provada antes de atuar.
+ */
+static inline int
+mt6363_rodin_rail_set_load_gate(size_t idx, s32 load_ua,
+				bool parent_probed, bool consumer_validated)
+{
+	const struct mt6363_rodin_rail *rail = mt6363_rodin_rail_at(idx);
+	int ret = mt6363_rodin_ops_preamble(rail, parent_probed,
+					    consumer_validated);
+
+	if (ret)
+		return ret;
+	if (load_ua < 0)
+		return -MT6363_RODIN_EINVAL;
+	if (!rail->allow_set_load)
+		return -MT6363_RODIN_EOPNOTSUPP;
+	return 0;
+}
+
+/* Ramp vendor do rail (leitura estatica, zero atuacao). */
+static inline int
+mt6363_rodin_rail_ramp_delay_us(size_t idx, u32 *delay_us)
+{
+	const struct mt6363_rodin_rail *rail = mt6363_rodin_rail_at(idx);
+
+	if (!rail || !delay_us)
+		return -MT6363_RODIN_EINVAL;
+	*delay_us = 0U;
+	if (!rail->ramp_delay_us)
+		return -MT6363_RODIN_EOPNOTSUPP;
+	*delay_us = rail->ramp_delay_us;
 	return 0;
 }
 

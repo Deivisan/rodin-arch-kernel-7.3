@@ -34,8 +34,11 @@
  *     vendor pin/function header itself is already in tree
  *     (include/dt-bindings/pinctrl/mt6899-pinfunc.h, 1035 defines,
  *     pins 0..234); it does not carry the IOCFG-per-pin mapping;
- *  2. register field calculations (mode/dir/di/do/ies/pu/pd/drv)
- *     measured from vendor headers, not copied from mt6878/mt6893;
+ *  2. register field calculations: mode/dir/di/do ranges are
+ *     now ported verbatim (pinctrl-mt6899-fields.h, oracle
+ *     patches/rodin/0013) and validated in probe, but the
+ *     IOCFG fields (ies/smt/pu/pd/pupd/r0/r1/drv/rsel) are
+ *     still missing -- not copied from mt6878/mt6893;
  *  3. EINT driver binding (apirq@11ce0000) before any consumer may
  *     request a pin interrupt;
  *  4. only then: switch probe to mtk_paris_pinctrl_probe(), flip the
@@ -56,6 +59,7 @@
 #include "pinctrl-mt6899.h"
 #include "pinctrl-mt6899-iocfg.h"
 #include "pinctrl-mt6899-pinfunc.h"
+#include "pinctrl-mt6899-fields.h"
 
 /*
  * Validate one DT register window against the vendor table.  A
@@ -370,6 +374,63 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 					"IOCFG window %u has %u pins, vendor %u\n",
 					i, counts[i],
 					mt6899_iocfg_pin_count[i]);
+				return -EINVAL;
+			}
+		}
+	}
+
+
+	/*
+	 * GPIO-window field ranges (mode/dir/di/do) must tile
+	 * pins 0..234 exactly, in window 0, with the vendor
+	 * field widths (mode 4, dir/di/do 1).  A gap, overlap or
+	 * transposed range would mux/configure the wrong pin
+	 * once the paris table lands; refuse here, still -ENODEV
+	 * below, no register is touched.
+	 */
+	{
+		static const struct {
+			const struct mt6899_pin_field_range *ranges;
+			unsigned int nranges;
+			unsigned char x_bits;
+			const char *name;
+		} fields[] = {
+			{ mt6899_pin_mode_range,
+			  ARRAY_SIZE(mt6899_pin_mode_range), 4, "mode" },
+			{ mt6899_pin_dir_range,
+			  ARRAY_SIZE(mt6899_pin_dir_range), 1, "dir" },
+			{ mt6899_pin_di_range,
+			  ARRAY_SIZE(mt6899_pin_di_range), 1, "di" },
+			{ mt6899_pin_do_range,
+			  ARRAY_SIZE(mt6899_pin_do_range), 1, "do" },
+		};
+		unsigned int f, r, next;
+
+		for (f = 0; f < ARRAY_SIZE(fields); f++) {
+			next = 0;
+			for (r = 0; r < fields[f].nranges; r++) {
+				const struct mt6899_pin_field_range *rg =
+					&fields[f].ranges[r];
+
+				if (rg->s_pin != next ||
+				    rg->e_pin < rg->s_pin ||
+				    rg->e_pin >= MT6899_NPINS ||
+				    rg->i_base != 0 ||
+				    rg->x_bits != fields[f].x_bits ||
+				    rg->s_bit + rg->x_bits > 32) {
+					dev_err(&pdev->dev,
+						"%s range %u pins %u..%u base %u bits %u invalid\n",
+						fields[f].name, r, rg->s_pin,
+						rg->e_pin, rg->i_base,
+						rg->x_bits);
+					return -EINVAL;
+				}
+				next = rg->e_pin + 1;
+			}
+			if (next != MT6899_NPINS) {
+				dev_err(&pdev->dev,
+					"%s ranges cover %u pins, vendor %u\n",
+					fields[f].name, next, MT6899_NPINS);
 				return -EINVAL;
 			}
 		}

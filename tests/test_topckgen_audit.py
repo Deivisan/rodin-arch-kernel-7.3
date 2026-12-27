@@ -111,9 +111,9 @@ check(sorted(factor_names - set(unique)) == [],
 # --- muxes: largura cobre pais, campos sem overlap, ids do header ---
 hdr = (WT / "include/dt-bindings/clock/mt6899-clk.h").read_text()
 ids = dict(re.findall(r"#define (CLK_TOP_\w+)\s+(\d+)", hdr))
-check(ids.get("CLK_TOP_NR_CLK") == "245" and len(ids) == 22 and
+check(ids.get("CLK_TOP_NR_CLK") == "245" and len(ids) == 29 and
       ids.get("CLK_TOP_SPI0_BCLK_SEL") == "27",
-      f"CLK_TOP_NR_CLK=245, 21 ids + NR (224 holes, {len(ids)} defines)")
+      f"CLK_TOP_NR_CLK=245, 28 ids + NR (217 holes, {len(ids)} defines)")
 check(ids.get("CLK_TOP_TCK_26M_MX9") == "176" and
       ids.get("CLK_TOP_OSC_D4") == "181" and
       ids.get("CLK_TOP_OSC_D8") == "184" and
