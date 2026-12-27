@@ -170,16 +170,39 @@ patternProperties:
       - reg
       - reg-names
       - interrupts
+      - emi-addr
+      - emi-size
+      - emi-alignment
+      - emi-max-addr
       - status
     additionalProperties: false
 
+# Every property defined above is required: the DTS and the example
+# carry all of them, the connsys probe reads every EMI property with
+# of_property_read_u32 (missing = -EINVAL) and the offline gate
+# requires them too.  Leaving them optional let a DTS pass
+# dtbs-check with an EMI layout the driver must reject.  The wifi
+# and connfem children are part of the described combo, not extras.
 required:
   - compatible
+  - "#thermal-sensor-cells"
   - reg
   - reg-names
+  - emi-addr
   - emi-size
+  - ro-bt-emi-size
   - ro-gps-emi-size
+  - ro-wifi-emi-size
+  - ro-emi-size
+  - rw-emi-size
+  - emi-alignment
+  - emi-max-addr
+  - ppb-emi-offset
+  - "#address-cells"
+  - "#size-cells"
   - status
+  - wifi@18000000
+  - connfem
 
 unevaluatedProperties: false
 
