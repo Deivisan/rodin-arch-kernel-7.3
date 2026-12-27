@@ -174,11 +174,15 @@ def check(texts):
     # --- binding: so contrato existente, sem IRQ/reset exigidos ---
     for needle in ("const: focaltech,ft3683g", "const: 0",
                    "maximum: 15000000", "const: disabled",
-                   "additionalProperties: false",
                    '"^goodix,.*$": true'):
         if needle not in b:
             err.append(f"binding sem {needle!r}")
-    req = b.split("required:")[1].split("additionalProperties")[0] \
+    if ("additionalProperties: false" not in b
+            and "unevaluatedProperties: false" not in b):
+        err.append("binding sem additional/unevaluatedProperties: false")
+    req = b.split("required:")[1] \
+        .split("additionalProperties")[0] \
+        .split("unevaluatedProperties")[0] \
         if "required:" in b else ""
     if "compatible" not in req or "reg" not in req:
         err.append("binding required != compatible+reg")

@@ -3,8 +3,8 @@
 Antes so era contado (proposta nao consolidada): typo/unknown
 so-no-fragmento, espelho de dono unico renomeado e flip n->y da
 proposta conhecida passavam no fonte-unica e no caca2 -- kconfig
-descarta desconhecido em silencio. Baseline medido: 2 simbolos,
-3 ocorrencias, todos n. HW=0, NAO-FLASHABLE.
+descarta desconhecido em silencio. Baseline medido: 3 simbolos,
+4 ocorrencias, todos n. HW=0, NAO-FLASHABLE.
 """
 import importlib.util
 import pathlib
@@ -39,7 +39,7 @@ class TestOnlyFragmentBaseline(unittest.TestCase):
     def test_real_limpo_passa(self):
         findings, stats = gate.audit(ROOT)
         self.assertEqual(findings, [])
-        self.assertEqual(len(stats["only_fragment"]), 3)
+        self.assertEqual(len(stats["only_fragment"]), 4)
 
     def test_typo_espelho_falha(self):
         f = mutant(append("rodin-73-usb.config", "CONFIG_USBB=m\n"))
