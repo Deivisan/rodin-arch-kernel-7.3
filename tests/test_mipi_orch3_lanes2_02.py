@@ -112,6 +112,8 @@ class TestLane(unittest.TestCase):
                 "#pragma once\n#include <stdint.h>\n#include <stdbool.h>\n"
                 "typedef uint32_t u32;\n")
             (td / "linux/errno.h").write_text("#pragma once\n#define EINVAL 22\n#define ENOSPC 28\n")
+            (td / "linux/bits.h").write_text(
+                "#pragma once\n#define BIT(nr) (1UL << (nr))\n")
             (td / "linux/export.h").write_text(
                 "#pragma once\n#define EXPORT_SYMBOL_GPL(x)\n")
             for f in ("phy-mtk-mipi-tx-pll-mt6899.c",

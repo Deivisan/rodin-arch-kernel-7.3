@@ -55,8 +55,10 @@ class TestGpuDriverBuild(unittest.TestCase):
              "# CONFIG_RODIN_MT6899_GPU is not set",
              "CONFIG_RODIN_MT6899_GPU=m"),
             ("default m", kcfg, "default n", "default m"),
-            ("ioremap", src, "(void)pdev;",
-             "(void)ioremap(0x13000000, 0x480000);"),
+            ("ioremap", src,
+             "\treturn rodin_mt6899_gpu_probe_gate(&gpu.deps);",
+             "\t(void)ioremap(0x13000000, 0x480000);\n"
+             "\treturn rodin_mt6899_gpu_probe_gate(&gpu.deps);"),
             ("sem inject kconfig", inj,
              '"drivers/gpu/rodin-mt6899-gpu/Kconfig"',
              '"drivers/gpu/rodin-mt6899-gpu/Kconfig.x"'),
