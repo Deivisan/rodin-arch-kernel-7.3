@@ -40,9 +40,9 @@ def build_tree(base: Path) -> Path:
         "| G5 flash | OK do Deivison | BLOQUEADO |\n")
     labels = "".join(f'&{lb} {{\n\tstatus = "disabled";\n}};\n'
                      for lb in BOARD_LABELS)
-    # 358 filler + 22 labels + 6 opp = 386 = DISABLED_FLOOR (ratchet F2).
+    # 374 filler + 22 labels + 6 opp = 402 = DISABLED_FLOOR (ratchet F2).
     filler = "".join(f'\tn{i} {{\n\t\tstatus = "disabled";\n\t}};\n'
-                     for i in range(358))
+                     for i in range(374))
     put(f"{DTS}/mt6899-rodin.dts",
         "/* NAO-FLASHABLE: gates G0-G5 abertos. */\n/dts-v1/;\n/ {\n"
         '\tcompatible = "xiaomi,rodin", "mediatek,mt6899";\n'
@@ -238,6 +238,13 @@ class GatesG0G5Test(unittest.TestCase):
                   '/dts-v1/;\n/plugin/;\n&gpu {\n\tstatus = "okay";\n};\n')
         self.assertFails("G1:")
 
+    def test_dts_em_arch_fora_de_boot_dts_okay_reprova(self):
+        # F1 residual: scan extra em arch/ era so *.dtso; .dts solto
+        # em arch/arm64/ com okay passava rc=0 (mutante noite-0842).
+        self._put("arch/arm64/mt6899-rodin-extra.dts",
+                  '/dts-v1/;\n&gpu {\n\tstatus = "okay";\n};\n')
+        self.assertFails("G1:")
+
     def test_status_lista_okay_disabled_reprova(self):
         # No filler (sem label G2/G3): OF le a primeira string = okay.
         self.mutate(f"{DTS}/mt6899-rodin.dts",
@@ -295,7 +302,7 @@ class GatesG0G5Test(unittest.TestCase):
         self.mutate(f"{DTS}/mt6899-rodin.dts",
                     '\tn0 {\n\t\tstatus = "disabled";\n\t};\n',
                     '\tn0 {\n\t};\n')
-        self.assertFails("disabled=385")
+        self.assertFails("disabled=401")
 
     def test_allowlist_status_ausente_obsoleta_reprova(self):
         self.mutate(f"{DTS}/mt6899.dtsi",
@@ -305,7 +312,7 @@ class GatesG0G5Test(unittest.TestCase):
 
     def test_infra_allowlist_sem_status_passa(self):
         # Fixture ja contem os 19 nos da allowlist; arvore valida e o
-        # piso fecha exato (386), sem folga p/ remocao silenciosa.
+        # piso fecha exato (402), sem folga p/ remocao silenciosa.
         report, errors = self.check()
         self.assertEqual(errors, [])
         self.assertEqual(report["counts"]["disabled"],
