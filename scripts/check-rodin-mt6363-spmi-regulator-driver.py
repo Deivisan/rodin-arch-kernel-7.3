@@ -146,7 +146,7 @@ def check(root):
     # dtbs_check aceitava reg/interrupts de outro USID (5 =
     # mt6368) num no mediatek,mt6363; DTS/header ja pinnavam.
     for prop, cells in [("reg", (4, 0)), ("interrupts", (4, 0, 4))]:
-        pat = (rf"^  {prop}:\n    maxItems: 1\n    items:\n"
+        pat = (rf"^  {prop}:\n    items:\n"
                r"      - items:\n" +
                "".join(rf"          - const: {c}\n" for c in cells))
         if not re.search(pat, binding, re.M):

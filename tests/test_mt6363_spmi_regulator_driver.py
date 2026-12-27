@@ -207,18 +207,18 @@ class Mt6363SpmiRegulatorDriver(unittest.TestCase):
     def test_mutant_binding_reg_usid_fails(self):
         r = self.mutant(
             "Documentation/devicetree/bindings/mfd/mediatek,mt6363.yaml",
-            "  reg:\n    maxItems: 1\n    items:\n      - items:\n"
+            "  reg:\n    items:\n      - items:\n"
             "          - const: 4\n",
-            "  reg:\n    maxItems: 1\n    items:\n      - items:\n"
+            "  reg:\n    items:\n      - items:\n"
             "          - const: 5\n")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_mutant_binding_irq_usid_fails(self):
         r = self.mutant(
             "Documentation/devicetree/bindings/mfd/mediatek,mt6363.yaml",
-            "  interrupts:\n    maxItems: 1\n    items:\n      - items:\n"
+            "  interrupts:\n    items:\n      - items:\n"
             "          - const: 4\n",
-            "  interrupts:\n    maxItems: 1\n    items:\n      - items:\n"
+            "  interrupts:\n    items:\n      - items:\n"
             "          - const: 5\n")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
