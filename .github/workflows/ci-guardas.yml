@@ -370,6 +370,11 @@ jobs:
           # ganhos baratos: checkers orfaos plugados (apagar = FAIL)
           test -s scripts/check-lvts-mt6899.py
           python3 scripts/check-lvts-mt6899.py --staging . --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
+          # reposicao-1442 lane05: estrutura trips/cooling-maps LVTS
+          test -s scripts/check-lvts-thermal-map.py
+          python3 scripts/check-lvts-thermal-map.py --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
+          test -s tests/test_check_lvts_thermal_map.py
+          python3 tests/test_check_lvts_thermal_map.py
           test -s scripts/check_fingerprint_disabled.py
           python3 scripts/check_fingerprint_disabled.py
           # noite-0650 lane05 tee-genzone: ausencia TEE/GenZone provada
