@@ -23,7 +23,7 @@ THERMAL_EMULATION THERMAL_GOV_USER_SPACE THERMAL_GOV_BANG_BANG
 THERMAL_GOV_POWER_ALLOCATOR THERMAL_NETLINK CPU_THERMAL
 CPU_IDLE_THERMAL DEVFREQ_THERMAL CPU_FREQ_GOV_USERSPACE
 DEVFREQ_GOV_USERSPACE ARM_MEDIATEK_CCI_DEVFREQ PM_USERSPACE_AUTOSLEEP
-PM_WAKELOCKS HIBERNATION POWERCAP IDLE_INJECT DTPM DTPM_CPU
+PM_WAKELOCKS HIBERNATION SUSPEND PM_SLEEP POWERCAP IDLE_INJECT DTPM DTPM_CPU
 DTPM_DEVFREQ BATTERY_SBS BATTERY_MAX17042 CPUFREQ_DT
 CPUFREQ_DT_PLATDEV ARM_SCPI_CPUFREQ ARM_MEDIATEK_CPUFREQ
 ARM_SCMI_CPUFREQ ACPI_CPPC_CPUFREQ REMOTEPROC REMOTEPROC_CDEV
@@ -121,23 +121,26 @@ def parse(text, label, errors):
 def check_cfg(cfg, label, errors, require_explicit_off):
     for sym in sorted(HARD_OFF):
         val = cfg.get(sym)
-        if val in ("y", "m"):
+        if val not in (None, "n"):
             errors.append(f"{label}: CONFIG_{sym}={val} actuation "
                           "without provider/proof (HW=0)")
         elif val is None and require_explicit_off:
             errors.append(f"{label}: CONFIG_{sym} absent, want "
                           "explicit 'is not set'")
     for sym, val in sorted(cfg.items()):
-        if val not in ("y", "m"):
+        if val == "n":
             continue
+        # Non-y/m values (=1, ="y") on a barred symbol are not
+        # "off": only an explicit 'is not set' is off (HW=0).
         if sym.startswith(FAMILY_PREFIXES):
             errors.append(f"{label}: CONFIG_{sym}={val} in purged "
                           "family (charger/regulator/mfd/bt/"
                           "power-reset/thermal-gov/pstore/remoteproc)")
-        if sym.endswith("_WATCHDOG") and sym not in WATCHDOG_OK:
+        if sym.endswith("_WATCHDOG") and sym not in WATCHDOG_OK \
+                and val in ("y", "m"):
             errors.append(f"{label}: CONFIG_{sym}={val} foreign "
                           "watchdog, only MEDIATEK_WATCHDOG is rodin")
-        if sym in MODULE_ONLY and val == "y":
+        if sym in MODULE_ONLY and val != "m":
             errors.append(f"{label}: CONFIG_{sym}=y local symbol "
                           "must be =m or off, never built-in")
     for parent, prefixes in ORPHAN_CHILDREN.items():
@@ -214,10 +217,19 @@ def main(argv):
                         f"fragments: CONFIG_{sym}={seen[sym][1]} in "
                         f"{seen[sym][0]} vs ={val} in {frag.name}")
                 seen.setdefault(sym, (frag.name, val))
+                if sym not in cfg and val != "n" and \
+                        sym not in KNOWN_WARN:
+                    # A fragment introducing a symbol the defconfig
+                    # never audited (e.g. CONFIG_SUSPEND=y) merged
+                    # silently before: actuation by fragment.
+                    errors.append(
+                        f"fragment {frag.name}: CONFIG_{sym}={val} "
+                        "absent in defconfig, unaudited")
                 if sym in cfg and cfg[sym] != val:
                     msg = (f"fragment {frag.name}: CONFIG_{sym}={val}"
                            f" vs defconfig ={cfg[sym]}")
-                    if sym in HARD_OFF or \
+                    if sym in HARD_OFF or sym in REQUIRED or \
+                            sym == "LOCALVERSION" or \
                             sym.startswith(FAMILY_PREFIXES):
                         errors.append(msg + " (power actuation)")
                     else:
