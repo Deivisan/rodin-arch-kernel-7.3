@@ -52,18 +52,20 @@ DRIVERS = {
     "simple-bus": (2, "of_platform genérico (soc+odm)",
                    "sem_schema", "simple-bus\tgenerico"),
     "arm,armv8": (8, "CPU arm64 (8 cores)",
-                  "sem_schema", "arm,armv8\tupstream"),
+                  "upstream_schema", "arm,armv8\tarm/cpus.yaml\t"),
     "mediatek,mt6899-idle-states": (
         1, "container cpuidle, filhos disabled, CPU_IDLE off",
         "idle_binding", "mediatek,mt6899-idle-states"),
     "arm,psci-1.0": (1, "PSCI firmware",
-                     "sem_schema", "arm,psci-1.0\tupstream"),
+                     "upstream_schema", "arm,psci-1.0\tarm/psci.yaml\t"),
     "arm,gic-v3": (1, "irqchip GICv3 upstream",
-                   "sem_schema", "arm,gic-v3\tupstream"),
+                   "upstream_schema",
+                   "arm,gic-v3\tinterrupt-controller/arm,gic-v3.yaml\t"),
     "arm,armv8-timer": (1, "arch timer upstream",
-                        "sem_schema", "arm,armv8-timer\tupstream"),
+                        "upstream_schema",
+                   "arm,armv8-timer\ttimer/arm,arch_timer.yaml\t"),
     "fixed-clock": (3, "clk-fixed upstream (26m/13m/ulposc)",
-                    "sem_schema", "fixed-clock\tgenerico"),
+                    "upstream_schema", "fixed-clock\tclock/fixed-clock.yaml\t"),
     "mediatek,mt6577-uart": (
         1, "8250_mtk upstream, unico okay (&uart0)",
         "defconfig", "CONFIG_SERIAL_8250_MT6577=y"),
@@ -71,6 +73,8 @@ DRIVERS = {
 EVIDENCE_FILES = {
     "defconfig": "arch/arm64/configs/rodin_defconfig",
     "sem_schema": "scripts/ci/rodin-compatible-sem-schema.tsv",
+    "upstream_schema":
+        "scripts/ci/rodin-compatible-upstream-schema.tsv",
     "idle_binding": "Documentation/devicetree/bindings/cpuidle/"
                     "mediatek,mt6899-idle-states.yaml",
     "rodin_binding": "Documentation/devicetree/bindings/arm/"
