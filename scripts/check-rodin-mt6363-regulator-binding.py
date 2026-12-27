@@ -29,6 +29,10 @@ REF = "/schemas/regulator/mediatek,mt6363-regulator.yaml#"
 
 def const_items(prop):
     items = (prop or {}).get("items") or []
+    # HEAD aninha: items: [{items: [{const: 4}, {const: 0}]}]
+    if len(items) == 1 and isinstance(items[0], dict) \
+            and isinstance(items[0].get("items"), list):
+        items = items[0]["items"]
     return [i.get("const") if isinstance(i, dict) else None
             for i in items]
 
@@ -93,9 +97,9 @@ def check_dts(path, fails):
         if not re.search(pat, code):
             fails.append(f"DTS sem {what}")
     statuses = re.findall(r'status = "([^"]+)";', code)
-    if statuses != ["disabled", "disabled"]:
-        fails.append(f"DTS statuses {statuses}, want 2x disabled "
-                     "(main + regulators@30)")
+    if statuses != ["disabled", "disabled", "disabled"]:
+        fails.append(f"DTS statuses {statuses}, want 3x disabled "
+                     "(main + regulators@30 + adc)")
     for bad in ("regulator-always-on", "regulator-boot-on"):
         if bad in code:
             fails.append(f"DTS com {bad} proibido")
