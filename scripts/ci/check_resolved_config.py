@@ -47,6 +47,7 @@ DENY = {
     "CONFIG_BATTERY_MT6375": "gauge MT6375 sem prova",
     "CONFIG_MTK_ETH": "ethernet MTK sem prova",
     "CONFIG_MEDIATEK_GE_PHY": "PHY ethernet MTK sem prova",
+    "CONFIG_HWSPINLOCK": "core hwspinlock sem provider/consumidor MT6899 (caca8-06)",
     "CONFIG_COMPILE_TEST": "liga driver de qualquer arch: mascara dep desligada",
     "CONFIG_KGDB": "debugger no kernel",
     "CONFIG_KASAN": "sanitizer muda layout/comportamento",
