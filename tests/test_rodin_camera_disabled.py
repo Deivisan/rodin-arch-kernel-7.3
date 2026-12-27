@@ -136,6 +136,41 @@ class CameraDisabled(unittest.TestCase):
             'compatible = "mediatek,seninf-csi";\n'
             '\t\t\t\tremote-endpoint = <&sensor_out>;', 1)))
 
+    def test_neg_override_endpoint_graph_child(self):
+        # Graph/provider hidden in a child of a board override:
+        # own-props blanking must not hide remote-endpoint/lanes.
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&seninf_csi_0 {\n\tstatus = "disabled";\n'
+            '\tport@0 {\n\t\tendpoint {\n'
+            '\t\t\tremote-endpoint = <&panel_in1>;\n'
+            '\t\t\tdata-lanes = <1 2 3 4>;\n'
+            '\t\t\tlink-frequencies = /bits/ 64 <1248000000>;\n'
+            '\t\t};\n\t};\n};\n'))
+
+    def test_neg_override_child_provider(self):
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&camisp {\n\tstatus = "disabled";\n'
+            '\tfoo {\n\t\tclocks = <&panel_in1>;\n\t};\n};\n'))
+
+    def test_neg_dtsi_unpaired_endpoint(self):
+        # Unlabelled port/endpoint child, no remote-endpoint,
+        # status or compatible for the exact-set scans to count.
+        self.assert_reject(self.mutate(DTSI, lambda s: s.replace(
+            'reg = <0 0x11c00000 0 0xf00>;',
+            'reg = <0 0x11c00000 0 0xf00>;\n'
+            '\t\t\tport@0 {\n\t\t\t\tendpoint {\n'
+            '\t\t\t\t\tdata-lanes = <1 2 3 4>;\n'
+            '\t\t\t\t\tlink-frequencies = /bits/ 64 '
+            '<1248000000>;\n\t\t\t\t};\n\t\t\t};', 1)))
+
+    def test_neg_dtsi_data_lanes_own_prop(self):
+        # Binding defines only compatible/reg/status
+        # (unevaluatedProperties: false); lanes are graph.
+        self.assert_reject(self.mutate(DTSI, lambda s: s.replace(
+            'reg = <0 0x11c08000 0 0xf00>;',
+            'reg = <0 0x11c08000 0 0xf00>;\n'
+            '\t\t\tdata-lanes = <1 2>;', 1)))
+
     # --- negative: config ---
     def test_neg_media_support_m(self):
         self.assert_reject(self.mutate(DEFCONFIG, lambda s: s.replace(
