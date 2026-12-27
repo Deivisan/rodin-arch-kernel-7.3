@@ -201,7 +201,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (2245, 2036, 519, 93, 1408))  # regen noite-0112+0142
+                         (2246, 2037, 519, 93, 1409))  # noite-0400 lane09 gpu
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"

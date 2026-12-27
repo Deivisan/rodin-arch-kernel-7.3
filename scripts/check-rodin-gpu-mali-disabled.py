@@ -92,6 +92,8 @@ ALLOWED_OVERRIDE_PROPS = {"status"} | set(PROVIDERS)
 EXPECTED_DEFCONFIG = {
     "CONFIG_DRM_PANTHOR": "m",
     "CONFIG_DRM_PANFROST": None,
+    "CONFIG_DRM_LIMA": None,
+    "CONFIG_RODIN_MT6899_GPU": None,
     "CONFIG_IOMMU_SUPPORT": None,
     "CONFIG_MTK_IOMMU": None,
 }
@@ -338,7 +340,7 @@ def check_binding(text, errs):
             errs.append("binding: exemplo deve ser disabled sem provider")
 
 
-def check_defconfig(text, errs):
+def check_defconfig(text, errs, label="defconfig"):
     """Pin fail-closed da decisao Panthor/IOMMU no rodin_defconfig.
 
     Cada simbolo exatamente 1x, no valor esperado; duplicado,
@@ -346,10 +348,10 @@ def check_defconfig(text, errs):
     PANTHOR=y/PANFROST/IOMMU nao passa so com o DTS disabled).
     """
     if not text.strip():
-        errs.append("defconfig: arquivo vazio")
+        errs.append(f"{label}: arquivo vazio")
         return
     if LEAK_RE.search(text) or IP_RE.search(text):
-        errs.append("defconfig: vazamento (home/segredo/IP) proibido")
+        errs.append(f"{label}: vazamento (home/segredo/IP) proibido")
     found = {}
     for line in text.splitlines():
         line = line.strip()
@@ -363,12 +365,12 @@ def check_defconfig(text, errs):
     for symbol, expected in EXPECTED_DEFCONFIG.items():
         vals = found.get(symbol, [])
         if len(vals) != 1:
-            errs.append(f"defconfig.{symbol}: exatamente 1 ocorrencia "
+            errs.append(f"{label}.{symbol}: exatamente 1 ocorrencia "
                         f"(veio {len(vals)}; pin Panthor/IOMMU onda5)")
         elif vals[0] != expected:
             want = ("is not set" if expected is None
                     else f"={expected}")
-            errs.append(f"defconfig.{symbol}: esperado {want}, veio "
+            errs.append(f"{label}.{symbol}: esperado {want}, veio "
                         f"{vals[0]!r} (G720 CSF=Panthor=m, sem "
                         "Panfrost JM, sem IOMMU/SMI inventado)")
 
@@ -526,6 +528,10 @@ def main(argv):
                     help="pasta varrida atras de flip escondido")
     ap.add_argument("--defconfig", default=None,
                     help="default: rodin_defconfig do repo se existir")
+    ap.add_argument("--fragment", default=None,
+                    help="default: rodin-73-gpu-panthor.config se existir")
+    ap.add_argument("--seed", default=None,
+                    help="default: seed-off.config do repo se existir")
     args = ap.parse_args(argv[1:])
     if args.binding is None:
         cand = (root / "Documentation/devicetree/bindings/gpu"
@@ -534,6 +540,13 @@ def main(argv):
     if args.defconfig is None:
         cand = root / "arch/arm64/configs/rodin_defconfig"
         args.defconfig = str(cand) if cand.is_file() else None
+    if args.fragment is None:
+        cand = (root / "arch/arm64/configs"
+                / "rodin-73-gpu-panthor.config")
+        args.fragment = str(cand) if cand.is_file() else None
+    if args.seed is None:
+        cand = root / "arch/arm64/configs/seed-off.config"
+        args.seed = str(cand) if cand.is_file() else None
 
     def read(path):
         return Path(path).read_text(encoding="utf-8")
@@ -544,6 +557,9 @@ def main(argv):
         binding_text = read(args.binding) if args.binding else None
         defconfig_text = (read(args.defconfig)
                           if args.defconfig else None)
+        fragment_text = (read(args.fragment)
+                         if args.fragment else None)
+        seed_text = read(args.seed) if args.seed else None
         soc_text = read(args.soc_dtsi)
         known = {Path(p).resolve() for p in
                  (args.gpu_dtsi, args.rodin_dts, args.soc_dtsi)}
@@ -561,6 +577,10 @@ def main(argv):
                     soc_text=soc_text, extra_texts=extras)
     if defconfig_text is not None:
         check_defconfig(defconfig_text, errs)
+    if fragment_text is not None:
+        check_defconfig(fragment_text, errs, label="fragment")
+    if seed_text is not None:
+        check_defconfig(seed_text, errs, label="seed")
     if errs:
         print("FAIL gpu-mali-mt6899 (NAO-FLASHABLE)")
         for e in errs:

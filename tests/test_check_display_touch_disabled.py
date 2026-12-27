@@ -151,6 +151,30 @@ class CheckerTest(unittest.TestCase):
                                         '{ status = "ok"; };\n')
         self.assert_rejected('status "ok" alias')
 
+    def test_implicit_okay_framebuffer_rejected(self):
+        # simple-framebuffer sem status = okay implicito: scanout
+        # sem provider provado nao pode escapar do sole-okay.
+        self.mutate_rodin(lambda t: t + '\n/ { framebuffer@0 { '
+                                        'compatible = '
+                                        '"simple-framebuffer"; reg = '
+                                        '<0 0x80000000 0 0x100000>; '
+                                        '}; };\n')
+        self.assert_rejected("implicit okay framebuffer")
+
+    def test_framebuffer_disabled_still_rejected(self):
+        # LK framebuffer (atag,videolfb) nao e descrito na DTS e
+        # nao tem reg vendor: proibido mesmo disabled.
+        self.mutate_rodin(lambda t: t + '\n/ { videolfb { '
+                                        'compatible = "atag,videolfb"; '
+                                        'status = "disabled"; }; };\n')
+        self.assert_rejected("videolfb inventado")
+
+    def test_implicit_okay_backlight_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n/ { soc { backlight { '
+                                        'compatible = "pwm-backlight"; '
+                                        '}; }; };\n')
+        self.assert_rejected("implicit okay backlight")
+
     # ---- negative: forbidden tokens -------------------------------
     def test_dl0_token_rejected(self):
         self.mutate_rodin(lambda t: t + '\n/ { dl0 = <1>; };\n')

@@ -295,6 +295,31 @@ class ScpsysHfrpDomainsGate(unittest.TestCase):
                     "#define MT6899_SCPSYS_ENABLE_ALLOWED\t1")
         self.assert_fails("ENABLE_ALLOWED defines")
 
+    def test_clocks_no_controlador_falha(self):
+        # topckgen sem provider provado: wiring mesmo disabled
+        # seria herdado por flip futuro (binding nao permite)
+        self.mutate(SCPSYS, '\t#power-domain-cells = <1>;\n'
+                    '\t#address-cells = <1>;\n\t#size-cells = <0>;\n'
+                    '\tstatus = "disabled";\n\n\tpower-domain@0 {',
+                    '\tclocks = <&topckgen 1>;\n'
+                    '\tclock-names = "peri_audio";\n'
+                    '\t#power-domain-cells = <1>;\n'
+                    '\t#address-cells = <1>;\n\t#size-cells = <0>;\n'
+                    '\tstatus = "disabled";\n\n\tpower-domain@0 {')
+        self.assert_fails("clocks prematuro")
+
+    def test_clocks_em_override_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\n&hfrpsys { clocks = <&camsys 1>; };\n')
+        self.assert_fails("override &hfrpsys: clocks prematuro")
+
+    def test_binding_clocks_falha(self):
+        self.mutate(BINDING_YAML, "  reg:\n    maxItems: 1\n",
+                    "  reg:\n    maxItems: 1\n\n  clocks:\n"
+                    "    maxItems: 2\n")
+        self.assert_fails("binding: declara clocks")
+
 
 if __name__ == "__main__":
     unittest.main()

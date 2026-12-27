@@ -3,8 +3,13 @@
 
 Real staging tree must PASS; mutants inventing a function, drifting
 the mask, claiming an EINT-only/gap pin wrongly or rerouting an IRQ
-pin must FAIL.  RODIN_ROOT points at the tree under audit (the
-lane02 staging copy; main has no drivers/arch yet).
+pin must FAIL.  Lane noite-0400/05 mutants also cover group
+semantics (i2c5/i2c6 pin lists swapped, MSDC2_DAT3 dropped), the
+exact EINT tuple of a non-IRQ claimed pin (display ESD GPIO122)
+and the exact IOCFG window of a claimed pin (GPIO50) -- all four
+survived the previous checker.  RODIN_ROOT points at the tree
+under audit (the lane02 staging copy; main has no drivers/arch
+yet).
 """
 import os
 import pathlib
@@ -59,6 +64,9 @@ class CrossGate(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("42 pinmux claims", r.stdout)
         self.assertIn("IRQ pins [8, 9, 37]", r.stdout)
+        self.assertIn("14 groups signal-exact", r.stdout)
+        self.assertIn("29 claimed EINT tuples exact", r.stdout)
+        self.assertIn("42 claimed IOCFG windows exact", r.stdout)
 
     def test_invented_function_fails(self):
         self.assertFails([(PINMUX, "PINMUX_GPIO50__FUNC_SPI1_CLK",
@@ -105,6 +113,42 @@ class CrossGate(unittest.TestCase):
     def test_pinctrl0_consumer_fails(self):
         self.assertFails([(PINMUX, '\tstatus = "disabled";',
                            '\tstatus = "disabled";\n\tpinctrl-0 = <&uart0_pins>;')])
+
+    def test_i2c5_i2c6_groups_swapped_fails(self):
+        # Whole pin lists swapped between buses: every macro is
+        # still offered/masked/claimed once, on the wrong bus.
+        self.assertFails([
+            (PINMUX, "PINMUX_GPIO147__FUNC_SCL5",
+             "PINMUX_GPIO149__FUNC_SCL6"),
+            (PINMUX, "PINMUX_GPIO148__FUNC_SDA5",
+             "PINMUX_GPIO150__FUNC_SDA6"),
+            (PINMUX, "i2c6-pins {\n\t\tpinmux = "
+                     "<PINMUX_GPIO149__FUNC_SCL6>",
+             "i2c6-pins {\n\t\tpinmux = "
+                     "<PINMUX_GPIO147__FUNC_SCL5>"),
+            (PINMUX, "<PINMUX_GPIO150__FUNC_SDA6>;\n\t};\n\n"
+                     "\ti2c11_pins",
+             "<PINMUX_GPIO148__FUNC_SDA5>;\n\t};\n\n"
+                     "\ti2c11_pins"),
+        ])
+
+    def test_msdc2_dat3_dropped_fails(self):
+        self.assertFails([(PINMUX,
+                           ",\n\t\t\t <PINMUX_GPIO83__FUNC_MSDC2_DAT3>",
+                           "")])
+
+    def test_claimed_eint_rerouted_fails(self):
+        # Display ESD GPIO122 is claimed but not an IRQ pin; its
+        # vendor tuple (1, 43, 0) must still be exact.
+        self.assertFails([(EINT_H, "MT6899_EINT_PIN(122, 1, 43, 0)",
+                           "MT6899_EINT_PIN(122, 1, 44, 0)")])
+
+    def test_claimed_iocfg_window_rerouted_fails(self):
+        # GPIO50 (spi1 CLK) window 14 -> 9 stays in 1..15 but is
+        # not the vendor IOCFG block for that pin.
+        self.assertFails([(IOCFG_H,
+                           "14, 14, 14, 14, 10, 10, 10, 10, 14, 14,",
+                           "9, 14, 14, 14, 10, 10, 10, 10, 14, 14,")])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compila harness C contra o header real + roda checker. Offline."""
-import pathlib, subprocess, tempfile, unittest
+import pathlib, shutil, subprocess, tempfile, unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HARNESS = r'''
 #include <stdio.h>
@@ -24,10 +24,53 @@ int main(void){
  enum rodin_touch_vendor v; n++; if(rodin_touch_decide(0,&v)!=-EINVAL){bad++;printf("FAIL null\n");} else printf("PASS null\n");
  printf("C-HARNESS %d/%d\n",n-bad,n); return bad?1:0;}
 '''
+# Arquivos que o checker le; mutante roda numa copia minima deles.
+CHECKER_FILES = (
+    "scripts/check-rodin-touch-dual.py",
+    "arch/arm64/boot/dts/mediatek/mt6899-touch-goodix.dtsi",
+    "arch/arm64/boot/dts/mediatek/mt6899-touch-focaltech.dtsi",
+    "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+    "drivers/input/touchscreen/rodin-touch-dual.h",
+    "arch/arm64/configs/rodin-73-touch-dual.config",
+)
 class T(unittest.TestCase):
     def test_checker(self):
         r=subprocess.run(["python3",str(ROOT/"scripts/check-rodin-touch-dual.py")],
                          capture_output=True,text=True)
+        print(r.stdout); self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+    def _run_mutant(self, rel, anchor, inject):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d)
+            for f in CHECKER_FILES:
+                dst=root/f; dst.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(ROOT/f,dst)
+            p=root/rel; txt=p.read_text()
+            self.assertIn(anchor,txt)
+            p.write_text(txt.replace(anchor,anchor+inject,1))
+            return subprocess.run(
+                ["python3",str(root/"scripts/check-rodin-touch-dual.py")],
+                capture_output=True,text=True)
+    def test_provider_armado_falha(self):
+        # IRQ declarada no fragmento main: provider inexistente +
+        # storm GPIO9; tem que falhar mesmo com status disabled.
+        r=self._run_mutant(CHECKER_FILES[1],'\t\tstatus = "disabled";',
+            '\n\t\tinterrupt-parent = <&pio>;\n\t\tinterrupts = <9 0x2008>;')
+        print(r.stdout); self.assertEqual(r.returncode,1,r.stdout)
+        self.assertIn("FAIL goodix sem provider armado",r.stdout)
+    def test_gpio_supply_vendor_falha(self):
+        r=self._run_mutant(CHECKER_FILES[2],'\tstatus = "disabled";',
+            '\n\tfocaltech,irq-gpio = <&pio 9 0x2008>;'
+            '\n\tiovdd_focal-supply = <&mt6368_vtp>;')
+        print(r.stdout); self.assertEqual(r.returncode,1,r.stdout)
+        self.assertIn("FAIL focaltech sem provider armado",r.stdout)
+    def test_pinctrl_no_override_rodin_falha(self):
+        r=self._run_mutant(CHECKER_FILES[3],'&goodix_touch {',
+            '\n\tpinctrl-names = "default";\n\tpinctrl-0 = <&ts_int>;')
+        print(r.stdout); self.assertEqual(r.returncode,1,r.stdout)
+        self.assertIn("FAIL rodin &goodix_touch",r.stdout)
+    def test_mencao_em_comentario_passa(self):
+        r=self._run_mutant(CHECKER_FILES[1],'&spi1 {',
+            '\n\t/* interrupts = <9 0x2008>; so comentario */')
         print(r.stdout); self.assertEqual(r.returncode,0,r.stdout+r.stderr)
     def test_c_arbitration(self):
         inc=str(ROOT/"drivers/input/touchscreen")

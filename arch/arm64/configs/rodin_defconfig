@@ -8,7 +8,7 @@
 # MTK_LVTS_THERMAL/NVMEM fechados fail-closed. NAO-FLASHABLE, HW=0.
 # Seed: regerar olddefconfig->savedefconfig na arvore pinada.
 # rodin / POCO X7 Pro (MT6899) - Linux 7.3.11 - NAO-FLASHABLE
-# Defconfig COMPLETO (savedefconfig canonico, 2245 linhas), nao fragmento:
+# Defconfig COMPLETO (savedefconfig canonico, 2246 linhas), nao fragmento:
 # seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (2218 linhas)
 #        + rodin.config vendor (2218 linhas) + fragmento rodin real,
 # resolvido com olddefconfig no deivihome e reduzido com savedefconfig.
@@ -1380,6 +1380,7 @@ CONFIG_DRM_MEDIATEK=m
 # CONFIG_DRM_PANEL_VISIONOX_VTDR6130 is not set
 # CONFIG_DRM_PANFROST is not set
 CONFIG_DRM_PANTHOR=m
+# CONFIG_RODIN_MT6899_GPU is not set
 # CONFIG_DRM_PL111 is not set
 CONFIG_DRM_SIMPLEDRM=y
 # CONFIG_DRM_TIDSS is not set

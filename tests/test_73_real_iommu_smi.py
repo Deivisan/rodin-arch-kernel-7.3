@@ -41,6 +41,8 @@ class IommuSmiGate(unittest.TestCase):
         r = run(ROOT)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("42 nodes disabled x2", r.stdout)
+        self.assertIn("board overrides status-only", r.stdout)
+        self.assertIn("zero extra &label refs", r.stdout)
 
     def test_fragment_flip_fails(self):
         r = self.mutated(FILES[0], 'status = "disabled";',
@@ -60,6 +62,32 @@ class IommuSmiGate(unittest.TestCase):
         r = self.mutated(FILES[3], "# CONFIG_MTK_IOMMU is not set",
                          "CONFIG_MTK_IOMMU=y")
         self.assertNotEqual(r.returncode, 0)
+
+    # G2 (noite-0400 lane10): provider wiring staged inside a
+    # still-disabled board override must fail, not wait for the
+    # status flip.  clk26m is a real label in mt6899.dtsi.
+    def test_board_override_power_domains_fails(self):
+        r = self.mutated(FILES[1], "&disp_iommu {",
+                         "&disp_iommu {\n\tpower-domains = <&clk26m>;")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("board override must be exactly", r.stderr)
+
+    def test_board_override_clocks_fails(self):
+        r = self.mutated(FILES[1], "&smi_larb0 {",
+                         "&smi_larb0 {\n\tclocks = <&clk26m>;")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("board override must be exactly", r.stderr)
+
+    # G2: a consumer phandle under a property name outside the
+    # enumerated iommus/larb/smi-supply list is still an extra
+    # &label reference and must fail closed.
+    def test_generic_label_phandle_in_soc_fails(self):
+        r = self.mutated(
+            FILES[2], '#include "mt6899-iommu-smi.dtsi"',
+            '#include "mt6899-iommu-smi.dtsi"\n'
+            'foo { bar = <&smi_larb0 0>; };')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("&smi_larb0 referenced 1x, want 0", r.stderr)
 
 
 if __name__ == "__main__":

@@ -20,6 +20,22 @@ consumer phandles in the included DTS, and requires the
 MTK_IOMMU off-pin (MTK_SMI must not be pinned =y either; an =m
 select from a module is inert with every node disabled).
 Missing/duplicate/extra nodes or properties fail, never skip.
+
+G2 (noite-0400 lane10, base 524f775): the board override was only
+checked for a disabled status, so provider wiring could be staged
+inside it (power-domains=/clocks=/resets=/*-supply= pointing at a
+provider) while every node stayed disabled -- one later status
+flip would then probe against an unproven power/clock provider,
+with no providers+proof+OK step in between.  Likewise a consumer
+phandle under any property name other than the three enumerated
+ones (e.g. foo = <&smi_larb0 0>) passed.  Now each board override
+must be exactly status="disabled" and nothing else, and every
+&label reference in the three included files is censused: exactly
+one per label in mt6899-rodin.dts (its own override), zero in the
+fragment and in mt6899.dtsi.  Any extra reference, under any
+property, fails before a provider can be wired or a consumer can
+attach.  Census measured on main: 42 overrides, all status-only;
+zero &label references in fragment/soc.
 Usage: $0 [--root <repo-root>]
 """
 import argparse
@@ -135,10 +151,13 @@ def main():
         if not props <= ALLOWED_PROPS:
             fails.append(f"{label}: extra properties {sorted(props - ALLOWED_PROPS)}")
         # Redundant board override: fragment flip must not arm board.
+        # G2: status-only, exactly.  Any provider wiring staged here
+        # (power-domains/clocks/resets/*-supply/compatible/reg)
+        # fails while still disabled, before providers+proof+OK.
         ov = re.findall(rf"&{label}\s*\{{(.*?)\}};", rodin, re.S)
-        if len(ov) != 1 or ov[0].count('status = "disabled";') != 1 \
-                or "okay" in ov[0]:
-            fails.append(f"{label}: board override missing/not disabled "
+        if len(ov) != 1 or ov[0].strip() != 'status = "disabled";':
+            fails.append(f"{label}: board override must be exactly "
+                         f"status=disabled, no provider properties "
                          f"(found {len(ov)})")
 
     for name, text in (("mt6899-iommu-smi.dtsi", frag),
@@ -147,6 +166,21 @@ def main():
         for pat in FORBIDDEN:
             if re.search(pat, text):
                 fails.append(f"{name}: forbidden consumer phandle /{pat}/")
+
+    # G2: census every &label reference, not just enumerated
+    # property names.  The only legal reference is each label's own
+    # board override in mt6899-rodin.dts; a consumer/provider
+    # phandle under any other property, in any included file, is
+    # an extra reference and fails closed.
+    for name, text, want in (("mt6899-iommu-smi.dtsi", frag, 0),
+                             ("mt6899-rodin.dts", rodin, 1),
+                             ("mt6899.dtsi", soc, 0)):
+        for label in NODES:
+            got = len(re.findall(rf"&{label}\b", text))
+            if got != want:
+                fails.append(f"{name}: &{label} referenced {got}x, "
+                             f"want {want} (consumer/provider phandle "
+                             f"before providers+proof+OK)")
 
     if defconfig.count("# CONFIG_MTK_IOMMU is not set") != 1 or \
             re.search(r"^CONFIG_MTK_IOMMU=[ym]$", defconfig, re.M):
@@ -161,6 +195,8 @@ def main():
         return 1
     print(f"iommu-smi OK: {len(NODES)} nodes disabled x2 "
           f"(fragment+board), zero iommus/larb phandles, "
+          f"board overrides status-only (no power-domains/clocks/"
+          f"resets/supply provider wiring), zero extra &label refs, "
           f"MTK_IOMMU off NAO-FLASHABLE")
     return 0
 

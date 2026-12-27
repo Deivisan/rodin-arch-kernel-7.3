@@ -10,9 +10,16 @@ off (defconfig == seed-off, espelho power-failclosed), gate puro
 compilado em host com tabela-verdade completa, zero API de
 atuacao, sem no DTS/binding p/ o compatible (binding MFD so
 admite regulators@30) e mutantes que ligariam a carga reprovam.
+Noite-0400 lane01: provider nao e qualquer pai com drvdata --
+gate exige pai compatible "mediatek,mt6363" (const do binding
+mfd/mediatek,mt6363.yaml) E pai disponivel (main-pmic@4 segue
+status="disabled" em mt6899-mt6363.dtsi, binding pina disabled);
+override pos-init (in.limits_validated = 1 etc.), hardcode = 1
+nos campos do gate e probe retornando 0 reprovam.
 Sem flash/reboot/UFS/DL0; NAO-FLASHABLE.
 """
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -21,6 +28,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PS = ROOT / "drivers/power/supply"
 SRC = (PS / "mt6363-charger-rodin.c").read_text()
 GATE = PS / "mt6363-charger-gate.h"
+GATE_TEXT = GATE.read_text()
 KCONFIG = (PS / "Kconfig.mt6363-charger-rodin").read_text()
 MAKEFILE = (PS / "Makefile.mt6363-charger-rodin").read_text()
 CFG = ROOT / "arch/arm64/configs"
@@ -34,8 +42,12 @@ FORBIDDEN = (
     "EPROBE_DEFER", "ioremap",
 )
 
+GATE_FIELDS = ("node_available", "has_provider",
+               "provider_compatible_ok", "provider_available",
+               "limits_validated")
 
-def violations(src, kconfig, makefile, configs):
+
+def violations(src, kconfig, makefile, configs, gate=GATE_TEXT):
     bad = [t for t in FORBIDDEN if t in src]
     if ".limits_validated = 0" not in src:
         bad.append("limits-validated-nao-zero")
@@ -43,6 +55,29 @@ def violations(src, kconfig, makefile, configs):
         bad.append("gate-removido")
     if "return -ENODATA;" not in src:
         bad.append("get-property-inventa-valor")
+    # Provider pinado no pai real: compatible const do binding
+    # MFD + pai disponivel, derivados do DT, nunca constantes.
+    if 'of_device_is_compatible(parent->of_node,' not in src \
+            or '"mediatek,mt6363")' not in src:
+        bad.append("provider-sem-pin-compatible-mt6363")
+    if "of_device_is_available(parent->of_node)" not in src:
+        bad.append("provider-sem-pin-pai-disponivel")
+    for field in GATE_FIELDS:
+        if re.search(r"\." + field + r"\s*=\s*1\b", src):
+            bad.append(f"gate-campo-hardcoded-1:{field}")
+        if re.search(r"\bin\." + field + r"\s*=", src):
+            bad.append(f"gate-campo-override-pos-init:{field}")
+    # Probe nunca sucede nesta lane: sem return 0, e o caminho
+    # pos-gate segue recusando com -EOPNOTSUPP.
+    if "return 0;" in src:
+        bad.append("probe-retorna-sucesso")
+    if "return -EOPNOTSUPP;" not in src:
+        bad.append("probe-sem-recusa-pos-gate")
+    # Gate: cada campo novo reprova com -ENODEV, na ordem.
+    for field in ("provider_compatible_ok", "provider_available"):
+        if not re.search(r"if \(!in->" + field + r"\)\s*\n\s*"
+                         r"return -MT6363_ENODEV;", gate):
+            bad.append(f"gate-sem-check:{field}")
     if "config CHARGER_MT6363_RODIN" not in kconfig:
         bad.append("kconfig-sem-simbolo")
     if "depends on POWER_SUPPLY && OF" not in kconfig:
@@ -82,6 +117,9 @@ class Mt6363ChargerRodin(unittest.TestCase):
                    "mediatek,mt6363.yaml").read_text()
         self.assertIn("additionalProperties: false", binding)
         self.assertIn('"regulators@30":', binding)
+        # Pin que o gate espelha: status const disabled no pai.
+        self.assertIn("const: disabled", binding)
+        self.assertIn("const: mediatek,mt6363", binding)
 
     def test_gate_tabela_verdade_host(self):
         harness = r"""
@@ -93,17 +131,20 @@ int main(void) {
     if (mt6363_charger_gate(NULL) != -ENODEV) fails++;
     for (int n = 0; n < 2; n++)
     for (int p = 0; p < 2; p++)
+    for (int c = 0; c < 2; c++)
+    for (int a = 0; a < 2; a++)
     for (int l = 0; l < 2; l++) {
-        struct mt6363_charger_gate_in in = { n, p, l };
-        int want = !n || !p ? -ENODEV : !l ? -EOPNOTSUPP : 0;
+        struct mt6363_charger_gate_in in = { n, p, c, a, l };
+        int want = !n || !p || !c || !a ? -ENODEV
+                   : !l ? -EOPNOTSUPP : 0;
         int got = mt6363_charger_gate(&in);
         if (got != want) {
-            printf("FAIL n=%d p=%d l=%d got=%d want=%d\n",
-                   n, p, l, got, want);
+            printf("FAIL n=%d p=%d c=%d a=%d l=%d got=%d want=%d\n",
+                   n, p, c, a, l, got, want);
             fails++;
         }
     }
-    printf(fails ? "GATE FAIL %d\n" : "GATE PASS 9/9\n", fails);
+    printf(fails ? "GATE FAIL %d\n" : "GATE PASS 33/33\n", fails);
     return fails != 0;
 }
 """
@@ -118,39 +159,67 @@ int main(void) {
             r = subprocess.run([str(td / "h")], capture_output=True,
                                text=True, timeout=30)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertIn("GATE PASS 9/9", r.stdout)
+            self.assertIn("GATE PASS 33/33", r.stdout)
 
     def test_mutantes_reprovam(self):
         base = configs()
         muts = [
             ("limits validados", SRC.replace(
                 ".limits_validated = 0", ".limits_validated = 1"),
-             KCONFIG, MAKEFILE, base),
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
             ("set_property injetado", SRC + "\n.set_property = x,\n",
-             KCONFIG, MAKEFILE, base),
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
             ("regmap_write injetado", SRC + "\nregmap_write(r, 0, 1);\n",
-             KCONFIG, MAKEFILE, base),
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
             ("gate removido", SRC.replace("mt6363_charger_gate(&in)", "0"),
-             KCONFIG, MAKEFILE, base),
-            ("makefile esvaziado", SRC, KCONFIG, "", base),
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
+            ("makefile esvaziado", SRC, KCONFIG, "", base, GATE_TEXT),
             ("kconfig sem depends", SRC,
              KCONFIG.replace("depends on POWER_SUPPLY && OF", ""),
-             MAKEFILE, base),
+             MAKEFILE, base, GATE_TEXT),
+            ("provider compat hardcoded", SRC.replace(
+                ".provider_compatible_ok = parent",
+                ".provider_compatible_ok = 1 && parent"),
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
+            ("provider disponivel hardcoded", SRC.replace(
+                ".provider_available = parent",
+                ".provider_available = 1 && parent"),
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
+            ("limits override pos-init",
+             SRC + "\n\tin.limits_validated = 1;\n",
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
+            ("provider override pos-init",
+             SRC + "\n\tin.provider_available = 1;\n",
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
+            ("compatible do pai trocado p/ mt6375", SRC.replace(
+                '"mediatek,mt6363")', '"mediatek,mt6375")'),
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
+            ("pin pai disponivel removido", SRC.replace(
+                "of_device_is_available(parent->of_node)",
+                "of_device_is_available(dev->of_node)"),
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
+            ("probe retorna sucesso", SRC.replace(
+                "return -EOPNOTSUPP;", "return 0;"),
+             KCONFIG, MAKEFILE, base, GATE_TEXT),
+            ("gate sem check compatible", SRC, KCONFIG, MAKEFILE, base,
+             GATE_TEXT.replace("!in->provider_compatible_ok", "0")),
+            ("gate sem check pai disponivel", SRC, KCONFIG, MAKEFILE,
+             base, GATE_TEXT.replace("!in->provider_available", "0")),
         ]
         for cfg_name in base:
             flipped = dict(base)
             flipped[cfg_name] = base[cfg_name].replace(
                 PIN, "CONFIG_CHARGER_MT6363_RODIN=m")
             muts.append((f"pin ligado {cfg_name}", SRC, KCONFIG,
-                         MAKEFILE, flipped))
+                         MAKEFILE, flipped, GATE_TEXT))
             dropped = dict(base)
             dropped[cfg_name] = base[cfg_name].replace(PIN + "\n", "")
             muts.append((f"pin removido {cfg_name}", SRC, KCONFIG,
-                         MAKEFILE, dropped))
-        for name, src, kc, mk, cfgs in muts:
+                         MAKEFILE, dropped, GATE_TEXT))
+        for name, src, kc, mk, cfgs, gate in muts:
             with self.subTest(mutante=name):
-                self.assertNotEqual(violations(src, kc, mk, cfgs), [],
-                                    name)
+                self.assertNotEqual(
+                    violations(src, kc, mk, cfgs, gate), [], name)
 
 
 if __name__ == "__main__":

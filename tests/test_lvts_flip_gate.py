@@ -25,7 +25,8 @@ def fixture(status="disabled", extra=""):
     for i in range(29):
         typ = "critical" if i == 0 else "passive"
         zones.append(
-            f"zone{i} {{ polling-delay = <0>; "
+            f'zone{i} {{ status = "disabled"; '
+            f"polling-delay = <0>; "
             f"polling-delay-passive = <0>; "
             f"thermal-sensors = <&lvts {i}>; trips {{ t{i} {{ "
             f"temperature = <119000>; hysteresis = <2000>; "
@@ -37,7 +38,7 @@ def fixture(status="disabled", extra=""):
         "\treg = <0 0x10315000 0 0x1000>, <0 0x10316000 0 0x1000>,\n"
         "\t      <0 0x19004000 0 0x1000>, <0 0x13ff0000 0 0x1000>;\n"
         f'\tstatus = "{status}";\n}};\n'
-        + "\n".join(zones) + "\n" + extra)
+        + "thermal-zones {\n" + "\n".join(zones) + "\n};\n" + extra)
 
 
 COOLING = """
@@ -152,6 +153,28 @@ class LvtsFlipGate(unittest.TestCase):
         self.assert_blocked(rc, out,
                             "FLIP_SEM_CALIBRACAO_EFUSE_PROVADA")
         self.assert_blocked(rc, out, "FLIP_SEM_COOLER_PROVADO")
+
+    def test_neg_zona_okay_ou_sem_status(self):
+        # Lane 06: zona armada/omissa sem calibracao reprova;
+        # antes passava (so o no lvts era pinado).
+        for bad in (fixture().replace(
+                'zone0 { status = "disabled";',
+                'zone0 { status = "okay";', 1),
+                fixture().replace(
+                    'zone0 { status = "disabled";', "zone0 {", 1)):
+            rc, out = run(dts_text=bad)
+            self.assert_blocked(rc, out, "DTS_ZONAS_STATUS")
+
+    def test_neg_governor_e_polling_ausente(self):
+        bad = fixture().replace(
+            'zone0 { status = "disabled";',
+            'zone0 { thermal-governor = "user_space"; '
+            'status = "disabled";', 1)
+        rc, out = run(dts_text=bad)
+        self.assert_blocked(rc, out, "DTS_GOVERNOR_SEM_CALIBRACAO")
+        bad = fixture().replace("polling-delay = <0>; ", "", 1)
+        rc, out = run(dts_text=bad)
+        self.assert_blocked(rc, out, "DTS_POLLING_AUSENTE")
 
     def test_neg_config_y_e_malformada(self):
         for bad in ("CONFIG_MTK_MT6899_LVTS_THERMAL=y",

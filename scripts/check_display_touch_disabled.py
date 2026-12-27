@@ -21,10 +21,15 @@ Rules, all must hold or exit 1:
      belongs to uart0 (serial@11001000).  Any other status value
      (including the DT alias "ok") fails.
   3. Any other node whose label/name/compatible looks like
-     display/touch/MIPI/DSI/panel/focaltech/disp-pipeline and
-     carries a status must be "disabled"; such a device node
-     (with compatible) and no status at all also fails, since
-     absence of status is implicit "okay" in DT.
+     display/touch/MIPI/DSI/panel/focaltech/disp-pipeline/
+     backlight and carries a status must be "disabled"; such a
+     device node (with compatible) and no status at all also
+     fails, since absence of status is implicit "okay" in DT.
+     Framebuffer/videolfb/fbdev nodes are forbidden outright,
+     any status: the LK framebuffer (atag,videolfb) is
+     deliberately not described in mt6899-rodin.dts and has no
+     vendor reg, so any such node is invented display data
+     claiming a scanout path without a proven provider.
   4. Zero DL0 / enroll / raw tokens in code (comments stripped, so
      prohibition comments mentioning them do not trip this), and no
      raw blob inclusion (#include of a .dtb, /incbin/).
@@ -70,7 +75,10 @@ UART0_LABEL, UART0_NAME = "uart0", "serial@11001000"
 SCOPE_RE = re.compile(r"(?i)dsi|panel|mipi|touch|focaltech|disp|"
                       r"ovlsys|mmsys|mutex|ovl|dsc|"
                       r"atmel|maxtouch|ili\d|elan|himax|edt|goodix|"
-                      r"synaptics|novatek")
+                      r"synaptics|novatek|backlight|framebuffer|"
+                      r"videolfb|fbdev")
+# LK framebuffer: sem reg vendor, proibido em qualquer status.
+FB_FORBIDDEN_RE = re.compile(r"(?i)framebuffer|videolfb|fbdev")
 # No de dispositivo display/touch: sem status = "okay" implicito
 # no DT, escaparia da contagem okay==1 (ex.: mutex/ovl/dsc novo
 # sem status). Endpoint/pinctrl sem compatible nao sao
@@ -363,6 +371,13 @@ def check(lines):
     okay = []
     for node in nodes:
         ident = node.key()
+        if FB_FORBIDDEN_RE.search(" ".join(
+                node.labels + ([node.name] if node.name else [])
+                + ([node.ref_label] if node.ref_label else [])
+                + node.compatibles)):
+            errors.append(f"{node.where}: framebuffer/videolfb node "
+                          f"{ident} forbidden (LK fb nao descrito, "
+                          "sem reg vendor, scanout inventado)")
         if node.compatibles and SCOPE_RE.search(" ".join(
                 node.labels + ([node.name] if node.name else [])
                 + ([node.ref_label] if node.ref_label else [])

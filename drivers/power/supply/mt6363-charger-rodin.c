@@ -8,6 +8,12 @@
  * Travas desta lane:
  *  - DTS status = "disabled" (nodo nao probeia em producao);
  *  - probe sem provider (parent MFD/drvdata) retorna -ENODEV;
+ *  - provider so conta com pai compatible "mediatek,mt6363"
+ *    (const do binding mfd/mediatek,mt6363.yaml) E pai disponivel:
+ *    o main-pmic@4 de mt6899-mt6363.dtsi segue status="disabled"
+ *    (binding pina status const disabled), logo hoje o probe
+ *    recusa mesmo se algum drvdata aparecer no pai; drvdata de
+ *    outro PMIC (ex. MT6375) nao destrava nada;
  *  - mesmo com provider, limites de carga nao validados em HW
  *    => -EOPNOTSUPP, sem registrar power_supply;
  *  - NENHUMA escrita em registrador, nenhum limite de carga
@@ -59,10 +65,16 @@ static const struct power_supply_desc mt6363_charger_desc __maybe_unused = {
 static int mt6363_charger_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
+	struct device *parent = dev->parent;
 	struct mt6363_charger_gate_in in = {
 		.node_available = of_device_is_available(dev->of_node),
-		.has_provider = dev->parent &&
-				dev_get_drvdata(dev->parent) != NULL,
+		.has_provider = parent &&
+				dev_get_drvdata(parent) != NULL,
+		.provider_compatible_ok = parent && parent->of_node &&
+			of_device_is_compatible(parent->of_node,
+						"mediatek,mt6363"),
+		.provider_available = parent && parent->of_node &&
+			of_device_is_available(parent->of_node),
 		/* So vira 1 com limites provados em HW + OK nomeado. */
 		.limits_validated = 0,
 	};
@@ -70,8 +82,10 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 
 	if (ret) {
 		dev_info(dev,
-			 "charger MT6363 fail-closed: ret=%d provider=%d (sem escrita, sem psy)\n",
-			 ret, in.has_provider);
+			 "charger MT6363 fail-closed: ret=%d provider=%d "
+			 "compat=%d pai-disponivel=%d (sem escrita, sem psy)\n",
+			 ret, in.has_provider, in.provider_compatible_ok,
+			 in.provider_available);
 		return ret; /* -ENODEV sem provider / -EOPNOTSUPP sem limites */
 	}
 

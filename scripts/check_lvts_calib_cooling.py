@@ -283,6 +283,21 @@ def main():
             r"polling-delay(?:-passive)?\s*=\s*<(\d+)>", dts)
         if any(p != "0" for p in polls):
             errors.append(f"DTS_POLLING!=0:{sorted(set(polls))}")
+        if polls != ["0"] * 58:
+            errors.append(f"DTS_POLLING_AUSENTE:{len(polls)}!=58")
+        # Zonas disabled (lane07): flip/omissao de status de zona
+        # nao pode armar protecao sem calibracao (ausente = okay
+        # no DT). thermal-zones e o ultimo bloco do dtsi real.
+        if "thermal-zones {" not in dts:
+            errors.append("DTS_SEM_THERMAL_ZONES")
+        else:
+            tz = dts[dts.index("thermal-zones {"):]
+            st = re.findall(r'status\s*=\s*"(\w+)"', tz)
+            if st != ["disabled"] * 29:
+                errors.append(f"DTS_ZONAS_STATUS!=29disabled:{st}")
+        for prop in ("thermal-governor", "sustainable-power"):
+            if re.search(rf"\b{prop}\s*=", dts):
+                errors.append(f"DTS_GOVERNOR_SEM_CALIBRACAO:{prop}")
         # Cooling: qualquer presenca exige prova completa.
         cooling_targets = re.findall(
             r"cooling-device\s*=\s*<&([\w-]+)", dts)

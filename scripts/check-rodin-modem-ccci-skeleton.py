@@ -29,6 +29,15 @@ Asserts, all fail-closed:
  - config: Kconfig bool (never tristate/module) with no
    default y/m; fragment
    pins exactly "# CONFIG_MTK_CCCI_MT6899 is not set".
+ - pin fragmento x resto (noite-0400 lane08): o simbolo local
+   MTK_CCCI_MT6899 so existe no fragmento skeleton. Qualquer
+   atribuicao dele (=y/=m/is not set, mesmo com comentario ou
+   espaco a direita) em rodin_defconfig, seed-off.config ou
+   qualquer outro arch/arm64/configs/*.config e FAIL: os
+   checkers de espelho so liam 4 arquivos, entao um =y num
+   fragmento vizinho passava e o merge_config ligaria o
+   esqueleto sem provider medido nem OK do Deivison; no
+   defconfig/seed o pin ainda quebra o regen (088b456).
 """
 import re
 import sys
@@ -61,7 +70,36 @@ PATHS = {
     "driver": "drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c",
     "kconfig": "drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci",
     "fragment": "arch/arm64/configs/rodin-73-modem-ccci-skeleton.config",
+    "defconfig": "arch/arm64/configs/rodin_defconfig",
+    "seed": "arch/arm64/configs/seed-off.config",
 }
+CONFIGS_DIR = "arch/arm64/configs"
+# Atribuicao do simbolo local em qualquer forma que o
+# merge_config/kconfig aceitaria ou que um regen reemitiria:
+# =y/=m/=n ou "# ... is not set", com espaco/comentario a
+# direita (a forma canonica ja caia nos espelhos; a evasiva
+# com comentario a direita escapava do $ do MODEM_FAMILY).
+SYMBOL_ASSIGN = re.compile(
+    r"^\s*#?\s*CONFIG_MTK_CCCI_MT6899\s*(?:=|is not set\b)",
+    flags=re.M)
+
+
+def audit_config_scan(configs):
+    """configs: {rel-path: texto} de configs que NAO sao o
+    fragmento skeleton. Retorna erros: o simbolo local nao
+    pode aparecer atribuido em nenhum deles."""
+    err = []
+    for rel in sorted(configs):
+        if rel == PATHS["fragment"]:
+            continue
+        for ln in configs[rel].splitlines():
+            if SYMBOL_ASSIGN.match(ln):
+                err.append(
+                    f"config: MTK_CCCI_MT6899 fora do fragmento "
+                    f"skeleton em {rel}: {ln.strip()!r} (simbolo "
+                    f"local; flip exige provider+OK, regen "
+                    f"088b456)")
+    return err
 
 
 def strip_comments(t):
@@ -100,8 +138,9 @@ def statuses(body):
     return re.findall(r'status\s*=\s*"([^"]*)"', body)
 
 
-def audit_texts(texts):
-    """texts: dict PATHS-key -> str. Returns (errors, overlaps)."""
+def audit_texts(texts, extra_configs=None):
+    """texts: dict PATHS-key -> str. extra_configs: {rel: str}
+    dos demais arch/arm64/configs/*.config. (errors, overlaps)."""
     err, ovl = [], []
     modem = strip_comments(texts["modem"])
     rodin = strip_comments(texts["rodin"])
@@ -236,6 +275,15 @@ def audit_texts(texts):
             if "MTK_CCCI_MT6899" in ln and not ln.strip().startswith("# rodin")]
     if frag != ["# CONFIG_MTK_CCCI_MT6899 is not set"]:
         err.append(f"fragment: pin != off exato: {frag}")
+
+    # --- pin fragmento x resto: simbolo so no skeleton ---
+    scan = {}
+    for key in ("defconfig", "seed"):
+        if key in texts:
+            scan[PATHS[key]] = texts[key]
+    if extra_configs:
+        scan.update(extra_configs)
+    err += audit_config_scan(scan)
     return err, ovl
 
 
@@ -251,7 +299,14 @@ def main(argv):
             print(f"FAIL: ausente {rel}")
             return 1
         texts[key] = p.read_text()
-    err, ovl = audit_texts(texts)
+    # Todos os fragmentos vizinhos entram no scan do pin:
+    # merge_config aceita qualquer um deles por ultimo.
+    extra = {}
+    for p in sorted((root / CONFIGS_DIR).glob("*.config")):
+        rel = f"{CONFIGS_DIR}/{p.name}"
+        if rel != PATHS["fragment"]:
+            extra[rel] = p.read_text()
+    err, ovl = audit_texts(texts, extra)
     for o in ovl:
         print(f"overlap (tolerado: pools disabled): {o}")
     if err:
@@ -259,7 +314,9 @@ def main(argv):
             print(f"FAIL: {e}")
         return 1
     print("PASS: CCCI skeleton -ENODEV, nodes+pools disabled, "
-          f"{len(ovl)} overlap(s) so entre disabled/fixo")
+          f"{len(ovl)} overlap(s) so entre disabled/fixo, "
+          f"simbolo local so no fragmento ({len(extra)} configs "
+          f"vizinhos + defconfig/seed limpos)")
     return 0
 
 

@@ -63,6 +63,12 @@ FAIL se:
     power-domains duplicada no mesmo no, status duplicado no
     controlador (disabled+okay, dtc last-wins) e define
     ENABLE_ALLOWED/PWR_ACK duplicado (redefinicao).
+  - clocks prematuro (noite-0400/07): clocks/clock-names/
+    assigned-clocks* no scpsys.dtsi (controlador, filho ou
+    syscon EMI) ou em override &scpsys/&hfrpsys, e binding
+    declarando clocks/clock-names: topckgen/camsys sem
+    provider provado, wiring agora seria herdado por um
+    flip futuro sem prova (ENABLE_ALLOWED=0).
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -465,6 +471,11 @@ def check(root):
                  strip_comments(dtsi_raw)):
         errors.append("scpsys.dtsi: wakeup-source/suspend prematuro "
                       "(double-count com suspend, ENABLE_ALLOWED=0)")
+    errors += clock_wiring_errors("scpsys.dtsi",
+                                  strip_comments(dtsi_raw))
+    if re.search(r"(?m)^\s+(?:clocks|clock-names):", binding):
+        errors.append("binding: declara clocks/clock-names "
+                      "(provider nao provado, ENABLE_ALLOWED=0)")
     for label, p in props.items():
         if p["status"] != "disabled":
             errors.append(f"{label}: status {p['statuses']} != "
@@ -584,12 +595,33 @@ def check(root):
                 errors.append(f"{path.name}: override &{label} "
                               "wakeup-source/suspend prematuro "
                               "(double-count com suspend)")
+            errors += clock_wiring_errors(
+                f"{path.name}: override &{label}", body)
         for label in (amap[x] for x in re.findall(
                 rf"/delete-(?:node|property)/\s*&?({alias_re})\b",
                 clean)):
             errors.append(f"{path.name}: /delete-* &{label} "
                           "(provider nao pode sumir/mudar)")
     return errors
+
+
+CLOCK_PROPS = ("clocks", "clock-names", "assigned-clocks",
+               "assigned-clock-rates", "assigned-clock-parents")
+
+
+def clock_wiring_errors(where, clean):
+    """clocks sem provider provado = wiring prematuro (fail-closed).
+
+    Vendor liga peri_audio/adsp_ao do topckgen no scpsys, mas nao
+    ha provider portado/provado (binding: nenhum clock permitido);
+    aceitar a propriedade agora, mesmo disabled, deixa um flip
+    futuro herdar provider nao medido. Comentario nao conta:
+    chamador passa texto sem comentarios.
+    """
+    return [f"{where}: {prop} prematuro (sem provider de clock "
+            "provado, ENABLE_ALLOWED=0)"
+            for prop in CLOCK_PROPS
+            if re.search(rf"(?<![\w-]){re.escape(prop)}\s*=", clean)]
 
 
 def main(argv=None):

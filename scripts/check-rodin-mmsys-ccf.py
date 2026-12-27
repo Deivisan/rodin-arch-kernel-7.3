@@ -7,6 +7,14 @@ clock ids, then asserts header/binding/driver match
 exactly, driver defers, registers no provider, does no
 register writes, invents no gate/NR_CLK, nodes disabled.
 check_texts() is pure so negative tests mutate in memory.
+
+Lane 04 clk-providers-g2: pin the exact (macro, id) tuples,
+the per-controller known_ids arrays and the of_match
+compatible->data pairing. The sorted-id set per prefix
+alone let a DSC<->DSI_ENGINE id swap, a duplicated #define
+(dict last-wins) and an mmsys0<->mmsys1 .data swap pass.
+Values verbatim from mt6899-mmsys-clk.h / clk-mt6899-mmsys.c
+on main; no gate/parent/rate is invented here.
 """
 import argparse
 import pathlib
@@ -23,6 +31,36 @@ EXPECTED_IDS = {  # consumer ids in 0120/0121: label -> sorted
     "dispsys1_config_clk": [3, 21, 29, 53],
     "ovlsys_config_clk": [7, 9],
 }
+# Exact macro->id pairing (mt6899-mmsys-clk.h): swapping two
+# ids inside one prefix keeps EXPECTED_IDS and must fail.
+EXPECTED_MACROS = {
+    "CLK_MMSYS0_DISP_MUTEX": 3,
+    "CLK_MMSYS1_DISP_MUTEX": 3,
+    "CLK_MMSYS1_DISP_DSC": 21,
+    "CLK_MMSYS1_DSI_ENGINE": 29,
+    "CLK_MMSYS1_DSI_DIGITAL": 53,
+    "CLK_OVLSYS_DISP_MUTEX": 7,
+    "CLK_OVLSYS_DISP_OVL": 9,
+}
+# Exact known_ids array per controller, in order
+# (clk-mt6899-mmsys.c): presence of a macro somewhere in
+# the driver does not prove it belongs to that controller.
+EXPECTED_ARRAYS = {
+    "mt6899_mmsys0_ids": ["CLK_MMSYS0_DISP_MUTEX"],
+    "mt6899_mmsys1_ids": ["CLK_MMSYS1_DISP_MUTEX",
+                          "CLK_MMSYS1_DISP_DSC",
+                          "CLK_MMSYS1_DSI_ENGINE",
+                          "CLK_MMSYS1_DSI_DIGITAL"],
+    "mt6899_ovlsys_ids": ["CLK_OVLSYS_DISP_MUTEX",
+                          "CLK_OVLSYS_DISP_OVL"],
+}
+# Exact of_match compatible->data pairing, in order: a
+# swapped .data defers with the wrong controller's ids.
+EXPECTED_MATCH = [
+    ("mediatek,mt6899-mmsys0", "mt6899_mmsys0_data"),
+    ("mediatek,mt6899-mmsys1", "mt6899_mmsys1_data"),
+    ("mediatek,mt6899-ovlsys_config", "mt6899_ovlsys_data"),
+]
 
 
 def check_texts(hdr, drv, bind, mk, p119, p120, p121):
@@ -51,10 +89,15 @@ def check_texts(hdr, drv, bind, mk, p119, p120, p121):
         if sorted(got[label]) != ids:
             return 1, f"ids {label}: fonte={sorted(got[label])} esperado={ids}"
 
-    defines = dict(re.findall(r"#define\s+(CLK_\w+)\s+(\d+)", hdr))
+    raw = re.findall(r"#define\s+(CLK_\w+)\s+(\d+)", hdr)
+    if len(raw) != len({k for k, _v in raw}):
+        return 1, f"header #define duplicado: {raw}"
+    defines = {k: int(v) for k, v in raw}
+    if defines != EXPECTED_MACROS:
+        return 1, f"header macro->id exato: {defines} != {EXPECTED_MACROS}"
     for label, ids in EXPECTED_IDS.items():
         pfx = PROVIDERS[label][2]
-        hdr_ids = sorted(int(v) for k, v in defines.items()
+        hdr_ids = sorted(v for k, v in defines.items()
                          if k.startswith(pfx + "_"))
         if hdr_ids != ids:
             return 1, f"header {pfx}: {hdr_ids} != fonte {ids}"
@@ -73,6 +116,15 @@ def check_texts(hdr, drv, bind, mk, p119, p120, p121):
     for macro in defines:
         if macro not in drv:
             return 1, f"driver nao referencia {macro}"
+    arrays = {name: re.findall(r"CLK_\w+", body) for name, body in
+              re.findall(r"static const unsigned int (\w+_ids)\[\] = "
+                         r"\{(.*?)\};", drv, re.S)}
+    if arrays != EXPECTED_ARRAYS:
+        return 1, f"driver known_ids por controlador: {arrays}"
+    match = re.findall(r'\.compatible = "([^"]+)",\s*'
+                       r"\.data = &(\w+)", drv)
+    if match != EXPECTED_MATCH:
+        return 1, f"driver of_match compatible->data: {match}"
 
     for _label, (compat, _reg, _pfx) in PROVIDERS.items():
         if compat not in bind:
@@ -88,6 +140,7 @@ def check_texts(hdr, drv, bind, mk, p119, p120, p121):
 
     return 0, ("mmsys-ccf: providers 3, ids "
                + ",".join(f"{k}={v}" for k, v in EXPECTED_IDS.items())
+               + ", macro/array/of_match exatos"
                + ", fail-closed, sem provider/escrita/NR inventado")
 
 
