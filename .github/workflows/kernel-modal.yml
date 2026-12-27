@@ -61,7 +61,7 @@ jobs:
           test -s .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
           (cd .kernel-out && sha256sum arch/arm64/boot/Image arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb .config > SHA256SUMS && sha256sum -c SHA256SUMS)
           cat .kernel-out/SHA256SUMS
-          ccache -s || true
+          ccache -s
       - name: artifact Image+DTB+sha (prova fora do log)
         timeout-minutes: 5
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
