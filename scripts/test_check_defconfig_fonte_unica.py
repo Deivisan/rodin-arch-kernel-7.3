@@ -47,8 +47,8 @@ def append(name, text):
 # pin 2026/51: 2025 (NFC/FP/GPS) +1 simbolo noite-2242 (MFD_MT6363_RODIN).
 findings, stats = gate.audit(BASE)
 check("base-5579580-pass", not findings, f"findings={findings}")
-check("base-contagens", stats["defconfig_syms"] == 2026
-      and stats["fragments"] == 51, str(stats))
+check("base-contagens", stats["defconfig_syms"] == 2027
+      and stats["fragments"] == 53, str(stats))
 
 # 2. Idempotencia explicita: 2a passagem diff vazio.
 text = (BASE / CFG / "rodin_defconfig").read_text()

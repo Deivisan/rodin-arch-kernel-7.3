@@ -46,6 +46,8 @@ SUPERSEDED = (
 # Simbolos locais: Kconfig fragment nesta arvore, nao vanilla.
 LOCAL = {
     "DRM_MEDIATEK_DSI_MT6899": "n",
+    # DSC MT6899 (prox-0015): so pin not-set no fragmento, sem HW.
+    "DRM_MEDIATEK_DISP_DSC_MT6899": "n",
     "TOUCHSCREEN_FOCALTECH_FT3683G": "m",
     "PHY_MTK_MIPI_DPHY_MT6899": "n",
     "LEDS_AW21024": "m",

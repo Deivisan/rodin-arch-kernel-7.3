@@ -14,7 +14,7 @@
  */
 
 / {
-	mt6368_codec: audio-codec-mt6368 {
+	rodin_mt6368_codec: audio-codec-mt6368 {
 		compatible = "mediatek,mt6368-codec-rodin";
 		status = "disabled";
 	};
