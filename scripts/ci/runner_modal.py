@@ -92,12 +92,15 @@ def main() -> None:
     app = modal.App.lookup("deivibuild-runner", create_if_missing=True)
     cache = modal.Volume.from_name("deivibuild-ccache", create_if_missing=True)
     reg = token_registro(a.repo)
-    script = (
+    # Modal ignora USER da imagem: sandbox roda root e o runner recusa
+    # root/sudo -> descer p/ usuario runner via su (env preservado).
+    inner = (
         "cd /home/runner && ./config.sh --unattended --ephemeral "
         f"--url https://github.com/{a.repo} --token \"$REG_TOKEN\" "
         f"--name modal-{a.preset}vcpu --labels modal,x64,kernel{a.preset} "
         "--disableupdate && ./run.sh"
     )
+    script = f"export HOME=/home/runner; exec su runner -c '{inner}'"
     sb = modal.Sandbox.create(
         "bash", "-lc", script, app=app, image=imagem_arch(modal),
         # tupla (pedido, limite): trava burst e cobrança no preset exato
