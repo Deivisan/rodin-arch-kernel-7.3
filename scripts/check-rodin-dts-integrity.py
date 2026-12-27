@@ -302,7 +302,8 @@ def is_structural(node):
     only (lane07 caca2): a simple-bus/fixed-clock compatible on any
     other node, or mixed with a device compatible, is an implicit
     flip, not structural."""
-    compat = {t.strip('"') for t in node.props.get("compatible", [])}
+    compat = {c.strip().strip('"') for t in node.props.get("compatible", [])
+              for c in t.split(",")}
     path = node.path()
     if path == "/":
         return compat <= {"xiaomi,rodin", "mediatek,mt6899"}
