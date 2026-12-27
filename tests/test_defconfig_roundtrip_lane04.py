@@ -201,7 +201,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (2253, 2043, 511, 87, 1429))  # noite-0621 iommu pin
+                         (2254, 2044, 511, 87, 1430))  # noite-0753 suspend pin
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"
