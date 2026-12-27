@@ -272,6 +272,49 @@ check(muxes == EXPECTED_MUXES,
 check(code.count("MUX_GATE_HWV_FENC_CLR_SET_UPD(") == 8
       and all(f'"spi{i}_b_sel"' in code for i in range(8)),
       "spi0..7_b_sel HW-voter x8 (ids 27..34, nunca plain)")
+# Tuplas HWV completas exatas (campo/gate/update/fenc): delegar
+# so ao checker spi deixava mutante gate/fenc passar aqui.
+_hwv_tuples = re.findall(
+    r"MUX_GATE_HWV_FENC_CLR_SET_UPD\((CLK_TOP_SPI\d_BCLK_SEL),\s*"
+    r'"(spi\d_b_sel)", spi0_b_parents,\s*'
+    r"(CLK_CFG_\d), (CLK_CFG_\d_SET), (CLK_CFG_\d_CLR),\s*"
+    r"(HWV_CG_\d_DONE), (HWV_CG_\d_SET), (HWV_CG_\d_CLR),\s*"
+    r"(\d+), (\d+), (\d+), (CLK_CFG_UPDATE1?),\s*"
+    r"(TOP_MUX_SPI\d_BCLK_SHIFT), (CKSTA_REG1?), (\d+)\)", code)
+check(_hwv_tuples == [
+    ("CLK_TOP_SPI0_BCLK_SEL", "spi0_b_sel", "CLK_CFG_6", "CLK_CFG_6_SET",
+     "CLK_CFG_6_CLR", "HWV_CG_3_DONE", "HWV_CG_3_SET", "HWV_CG_3_CLR",
+     "24", "3", "31", "CLK_CFG_UPDATE", "TOP_MUX_SPI0_BCLK_SHIFT",
+     "CKSTA_REG", "4"),
+    ("CLK_TOP_SPI1_BCLK_SEL", "spi1_b_sel", "CLK_CFG_7", "CLK_CFG_7_SET",
+     "CLK_CFG_7_CLR", "HWV_CG_4_DONE", "HWV_CG_4_SET", "HWV_CG_4_CLR",
+     "0", "3", "7", "CLK_CFG_UPDATE", "TOP_MUX_SPI1_BCLK_SHIFT",
+     "CKSTA_REG", "3"),
+    ("CLK_TOP_SPI2_BCLK_SEL", "spi2_b_sel", "CLK_CFG_7", "CLK_CFG_7_SET",
+     "CLK_CFG_7_CLR", "HWV_CG_4_DONE", "HWV_CG_4_SET", "HWV_CG_4_CLR",
+     "8", "3", "15", "CLK_CFG_UPDATE", "TOP_MUX_SPI2_BCLK_SHIFT",
+     "CKSTA_REG", "2"),
+    ("CLK_TOP_SPI3_BCLK_SEL", "spi3_b_sel", "CLK_CFG_7", "CLK_CFG_7_SET",
+     "CLK_CFG_7_CLR", "HWV_CG_4_DONE", "HWV_CG_4_SET", "HWV_CG_4_CLR",
+     "16", "3", "23", "CLK_CFG_UPDATE", "TOP_MUX_SPI3_BCLK_SHIFT",
+     "CKSTA_REG", "1"),
+    ("CLK_TOP_SPI4_BCLK_SEL", "spi4_b_sel", "CLK_CFG_7", "CLK_CFG_7_SET",
+     "CLK_CFG_7_CLR", "HWV_CG_4_DONE", "HWV_CG_4_SET", "HWV_CG_4_CLR",
+     "24", "3", "31", "CLK_CFG_UPDATE1", "TOP_MUX_SPI4_BCLK_SHIFT",
+     "CKSTA_REG1", "31"),
+    ("CLK_TOP_SPI5_BCLK_SEL", "spi5_b_sel", "CLK_CFG_8", "CLK_CFG_8_SET",
+     "CLK_CFG_8_CLR", "HWV_CG_5_DONE", "HWV_CG_5_SET", "HWV_CG_5_CLR",
+     "0", "3", "7", "CLK_CFG_UPDATE1", "TOP_MUX_SPI5_BCLK_SHIFT",
+     "CKSTA_REG1", "30"),
+    ("CLK_TOP_SPI6_BCLK_SEL", "spi6_b_sel", "CLK_CFG_8", "CLK_CFG_8_SET",
+     "CLK_CFG_8_CLR", "HWV_CG_5_DONE", "HWV_CG_5_SET", "HWV_CG_5_CLR",
+     "8", "3", "15", "CLK_CFG_UPDATE1", "TOP_MUX_SPI6_BCLK_SHIFT",
+     "CKSTA_REG1", "29"),
+    ("CLK_TOP_SPI7_BCLK_SEL", "spi7_b_sel", "CLK_CFG_8", "CLK_CFG_8_SET",
+     "CLK_CFG_8_CLR", "HWV_CG_5_DONE", "HWV_CG_5_SET", "HWV_CG_5_CLR",
+     "16", "3", "23", "CLK_CFG_UPDATE1", "TOP_MUX_SPI7_BCLK_SHIFT",
+     "CKSTA_REG1", "28")],
+    f"8 tuplas spi HWV campo/gate/update/fenc exatas ({_hwv_tuples})")
 # Bits de update (CLK_CFG_UPDATE) sao valores, nao so nomes de
 # macro nas tuplas: colisao faz um mux disparar o update do
 # outro. Exatos, distintos e dentro de 32 bits.
