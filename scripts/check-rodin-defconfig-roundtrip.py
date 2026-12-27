@@ -90,7 +90,7 @@ FOREIGN_PREFIXES = (
     "MEDIATEK_MT6577_AUXADC",
     # SAS/RAID/AHCI/PATA estrangeiros: prefixo proprio (MEGARAID_/AHCI_/
     # PATA_ nao casam SATA_; MPT3SAS/SAS_ATA nao casam SCSI_HISI_).
-    "MEGARAID_", "SCSI_MPT3SAS", "SCSI_SAS_ATA",
+    "MEGARAID_", "AHCI_", "PATA_", "SCSI_MPT3SAS", "SCSI_SAS_ATA",
     "DRM_ETNAVIV", "DRM_LIMA",
     "DRM_NOUVEAU",
     "INTERCONNECT",

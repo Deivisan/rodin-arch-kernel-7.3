@@ -21,7 +21,9 @@
 #    'set [+]e'); funcao-sombra (bash() { return 0; }) neutraliza a
 #    linha ancorada do shard/checker sem tocar nela; trap ERR com
 #    exit 0, exec, alias, hash -p e PATH/BASH_ENV= desviam o
-#    interpretador sem chave env/shell.
+#    interpretador sem chave env/shell. Excecao unica: ban e
+#    ban_filtro do ci-guardas (helpers rc>=2 do caca-1109-10),
+#    1x cada; duplicar/remover/outro workflow = FAIL.
 # 4. shard: invocacao extra de run-lane-tests.sh no outro shard
 #    (a contagem antiga so exigia 1x a linha certa; 2/2 extra no
 #    testes-a passava e estourava o timeout de 4min do shard).
@@ -71,7 +73,12 @@ RE_EXIT0 = re.compile(
     r"""(?:^|[;|&]|\|\||&&)\s*exit(?:\s+0)?\s*(?:;|#|$)""")
 RE_SET_MAIS = re.compile(r"""(?:^|[;|&])\s*set\s+\+[a-z]""")
 RE_FUNCAO = re.compile(
-    r"""^\s*(?:function\s+)?[A-Za-z_][A-Za-z0-9_-]*\s*\(\s*\)\s*\{""")
+    r"""^\s*(?:function\s+)?([A-Za-z_][A-Za-z0-9_-]*)\s*\(\s*\)\s*\{""")
+# Helpers legitimos do proprio ci-guardas (separam rc=1 limpo de
+# rc>=2 guarda-quebrada); qualquer outra funcao e sombra. Exigir
+# exatamente 1 definicao de cada: duplicar = redefinir p/ mascarar,
+# remover = chamadas `if ban ...` viram rc127=limpo no if.
+FUNCOES_PERMITIDAS = {"ci-guardas.yml": ("ban", "ban_filtro")}
 RE_TRAP_ERR = re.compile(r"""\btrap\b[^#\n]*\bERR\b""")
 RE_EXEC = re.compile(r"""^\s*exec\s+\S""")
 RE_ALIAS_HASH = re.compile(r"""^\s*(?:alias\s|hash\s+-p\b)""")
@@ -138,6 +145,8 @@ def checa_workflow(nome, texto):
             fail(0, f"{chave} top-level x{qtd} (esperado 1)")
 
     invocacoes_shard = []
+    permitidas = FUNCOES_PERMITIDAS.get(nome, ())
+    funcoes_vistas = {f: 0 for f in permitidas}
     for n, linha in run:
         if linha.lstrip().startswith("#"):
             continue
@@ -146,8 +155,12 @@ def checa_workflow(nome, texto):
                     f"{linha.strip()}")
         if RE_SET_MAIS.search(linha):
             fail(n, f"set +x desfaz fail-closed: {linha.strip()}")
-        if RE_FUNCAO.search(linha):
-            fail(n, f"funcao-sombra no run block: {linha.strip()}")
+        m_funcao = RE_FUNCAO.search(linha)
+        if m_funcao:
+            if m_funcao.group(1) in funcoes_vistas:
+                funcoes_vistas[m_funcao.group(1)] += 1
+            else:
+                fail(n, f"funcao-sombra no run block: {linha.strip()}")
         if RE_TRAP_ERR.search(linha):
             fail(n, f"trap ERR no run block: {linha.strip()}")
         if RE_EXEC.search(linha):
@@ -158,6 +171,11 @@ def checa_workflow(nome, texto):
             fail(n, f"PATH/BASH_ENV/ENV= no run block: {linha.strip()}")
         for m in RE_SHARD.finditer(linha):
             invocacoes_shard.append((n, m.group(1)))
+
+    for funcao, qtd in funcoes_vistas.items():
+        if qtd != 1:
+            fail(0, f"funcao permitida {funcao} definida x{qtd} "
+                    f"(esperado 1; duplicar/remover mascara guarda)")
 
     certo = SHARD_CERTO.get(nome)
     if certo is not None:

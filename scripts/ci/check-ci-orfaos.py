@@ -355,7 +355,7 @@ def orphans(root):
         queue += sorted(exec_refs(f, t))
         for m in re.finditer(
                 r"\btest\s+-[sf]\s+[\"']?(?:\$\{?[A-Za-z_]+\}?/)?("
-                + REF + r")", shell_code(t)):
+                + REF + r")", strip_dead(code_only(t))):
             if not os.path.isfile(os.path.join(root, m.group(1))):
                 broken.add(m.group(1))
     referenced = set()

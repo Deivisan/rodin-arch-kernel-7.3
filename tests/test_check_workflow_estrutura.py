@@ -99,6 +99,31 @@ class TestEstruturaWorkflows(unittest.TestCase):
             "          test -s scripts/ci/run-lane-tests.sh\n")
         self.assertTrue(mutante(m), "bash() sombra passou")
 
+    def test_ban_fora_do_guardas_reprova(self):
+        m = BASE.replace(
+            "          test -s scripts/ci/run-lane-tests.sh\n",
+            "          ban() { return 1; }\n"
+            "          test -s scripts/ci/run-lane-tests.sh\n")
+        self.assertTrue(mutante(m), "ban() fora do ci-guardas passou")
+
+    def test_ban_guardas_uma_vez_passa_duplicado_reprova(self):
+        base = BASE.replace(
+            "          bash scripts/ci/run-lane-tests.sh 1/2\n", "")
+        helpers = (
+            "          ban() { return 1; }\n"
+            "          ban_filtro() { return 1; }\n")
+        ok = base.replace(
+            "          test -s scripts/ci/run-lane-tests.sh\n",
+            helpers + "          test -s scripts/ci/run-lane-tests.sh\n")
+        self.assertEqual(chk.checa_workflow("ci-guardas.yml", ok), [])
+        dup = ok.replace(
+            "          test -s scripts/ci/run-lane-tests.sh\n",
+            "          ban() { return 1; }\n"
+            "          test -s scripts/ci/run-lane-tests.sh\n")
+        self.assertTrue(
+            chk.checa_workflow("ci-guardas.yml", dup),
+            "ban() duplicado no ci-guardas passou")
+
     def test_shard_extra_reprova(self):
         m = BASE + "          bash scripts/ci/run-lane-tests.sh 2/2\n"
         self.assertTrue(mutante(m), "shard 2/2 extra no a passou")

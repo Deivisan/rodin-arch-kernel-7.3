@@ -140,7 +140,10 @@ class DtBindingShapeTest(unittest.TestCase):
                     .replace("test/strong.yaml", f"test/{name}.yaml")
                     .replace('compatible: {const: "test,strong"}',
                              'compatible: {items: [{const: "test,'
-                             + name + '"}, {const: syscon}]}'))
+                             + name + '"}, {const: syscon}]}')
+                    .replace('compatible = "test,strong";',
+                             'compatible = "test,' + name
+                             + '", "syscon";'))
         r = self.run_checker({"test/a.yaml": syscon("a"),
                               "test/b.yaml": syscon("b")})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

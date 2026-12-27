@@ -52,6 +52,13 @@ properties:
   "#size-cells":
     const: 0
 
+  status:
+    const: disabled
+    description: |
+      Pinned fail-closed like the mt6363/SPMI bindings: no
+      MT6685 driver is ported to 7.3, so a DTS-only flip to
+      "okay" must fail dtbs_check, HW=0.
+
   rtc:
     type: object
     description: |
