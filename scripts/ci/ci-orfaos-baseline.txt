@@ -1,3 +1,2 @@
 # Orfaos CI conhecidos (noite-0112 lane10, base 6b5e294): FAIL/hang/arg-obrigatorio/pin-velho ao rodar direto; plugar so apos correcao, removendo a linha (ratchet). test_swarm_* = papel, fora.
 test tests/test_pinmux_conflicts_v2.py
-test tests/test_scp_mt6899.py
