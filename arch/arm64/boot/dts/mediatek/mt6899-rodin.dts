@@ -607,14 +607,6 @@
 	status = "disabled";
 };
 
-&spi1 {
-	status = "disabled";
-};
-
-&goodix_touch {
-	status = "disabled";
-};
-
 &gpu {
 	status = "disabled";
 };

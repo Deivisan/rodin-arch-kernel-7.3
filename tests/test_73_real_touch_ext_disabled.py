@@ -129,7 +129,7 @@ class TestTouchExtDisabled(unittest.TestCase):
 """
         def run(text):
             clean = dchk.strip_comments(text, "mut.dts")
-            lines = [(pathlib.Path("mut.dts"), n, l)
+            lines = [(pathlib.Path("mt6899-rodin.dts"), n, l)
                      for n, l in enumerate(clean.splitlines(), 1)]
             return dchk.check(lines)[0]
         self.assertEqual(run(base), [])

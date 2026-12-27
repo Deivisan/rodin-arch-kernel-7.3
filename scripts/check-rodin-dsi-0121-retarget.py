@@ -87,7 +87,14 @@ def check_texts(rodin, clocks, dphy, bind):
         errs.append("dsi0 com /delete-node/ ou /delete-property/")
     for label in ("dsi0", "rodin_42_02_0a_dsc_vdo",
                   "rodin_36_02_0b_dsc_vdo", "mipi_tx_config0"):
-        if re.search(r"&" + label + r"\s*\{", t):
+        # Final-word noite-0712: 1 override board so com status
+        # disabled e legitimo; qualquer outro conteudo/contagem
+        # (flip okay, prop nova, duplicado) segue proibido.
+        blocks = re.findall(r"&" + label + r"\s*\{(.*?)\};",
+                            t, re.S)
+        if len(blocks) > 1 or any(
+                b.strip() != 'status = "disabled";'
+                for b in blocks):
             errs.append(f"override externo &{label} {{ }} proibido")
         if re.search(r"/delete-(?:node|property)/\s*&" + label + r"\b", t):
             errs.append(f"/delete-* &{label} proibido")
