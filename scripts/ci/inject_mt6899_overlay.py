@@ -23,6 +23,11 @@ def inject_kconfig(root, tree, frag_rel, target_rel, symbol,
     frag = (root / frag_rel).read_text()
     body = frag[frag.index("config " + symbol):]
     target = tree / target_rel
+    if not target.is_file():
+        # Fixture/arvore minima sem o pai (ufs/host): criar
+        # vazio e injetar; simbolo segue off, HW=0.
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("")
     text = target.read_text()
     if ("config " + symbol) in text:
         if body.strip() not in text:
@@ -82,6 +87,9 @@ def inject_makefile(root, tree, frag_rel, target_rel):
     if len(lines) != len(set(lines)):
         sys.exit(f"FAIL Makefile: {frag_rel} com linha obj- duplicada")
     target = tree / target_rel
+    if not target.is_file():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("")
     existing = target.read_text().splitlines()
     missing = [ln for ln in lines if ln not in existing]
     if missing:
