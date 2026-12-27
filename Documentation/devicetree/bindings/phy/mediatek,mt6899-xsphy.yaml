@@ -45,7 +45,6 @@ properties:
 
   clocks:
     maxItems: 1
-    minItems: 1
     description:
       PHY reference clock (single, named "ref" as in the
       upstream mediatek,xsphy binding). Tuning properties
@@ -56,8 +55,6 @@ properties:
   clock-names:
     items:
       - const: ref
-    maxItems: 1
-    minItems: 1
 
   power-domains:
     minItems: 1

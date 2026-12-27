@@ -94,8 +94,12 @@ def main():
     if names is None or "const: ref" not in names:
         errs.append('binding clock-names sem items const: ref '
                     '(aceita nome bogus no gate okay)')
-    if names is not None and "maxItems: 1" not in names:
-        errs.append("binding clock-names sem maxItems: 1")
+    if names is not None and ("maxItems" in names
+                              or "minItems" in names):
+        errs.append("binding clock-names com maxItems/minItems "
+                    "(items lista exata dispensa; dt-validate)")
+    if clocks is not None and "minItems" in clocks:
+        errs.append("binding clocks com minItems (so maxItems: 1)")
     if "unevaluatedProperties: false" not in bind:
         errs.append("binding sem unevaluatedProperties: false "
                     "(tuning entraria silencioso)")

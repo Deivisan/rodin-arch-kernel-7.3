@@ -24,19 +24,14 @@ properties:
     const: 0
     description: Vendor value as described, inert while disabled.
   rodin,input-current-limit-microamp:
-    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,charge-current-microamp:
-    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,charge-voltage-microvolt:
-    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,precharge-current-microamp:
-    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,termination-current-microamp:
-    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0
   rodin,pd-enable:
     $ref: /schemas/types.yaml#/definitions/uint32
