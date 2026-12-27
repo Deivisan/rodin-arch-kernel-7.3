@@ -35,7 +35,7 @@ required:
   - "#io-channel-cells"
   - status
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

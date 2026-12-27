@@ -50,7 +50,7 @@ def check(dtsi, mfd, adc, configs):
             fails.append(f"binding mfd sem {needle!r}")
     for needle in ("const: mediatek,mt6363-auxadc",
                    '"#io-channel-cells":', "const: 1",
-                   "const: disabled", "additionalProperties: false"):
+                   "const: disabled", "unevaluatedProperties: false"):
         if needle not in adc:
             fails.append(f"binding adc sem {needle!r}")
     for name, text in configs.items():
