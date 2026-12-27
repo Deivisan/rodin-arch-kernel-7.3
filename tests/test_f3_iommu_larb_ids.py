@@ -31,6 +31,7 @@ def fragment():
     for lid in LARB_IDS:
         out.append(f'\t\tsmi_larb{lid}: smi-larb{lid}@2000 {{\n'
                    f'\t\t\tmediatek,larb-id = <{lid}>;\n'
+                   f'\t\t\t#mediatek,larb-cells = <1>;\n'
                    f'\t\t\tstatus = "disabled";\n\t\t}};\n')
     for label, spi in (("disp_iommu", 672), ("mdp_iommu", 667),
                        ("apu_iommu0", 302), ("apu_iommu1", 307)):
@@ -71,6 +72,10 @@ class F3(unittest.TestCase):
 
     def test_base_passes(self):
         self.assertEqual(self.run_gate(), 0)
+
+    def test_larb_cells_missing_fails(self):
+        self.mutate_frag("#mediatek,larb-cells = <1>;", "")
+        self.assertEqual(self.run_gate(), 1)
 
     def test_larb_id_swap_fails(self):
         self.mutate_frag("mediatek,larb-id = <0>;",
