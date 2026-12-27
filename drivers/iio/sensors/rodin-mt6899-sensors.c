@@ -3,8 +3,9 @@
  * Esqueleto IIO sensores rodin/MT6899 - fail-closed (lane 09, 7.3).
  *
  * Sem provider de sensor hub, sem clk e sem acesso a hardware:
- * probe sempre retorna -ENODEV e nada e registrado. O no DTS nasce
- * status = "disabled". HW=0, NAO-FLASHABLE, sem credito de celula.
+ * probe sempre retorna -ENODEV e nada e registrado. Nao ha no DTS
+ * nem binding p/ este compatible orfao (sensores atras do SCP,
+ * mt6899-scp-sensorhub.dtsi disabled). HW=0, NAO-FLASHABLE.
  */
 #include <linux/module.h>
 #include <linux/of.h>
