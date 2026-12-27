@@ -3,7 +3,6 @@ checker scripts/check-rodin-hw-ccf-voter.sh
 checker scripts/check-rodin-mt6368-irq.py
 checker scripts/check-rodin-opp-cpufreq-disabled.sh
 checker scripts/check-rodin-patches-series.py
-checker scripts/check-rodin-pinmux-conflitos-v2.py
 checker scripts/check-rodin-reserved-memory.py
 checker scripts/check-rodin-reserved-memory.sh
 checker scripts/check-rodin-status-coverage-v2.py
