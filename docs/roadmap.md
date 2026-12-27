@@ -1,6 +1,6 @@
 # Roadmap Linux 7.3 rodin (MT6899) — até 100%
 
-Estado 2026-12-27: **pin 54/190 células na main; auditado estrito 37/190 = 19,47% (ver README, placar em re-auditoria, nenhuma % nova afirmada), HW 0/190, NAO-FLASHABLE.**
+Estado 2026-12-27: **28,42% offline (54/190 células), HW 0/190, NAO-FLASHABLE** (pin na main; auditado estrito 37/190 = 19,47%, placar em re-auditoria, nenhuma % nova afirmada — ver README).
 Placar só sobe com prova (compilação/QEMU/HW), nunca com markdown/checker de papel.
 Cada célula nova provada = +0,53% sobre 190. Faltam 136 células para o pin (54) e 153 para o estrito (37).
 

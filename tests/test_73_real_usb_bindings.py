@@ -108,8 +108,8 @@ class UsbBindings(unittest.TestCase):
         self.assertTrue(any("patternProperties" in e
                             for e in errs), errs)
         rel = f"{chk.B}/phy/mediatek,mt6899-xsphy.yaml"
-        errs = self.mutated(rel, '"^usb[23]-phy0@[0-9a-f]+$"',
-                            '"^usb[23]-phy@[0-9a-f]+$"')
+        errs = self.mutated(rel, '"^usb-phy@[0-9a-f]+$"',
+                            '"^usb[23]-phy0@[0-9a-f]+$"')
         self.assertTrue(any("patternProperties" in e
                             for e in errs), errs)
 
