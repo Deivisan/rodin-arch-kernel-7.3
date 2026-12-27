@@ -130,7 +130,7 @@ def check_texts(hdr, drv, bind, mk, p119, p120, p121):
         if compat not in bind:
             return 1, f"binding sem {compat}"
     for needle in ('"#clock-cells"', "mediatek,mm-hw-ccf",
-                   "additionalProperties: false", 'status = "disabled"'):
+                   "unevaluatedProperties: false", 'status = "disabled"'):  # noite-0842/07
         if needle not in bind:
             return 1, f"binding sem {needle}"
     if 'status = "okay"' in bind:
