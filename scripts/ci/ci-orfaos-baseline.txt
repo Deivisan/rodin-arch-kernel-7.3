@@ -1,5 +1,4 @@
 # Orfaos CI conhecidos (noite-0112 lane10, base 6b5e294): FAIL/hang/arg-obrigatorio/pin-velho ao rodar direto; plugar so apos correcao, removendo a linha (ratchet). test_swarm_* = papel, fora.
-checker scripts/check-mt6363-lane.py
 checker scripts/check-rodin-doubleclaim-clocks.py
 checker scripts/check-rodin-hw-ccf-voter.sh
 checker scripts/check-rodin-mt6368-irq.py
@@ -9,7 +8,9 @@ checker scripts/check-rodin-pinmux-conflitos-v2.py
 checker scripts/check-rodin-reserved-memory.py
 checker scripts/check-rodin-reserved-memory.sh
 checker scripts/check-rodin-status-coverage-v2.py
-checker scripts/check-ufs-mt6899-gate.py
+# noite-0400 lane01: aposentado (sucessor check-rodin-scp-sensorhub.py),
+# estava mascarado por mencao em docstring; drift IRQ/MBOX/cfg = FAIL hoje.
+checker scripts/check-scp-mt6899.sh
 checker scripts/check_mt6363_dts.py
 checker scripts/check_mt6363_supplies.py
 checker scripts/check_mt6368_mt6685.py

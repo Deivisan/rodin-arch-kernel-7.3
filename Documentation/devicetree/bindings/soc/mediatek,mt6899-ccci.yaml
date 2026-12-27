@@ -115,6 +115,49 @@ allOf:
     then:
       properties:
         no-map: false
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,ccci_ccif
+    then:
+      properties:
+        reg:
+          minItems: 2
+          maxItems: 2
+        mediatek,sram-size:
+          const: 512
+        size: false
+        alignment: false
+        alloc-ranges: false
+        no-map: false
+  - if:
+      properties:
+        compatible:
+          contains:
+            enum:
+              - mediatek,mddriver
+              - mediatek,dpmaif
+    then:
+      properties:
+        reg:
+          maxItems: 1
+        interrupts: false
+        mediatek,sram-size: false
+        size: false
+        alignment: false
+        alloc-ranges: false
+        no-map: false
+  - if:
+      properties:
+        compatible:
+          contains:
+            enum:
+              - mediatek,dpmaif-resv-cache-mem
+              - mediatek,dpmaif-resv-nocache-mem
+    then:
+      properties:
+        mediatek,sram-size: false
 
 unevaluatedProperties: false
 

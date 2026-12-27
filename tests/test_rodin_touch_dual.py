@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Compila harness C contra o header real + roda checker. Offline."""
-import pathlib, shutil, subprocess, tempfile, unittest
+import importlib.util, pathlib, shutil, subprocess, tempfile, unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location(
+    "touch_dual", ROOT/"scripts/check-rodin-touch-dual.py")
+touch_dual = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(touch_dual)
 HARNESS = r'''
 #include <stdio.h>
 #include "rodin-touch-dual.h"
@@ -83,4 +87,44 @@ class T(unittest.TestCase):
             r=subprocess.run([str(p/"h")],capture_output=True,text=True)
             print(r.stdout); self.assertEqual(r.returncode,0)
             self.assertIn("C-HARNESS 10/10",r.stdout)
+
+class Negativos(unittest.TestCase):
+    """Mutantes noite-0400 lane03: escapavam do checker substring."""
+    @classmethod
+    def setUpClass(cls):
+        dts = ROOT/"arch/arm64/boot/dts/mediatek"
+        cls.g = (dts/"mt6899-touch-goodix.dtsi").read_text()
+        cls.f = (dts/"mt6899-touch-focaltech.dtsi").read_text()
+        cls.h = (ROOT/"drivers/input/touchscreen/rodin-touch-dual.h").read_text()
+        cls.c = (ROOT/"arch/arm64/configs/rodin-73-touch-dual.config").read_text()
+    def check(self, g=None, f=None, h=None, c=None):
+        return touch_dual.check_texts(g or self.g, f or self.f,
+                                      h or self.h, c or self.c)
+    def test_pristine_passes(self):
+        self.assertEqual(self.check(), [])
+    def test_flip_ok_alias_com_padding_fails(self):
+        pad = '\n/* status = "disabled" status = "disabled" status = "disabled" */\n'
+        g = self.g.replace('status = "disabled";', 'status="ok";') + pad
+        f = self.f.replace('status = "disabled";', 'status="ok";')
+        self.assertTrue(self.check(g=g, f=f))
+    def test_flip_okay_fails(self):
+        f = self.f.replace('status = "disabled";', 'status = "okay";')
+        self.assertTrue(self.check(f=f))
+    def test_delete_property_status_fails(self):
+        pad = '\n/* status = "disabled" status = "disabled" status = "disabled" */\n'
+        f = self.f.replace('status = "disabled";',
+                           '/delete-property/ status;') + pad
+        self.assertTrue(self.check(f=f))
+    def test_driver_m_so_em_comentario_fails(self):
+        c = self.c.replace("CONFIG_TOUCHSCREEN_GOODIX_BERLIN_SPI=m",
+                           "# CONFIG_TOUCHSCREEN_GOODIX_BERLIN_SPI=m")
+        self.assertTrue(self.check(c=c))
+    def test_driver_y_fails(self):
+        c = self.c.replace("CONFIG_TOUCHSCREEN_FOCALTECH_FT3683G=m",
+                           "CONFIG_TOUCHSCREEN_FOCALTECH_FT3683G=y")
+        self.assertTrue(self.check(c=c))
+    def test_arbitragem_so_em_comentario_fails(self):
+        h = ("/* NAO-FLASHABLE goodix_id_match && g->focaltech_id_match "
+             "storm_latched !g->dt_enabled -EPROBE_DEFER RODIN_TOUCH_NONE */\n")
+        self.assertTrue(self.check(h=h))
 if __name__=="__main__": unittest.main(verbosity=2)

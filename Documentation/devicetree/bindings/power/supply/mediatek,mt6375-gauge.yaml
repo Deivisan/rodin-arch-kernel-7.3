@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/power/supply/mediatek,mt6375-gauge.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6375 battery gauge (rodin, disabled-only)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Battery-gauge child of the MT6375 MFD (parent compatible
+  mediatek,mt6375, I2C 0x34 on i2c5) as described, disabled,
+  in arch/arm64/boot/dts/mediatek/mt6899-charger-battery.dtsi
+  on main 524f775. Sibling of mediatek,mt6375-chg, which
+  already has a binding; this gauge child had none.
+
+  NAO-FLASHABLE, HW=0: status is required and pinned to
+  "disabled" (stricter than the mt6375-chg sibling, whose
+  status is unconstrained). No reg (MFD child, like the
+  charger sibling), interrupts, monitored-battery, capacity
+  or threshold properties are defined: none is measured,
+  and vendor thresholds are Xiaomi policy, not design
+  limits. Adding any of them, or enabling the node, is a
+  reviewed binding+driver change with the I2C bus
+  HW-validated and Deivison's explicit OK.
+
+properties:
+  compatible:
+    const: mediatek,mt6375-gauge
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    pmic@34 {
+        compatible = "mediatek,mt6375";
+        reg = <0x34>;
+        status = "disabled";
+
+        gauge {
+            compatible = "mediatek,mt6375-gauge";
+            status = "disabled";
+        };
+    };

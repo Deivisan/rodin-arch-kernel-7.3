@@ -25,8 +25,19 @@ def read(root, rel):
         return f.read()
 
 
+def code_only(text):
+    """Remove docstrings e linhas de comentario: mencao em prosa
+    (ex.: check-scp-mt6899.sh na docstring do teste do sucessor)
+    nao e execucao nem referencia de CI."""
+    text = re.sub(r'"""(?:.|\n)*?"""', "", text)
+    text = re.sub(r"'''(?:.|\n)*?'''", "", text)
+    return "\n".join(ln for ln in text.splitlines()
+                     if not ln.strip().startswith("#"))
+
+
 def orphans(root):
-    wf = sorted(glob.glob(os.path.join(root, ".github/workflows/*.yml")))
+    wf = sorted(glob.glob(os.path.join(root,
+                                       ".github/workflows/ci-*.yml")))
     wf = [os.path.relpath(p, root) for p in wf]
     if not wf:
         raise SystemExit("FAIL: nenhum workflow em .github/workflows/")
@@ -34,7 +45,8 @@ def orphans(root):
     # scripts referenciados transitivamente a partir dos workflows
     queue = []
     for t in wf_text:
-        queue += re.findall(r"scripts/[A-Za-z0-9_./-]+\.(?:py|sh)", t)
+        queue += re.findall(r"scripts/[A-Za-z0-9_./-]+\.(?:py|sh)",
+                            code_only(t))
     referenced = set()
     while queue:
         p = queue.pop()
@@ -42,7 +54,7 @@ def orphans(root):
             continue
         referenced.add(p)
         queue += re.findall(r"scripts/[A-Za-z0-9_./-]+\.(?:py|sh)",
-                             read(root, p))
+                             code_only(read(root, p)))
     # testes executados: explicitos+globs do run-lane + direto no workflow
     executed = set()
     lane = os.path.join(root, "scripts/ci/run-lane-tests.sh")
@@ -58,7 +70,7 @@ def orphans(root):
                      for p in glob.glob(os.path.join(root, pat))}
     for t in wf_text:
         executed |= set(re.findall(r"python3 (tests/test_[A-Za-z0-9_.-]+\.py)", t))
-    exec_text = [read(root, t) for t in sorted(executed)
+    exec_text = [code_only(read(root, t)) for t in sorted(executed)
                  if os.path.isfile(os.path.join(root, t))]
     cand = []
     for pat in ("scripts/check*.py", "scripts/check*.sh",

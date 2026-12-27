@@ -49,6 +49,91 @@ required:
   - "#iommu-cells"
   - status
 
+allOf:
+  # One described (disabled) node per compatible in
+  # mt6899-iommu-smi.dtsi: pin its window and IRQ so blocks
+  # cannot be swapped between compatibles and still validate.
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-disp-iommu
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x1e816000
+                - const: 0
+                - const: 0x1000
+        interrupts:
+          items:
+            - items:
+                - const: 0
+                - const: 672
+                - const: 4
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-mdp-iommu
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x1e81b000
+                - const: 0
+                - const: 0x1000
+        interrupts:
+          items:
+            - items:
+                - const: 0
+                - const: 667
+                - const: 4
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-apu-iommu0
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x19010000
+                - const: 0
+                - const: 0x1000
+        interrupts:
+          items:
+            - items:
+                - const: 0
+                - const: 302
+                - const: 4
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-apu-iommu1
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x19015000
+                - const: 0
+                - const: 0x1000
+        interrupts:
+          items:
+            - items:
+                - const: 0
+                - const: 307
+                - const: 4
+
 additionalProperties: false
 
 examples:

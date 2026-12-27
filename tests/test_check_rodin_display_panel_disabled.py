@@ -99,6 +99,23 @@ class TestDisplayPanelDisabled(unittest.TestCase):
     def test_wrong_irq_fails(self):
         self.assertFails(mutant("GIC_SPI 488", "GIC_SPI 489", count=99))
 
+    def test_panel_duplicate_ok_after_disabled_fails(self):
+        # Noite-0400 lane03: escapava (contagem okay + prop 1a
+        # ocorrencia); no DT a ultima atribuicao vence.
+        anchor = 'gate-ic = <4831>;\n\t\t\t\tstatus = "disabled";'
+        self.assertFails(mutant(
+            anchor, anchor + '\n\t\t\t\tstatus = "ok";'))
+
+    def test_panel_ok_alias_fails(self):
+        anchor = 'gate-ic = <4831>;\n\t\t\t\tstatus = "disabled";'
+        self.assertFails(mutant(
+            anchor, 'gate-ic = <4831>;\n\t\t\t\tstatus = "ok";'))
+
+    def test_delete_property_status_fails(self):
+        anchor = 'gate-ic = <4831>;\n\t\t\t\tstatus = "disabled";'
+        self.assertFails(mutant(
+            anchor, 'gate-ic = <4831>;\n\t\t\t\t/delete-property/ status;'))
+
     def test_empty_input_fails_closed(self):
         self.assertFails("")
 

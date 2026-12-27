@@ -66,20 +66,21 @@ def check(dts_path, guard_path, binding_path):
     if "reg = <0x4 0>;" not in dts:
         fails.append("reg != <0x4 0> (SPMI slave 4, SPMI_USID 0)")
     statuses = re.findall(r'status = "([^"]+)";', dts)
-    if statuses != ["disabled"]:
-        fails.append(f"status values {statuses}, want ['disabled']")
+    # main-pmic@4 + regulators{}: ambos disabled (DTS atual).
+    if statuses != ["disabled", "disabled"]:
+        fails.append(f"status values {statuses}, "
+                     "want ['disabled', 'disabled']")
     for bad in ("regulator-always-on", "regulator-boot-on",
                 "wakeup-source", "_sshub"):
         if bad in dts:
             fails.append(f"forbidden {bad} in DTS")
     if re.search(r"[\w-]+-supply = <&mt6363_\w+>", dts):
         fails.append("fragment wires a mt6363 supply (later lane)")
-    # Deliberate omission: vendor interrupts=<4> is malformed under
-    # the 3-cell GIC parent.  The in-tree checker still expects it
-    # and FAILs on the real fragment; encode the fact, not the bug.
-    if re.search(r"^\s*interrupts\s*=", dts, re.M):
-        fails.append("interrupts present; vendor <4> must stay "
-                     "omitted until IRQ parent is correct")
+    # Vendor interrupts=<4> corrigido p/ 3-cell SPMI <4 0 4>
+    # (USID, peripheral, LEVEL_HIGH); forma vendor reprova.
+    if "interrupts = <4 0 4>;" not in dts:
+        fails.append("interrupts != <4 0 4> "
+                     "(USID, peripheral, LEVEL_HIGH)")
 
     rails = re.findall(r"(mt6363_\w+): ([\w-]+) \{", dts)
     labels = [lbl for lbl, _ in rails]

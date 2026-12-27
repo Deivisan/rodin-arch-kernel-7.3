@@ -87,6 +87,20 @@ def check_text(raw):
     if len(okays) != 1:
         errors.append(f'want exactly 1 status = "okay" (uart0), '
                       f"found {len(okays)}")
+    # Qualquer status fora de (okay, disabled) -- incl. o alias
+    # DT "ok" (enabled) --, status nao-parseavel e delete-*
+    # falham: um duplicado status="ok" apos o "disabled"
+    # escapava da contagem de okay e do prop() (1a ocorrencia),
+    # mas no DT a ultima atribuicao vence. Noite-0400 lane03.
+    values = re.findall(r'status\s*=\s*"([^"]*)"\s*;', text)
+    bad = [v for v in values if v not in ("okay", "disabled")]
+    if bad:
+        errors.append(f'status fora de (okay, disabled): {bad} '
+                      f'(alias "ok" = enabled, fail closed)')
+    if len(re.findall(r"(?<![\w-])status\s*=", text)) != len(values):
+        errors.append("status nao-parseavel (fail closed)")
+    if "/delete-node/" in text or "/delete-property/" in text:
+        errors.append("delete-node/property nao modelado (fail closed)")
     count, uart0 = find_block(text, r"&uart0")
     if count != 1 or uart0 is None:
         errors.append(f"&uart0 block: want exactly 1, found {count}")
@@ -170,13 +184,15 @@ def check_text(raw):
     if len(re.findall(r"port@\d+\s*\{", dsi)) != 2:
         errors.append("dsi0 ports: want exactly port@0 and port@1")
 
-    # Exactly the 3 disabled statuses (dsi0 + panel1 + panel2), no okay.
-    disabled = re.findall(r'status\s*=\s*"disabled"\s*;', dsi)
-    if len(disabled) != 3:
-        errors.append(f"dsi0 block: want 3 disabled statuses, "
-                      f"found {len(disabled)}")
-    if re.search(r'status\s*=\s*"okay"', dsi):
-        errors.append('dsi0 block contains status = "okay"')
+    # Exactly the 3 disabled statuses (dsi0 + panel1 + panel2),
+    # nenhuma outra atribuicao: duplicado (ok/okay/disabled
+    # extra) muda a lista e falha, sem depender de contagem
+    # separada por valor.
+    dsi_statuses = re.findall(r'status\s*=\s*"([^"]*)"\s*;', dsi)
+    if dsi_statuses != ["disabled"] * 3:
+        errors.append(f"dsi0 block: want exatamente 3 status "
+                      f"disabled (dsi0/panel1/panel2), "
+                      f"found {dsi_statuses}")
 
     # Labels unique across the whole board DTS (no duplicate fragment).
     for label in ("dsi0", "rodin_42_02_0a_dsc_vdo",

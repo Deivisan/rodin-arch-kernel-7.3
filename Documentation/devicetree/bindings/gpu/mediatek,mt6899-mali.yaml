@@ -11,7 +11,9 @@ maintainers:
 
 description: |
   Mali-G720 (CSF) GPU in the MT6899, described disabled in
-  mt6899-gpu.dtsi (NAO-FLASHABLE, HW=0).  Vendor clock, voltage and
+  mt6899-gpu.dtsi (NAO-FLASHABLE, HW=0).  CSF parts are driven
+  by Panthor (arm,mali-valhall-csf), never Panfrost.  Vendor
+  clock, voltage and
   power go through ged -> gpufreq_wrapper -> ghpm/GPUEB firmware and
   none of those providers is ported to 7.3, so no clocks, supply,
   power domain, IOMMU or operating point is described yet and no
@@ -37,6 +39,8 @@ properties:
     maxItems: 6
 
   interrupt-names:
+    minItems: 6
+    maxItems: 6
     items:
       - const: job
       - const: mmu
@@ -64,6 +68,8 @@ properties:
 
   l2-hash-values:
     $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 3
+    maxItems: 3
     items:
       - const: 0xb
       - const: 0xe

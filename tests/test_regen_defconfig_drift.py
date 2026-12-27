@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Drift defconfig/seed/fragmentos + pin GPU fail-closed (noite-0400).
+
+NAO-FLASHABLE, HW=0. A base real ja espelha (2040 simbolos, seed
+byte-identico ao gerado, 53 fragmentos); o furo era drift por
+delecao consistente e allowlist fragmento-only sem arquivo canonico
+-- ambos passavam no regen. Anti-Skipped: arquivo ausente = FAIL.
+"""
+import importlib.util
+import pathlib
+import shutil
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CFG = ROOT / "arch/arm64/configs"
+SCRIPT = ROOT / "scripts/regen-rodin-defconfig.py"
+
+
+def load_regen():
+    assert SCRIPT.is_file(), f"ausente: {SCRIPT}"
+    spec = importlib.util.spec_from_file_location("regen", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class TestRegenDrift(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.regen = load_regen()
+        for name in ("rodin_defconfig", "seed-off.config",
+                     "rodin-73-display-touch.config",
+                     "rodin-73-modem-ccci-skeleton.config"):
+            assert (CFG / name).is_file(), f"espelho ausente: {name}"
+
+    def audit_mutant(self, mutate):
+        with tempfile.TemporaryDirectory() as td:
+            dst = pathlib.Path(td)
+            shutil.copytree(CFG, dst / "arch/arm64/configs")
+            mutate(dst / "arch/arm64/configs")
+            findings, _, _ = self.regen.audit(dst)
+            return findings
+
+    def test_base_real_sem_drift(self):
+        findings, stats, generated = self.regen.audit(ROOT)
+        self.assertEqual(findings, [])
+        self.assertEqual(stats["defconfig_syms"], 2040)
+        self.assertEqual(stats["fragments"], 54)
+        self.assertEqual(
+            generated, (CFG / "seed-off.config").read_text())
+
+    def test_pin_gpu_presente(self):
+        text = (CFG / "rodin_defconfig").read_text()
+        self.assertIn("\nCONFIG_DRM_PANTHOR=m\n", text)
+        self.assertIn("\n# CONFIG_DRM_PANFROST is not set\n", text)
+        self.assertNotIn("CONFIG_DRM_PANTHOR=y", text)
+        self.assertNotIn("CONFIG_DRM_PANFROST=m", text)
+
+    def test_delecao_consistente_gpu_pega(self):
+        def mutate(cfg):
+            for name in ("rodin_defconfig", "seed-off.config",
+                         "rodin-73-display-touch.config"):
+                p = cfg / name
+                p.write_text("".join(
+                    line for line in
+                    p.read_text().splitlines(keepends=True)
+                    if "CONFIG_DRM_PANTHOR" not in line
+                    and "CONFIG_DRM_PANFROST" not in line))
+            entries = self.regen.parse(
+                (cfg / "rodin_defconfig").read_text(),
+                "rodin_defconfig", [])
+            (cfg / "seed-off.config").write_text(
+                self.regen.render_seed(entries))
+        findings = self.audit_mutant(mutate)
+        self.assertTrue(any("CONFIG_DRM_PANTHOR" in f
+                            for f in findings), findings)
+
+    def test_allowlist_fora_do_canon_pega(self):
+        def mutate(cfg):
+            with open(cfg / "rodin-73-usb.config", "a") as fh:
+                fh.write("# CONFIG_MTK_CCCI_MT6899 is not set\n")
+        findings = self.audit_mutant(mutate)
+        self.assertTrue(any("fora do canon" in f
+                            for f in findings), findings)
+
+    def test_allowlist_sumida_pega(self):
+        def mutate(cfg):
+            p = cfg / "rodin-73-modem-ccci-skeleton.config"
+            p.write_text("".join(
+                line for line in p.read_text().splitlines(keepends=True)
+                if "CONFIG_MTK_CCCI_MT6899" not in line))
+        findings = self.audit_mutant(mutate)
+        self.assertTrue(any("sumiu do fragmento" in f
+                            for f in findings), findings)
+
+
+if __name__ == "__main__":
+    unittest.main()

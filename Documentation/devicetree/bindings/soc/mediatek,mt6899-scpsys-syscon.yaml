@@ -41,6 +41,67 @@ required:
   - reg
   - status
 
+allOf:
+  # Each syscon is exactly the window described (disabled) in
+  # mt6899-scpsys.dtsi; swapping addresses between compatibles
+  # must fail validation, not reassign an EMI bus-prot regmap.
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-infra-ifrbus-ao
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x1002c000
+                - const: 0
+                - const: 0x1000
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-emi-nemicfg-ao
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x10270000
+                - const: 0
+                - const: 0x1000
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-emi-semicfg-ao
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x1030e000
+                - const: 0
+                - const: 0x1000
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-vlpcfg
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x1c00c000
+                - const: 0
+                - const: 0x1000
+
 unevaluatedProperties: false
 
 examples:

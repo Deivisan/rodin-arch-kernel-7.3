@@ -21,7 +21,7 @@ class TestCiOrfaos(unittest.TestCase):
         (tmp / ".github/workflows").mkdir(parents=True)
         (tmp / "scripts/ci").mkdir(parents=True)
         (tmp / "tests").mkdir()
-        (tmp / ".github/workflows/ci.yml").write_text(
+        (tmp / ".github/workflows/ci-teste.yml").write_text(
             "run: python3 scripts/check-ok.py\n")
         (tmp / "scripts/check-ok.py").write_text("print('ok')\n")
         (tmp / "scripts/ci/ci-orfaos-baseline.txt").write_text(baseline)
@@ -45,6 +45,20 @@ class TestCiOrfaos(unittest.TestCase):
         r = run(tmp)
         self.assertEqual(r.returncode, 1)
         self.assertIn("test_novo_orfao.py", r.stderr)
+
+    def test_mencao_em_docstring_nao_exercita_checker(self):
+        # regressao noite-0400: check-scp-mt6899.sh so era citado na
+        # docstring do teste do sucessor e contava como exercitado.
+        tmp = self.fixture("")
+        (tmp / "scripts/check-velho.py").write_text("print('x')\n")
+        (tmp / "tests/test_sucessor.py").write_text(
+            '"""Sucessor do check-velho.py."""\n')
+        (tmp / ".github/workflows/ci-teste.yml").write_text(
+            "run: python3 scripts/check-ok.py\n"
+            "run: python3 tests/test_sucessor.py\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("check-velho.py", r.stderr)
 
     def test_baseline_obsoleta_fail(self):
         tmp = self.fixture("checker scripts/check-ok.py\n")

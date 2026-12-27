@@ -6,8 +6,10 @@ NAO-FLASHABLE, HW=0.  Companion to check-rodin-mt6363-disabled.py
 (rails verbatim) and mirror of check-rodin-mt6368-rail-consumers.py,
 but stricter: this lane maps consumers WITHOUT wiring any supply.
 Rules, all must hold or exit 1 with FAIL:
- 1. Exactly the 36 known mt6363_* regulator labels are defined in
-    arch/arm64/boot/dts/mediatek/mt6899*.dts(i); none extra/missing.
+ 1. Exactly the 36 known mt6363_* regulator labels are defined,
+    once each, in arch/arm64/boot/dts/mediatek/*.dts(i)/.dtso
+    (every DTS file, not only mt6899*: a new overlay/board file
+    must not escape); none extra/missing/duplicated.
  2. Zero wired consumers: any *-supply = <&mt6363_*> in real
     (non-comment) DTS fails.  Wiring APU/fingerprint/UFS/MMC is a
     separate lane (driver ported+measured, OK do Deivison).
@@ -15,7 +17,10 @@ Rules, all must hold or exit 1 with FAIL:
  4. Zero regulator-always-on / regulator-boot-on in real DTS.
     Vendor always-on (11 in mt6363.dtsi + 14 mt6899.dts overrides)
     was deliberately dropped; reintroducing needs its own lane.
- 5. &mt6363 stays status = "disabled" (only status in fragment).
+ 5. &mt6363 stays status = "disabled": every status on an
+    &mt6363 block in any DTS file must be "disabled" (a later
+    status="okay" override wins), /delete-property/ status on
+    it fails, and the fragment keeps its explicit disabled.
  6. docs/power/mt6363-rail-consumers.md carries exactly one
     decision row per rail, token matching EXPECTED_DECISIONS:
     future-consumer:<name> only for the 5 vendor-verbatim supplies
@@ -67,6 +72,37 @@ def strip_comments(text):
     return re.sub(r"//[^\n]*", "", text)
 
 
+def mt6363_status_fails(clean):
+    """Every &mt6363 block in every DTS file: status, if present,
+    must be "disabled" (a later status="okay" override wins in DTS,
+    so the fragment alone does not excuse another file), and
+    /delete-property/ status fails.  Mirrors the mt6368 checker."""
+    fails = []
+    for name, text in sorted(clean.items()):
+        for m in re.finditer(r"&mt6363\s*\{", text):
+            depth, i, top = 1, m.end(), []
+            while i < len(text) and depth:
+                c = text[i]
+                if c == "{":
+                    depth += 1
+                elif c == "}":
+                    depth -= 1
+                elif depth == 1:
+                    top.append(c)
+                i += 1
+            for prop in "".join(top).split(";"):
+                prop = prop.strip()
+                if re.match(r"/delete-property/\s*status$", prop):
+                    fails.append(
+                        f"&mt6363 ({name}): /delete-property/ status")
+                st = re.match(r'status\s*=\s*"([^"]*)"$', prop)
+                if st and st.group(1) != "disabled":
+                    fails.append(
+                        f"&mt6363 ({name}): status={st.group(1)!r}, "
+                        f"must stay disabled")
+    return fails
+
+
 def main(argv):
     root = Path(argv[1]) if len(argv) > 1 else \
         Path(__file__).resolve().parent.parent
@@ -74,25 +110,33 @@ def main(argv):
     doc_path = root / "docs/power/mt6363-rail-consumers.md"
     fails = []
 
-    files = sorted(mediatek.glob("mt6899*.dts")) + \
-        sorted(mediatek.glob("mt6899*.dtsi"))
+    files = sorted(p for pat in ("*.dts", "*.dtsi", "*.dtso")
+                   for p in mediatek.glob(pat))
     if not files:
-        print(f"FAIL: no mt6899 DTS under {mediatek}")
+        print(f"FAIL: no DTS under {mediatek}")
         return 1
     clean = {f.name: strip_comments(f.read_text(errors="ignore"))
              for f in files}
     all_code = "\n".join(clean.values())
 
-    defined = set(re.findall(
-        r"\b(mt6363_[a-z0-9_]+)\s*:\s*[a-z0-9-]+\s*\{", all_code))
+    defined_list = re.findall(
+        r"\b(mt6363_[a-z0-9_]+)\s*:\s*[a-z0-9-]+\s*\{", all_code)
+    defined = set(defined_list)
+    for rail in sorted(defined):
+        if defined_list.count(rail) > 1:
+            fails.append(f"{rail}: duplicate rail definition")
     if defined != set(EXPECTED_DECISIONS):
         fails.append(
             f"rail set mismatch "
             f"missing={sorted(set(EXPECTED_DECISIONS) - defined)} "
             f"extra={sorted(defined - set(EXPECTED_DECISIONS))}")
 
-    wired = re.findall(r"([a-z0-9_-]*-supply)\s*=\s*<&(mt6363_[a-z0-9_]+)>",
-                       all_code)
+    wired = re.findall(
+        r"([a-z0-9_-]*-supply)\s*=\s*<&(mt6363_[a-z0-9_]+)\b[^>]*>",
+        all_code)
+    wired += re.findall(
+        r"([a-z0-9_-]*-supply)\s*=\s*&(mt6363_[a-z0-9_]+)\s*;",
+        all_code)
     if wired:
         fails.append(f"supply wired (separate lane): {wired}")
 
@@ -102,13 +146,15 @@ def main(argv):
     if dangling:
         fails.append(f"dangling &mt6363_* reference(s): {sorted(dangling)}")
 
-    if re.search(r"regulator-(always|boot)-on\s*;", all_code):
+    if re.search(r"regulator-(always|boot)-on\s*(=[^;]*)?;",
+                 all_code):
         fails.append("regulator-always/boot-on present in real DTS")
 
     frag = clean.get("mt6899-mt6363.dtsi", "")
     statuses = re.findall(r'status\s*=\s*"([^"]+)"', frag)
     if not statuses or set(statuses) != {"disabled"}:
         fails.append(f"fragment statuses {statuses}, want ['disabled']")
+    fails.extend(mt6363_status_fails(clean))
 
     if not doc_path.is_file():
         fails.append(f"decision map missing: {doc_path}")

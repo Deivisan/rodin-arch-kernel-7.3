@@ -28,7 +28,9 @@ def read(rel):
 
 gate = read("drivers/ufs/host/ufs-mt6899-gate.h")
 drv = read("drivers/ufs/host/ufs-mt6899.c")
-dtsi = read("arch/arm64/boot/dts/mediatek/mt6899-ufs-gate.dtsi")
+# No real ja existe em mt6899-storage.dtsi (ufshci disabled);
+# mt6899-ufs-gate.dtsi nunca existiu -- checker apontava p/ orfao.
+dtsi = read("arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi")
 kcfg = read("drivers/ufs/host/Kconfig.ufs-mt6899")
 
 check("files-present", None not in (gate, drv, dtsi, kcfg))
@@ -53,9 +55,16 @@ check("gate-rejects-mutating-ops",
       all(f"UFS_MT6899_OP_{op}" in gate for op in
           ("WRITE", "FORMAT", "ERASE", "DISCARD", "FLUSH"))
       and "return -EPERM;" in gate)
-check("dts-disabled", 'status = "disabled";' in dtsi)
-check("dts-not-okay", '"okay"' not in dtsi and '"ok"' not in dtsi)
-check("dts-no-reg", not re.search(r"^\s*reg\s*=", dtsi, re.M))
+# Checks escopados ao bloco ufshci (storage.dtsi tem outros nos/reg
+# e "okay" citado em comentario de cabecalho).
+_nc = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", dtsi, flags=re.S))
+_m = re.search(r"ufshci:\s*ufshci@112b0000\s*\{(.*?)\n\t\t\};", _nc, re.S)
+_blk = _m.group(1) if _m else ""
+check("dts-ufshci-block", _m is not None)
+check("dts-disabled", 'status = "disabled";' in _blk)
+check("dts-not-okay", '"okay"' not in _blk and '"ok"' not in _blk)
+check("dts-compatible", 'compatible = "mediatek,mt6899-ufshci";' in _blk)
+check("dts-reg-exact", "reg = <0 0x112b0000 0 0x2a00>;" in _blk)
 check("kconfig-default-n", re.search(r"^\s*default n\s*$", kcfg, re.M) is not None)
 
 # No hardware access, host registration, or command/write path anywhere.

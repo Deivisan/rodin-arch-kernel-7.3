@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/power/supply/mediatek,mt6363-charger.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6363 charger (rodin, disabled-only contract)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Charger function of the MT6363 main PMIC on rodin/MT6899.
+  The only in-tree claimant is drivers/power/supply/
+  mt6363-charger-rodin.c (of_match mediatek,mt6363-charger);
+  there is deliberately NO DTS node for it yet, and this
+  binding does not add one. It records the fail-closed
+  contract before a node can appear: the driver gate
+  (mt6363-charger-gate.h) returns -ENODEV without an enabled
+  node and a validated parent MFD provider, and -EOPNOTSUPP
+  until charge limits are proven on hardware.
+
+  NAO-FLASHABLE, HW=0: status is required and pinned to
+  "disabled", so even if a node is added it cannot probe.
+  No reg, interrupts, supplies or charge-limit/policy
+  properties are defined: none is proven against vendor
+  source and hardware, and describing limits would fake a
+  validated charging configuration. Adding any property, or
+  enabling the node, is a reviewed binding+driver change
+  with hardware proof and Deivison's explicit OK.
+
+properties:
+  compatible:
+    const: mediatek,mt6363-charger
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    charger {
+        compatible = "mediatek,mt6363-charger";
+        status = "disabled";
+    };

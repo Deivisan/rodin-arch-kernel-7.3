@@ -23,6 +23,16 @@ fragmento divergente/so-no-fragmento, duplicado/conflito/malformado
 ou CONFIG_X=n literal = FAIL (exit 1). --write e idempotente: a 2a
 execucao nao muda nenhum byte. Exit 2 = uso/IO.
 
+Pins fail-closed (noite-0400): espelho consistente nao basta --
+apagar o pin da GPU dos tres espelhos e regerar o seed passava
+limpo (drift por delecao). REQUIRED_PINS exige no defconfig (seed
+segue byte-exato) PANTHOR=m (Mali-G720 Valhall CSF; =m, nunca =y
+com o no DTS disabled), PANFROST/MALI_DISPLAY/IOMMU_SUPPORT/
+MTK_IOMMU desligados (Panfrost e JM, geracao errada; Mali tem MMU
+propria, no vendor sem iommus). A allowlist fragmento-only tambem
+e exata por arquivo: afirmacao fora do fragmento canonico, ou
+sumida dele, e FAIL -- nao e passe livre p/ qualquer fragmento.
+
 LIMITE: isto nao e o regen Kconfig real (olddefconfig ->
 savedefconfig), que exige Makefile/Kconfig/scripts/kconfig da arvore
 pinada 7.3.11, ausentes neste repo overlay. Nao prova default nem
@@ -48,9 +58,21 @@ HEADER = (
 # Fragmento-only fail-closed: bogus upstream (FOCALTECH_TOUCH, ausencia
 # no defconfig e o off) e esqueleto local CCCI (canon so no fragmento
 # skeleton; defconfig/seed com ele derrubam modem/display checkers).
+# Exato por arquivo: simbolo -> (valor, fragmentos canonicos).
 ALLOW_FRAGMENT_ONLY = {
-    "CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH": "n",
-    "CONFIG_MTK_CCCI_MT6899": "n",
+    "CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH": (
+        "n", frozenset({"rodin-73-display-touch.config",
+                        "rodin-73-touch-dual.config"})),
+    "CONFIG_MTK_CCCI_MT6899": (
+        "n", frozenset({"rodin-73-modem-ccci-skeleton.config"})),
+}
+# GPU Mali-G720 (no DTS disabled, HW=0): pin obrigatorio no defconfig.
+REQUIRED_PINS = {
+    "CONFIG_DRM_PANTHOR": "m",
+    "CONFIG_DRM_PANFROST": "n",
+    "CONFIG_DRM_MALI_DISPLAY": "n",
+    "CONFIG_IOMMU_SUPPORT": "n",
+    "CONFIG_MTK_IOMMU": "n",
 }
 SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
@@ -98,6 +120,13 @@ def audit(root):
     defc = dict(entries)
     generated = render_seed(entries)
 
+    for sym, want in REQUIRED_PINS.items():
+        if defc.get(sym) != want:
+            findings.append(
+                f"pin fail-closed ausente/divergente: {sym}="
+                f"{defc.get(sym)!r} no {DEFCONFIG}, esperado ={want} "
+                f"(GPU disabled; delecao consistente nao passa)")
+
     on_disk = (cfg / SEED).read_text()
     if on_disk != generated:
         diff = list(difflib.unified_diff(
@@ -110,11 +139,21 @@ def audit(root):
 
     frags = sorted(cfg.glob("rodin-73-*.config"))
     frag_syms, only_frag = set(), set()
+    allow_seen = set()
     for frag in frags:
         for sym, val in parse(frag.read_text(), frag.name, findings):
             frag_syms.add(sym)
-            if sym not in defc and ALLOW_FRAGMENT_ONLY.get(sym) == val:
+            allow = ALLOW_FRAGMENT_ONLY.get(sym)
+            if sym not in defc and allow and allow[0] == val \
+                    and frag.name in allow[1]:
                 only_frag.add(sym)
+                allow_seen.add((sym, frag.name))
+            elif sym not in defc and allow:
+                only_frag.add(sym)
+                findings.append(
+                    f"drift {frag.name}: {sym}={val} fragmento-only "
+                    f"fora do canon {sorted(allow[1])} ={allow[0]} "
+                    f"(allowlist exata, nao passe livre)")
             elif sym not in defc:
                 only_frag.add(sym)
                 findings.append(
@@ -125,6 +164,12 @@ def audit(root):
                 findings.append(
                     f"drift {frag.name}: {sym}={val} vs "
                     f"{DEFCONFIG} ={defc[sym]}")
+    for sym, (val, canon) in ALLOW_FRAGMENT_ONLY.items():
+        for name in sorted(canon):
+            if (sym, name) not in allow_seen:
+                findings.append(
+                    f"drift {name}: afirmacao canonica {sym}={val} "
+                    f"sumiu do fragmento (espelho fragmento-only)")
     stats = {"defconfig_syms": len(defc), "fragments": len(frags),
              "fragment_syms": len(frag_syms),
              "seed_lines": generated.count("\n"),
@@ -173,12 +218,48 @@ def self_test(root):
         with open(cfg / DEFCONFIG, "a") as fh:
             fh.write("CONFIG_INPUT=y\n")
 
+    def gpu_pin_deletado(cfg):
+        # Delecao consistente nos 3 espelhos + seed regerado: so o
+        # REQUIRED_PINS pega (antes passava limpo).
+        for name in (DEFCONFIG, SEED, "rodin-73-display-touch.config"):
+            p = cfg / name
+            p.write_text("".join(
+                line for line in p.read_text().splitlines(keepends=True)
+                if "CONFIG_DRM_PANTHOR" not in line
+                and "CONFIG_DRM_PANFROST" not in line))
+        entries = parse((cfg / DEFCONFIG).read_text(), DEFCONFIG, [])
+        (cfg / SEED).write_text(render_seed(entries))
+
+    def panfrost_ligado(cfg):
+        for name in (DEFCONFIG, "rodin-73-display-touch.config"):
+            p = cfg / name
+            p.write_text(p.read_text().replace(
+                "# CONFIG_DRM_PANFROST is not set",
+                "CONFIG_DRM_PANFROST=m", 1))
+        entries = parse((cfg / DEFCONFIG).read_text(), DEFCONFIG, [])
+        (cfg / SEED).write_text(render_seed(entries))
+
+    def allowlist_fragmento_errado(cfg):
+        with open(cfg / "rodin-73-usb.config", "a") as fh:
+            fh.write("# CONFIG_MTK_CCCI_MT6899 is not set\n")
+
+    def allowlist_sumiu(cfg):
+        p = cfg / "rodin-73-modem-ccci-skeleton.config"
+        p.write_text("".join(
+            line for line in p.read_text().splitlines(keepends=True)
+            if "CONFIG_MTK_CCCI_MT6899" not in line))
+
     mutant("mutante-seed-editado-a-mao", flip_seed)
     mutant("mutante-seed-reordenado", reorder_seed)
     mutant("mutante-fragmento-so-no-fragmento", frag_only)
     mutant("mutante-fragmento-divergente", frag_diverge)
     mutant("mutante-defconfig-sem-regen", defconfig_sem_regen)
     mutant("mutante-defconfig-duplicado", dup_defconfig)
+    mutant("mutante-gpu-pin-deletado-consistente", gpu_pin_deletado)
+    mutant("mutante-panfrost-ligado", panfrost_ligado)
+    mutant("mutante-allowlist-fragmento-errado",
+           allowlist_fragmento_errado)
+    mutant("mutante-allowlist-sumiu", allowlist_sumiu)
     ok = True
     for name, caught, detail in cases:
         ok &= caught
