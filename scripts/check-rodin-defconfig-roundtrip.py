@@ -257,8 +257,8 @@ FOREIGN-QEMU:VIRTIO_PCI=m@rodin_defconfig
 FOREIGN-QEMU:VIRTIO_VSOCKETS=m@rodin_defconfig
 """.split())
 
-SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.*)$")
-OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
+SET_RE = re.compile(r"^CONFIG_([A-Za-z0-9_]+)=(.*)$")  # MT76x* minusculos
+OFF_RE = re.compile(r"^# CONFIG_([A-Za-z0-9_]+) is not set$")
 VALUE_RE = re.compile(r'y|m|n|"[^\"]*"|-?(0|[1-9][0-9]*)|0x[0-9a-fA-F]+')
 
 

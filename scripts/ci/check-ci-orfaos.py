@@ -251,7 +251,9 @@ def exec_refs(rel, text):
                     out |= refs
         return out
     # shell / workflow YAML: interpretador em posicao de comando
-    # + caminho (echo/printf/name: com python3 dentro nao conta)
+    # + caminho (echo/printf/name: com python3 dentro nao conta);
+    # branch morta/heredoc fora antes (if false nao executa)
+    text = strip_dead(text)
     out |= set(re.findall(
         CMD_POS + r"(?:python3?|bash|sh)\s+(?:-[a-zA-Z]+\s+)*"
         r"[\"']?(?:\$\{?[A-Za-z_]+\}?/)?(" + REF + r")",

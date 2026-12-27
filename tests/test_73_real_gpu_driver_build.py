@@ -86,10 +86,14 @@ class TestGpuDriverBuild(unittest.TestCase):
              '{ .compatible = "mediatek,mt6899-mali-gpu-skeleton" },',
              '{ .compatible = "mediatek,mt6899-mali-gpu-skeleton" },\n'
              '\t{ .compatible = "arm,mali-valhall-csf" },'),
-            ("writel", src, "(void)pdev;",
-             "writel(0, NULL); (void)pdev;"),
-            ("clk_get", src, "(void)pdev;",
-             "(void)clk_get(NULL, NULL); (void)pdev;"),
+            ("writel", src,
+             "\treturn rodin_mt6899_gpu_probe_gate(&gpu.deps);",
+             "\twritel(0, NULL);\n"
+             "\treturn rodin_mt6899_gpu_probe_gate(&gpu.deps);"),
+            ("clk_get", src,
+             "\treturn rodin_mt6899_gpu_probe_gate(&gpu.deps);",
+             "\t(void)clk_get(NULL, NULL);\n"
+             "\treturn rodin_mt6899_gpu_probe_gate(&gpu.deps);"),
             ("probe return 0", src,
              "return rodin_mt6899_gpu_probe_gate(&gpu.deps);",
              "return 0;"),
