@@ -67,7 +67,6 @@ soc/mediatek,apu-mem.yaml
 soc/mediatek,apusys-hw-logger.yaml
 soc/mediatek,mdla-rv.yaml
 soc/mediatek,mt6899-apu-top-3.yaml
-soc/mediatek,mt6899-bus-prot-syscon.yaml
 soc/mediatek,mt6899-ccci.yaml
 soc/mediatek,mt6899-hw-ccf.yaml
 soc/mediatek,mt6899-mvpu.yaml
