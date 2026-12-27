@@ -11,7 +11,10 @@ nothing into the Image and produces no .ko.  Without this
 wiring the three sources were dead code no CI ever compiled
 (they were not even in the LATENT list), so bit-rot was
 invisible.  The MT6363 machine skeleton is deliberately NOT
-wired here (not copied, not compiled) until its own lane.
+wired here (not copied, not compiled) until its own lane;
+its only mini-build mention is the checkpatch --strict
+entry from noite-1109-c3 (style read, no compile/link),
+pinned exactly-once below so any wiring mention fails.
 
 Kconfig symbols are not injected: with SND off the mediatek
 Kconfig is unreachable, so injection would be dead text.  The
@@ -85,9 +88,18 @@ def check_texts(texts):
                           else " \\"),
              "fonte fora do overlay cp")
     # MT6363 machine fora desta lane: nem copia nem compila.
-    if "rodin-mt6899-mt6363.c" in texts[mini]:
-        fails.append("mini-build: rodin-mt6899-mt6363.c wired "
-                     "sem lane propria (fora do escopo 03)")
+    # Unica mencao legitima no mini-build: checkpatch --strict
+    # (noite-1109-c3, o .c escapava do estilo; checkpatch le,
+    # nao compila/linka).  Entrada exigida 1x (ratchet, como
+    # os SRCS) e qualquer 2a ocorrencia (.c/.h) = wiring.
+    for ext in ("c", "h"):
+        need(mini, '"$ROOT/sound/soc/mediatek/mt6899/'
+                   f'rodin-mt6899-mt6363.{ext}"',
+             "machine fora do checkpatch")
+        if texts[mini].count(f"rodin-mt6899-mt6363.{ext}") > 1:
+            fails.append(f"mini-build: rodin-mt6899-mt6363.{ext} "
+                         "wired sem lane propria (fora do "
+                         "escopo 03; so checkpatch)")
     # .o da machine em OBJECTS e wildcard do subdir ligam/
     # copiam a machine sem o literal .c (verde no HEAD).
     if "rodin-mt6899-mt6363.o" in texts[mini]:

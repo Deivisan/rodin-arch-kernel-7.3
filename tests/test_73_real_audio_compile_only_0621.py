@@ -65,6 +65,18 @@ class AudioCompileOnlyTest(unittest.TestCase):
         # MT6363 machine wirado sem lane propria.
         self.mutant(mini, "rodin-mt6368-codec.c",
                     "rodin-mt6899-mt6363.c")
+        # noite-1109-c3: machine so no checkpatch (le, nao
+        # compila); tirar a entrada ou wirar 2a ocorrencia
+        # (cp/overlay) reprova -- ban nao e substring cega.
+        mach_cp = ('"$ROOT/sound/soc/mediatek/mt6899/'
+                   'rodin-mt6899-mt6363.c"')
+        self.mutant(mini, mach_cp, '"/dev/null"')
+        self.mutant(mini, mach_cp,
+                    mach_cp + '\ncp "$ROOT/sound/soc/mediatek/'
+                    'mt6899/rodin-mt6899-mt6363.c" "$TREE/"')
+        mach_h = ('"$ROOT/sound/soc/mediatek/mt6899/'
+                  'rodin-mt6899-mt6363.h"')
+        self.mutant(mini, mach_h, '"/dev/null"')
         # Descida overlay removida/duplicada no inject.
         self.mutant(inject, "\n    inject_audio_compile_only(tree)\n",
                     "\n    pass  # removido\n")
