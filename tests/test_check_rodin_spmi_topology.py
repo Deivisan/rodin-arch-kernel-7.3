@@ -97,8 +97,8 @@ class SpmiTopologyTest(unittest.TestCase):
 
     def test_interrupts_extended_usid5_fails(self):
         r = self.mutant(
-            FRAG, "\t\tinterrupts = <4 0 4>;\n",
-            "\t\tinterrupts = <4 0 4>;\n"
+            FRAG, "\t\tinterrupts = <4 0 4>; /* USID, peripheral, LEVEL_HIGH */\n",
+            "\t\tinterrupts = <4 0 4>; /* USID, peripheral, LEVEL_HIGH */\n"
             "\t\tinterrupts-extended = <&spmi 5 0 4>;\n")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
