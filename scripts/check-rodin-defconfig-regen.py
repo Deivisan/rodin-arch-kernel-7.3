@@ -228,7 +228,7 @@ def self_test(root):
             "CONFIG_RODIN_MT6899_USB=m", 1))
 
     def ufs_gate_fragmento_removido(cfg):
-        p = cfg / "rodin-73-objetos-orfaos.config"
+        p = cfg / "rodin-73-ufs-mt6899.config"
         p.write_text(p.read_text().replace(
             "# CONFIG_SCSI_UFS_MT6899_GATE is not set\n", "", 1))
 

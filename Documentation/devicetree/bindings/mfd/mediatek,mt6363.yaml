@@ -25,7 +25,6 @@ properties:
     const: mediatek,mt6363
 
   reg:
-    maxItems: 1
     items:
       - items:
           - const: 4
@@ -33,7 +32,6 @@ properties:
     description: SPMI <USID SPMI_USID> pair.
 
   interrupts:
-    maxItems: 1
     items:
       - items:
           - const: 4
