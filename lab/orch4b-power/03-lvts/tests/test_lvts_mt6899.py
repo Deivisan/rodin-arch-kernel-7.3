@@ -161,5 +161,39 @@ class LvtsSkeleton(unittest.TestCase):
         self.assertFalse(out["authorizes_flip"])
 
 
+    # --- mutantes orch4b-checkers (fail-open cacados) ---
+
+    def test_negativo_gate_true_depois_e_ioread(self):
+        dst = self.copy_staging()
+        c = dst / "drivers/thermal/mt6899-lvts.c"
+        c.write_text(c.read_text() +
+                     "\nstatic int evil(void){ struct{bool "
+                     "hw_validated;} g; g.hw_validated=true; "
+                     "return ioread32(0); }\n")
+        rc, out = run_checker(dst)
+        self.assertEqual(rc, 1, out)
+
+    def test_negativo_makefile_obj_y_e_kconfig_select(self):
+        dst = self.copy_staging()
+        mk = dst / "drivers/thermal/Makefile.mt6899-lvts"
+        mk.write_text(mk.read_text() + "obj-y += mt6899-lvts.o\n")
+        rc, out = run_checker(dst)
+        self.assertEqual(rc, 1, out)
+        dst = self.copy_staging()
+        kc = dst / "drivers/thermal/Kconfig.mt6899-lvts"
+        kc.write_text(kc.read_text() + "\nconfig EVIL\n"
+                      "\tdef_bool y\n"
+                      "\tselect MTK_MT6899_LVTS_THERMAL\n")
+        rc, out = run_checker(dst)
+        self.assertEqual(rc, 1, out)
+
+    def test_negativo_binding_clocks_quoted(self):
+        dst = self.copy_staging()
+        y = (dst / "Documentation/devicetree/bindings/thermal"
+             "/mediatek,mt6899-lvts.yaml")
+        y.write_text(y.read_text() + '\n  "clocks":\n    maxItems: 1\n')
+        rc, out = run_checker(dst)
+        self.assertEqual(rc, 1, out)
+
 if __name__ == "__main__":
     unittest.main()
