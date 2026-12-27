@@ -50,7 +50,7 @@ diff out/.config out2/.config               # identico
 ## Números medidos
 
 - Seed deduplicado: 2602 símbolos; pedidos `CONFIG_*=`: 2443.
-- Allowlist do resolvido atual: **1470 `=y`, 135 `=m`** (snapshot
+- Allowlist do resolvido atual: **1465 `=y`, 135 `=m`** (snapshot
   medido; regen do resolvido na árvore pinada segue pendente e o
   gate `scripts/check-rodin-defconfig-baselines.py` confere este
   claim contra a allowlist, sem provar o regen).
