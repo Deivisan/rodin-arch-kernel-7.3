@@ -463,6 +463,19 @@ def check(root):
         errors.append("binding: required status != 4 niveis")
     if "minItems: 4" not in binding or "maxItems: 4" not in binding:
         errors.append("binding: mediatek,bus-prot min/maxItems != 4")
+    # reg pinado por compatible no binding (allOf if/then): sem o
+    # pin, dtbs_check aceita reg trocado entre SCPSYS/HFRPSYS e os
+    # steps EMI ctrl-keyed apontam p/ a janela errada. O checker
+    # ja pinava unit/reg no DTS; aqui trava o binding nao regredir.
+    pins = dict(re.findall(
+        r"const: (mediatek,[\w-]+)\s+then:.*?"
+        r"- const: 0\s+- const: (0x[0-9a-f]+)",
+        binding, flags=re.S))
+    for compat, base in CONTROLLERS.values():
+        if pins.get(compat) != hex(base):
+            errors.append(f"binding: reg de {compat} pinado em "
+                          f"{pins.get(compat)} != {base:#x} "
+                          "(allOf if/then; trocado = FAIL)")
     if binding.count("unevaluatedProperties: false") < 4:
         errors.append("binding: unevaluatedProperties false < 4 niveis")
     if not re.search(r'"#power-domain-cells":\s*\n\s*const: 1', binding):

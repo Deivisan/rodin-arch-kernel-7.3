@@ -1,9 +1,0 @@
-# Fragmento p/ integrar em drivers/usb/host/Kconfig (lane 09).
-# default n: esqueleto fail-closed, probe retorna -ENODEV.
-config RODIN_MT6899_USB
-	tristate "Rodin MT6899 USB skeleton (fail-closed)"
-	depends on OF
-	default n
-	help
-	  Esqueleto USB sem clk/phy e sem acesso a hardware.
-	  Probe sempre -ENODEV; no DTS disabled. HW=0, NAO-FLASHABLE.

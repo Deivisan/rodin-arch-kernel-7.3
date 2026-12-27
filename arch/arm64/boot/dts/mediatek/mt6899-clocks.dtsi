@@ -17,7 +17,7 @@
  * &mm_hw_ccf), then this file, then consumers (i2c-spi uses
  * &pericfg_ao_clk). Dependency order for any future flip:
  * (1) hw_ccf syscon, (2) apmixedsys (CG_9 voter PLLs) and
- * (3) topckgen (spi0_b_sel id27, CG_3) -- the only two
+ * (3) topckgen (spi0..7_b_sel ids27..34, CG_3/CG_4/CG_5)
  * nodes allowed a mediatek,hardware-voter phandle
  * (binding), both pointing at &hw_ccf, as both drivers
  * resolve it via mtk_clk_get_hwv_regmap() before

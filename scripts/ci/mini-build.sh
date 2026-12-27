@@ -387,7 +387,7 @@ LATENT=(
 	"MTK_WIFI_BT_MT6899|drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig|drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile|drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c,drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h"
 	"CHARGER_MT6363_RODIN|drivers/power/supply/Kconfig.mt6363-charger-rodin|drivers/power/supply/Makefile.mt6363-charger-rodin|drivers/power/supply/mt6363-charger-rodin.c,drivers/power/supply/mt6363-charger-gate.h"
 	"SCSI_UFS_MT6899_GATE|drivers/ufs/host/Kconfig.ufs-mt6899|drivers/ufs/host/Makefile.ufs-mt6899|drivers/ufs/host/ufs-mt6899.c,drivers/ufs/host/ufs-mt6899-gate.h"
-	"RODIN_MT6899_USB|drivers/usb/host/Kconfig.fragment|drivers/usb/host/Makefile.fragment|drivers/usb/host/rodin-mt6899-usb.c"
+	"RODIN_MT6899_USB|drivers/usb/host/Kconfig|drivers/usb/host/Makefile|drivers/usb/host/rodin-mt6899-usb.c"
 )
 latent_c=()
 for entry in "${LATENT[@]}"; do

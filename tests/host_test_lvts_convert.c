@@ -258,6 +258,26 @@ int main(void)
 		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
 		      out == SENTINEL, "coef-outro-canal-vacuo");
 		coefs[28] = a;
+		coefs[13].slope_num = -a.slope_num;
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
+		      out == SENTINEL,
+		      "coef-sinal-misturado-outro-canal");
+		coefs[13] = a;
+		coefs[0].slope_num = -a.slope_num;
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
+		      out == SENTINEL,
+		      "coef-sinal-misturado-canal0");
+		coefs[0] = a;
+		for (i = 0; i < MT6899_LVTS_GATE_NUM_CHANNELS; i++)
+			coefs[i] = b;
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 6667) == -ENODEV &&
+		      out == SENTINEL,
+		      "coef-sinal-negativo-consistente");
+		for (i = 0; i < MT6899_LVTS_GATE_NUM_CHANNELS; i++)
+			coefs[i] = a;
 		gate.compatible = "mediatek,mt6999-lvts";
 		out = SENTINEL;
 		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&

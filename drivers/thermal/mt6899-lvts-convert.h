@@ -161,8 +161,19 @@ mt6899_lvts_provider_raw_to_mc(
  *            are already proven), channel >= 29, or any
  *            of the 29 coefficient sets malformed
  *            (zero slope/denominator, inverted or vacuous
- *            raw domain) -- a table with one good entry
- *            and 28 garbage entries proves nothing.
+ *            raw domain, or a slope sign differing from
+ *            channel 0's) -- a table with one good entry
+ *            and 28 garbage entries proves nothing.  All
+ *            29 channels are the same LVTS hardware, so
+ *            the raw->temperature monotonic direction is
+ *            one design property, not per-channel data:
+ *            a lone flipped sign is a transcription error
+ *            that would drive that zone away from the
+ *            119000 mC critical trip as the die heats (or
+ *            into it cold).  Which sign is correct stays
+ *            unproven -- an all-negative table is equally
+ *            consistent and still ends at -ENODEV below;
+ *            only internal inconsistency is rejected.
  *   -ENODATA: no coefficient table, or a table whose size
  *            is not exactly 29 (one shared set aliased to
  *            all channels is missing proof, not a default).
@@ -204,6 +215,9 @@ mt6899_lvts_provider_channel_raw_to_mc(
 			return -EINVAL;
 		if (coefs[i].raw_min == 0U &&
 		    coefs[i].raw_max == 0xffffffffU)
+			return -EINVAL;
+		if ((coefs[i].slope_num < 0) !=
+		    (coefs[0].slope_num < 0))
 			return -EINVAL;
 	}
 	return mt6899_lvts_provider_raw_to_mc(lengths, words,

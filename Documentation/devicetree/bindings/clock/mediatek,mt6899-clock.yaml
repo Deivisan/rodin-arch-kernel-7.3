@@ -62,11 +62,12 @@ properties:
       on infra_infracfg_ao_reg and pericfg_ao, which have no
       driver and no voter path. On apmixedsys the mainpll,
       univpll, mmpll, imgpll and tvdpll PLLs vote through
-      CG_9 of that region; on topckgen spi0_b_sel (id 27)
-      votes through CG_3. Both drivers resolve this phandle
+      CG_9 of that region; on topckgen spi0..7_b_sel
+      (ids 27..34) vote through CG_3/CG_4/CG_5. Both
+      drivers resolve this phandle
       via mtk_clk_get_hwv_regmap() before registering any
       clock. Without it the five apmixedsys PLLs and
-      spi0_b_sel stay unregistered holes; they are never
+      spi0..7_b_sel stay unregistered holes; they are never
       enabled through a plain set/clr path or exposed as an
       ungated mux. Carrying the phandle does not enable
       anything: both nodes stay status = "disabled"

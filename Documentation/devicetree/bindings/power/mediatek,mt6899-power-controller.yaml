@@ -40,7 +40,10 @@ properties:
       - mediatek,mt6899-hfrp-power-controller
 
   reg:
-    maxItems: 1
+    description:
+      Controller window, pinned per compatible in allOf below
+      (items fixes arity and consts; no maxItems alongside
+      items, dt-validate rejects that combination).
 
   status:
     const: disabled
@@ -110,6 +113,41 @@ patternProperties:
       - reg
       - status
     unevaluatedProperties: false
+
+allOf:
+  # Each controller is exactly the window described (disabled)
+  # in mt6899-scpsys.dtsi; swapping reg between SCPSYS and
+  # HFRPSYS must fail validation, not silently point the
+  # ctrl-keyed EMI bus-protection steps and ctl_offs at the
+  # wrong controller window once a sequence is proven.
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-power-controller
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x1c001000
+                - const: 0
+                - const: 0x1000
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-hfrp-power-controller
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x1163e000
+                - const: 0
+                - const: 0x1000
 
 required:
   - compatible

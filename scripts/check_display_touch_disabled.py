@@ -19,6 +19,11 @@ Rules, all must hold or exit 1:
                 (DSC wrap + SMI/IOMMU do caminho de display)
        mipi:    mipi_tx_config0, mipi_tx_config1
        touch:   goodix_touch (touch@0), spi1 (spi@11011800, touch bus)
+     The LAST assignment of each required node, in include-expansion
+     order, must live in the board file mt6899-rodin.dts (after the
+     last include): a fragment flip can then never have the final
+     word, even if this checker is not run.  (.dtb input exempt:
+     fdtdump output has no source files; rule 1 still applies.)
   2. Exactly one status = "okay" in the whole expanded tree, and it
      belongs to uart0 (serial@11001000).  Any other status value
      (including the DT alias "ok") fails.
@@ -322,7 +327,7 @@ def parse(lines):
     return nodes
 
 
-def check(lines):
+def check(lines, board_final=True):
     errors, notes = [], []
 
     # Rule 4: forbidden tokens in code (comments already stripped).
@@ -357,6 +362,15 @@ def check(lines):
             out.extend(node.statuses)
         return out
 
+    def last_assignment(label, name):
+        last = None
+        for node in nodes:  # include-expansion order
+            if label in node.labels or node.ref_label == label \
+                    or node.name == name:
+                for value, where in node.statuses:
+                    last = (value, where)
+        return last
+
     def defined(label, name):
         return any(lb == label for n in nodes for lb in n.labels) or name in by_name
 
@@ -373,6 +387,13 @@ def check(lines):
                 errors.append(f"{group}: {label} ({name}) status={value!r} at {where}, want 'disabled'")
         if sts and all(v == "disabled" for v, _ in sts):
             notes.append(f"{group}: {label} ({name}) disabled x{len(sts)}")
+        if board_final and sts:
+            last = last_assignment(label, name)
+            if last and not last[1].startswith("mt6899-rodin.dts:"):
+                errors.append(
+                    f"{group}: {label} ({name}) last status at "
+                    f"{last[1]}, board file must have final word "
+                    "(re-disable after last include)")
 
     # The cam-raw exception is only valid while cam_raw_a is disabled.
     if exceptions_used:
@@ -450,7 +471,8 @@ def main(argv):
         else:
             files = []
             lines = expand(target, [], files)
-        errors, notes, nnodes = check(lines)
+        errors, notes, nnodes = check(
+            lines, board_final=target.suffix not in (".dtb", ".dtbo"))
     except Fail as exc:
         print(f"FAIL: {exc}")
         return 1

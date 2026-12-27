@@ -16,9 +16,15 @@ description: |
   (mediatek,mt6375-chg) and gauge (mediatek,mt6375-gauge)
   children carrying no property besides compatible/status in
   the DTS. No interrupt, supply or monitored-battery is
-  described, so none is allowed yet (fail-closed); the child
-  compatibles are pinned here only as child nodes -- a real
-  charger/gauge driver must extend this binding before enabling.
+  described, so none is allowed yet (fail-closed). The child
+  schemas are not duplicated here: charger/gauge delegate via
+  $ref to their standalone bindings
+  (power/supply/mediatek,mt6375-chg.yaml and
+  mediatek,mt6375-gauge.yaml), the single source for those
+  compatibles. Status is required and pinned to "disabled"
+  on the parent, as in the DTS, so a DTS-only flip to "okay"
+  fails dtbs_check; enabling any node is a reviewed
+  binding+driver change with hardware proof.
 
 properties:
   compatible:
@@ -27,33 +33,21 @@ properties:
   reg:
     maxItems: 1
 
+  status:
+    const: disabled
+
   charger:
     type: object
-    properties:
-      compatible:
-        const: mediatek,mt6375-chg
-      status:
-        const: disabled
-    required:
-      - compatible
-      - status
-    unevaluatedProperties: false
+    $ref: /schemas/power/supply/mediatek,mt6375-chg.yaml#
 
   gauge:
     type: object
-    properties:
-      compatible:
-        const: mediatek,mt6375-gauge
-      status:
-        const: disabled
-    required:
-      - compatible
-      - status
-    unevaluatedProperties: false
+    $ref: /schemas/power/supply/mediatek,mt6375-gauge.yaml#
 
 required:
   - compatible
   - reg
+  - status
 
 unevaluatedProperties: false
 
@@ -66,6 +60,7 @@ examples:
         mt6375: pmic@34 {
             compatible = "mediatek,mt6375";
             reg = <0x34>;
+            status = "disabled";
 
             charger {
                 compatible = "mediatek,mt6375-chg";

@@ -141,6 +141,32 @@ static struct mt6899_hwv_pll *to_mt6899_hwv_pll(struct clk_hw *hw)
 	return container_of(to_mtk_clk_pll(hw), struct mt6899_hwv_pll, pll);
 }
 
+/*
+ * Withdraw this PLL's CG_9 vote. unprepare() cannot return an
+ * error, so a failed CLR write must not be silent: the clk core
+ * refcount drops to zero while the hardware vote stays asserted
+ * (PLL voted on, is_prepared() still true), and no later
+ * unprepare() will ever retry it. Retry once, then warn so the
+ * leaked vote is visible instead of masquerading as off. Only
+ * the write is checked here: DONE is the aggregated vote status
+ * and may legitimately stay set for another voter (firmware),
+ * so a DONE poll timeout alone is not a leak.
+ */
+static void mt6899_hwv_vote_clr(struct mt6899_hwv_pll *hwv)
+{
+	int ret;
+
+	ret = regmap_write(hwv->hwv_regmap, HWV_CG_9_CLR,
+			   BIT(hwv->pll.data->pll_en_bit));
+	if (ret)
+		ret = regmap_write(hwv->hwv_regmap, HWV_CG_9_CLR,
+				   BIT(hwv->pll.data->pll_en_bit));
+	if (ret)
+		dev_warn(hwv->pll.dev,
+			 "%s: CG_9 vote CLR failed (%d), vote may leak\n",
+			 hwv->pll.data->name, ret);
+}
+
 static int mt6899_hwv_pll_is_prepared(struct clk_hw *hw)
 {
 	struct mt6899_hwv_pll *hwv = to_mt6899_hwv_pll(hw);
@@ -174,8 +200,7 @@ static int mt6899_hwv_pll_prepare(struct clk_hw *hw)
 		 * prepare(), so a leftover SET vote would keep the
 		 * PLL voted on while the framework thinks it is off.
 		 */
-		regmap_write(hwv->hwv_regmap, HWV_CG_9_CLR,
-			     BIT(hwv->pll.data->pll_en_bit));
+		mt6899_hwv_vote_clr(hwv);
 	}
 
 	return ret;
@@ -186,8 +211,7 @@ static void mt6899_hwv_pll_unprepare(struct clk_hw *hw)
 	struct mt6899_hwv_pll *hwv = to_mt6899_hwv_pll(hw);
 	unsigned int val;
 
-	regmap_write(hwv->hwv_regmap, HWV_CG_9_CLR,
-		     BIT(hwv->pll.data->pll_en_bit));
+	mt6899_hwv_vote_clr(hwv);
 	regmap_read_poll_timeout(hwv->hwv_regmap, HWV_CG_9_DONE, val,
 				 !(val & BIT(hwv->pll.data->pll_en_bit)),
 				 10, 10000);

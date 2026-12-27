@@ -272,11 +272,36 @@ class CheckerTest(unittest.TestCase):
         self.assert_rejected("mipi nodes missing")
 
     def test_panel_without_status_rejected(self):
+        # Strip BOTH the definition status and the board-final
+        # &rodin_42_02_0a_dsc_vdo override (noite-0712 lane10):
+        # either one alone still proves the panel disabled.
         def drop(text):
-            return re.sub(r"(panel1@0 \{.*?)\n\t\t\t\tstatus = \"disabled\";",
+            text = re.sub(r"(panel1@0 \{.*?)\n\t\t\t\tstatus = \"disabled\";",
                           r"\1", text, count=1, flags=re.S)
+            return text.replace(
+                '&rodin_42_02_0a_dsc_vdo {\n\tstatus = "disabled";\n};\n',
+                '&rodin_42_02_0a_dsc_vdo {\n};\n', 1)
         self.mutate_rodin(drop)
         self.assert_rejected("panel1 without status")
+
+    def test_fragment_last_word_rejected(self):
+        # Board-final-word gate: dropping the final &mipi_tx_config0
+        # re-disable leaves mt6899-mipi-dphy.dtsi with the last
+        # assignment; a fragment flip would then arm the DTB even
+        # without this checker.  Must fail closed.
+        self.mutate_rodin(lambda t: t.replace(
+            '&mipi_tx_config0 {\n\tstatus = "disabled";\n};\n', '', 1))
+        self.assert_rejected("mipi fragment has last word")
+
+    def test_fragment_flip_after_board_rejected(self):
+        # Simulated flip in a late fragment (focaltech is included
+        # after the first &goodix_touch override): the board-final
+        # re-disable keeps the DTB disabled and the checker must
+        # still reject the okay assignment itself.
+        frag = self.rodin.parent / "mt6899-touch-focaltech.dtsi"
+        frag.write_text(frag.read_text().replace(
+            'status = "disabled";', 'status = "okay";', 1))
+        self.assert_rejected("focaltech fragment flip")
 
     def test_delete_node_rejected(self):
         self.mutate_rodin(lambda t: t + "\n/delete-node/ &dsi0;\n")

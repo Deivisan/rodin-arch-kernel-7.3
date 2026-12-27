@@ -12,7 +12,8 @@ maintainers:
 description: |
   Charger child of the MT6375 MFD (parent compatible
   mediatek,mt6375, I2C 0x34 on rodin).  NAO-FLASHABLE, HW=0:
-  the node is described disabled and the only driver claiming
+  status is required and pinned to "disabled", as in the DTS
+  and the gauge sibling, and the only driver claiming
   this compatible refuses probe with -ENODEV, performing no
   register access and no charging actuation.
 

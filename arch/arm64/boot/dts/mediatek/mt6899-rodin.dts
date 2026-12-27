@@ -979,3 +979,45 @@
 &rodin_pwm_vibrator {
 	status = "disabled";
 };
+
+/* Display/touch/MIPI final word (noite-0712 lane10): redundant
+ * re-disable AFTER the last include, so no fragment flip (mipi-dphy,
+ * touch-focaltech and friends are included above, after the earlier
+ * &spi1/&goodix_touch overrides) can be the last status assignment
+ * in the expanded tree.  dsi0/panels/disp_dsc_wrap0 previously relied
+ * on their definition alone and mipi_tx_config0/1 on the fragment.
+ * scripts/check_display_touch_disabled.py now requires the last
+ * assignment of every required display/touch/MIPI node to live in
+ * this board file.  Nothing is enabled here.  NAO-FLASHABLE, HW=0.
+ */
+&dsi0 {
+	status = "disabled";
+};
+
+&rodin_42_02_0a_dsc_vdo {
+	status = "disabled";
+};
+
+&rodin_36_02_0b_dsc_vdo {
+	status = "disabled";
+};
+
+&disp_dsc_wrap0 {
+	status = "disabled";
+};
+
+&mipi_tx_config0 {
+	status = "disabled";
+};
+
+&mipi_tx_config1 {
+	status = "disabled";
+};
+
+&spi1 {
+	status = "disabled";
+};
+
+&goodix_touch {
+	status = "disabled";
+};

@@ -172,6 +172,10 @@ static int mt6899_pinctrl_check_gpio_ranges(struct platform_device *pdev)
  * (pin, mux) pair the vendor header does not offer, a pin already
  * claimed by another group, or an unmeasured bias/drive property
  * would have passed as "DT validated".  Refuse all of those here.
+ * Pinmux described anywhere else -- on the pio node itself, on a
+ * compatible child (the disabled gpio record included), or in a
+ * subnode nested inside a group -- escapes that walk entirely,
+ * so refuse those shapes too instead of validating around them.
  * This still muxes nothing; probe returns -ENODEV afterwards.
  */
 static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
@@ -180,6 +184,14 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 	struct device_node *child;
 
 	bitmap_zero(claimed, MT6899_NPINS);
+
+	/* A pinmux property on the pio node itself is not a group. */
+	if (of_property_present(pdev->dev.of_node, "pinmux")) {
+		dev_err(&pdev->dev,
+			"pinmux on pio node itself, refusing\n");
+		return -EINVAL;
+	}
+
 	for_each_child_of_node(pdev->dev.of_node, child) {
 		struct property *prop;
 		int count, i;
@@ -187,9 +199,41 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 		/*
 		 * Compatible children are not pinmux groups; the
 		 * enabled-child double-claim guard in probe owns them.
+		 * One carrying pinmux is a group in disguise: the
+		 * disabled gpio record must not smuggle an invalid or
+		 * double-claimed (pin, mux) past this walk.
 		 */
-		if (of_property_present(child, "compatible"))
+		if (of_property_present(child, "compatible")) {
+			if (of_property_present(child, "pinmux")) {
+				dev_err(&pdev->dev,
+					"compatible child %pOF carries pinmux, refusing\n",
+					child);
+				of_node_put(child);
+				return -EINVAL;
+			}
 			continue;
+		}
+
+		/*
+		 * A subnode nested in a group is not walked here: its
+		 * pinmux/bias properties would pass unvalidated (pin
+		 * 999, mux 8, a second claim).  Groups are flat in the
+		 * vendor description; refuse the nested shape until
+		 * the paris port defines what it means.
+		 */
+		{
+			struct device_node *sub =
+				of_get_next_child(child, NULL);
+
+			if (sub) {
+				dev_err(&pdev->dev,
+					"pinmux group %pOF: nested subnode %pOF unvalidated, refusing\n",
+					child, sub);
+				of_node_put(sub);
+				of_node_put(child);
+				return -EINVAL;
+			}
+		}
 
 		/*
 		 * Whitelist, not blacklist: pinmux plus the phandle

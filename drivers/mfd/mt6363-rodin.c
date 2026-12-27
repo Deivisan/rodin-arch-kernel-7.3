@@ -18,6 +18,7 @@
  * atuar as cegas no PMIC principal.  O gate de faixa por rail
  * vive em mt6363-rodin.h p/ o futuro driver regulator.
  */
+#include <linux/array_size.h>
 #include <linux/err.h>
 #include <linux/module.h>
 #include <linux/of.h>
@@ -54,6 +55,68 @@ static void mt6363_scan_subtree(struct device_node *node,
 		mt6363_scan_subtree(child, contract);
 }
 
+/*
+ * Cruza cada rail, na ordem do DTS, com mt6363_rodin_rails[]:
+ * nome, faixa, ramp, modes e allow-set-load.  Propriedade
+ * ausente vale 0 e a presenca tem que casar com a tabela
+ * (so isink_load nao tem faixa/ramp/modes no vendor).
+ */
+static void mt6363_scan_rails(struct device_node *child,
+			      struct mt6363_rodin_contract *contract)
+{
+	struct device_node *rail;
+	u32 idx = 0;
+
+	for_each_child_of_node(child, rail) {
+		const struct mt6363_rodin_rail *want;
+		const char *name = NULL;
+		u32 modes[8], min_uv = 0, max_uv = 0, ramp = 0;
+		u32 mask = 0;
+		int nmodes, i;
+
+		if (idx >= MT6363_RODIN_RAIL_COUNT) {
+			contract->rail_mismatch_count++;
+			continue;
+		}
+		want = mt6363_rodin_rail_at(idx++);
+		of_property_read_string(rail, "regulator-name", &name);
+		of_property_read_u32(rail, "regulator-min-microvolt",
+				     &min_uv);
+		of_property_read_u32(rail, "regulator-max-microvolt",
+				     &max_uv);
+		of_property_read_u32(rail,
+				     "regulator-enable-ramp-delay", &ramp);
+		nmodes = of_property_count_u32_elems(rail,
+						     "regulator-allowed-modes");
+		if (nmodes > 0 && nmodes <= (int)ARRAY_SIZE(modes) &&
+		    !of_property_read_u32_array(rail,
+						"regulator-allowed-modes",
+						modes, nmodes)) {
+			for (i = 0; i < nmodes; i++) {
+				if (modes[i] >= 32U)
+					mask = ~0U;
+				else
+					mask |= 1U << modes[i];
+			}
+		} else if (of_property_present(rail,
+					       "regulator-allowed-modes")) {
+			mask = ~0U;
+		}
+		if (!name || strcmp(name, want->name) ||
+		    min_uv != want->min_uv || max_uv != want->max_uv ||
+		    ramp != want->ramp_delay_us ||
+		    mask != want->modes_mask ||
+		    of_property_present(rail, "regulator-min-microvolt") !=
+			    !!want->min_uv ||
+		    of_property_present(rail,
+					"regulator-enable-ramp-delay") !=
+			    !!want->ramp_delay_us ||
+		    of_property_present(rail, "regulator-allow-set-load") !=
+			    want->allow_set_load)
+			contract->rail_mismatch_count++;
+	}
+}
+
 static int mt6363_probe(struct spmi_device *sdev)
 {
 	struct device *dev = &sdev->dev;
@@ -81,6 +144,17 @@ static int mt6363_probe(struct spmi_device *sdev)
 		contract.irq_flags = cells[2];
 	}
 
+	contract.irq_shape_ok =
+		of_property_present(dev->of_node, "interrupt-controller") &&
+		!of_property_read_u32(dev->of_node, "#interrupt-cells",
+				      cells) &&
+		cells[0] == MT6363_RODIN_IRQ_CELLS &&
+		!of_property_read_u32(dev->of_node, "#address-cells",
+				      cells) &&
+		cells[0] == 1U &&
+		!of_property_read_u32(dev->of_node, "#size-cells", cells) &&
+		cells[0] == 0U;
+
 	for_each_child_of_node(dev->of_node, child) {
 		struct device_node *rail;
 
@@ -90,12 +164,19 @@ static int mt6363_probe(struct spmi_device *sdev)
 			continue;
 		contract.has_regulators_child = true;
 		contract.regulators_child_count++;
+		if (contract.regulators_child_count == 1U)
+			contract.regulators_name_ok =
+				!strcmp(child->name, "regulators@30");
+		else
+			contract.regulators_name_ok &=
+				!strcmp(child->name, "regulators@30");
 		contract.regulators_reg_cells =
 			of_property_count_u32_elems(child, "reg");
 		if (!of_property_read_u32(child, "reg", cells))
 			contract.regulators_reg = cells[0];
 		for_each_child_of_node(child, rail)
 			contract.rail_count++;
+		mt6363_scan_rails(child, &contract);
 	}
 	mt6363_scan_subtree(dev->of_node, &contract);
 

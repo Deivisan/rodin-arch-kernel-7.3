@@ -40,6 +40,14 @@ done
 grep -q 'mt6899_pin_func_mask\[MT6899_NPINS\]' "$mask" \
 	|| fail "pinfunc mask array shape drifted"
 
+# Pinmux outside a flat group (pio node itself, compatible child,
+# nested subnode) escapes the group walk and must stay refused.
+for guard in 'pinmux on pio node itself' \
+	    'compatible child %pOF carries pinmux' \
+	    'nested subnode %pOF unvalidated' of_get_next_child; do
+	grep -qF "$guard" "$c" || fail "pinmux escape guard gone: $guard"
+done
+
 # No hardware access until the pin table is ported and reviewed.
 for sym in ioremap ioremap_wc ioremap_uc devm_ioremap \
 	    devm_ioremap_resource devm_platform_ioremap_resource \

@@ -1,2 +1,0 @@
-# Fragmento p/ integrar em drivers/usb/host/Makefile (lane 09).
-obj-$(CONFIG_RODIN_MT6899_USB) += rodin-mt6899-usb.o

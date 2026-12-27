@@ -65,6 +65,9 @@ struct mt6363_rodin_contract {
 	bool has_always_on;
 	bool has_boot_on;
 	bool has_supply_wired; /* qualquer *-supply na subarvore */
+	bool regulators_name_ok; /* filho chama-se regulators@30 */
+	bool irq_shape_ok; /* interrupt-controller + #cells 3/1/0 */
+	u32 rail_mismatch_count; /* rails != tabela vendor abaixo */
 };
 
 /*
@@ -94,6 +97,15 @@ mt6363_rodin_validate(const struct mt6363_rodin_contract *c)
 	    c->regulators_reg != MT6363_RODIN_REGULATORS_REG ||
 	    c->rail_count != MT6363_RODIN_RAIL_COUNT)
 		return -MT6363_RODIN_ENODEV;
+	/*
+	 * Contagem so nao basta: sem cruzar nome/faixa/ramp/modes/
+	 * set-load de cada rail com a tabela vendor, um drift no
+	 * DTS (ex.: vemc max acima do vendor) passava no contrato
+	 * e so o checker externo -- ausente desta arvore -- via.
+	 */
+	if (!c->regulators_name_ok || !c->irq_shape_ok ||
+	    c->rail_mismatch_count)
+		return -MT6363_RODIN_EINVAL;
 	return 0;
 }
 
