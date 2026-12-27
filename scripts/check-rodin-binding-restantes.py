@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Restantes de binding rodin (kernel 7.3 MT6899, NAO-FLASHABLE, HW=0).
+
+Consolida, fail-closed, as tres fontes ja versionadas no repo:
+  scripts/ci/rodin-binding-restantes.tsv   lista regenerada (esta lane)
+  scripts/ci/rodin-compatible-sem-schema.tsv  ratchet sem-schema (14)
+  scripts/ci/dt-binding-exceptions.txt     excecoes fracas (13)
+  scripts/ci/dt-binding-baseline.txt       violacoes dt-validate (2)
+Divergencia entre a lista e qualquer fonte = FAIL nomeando o item.
+Nao substitui dt_binding_check/dtbs_check fase B
+(scripts/ci/dt-binding-upstream.sh): prova consistencia offline.
+
+Uso (raiz do repo):
+  python3 scripts/check-rodin-binding-restantes.py
+  python3 scripts/check-rodin-binding-restantes.py --strict-restantes
+  python3 scripts/check-rodin-binding-restantes.py \
+      --bindings-dir Documentation/devicetree/bindings \
+      --compatibles compatibles.txt
+Exit 0 = PASS, 1 = FAIL (nomeando), 2 = uso/entrada invalida.
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TIPOS = {"sem-schema-cobertura", "excecao-fraca-restante",
+         "baseline-dt-validate"}
+# $refs upstream vistos na cobertura laneA; fase B resolve no upstream.
+UPSTREAM_REFS = {
+    "/schemas/types.yaml",
+    "/schemas/i2c/i2c-controller.yaml",
+    "/schemas/spi/spi-controller.yaml",
+    "/schemas/spmi/spmi.yaml",
+    "/schemas/regulator/regulator.yaml",
+    "/schemas/regulator/mediatek,mt6363-regulator.yaml",
+}
+REF_RE = re.compile(r"""\$ref:\s*['"]?([^'"\s]+)['"]?""")
+COMPAT_RE = r"[a-z0-9][a-z0-9._-]*,[a-z0-9][a-z0-9._-]*"
+
+
+def check_lista(path):
+    erros, contagem, vistos, por_tipo = [], {}, set(), {}
+    linhas = Path(path).read_text(encoding="utf-8").splitlines()
+    if not linhas or linhas[0].split("\t") != [
+            "compatible", "tipo", "fonte", "acao_dt_binding_check"]:
+        return [f"lista: cabecalho invalido em {path}"], contagem, por_tipo
+    for n, linha in enumerate(linhas[1:], start=2):
+        if not linha.strip():
+            erros.append(f"lista:{n}: linha vazia")
+            continue
+        campos = linha.split("\t")
+        if len(campos) != 4 or not all(c.strip() for c in campos):
+            erros.append(f"lista:{n}: esperado 4 campos nao vazios: {linha!r}")
+            continue
+        comp, tipo = campos[0].strip(), campos[1].strip()
+        if tipo not in TIPOS:
+            erros.append(f"lista:{n}: tipo desconhecido {tipo!r} ({comp})")
+        if (comp, tipo) in vistos:
+            erros.append(f"lista:{n}: duplicado {comp} [{tipo}]")
+        vistos.add((comp, tipo))
+        por_tipo.setdefault(tipo, set()).add(comp)
+        contagem[tipo] = contagem.get(tipo, 0) + 1
+    if not vistos:
+        erros.append("lista: nenhum item (lista vazia nao prova nada)")
+    return erros, contagem, por_tipo
+
+
+def _linhas_dados(path):
+    return [ln for ln in Path(path).read_text(encoding="utf-8").splitlines()
+            if ln.strip() and not ln.startswith("#")]
+
+
+def check_cruzado(por_tipo, ratchet, exceptions, baseline):
+    """Lista x fontes versionadas: conjuntos exatos nos dois sentidos."""
+    erros = []
+    if ratchet:
+        fonte = {ln.split("\t")[0].strip() for ln in _linhas_dados(ratchet)}
+        lista = por_tipo.get("sem-schema-cobertura", set())
+        for c in sorted(fonte - lista):
+            erros.append(f"cruzado ratchet: {c} sem schema no ratchet "
+                         f"mas fora da lista de restantes")
+        for c in sorted(lista - fonte):
+            erros.append(f"cruzado ratchet: {c} na lista sem-schema "
+                         f"mas fora do ratchet (coberto/removido? apagar)")
+    if exceptions:
+        fonte = {"schema:" + ln.split("\t")[0].strip()
+                 for ln in _linhas_dados(exceptions)}
+        lista = por_tipo.get("excecao-fraca-restante", set())
+        for c in sorted(fonte - lista):
+            erros.append(f"cruzado exceptions: {c} excecao fraca "
+                         f"mas fora da lista de restantes")
+        for c in sorted(lista - fonte):
+            erros.append(f"cruzado exceptions: {c} na lista excecao-fraca "
+                         f"mas fora das exceptions (endurecido? apagar)")
+    if baseline:
+        violacoes = _linhas_dados(baseline)
+        lista = por_tipo.get("baseline-dt-validate", set())
+        if len(violacoes) != len(lista):
+            erros.append(f"cruzado baseline: {len(violacoes)} violacoes "
+                         f"dt-validate vs {len(lista)} na lista "
+                         f"(ratchet so desce, atualizar os dois)")
+        for ln in violacoes:
+            m = re.search(rf"\(({COMPAT_RE})\)", ln)
+            if m and m.group(1) not in lista:
+                erros.append(f"cruzado baseline: violacao de {m.group(1)} "
+                             f"fora da lista de restantes")
+    return erros
+
+
+def compatibles_do_yaml(texto):
+    """Tokens vendor,modelo em const:/enum: (forma, nao substring solta)."""
+    achados = set()
+    for m in re.finditer(rf"const:\s*['\"]?({COMPAT_RE})['\"]?", texto):
+        achados.add(m.group(1))
+    for bloco in re.finditer(r"enum:\s*\n((?:[ \t]+-.*\n?)+)", texto):
+        for m in re.finditer(rf"-\s*['\"]?({COMPAT_RE})['\"]?", bloco.group(1)):
+            achados.add(m.group(1))
+    for m in re.finditer(rf"enum:\s*\[([^\]]*)\]", texto):
+        achados.update(re.findall(COMPAT_RE, m.group(1)))
+    return achados
+
+
+def tem_exemplo(texto):
+    m = re.search(r"^examples:\s*\n((?:[ \t]+.*\n?|\n)+)", texto, re.M)
+    return bool(m and re.search(r"compatible\s*[:=]", m.group(1)))
+
+
+def refs_quebrados(path, texto, upstream):
+    erros = []
+    for ref in REF_RE.findall(texto):
+        alvo, _, frag = ref.partition("#")
+        if alvo == "":
+            nome = frag.rstrip("/").rsplit("/", 1)[-1]
+            if not nome or not re.search(
+                    rf"^[ \t]+{re.escape(nome)}:\s*$", texto, re.M):
+                erros.append(f"{path.name}: $ref quebrado {ref} "
+                             f"(sem definicao local {nome!r})")
+        elif alvo.startswith("/schemas/"):
+            if alvo not in upstream:
+                erros.append(f"{path.name}: $ref quebrado {ref} "
+                             f"(fora da allowlist upstream fase B)")
+        elif alvo.endswith(".yaml"):
+            if not (path.parent / alvo).is_file():
+                erros.append(f"{path.name}: $ref quebrado {ref} "
+                             f"(arquivo irmao ausente: {alvo})")
+        else:
+            erros.append(f"{path.name}: $ref nao reconhecido {ref}")
+    return erros
+
+
+def check_bindings(bindings_dir, compatibles, upstream):
+    erros, cobertos = [], set()
+    yamls = sorted(Path(bindings_dir).rglob("*.yaml"))
+    if not yamls:
+        return [f"bindings: nenhum *.yaml em {bindings_dir}"]
+    for y in yamls:
+        texto = y.read_text(encoding="utf-8", errors="replace")
+        if not tem_exemplo(texto):
+            erros.append(f"{y.name}: binding sem exemplo "
+                         f"(examples: com compatible ausente)")
+        erros += refs_quebrados(y, texto, upstream)
+        cobertos |= compatibles_do_yaml(texto)
+    for comp in compatibles:
+        if comp not in cobertos:
+            erros.append(f"compatible sem binding: {comp} "
+                         f"(nao consta const/enum em {bindings_dir})")
+    return erros
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--lista",
+                   default=str(ROOT / "scripts/ci/rodin-binding-restantes.tsv"))
+    p.add_argument("--ratchet",
+                   default=str(ROOT / "scripts/ci/rodin-compatible-sem-schema.tsv"))
+    p.add_argument("--exceptions",
+                   default=str(ROOT / "scripts/ci/dt-binding-exceptions.txt"))
+    p.add_argument("--baseline",
+                   default=str(ROOT / "scripts/ci/dt-binding-baseline.txt"))
+    p.add_argument("--strict-restantes", action="store_true")
+    p.add_argument("--bindings-dir")
+    p.add_argument("--compatibles")
+    p.add_argument("--upstream-refs")
+    a = p.parse_args(argv)
+    if a.compatibles and not a.bindings_dir:
+        p.error("--compatibles exige --bindings-dir")
+    for rotulo, caminho in [("lista", a.lista), ("ratchet", a.ratchet),
+                            ("exceptions", a.exceptions),
+                            ("baseline", a.baseline)]:
+        if caminho and not Path(caminho).is_file():
+            print(f"FAIL {rotulo}: ausente {caminho}")
+            print("RESULT FAIL")
+            return 1
+
+    erros, contagem, por_tipo = check_lista(a.lista)
+    print("lista: " + " ".join(f"{k}={v}" for k, v in sorted(contagem.items())))
+    restantes = sum(contagem.values())
+    print(f"restantes (sem-schema+excecao-fraca+baseline)={restantes}")
+    erros += check_cruzado(por_tipo, a.ratchet, a.exceptions, a.baseline)
+    if a.strict_restantes and restantes:
+        erros.append(f"strict: {restantes} restantes ainda abertos "
+                     f"(dt_binding_check nao pode creditar fechamento)")
+    if a.bindings_dir:
+        upstream = set(UPSTREAM_REFS)
+        if a.upstream_refs:
+            upstream |= {ln.strip() for ln in
+                         Path(a.upstream_refs).read_text().splitlines()
+                         if ln.strip() and not ln.startswith("#")}
+        comps = []
+        if a.compatibles:
+            comps = [ln.strip() for ln in
+                     Path(a.compatibles).read_text().splitlines()
+                     if ln.strip() and not ln.startswith("#")]
+            if not comps:
+                erros.append("compatibles: arquivo vazio nao prova nada")
+        erros += check_bindings(a.bindings_dir, comps, upstream)
+
+    for e in erros:
+        print(f"FAIL {e}")
+    print("RESULT " + ("FAIL" if erros else "PASS"))
+    return 1 if erros else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
