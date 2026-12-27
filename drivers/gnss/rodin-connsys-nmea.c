@@ -236,7 +236,7 @@ static int parse_gga(const struct field *f, int n,
 	if ((lat_rc && lat_rc != -ENODATA) ||
 	    (lon_rc && lon_rc != -ENODATA))
 		return -EINVAL;
-	if ((lat_rc == 0) != (lon_rc == 0))
+	if (!lat_rc != !lon_rc)
 		return -EINVAL; /* half a position is not a position */
 	rc = parse_scaled(&f[6], 0, &out->fix_quality);
 	if (rc || out->fix_quality > 8)
@@ -278,7 +278,7 @@ static int parse_rmc(const struct field *f, int n,
 	if ((lat_rc && lat_rc != -ENODATA) ||
 	    (lon_rc && lon_rc != -ENODATA))
 		return -EINVAL;
-	if ((lat_rc == 0) != (lon_rc == 0))
+	if (!lat_rc != !lon_rc)
 		return -EINVAL;
 	if (active && lat_rc != 0)
 		return -EINVAL; /* claims a fix, carries no position */
@@ -376,7 +376,8 @@ int rodin_nmea_parse(const char *sentence, struct rodin_nmea_fix *out)
 		char c = sentence[1 + i];
 
 		/* Printable ASCII only: no NUL/control/DEL/high bytes,
-		 * no second '$' or '*' smuggled inside the body. */
+		 * no second '$' or '*' smuggled inside the body.
+		 */
 		if (c < 0x20 || c > 0x7e || c == '$' || c == '*')
 			return -EINVAL;
 		checksum ^= (u8)c;
@@ -388,7 +389,8 @@ int rodin_nmea_parse(const char *sentence, struct rodin_nmea_fix *out)
 	if (n < 1)
 		return -EINVAL;
 	/* Address field: 2-char talker + 3-char type.  "$P..." is a
-	 * proprietary sentence, never a fix: refuse to decode it. */
+	 * proprietary sentence, never a fix: refuse to decode it.
+	 */
 	if (fields[0].len != 5)
 		return -EOPNOTSUPP;
 	if (fields[0].ptr[0] < 'A' || fields[0].ptr[0] > 'Z' ||
@@ -415,7 +417,8 @@ int rodin_nmea_parse(const char *sentence, struct rodin_nmea_fix *out)
 		   memcmp(fields[0].ptr + 2, "GSV", 3) == 0 ||
 		   memcmp(fields[0].ptr + 2, "GLL", 3) == 0) {
 		/* Recognised but not decoded into a fix here; report
-		 * the type honestly instead of inventing fields. */
+		 * the type honestly instead of inventing fields.
+		 */
 		tmp.type = memcmp(fields[0].ptr + 2, "GSA", 3) == 0 ?
 			RODIN_NMEA_GSA :
 			memcmp(fields[0].ptr + 2, "GSV", 3) == 0 ?

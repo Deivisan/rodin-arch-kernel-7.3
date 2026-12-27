@@ -89,7 +89,8 @@ bool mtk_wifi_bt_mt6899_data_valid(const struct mtk_wifi_bt_data *data)
 		    (data->emi_alignment & (data->emi_alignment - 1)))
 			return false;
 		/* vendor: emi 0x1400000, align 0x1000000 -- size is NOT
-		 * a multiple of alignment; do not invent that invariant. */
+		 * a multiple of alignment; do not invent that invariant.
+		 */
 		if (data->emi_max_addr < data->emi_size)
 			return false;
 	} else if (data->emi_alignment || data->emi_max_addr) {

@@ -90,9 +90,7 @@ static int rodin_fingerprint_probe(struct platform_device *pdev)
 	}
 
 	dev_err(dev,
-		"rodin fingerprint not HW-validated (compatible=%s "
-		"wiring=%d); refusing to probe (fail-closed, "
-		"no sensor)\n",
+		"rodin fingerprint not HW-validated (compatible=%s wiring=%d); refusing to probe (fail-closed, no sensor)\n",
 		data.compatible, data.wiring_described);
 
 	return rodin_fingerprint_identity_gate(&data);

@@ -344,7 +344,7 @@ diff --git a/drivers/input/rodin-fingerprint.c b/drivers/input/rodin-fingerprint
 new file mode 100644
 --- /dev/null
 +++ b/drivers/input/rodin-fingerprint.c
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,106 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * rodin (MT6899) fingerprint skeleton -- fail-closed.
@@ -426,9 +426,7 @@ new file mode 100644
 +	}
 +
 +	dev_err(dev,
-+		"rodin fingerprint not HW-validated (compatible=%s "
-+		"wiring=%d); refusing to probe (fail-closed, "
-+		"no sensor)\n",
++		"rodin fingerprint not HW-validated (compatible=%s wiring=%d); refusing to probe (fail-closed, no sensor)\n",
 +		data.compatible, data.wiring_described);
 +
 +	return rodin_fingerprint_identity_gate(&data);

@@ -101,7 +101,7 @@ new file mode 100644
 index 0000000..4416984
 --- /dev/null
 +++ b/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,148 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * MT6899 Wi-Fi/BT child-node skeleton -- Linux 7.3 rodin.
@@ -193,7 +193,8 @@ index 0000000..4416984
 +		    (data->emi_alignment & (data->emi_alignment - 1)))
 +			return false;
 +		/* vendor: emi 0x1400000, align 0x1000000 -- size is NOT
-+		 * a multiple of alignment; do not invent that invariant. */
++		 * a multiple of alignment; do not invent that invariant.
++		 */
 +		if (data->emi_max_addr < data->emi_size)
 +			return false;
 +	} else if (data->emi_alignment || data->emi_max_addr) {
