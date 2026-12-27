@@ -136,6 +136,15 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 		dt.has_power_domains, efuse_count, efuse_gate,
 		calib_gate, provider_gate);
 
+	/*
+	 * Every gate computed above must refuse probe, efuse
+	 * included: a partial/mismatched calibration description
+	 * (-ENODATA/-EINVAL) was log-only while calib/provider
+	 * returned -ENODEV, so the day either gained a success
+	 * path a bad efuse description would sail through.
+	 */
+	if (efuse_gate)
+		return -ENODEV;
 	if (calib_gate)
 		return -ENODEV;
 	if (provider_gate)

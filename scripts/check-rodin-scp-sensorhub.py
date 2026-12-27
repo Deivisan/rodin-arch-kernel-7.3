@@ -506,6 +506,23 @@ def main():
     if "rodin_sensors_probe_decide(enabled, false, false)" \
             not in iio_c:
         errors.append("iio: probe must decide with gates closed")
+    # Probe IIO: inventario de retorno (furo reposicao-1126/03:
+    # "if (enabled) return 0;" antes do decide passava invisivel,
+    # pois so o probe SCP e o decide() tinham guarda de return 0).
+    # Unico retorno permitido: "return ret;", com ret atribuido
+    # uma unica vez (pelo decide de gates fechados acima).
+    iio_probe = blocks(iio_c, r"rodin_sensors_probe\s*\([^)]*\)\s*\{")
+    if len(iio_probe) != 1:
+        errors.append("iio: probe count drift, want exactly 1")
+    else:
+        returns = re.findall(r"\breturn\b[^;]*;", iio_probe[0])
+        assigns = re.findall(r"(?m)^\s*(?:int\s+)?ret\s*=[^=]",
+                             iio_probe[0])
+        if returns != ["return ret;"] or len(assigns) != 1:
+            errors.append(
+                f"iio: probe returns {returns} assigns={len(assigns)}, "
+                "want only 'return ret;' from decide() "
+                "(return 0/ret=0 is a flip)")
     decide = blocks(failclosed_h,
                     r"rodin_sensors_probe_decide\s*\([^)]*\)\s*\{")
     if len(decide) != 1 or "return -ENODEV;" not in decide[0] \
@@ -524,7 +541,10 @@ def main():
     iio_objs = [ln.strip() for ln in iio_makefile.splitlines()
                 if ln.strip().startswith("obj-")]
     if iio_objs != ["obj-$(CONFIG_RODIN_MT6899_SENSORS) += "
-                    "rodin-mt6899-sensors.o"]:
+                    # Makefile.fragment injeta em drivers/iio/Makefile,
+                    # obj leva prefixo sensors/ (mini-build.sh:427);
+                    # sem prefixo o pristino real reprovava.
+                    "sensors/rodin-mt6899-sensors.o"]:
         errors.append(f"iio makefile: obj lines {iio_objs}")
 
     # --- configs: scan every fragment + defconfig ---

@@ -11,7 +11,11 @@ Rules, all must hold or exit 1 with FAIL:
     (every DTS file, not only mt6899*: a new overlay/board file
     must not escape); none extra/missing/duplicated.
  2. Zero wired consumers: any *-supply = <&mt6363_*> in real
-    (non-comment) DTS fails.  Wiring APU/fingerprint/UFS/MMC is a
+    (non-comment) DTS fails, and so does any *-supply wired by
+    path reference (&{/.../vemc}: a real phandle dtc resolves to
+    the rail node, but with no &mt6363_* label for the regexes
+    to see; measured 0 in tree, fail closed).  Wiring
+    APU/fingerprint/UFS/MMC is a
     separate lane (driver ported+measured, OK do Deivison).
  3. No dangling &mt6363_* reference (comments stripped).
  4. Zero regulator-always-on / regulator-boot-on in real DTS.
@@ -245,6 +249,15 @@ def main(argv):
     wired += re.findall(
         r"([a-z0-9_-]*-supply)\s*=\s*&(mt6363_[a-z0-9_]+)\s*;",
         all_code)
+    # Path reference (&{/.../vemc}) is a real phandle dtc resolves
+    # to the rail node but carries no &mt6363_* label, so the two
+    # regexes above miss it: a consumer could wire a disabled rail
+    # behind this guard (same bypass class scpsys fixed for
+    # controller aliases).  No *-supply in this tree uses a path
+    # reference (measured: 0); fail closed on any, in any position
+    # of the property value.
+    wired += [(prop, "path:" + path) for prop, path in re.findall(
+        r"((?:[a-z0-9_-]*-)?supply)\s*=[^;]*&\{([^}]*)\}", all_code)]
     if wired:
         fails.append(f"supply wired (separate lane): {wired}")
 

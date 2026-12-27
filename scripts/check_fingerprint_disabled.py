@@ -143,6 +143,10 @@ SKELETON_FILES = {
         "return rodin_fingerprint_identity_gate(&data);",
         "{ .compatible = RODIN_FP_COMPAT_XIAOMI,",
         "{ .compatible = RODIN_FP_COMPAT_PLACEHOLDER,",
+        # Present-but-malformed vendor u32 must refuse -EINVAL,
+        # never normalise to match data (probe parsing guard).
+        "of_find_property(dev->of_node, prop, NULL)",
+        "p->length != sizeof(u32)",
     ],
     "drivers/input/rodin-fingerprint-gate.h": [
         '#define RODIN_FP_COMPAT_XIAOMI "xiaomi,xiaomi-fp"',

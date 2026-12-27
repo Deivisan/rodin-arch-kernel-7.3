@@ -14,6 +14,11 @@ def main():
     lvts = read("drivers/thermal/mt6899-lvts.c")
     if "mt6899_lvts_calib_enable_gate(NULL, NULL, NULL)" not in lvts:
         errs.append("lvts: calib gate sem NULLs (calibracao inventada?)")
+    # Gate calculado tem que ser imposto, nao so logado: efuse_gate
+    # era o unico dos tres sem return no probe (fail-open futuro).
+    for gate in ("efuse_gate", "calib_gate", "provider_gate"):
+        if f"if ({gate})\n\t\treturn -ENODEV;" not in lvts:
+            errs.append(f"lvts: {gate} calculado mas nao imposto no probe")
     if re.search(r"\.(hw_validated|calibration_described)\s*=\s*true", lvts):
         errs.append("lvts: hw_validated/calibration_described=true sem HW")
     if "return -ENODEV" not in lvts:

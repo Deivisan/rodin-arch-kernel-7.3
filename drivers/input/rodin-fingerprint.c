@@ -61,6 +61,27 @@ static const char * const rodin_fp_wiring_props[] = {
 	"wakeup-source",
 };
 
+/*
+ * Read one vendor u32 exactly.  Absent keeps the match-data
+ * default (@present false); present but malformed -- wrong
+ * length (extra cells included) or unreadable -- is drift and
+ * must refuse as -EINVAL, never be silently normalised to the
+ * match values the way a bare of_property_read_u32() failure
+ * was.  Same present-but-unreadable rule the FT3683G skeleton
+ * already applies to its board properties.
+ */
+static int rodin_fp_read_u32(struct device *dev, const char *prop,
+			     u32 *out, bool *present)
+{
+	struct property *p = of_find_property(dev->of_node, prop, NULL);
+
+	*present = !!p;
+	if (!p || p->length != sizeof(u32) ||
+	    of_property_read_u32(dev->of_node, prop, out))
+		return p ? -EINVAL : 0;
+	return *present ? 0 : -EINVAL; /* present and exact */
+}
+
 static int rodin_fingerprint_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -68,6 +89,7 @@ static int rodin_fingerprint_probe(struct platform_device *pdev)
 	struct rodin_fingerprint_gate_data data;
 	unsigned int i;
 	u32 value;
+	bool present;
 
 	match = of_device_get_match_data(dev);
 	if (!match)
@@ -79,16 +101,25 @@ static int rodin_fingerprint_probe(struct platform_device *pdev)
 	 * is refused as -EINVAL instead of being silently
 	 * normalised to the match data.  Absence keeps the match
 	 * values for the xiaomi node and zeroes for the
-	 * placeholder, which the gate then judges.
+	 * placeholder, which the gate then judges.  Present but
+	 * malformed is drift too: rodin_fp_read_u32() refuses it
+	 * instead of treating it as absent.
 	 */
-	if (!of_property_read_u32(dev->of_node, "spi-max-frequency",
-				  &value))
+	if (rodin_fp_read_u32(dev, "spi-max-frequency", &value, &present))
+		return -EINVAL;
+	if (present)
 		data.spi_max_frequency_hz = value;
-	if (!of_property_read_u32(dev->of_node, "netlink-event", &value))
+	if (rodin_fp_read_u32(dev, "netlink-event", &value, &present))
+		return -EINVAL;
+	if (present)
 		data.netlink_event = value;
-	if (!of_property_read_u32(dev->of_node, "power-type", &value))
+	if (rodin_fp_read_u32(dev, "power-type", &value, &present))
+		return -EINVAL;
+	if (present)
 		data.power_type = value;
-	if (!of_property_read_u32(dev->of_node, "reg", &value)) {
+	if (rodin_fp_read_u32(dev, "reg", &value, &present))
+		return -EINVAL;
+	if (present) {
 		data.reg_described = true;
 		data.reg = value;
 	}

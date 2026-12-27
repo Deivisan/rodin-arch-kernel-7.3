@@ -275,6 +275,16 @@ class ScpSensorhubChecker(unittest.TestCase):
         self.mutate(FAILCLOSED_H, "return -ENODEV;", "return 0;")
         self.assert_rejected("sensors decide")
 
+    def test_iio_probe_return_zero_rejected(self):
+        # Furo reposicao-1126/03: return 0 antes do decide era
+        # invisivel p/ o checker (so SCP/decide tinham guarda).
+        self.mutate(
+            IIO_C,
+            "\tint ret = rodin_sensors_probe_decide(enabled, false, false);",
+            "\tif (enabled)\n\t\treturn 0;\n"
+            "\tint ret = rodin_sensors_probe_decide(enabled, false, false);")
+        self.assert_rejected("iio: probe returns")
+
     def test_iio_kconfig_without_iio_dep_rejected(self):
         self.mutate(IIO_KCONFIG, "\tdepends on IIO\n", "")
         self.assert_rejected("depends on IIO")

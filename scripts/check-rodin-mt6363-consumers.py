@@ -141,6 +141,15 @@ def main(argv):
             wired += 1
             fails.append(f"{f.name}: supply wired to &{lbl} while "
                          "MT6363 provider is disabled/unmeasured")
+        # Path reference (&{/.../vemc}) carries no &mt6363_* label
+        # and escaped the regex above; no *-supply in this tree
+        # uses one (measured: 0), fail closed on any.
+        for prop, path in re.findall(
+                r"([\w-]*-supply)\s*=[^;]*&\{([^}]*)\}", code):
+            wired += 1
+            fails.append(f"{f.name}: {prop} wired via path "
+                         f"reference &{{{path}}} while MT6363 "
+                         "provider is disabled/unmeasured")
         if f.resolve() == frag.resolve():
             continue
         for lbl, body in override_bodies(code):
