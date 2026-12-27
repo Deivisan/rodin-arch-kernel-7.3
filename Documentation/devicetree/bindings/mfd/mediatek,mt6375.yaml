@@ -41,8 +41,11 @@ properties:
     properties:
       compatible:
         const: mediatek,mt6375-gauge
+      status:
+        const: disabled
     required:
       - compatible
+      - status
     unevaluatedProperties: false
 
 required:
@@ -67,6 +70,7 @@ examples:
 
             gauge {
                 compatible = "mediatek,mt6375-gauge";
+                status = "disabled";
             };
         };
     };
