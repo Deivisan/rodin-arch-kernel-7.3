@@ -63,14 +63,14 @@ check(set(parents) <= factors,
 # --- exatamente 1 HWV, nenhum plain spi0, 3 plain intactos ---
 hwv = re.findall(
     r"MUX_GATE_HWV_FENC_CLR_SET_UPD\(CLK_TOP_SPI0_BCLK_SEL,\s*"
-    r"\"spi0_b_sel\", spi0_b_parents,\s*CLK_CFG_6, CLK_CFG_6_SET,\s*"
-    r"CLK_CFG_6_CLR, HWV_CG_3_DONE,\s*HWV_CG_3_SET, HWV_CG_3_CLR,\s*"
+    r"\"spi0_b_sel\", spi0_b_parents,\s*CLK_CFG_6, CLK_CFG_6_SET, CLK_CFG_6_CLR,\s*"
+    r"HWV_CG_3_DONE, HWV_CG_3_SET, HWV_CG_3_CLR,\s*"
     r"(\d+), (\d+), (\d+), CLK_CFG_UPDATE,\s*TOP_MUX_SPI0_BCLK_SHIFT,\s*"
     r"CKSTA_REG, (\d+)\)", code)
 check(hwv == [("24", "3", "31", "4")],
       f"tupla HWV spi0 shift24/w3/gate31/fenc4 ({hwv})")
-check(code.count("MUX_GATE_HWV_FENC_CLR_SET_UPD(") == 1,
-      "exatamente 1 mux HW-voter (so spi0 nesta lane)")
+check(code.count("MUX_GATE_HWV_FENC_CLR_SET_UPD(") == 8,
+      "exatamente 8 mux HW-voter spi0..7 (lane06)")
 plain = re.findall(r"MUX_CLR_SET_UPD\(CLK_TOP_(\w+), \"(\w+)\"", code)
 check([n for _, n in plain] == ["axi_sel", "peri_faxi_sel", "uart_sel"],
       f"muxes plain sem spi0 ungated ({plain})")
@@ -104,7 +104,7 @@ hwv_if = code.find("if (hwv_regmap) {")
 check(0 < code.find("mtk_clk_register_muxes(dev, top_muxes") < hwv_if
       < code.find("mtk_clk_register_muxes(dev, top_hwv_muxes"),
       "spi0 so registra com hwv_regmap (senao hole)")
-check("no hardware-voter: spi0_b_sel unregistered" in code,
+check("no hardware-voter: spi0..7_b_sel unregistered" in code,
       "sem phandle: warn + hole, nunca plain")
 check(code.find("unregister_hwv_muxes:") < code.find("unregister_muxes:")
       < code.find("unregister_factors:") < code.find("free_clk_data:"),
