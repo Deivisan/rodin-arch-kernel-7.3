@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+# Fail-closed: ordem de carga ccci_ccif (modem CCCI MT6899, 7.3).
+#
+# NAO-FLASHABLE, HW=0, HEAD base 5579580. Contexto medido (6.6):
+# ccifdriver ficou unbound porque ccci_ccif.ko nunca foi carregado
+# e isso sozinho explica MD_BOOT_HS1_FAIL. Na 7.3 nao ha driver
+# CCCI, nem provider de clocks/power-domains/supplies, nem
+# reserved-memory medida: entao a ordem canonica futura fica
+# registrada como dado e NENHUMA superficie de carga pode existir
+# ainda. Qualquer entrada de carga hoje = probe sem provider ou
+# ordem invertida reproduzindo o HS1_FAIL.
+#
+# Ordem canonica quando houver provider medido + OK do Deivison:
+#   1. ccci_ccif  (HIF de controle: sram 512, SPI 878/879)
+#   2. mddriver   (sequencer/power do MD; DO_START so apos HS1)
+#   3. dpmaif     (data path/ccmni, consumidor do HIF)
+# Consumidor sem ccif pronto deve -EPROBE_DEFER, nunca subir
+# antes nem disparar DO_START.
+#
+# Superficies banidas ate la (qualquer uma = FAIL):
+#  - CONFIG_*CCCI*/*CCIF* =[ym] em qualquer config escaneada
+#  - ccci_ccif/ccci-ccif em lista de carga (modules-load.d,
+#    modprobe.d, initramfs, *.conf/*.list de modulos)
+#  - softdep/MODULE_SOFTDEP/MODULE_ALIAS envolvendo ccci_ccif
+#    (autoload por modalias furaria a ordem e o disabled)
+#  - phandle &ccifdriver fora da definicao e do override
+#    disabled (consumidor forcaria probe/ordem implicita)
+#  - driver registrando "mediatek,ccci_ccif" em .c escaneado
+#  - ccifdriver/mddriver/dpmaif nao-disabled no dtsi/rodin.dts
+# Usage: check-rodin-ccci-ccif-load-order.py [tree-root]
+# Exit 0 = PASS, 1 = FAIL com motivos.
+import pathlib
+import re
+import sys
+
+DTSI = "arch/arm64/boot/dts/mediatek/mt6899-modem.dtsi"
+RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+LOAD_ORDER = ("ccci_ccif", "mddriver", "dpmaif")
+NODES = ("mddriver", "ccifdriver", "dpmaif")
+CONFIG_ON = re.compile(
+    r"^CONFIG_[A-Z0-9_]*(?:CCCI|CCIF)[A-Z0-9_]*=[ym]$", re.M)
+LOAD_TOKEN = re.compile(r"\bccci[_-]ccif\b")
+LOAD_LIST = re.compile(
+    r"(modules-load|modprobe|initramfs|modules\.order|"
+    r"\.conf$|\.list$)")
+SOFTDEP = re.compile(
+    r"(softdep|MODULE_SOFTDEP|MODULE_ALIAS)[^\n]*ccci[_-]ccif|"
+    r"ccci[_-]ccif[^\n]*(softdep|MODULE_SOFTDEP|MODULE_ALIAS)")
+DRIVER_COMPAT = re.compile(r'"mediatek,ccci_ccif"')
+
+
+def _strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"(?m)^\s*#.*$", "", text)
+
+
+def check_texts(txt):
+    """txt: {rel: conteudo} -> lista de erros (vazia = PASS)."""
+    errs = [f"missing file {rel}" for rel in (DTSI, RODIN)
+            if rel not in txt]
+    if errs:
+        return errs
+    # 1. nos disabled no dtsi e re-pinados no rodin.dts
+    dtsi = _strip_comments(txt[DTSI])
+    rodin = _strip_comments(txt[RODIN])
+    for label in NODES:
+        m = re.search(rf"{label}:\s*{label}@[0-9a-f]+\s*"
+                      rf"\{{(.*?)\n\}};", dtsi, re.S)
+        if not m:
+            errs.append(f"no {label} ausente no dtsi")
+        elif 'status = "disabled";' not in m.group(1):
+            errs.append(f"{label}: nao disabled no dtsi")
+        m = re.search(rf"&{label}\s*\{{([^}}]*)\}}", rodin)
+        if not m or 'status = "disabled";' not in m.group(1):
+            errs.append(f"&{label} override disabled ausente")
+        elif 'status = "okay"' in m.group(1):
+            errs.append(f"&{label} override okay em rodin.dts")
+    # 2. phandle consumidor de &ccifdriver fora do override
+    for rel, text in txt.items():
+        if rel == DTSI or not rel.endswith((".dts", ".dtsi")):
+            continue
+        code = _strip_comments(text)
+        for m in re.finditer(r"&ccifdriver\b([^{;]*)", code):
+            tail = m.group(1).strip()
+            if rel == RODIN and tail == "":
+                continue  # o proprio override disabled
+            errs.append(f"{rel}: phandle &ccifdriver consumidor "
+                        "forca ordem de probe sem provider")
+    # 3. superficies de carga / config / driver
+    for rel, text in txt.items():
+        code = _strip_comments(text)
+        if rel.startswith("arch/arm64/configs/"):
+            for sym in CONFIG_ON.findall(code):
+                errs.append(f"{rel}: {sym} sem driver/provider")
+        if (LOAD_LIST.search(rel) or
+                re.search(r"(?m)^\s*(insmod|modprobe)\b",
+                          code)) and \
+                LOAD_TOKEN.search(code):
+            errs.append(f"{rel}: entrada de carga ccci_ccif "
+                        "antes de provider medido")
+        if SOFTDEP.search(code):
+            errs.append(f"{rel}: softdep/alias ccci_ccif "
+                        "furaria ordem canonica " +
+                        "<".join(LOAD_ORDER))
+        if rel.endswith(".c") and DRIVER_COMPAT.search(code):
+            errs.append(f"{rel}: driver mediatek,ccci_ccif "
+                        "registrado sem clocks/power medidos")
+    return errs
+
+
+SCAN_DIRS = ("arch/arm64/boot/dts/mediatek", "arch/arm64/configs",
+             "drivers/soc/mediatek", "drivers/net", "scripts",
+             "tests", "etc", "rootfs", "initramfs")
+SCAN_SUFFIXES = (".dtsi", ".dts", ".config", ".conf", ".list",
+                 ".c", ".py", ".sh")
+SELF = ("check-rodin-ccci-ccif-load-order.py",
+        "test_73_real_ccci_ccif_load_order.py")
+
+
+def collect(root):
+    txt = {}
+    for rel in (DTSI, RODIN):
+        p = root / rel
+        if p.is_file():
+            txt[rel] = p.read_text(errors="replace")
+    for d in SCAN_DIRS:
+        base = root / d
+        if not base.is_dir():
+            continue
+        for p in sorted(base.rglob("*")):
+            if not p.is_file() or p.name in SELF:
+                continue
+            if p.suffix in SCAN_SUFFIXES or "defconfig" in p.name:
+                txt[str(p.relative_to(root))] = \
+                    p.read_text(errors="replace")
+    return txt
+
+
+def main(argv):
+    root = pathlib.Path(argv[1]) if len(argv) > 1 else \
+        pathlib.Path(__file__).resolve().parents[1]
+    errs = check_texts(collect(root))
+    if errs:
+        print("FAIL ccci-ccif-load-order: " + "; ".join(errs))
+        return 1
+    print("PASS ccci-ccif sem superficie de carga, nos disabled, "
+          "ordem canonica " + "<".join(LOAD_ORDER) + " HW=0")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

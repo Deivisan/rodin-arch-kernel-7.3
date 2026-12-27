@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config VIDEO_MT6899_RODIN_CAMERA
+	tristate "MediaTek MT6899 (rodin) camera/ISP skeleton (disabled)"
+	depends on VIDEO_DEV
+	depends on MEDIA_PLATFORM_SUPPORT
+	depends on OF
+	default n
+	help
+	  Fail-closed skeleton for the MT6899 (rodin) camera/ISP block.
+
+	  Probe always returns -ENODEV: no ISP register map, clock,
+	  regulator, reset, IRQ or sensor description has been validated
+	  yet, so no MMIO is mapped, no power sequencing happens and no
+	  /dev/video* node is created.  The matching device-tree node
+	  must stay status = "disabled".
+
+	  Say N unless you are developing the documented hardware
+	  support that replaces this skeleton.

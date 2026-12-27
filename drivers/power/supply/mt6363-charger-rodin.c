@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Esqueleto charger MT6363 (rodin/MT6899) — power_supply fail-closed.
+ *
+ * Distinto de regulator MT6363 (lane 2155/04) e SPMI/reg (2142/04):
+ * aqui e so o driver charger/power-supply, sem refazer regulator.
+ *
+ * Travas desta lane:
+ *  - DTS status = "disabled" (nodo nao probeia em producao);
+ *  - probe sem provider (parent MFD/drvdata) retorna -ENODEV;
+ *  - mesmo com provider, limites de carga nao validados em HW
+ *    => -EOPNOTSUPP, sem registrar power_supply;
+ *  - NENHUMA escrita em registrador, nenhum limite de carga
+ *    (sem set_property, sem regmap/i2c/spmi write);
+ *  - get_property nao inventa valor: -ENODATA.
+ * HW=0, NAO-FLASHABLE. Sem credito de celula ate prova em HW.
+ */
+#include <linux/err.h>
+#include <linux/module.h>
+#include <linux/of.h>
+#include <linux/platform_device.h>
+#include <linux/power_supply.h>
+
+#include "mt6363-charger-gate.h"
+
+struct mt6363_charger {
+	struct device *dev;
+	/* psy so existira apos validacao de limites em HW. */
+	struct power_supply *psy;
+};
+
+static enum power_supply_property mt6363_charger_props[] = {
+	POWER_SUPPLY_PROP_ONLINE,
+	POWER_SUPPLY_PROP_STATUS,
+	POWER_SUPPLY_PROP_CHARGE_TYPE,
+};
+
+static int mt6363_charger_get_property(struct power_supply *psy,
+				       enum power_supply_property psp,
+				       union power_supply_propval *val)
+{
+	(void)psy;
+	(void)psp;
+	(void)val;
+	/* Nao fabricar online/status sem leitura validada do HW. */
+	return -ENODATA;
+}
+
+/* Sem set_property de proposito: nada de limite de carga por sysfs. */
+static const struct power_supply_desc mt6363_charger_desc __maybe_unused = {
+	.name = "mt6363-charger",
+	.type = POWER_SUPPLY_TYPE_USB,
+	.properties = mt6363_charger_props,
+	.num_properties = ARRAY_SIZE(mt6363_charger_props),
+	.get_property = mt6363_charger_get_property,
+	/* .set_property ausente: fail-closed. */
+};
+
+static int mt6363_charger_probe(struct platform_device *pdev)
+{
+	struct device *dev = &pdev->dev;
+	struct mt6363_charger_gate_in in = {
+		.node_available = of_device_is_available(dev->of_node),
+		.has_provider = dev->parent &&
+				dev_get_drvdata(dev->parent) != NULL,
+		/* So vira 1 com limites provados em HW + OK nomeado. */
+		.limits_validated = 0,
+	};
+	int ret = mt6363_charger_gate(&in);
+
+	if (ret) {
+		dev_info(dev,
+			 "charger MT6363 fail-closed: ret=%d provider=%d (sem escrita, sem psy)\n",
+			 ret, in.has_provider);
+		return ret; /* -ENODEV sem provider / -EOPNOTSUPP sem limites */
+	}
+
+	/*
+	 * Inalcancavel nesta lane (limits_validated=0). Registro do
+	 * power_supply e qualquer acesso a registrador ficam para
+	 * lane futura com provider real, datasheet e prova em HW.
+	 */
+	return -EOPNOTSUPP;
+}
+
+static const struct of_device_id mt6363_charger_of_match[] = {
+	{ .compatible = "mediatek,mt6363-charger" },
+	{ /* sentinel */ }
+};
+MODULE_DEVICE_TABLE(of, mt6363_charger_of_match);
+
+static struct platform_driver mt6363_charger_driver = {
+	.probe = mt6363_charger_probe,
+	.driver = {
+		.name = "mt6363-charger-rodin",
+		.of_match_table = mt6363_charger_of_match,
+	},
+};
+module_platform_driver(mt6363_charger_driver);
+
+MODULE_DESCRIPTION("MT6363 charger skeleton (rodin, fail-closed, disabled)");
+MODULE_LICENSE("GPL");

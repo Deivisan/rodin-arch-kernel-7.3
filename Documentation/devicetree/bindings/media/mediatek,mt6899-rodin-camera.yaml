@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/media/mediatek,mt6899-rodin-camera.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 (rodin) camera/ISP skeleton (disabled)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Fail-closed placeholder for the MT6899 (rodin) camera/ISP block.
+  No register range, clocks, regulators, resets, interrupts, IOMMU
+  or sensor endpoints are described yet, because none have been
+  validated for this driver.  The node must remain disabled and the
+  driver probe refuses the device with -ENODEV even if it is not.
+  Extend this binding only with documented hardware facts.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-rodin-camera
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+additionalProperties: false
+
+examples:
+  - |
+    camera {
+        compatible = "mediatek,mt6899-rodin-camera";
+        status = "disabled";
+    };

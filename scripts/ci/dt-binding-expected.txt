@@ -1,6 +1,6 @@
 # Conjunto exato de bindings rodin (fase A). Binding novo/removido
-# exige atualizar esta lista no mesmo commit: o checker reprova
 # divergencia nos dois sentidos, nunca pula em silencio.
+# exige atualizar esta lista no mesmo commit: o checker reprova
 bluetooth/mediatek,mt6899-bt.yaml
 clock/mediatek,mt6899-clock.yaml
 clock/mediatek,mt6899-imp-iic-wrap.yaml
@@ -27,6 +27,7 @@ iommu/mediatek,rv-apummu-mt6899.yaml
 leds/awinic,aw21024_led.yaml
 media/mediatek,cam-raw.yaml
 media/mediatek,mt6899-camisp.yaml
+media/mediatek,mt6899-rodin-camera.yaml
 media/mediatek,seninf-core.yaml
 media/mediatek,seninf-csi.yaml
 mfd/mediatek,mt6363.yaml

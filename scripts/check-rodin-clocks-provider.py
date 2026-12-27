@@ -6,7 +6,7 @@ Fail-closed audit, no HW: provider ids unique/bounded per
 controller, every table registered exactly once in probe, the
 topckgen defer guard precedes any allocation/registration, all
 clock-controller DT nodes stay disabled, the hardware-voter
-phandle exists only on apmixedsys, and the defconfig keeps the
+phandle exists only on topckgen+apmixedsys (binding allOf), and the defconfig keeps the
 provider built-in. Exit 1 on any violation.
 
 Usage: check-rodin-clocks-provider.py [tree-root]
@@ -79,13 +79,17 @@ chk("apmixedsys alloc/provider exactly once",
     and apm.count("of_clk_add_hw_provider(") == 1)
 
 # --- DT fail-closed: 7 controller nodes, all disabled, no okay,
-# voter phandle only on apmixedsys (binding forbids it elsewhere)
+# voter phandle only on topckgen+apmixedsys (binding allOf;
+# spi0_b_sel CG_3 + PLLs CG_9, lane15/16)
 chk("clocks dtsi: 7 nodes disabled, none okay",
     dts.count('status = "disabled"') == 7
     and 'status = "okay"' not in dts)
-chk("clocks dtsi: hardware-voter only on apmixedsys",
-    dts.count("mediatek,hardware-voter =") == 1
-    and "mediatek,hardware-voter = <&hw_ccf>;" in dts)
+# Regressao lane3: checker orfao de CI pinava count==1 (so
+# apmixedsys) e reprovava a main apos o voter do topckgen
+# (spi0_b_sel CG_3) pousar no DTS+binding sem atualizar aqui.
+chk("clocks dtsi: hardware-voter only on topckgen+apmixedsys",
+    dts.count("mediatek,hardware-voter = <&hw_ccf>;") == 2
+    and dts.count("mediatek,hardware-voter =") == 2)
 for compat in ("mediatek,mt6899-topckgen",
                "mediatek,mt6899-infra_infracfg_ao_reg",
                "mediatek,mt6899-apmixedsys",

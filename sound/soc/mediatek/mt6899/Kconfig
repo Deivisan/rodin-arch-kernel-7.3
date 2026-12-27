@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config SND_SOC_MT6899_MT6363_RODIN
+	tristate "Rodin MT6899/MT6363 audio skeleton (disabled)"
+	depends on OF
+	depends on ARM64 || COMPILE_TEST
+	default n
+	help
+	  Fail-closed skeleton only.  Probe always fails with
+	  -ENODEV (incomplete facts) or -ENOSYS (complete facts,
+	  data path not implemented) and registers nothing.
+	  Say N unless auditing this skeleton; it provides no
+	  usable audio device.

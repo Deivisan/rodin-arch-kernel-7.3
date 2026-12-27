@@ -445,6 +445,14 @@ python3 "$ROOT/scripts/check-rodin-iommu-binding.py" --root "$ROOT"
 # 4 nos disabled, voter so no apmixedsys. Checker existia orfao:
 # workflow so faz sintaxe de scripts/*.py e roda test_73_real_*.
 python3 "$ROOT/scripts/check-rodin-clk-parents.py" "$ROOT"
+# Providers clocks (lane3 reposicao-2155): checker existia orfao e
+# reprovava a main (voter topckgen+apmixedsys=2, pinava 1); censo
+# dos 6 dominios sem provider real (infra/pericfg sem driver, vlp
+# ausente, mmsys0/1+ovlsys skeleton defer). Fail-closed, HW=0.
+test -s "$ROOT/scripts/check-rodin-clocks-provider.py"
+python3 "$ROOT/scripts/check-rodin-clocks-provider.py" "$ROOT"
+test -s "$ROOT/scripts/check-rodin-clocks-missing-domains.py"
+python3 "$ROOT/scripts/check-rodin-clocks-missing-domains.py" --root "$ROOT"
 # GICv3/EINT: tabela DTS=header, nos disabled, validator nao-orfao.
 python3 "$ROOT/scripts/check-rodin-gic-eint.py" --root "$ROOT"
 # Watchdog/RTC/suspend/timer/GPT disabled: checker existia sem

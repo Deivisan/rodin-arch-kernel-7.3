@@ -1,0 +1,2 @@
+# Fragmento p/ integrar em drivers/iio/sensors/Makefile (lane 09).
+obj-$(CONFIG_RODIN_MT6899_SENSORS) += rodin-mt6899-sensors.o

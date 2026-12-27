@@ -1,0 +1,9 @@
+# Fragmento p/ integrar em drivers/iio/sensors/Kconfig (lane 09).
+# default n: esqueleto fail-closed, probe retorna -ENODEV.
+config RODIN_MT6899_SENSORS
+	tristate "Rodin MT6899 sensors skeleton (fail-closed)"
+	depends on OF
+	default n
+	help
+	  Esqueleto IIO sem provider/clk e sem acesso a hardware.
+	  Probe sempre -ENODEV; no DTS disabled. HW=0, NAO-FLASHABLE.

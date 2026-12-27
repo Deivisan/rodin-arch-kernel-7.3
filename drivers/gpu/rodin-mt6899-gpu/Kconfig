@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0
+config RODIN_MT6899_GPU
+	tristate "Rodin MT6899 Mali GPU skeleton (fail-closed)"
+	depends on OF
+	default n
+	help
+	  Skeleton only: probe refuses to bind (-ENODEV without
+	  provider/clk/regulator, -EOPNOTSUPP otherwise) and performs
+	  no MMIO, clock, regulator or power sequencing.
+
+	  Say N unless auditing the skeleton.  Enabling this does not
+	  provide a working GPU.
