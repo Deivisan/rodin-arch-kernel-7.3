@@ -132,6 +132,10 @@ class MalformadaTest(unittest.TestCase):
         (d / "series").write_text(series)
         (d / "SERIES-BASE").write_text("0" * 40 + "\n")
         (d / "ALLOWED-PATHS.txt").write_text("drivers/misc/\n")
+        n = len([ln for ln in series.splitlines() if ln.strip()])
+        (d / "SERIES.md").write_text(
+            f"# Série 0001–{n:04d}\n\n> **{n} patches** "
+            f"(`series` com {n} linhas)\n")
         for nome, texto in (extra or {}).items():
             (d / nome).write_text(texto)
         return d

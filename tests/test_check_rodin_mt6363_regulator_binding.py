@@ -50,8 +50,9 @@ class Mt6363RegulatorBinding(unittest.TestCase):
         mutants = {
             "status_const_okay": dict(binding_text=binding.replace(
                 "const: disabled", "const: okay")),
-            "sem_interrupt_parent": dict(binding_text=binding.replace(
-                "  interrupt-parent: true\n", "")),
+            "com_interrupt_parent": dict(binding_text=binding.replace(
+                "  interrupt-controller: true\n",
+                "  interrupt-controller: true\n\n  interrupt-parent: true\n")),
             "reg_usid5": dict(binding_text=binding.replace(
                 "      - const: 4\n      - const: 0",
                 "      - const: 5\n      - const: 0")),

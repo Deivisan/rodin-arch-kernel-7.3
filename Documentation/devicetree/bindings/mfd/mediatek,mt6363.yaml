@@ -44,8 +44,6 @@ properties:
 
   interrupt-controller: true
 
-  interrupt-parent: true
-
   "#interrupt-cells":
     const: 3
 

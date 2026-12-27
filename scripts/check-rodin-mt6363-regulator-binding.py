@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Fail closed: contrato binding<->DTS do MT6363 (main PMIC SPMI USID 4).
 # O binding mfd/mediatek,mt6363.yaml tem de pinar compatible/status,
-# declarar interrupt-parent (usado no DTS; additionalProperties:false
-# sem ele reprova o proprio fragmento no dtbs_check), exigir o filho
+# NAO declarar interrupt-parent (meta-schema interrupts.yaml proibe:
+# dtbs_check reprova "False schema does not allow True"; a prop do
+# DTS e comum e nao precisa declaracao), exigir o filho
 # regulators@30 exacto (nao regulators@<hex qualquer>) e pinar
 # reg=<0x4 0>/interrupts=<4 0 4> por const (senao USID 5 do mt6368
 # valida sob compatible mt6363). O DTS tem de casar: main e
@@ -45,9 +46,9 @@ def check_binding(path, fails, warns, tree):
     if doc.get("additionalProperties") is not False and \
             doc.get("unevaluatedProperties") is not False:
         fails.append("binding sem additional/unevaluatedProperties:false")
-    if "interrupt-parent" not in props:
-        fails.append("binding sem interrupt-parent em properties "
-                     "(DTS usa; additionalProperties:false reprova)")
+    if "interrupt-parent" in props:
+        fails.append("binding declara interrupt-parent (meta-schema "
+                     "interrupts proibe; dtbs_check reprova)")
     if const_items(props.get("reg")) != [4, 0]:
         fails.append("binding reg sem items const [4, 0] "
                      "(USID alheio valida sob mt6363)")
