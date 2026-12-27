@@ -21,8 +21,9 @@ FILES = [
     "drivers/pinctrl/mediatek/mtk-eint-mt6899.h",
     "arch/arm64/boot/dts/mediatek/mt6899-gpio-eint.dtsi",
     "arch/arm64/boot/dts/mediatek/mt6899-pinmux.dtsi",
+    "include/dt-bindings/pinctrl/mt6899-pinfunc.h",
 ]
-IOCFG, EINT_H, GPIO_EINT, PINMUX = FILES
+IOCFG, EINT_H, GPIO_EINT, PINMUX, _PINFUNC = FILES
 
 
 def run(root):
@@ -127,6 +128,32 @@ class SparseGate(unittest.TestCase):
         r = run(tmp)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("debounce", r.stderr)
+
+    # --- fail-open mutants found noite-2242 lane02: each of
+    # these PASSED the gate before the hardening.
+    def test_invented_func_name_fails(self):
+        self.assertFails(PINMUX, "PINMUX_GPIO207__FUNC_UTXD0",
+                         "PINMUX_GPIO207__FUNC_INVENTADO9")
+
+    def test_raw_numeric_pinmux_cell_fails(self):
+        self.assertFails(PINMUX, "<PINMUX_GPIO207__FUNC_UTXD0>",
+                         "<0xcf01>")
+
+    def test_mediatek_eint_wiring_fails(self):
+        self.assertFails(PINMUX, "&pio {\n\tstatus",
+                         "&pio {\n\tmediatek,eint = <&eint>;\n\tstatus")
+
+    def test_gpio_controller_wiring_fails(self):
+        self.assertFails(
+            GPIO_EINT, 'compatible = "mediatek,gpio";',
+            'compatible = "mediatek,gpio";\n\t\tgpio-controller;'
+            ' #gpio-cells = <2>;')
+
+    def test_status_okay_no_space_fails(self):
+        # Extra okay node beside the disabled one, no spaces:
+        # exact-string status check used to miss this.
+        self.assertFails(PINMUX, 'status = "disabled";',
+                         'status = "disabled";\n\tstatus="okay";')
 
 
 if __name__ == "__main__":

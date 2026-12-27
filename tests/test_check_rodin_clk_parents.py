@@ -118,6 +118,13 @@ class TestClkParents(unittest.TestCase):
         r = self.mutated(REL_S, "ulposc: ulposc {", "ulposc: ulposc2 {")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
+    def test_neg_update_bit_colide(self):
+        # uart update 26->27 colide com spi0: tuplas usam o nome
+        # da macro, so o pin do valor pega o update cruzado
+        r = self.mutated(REL_C, "#define TOP_MUX_UART_SHIFT\t26",
+                         "#define TOP_MUX_UART_SHIFT\t27")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
     def test_neg_raiz_clk26m_freq(self):
         r = self.mutated(REL_S, "clock-frequency = <26000000>;",
                          "clock-frequency = <24000000>;")

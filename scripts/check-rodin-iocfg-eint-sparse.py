@@ -28,6 +28,7 @@ IOCFG_H = "drivers/pinctrl/mediatek/pinctrl-mt6899-iocfg.h"
 EINT_H = "drivers/pinctrl/mediatek/mtk-eint-mt6899.h"
 GPIO_EINT_DTSI = "arch/arm64/boot/dts/mediatek/mt6899-gpio-eint.dtsi"
 PINMUX_DTSI = "arch/arm64/boot/dts/mediatek/mt6899-pinmux.dtsi"
+PINFUNC_H = "include/dt-bindings/pinctrl/mt6899-pinfunc.h"
 
 IOCFG_PINS = range(0, 235)                    # dense 0..234
 EINT_IDS = list(range(0, 131)) + list(range(235, 256))
@@ -37,8 +38,16 @@ COUNTS = [0, 8, 20, 10, 16, 10, 20, 9, 26, 18, 17, 6, 18, 11, 24, 22]
 # Properties with no vendor record in this tree: describing any
 # of them is inventing electrical/IRQ behaviour, not porting it.
 FORBIDDEN_PINMUX = ("bias-", "drive-strength", "slew-rate",
-                    "pinctrl-0", "interrupt-parent", "interrupts",
-                    "gpio-hog", "output-high", "output-low")
+                    "pinctrl-0", "pinctrl-names", "interrupt-parent",
+                    "interrupts", "gpio-hog", "output-high",
+                    "output-low")
+# Wiring that would route IRQ/GPIO through the sparse domains
+# before a driver proves it: forbidden in BOTH dtsi files.
+# (gpio-eint keeps its vendor GIC `interrupts` record on the
+# disabled eint node; that alone routes nothing.)
+FORBIDDEN_WIRING = ("mediatek,eint", "gpio-controller",
+                    "#gpio-cells", "interrupt-controller",
+                    "#interrupt-cells", "interrupts-extended")
 
 
 def strip_comments(text):
@@ -59,6 +68,7 @@ def check(root):
         eint_h = (root / EINT_H).read_text()
         gpio_eint = (root / GPIO_EINT_DTSI).read_text()
         pinmux = (root / PINMUX_DTSI).read_text()
+        pinfunc = (root / PINFUNC_H).read_text()
     except OSError as e:
         return f"missing input: {e}"
 
@@ -114,14 +124,20 @@ def check(root):
         return "EINT bitmap != sparse id set"
 
     # --- DTS nodes: all disabled, none okay, no IRQ consumer.
-    for name, text in (("gpio-eint", gpio_eint), ("pinmux", pinmux)):
+    for name, text, want in (("gpio-eint", gpio_eint, 2),
+                             ("pinmux", pinmux, 1)):
         code = strip_comments(text)
-        if 'status = "okay"' in code:
+        # Any spacing: status="okay" / status\n= "okay" must not
+        # slip past an exact-string check (fail-open mutant).
+        if re.search(r'status\s*=\s*"okay"', code):
             return f"{name}: a node was enabled without proof"
-        if 'status = "disabled";' not in code:
-            return f"{name}: disabled status missing (fail-closed)"
-    if strip_comments(gpio_eint).count('status = "disabled";') != 2:
-        return "gpio-eint: eint+gpio must both stay disabled"
+        n = len(re.findall(r'status\s*=\s*"disabled"\s*;', code))
+        if n != want:
+            return (f"{name}: {n} disabled nodes, want {want} "
+                    f"(fail-closed)")
+        for bad in FORBIDDEN_WIRING:
+            if bad in code:
+                return f"{name}: forbidden unproven wiring {bad!r}"
     if "mediatek,total-pin-number = <256>;" not in gpio_eint:
         return "gpio-eint: total-pin-number is not 256"
     if "mediatek,instance-num = <5>;" not in gpio_eint:
@@ -136,6 +152,23 @@ def check(root):
     for bad in FORBIDDEN_PINMUX:
         if bad in code:
             return f"pinmux: forbidden unproven property {bad!r}"
+    # Every pinmux cell must be a vendor PINMUX token verbatim:
+    # an invented __FUNC_ name or a raw numeric cell (0xcf01)
+    # names a mux with no vendor record and must fail, even
+    # though the pin number alone is in the IOCFG domain.
+    known = set(re.findall(r"#define\s+(PINMUX_GPIO\d+__FUNC_\w+)",
+                           pinfunc))
+    tokens = re.findall(r"PINMUX_GPIO\d+__FUNC_\w+", code)
+    invented_fn = [t for t in tokens if t not in known]
+    if invented_fn:
+        return f"pinmux: func with no vendor record: {invented_fn}"
+    cells = re.findall(r"pinmux\s*=\s*(.*?);", code, re.S)
+    raw = [c.strip() for stmt in cells
+           for c in re.findall(r"<([^>]*)>", stmt)
+           if not re.fullmatch(r"PINMUX_GPIO\d+__FUNC_\w+",
+                               c.strip())]
+    if raw:
+        return f"pinmux: raw/non-vendor pinmux cell: {raw}"
     pins = [int(n) for n in re.findall(r"PINMUX_GPIO(\d+)__FUNC_", code)]
     if not pins:
         return "pinmux: no PINMUX groups found"

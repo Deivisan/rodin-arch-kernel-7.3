@@ -19,6 +19,7 @@ _spec.loader.exec_module(voter)
 DTS = ROOT / "arch/arm64/boot/dts/mediatek"
 VOTER = (DTS / "mt6899-hw-ccf-voter.dtsi").read_text()
 CLOCKS = (DTS / "mt6899-clocks.dtsi").read_text()
+BOARD = (DTS / "mt6899-rodin.dts").read_text()
 
 
 def flip_after(text, label):
@@ -29,11 +30,11 @@ def flip_after(text, label):
 
 
 class HwCcfVoterFailClosed(unittest.TestCase):
-    def assertRejected(self, v=VOTER, c=CLOCKS):
-        self.assertTrue(voter.check(v, c), "mutant accepted (fail-open)")
+    def assertRejected(self, v=VOTER, c=CLOCKS, b=BOARD):
+        self.assertTrue(voter.check(v, c, b), "mutant accepted (fail-open)")
 
     def test_base_real_passa(self):
-        self.assertEqual(voter.check(VOTER, CLOCKS), [])
+        self.assertEqual(voter.check(VOTER, CLOCKS, BOARD), [])
 
     def test_mutante_hw_ccf_okay(self):
         self.assertRejected(v=flip_after(VOTER, "hw_ccf:"))
@@ -95,6 +96,52 @@ class HwCcfVoterFailClosed(unittest.TestCase):
     def test_mutante_mm_hw_ccf_ausente(self):
         v = re.sub(r"mm_hw_ccf: syscon@1163a000 \{.*?\};", "", VOTER, flags=re.S)
         self.assertRejected(v=v)
+
+    # Board &label overrides win over dtsi in the final DT: the old
+    # 2-file check passed every mutant below (blind spot, lane06).
+    def test_mutante_board_hw_ccf_okay(self):
+        self.assertRejected(b=flip_after(BOARD, "&hw_ccf {"))
+
+    def test_mutante_board_mm_hw_ccf_okay(self):
+        self.assertRejected(b=flip_after(BOARD, "&mm_hw_ccf {"))
+
+    def test_mutante_board_apmixed_okay_vota_cego(self):
+        self.assertRejected(b=flip_after(BOARD, "&apmixedsys_clk {"))
+
+    def test_mutante_board_topckgen_override_removido(self):
+        b = BOARD.replace('&topckgen_clk {\n\tstatus = "disabled";\n};\n', "", 1)
+        self.assertNotEqual(b, BOARD)
+        self.assertRejected(b=b)
+
+    def test_mutante_board_dispsys1_override_duplicado(self):
+        self.assertRejected(
+            b=BOARD + '\n&dispsys1_config_clk { status = "disabled"; };\n')
+
+    def test_mutante_board_delete_property_status(self):
+        b = BOARD.replace('&hw_ccf {\n\tstatus = "disabled";',
+                          "&hw_ccf {\n\t/delete-property/ status;", 1)
+        self.assertNotEqual(b, BOARD)
+        self.assertRejected(b=b)
+
+    def test_mutante_board_prop_extra_no_override(self):
+        b = BOARD.replace('&mm_hw_ccf {\n\tstatus = "disabled";',
+                          '&mm_hw_ccf {\n\t#clock-cells = <1>;\n'
+                          '\tstatus = "disabled";', 1)
+        self.assertNotEqual(b, BOARD)
+        self.assertRejected(b=b)
+
+    def test_mutante_board_voto_extra(self):
+        self.assertRejected(
+            b=BOARD + "\n&pericfg_ao_clk {\n"
+                      "\tmediatek,hardware-voter = <&hw_ccf>;\n};\n")
+
+    def test_mutante_board_clocks_referencia_voter(self):
+        self.assertRejected(
+            b=BOARD + "\n&pericfg_ao_clk { clocks = <&mm_hw_ccf 0>; };\n")
+
+    def test_mutante_sem_board(self):
+        self.assertTrue(voter.check(VOTER, CLOCKS),
+                        "missing board accepted (fail-open)")
 
 
 if __name__ == "__main__":

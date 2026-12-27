@@ -19,12 +19,19 @@ fails closed):
      sets, compatible exactly "xiaomi,touch-spi".  A per-vendor
      compatible (goodix,gt9916r / focaltech,ft3683g) on the node
      would let a skeleton driver bind without selection proof.
-  2. DT: every status assignment to goodix_touch / &spi1 in the
-     two fragments and mt6899-rodin.dts is "disabled", UNLESS a
-     valid proof file is given (rule 4).  Unknown status values
-     fail.
-  3. Config exclusivity across rodin_defconfig and the touch
-     fragments: CONFIG_TOUCHSCREEN_GOODIX_GT9916R and
+  2. DT: every status assignment to goodix_touch / &spi1 in
+     ANY arch/arm64/boot/dts/mediatek/*.dts|*.dtsi|*.dtso is
+     "disabled", UNLESS a valid proof file is given (rule 4);
+     a second touch@0 definition anywhere there also fails.
+     Scanning only the two fragments + rodin.dts would let a
+     new .dtsi flip the node (or add the other source as a
+     second CS0 child) unseen.  Unknown status values fail.
+  3. Config exclusivity across rodin_defconfig, the touch
+     fragments AND every other arch/arm64/configs/*.config /
+     *_defconfig present (a new fragment enabling the other
+     source must not bypass the gate); the named CFG_FILES
+     must exist or the gate fails closed:
+     CONFIG_TOUCHSCREEN_GOODIX_GT9916R and
      CONFIG_TOUCHSCREEN_FOCALTECH_FT3683G are NEVER both enabled
      (=m/=y) -- they would compete for the same CS0/IRQ/reset.
      Neither may be =y (both Kconfig fragments are module-only,
@@ -94,8 +101,9 @@ def blocks(text):
 def parse_config(text, symbol):
     vals = set()
     for line in text.splitlines():
-        if re.match(rf"{symbol}=[ym]$", line.strip()):
-            vals.add(line.strip()[-1])
+        m = re.match(rf"{symbol}\s*=\s*([ym])\b", line.strip())
+        if m:
+            vals.add(m.group(1))
         elif line.strip() == f"# {symbol} is not set":
             vals.add("n")
     return vals
@@ -112,8 +120,9 @@ def load_proof(path):
     if not str(proof.get("chip_id_measured", "")).strip():
         raise ValueError("proof lacks measured chip_id_measured")
     irq = proof.get("irq_delta_60s")
-    if not isinstance(irq, (int, float)) or isinstance(irq, bool) or irq > 5:
-        raise ValueError(f"proof irq_delta_60s must be <= 5, got {irq!r}")
+    if (not isinstance(irq, (int, float)) or isinstance(irq, bool)
+            or not 0 <= irq <= 5):  # also rejects NaN/inf/negative
+        raise ValueError(f"proof irq_delta_60s must be 0..5, got {irq!r}")
     if proof.get("real_touch_observed") is not True:
         raise ValueError("proof lacks real_touch_observed=true")
     if proof.get("deivison_ok") is not True:
@@ -129,14 +138,25 @@ def check(root, proof_path=None):
         p = root / rel
         if not p.is_file():
             errors.append(f"missing {rel} (fail-closed)")
-        else:
-            dts[rel] = strip_comments(p.read_text(errors="replace"))
+    for rel in CFG_FILES:
+        if not (root / rel).is_file():
+            errors.append(f"missing {rel} (fail-closed)")
     if errors:
         return errors
+    # Every mediatek DTS source present, not just the named three:
+    # a stray fragment must not flip/add the touch node unseen.
+    dts_dir = root / "arch/arm64/boot/dts/mediatek"
+    for p in sorted(dts_dir.glob("*")):
+        if p.suffix in (".dts", ".dtsi", ".dtso") and p.is_file():
+            dts[str(p.relative_to(root))] = strip_comments(
+                p.read_text(errors="replace"))
 
     frag = dts[DTS_FILES[0]] + dts[DTS_FILES[1]]
-    if len(re.findall(r"\btouch@0\s*\{", frag)) != 1:
-        errors.append("expected exactly one touch@0 definition")
+    n_touch = sum(len(re.findall(r"\btouch@0\s*\{", t))
+                  for t in dts.values())
+    if n_touch != 1:
+        errors.append(f"expected exactly one touch@0 definition, "
+                      f"found {n_touch} (segundo filho CS0 = outra fonte)")
     for prefix in ("goodix,", "focaltech,"):
         if prefix not in frag:
             errors.append(f"dual-source set {prefix}* missing")
@@ -161,13 +181,18 @@ def check(root, proof_path=None):
         errors.append(f"unknown touch status values: {unknown}")
     dt_enabled = any(s in ("okay", "ok") for _, s in statuses)
 
+    cfg_paths = [root / rel for rel in CFG_FILES]
+    cfg_dir = root / "arch/arm64/configs"
+    if cfg_dir.is_dir():
+        cfg_paths += [p for p in sorted(cfg_dir.glob("*"))
+                      if p.is_file() and p not in cfg_paths
+                      and (p.suffix == ".config"
+                           or p.name.endswith("_defconfig"))]
     cfg = {}
     for source, symbol in SYMBOLS.items():
         vals = set()
-        for rel in CFG_FILES:
-            p = root / rel
-            if p.is_file():
-                vals |= parse_config(p.read_text(errors="replace"), symbol)
+        for p in cfg_paths:
+            vals |= parse_config(p.read_text(errors="replace"), symbol)
         cfg[source] = vals
         if len(vals) > 1:
             errors.append(f"{symbol}: conflicting assignments {sorted(vals)}")

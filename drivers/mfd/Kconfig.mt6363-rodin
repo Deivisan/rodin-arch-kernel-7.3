@@ -1,0 +1,18 @@
+# Fragmento pra quando a arvore real pousar: colar em drivers/mfd/Kconfig
+# e a linha do Makefile.mt6363-rodin no drivers/mfd/Makefile.
+# Simbolo _RODIN de proposito: MFD_MT6363/REGULATOR_MT6363 upstream
+# seguem pinados off; este e so o esqueleto fail-closed local.
+config MFD_MT6363_RODIN
+	tristate "MediaTek MT6363 main PMIC (rodin, fail-closed)"
+	depends on SPMI && OF
+	help
+	  Esqueleto fail-closed do MT6363 (main-pmic@4 no SPMI, filho
+	  regulators@30 com 36 rails) do POCO X7 Pro (rodin/MT6899),
+	  Linux 7.3 NAO-FLASHABLE, HW=0.  Os nos nascem disabled, o
+	  CONFIG_SPMI fica off e o probe recusa com -ENODEV antes de
+	  qualquer transferencia SPMI: sem mapa de registradores,
+	  IRQ domain e consumidores provados em HW, nenhum caminho
+	  liga rail nenhum.  Nao e driver de PMIC/regulator.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called mt6363-rodin.

@@ -10,3 +10,10 @@ static inline bool of_property_present(const struct device_node *np,
 static inline const void *of_device_get_match_data(
 	const struct device *dev)
 { (void)dev; return NULL; }
+static inline int of_property_count_strings(
+		const struct device_node *np, const char *name)
+{ (void)np; (void)name; return -22; }
+static inline int of_property_read_string_index(
+		const struct device_node *np, const char *name,
+		int index, const char **out)
+{ (void)np; (void)name; (void)index; (void)out; return -22; }

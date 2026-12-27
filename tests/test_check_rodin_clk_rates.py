@@ -11,7 +11,8 @@ LANE = Path(__file__).resolve().parent.parent
 CHECKER = LANE / "scripts/check-rodin-clk-rates.py"
 REL = ("drivers/clk/mediatek/clk-mt6899.c",
        "drivers/clk/mediatek/clk-mt6899-apmixedsys.c",
-       "arch/arm64/boot/dts/mediatek/mt6899.dtsi")
+       "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+       "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi")
 
 
 def run(root):
@@ -80,6 +81,19 @@ class TestClkRates(unittest.TestCase):
 
     def test_neg_apll_pcwbits(self):
         r = self.mutated(REL[1], "APLL2_CON2, 32)", "APLL2_CON2, 22)")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_parent_name_override(self):
+        # pai trocado muda a base de todos os rates sem tocar
+        # fmin/fmax/div: so o pin de pai clk26m pega
+        r = self.mutated(REL[1], '.name = "mainpll",',
+                         '.name = "mainpll",\n\t\t.parent_name = "ulposc",')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_apmixed_clocks_no_dts(self):
+        r = self.mutated(REL[3], "clock-output-names =",
+                         "clocks = <&topckgen_clk 0>;\n\t\t\t"
+                         "clock-output-names =")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_neg_set_rate_stub(self):

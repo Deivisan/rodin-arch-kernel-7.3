@@ -121,6 +121,37 @@ class DualSourceGate(unittest.TestCase):
         (self.tmp / FOCAL_DTSI).unlink()
         self.assertTrue(gate.check(self.tmp))
 
+    def test_mutant_both_via_new_config_fragment_fails(self):
+        # Both enabled, but the Goodix =m hides in a fragment the
+        # gate did not name: exclusivity must still trip.
+        p = self.tmp / "arch/arm64/configs/rodin-73-touch-extra.config"
+        p.write_text("CONFIG_TOUCHSCREEN_GOODIX_GT9916R=m\n")
+        self.assertTrue(gate.check(self.tmp))
+
+    def test_mutant_enable_via_other_dtsi_fails(self):
+        p = (self.tmp / "arch/arm64/boot/dts/mediatek"
+             / "mt6899-touch-extra.dtsi")
+        p.write_text('&goodix_touch {\n\tstatus = "okay";\n};\n')
+        self.assertTrue(gate.check(self.tmp))
+
+    def test_mutant_second_touch_child_other_dtsi_fails(self):
+        p = (self.tmp / "arch/arm64/boot/dts/mediatek"
+             / "mt6899-touch-extra.dtsi")
+        p.write_text('&spi1 {\n\tfocal_touch: touch@0 {\n'
+                     '\t\tcompatible = "focaltech,ft3683g";\n'
+                     '\t\treg = <0x0>;\n\t\tstatus = "disabled";\n'
+                     '\t};\n};\n')
+        self.assertTrue(gate.check(self.tmp))
+
+    def test_missing_cfg_fails_closed(self):
+        (self.tmp / GOODIX_CFG).unlink()
+        self.assertTrue(gate.check(self.tmp))
+
+    def test_mutant_proof_negative_irq_fails(self):
+        self.enable_dt()
+        self.assertTrue(gate.check(self.tmp,
+                                   self.proof(irq_delta_60s=-1)))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

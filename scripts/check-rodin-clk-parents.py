@@ -160,6 +160,26 @@ hwv = re.findall(
     r"CKSTA_REG, 4\)", code)
 check(len(hwv) == 1 and code.count("MUX_GATE_HWV_FENC_CLR_SET_UPD(") == 1,
       "spi0_b_sel HW-voter exato: campo 24/3 gate31 CG_3 fenc CKSTA/4")
+# Bits de update (CLK_CFG_UPDATE) sao valores, nao so nomes de
+# macro nas tuplas: colisao faz um mux disparar o update do
+# outro. Exatos, distintos e dentro de 32 bits.
+upd_bits = {k: int(v) for k, v in re.findall(
+    r"#define (TOP_MUX_\w+_SHIFT)\s+(\d+)", code)}
+check(upd_bits == {"TOP_MUX_AXI_SHIFT": 0, "TOP_MUX_PERI_FAXI_SHIFT": 1,
+                   "TOP_MUX_UART_SHIFT": 26,
+                   "TOP_MUX_SPI0_BCLK_SHIFT": 27},
+      f"bits de update TOP_MUX_* exatos ({upd_bits})")
+check(len(set(upd_bits.values())) == 4
+      and all(0 <= v < 32 for v in upd_bits.values()),
+      "bits de update distintos em [0,32) (sem update cruzado)")
+# CLK_CFG_6 carrega uart (16/2) + spi0 (24/3) + gate spi0 (31):
+# o loop de overlap abaixo so ve os muxes plain, entao o campo
+# HW-voter entra aqui explicitamente.
+_cfg6 = [(16, 2, "uart_sel"), (24, 3, "spi0_b_sel"), (31, 1, "spi0 gate")]
+check(all(a + wa <= b or b + wb <= a
+          for i, (a, wa, _n) in enumerate(_cfg6)
+          for b, wb, _m in _cfg6[i + 1:]),
+      "CLK_CFG_6: uart 16/2, spi0 24/3 e gate 31 sem overlap")
 fields = {}
 for cid, name, parr, reg, _set, _clr, shift, width, _upd in muxes:
     shift, width = int(shift), int(width)

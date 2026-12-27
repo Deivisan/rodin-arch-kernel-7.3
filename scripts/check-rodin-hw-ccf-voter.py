@@ -16,7 +16,13 @@ check therefore requires, all at once:
   status means enabled in DT, so absent fails);
 * no clocks/assigned-clocks reference to a voter label anywhere
   (a syscon vote is never a clock), and no voter property outside
-  the allowlist (unknown consumer or wrong target fails).
+  the allowlist (unknown consumer or wrong target fails);
+* board level (mt6899-rodin.dts, included last, so its &label
+  overrides win in the final DT): each voter/consumer has exactly
+  one override whose whole body is status="disabled" -- an "okay",
+  a missing/duplicated override, an extra property or a
+  /delete-property/ there re-enables blind voting past the dtsi
+  checks above, so all of those fail. Missing board text fails.
 
 Any "okay"/unknown status on a voter or consumer fails: enabling
 needs measured fenc/RCS vote proof plus Deivison OK, neither of
@@ -37,6 +43,8 @@ ALLOWED_VOTES = {
     ("dispsys1_config_clk", "mediatek,mm-hw-ccf", "mm_hw_ccf"),
 }
 VOTER_PROPS = ("mediatek,hardware-voter", "mediatek,mm-hw-ccf")
+# Labels whose board-level &override must stay a lone re-disable.
+GUARDED = tuple(VOTERS) + tuple(sorted({c for c, _p, _v in ALLOWED_VOTES}))
 
 
 def strip_comments(text):
@@ -56,15 +64,33 @@ def nodes(text):
         yield m.group(1), text[m.end():i - 1]
 
 
+def overrides(text):
+    """Yield (label, body) for every &label { ... }; brace-matched."""
+    for m in re.finditer(r"&(\w+)\s*\{", text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        if depth:
+            raise ValueError(f"unbalanced braces at &{m.group(1)}")
+        yield m.group(1), text[m.end():i - 1]
+
+
 def prop(body, name):
     m = re.search(r"(?<![\w,-])" + re.escape(name) + r"\s*=\s*([^;]+);", body)
     return m.group(1).strip() if m else None
 
 
-def check(voter_text, clocks_text):
+def check(voter_text, clocks_text, board_text=None):
     errors = []
+    if board_text is None:
+        errors.append("board mt6899-rodin.dts not checked; "
+                      "&label override could re-enable voter/consumer")
+        board_text = ""
     voter_text, clocks_text = strip_comments(voter_text), strip_comments(clocks_text)
+    board_text = strip_comments(board_text)
     both = voter_text + "\n" + clocks_text
+    everywhere = both + "\n" + board_text
     found = {}
     for label, body in nodes(both):
         found.setdefault(label, []).append(body)
@@ -94,7 +120,8 @@ def check(voter_text, clocks_text):
             for target in re.findall(re.escape(p) + r"\s*=\s*<&(\w+)>", body):
                 seen_votes.add((label, p, target))
     # Voter props outside any labelled node are unproven votes too.
-    total = sum(len(re.findall(re.escape(p) + r"\s*=", both)) for p in VOTER_PROPS)
+    total = sum(len(re.findall(re.escape(p) + r"\s*=", everywhere))
+                for p in VOTER_PROPS)
     if total != len(seen_votes):
         errors.append(f"voter properties: {total} total vs {len(seen_votes)} in labelled nodes")
     if seen_votes != ALLOWED_VOTES:
@@ -111,8 +138,28 @@ def check(voter_text, clocks_text):
 
     for label in VOTERS:
         if re.search(r"(?:^|[^\w-])(?:clocks|assigned-clocks)\s*=[^;]*<&"
-                     + label + r"\b", both):
+                     + label + r"\b", everywhere):
             errors.append(f"{label} referenced as a clock; voter is not a provider")
+
+    # Board overrides win over the dtsi: pin each guarded label to a
+    # single lone re-disable, and forbid overrides in the dtsi files
+    # (a second definition site is exactly how a flip hides).
+    board_over = {}
+    for label, body in overrides(board_text):
+        if label in GUARDED:
+            board_over.setdefault(label, []).append(body)
+    for label in GUARDED:
+        bodies = board_over.get(label, [])
+        if len(bodies) != 1:
+            errors.append(f"board &{label}: {len(bodies)} overrides, want exactly 1")
+        elif bodies[0].strip() != 'status = "disabled";':
+            errors.append(f"board &{label}: body {bodies[0].strip()!r}, "
+                          'want lone status = "disabled";')
+        if re.search(r"&" + label + r"\s*\{", both):
+            errors.append(f"&{label} override inside dtsi; board file is the only site")
+        if re.search(r"/delete-(?:property|node)/[^;]*\b" + label + r"\b",
+                     everywhere):
+            errors.append(f"/delete-* touching {label}; status must stay explicit")
     return errors
 
 
@@ -120,8 +167,9 @@ def main(argv):
     root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent
     voter = root / "arch/arm64/boot/dts/mediatek/mt6899-hw-ccf-voter.dtsi"
     clocks = root / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
+    board = root / "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
     try:
-        errors = check(voter.read_text(), clocks.read_text())
+        errors = check(voter.read_text(), clocks.read_text(), board.read_text())
     except (OSError, ValueError) as exc:
         print(f"FAIL hw_ccf voter: {exc}")
         return 1
@@ -129,7 +177,8 @@ def main(argv):
         for e in errors:
             print(f"FAIL hw_ccf voter: {e}")
         return 1
-    print("PASS hw_ccf voter fail-closed (2 voters, 3 votes, all disabled)")
+    print("PASS hw_ccf voter fail-closed (2 voters, 3 votes, "
+          "5 board re-disables, all disabled)")
     return 0
 
 

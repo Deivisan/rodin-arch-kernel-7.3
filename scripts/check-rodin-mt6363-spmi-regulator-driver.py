@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Fail-closed gate: MT6363 SPMI/regulator driver skeleton (rodin 7.3).
+
+Complement, not duplicate: check-rodin-mt6363-disabled.py pins the
+36 DTS rails, check-rodin-spmi-topology.py pins the bus/USIDs and
+the upstream MFD_MT6363/REGULATOR_MT6363 off-pins, and the charger
+gate covers charging.  None of them covered the driver side: the
+off-pins had no symbol/object behind them, so a future flip could
+claim a provider that does not exist.  This checker pins the
+skeleton added with it (drivers/mfd/mt6363-rodin.{c,h}):
+
+  1. rail table in the header == 36 DTS rails (name/min/max,
+     isink_load 0/0), so the future regulator driver cannot drift
+     from the vendor ranges the DTS checker pins;
+  2. probe gate unconditional -ENODEV, zero SPMI/regmap/regulator
+     actuation APIs in the .c, compatible mediatek,mt6363 only;
+  3. Kconfig fragment depends on SPMI && OF, Makefile fragment
+     builds exactly mt6363-rodin.o, defconfig pins
+     MFD_MT6363_RODIN off (never =y/=m);
+  4. mini-build copies .c/.h, compiles the .o and runs this
+     checker; overlay injector wires both fragments.
+HW=0, NAO-FLASHABLE: nothing here enables a rail.
+"""
+import argparse
+import pathlib
+import re
+import sys
+
+FORBIDDEN_C = ("spmi_ext_register", "regmap_", "regulator_register",
+               "mfd_add_devices", "devm_regulator", "irq_domain_add",
+               "of_platform_populate", "spmi_device_add")
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def read(root, rel, fails):
+    p = root / rel
+    if not p.is_file() or not p.stat().st_size:
+        fails.append(f"missing/empty {rel}")
+        return ""
+    return p.read_text()
+
+
+def check(root):
+    fails = []
+    hdr = read(root, "drivers/mfd/mt6363-rodin.h", fails)
+    src = read(root, "drivers/mfd/mt6363-rodin.c", fails)
+    kcfg = read(root, "drivers/mfd/Kconfig.mt6363-rodin", fails)
+    mk = read(root, "drivers/mfd/Makefile.mt6363-rodin", fails)
+    dts = strip_comments(read(
+        root, "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi", fails))
+    defcfg = read(root, "arch/arm64/configs/rodin_defconfig", fails)
+    mini = read(root, "scripts/ci/mini-build.sh", fails)
+    inject = read(root, "scripts/ci/inject_mt6899_overlay.py", fails)
+    if fails:
+        return fails
+
+    dts_rails = {}
+    for m in re.finditer(r"(mt6363_\w+): [\w-]+ \{([^}]*)\};", dts):
+        lbl, body = m.groups()
+        g = lambda p: (int(re.search(p, body).group(1))
+                       if re.search(p, body) else 0)
+        dts_rails[lbl] = (g(r"regulator-min-microvolt = <(\d+)>"),
+                          g(r"regulator-max-microvolt = <(\d+)>"))
+    hdr_rails = {name: (int(lo), int(hi)) for name, lo, hi in
+                 re.findall(r'\{\s*"(mt6363_\w+)",\s*(\d+)U,\s*(\d+)U\s*\}',
+                            hdr)}
+    if len(dts_rails) != 36:
+        fails.append(f"DTS rails={len(dts_rails)}, want 36")
+    if hdr_rails != dts_rails:
+        diff = sorted(set(hdr_rails) ^ set(dts_rails)) or sorted(
+            k for k in dts_rails if hdr_rails.get(k) != dts_rails[k])
+        fails.append(f"header rail table != DTS rails: {diff}")
+
+    code = strip_comments(src)
+    for bad in FORBIDDEN_C:
+        if bad in code:
+            fails.append(f"actuation API {bad} in mt6363-rodin.c")
+    if 'compatible = "mediatek,mt6363"' not in code:
+        fails.append("of_match mediatek,mt6363 missing")
+    if "module_spmi_driver" not in code:
+        fails.append("module_spmi_driver missing")
+    if not re.search(r"mt6363_rodin_probe_gate\(void\)\s*\{[^}]*"
+                     r"return -MT6363_RODIN_ENODEV;", strip_comments(hdr)):
+        fails.append("probe gate not unconditional -ENODEV")
+
+    if "config MFD_MT6363_RODIN" not in kcfg or \
+            "depends on SPMI && OF" not in kcfg:
+        fails.append("Kconfig fragment symbol/deps wrong")
+    if mk.strip() != "obj-$(CONFIG_MFD_MT6363_RODIN)\t+= mt6363-rodin.o":
+        fails.append("Makefile fragment != single mt6363-rodin.o")
+    if re.search(r"^CONFIG_MFD_MT6363_RODIN=[ym]$", defcfg, re.M):
+        fails.append("CONFIG_MFD_MT6363_RODIN armed in defconfig")
+    if "# CONFIG_MFD_MT6363_RODIN is not set" not in defcfg:
+        fails.append("defconfig off-pin MFD_MT6363_RODIN missing")
+
+    for needle, where in [
+            ("drivers/mfd/mt6363-rodin.c", mini),
+            ("drivers/mfd/mt6363-rodin.h", mini),
+            ("drivers/mfd/mt6363-rodin.o", mini),
+            ("check-rodin-mt6363-spmi-regulator-driver.py", mini),
+            ("drivers/mfd/Kconfig.mt6363-rodin", inject),
+            ("drivers/mfd/Makefile.mt6363-rodin", inject)]:
+        if needle not in where:
+            fails.append(f"{needle} not wired in CI overlay/mini-build")
+    return fails
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(
+        pathlib.Path(__file__).resolve().parent.parent))
+    args = ap.parse_args()
+    fails = check(pathlib.Path(args.root))
+    for f in fails:
+        print(f"FAIL: {f}")
+    if fails:
+        return 1
+    print("verify OK: mt6363 SPMI/regulator skeleton fail-closed, "
+          "36 rails == DTS, probe -ENODEV, symbol off, CI wired")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

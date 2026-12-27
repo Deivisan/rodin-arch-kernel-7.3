@@ -160,6 +160,14 @@ def main(argv):
     print("overlay clk/pinctrl/scp MT6899 OK")
     inject_makefile(root, tree, "drivers/mfd/Makefile.mt6375-rodin",
                     "drivers/mfd/Makefile")
+    # MT6363 SPMI/regulator skeleton: sem injetar, o simbolo nao
+    # existe na pinada e o .c nunca compila; segue off/disabled.
+    inject_kconfig_before_endmenu(root, tree,
+                                  "drivers/mfd/Kconfig.mt6363-rodin",
+                                  "drivers/mfd/Kconfig",
+                                  "MFD_MT6363_RODIN")
+    inject_makefile(root, tree, "drivers/mfd/Makefile.mt6363-rodin",
+                    "drivers/mfd/Makefile")
     print("overlay clk/pinctrl/mt6375 MT6899 OK")
     return 0
 

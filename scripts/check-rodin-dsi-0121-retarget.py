@@ -65,6 +65,34 @@ def check_texts(rodin, clocks, dphy, bind):
             errs.append(f"{panel} ausente ou nao disabled")
         elif 'status = "okay"' in seg[1][:300]:
             errs.append(f"{panel} com status okay")
+    # Lane09 noite-2242: needle-presente nao basta. Propriedade
+    # duplicada (2o clocks/phys/status trocando o pin) e override
+    # externo &label { status = "okay"; } apos o bloco passavam.
+    for prop in ("compatible", "reg", "interrupts", "clocks",
+                 "clock-names", "phys", "phy-names", "status",
+                 "#address-cells", "#size-cells"):
+        n = len(re.findall(r"(?m)^\s*" + re.escape(prop) + r"\s*=", head))
+        if n != 1:
+            errs.append(f"dsi0 {prop}: want exatamente 1, achado {n}")
+    if dsi.count('status = "disabled";') != 3:
+        errs.append("dsi0+panel1+panel2: want 3 status disabled")
+    for node in ("dsi@1420a000", "panel1@0", "panel2@1"):
+        if t.count(node) != 1:
+            errs.append(f"{node}: want exatamente 1 no rodin.dts")
+    for ep in ("<&panel_in1>", "<&panel_in2>",
+               "<&dsi_out>", "<&dsi_out2>"):
+        if dsi.count("remote-endpoint = " + ep + ";") != 1:
+            errs.append(f"endpoint {ep}: want exatamente 1 (troca?)")
+    if "/delete-node/" in dsi or "/delete-property/" in dsi:
+        errs.append("dsi0 com /delete-node/ ou /delete-property/")
+    for label in ("dsi0", "rodin_42_02_0a_dsc_vdo",
+                  "rodin_36_02_0b_dsc_vdo", "mipi_tx_config0"):
+        if re.search(r"&" + label + r"\s*\{", t):
+            errs.append(f"override externo &{label} {{ }} proibido")
+        if re.search(r"/delete-(?:node|property)/\s*&" + label + r"\b", t):
+            errs.append(f"/delete-* &{label} proibido")
+    if len(re.findall(r"&dispsys1_config_clk\s*\{", t)) != 1:
+        errs.append("&dispsys1_config_clk: want so o mirror disabled")
     # Providers reais, disabled (consumer disabled nao probeia).
     c = re.sub(r"/\*.*?\*/", "", clocks, flags=re.S)
     m = re.search(r"dispsys1_config_clk:\s*syscon@14200000\s*\{(.*?)\};",
@@ -86,6 +114,10 @@ def check_texts(rodin, clocks, dphy, bind):
                 errs.append(f"mipi_tx_config0 sem {needle!r}")
         if 'status = "okay"' in m.group(1):
             errs.append("mipi_tx_config0 com status okay")
+    for name, txt in (("clocks.dtsi", c), ("mipi-dphy.dtsi", d)):
+        for label in ("dispsys1_config_clk", "mipi_tx_config0"):
+            if re.search(r"&" + label + r"\s*\{", txt):
+                errs.append(f"{name}: override &{label} {{ }} proibido")
     if not re.search(r"status:\s*\n\s*const:\s*disabled", bind):
         errs.append("binding mt6899-dsi sem status const disabled")
     return errs

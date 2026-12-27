@@ -15,7 +15,13 @@ a aritmetica de rates do provider real, que aquele gate nao cobre:
   5. intervalo de rate de cada fator main/univ dentro de
      [fmin,fmax]/div, monotonico no div; univpll_192m implica
      pai de 192*13=2496 MHz dentro de [fmin,fmax] -- aritmetica
-     de consistencia, NAO rate medido (HW=0).
+     de consistencia, NAO rate medido (HW=0);
+  6. pai dos PLLs: nenhum override (parent_name/clocks=) --
+     o pai e o clk26m de 26 MHz por nome (convencao clk-pll
+     upstream, fora desta arvore); pcw inteiro p/ [fmin,fmax]
+     sobre 26 MHz cabe nos 8 bits, passo fracionario exato, e
+     o pos-divisor pd (2 bits em pd_shift, /1../4) alarga o
+     piso de saida p/ fmin/(4*div) e forca pd=0 no 192m.
 
 Uso: check-rodin-clk-rates.py [raiz]  (raiz com ou sem path-final/)
 Exit 0 = PASS.
@@ -23,6 +29,7 @@ Exit 0 = PASS.
 import math
 import re
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
@@ -30,6 +37,7 @@ PF = ROOT / "path-final" if (ROOT / "path-final").is_dir() else ROOT
 TOP = PF / "drivers/clk/mediatek/clk-mt6899.c"
 APM = PF / "drivers/clk/mediatek/clk-mt6899-apmixedsys.c"
 SOC = PF / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+CLOCKS = PF / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
 
 FMIN, FMAX = 1500 * 10**6, 3800 * 10**6
 # nome -> (pai, div, rate nominal Hz ou None se pai e PLL nao medido)
@@ -51,7 +59,7 @@ def check(cond, msg):
         fails.append(msg)
 
 
-for p in (TOP, APM, SOC):
+for p in (TOP, APM, SOC, CLOCKS):
     check(p.is_file() and p.stat().st_size > 0, f"existe nao-vazio: {p.name}")
 if fails:
     sys.exit(1)
@@ -59,6 +67,7 @@ if fails:
 top = re.sub(r"/\*.*?\*/", "", TOP.read_text(), flags=re.S)
 apm = re.sub(r"/\*.*?\*/", "", APM.read_text(), flags=re.S)
 soc = SOC.read_text()
+clocks = CLOCKS.read_text()
 
 factors = {n: (par, int(a), int(b)) for _m, n, par, a, b in re.findall(
     r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)',
@@ -157,6 +166,43 @@ implied = 192_000_000 * factors["univpll_192m_ck"][2]
 check(implied == 2_496_000_000 and FMIN <= implied <= FMAX,
       "univpll_192m_ck: pai implicado 2496 MHz dentro de [fmin,fmax] "
       "(consistencia, nao medido)")
+
+# --- 6: pai clk26m dos PLLs, pcw sobre 26 MHz, pos-divisor pd ---
+# Sem parent_name no driver e sem clocks= no no apmixedsys, o pai
+# de todo PLL e resolvido por nome ("clk26m", convencao do
+# clk-pll upstream que nao vive nesta arvore). Qualquer override
+# muda a base de TODOS os rates sem tocar fmin/fmax: fail-closed.
+check("parent_name" not in apm,
+      "apmixedsys sem parent_name (pai clk26m por nome, sem override)")
+_apm_node = clocks[clocks.find('compatible = "mediatek,mt6899-apmixedsys"'):]
+_apm_node = _apm_node[:_apm_node.find('status = "disabled";')]
+check(_apm_node and not re.search(r"(?<!#)clocks\s*=", _apm_node),
+      "no apmixedsys sem clocks= (pai nao redirecionado no DTS)")
+PARENT = ROOT_RATES["clk26m"]
+pcw_lo, pcw_hi = math.ceil(FMIN / PARENT), FMAX // PARENT
+check((pcw_lo, pcw_hi) == (58, 146) and 1 <= pcw_lo <= pcw_hi < 2**8,
+      f"pcw inteiro p/ [fmin,fmax]/26MHz = [{pcw_lo},{pcw_hi}] "
+      "cabe nos 8 bits inteiros")
+for pcwbits, frac in ((22, 14), (32, 24)):
+    step = Fraction(PARENT, 2**frac)
+    check(pcwbits - 8 == frac and step > 0,
+          f"pcwbits {pcwbits}: passo fracionario exato {step} Hz "
+          f"(~{float(step):.2f} Hz, quantizacao nao-zero)")
+check(implied % PARENT == 0 and implied // PARENT == 96
+      and pcw_lo <= 96 <= pcw_hi,
+      "univpll 2496 MHz = 96*26 MHz exato (pcw fracionario zero)")
+# pd: campo de 2 bits em pd_shift=24 (convencao clk-pll), logo
+# saida = VCO/{1,2,4}; o intervalo da secao 5 e VCO/div e o piso
+# real de saida e fmin/(4*div). pd>=1 no 192m exigiria VCO
+# 4992 MHz > fmax, entao esse fator so fecha com pd=0.
+check(implied * 2 > FMAX,
+      "univpll_192m_ck forca pd=0 (pd>=1 -> VCO 4992 MHz > fmax)")
+for par in ("mainpll", "univpll"):
+    for div, name in sorted((d, n) for n, (p, _m, d) in factors.items()
+                            if p == par):
+        lo_out = math.ceil(FMIN / (4 * div))
+        check(0 < lo_out <= FMAX // div,
+              f"{name}: saida com pd em [{lo_out}, {FMAX // div}] Hz")
 
 print(f"\n{'FAIL' if fails else 'PASS'}: {len(fails)} falhas")
 sys.exit(1 if fails else 0)

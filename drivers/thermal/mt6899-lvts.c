@@ -35,6 +35,7 @@
 #include <linux/platform_device.h>
 
 #include "mt6899-lvts.h"
+#include "mt6899-lvts-calib.h"
 
 static int mt6899_lvts_probe(struct platform_device *pdev)
 {
@@ -42,6 +43,7 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 	const struct mt6899_lvts_data *data;
 	const char *efuse_names[MT6899_LVTS_NUM_EFUSE_CELLS];
 	int efuse_count, efuse_gate = -ENODEV;
+	int calib_gate;
 	int i;
 	struct mt6899_lvts_dt_presence dt = {
 		.has_nvmem_cells =
@@ -78,11 +80,26 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 		efuse_gate = -EINVAL;
 	}
 
-	dev_err(dev,
-		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d); refusing to probe (fail-closed, no thermal sensor)\n",
-		dt.has_nvmem_cells, dt.has_clocks, dt.has_resets,
-		dt.has_power_domains, efuse_count, efuse_gate);
+	/*
+	 * Calibration proof gate, wired into probe (it was an
+	 * orphan header no caller consulted).  No cell is read
+	 * and no coefficient exists in the tree, so the proof
+	 * is absent by construction: NULL lengths/words/proof
+	 * must refuse, never fall back to a default.  Any
+	 * refusal here refuses probe outright; even a future
+	 * structurally proven set still hits -ENODEV in the
+	 * gate and in the probe guard below.
+	 */
+	calib_gate = mt6899_lvts_calib_enable_gate(NULL, NULL, NULL);
 
+	dev_err(dev,
+		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d calib-gate=%d); refusing to probe (fail-closed, no thermal sensor)\n",
+		dt.has_nvmem_cells, dt.has_clocks, dt.has_resets,
+		dt.has_power_domains, efuse_count, efuse_gate,
+		calib_gate);
+
+	if (calib_gate)
+		return -ENODEV;
 	return mt6899_lvts_probe_guard(data, &dt);
 }
 

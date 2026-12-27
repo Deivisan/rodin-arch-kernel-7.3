@@ -483,6 +483,10 @@ done
 # pinado no binding MT6363 -- nenhum checker anterior cobria isso.
 test -s "$ROOT/scripts/check-rodin-spmi-topology.py" || { echo "FAIL checker ausente: check-rodin-spmi-topology.py" >&2; exit 1; }
 python3 "$ROOT/scripts/check-rodin-spmi-topology.py" --root "$ROOT"
+# MT6363 SPMI/regulator driver skeleton (noite-2242/04): tabela de
+# rails do header == DTS, probe -ENODEV, zero API de atuacao.
+test -s "$ROOT/scripts/check-rodin-mt6363-spmi-regulator-driver.py" || { echo "FAIL checker ausente: check-rodin-mt6363-spmi-regulator-driver.py" >&2; exit 1; }
+python3 "$ROOT/scripts/check-rodin-mt6363-spmi-regulator-driver.py" --root "$ROOT"
 # Vcodec/VPU: sem no DTS, VDE/VEN ausentes, config off pinado.
 python3 "$ROOT/scripts/check-rodin-vcodec-disabled.py" --root "$ROOT"
 # GPS/GNSS: consys disabled, combo+GNSS off no defconfig/fragmento.
@@ -503,6 +507,23 @@ python3 "$ROOT/scripts/check-rodin-memory-failclosed.py" --root "$ROOT"
 # Pinctrl binding==DT==driver (F5): reg/nomes const, 235 pins,
 # disabled, sem mediatek,eint/pinctrl-0; mutacao em qualquer lado FAIL.
 python3 "$ROOT/scripts/check-rodin-pinctrl-binding-dt.py" --root "$ROOT"
+# IOCFG x EINT sparse (noite-2242 lane02): checker+teste existiam
+# mas o CI nunca rodava; particao 131/104/21, func vendor verbatim,
+# sem wiring mediatek,eint/gpio-controller, tudo disabled.
+python3 "$ROOT/scripts/check-rodin-iocfg-eint-sparse.py" --root "$ROOT"
+# Defconfig fonte-unica/regen estrutural (noite-2242 lane07): seed-off
+# e fragmentos nao podem divergir do defconfig (mutante so-no-seed
+# passava); REGEN real segue BLOCKED declarado, nunca PASS falso.
+python3 "$ROOT/scripts/check-rodin-defconfig-regen.py" --root "$ROOT"
+python3 "$ROOT/scripts/check-rodin-defconfig-regen.py" --root "$ROOT" --self-test
+# Series+SHA256 manifestos (noite-2242 lane08): numeracao 0001..N,
+# disco==series e hash real == SHA256SUMS/manifesto/renumeracao.
+python3 "$ROOT/scripts/check-series-sha256-manifesto.py" "$ROOT"
+python3 "$ROOT/scripts/test-check-series-sha256-manifesto.py"
+# Touch dual-source exclusivity (noite-2242 lane10): varre todo
+# dts/mediatek + todo configs/*.config; checker/teste eram orfaos.
+python3 "$ROOT/scripts/check_touch_dual_source.py" --root "$ROOT"
+python3 "$ROOT/scripts/test_touch_dual_source.py"
 # Bindings ondas34 A/C/D/E/F-USB (fail-closed): schemas novos no
 # path canonico + expected fase A; checker nomeado por lane, sem
 # isto schema vira papel orfao. UFS fora (binding+checker ja na
@@ -702,6 +723,8 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/cpufreq/mediatek-cpufreq-hw.c \
 	drivers/mfd/mt6375-rodin.c \
 	drivers/mfd/mt6375-rodin.h \
+	drivers/mfd/mt6363-rodin.c \
+	drivers/mfd/mt6363-rodin.h \
 	include/dt-bindings/clock/mt6899-clk.h \
 	include/dt-bindings/clock/mt6899-mmsys-clk.h \
 	drivers/input/touchscreen/focaltech-ft3683g.c \
@@ -1085,6 +1108,8 @@ OBJECTS=(
 	# sem overlay acima compilaria o .c upstream sem o compatible.
 	drivers/cpufreq/mediatek-cpufreq-hw.o
 	drivers/mfd/mt6375-rodin.o
+	# MT6363: compile-only, simbolo off e nos disabled (idem LVTS).
+	drivers/mfd/mt6363-rodin.o
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.o
 	# I2C_MT65XX=m so resolvia no Kconfig, objeto nunca compilava:
 	# CI verde nao provava o driver do barramento na pinada 7.3.

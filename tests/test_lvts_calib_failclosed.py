@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Checker tests + mutants for the LVTS calibration gate. HW=0."""
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = ROOT / "drivers/thermal/mt6899-lvts-calib.h"
 CHECKER = ROOT / "scripts/check-lvts-calib-failclosed.py"
+DRIVER = ROOT / "drivers/thermal/mt6899-lvts.c"
 
 
 def run_checker(text: str) -> subprocess.CompletedProcess:
@@ -61,6 +63,60 @@ class LvtsCalibFailClosed(unittest.TestCase):
     def test_mutant_default_coefficient_fails(self):
         mutant = self.text + "\n#define DEFAULT_COEF 0\n"
         self.assertNotEqual(run_checker(mutant).returncode, 0)
+
+    def test_mutant_probe_wiring_removed_fails(self):
+        # Gate consulted by probe, not an orphan header.
+        with tempfile.TemporaryDirectory() as tmp:
+            header = Path(tmp) / "mt6899-lvts-calib.h"
+            driver = Path(tmp) / "mt6899-lvts.c"
+            header.write_text(self.text)
+            mutant = DRIVER.read_text().replace(
+                "mt6899_lvts_calib_enable_gate(NULL, NULL, NULL)",
+                "0")
+            self.assertNotEqual(mutant, DRIVER.read_text())
+            driver.write_text(mutant)
+            result = subprocess.run(
+                [sys.executable, str(CHECKER), str(header)],
+                capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            driver.write_text(DRIVER.read_text())
+            result = subprocess.run(
+                [sys.executable, str(CHECKER), str(header)],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_mutant_out_spelling_fails(self):
+        for spelling in ("*out=1;", "out[0] = 1;",
+                         "memcpy(out, words, 4);"):
+            mutant = self.text + "\n" + spelling + "\n"
+            self.assertNotEqual(run_checker(mutant).returncode, 0,
+                                spelling)
+
+    def test_mutant_return_paren_zero_fails(self):
+        mutant = self.text.replace(
+            "\tif (ret)\n\t\treturn ret;\n\treturn -ENODEV;\n}\n\n/*\n"
+            " * Coefficient extraction",
+            "\tif (ret)\n\t\treturn ret;\n\treturn (0);\n}\n\n/*\n"
+            " * Coefficient extraction", 1)
+        self.assertNotEqual(mutant, self.text)
+        self.assertNotEqual(run_checker(mutant).returncode, 0)
+
+    def test_mutant_token_only_in_comment_fails(self):
+        mutant = self.text.replace(
+            "words[i] > proof->ranges[i].max", "0")
+        mutant += "\n/* words[i] > proof->ranges[i].max */\n"
+        self.assertNotEqual(run_checker(mutant).returncode, 0)
+
+    def test_driver_with_calib_gate_compiles(self):
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("cc ausente")
+        result = subprocess.run(
+            [cc, "-std=gnu11", "-Wall", "-Wextra", "-Werror",
+             "-D__KERNEL__", "-I", str(ROOT / "tests/lvts-stub-include"),
+             "-I", str(ROOT / "drivers/thermal"), "-fsyntax-only",
+             str(DRIVER)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":
