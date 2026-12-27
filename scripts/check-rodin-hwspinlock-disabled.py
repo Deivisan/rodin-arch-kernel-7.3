@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+# Fail-closed: hwspinlock do MT6899 (rodin) fica desligado no 7.3.
+# NAO-FLASHABLE, HW=0. Passar aqui nao autoriza flash/reboot/UFS.
+#
+# Furo fechado (caca8-06): rodin_defconfig + seed-off.config ligavam
+# CONFIG_HWSPINLOCK=y (core) e o snapshot resolvido o allowlistava,
+# mas nao ha provider nem consumidor: nenhum no DTS mt6899* com
+# compatible hwspinlock/#hwlock-cells, nenhum hwlocks=, nenhum
+# driver MTK de hwspinlock (upstream so tem OMAP/SPRD/STM32/QCOM/
+# SUN6I/U8500) e nenhum select/depends local. Core residual ligado
+# sem peca e o mesmo padrao que a lane1878 desligou p/ IOMMU logo
+# abaixo no defconfig. Sem guarda, um hwlocks=<&x 999> ou provider
+# estrangeiro =y entrava sem nenhum checker reprovar.
+#
+# Regras (arquivo ausente/vazio = FAIL, nunca skip):
+#  1. rodin_defconfig + seed-off.config: pin OFF explicito unico
+#     de CONFIG_HWSPINLOCK; zero =y/=m dele ou de CONFIG_HWSPINLOCK_*
+#     (provider estrangeiro) em qualquer config de arch/arm64/configs.
+#  2. DTS mt6899*.dts/.dtsi: zero hwlocks=/#hwlock-cells/hwspinlock
+#     fora de comentario (sem provider/consumidor inventado).
+#  3. resolved-config-allowlist.txt sem CONFIG_HWSPINLOCK e
+#     check_resolved_config.py com CONFIG_HWSPINLOCK no DENY
+#     (select futuro que religar o core reprova no resolvido).
+# Ligar exige provider MT6899 medido (binding+driver+faixa de ids)
+# + flip deliberado aqui, no DTS e no DENY. Uso: [--root <repo>]
+import argparse
+import re
+import sys
+from pathlib import Path
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", " ", text)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    root = Path(ap.parse_args().root)
+    fails = []
+
+    def read(rel):
+        p = root / rel
+        if not p.is_file() or not p.read_text(errors="strict").strip():
+            fails.append(f"ausente/vazio: {rel}")
+            return ""
+        return p.read_text(errors="strict")
+
+    for rel in ("arch/arm64/configs/rodin_defconfig",
+                "arch/arm64/configs/seed-off.config"):
+        text = read(rel)
+        pins = len(re.findall(r"^# CONFIG_HWSPINLOCK is not set$",
+                              text, flags=re.M))
+        if pins != 1:
+            fails.append(f"{rel}: pin OFF de CONFIG_HWSPINLOCK "
+                         f"esperado 1, achado {pins}")
+    cfg_dir = root / "arch/arm64/configs"
+    cfgs = sorted(cfg_dir.glob("*.config")) + \
+        [cfg_dir / "rodin_defconfig"]
+    if not cfgs:
+        fails.append("nenhum config em arch/arm64/configs")
+    for p in cfgs:
+        if not p.is_file():
+            fails.append(f"ausente: {p.relative_to(root)}")
+            continue
+        for m in re.finditer(r"^(CONFIG_HWSPINLOCK\w*)=(\S+)$",
+                             p.read_text(errors="strict"), flags=re.M):
+            fails.append(f"{p.name}: {m.group(1)}={m.group(2)} "
+                         "(core/provider hwspinlock sem peca MT6899)")
+
+    dts_dir = root / "arch/arm64/boot/dts/mediatek"
+    dts = sorted(dts_dir.glob("mt6899*.dts")) + \
+        sorted(dts_dir.glob("mt6899*.dtsi"))
+    if not dts:
+        fails.append("nenhum mt6899*.dts/.dtsi encontrado")
+    for p in dts:
+        body = strip_comments(p.read_text(errors="strict"))
+        for tok in (r"\bhwlocks\s*=", r"#hwlock-cells", r"hwspinlock"):
+            if re.search(tok, body, flags=re.I):
+                fails.append(f"{p.name}: token proibido {tok!r} "
+                             "(provider/consumidor sem prova)")
+
+    allow = read("scripts/ci/resolved-config-allowlist.txt")
+    if re.search(r"^CONFIG_HWSPINLOCK\w*=", allow, flags=re.M):
+        fails.append("allowlist resolvida ainda lista HWSPINLOCK")
+    resolved = read("scripts/ci/check_resolved_config.py")
+    if '"CONFIG_HWSPINLOCK":' not in resolved:
+        fails.append("check_resolved_config.py sem CONFIG_HWSPINLOCK "
+                     "no DENY")
+
+    if fails:
+        print("FAIL hwspinlock-disabled:", file=sys.stderr)
+        for f in fails:
+            print(f"  - {f}", file=sys.stderr)
+        return 1
+    print("OK hwspinlock-disabled: core OFF, sem provider/consumidor")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
