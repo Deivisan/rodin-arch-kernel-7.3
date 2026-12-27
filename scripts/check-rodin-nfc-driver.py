@@ -25,7 +25,7 @@ Invariants:
   5. rodin_defconfig: CONFIG_NFC_MT6899_RODIN pinned off exactly
      once (latent), CONFIG_NFC/NFC_NCI never =y.
   6. scripts/ci/mini-build.sh keeps the latent entry for
-     NFC_MT6899_RODIN and the 9-fontes/8-simbolos counts, so the
+     NFC_MT6899_RODIN and the 22-fontes/21-simbolos counts, so the
      skeleton cannot silently stop being audited.
 """
 import re
@@ -118,9 +118,9 @@ def check_texts(texts):
           'drivers/nfc/Makefile.mt6899-nfc|'
           'drivers/nfc/nfc-mt6899-rodin.c"' in mini,
           "mini-build: latent entry for NFC_MT6899_RODIN present")
-    check('ne 10' in mini and "10 fontes" in mini
-          and "9 simbolos" in mini,
-          "mini-build: latent counts 10 fontes/9 simbolos")
+    check('ne 22' in mini and "22 fontes" in mini
+          and "21 simbolos" in mini,
+          "mini-build: latent counts 22 fontes/21 simbolos")
 
     return fails
 

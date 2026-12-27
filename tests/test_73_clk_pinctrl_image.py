@@ -93,9 +93,21 @@ class TestClkPinctrlImage(unittest.TestCase):
                 "drivers/power/supply": 'menu "x"\n\nendmenu\n',
             }
             for rel, kcfg in fixtures.items():
-                (tree / rel).mkdir(parents=True)
+                (tree / rel).mkdir(parents=True, exist_ok=True)
                 (tree / rel / "Kconfig").write_text(kcfg)
                 (tree / rel / "Makefile").write_text("# base\n")
+            # Audio compile-only + CCCI: injetor exige top
+            # Makefile com obj-$(CONFIG_SOUND), sound/Makefile,
+            # subdir mt6899 e ccci/Makefile no fixture.
+            (tree / "Makefile").write_text(
+                "obj-$(CONFIG_SOUND) += sound/\n")
+            snd = tree / "sound/soc/mediatek/mt6899"
+            snd.mkdir(parents=True, exist_ok=True)
+            (snd / "Makefile").write_text("# base\n")
+            (tree / "sound/Makefile").write_text("# base\n")
+            ccci = tree / "drivers/misc/mediatek/ccci"
+            ccci.mkdir(parents=True, exist_ok=True)
+            (ccci / "Makefile").write_text("# base\n")
             cmd = [sys.executable,
                    str(ROOT / "scripts/ci/inject_mt6899_overlay.py"),
                    str(ROOT), td]
