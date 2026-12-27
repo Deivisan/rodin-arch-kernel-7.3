@@ -423,7 +423,10 @@ for entry in "${LATENT[@]}"; do
 	done
 	nobj=0
 	for obj in $objs; do
-		test -s "$ROOT/$(dirname "$mkfrag")/${obj%.o}.c" || { echo "FAIL latente: $obj sem fonte em $(dirname "$mkfrag")" >&2; exit 1; }
+		# obj pode ter prefixo de subdir (sensors/... injetado em
+	# drivers/iio/Makefile): fonte casa pelo basename no dir
+	# do fragmento, nunca pelo caminho cru.
+	test -s "$ROOT/$(dirname "$mkfrag")/$(basename "${obj%.o}").c" || { echo "FAIL latente: $obj sem fonte em $(dirname "$mkfrag")" >&2; exit 1; }
 		nobj=$((nobj + 1))
 	done
 	nc=0
@@ -435,7 +438,7 @@ for entry in "${LATENT[@]}"; do
 			nc=$((nc + 1))
 			latent_c+=("$ROOT/$f")
 			case " $objs " in
-			*" $(basename "${f%.c}").o "*) ;;
+			*" $(basename "${f%.c}").o "*|*"/$(basename "${f%.c}").o "*) ;;
 			*) echo "FAIL latente: $f orfao, sem obj- em $mkfrag" >&2; exit 1 ;;
 			esac
 			;;
