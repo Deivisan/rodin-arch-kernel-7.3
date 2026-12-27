@@ -11,6 +11,12 @@ checker creditado em termica-lvts/checker (lane 05/20):
     4 reg windows, 29 canais, zero acesso HW/registro;
   - Kconfig sem default y/m; fragmento com simbolos off;
   - binding additionalProperties false, sem props nao provadas;
+  - calibracao no binding: properties/required sao allowlist
+    exata (5 props) e nao ha composicao (allOf/$ref/
+    patternProperties/additionalProperties) -- senao nvmem
+    (lvts_e_data1..9) entra avaliado por schema composto ou
+    por prop nova (nvmem-cell-names, mediatek,*) sem a lista
+    de props proibidas perceber, e o no parece probe-ready;
   - --dts: 1 no lvts disabled, canais 0..28, zero cooling.
   - build compile-only: mt6899-lvts.o em OBJECTS do mini-build,
     gate.h copiado no overlay e guardas pos-Image (sem probe no
@@ -160,6 +166,42 @@ def check_texts(text, dts_raw=None):
                  "power-domains:", "cooling"):
         if re.search(rf"^\s+{re.escape(prop)}", binding, re.M):
             errors.append(f"BINDING_PROP_NAO_PROVADA:{prop}")
+    # Calibracao nao entra pela porta dos fundos: a lista acima
+    # e denylist e nao via nvmem-cell-names nem mediatek,*;
+    # patternProperties avalia qualquer mediatek,*; allOf/$ref
+    # compoe schema que avalia nvmem-cells/clocks (o binding
+    # avisa: unevaluatedProperties ve o allOf adjacente e
+    # aceita); additionalProperties ao lado muda a semantica.
+    # Chaves YAML ancoradas no inicio da linha: a prosa da
+    # description cita esses nomes e nao pode reprovar.
+    for key in ("allOf", "anyOf", "oneOf", "patternProperties",
+                "additionalProperties"):
+        if re.search(rf"^{key}:", binding, re.M):
+            errors.append(f"BINDING_COMPOSICAO_NAO_PROVADA:{key}")
+    if re.search(r"^\s*\$ref:", binding, re.M):
+        errors.append("BINDING_COMPOSICAO_NAO_PROVADA:$ref")
+    if len(re.findall(r"^unevaluatedProperties: false$",
+                      binding, re.M)) != 1:
+        errors.append("BINDING_UNEVALUATED_NAO_EXATO")
+    # Allowlist exata: prop nova (calibracao ou nao) e mudanca
+    # de binding revisada com fonte vendor, nunca edicao muda.
+    allowed = {"compatible", "reg", "interrupts",
+               "#thermal-sensor-cells", "status"}
+    props_blk = re.search(r"^properties:\n(.*?)^required:",
+                          binding, re.M | re.S)
+    props = set(re.findall(r'^  (?=\S)"?([^"\n:]+)"?:',
+                           props_blk.group(1), re.M)) \
+        if props_blk else set()
+    if props != allowed:
+        errors.append(
+            f"BINDING_PROPERTIES_FORA_ALLOWLIST:{sorted(props)}")
+    req_blk = re.search(r"^required:\n(.*?)^unevaluatedProperties:",
+                        binding, re.M | re.S)
+    req = set(re.findall(r'^  - "?([^"\n]+)"?$',
+                         req_blk.group(1), re.M)) \
+        if req_blk else set()
+    if req != allowed:
+        errors.append(f"BINDING_REQUIRED_FORA_ALLOWLIST:{sorted(req)}")
     # Build compile-only (E-LVTS): sem objeto em OBJECTS o CI verde
     # nao prova compilacao; sem cp do gate.h o .o nem compila
     # (mt6899-lvts.h o inclui); sem guarda pos-Image, compilar

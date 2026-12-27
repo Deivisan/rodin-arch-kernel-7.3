@@ -168,6 +168,32 @@ class TestLvts(unittest.TestCase):
         self.assertTrue(mut("c", "calib_gate, provider_gate);",
                             "calib_gate, provider_gate, 0);"))
 
+    def test_negativo_binding_calibracao_porta_dos_fundos(self):
+        # Denylist antiga nao via nvmem-cell-names nem
+        # mediatek,*; patternProperties/allOf/$ref avaliam a
+        # calibracao por schema composto. Tudo tem que reprovar.
+        self.assertTrue(mut(
+            "binding", "  status:\n    const: disabled",
+            "  nvmem-cell-names:\n    maxItems: 9\n"
+            "  status:\n    const: disabled"))
+        self.assertTrue(mut(
+            "binding", "  status:\n    const: disabled",
+            "  mediatek,lvts-e-data:\n    maxItems: 9\n"
+            "  status:\n    const: disabled"))
+        self.assertTrue(mut(
+            "binding", "unevaluatedProperties: false",
+            "patternProperties:\n  \"^mediatek,\": true\n"
+            "unevaluatedProperties: false"))
+        self.assertTrue(mut(
+            "binding", "unevaluatedProperties: false",
+            "allOf:\n  - $ref: /schemas/nvmem/nvmem.yaml#\n"
+            "unevaluatedProperties: false"))
+        self.assertTrue(mut(
+            "binding", "unevaluatedProperties: false",
+            "additionalProperties: true\n"
+            "unevaluatedProperties: false"))
+        self.assertTrue(mut("binding", "  - reg\n", ""))
+
     def test_negativo_sem_presence_gate(self):
         self.assertTrue(mut("h", "mt6899_lvts_efuse_presence_gate",
                             "mt6899_lvts_efuse_presence_gatX"))
