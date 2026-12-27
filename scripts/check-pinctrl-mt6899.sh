@@ -69,9 +69,12 @@ bad=$(printf '%s\n' "$probe_body" | grep -E '^[[:space:]]*return[[:space:]]' \
 [ -z "$bad" ] || fail "probe return not fail-closed: $bad"
 printf '%s\n' "$probe_body" | grep -q 'goto' \
 	&& fail "probe goto escapes return pinning"
-# ret may only come from the three DT-validation helpers.
+# ret may only come from the DT-validation helpers (the sparse
+# bit-alias helper included: pure table validation, no hardware).
+grep -q 'mt6899_sparse_bit_alias' "$c" \
+	|| fail "sparse bit alias guard gone"
 bad=$(printf '%s\n' "$probe_body" | grep -E '^[[:space:]]*ret[[:space:]]*=' \
-	| grep -Ev 'ret = mt6899_pinctrl_check_(base|gpio_ranges|pinmux_groups)\(' || test $? -eq 1)
+	| grep -Ev 'ret = mt6899_(pinctrl_check_(base|gpio_ranges|pinmux_groups)|sparse_bit_alias)\(' || test $? -eq 1)
 [ -z "$bad" ] || fail "probe ret assigned outside DT helpers: $bad"
 # Terminal statement of probe is the -ENODEV refusal, after the
 # pinmux-group validation (order matters: validate, then refuse).
