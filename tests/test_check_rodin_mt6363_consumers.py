@@ -127,7 +127,7 @@ class Mt6363ConsumersTest(unittest.TestCase):
         p = self.root / FRAG
         p.write_text(p.read_text().replace(
             'status = "disabled";', 'status = "okay";', 1))
-        self.assert_rejected("not exactly [disabled, disabled]")
+        self.assert_rejected("not exactly 3x disabled")
 
     def test_mt6375_chg_okay_override_rejected(self):
         self.append(BOARD, '\n&mt6375_chg { status = "okay"; };\n')

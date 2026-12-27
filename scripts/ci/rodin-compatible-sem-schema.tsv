@@ -1,5 +1,5 @@
 # Ratchet compatibles sem schema rodin (noite-0012 lane04: 72 bindings, HW0 NAO-FLASHABLE)
-# cobertura-minima-casados: 112
+# cobertura-minima-casados: 113
 # Novo sem-schema = FAIL; cobrir/remover exige apagar a linha (ratchet so sobe).
 # Restantes sao upstream/generico: schema vem da arvore upstream
 # pinada na fase B; duplicar localmente colidiria no overlay.
