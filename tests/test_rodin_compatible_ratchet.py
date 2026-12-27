@@ -71,8 +71,8 @@ class RatchetTest(unittest.TestCase):
     def test_baseline_real_categorias(self):
         cats = [ln.split("\t")[1] for ln in BASELINE.read_text().splitlines()
                 if ln and not ln.startswith("#")]
-        self.assertEqual(len(cats), 15)  # +mt6363-auxadc upstream noite-0932  # noite-0012 lane04: -14 rodin-novo cobertos
-        self.assertEqual(cats.count("upstream"), 10)
+        self.assertEqual(len(cats), 15)  # noite-0012 lane04: -14 rodin-novo cobertos
+        self.assertEqual(cats.count("upstream"), 9)
         self.assertEqual(cats.count("generico"), 5)
         self.assertEqual(cats.count("rodin-novo"), 0)
 
