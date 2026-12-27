@@ -54,8 +54,8 @@ class Mt6363RegulatorBinding(unittest.TestCase):
                 "  interrupt-controller: true\n",
                 "  interrupt-controller: true\n\n  interrupt-parent: true\n")),
             "reg_usid5": dict(binding_text=binding.replace(
-                "      - const: 4\n      - const: 0",
-                "      - const: 5\n      - const: 0")),
+                "          - const: 4\n          - const: 0",
+                "          - const: 5\n          - const: 0")),
             "regulators_opcional": dict(binding_text=binding.replace(
                 "  - regulators@30\n", "")),
             "dts_regulators_okay": dict(frag_text=frag.replace(
