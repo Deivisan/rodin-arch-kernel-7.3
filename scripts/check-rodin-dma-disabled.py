@@ -22,6 +22,17 @@
 #     APDMA nao esta provado nesta arvore, inventar phandle/id
 #     ligaria gate errado num flip futuro; dtc sozinho nao pega
 #     janela/IRQ trocada nem #dma-cells=<2>.
+#     Allowlist exata de propriedades (lane 05-dma-apdma): o no
+#     so pode ter compatible/reg/interrupts/dma-requests/
+#     #dma-cells/status, nessa ordem, cada 1x, e compatible e
+#     string unica. Sem isso, fallback de compatible ou prop
+#     extra (dma-coherent, mediatek,dma-33bits, power-domains,
+#     resets, iommus) passava neste checker (substring/forma
+#     parcial), no de aridade (so pares *-names, no sem binding
+#     local) e no dtbs_check (dma/mediatek,uart-dma.yaml fora
+#     de dt-binding-expected.txt/DT_SCHEMA_FILES). dma-controller;
+#     e clocks seguem ausentes de proposito (flip futuro exige
+#     prova + atualizar esta allowlist no mesmo commit).
 #  2. Zero dmas=/dma-names=/cqdma fora de comentario em todo
 #     mt6899*.dts/.dtsi (sem consumidor, sem CQDMA inventado).
 #  3. rodin_defconfig + rodin-73-dma.config + seed-off.config:
@@ -102,6 +113,18 @@ def main():
         if re.search(r"\bclocks?\b|\bclock-names\b", node):
             fails.append("mt6899.dtsi: apdma com clocks sem id pericfg "
                          "provado (nao inventar gate)")
+        props = re.findall(r"(?m)^\s*([#\w][\w,-]*)\s*(?:=|;)", node)
+        want_props = ["compatible", "reg", "interrupts",
+                      "dma-requests", "#dma-cells", "status"]
+        if props != want_props:
+            fails.append(f"mt6899.dtsi: apdma propriedades {props!r} != "
+                         f"allowlist exata {want_props!r} (prop extra/"
+                         "ausente/duplicada sem prova nem binding local)")
+        if not re.search(
+                r'compatible\s*=\s*"mediatek,mt6985-uart-dma"\s*;', node):
+            fails.append("mt6899.dtsi: apdma compatible nao e a string "
+                         "unica mediatek,mt6985-uart-dma (fallback "
+                         "esconderia match de outro SoC)")
     if len(re.findall(r"\bapdma\s*:", soc)) != 1:
         fails.append("mt6899.dtsi: label apdma duplicado")
 

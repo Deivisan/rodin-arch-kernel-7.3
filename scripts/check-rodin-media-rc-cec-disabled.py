@@ -10,9 +10,11 @@ deixou RC_CORE/LIRC/BPF_LIRC_MODE2/RC_DECODERS/RC_DEVICES=y e
 IR_GPIO_CIR=m no rodin_defconfig, e CEC sem nenhuma linha
 CONFIG_CEC_* -- o mini-build so valida linha presente no
 defconfig, entao um select (bridge HDMI/DRM) ligando CEC_CORE
-passava silencioso. Rodin (POCO X7 Pro) nao tem receptor/emissor
-IR nem HDMI/CEC, nao ha no cec/ir no DTS mt6899 e nao ha driver
-media/rc/cec neste repo: nada pode bindar nem expor /dev/lirc*.
+passava silencioso. Rodin (POCO X7 Pro) nao tem receptor IR nem
+HDMI/CEC; o emissor irtx-pwm existe no DTS mt6899 mas
+disabled-only (gate check-rodin-ir-blaster-disabled.py) e nao ha
+driver media/rc/cec neste repo: nada pode bindar nem expor
+/dev/lirc*.
 
 FAIL (exit 2) se: off explicito ausente/duplicado no defconfig ou
 no fragmento, qualquer CONFIG_(RC_|LIRC|BPF_LIRC|IR_|CEC_)=y/m em

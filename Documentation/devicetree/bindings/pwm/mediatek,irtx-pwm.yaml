@@ -23,12 +23,15 @@ properties:
     const: mediatek,irtx-pwm
 
   pwm-ch:
-    $ref: /schemas/types.yaml#/definitions/uint32
-    description: Vendor PWM channel selector, inert while disabled.
+    const: 0
+    description:
+      Vendor PWM channel selector, fixed to 0 on rodin (board
+      override of the SoC value 1, which this tree never uses),
+      inert while disabled. No other channel is known.
 
   pwm-data-invert:
-    $ref: /schemas/types.yaml#/definitions/uint32
-    description: Vendor data-invert flag, inert while disabled.
+    const: 0
+    description: Vendor data-invert flag, fixed to 0, inert while disabled.
 
   status:
     const: disabled

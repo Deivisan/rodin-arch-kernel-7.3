@@ -1302,8 +1302,9 @@ CONFIG_THERMAL_DEFAULT_GOV_STEP_WISE=y
 # CONFIG_REGULATOR_VCTRL is not set
 # Media rc/cec fail-closed (lane1813, HW=0): seed arm64 trazia
 # RC/LIRC/IR_GPIO_CIR ligados e CEC implicito (select de bridge
-# HDMI passava sem linha no defconfig). Rodin sem IR nem HDMI/CEC,
-# sem no cec/ir no DTS e sem driver media/rc/cec no repo: OFF
+# HDMI passava sem linha no defconfig). Rodin sem receptor IR nem
+# HDMI/CEC; emissor irtx-pwm no DTS disabled-only (gate
+# check-rodin-ir-blaster-disabled.py), sem driver media/rc/cec: OFF
 # explicito, espelhado em rodin-73-media-rc-cec.config.
 # Checker: check-rodin-media-rc-cec-disabled.py (mini-build).
 # CONFIG_RC_CORE is not set
@@ -1544,6 +1545,12 @@ CONFIG_USB_CONFIGFS_F_FS=y
 # CONFIG_USB_CONFIGFS_F_UAC2 is not set
 # CONFIG_USB_CONFIGFS_F_MIDI is not set
 CONFIG_USB_CONFIGFS_F_HID=y
+# Cadeia configfs adb/mtp (lane 07-usb-gadget): CONFIGFS_FS/
+# LIBCOMPOSITE/F_FS select-forced sem pin/gate; off/=m
+# explicito passava verde. Pin =y, espelho do fragmento USB.
+CONFIG_CONFIGFS_FS=y
+CONFIG_USB_LIBCOMPOSITE=y
+CONFIG_USB_F_FS=y
 CONFIG_USB_MASS_STORAGE=m
 CONFIG_USB_ROLE_SWITCH=m
 # TypeC-PD fail-closed: DTS sem no tcpc/typec (MT6375 so chg/gauge
@@ -1951,6 +1958,7 @@ CONFIG_RESET_GPIO=m
 CONFIG_PHY_MTK_PCIE=m
 CONFIG_PHY_MTK_TPHY=y
 CONFIG_PHY_MTK_XSPHY=y
+# CONFIG_PHY_MTK_XSPHY_MT6899 is not set
 # UFS PHY fail-closed (lane 07-ufs, HW=0): outra metade do probe
 # do ufshci disabled; sem pin o off era so default do Kconfig.
 # CONFIG_PHY_MTK_UFS is not set

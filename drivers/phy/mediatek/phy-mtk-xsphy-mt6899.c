@@ -28,15 +28,16 @@
 /*
  * Decide puro, sem efeito colateral: -ENODEV se disabled ou sem
  * tuning provado; -EPROBE_DEFER se okay mas sem provider do
- * binding. Nunca 0 nesta lane.
+ * binding (clock de referencia tem que se chamar "ref").
+ * Nunca 0 nesta lane.
  */
 static int mt6899_xsphy_probe_decide(bool available, bool has_clocks,
-				     bool has_clock_names,
+				     bool has_ref_clock,
 				     bool has_power_domains)
 {
 	if (!available)
 		return -ENODEV;
-	if (!has_clocks || !has_clock_names || !has_power_domains)
+	if (!has_clocks || !has_ref_clock || !has_power_domains)
 		return -EPROBE_DEFER;
 	/* Providers presentes nao bastam: sem tuning com fonte. */
 	return -ENODEV;
@@ -75,8 +76,8 @@ static int mt6899_xsphy_probe(struct platform_device *pdev)
 	(void)mt6899_xsphy_ops;
 	ret = mt6899_xsphy_probe_decide(of_device_is_available(np),
 					of_property_present(np, "clocks"),
-					of_property_present(np,
-							    "clock-names"),
+					of_property_match_string(np,
+						"clock-names", "ref") >= 0,
 					of_property_present(np,
 							    "power-domains"));
 	dev_info(&pdev->dev,

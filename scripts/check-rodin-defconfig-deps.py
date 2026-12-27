@@ -66,7 +66,7 @@ UPSTREAM_REFS = frozenset({
 })
 # Definidos localmente sem pin no defconfig em 134af0a (item 3).
 ABSENT_BASELINE = frozenset({
-    "MTK_CCCI_MT6899", "PHY_MTK_XSPHY_MT6899", "RODIN_CAMERA",
+    "MTK_CCCI_MT6899", "RODIN_CAMERA",
     "RODIN_CONNSYS_WIFI_BT", "RODIN_GNSS",
 })
 # Pisos anti-truncamento (real: 30/35/2066/599), nao pin de contagem.

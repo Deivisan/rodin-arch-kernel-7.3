@@ -658,6 +658,8 @@ python3 "$ROOT/scripts/check-rodin-power-fonte-unica.py" --effective
 # SCP mailbox/rpmsg fail-closed (noite-0650 lane08): rpmsg okay
 # sem mboxes/memory-region, provider ou firmware = FAIL (HW=0).
 python3 "$ROOT/scripts/check-rodin-scp-rpmsg.py" "$ROOT"
+# Allowlist mailbox/rpmsg: denylist deixava reg/IPI/required furar.
+python3 "$ROOT/scripts/check-rodin-scp-mailbox-allowlist.py" "$ROOT"
 # Display/touch + fbdev legado off (checker era orfao: CI nao chamava).
 python3 "$ROOT/scripts/check_defconfig_display_touch.py" --root "$ROOT"
 # VT/VT_CONSOLE=y + DRM_VKMS=m, FB/fbcon segue off (HW=0).
@@ -923,7 +925,8 @@ cp "$ROOT/drivers/misc/mediatek/ccci/Makefile.mt6899-ccci" \
 for f in drivers/ufs/host/ufs-mt6899.c \
 	drivers/ufs/host/ufs-mt6899-gate.h \
 	include/rodin/usb_role_gate.h \
-	drivers/usb/host/rodin-mt6899-usb.c; do
+	drivers/usb/host/rodin-mt6899-usb.c \
+	drivers/phy/mediatek/phy-mtk-xsphy-mt6899.c; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done
@@ -1320,6 +1323,10 @@ OBJECTS=(
 	# nos disabled, probe -ENODEV, zero escrita UFS, HW=0.
 	drivers/ufs/host/ufs-mt6899.o
 	drivers/usb/host/rodin-mt6899-usb.o
+	# xsphy MT6899 compile-only: objeto explicito com
+	# PHY_MTK_XSPHY_MT6899 off; sem isto o .c orfao nunca
+	# compilava. Nao linka no Image nem vira .ko (pos-Image).
+	drivers/phy/mediatek/phy-mtk-xsphy-mt6899.o
 	# MMC_MTK=y: compila/link mas nos mmc1/mmc2 disabled, sem probe.
 	drivers/mmc/host/mtk-sd.o
 	drivers/clk/mediatek/clk-mt6899.o
@@ -1572,13 +1579,13 @@ fi
 fi
 # UFS/USB skeletons compile-only: objeto compilado nao pode
 # linkar no Image nem virar .ko com simbolo off (lane05).
-for sym in ufs_mt6899_probe rodin_usb_probe; do
+for sym in ufs_mt6899_probe rodin_usb_probe mt6899_xsphy_probe; do
 	if grep -q " $sym\$" "$OUT/System.map"; then
 		echo "FAIL Image: $sym linkado com simbolo off (fail-open)" >&2
 		exit 1
 	fi
 done
-for ko in ufs-mt6899.ko rodin-mt6899-usb.ko; do
+for ko in ufs-mt6899.ko rodin-mt6899-usb.ko phy-mtk-xsphy-mt6899.ko; do
 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
 		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
 		exit 1

@@ -31,9 +31,12 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
     all (unevaluatedProperties: false), so an unpaired endpoint
     or a lane description is invented pipeline, paired or not;
   * any imgsensor/eeprom/VCM/image-sensor node or sensor
-    compatible (sony,imx*/ov*/s5k*...) in the mt6899 DTS set:
-    no sensor may be invented, the 3 board sensors stay
-    undescribed, without pipeline;
+    compatible (sony,imx*/ov*/s5k*...) in the mt6899 DTS set,
+    including generic I2C calibration EEPROMs (atmel,24c64 --
+    no "eeprom" word) and modern sensor naming the digit-count
+    patterns missed (omnivision,ov50h40, galaxycore,gc13a0,
+    smartsens,sc5000): no sensor may be invented, the 3 board
+    sensors stay undescribed, without pipeline;
   * a board &label or &{/path} camera override that is not
     exactly one explicit "disabled", or the camera include
     dropping out of mt6899-rodin.dts;
@@ -148,6 +151,15 @@ SENSOR_COMPAT_RE = re.compile(
     r"ar\d{4}|mt9\w|hi\d{3,}|hm\d{4}|sr\d{3}|vd\d{2}|"
     r"sensor(?!hub)|seninf|camisp|cam-raw|camsys|imgsys|cam-mux|"
     r"rodin-camera|camera|"
+    # Vendor-qualified families the digit-count patterns above
+    # missed (ov50h40 is ov+2 digits, gc13a0 is gc+2, smartsens
+    # was absent) and generic I2C calibration EEPROMs: the fence
+    # is name-based, so "atmel,24c64" used to enter with its
+    # supplies/clocks/reset/endpoint and a colliding I2C address
+    # (provider/graph scans do not run board-wide).  Bare sc\d is
+    # NOT used: the real i2c10 charger is "sc,sc858x-standalone".
+    r"omnivision,ov\w|galaxycore,gc\w|smartsens,sc\w|"
+    r"24c\d|24lc\d|cat24\w|br24\w|fm24\w|"
     r"ipu[36]|rkisp|camss|dcmipp|csi2rx|sun6i|rcar-gen3-vin|"
     r"tegra210-vi|sama5d2-isc|dra7-cal|cam-isp)[^\"]*\"", re.I)
 # Codec node/compatible/override invented on the board: no
@@ -498,6 +510,32 @@ def check_drivers(root, errors):
         errors.append(
             "skeleton policy: probe result must be exactly "
             "-ENODEV with no success return (fail closed)")
+    # 2o skeleton (camsys): isento do censo acima, mas nunca era
+    # lido -- probe return 0 + ioremap + compatible imgsys
+    # passavam. Pinar conteudo igual ao skeleton principal.
+    try:
+        camsys = (root / SKELETON_CAMSYS).read_text()
+    except OSError as exc:
+        errors.append(f"camsys skeleton unreadable: {exc} "
+                      "(fail closed)")
+        return
+    for compat in ("mediatek,mt6899-camsys",
+                   "xiaomi,rodin-camera"):
+        if camsys.count(compat) != 1:
+            errors.append(f"camsys skeleton: {compat} must "
+                          "appear exactly once (fail closed)")
+    for compat in CAMERA_DRIVER_COMPATS:
+        if compat != "mediatek,mt6899-camsys" and compat in camsys:
+            errors.append(f"camsys skeleton: binds {compat} "
+                          "with no provider (fail closed)")
+    bad = [tok for tok in SKELETON_FORBIDDEN if tok in camsys]
+    if bad:
+        errors.append(f"camsys skeleton: hardware/registration "
+                      f"tokens {bad} (fail closed)")
+    if "return -ENODEV;" not in camsys or "return 0" in camsys:
+        errors.append("camsys skeleton: probe must return "
+                      "-ENODEV with no success return "
+                      "(fail closed)")
     # Build gate exato (noite-1035 lane06): Makefile/Kconfig do
     # skeleton nao eram lidos; obj-y extra ou default y passavam
     # com a config off. Sem flip: objeto so gated, default n.

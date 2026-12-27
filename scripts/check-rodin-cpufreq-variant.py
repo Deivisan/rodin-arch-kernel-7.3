@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Exact-field gate for cpufreq_mtk_mt6899_variant, rodin 7.3.
+
+NAO-FLASHABLE, HW=0. Source consistency only; no hardware claim.
+
+Gap closed: existing checks only assert presence
+(".perf_state_is_freq = true" in block, regex search for
+.no_cooling_dev, offsets dict). Two mutants passed them:
+  * adding ".init = mtk_cpufreq_hw_mt8196_init" to the MT6899
+    variant: probe would iomap reg[0] (performance domain 0 bank
+    0x0c0dd360) as FDVFS and target/fast_switch would take the
+    fdvfs path into that bank, while is_hybrid_dvfs stays false
+    so the domain index is not shifted;
+  * appending a duplicate designated initializer after the true
+    one (".perf_state_is_freq = false," / ".no_cooling_dev =
+    false," / ".nr_domains = 4,"): in C the later initializer
+    wins, presence checks still see the first true/3.
+PERF_STATE would then receive a LUT index instead of kHz, or a
+cooling device / 4th domain would be armed, with zero HW proof.
+
+Contract: the MT6899 variant initializer is an exact set, each
+field exactly once: reg_offsets (exact 6 offsets), and
+perf_state_is_freq/no_cpu_supply/no_cooling_dev = true,
+nr_domains = 3. No .init, no .is_hybrid_dvfs (absent = false;
+explicit false is drift until reviewed here). The struct field
+inventory is also pinned: a new variant field defaults to 0 for
+MT6899, so it must be reviewed in this checker in the same
+change, not silently inherited.
+
+Usage: check-rodin-cpufreq-variant.py [path|-]
+  default path: drivers/cpufreq/mediatek-cpufreq-hw.c
+Exit: 0 PASS, 1 FAIL, 2 usage/IO.
+"""
+import pathlib
+import re
+import sys
+
+STRUCT_FIELDS = {"init", "reg_offsets", "is_hybrid_dvfs",
+                 "perf_state_is_freq", "no_cpu_supply",
+                 "no_cooling_dev", "nr_domains"}
+WANT_SCALARS = {"perf_state_is_freq": "true",
+                "no_cpu_supply": "true",
+                "no_cooling_dev": "true",
+                "nr_domains": "3"}
+WANT_OFFSETS = {"REG_FREQ_LUT_TABLE": 0x0,
+                "REG_FREQ_ENABLE": 0x84,
+                "REG_FREQ_PERF_STATE": 0x88,
+                "REG_FREQ_HW_STATE": 0x8C,
+                "REG_EM_POWER_TBL": 0x90,
+                "REG_FREQ_LATENCY": 0x114}
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def block_after(text, pattern):
+    """Brace-balanced {...} body after pattern, or None."""
+    m = re.search(pattern, text)
+    if not m:
+        return None
+    start = text.index("{", m.start())
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1:i]
+    return None
+
+
+def check(text):
+    errs = []
+    code = strip_comments(text)
+
+    struct = block_after(code, r"struct\s+mtk_cpufreq_variant\s*\{")
+    if struct is None:
+        errs.append("struct mtk_cpufreq_variant ausente")
+    else:
+        fields = set()
+        for decl in struct.split(";"):
+            decl = re.sub(r"\[[^\]]*\]", "", decl).strip()
+            if not decl:
+                continue
+            m = re.search(r"\(\s*\*\s*(\w+)\s*\)", decl)
+            if not m:
+                m = re.search(r"(\w+)\s*$", decl)
+            if m:
+                fields.add(m.group(1))
+        if fields != STRUCT_FIELDS:
+            errs.append(f"campos da struct {sorted(fields)} != pin "
+                        f"{sorted(STRUCT_FIELDS)} (campo novo herda "
+                        "0 p/ MT6899 sem revisao?)")
+
+    blk = block_after(code, r"cpufreq_mtk_mt6899_variant\s*=\s*\{")
+    if blk is None:
+        errs.append("cpufreq_mtk_mt6899_variant ausente")
+        return errs
+
+    offs_blk = block_after(blk, r"\.reg_offsets\s*=\s*\{")
+    if offs_blk is None:
+        errs.append("variante sem .reg_offsets")
+        rest = blk
+    else:
+        pairs = re.findall(r"\[(REG_\w+)\]\s*=\s*(0x[0-9a-fA-F]+|\d+)",
+                           offs_blk)
+        names = [k for k, _ in pairs]
+        if len(names) != len(set(names)):
+            errs.append(f"offset duplicado em reg_offsets: {names}")
+        got = {k: int(v, 0) for k, v in pairs}
+        if got != WANT_OFFSETS:
+            errs.append(f"reg_offsets {got} != pin {WANT_OFFSETS}")
+        rest = blk.replace(offs_blk, "", 1)
+
+    scalars = re.findall(r"\.(\w+)\s*=\s*([^,{}]+),", rest)
+    names = [k for k, _ in scalars]
+    for name in sorted(set(names)):
+        if names.count(name) != 1:
+            errs.append(f"campo .{name} duplicado x{names.count(name)}"
+                        " (o ultimo designated initializer vence)")
+    got = {k: v.strip() for k, v in scalars}
+    want = dict(WANT_SCALARS)
+    if got != want:
+        errs.append(f"campos da variante {got} != pin exato {want} "
+                    "(sem .init/.is_hybrid_dvfs: FDVFS e no "
+                    "separado mediatek,fdvfs, reg[0] e dominio 0)")
+    return errs
+
+
+def main(argv):
+    if len(argv) > 2:
+        print(__doc__)
+        return 2
+    path = argv[1] if len(argv) == 2 else \
+        "drivers/cpufreq/mediatek-cpufreq-hw.c"
+    try:
+        text = sys.stdin.read() if path == "-" else \
+            pathlib.Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"FAIL: nao leu {path}: {e}")
+        return 2
+    errs = check(text)
+    for e in errs:
+        print(f"FAIL: {e}")
+    if errs:
+        return 1
+    print("PASS: cpufreq_mtk_mt6899_variant conjunto exato "
+          "(sem .init/is_hybrid, sem duplicata, offsets pinados)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -98,6 +98,14 @@ CONFIG = {
     "CONFIG_USB_CONFIGFS_F_MIDI": None,
     "CONFIG_USB_CONFIGFS_F_HID": "y",
     "CONFIG_USB_MASS_STORAGE": "m",
+    # Lane 07-usb-gadget: cadeia configfs adb/mtp select-
+    # forced (USB_CONFIGFS->LIBCOMPOSITE->CONFIGFS_FS;
+    # CONFIGFS_F_FS->F_FS) sem pin/gate: CONFIGFS_FS e
+    # LIBCOMPOSITE escapam do GADGET_SYM e F_FS off/=m
+    # explicito passava verde. Pin =y espelhado.
+    "CONFIG_CONFIGFS_FS": "y",
+    "CONFIG_USB_LIBCOMPOSITE": "y",
+    "CONFIG_USB_F_FS": "y",
     "CONFIG_TYPEC_TCPM": None,
     "CONFIG_TYPEC_TCPCI": None,
     "CONFIG_TYPEC_UCSI": None,

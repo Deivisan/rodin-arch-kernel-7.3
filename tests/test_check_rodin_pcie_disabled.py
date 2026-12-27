@@ -55,6 +55,17 @@ MUTANTS = [
      PCIE.replace("linux,pci-domain = <1>;",
                   "linux,pci-domain = <1>;\n\tmax-link-speed = <3>;"),
      RODIN, SOC),
+    ("interrupt-map-mask zerada",
+     PCIE.replace("interrupt-map-mask = <0 0 0 7>;",
+                  "interrupt-map-mask = <0 0 0 0>;"), RODIN, SOC),
+    ("device_type trocado",
+     PCIE.replace('device_type = "pci";', 'device_type = "pcie";'),
+     RODIN, SOC),
+    ("bus-range zerado",
+     PCIE.replace("bus-range = <0x00 0xff>;",
+                  "bus-range = <0x00 0x00>;"), RODIN, SOC),
+    ("intc sem interrupt-controller bare",
+     PCIE.replace("\t\tinterrupt-controller;\n", "", 1), RODIN, SOC),
 ]
 
 

@@ -129,8 +129,13 @@ chk("apmixedsys alloc/provider exactly once",
 # Plain PLLs vote via PLL_EN_SET/CLR on base_addr; HW-voter PLLs
 # via CG_9 SET/CLR/DONE on hwv_regmap -- never crossed.
 _apm_nc = re.sub(r"/\*.*?\*/", "", apm, flags=re.S)
-for _ops, _pfx in (("mt6899_pll_ops", "mt6899_pll"),
-                   ("mt6899_hwv_pll_ops", "mt6899_hwv_pll")):
+for _ops, _pfx, _rate in (
+        ("mt6899_pll_ops", "mt6899_pll",
+         [("determine_rate", "mtk_pll_determine_rate"),
+          ("set_rate", "mtk_pll_set_rate")]),
+        # HW-voter CG_9: sem determine/set_rate (rate nao
+        # arbitrado pelo voter; PCW direto sob outros masters)
+        ("mt6899_hwv_pll_ops", "mt6899_hwv_pll", [])):
     _m = re.search(rf"struct clk_ops {_ops} = \{{(.*?)\}};",
                    _apm_nc, re.S)
     chk(f"{_ops}: is_prepared/prepare/unprepare exact",
@@ -139,9 +144,7 @@ for _ops, _pfx in (("mt6899_pll_ops", "mt6899_pll"),
             ("is_prepared", f"{_pfx}_is_prepared"),
             ("prepare", f"{_pfx}_prepare"),
             ("unprepare", f"{_pfx}_unprepare"),
-            ("recalc_rate", "mtk_pll_recalc_rate"),
-            ("determine_rate", "mtk_pll_determine_rate"),
-            ("set_rate", "mtk_pll_set_rate")])
+            ("recalc_rate", "mtk_pll_recalc_rate")] + _rate)
 _REG = r"\b(PLL_EN_SET|PLL_EN_CLR|PLL_EN|HWV_CG_9_SET|HWV_CG_9_CLR|HWV_CG_9_DONE)\b"
 _EXPECTED_SEQ = {
     "mt6899_pll_is_prepared": ["PLL_EN"],

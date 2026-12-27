@@ -13,14 +13,17 @@ description: |
   Bluetooth block of the MT6899 connsys combo as described in
   mt6899-connsys.dtsi (bt@18800000, vendor compatible
   mediatek,bt). No HCI transport, WMT channel, firmware, clock,
-  power-domain or pinctrl provider is described in the 7.3 tree,
+  power-domain, DMA (APDMA), wakeup-GPIO or pinctrl provider is
+  described in the 7.3 tree, and no UART carries a bluetooth
+  child, max-speed or wakeup-source for a BT-UART transport,
   and there is no upstream driver for this block.
 
   Disabled-only by construction: status is pinned to "disabled"
   and required, and properties that would arm the radio (clocks,
-  power-domains, pinctrl-*, firmware-name, mediatek,bt-* vendor
-  knobs) are absent from the schema, so unevaluatedProperties:
-  false rejects them. Enabling is a new, reviewed binding change
+  power-domains, pinctrl-*, dmas, *-gpios, wakeup-source,
+  max-speed, firmware-name, mediatek,bt-* vendor
+  knobs, antenna/coex/SAR properties) are absent from the
+  schema, so unevaluatedProperties: false rejects them. Enabling is a new, reviewed binding change
   with proven providers and HW validation, never a status flip.
   HW=0, NAO-FLASHABLE.
 

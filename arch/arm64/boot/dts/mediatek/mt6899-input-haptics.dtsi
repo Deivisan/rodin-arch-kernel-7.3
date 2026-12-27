@@ -38,6 +38,19 @@
  * vendor record is extracted, the pio/eint (keys) or PWM/I2C +
  * regulator (haptics) provider is ported and measured on the
  * deivihome build, and Deivison explicitly authorises it.
+ *
+ * Hall sensor (flip cover): deliberately NO node and NO child of
+ * gpio-keys here. Upstream mechanism would be a gpio-keys child
+ * (linux,input-type = <EV_SW>, linux,code = <SW_LID>, gpios,
+ * wakeup-source, debounce-interval), but no vendor record for
+ * rodin proves the hall GPIO, polarity or wakeup wiring, and
+ * KEYBOARD_GPIO=y is already armed -- an invented child would
+ * ride along if gpio-keys ever flips for volume/power. The
+ * QMC6308 magnetometer behind the SCP/sensorhub is not a hall
+ * switch and gets no AP node either (mt6899-sensors.dtsi).
+ * Absence is gated by scripts/check-rodin-hall-sensor.py; do not
+ * add the child until the vendor record is extracted and
+ * Deivison explicitly authorises it. NAO-FLASHABLE, HW=0.
  */
 
 / {

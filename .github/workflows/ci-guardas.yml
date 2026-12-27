@@ -348,6 +348,8 @@ jobs:
           python3 scripts/check-rodin-watchdog-rtc-suspend.py
           test -s scripts/check-rodin-led-estrangeiro-disabled.py
           python3 scripts/check-rodin-led-estrangeiro-disabled.py
+          test -s scripts/check-rodin-ir-blaster-disabled.py
+          python3 scripts/check-rodin-ir-blaster-disabled.py --root .
           # pin de toolchain: runner flutuante ou clang/lld sem versao
           # reintroduz o build4 (CFI/SCS) de forma nao-reprodutivel.
           if ban grep -rnE 'ubuntu[-]latest|apt-get install.*[[:space:]](clang|lld|llvm)([[:space:]]|$)' .github/workflows/; then
@@ -675,6 +677,36 @@ jobs:
           test -s scripts/check-rodin-scpsys-clk-reset.py
           python3 scripts/check-rodin-scpsys-clk-reset.py
           python3 scripts/check-rodin-scpsys-clk-reset.py --self-test
+          # integrador-1723: checkers novos fila 1612-1708+regenera
+          # fiados (anti-orfao); i2c-mt6363-bus exige dir fragmentos.
+          test -s scripts/check-rodin-mipi-tx-clocks-binding.py
+          python3 scripts/check-rodin-mipi-tx-clocks-binding.py
+          test -s scripts/check-rodin-watchdog-rtc-exact-pins.py
+          python3 scripts/check-rodin-watchdog-rtc-exact-pins.py
+          test -s scripts/check-rodin-cpufreq-variant.py
+          python3 scripts/check-rodin-cpufreq-variant.py
+          test -s scripts/check-rodin-dram-memory-node.py
+          python3 scripts/check-rodin-dram-memory-node.py
+          test -s scripts/check-rodin-mt6363-regulator-seq.py
+          python3 scripts/check-rodin-mt6363-regulator-seq.py
+          test -s scripts/check-rodin-eint-debounce-trigger.py
+          python3 scripts/check-rodin-eint-debounce-trigger.py
+          test -s scripts/check-rodin-audio-dapm-supplies.py
+          python3 scripts/check-rodin-audio-dapm-supplies.py --root .
+          test -s scripts/check-rodin-i2c-mt6363-bus.py
+          python3 scripts/check-rodin-i2c-mt6363-bus.py arch/arm64/boot/dts/mediatek
+          test -s scripts/check-rodin-spi-touch-geometry.py
+          python3 scripts/check-rodin-spi-touch-geometry.py .
+          test -s scripts/check-lvts-prop-allowlist.py
+          python3 scripts/check-lvts-prop-allowlist.py
+          test -s scripts/check-rodin-hall-sensor.py
+          python3 scripts/check-rodin-hall-sensor.py .
+          test -s scripts/check-rodin-touch-pen-disabled.py
+          python3 scripts/check-rodin-touch-pen-disabled.py .
+          test -s scripts/check-rodin-usb3-phy-tuning.py
+          python3 scripts/check-rodin-usb3-phy-tuning.py
+          test -s scripts/check-rodin-scp-mailbox-allowlist.py
+          python3 scripts/check-rodin-scp-mailbox-allowlist.py .
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py

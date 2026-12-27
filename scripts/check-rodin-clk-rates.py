@@ -149,12 +149,17 @@ check([s[0] for s in setclr] == ["apll2", "apll1", "emipll2", "msdcpll",
       f"6 PLLs setclr, pcwbits apll=32 resto=22 ({setclr})")
 check(".pd_shift = 24," in apm and ".pcw_shift = 0," in apm,
       "macro setclr: pd_shift 24 / pcw_shift 0")
-for ops in ("mt6899_pll_ops", "mt6899_hwv_pll_ops"):
+for ops, fields in (("mt6899_pll_ops",
+                     ("recalc_rate", "determine_rate", "set_rate")),
+                    # CG_9 compartilhado: voter nao arbitra rate
+                    ("mt6899_hwv_pll_ops", ("recalc_rate",))):
     body = re.search(rf"struct clk_ops {ops} = \{{(.*?)\}};", apm, re.S)
     check(body is not None
           and all(f".{f} = mtk_pll_{f}," in body.group(1)
-                  for f in ("recalc_rate", "determine_rate", "set_rate")),
-          f"{ops}: recalc/determine/set_rate reais (sem stub de rate)")
+                  for f in fields)
+          and (ops != "mt6899_hwv_pll_ops"
+               or ".set_rate" not in body.group(1)),
+          f"{ops}: campos de rate exatos {fields} (hwv sem set_rate)")
 
 # --- 5: intervalos de rate dos fatores sobre PLL nao medido ---
 for par in ("mainpll", "univpll"):

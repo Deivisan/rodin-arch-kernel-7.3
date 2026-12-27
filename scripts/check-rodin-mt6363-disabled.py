@@ -159,13 +159,20 @@ def main():
         fails.append("io-channels consumer wired in fragment; "
                      "provider-only until thermal/charger lane")
     for bad in ("regulator-always-on", "regulator-boot-on",
-                "wakeup-source", "_sshub"):
+                "wakeup-source", "_sshub",
+                "regulator-state-", "regulator-enable-delay",
+                "regulator-off-on-delay", "regulator-soft-start",
+                "regulator-settling-time", "regulator-pull-down",
+                "regulator-active-discharge",
+                "regulator-initial-mode"):
         if bad in code:
             fails.append(f"forbidden {bad} present")
 
     found = {}
     for m in re.finditer(r"(mt6363_\w+): ([\w-]+) \{([^}]*)\};", code):
         lbl, node, body = m.groups()
+        if "{" in body:
+            fails.append(f"{lbl}: nested subnode in rail (state-* sequence bypass)")
         if lbl in found:
             fails.append(f"duplicate rail label {lbl}")
         g = lambda p: (re.search(p, body).group(1)

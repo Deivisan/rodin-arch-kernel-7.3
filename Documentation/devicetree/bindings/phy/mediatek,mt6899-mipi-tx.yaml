@@ -17,12 +17,32 @@ description: |
   enabling requires the PLL sequence port, provider proof and
   explicit hardware authorisation. HW0, NAO-FLASHABLE.
 
+  The skeleton probe (phy-mtk-mipi-dphy-mt6899.c) unconditionally
+  looks up one unnamed clock (devm_clk_get(dev, NULL), vendor
+  clocks = <&clk26m>), so clocks is described here: without it
+  unevaluatedProperties: false rejected the only node shape the
+  driver can probe, and a schema-valid node could never probe.
+  clocks stays optional (not required) only while no clk26m
+  provider exists in tree and the DTS omits it; making it
+  required belongs to the same change that ports clk26m and
+  flips status, never before. The lookup is unnamed, so
+  clock-names is forbidden, not merely absent.
+
 properties:
   compatible:
     const: mediatek,mt6899-mipi-tx
 
   reg:
     maxItems: 1
+
+  clocks:
+    maxItems: 1
+    description: |
+      Single unnamed reference clock, vendor clk26m. Optional
+      only until the clk26m provider is ported (see above);
+      the probe refuses without it.
+
+  clock-names: false
 
   "#clock-cells":
     const: 0

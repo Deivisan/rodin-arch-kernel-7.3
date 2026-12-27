@@ -63,6 +63,14 @@
 # flip symbol, and WLAN/MTK_WIFI_BT_MT6899/MEDIA_RADIO_SUPPORT pins
 # are required, not just absent.
 #
+# Reposicao-1655/08 bt-uart hardening (demonstrated bypass): bt reg
+# VALUES were unchecked (count 7 only) and bt wiring beyond
+# firmware-name (clocks/power-domains/pinctrl/dmas/*-gpios/
+# wakeup-source/max-speed -- the BT_MTKUART transport arming set)
+# passed this gate, as did a bluetooth child / max-speed / dmas on
+# uart0-3 (mt6899.dtsi + rodin overrides).  Now bt regs are pinned
+# to the 7 vendor windows and that wiring counts as a flip.
+#
 # Usage: check-rodin-connsys-disabled.py [tree-root]
 #   tree-root defaults to the parent of this script's directory.
 # Exit 0 = PASS (fail-closed state intact), 1 = FAIL with reasons.
@@ -72,6 +80,7 @@ import sys
 
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
 RODIN = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+SOC_DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 SCPSYS = "arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi"
 DRIVER_C = "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c"
 DRIVER_H = "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h"
@@ -154,9 +163,12 @@ BT_FLIP_RE = re.compile(
 # FM radio (MEDIA_RADIO_SUPPORT/RADIO_*).  Enabling any of them in
 # any config file is a flip: none has a provider/firmware on rodin,
 # and several select CFG80211/MAC80211 past the literal pins.
+# reposicao-1612: RODIN_CONNSYS_WIFI_BT (2o esqueleto wifi-bt,
+# drivers/net/wireless/mediatek/rodin/rodin_connsys_wifi_bt.c) nao
+# estava em nenhum flip-scan; =y/m em fragmento passava PASS.
 WIFI_FM_FLIP_RE = re.compile(
     r"^CONFIG_(WLAN(?:_[A-Z0-9]+)*|MT7[69][A-Za-z0-9_]*"
-    r"|MTK_WIFI_BT_MT6899|IWLWIFI|MWIFIEX|ATH[0-9]+K[A-Za-z0-9_]*"
+    r"|MTK_WIFI_BT_MT6899|RODIN_CONNSYS_WIFI_BT|IWLWIFI|MWIFIEX|ATH[0-9]+K[A-Za-z0-9_]*"
     r"|ATH6KL|CARL9170|WIL6210|B43(?:LEGACY)?|BRCM[FS]MAC"
     r"|RTW8[89][A-Za-z0-9_]*|RTL8[A-Za-z0-9_]*|LIBERTAS[A-Za-z0-9_]*"
     r"|RT2X00[A-Za-z0-9_]*|RT2800(?:USB|PCI)"
@@ -165,6 +177,16 @@ WIFI_FM_FLIP_RE = re.compile(
     r"|HOSTAP[A-Za-z0-9_]*|ORINOCO[A-Za-z0-9_]*|MAC80211_HWSIM"
     r"|MEDIA_RADIO_SUPPORT|RADIO(?:_[A-Z0-9]+)+)"
     r"\s*=\s*[ym](?:\s+#.*)?\s*$", re.M)
+# Antenna/coex/SAR properties (lane wifi-antenna): ANTSEL pin set is
+# unresolved, epa-elna is #if 0 on rodin and no SAR/TX-power table was
+# measured (HW=0), so any such property on consys/wifi/bt/connfem, a
+# FEM child or a rodin override is invented RF data / provider wiring
+# and counts as a flip. The bindings already reject these names
+# structurally (unevaluated/additionalProperties: false); naming them
+# here keeps the CI gate from passing a DTS dtbs-check would reject.
+ANTENNA_COEX_SAR_RE = re.compile(
+    r"(?i)(?<![\w-])(?:[\w]+,)?(?:antenna|antsel|ant-sel|coex|sar"
+    r"|tx-power|tx_power|epa-elna|elna)[\w,-]*\s*=")
 CONFIG_FILES = [DEFCONFIG, SEED_OFF, FRAG_COMBO, FRAG_DRIVER]
 # Prefix patterns: clk_prepare_enable(), writel_relaxed(),
 # request_firmware_nowait(), ioremap_wc() etc. must not slip past a
@@ -333,6 +355,7 @@ def check(root):
     errors = []
     dtsi = strip_comments(read(root, DTSI, errors))
     rodin = strip_comments(read(root, RODIN, errors))
+    soc_dtsi = strip_comments(read(root, SOC_DTSI, errors))
     scpsys = strip_comments(read(root, SCPSYS, errors))
     c_src = strip_comments(read(root, DRIVER_C, errors))
     h_src = strip_comments(read(root, DRIVER_H, errors))
@@ -444,8 +467,13 @@ def check(root):
     if len(set(irqs.get("wifi", []) + irqs.get("bt", []))) != 4:
         errors.append(f"wifi/bt IRQs not 4 distinct SPIs: {irqs}")
 
-    if len(regs_of(bt.split("interrupts")[0])) != 7:
-        errors.append("bt: expected 7 reg windows")
+    bt_regs = [(0x18800000, 0x1000), (0x18000000, 0x1000),
+               (0x18001000, 0x1000), (0x18051000, 0x1000),
+               (0x18060000, 0x1000), (0x18812000, 0x1000),
+               (0x10001000, 0x1000)]
+    if regs_of(bt.split("interrupts")[0]) != bt_regs:
+        errors.append("bt: reg windows drift from vendor "
+                      f"{regs_of(bt.split('interrupts')[0])}")
 
     # Every direct connfem child, whatever its property order: an
     # extra child (epa-elna, a 7th FEM with pid before vid, ...) is
@@ -515,11 +543,51 @@ def check(root):
                 for b in (consys, wifi, bt)),
         "pinctrl-0 on connfem":
             re.search(r"pinctrl-[0-9]+\s*=", top_level(connfem)),
+        "antenna/coex/SAR prop on consys/wifi/bt/connfem":
+            any(ANTENNA_COEX_SAR_RE.search(top_level(b))
+                for b in (consys, wifi, bt, connfem)),
+        "pinctrl on consys/wifi/bt":
+            any(re.search(r"pinctrl-[0-9]+\s*=", top_level(b))
+                for b in (consys, wifi, bt)),
         "nonzero consys emi-addr": (emi.get("emi-addr") or 0) != 0,
         "nonzero wifi emi-addr": (w_emi.get("emi-addr") or 0) != 0,
+        # bt-uart arming set on bt itself (binding already rejects
+        # these via unevaluatedProperties; this gate must too).
+        **{f"{p} on bt": re.search(rf"{p}\s*=", top_level(bt))
+           for p in ("clocks", "power-domains", "dmas", "max-speed",
+                     "current-speed")},
+        "pinctrl on bt": re.search(r"pinctrl-[0-9]+\s*=",
+                                   top_level(bt)),
+        "gpios on bt": re.search(r"[\w-]+-gpios\s*=", top_level(bt)),
+        "wakeup-source on bt": re.search(r"wakeup-source\b",
+                                         top_level(bt)),
     }
+    # No BT-UART transport may be described on any UART while the
+    # combo is fail-closed: no bluetooth child, baud ceiling,
+    # wakeup GPIO/source or APDMA consumer in the SoC node or in
+    # any rodin override (uart0 stays the plain console).
+    uart_bad = (r"bluetooth\s*\{|max-speed\s*=|current-speed\s*="
+                r"|wakeup-source\b|[\w-]+-gpios\s*=|dmas\s*=")
+    for n, addr in enumerate((0x11001000, 0x11002000, 0x11003000,
+                              0x11004000)):
+        ublock = node_block(soc_dtsi, f"uart{n}: serial@{addr:x} {{")
+        bodies = [ublock or ""] + override_blocks(rodin, f"uart{n}")
+        if ublock is None or not override_blocks(rodin, f"uart{n}"):
+            flips.append(f"uart{n} node/override missing")
+        if any(re.search(uart_bad, b) for b in bodies):
+            flips.append(f"bt-uart wiring on uart{n}")
     flips += [f"provider wiring: {name}"
               for name, present in wiring.items() if present]
+    for name, body in fem_children:
+        if ANTENNA_COEX_SAR_RE.search(body) or \
+                re.search(r"pinctrl-[0-9]+\s*=", body):
+            flips.append(f"antenna/coex/SAR prop on connfem child {name}")
+    for label in NODES:
+        for body in override_blocks(rodin, label):
+            if ANTENNA_COEX_SAR_RE.search(body) or \
+                    re.search(r"pinctrl-[0-9]+\s*=", body):
+                flips.append(f"antenna/coex/SAR prop in &{label} "
+                             f"override in {RODIN}")
 
     for sym, rel in PINNED_OFF:
         # Anchored exact line only: "# nota: # CONFIG_BT is not set"

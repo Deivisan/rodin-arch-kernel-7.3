@@ -138,7 +138,7 @@ check("chip\n * model NOT identified" in nfc_raw
       "fragment header: NFCC chip model NOT identified")
 check("never a bring-up target" in nfc_raw,
       "fragment header: eSE never a bring-up target")
-models = [m for m in ("pn7150", "pn7160", "sn100", "sn220", "st21nfc",
+models = [m for m in ("pn557", "pn7150", "pn7160", "sn100", "sn220", "st21nfc",
                       "st54", "p73", "s3fwrn5", "nxp,nxp-nci")
           if m in allcode.lower()]
 check(not models, f"no chip-model token in DTS code (found={models})")

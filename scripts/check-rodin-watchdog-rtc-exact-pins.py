@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Exact pins: watchdog + RTC MT6685 rodin (MT6899) 7.3, fail-closed.
+
+NAO-FLASHABLE, HW=0. Complementa check-rodin-watchdog-rtc-suspend.py,
+que pina por substring ('0x100' casa '0x1000', '0x580' casa '0x5800')
+e nao pina interrupt-parent/interrupt-names/#address-cells/
+#size-cells do RTC nem a lista exata de compatibles do watchdog
+(syscon/simple-mfd). Aqui cada propriedade dos dois nos (e dos
+filhos fg-init/fg-soc/ext-32k) e comparada por valor exato, com
+allowlist fechada: prop extra, valor alargado ou pai de IRQ trocado
+= FAIL. Nao toca HW, nao arma nada.
+
+Uso: check-rodin-watchdog-rtc-exact-pins.py [--root DIR | --dtsi FILE|-]
+Exit 0=PASS, 1=FAIL, 2=uso/IO.
+"""
+import argparse
+import pathlib
+import re
+import sys
+
+DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+
+WDT_PROPS = {
+    "compatible": ["mediatek,mt6899-wdt", "mediatek,mt6589-wdt",
+                   "syscon", "simple-mfd"],
+    "reg": [0, 0x1C00B000, 0, 0x100],
+    "status": ["disabled"],
+}
+RTC_PROPS = {
+    "compatible": ["mediatek,mt6685-rtc"],
+    "interrupt-parent": ["&mt6685_mfd"],
+    "interrupts": [0x9, 0],
+    "interrupt-names": ["rtc"],
+    "base": [0x580],
+    "#address-cells": [1],
+    "#size-cells": [1],
+    "status": ["disabled"],
+}
+RTC_CHILDREN = {
+    "fg-init@0": {"reg": [0, 0x1], "status": ["disabled"]},
+    "fg-soc@1": {"reg": [1, 0x1], "status": ["disabled"]},
+    "ext-32k@2": {"reg": [2, 0x1], "bits": [6, 1],
+                  "status": ["disabled"]},
+}
+
+
+def strip_comments(text):
+    return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+
+
+def node_body(text, pattern):
+    m = re.search(pattern, text)
+    if not m:
+        return None
+    i = text.index("{", m.start())
+    depth = 0
+    for j in range(i, len(text)):
+        if text[j] == "{":
+            depth += 1
+        elif text[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i + 1:j]
+    return None
+
+
+def parse_props(head):
+    """Props de um trecho sem filhos: nome -> lista de valores."""
+    props = {}
+    for stmt in head.split(";"):
+        stmt = stmt.strip()
+        if not stmt:
+            continue
+        if "=" not in stmt:
+            props[stmt] = [True]
+            continue
+        name, _, value = stmt.partition("=")
+        name, value = name.strip(), value.strip()
+        strings = re.findall(r'"([^"]*)"', value)
+        if strings:
+            props[name] = strings
+            continue
+        cells = re.search(r"<([^>]*)>", value)
+        if cells:
+            toks = cells.group(1).split()
+            vals = []
+            for tok in toks:
+                if tok.startswith("&"):
+                    vals.append(tok)
+                else:
+                    vals.append(int(tok, 0))
+            props[name] = vals
+            continue
+        props[name] = [value]
+    return props
+
+
+def check_props(label, body, want, errors):
+    if body is None:
+        errors.append(f"{label}: no ausente")
+        return
+    head = body.split("{", 1)[0]
+    # Remove cabecalho de filho parcial colado ao fim do head.
+    head = re.sub(r"[\w@:-]+\s*$", "", head.strip())
+    if head and not head.rstrip().endswith(";"):
+        head = head.rsplit(";", 1)[0] + ";"
+    got = parse_props(head)
+    if got != want:
+        for key in sorted(set(got) | set(want)):
+            if got.get(key) != want.get(key):
+                errors.append(
+                    f"{label}: {key}={got.get(key)!r} != pin "
+                    f"{want.get(key)!r} (exact-pin, HW=0)")
+
+
+def check_text(text):
+    errors = []
+    text = strip_comments(text)
+    wdt = node_body(text, r"\bwatchdog\s*:\s*watchdog@1c00b000\s*\{")
+    check_props("watchdog@1c00b000", wdt, WDT_PROPS, errors)
+    if wdt is not None and "{" in wdt:
+        errors.append("watchdog@1c00b000: filho inesperado "
+                      "(reboot-mode nao portado, HW=0)")
+    rtc = node_body(text, r"\bmt6685_rtc\s*:\s*rtc\s*\{")
+    check_props("mt6685_rtc", rtc, RTC_PROPS, errors)
+    if rtc is not None:
+        for name, want in RTC_CHILDREN.items():
+            child = node_body(
+                rtc, rf"(?<![\w-]){re.escape(name)}\s*{{")
+            check_props(f"mt6685_rtc/{name}", child, want, errors)
+        kids = re.findall(r"(?<![\w-])([\w-]+@\d+)\s*\{", rtc)
+        if kids != list(RTC_CHILDREN):
+            errors.append(f"mt6685_rtc: filhos {kids} != pin "
+                          f"{list(RTC_CHILDREN)} (HW=0)")
+    return errors
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--dtsi", help="arquivo mt6899.dtsi ou - (stdin)")
+    args = ap.parse_args(argv)
+    try:
+        if args.dtsi == "-":
+            text = sys.stdin.read()
+        elif args.dtsi:
+            text = pathlib.Path(args.dtsi).read_text()
+        else:
+            text = (pathlib.Path(args.root) / DTSI).read_text()
+    except OSError as exc:
+        print(f"ERRO IO: {exc}", file=sys.stderr)
+        return 2
+    errors = check_text(text)
+    if errors:
+        print("FAIL watchdog/rtc exact-pins (NAO-FLASHABLE, HW=0):")
+        for err in errors:
+            print(f"  - {err}")
+        return 1
+    print("PASS watchdog/rtc exact-pins disabled fail-closed "
+          "(NAO-FLASHABLE, HW=0)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

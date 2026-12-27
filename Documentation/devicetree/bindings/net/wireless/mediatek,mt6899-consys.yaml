@@ -25,7 +25,8 @@ description: |
   Disabled-only by construction: status is pinned to "disabled"
   on consys, wifi, connfem and every FEM child, and properties
   that would arm the radios (clocks, power-domains, pinctrl-*,
-  firmware-name, mediatek,flavor-*, gpios) are absent from the
+  firmware-name, mediatek,flavor-*, gpios, antenna/ANTSEL, coex,
+  SAR/TX-power limits, epa-elna) are absent from the
   schema, so unevaluatedProperties: false rejects them. No WMT,
   no firmware load, no power-on. Enabling is a new, reviewed
   binding change with proven providers and HW validation, never

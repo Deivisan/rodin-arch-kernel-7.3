@@ -147,6 +147,26 @@ class UfsBinding(unittest.TestCase):
             "               <GIC_SPI 722 IRQ_TYPE_LEVEL_HIGH>;")
         self.assertTrue(self.errs(storage=bad))
 
+    def test_mutacao_irq_do_meio_trocada(self):
+        bad = STORAGE.replace("GIC_SPI 718", "GIC_SPI 999")
+        self.assertTrue(self.errs(storage=bad))
+
+    def test_mutacao_irq_do_meio_duplicada(self):
+        bad = STORAGE.replace("GIC_SPI 718", "GIC_SPI 717")
+        self.assertTrue(self.errs(storage=bad))
+
+    def test_mutacao_irq_fora_de_ordem(self):
+        bad = STORAGE.replace("GIC_SPI 717", "GIC_SPI XXX") \
+            .replace("GIC_SPI 722", "GIC_SPI 717") \
+            .replace("GIC_SPI XXX", "GIC_SPI 722")
+        self.assertTrue(self.errs(storage=bad))
+
+    def test_mutacao_irq_tipo_do_meio(self):
+        bad = STORAGE.replace(
+            "<GIC_SPI 718 IRQ_TYPE_LEVEL_HIGH>",
+            "<GIC_SPI 718 IRQ_TYPE_EDGE_RISING>")
+        self.assertTrue(self.errs(storage=bad))
+
     def test_mutacao_provider_em_disabled(self):
         bad = STORAGE.replace(
             'phy-names = "ufsphy";',

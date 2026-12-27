@@ -145,9 +145,13 @@ def check_node(root, label, fname, regs, irq, compat, want_props, extra, errs):
                 re.findall(r"<0 (0x[0-9a-fA-F]+) 0 (0x[0-9a-fA-F]+)>", pr.get("reg", ""))]
     if got_regs != regs:
         errs.append(f"{label}: reg {got_regs} != {regs}")
-    m = re.search(r"(?:GIC_SPI\s+|<0\s+)(\d+)", pr.get("interrupts", ""))
-    if not m or int(m.group(1)) != irq:
-        errs.append(f"{label}: interrupts {pr.get('interrupts')!r} != GIC_SPI {irq}")
+    # Exact specifier, not just the number: a wrong trigger cell
+    # (<0 564 1>), the dropped vendor 4th ppi-partition cell
+    # (<0 564 4 0>) or an edge macro must fail closed too.
+    if pr.get("interrupts") not in (f"<0 {irq} 4>",
+                                     f"<GIC_SPI {irq} IRQ_TYPE_LEVEL_HIGH>"):
+        errs.append(f"{label}: interrupts {pr.get('interrupts')!r} != exact "
+                    f"GIC_SPI {irq} LEVEL_HIGH specifier")
     if pr.get("#address-cells") != "<1>" or pr.get("#size-cells") != "<0>":
         errs.append(f"{label}: #address/#size-cells must be <1>/<0>")
     for k, v in extra.items():

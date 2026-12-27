@@ -162,7 +162,15 @@ SKELETON_FILES = {
 }
 SKELETON_FORBIDDEN_RE = re.compile(
     r"(?i)enrol|mitee|optee|biometric|request_irq|devm_request"
-    r"|spi_sync|spi_write|spi_read|i2c_transfer|input_register"
+    # Barramento do sensor (spi2, 8 MHz) + ABI vendor netlink-event
+    # 29: qualquer API SPI/netlink no skeleton arma a transferencia
+    # mesmo recusando probe depois; nao so sync/write/read.
+    r"|spi_(?:sync|write|read|async|transfer|message|setup)\b"
+    r"|spi_(?:register_driver|new_device|alloc_device|busnum_to_master)\b"
+    r"|module_spi_driver"
+    r"|struct\s+spi_(?:driver|device|controller|message|transfer)\b"
+    r"|linux/spi/spi\.h|netlink_kernel_create|netlink_unicast"
+    r"|net/netlink\.h|i2c_transfer|input_register"
     r"|input_allocate|misc_register|regulator_get|clk_get"
     r"|gpio_request|gpiod_get|request_firmware|\btee_")
 SKELETON_SUCCESS_RE = re.compile(r"^\s*return 0;", re.M)

@@ -52,7 +52,7 @@ FORBIDDEN = (
     "gpiod_", "gpio_", "request_irq", "devm_request", "clk_get",
     "clk_prepare", "regulator_", "request_firmware", "regmap_",
     "nfc_allocate", "nfc_register", "nci_allocate", "nci_register",
-    "nfc_start_poll", "card_emulation", "nxp,p61", "pn7150",
+    "nfc_start_poll", "card_emulation", "nxp,p61", "pn557", "pn7150",
     "sn100", "sn220", "st21nfc",
 )
 

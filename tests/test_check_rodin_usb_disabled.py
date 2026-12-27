@@ -312,6 +312,25 @@ class UsbDisabled(unittest.TestCase):
             "rodin_defconfig": self.defc,
             "extra.config": "CONFIG_USB_MTU3=m\n"}), "mirror")
 
+    # --- lane 07-usb-gadget: cadeia configfs adb/mtp pinada ---
+    def test_configfs_fs_off_defconfig_fails(self):
+        self.assertFails(run(defc=self.defc.replace(
+            "CONFIG_CONFIGFS_FS=y", "# CONFIG_CONFIGFS_FS is not set")),
+            "CONFIG_CONFIGFS_FS")
+
+    def test_libcomposite_missing_fragment_fails(self):
+        self.assertFails(run(frag=self.frag.replace(
+            "CONFIG_USB_LIBCOMPOSITE=y\n", "")),
+            "CONFIG_USB_LIBCOMPOSITE")
+
+    def test_f_fs_module_outro_config_fails(self):
+        # =m: FunctionFS core nao pode ser modulo com CONFIGFS_F_FS=y
+        # (adb/MTP mortos); divergencia em qualquer .config = FAIL.
+        self.assertFails(run(configs={
+            "rodin-73-usb.config": self.frag,
+            "rodin_defconfig": self.defc,
+            "extra.config": "CONFIG_USB_F_FS=m\n"}), "CONFIG_USB_F_FS")
+
     # --- lane1756: override em dtsi irmao incluido depois do usb ---
     def test_sibling_dtsi_label_override_fails(self):
         self.assertFails(run(dtsdir={

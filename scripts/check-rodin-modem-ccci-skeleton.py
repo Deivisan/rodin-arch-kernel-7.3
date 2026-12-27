@@ -38,6 +38,15 @@ Asserts, all fail-closed:
  - config: Kconfig bool (never tristate/module) with no
    default y/m; fragment
    pins exactly "# CONFIG_MTK_CCCI_MT6899 is not set".
+ - build wiring (reposicao-1612): Makefile.mt6899-ccci is
+   exactly obj-$(CONFIG_MTK_CCCI_MT6899) -- obj-y/obj-m or
+   any extra obj line would build the skeleton past the
+   config-off pin (no checker read that fragment before);
+   Kconfig has no select/imply/def_bool/def_tristate (a
+   select would arm a foreign stack the day the skeleton
+   is enabled, def_bool would flip it on by itself); the
+   driver declares no MODULE_FIRMWARE (firmware packaging
+   surface for a modem with no measured firmware path).
  - pin fragmento x resto (noite-0400 lane08): o simbolo local
    MTK_CCCI_MT6899 so existe no fragmento skeleton. Qualquer
    atribuicao dele (=y/=m/is not set, mesmo com comentario ou
@@ -78,6 +87,7 @@ PATHS = {
     "rodin": "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
     "driver": "drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c",
     "kconfig": "drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci",
+    "makefile": "drivers/misc/mediatek/ccci/Makefile.mt6899-ccci",
     "fragment": "arch/arm64/configs/rodin-73-modem-ccci-skeleton.config",
     "defconfig": "arch/arm64/configs/rodin_defconfig",
     "seed": "arch/arm64/configs/seed-off.config",
@@ -128,6 +138,37 @@ def audit_config_scan(configs):
                     f"skeleton em {rel}: {ln.strip()!r} (simbolo "
                     f"local; flip exige provider+OK, regen "
                     f"088b456)")
+    return err
+
+
+# Unica linha de build permitida no fragmento Makefile: o
+# objeto so entra via simbolo local (off no fragmento). obj-y
+# compilaria o skeleton com CONFIG off, obj-m criaria a
+# superficie de modulo/autoload que o bool existe p/ negar.
+MAKEFILE_OBJ = "obj-$(CONFIG_MTK_CCCI_MT6899) += mtk-ccci-mt6899.o"
+
+
+def audit_build_wiring(makefile, kconfig, driver):
+    """Makefile/Kconfig/driver: superficie de build fail-closed.
+
+    makefile/kconfig/driver sao os textos reais dos fragmentos
+    e do .c. Retorna erros (vazia = PASS)."""
+    err = []
+    obj = [" ".join(ln.split()) for ln in makefile.splitlines()
+           if re.match(r"\s*(obj|lib|subdir)-", ln)]
+    if obj != [MAKEFILE_OBJ]:
+        err.append(f"makefile: linhas de build {obj} != "
+                   f"[{MAKEFILE_OBJ!r}] (obj-y/obj-m fura o "
+                   f"pin CONFIG off / bool sem modulo)")
+    for kw in ("select", "imply", "def_bool", "def_tristate"):
+        if re.search(rf"^\s*{kw}\b", kconfig, flags=re.M):
+            err.append(f"kconfig: {kw} proibido (select/imply "
+                       f"arma stack estrangeiro ao ligar o "
+                       f"skeleton; def_bool/def_tristate liga "
+                       f"sem fragmento nem OK)")
+    if re.search(r"\bMODULE_FIRMWARE\b", strip_comments(driver)):
+        err.append("driver: MODULE_FIRMWARE proibido (superficie "
+                   "de firmware sem path medido nem provider)")
     return err
 
 
@@ -357,6 +398,8 @@ def audit_texts(texts, extra_configs=None):
                    "superficie de autoload)")
     if re.search(r"^\s*default\s+[ym]\b", texts["kconfig"], flags=re.M):
         err.append("kconfig: default y/m proibido")
+    err += audit_build_wiring(texts.get("makefile", ""),
+                              texts["kconfig"], texts["driver"])
     frag = [ln.strip() for ln in texts["fragment"].splitlines()
             if "MTK_CCCI_MT6899" in ln and not ln.strip().startswith("# rodin")]
     if frag != ["# CONFIG_MTK_CCCI_MT6899 is not set"]:

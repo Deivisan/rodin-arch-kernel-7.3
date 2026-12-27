@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Checker fail-closed: superficie DAPM/widgets + supplies/clocks audio.
+
+Lane reposicao-1640/07 (kernel 7.3, HEAD 60128d7, NAO-FLASHABLE,
+HW=0/190, zero playback/DL0).  Angulo novo, sem repetir audio/AFE/
+compatible/routing-graph: os checkers existentes banem registro
+ASoC (snd_soc_register/devm_snd_soc/snd_card/dai_link) mas NENHUM
+bania a superficie DAPM em si -- check-rodin-audio-mt6368-aw882xx.py
+FORBIDDEN_DRIVER, check-rodin-audio-mt6363-machine.py FORBIDDEN e
+check-rodin-audio-afe-driver.py FORBIDDEN nao tem dapm/kcontrol/
+component_driver/widget.  Um array morto
+  SND_SOC_DAPM_SUPPLY("VAUD18", ...) + snd_soc_dapm_route p/ o
+  alto-falante + struct snd_soc_component_driver{.dapm_widgets,
+  .dapm_routes, .controls}
+nos 4 skeletons passava verde em todos os gates, a um
+snd_soc_register de armar a rota.  Idem no DTS: audio-routing e
+banido pelo routing-graph, mas widget/dapm nao eram tokens.
+
+Segundo eixo, supplies/clocks DTS<->driver (assimetria pinada):
+  * codec MT6368 inspeciona vaud18-supply, NAO clocks
+    (rodin-mt6368-codec.c:38);
+  * machine MT6363 inspeciona clocks, NAO supply nenhum
+    (rodin-mt6899-mt6363.c:34) -- MT6363 e o PMIC principal e
+    NAO tem rail vaud (mt6899-mt6363.dtsi: zero vaud);
+  * amp AW882xx inspeciona vbat-supply, NAO clocks/reset;
+  * AFE inspeciona clocks/power-domains/dmas/pinctrl-0, sem supply.
+  Mudar qualquer lado (ex.: codec ganhar clocks, machine ganhar
+  vaud18-supply) e lane revisada propria, nao edicao silenciosa:
+  "fatos completos" de cada probe tem definicao exata aqui.
+  * O rail e mt6368_vaud18 (mt6899.dtsi, second-pmic@5), unico,
+    sem regulator-always-on, sem consumidor: zero &mt6368_vaud18
+    e zero vaud*-supply em todo mt6899*.dts/.dtsi, e nenhum
+    mt6363_vaud inventado.  Fiar o supply exige, numa mudanca
+    revisada: constraint de board provada do vendor (hoje so
+    vio28/vibr tem, mt6899-rodin.dts), binding, dai-link e
+    reautorizacao nominal do DL0.  Nunca um flip.
+
+Usage: check-rodin-audio-dapm-supplies.py [--root <repo>] |
+       --self-test (fixtures+mutantes em memoria, sem escrever)
+Arquivos ausentes/vazios sao falha, nunca skip.
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+SOC = "sound/soc/mediatek/mt6899"
+DRIVERS = {
+    f"{SOC}/rodin-mt6368-codec.c": (["reg", "vaud18-supply"],
+                                    "mediatek,afe-provider"),
+    f"{SOC}/rodin-aw882xx-amp.c": (["reg", "vbat-supply"],
+                                   "mediatek,codec-provider"),
+    f"{SOC}/rodin-mt6899-mt6363.c": (["reg", "clocks"],
+                                     "mediatek,audio-provider"),
+}
+AFE = f"{SOC}/mt6899-afe.c"
+HEADERS = [f"{SOC}/rodin-mt6368-aw882xx.h",
+           f"{SOC}/rodin-mt6899-mt6363.h", f"{SOC}/mt6899-afe.h"]
+DTS_MAIN = "mt6899.dtsi"
+DTS_MT6363 = "mt6899-mt6363.dtsi"
+# Superficie DAPM/mixer/componente: zero nos skeletons hoje.
+# snd_soc_ cobre register/component/dai de uma vez (fail-closed).
+DAPM_TOKENS = ("dapm", "kcontrol", "component_driver",
+               "snd_soc_", "SND_SOC_", "widget", ".controls",
+               "mixer")
+DTS_TOKENS = ("dapm", "widget", "audio-routing")
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", " ", text)
+
+
+def check_texts(texts, dts):
+    """texts: {rel: conteudo} drivers/headers; dts: {nome: conteudo}
+    de TODOS os mt6899*.dts/.dtsi. -> [falhas]"""
+    fails = []
+    want = list(DRIVERS) + [AFE] + HEADERS
+    for rel in want:
+        if not texts.get(rel, "").strip():
+            fails.append(f"{rel}: ausente ou vazio")
+    for name in (DTS_MAIN, DTS_MT6363):
+        if not dts.get(name, "").strip():
+            fails.append(f"{name}: ausente ou vazio")
+    if fails:
+        return fails
+    clean = {rel: strip_comments(texts[rel]) for rel in want}
+    dclean = {n: strip_comments(t) for n, t in dts.items()}
+
+    # 1. Zero superficie DAPM/widget/kcontrol/componente no driver.
+    for rel, text in clean.items():
+        for tok in DAPM_TOKENS:
+            if tok in text:
+                fails.append(
+                    f"{rel}: superficie DAPM/mixer proibida {tok!r} "
+                    "(skeleton so inspeciona e recusa, HW=0; widget/"
+                    "rota pronta e meio caminho p/ playback)")
+
+    # 2. Fatos supply/clock exatos por driver (assimetria pinada).
+    for rel, (props, provider) in DRIVERS.items():
+        got = re.findall(r'device_property_present\(dev, "([^"]+)"\)',
+                         clean[rel])
+        if got != props:
+            fails.append(f"{rel}: props inspecionadas {got} != "
+                         f"{props} (supply/clock fora da definicao "
+                         "revisada de fatos completos)")
+        if clean[rel].count(f'"{provider}"') != 1:
+            fails.append(f"{rel}: provider {provider!r} != 1x")
+    afe_props = re.findall(
+        r'of_property_present\(dev->of_node, "([^"]+)"\)', clean[AFE])
+    if afe_props != ["clocks", "power-domains", "dmas", "pinctrl-0"]:
+        fails.append(f"{AFE}: props {afe_props} != clocks/power-"
+                     "domains/dmas/pinctrl-0 (sem supply na AFE)")
+
+    # 3. DTS: zero token DAPM/widget/audio-routing fora de comentario.
+    for name, text in dclean.items():
+        low = text.lower()
+        for tok in DTS_TOKENS:
+            if tok in low:
+                fails.append(f"{name}: token {tok!r} proibido "
+                             "(zero rota/widget de audio no DTS)")
+
+    # 4. Rail VAUD: unico, do MT6368, sem always-on, sem consumidor.
+    main = dclean[DTS_MAIN]
+    if len(re.findall(r"\bmt6368_vaud18\s*:\s*vaud18\s*\{", main)) != 1:
+        fails.append(f"{DTS_MAIN}: label mt6368_vaud18 != 1x exato")
+    m = re.search(r"\bmt6368_vaud18\s*:\s*vaud18\s*\{([^{}]*)\}", main)
+    if not m:
+        fails.append(f"{DTS_MAIN}: bloco vaud18 nao parseavel")
+    else:
+        blk = m.group(1)
+        for need in ('regulator-compatible = "VAUD18"',
+                     'regulator-name = "mt6368_vaud18"'):
+            if need not in blk:
+                fails.append(f"{DTS_MAIN}: vaud18 sem {need}")
+        if "regulator-always-on" in blk or "regulator-boot-on" in blk:
+            fails.append(f"{DTS_MAIN}: vaud18 always/boot-on "
+                         "(rail de audio ligado sem consumidor "
+                         "revisado = proibido)")
+    for name, text in dclean.items():
+        if re.search(r"&mt6368_vaud18\b", text):
+            fails.append(f"{name}: consumidor &mt6368_vaud18 fiado "
+                         "(supply de codec sem binding/constraint/"
+                         "reautorizacao DL0)")
+        if re.search(r"\bvaud\w*-supply\b", text):
+            fails.append(f"{name}: vaud*-supply fiado no DTS "
+                         "(idem, zero consumidor hoje)")
+        if "mt6363_vaud" in text:
+            fails.append(f"{name}: mt6363_vaud inventado (vaud e do "
+                         "MT6368 second-pmic, nao do MT6363)")
+    if "vaud" in dclean[DTS_MT6363].lower():
+        fails.append(f"{DTS_MT6363}: vaud no PMIC principal "
+                     "(rail de audio e mt6368_vaud18, nao MT6363)")
+    return fails
+
+
+def check(root):
+    base = root / "tree" if (root / "tree" / SOC).is_dir() else root
+    texts = {}
+    for rel in list(DRIVERS) + [AFE] + HEADERS:
+        p = base / rel
+        texts[rel] = p.read_text(errors="strict") if p.is_file() else ""
+    dtsdir = base / "arch/arm64/boot/dts/mediatek"
+    dts = {}
+    if dtsdir.is_dir():
+        for f in sorted(dtsdir.glob("mt6899*.dts")) + \
+                sorted(dtsdir.glob("mt6899*.dtsi")):
+            dts[f.name] = f.read_text(errors="strict")
+    return check_texts(texts, dts)
+
+
+# --- self-test: fixtures minimas fieis ao HEAD + mutantes ----------
+def _fixtures():
+    texts = {}
+    for rel, (props, provider) in DRIVERS.items():
+        body = "".join(
+            f'\tfacts.x = device_property_present(dev, "{p}");\n'
+            for p in props)
+        texts[rel] = (f'/* skeleton */\nprovider = of_parse_phandle'
+                      f'(n, "{provider}", 0);\n{body}')
+    texts[AFE] = "".join(
+        f'\t.has = of_property_present(dev->of_node, "{p}"),\n'
+        for p in ("clocks", "power-domains", "dmas", "pinctrl-0"))
+    for rel in HEADERS:
+        texts[rel] = "/* fail-closed policy, sem sucesso */\n"
+    dts = {
+        DTS_MAIN: ('mt6368_vaud18: vaud18 {\n'
+                   '\tregulator-compatible = "VAUD18";\n'
+                   '\tregulator-name = "mt6368_vaud18";\n'
+                   '\tregulator-min-microvolt = <600000>;\n'
+                   '\tregulator-max-microvolt = <2100000>;\n};\n'),
+        DTS_MT6363: "mt6363: main-pmic@4 { status = \"disabled\"; };\n",
+        "mt6899-audio-codec-amp.dtsi":
+            'rodin_mt6368_codec: audio-codec-mt6368 {\n'
+            '\tcompatible = "mediatek,mt6368-codec-rodin";\n'
+            '\tstatus = "disabled";\n};\n',
+        "mt6899-rodin.dts": '&sound { status = "disabled"; };\n',
+    }
+    return texts, dts
+
+
+def self_test():
+    texts, dts = _fixtures()
+    cases = [("limpo", texts, dts, True)]
+
+    def mut(name, fn):
+        import copy
+        t, d = copy.deepcopy(texts), copy.deepcopy(dts)
+        fn(t, d)
+        cases.append((name, t, d, False))
+
+    codec = f"{SOC}/rodin-mt6368-codec.c"
+    machine = f"{SOC}/rodin-mt6899-mt6363.c"
+    mut("dapm-supply-widget-codec", lambda t, d: t.__setitem__(
+        codec, t[codec] + 'static const struct snd_soc_dapm_widget '
+        'w[] = { SND_SOC_DAPM_SUPPLY("VAUD18", 0, 0, 0, 0, 0) };\n'))
+    mut("component-driver-rota-machine", lambda t, d: t.__setitem__(
+        machine, t[machine] + 'static const struct '
+        'snd_soc_component_driver c = { .dapm_routes = r };\n'))
+    mut("kcontrol-afe", lambda t, d: t.__setitem__(
+        AFE, t[AFE] + "static const struct snd_kcontrol_new k[];\n"))
+    mut("codec-ganha-clocks", lambda t, d: t.__setitem__(
+        codec, t[codec] + '\tfacts.c = device_property_present'
+        '(dev, "clocks");\n'))
+    mut("machine-ganha-vaud-supply", lambda t, d: t.__setitem__(
+        machine, t[machine].replace('"clocks"', '"vaud18-supply"')))
+    mut("vaud-supply-fiada-dtsi", lambda t, d: d.__setitem__(
+        "mt6899-audio-codec-amp.dtsi",
+        d["mt6899-audio-codec-amp.dtsi"].replace(
+            'status = "disabled";',
+            'vaud18-supply = <&mt6368_vaud18>;\n\tstatus = "disabled";')))
+    mut("vaud-always-on", lambda t, d: d.__setitem__(
+        DTS_MAIN, d[DTS_MAIN].replace(
+            'regulator-name = "mt6368_vaud18";',
+            'regulator-name = "mt6368_vaud18";\n\tregulator-always-on;')))
+    mut("mt6363-vaud-inventado", lambda t, d: d.__setitem__(
+        DTS_MT6363, d[DTS_MT6363] + "mt6363_vaud18: vaud18 {};\n"))
+    mut("audio-routing-sound", lambda t, d: d.__setitem__(
+        "mt6899-rodin.dts",
+        d["mt6899-rodin.dts"] + '&sound { audio-routing = "Spk", '
+        '"VAUD18"; };\n'))
+    mut("arquivo-ausente", lambda t, d: t.__setitem__(codec, ""))
+
+    bad = 0
+    for name, t, d, ok in cases:
+        fails = check_texts(t, d)
+        passed = not fails
+        status = "OK " if passed == ok else "ERRO"
+        if passed != ok:
+            bad += 1
+        print(f"{status} {name}: esperado={'PASS' if ok else 'FAIL'} "
+              f"obtido={'PASS' if passed else 'FAIL'}"
+              + (f" ({fails[0]})" if fails else ""))
+    print(f"self-test: {len(cases) - bad}/{len(cases)} casos corretos")
+    return 1 if bad else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--self-test", action="store_true")
+    args = ap.parse_args(argv)
+    if args.self_test:
+        return self_test()
+    try:
+        fails = check(Path(args.root))
+    except Exception as exc:  # fail-closed
+        print(f"FAIL: audio-dapm-supplies check error: {exc}",
+              file=sys.stderr)
+        return 1
+    for f in fails:
+        print(f"FAIL: {f}", file=sys.stderr)
+    if fails:
+        return 1
+    print("OK: audio DAPM/widgets zero, supplies/clocks exatos, "
+          "vaud18 MT6368 sem consumidor (HW=0, NAO-FLASHABLE)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

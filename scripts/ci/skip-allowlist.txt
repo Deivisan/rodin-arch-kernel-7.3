@@ -8,6 +8,7 @@
 #     cross-gcc instalados nos shards); runtime reprova se disparar ---
 static tests/test_rodin_storage_guard.py arvore real ausente neste layout # DTS+defconfig existem na arvore do CI
 static tests/test_rodin_scp_rpmsg.py ausente nesta arvore # arquivos do checker existem na arvore do CI
+static tests/test_scp_mailbox_allowlist.py ausente nesta arvore # arquivos do checker existem na arvore do CI
 static tests/test_rodin_gates_g0_g5.py staging sem arvore real # AGENTS.md existe na arvore do CI
 static tests/test_rodin_audio_mt6368_aw882xx.py gcc ausente # gcc host presente no runner ubuntu-24.04
 static tests/test_qemu_initramfs_min.py sem cross gcc aarch64 neste host # shards instalam gcc-aarch64-linux-gnu e conferem command -v

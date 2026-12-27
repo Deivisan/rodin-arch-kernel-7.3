@@ -33,10 +33,14 @@
 #define MT6899_DISP_DSC_IRQ_SPI		481
 /* Live 6.6 panel width; DSC slices must partition it exactly. */
 #define MT6899_DISP_DSC_PANEL_WIDTH	1220
+/* Live 6.6 panel height (panel_o10_matriz vactive); PPS slice_height
+ * must partition it exactly, else the PPS cannot be built at all. */
+#define MT6899_DISP_DSC_PANEL_HEIGHT	2712
 
 struct mtk_disp_dsc_mt6899_params {
 	u32 slice_width;
 	u32 slice_count;
+	u32 slice_height;
 	u32 bpp_x16;
 	u32 chunk_size;
 	/* True only for a tuple measured from the vendor driver. */
@@ -86,9 +90,27 @@ mtk_disp_dsc_mt6899_params_valid(const struct mtk_disp_dsc_mt6899_params *p)
 	if (MT6899_DISP_DSC_PANEL_WIDTH % p->slice_width ||
 	    p->slice_count != MT6899_DISP_DSC_PANEL_WIDTH / p->slice_width)
 		return false;
-	if (!p->bpp_x16 || p->bpp_x16 > 24 * 16)
+	if (!p->slice_height ||
+	    p->slice_height > MT6899_DISP_DSC_PANEL_HEIGHT ||
+	    MT6899_DISP_DSC_PANEL_HEIGHT % p->slice_height)
 		return false;
-	if (!p->chunk_size)
+	/*
+	 * bpp floor: below 8.0 bpp the ratio vs 24 bpp RGB input
+	 * exceeds the DSC 3:1 ceiling the panel decoder is built
+	 * for; the old gate accepted bpp_x16=16 (1.0 bpp, 24:1).
+	 */
+	if (p->bpp_x16 < 8 * 16 || p->bpp_x16 > 24 * 16)
+		return false;
+	/*
+	 * chunk_size is not free: PPS carries it and the decoder
+	 * trusts it as bytes per slice line,
+	 * ceil(slice_width * bpp / 8).  Any other value (the old
+	 * gate accepted 1 or 99999) desyncs slice decoding.
+	 * slice_width <= 1220 and bpp_x16 <= 384 here, so the
+	 * u32 product stays below 2^19, no wrap.
+	 */
+	if (p->chunk_size !=
+	    (p->slice_width * p->bpp_x16 + 127) / 128)
 		return false;
 	return true;
 }

@@ -314,6 +314,21 @@ def main(argv):
                     "drivers/phy/mediatek/Makefile.mt6899-mipi-dphy",
                     "drivers/phy/mediatek/Makefile")
     print("overlay clk/pinctrl/phy-mipi-dphy MT6899 OK")
+    # PHY xsphy MT6899 compile-only: mesmo orfao do MIPI D-PHY --
+    # sem inject, Kconfig/Makefile.mt6899-xsphy nunca entravam na
+    # pinada, PHY_MTK_XSPHY_MT6899 nao existia e
+    # phy-mtk-xsphy-mt6899.c nunca compilava (so checker textual).
+    # Simbolo segue OFF (pin not-set defconfig/seed/fragmento,
+    # no u3phy disabled, probe -ENODEV); upstream PHY_MTK_XSPHY=y
+    # e outro driver, nada aqui liga USB/Type-C. HW=0.
+    inject_kconfig(root, tree,
+                   "drivers/phy/mediatek/Kconfig.mt6899-xsphy",
+                   "drivers/phy/mediatek/Kconfig",
+                   "PHY_MTK_XSPHY_MT6899", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/phy/mediatek/Makefile.mt6899-xsphy",
+                    "drivers/phy/mediatek/Makefile")
+    print("overlay phy-xsphy-mt6899 MT6899 OK (off, compile-only)")
     inject_kconfig(root, tree, "drivers/leds/Kconfig.aw21024",
                    "drivers/leds/Kconfig", "LEDS_AW21024",
                    terminator=None)

@@ -12,14 +12,13 @@ maintainers:
 description: |
   Battery-gauge child of the MT6375 MFD (parent compatible
   mediatek,mt6375, I2C 0x34 on i2c5) as described, disabled,
-  in arch/arm64/boot/dts/mediatek/mt6899-charger-battery.dtsi
-  on main 524f775. Sibling of mediatek,mt6375-chg, which
-  already has a binding; this gauge child had none.
+  in arch/arm64/boot/dts/mediatek/mt6899-charger-battery.dtsi.
+  Sibling of mediatek,mt6375-chg.
 
   NAO-FLASHABLE, HW=0: status is required and pinned to
-  "disabled" (stricter than the mt6375-chg sibling, whose
-  status is unconstrained). No reg (MFD child, like the
-  charger sibling), interrupts, monitored-battery, capacity
+  "disabled", as in the mt6375-chg sibling. No reg (MFD
+  child, like the charger sibling), interrupts,
+  monitored-battery, capacity
   or threshold properties are defined: none is measured,
   and vendor thresholds are Xiaomi policy, not design
   limits. Adding any of them, or enabling the node, is a

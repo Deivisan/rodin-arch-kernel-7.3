@@ -51,6 +51,12 @@ EXACT = {
                "phys = <&ufsphy>;", 'phy-names = "ufsphy";',
                "<GIC_SPI 707 IRQ_TYPE_LEVEL_HIGH>",
                "<GIC_SPI 716 IRQ_TYPE_LEVEL_HIGH>",
+               "<GIC_SPI 717 IRQ_TYPE_LEVEL_HIGH>",
+               "<GIC_SPI 718 IRQ_TYPE_LEVEL_HIGH>",
+               "<GIC_SPI 719 IRQ_TYPE_LEVEL_HIGH>",
+               "<GIC_SPI 720 IRQ_TYPE_LEVEL_HIGH>",
+               "<GIC_SPI 721 IRQ_TYPE_LEVEL_HIGH>",
+               "<GIC_SPI 722 IRQ_TYPE_LEVEL_HIGH>",
                "<GIC_SPI 723 IRQ_TYPE_LEVEL_HIGH>"),
 }
 FORBIDDEN_PROPS = ("clocks", "clock-names", "resets", "reset-names",
@@ -129,9 +135,17 @@ def evaluate(bindings, storage_text, rodin_text, defconfig_text):
         for frag in EXACT.get(label, ()):
             if body.count(frag) != 1:
                 errs.append(f"{label}: fragmento exato != 1x: {frag}")
-        if label == "ufshci" and \
-                len(re.findall(r"GIC_SPI \d+", body)) != 9:
-            errs.append("ufshci: interrupts != 9 (707,716-723)")
+        if label == "ufshci":
+            # Sequencia exata, nao so extremos+contagem: SPI do
+            # meio trocado/duplicado/fora de ordem descreve outro
+            # hardware e passava verde.
+            spis = [int(n) for n in
+                    re.findall(r"GIC_SPI (\d+)", body)]
+            if spis != [707, *range(716, 724)]:
+                errs.append("ufshci: SPIs != [707, 716-723] "
+                            f"ordenados: {spis}")
+            if body.count("IRQ_TYPE_LEVEL_HIGH") != 9:
+                errs.append("ufshci: IRQ_TYPE_LEVEL_HIGH != 9x")
         if label in EXACT:
             for prop in FORBIDDEN_PROPS:
                 if re.search(rf"(?m)^\s*{re.escape(prop)}\s*=", body):

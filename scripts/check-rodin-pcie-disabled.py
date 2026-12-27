@@ -174,6 +174,21 @@ def check_text(pcie, rodin=None, soc=None):
                 cells(blk, "#size-cells") != [2] or \
                 cells(blk, "#interrupt-cells") != [1]:
             errs.append(f"{label}: #address/#size/#interrupt-cells != 3/2/1")
+        if strings(blk, "device_type") != ["pci"]:
+            errs.append(f'{label}: device_type != "pci"')
+        if cells(blk, "bus-range") != [0, 0xFF]:
+            errs.append(f"{label}: bus-range != <0x00 0xff>")
+        if cells(blk, "interrupt-map-mask") != [0, 0, 0, 7]:
+            errs.append(f"{label}: interrupt-map-mask != <0 0 0 7> "
+                        "(INTx pinos 1-4 nao roteiam)")
+    for label in ("pcie_intc0", "pcie_intc1"):
+        blk = blocks.get(label) or ""
+        if not re.search(r"(?m)^\s*interrupt-controller\s*;", blk):
+            errs.append(f"{label}: sem bare interrupt-controller; "
+                        "(no nao e interrupt-controller)")
+        if cells(blk, "#address-cells") != [0] or \
+                cells(blk, "#interrupt-cells") != [1]:
+            errs.append(f"{label}: #address/#interrupt-cells != 0/1")
     if cells(blocks.get("pcie0") or "", "max-link-speed") != [3]:
         errs.append("pcie0: max-link-speed != <3> (valor da placa)")
     if "max-link-speed" in (blocks.get("pcie1") or ""):

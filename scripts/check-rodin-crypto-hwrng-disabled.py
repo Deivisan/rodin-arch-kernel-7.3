@@ -16,6 +16,22 @@ Mantido de proposito: HW_RANDOM+VIRTIO (entropia do QEMU smoke) e o
 crypto de software do FBE (ADIANTUM/HCTR2/CHACHA20POLY1305).
 Religar qualquer OFF exige, na mesma mudanca: no DTS com
 compatible/reg medidos, driver portado e remocao do pin aqui.
+
+Extensao (furo da lista fechada de 11 OFF): enumerar simbolo a
+simbolo deixava passar classes inteiras religadas em defconfig,
+seed-off ou fragmento rodin-73-*.config -- AF_ALG completo
+(CRYPTO_USER_API{,_HASH,_SKCIPHER,_AEAD}), qualquer HW_RANDOM_*
+estrangeiro fora da allowlist {HW_RANDOM, HW_RANDOM_VIRTIO},
+qualquer CRYPTO_DEV_* (acelerador de outro SoC) e
+RANDOM_TRUST_{CPU,BOOTLOADER} (confiar entropia da CPU/bootloader
+sem medicao no rodin) -- alem de no mitee no DTS e
+random.trust_{cpu,bootloader}=on em bootargs, que religam pela
+porta dos fundos o que o config desligou. Para essas classes a
+regra e "proibido ligado" (=y/=m em qualquer config/fragmento),
+sem exigir pin "# ... is not set": o HEAD nao traz esses pins e
+exigi-los seria mudanca de CONFIG, fora desta lane; o pin
+explicito continua sendo o passo seguinte se um dia se quiser
+travar tambem default de Kconfig.
 """
 import argparse
 import pathlib
@@ -33,12 +49,40 @@ OFF = [
 ON = ["CONFIG_HW_RANDOM=y", "CONFIG_HW_RANDOM_VIRTIO=y",
       "CONFIG_CRYPTO_ADIANTUM=y", "CONFIG_CRYPTO_HCTR2=y",
       "CONFIG_CRYPTO_CHACHA20POLY1305=y"]
-# Compatible de crypto/rng/tee estrangeiro ou inventado no DTS, e
-# seed fixa no chosen (entropia/KASLR inventada = fail-open).
+# Classes proibidas ligadas em qualquer config/fragmento (sem pin
+# exigido, ver docstring): AF_ALG alem do RNG ja pinado e confiar
+# na entropia da CPU/bootloader sem medicao.
+FORBIDDEN_ON = {
+    "CONFIG_CRYPTO_USER_API", "CONFIG_CRYPTO_USER_API_HASH",
+    "CONFIG_CRYPTO_USER_API_SKCIPHER", "CONFIG_CRYPTO_USER_API_AEAD",
+    "CONFIG_RANDOM_TRUST_CPU", "CONFIG_RANDOM_TRUST_BOOTLOADER",
+}
+# Unicos HW_RANDOM permitidos; qualquer outro HW_RANDOM_* ligado e
+# driver de TRNG sem no MT6899 medido (estrangeiro ou inventado).
+HW_RANDOM_ALLOW = {"CONFIG_HW_RANDOM", "CONFIG_HW_RANDOM_VIRTIO"}
+
+
+def forbidden_on(sym):
+    """Motivo se sym ligado e proibido por classe, senao None."""
+    if sym in FORBIDDEN_ON:
+        return "AF_ALG/trust sem consumidor nem medicao no rodin"
+    if sym.startswith("CONFIG_HW_RANDOM_") and sym not in HW_RANDOM_ALLOW:
+        return "HW_RANDOM estrangeiro sem no MT6899"
+    if sym.startswith("CONFIG_CRYPTO_DEV_"):
+        return "CRYPTO_DEV de outro SoC sem no MT6899"
+    return None
+
+
+# Compatible de crypto/rng/tee estrangeiro ou inventado no DTS, no
+# mitee (TEE MediaTek sem medicao), seed fixa no chosen (entropia/
+# KASLR inventada = fail-open) e trust via bootargs.
 DTS_FORBIDDEN = re.compile(
     r'"[^"]*(hisi|ccree|linaro,optee|arm,ffa)[^"]*"'
     r'|"mediatek,[^"]*(rng|trng|crypto)[^"]*"'
-    r'|\b(kaslr-seed|rng-seed)\b', re.I)
+    r'|\b(kaslr-seed|rng-seed)\b'
+    r'|\bmitee\b'
+    r'|random\.trust_(?:cpu|bootloader)\s*=\s*(?:on|1|y|yes|true)\b',
+    re.I)
 CFG_LINE = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 CFG_OFF = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
 
@@ -78,6 +122,10 @@ def main():
             sym, val = line.split("=")
             if seen.get(sym) != val:
                 errors.append(f"{name}: {line} ausente/alterado")
+        for sym, val in sorted(seen.items()):
+            reason = forbidden_on(sym) if val is not None else None
+            if reason and sym not in OFF:
+                errors.append(f"{name}: {sym}={val} ({reason})")
     # Fragmento nao pode religar por tras do defconfig.
     frags = sorted(cfgdir.glob("rodin-73-*.config"))
     if not frags:
@@ -87,6 +135,10 @@ def main():
         for sym in OFF:
             if seen.get(sym) is not None:
                 errors.append(f"{frag.name}: religa {sym}={seen[sym]}")
+        for sym, val in sorted(seen.items()):
+            reason = forbidden_on(sym) if val is not None else None
+            if reason and sym not in OFF:
+                errors.append(f"{frag.name}: religa {sym}={val} ({reason})")
     dtsdir = root / "arch/arm64/boot/dts/mediatek"
     dts = sorted(dtsdir.glob("mt6899*.dts")) + sorted(dtsdir.glob("mt6899*.dtsi"))
     if not dts:
@@ -101,8 +153,9 @@ def main():
         for e in errors:
             print(f"  {e}", file=sys.stderr)
         return 1
-    print(f"crypto/hwrng OK: {len(OFF)} OFF pinados, {len(frags)} "
-          f"fragmentos limpos, {len(dts)} DTS sem no crypto/rng/tee")
+    print(f"crypto/hwrng OK: {len(OFF)} OFF pinados, AF_ALG/HW_RANDOM_*/"
+          f"CRYPTO_DEV_*/RANDOM_TRUST_* desligados, {len(frags)} "
+          f"fragmentos limpos, {len(dts)} DTS sem no crypto/rng/tee/mitee")
     return 0
 
 

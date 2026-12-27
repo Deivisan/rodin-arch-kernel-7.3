@@ -28,6 +28,8 @@ properties:
 
   reg:
     maxItems: 1
+    items:
+      - const: 0x30
 
   apse_mode:
     type: boolean

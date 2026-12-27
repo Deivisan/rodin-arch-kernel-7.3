@@ -41,6 +41,12 @@ def mini_root(tmp):
     for name in ("rodin_camera.c", "rodin_camera_policy.h",
                  "Makefile", "Kconfig"):
         shutil.copy(ROOT / skel / name, root / skel / name)
+    # integrador-1723: 2o skeleton camsys lido pelo checker
+    # (SKELETON_CAMSYS); sem copia mini_root reprova.
+    camsys = "drivers/media/platform/mediatek/rodin"
+    (root / camsys).mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / camsys / "rodin_camera.c",
+                root / camsys / "rodin_camera.c")
     # Lane18: checker exige wiring compile-only (OBJECTS/inject/
     # assert) e checker direto 1x no mini-build.
     for rel in ("scripts/ci/mini-build.sh",

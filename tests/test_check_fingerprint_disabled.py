@@ -300,6 +300,15 @@ class CheckerTest(unittest.TestCase):
             self.skeleton.read_text()
             + "\n\trequest_irq(8, h, 0, n, d);\n")
         self.assert_rejected("skeleton request_irq")
+        # SPI async/netlink armam o barramento/ABI vendor (spi2
+        # 8 MHz, netlink-event 29) mesmo sem spi_sync/write/read.
+        for token in ("\tspi_async(spi, &msg);",
+                      "\tnetlink_kernel_create(&init_net, 29, &cfg);",
+                      "module_spi_driver(rodin_fp_spi_driver);"):
+            self.setUp()
+            self.skeleton.write_text(
+                self.skeleton.read_text() + "\n" + token + "\n")
+            self.assert_rejected(f"skeleton {token.strip()}")
         self.setUp()
         cfg = (self.tmp / "arch" / "arm64" / "configs"
                / "rodin-73-fingerprint.config")

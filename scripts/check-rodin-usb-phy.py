@@ -6,7 +6,11 @@ alcancavel, tuning sem fonte, power_on/init/power_off sucesso
 fake (return 0/(0)/0;), probe sem gate de provider do binding
 (clocks/clock-names/power-domains) ou sem disabled->-ENODEV,
 Kconfig default y/m ou Makefile fora do simbolo exato/objeto
-itemizado phy-mtk-xsphy-mt6899.o.
+itemizado phy-mtk-xsphy-mt6899.o. Wiring compile-only
+(reposicao-1612): fragmento Kconfig/Makefile injetado no
+overlay, fonte copiada + objeto explicito + anti-.ko no
+mini-build e pin not-set em defconfig/seed/fragmento USB --
+sem isso o driver era orfao do build e so o texto era gateado.
 Uso: check-rodin-usb-phy.py [--root DIR] [--src C]
 Exit 0 PASS, 1 FAIL.
 """
@@ -99,6 +103,37 @@ def main():
             errs.append(f"Makefile fora allowlist objeto itemizado: {lines}")
     else:
         errs.append("sem Makefile.mt6899-xsphy")
+    # Wiring compile-only: orfao do overlay = .c nunca compila.
+    wiring = {
+        "scripts/ci/inject_mt6899_overlay.py": [
+            '"drivers/phy/mediatek/Kconfig.mt6899-xsphy"',
+            '"drivers/phy/mediatek/Makefile.mt6899-xsphy"',
+            '"PHY_MTK_XSPHY_MT6899"'],
+        "scripts/ci/mini-build.sh": [
+            "drivers/phy/mediatek/phy-mtk-xsphy-mt6899.c",
+            "drivers/phy/mediatek/phy-mtk-xsphy-mt6899.o",
+            "phy-mtk-xsphy-mt6899.ko"],
+        "arch/arm64/configs/rodin_defconfig": [
+            "# CONFIG_PHY_MTK_XSPHY_MT6899 is not set"],
+        "arch/arm64/configs/seed-off.config": [
+            "# CONFIG_PHY_MTK_XSPHY_MT6899 is not set"],
+        "arch/arm64/configs/rodin-73-usb.config": [
+            "# CONFIG_PHY_MTK_XSPHY_MT6899 is not set"],
+    }
+    for rel, toks in wiring.items():
+        f = root / rel
+        if not f.is_file():
+            errs.append(f"wiring: sem {rel}")
+            continue
+        body = f.read_text()
+        for tok in toks:
+            if body.count(tok) != 1:
+                errs.append(f"wiring: {rel} {tok!r} x{body.count(tok)}"
+                            " != 1 (xsphy orfao/flip)")
+        if rel.endswith(".config") or rel.endswith("defconfig"):
+            if re.search(r"^CONFIG_PHY_MTK_XSPHY_MT6899=[ym]$",
+                         body, re.M):
+                errs.append(f"wiring: {rel} xsphy MT6899 ligado")
     if errs:
         print("FAIL lane25 xsphy:")
         for e in errs:
