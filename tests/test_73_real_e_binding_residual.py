@@ -43,7 +43,7 @@ class TestEBindingResidual(unittest.TestCase):
 
     def test_opp_sem_status_no_schema_falha(self):
         errors = self.mutated(SCHEMAS[2][1],
-                              lambda t: t.replace("  status: true\n", ""))
+                              lambda t: t.replace("  status:\n    const: disabled\n", ""))
         self.assertTrue(any("opp" in e and "status" in e for e in errors))
 
     def test_schema_aberto_falha(self):

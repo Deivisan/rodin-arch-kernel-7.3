@@ -1,5 +1,0 @@
-# SPDX-License-Identifier: GPL-2.0
-# Object disabled by default: CONFIG_MTK_WIFIBT_MT6899 is not set in
-# rodin-73-wifibt.config, so nothing builds until deliberately enabled
-# together with connsys power/clock/firmware.  HW0/NAO-FLASHABLE.
-obj-$(CONFIG_MTK_WIFIBT_MT6899) += mtk-wifibt-mt6899.o
