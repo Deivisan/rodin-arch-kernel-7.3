@@ -13,11 +13,12 @@
  *    ported yet.  No register is ever written, no clock enabled,
  *    no PHY powered from this skeleton.
  *
- * What is real here: the compatible, the resource contract and the
- * vendor driver_data (see mtk_dsi_mt6899.h).  What is deliberately
- * absent: modeset, bridge attach, DCS command path, IRQ handling
- * and panel sequencing for the two O10 DSC panels -- all of that
- * lands with 0119-0122, measured on the deivihome build first.
+ * What is real here: the compatible, the resource contract, the
+ * vendor driver_data and the two-candidate O10 panel child
+ * contract (see mtk_dsi_mt6899.h).  What is deliberately absent:
+ * modeset, bridge attach, DCS command path, IRQ handling and
+ * panel sequencing -- all of that lands with 0120/0122, measured
+ * on the deivihome build first.
  */
 
 #include <linux/build_bug.h>
@@ -26,6 +27,7 @@
 #include <linux/ioport.h>
 #include <linux/module.h>
 #include <linux/of.h>
+#include <linux/string.h>
 #include <linux/phy/phy.h>
 #include <linux/platform_device.h>
 
@@ -86,11 +88,71 @@ struct mtk_dsi_mt6899 {
 	int irq;
 };
 
+/*
+ * Verify the described panel set is exactly the measured vendor
+ * pair (panel1@0/panel2@1, both disabled, gate-ic 4831) plus the
+ * single ports node.  Read-only OF inspection: no panel is bound,
+ * powered or sequenced, and probe() still refuses afterwards.
+ * Unknown children are refused instead of ignored, so a mutated
+ * DTS cannot smuggle a third panel past the future pipeline port.
+ */
+static int mtk_dsi_mt6899_check_panels(struct device *dev)
+{
+	struct mtk_dsi_mt6899_panel_desc panels[MT6899_DSI_PANEL_COUNT];
+	struct device_node *child;
+	unsigned int count = 0;
+	unsigned int ports = 0;
+
+	for_each_child_of_node(dev->of_node, child) {
+		struct mtk_dsi_mt6899_panel_desc *desc;
+
+		if (of_node_name_eq(child, "ports")) {
+			ports++;
+			continue;
+		}
+		if (count >= MT6899_DSI_PANEL_COUNT) {
+			dev_err(dev, "unexpected extra DSI child %pOFn\n",
+				child);
+			of_node_put(child);
+			return -EINVAL;
+		}
+		desc = &panels[count];
+		if (of_device_is_compatible(child,
+					    "o10_42_02_0a_dsc_vdo,lcm"))
+			desc->compat_id = MT6899_DSI_PANEL_COMPAT_42_02_0A;
+		else if (of_device_is_compatible(child,
+						 "o10_36_02_0b_dsc_vdo,lcm"))
+			desc->compat_id = MT6899_DSI_PANEL_COMPAT_36_02_0B;
+		else {
+			dev_err(dev, "unknown DSI panel child %pOFn\n", child);
+			of_node_put(child);
+			return -EINVAL;
+		}
+		if (of_property_read_u32(child, "reg", &desc->reg) ||
+		    of_property_read_u32(child, "gate-ic", &desc->gate_ic)) {
+			dev_err(dev, "panel %pOFn without reg/gate-ic\n",
+				child);
+			of_node_put(child);
+			return -EINVAL;
+		}
+		desc->disabled = !of_device_is_available(child);
+		count++;
+	}
+	if (ports != 1 || !mtk_dsi_mt6899_panels_valid(panels, count)) {
+		dev_err(dev,
+			"panel set is not the measured disabled O10 pair (ports=%u panels=%u)\n",
+			ports, count);
+		return -EINVAL;
+	}
+	return 0;
+}
+
 static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct mtk_dsi_mt6899 *dsi;
 	struct resource *res;
+	int ret;
 
 	dsi = devm_kzalloc(dev, sizeof(*dsi), GFP_KERNEL);
 	if (!dsi)
@@ -122,6 +184,10 @@ static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 	dsi->irq = platform_get_irq(pdev, 0);
 	if (dsi->irq <= 0)
 		return dsi->irq ? dsi->irq : -ENXIO;
+
+	ret = mtk_dsi_mt6899_check_panels(dev);
+	if (ret)
+		return ret;
 
 	/*
 	 * Vendor clock/phy contract: "engine", "digital", "hs" and

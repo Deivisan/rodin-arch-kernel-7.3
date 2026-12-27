@@ -10,14 +10,16 @@ maintainers:
   - Deivinho (Muse) <deivinho@muse.ai>
 
 description: |
-  Fail-closed contract for the rodin dsi@1420a000 node at base
-  0fadc99 (mt6899-rodin.dts, mt6899-rodin-display-ports-shape.dts).
-  No mt6899-dsi driver is ported to 7.3 and the mmsys clock gate
-  table, pio and mt6368 providers are not proven; therefore this
-  schema only admits status = "disabled". Flipping to "okay"
-  requires amending this binding together with the driver port,
-  provider proof and explicit hardware authorisation. HW0,
-  NAO-FLASHABLE.
+  Fail-closed contract for the rodin dsi@1420a000 node
+  (mt6899-rodin.dts, mt6899-rodin-display-ports-shape.dts).
+  A DSI host skeleton exists (drivers/gpu/drm/mediatek/
+  mtk_dsi_mt6899.c: validates driver_data, resources and the
+  two disabled O10 panel candidates, then refuses -ENODEV),
+  but the mutex/ovl/dsc pipeline, panel driver, pio and mt6368
+  providers are not proven; therefore this schema only admits
+  status = "disabled". Flipping to "okay" requires amending
+  this binding together with the pipeline port, provider proof
+  and explicit hardware authorisation. HW0, NAO-FLASHABLE.
 
 properties:
   compatible:

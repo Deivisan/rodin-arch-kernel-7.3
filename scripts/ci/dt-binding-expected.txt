@@ -1,6 +1,7 @@
 # Conjunto exato de bindings rodin (fase A). Binding novo/removido
 # divergencia nos dois sentidos, nunca pula em silencio.
 # exige atualizar esta lista no mesmo commit: o checker reprova
+arm/xiaomi,rodin.yaml
 bluetooth/mediatek,mt6899-bt.yaml
 clock/mediatek,mt6899-clock.yaml
 clock/mediatek,mt6899-imp-iic-wrap.yaml
@@ -8,6 +9,7 @@ clock/mediatek,mt6899-mmsys-clock.yaml
 clock/mediatek,mt6899-ufscfg.yaml
 cpufreq/mediatek,cpufreq-hybrid.yaml
 cpufreq/mediatek,mt6899-cpufreq-hw.yaml
+cpuidle/mediatek,mt6899-idle-states.yaml
 display/mediatek,mt6899-disp-pipeline.yaml
 display/mediatek,mt6899-dsi.yaml
 display/panel/xiaomi,rodin-o10-lcm.yaml

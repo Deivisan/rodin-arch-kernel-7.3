@@ -35,6 +35,16 @@ properties:
       Vendor windows: bgfsys, conn_infra_rgu, conn_infra_cfg,
       sys ram, conn_host_csr_top, bgfsys hw info, coninfra cfg ao.
 
+  reg-names:
+    items:
+      - const: bgfsys
+      - const: conn_infra_rgu
+      - const: conn_infra_cfg
+      - const: sys_ram
+      - const: conn_host_csr_top
+      - const: bgfsys_hw_info
+      - const: coninfra_cfg_ao
+
   interrupts:
     minItems: 2
     maxItems: 2
@@ -45,6 +55,7 @@ properties:
 required:
   - compatible
   - reg
+  - reg-names
   - interrupts
   - status
 
@@ -62,6 +73,8 @@ examples:
                   <0 0x18001000 0 0x1000>, <0 0x18051000 0 0x1000>,
                   <0 0x18060000 0 0x1000>, <0 0x18812000 0 0x1000>,
                   <0 0x10001000 0 0x1000>;
+            reg-names = "bgfsys", "conn_infra_rgu", "conn_infra_cfg", "sys_ram",
+                        "conn_host_csr_top", "bgfsys_hw_info", "coninfra_cfg_ao";
             interrupts = <0 431 4>, <0 441 4>;
             status = "disabled";
         };

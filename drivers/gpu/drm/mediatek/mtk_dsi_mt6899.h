@@ -3,9 +3,11 @@
  * MediaTek MT6899 DSI host -- rodin (POCO X7 Pro) Linux 7.3 skeleton.
  *
  * NAO-FLASHABLE: the dsi@1420a000 node stays status="disabled" until
- * series 0119-0122 (disp syscons, mutex/ovl/dsc pipeline, dsi0
- * clocks/phys/supplies, display gate) land with drivers proven on
- * the deivihome build and Deivison authorises hardware work.
+ * the mutex/ovl/dsc pipeline (0120) and display gate (0122) land
+ * with drivers proven on the deivihome build and Deivison
+ * authorises hardware work.  Disp syscons (0119) are described
+ * disabled and the dsi0 clocks/phys retarget (0121) is in the DTS;
+ * neither enables anything by itself.
  *
  * Register offsets below are vendor facts, not guesses: read from
  * mt6899_dsi_driver_data in the vendor mediatek_v2/mtk_dsi.c
@@ -114,6 +116,61 @@ mtk_dsi_mt6899_data_valid(const struct mtk_dsi_mt6899_data *d)
 	if (d->max_vfp != 0x7ffe || d->bubble_rate != 115)
 		return false;
 	return true;
+}
+
+
+/*
+ * Panel child contract (partial display port, backlog-2309 lane10).
+ *
+ * Vendor rodin.dts describes TWO O10 DSC panel candidates under
+ * dsi0 sharing one wiring: panel1@0 "o10_42_02_0a_dsc_vdo,lcm"
+ * (reg 0) and panel2@1 "o10_36_02_0b_dsc_vdo,lcm" (reg 1), both
+ * gate-ic = <4831> and status = "disabled" in the 7.3 DTS.  Which
+ * candidate is fitted is a board-probe question for the panel
+ * driver, not for this skeleton: probe() only verifies that the
+ * described set is exactly this measured pair, still disabled,
+ * before it refuses with -ENODEV.  An enabled, renamed, re-regged
+ * or third panel is refused earlier and by name, so a future
+ * pipeline port cannot silently inherit a mutated panel set.
+ * compat_id is the numeric form of the vendor compatible string
+ * (mapped in the .c via of_device_is_compatible, exact match);
+ * keeping strings out of this header keeps the validator pure and
+ * host-testable like mtk_dsi_mt6899_data_valid() above.
+ */
+#define MT6899_DSI_PANEL_COMPAT_42_02_0A	0
+#define MT6899_DSI_PANEL_COMPAT_36_02_0B	1
+#define MT6899_DSI_PANEL_GATE_IC		4831
+#define MT6899_DSI_PANEL_COUNT			2
+
+struct mtk_dsi_mt6899_panel_desc {
+	u32 reg;
+	u32 compat_id;
+	u32 gate_ic;
+	bool disabled;
+};
+
+static inline bool
+mtk_dsi_mt6899_panels_valid(const struct mtk_dsi_mt6899_panel_desc *p,
+			    unsigned int count)
+{
+	unsigned int i;
+	bool seen[MT6899_DSI_PANEL_COUNT] = { false, false };
+
+	if (!p || count != MT6899_DSI_PANEL_COUNT)
+		return false;
+	for (i = 0; i < count; i++) {
+		/* reg and compat are a measured pair, never crossed. */
+		if (p[i].reg >= MT6899_DSI_PANEL_COUNT ||
+		    p[i].compat_id != p[i].reg)
+			return false;
+		if (seen[p[i].reg])
+			return false;
+		seen[p[i].reg] = true;
+		if (p[i].gate_ic != MT6899_DSI_PANEL_GATE_IC ||
+		    !p[i].disabled)
+			return false;
+	}
+	return seen[0] && seen[1];
 }
 
 #endif /* _MTK_DSI_MT6899_H_ */

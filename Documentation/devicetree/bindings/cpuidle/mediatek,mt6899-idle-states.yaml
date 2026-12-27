@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/cpuidle/mediatek,mt6899-idle-states.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 (rodin) PSCI idle-states container, fail-closed
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Rodin-local pin for the idle-states container in mt6899.dtsi
+  (NAO-FLASHABLE, HW=0). The psci node itself (arm,psci-1.0,
+  method "smc") and each child (arm,idle-state) already have
+  upstream schemas; this file does not duplicate them. It exists
+  because upstream schemas accept status = "okay" and any
+  arm,psci-suspend-param, while on rodin every vendor param
+  (cpuoff 0x00010000, clusteroff 0x01010001, mcusysoff
+  0x02010007, system-vcore 0x020100ff, s2idle 0x020180ff) is
+  unproven in hardware and CONFIG_SUSPEND is off. Pinning
+  status const "disabled" plus the exact vendor param/latency
+  set here means enabling a state, or silently retuning a
+  param, fails dtbs_check until this binding is relaxed in the
+  same change that carries the hardware measurement and the
+  explicit OK (fail-closed, same pattern as
+  mediatek,mt6899-power-controller). The container compatible
+  mediatek,mt6899-idle-states is rodin-local bring-up only:
+  dt_idle_states keys off entry-method and ignores it, and it
+  must not be proposed upstream as-is.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-idle-states
+
+  entry-method:
+    const: arm,psci
+
+patternProperties:
+  "^cpuoff-[lmb]$":
+    $ref: "#/$defs/state-cpuoff"
+  "^clusteroff-[lmb]$":
+    $ref: "#/$defs/state-clusteroff"
+  "^mcusysoff-[lmb]$":
+    $ref: "#/$defs/state-mcusysoff"
+  "^system-vcore$":
+    $ref: "#/$defs/state-system-vcore"
+  "^s2idle$":
+    $ref: "#/$defs/state-s2idle"
+
+$defs:
+  state-common:
+    type: object
+    properties:
+      compatible:
+        const: arm,idle-state
+      status:
+        const: disabled
+      local-timer-stop: true
+      entry-latency-us:
+        minimum: 1
+      exit-latency-us:
+        minimum: 1
+      min-residency-us:
+        minimum: 1
+    required:
+      - compatible
+      - status
+      - arm,psci-suspend-param
+      - local-timer-stop
+      - entry-latency-us
+      - exit-latency-us
+      - min-residency-us
+  state-cpuoff:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 65536
+    unevaluatedProperties: false
+  state-clusteroff:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 16842753
+    unevaluatedProperties: false
+  state-mcusysoff:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 33619975
+    unevaluatedProperties: false
+  state-system-vcore:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 33620223
+    unevaluatedProperties: false
+  state-s2idle:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 33652991
+    unevaluatedProperties: false
+
+required:
+  - compatible
+  - entry-method
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    cpus {
+        idle-states {
+            compatible = "mediatek,mt6899-idle-states";
+            entry-method = "arm,psci";
+
+            cpuoff-l {
+                compatible = "arm,idle-state";
+                status = "disabled";
+                arm,psci-suspend-param = <0x00010000>;
+                local-timer-stop;
+                entry-latency-us = <97>;
+                exit-latency-us = <252>;
+                min-residency-us = <6710>;
+            };
+
+            s2idle {
+                compatible = "arm,idle-state";
+                status = "disabled";
+                arm,psci-suspend-param = <0x020180ff>;
+                local-timer-stop;
+                entry-latency-us = <10000>;
+                exit-latency-us = <10000>;
+                min-residency-us = <4294967295>;
+            };
+        };
+    };

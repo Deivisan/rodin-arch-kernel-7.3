@@ -148,6 +148,20 @@ class TestLvts(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn('"authorizes_flip": false', r.stdout)
 
+    def test_negativo_binding_status_okay_ou_opcional(self):
+        # status opcional = okay por omissao em DT.
+        self.assertTrue(mut("binding", "  status:\n    const: disabled",
+                            "  status: true"))
+        self.assertTrue(mut("binding", "  - status\n", ""))
+        self.assertTrue(mut("binding", "const: disabled",
+                            "const: okay"))
+
+    def test_negativo_sem_presence_gate(self):
+        self.assertTrue(mut("h", "mt6899_lvts_efuse_presence_gate",
+                            "mt6899_lvts_efuse_presence_gatX"))
+        self.assertTrue(mut("c", "mt6899_lvts_efuse_presence_gate",
+                            "mt6899_lvts_efuse_names_gate"))
+
 
 if __name__ == "__main__":
     unittest.main()

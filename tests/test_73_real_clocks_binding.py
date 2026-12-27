@@ -43,6 +43,38 @@ class ClocksBinding(unittest.TestCase):
         mut = MMSYS.split("examples:")[0] + "examples: []\n"
         self.assertTrue(chk.check_texts(CLOCK, mut, DTSI))
 
+    # backlog-2309 lane04: excecao fraca->forte (passavam antes)
+    def test_syscon_primeiro_fail(self):
+        mut = DTSI.replace('"mediatek,mt6899-mmsys0", "syscon"',
+                           '"syscon", "mediatek,mt6899-mmsys0"')
+        self.assertNotEqual(mut, DTSI)
+        self.assertTrue(chk.check_texts(CLOCK, MMSYS, mut))
+
+    def test_mmsys_sem_status_required_fail(self):
+        mut = MMSYS.replace("  - status\n", "")
+        self.assertNotEqual(mut, MMSYS)
+        self.assertTrue(chk.check_texts(CLOCK, mut, DTSI))
+
+    def test_mmsys_terceiro_item_syscon_fail(self):
+        mut = MMSYS.replace("          - const: syscon\n",
+                            "          - const: syscon\n"
+                            "          - const: simple-bus\n")
+        self.assertNotEqual(mut, MMSYS)
+        self.assertTrue(chk.check_texts(CLOCK, mut, DTSI))
+
+    def test_mmsys_sem_allof_mm_hw_ccf_fail(self):
+        mut = MMSYS.split("allOf:")[0] + "additionalProperties" \
+            + MMSYS.split("additionalProperties", 1)[1]
+        self.assertTrue(chk.check_texts(CLOCK, mut, DTSI))
+
+    def test_reg_drift_oraculo_fail(self):
+        mut = DTSI.replace("0x11036000", "0x11037000")
+        self.assertTrue(chk.check_texts(CLOCK, MMSYS, mut))
+
+    def test_label_drift_fail(self):
+        mut = DTSI.replace("pericfg_ao_clk:", "pericfg_clk:")
+        self.assertTrue(chk.check_texts(CLOCK, MMSYS, mut))
+
 
 if __name__ == "__main__":
     unittest.main()

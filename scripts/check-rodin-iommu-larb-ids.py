@@ -87,6 +87,9 @@ def check_source(root, fails):
         if ids != [lid]:
             fails.append(f"{label}: larb-id {ids} != [{lid}] "
                          "(swapped id clocks the wrong LARB)")
+        if one_int(got[0], "#mediatek,larb-cells") != [1]:
+            fails.append(f"{label}: #mediatek,larb-cells != [1] "
+                         "(consumer phandle carries 1 port cell)")
     for lid in DIRECT_LARBS:
         if f"smi_larb{lid}" in bodies:
             fails.append(f"smi_larb{lid}: direct larb gained a DT node")

@@ -18,7 +18,11 @@ description: |
   first reg entry: on MT6899 FDVFS is a separate node and each reg
   entry here is one performance domain.  REG_FREQ_LATENCY sits at
   offset 0x114 within each domain bank, and PERF_STATE carries
-  target frequencies in kHz rather than LUT indices.
+  target frequencies in kHz rather than LUT indices.  Each domain
+  bank is a 0x120 window: 32-entry frequency LUT at 0x00, enable /
+  perf-state / hw-state at 0x84/0x88/0x8c, 32-entry EM power table
+  at 0x90 (ends 0x110) and latency at 0x114, so a bank smaller than
+  0x118 cannot hold the register map the driver dereferences.
 
 properties:
   compatible:
@@ -44,6 +48,7 @@ properties:
 required:
   - compatible
   - reg
+  - reg-names
   - "#performance-domain-cells"
 
 additionalProperties: false

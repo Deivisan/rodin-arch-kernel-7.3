@@ -81,6 +81,15 @@ class IommuBindingGate(unittest.TestCase):
         r = self.mutated(FILES[2], "  - mediatek,common-id\n", "")
         self.assertNotEqual(r.returncode, 0)
 
+    def test_larb_cells_flip_fails(self):
+        r = self.mutated(FILES[0], "#mediatek,larb-cells = <1>;",
+                         "#mediatek,larb-cells = <2>;")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_larb_cells_required_dropped_fails(self):
+        r = self.mutated(FILES[3], '  - "#mediatek,larb-cells"\n', "")
+        self.assertNotEqual(r.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

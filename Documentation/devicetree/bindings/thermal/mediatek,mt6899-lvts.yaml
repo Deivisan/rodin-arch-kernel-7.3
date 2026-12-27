@@ -27,6 +27,12 @@ description: |
   so vendor properties cannot be copied in silently and make
   the node look probe-ready when it is not.
 
+  status is required and pinned to "disabled": in DT an omitted
+  status means "okay", so an optional status would let a DTS
+  edit enable this node by deletion alone.  Enabling it is the
+  same reviewed binding+driver change as describing the
+  calibration cells, never a status flip.
+
 properties:
   compatible:
     const: mediatek,mt6899-lvts
@@ -42,13 +48,15 @@ properties:
   "#thermal-sensor-cells":
     const: 1
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
   - reg
   - interrupts
   - "#thermal-sensor-cells"
+  - status
 
 additionalProperties: false
 

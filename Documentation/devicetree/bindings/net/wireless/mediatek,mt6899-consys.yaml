@@ -46,6 +46,34 @@ properties:
       IOCFG, conn cfg/clkgen/bus windows, SPM, top_rgu and the
       two CCIF swirq windows (wf2ap, bgf2ap).
 
+  reg-names:
+    items:
+      - const: conn_infra_rgu_on
+      - const: infracfg_ao
+      - const: gpio
+      - const: iocfg_rt
+      - const: conn_infra_cfg_on
+      - const: conn_wt_slp_ctl_reg
+      - const: conn_infra_bus_cr_on
+      - const: conn_infra_cfg
+      - const: conn_infra_clkgen_top
+      - const: conn_von_bus_bcrm
+      - const: conn_dbg_ctl
+      - const: conn_infra_on_bus_bcrm
+      - const: conn_therm_ctl
+      - const: conn_afe_ctl
+      - const: conn_rf_spi_mst_reg
+      - const: conn_infra_bus_cr
+      - const: conn_infra_off_debug_ctrl_ao
+      - const: conn_infra_off_bus_bcrm
+      - const: conn_infra_sysram_sw_cr
+      - const: conn_host_csr_top
+      - const: conn_semaphore
+      - const: spm
+      - const: top_rgu
+      - const: ccif_wf2ap_swirq
+      - const: ccif_bgf2ap_swirq
+
   emi-addr:
     $ref: /schemas/types.yaml#/definitions/uint32
     description: Vendor placeholder <0>, inert while disabled.
@@ -121,6 +149,9 @@ patternProperties:
         const: mediatek,wifi
       reg:
         maxItems: 1
+      reg-names:
+        items:
+          - const: wifi
       interrupts:
         minItems: 2
         maxItems: 2
@@ -137,6 +168,7 @@ patternProperties:
     required:
       - compatible
       - reg
+      - reg-names
       - interrupts
       - status
     additionalProperties: false
@@ -144,6 +176,7 @@ patternProperties:
 required:
   - compatible
   - reg
+  - reg-names
   - emi-size
   - ro-gps-emi-size
   - status
@@ -172,6 +205,14 @@ examples:
                   <0 0x18070000 0 0x8004>, <0 0x1c001000 0 0xfb0>,
                   <0 0x1c00a000 0 0x51c>, <0 0x1803c000 0 0x34>,
                   <0 0x1803e000 0 0x34>;
+            reg-names = "conn_infra_rgu_on", "infracfg_ao", "gpio", "iocfg_rt",
+                        "conn_infra_cfg_on", "conn_wt_slp_ctl_reg", "conn_infra_bus_cr_on",
+                        "conn_infra_cfg", "conn_infra_clkgen_top", "conn_von_bus_bcrm",
+                        "conn_dbg_ctl", "conn_infra_on_bus_bcrm", "conn_therm_ctl",
+                        "conn_afe_ctl", "conn_rf_spi_mst_reg", "conn_infra_bus_cr",
+                        "conn_infra_off_debug_ctrl_ao", "conn_infra_off_bus_bcrm",
+                        "conn_infra_sysram_sw_cr", "conn_host_csr_top", "conn_semaphore", "spm",
+                        "top_rgu", "ccif_wf2ap_swirq", "ccif_bgf2ap_swirq";
             emi-addr = <0>;
             emi-size = <0x0c00000>;
             ro-bt-emi-size = <0x2e0000>;
@@ -189,6 +230,7 @@ examples:
             wifi: wifi@18000000 {
                 compatible = "mediatek,wifi";
                 reg = <0 0x18000000 0 0x700000>;
+                reg-names = "wifi";
                 interrupts = <0 437 4>, <0 430 4>;
                 emi-addr = <0>;
                 emi-size = <0x1400000>;

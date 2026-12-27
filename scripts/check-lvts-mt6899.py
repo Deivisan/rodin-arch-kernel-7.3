@@ -113,6 +113,15 @@ def check_texts(text, dts_raw=None):
         errors.append("BINDING_ADDITIONAL_PROPERTIES_NAO_FALSE")
     if "const: mediatek,mt6899-lvts" not in binding:
         errors.append("BINDING_COMPATIBLE_DIVERGENTE")
+    # status opcional = "okay" por omissao em DT: exigir pin
+    # const disabled + required, senao apagar a linha habilita.
+    if not re.search(r"^  status:\n    const: disabled$",
+                     binding, re.M) \
+            or not re.search(r"^  - status$", binding, re.M):
+        errors.append("BINDING_STATUS_NAO_PINADO_DISABLED")
+    if "mt6899_lvts_efuse_presence_gate" not in text["h"] \
+            or "mt6899_lvts_efuse_presence_gate(" not in text["c"]:
+        errors.append("EFUSE_PRESENCE_GATE_AUSENTE")
     for prop in ("clocks:", "resets:", "nvmem-cells:",
                  "power-domains:", "cooling"):
         if re.search(rf"^\s+{re.escape(prop)}", binding, re.M):

@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/arm/xiaomi,rodin.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Xiaomi POCO X7 Pro (rodin, MT6899) board, boot DT pin
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Board root schema for mt6899-rodin.dts (NAO-FLASHABLE, HW=0);
+  closes the xiaomi,rodin entry in
+  scripts/ci/rodin-compatible-sem-schema.tsv. Only the boot
+  contract is pinned here: model, the exact compatible pair,
+  chosen (earlycon on vendor uart0 0x11001000, console ttyS0
+  921600n8, stdout-path serial0) and the vendor placeholder
+  memory@40000000 = 1 GiB that the bootloader patches with the
+  real size (12 GiB unit). Changing bootargs/console or
+  "fixing" the memory placeholder to a guessed real size fails
+  dtbs_check until this binding moves in the same change with
+  its proof (fail-closed). All other root children (soc,
+  reserved-memory, aliases, ...) are governed by their own
+  schemas, hence the permissive patternProperties below: this
+  file must not become a second, drifting copy of the SoC DT.
+  NOTE for integration: on the full upstream tree check overlap
+  with arm/mediatek.yaml (mediatek,mt6899 SoC compatible) in
+  fase B; if both schemas select the root, keep this one scoped
+  to xiaomi,rodin and record any new baseline line with owner
+  and expiry instead of loosening the pins.
+
+properties:
+  model:
+    const: Xiaomi POCO X7 Pro (rodin)
+
+  compatible:
+    items:
+      - const: xiaomi,rodin
+      - const: mediatek,mt6899
+
+  chosen:
+    type: object
+    properties:
+      bootargs:
+        const: earlycon=mtk8250,mmio32,0x11001000 console=ttyS0,921600n8
+      stdout-path:
+        const: serial0:921600n8
+    required:
+      - bootargs
+      - stdout-path
+    unevaluatedProperties: false
+
+  memory@40000000:
+    type: object
+    properties:
+      device_type:
+        const: memory
+      reg:
+        const: [0, 1073741824, 0, 1073741824]
+    required:
+      - device_type
+      - reg
+    unevaluatedProperties: false
+
+patternProperties:
+  "^(?!chosen$|memory@40000000$).+$": true
+
+required:
+  - model
+  - compatible
+  - chosen
+  - memory@40000000
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    / {
+        model = "Xiaomi POCO X7 Pro (rodin)";
+        compatible = "xiaomi,rodin", "mediatek,mt6899";
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        chosen {
+            bootargs = "earlycon=mtk8250,mmio32,0x11001000 console=ttyS0,921600n8";
+            stdout-path = "serial0:921600n8";
+        };
+
+        memory@40000000 {
+            device_type = "memory";
+            reg = <0 0x40000000 0 0x40000000>;
+        };
+    };

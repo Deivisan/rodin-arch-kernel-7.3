@@ -6,6 +6,8 @@
  * (arch-linux-rodin docs/linux-7.3-stage16). Clocks, power
  * domains, smi-supply and larb ports omitted until providers
  * exist in 7.3; no driver data registered for these compatibles.
+ * Provider data only: each LARB carries #mediatek,larb-cells=<1>
+ * (consumer form <&smi_larbN port>); still all disabled.
  * Included inside soc{} of mt6899.dtsi.
  */
 
@@ -40,6 +42,7 @@
 		smi_larb0: smi-larb0@1440c000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1440c000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <0>;
 			status = "disabled";
 		};
@@ -47,6 +50,7 @@
 		smi_larb1: smi-larb1@1440d000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1440d000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <1>;
 			status = "disabled";
 		};
@@ -54,6 +58,7 @@
 		smi_larb2: smi-larb2@1f002000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1f002000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <2>;
 			status = "disabled";
 		};
@@ -61,6 +66,7 @@
 		smi_larb3: smi-larb3@1f802000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1f802000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <3>;
 			status = "disabled";
 		};
@@ -68,6 +74,7 @@
 		smi_larb4: smi-larb4@1602e000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1602e000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <4>;
 			status = "disabled";
 		};
@@ -75,6 +82,7 @@
 		smi_larb5: smi-larb5@1600d000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1600d000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <5>;
 			status = "disabled";
 		};
@@ -82,6 +90,7 @@
 		smi_larb7: smi-larb7@17010000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x17010000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <7>;
 			status = "disabled";
 		};
@@ -89,6 +98,7 @@
 		smi_larb8: smi-larb8@17810000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x17810000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <8>;
 			status = "disabled";
 		};
@@ -96,6 +106,7 @@
 		smi_larb9: smi-larb9@15001000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x15001000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <9>;
 			status = "disabled";
 		};
@@ -103,6 +114,7 @@
 		smi_larb11: smi-larb11@15230000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x15230000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <11>;
 			status = "disabled";
 		};
@@ -110,6 +122,7 @@
 		smi_larb12: smi-larb12@15320000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x15320000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <12>;
 			status = "disabled";
 		};
@@ -117,6 +130,7 @@
 		smi_larb13: smi-larb13@1a001000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a001000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <13>;
 			status = "disabled";
 		};
@@ -124,6 +138,7 @@
 		smi_larb14: smi-larb14@1a002000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a002000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <14>;
 			status = "disabled";
 		};
@@ -131,6 +146,7 @@
 		smi_larb15: smi-larb15@15140000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x15140000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <15>;
 			status = "disabled";
 		};
@@ -138,6 +154,7 @@
 		smi_larb16: smi-larb16@1a010000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a010000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <16>;
 			status = "disabled";
 		};
@@ -145,6 +162,7 @@
 		smi_larb17: smi-larb17@1a011000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a011000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <17>;
 			status = "disabled";
 		};
@@ -152,6 +170,7 @@
 		smi_larb18: smi-larb18@15006000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x15006000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <18>;
 			status = "disabled";
 		};
@@ -159,6 +178,7 @@
 		smi_larb19: smi-larb19@1a018000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a018000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <19>;
 			status = "disabled";
 		};
@@ -166,6 +186,7 @@
 		smi_larb20: smi-larb20@14410000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x14410000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <20>;
 			status = "disabled";
 		};
@@ -173,6 +194,7 @@
 		smi_larb21: smi-larb21@14411000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x14411000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <21>;
 			status = "disabled";
 		};
@@ -180,6 +202,7 @@
 		smi_larb22: smi-larb22@15530000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x15530000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <22>;
 			status = "disabled";
 		};
@@ -187,6 +210,7 @@
 		smi_larb23: smi-larb23@15630000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x15630000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <23>;
 			status = "disabled";
 		};
@@ -194,6 +218,7 @@
 		smi_larb25: smi-larb25@1a016000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a016000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <25>;
 			status = "disabled";
 		};
@@ -201,6 +226,7 @@
 		smi_larb26: smi-larb26@1a017000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a017000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <26>;
 			status = "disabled";
 		};
@@ -208,6 +234,7 @@
 		smi_larb27: smi-larb27@1a003000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a003000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <27>;
 			status = "disabled";
 		};
@@ -215,6 +242,7 @@
 		smi_larb28: smi-larb28@15720000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x15720000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <28>;
 			status = "disabled";
 		};
@@ -222,6 +250,7 @@
 		smi_larb29: smi-larb29@1a004000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a004000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <29>;
 			status = "disabled";
 		};
@@ -229,6 +258,7 @@
 		smi_larb30: smi-larb30@1b801000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1b801000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <30>;
 			status = "disabled";
 		};
@@ -236,6 +266,7 @@
 		smi_larb32: smi-larb32@14020000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x14020000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <32>;
 			status = "disabled";
 		};
@@ -243,6 +274,7 @@
 		smi_larb33: smi-larb33@1420f000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1420f000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <33>;
 			status = "disabled";
 		};
@@ -250,6 +282,7 @@
 		smi_larb34: smi-larb34@1a013000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a013000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <34>;
 			status = "disabled";
 		};
@@ -257,6 +290,7 @@
 		smi_larb35: smi-larb35@1a015000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a015000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <35>;
 			status = "disabled";
 		};
@@ -264,6 +298,7 @@
 		smi_larb36: smi-larb36@1a012000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a012000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <36>;
 			status = "disabled";
 		};
@@ -271,6 +306,7 @@
 		smi_larb37: smi-larb37@1a014000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x1a014000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <37>;
 			status = "disabled";
 		};
@@ -278,6 +314,7 @@
 		smi_larb38: smi-larb38@15190000 {
 			compatible = "mediatek,mt6899-smi-larb";
 			reg = <0x0 0x15190000 0x0 0x1000>;
+			#mediatek,larb-cells = <1>;
 			mediatek,larb-id = <38>;
 			status = "disabled";
 		};

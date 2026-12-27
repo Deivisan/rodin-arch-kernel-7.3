@@ -35,6 +35,11 @@ def mini_root(tmp):
     for f in (ROOT / cfg.relative_to(root)).glob("*.config"):
         shutil.copy(f, cfg / f.name)
     shutil.copy(ROOT / DEFCONFIG, root / DEFCONFIG)
+    skel = ("drivers/media/platform/mediatek/"
+            "mt6899-rodin-camera")
+    (root / skel).mkdir(parents=True, exist_ok=True)
+    for name in ("rodin_camera.c", "rodin_camera_policy.h"):
+        shutil.copy(ROOT / skel / name, root / skel / name)
     return root
 
 
@@ -272,6 +277,60 @@ class CameraDisabled(unittest.TestCase):
         rodin = root / RODIN
         rodin.write_text(rodin.read_text()
                          + '\n#include "rodin-cam-on.dtsi"\n')
+        self.assert_reject(root)
+
+    # --- negative: lane09 bypasses (passed the old checker) ---
+    def test_neg_skeleton_node_okay_board(self):
+        # mediatek,mt6899-rodin-camera escaped SENSOR_COMPAT_RE.
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&soc {\n\tcamera {\n'
+            '\t\tcompatible = "mediatek,mt6899-rodin-camera";\n'
+            '\t\tstatus = "okay";\n\t};\n};\n'))
+
+    def test_neg_skeleton_node_no_status_board(self):
+        self.assert_reject(self.mutate(RODIN, lambda s: s +
+            '\n&soc {\n\tcamera {\n'
+            '\t\tcompatible = "mediatek,mt6899-rodin-camera";\n'
+            '\t};\n};\n'))
+
+    def test_neg_driver_binds_camisp(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        root = mini_root(tmp)
+        p = root / "drivers/media/camisp.c"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('static const struct of_device_id ids[] = '
+                     '{{ .compatible = "mediatek,mt6899-camisp" }};\n')
+        self.assert_reject(root)
+
+    def test_neg_second_skeleton_binder(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        root = mini_root(tmp)
+        p = root / "drivers/media/rodin2.c"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('/* .compatible = '
+                     '"mediatek,mt6899-rodin-camera" */\n')
+        self.assert_reject(root)
+
+    def test_neg_probe_policy_success(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        root = mini_root(tmp)
+        p = root / ("drivers/media/platform/mediatek/"
+                    "mt6899-rodin-camera/rodin_camera_policy.h")
+        p.write_text(p.read_text().replace(
+            "return -ENODEV;", "return 0;", 1))
+        self.assert_reject(root)
+
+    def test_neg_skeleton_hardware_token(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        root = mini_root(tmp)
+        p = root / ("drivers/media/platform/mediatek/"
+                    "mt6899-rodin-camera/rodin_camera.c")
+        p.write_text(p.read_text()
+                     + "\n/* devm_ioremap */\n")
         self.assert_reject(root)
 
 

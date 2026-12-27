@@ -33,12 +33,14 @@ class Aw21024(unittest.TestCase):
                       SRC)
         self.assertIn("regmap_write(aw->regmap, AW21024_REG_GCCR, 0)", SRC)
 
-    def test_symbol_only_in_fragment(self):
+    def test_symbol_module_only(self):
+        # Consolidado no defconfig como =m (antes so no fragmento):
+        # modulo-only nos dois, nunca =y (LED nao e infra de boot).
         frag = (ROOT / "arch/arm64/configs/rodin-73-display-touch.config").read_text()
         self.assertIn("CONFIG_LEDS_AW21024=m", frag)
-        defconfig = ROOT / "arch/arm64/configs/rodin_defconfig"
-        if defconfig.exists():
-            self.assertNotIn("LEDS_AW21024", defconfig.read_text())
+        defconfig = (ROOT / "arch/arm64/configs/rodin_defconfig").read_text()
+        self.assertIn("CONFIG_LEDS_AW21024=m", defconfig)
+        self.assertNotIn("CONFIG_LEDS_AW21024=y", frag + defconfig)
 
 
 if __name__ == "__main__":

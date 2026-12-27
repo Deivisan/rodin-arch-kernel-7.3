@@ -129,7 +129,7 @@ class MutantesRequirements(unittest.TestCase):
 
     def test_arvore_real_conjunto_e_baseline(self):
         rels = up.expected_bindings(ROOT)
-        self.assertEqual(len(rels), 60)
+        self.assertEqual(len(rels), 62)  # backlog-2309 lane08 +2
         for name in ("dt-binding-baseline.txt",
                      "dt-binding-warnings-allowed.txt"):
             text = (ROOT / "scripts/ci" / name).read_text()

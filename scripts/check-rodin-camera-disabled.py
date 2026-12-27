@@ -39,6 +39,18 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
   * media/camera config enabled in rodin_defconfig or in ANY
     arch/arm64/configs/*.config fragment, or the explicit-off
     lines going missing from defconfig/seed-off/camera fragment;
+  * a board node for the skeleton compatible itself
+    (mediatek,mt6899-rodin-camera, any status incl. absent):
+    the skeleton has no DTS node at all until a driver lane
+    lands, so describing one is inventing the pipeline root;
+  * any driver binding a camera compatible (seninf-core/csi,
+    mt6899-camisp, cam-raw, imgsensor) anywhere under drivers/,
+    or a second binder for mediatek,mt6899-rodin-camera: the
+    only allowed binder is the fail-closed skeleton, whose
+    probe policy must keep returning -ENODEV with no success
+    path and no MMIO/clock/regulator/GPIO/IRQ/firmware or
+    V4L2/media registration token (mirror of the NFC fence in
+    check-rodin-nfc-ese.py invariant 9, which camera lacked);
   * any vcodec/venc/vdec/jpeg/mdp/mml node, compatible or
     &label/&{/path} override in the mt6899 DTS set, with no
     status, "okay" or invented "disabled" (no codec driver or
@@ -106,7 +118,7 @@ FORBIDDEN_RE = re.compile(
 SENSOR_COMPAT_RE = re.compile(
     r'compatible\s*=\s*"[^"]*(?:imx\d|ov\d{3,}|s5k\w|gc\d{4}|'
     r"ar\d{4}|mt9\w|hi\d{3,}|hm\d{4}|sr\d{3}|vd\d{2}|"
-    r"sensor(?!hub)|seninf|camisp|cam-raw|camsys|"
+    r"sensor(?!hub)|seninf|camisp|cam-raw|camsys|rodin-camera|camera|"
     r"ipu[36]|rkisp|camss|dcmipp|csi2rx|sun6i|rcar-gen3-vin|"
     r"tegra210-vi|sama5d2-isc|dra7-cal|cam-isp)[^\"]*\"", re.I)
 # Codec node/compatible/override invented on the board: no
@@ -366,6 +378,66 @@ def check_board_dts(dts_dir, errors):
                     "with no provider/delete (fail closed)")
 
 
+# Driver census (oracle: EXPECTED_NODES compatibles + skeleton).
+# No driver may bind a real camera block; the skeleton is the
+# single allowed binder and must stay a refusal, not a driver.
+CAMERA_DRIVER_COMPATS = (
+    "mediatek,seninf-core", "mediatek,seninf-csi",
+    "mediatek,mt6899-camisp", "mediatek,cam-raw",
+    "mediatek,imgsensor",
+)
+SKELETON = ("drivers/media/platform/mediatek/"
+            "mt6899-rodin-camera/rodin_camera.c")
+SKELETON_POLICY = ("drivers/media/platform/mediatek/"
+                   "mt6899-rodin-camera/rodin_camera_policy.h")
+SKELETON_FORBIDDEN = (
+    "v4l2_register", "media_device_register", "video_register",
+    "devm_ioremap", "ioremap", "clk_get", "clk_prepare",
+    "regulator_", "gpiod_", "gpio_", "request_irq",
+    "request_firmware", "pm_runtime",
+)
+
+
+def check_drivers(root, errors):
+    drivers = root / "drivers"
+    if not drivers.is_dir():
+        errors.append("drivers: missing (fail closed)")
+        return
+    for f in sorted(drivers.rglob("*")):
+        if not f.is_file() or not (
+                f.suffix in (".c", ".h")
+                or f.name in ("Kconfig", "Makefile")):
+            continue
+        rel = str(f.relative_to(root))
+        txt = f.read_text(errors="ignore")
+        for compat in CAMERA_DRIVER_COMPATS:
+            if compat in txt:
+                errors.append(
+                    f"{rel}: driver binds {compat} with no "
+                    "ported provider/pipeline (fail closed)")
+        if "mediatek,mt6899-rodin-camera" in txt and rel != SKELETON:
+            errors.append(
+                f"{rel}: second binder for "
+                "mediatek,mt6899-rodin-camera (fail closed)")
+    try:
+        skel = (root / SKELETON).read_text()
+        policy = (root / SKELETON_POLICY).read_text()
+    except OSError as exc:
+        errors.append(f"skeleton unreadable: {exc} (fail closed)")
+        return
+    if skel.count("mediatek,mt6899-rodin-camera") != 1:
+        errors.append("skeleton: compatible must appear exactly once")
+    bad = [tok for tok in SKELETON_FORBIDDEN if tok in skel]
+    if bad:
+        errors.append(
+            f"skeleton: hardware/registration tokens {bad} "
+            "(probe must stay a refusal, fail closed)")
+    if "return -ENODEV;" not in policy or "return 0" in policy:
+        errors.append(
+            "skeleton policy: probe result must be exactly "
+            "-ENODEV with no success return (fail closed)")
+
+
 def parse_cfg(text, label, errors):
     cfg = {}
     if not text.strip():
@@ -421,6 +493,7 @@ def check(root):
         check_camera_dtsi((dts_dir / "mt6899-camera.dtsi")
                           .read_text(), errors)
         check_board_dts(dts_dir, errors)
+        check_drivers(root, errors)
         # Every fragment is a merge input: media resurrected in
         # any rodin-73-*.config is the same flip as in defconfig.
         frags = sorted(cfg_dir.glob("*.config"))

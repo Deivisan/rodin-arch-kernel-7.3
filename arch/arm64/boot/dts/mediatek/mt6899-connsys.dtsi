@@ -88,6 +88,14 @@ consys: consys@18000000 {
 	      <0 0x1c00a000 0 0x51c>,	/* 22. top_rgu */
 	      <0 0x1803c000 0 0x34>,	/* 23. ccif wf2ap swirq */
 	      <0 0x1803e000 0 0x34>;	/* 24. ccif bgf2ap swirq */
+	reg-names = "conn_infra_rgu_on", "infracfg_ao", "gpio", "iocfg_rt",
+		    "conn_infra_cfg_on", "conn_wt_slp_ctl_reg", "conn_infra_bus_cr_on",
+		    "conn_infra_cfg", "conn_infra_clkgen_top", "conn_von_bus_bcrm",
+		    "conn_dbg_ctl", "conn_infra_on_bus_bcrm", "conn_therm_ctl",
+		    "conn_afe_ctl", "conn_rf_spi_mst_reg", "conn_infra_bus_cr",
+		    "conn_infra_off_debug_ctrl_ao", "conn_infra_off_bus_bcrm",
+		    "conn_infra_sysram_sw_cr", "conn_host_csr_top", "conn_semaphore",
+		    "spm", "top_rgu", "ccif_wf2ap_swirq", "ccif_bgf2ap_swirq";
 	/* power-domains CONN omitted, see header. */
 	emi-addr = <0>;
 	emi-size = <0x0c00000>;
@@ -106,6 +114,7 @@ consys: consys@18000000 {
 	wifi: wifi@18000000 {
 		compatible = "mediatek,wifi";
 		reg = <0 0x18000000 0 0x700000>;
+		reg-names = "wifi";
 		interrupts = <GIC_SPI 437 IRQ_TYPE_LEVEL_HIGH>,
 			     <GIC_SPI 430 IRQ_TYPE_LEVEL_HIGH>;
 		emi-addr = <0>;
@@ -170,6 +179,8 @@ bt: bt@18800000 {
 	      <0 0x18060000 0 0x1000>,	/* conn_host_csr_top */
 	      <0 0x18812000 0 0x1000>,	/* bgfsys hw info base */
 	      <0 0x10001000 0 0x1000>;	/* coninfra cfg ao */
+	reg-names = "bgfsys", "conn_infra_rgu", "conn_infra_cfg", "sys_ram",
+		    "conn_host_csr_top", "bgfsys_hw_info", "coninfra_cfg_ao";
 	interrupts = <GIC_SPI 431 IRQ_TYPE_LEVEL_HIGH>,
 		     <GIC_SPI 441 IRQ_TYPE_LEVEL_HIGH>; /* conn2ap */
 	status = "disabled";

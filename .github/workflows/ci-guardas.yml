@@ -79,6 +79,8 @@ jobs:
           # ganhos baratos: checkers orfaos plugados (apagar = FAIL)
           test -s scripts/check-lvts-mt6899.py && python3 scripts/check-lvts-mt6899.py --staging . --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
           test -s scripts/check_fingerprint_disabled.py && python3 scripts/check_fingerprint_disabled.py
+          test -s scripts/check_xiaomi_spi_tee_gate.py && python3 scripts/check_xiaomi_spi_tee_gate.py
+          cc -std=c11 -Wall -Wextra -Werror -D__KERNEL__ -I tests/lvts-stub-include -I drivers/thermal -o /tmp/host_test_lvts_efuse tests/host_test_lvts_efuse_gate.c && /tmp/host_test_lvts_efuse
           cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_fp tests/host_test_rodin_fingerprint_gate.c && /tmp/host_test_fp
           test -s scripts/check-rodin-connsys-disabled.py && python3 scripts/check-rodin-connsys-disabled.py
           test -s scripts/check-rodin-gpu-mali-disabled.py && python3 scripts/check-rodin-gpu-mali-disabled.py
@@ -116,6 +118,13 @@ jobs:
           test -s scripts/ci/dt-binding-expected.txt
           test -s scripts/ci/dt-binding-exceptions.txt
           test -s tests/test_dt_binding_shape.py
+          # backlog-2309 lane10: checkers orfaos plugaveis restantes
+          # (PASS sem arg/com arg fixo na arvore 8244830; apagar=FAIL).
+          # Fora: dtb/bundle/stdin-dependentes e FAIL reais (ver lane).
+          test -s scripts/check-defconfig-fonte-unica.py && python3 scripts/check-defconfig-fonte-unica.py
+          test -s scripts/check-patch-series.py && python3 scripts/check-patch-series.py patches/rodin
+          test -s scripts/check-rodin-dsi-0121-retarget.py && python3 scripts/check-rodin-dsi-0121-retarget.py
+          test -s scripts/check_touch_dual_source.py && python3 scripts/check_touch_dual_source.py
       - name: shell + python sintaxe (sem gerar pyc na arvore)
         run: |
           set -euo pipefail

@@ -74,6 +74,7 @@ NODES = {
     "apu_iommu1": ("iommu@19015000", "mediatek,mt6899-apu-iommu1", 0x19015000),
 }
 ALLOWED_PROPS = {"compatible", "reg", "interrupts", "#iommu-cells",
+                 "#mediatek,larb-cells",
                  "mediatek,common-id", "mediatek,larb-id", "status"}
 FORBIDDEN = [r"\biommus\s*=", r"mediatek,larbs?\s*=",
              r"mediatek,smi-supply\s*="]

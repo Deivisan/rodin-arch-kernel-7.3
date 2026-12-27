@@ -165,6 +165,7 @@
 		 * psci segue ativo: CPU_ON/hotplug nao e idle.
 		 */
 		idle-states {
+			compatible = "mediatek,mt6899-idle-states";
 			entry-method = "arm,psci";
 
 			cpuoff_l: cpuoff-l {

@@ -2,17 +2,24 @@
 # SPDX-License-Identifier: GPL-2.0
 """Fail-closed gate: MT6899 clock bindings <-> DT (lane A-BND).
 
-NAO-FLASHABLE, HW=0. Residual na base c05b172: iommu/pinctrl/
-memory ja tem checker rodando em scripts/ci/mini-build.sh, mas
-nenhum gate do CI nomeia os 2 schemas de clock e nenhum dos dois
-pina status (additionalProperties: false sem propriedade status;
-iommu/pinctrl pinam const: disabled). Sem dt_validate/
-dt_binding_check/dtbs_check no workflow, um flip de status ou
-compatible estrangeiro nos 7 nos de mt6899-clocks.dtsi passava
-sem gate nomeado. Este checker fecha o censo: enum dos 2 schemas
-== compatibles do DTS (4+3, sem fallback alem de syscon no
-mmsys), status const disabled nos schemas e nos 7 nos,
-#clock-cells const 1, required completo, examples presentes.
+NAO-FLASHABLE, HW=0. Censo estrutural, nao substring/contagem
+global (backlog-2309 lane04, excecao fraca->forte): a versao
+anterior deixava passar syscon antes do compatible real, mmsys
+sem status em required (no nasce okay por omissao), allOf do
+mm-hw-ccf removido e drift de reg/label. Agora:
+
+- schema: required inclui status nos DOIS bindings, reg
+  maxItems 1, compatible com forma exata (clock: enum unico;
+  mmsys: oneOf enum | items[enum, const syscon] exato,
+  sem 3o item; min/maxItems nao entram: o meta-schema do
+  dt-doc-validate os rejeita como redundantes com items),
+  clock-output-names 11 consts exatos, allOf pinado
+  (clock: 3 regras; mmsys: mm-hw-ccf so mmsys1);
+- DTS por no (tabela oraculo vendor 0011/0119): label,
+  unit-address, compatible exato em ordem (syscon so como
+  2o item dos 3 mmsys), reg exato, 1x status disabled,
+  1x #clock-cells <1>, voter so topckgen/apmixedsys,
+  mm-hw-ccf so mmsys1, clock-output-names so apmixedsys.
 Nunca afrouxa: schema rejeita => corrige no/schema.
 Usage: $0 [--root <repo-root>]
 """
@@ -26,87 +33,179 @@ import yaml
 CLOCK = "Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml"
 MMSYS = "Documentation/devicetree/bindings/clock/mediatek,mt6899-mmsys-clock.yaml"
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
-CLOCK_ENUM = {
+CLOCK_ENUM = [
     "mediatek,mt6899-topckgen",
     "mediatek,mt6899-infra_infracfg_ao_reg",
     "mediatek,mt6899-apmixedsys",
     "mediatek,mt6899-pericfg_ao",
-}
-MMSYS_ENUM = {
+]
+MMSYS_ENUM = [
     "mediatek,mt6899-mmsys0",
     "mediatek,mt6899-mmsys1",
     "mediatek,mt6899-ovlsys_config",
+]
+APM_NAMES = ["apll2", "apll1", "emipll2", "msdcpll", "emipll",
+             "adsppll", "mainpll", "univpll", "mmpll", "imgpll",
+             "tvdpll"]
+# label -> (compatibles em ordem, reg, extras exatos)
+ORACLE = {
+    "topckgen_clk": (["mediatek,mt6899-topckgen"], 0x10000000,
+                     {"mediatek,hardware-voter"}),
+    "infra_infracfg_ao_reg_clk": (
+        ["mediatek,mt6899-infra_infracfg_ao_reg"], 0x10001000, set()),
+    "apmixedsys_clk": (["mediatek,mt6899-apmixedsys"], 0x1000C000,
+                       {"mediatek,hardware-voter",
+                        "clock-output-names"}),
+    "pericfg_ao_clk": (["mediatek,mt6899-pericfg_ao"], 0x11036000,
+                       set()),
+    "dispsys_config_clk": (["mediatek,mt6899-mmsys0", "syscon"],
+                           0x14000000, set()),
+    "dispsys1_config_clk": (["mediatek,mt6899-mmsys1", "syscon"],
+                            0x14200000, {"mediatek,mm-hw-ccf"}),
+    "ovlsys_config_clk": (["mediatek,mt6899-ovlsys_config", "syscon"],
+                          0x14400000, set()),
 }
+EXTRAS = {"mediatek,hardware-voter", "mediatek,mm-hw-ccf",
+          "clock-output-names"}
 
 
-def _enum_set(node):
-    out = set()
-    if isinstance(node, dict):
-        for k, v in node.items():
-            if k == "enum" and isinstance(v, list):
-                out |= {x for x in v if isinstance(x, str)}
-            else:
-                out |= _enum_set(v)
-    elif isinstance(node, list):
-        for v in node:
-            out |= _enum_set(v)
-    return out
-
-
-def _check_schema(name, text, want_enum, errs):
+def _load(name, text, errs):
     try:
         doc = yaml.safe_load(text)
     except Exception as e:  # yaml quebrado = FAIL, nunca skip
         errs.append(f"{name}: YAML invalido: {e}")
-        return
+        return None
     if not isinstance(doc, dict):
         errs.append(f"{name}: documento nao e mapping")
-        return
+        return None
+    return doc
+
+
+def _forbidden(allof):
+    """Props proibidas (then.properties.X = false) num allOf."""
+    out = set()
+    for rule in allof or []:
+        props = ((rule or {}).get("then") or {}).get("properties") or {}
+        out |= {k for k, v in props.items() if v is False}
+    return out
+
+
+def _check_common(name, doc, errs):
     if doc.get("additionalProperties") is not False:
         errs.append(f"{name}: additionalProperties != false")
     if not doc.get("examples"):
         errs.append(f"{name}: examples ausente/vazio (check vacuoso)")
     req = set(doc.get("required") or [])
-    if not {"compatible", "reg", "#clock-cells"} <= req:
+    # status em required nos dois: sem ele o no nasce okay por
+    # omissao mesmo com const disabled na propriedade.
+    if not {"compatible", "reg", "#clock-cells", "status"} <= req:
         errs.append(f"{name}: required incompleto: {sorted(req)}")
     props = doc.get("properties") or {}
     if (props.get("#clock-cells") or {}).get("const") != 1:
         errs.append(f"{name}: #clock-cells const != 1")
-    # O pin que faltava na base: status livre/ausente nao prova
-    # no disabled; iommu/pinctrl ja pinam const: disabled.
     if (props.get("status") or {}).get("const") != "disabled":
         errs.append(f"{name}: status nao pinado const disabled")
-    got = _enum_set((props.get("compatible") or {}))
-    if got != want_enum:
-        errs.append(f"{name}: enum {sorted(got)} != {sorted(want_enum)}")
+    if (props.get("reg") or {}).get("maxItems") != 1:
+        errs.append(f"{name}: reg maxItems != 1")
+    return props
+
+
+def _check_clock(text, errs):
+    doc = _load(CLOCK, text, errs)
+    if doc is None:
+        return
+    props = _check_common(CLOCK, doc, errs)
+    if props.get("compatible") != {"enum": CLOCK_ENUM}:
+        errs.append(f"{CLOCK}: compatible != enum exato {CLOCK_ENUM}")
+    names = props.get("clock-output-names") or {}
+    consts = [i.get("const") for i in names.get("items") or []]
+    if consts != APM_NAMES or "minItems" in names \
+            or "maxItems" in names:
+        errs.append(f"{CLOCK}: clock-output-names != 11 exatos")
+    allof = doc.get("allOf") or []
+    if len(allof) != 3 or _forbidden(allof) != {
+            "clock-output-names", "mediatek,hardware-voter"}:
+        errs.append(f"{CLOCK}: allOf != 3 regras pinadas")
+    then_req = {r for rule in allof
+                for r in ((rule or {}).get("then") or {})
+                .get("required") or []}
+    if then_req != {"clock-output-names"}:
+        errs.append(f"{CLOCK}: allOf then.required != output-names")
+
+
+def _check_mmsys(text, errs):
+    doc = _load(MMSYS, text, errs)
+    if doc is None:
+        return
+    props = _check_common(MMSYS, doc, errs)
+    oneof = (props.get("compatible") or {}).get("oneOf") or []
+    want_items = {"items": [{"enum": MMSYS_ENUM},
+                            {"const": "syscon"}]}
+    if oneof != [{"enum": MMSYS_ENUM}, want_items]:
+        errs.append(f"{MMSYS}: compatible oneOf != enum | "
+                    "[enum, syscon] exato (excecao syscon forte)")
+    allof = doc.get("allOf") or []
+    if len(allof) != 1 or _forbidden(allof) != {"mediatek,mm-hw-ccf"} \
+            or "mediatek,mt6899-mmsys1" not in str(allof):
+        errs.append(f"{MMSYS}: allOf mm-hw-ccf so-mmsys1 ausente")
+
+
+def _nodes(dtsi):
+    body = re.sub(r"/\*.*?\*/", "", dtsi, flags=re.S)
+    body = re.sub(r"//[^\n]*", "", body)
+    out = {}
+    for m in re.finditer(
+            r"(\w+):\s*[\w-]+@([0-9a-fA-F]+)\s*\{([^{}]*)\};",
+            body):
+        out[m.group(1)] = (int(m.group(2), 16), m.group(3))
+    return out
+
+
+def _check_dtsi(dtsi, errs):
+    nodes = _nodes(dtsi)
+    if set(nodes) != set(ORACLE):
+        errs.append(f"DTS: labels {sorted(nodes)} != oraculo "
+                    f"{sorted(ORACLE)}")
+        return
+    for label, (compats, reg, extras) in ORACLE.items():
+        unit, body = nodes[label]
+        if unit != reg:
+            errs.append(f"DTS {label}: unit-address {unit:#x} "
+                        f"!= reg oraculo {reg:#x}")
+        m = re.findall(r'compatible\s*=\s*([^;]+);', body)
+        got = re.findall(r'"([^"]+)"', m[0]) if len(m) == 1 else []
+        if got != compats:
+            errs.append(f"DTS {label}: compatible {got} != {compats}")
+        regs = re.findall(
+            r"reg\s*=\s*<\s*0\s+(0x[0-9a-fA-F]+)\s+0\s+0x1000\s*>;",
+            body)
+        if [int(r, 16) for r in regs] != [reg]:
+            errs.append(f"DTS {label}: reg {regs} != <0 {reg:#x} "
+                        "0 0x1000>")
+        if len(re.findall(r'status\s*=\s*"disabled"\s*;', body)) != 1 \
+                or "status" in re.sub(
+                    r'status\s*=\s*"disabled"\s*;', "", body):
+            errs.append(f"DTS {label}: status != 1x disabled")
+        if len(re.findall(r"#clock-cells\s*=\s*<1>\s*;", body)) != 1:
+            errs.append(f"DTS {label}: #clock-cells != 1x <1>")
+        present = {e for e in EXTRAS
+                   if re.search(rf"(?<![\w,-]){re.escape(e)}\s*=", body)}
+        if present != extras:
+            errs.append(f"DTS {label}: extras {sorted(present)} "
+                        f"!= {sorted(extras)}")
+        if "clock-output-names" in extras:
+            m = re.search(r"clock-output-names\s*=\s*([^;]+);", body)
+            got = re.findall(r'"([^"]+)"', m.group(1)) if m else []
+            if got != APM_NAMES:
+                errs.append(f"DTS {label}: output-names != 11 exatos")
 
 
 def check_texts(clock_yaml, mmsys_yaml, dtsi):
     """Funcao pura (mutacao em memoria no teste). [] = PASS."""
     errs = []
-    _check_schema(CLOCK, clock_yaml, CLOCK_ENUM, errs)
-    _check_schema(MMSYS, mmsys_yaml, MMSYS_ENUM, errs)
-    body = re.sub(r"/\*.*?\*/", "", dtsi, flags=re.S)
-    body = re.sub(r"//[^\n]*", "", body)
-    nodes = re.findall(r'compatible\s*=\s*([^;]+);', body)
-    compats = []
-    for n in nodes:
-        strs = re.findall(r'"([^"]+)"', n)
-        compats.append(strs)
-        extra = [s for s in strs if s != "syscon"]
-        if len(extra) != 1:
-            errs.append(f"DTS: compatible com fallback/extra: {strs}")
-        if "syscon" in strs and extra and extra[0] not in MMSYS_ENUM:
-            errs.append(f"DTS: syscon fora do mmsys: {strs}")
-    flat = [s for strs in compats for s in strs if s != "syscon"]
-    if sorted(flat) != sorted(CLOCK_ENUM | MMSYS_ENUM):
-        errs.append(f"DTS: censo {sorted(flat)} != 7 esperados")
-    if len(re.findall(r'status\s*=\s*"disabled"\s*;', body)) != 7:
-        errs.append("DTS: status disabled != 7 nos")
-    if re.search(r'status\s*=\s*"okay"', body):
-        errs.append("DTS: status okay proibido (sem provider+HW+OK)")
-    if len(re.findall(r"#clock-cells\s*=\s*<1>\s*;", body)) != 7:
-        errs.append("DTS: #clock-cells=<1> != 7 nos")
+    _check_clock(clock_yaml, errs)
+    _check_mmsys(mmsys_yaml, errs)
+    _check_dtsi(dtsi, errs)
     return errs
 
 
@@ -127,7 +226,8 @@ def main():
             print(f"FAIL: {e}", file=sys.stderr)
         return 1
     print(f"PASS clocks-binding: {CLOCK} + {MMSYS} == {DTSI} "
-          "(7 nos disabled, status pinado)")
+          "(7 nos oraculo disabled, syscon so 2o item, "
+          "status required+const)")
     return 0
 
 

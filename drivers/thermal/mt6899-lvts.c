@@ -41,8 +41,8 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	const struct mt6899_lvts_data *data;
-	const char *efuse_names[MT6899_LVTS_NUM_EFUSE_CELLS];
-	int efuse_count, efuse_gate = -ENODEV;
+	const char *efuse_names[MT6899_LVTS_NUM_EFUSE_CELLS] = { NULL };
+	int efuse_count, efuse_gate;
 	int calib_gate;
 	int i;
 	struct mt6899_lvts_dt_presence dt = {
@@ -73,12 +73,15 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 							  &efuse_names[i]))
 				efuse_names[i] = NULL;
 		}
-		efuse_gate = mt6899_lvts_efuse_names_gate(efuse_names,
-							  efuse_count);
-	} else if (efuse_count != -EINVAL) {
-		/* Present but wrong count (or unreadable): mismatch. */
-		efuse_gate = -EINVAL;
 	}
+	/*
+	 * Presence gate, not just names: absent calibration is
+	 * -ENODATA, partial/malformed (incl. empty name list) is
+	 * -EINVAL, exact names still -ENODEV.  No success path.
+	 */
+	efuse_gate = mt6899_lvts_efuse_presence_gate(dt.has_nvmem_cells,
+						     efuse_count,
+						     efuse_names);
 
 	/*
 	 * Calibration proof gate, wired into probe (it was an

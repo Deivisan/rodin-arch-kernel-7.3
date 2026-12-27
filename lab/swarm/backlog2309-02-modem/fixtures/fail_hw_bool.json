@@ -1,0 +1,69 @@
+{
+ "schema": "backlog2309-02-modem/v1",
+ "kernel": "7.3",
+ "device": "rodin",
+ "soc": "mt6899",
+ "synthetic": true,
+ "hw": false,
+ "flashable": false,
+ "authorizes_flash": false,
+ "authorizes_write": false,
+ "authorizes_load": false,
+ "authorizes_bind": false,
+ "proposal_id": "synthetic-02abcd34",
+ "load_order": [
+  {
+   "name": "reserved_primary",
+   "position": 0,
+   "primary": true,
+   "load": "placeholder_only",
+   "depends_on": []
+  },
+  {
+   "name": "prerequisite_placeholder",
+   "position": 1,
+   "primary": false,
+   "load": "placeholder_only",
+   "depends_on": [
+    "reserved_primary"
+   ]
+  },
+  {
+   "name": "ccci_core",
+   "position": 2,
+   "primary": false,
+   "load": "never",
+   "depends_on": [
+    "prerequisite_placeholder"
+   ]
+  },
+  {
+   "name": "ccif_transport",
+   "position": 3,
+   "primary": false,
+   "load": "never",
+   "depends_on": [
+    "ccci_core"
+   ]
+  }
+ ],
+ "gate": {
+  "on_missing_dependency": "abort_all",
+  "on_order_violation": "abort_all",
+  "partial_load_allowed": false,
+  "auto_retry": false,
+  "max_attempts": 0,
+  "fallback": "report_only"
+ },
+ "invariants": [
+  "modem_never_primary",
+  "modem_never_position_zero",
+  "ccci_before_ccif",
+  "dependency_before_dependent",
+  "missing_dependency_aborts_all",
+  "no_partial_load",
+  "no_auto_retry",
+  "modem_load_never",
+  "report_only_fallback"
+ ]
+}

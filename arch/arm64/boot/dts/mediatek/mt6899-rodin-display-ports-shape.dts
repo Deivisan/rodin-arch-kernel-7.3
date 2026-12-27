@@ -51,10 +51,10 @@
 		#iommu-cells = <1>;
 	};
 	smi_larb0: larb0 {
-		#iommu-cells = <1>;
+		#mediatek,larb-cells = <1>;
 	};
 	smi_larb1: larb1 {
-		#iommu-cells = <1>;
+		#mediatek,larb-cells = <1>;
 	};
 	dsiphy0: phy {
 		#phy-cells = <0>;

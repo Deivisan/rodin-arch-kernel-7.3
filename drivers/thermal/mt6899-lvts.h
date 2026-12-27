@@ -196,4 +196,36 @@ mt6899_lvts_efuse_names_gate(const char *const *names,
 	return -ENODEV;
 }
 
+/*
+ * Efuse presence gate: cross-checks the two calibration
+ * properties against each other, which the name gate alone
+ * cannot.  @count is the raw of_property_count_strings()
+ * result for "nvmem-cell-names" (-EINVAL when absent).
+ *
+ * -ENODATA: neither property present -- calibration simply
+ *           not described (the current DTS).  Distinct from
+ *           an exact match, so the probe log never reads a
+ *           missing calibration as a proven one.
+ * -EINVAL:  partial/malformed description: cells without
+ *           names, names without cells, an empty name list
+ *           (count 0), more names than the 9 vendor cells,
+ *           an unreadable name list, or names failing the
+ *           exact lvts_e_data1..9 gate.
+ * -ENODEV:  cells present and names exact -- still inert:
+ *           no cell is acquired or read, contents/offsets/
+ *           decoding are unproven, probe still refuses.
+ * There is no success return.
+ */
+static inline int
+mt6899_lvts_efuse_presence_gate(bool has_nvmem_cells, int count,
+				const char *const *names)
+{
+	if (count == -EINVAL && !has_nvmem_cells)
+		return -ENODATA;
+	if (!has_nvmem_cells || count <= 0)
+		return -EINVAL;
+	return mt6899_lvts_efuse_names_gate(names,
+					    (unsigned int)count);
+}
+
 #endif /* MT6899_LVTS_H */

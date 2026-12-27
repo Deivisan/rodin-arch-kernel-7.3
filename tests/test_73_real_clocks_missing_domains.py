@@ -42,8 +42,10 @@ class MissingDomains(unittest.TestCase):
         self.assertTrue(chk.check_texts(t))
 
     def test_driver_infra_parcial_fail(self):
-        t = mut("top_c", "mediatek,mt6899-topckgen",
-                "mediatek,mt6899-infra_infracfg_ao_reg")
+        # .compatible real (mencao em comentario nao e driver)
+        t = mut("top_c", '.compatible = "mediatek,mt6899-topckgen"',
+                '.compatible = '
+                '"mediatek,mt6899-infra_infracfg_ao_reg"')
         self.assertTrue(chk.check_texts(t))
 
     def test_vlp_so_binding_fail(self):
@@ -66,6 +68,29 @@ class MissingDomains(unittest.TestCase):
     def test_skeleton_sem_defer_fail(self):
         t = dict(REAL)
         t["mmsys_c"] = t["mmsys_c"].replace("-EPROBE_DEFER", "-ENODEV")
+        self.assertTrue(chk.check_texts(t))
+
+    # backlog-2309 lane04: oraculo forte (passavam antes)
+    def test_mm_hw_ccf_no_mmsys0_fail(self):
+        t = mut("dtsi", 'compatible = "mediatek,mt6899-mmsys0", '
+                '"syscon";',
+                'compatible = "mediatek,mt6899-mmsys0", "syscon";\n'
+                "\t\t\tmediatek,mm-hw-ccf = <&mm_hw_ccf>;")
+        self.assertTrue(chk.check_texts(t))
+
+    def test_skeleton_provider_outra_grafia_fail(self):
+        t = mut("mmsys_c", "return dev_err_probe",
+                "of_clk_add_provider(np, NULL, NULL);\n"
+                "\treturn dev_err_probe")
+        self.assertTrue(chk.check_texts(t))
+
+    def test_pericfg_so_comentario_binding_fail(self):
+        t = mut("clock", "      - mediatek,mt6899-pericfg_ao\n",
+                "      # mediatek,mt6899-pericfg_ao\n")
+        self.assertTrue(chk.check_texts(t))
+
+    def test_reg_drift_infra_fail(self):
+        t = mut("dtsi", "0x10001000", "0x10002000")
         self.assertTrue(chk.check_texts(t))
 
     def test_voter_no_mmsys1_fail(self):

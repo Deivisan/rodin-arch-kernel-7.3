@@ -2,8 +2,9 @@
 # Ratchet de cobertura de compatibles (fase B prep) - NAO-FLASHABLE, HW=0.
 # Baseline exata dos compatibles em 1a posicao no DTB alvo sem schema
 # local (scripts/ci/rodin-compatible-sem-schema.tsv, base 251dd3b+faseB
-# 59 bindings: 31 = 9 upstream pinado + 6 generico + 16 rodin-novo;
-# 86 casados de 117 em 1a posicao).
+# 62 bindings (backlog-2309 lane08: +arm/xiaomi,rodin +
+# cpuidle/mediatek,mt6899-idle-states; xiaomi,rodin, mediatek,mt6899
+# e arm,idle-state sairam da baseline); 90 casados de 118 em 1a posicao).
 # Cobertura so sobe: compatible novo sem schema = FAIL; cobrir/remover
 # um da baseline sem apagar a linha = FAIL (obsoleta); piso de casados
 # no cabecalho tem de igualar o medido (subir cobertura exige subir o

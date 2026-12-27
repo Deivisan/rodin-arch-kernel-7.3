@@ -1,5 +1,5 @@
-# Ratchet compatibles sem schema rodin (base 251dd3b+faseB 59 bindings, HW0 NAO-FLASHABLE)
-# cobertura-minima-casados: 86
+# Ratchet compatibles sem schema rodin (base backlog-2309 62 bindings, HW0 NAO-FLASHABLE)
+# cobertura-minima-casados: 90
 # Novo sem-schema = FAIL; cobrir/remover exige apagar a linha (ratchet so sobe).
 # compatible	categoria	subsistema
 mediatek,apu_mem_code	rodin-novo	apu
@@ -10,7 +10,6 @@ mediatek,mt6899-apusys_rv	rodin-novo	apu
 mediatek,mt6899-mvpu	rodin-novo	apu
 mt6899,apu_top_3	rodin-novo	apu
 shared-dma-pool	generico	board
-xiaomi,rodin	rodin-novo	board
 ti,bq28z610	upstream	charger-battery
 simple-bus	generico	fingerprint
 gpio-keys	generico	input-haptics
@@ -26,10 +25,8 @@ mediatek,mt6899-vlpcfg	rodin-novo	scpsys
 arm,armv8	upstream	soc/cpu
 arm,armv8-timer	upstream	soc/cpu
 arm,gic-v3	upstream	soc/cpu
-arm,idle-state	generico	soc/cpu
 arm,psci-1.0	upstream	soc/cpu
 fixed-clock	generico	soc/cpu
 mediatek,mt6577-uart	upstream	soc/cpu
 mediatek,mt6685-rtc	rodin-novo	soc/cpu
 mediatek,mt6985-uart-dma	upstream	soc/cpu
-mediatek,mt6899	rodin-novo	soc/cpu

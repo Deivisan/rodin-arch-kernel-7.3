@@ -37,7 +37,8 @@ BINDINGS = {
         ["compatible", "reg", "mediatek,common-id", "status"]),
     "mediatek,mt6899-smi-larb.yaml": (
         {"mediatek,mt6899-smi-larb"},
-        ["compatible", "reg", "mediatek,larb-id", "status"]),
+        ["compatible", "reg", '"#mediatek,larb-cells"',
+         "mediatek,larb-id", "status"]),
     # fase B providers: apummu do APU (no fora do dtsi iommu-smi)
     "mediatek,rv-apummu-mt6899.yaml": (
         {"mediatek,rv-apummu-mt6899"},
@@ -81,6 +82,10 @@ def main():
         fail("status nao-disabled no dtsi")
     if len(re.findall(r'#iommu-cells\s*=\s*<1>\s*;', dtsi)) != 4:
         fail("#iommu-cells=<1> != 4")
+    # provider data: consumer form is <&smi_larbN port> (1 cell);
+    # a missing/extra cell count must fail, never validate loose.
+    if len(re.findall(r'#mediatek,larb-cells\s*=\s*<1>\s*;', dtsi)) != 35:
+        fail("#mediatek,larb-cells=<1> != 35")
     for prop, allowed, n in (("mediatek,common-id", {0, 1, 2}, 3),
                              ("mediatek,larb-id", LARB_IDS, 35)):
         ids = [int(x) for x in

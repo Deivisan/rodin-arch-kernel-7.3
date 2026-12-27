@@ -83,6 +83,14 @@ struct mtk_cpufreq_variant {
 	 * until cooler+trip are measured on hardware.
 	 */
 	const bool no_cooling_dev;
+	/*
+	 * Number of performance domains the compatible describes, or
+	 * 0 when the count is SoC-dependent (base/mt8196).  A
+	 * performance-domains index outside this range is a DT bug:
+	 * platform_get_resource() alone would happily map a fourth
+	 * window (e.g. cpuhvfs) as a domain if the DTS grew one.
+	 */
+	const unsigned int nr_domains;
 };
 
 static const struct mtk_cpufreq_variant cpufreq_mtk_base_variant = {
@@ -117,6 +125,7 @@ static const struct mtk_cpufreq_variant cpufreq_mtk_mt6899_variant = {
 	.perf_state_is_freq = true,
 	.no_cpu_supply = true,
 	.no_cooling_dev = true,
+	.nr_domains = 3,
 };
 
 static int mtk_cpufreq_hw_mt8196_init(struct mtk_cpufreq_priv *priv)
@@ -194,6 +203,9 @@ static int mtk_cpufreq_hw_target_index(struct cpufreq_policy *policy,
 	struct mtk_cpufreq_domain *data = policy->driver_data;
 	unsigned int target_freq;
 
+	if (index >= (unsigned int)data->nr_opp)
+		return -EINVAL;
+
 	if (data->parent->fdvfs) {
 		target_freq = policy->freq_table[index].frequency;
 		mtk_cpufreq_hw_fdvfs_switch(target_freq, policy);
@@ -251,6 +263,9 @@ static unsigned int mtk_cpufreq_hw_fast_switch(struct cpufreq_policy *policy,
 	unsigned int index;
 
 	index = cpufreq_table_find_index_dl(policy, target_freq, false);
+	/* END/zero padding is not an OPP: clamp to the lowest entry. */
+	if (index >= (unsigned int)data->nr_opp)
+		index = data->nr_opp - 1;
 
 	if (data->parent->fdvfs)
 		mtk_cpufreq_hw_fdvfs_switch(target_freq, policy);
@@ -331,6 +346,10 @@ static int mtk_cpu_resources_init(struct platform_device *pdev,
 	index = args.args[0];
 	of_node_put(args.np);
 
+	if (priv->variant->nr_domains &&
+	    (unsigned int)index >= priv->variant->nr_domains)
+		return -EINVAL;
+
 	/*
 	 * In a cpufreq with hybrid DVFS, such as the MT8196, the first declared
 	 * register range is for FDVFS, followed by the frequency domain MMIOs.
@@ -345,6 +364,26 @@ static int mtk_cpu_resources_init(struct platform_device *pdev,
 		dev_err(dev, "failed to get mem resource %d\n", index);
 		return -ENODEV;
 	}
+
+	/*
+	 * Every reg_bases[] offset plus the LUT/EM tables must lie
+	 * inside the mapped window; a truncated reg in DT would
+	 * otherwise turn readl_relaxed() into an out-of-mapping
+	 * fault instead of a clean probe failure.  MT6899: latency
+	 * at 0x114 needs >= 0x118, vendor window is 0x120.
+	 */
+	for (i = REG_FREQ_LUT_TABLE; i < REG_ARRAY_SIZE; i++) {
+		if (resource_size(res) <
+		    priv->variant->reg_offsets[i] + LUT_ROW_SIZE)
+			return -EINVAL;
+	}
+	if (resource_size(res) <
+	    priv->variant->reg_offsets[REG_FREQ_LUT_TABLE] +
+		    LUT_MAX_ENTRIES * LUT_ROW_SIZE ||
+	    resource_size(res) <
+	    priv->variant->reg_offsets[REG_EM_POWER_TBL] +
+		    LUT_MAX_ENTRIES * LUT_ROW_SIZE)
+		return -EINVAL;
 
 	if (!request_mem_region(res->start, resource_size(res), res->name)) {
 		dev_err(dev, "failed to request resource %pR\n", res);

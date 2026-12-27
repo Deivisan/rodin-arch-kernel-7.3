@@ -60,6 +60,8 @@ properties:
     minItems: 4
     maxItems: 4
 
+  status: true
+
 required:
   - compatible
   - reg
@@ -108,5 +110,6 @@ examples:
             reg = <0 0x0c068200 0 0x20>,
                   <0 0x0c068220 0 0x4>,
                   <0 0x0c0de474 0 0x4>;
+            status = "disabled";
         };
     };

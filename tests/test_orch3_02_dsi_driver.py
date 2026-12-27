@@ -123,17 +123,34 @@ STUBS = {
                       "#define module_platform_driver(d)\n"
                       "#define MODULE_DESCRIPTION(x)\n"
                       "#define MODULE_LICENSE(x)\n",
-    "linux/of.h": "#pragma once\nstruct device;\n"
+    "linux/of.h": "#pragma once\n#include <stdbool.h>\n"
+                  "#include \"types.h\"\nstruct device;\n"
+                  "struct device_node { int x; };\n"
                   "struct of_device_id { const char *compatible;"
                   " const void *data; };\n"
                   "const void *of_device_get_match_data("
-                  "const struct device *);\n",
+                  "const struct device *);\n"
+                  "#define for_each_child_of_node(parent, child) "
+                  "for ((child) = (parent) ? (struct device_node *)0 "
+                  ": (struct device_node *)0; (child); "
+                  "(child) = (struct device_node *)0)\n"
+                  "bool of_node_name_eq(const struct device_node *,"
+                  " const char *);\n"
+                  "bool of_device_is_compatible("
+                  "const struct device_node *, const char *);\n"
+                  "bool of_device_is_available("
+                  "const struct device_node *);\n"
+                  "int of_property_read_u32(const struct device_node *,"
+                  " const char *, u32 *);\n"
+                  "void of_node_put(struct device_node *);\n",
+    "linux/string.h": "#pragma once\n#include <string.h>\n",
     "linux/phy/phy.h": "#pragma once\nstruct phy; struct device;\n"
                        "struct phy *devm_phy_get(struct device *,"
                        " const char *);\n",
     "linux/platform_device.h":
         "#pragma once\n#include <stddef.h>\n#include <errno.h>\n"
-        "struct device { int x; };\n"
+        "struct device_node;\n"
+        "struct device { struct device_node *of_node; };\n"
         "struct device_driver { const char *name;"
         " const struct of_device_id *of_match_table; };\n"
         "struct platform_device { struct device dev; };\n"

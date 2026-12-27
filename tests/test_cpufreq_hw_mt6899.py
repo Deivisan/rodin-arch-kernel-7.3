@@ -10,6 +10,8 @@ DRIVER = (ROOT / "drivers/cpufreq/mediatek-cpufreq-hw.c").read_text()
 DTSI = (ROOT / "arch/arm64/boot/dts/mediatek/mt6899-opp-cpufreq.dtsi").read_text()
 BINDING = (ROOT / "Documentation/devicetree/bindings/cpufreq"
            / "mediatek,mt6899-cpufreq-hw.yaml").read_text()
+HYBRID = (ROOT / "Documentation/devicetree/bindings/cpufreq"
+          / "mediatek,cpufreq-hybrid.yaml").read_text()
 
 
 def variant_block(name):
@@ -56,6 +58,53 @@ class Mt6899Variant(unittest.TestCase):
     def test_no_invented_opp(self):
         code = re.sub(r"/\*.*?\*/", "", DTSI, flags=re.S)
         self.assertNotRegex(code, r"operating-points|opp-hz\s*=")
+
+
+    def test_binding_forte(self):
+        # reg-names pinado como required, nao so descrito
+        req = BINDING.split("required:")[1].split("additionalProperties")[0]
+        for item in ("compatible", "reg", "reg-names",
+                     '"#performance-domain-cells"'):
+            self.assertIn(item, req)
+        self.assertIn("additionalProperties: false", BINDING)
+        for name in ("performance-domain0", "performance-domain1",
+                     "performance-domain2"):
+            self.assertIn(f"const: {name}", BINDING)
+            self.assertIn(f'"{name}"', DTSI)
+
+    def test_hybrid_status_nao_rejeitado(self):
+        # unevaluatedProperties:false sem status rejeitava o DTS real
+        self.assertIn("unevaluatedProperties: false", HYBRID)
+        self.assertRegex(HYBRID, r"(?m)^  status: true$")
+        self.assertIn('status = "disabled"', HYBRID)  # exemplo = DTS
+
+    def test_dominio_geometria_dts(self):
+        code = re.sub(r"/\*.*?\*/", "", DTSI, flags=re.S)
+        node = code.split("performance-controller@c0dd360")[1]
+        regs = re.findall(r"<0 (0x[0-9a-f]+) 0 (0x[0-9a-f]+)>",
+                          node.split("reg-names")[0])
+        self.assertEqual([(int(a, 16), int(s, 16)) for a, s in regs],
+                         [(0x0C0DD360, 0x120), (0x0C0DD480, 0x120),
+                          (0x0C0DD5A0, 0x120)])
+        # bancos contiguos, sem overlap, cabem o mapa (latency 0x114+4)
+        for (a, s), (b, _) in zip(regs, regs[1:]):
+            self.assertEqual(int(a, 16) + int(s, 16), int(b, 16))
+        self.assertGreaterEqual(0x120, 0x114 + 4)
+
+    def test_driver_dados_guardas(self):
+        blk = variant_block("cpufreq_mtk_mt6899_variant")
+        self.assertIn(".nr_domains = 3", blk)
+        self.assertIn(".no_cooling_dev = true", blk)
+        # indice de dominio e tamanho da janela validados pre-ioremap
+        self.assertIn("nr_domains &&", DRIVER)
+        self.assertIn("resource_size(res) <", DRIVER)
+        self.assertLess(DRIVER.index("resource_size(res) <"),
+                        DRIVER.index("ioremap(res->start"))
+        # LUT/EM nao colidem com enable/perf/hw/latency
+        self.assertLessEqual(0x00 + 32 * 4, 0x84)
+        self.assertLessEqual(0x90 + 32 * 4, 0x114)
+        # target/fast_switch nao indexam END
+        self.assertIn("index >= (unsigned int)data->nr_opp", DRIVER)
 
 
 if __name__ == "__main__":

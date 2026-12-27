@@ -2,33 +2,45 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Censo fail-closed: 6 dominios de clock MT6899 sem provider real.
 
-NAO-FLASHABLE, HW=0. Oraculo (vendor/patches 0011-0012/0119 e
-binding atual): dos dominios de clock do MT6899, so topckgen e
-apmixedsys tem driver que registra provider. Os 6 faltantes:
+NAO-FLASHABLE, HW=0. Oraculo (vendor/patches 0011-0012/0119):
+so topckgen e apmixedsys tem driver que registra provider.
+Os 6 faltantes, com dados oraculo pinados (backlog-2309
+lane04: substring/comentario nao conta mais):
 
-  1. infra_infracfg_ao_reg - no DTS+binding, SEM driver 7.3
-  2. pericfg_ao            - no DTS+binding, SEM driver 7.3
+  1. infra_infracfg_ao_reg @0x10001000 label
+     infra_infracfg_ao_reg_clk - no+binding, SEM driver 7.3
+  2. pericfg_ao @0x11036000 label pericfg_ao_clk - idem
      (consumidores i2c/spi/sensores referenciam &pericfg_ao_clk:
      flip de consumidor sem este provider = defer eterno)
-  3. vlp_cksys             - AUSENTE: sem no, sem enum no
-     binding, sem objeto no Makefile, sem driver (patch 0012
-     tinha clk-mt6899-vlpckgen.c; binding atual veda aceitar o
-     compatible ate no+driver+objeto pousarem juntos)
-  4. mmsys0 / 5. mmsys1 / 6. ovlsys_config - nos+binding+
-     skeleton clk-mt6899-mmsys.c que defere (-EPROBE_DEFER),
-     sem registrar provider (gate table vendor fora da arvore)
+  3. vlp_cksys - AUSENTE: sem no, sem enum no binding, sem
+     objeto no Makefile, sem driver (patch 0012 tinha
+     clk-mt6899-vlpckgen.c; binding veda o compatible ate
+     no+driver+objeto pousarem juntos). Sem reg oraculo na
+     arvore: nenhum e inventado aqui.
+  4. mmsys0 @0x14000000 dispsys_config_clk /
+  5. mmsys1 @0x14200000 dispsys1_config_clk (unico com
+     mediatek,mm-hw-ccf) /
+  6. ovlsys_config @0x14400000 ovlsys_config_clk - nos+
+     binding+skeleton clk-mt6899-mmsys.c que defere
+     (-EPROBE_DEFER via dev_err_probe), sem registrar
+     provider (gate table vendor fora da arvore)
 
-Este checker pina esse estado: qualquer flip okay, provider
-registrado no skeleton, driver novo p/ infra/pericfg ou entrada
-parcial do vlp (so binding, so no, so objeto) reprova. Dominio
-so sai do censo com no+binding+driver+objeto+checker juntos,
-medido, com OK do Deivison. Nunca afrouxa p/ passar.
+Prova forte: enum vem do YAML parseado (comentario nao
+conta), C e lido sem comentarios (defer/provider em
+comentario nao conta nem esconde), registro de provider
+reprova em qualquer grafia (of_clk_add_provider,
+of_clk_add_hw_provider, clk_hw_register, clk_register),
+label/reg/status/extras exatos por no. Dominio so sai do
+censo com no+binding+driver+objeto+checker juntos, medido,
+com OK do Deivison. Nunca afrouxa p/ passar.
 Usage: $0 [--root <repo-root>]
 """
 import argparse
 import re
 import sys
 from pathlib import Path
+
+import yaml
 
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
 CLOCK = "Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml"
@@ -38,28 +50,62 @@ TOP_C = "drivers/clk/mediatek/clk-mt6899.c"
 APM_C = "drivers/clk/mediatek/clk-mt6899-apmixedsys.c"
 MAKEFILE = "drivers/clk/mediatek/Makefile.mt6899"
 
-# dominio -> (compatible, estado esperado)
-SEM_DRIVER = {
-    "infra": "mediatek,mt6899-infra_infracfg_ao_reg",
-    "pericfg": "mediatek,mt6899-pericfg_ao",
-}
-SKELETON = {
-    "mmsys0": "mediatek,mt6899-mmsys0",
-    "mmsys1": "mediatek,mt6899-mmsys1",
-    "ovlsys": "mediatek,mt6899-ovlsys_config",
+# dominio -> (label, compatible, reg, binding, estado)
+ORACLE = {
+    "infra": ("infra_infracfg_ao_reg_clk",
+              "mediatek,mt6899-infra_infracfg_ao_reg",
+              0x10001000, "clock", "sem-driver"),
+    "pericfg": ("pericfg_ao_clk", "mediatek,mt6899-pericfg_ao",
+                0x11036000, "clock", "sem-driver"),
+    "mmsys0": ("dispsys_config_clk", "mediatek,mt6899-mmsys0",
+               0x14000000, "mmsys", "skeleton"),
+    "mmsys1": ("dispsys1_config_clk", "mediatek,mt6899-mmsys1",
+               0x14200000, "mmsys", "skeleton"),
+    "ovlsys": ("ovlsys_config_clk",
+               "mediatek,mt6899-ovlsys_config",
+               0x14400000, "mmsys", "skeleton"),
 }
 VLP = "mediatek,mt6899-vlp_cksys"
-assert len(SEM_DRIVER) + len(SKELETON) + 1 == 6
+assert len(ORACLE) + 1 == 6
+PROVIDER_TOKENS = ("of_clk_add_provider", "of_clk_add_hw_provider",
+                   "clk_hw_register", "clk_register")
+
+
+def _strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
 
 
 def _nodes(dtsi):
-    """compatible -> corpo do no (sem comentarios)."""
-    body = re.sub(r"/\*.*?\*/", "", dtsi, flags=re.S)
-    body = re.sub(r"//[^\n]*", "", body)
-    out = {}
-    for m in re.finditer(r"compatible\s*=\s*\"([^\"]+)\"[^;]*;(.*?)\n\t\t\};",
-                         body, flags=re.S):
-        out[m.group(1)] = m.group(2)
+    """label -> (unit-address, corpo) sem comentarios."""
+    body = _strip_comments(dtsi)
+    return {m.group(1): (int(m.group(2), 16), m.group(3))
+            for m in re.finditer(
+                r"(\w+):\s*[\w-]+@([0-9a-fA-F]+)\s*\{([^{}]*)\};",
+                body)}
+
+
+def _enum_of(yaml_text):
+    """Enums de properties.compatible do YAML parseado."""
+    try:
+        doc = yaml.safe_load(yaml_text)
+    except Exception:
+        return None
+    node = ((doc or {}).get("properties") or {}).get("compatible")
+    out = set()
+
+    def walk(n):
+        if isinstance(n, dict):
+            for k, v in n.items():
+                if k == "enum" and isinstance(v, list):
+                    out.update(x for x in v if isinstance(x, str))
+                else:
+                    walk(v)
+        elif isinstance(n, list):
+            for v in n:
+                walk(v)
+
+    walk(node)
     return out
 
 
@@ -70,43 +116,65 @@ def check_texts(t):
     """
     errs = []
     nodes = _nodes(t["dtsi"])
-    drivers = t["top_c"] + t["apm_c"] + t["mmsys_c"]
+    enums = {"clock": _enum_of(t["clock"]),
+             "mmsys": _enum_of(t["mmsys"])}
+    code = {k: _strip_comments(t[k])
+            for k in ("mmsys_c", "top_c", "apm_c")}
+    drivers = code["top_c"] + code["apm_c"] + code["mmsys_c"]
 
-    for dom, compat in {**SEM_DRIVER, **SKELETON}.items():
-        node = nodes.get(compat)
-        if node is None:
-            errs.append(f"{dom}: no {compat} ausente do clocks.dtsi")
+    for dom, (label, compat, reg, binding, estado) in ORACLE.items():
+        if label not in nodes:
+            errs.append(f"{dom}: label {label} ausente do clocks.dtsi")
             continue
-        if 'status = "disabled"' not in node:
-            errs.append(f"{dom}: no sem status disabled (flip sem provider)")
-        if "#clock-cells = <1>" not in node:
-            errs.append(f"{dom}: #clock-cells != <1>")
-        binding = t["clock"] if dom in SEM_DRIVER else t["mmsys"]
-        if compat not in binding:
-            errs.append(f"{dom}: {compat} fora do enum do binding")
+        unit, node = nodes[label]
+        if unit != reg:
+            errs.append(f"{dom}: unit-address {unit:#x} != {reg:#x}")
+        m = re.findall(r'compatible\s*=\s*([^;]+);', node)
+        got = re.findall(r'"([^"]+)"', m[0]) if len(m) == 1 else []
+        want = [compat] + (["syscon"] if binding == "mmsys" else [])
+        if got != want:
+            errs.append(f"{dom}: compatible {got} != {want}")
+        regs = re.findall(
+            r"reg\s*=\s*<\s*0\s+(0x[0-9a-fA-F]+)\s+0\s+0x1000\s*>;",
+            node)
+        if [int(r, 16) for r in regs] != [reg]:
+            errs.append(f"{dom}: reg {regs} != oraculo {reg:#x}")
+        if len(re.findall(r'status\s*=\s*"disabled"\s*;', node)) != 1:
+            errs.append(f"{dom}: status != 1x disabled")
+        if len(re.findall(r"#clock-cells\s*=\s*<1>\s*;", node)) != 1:
+            errs.append(f"{dom}: #clock-cells != 1x <1>")
+        if enums[binding] is None or compat not in enums[binding]:
+            errs.append(f"{dom}: {compat} fora do enum parseado "
+                        f"do binding {binding}")
         if "mediatek,hardware-voter" in node:
             errs.append(f"{dom}: hardware-voter proibido (so top/apm)")
-
-    # 1-2: sem driver = compatible nao pode aparecer em drivers/clk
-    for dom, compat in SEM_DRIVER.items():
-        if compat in drivers:
+        mm = "mediatek,mm-hw-ccf" in node
+        if mm != (dom == "mmsys1"):
+            errs.append(f"{dom}: mm-hw-ccf "
+                        f"{'presente' if mm else 'ausente'} "
+                        "(so mmsys1 pode ter)")
+        if estado == "sem-driver" and compat in drivers:
             errs.append(f"{dom}: driver apareceu sem sair do censo "
                         "(exige no+binding+objeto+checker juntos)")
 
-    # 4-6: skeleton defere e nao registra provider
-    for compat in SKELETON.values():
-        if compat not in t["mmsys_c"]:
+    # 4-6: skeleton defere em codigo e nao registra provider
+    for dom, (_, compat, _, _, estado) in ORACLE.items():
+        if estado == "skeleton" and compat not in code["mmsys_c"]:
             errs.append(f"skeleton: {compat} sem match no mmsys.c")
-    if "-EPROBE_DEFER" not in t["mmsys_c"]:
-        errs.append("skeleton: -EPROBE_DEFER sumiu (gate table nao provada)")
-    if "of_clk_add_hw_provider" in t["mmsys_c"]:
-        errs.append("skeleton: registrou provider sem gate table vendor")
+    if "-EPROBE_DEFER" not in code["mmsys_c"] \
+            or "dev_err_probe" not in code["mmsys_c"]:
+        errs.append("skeleton: defer (dev_err_probe -EPROBE_DEFER) "
+                    "sumiu do codigo")
+    for tok in PROVIDER_TOKENS:
+        if tok in code["mmsys_c"]:
+            errs.append(f"skeleton: {tok} registra provider sem "
+                        "gate table vendor")
 
     # 3: vlp_cksys ausente por completo (entrada parcial = FAIL)
-    if VLP in t["dtsi"]:
+    if VLP in _strip_comments(t["dtsi"]):
         errs.append("vlp: no no DTS sem driver/objeto/checker juntos")
-    if VLP in t["clock"] or VLP in t["mmsys"]:
-        errs.append("vlp: compatible no binding sem no/driver juntos")
+    if any(e and VLP in e for e in enums.values()):
+        errs.append("vlp: compatible no enum sem no/driver juntos")
     if VLP in drivers:
         errs.append("vlp: driver presente sem no/binding/objeto juntos")
     obj = [ln for ln in t["makefile"].splitlines()
@@ -137,8 +205,9 @@ def main():
             print(f"FAIL: {e}", file=sys.stderr)
         return 1
     print("PASS clocks-missing-domains: 6/6 sem provider real "
-          "(infra+pericfg sem driver, vlp ausente, "
-          "mmsys0/mmsys1/ovlsys skeleton defer), todos disabled")
+          "(infra/pericfg sem driver, vlp ausente, "
+          "mmsys0/mmsys1/ovlsys skeleton defer; label/reg/enum "
+          "oraculo), todos disabled")
     return 0
 
 

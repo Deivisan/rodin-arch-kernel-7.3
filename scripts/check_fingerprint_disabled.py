@@ -129,6 +129,7 @@ EXPECTED = {
 }
 DRIVER_RE = re.compile(
     r"(?i)xiaomi-fp|goodix-fp|enrol|\bmitee\b|egistec|silead"
+    r"|xiaomi[_-]spi[_-]tee|fp_(?:driver|netlink|platform)\b|xiaomi_fp\b"
     r"|\begis,|goodix,gf\d"
     r"|,[a-z0-9_-]*[-_]fp(?:[-_][a-z0-9_-]*)?[\"\s]"
     r"|,fp(?:[-_][a-z0-9_-]*)?[\"\s]")

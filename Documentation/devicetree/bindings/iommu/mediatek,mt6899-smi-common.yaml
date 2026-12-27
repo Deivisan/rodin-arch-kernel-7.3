@@ -43,6 +43,26 @@ required:
   - mediatek,common-id
   - status
 
+allOf:
+  # sysram is the only mt6991 node and the only common-id 2;
+  # disp/mdp are mt6899 with ids 0/1. Without this coupling a
+  # node could claim mt6991+id0 (or mt6899+id2) and still
+  # validate, silently reassigning which common block a
+  # future SMI driver clocks/resets.
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6991-smi-common
+    then:
+      properties:
+        mediatek,common-id:
+          const: 2
+    else:
+      properties:
+        mediatek,common-id:
+          enum: [0, 1]
+
 additionalProperties: false
 
 examples:
