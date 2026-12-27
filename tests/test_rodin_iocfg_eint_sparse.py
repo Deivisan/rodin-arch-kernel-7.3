@@ -295,9 +295,22 @@ class SparseGate(unittest.TestCase):
         self.assertFails(
             EINT_C,
             "if (!mtk_eint_mt6899_id_present(id))\n"
-            "\t\treturn -ENODEV;\n\treturn -EPERM;",
+            "\t\treturn -ENODEV;\n" "\t/*\n"
+            "\t * NAO-FLASHABLE gate, touch GPIO9 (id 9, ~135/s storm on\n"
+            "\t * 6.6) included: no present pin may be unmasked until a\n"
+            "\t * real EINT driver, the storm root-cause and explicit\n"
+            "\t * OK land together. Removing this gate is that change,\n"
+            "\t * never a side effect of sparse-table plumbing.\n"
+            "\t */\n"
+            "\treturn -EPERM;",
             "if (!mtk_eint_mt6899_id_present(id))\n"
-            "\t\treturn -ENODEV;\n"
+            "\t\treturn -ENODEV;\n" "\t/*\n"
+            "\t * NAO-FLASHABLE gate, touch GPIO9 (id 9, ~135/s storm on\n"
+            "\t * 6.6) included: no present pin may be unmasked until a\n"
+            "\t * real EINT driver, the storm root-cause and explicit\n"
+            "\t * OK land together. Removing this gate is that change,\n"
+            "\t * never a side effect of sparse-table plumbing.\n"
+            "\t */\n"
             "\tif (id != MT6899_EINT_TOUCH_ID)\n"
             "\t\treturn 0;\n\treturn -EPERM;",
             "may_unmask")
