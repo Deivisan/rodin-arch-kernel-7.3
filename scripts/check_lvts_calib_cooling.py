@@ -287,11 +287,22 @@ def main():
             errors.append(f"DTS_POLLING_AUSENTE:{len(polls)}!=58")
         # Zonas disabled (lane07): flip/omissao de status de zona
         # nao pode armar protecao sem calibracao (ausente = okay
-        # no DT). thermal-zones e o ultimo bloco do dtsi real.
+        # no DT). Escopo = bloco thermal-zones (brace-match), nao
+        # ate EOF: no de cooler/cooling apos as zonas nao e zona.
         if "thermal-zones {" not in dts:
             errors.append("DTS_SEM_THERMAL_ZONES")
         else:
-            tz = dts[dts.index("thermal-zones {"):]
+            start = dts.index("thermal-zones {")
+            depth, end = 0, len(dts)
+            for i in range(start, len(dts)):
+                if dts[i] == "{":
+                    depth += 1
+                elif dts[i] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = i + 1
+                        break
+            tz = dts[start:end]
             st = re.findall(r'status\s*=\s*"(\w+)"', tz)
             if st != ["disabled"] * 29:
                 errors.append(f"DTS_ZONAS_STATUS!=29disabled:{st}")
