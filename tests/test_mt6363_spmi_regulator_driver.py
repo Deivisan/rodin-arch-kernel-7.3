@@ -30,12 +30,19 @@ int main(void) {
         .child_count = 1, .regulators_child_count = 1,
         .regulators_reg_cells = 1, .usid = 4, .irq_usid = 4,
         .irq_flags = 4, .has_regulators_child = true,
-        .regulators_reg = 0x30, .rail_count = 36 };
+        .regulators_reg = 0x30, .rail_count = 36,
+        .regulators_name_ok = true, .irq_shape_ok = true };
     struct mt6363_rodin_contract bad = ok;
     assert(mt6363_rodin_validate(&ok) == 0);
     assert(mt6363_rodin_probe_gate() == -19); /* perfeito recusa */
     bad.usid = 5; assert(mt6363_rodin_validate(&bad) == -22);
     bad = ok; bad.has_always_on = true;
+    assert(mt6363_rodin_validate(&bad) == -22);
+    bad = ok; bad.regulators_name_ok = false;
+    assert(mt6363_rodin_validate(&bad) == -22);
+    bad = ok; bad.irq_shape_ok = false;
+    assert(mt6363_rodin_validate(&bad) == -22);
+    bad = ok; bad.rail_mismatch_count = 1;
     assert(mt6363_rodin_validate(&bad) == -22);
     bad = ok; bad.child_count = 2;
     assert(mt6363_rodin_validate(&bad) == -22);
