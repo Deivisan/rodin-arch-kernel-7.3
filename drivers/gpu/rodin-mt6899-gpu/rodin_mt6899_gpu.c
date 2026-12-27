@@ -6,7 +6,7 @@
  * and fail-closed at probe time.  This file intentionally performs:
  *   - no MMIO mapping or register access of any kind;
  *   - no clock or regulator enable;
- *   - no power-domain / provider enrolment;
+ *   - no power-domain / provider registration;
  *   - no firmware loading.
  *
  * Probe only reports whether the expected provider/clock/regulator
