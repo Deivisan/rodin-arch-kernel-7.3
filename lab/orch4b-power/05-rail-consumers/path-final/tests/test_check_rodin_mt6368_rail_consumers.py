@@ -97,5 +97,35 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+    # --- mutantes orch4b-checkers (fail-open cacados) ---
+
+    def test_override_okay_depois_rejected(self):
+        self.rodin.write_text(self.rodin.read_text() +
+                              '\n&mt6368 { status = "okay"; };\n')
+        self.assert_rejected("override okay depois do disabled")
+
+    def test_always_on_com_valor_rejected(self):
+        self.rodin.write_text(
+            self.rodin.read_text() +
+            "\n&mt6368_vio28 { regulator-always-on = <1>; };\n")
+        self.assert_rejected("always-on com valor")
+
+    def test_self_supply_nao_e_consumidor(self):
+        lines = [l for l in self.doc.read_text().splitlines()
+                 if not l.startswith("| mt6368_vefuse |")]
+        self.doc.write_text("\n".join(lines) + "\n")
+        self.rodin.write_text(
+            self.rodin.read_text() +
+            "\n&mt6368_vefuse { x-supply = <&mt6368_vefuse>; };\n")
+        self.assert_rejected("self-supply sem decisao")
+
+    def test_future_consumer_vazio_rejected(self):
+        import re
+        t = re.sub(r"(\| mt6368_vefuse \|[^|]*\| decision: )"
+                   r"[a-z0-9_:-]+", r"\1future-consumer:",
+                   self.doc.read_text())
+        self.doc.write_text(t)
+        self.assert_rejected("future-consumer sem nome")
+
 if __name__ == "__main__":
     unittest.main()
