@@ -73,6 +73,8 @@ REQUIRED_PINS = {
     "CONFIG_DRM_MALI_DISPLAY": "n",
     "CONFIG_IOMMU_SUPPORT": "n",
     "CONFIG_MTK_IOMMU": "n",
+    "CONFIG_DRM_LIMA": "n",
+    "CONFIG_RODIN_MT6899_GPU": "n",
 }
 SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")

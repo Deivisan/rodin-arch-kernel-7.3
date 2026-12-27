@@ -52,6 +52,7 @@ COVERAGE = {
     "mediatek,cpufreq-hybrid": "cpufreq/mediatek,cpufreq-hybrid.yaml",
     "mediatek,fdvfs": "cpufreq/mediatek,cpufreq-hybrid.yaml",
     "mediatek,mt6899-idle-states": "cpuidle/mediatek,mt6899-idle-states.yaml",
+    "mediatek,mt6363-charger": "power/supply/mediatek,mt6363-charger.yaml",
     "mediatek,mt6375-chg": "power/supply/mediatek,mt6375-chg.yaml",
     "mediatek,mt6375-gauge": "power/supply/mediatek,mt6375-gauge.yaml",
     "ti,bq25985": "power/supply/ti,bq25985.yaml",
