@@ -125,12 +125,12 @@ class TestBindingRestantes(unittest.TestCase):
         rc, out = roda()  # defaults: caminhos do repo
         self.assertEqual(rc, 0, out)
         self.assertIn("sem-schema-cobertura=14", out)
-        self.assertIn("excecao-fraca-restante=7", out)
+        self.assertIn("excecao-fraca-restante=6", out)
         self.assertIn("baseline-dt-validate=2", out)
-        self.assertIn("restantes (sem-schema+excecao-fraca+baseline)=23", out)
+        self.assertIn("restantes (sem-schema+excecao-fraca+baseline)=22", out)
         rc, out = roda("--strict-restantes")
         self.assertEqual(rc, 1, out)  # restantes abertos: nao credita
-        self.assertIn("strict: 23 restantes", out)
+        self.assertIn("strict: 22 restantes", out)
 
     def test_mutante_ratchet_sem_linha_na_lista_falha(self):
         f = self.copia_fontes()
