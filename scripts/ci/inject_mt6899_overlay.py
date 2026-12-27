@@ -237,7 +237,10 @@ def inject_camera_compile_only(root, tree):
     if not mk.is_file():
         sys.exit("FAIL Makefile: mediatek/Makefile ausente na "
                  "pinada (camera compile-only)")
-    line = "obj-$(CONFIG_VIDEO_MT6899_RODIN_CAMERA) += mt6899-rodin-camera/"
+    # descida obj-y: objeto segue gated no Makefile do subdir;
+    # obj-$(CONFIG) no pai nao desce com simbolo off e o alvo
+    # .o explicito do mini-build fica sem regra (compile-only)
+    line = "obj-y += mt6899-rodin-camera/"
     if line not in mk.read_text().splitlines():
         mk.write_text(mk.read_text().rstrip() + "\n" + line + "\n")
     sub = (tree / "drivers/media/platform/mediatek/"

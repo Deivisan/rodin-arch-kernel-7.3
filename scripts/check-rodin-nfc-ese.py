@@ -271,10 +271,10 @@ check(set(claimed) == nfc_pins and len(claimed) == len(nfc_pins),
 drivers = ROOT / "drivers"
 check(drivers.is_dir(), "drivers/ present (missing tree is FAIL)")
 ALLOWED_BINDER = "drivers/nfc/nfc-mt6899-rodin.c"
-# The identity gate header names both compatibles (exact-identity
-# define + invariant comment) but binds nothing: no probe, no match
-# table. Exempt only that file, and only while it stays bind-free;
-# a bind construct appearing there revokes the exemption (FAIL).
+# The identity gate header deliberately carries NO compatible
+# literal (the includer defines it; sole literal lives in the .c),
+# so it gets NO exemption from the literal scan below -- only the
+# extra bind-free check. A literal appended there fails the fence.
 ALLOWED_GATE = "drivers/nfc/nfc-mt6899-rodin-gate.h"
 BIND_CONSTRUCTS = ("of_device_id", "i2c_device_id", "of_match_table",
                    "MODULE_DEVICE_TABLE", "i2c_driver", "platform_driver")
@@ -289,7 +289,6 @@ if drivers.is_dir():
                 found = [c for c in BIND_CONSTRUCTS if c in txt]
                 check(not found,
                       f"{ALLOWED_GATE} stays bind-free (found={found})")
-                continue
             if "nxp,p61" in txt:
                 ese_binders.append(rel)
             if "qcom,nq-nci" in txt and rel != ALLOWED_BINDER:
