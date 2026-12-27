@@ -201,7 +201,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (2225, 2024, 516, 93, 1399))  # lane07 camera obj
+                         (2245, 2036, 519, 93, 1408))  # regen noite-0112+0142
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"
