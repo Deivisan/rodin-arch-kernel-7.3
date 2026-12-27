@@ -101,6 +101,8 @@ PINNED_OFF = [("REMOTEPROC", FRAG), ("REMOTEPROC_CDEV", FRAG),
               ("IIO_ST_LSM6DSX_SPI", FRAG), ("IIO_ST_LSM6DSX_I3C", FRAG),
               ("QMC6308", FRAG), ("TSL2772", FRAG),
               ("RODIN_MT6899_SENSORS", FRAG),
+              ("RODIN_MT6899_SENSORS",
+               f"{CFG_DIR}/rodin_defconfig"),
               ("MTK_SCP", FRAG_DRV), ("MTK_SCP_MT6899", FRAG_DRV)]
 BANNED = re.compile(
     r"\b(?:__raw_\w+|writel\w*|readl\w*|writeq\w*|readq\w*|"
