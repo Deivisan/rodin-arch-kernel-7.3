@@ -181,17 +181,6 @@ REQUIRED_ON = frozenset("MODULE_SIG_FORCE".split())
 # orfao ja tinha fora do DEBT, registrados sem tocar config).
 # Gerada por --dump-findings e conferida a mao; ver docs/AUDIT.md.
 DEBT = frozenset("""
-ABSENT-UNKNOWN:DEVKMEM@rodin_defconfig
-ABSENT-UNKNOWN:FUNCTION_TRACER@rodin_defconfig
-ABSENT-UNKNOWN:GPIO_SYSFS@rodin_defconfig
-ABSENT-UNKNOWN:KDB@rodin_defconfig
-ABSENT-UNKNOWN:KGDB@rodin_defconfig
-ABSENT-UNKNOWN:MODULE_FORCE_LOAD@rodin_defconfig
-ABSENT-UNKNOWN:PROC_KCORE@rodin_defconfig
-ABSENT-UNKNOWN:UPROBES@rodin_defconfig
-BPF-UNPRIV-ON@rodin_defconfig
-CMDLINE:bootconfig@rodin_defconfig
-CMDLINE:kasan.@rodin_defconfig
 DEBUG-ACT:DYNAMIC_DEBUG_CORE=y@rodin_defconfig
 DEBUG-ACT:IKCONFIG_PROC=y@rodin_defconfig
 DEBUG-ACT:IKHEADERS=m@rodin_defconfig
@@ -225,15 +214,12 @@ LOCAL-IN-DEFCONFIG:DRM_MEDIATEK_DISP_DSC_MT6899=n@rodin_defconfig
 LOCAL-IN-DEFCONFIG:SND_SOC_AW882XX_AMP_RODIN=n@rodin_defconfig
 LOCAL-IN-DEFCONFIG:SND_SOC_MT6368_CODEC_RODIN=n@rodin_defconfig
 LOCAL-IN-DEFCONFIG:SND_SOC_MT6899_MT6363_RODIN=n@rodin_defconfig
-MODPROBE-PATH:"/system/bin/modprobe"@rodin_defconfig
 NO-NAO-FLASHABLE@rodin-73-hw-ccf-voter.config
-PANIC-REBOOT:PANIC_TIMEOUT=-1@rodin_defconfig
 RAW-HW:INPUT_UINPUT=y@rodin_defconfig
 RAW-HW:USB_CONFIGFS_F_HID=y@rodin-73-usb.config
 RAW-HW:USB_CONFIGFS_F_HID=y@rodin_defconfig
 RAW-HW:USB_CONFIGFS_MASS_STORAGE=y@rodin-73-usb.config
 RAW-HW:USB_CONFIGFS_MASS_STORAGE=y@rodin_defconfig
-REQUIRED-ON-MISSING:MODULE_SIG_FORCE=absent@rodin_defconfig
 RESOLVED-MISSING@defconfig
 STORAGE-BUILTIN:MMC=y@rodin_defconfig
 STORAGE-BUILTIN:MMC_MTK=y@rodin_defconfig
@@ -422,8 +408,20 @@ def audit(root, resolved_path):
     # passava sem espelho. Conjunto SND_SOC tem de ser identico.
     seed_path = cfg_dir / "seed-off.config"
     if seed_path.is_file():
-        seed, _ = parse(seed_path.read_text(), "seed-off.config",
-                        findings)
+        seed_text = seed_path.read_text()
+        # Caca-1050 lane05: header contraditorio/contagem velha
+        # so no espelho seed-off passava (guarda acima so lia o
+        # defconfig); seed e gerado, entao claim aqui = drift.
+        if "savedefconfig canonico" in seed_text and \
+                "NAO e savedefconfig canonico" in seed_text:
+            findings.add("HEADER-CONTRADICTION@seed-off.config")
+        m = re.search(r"savedefconfig canonico, (\d+) linhas",
+                      seed_text)
+        if m and int(m.group(1)) != len(seed_text.splitlines()):
+            findings.add(f"HEADER-LINECOUNT:claim={m.group(1)}"
+                         f",actual={len(seed_text.splitlines())}"
+                         "@seed-off.config")
+        seed, _ = parse(seed_text, "seed-off.config", findings)
         snd_defc = {s: v for s, v in defc.items()
                     if s.startswith("SND_SOC")}
         snd_seed = {s: v for s, v in seed.items()

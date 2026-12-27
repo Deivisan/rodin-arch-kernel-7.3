@@ -210,7 +210,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (2260, 2046, 510, 87, 1433))  # parse real 400c4f4
+                         (2271, 2055, 512, 87, 1440))  # caca-1050 lane05 pins/header
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"
@@ -232,10 +232,13 @@ class TestBaseReal(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._copy_base_configs(tmp)
             p = root / "arch/arm64/configs/rodin_defconfig"
-            p.write_text(p.read_text() + "# CONFIG_DEVKMEM is not set\n")
-
+            # caca-1050 lane05 quitou ABSENT-UNKNOWN:DEVKMEM (pin off
+            # explicito); mutante de divida quitada usa RAW-HW UINPUT.
+            p.write_text(p.read_text().replace(
+                "CONFIG_INPUT_UINPUT=y\n",
+                "# CONFIG_INPUT_UINPUT is not set\n", 1))
             findings, _ = rt.audit(root, None)
-            self.assertIn("ABSENT-UNKNOWN:DEVKMEM@rodin_defconfig",
+            self.assertIn("RAW-HW:INPUT_UINPUT=y@rodin_defconfig",
                           set(rt.DEBT) - findings)
 
     def test_cli_rc(self):

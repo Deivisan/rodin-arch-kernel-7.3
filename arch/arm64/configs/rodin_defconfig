@@ -8,12 +8,12 @@
 # MTK_LVTS_THERMAL/NVMEM fechados fail-closed. NAO-FLASHABLE, HW=0.
 # Seed: regerar olddefconfig->savedefconfig na arvore pinada.
 # rodin / POCO X7 Pro (MT6899) - Linux 7.3.11 - NAO-FLASHABLE
-# Defconfig COMPLETO (seed, 2260 linhas), nao fragmento:
+# Defconfig COMPLETO (seed, 2271 linhas), nao fragmento:
 # seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (2218 linhas)
 #        + rodin.config vendor (2218 linhas) + fragmento rodin real,
 # resolvido com olddefconfig no deivihome e reduzido com savedefconfig.
 # Round-trip historico do seed original (olddefconfig -> .config
-# identico entao); contagem atual: (510 =y, 87 =m). So ARCH_MEDIATEK.
+# identico entao); contagem atual: (512 =y, 87 =m). So ARCH_MEDIATEK.
 # Arch userspace, nao Android: binder/KASAN/UBSAN/debug-info desligados.
 # HW=0, sem flash/reboot/UFS. Detalhe: docs/real/73-defconfig-full.md
 # Explicito (default do Kconfig, savedefconfig omite; CI/teste exigem):
@@ -23,7 +23,7 @@
 # pstore, BT/wifi connsys, powercap/idle-inject/DTPM, SVS/PMIC_WRAP,
 # reguladores/MFD estrangeiros, CMA, DWC2/3, GOODIX legado, chardev/
 # spidev/UIO/VFIO). Gauge BQ27XXX=m+_I2C=m (fragmento charger-battery).
-# NAO e savedefconfig canonico: e seed; regerar olddefconfig->
+# E seed, nao saida canonica: regerar olddefconfig->
 # savedefconfig na arvore pinada (deivihome) antes de consolidar e
 # atualizar contagens/sha. Checker: scripts/check-rodin-defconfig-power.py
 # CONFIG_MEDIATEK_WATCHDOG is not set
@@ -146,7 +146,7 @@ CONFIG_HIGH_RES_TIMERS=y
 CONFIG_BPF_SYSCALL=y
 CONFIG_BPF_JIT=y
 CONFIG_BPF_JIT_ALWAYS_ON=y
-# CONFIG_BPF_UNPRIV_DEFAULT_OFF is not set
+CONFIG_BPF_UNPRIV_DEFAULT_OFF=y
 CONFIG_PREEMPT=y
 CONFIG_IRQ_TIME_ACCOUNTING=y
 CONFIG_BSD_PROCESS_ACCT=y
@@ -209,7 +209,7 @@ CONFIG_ARM64_PMEM=y
 CONFIG_RANDOMIZE_BASE=y
 # CONFIG_RANDOMIZE_MODULE_REGION_FULL is not set
 CONFIG_UNWIND_PATCH_PAC_INTO_SCS=y
-CONFIG_CMDLINE="stack_depot_disable=on cgroup_disable=pressure kasan.stacktrace=off bootconfig ioremap_guard"
+CONFIG_CMDLINE="stack_depot_disable=on cgroup_disable=pressure ioremap_guard"
 # CONFIG_DMI is not set
 # CONFIG_HIBERNATION is not set
 # CONFIG_PM_USERSPACE_AUTOSLEEP is not set
@@ -290,7 +290,8 @@ CONFIG_MODULES=y
 CONFIG_MODULE_UNLOAD=y
 CONFIG_MODVERSIONS=y
 CONFIG_MODULE_SIG=y
-CONFIG_MODPROBE_PATH="/system/bin/modprobe"
+CONFIG_MODULE_SIG_FORCE=y
+CONFIG_MODPROBE_PATH="/usr/bin/modprobe"
 # CONFIG_BLK_DEV_ZONED is not set
 CONFIG_BLK_DEV_THROTTLING=y
 CONFIG_BLK_WBT=y
@@ -2179,7 +2180,7 @@ CONFIG_KFENCE=y
 CONFIG_KFENCE_SAMPLE_INTERVAL=500
 CONFIG_KFENCE_NUM_OBJECTS=63
 CONFIG_PANIC_ON_OOPS=y
-CONFIG_PANIC_TIMEOUT=-1
+CONFIG_PANIC_TIMEOUT=0
 CONFIG_SOFTLOCKUP_DETECTOR=y
 CONFIG_WQ_WATCHDOG=y
 CONFIG_SCHEDSTATS=y
@@ -2258,3 +2259,13 @@ CONFIG_PM_GENERIC_DOMAINS=y
 # Skeletons sem pin (noite-0312/08): NAO-FLASHABLE HW=0.
 # CONFIG_RODIN_MT6899_USB is not set
 # CONFIG_SCSI_UFS_MT6899_GATE is not set
+# Pins off explicitos (caca-1050 lane05, HW=0): ausencia != off
+# provado; raw-hw/debug/trace sem provider nao ligam por default.
+# CONFIG_DEVKMEM is not set
+# CONFIG_FUNCTION_TRACER is not set
+# CONFIG_GPIO_SYSFS is not set
+# CONFIG_KDB is not set
+# CONFIG_KGDB is not set
+# CONFIG_MODULE_FORCE_LOAD is not set
+# CONFIG_PROC_KCORE is not set
+# CONFIG_UPROBES is not set
