@@ -48,7 +48,7 @@ def token_registro(repo: str) -> str:
 
 def imagem_arch(modal):
     """Arch Linux x64 + toolchain cross ARM64 + actions-runner oficial."""
-    pkgs = ("base-devel git curl tar gzip icu openssl krb5 zlib python perl "
+    pkgs = ("base-devel git curl tar gzip icu openssl krb5 zlib python python-yaml python-jsonschema perl "
             "clang lld llvm aarch64-linux-gnu-gcc ccache dtc pahole bc flex "
             "bison libelf qemu-system-aarch64 zstd xz rsync sudo")
     url = (f"https://github.com/actions/runner/releases/download/"
