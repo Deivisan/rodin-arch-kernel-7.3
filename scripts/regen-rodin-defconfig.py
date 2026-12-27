@@ -77,8 +77,6 @@ ALLOW_FRAGMENT_ONLY = {
                         "rodin-73-touch-dual.config"})),
     "CONFIG_MTK_CCCI_MT6899": (
         "n", frozenset({"rodin-73-modem-ccci-skeleton.config"})),
-    "CONFIG_WLAN": (
-        "n", frozenset({"rodin-73-connsys.config"})),
 }
 # GPU Mali-G720 (no DTS disabled, HW=0): pin obrigatorio no defconfig.
 # Os 10 PINNED_OFF (=n) espelham check-rodin-defconfig-regen.py:
