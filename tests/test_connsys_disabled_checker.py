@@ -32,7 +32,7 @@ FILES = [
     "drivers/misc/mediatek/connectivity/Kconfig.mt6899-connsys",
     "drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys",
 ]
-(DTSI, RODIN, SCPSYS, C_SRC, DEFCONFIG, SEED_OFF, FRAG, FRAG_DRV,
+(DTSI, SOC_DTSI, RODIN, SCPSYS, C_SRC, DEFCONFIG, SEED_OFF, FRAG, FRAG_DRV,
  FRAG_PWR, H_SRC, KCONFIG_FRAG, MAKEFILE_FRAG) = FILES
 
 
