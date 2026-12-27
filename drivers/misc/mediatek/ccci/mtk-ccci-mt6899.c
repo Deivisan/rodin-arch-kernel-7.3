@@ -37,8 +37,8 @@ static const struct mtk_ccci_window mt6899_ccci_windows[] = {
 	[MT6899_CCCI_DPMAIF] = { "dpmaif", 0x10014000, 0 },
 };
 
-static_assert(MTK_CCCI_STAGE_CCIF < MTK_CCCI_STAGE_MDDRIVER &&
-	      MTK_CCCI_STAGE_MDDRIVER < MTK_CCCI_STAGE_DPMAIF,
+static_assert(MTK_CCCI_STAGE_MDDRIVER - MTK_CCCI_STAGE_CCIF == 1 &&
+	      MTK_CCCI_STAGE_DPMAIF - MTK_CCCI_STAGE_MDDRIVER == 1,
 	      "CCCI stage order must stay ccif < mddriver < dpmaif");
 
 static const char *const mtk_ccci_stage_names[MTK_CCCI_NR_STAGES] = {
