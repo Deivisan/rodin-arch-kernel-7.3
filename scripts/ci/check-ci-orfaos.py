@@ -180,6 +180,11 @@ def test_exercised(basename, text):
     de chamada em teste com API de exec, ou const reusada em
     chamada). String morta nao exercita."""
     text = code_only(text)
+    # mencao em print/assert/raise/len/repr nao exercita (residual
+    # F4 noite-0842): basename como argumento de exibicao/assercao
+    # e string morta, mesmo com API de exec em outro lugar do teste.
+    nao_exec = re.compile(
+        r"^\s*(?:print|assert\b|raise\b|self\.assert\w*|len|repr)\s*\(")
     # import do modulo do checker e execucao real (ex.:
     # test_pmdomain_gate importa check_mt6899_pmdomain).
     stem = re.escape(basename.rsplit(".", 1)[0])
@@ -199,11 +204,12 @@ def test_exercised(basename, text):
         if am:
             consts.add(am.group(1))
         elif "(" in ln or ln.rstrip().endswith((",", ")", "\\")):
-            if EXEC_API.search(text):
+            if EXEC_API.search(text) and not nao_exec.match(ln):
                 return True
     for name in consts:
         for ln in logical_lines(text):
             if re.search(rf"\b{name}\b", ln) and "(" in ln \
+                    and not nao_exec.match(ln) \
                     and not re.match(rf"\s*(?:self\.)?{name}\s*=", ln):
                 return True
     return False
