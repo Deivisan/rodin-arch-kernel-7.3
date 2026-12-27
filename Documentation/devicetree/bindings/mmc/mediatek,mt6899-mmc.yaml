@@ -28,6 +28,7 @@ properties:
     maxItems: 1
 
   host-index:
+    $ref: /schemas/types.yaml#/definitions/uint32
     enum: [1, 2]
     description: 1 = SD slot (mmc@11240000), 2 = SDIO (mmc@11242000).
 
@@ -40,6 +41,7 @@ properties:
     maximum: 200000000
 
   ocr-voltage:
+    $ref: /schemas/types.yaml#/definitions/uint32
     const: 0x00070000
     description: SD slot only, as described in the vendor tree.
 

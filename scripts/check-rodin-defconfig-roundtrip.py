@@ -202,8 +202,11 @@ DEBUG-ACT:KPROBES=y@rodin_defconfig
 EMPTY-FRAGMENT@rodin-73-hw-ccf-voter.config
 FRAG-ONLY-UNCLASSIFIED:WLAN=n@rodin-73-connsys.config
 FOREIGN-DRIVER:DRM_MEDIATEK=m@rodin_defconfig
+FOREIGN-DRIVER:DRM_VKMS=m@rodin_defconfig
+FOREIGN-DRIVER:I2C_HID_OF_ELAN=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_DEVAPC=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_DEVAPC=m@rodin-73-emi-mpu.config
+FOREIGN-DRIVER:SCSI_UFSHCD_PCI=y@rodin_defconfig
 LOCAL-IN-DEFCONFIG:ARM_MEDIATEK_CPUFREQ_HW=m@rodin_defconfig
 LOCAL-IN-DEFCONFIG:DRM_MEDIATEK_DSI_MT6899=n@rodin_defconfig
 LOCAL-IN-DEFCONFIG:LEDS_AW21024=m@rodin_defconfig

@@ -50,8 +50,8 @@ class TestWirelessExt(unittest.TestCase):
 
     def test_estado_real_passa(self):
         self.assertEqual(self.chk.check_texts(self.texts), [])
-        self.assertEqual(len(self.chk.PINNED), 77)
-        self.assertEqual(len(set(self.chk.PINNED)), 77)
+        self.assertEqual(len(self.chk.PINNED), 82)
+        self.assertEqual(len(set(self.chk.PINNED)), 82)
 
     def test_mini_build_chama_checker_uma_vez(self):
         text = MINI.read_text()
