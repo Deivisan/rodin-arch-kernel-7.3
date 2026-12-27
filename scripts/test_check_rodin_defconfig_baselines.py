@@ -27,7 +27,7 @@ def tree():
     pins = "".join(f"# CONFIG_{s} is not set\n"
                    for s in VENDORS + SENSORS)
     body = pins + "# CONFIG_CFG80211 is not set\n" \
-                  "CONFIG_HWSPINLOCK=y\n"
+                  "# CONFIG_HWSPINLOCK is not set\n"
     # 2 linhas de header claim + corpo; claim bate com o medido.
     header = "# seed, NAO e savedefconfig\n"
     defc = header + body
@@ -40,15 +40,15 @@ def tree():
                               for s in VENDORS),
         gate.HWMON_FRAG: "".join(f"# CONFIG_{s} is not set\n"
                                  for s in SENSORS),
-        gate.HWSPIN_FRAG: "# sem provider\nCONFIG_HWSPINLOCK=y\n",
-        gate.ALLOWLIST: "CONFIG_HWSPINLOCK=y\nCONFIG_ARCH_MEDIATEK=y\n",
+        gate.HWSPIN_FRAG: "# sem provider\n# CONFIG_HWSPINLOCK is not set\n",
+        gate.ALLOWLIST: "CONFIG_ARCH_MEDIATEK=y\n",
         gate.WIRELESS_CHECKER: "VENDORS = [" + ",".join(
             f'"{v}"' for v in VENDORS) + "]\n",
         gate.HWMON_CHECKER: "PINS = (" + ",".join(
             f'"{s}"' for s in SENSORS) + ")\n",
         gate.DOCS: f"**{len(defc.splitlines())} linhas,\n"
                    f"{n_syms} símbolos**, resolvido "
-                   f"**2 `=y`, 0 `=m`**.\n",
+                   f"**1 `=y`, 0 `=m`**.\n",
     }
 
 
@@ -110,18 +110,24 @@ def main():
         "hwspinlock-divergente",
         lambda t: t.__setitem__(
             gate.SEED,
-            t[gate.SEED].replace("CONFIG_HWSPINLOCK=y",
-                                 "# CONFIG_HWSPINLOCK is not set")),
+            t[gate.SEED].replace("# CONFIG_HWSPINLOCK is not set",
+                                 "CONFIG_HWSPINLOCK=y")),
         "HWSPINLOCK divergente"))
     results.append(mutant(
         "hwspinlock-sem-dono",
         lambda t: t.pop(gate.HWSPIN_FRAG),
         "sem fragmento dono"))
     results.append(mutant(
+        "hwspinlock-allowlist-religa",
+        lambda t: t.__setitem__(
+            gate.ALLOWLIST,
+            t[gate.ALLOWLIST] + "CONFIG_HWSPINLOCK=y\n"),
+        "HWSPINLOCK divergente"))
+    results.append(mutant(
         "docs-claim",
         lambda t: t.__setitem__(
             gate.DOCS, t[gate.DOCS].replace("símbolos", "símbolos")
-            .replace("**2 `=y`", "**2589 `=y`")),
+            .replace("**1 `=y`", "**2589 `=y`")),
         "claim resolvido"))
     print("PASS mutantes baselines" if all(results)
           else "FAIL mutantes baselines")

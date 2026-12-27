@@ -1,8 +1,8 @@
 # Defconfig completo rodin 7.3 — NAO-FLASHABLE, HW=0
 
 `arch/arm64/configs/rodin_defconfig` deixou de ser o fragmento mínimo de
-54 linhas da lane CI e virou defconfig seed completo: **2229 linhas,
-2031 símbolos** (medido; não é savedefconfig canônico — pins fail-closed
+54 linhas da lane CI e virou defconfig seed completo: **2276 linhas,
+2063 símbolos** (medido; não é savedefconfig canônico — pins fail-closed
 das lanes entraram depois do round-trip original). Sem flash/reboot/UFS, sem prova
 de hardware — número do placar não move por isto.
 
@@ -50,10 +50,10 @@ diff out/.config out2/.config               # identico
 ## Números medidos
 
 - Seed deduplicado: 2602 símbolos; pedidos `CONFIG_*=`: 2443.
-- Allowlist do resolvido atual: **1468 `=y`, 143 `=m`** (snapshot;
-  o resolvido histórico do round-trip original era maior e divergiu
-  das baselines — regen pendente na árvore pinada, e o gate
-  `scripts/check-rodin-defconfig-baselines.py` reprova até lá).
+- Allowlist do resolvido atual: **1470 `=y`, 135 `=m`** (snapshot
+  medido; regen do resolvido na árvore pinada segue pendente e o
+  gate `scripts/check-rodin-defconfig-baselines.py` confere este
+  claim contra a allowlist, sem provar o regen).
 - `savedefconfig` histórico do round-trip original: 1451 linhas; não
   descreve o arquivo atual (seed com pins), sha omitido p/ não virar
   claim falso.

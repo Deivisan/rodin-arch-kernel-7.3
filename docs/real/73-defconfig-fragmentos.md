@@ -7,7 +7,7 @@ estar aqui e vice-versa: fragmento fora do registro e orfao
 (sem dono/checker conhecido) e reprova em
 `scripts/check-rodin-defconfig-caca2.py`. Fragmento sem simbolo
 so com marca comment-only e motivo no proprio arquivo.
-Pin duplicado entre fragmentos: baseline 156 simbolos (medido na integracao, 54 fragmentos)
+Pin duplicado entre fragmentos: baseline 172 simbolos (medido na main, 60 fragmentos)
 concordantes medidos na rodada2; duplicar pin novo reprova.
 
 - rodin-73-alsa-ext.config
@@ -28,6 +28,7 @@ concordantes medidos na rodada2; duplicar pin novo reprova.
 - rodin-73-gps-nmea.config
 - rodin-73-hw-ccf-voter.config comment-only (syscon, sem provider)
 - rodin-73-hwmon-ext.config
+- rodin-73-hwspinlock.config
 - rodin-73-i2c-spi.config
 - rodin-73-input-ext.config
 - rodin-73-input-haptics.config

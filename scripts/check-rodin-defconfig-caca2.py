@@ -115,7 +115,7 @@ BASELINE_DUP = frozenset(
     "CONFIG_VIDEO_MEDIATEK_JPEG CONFIG_VIDEO_MEDIATEK_MDP3 "
     "CONFIG_VIDEO_MEDIATEK_VCODEC CONFIG_VIDEO_MEDIATEK_VPU "
     "CONFIG_VIDEO_V4L2 CONFIG_WWAN CONFIG_WWAN_DEBUGFS "
-    .split())  # conjunto exato medido na main (59 fragmentos)
+    .split())  # conjunto exato medido na main (60 fragmentos)
 
 
 NEAR_PIN = re.compile(

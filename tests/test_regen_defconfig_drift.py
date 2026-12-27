@@ -45,8 +45,8 @@ class TestRegenDrift(unittest.TestCase):
     def test_base_real_sem_drift(self):
         findings, stats, generated = self.regen.audit(ROOT)
         self.assertEqual(findings, [])
-        self.assertEqual(stats["defconfig_syms"], 2049)
-        self.assertEqual(stats["fragments"], 59)
+        self.assertEqual(stats["defconfig_syms"], 2063)
+        self.assertEqual(stats["fragments"], 60)
         self.assertEqual(
             generated, (CFG / "seed-off.config").read_text())
 

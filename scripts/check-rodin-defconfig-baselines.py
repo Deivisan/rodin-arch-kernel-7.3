@@ -22,10 +22,13 @@ si. Furos medidos em 2026-12-27 que este gate fecha:
   3. SENSORS duplicados: conjunto SENSORS_* identico (1x cada, off)
      em defconfig, seed-off, fragmento hwmon e PINS do checker
      hwmon; nenhum SENSORS_*=y/=m na allowlist.
-  4. HWSPINLOCK duplicado sem dono: =y repetido em defconfig,
-     seed-off e allowlist, sem fragmento/checker/provider/DTS.
-     Valor tem de concordar nas 3 baselines e, se ligado, exige
-     fragmento dono unico declarando a ausencia de provider.
+  4. HWSPINLOCK: core ligado repetido em defconfig, seed-off e
+     allowlist, sem provider/DTS, ate a caca8-06 desligar defconfig/
+     seed e tirar da allowlist -- mas o fragmento dono ficou ligado
+     e este gate exigia as 3 baselines iguais (allowlist sem o pin
+     divergia do OFF). Canon OFF: pin OFF 1x em defconfig, seed-off
+     e fragmento dono declarando sem provider; ausente da allowlist
+     do resolvido (DENY em check_resolved_config.py).
 
 Sem DEBT/allowlist de excecao: divergencia = FAIL. Arquivo ausente
 = FAIL, nunca skip. Nao prova regen Kconfig (olddefconfig exige a
@@ -101,15 +104,18 @@ def audit_texts(texts):
         f.append("header: claim contraditorio savedefconfig canonico "
                  "x seed/NAO-savedefconfig")
     n_lines = len(defc_text.splitlines())
-    for claim in re.findall(r"[Dd]efconfig[^\n]*\((\d+) linhas\)",
-                            header):
+    for claim in re.findall(
+            r"[Dd]efconfig(?: COMPLETO)? \((?:seed, )?(\d+) linhas\)",
+            header):
         if int(claim) != n_lines:
             f.append(f"header: claim {claim} linhas != medido "
                      f"{n_lines}")
+    own_y = sum(v == ["y"] for v in defc.values())
+    own_m = sum(v == ["m"] for v in defc.values())
     for cy, cm in re.findall(r"\((\d+) =y, (\d+) =m\)", header):
-        if (int(cy), int(cm)) != (allow_y, allow_m):
+        if (int(cy), int(cm)) != (own_y, own_m):
             f.append(f"header: claim resolvido {cy} =y/{cm} =m != "
-                     f"allowlist {allow_y} =y/{allow_m} =m")
+                     f"defconfig {own_y} =y/{own_m} =m")
     docs = texts[DOCS]
     m = re.search(r"(\d+) linhas,\s*\n?\s*(\d+) símbolos", docs)
     if not m:
@@ -170,20 +176,23 @@ def audit_texts(texts):
         if allow[sym] in (["y"], ["m"]):
             f.append(f"SENSORS {sym}={allow[sym][0]} na allowlist")
 
-    # 4. HWSPINLOCK: 3 baselines concordam + dono unico se ligado.
+    # 4. HWSPINLOCK OFF: defconfig/seed/fragmento pin OFF 1x,
+    # allowlist sem o pin (resolvido reprova via DENY).
+    frag = parse(texts.get(HWSPIN_FRAG, ""))
     vals = {rel: p.get("CONFIG_HWSPINLOCK") for rel, p in
-            [(DEFCONFIG, defc), (SEED, seed), (ALLOWLIST, allow)]}
-    if len({tuple(v) if v else None for v in vals.values()}) != 1:
-        f.append(f"HWSPINLOCK divergente entre baselines: {vals}")
-    elif vals[DEFCONFIG] in (["y"], ["m"]):
-        frag = parse(texts.get(HWSPIN_FRAG, ""))
-        if frag.get("CONFIG_HWSPINLOCK") != vals[DEFCONFIG]:
-            f.append(f"HWSPINLOCK={vals[DEFCONFIG][0]} sem fragmento "
-                     f"dono {HWSPIN_FRAG} com o mesmo valor 1x")
-        if "sem provider" not in texts.get(HWSPIN_FRAG, ""):
-            f.append(f"{HWSPIN_FRAG}: nao declara 'sem provider' "
-                     f"(core ligado sem provider/DTS e divida, "
-                     f"nao prova)")
+            [(DEFCONFIG, defc), (SEED, seed), (HWSPIN_FRAG, frag)]}
+    if any(v != ["n"] for v in vals.values()):
+        f.append(f"HWSPINLOCK divergente entre baselines: {vals} "
+                 f"(esperado pin OFF 1x em defconfig/seed/fragmento)")
+    if HWSPIN_FRAG not in texts:
+        f.append(f"HWSPINLOCK=n sem fragmento dono {HWSPIN_FRAG} "
+                 f"com o mesmo valor 1x")
+    elif "sem provider" not in texts[HWSPIN_FRAG]:
+        f.append(f"{HWSPIN_FRAG}: nao declara 'sem provider' "
+                 f"(core sem provider/DTS nao liga sem prova)")
+    if "CONFIG_HWSPINLOCK" in allow:
+        f.append(f"HWSPINLOCK divergente: allowlist resolvida lista "
+                 f"{allow['CONFIG_HWSPINLOCK']} (esperado ausente)")
     return f
 
 
