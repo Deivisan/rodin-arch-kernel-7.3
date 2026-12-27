@@ -56,8 +56,8 @@ static int mtk_disp_dsc_mt6899_probe(struct platform_device *pdev)
 	clk = devm_clk_get(dev, NULL);
 	reg_start = res ? (u32)res->start : 0;
 	reg_size = res ? (u32)resource_size(res) : 0;
-	if (!mtk_disp_dsc_mt6899_contract_valid(reg_start, reg_size,
-					       irq, !IS_ERR(clk))) {
+	if (!mtk_disp_dsc_mt6899_contract_valid(reg_start, reg_size, irq,
+				       !IS_ERR(clk))) {
 		dev_err(dev,
 			"reg/irq/clock is not the vendor DSC contract, refusing (NAO-FLASHABLE)\n");
 		return -EINVAL;
