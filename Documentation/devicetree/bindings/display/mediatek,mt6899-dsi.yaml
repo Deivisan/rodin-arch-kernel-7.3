@@ -17,7 +17,12 @@ description: |
   two disabled O10 panel candidates, then refuses -ENODEV),
   but the mutex/ovl/dsc pipeline, panel driver, pio and mt6368
   providers are not proven; therefore this schema only admits
-  status = "disabled". Flipping to "okay" requires amending
+  status = "disabled". The skeleton probe unconditionally
+  looks up clocks "engine"/"digital"/"hs" (devm_clk_get) and
+  phys "dphy" (devm_phy_get), so clocks/clock-names/phys/
+  phy-names and the child address/size cells are required
+  here, not optional: a node without them passed this schema
+  yet could never probe. Flipping to "okay" requires amending
   this binding together with the pipeline port, provider proof
   and explicit hardware authorisation. HW0, NAO-FLASHABLE.
 
@@ -42,12 +47,15 @@ properties:
       without any clock provider behind it.
 
   clock-names:
+    minItems: 3
+    maxItems: 3
     items:
       - const: engine
       - const: digital
       - const: hs
 
   phys:
+    minItems: 1
     maxItems: 1
 
   phy-names:
@@ -108,6 +116,10 @@ required:
   - interrupts
   - clocks
   - clock-names
+  - phys
+  - phy-names
+  - "#address-cells"
+  - "#size-cells"
   - status
 
 unevaluatedProperties: false
@@ -122,12 +134,19 @@ examples:
             #clock-cells = <1>;
         };
 
+        mipi_tx_config0: mipi-tx-config0@11e90000 {
+            #clock-cells = <0>;
+            #phy-cells = <0>;
+        };
+
         dsi@1420a000 {
             compatible = "mediatek,mt6899-dsi";
             reg = <0 0x1420a000 0 0x1000>;
             interrupts = <0 488 4>;
             clocks = <&clk 29>, <&clk 53>, <&clk 0>;
             clock-names = "engine", "digital", "hs";
+            phys = <&mipi_tx_config0>;
+            phy-names = "dphy";
             #address-cells = <1>;
             #size-cells = <0>;
             status = "disabled";
