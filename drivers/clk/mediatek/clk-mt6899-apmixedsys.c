@@ -225,7 +225,8 @@ static const struct clk_ops mt6899_hwv_pll_ops = {
 	/* no determine/set_rate: CG_9 PLLs are shared with
 	 * other masters; the voter arbitrates on/off only,
 	 * a direct PCW write would change the rate under
-	 * them (same rule as upstream mtk_pll_hwv_ops). */
+	 * them (same rule as upstream mtk_pll_hwv_ops).
+	 */
 };
 
 /* pll_en_bit is the CG_9 HW-voter bit from vendor PLL_HWV_SETCLR */

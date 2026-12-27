@@ -34,7 +34,8 @@
 /* Live 6.6 panel width; DSC slices must partition it exactly. */
 #define MT6899_DISP_DSC_PANEL_WIDTH	1220
 /* Live 6.6 panel height (panel_o10_matriz vactive); PPS slice_height
- * must partition it exactly, else the PPS cannot be built at all. */
+ * must partition it exactly, else the PPS cannot be built at all.
+ */
 #define MT6899_DISP_DSC_PANEL_HEIGHT	2712
 
 struct mtk_disp_dsc_mt6899_params {
