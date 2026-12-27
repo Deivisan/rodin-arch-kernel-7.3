@@ -112,15 +112,19 @@ def node_bodies(code):
 
 def check_cooling(rel, code, all_nodes):
     """Any cooling-maps must reference a proven cooling-device."""
-    if "#cooling-cells" in code and not re.search(r"cooling-maps\s*\{", code):
+    if "#cooling-cells" in code:
         # A provider advertising cooling with no map is still an
         # unproven cooler claim while PROVEN_COOLERS is empty.
         for label, body in node_bodies(code).items():
             if "#cooling-cells" in body and label not in PROVEN_COOLERS:
                 fail(f"{rel}: node &{label} advertises #cooling-cells "
                      f"but is not a proven cooling-device")
-    for m in re.finditer(r"cooling-device\s*=\s*<&([\w-]+)([^>]*)>;", code):
-        label = m.group(1)
+    # Every phandle in the value: <&a>, <&b> multi-phandle lists
+    # evaded the single-phandle regex entirely.
+    refs = [lbl for m in re.finditer(
+        r"cooling-device\s*=\s*([^;]*);", code)
+        for lbl in re.findall(r"&([\w-]+)", m.group(1))]
+    for label in refs:
         if label not in all_nodes:
             fail(f"{rel}: cooling-map references dangling label "
                  f"&{label} (no such node; invented cooler?)")
@@ -192,9 +196,13 @@ def parse_config(name, text):
     """symbol -> value or None (not set). Duplicate = FAIL."""
     out = {}
     for line in text.splitlines():
-        m = re.match(r"CONFIG_(\w+)=(\S+)$", line) or \
+        m = re.match(r'CONFIG_(\w+)=(\S+|"[^"]*")$', line) or \
             re.match(r"# CONFIG_(\w+) is not set$", line)
         if not m:
+            if re.match(r"#?\s*CONFIG_\w+", line):
+                # CONFIG_X=y # comment / CONFIG_X =y: merge tools
+                # and kconfig disagree on these; never guess.
+                fail(f"{name}: malformed config line: {line!r}")
             continue
         sym = m.group(1)
         val = m.group(2) if m.lastindex == 2 else None
@@ -251,6 +259,22 @@ def main(argv):
     all_nodes = {}
     for code in codes.values():
         all_nodes.update(node_bodies(code))
+    # Board/other-file overrides re-enabling the barred nodes:
+    # check_opp_fragment/check_soc only see their own files.
+    barred = ("lvts", "performance", "cpuhvfs", "cpu_mcucfg",
+              "cpu_pll", "csram_sys", "curve_adj", "fdvfs")
+    for rel, code in codes.items():
+        for label in barred:
+            for m in re.finditer(rf"&{label}\s*\{{", code):
+                depth, i = 1, m.end()
+                while i < len(code) and depth:
+                    depth += {"{": 1, "}": -1}.get(code[i], 0)
+                    i += 1
+                body = code[m.end():i - 1]
+                if re.search(r'\bstatus\s*=\s*"okay"\s*;', body) or \
+                        "/delete-property/" in body:
+                    fail(f"{rel}: &{label} re-enabled by override "
+                         "(status okay/delete-property)")
     for rel, code in codes.items():
         for pat, what in FORBIDDEN_CODE:
             if re.search(pat, code):
