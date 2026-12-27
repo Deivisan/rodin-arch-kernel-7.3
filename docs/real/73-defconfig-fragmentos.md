@@ -26,6 +26,7 @@ concordantes medidos na rodada2; duplicar pin novo reprova.
 - rodin-73-fingerprint.config
 - rodin-73-firmware.config
 - rodin-73-gps-nmea.config
+- rodin-73-hall-sensor.config
 - rodin-73-hw-ccf-voter.config comment-only (syscon, sem provider)
 - rodin-73-hwmon-ext.config
 - rodin-73-hwspinlock.config

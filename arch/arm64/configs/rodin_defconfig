@@ -13,7 +13,7 @@
 #        + rodin.config vendor (2218 linhas) + fragmento rodin real,
 # resolvido com olddefconfig no deivihome e reduzido com savedefconfig.
 # Round-trip historico do seed original (olddefconfig -> .config
-# identico entao); contagem atual: (512 =y, 87 =m). So ARCH_MEDIATEK.
+# identico entao); contagem atual: (515 =y, 87 =m). So ARCH_MEDIATEK.
 # Arch userspace, nao Android: binder/KASAN/UBSAN/debug-info desligados.
 # HW=0, sem flash/reboot/UFS. Detalhe: docs/real/73-defconfig-full.md
 # Explicito (default do Kconfig, savedefconfig omite; CI/teste exigem):
