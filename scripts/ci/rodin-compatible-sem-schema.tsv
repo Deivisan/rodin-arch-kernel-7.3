@@ -1,5 +1,5 @@
 # Ratchet compatibles sem schema rodin (noite-0012 lane04: 72 bindings, HW0 NAO-FLASHABLE)
-# cobertura-minima-casados: 113
+# cobertura-minima-casados: 112
 # Novo sem-schema = FAIL; cobrir/remover exige apagar a linha (ratchet so sobe).
 # Restantes sao upstream/generico: schema vem da arvore upstream
 # pinada na fase B; duplicar localmente colidiria no overlay.
@@ -11,6 +11,7 @@ gpio-keys	generico	input-haptics
 pwm-vibrator	generico	input-haptics
 mediatek,mt6991-pcie	upstream	pcie
 mediatek,mt6363-regulator	upstream	pmic-mt6363
+mediatek,mt6363-auxadc	upstream	pmic-mt6363
 arm,armv8	upstream	soc/cpu
 arm,armv8-timer	upstream	soc/cpu
 arm,gic-v3	upstream	soc/cpu

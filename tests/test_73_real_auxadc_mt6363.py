@@ -19,8 +19,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DTSI = ROOT / "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi"
 MFD = (ROOT / "Documentation/devicetree/bindings/mfd/"
        "mediatek,mt6363.yaml")
-ADC = (ROOT / "Documentation/devicetree/bindings/iio/adc/"
-       "mediatek,mt6359-auxadc.yaml")
+# Binding auxadc e upstream (mt6359-auxadc.yaml ja existe na arvore
+# pinada): yaml local diferente colide no overlay fase B. O $ref do
+# MFD resolve no upstream; aqui pinna DTS+MFD+configs.
 CONFIGS = ("rodin_defconfig", "seed-off.config",
            "rodin-73-hwmon-ext.config")
 
@@ -30,7 +31,7 @@ def code(text):
     return re.sub(r"//[^\n]*", "", text)
 
 
-def check(dtsi, mfd, adc, configs):
+def check(dtsi, mfd, configs):
     fails = []
     c = code(dtsi)
     if not re.search(r"auxadc_mt6363: adc \{\s*"
@@ -48,11 +49,6 @@ def check(dtsi, mfd, adc, configs):
                    "mediatek,mt6359-auxadc.yaml#", "  - adc\n"):
         if needle not in mfd:
             fails.append(f"binding mfd sem {needle!r}")
-    for needle in ("const: mediatek,mt6363-auxadc",
-                   '"#io-channel-cells":', "const: 1",
-                   "const: disabled", "unevaluatedProperties: false"):
-        if needle not in adc:
-            fails.append(f"binding adc sem {needle!r}")
     for name, text in configs.items():
         pins = re.findall(r"(?m)^# CONFIG_MT6359_AUXADC is not set$",
                           text)
@@ -65,7 +61,7 @@ def check(dtsi, mfd, adc, configs):
 
 class TestAuxadcMt6363(unittest.TestCase):
     def texts(self):
-        return (DTSI.read_text(), MFD.read_text(), ADC.read_text(),
+        return (DTSI.read_text(), MFD.read_text(),
                 {n: (ROOT / "arch/arm64/configs" / n).read_text()
                  for n in CONFIGS})
 
@@ -73,22 +69,22 @@ class TestAuxadcMt6363(unittest.TestCase):
         self.assertEqual(check(*self.texts()), [])
 
     def test_mutations_rejected(self):
-        dtsi, mfd, adc, configs = self.texts()
+        dtsi, mfd, configs = self.texts()
         muts = [
             (dtsi.replace("#io-channel-cells = <1>;",
-                          "#io-channel-cells = <2>;"), mfd, adc, configs),
+                          "#io-channel-cells = <2>;"), mfd, configs),
             (dtsi.replace('status = "disabled";\n\t\t};\n\t};',
                           'status = "okay";\n\t\t};\n\t};'),
-             mfd, adc, configs),
-            (dtsi, mfd.replace("  - adc\n", ""), adc, configs),
-            (dtsi, mfd, adc.replace("const: disabled",
-                                    "const: okay"), configs),
+             mfd, configs),
+            (dtsi, mfd.replace("  - adc\n", ""), configs),
+            (dtsi, mfd.replace("mediatek,mt6359-auxadc.yaml",
+                               "mediatek,mt6363-auxadc.yaml"), configs),
         ]
         bad = dict(configs)
         bad["rodin_defconfig"] = bad["rodin_defconfig"].replace(
             "# CONFIG_MT6359_AUXADC is not set",
             "CONFIG_MT6359_AUXADC=m")
-        muts.append((dtsi, mfd, adc, bad))
+        muts.append((dtsi, mfd, bad))
         for mut in muts:
             self.assertTrue(check(*mut), mut[0][:80])
 

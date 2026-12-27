@@ -19,7 +19,6 @@ gpu/mediatek,mt6899-mali.yaml
 hypervisor/mediatek,geniezone-hyp.yaml
 i2c/mediatek,mt6899-i2c.yaml
 i2c/mediatek,mt6989-i2c.yaml
-iio/adc/mediatek,mt6359-auxadc.yaml
 iio/mediatek,mt6899-sensorhub.yaml
 input/mediatek,goodix-fp.yaml
 input/touchscreen/focaltech,ft3683g.yaml

@@ -67,9 +67,9 @@ def check(dts_path, guard_path, binding_path):
         fails.append("reg != <0x4 0> (SPMI slave 4, SPMI_USID 0)")
     statuses = re.findall(r'status = "([^"]+)";', dts)
     # main-pmic@4 + regulators{}: ambos disabled (DTS atual).
-    if statuses != ["disabled", "disabled"]:
+    if statuses != ["disabled"] * 3:  # pmic+regulators+adc
         fails.append(f"status values {statuses}, "
-                     "want ['disabled', 'disabled']")
+                     "want 3x disabled")
     for bad in ("regulator-always-on", "regulator-boot-on",
                 "wakeup-source", "_sshub"):
         if bad in dts:
