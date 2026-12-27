@@ -87,12 +87,24 @@ class DefconfigFonteUnicaNegativo(unittest.TestCase):
             cfg = pathlib.Path(td) / "arch/arm64/configs"
             cfg.mkdir(parents=True)
             (cfg / "rodin_defconfig").write_text(defconfig)
-            if fragment is not None:
-                (cfg / "rodin-73-usb.config").write_text(fragment)
+            (cfg / "rodin-73-usb.config").write_text(
+                fragment if fragment is not None
+                else "# fragmento sintetico\n")
+            # piso anti-truncamento (noite-0556 lane05): scan exige
+            # >=10 fragmentos; so-comentario e legitimo.
+            for i in range(9):
+                (cfg / f"rodin-73-sintetico{i}.config").write_text(
+                    "# fragmento sintetico\n")
             return run([self.CHECK, "--root", td])
 
     def test_baseline_sintetico_pass(self):
-        r = self.run_cfg("CONFIG_INPUT=y\n# CONFIG_X is not set\n")
+        # baseline acima do piso anti-truncamento: >=1000 simbolos
+        # + ancora CONFIG_ARCH_MEDIATEK=y (lane05 noite-0556).
+        defconfig = ("CONFIG_ARCH_MEDIATEK=y\nCONFIG_INPUT=y\n"
+                     + "".join(f"CONFIG_SINTETICO_{i}=y\n"
+                               for i in range(1000))
+                     + "# CONFIG_X is not set\n")
+        r = self.run_cfg(defconfig)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_negativo_duplicado_e_conflito(self):
