@@ -27,6 +27,14 @@
 
 #include "mt6363-rodin.h"
 
+/* str_has_suffix nao existe na pinada 7.3 (so str_has_prefix). */
+static bool mt6363_is_supply_prop(const char *name)
+{
+	size_t len = strlen(name);
+
+	return len >= 7 && !strcmp(name + len - 7, "-supply");
+}
+
 /* So leitura de DT: zero SPMI, zero registrador. */
 static void mt6363_scan_subtree(struct device_node *node,
 				struct mt6363_rodin_contract *contract)
@@ -39,7 +47,7 @@ static void mt6363_scan_subtree(struct device_node *node,
 			contract->has_always_on = true;
 		else if (!strcmp(prop->name, "regulator-boot-on"))
 			contract->has_boot_on = true;
-		else if (str_has_suffix(prop->name, "-supply"))
+		else if (mt6363_is_supply_prop(prop->name))
 			contract->has_supply_wired = true;
 	}
 	for_each_child_of_node(node, child)
