@@ -10,8 +10,7 @@ scripts/check-rodin-camera-disabled.py), but the patches/rodin
 series had no primary camera patch, so the camera:patch cell
 stayed unpromotable.  Carry the same skeleton in the series:
 create mt6899-camera.dtsi verbatim from the overlay and include
-it from mt6899-rodin.dts yet (series DTS head anchor
-diverges from overlay; include is its own lane).
+it once from mt6899-rodin.dts.
 
 All 9 nodes (seninf-top, seninf-csi x6, camisp, cam-raw-a) stay
 status = "disabled" with vendor reg/interrupts only: no clocks,
@@ -24,7 +23,8 @@ NAO-FLASHABLE, HW=0: no flip, no build claim, no flash/reboot/UFS.
 Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
 ---
  arch/arm64/boot/dts/mediatek/mt6899-camera.dtsi | 128 +++++++++++++++++++++
- 1 file changed, 128 insertions(+)
+ arch/arm64/boot/dts/mediatek/mt6899-rodin.dts   |   2 +
+ 2 files changed, 130 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6899-camera.dtsi b/arch/arm64/boot/dts/mediatek/mt6899-camera.dtsi
 new file mode 100644
@@ -159,3 +159,15 @@ new file mode 100644
 +		};
 +	};
 +};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -1,4 +1,6 @@
+ // SPDX-License-Identifier: (GPL-2.0 OR MIT)
+ /dts-v1/;
+ 
++#include "mt6899-camera.dtsi"
++
+ /*
+-- 
+2.56.1
