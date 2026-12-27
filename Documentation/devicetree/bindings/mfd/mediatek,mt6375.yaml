@@ -32,8 +32,11 @@ properties:
     properties:
       compatible:
         const: mediatek,mt6375-chg
+      status:
+        const: disabled
     required:
       - compatible
+      - status
     unevaluatedProperties: false
 
   gauge:
@@ -66,6 +69,7 @@ examples:
 
             charger {
                 compatible = "mediatek,mt6375-chg";
+                status = "disabled";
             };
 
             gauge {
