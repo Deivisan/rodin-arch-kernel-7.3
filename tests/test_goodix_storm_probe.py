@@ -153,7 +153,7 @@ class StormProbeTest(unittest.TestCase):
         self.assertIn("CONFIG_TOUCHSCREEN_GOODIX_BERLIN_SPI=m", defc)
         self.assertNotIn("CONFIG_TOUCHSCREEN_GOODIX_BERLIN_SPI=y", defc)
         series = (ROOT / "patches/rodin/series").read_text().splitlines()
-        self.assertTrue(series[-1].startswith("0129-"))
+        self.assertTrue(series[-1].startswith("0133-"))
 
 
 if __name__ == "__main__":
