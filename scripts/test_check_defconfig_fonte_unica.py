@@ -98,5 +98,58 @@ def fonte_desconhecida(cfg):
 
 check("mutante-fonte-desconhecida", bool(mutant(fonte_desconhecida)))
 
+# Lane45: inventario + orfaos. Root parcial de mutant() nao tem
+# scripts/workflows, entao orfandade nao e avaliada la; aqui o
+# dict _files carrega configs+scripts+workflows da base real.
+def files_dict():
+    out = {}
+    for sub in (CFG, "scripts", ".github/workflows"):
+        for p in sorted((BASE / sub).rglob("*")):
+            if p.is_file():
+                try:
+                    out[p.relative_to(BASE).as_posix()] = \
+                        p.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    continue
+    return out
+
+
+base_files = files_dict()
+fd, st = gate.audit(BASE, _files=base_files)
+check("lane45-inventario-orfaos-avaliados",
+      not fd and st["orfaos_avaliados"]
+      and len(st["inventario"]) == 60
+      and all(n >= 0 for _, n, _ in st["inventario"]),
+      f"findings={fd}")
+
+
+def files_mutant(mutate):
+    import copy
+    f2 = copy.deepcopy(base_files)
+    mutate(f2)
+    return gate.audit(BASE, _files=f2)[0]
+
+
+check("mutante-lane45-orfao-novo", any(
+    "fragmento orfao" in x for x in files_mutant(lambda f: f.__setitem__(
+        f"{CFG}/rodin-73-mutante-orfa.config",
+        "CONFIG_ARCH_MEDIATEK=y\n"))))
+check("mutante-lane45-malformada-fragmento", any(
+    "linha malformada" in x for x in files_mutant(lambda f: f.__setitem__(
+        f"{CFG}/rodin-73-usb.config",
+        f[f"{CFG}/rodin-73-usb.config"]
+        + "CONFIG_RODIN_MUTANTE_L45\n"))))
+check("mutante-lane45-allowlist-so-frag", any(
+    "allowlist de orfaos invalida" in x
+    for x in files_mutant(lambda f: f.__setitem__(
+        f"{CFG}/rodin-73-alsa-ext.config",
+        f[f"{CFG}/rodin-73-alsa-ext.config"]
+        + "CONFIG_RODIN_MUTANTE_L45=y\n"))))
+check("mutante-lane45-allowlist-obsoleta", any(
+    "allowlist de orfaos obsoleta" in x
+    for x in files_mutant(lambda f: f.__setitem__(
+        "scripts/check-mutante-l45.py",
+        "# cita rodin-73-alsa-ext.config\n"))))
+
 print(f"{sum(results)}/{len(results)} testes PASS")
 sys.exit(0 if all(results) else 1)

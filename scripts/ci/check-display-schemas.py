@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed checker + mutation proof. Sem build, sem PC, HW0.
-Valida os 4 schemas novos + 4 de camera ondas34 (9 compatibles) e prova que mutacoes
+Valida 10 schemas display/camera (13 compatibles, incl. disp-pipeline
+e rodin-camera lane54) e prova que mutacoes
 (status okay/ausente, prop desconhecida, compatible trocado,
 reg extra) sao rejeitadas pelo contrato disabled-only."""
 import copy, pathlib, sys
@@ -10,10 +11,11 @@ CLUSTER_UNCOVERED = {
  "mediatek,mt6899-dsi","mediatek,mt6899-mipi-tx",
  "o10_42_02_0a_dsc_vdo,lcm","o10_36_02_0b_dsc_vdo,lcm",
  "xiaomi,touch-spi","mediatek,seninf-core","mediatek,seninf-csi",
- "mediatek,mt6899-camisp","mediatek,cam-raw"}
-ALREADY_COVERED = {"mediatek,mt6899-mali","arm,mali-valhall-csf",
+ "mediatek,mt6899-camisp","mediatek,cam-raw",
  "mediatek,mt6899-disp-mutex","mediatek,mt6899-disp-ovl",
- "mediatek,mt6899-disp-dsc","xiaomi,rodin-o10-42-02-0a",
+ "mediatek,mt6899-disp-dsc","mediatek,mt6899-rodin-camera"}
+ALREADY_COVERED = {"mediatek,mt6899-mali","arm,mali-valhall-csf",
+ "xiaomi,rodin-o10-42-02-0a",
  "xiaomi,rodin-o10-36-02-0b","focaltech,ft3683g"}
 
 def compatibles_of(schema):
@@ -45,13 +47,18 @@ def main():
      "input/touchscreen/xiaomi,touch-spi.yaml",
      # camera: dono ondas34 (dedupe fase B, sem schema duplicado)
      "media/mediatek,seninf-core.yaml","media/mediatek,seninf-csi.yaml",
-     "media/mediatek,mt6899-camisp.yaml","media/mediatek,cam-raw.yaml")]
-    assert len(files)==8, files
+     "media/mediatek,mt6899-camisp.yaml","media/mediatek,cam-raw.yaml",
+     # lane54: forma forte ja na main, faltava prova/mutante aqui
+     "display/mediatek,mt6899-disp-pipeline.yaml",
+     "media/mediatek,mt6899-rodin-camera.yaml")]
+    assert len(files)==10, files
     covered=set(); fails=[]
     for f in files:
         s=yaml.safe_load(f.read_text())
-        assert s["properties"]["status"]["const"]=="disabled", f
+        st=s["properties"]["status"]
+        assert st.get("const")=="disabled" or st.get("enum")==["disabled"], f
         assert s["unevaluatedProperties"] is False, f
+        assert "additionalProperties" not in s, f
         assert "status" in s["required"], f
         assert all('status = "disabled"' in e for e in s["examples"]), f
         assert "okay" not in str(s["properties"]["status"]), f
@@ -77,11 +84,11 @@ def main():
         ok = not base_errs and all(results.values())
         print(f"{'PASS' if ok else 'FAIL'} {f.name}: base_errs={base_errs} mutacoes_rejeitadas={results}")
         if not ok: fails.append(f.name)
-    print(f"cobertura: {len(covered)}/9 {sorted(covered)}")
+    print(f"cobertura: {len(covered)}/13 {sorted(covered)}")
     print(f"ja-cobertos-nao-duplicados: {sorted(ALREADY_COVERED)}")
     assert covered==CLUSTER_UNCOVERED, covered ^ CLUSTER_UNCOVERED
     assert not (covered & ALREADY_COVERED)
     if fails: print("FAIL",fails); return 1
-    print("PASS 8 schemas (4 novos + 4 camera ondas34), 9/9 compatibles, todas mutacoes rejeitadas, HW0")
+    print("PASS 10 schemas display/camera, 13/13 compatibles, todas mutacoes rejeitadas, HW0")
     return 0
 if __name__=="__main__": sys.exit(main())

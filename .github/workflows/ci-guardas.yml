@@ -471,6 +471,10 @@ jobs:
           # (so o teste rodava nos shards); bare = findings==DEBT.
           test -s scripts/check-rodin-defconfig-roundtrip.py
           python3 scripts/check-rodin-defconfig-roundtrip.py
+          # lane44: drop silencioso reprova; self-test mutantes no
+          # workflow leve (prova real exige .config do mini-build).
+          test -s scripts/check-rodin-defconfig-drop.py
+          python3 scripts/check-rodin-defconfig-drop.py --self-test
           test -s scripts/check-patch-series.py
           python3 scripts/check-patch-series.py patches/rodin
           test -s tests/test_patch_series_gate.py

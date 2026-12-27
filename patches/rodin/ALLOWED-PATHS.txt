@@ -1,0 +1,50 @@
+# Escopo de paths da serie patches/rodin (lane 48, NAO-FLASHABLE HW=0).
+# Derivado dos 100 paths tocados pela serie 0001-0134 no HEAD auditado.
+# Formato: um prefixo/exato por linha; entrada terminada em / - ou _
+# casa por prefixo, as demais casam exatas. Path fora da lista so com
+# trailer no corpo do patch:
+#   Rodin-Scope-Justification: <path> <motivo com 10+ caracteres>
+# Ampliar esta lista e decisao de review, nao efeito colateral de patch.
+Documentation/admin-guide/kernel-parameters.txt
+Documentation/devicetree/bindings/
+MAINTAINERS
+arch/arm64/boot/dts/mediatek/
+arch/arm64/configs/rodin_
+arch/arm64/configs/rodin-
+drivers/clk/mediatek/
+drivers/cpufreq/mediatek-cpufreq-hw.c
+drivers/gpu/drm/mediatek/
+drivers/gpu/drm/panthor/panthor_drv.c
+drivers/gpu/drm/sysfb/
+drivers/i2c/busses/i2c-mt65xx.c
+drivers/input/Kconfig
+drivers/input/Makefile
+drivers/input/rodin-fingerprint.c
+drivers/input/rodin-fingerprint-gate.h
+drivers/input/touchscreen/goodix_berlin_
+drivers/iommu/mtk_iommu.c
+drivers/mailbox/mtk-gpueb-mailbox.c
+drivers/memory/mtk-smi.c
+drivers/misc/Kconfig
+drivers/misc/Makefile
+drivers/misc/mediatek/
+drivers/net/wireless/mediatek/
+drivers/nfc/Kconfig.mt6899-nfc
+drivers/nfc/Makefile.mt6899-nfc
+drivers/nfc/nfc-mt6899-rodin.c
+drivers/pci/controller/pcie-mediatek-gen3.c
+drivers/phy/mediatek/
+drivers/pinctrl/mediatek/
+drivers/pmdomain/mediatek/
+drivers/regulator/Kconfig
+drivers/regulator/Makefile
+drivers/regulator/mt6363-regulator.c
+drivers/regulator/mt6368-regulator.c
+drivers/spmi/spmi-mtk-pmif.c
+drivers/thermal/mediatek/
+drivers/ufs/host/ufs-mediatek.c
+drivers/usb/mtu3/
+include/dt-bindings/clock/mt6899-
+include/dt-bindings/memory/mtk-memory-port.h
+include/dt-bindings/pinctrl/mt6899-
+include/dt-bindings/power/mt6899-

@@ -3,10 +3,13 @@
 #
 # Por que existe: o mini-build monta a arvore por overlay de arquivos
 # in-tree e NUNCA aplica patches/rodin/*.patch. Sem este check a serie
-# integrada (128 patches) apodrece em silencio: patch editado, renomeado
+# integrada apodrece em silencio: patch editado, renomeado
 # ou com contexto quebrado so aparece no proximo rebase manual.
 #
 # O que prova, fail-closed (qualquer rc != 0 derruba o job):
+#   0. a base e a declarada em patches/rodin/SERIES-BASE (SHA40
+#      versionado, fonte unica; APPLY_CHECK_PIN de teste que diverge
+#      do SERIES-BASE presente reprova, nunca troca a base em silencio);
 #   1. series, *.patch no diretorio e SHA256SUMS sao o MESMO conjunto
 #      (sem patch orfao, sem entrada fantasma, sem duplicado, n >= 1);
 #   2. sha256 de cada patch confere com SHA256SUMS;
@@ -14,7 +17,8 @@
 #      ja quebrou o git am uma vez: 0119-0122 regenerados);
 #   4. sobre a base pinada limpa, na ordem do series, cada patch passa
 #      em "git apply --check" e entra com "git am" (cumulativo: o patch
-#      N e conferido sobre o resultado de 1..N-1, nao sobre a base);
+#      N e conferido sobre o resultado de 1..N-1, nao sobre a base),
+#      com saida deterministica "[i/n] OK <patch>" por patch;
 #   5. no fim: exatamente n commits sobre a base e arvore limpa.
 #
 # Seguranca do scratch: TREE so e destruido (checkout -f/clean -fdx) se
@@ -29,7 +33,6 @@
 #   APPLY_CHECK_SERIES_DIR, APPLY_CHECK_ROOT
 set -euo pipefail
 
-PIN="${APPLY_CHECK_PIN:-5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f}" # v7.3.11
 KERNEL_URL="${APPLY_CHECK_KERNEL_URL:-https://github.com/gregkh/linux.git}"
 ROOT="${APPLY_CHECK_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 SERIES_DIR="${APPLY_CHECK_SERIES_DIR:-$ROOT/patches/rodin}"
@@ -37,6 +40,20 @@ TREE="${APPLY_CHECK_TREE:-$ROOT/.apply-check-tree}"
 MARKER=".git/rodin-apply-check-scratch" # dentro do .git: nao suja o status
 
 fail() { echo "FAIL apply-check: $*" >&2; exit 1; }
+
+# Base: SERIES-BASE versionado e a fonte unica (v7.3.11 pinado).
+# Override so para teste sintetico sem SERIES-BASE; divergencia entre
+# override e arquivo presente e FAIL, nao troca silenciosa de base.
+BASE_FILE="$SERIES_DIR/SERIES-BASE"
+if [ -n "${APPLY_CHECK_PIN:-}" ]; then
+	PIN="$APPLY_CHECK_PIN"
+	if [ -f "$BASE_FILE" ] && [ "$(cat "$BASE_FILE")" != "$PIN" ]; then
+		fail "APPLY_CHECK_PIN diverge de $BASE_FILE: $PIN != $(cat "$BASE_FILE")"
+	fi
+else
+	[ -s "$BASE_FILE" ] || fail "SERIES-BASE ausente/vazio: $BASE_FILE (base da serie nao declarada)"
+	PIN="$(cat "$BASE_FILE")"
+fi
 
 case "$PIN" in
 	*[!0-9a-f]*|'') fail "PIN nao e sha hex: '$PIN'" ;;
@@ -142,6 +159,7 @@ for p in "${SERIES[@]}"; do
 		abort_am
 		fail "git am reprovou [$i/$n] $p"
 	fi
+	echo "apply-check: [$i/$n] OK $p"
 done
 
 # --- 5: contagem exata e arvore limpa no fim

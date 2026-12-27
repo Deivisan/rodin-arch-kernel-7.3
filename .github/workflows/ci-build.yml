@@ -55,11 +55,15 @@ jobs:
           test -s .kernel-out/arch/arm64/boot/Image
           test -s .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
           test -s .kernel-out/.config
-          (cd .kernel-out && sha256sum arch/arm64/boot/Image arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb .config > SHA256SUMS && sha256sum -c SHA256SUMS)
+          test -s .kernel-out/System.map
+          (cd .kernel-out && sha256sum arch/arm64/boot/Image arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb .config System.map > SHA256SUMS && sha256sum -c SHA256SUMS)
           cat .kernel-out/SHA256SUMS
+          # completude do artifact do MESMO run (Image+DTB+.config+
+          # System.map+SHA256SUMS exato) antes do upload; fail-closed
+          python3 -B scripts/ci/check-build-artifacts.py .kernel-out
       # sem passo incondicional (guarda proibe): so sobe com build+smoke verdes;
       # if-no-files-found:error = artifact vazio/ausente reprova o run.
-      - name: artifact Image+DTB+sha (prova fora do log)
+      - name: artifact Image+DTB+System.map+sha (prova fora do log)
         timeout-minutes: 5
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -70,4 +74,5 @@ jobs:
             .kernel-out/arch/arm64/boot/Image
             .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
             .kernel-out/.config
+            .kernel-out/System.map
             .kernel-out/SHA256SUMS

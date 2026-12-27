@@ -35,6 +35,10 @@ jobs:
         timeout-minutes: 8
         run: |
           set -euo pipefail
+          # lane 48: numeracao/SOB/escopo/base antes do apply
+          test -s scripts/check-patch-series.py
+          python3 scripts/check-patch-series.py patches/rodin \
+            --require-sha --list
           test -s scripts/ci/apply-check-series.sh
           bash scripts/ci/apply-check-series.sh
       - name: mapa patch-subsistema (21 celulas patch)

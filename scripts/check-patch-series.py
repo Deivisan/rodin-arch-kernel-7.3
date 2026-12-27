@@ -9,19 +9,34 @@ Regras:
   - todo *.patch casa ^NNNN-slug.patch e prefixo numerico e unico
     (duplicado falha mesmo em quarentena);
   - `series`: nao-vazia (tudo em quarentena nao e serie aplicada),
-    entradas existem, sem duplicar, contiguas de 0001;
+    entradas existem, sem duplicar, contiguas de 0001 e em ordem
+    lexicografica (a ordem do series e a ordem de apply);
   - patch no disco fora da series SO se listado em QUARANTINE.txt
     (formato: "NNNN-slug.patch  # motivo"), sem duplicar, com
     numero > max(series) (quarentena nao intercala na serie);
   - entrada de quarentena/series sem arquivo no disco falha;
   - patch vazio/truncado (sem "Subject:") falha; Subject
     "[PATCH n/m]": n tem que ser o prefixo do arquivo;
+  - Signed-off-by obrigatorio no cabecalho (convencao real: 130/134
+    na serie auditada); excecao so via SOB-EXCEPTIONS.txt versionado
+    ("NNNN-slug.patch  # motivo"), sem duplicar, dentro da series e
+    nao-obsoleta (patch que ganhou SOB derruba a excecao);
+  - escopo de paths: todo path tocado (a/ e b/ do diff --git) casa
+    ALLOWED-PATHS.txt versionado (prefixo se a entrada termina em
+    / - ou _, exato caso contrario) ou tem trailer no corpo
+    "Rodin-Scope-Justification: <path> <motivo 10+ chars>";
+    ALLOWED-PATHS.txt ausente/vazio falha (sem lista, sem escopo);
+  - base da serie declarada e versionada: SERIES-BASE com um SHA40
+    (a mesma base que scripts/ci/apply-check-series.sh aplica);
+    ausente ou malformado falha, nunca base inventada;
   - --require-sha: SHA256SUMS cobre a series e hashes conferem;
     linha malformada/duplicada/fora-da-series falha (nunca ignorada);
   - series/QUARANTINE/SHA256SUMS nao-UTF8 ou ilegivel: FAIL claro,
     nunca traceback nem PASS.
 
-Uso: check-patch-series.py patches/rodin [--require-sha]
+Uso: check-patch-series.py patches/rodin [--require-sha] [--list]
+Saida deterministica: patches=N base=<sha40> sob_exceptions=K;
+--list imprime "OK <patch>" por patch, na ordem da series.
 """
 import argparse
 import hashlib
@@ -32,6 +47,10 @@ from pathlib import Path
 PATCH_RE = re.compile(r"^(\d{4})-.+\.patch$")
 SUBJECT_RE = re.compile(r"^Subject: \[PATCH (\d+)/(\d+)\]", re.M)
 SHA_LINE_RE = re.compile(r"^([0-9a-f]{64})  \*?(\S+)$")
+SOB_RE = re.compile(r"^Signed-off-by: .+<[^>]+>", re.M)
+BASE_RE = re.compile(r"^[0-9a-f]{40}$")
+DIFF_PATH_RE = re.compile(r"^diff --git a/(\S+) b/(\S+)", re.M)
+JUST_RE = re.compile(r"^Rodin-Scope-Justification: (\S+) (.+)$", re.M)
 # Patch da serie NUNCA toca o proprio gate (self-modify): workflow,
 # checker ou script de CI dentro do patch enfraqueceria a trava que
 # deveria reprova-lo. Rename/copy/delete de gate cai aqui tambem
@@ -56,13 +75,47 @@ def read_list(path):
     return names
 
 
-def check(patchdir, require_sha=False):
-    errors, patchdir = [], Path(patchdir)
-    if not patchdir.is_dir():
-        return [f"diretorio inexistente: {patchdir}"]
-    on_disk = sorted(p.name for p in patchdir.glob("*.patch"))
+def parse_list_text(text):
+    return [line.split("#", 1)[0].strip()
+            for line in text.splitlines()
+            if line.split("#", 1)[0].strip()]
+
+
+def parse_exceptions_text(text):
+    """SOB-EXCEPTIONS.txt: [(nome, motivo)] ou erro nomeando a linha."""
+    out, errors = [], []
+    for i, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        name, sep, motivo = line.partition("#")
+        name, motivo = name.strip(), motivo.strip()
+        if not sep or not motivo or not PATCH_RE.match(name):
+            errors.append(f"SOB-EXCEPTIONS.txt:{i} linha malformada "
+                          f"(esperado 'NNNN-slug.patch  # motivo'): "
+                          f"{line!r}")
+            continue
+        out.append((name, motivo))
+    return out, errors
+
+
+def path_allowed(path, allowed):
+    for entry in allowed:
+        if entry.endswith(("/", "-", "_")):
+            if path.startswith(entry):
+                return True
+        elif path == entry:
+            return True
+    return False
+
+
+def validate_series(entries, series, quarantine, sums_text=None,
+                    require_sha=False, base_text=None,
+                    allowed_text=None, sob_text=None):
+    """entries: dict nome->bytes dos *.patch. Textos None = ausente."""
+    errors = []
+    on_disk = sorted(entries)
     if not on_disk:
-        return [f"nenhum .patch em {patchdir}"]
+        return ["nenhum .patch na serie"]
     by_num = {}
     for name in on_disk:
         m = PATCH_RE.match(name)
@@ -73,18 +126,14 @@ def check(patchdir, require_sha=False):
     for num, names in sorted(by_num.items()):
         if len(names) > 1:
             errors.append(f"prefixo duplicado {num:04d}: {names}")
-    series_file = patchdir / "series"
-    if not series_file.is_file():
-        return errors + ["arquivo series ausente"]
-    try:
-        series = read_list(series_file)
-    except (OSError, UnicodeDecodeError) as e:
-        return errors + [f"series ilegivel/nao-UTF8: {e}"]
     if not series:
         errors.append("series vazia (tudo em quarentena nao e "
                       "serie aplicada)")
     if len(series) != len(set(series)):
         errors.append("series com entrada duplicada")
+    if series != sorted(series):
+        errors.append("series fora de ordem lexicografica: "
+                      f"{series[:3]}...{series[-3:] if series else []}")
     nums = []
     for name in series:
         m = PATCH_RE.match(name)
@@ -95,13 +144,6 @@ def check(patchdir, require_sha=False):
             errors.append(f"series sem arquivo no disco: {name}")
     if nums != list(range(1, len(nums) + 1)):
         errors.append(f"series nao contigua de 0001: {nums[:3]}...{nums[-3:] if nums else []}")
-    quarantine = []
-    qfile = patchdir / "QUARANTINE.txt"
-    if qfile.is_file():
-        try:
-            quarantine = read_list(qfile)
-        except (OSError, UnicodeDecodeError) as e:
-            errors.append(f"QUARANTINE.txt ilegivel/nao-UTF8: {e}")
     if len(quarantine) != len(set(quarantine)):
         errors.append("quarentena com entrada duplicada")
     if set(series) & set(quarantine):
@@ -118,14 +160,43 @@ def check(patchdir, require_sha=False):
     orphans = sorted(set(on_disk) - set(series) - set(quarantine))
     for name in orphans:
         errors.append(f"patch fora da series e sem quarentena: {name}")
+    # base declarada: sem SERIES-BASE nao ha apply sequencial provavel
+    if base_text is None:
+        errors.append("SERIES-BASE ausente (base da serie nao "
+                      "declarada; apply sequencial sem base e chute)")
+    elif not BASE_RE.match(base_text.strip()):
+        errors.append(f"SERIES-BASE malformado (esperado um SHA40): "
+                      f"{base_text.strip()!r}")
+    # escopo de paths versionado
+    allowed = []
+    if allowed_text is None:
+        errors.append("ALLOWED-PATHS.txt ausente (escopo de paths "
+                      "da serie nao declarado)")
+    else:
+        allowed = parse_list_text(allowed_text)
+        if not allowed:
+            errors.append("ALLOWED-PATHS.txt vazio")
+        for entry in allowed:
+            if entry.startswith("/") or ".." in entry.split("/"):
+                errors.append(f"ALLOWED-PATHS.txt entrada suspeita: "
+                              f"{entry}")
+    # excecoes de Signed-off-by versionadas e nao-obsoletas
+    sob_exceptions = {}
+    if sob_text is not None:
+        parsed, exc_errors = parse_exceptions_text(sob_text)
+        errors += exc_errors
+        for name, _motivo in parsed:
+            if name in sob_exceptions:
+                errors.append(f"SOB-EXCEPTIONS.txt duplicado: {name}")
+            if name not in series:
+                errors.append(f"SOB-EXCEPTIONS.txt fora da series: "
+                              f"{name}")
+            sob_exceptions[name] = _motivo
     for name in on_disk:
         m = PATCH_RE.match(name)
         if not m:
             continue
-        try:
-            data = (patchdir / name).read_bytes()
-        except OSError as e:
-            errors.append(f"{name}: ilegivel: {e}"); continue
+        data = entries[name]
         if not data.strip():
             errors.append(f"{name}: patch vazio/truncado")
             continue
@@ -134,6 +205,30 @@ def check(patchdir, require_sha=False):
             errors.append(f"{name}: sem Subject (patch truncado?)")
             continue
         text = data.decode("utf-8", "replace")
+        header = text.split("diff --git", 1)[0]
+        has_sob = bool(SOB_RE.search(header))
+        if not has_sob and name not in sob_exceptions:
+            errors.append(f"{name}: sem Signed-off-by e sem excecao "
+                          "em SOB-EXCEPTIONS.txt")
+        if has_sob and name in sob_exceptions:
+            errors.append(f"{name}: excecao obsoleta em "
+                          "SOB-EXCEPTIONS.txt (patch ja tem "
+                          "Signed-off-by; remover a linha)")
+        justified = {p for p, why in JUST_RE.findall(header)
+                     if len(why.strip()) >= 10}
+        # sem lista declarada o erro de ausencia ja reprova; nao
+        # inundar com um erro de escopo por path tocado.
+        for side_a, side_b in DIFF_PATH_RE.findall(text) \
+                if allowed else []:
+            for path in {side_a, side_b}:
+                if path == "/dev/null":
+                    continue
+                if not path_allowed(path, allowed) \
+                        and path not in justified:
+                    errors.append(
+                        f"{name}: path fora do escopo rodin/mt6899 "
+                        f"sem justificativa: {path} (ALLOWED-PATHS.txt "
+                        "ou trailer Rodin-Scope-Justification)")
         if GATE_RE.search(text):
             errors.append(f"{name}: patch toca gate "
                           "(.github/scripts-check/ci/tools-check)")
@@ -151,18 +246,11 @@ def check(patchdir, require_sha=False):
             errors.append(f"{name}: Subject [PATCH {sm.group(1)}/{sm.group(2)}] "
                           f"!= prefixo {m.group(1)}")
     if require_sha:
-        sums_file = patchdir / "SHA256SUMS"
-        if not sums_file.is_file():
+        if sums_text is None:
             errors.append("--require-sha mas SHA256SUMS ausente")
         else:
             sums = {}
-            try:
-                sum_lines = sums_file.read_text(
-                    encoding="utf-8").splitlines()
-            except (OSError, UnicodeDecodeError) as e:
-                sum_lines = []
-                errors.append(f"SHA256SUMS ilegivel/nao-UTF8: {e}")
-            for i, line in enumerate(sum_lines, 1):
+            for i, line in enumerate(sums_text.splitlines(), 1):
                 if not line.strip():
                     continue
                 sm = SHA_LINE_RE.match(line)
@@ -181,24 +269,85 @@ def check(patchdir, require_sha=False):
             for name in series:
                 if name not in sums:
                     errors.append(f"SHA256SUMS sem entrada da series: {name}")
-                elif (patchdir / name).is_file():
-                    digest = hashlib.sha256((patchdir / name).read_bytes()).hexdigest()
+                elif name in entries:
+                    digest = hashlib.sha256(entries[name]).hexdigest()
                     if digest != sums[name]:
                         errors.append(f"SHA256 diverge: {name}")
     return errors
+
+
+def check(patchdir, require_sha=False):
+    patchdir = Path(patchdir)
+    if not patchdir.is_dir():
+        return [f"diretorio inexistente: {patchdir}"]
+    entries, errors = {}, []
+    for p in sorted(patchdir.glob("*.patch")):
+        try:
+            entries[p.name] = p.read_bytes()
+        except OSError as e:
+            errors.append(f"{p.name}: ilegivel: {e}")
+    if not entries and not errors:
+        return [f"nenhum .patch em {patchdir}"]
+    series_file = patchdir / "series"
+    if not series_file.is_file():
+        return errors + ["arquivo series ausente"]
+    try:
+        series = read_list(series_file)
+    except (OSError, UnicodeDecodeError) as e:
+        return errors + [f"series ilegivel/nao-UTF8: {e}"]
+    quarantine = []
+    qfile = patchdir / "QUARANTINE.txt"
+    if qfile.is_file():
+        try:
+            quarantine = read_list(qfile)
+        except (OSError, UnicodeDecodeError) as e:
+            errors.append(f"QUARANTINE.txt ilegivel/nao-UTF8: {e}")
+
+    def read_optional(name):
+        f = patchdir / name
+        if not f.is_file():
+            return None
+        try:
+            return f.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            errors.append(f"{name} ilegivel/nao-UTF8: {e}")
+            return ""
+
+    return errors + validate_series(
+        entries, series, quarantine,
+        sums_text=read_optional("SHA256SUMS"),
+        require_sha=require_sha,
+        base_text=read_optional("SERIES-BASE"),
+        allowed_text=read_optional("ALLOWED-PATHS.txt"),
+        sob_text=read_optional("SOB-EXCEPTIONS.txt"))
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("patchdir")
     ap.add_argument("--require-sha", action="store_true")
+    ap.add_argument("--list", action="store_true",
+                    help="imprime OK <patch> por patch, ordem da series")
     args = ap.parse_args(argv)
     errors = check(args.patchdir, args.require_sha)
     if errors:
         for e in errors:
             print(f"FAIL: {e}", file=sys.stderr)
         return 1
-    print(f"verify OK: serie contigua, sem duplicado/orfao em {args.patchdir}")
+    patchdir = Path(args.patchdir)
+    series = read_list(patchdir / "series")
+    base = (patchdir / "SERIES-BASE").read_text(
+        encoding="utf-8").strip()
+    exc_file = patchdir / "SOB-EXCEPTIONS.txt"
+    n_exc = len(parse_exceptions_text(
+        exc_file.read_text(encoding="utf-8"))[0]) \
+        if exc_file.is_file() else 0
+    if args.list:
+        for name in series:
+            print(f"OK {name}")
+    print(f"verify OK: patches={len(series)} base={base} "
+          f"sob_exceptions={n_exc} serie contigua, sem "
+          f"duplicado/orfao em {args.patchdir}")
     return 0
 
 
