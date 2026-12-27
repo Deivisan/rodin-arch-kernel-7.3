@@ -43,13 +43,15 @@ properties:
   "#performance-domain-cells":
     const: 1
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
   - reg
   - reg-names
   - "#performance-domain-cells"
+  - status
 
 additionalProperties: false
 

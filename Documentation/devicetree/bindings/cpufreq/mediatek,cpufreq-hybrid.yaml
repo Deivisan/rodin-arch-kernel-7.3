@@ -60,11 +60,13 @@ properties:
     minItems: 4
     maxItems: 4
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
   - reg
+  - status
 
 allOf:
   - if:

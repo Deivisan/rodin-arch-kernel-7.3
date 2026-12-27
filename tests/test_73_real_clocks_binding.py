@@ -71,6 +71,42 @@ class ClocksBinding(unittest.TestCase):
         mut = DTSI.replace("0x11036000", "0x11037000")
         self.assertTrue(chk.check_texts(CLOCK, MMSYS, mut))
 
+    # lane04 coord-0015: passavam antes (errs=[] medido)
+    def test_hardware_voter_sem_description_fail(self):
+        import re
+        mut = re.sub(
+            r"(mediatek,hardware-voter:\n    \$ref:[^\n]+\n)"
+            r"    description: \|(?:\n      [^\n]*)+", r"\1", CLOCK)
+        self.assertNotEqual(mut, CLOCK)
+        self.assertTrue(chk.check_texts(mut, MMSYS, DTSI))
+
+    def test_allof_condicao_trocada_fail(self):
+        mut = CLOCK.replace(
+            "const: mediatek,mt6899-apmixedsys\n    then:\n"
+            "      properties:\n        clock-output-names: false",
+            "const: mediatek,mt6899-topckgen\n    then:\n"
+            "      properties:\n        clock-output-names: false")
+        self.assertNotEqual(mut, CLOCK)
+        self.assertTrue(chk.check_texts(mut, MMSYS, DTSI))
+
+    def test_prop_extra_no_schema_fail(self):
+        mut = CLOCK.replace("  status:\n    const: disabled",
+                            "  clocks:\n    maxItems: 1\n"
+                            "  status:\n    const: disabled")
+        self.assertTrue(chk.check_texts(mut, MMSYS, DTSI))
+
+    def test_example_okay_fail(self):
+        mut = CLOCK.replace('status = "disabled";', 'status = "okay";', 1)
+        self.assertTrue(chk.check_texts(mut, MMSYS, DTSI))
+
+    def test_mm_hw_ccf_sem_description_fail(self):
+        import re
+        mut = re.sub(
+            r"(mediatek,mm-hw-ccf:\n    \$ref:[^\n]+\n)"
+            r"    description: \|(?:\n      [^\n]*)+", r"\1", MMSYS)
+        self.assertNotEqual(mut, MMSYS)
+        self.assertTrue(chk.check_texts(CLOCK, mut, DTSI))
+
     def test_label_drift_fail(self):
         mut = DTSI.replace("pericfg_ao_clk:", "pericfg_clk:")
         self.assertTrue(chk.check_texts(CLOCK, MMSYS, mut))

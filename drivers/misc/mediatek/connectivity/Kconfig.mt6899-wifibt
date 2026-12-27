@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 Wi-Fi/BT child objects -- Linux 7.3 rodin, NAO-FLASHABLE/HW0.
+# Fragment to source from drivers/misc/mediatek/connectivity/Kconfig.
+# Default off: probe() refuses to bind and both DTS nodes are disabled.
+
+config MTK_WIFIBT_MT6899
+	tristate "MediaTek MT6899 Wi-Fi/BT child objects (fail-closed)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on OF
+	help
+	  Vendor reg/IRQ/EMI data tables for the MT6899 wifi and bt
+	  children of the connsys combo, as two platform drivers whose
+	  probe validates the DT description and then refuses to bind.
+
+	  This provides no Wi-Fi or Bluetooth, powers nothing and loads
+	  no firmware.  If unsure, say N.

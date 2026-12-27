@@ -36,19 +36,28 @@ properties:
   entry-method:
     const: arm,psci
 
+  cpuoff-l:
+    $ref: "#/$defs/state-cpuoff-l"
+  cpuoff-m:
+    $ref: "#/$defs/state-cpuoff-m"
+  cpuoff-b:
+    $ref: "#/$defs/state-cpuoff-b"
+  clusteroff-l:
+    $ref: "#/$defs/state-clusteroff-l"
+  clusteroff-m:
+    $ref: "#/$defs/state-clusteroff-m"
+  clusteroff-b:
+    $ref: "#/$defs/state-clusteroff-b"
+  mcusysoff-l:
+    $ref: "#/$defs/state-mcusysoff-l"
+  mcusysoff-m:
+    $ref: "#/$defs/state-mcusysoff-m"
+  mcusysoff-b:
+    $ref: "#/$defs/state-mcusysoff-b"
   system-vcore:
     $ref: "#/$defs/state-system-vcore"
-
   s2idle:
     $ref: "#/$defs/state-s2idle"
-
-patternProperties:
-  "^cpuoff-[lmb]$":
-    $ref: "#/$defs/state-cpuoff"
-  "^clusteroff-[lmb]$":
-    $ref: "#/$defs/state-clusteroff"
-  "^mcusysoff-[lmb]$":
-    $ref: "#/$defs/state-mcusysoff"
 
 $defs:
   state-common:
@@ -73,26 +82,122 @@ $defs:
       - entry-latency-us
       - exit-latency-us
       - min-residency-us
-  state-cpuoff:
+  state-cpuoff-l:
     allOf:
       - $ref: "#/$defs/state-common"
       - properties:
           arm,psci-suspend-param:
             const: 65536
+          entry-latency-us:
+            const: 97
+          exit-latency-us:
+            const: 252
+          min-residency-us:
+            const: 6710
     unevaluatedProperties: false
-  state-clusteroff:
+  state-cpuoff-m:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 65536
+          entry-latency-us:
+            const: 53
+          exit-latency-us:
+            const: 143
+          min-residency-us:
+            const: 2120
+    unevaluatedProperties: false
+  state-cpuoff-b:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 65536
+          entry-latency-us:
+            const: 40
+          exit-latency-us:
+            const: 107
+          min-residency-us:
+            const: 2580
+    unevaluatedProperties: false
+  state-clusteroff-l:
     allOf:
       - $ref: "#/$defs/state-common"
       - properties:
           arm,psci-suspend-param:
             const: 16842753
+          entry-latency-us:
+            const: 109
+          exit-latency-us:
+            const: 325
+          min-residency-us:
+            const: 6710
     unevaluatedProperties: false
-  state-mcusysoff:
+  state-clusteroff-m:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 16842753
+          entry-latency-us:
+            const: 59
+          exit-latency-us:
+            const: 188
+          min-residency-us:
+            const: 2120
+    unevaluatedProperties: false
+  state-clusteroff-b:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 16842753
+          entry-latency-us:
+            const: 43
+          exit-latency-us:
+            const: 138
+          min-residency-us:
+            const: 2580
+    unevaluatedProperties: false
+  state-mcusysoff-l:
     allOf:
       - $ref: "#/$defs/state-common"
       - properties:
           arm,psci-suspend-param:
             const: 33619975
+          entry-latency-us:
+            const: 1357
+          exit-latency-us:
+            const: 835
+          min-residency-us:
+            const: 6710
+    unevaluatedProperties: false
+  state-mcusysoff-m:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 33619975
+          entry-latency-us:
+            const: 1202
+          exit-latency-us:
+            const: 679
+          min-residency-us:
+            const: 2120
+    unevaluatedProperties: false
+  state-mcusysoff-b:
+    allOf:
+      - $ref: "#/$defs/state-common"
+      - properties:
+          arm,psci-suspend-param:
+            const: 33619975
+          entry-latency-us:
+            const: 1143
+          exit-latency-us:
+            const: 611
+          min-residency-us:
+            const: 2580
     unevaluatedProperties: false
   state-system-vcore:
     allOf:
@@ -100,6 +205,12 @@ $defs:
       - properties:
           arm,psci-suspend-param:
             const: 33620223
+          entry-latency-us:
+            const: 940
+          exit-latency-us:
+            const: 3500
+          min-residency-us:
+            const: 35200
     unevaluatedProperties: false
   state-s2idle:
     allOf:
@@ -107,11 +218,28 @@ $defs:
       - properties:
           arm,psci-suspend-param:
             const: 33652991
+          entry-latency-us:
+            const: 10000
+          exit-latency-us:
+            const: 10000
+          min-residency-us:
+            const: 4294967295
     unevaluatedProperties: false
 
 required:
   - compatible
   - entry-method
+  - cpuoff-l
+  - cpuoff-m
+  - cpuoff-b
+  - clusteroff-l
+  - clusteroff-m
+  - clusteroff-b
+  - mcusysoff-l
+  - mcusysoff-m
+  - mcusysoff-b
+  - system-vcore
+  - s2idle
 
 unevaluatedProperties: false
 

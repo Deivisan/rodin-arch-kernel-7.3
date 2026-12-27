@@ -39,6 +39,18 @@ This checker enumerates *every* node instead of sampling:
   R8  anti-truncation floors on CLI runs: >=300 nodes, >=100
       disabled (real census 409 nodes / 165 status / 164 disabled
       + 1 okay), so a stub tree cannot pass by having no nodes.
+  R9  provider cells (lane04 coord-0015): the DTS parser used to
+      skip every #-property (regex without '#'), so
+      #mediatek,larb-cells was invisible in DTS input and never
+      audited in DTB input. Now: every mediatek,mt6899-smi-larb
+      node carries #mediatek,larb-cells=<1> exactly and a unique
+      mediatek,larb-id from the closed 35-id census (gaps
+      6/10/24/31 forbidden), #mediatek,larb-cells on any other
+      node fails, iommu nodes carry #iommu-cells=<1>, smi-common
+      ids are exactly {0,1,2} with mt6991<->2. With floors (CLI /
+      real tree) the census is exact: 35 larb + 4 iommu + 3
+      common; without floors any such node present is still
+      validated, so synthetic mutants fail too.
   R3 also covers compatible-without-reg implicit nodes, and the
   DTS parser fails closed on /delete-node//delete-property/
   (which would otherwise erase a status in dtc but not here).
@@ -71,6 +83,15 @@ PMSG = "/reserved-memory/pmsg@6ec00000"
 PMSG_REG = (0, 0x6EC00000, 0, 0x410000)
 UART0_REG = (0, 0x11001000, 0, 0x1000)
 MIN_NODES, MIN_DISABLED = 300, 100
+LARB_IDS = frozenset((0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15,
+                      16, 17, 18, 19, 20, 21, 22, 23, 25, 26, 27, 28,
+                      29, 30, 32, 33, 34, 35, 36, 37, 38))
+IOMMU_COMPATS = frozenset(("mediatek,mt6899-disp-iommu",
+                           "mediatek,mt6899-mdp-iommu",
+                           "mediatek,mt6899-apu-iommu0",
+                           "mediatek,mt6899-apu-iommu1"))
+CELL_PROPS = ("#mediatek,larb-cells", "#iommu-cells", "#clock-cells",
+              "mediatek,larb-id", "mediatek,common-id")
 LK_RESERVED_HINTS = ("scp_share", "scp-share", "atf", "tee", "videolfb",
                      "framebuffer", "lk-")
 # Structural nodes that are legitimately available without a status:
@@ -200,6 +221,9 @@ def normalise_dtb(nodes):
                 rec[key] = _dtb_str(props[key])
         if "reg" in props:
             rec["reg"] = _dtb_cells(props["reg"])
+        for key in CELL_PROPS:
+            if key in props:
+                rec[key] = _dtb_cells(props[key])
         for key in ("stdout-path", "bootargs"):
             if key in props:
                 rec[key] = _dtb_str(props[key])
@@ -261,7 +285,8 @@ def parse_dts(text):
             if not stack or not stmt:
                 continue
             rec = nodes.setdefault(stack[-1], {"props": set()})
-            m = re.match(r"([\w,.\-+]+)\s*(?:=(.*))?$", stmt, flags=re.S)
+            m = re.match(r"([#\w,.\-+]+)\s*(?:=(.*))?$", stmt,
+                         flags=re.S)
             if not m:
                 continue
             prop, val = m.group(1), (m.group(2) or "").strip()
@@ -271,9 +296,9 @@ def parse_dts(text):
                 if not sm:
                     raise Fail("dts: non-string status at %s" % stack[-1])
                 rec["status"] = sm.group(1)  # last assignment wins
-            elif prop == "reg":
+            elif prop == "reg" or prop in CELL_PROPS:
                 cells = re.findall(r"0[xX][0-9a-fA-F]+|\d+", val)
-                rec["reg"] = tuple(int(c, 0) for c in cells)
+                rec[prop] = tuple(int(c, 0) for c in cells)
             elif prop in ("stdout-path", "bootargs"):
                 sm = re.search(r'"([^"]*)"', val)
                 if sm:
@@ -372,6 +397,58 @@ def check(nodes, floors=False):
     if "mediatek,mt6577-uart" not in uart0.get("compatible", []):
         bad.append("R7 uart0 compatible=%r, want mediatek,mt6577-uart"
                    % uart0.get("compatible"))
+    # R9 provider cells: larb/iommu/common (ver docstring)
+    larb_ids, common_ids = [], []
+    n_larb = n_iommu = n_common = 0
+    for path, rec in sorted(nodes.items()):
+        compats = rec.get("compatible", [])
+        is_larb = "mediatek,mt6899-smi-larb" in compats
+        if "#mediatek,larb-cells" in rec["props"] and not is_larb:
+            bad.append("R9 %s: #mediatek,larb-cells fora de no "
+                       "smi-larb" % path)
+        if is_larb:
+            n_larb += 1
+            if tuple(rec.get("#mediatek,larb-cells", ())) != (1,):
+                bad.append("R9 %s: #mediatek,larb-cells=%r, want "
+                           "(1,)" % (path,
+                                     rec.get("#mediatek,larb-cells")))
+            lid = tuple(rec.get("mediatek,larb-id", ()))
+            if len(lid) != 1 or lid[0] not in LARB_IDS:
+                bad.append("R9 %s: mediatek,larb-id=%r fora do "
+                           "censo fechado de 35" % (path, lid))
+            else:
+                larb_ids.append(lid[0])
+        if IOMMU_COMPATS & set(compats):
+            n_iommu += 1
+            if tuple(rec.get("#iommu-cells", ())) != (1,):
+                bad.append("R9 %s: #iommu-cells=%r, want (1,)"
+                           % (path, rec.get("#iommu-cells")))
+        if compats and compats[0] in ("mediatek,mt6899-smi-common",
+                                      "mediatek,mt6991-smi-common"):
+            n_common += 1
+            cid = tuple(rec.get("mediatek,common-id", ()))
+            if len(cid) != 1 or cid[0] not in (0, 1, 2):
+                bad.append("R9 %s: mediatek,common-id=%r, want "
+                           "0/1/2" % (path, cid))
+            else:
+                common_ids.append(cid[0])
+                if (compats[0] == "mediatek,mt6991-smi-common") \
+                        != (cid[0] == 2):
+                    bad.append("R9 %s: mt6991<->common-id 2 "
+                               "quebrado (%s id %d)"
+                               % (path, compats[0], cid[0]))
+    if len(larb_ids) != len(set(larb_ids)):
+        bad.append("R9 larb-id duplicado: %r" % sorted(larb_ids))
+    if floors:
+        if (n_larb, n_iommu, n_common) != (35, 4, 3):
+            bad.append("R9 censo larb/iommu/common = %d/%d/%d, "
+                       "want 35/4/3" % (n_larb, n_iommu, n_common))
+        if set(larb_ids) != set(LARB_IDS):
+            bad.append("R9 larb-ids %r != censo fechado de 35"
+                       % sorted(larb_ids))
+        if sorted(common_ids) != [0, 1, 2]:
+            bad.append("R9 common-ids %r != [0, 1, 2]"
+                       % sorted(common_ids))
     return bad
 
 

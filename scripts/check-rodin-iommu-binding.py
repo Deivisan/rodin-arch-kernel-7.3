@@ -17,12 +17,26 @@ props present, DT compatibles single-string (no fallback),
 common-id/larb-id within the enumerated ids, #iommu-cells=<1>
 x4 and status="disabled" x42. Missing/extra/duplicate fails,
 never skips. Usage: $0 [--root <repo-root>]
+
+Lane04 coord-0015 (forte, sem duplicar o backlog que integrou
+#mediatek,larb-cells x35): o gate era regex/texto e deixava
+passar (medido) remover a description do $ref de
+mediatek,larb-id (dt-doc-validate: "'description' is a
+dependency of '$ref'"), #mediatek,larb-cells const 1->2 no
+schema, gap 6 entrando no enum de larb-id e o acoplamento
+mt6991<->common-id 2 trocado. Agora o YAML e parseado e
+pinado: properties/required/compatible exatos, consts de
+cells, enum+$ref+description de common-id/larb-id, toda prop
+vendor/$ref com description, allOf do smi-common exato e
+examples sem "okay".
 """
 import argparse
 import re
 import sys
 from collections import Counter
 from pathlib import Path
+
+import yaml
 
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899-iommu-smi.dtsi"
 BINDIR = "Documentation/devicetree/bindings/iommu"
@@ -52,6 +66,98 @@ COUNTS = {"mediatek,mt6899-disp-iommu": 1, "mediatek,mt6899-mdp-iommu": 1,
 LARB_IDS = {0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18,
             19, 20, 21, 22, 23, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35,
             36, 37, 38}
+
+# file -> (properties exatas, consts {prop: valor}, fechamento)
+PIN = {
+    "mediatek,mt6899-iommu.yaml": (
+        {"compatible", "reg", "interrupts", "#iommu-cells", "status"},
+        {"#iommu-cells": 1, "status": "disabled"},
+        "additionalProperties"),
+    "mediatek,mt6899-smi-common.yaml": (
+        {"compatible", "reg", "mediatek,common-id", "status"},
+        {"status": "disabled"}, "additionalProperties"),
+    "mediatek,mt6899-smi-larb.yaml": (
+        {"compatible", "reg", "#mediatek,larb-cells",
+         "mediatek,larb-id", "status"},
+        {"#mediatek,larb-cells": 1, "status": "disabled"},
+        "additionalProperties"),
+    "mediatek,rv-apummu-mt6899.yaml": (
+        {"compatible", "#address-cells", "#size-cells",
+         "dma-ranges", "status"},
+        {"#address-cells": 2, "#size-cells": 2,
+         "status": "disabled"}, "unevaluatedProperties"),
+}
+# prop vendor -> enum exato (None = sem enum, so $ref/description)
+ID_PROPS = {"mediatek,common-id": [0, 1, 2],
+            "mediatek,larb-id": sorted(LARB_IDS)}
+UINT32_REF = "/schemas/types.yaml#/definitions/uint32"
+COMMON_ALLOF = [{
+    "if": {"properties": {"compatible": {"contains": {
+        "const": "mediatek,mt6991-smi-common"}}}},
+    "then": {"properties": {"mediatek,common-id": {"const": 2}}},
+    "else": {"properties": {"mediatek,common-id": {
+        "enum": [0, 1]}}},
+}]
+
+
+def _check_schema(name, text, compats, required, fail):
+    """Pin estrutural do YAML parseado (comentario nao conta)."""
+    try:
+        doc = yaml.safe_load(text)
+    except Exception as e:
+        fail(f"{name}: YAML invalido: {e}")
+        return
+    if not isinstance(doc, dict):
+        fail(f"{name}: documento nao e mapping")
+        return
+    if doc.get("$id") != f"http://devicetree.org/schemas/iommu/{name}#":
+        fail(f"{name}: $id divergente")
+    props_want, consts, closure = PIN[name]
+    if doc.get(closure) is not False:
+        fail(f"{name}: {closure} != false")
+    other = ("unevaluatedProperties" if closure == "additionalProperties"
+             else "additionalProperties")
+    if other in doc:
+        fail(f"{name}: fechamento duplicado {other}")
+    req = [r.strip('"') for r in required]
+    if doc.get("required") != req:
+        fail(f"{name}: required {doc.get('required')} != {req}")
+    props = doc.get("properties") or {}
+    if set(props) != props_want:
+        fail(f"{name}: properties {sorted(props)} != "
+             f"{sorted(props_want)} (prop extra/ausente)")
+    compat = props.get("compatible") or {}
+    got = compat.get("enum") or ([compat["const"]]
+                                  if "const" in compat else [])
+    if set(got) != compats or len(got) != len(compats):
+        fail(f"{name}: compatible {got} != censo {sorted(compats)}")
+    for prop, val in consts.items():
+        if (props.get(prop) or {}).get("const") != val:
+            fail(f"{name}: {prop} const != {val!r}")
+    if "reg" in props and (props["reg"] or {}).get("maxItems") != 1:
+        fail(f"{name}: reg maxItems != 1")
+    for prop, spec in props.items():
+        spec = spec or {}
+        # dt-doc-validate: vendor/$ref sem description e erro
+        # ("'description' is a dependency of '$ref'"); o gate
+        # local tem que reprovar igual, nao so o CI upstream.
+        if "$ref" in spec or "," in prop or prop == "dma-ranges":
+            if not str(spec.get("description") or "").strip():
+                fail(f"{name}: {prop} sem description "
+                     f"($ref/vendor exige)")
+        if prop in ID_PROPS:
+            if spec.get("$ref") != UINT32_REF:
+                fail(f"{name}: {prop} $ref != uint32")
+            if spec.get("enum") != ID_PROPS[prop]:
+                fail(f"{name}: {prop} enum != censo fechado "
+                     f"{ID_PROPS[prop]}")
+    if name == "mediatek,mt6899-smi-common.yaml" \
+            and doc.get("allOf") != COMMON_ALLOF:
+        fail(f"{name}: allOf mt6991<->common-id 2 divergente")
+    examples = doc.get("examples") or []
+    blob = "\n".join(str(e) for e in examples)
+    if not examples or '"disabled"' not in blob or '"okay"' in blob:
+        fail(f"{name}: examples sem disabled ou com okay")
 
 
 def main():
@@ -102,35 +208,14 @@ def main():
         p = bindir / name
         if not p.is_file():
             continue
-        text = p.read_text()
-        if f"$id: http://devicetree.org/schemas/iommu/{name}#" not in text:
-            fail(f"{name}: $id divergente")
-        if not re.search(r'^(additional|unevaluated)Properties: false$',
-                         text, re.M):
-            fail(f"{name}: fechamento nao e false")
-        if not re.search(r'^\s+status:\n\s+const: disabled$', text, re.M):
-            fail(f"{name}: status nao e const disabled")
-        for c in compats:
-            if text.count(c) < 1:
-                fail(f"{name}: compatible {c} ausente")
-        # no compatible outside the closed set may be claimed
-        for c in re.findall(r'^ {6}- (mediatek,[a-z0-9-]+)$', text, re.M):
-            if c not in compats:
-                fail(f"{name}: compatible estranho {c}")
-        m = re.search(r'^required:\n((?:\s+- .+\n)+)', text, re.M)
-        req = [ln.strip()[2:] for ln in m.group(1).splitlines()] if m else []
-        if req != required:
-            fail(f"{name}: required {req} != {required}")
-        for banned in ("clocks:", "power-domains:", "smi-supply",
-                       "mediatek,larb:", "iommus:"):
-            if re.search(rf'^\s+{re.escape(banned)}', text, re.M):
-                fail(f"{name}: prop proibida definida {banned}")
+        _check_schema(name, p.read_text(), compats, required, fail)
 
     if fails:
         for f in fails:
             print(f"FAIL iommu-binding: {f}", file=sys.stderr)
         return 1
-    print("OK iommu-binding: 4 bindings, 8 compatibles, 42 nos disabled")
+    print("OK iommu-binding: 4 bindings, 8 compatibles, 42 nos disabled, "
+          "schema pinado (cells/enum/$ref+description/allOf)")
     return 0
 
 

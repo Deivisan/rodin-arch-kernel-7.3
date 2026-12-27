@@ -16,7 +16,8 @@ CHECK = ROOT / "scripts/check-rodin-iommu-binding.py"
 FILES = ["arch/arm64/boot/dts/mediatek/mt6899-iommu-smi.dtsi",
          "Documentation/devicetree/bindings/iommu/mediatek,mt6899-iommu.yaml",
          "Documentation/devicetree/bindings/iommu/mediatek,mt6899-smi-common.yaml",
-         "Documentation/devicetree/bindings/iommu/mediatek,mt6899-smi-larb.yaml"]
+         "Documentation/devicetree/bindings/iommu/mediatek,mt6899-smi-larb.yaml",
+         "Documentation/devicetree/bindings/iommu/mediatek,rv-apummu-mt6899.yaml"]
 
 
 def run(root):
@@ -84,6 +85,40 @@ class IommuBindingGate(unittest.TestCase):
     def test_larb_cells_flip_fails(self):
         r = self.mutated(FILES[0], "#mediatek,larb-cells = <1>;",
                          "#mediatek,larb-cells = <2>;")
+        self.assertNotEqual(r.returncode, 0)
+
+    # lane04 coord-0015: passavam no gate regex (rc=0 medido)
+    def test_larb_id_ref_sem_description_fails(self):
+        r = self.mutated(
+            FILES[3],
+            "    description: SMI LARB id "
+            "(vendor enumeration, gaps unlisted).\n", "")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("description", r.stderr)
+
+    def test_larb_cells_const_dois_no_schema_fails(self):
+        r = self.mutated(FILES[3], "const: 1\n    description: |",
+                         "const: 2\n    description: |")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_larb_id_enum_gap_seis_fails(self):
+        r = self.mutated(FILES[3], "32, 33, 34, 35, 36, 37, 38]",
+                         "32, 33, 34, 35, 36, 37, 38, 6]")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_common_id_acoplamento_trocado_fails(self):
+        r = self.mutated(FILES[2], "const: 2", "const: 0")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_prop_extra_no_schema_fails(self):
+        r = self.mutated(FILES[3], "  status:\n    const: disabled",
+                         "  clocks:\n    maxItems: 1\n"
+                         "  status:\n    const: disabled")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_example_okay_fails(self):
+        r = self.mutated(FILES[3], 'status = "disabled";',
+                         'status = "okay";')
         self.assertNotEqual(r.returncode, 0)
 
     def test_larb_cells_required_dropped_fails(self):

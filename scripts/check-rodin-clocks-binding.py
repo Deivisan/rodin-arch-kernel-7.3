@@ -20,6 +20,14 @@ mm-hw-ccf removido e drift de reg/label. Agora:
   2o item dos 3 mmsys), reg exato, 1x status disabled,
   1x #clock-cells <1>, voter so topckgen/apmixedsys,
   mm-hw-ccf so mmsys1, clock-output-names so apmixedsys.
+Lane04 coord-0015: pin estrutural que faltava (medido:
+passava remover description do $ref hardware-voter, trocar a
+condicao do allOf apmixedsys->topckgen, adicionar prop clocks
+ao schema e example com status okay). Agora properties sao
+exatas, toda prop $ref/vendor tem $ref exato + description,
+allOf e comparado inteiro com o oraculo e examples nao podem
+ter "okay". imp-iic-wrap/ufscfg ficam com os gates proprios
+(i2c-spi/ufs), sem duplicar aqui.
 Nunca afrouxa: schema rejeita => corrige no/schema.
 Usage: $0 [--root <repo-root>]
 """
@@ -81,13 +89,53 @@ def _load(name, text, errs):
     return doc
 
 
-def _forbidden(allof):
-    """Props proibidas (then.properties.X = false) num allOf."""
-    out = set()
-    for rule in allof or []:
-        props = ((rule or {}).get("then") or {}).get("properties") or {}
-        out |= {k for k, v in props.items() if v is False}
-    return out
+PHANDLE_REF = "/schemas/types.yaml#/definitions/phandle"
+CLOCK_PROPS = {"compatible", "reg", "#clock-cells", "status",
+               "clock-output-names", "mediatek,hardware-voter"}
+MMSYS_PROPS = {"compatible", "reg", "#clock-cells", "status",
+               "mediatek,mm-hw-ccf"}
+
+
+def _contains(compat):
+    return {"properties": {"compatible": {"contains": {
+        "const": compat}}}}
+
+
+CLOCK_ALLOF = [
+    {"if": _contains("mediatek,mt6899-apmixedsys"),
+     "then": {"required": ["clock-output-names"]}},
+    {"if": {"properties": {"compatible": {"not": {"contains": {
+        "const": "mediatek,mt6899-apmixedsys"}}}}},
+     "then": {"properties": {"clock-output-names": False}}},
+    {"if": {"properties": {"compatible": {"not": {"contains": {
+        "enum": ["mediatek,mt6899-topckgen",
+                 "mediatek,mt6899-apmixedsys"]}}}}},
+     "then": {"properties": {"mediatek,hardware-voter": False}}},
+]
+MMSYS_ALLOF = [
+    {"if": {"properties": {"compatible": {"not": {"contains": {
+        "const": "mediatek,mt6899-mmsys1"}}}}},
+     "then": {"properties": {"mediatek,mm-hw-ccf": False}}},
+]
+
+
+def _check_props_exact(name, doc, props, want, errs):
+    if set(props) != want:
+        errs.append(f"{name}: properties {sorted(props)} != "
+                    f"{sorted(want)} (prop extra/ausente)")
+    for prop, spec in props.items():
+        spec = spec or {}
+        if "$ref" in spec or "," in prop:
+            if not str(spec.get("description") or "").strip():
+                errs.append(f"{name}: {prop} sem description "
+                            f"($ref/vendor exige)")
+        if prop in ("mediatek,hardware-voter",
+                    "mediatek,mm-hw-ccf") \
+                and spec.get("$ref") != PHANDLE_REF:
+            errs.append(f"{name}: {prop} $ref != phandle")
+    blob = "\n".join(str(e) for e in doc.get("examples") or [])
+    if '"okay"' in blob or '"disabled"' not in blob:
+        errs.append(f"{name}: examples sem disabled ou com okay")
 
 
 def _check_common(name, doc, errs):
@@ -122,15 +170,11 @@ def _check_clock(text, errs):
     if consts != APM_NAMES or "minItems" in names \
             or "maxItems" in names:
         errs.append(f"{CLOCK}: clock-output-names != 11 exatos")
-    allof = doc.get("allOf") or []
-    if len(allof) != 3 or _forbidden(allof) != {
-            "clock-output-names", "mediatek,hardware-voter"}:
-        errs.append(f"{CLOCK}: allOf != 3 regras pinadas")
-    then_req = {r for rule in allof
-                for r in ((rule or {}).get("then") or {})
-                .get("required") or []}
-    if then_req != {"clock-output-names"}:
-        errs.append(f"{CLOCK}: allOf then.required != output-names")
+    _check_props_exact(CLOCK, doc, props, CLOCK_PROPS, errs)
+    if doc.get("allOf") != CLOCK_ALLOF:
+        errs.append(f"{CLOCK}: allOf != oraculo exato (3 regras: "
+                    "output-names so apmixedsys, voter so "
+                    "topckgen/apmixedsys)")
 
 
 def _check_mmsys(text, errs):
@@ -144,10 +188,10 @@ def _check_mmsys(text, errs):
     if oneof != [{"enum": MMSYS_ENUM}, want_items]:
         errs.append(f"{MMSYS}: compatible oneOf != enum | "
                     "[enum, syscon] exato (excecao syscon forte)")
-    allof = doc.get("allOf") or []
-    if len(allof) != 1 or _forbidden(allof) != {"mediatek,mm-hw-ccf"} \
-            or "mediatek,mt6899-mmsys1" not in str(allof):
-        errs.append(f"{MMSYS}: allOf mm-hw-ccf so-mmsys1 ausente")
+    _check_props_exact(MMSYS, doc, props, MMSYS_PROPS, errs)
+    if doc.get("allOf") != MMSYS_ALLOF:
+        errs.append(f"{MMSYS}: allOf != oraculo exato "
+                    "(mm-hw-ccf so mmsys1)")
 
 
 def _nodes(dtsi):

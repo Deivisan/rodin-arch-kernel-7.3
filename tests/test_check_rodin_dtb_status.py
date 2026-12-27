@@ -361,6 +361,57 @@ class TestLane04Mutations(unittest.TestCase):
         _l, unchecked, _s = chk.audit_script(script, nodes)
         self.assertTrue(unchecked)
 
+    # R9 lane04 coord-0015: larb-cells no checker dtb
+    def _larb(self, tree, cells=1, lid=0, compat="mediatek,mt6899-smi-larb"):
+        props = {"compatible": S(compat), "status": S("disabled"),
+                 "mediatek,larb-id": CELLS(lid)}
+        if cells is not None:
+            props["#mediatek,larb-cells"] = CELLS(cells)
+        self.soc(tree)["smi-larb0@1440c000"] = {"props": props}
+
+    def test_larb_valido_passa(self):
+        tree = copy.deepcopy(good_tree()); self._larb(tree)
+        self.assertEqual(check_tree(tree), [])
+
+    def test_larb_cells_dois_fail(self):
+        self.mutate(lambda t: self._larb(t, cells=2))
+
+    def test_larb_cells_ausente_fail(self):
+        self.mutate(lambda t: self._larb(t, cells=None))
+
+    def test_larb_id_gap_seis_fail(self):
+        self.mutate(lambda t: self._larb(t, lid=6))
+
+    def test_larb_cells_fora_de_larb_fail(self):
+        self.mutate(lambda t: self.soc(t)["gpu@13000000"]["props"]
+                    .__setitem__("#mediatek,larb-cells", CELLS(1)))
+
+    def test_iommu_cells_dois_fail(self):
+        def fn(t):
+            self.soc(t)["iommu@1e816000"] = {"props": {
+                "compatible": S("mediatek,mt6899-disp-iommu"),
+                "status": S("disabled"), "#iommu-cells": CELLS(2)}}
+        self.mutate(fn)
+
+    def test_common_mt6991_id_errado_fail(self):
+        def fn(t):
+            self.soc(t)["smi-sysram-comm@1e806000"] = {"props": {
+                "compatible": S("mediatek,mt6991-smi-common"),
+                "status": S("disabled"),
+                "mediatek,common-id": CELLS(0)}}
+        self.mutate(fn)
+
+    def test_dts_parser_enxerga_larb_cells(self):
+        nodes = chk.parse_dts(
+            "/dts-v1/; / { soc { smi-larb0@1440c000 {"
+            ' compatible = "mediatek,mt6899-smi-larb";'
+            " #mediatek,larb-cells = <2>; mediatek,larb-id = <0>;"
+            ' status = "disabled"; }; }; };')
+        rec = nodes["/soc/smi-larb0@1440c000"]
+        self.assertEqual(rec["#mediatek,larb-cells"], (2,))
+        self.assertTrue(any(e.startswith("R9")
+                            for e in chk.check(nodes)))
+
     def test_audit_real_delegation_is_coverage(self):
         nodes = chk.parse_dts(DTS_GOOD)
         script = 'python3 "$root/scripts/check-rodin-dtb-status.py" "$dtb"\n'
