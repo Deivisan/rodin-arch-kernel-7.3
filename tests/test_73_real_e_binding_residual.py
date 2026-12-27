@@ -49,8 +49,8 @@ class TestEBindingResidual(unittest.TestCase):
     def test_schema_aberto_falha(self):
         errors = self.mutated(
             SCHEMAS[0][1],
-            lambda t: t.replace("additionalProperties: false",
-                                "additionalProperties: true"))
+            lambda t: t.replace("unevaluatedProperties: false",
+                                "unevaluatedProperties: true"))
         self.assertTrue(any("lvts" in e for e in errors))
 
     def test_example_okay_falha(self):
