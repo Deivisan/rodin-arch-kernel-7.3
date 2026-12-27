@@ -51,17 +51,13 @@ class FonteUnica(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("PASS: fonte-unica power", out)
 
-    def test_auditoria_real_falha_com_divergencias_medidas(self):
-        # Defconfig cru ainda nao e fonte unica: FAIL nomeando os
-        # desvios, nunca PASS com WARN escondendo atuacao.
+    def test_auditoria_real_passa_fonte_unica(self):
+        # Defconfig cru ja e fonte unica (reconciliado): auditoria
+        # sem seed PASSA nomeando o defconfig, sem WARN de atuacao.
         rc, out = run(self.cfg, effective=False)
-        self.assertEqual(rc, 1, out)
-        for sym in ("DEVFREQ_GOV_PERFORMANCE", "DEVFREQ_GOV_POWERSAVE",
-                    "RPMSG_VIRTIO", "RPMSG_QCOM_GLINK_RPM",
-                    "ARM_MEDIATEK_CPUFREQ_HW", "PM_OPP",
-                    "MTK_SCP_MT6899", "MFD_MT6375_RODIN",
-                    "THERMAL_GOV_FAIR_SHARE", "MTK_MT6899_LVTS_THERMAL"):
-            self.assertIn(sym, out)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("PASS: fonte-unica power", out)
+        self.assertIn("[rodin_defconfig]", out)
 
     def test_ressurreicao_familia_e_membro_novo_falham(self):
         for sym in ("CHARGER_BQ25985", "REGULATOR_MT6375",
@@ -106,13 +102,15 @@ class FonteUnica(unittest.TestCase):
 
     def test_seed_incompleto_redundante_e_errado_falham(self):
         orig = self.seed.read_text()
-        for bad in (orig.replace("CONFIG_PM_OPP=y\n", ""),
-                    orig + "CONFIG_CPU_FREQ=y\n",       # redundante
+        # seed e espelho completo: remover/redundante igual ao
+        # canonico passa; duplicado e membro novo reprovam.
+        for bad in (orig + "CONFIG_PM_OPP=y\n",       # duplicado
+                    orig + "CONFIG_THERMAL_GOV_NOVO=y\n",  # novo
                     orig + "CONFIG_PCI=y\n",            # nao-power
                     orig.replace("CONFIG_PM_OPP=y",
                                  "# CONFIG_PM_OPP is not set"),
-                    orig.replace("CONFIG_ARM_MEDIATEK_CPUFREQ_HW=m",
-                                 "CONFIG_ARM_MEDIATEK_CPUFREQ_HW=y")):
+                    orig.replace("CONFIG_PM_OPP=y",
+                                 "CONFIG_PM_OPP=m")):
             with self.subTest(bad=bad[-60:]):
                 self.seed.write_text(bad)
                 rc, out = run(self.cfg, self.seed)

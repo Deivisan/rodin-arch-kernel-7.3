@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lane 11 integrada: positivo + mutacoes (stdlib)."""
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -27,6 +28,13 @@ class Mt6363Dts(unittest.TestCase):
 
     def test_positivo(self):
         self.assertEqual(check(D), [])
+
+    def test_cli_positivo(self):
+        r = subprocess.run(
+            [sys.executable,
+             str(ROOT / "scripts/check_mt6363_dts.py")],
+            capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_mt6363_1cell_fails(self):
         self.assertTrue(self.mutated("mt6899-mt6363.dtsi",

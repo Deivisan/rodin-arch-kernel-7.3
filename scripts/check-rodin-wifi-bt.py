@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
-"""Checker lane wifi-bt MT6899 7.3: C x DTS x Kconfig/config, fail-closed.
-Uso: checker.py [tree]  -> PASS_OFFLINE (exit 0) ou FAIL (exit 1).
+"""Checker wifi-bt MT6899 7.3: C x DTS x Kconfig/config, fail-closed.
+Uso: check-rodin-wifi-bt.py [tree] -> PASS_OFFLINE (0) ou FAIL (1).
+Movido de wifi-bt-checker.py (raiz, fora do ratchet de orfaos) p/
+scripts/ (noite-0650 lane06). DTS real e mt6899-connsys.dtsi (wifi
+aninhado em consys, bt irmao, connfem/FEM disabled): o checker antigo
+lia mt6899-wifi-bt.dtsi inexistente, exigia exatamente 2 disabled no
+arquivo inteiro, casava '"okay"' no comentario do header e lia o EMI
+do consys (0xc00000) em vez do wifi (0x1400000) -- FAIL sempre.
 Nunca autoriza flash/HW: authorizes=False, hw=0 sempre."""
 import re, sys
 from pathlib import Path
@@ -9,6 +15,7 @@ FORBIDDEN = ["ioremap", "devm_ioremap", "clk_prepare", "clk_enable",
              "regulator_enable", "request_irq", "devm_request_irq",
              "request_firmware", "gpio_request", "power_domain",
              "cfg80211_register", "hci_register", "wmt", "flavor-bin"]
+DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
 
 def check(tree: Path):
     errs = []
@@ -18,13 +25,28 @@ def check(tree: Path):
         h = (drv / "mtk-wifi-bt-mt6899.h").read_text()
         kc = (drv / "Kconfig").read_text()
         mk = (drv / "Makefile").read_text()
-        dts = (tree / "arch/arm64/boot/dts/mediatek/mt6899-wifi-bt.dtsi").read_text()
+        dts = (tree / DTS_REL).read_text()
         cfg = (tree / "arch/arm64/configs/rodin-73-wifi-bt.config").read_text()
     except OSError as e:
         return [f"arquivo ausente: {e.filename}"]
-    # fail-closed estrutural
-    if dts.count('status = "disabled"') != 2 or '"okay"' in dts:
-        errs.append("DTS: wifi+bt devem ser exatamente 2x disabled, sem okay")
+    def node(label):
+        # texto do no ate o status dele (regs/irqs/emi vem antes)
+        if label not in dts:
+            return ""
+        return dts.split(label, 1)[1].split("status", 1)[0]
+    def node_status(label):
+        if label not in dts:
+            return None
+        m = re.search(r'status\s*=\s*"(\w+)"', dts.split(label, 1)[1])
+        return m.group(1) if m else None
+    # fail-closed estrutural: wifi+bt disabled, nenhum status okay
+    # no arquivo (comentario citando "okay" nao e flip)
+    for label in ("wifi: wifi@", "bt: bt@"):
+        if node_status(label) != "disabled":
+            errs.append(f"DTS: {label} deve ser disabled"
+                        f" (={node_status(label)})")
+    if re.search(r'status\s*=\s*"okay"', dts):
+        errs.append('DTS: status = "okay" proibido (flip sem provider)')
     if "# CONFIG_MTK_WIFI_BT_MT6899 is not set" not in cfg or re.search(
             r"CONFIG_MTK_WIFI_BT_MT6899=[ym]", cfg):
         errs.append("config: MTK_WIFI_BT_MT6899 deve estar not set")
@@ -36,26 +58,25 @@ def check(tree: Path):
         errs.append("probe: exatamente um return -EOPNOTSUPP (recusa bind)")
     if re.search(r"return 0;\s*\n\}", c.split("probe")[-1]):
         errs.append("probe: return 0 proibido (bind liberado)")
+    code = re.sub(r"/\*.*?\*/", "", c, flags=re.S)
+    code = re.sub(r"//.*", "", code)
     for tok in FORBIDDEN:
-        # comentarios podem citar o que falta; codigo nao pode chamar
-        code = re.sub(r"/\*.*?\*/", "", c, flags=re.S)
-        code = re.sub(r"//.*", "", code)
         if tok in code:
             errs.append(f"codigo proibido nesta fase: {tok}")
     if "NAO-FLASHABLE" not in c or "NAO-FLASHABLE" not in dts:
         errs.append("marcador NAO-FLASHABLE ausente")
     # tabelas C x DTS
     def c_regs(arr):
+        if arr not in c:
+            return []
         body = c.split(arr, 1)[1].split("};", 1)[0]
         return [(n, int(a, 16), int(s, 16)) for n, a, s in re.findall(
             r'\{\s*"([a-z0-9_]+)",\s*(0x[0-9a-f]+),\s*(0x[0-9a-f]+)\s*\}', body)]
-    def dts_node(label):
-        return dts.split(label, 1)[1].split("status", 1)[0]
     def dts_regs(label):
         return [(int(a, 16), int(s, 16)) for a, s in re.findall(
-            r"<0 (0x[0-9a-f]+) 0 (0x[0-9a-f]+)>", dts_node(label))]
+            r"<0 (0x[0-9a-f]+) 0 (0x[0-9a-f]+)>", node(label))]
     def dts_irqs(label):
-        return [int(x) for x in re.findall(r"GIC_SPI (\d+)", dts_node(label))]
+        return [int(x) for x in re.findall(r"GIC_SPI (\d+)", node(label))]
     wifi, bt = c_regs("mt6899_wifi_regs"), c_regs("mt6899_bt_regs")
     if [(a, s) for _, a, s in wifi] != dts_regs("wifi: wifi@"):
         errs.append("wifi regs C != DTS")
@@ -73,29 +94,34 @@ def check(tree: Path):
     all_irqs = dts_irqs("wifi: wifi@") + dts_irqs("bt: bt@")
     if len(set(all_irqs)) != 4 or 0 in all_irqs:
         errs.append("IRQs wifi+bt devem ser 4 SPIs distintos nao-zero")
-    # EMI wifi C x DTS + invariantes; bt sem EMI
+    # EMI wifi C x no wifi do DTS (consys pai tem EMI proprio antes)
+    wifi_node = node("wifi: wifi@")
     for field, prop in (("emi_size", "emi-size"), ("emi_alignment", "emi-alignment"),
                         ("emi_max_addr", "emi-max-addr")):
         cm = re.search(rf"\.{field} = (0x[0-9a-f]+)", c)
-        dm = re.search(rf"{prop} = <(0x[0-9a-f]+)>", dts)
+        dm = re.search(rf"{prop} = <(0x[0-9a-f]+)>", wifi_node)
         if not cm or not dm or int(cm.group(1), 16) != int(dm.group(1), 16):
-            errs.append(f"EMI {field} C != DTS")
-    emi = int(re.search(r"\.emi_size = (0x[0-9a-f]+)", c).group(1), 16)
-    al = int(re.search(r"\.emi_alignment = (0x[0-9a-f]+)", c).group(1), 16)
-    if al & (al - 1) or emi < al:  # vendor emi nao e multiplo do alignment
-        errs.append("EMI alignment nao pot2 ou maior que emi_size")
+            errs.append(f"EMI {field} C != DTS wifi")
+    em = re.search(r"\.emi_size = (0x[0-9a-f]+)", c)
+    am = re.search(r"\.emi_alignment = (0x[0-9a-f]+)", c)
+    if not em or not am:
+        errs.append("EMI wifi ausente no C")
+    else:
+        emi, al = int(em.group(1), 16), int(am.group(1), 16)
+        if not al or al & (al - 1) or emi < al:
+            errs.append("EMI alignment nao pot2 ou maior que emi_size")
     if c.count(".emi_size = 0,") != 1:
         errs.append("bt deve ter emi_size=0 (sem janela EMI propria)")
-    # identidade/RF nao inventados
+    code_h = re.sub(r"/\*.*?\*/", "", c + h, flags=re.S)
     for tok in ("bd_addr", "mac_addr", "ssid", "regdom", "country_code",
                 "channels"):
-        code_h = re.sub(r"/\*.*?\*/", "", c + h, flags=re.S)
         if tok in code_h:
             errs.append(f"identidade/RF inventado: {tok}")
     return errs
 
 if __name__ == "__main__":
-    tree = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "tree"
+    tree = (Path(sys.argv[1]) if len(sys.argv) > 1
+            else Path(__file__).resolve().parents[1])
     errs = check(tree)
     if errs:
         print("FAIL " + "; ".join(errs)); sys.exit(1)

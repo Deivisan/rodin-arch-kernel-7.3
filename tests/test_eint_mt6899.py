@@ -92,12 +92,14 @@ class EintMt6899(unittest.TestCase):
         body = re.sub(r"/\*.*?\*/", "", self.dtsi, flags=re.S)
         self.assertNotIn("interrupt-parent", body)
         self.assertNotIn("&eint", body)
-        # Fonte unica: rodin_defconfig; EINT data-only fica off
-        # (ausencia = off; linha "# not set" de simbolo invisivel,
-        # depends EINT_MTK, nao sobrevive ao olddefconfig).
+        # Fonte unica: rodin_defconfig. EINT validator built-in
+        # (=y deliberado: sem ele o objeto nao compilava e o
+        # validator nao tinha chamador; nos DTS disabled acima e
+        # may_unmask -EPERM, nada desmascara). Pin exato: =m ou
+        # ausencia tambem reprova (drift silencioso nao passa).
         cfg = (ROOT / "arch/arm64/configs"
                / "rodin_defconfig").read_text()
-        self.assertNotIn("CONFIG_EINT_MTK_MT6899=y", cfg)
+        self.assertIn("CONFIG_EINT_MTK_MT6899=y", cfg)
         self.assertNotIn("CONFIG_EINT_MTK_MT6899=m", cfg)
 
     def test_sparse_bitmap_rank_no_alias(self):

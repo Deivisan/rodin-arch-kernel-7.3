@@ -29,7 +29,8 @@ Rules, all must hold or exit 1:
      A bare 1-cell specifier (old vendor <4>/<5>) is malformed.  interrupts-extended must not appear (vendor &pio
      253/255 routing is omitted until pinctrl/EINT are ported).
   5. Secondary controllers keep their cell counts: spmi <3>, pio <2>,
-     mt6685_mfd <2>, mt6363 <2>, mt6368 <2>, PCIe host + intc <1> (x4),
+     mt6685_mfd <2>, mt6363 <3>, mt6368 <3> (bindings const 3),
+     PCIe host + intc <1> (x4),
      and every interrupt-map entry targets its own pcie_intcN.
   6. EINT: apirq@11ce0000 (mediatek,mt6983-eint) exactly once,
      GIC_SPI 910, status disabled, NOT an interrupt-controller
@@ -187,10 +188,10 @@ def main(argv):
     if got_parents != want_parents:
         fail(f"interrupt-parents {parents}, want root+timer &gic, "
              f"mt6685_rtc &mt6685_mfd, mt6363+mt6368 &spmi")
-    want_cells = sorted(["<3>"] * 2 + ["<2>"] * 4 + ["<1>"] * 4)
+    want_cells = sorted(["<3>"] * 4 + ["<2>"] * 2 + ["<1>"] * 4)
     if sorted(c[0] for c in cells) != want_cells:
-        fail(f"#interrupt-cells {cells}, want GIC+spmi<3> pio/mt6685/"
-             f"mt6363/mt6368<2> pcie<1>x4")
+        fail(f"#interrupt-cells {cells}, want GIC+spmi+mt6363+mt6368<3> "
+             f"pio/mt6685<2> pcie<1>x4")
 
     if "interrupts-extended" in text:
         fail("interrupts-extended present (vendor &pio routing "

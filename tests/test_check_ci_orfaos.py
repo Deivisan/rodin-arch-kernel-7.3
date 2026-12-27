@@ -131,14 +131,45 @@ class TestCiOrfaos(unittest.TestCase):
 
     def test_basename_exato_entre_aspas_exercita_checker(self):
         # referencia legitima por basename exato continua contando
+        # quando executada (lane03: string morta nao conta).
         tmp = self.fixture("")
         (tmp / "scripts/check-velho.py").write_text("print('x')\n")
         (tmp / "tests/test_sucessor.py").write_text(
-            'import pathlib\n'
-            'CHECKER = pathlib.Path("scripts") / "check-velho.py"\n')
+            'import pathlib, subprocess, sys\n'
+            'CHECKER = pathlib.Path("scripts") / "check-velho.py"\n'
+            'subprocess.run([sys.executable, str(CHECKER)], check=True)\n')
         (tmp / ".github/workflows/ci-teste.yml").write_text(
             "run: python3 scripts/check-ok.py\n"
             "run: python3 tests/test_sucessor.py\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_mutante_host_c_orfao_fail(self):
+        # tests/host_test_*.c era invisivel ao ratchet
+        tmp = self.fixture("")
+        (tmp / "tests/host_test_novo_orfao.c").write_text(
+            "int main(void){return 0;}\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("host_test_novo_orfao.c", r.stderr)
+
+    def test_host_c_via_teste_executado_pass(self):
+        tmp = self.fixture("")
+        (tmp / "tests/host_test_ok.c").write_text(
+            "int main(void){return 0;}\n")
+        (tmp / "tests/test_host_ok.py").write_text(
+            'HOST = "tests/host_test_ok.c"\n')
+        (tmp / ".github/workflows/ci-teste.yml").write_text(
+            "run: python3 scripts/check-ok.py\n"
+            "run: python3 tests/test_host_ok.py\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_teste_sh_explicito_run_lane_pass(self):
+        tmp = self.fixture("")
+        (tmp / "tests/test_ok.sh").write_text("true\n")
+        (tmp / "scripts/ci/run-lane-tests.sh").write_text(
+            "explicitos=(tests/test_ok.sh)\n")
         r = run(tmp)
         self.assertEqual(r.returncode, 0, r.stderr)
 

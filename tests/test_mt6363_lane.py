@@ -49,8 +49,9 @@ def main():
             "reg = <0x4 0>;", "reg = <0x4 0>;\n\t\tinterrupts = <4>;",
             1)}, 1),
         ("supply wired", {"dts_text": dts.replace(
-            "regulators {",
-            "vcc-supply = <&mt6363_vemc>;\n\t\tregulators {", 1)}, 1),
+            "regulators@30 {",
+            "vcc-supply = <&mt6363_vemc>;\n\t\tregulators@30 {",
+            1)}, 1),
         ("rail dropped", {"dts_text": dts.replace(
             "mt6363_vemc: vemc {", "mt6363_vemc_x: vemc {", 1)}, 1),
         ("empty DTS", {"dts_text": ""}, 1),

@@ -40,8 +40,9 @@ def build_tree(base: Path) -> Path:
         "| G5 flash | OK do Deivison | BLOQUEADO |\n")
     labels = "".join(f'&{lb} {{\n\tstatus = "disabled";\n}};\n'
                      for lb in BOARD_LABELS)
+    # 358 filler + 22 labels + 6 opp = 386 = DISABLED_FLOOR (ratchet F2).
     filler = "".join(f'\tn{i} {{\n\t\tstatus = "disabled";\n\t}};\n'
-                     for i in range(60))
+                     for i in range(358))
     put(f"{DTS}/mt6899-rodin.dts",
         "/* NAO-FLASHABLE: gates G0-G5 abertos. */\n/dts-v1/;\n/ {\n"
         '\tcompatible = "xiaomi,rodin", "mediatek,mt6899";\n'
@@ -50,6 +51,27 @@ def build_tree(base: Path) -> Path:
     put(f"{DTS}/mt6899-opp-cpufreq.dtsi",
         "".join(f'\topp{i} {{\n\t\tstatus = "disabled";\n\t}};\n'
                 for i in range(6)))
+    # Infra da STATUS_ABSENT_ALLOWLIST (F2): compatible sem status
+    # legitimo -- raiz SoC, CPUs, idle-states, PSCI, GIC, timer,
+    # fixed-clocks, soc/odm simple-bus. Sem eles a allowlist fica
+    # obsoleta e o checker reprova a fixture (de proposito).
+    cpus = "".join(f'\t\tcpu@{n:x} {{\n\t\t\tcompatible = "arm,armv8";\n'
+                   f'\t\t}};\n' for n in range(0, 0x800, 0x100))
+    put(f"{DTS}/mt6899.dtsi",
+        '/ {\n\tcompatible = "mediatek,mt6899";\n'
+        f"\tcpus {{\n{cpus}"
+        '\t\tidle-states {\n'
+        '\t\t\tcompatible = "mediatek,mt6899-idle-states";\n\t\t};\n\t};\n'
+        '\tpsci {\n\t\tcompatible = "arm,psci-1.0";\n\t};\n'
+        '\tinterrupt-controller@c400000 {\n'
+        '\t\tcompatible = "arm,gic-v3";\n\t};\n'
+        '\ttimer {\n\t\tcompatible = "arm,armv8-timer";\n\t};\n'
+        '\tclk26m {\n\t\tcompatible = "fixed-clock";\n\t};\n'
+        '\tclk13m {\n\t\tcompatible = "fixed-clock";\n\t};\n'
+        '\tulposc {\n\t\tcompatible = "fixed-clock";\n\t};\n'
+        '\tsoc {\n\t\tcompatible = "simple-bus";\n\t};\n};\n')
+    put(f"{DTS}/mt6899-fingerprint.dtsi",
+        '/ {\n\todm {\n\t\tcompatible = "simple-bus";\n\t};\n};\n')
     put("arch/arm64/configs/rodin_defconfig",
         'CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"\nCONFIG_PM=y\n')
     put("drivers/pmdomain/mediatek/mt6899-pm-domains.h",
@@ -186,6 +208,108 @@ class GatesG0G5Test(unittest.TestCase):
         p.write_text(text[:text.index("\tsoc {")] + "};\n"
                      + text[text.index("&uart0"):])
         self.assertFails("amputado")
+
+    # --- G1: overlay .dtso / DTS fora de mediatek / status em lista ---
+    # Furos F1+F3 (reauditoria 0556): o scan era so mediatek/*.dts(i) e
+    # STATUS_RE exigia ';' logo apos a string, entao overlay com okay e
+    # status = "okay", "disabled"; passavam invisiveis (rc=0 indevido).
+    def _put(self, rel: str, text: str) -> None:
+        p = self.root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+
+    def test_overlay_dtso_okay_reprova(self):
+        self._put(f"{DTS}/mt6899-rodin-overlay.dtso",
+                  '/dts-v1/;\n/plugin/;\n&gpu {\n\tstatus = "okay";\n};\n')
+        self.assertFails("G1:")
+
+    def test_overlay_dtso_disabled_passa(self):
+        self._put(f"{DTS}/mt6899-rodin-overlay.dtso",
+                  '/dts-v1/;\n/plugin/;\n&gpu {\n\tstatus = "disabled";\n};\n')
+        self.assertEqual(self.check()[1], [])
+
+    def test_dts_fora_de_mediatek_okay_reprova(self):
+        self._put("arch/arm64/boot/dts/outro/mt6899-rodin-extra.dts",
+                  '/dts-v1/;\n&gpu {\n\tstatus = "okay";\n};\n')
+        self.assertFails("G1:")
+
+    def test_dtso_fora_de_dts_okay_reprova(self):
+        self._put("arch/arm64/overlays/rodin.dtso",
+                  '/dts-v1/;\n/plugin/;\n&gpu {\n\tstatus = "okay";\n};\n')
+        self.assertFails("G1:")
+
+    def test_status_lista_okay_disabled_reprova(self):
+        # No filler (sem label G2/G3): OF le a primeira string = okay.
+        self.mutate(f"{DTS}/mt6899-rodin.dts",
+                    '\tn0 {\n\t\tstatus = "disabled";',
+                    '\tn0 {\n\t\tstatus = "okay", "disabled";')
+        self.assertFails("G1:")
+
+    def test_status_lista_disabled_okay_reprova(self):
+        self.mutate(f"{DTS}/mt6899-rodin.dts",
+                    '\tn0 {\n\t\tstatus = "disabled";',
+                    '\tn0 {\n\t\tstatus = "disabled", "okay";')
+        self.assertFails("lista")
+
+    def test_status_lista_label_gpu_reprova(self):
+        self.mutate(f"{DTS}/mt6899-rodin.dts",
+                    '&gpu {\n\tstatus = "disabled";',
+                    '&gpu {\n\tstatus = "okay", "disabled";')
+        self.assertFails("G1:")
+
+    # --- G1/F2: ausencia de status = habilitado (flip por remocao) ----
+    CAMERA = (
+        "/ {\n\tsoc {\n"
+        "\t\tseninf_top: seninf-top@1a300000 {\n"
+        '\t\t\tcompatible = "mediatek,seninf-core";\n'
+        '\t\t\tstatus = "disabled";\n\n'
+        "\t\t\tseninf_csi_0: seninf-csi@11c00000 {\n"
+        '\t\t\t\tcompatible = "mediatek,seninf-csi";\n'
+        "\t\t\t\treg = <0 0x11c00000 0 0xf00>;\n"
+        '\t\t\t\tstatus = "disabled";\n'
+        "\t\t\t};\n\t\t};\n\t};\n};\n")
+
+    def test_remover_status_no_nao_listado_reprova(self):
+        # seninf_csi_0 real (mt6899-camera.dtsi): fora de G2/G3, sem
+        # override no board. Apagar o disabled era flip silencioso;
+        # ancestral seninf_top disabled nao excusa (status proprio).
+        p = self.root / f"{DTS}/mt6899-camera.dtsi"
+        p.write_text(self.CAMERA)
+        self.assertEqual(self.check()[1], [])
+        p.write_text(self.CAMERA.replace(
+            '\t\t\t\treg = <0 0x11c00000 0 0xf00>;\n'
+            '\t\t\t\tstatus = "disabled";\n',
+            '\t\t\t\treg = <0 0x11c00000 0 0xf00>;\n'))
+        self.assertFails("sem status proprio")
+
+    def test_no_novo_compativel_sem_status_reprova(self):
+        p = self.root / f"{DTS}/mt6899-extra.dtsi"
+        p.write_text('/ {\n\tsoc {\n\t\tfoo@1 {\n'
+                     '\t\t\tcompatible = "mediatek,foo";\n'
+                     '\t\t};\n\t};\n};\n')
+        self.assertFails("sem status proprio")
+
+    def test_remover_disabled_sem_compatible_reprova_no_piso(self):
+        # No sem compatible (opp/termica/override): quem pega e o piso
+        # ratchet de disabled, nao a regra de compatible.
+        self.mutate(f"{DTS}/mt6899-rodin.dts",
+                    '\tn0 {\n\t\tstatus = "disabled";\n\t};\n',
+                    '\tn0 {\n\t};\n')
+        self.assertFails("disabled=385")
+
+    def test_allowlist_status_ausente_obsoleta_reprova(self):
+        self.mutate(f"{DTS}/mt6899.dtsi",
+                    '\ttimer {\n\t\tcompatible = "arm,armv8-timer";\n\t};\n',
+                    "")
+        self.assertFails("obsoleta")
+
+    def test_infra_allowlist_sem_status_passa(self):
+        # Fixture ja contem os 19 nos da allowlist; arvore valida e o
+        # piso fecha exato (386), sem folga p/ remocao silenciosa.
+        report, errors = self.check()
+        self.assertEqual(errors, [])
+        self.assertEqual(report["counts"]["disabled"],
+                         mod.DISABLED_FLOOR)
 
     # --- G0/G3/G4 -------------------------------------------------------
     def test_roadmap_gate_promovido_reprova(self):

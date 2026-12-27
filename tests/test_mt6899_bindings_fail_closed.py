@@ -21,8 +21,9 @@ FILES = {
         "mediatek,mt6899-hw_ccf", "mediatek,mt6899-mm_hw_ccf"],
     "cpufreq/mediatek,cpufreq-hybrid.yaml": [
         "mediatek,cpufreq-hybrid", "mediatek,fdvfs"],
-    "mfd/mediatek,mt6363.yaml": [
-        "mediatek,mt6363", "mediatek,mt6368", "mediatek,mt6685"],
+    "mfd/mediatek,mt6363.yaml": ["mediatek,mt6363"],
+    "mfd/mediatek,mt6368.yaml": ["mediatek,mt6368"],
+    "mfd/mediatek,mt6685.yaml": ["mediatek,mt6685"],
     "mfd/mediatek,mt6375.yaml": ["mediatek,mt6375"],
 }
 
@@ -31,7 +32,9 @@ class Bindings(unittest.TestCase):
     def test_yaml_fail_closed(self):
         for rel in FILES:
             doc = yaml.safe_load((B / rel).read_text())
-            self.assertIs(doc.get("unevaluatedProperties"), False, rel)
+            self.assertTrue(
+                doc.get("unevaluatedProperties") is False
+                or doc.get("additionalProperties") is False, rel)
             self.assertTrue(doc.get("properties"), rel)
 
     def test_compatibles_in_dts_and_binding(self):

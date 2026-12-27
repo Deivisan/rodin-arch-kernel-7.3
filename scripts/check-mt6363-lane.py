@@ -78,6 +78,9 @@ def check(dts_path, guard_path, binding_path):
         fails.append("fragment wires a mt6363 supply (later lane)")
     # Vendor interrupts=<4> corrigido p/ 3-cell SPMI <4 0 4>
     # (USID, peripheral, LEVEL_HIGH); forma vendor reprova.
+    if re.search(r"interrupts = <\d+>;", dts) or \
+            dts.count("interrupts =") != 1:
+        fails.append("interrupts vendor 1-cell/duplicado presente")
     if "interrupts = <4 0 4>;" not in dts:
         fails.append("interrupts != <4 0 4> "
                      "(USID, peripheral, LEVEL_HIGH)")

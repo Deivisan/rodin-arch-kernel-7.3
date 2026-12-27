@@ -21,9 +21,9 @@ class TestFonteUnica(unittest.TestCase):
             self.assertNotIn(f"CONFIG_{sym}=m", t)
         # Promptless: so via select, nunca linha direta.
         self.assertNotIn("CONFIG_COMMON_CLK_MEDIATEK=", t)
-        # EINT data-only off: ausencia (bool sem default, depends
-        # EINT_MTK); "# not set" invisivel nao sobrevive olddefconfig.
-        self.assertNotIn("CONFIG_EINT_MTK_MT6899=y", t)
+        # EINT data-only builtin via select do PINCTRL (sem
+        # depends EINT_MTK: bool inalcancavel nao compilava).
+        self.assertIn("CONFIG_EINT_MTK_MT6899=y", t)
         self.assertNotIn("CONFIG_EINT_MTK_MT6899=m", t)
 
     def test_sem_fragmento_duplicado(self):
@@ -39,7 +39,8 @@ class TestFonteUnica(unittest.TestCase):
             self.assertIn(f"select {sel}", clk)
         pin = (ROOT / "drivers/pinctrl/mediatek/Kconfig.mt6899").read_text()
         self.assertNotIn("Say M if unsure", pin)
-        self.assertIn("depends on EINT_MTK", pin)
+        self.assertIn("select EINT_MTK_MT6899", pin)
+        self.assertNotIn("\tdepends on EINT_MTK\n", pin)
 
 
 if __name__ == "__main__":

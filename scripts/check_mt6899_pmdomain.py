@@ -102,7 +102,15 @@ def check(root: Path, manifest=None):
     if flip and ported != 62: e.append("flip without full 62-step bus-prot")
     if flip and not proof_ok(manifest): e.append("flip without strict proof manifest")
     # DTSI: disabled, children only direct-ctl ids of that controller
-    if len(re.findall(r"^\tstatus = \"disabled\";", dtsi, re.M)) != 2: e.append("dtsi: not exactly 2 disabled")
+    # syscons vizinhos tambem sao disabled no mesmo nivel: trava
+    # por controlador (scpsys/hfrpsys), nao contagem global velha.
+    _sc = dtsi.split("\nscpsys: power-controller", 1)
+    _sc_seg = _sc[1].split("\nhfrpsys: power-controller", 1)[0] if len(_sc) > 1 else ""
+    _hf = dtsi.split("\nhfrpsys: power-controller", 1)
+    _hf_seg = _hf[1] if len(_hf) > 1 else ""
+    for _lbl, _seg in (("scpsys", _sc_seg), ("hfrpsys", _hf_seg)):
+        if len(re.findall(r"^\tstatus = \"disabled\";", _seg, re.M)) != 1:
+            e.append(f"dtsi {_lbl}: not exactly 1 disabled controller")
     for c in COMPAT[:2]:
         if c not in dtsi: e.append(f"dtsi missing {c}")
     hfrp_part = dtsi.split("\nhfrpsys: power-controller", 1)[1] if "\nhfrpsys: power-controller" in dtsi else ""

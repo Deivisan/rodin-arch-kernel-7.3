@@ -1,26 +1,33 @@
 #!/usr/bin/env python3
-"""Testes + mutacao: arvore honesta PASS; cada mutacao deve FAIL."""
-import shutil, subprocess, sys, tempfile, unittest
+"""Wifi/BT MT6899 fail-closed: arvore honesta PASS; mutacao FAIL.
+
+noite-0650 lane06: checker movido p/ scripts/check-rodin-wifi-bt.py
+(ratchet de orfaos enxerga), DTS real mt6899-connsys.dtsi, mutacoes
+copiam so os 6 arquivos lidos (antes copytree da raiz inteira 14x =
+hang/orfao). NAO-FLASHABLE, HW=0, authorizes=False sempre.
+"""
+import importlib.util, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TREE = ROOT / "tree" if (ROOT / "tree").is_dir() else ROOT
-sys.path.insert(0, str(ROOT))
-try:
-    from checker import check
-except ImportError:
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("wbc", ROOT / "wifi-bt-checker.py")
-    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
-    check = mod.check
+CHECKER = ROOT / "scripts/check-rodin-wifi-bt.py"
+spec = importlib.util.spec_from_file_location("check_rodin_wifi_bt", CHECKER)
+mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+check = mod.check
 
 C_REL = "drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c"
-DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899-wifi-bt.dtsi"
-CFG_REL = "arch/arm64/configs/rodin-73-wifi-bt.config"
+H_REL = "drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h"
 KC_REL = "drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig"
+MK_REL = "drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile"
+DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
+CFG_REL = "arch/arm64/configs/rodin-73-wifi-bt.config"
+NEEDED = (C_REL, H_REL, KC_REL, MK_REL, DTS_REL, CFG_REL)
 
 MUTATIONS = [
-    ("dts-okay", DTS_REL, 'status = "disabled";\n};\n\nbt:', 'status = "okay";\n};\n\nbt:'),
+    ("wifi-okay", DTS_REL, 'emi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";',
+     'emi-max-addr = <0xc0000000>;\n\t\tstatus = "okay";'),
+    ("bt-okay", DTS_REL, 'GIC_SPI 441 IRQ_TYPE_LEVEL_HIGH>; /* conn2ap */\n\tstatus = "disabled";',
+     'GIC_SPI 441 IRQ_TYPE_LEVEL_HIGH>; /* conn2ap */\n\tstatus = "okay";'),
     ("config-y", CFG_REL, "# CONFIG_MTK_WIFI_BT_MT6899 is not set", "CONFIG_MTK_WIFI_BT_MT6899=y"),
     ("kconfig-default-y", KC_REL, "\tdepends on OF\n", "\tdepends on OF\n\tdefault y\n"),
     ("probe-bind", C_REL, "return -EOPNOTSUPP;", "return 0;"),
@@ -29,8 +36,10 @@ MUTATIONS = [
     ("irq-drift", C_REL, ".irqs = { 437, 430 }", ".irqs = { 438, 430 }"),
     ("bt-irq-dup", DTS_REL, "GIC_SPI 441", "GIC_SPI 437"),
     ("reg-size-drift", C_REL, '{ "wifi", 0x18000000, 0x700000 }', '{ "wifi", 0x18000000, 0x600000 }'),
-    ("bt-reg-drop", DTS_REL, "	      <0 0x10001000 0 0x1000>;\n", "	      <0 0x10001000 0 0x2000>;\n"),
+    ("bt-reg-drift", DTS_REL, "<0 0x10001000 0 0x1000>;\t/* coninfra cfg ao */",
+     "<0 0x10001000 0 0x2000>;\t/* coninfra cfg ao */"),
     ("emi-drift", C_REL, ".emi_size = 0x1400000", ".emi_size = 0x1200000"),
+    ("emi-dts-consys", DTS_REL, "emi-size = <0x1400000>;", "emi-size = <0x0c00000>;"),
     ("bt-emi-claim", C_REL, ".emi_size = 0,", ".emi_size = 0x100000,"),
     ("sem-marcador", DTS_REL, "NAO-FLASHABLE", "FLASHABLE"),
     ("bd-addr", C_REL, "MODULE_LICENSE", "static const char *bd_addr;\nMODULE_LICENSE"),
@@ -38,22 +47,24 @@ MUTATIONS = [
 
 class WifiBt(unittest.TestCase):
     def test_honesto_pass(self):
-        self.assertEqual(check(TREE), [])
+        self.assertEqual(check(ROOT), [])
 
     def test_cli_pass(self):
-        chk = ROOT / "checker.py" if (ROOT / "checker.py").exists() else ROOT / "wifi-bt-checker.py"
-        r = subprocess.run([sys.executable, str(chk), str(TREE)],
+        r = subprocess.run([sys.executable, "-B", str(CHECKER), str(ROOT)],
                            capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("PASS_OFFLINE", r.stdout)
         self.assertIn("hw=0", r.stdout)
+        self.assertIn("authorizes=False", r.stdout)
 
     def test_mutacoes_todas_falham(self):
         for name, rel, old, new in MUTATIONS:
             with tempfile.TemporaryDirectory() as td:
-                tree = Path(td) / "tree"
-                shutil.copytree(TREE, tree, ignore=shutil.ignore_patterns(
-                    "tests", "checker.py", "wifi-bt-checker.py", "__pycache__"))
+                tree = Path(td)
+                for need in NEEDED:
+                    dst = tree / need
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(ROOT / need, dst)
                 p = tree / rel
                 txt = p.read_text()
                 self.assertIn(old, txt, f"{name}: ancora ausente")

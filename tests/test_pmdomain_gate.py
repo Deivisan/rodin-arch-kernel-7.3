@@ -3,6 +3,7 @@ import copy, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+CHECKER = ROOT / "scripts" / "check_mt6899_pmdomain.py"
 from check_mt6899_pmdomain import check, proof_ok
 
 GOOD = {"bus_prot_steps": 62, "vcp_ready_proven": True, "clocks_proven": True,

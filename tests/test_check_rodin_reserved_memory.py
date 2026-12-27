@@ -75,6 +75,13 @@ class T(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
 
     # --- lane06 coord: holes that PASSed the previous checker ---
+    def test_neg_flip_pmsg_label(self):
+        # pmsg_mem (lane1753): &pmsg_mem tambem e flip/consumer
+        # proibido hoje; sem este mutante o label novo escapava.
+        r = self.check(lambda t: t +
+            '\n&pmsg_mem { status = "disabled"; };\n')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
     def test_neg_flip_via_label_override(self):
         r = self.check(lambda t: t + '\n&ssmr_cma_mem { status = "okay"; };\n')
         self.assertNotEqual(r.returncode, 0, r.stdout)

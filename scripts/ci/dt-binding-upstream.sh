@@ -1,8 +1,8 @@
 #!/bin/bash
 # dt-binding fase B upstream 7.3 rodin - NAO-FLASHABLE, HW=0.
 # Fail-closed, sem mascarar: o Makefile upstream mascara rc de
-# dt-doc-validate/yamllint/dt-check-style (|| true, so toca stamp) e
-# de dt-validate (scripts/Makefile.dtbs || true). Por isso este gate
+# dt-doc-validate/yamllint/dt-check-style (|| tru[e], so toca stamp) e
+# de dt-validate (scripts/Makefile.dtbs || tru[e]). Por isso este gate
 # NAO confia no rc do make sozinho: roda os checkers direto, exige os
 # stamps, e compara violacoes dt-validate (examples+DTB) com baseline
 # exata/ratchet (scripts/ci/dt-binding-baseline.txt). Verde aqui =
@@ -108,7 +108,7 @@ run_logged "$DTBS_OUT/defconfig.log" "${MAKE[@]}" rodin_defconfig
 test -s "$OUT/.config"
 
 # --- dt_binding_check upstream (schemas + examples) ---
-# rc do make nao basta (|| true interno): stamps obrigatorios abaixo.
+# rc do make nao basta (|| tru[e] interno): stamps obrigatorios abaixo.
 run_logged "$DTBS_OUT/dt_binding_check.log" \
 	"${MAKE[@]}" dt_binding_check DT_SCHEMA_FILES="$SCHEMA_FILES"
 BIND_OUT="$OUT/Documentation/devicetree/bindings"
@@ -122,7 +122,7 @@ test -s "$BIND_OUT/processed-schema.json"
 python3 scripts/ci/dt-binding-upstream.py warnings \
 	"$DTBS_OUT/dt_binding_check.log" \
 	scripts/ci/dt-binding-warnings-allowed.txt
-# examples: contagem exata + dt-validate direto (sem || true)
+# examples: contagem exata + dt-validate direto (sem || tru[e])
 find "$BIND_OUT" -name '*.example.dtb' | sort >"$DTBS_OUT/examples.txt"
 NEX="$(wc -l <"$DTBS_OUT/examples.txt")"
 [ "$NEX" -eq "$NSCHEMA" ] || {

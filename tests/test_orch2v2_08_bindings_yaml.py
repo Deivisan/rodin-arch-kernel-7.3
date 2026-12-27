@@ -53,8 +53,11 @@ class TestClkBinding(unittest.TestCase):
         used = set(re.findall(r'compatible = "(mediatek,mt6899-[^"]+)"',
                               self.dtsi))
         self.assertTrue(used)
+        # ovlsys_config/mmsys vivem no binding mmsys proprio.
+        mmsys = read(BINDINGS / "clock/mediatek,mt6899-mmsys-clock.yaml")
         for compat in used:
-            self.assertIn(compat, self.yaml, compat)
+            self.assertTrue(compat in self.yaml or compat in mmsys,
+                            compat)
 
     def test_driver_compatibles_documented(self):
         for src in ("drivers/clk/mediatek/clk-mt6899.c",
@@ -80,7 +83,8 @@ class TestClkBinding(unittest.TestCase):
 
     def test_all_clock_nodes_disabled(self):
         self.assertNotIn('status = "okay"', self.dtsi)
-        self.assertEqual(self.dtsi.count('status = "disabled"'), 4)
+        # 7 nos de clock, todos disabled (zero okay acima).
+        self.assertEqual(self.dtsi.count('status = "disabled"'), 7)
 
 
 class TestPinctrlBinding(unittest.TestCase):

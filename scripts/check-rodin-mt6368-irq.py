@@ -101,7 +101,7 @@ def check(dtsdir):
             (r"interrupt-parent = <&spmi>;", "interrupt-parent &spmi"),
             (r"interrupts = <5 0 4>;", "interrupts <5 0 4>"),
             (r"interrupt-controller;", "own interrupt-controller"),
-            (r"#interrupt-cells = <2>;", "#interrupt-cells = <2>"),
+            (r"#interrupt-cells = <3>;", "#interrupt-cells = <3> (binding const 3)"),
             (r'status = "disabled";', "status disabled")]:
         if not re.search(pat, hp):
             fail(f"mt6368 header missing {what} ({pat})")
@@ -125,8 +125,8 @@ def check(dtsdir):
                 (r"interrupt-parent = <&spmi>;",
                  "mt6363 interrupt-parent &spmi"),
                 (r"interrupts = <4 0 4>;", "mt6363 interrupts <4 0 4>"),
-                (r"#interrupt-cells = <2>;",
-                 "mt6363 #interrupt-cells = <2>"),
+                (r"#interrupt-cells = <3>;",
+                 "mt6363 #interrupt-cells = <3> (binding const 3)"),
                 (r'status = "disabled";', "mt6363 status disabled")]:
             if not re.search(pat, shp):
                 fail(f"sibling missing {what} ({pat})")

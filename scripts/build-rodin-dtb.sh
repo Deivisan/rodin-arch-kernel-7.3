@@ -84,3 +84,7 @@ echo "verify OK: exactly 1 okay node (uart0), rest disabled (total coverage)"
 "$root/scripts/check-rodin-pinmux-disabled.sh" "$dtb"
 "$root/scripts/check-rodin-audio-afe-disabled.sh" "$dtb"
 "$root/scripts/check-rodin-apu-iommu-power-disabled.sh" "$dtb"
+# Reserved-memory no DTB (orfaos noite-0650 lane05): pools
+# disabled sem reg, pmsg reg/no-map sem compatible/status,
+# conjunto exato de filhos, sem regiao do LK descrita.
+"$root/scripts/check-rodin-reserved-memory.sh" "$dtb"

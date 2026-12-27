@@ -106,6 +106,9 @@ class PinctrlTableLane03Test(unittest.TestCase):
             dst.mkdir(parents=True)
             (dst / "pinctrl-mt6899.c").write_text(c_text)
             (dst / "pinctrl-mt6899.h").write_text(h_text)
+            (dst / "pinctrl-mt6899-pinfunc.h").write_text(
+                stage("drivers/pinctrl/mediatek/"
+                      "pinctrl-mt6899-pinfunc.h"))
             r = subprocess.run(
                 ["sh", str(STAGE / "scripts/check-pinctrl-mt6899.sh"), td],
                 capture_output=True, text=True, timeout=30)

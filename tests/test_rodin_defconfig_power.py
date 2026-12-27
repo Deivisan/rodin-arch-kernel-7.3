@@ -129,10 +129,12 @@ class TestPowerPurge(unittest.TestCase):
         self.assertTrue(errors_of(GOOD + "CONFIG_BT_RFCOMM=m\n"))
 
     def test_local_symbol_built_in_fails(self):
-        self.assertTrue(errors_of(
-            GOOD + "CONFIG_ARM_MEDIATEK_CPUFREQ_HW=y\n"))
-        self.assertEqual(errors_of(
-            GOOD + "CONFIG_ARM_MEDIATEK_CPUFREQ_HW=m\n"), [])
+        # ja =m no defconfig: builtin reprova, =m e o pin atual
+        self.assertIn("CONFIG_ARM_MEDIATEK_CPUFREQ_HW=m\n", GOOD)
+        self.assertTrue(errors_of(mutate(
+            "CONFIG_ARM_MEDIATEK_CPUFREQ_HW=m",
+            "CONFIG_ARM_MEDIATEK_CPUFREQ_HW=y")))
+        self.assertEqual(errors_of(GOOD), [])
 
     def test_malformed_duplicate_empty_fail(self):
         for bad in ("", "  \n", GOOD + "CONFIG_BT=false\n",

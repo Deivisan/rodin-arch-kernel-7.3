@@ -99,7 +99,8 @@ enum mt6899_bp_regmap {
  * while its regmap is still -1 here (direct BUS_PROT_* entries
  * are rejected outright until the manifest is complete).
  */
-static const int mt6899_bp_regmap_upstream_block[MT6899_BP_REGMAP_COUNT] = {
+static const int mt6899_bp_regmap_upstream_block[MT6899_BP_REGMAP_COUNT]
+	__maybe_unused = {
 	[MT6899_BP_REGMAP_INFRA_IFRBUS_AO] = -1,
 	[MT6899_BP_REGMAP_EMI_NEMICFG_AO] = -1,
 	[MT6899_BP_REGMAP_EMI_SEMICFG_AO] = -1,

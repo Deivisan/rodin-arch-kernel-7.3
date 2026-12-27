@@ -61,11 +61,28 @@ echo "OK pmsg has no ramoops properties"
 
 # No duplicating the LK: none of its live-DT-only regions may
 # appear in this static DT.
-dump=$(fdtdump "$dtb")
-for bad in scp_share scp-share videolfb atag atf tee framebuffer ramoops; do
-	case "$dump" in
+# Scan so nome de no + valores de compatible (igual ao checker
+# .py): substring no dump inteiro reprovava a arvore real --
+# "access-rcx-in-atf" (propriedade legitima) e "mediatek,platform"
+# contem "atf". atf/tee so como componente inteiro do ident.
+idents=$(fdtdump "$dtb" | awk '
+	/^[ \t]*[A-Za-z0-9_,@-]+[ \t]*\{/ { gsub(/[ \t{]/, ""); print }
+	/^[ \t]*compatible[ \t]*=/ {
+		line = $0
+		while (match(line, /"[^"]*"/)) {
+			print substr(line, RSTART + 1, RLENGTH - 2)
+			line = substr(line, RSTART + RLENGTH)
+		}
+	}')
+for bad in scp_share scp-share videolfb atag framebuffer ramoops \
+		pstore mtdoops bootmonitor trusty optee mitee; do
+	case "$idents" in
 	*"$bad"*) echo "FAIL: LK-owned region described: $bad" >&2; exit 1 ;;
 	esac
 done
+if printf '%s\n' "$idents" | tr -c 'a-zA-Z0-9\n' '\n' \
+		| grep -qixE 'atf|tee'; then
+	echo "FAIL: LK-owned region described: atf/tee" >&2; exit 1
+fi
 echo "OK no LK-owned reserved region described"
 echo "reserved-memory check PASS: $dtb"

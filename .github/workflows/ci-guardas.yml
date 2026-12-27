@@ -58,7 +58,10 @@ jobs:
           fi
           # mascaramentos que o padrao original nao pegava (bracket trick
           # p/ a propria guarda nao casar consigo mesma)
-          if grep -rnE '[|][|][[:space:]]*(:|echo|exit[[:space:]]+0)|set[[:space:]]+[+]e|if:[[:space:]]*always[(][)]' .github/workflows/ scripts/ci/ scripts/qemu-smoke-rodin.sh scripts/build-rodin-dtb.sh scripts/make-initramfs-min.sh; then
+          # noite-0650 lane04 F5: || tru[e]/printf/return 0 e set [+]e
+          # em scripts/*.sh da raiz e em scripts/ci escapavam (escopo
+          # so workflows + 3 .sh nomeados; padrao sem tru[e]/printf).
+          if grep -rnE '[|][|][[:space:]]*(/bin/)?(true|:|echo|printf|exit[[:space:]]+0|return[[:space:]]+0)([[:space:];|&)]|$)|set[[:space:]]+[+]e|if:[[:space:]]*always[(][)]' .github/workflows/ scripts/ci/ scripts/*.sh; then
             echo "FAIL: mascaramento de rc" >&2; exit 1
           fi
           # caca2-05: pin/permissoes/timeout/pipefail nao eram enforced:
@@ -67,10 +70,13 @@ jobs:
           # com expressao, always entre chaves, runner *-latest nao-
           # ubuntu e run sem pipefail (false|tee rc=0 no bash -e
           # padrao) passavam verdes. Bracket trick p/ nao casar consigo.
+          # noite-0650 lane04 F5: espaco antes do ':' e YAML valido
+          # (continue-on-err[o]r : true passava); [[:space:]]* dos
+          # dois lados do ':' fecha sem casar com a propria linha.
           if grep -rnE 'use[s]:[[:space:]]*[^[:space:]@]+@' .github/workflows/ | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' | grep -q .; then
             echo "FAIL: action sem pin SHA40" >&2; exit 1
           fi
-          if grep -rnE 'permission[s]:[[:space:]]*write-al[l]|^[[:space:]]+[a-z-]+:[[:space:]]*write[[:space:]]*$|continue-on-err[o]r:[[:space:]]+[^[]|alway[s][[:space:]]*[(]|run[s]-on:.*[-]latest' .github/workflows/; then
+          if grep -rnE 'permission[s]:[[:space:]]*write-al[l]|^[[:space:]]+[a-z-]+:[[:space:]]*write[[:space:]]*$|continue-on-err[o]r[[:space:]]*:[[:space:]]*[^[:space:][]|alway[s][[:space:]]*[(]|run[s]-on:.*[-]latest' .github/workflows/; then
             echo "FAIL: permissao/mascaramento/runner flutuante" >&2; exit 1
           fi
           for wf in .github/workflows/*.yml; do
@@ -153,6 +159,9 @@ jobs:
           cc -std=c11 -Wall -Wextra -Werror -D__KERNEL__ -I tests/lvts-stub-include -I drivers/thermal -o /tmp/host_test_lvts_efuse tests/host_test_lvts_efuse_gate.c && /tmp/host_test_lvts_efuse
           cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_fp tests/host_test_rodin_fingerprint_gate.c && /tmp/host_test_fp
           test -s scripts/check-rodin-connsys-disabled.py && python3 scripts/check-rodin-connsys-disabled.py
+          test -s scripts/check-rodin-wifi-bt.py && python3 scripts/check-rodin-wifi-bt.py
+          test -s tests/test_wifi_bt.py && python3 tests/test_wifi_bt.py
+          test -s tests/test_check_slot_psci_prevoo.py && python3 tests/test_check_slot_psci_prevoo.py
           test -s scripts/check-rodin-gpu-mali-disabled.py && python3 scripts/check-rodin-gpu-mali-disabled.py
           test -s scripts/check-rodin-storage-guard.py && python3 scripts/check-rodin-storage-guard.py --dts arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
           test -s scripts/check-rodin-ufs-failclosed.py && python3 scripts/check-rodin-ufs-failclosed.py
@@ -179,6 +188,7 @@ jobs:
           # G5 bloqueado). Apagar qualquer um = FAIL aqui.
           test -s scripts/check-rodin-roadmap.py && python3 scripts/check-rodin-roadmap.py
           test -s scripts/check-rodin-gates-g0-g5.py && python3 scripts/check-rodin-gates-g0-g5.py
+          test -s tests/test_rodin_gates_g0_g5.py && python3 tests/test_rodin_gates_g0_g5.py
           test -s tests/test_check_rodin_roadmap.py
           # patch21 anti-orfao: checker+teste+step gate16 no
           # ci-apply-check; apagar qualquer um = FAIL aqui.
@@ -228,6 +238,15 @@ jobs:
           # colheita-0416 lane04: orfao da baseline que PASSA direto
           # (5 testes, <1s em d739d3a); plugado aqui e fora da baseline.
           test -s tests/test_defconfig_orphans_lane21.py && python3 tests/test_defconfig_orphans_lane21.py
+          # noite-0650 lane10 orfaos meta: pins atualizados p/ HEAD
+          # (59 frags/2043 simbolos, EINT select, seed espelho,
+          # README re-auditoria); enforcement, zero celula, HW=0.
+          test -s tests/test_06_defconfig_fonte_unica.py && python3 tests/test_06_defconfig_fonte_unica.py
+          test -s tests/test_defconfig_fragments.py && python3 tests/test_defconfig_fragments.py
+          test -s tests/test_defconfig_seed_espelho_lane1923.py && python3 tests/test_defconfig_seed_espelho_lane1923.py
+          test -s tests/test_readme_status.py && python3 tests/test_readme_status.py
+          test -s tests/test_rodin_defconfig_power.py && python3 tests/test_rodin_defconfig_power.py
+          test -s tests/test_rodin_power_fonte_unica.py && python3 tests/test_rodin_power_fonte_unica.py
           # noite-0621 qemu-repin: checker+teste plugados (orfao=FAIL);
           # binding-restantes do commit pai idem.
           test -s scripts/check-rodin-qemu-smoke-failclosed.py && python3 scripts/check-rodin-qemu-smoke-failclosed.py .github/workflows/qemu-smoke.yml
@@ -255,6 +274,7 @@ jobs:
           test -s scripts/check-rodin-aliases-chosen.py && python3 scripts/check-rodin-aliases-chosen.py
           test -s tests/test_rodin_aliases_chosen.py && python3 tests/test_rodin_aliases_chosen.py
           test -s scripts/ci/check-ci-orfaos.py && python3 scripts/ci/check-ci-orfaos.py
+          test -s tests/test_ci_orfaos_mencao.py && python3 tests/test_ci_orfaos_mencao.py
           test -s scripts/ci/ci-orfaos-baseline.txt
       - name: shell + python sintaxe (sem gerar pyc na arvore)
         timeout-minutes: 1 # parse de ~533 arquivos: segundos, nao min

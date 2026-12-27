@@ -19,7 +19,8 @@ OVERLAY = os.environ.get("RODIN_I2C_SPI_OVERLAY")
 DTS = "arch/arm64/boot/dts/mediatek"
 NEEDED = [f"{DTS}/mt6899-rodin.dts",
           "arch/arm64/configs/rodin_defconfig",
-          "arch/arm64/configs/rodin-73-i2c-spi.config"]
+          "arch/arm64/configs/rodin-73-i2c-spi.config",
+          "arch/arm64/configs/seed-off.config"]
 
 
 def load_checker():

@@ -4,7 +4,8 @@
 Source-level, fail-closed. Usage: check-rodin-reserved-memory.py <tree-root>
 NAO-FLASHABLE, HW=0: offline only, authorises no flash/reboot/UFS write.
 Asserts (vendor values pinned; everything else read from the DTS):
- - exactly 5 reserved-memory children, unique labels, vendor
+ - exactly 5 reserved-memory children, 5 unique labels
+   (4 pools + pmsg_mem), vendor
    compatible/size/alignment/alloc-ranges pinned per dynamic pool
  - 4 dynamic pools: exactly one status="disabled", no reg (a reg
    would turn a disabled dynamic pool into a fixed carve-out),
@@ -98,8 +99,13 @@ def audit(root):
         children[name] = (label, props)
     assert set(children) == set(VENDOR) | {"pmsg@6ec00000"}, \
         f"children={sorted(children)}"
+    # 5 labels: 4 pools + pmsg_mem (lane1753). O checker esperava
+    # so os 4 pools e reprovava a arvore real ("pool labels") --
+    # era o FAIL que mantinha o par orfao. Flip guard abaixo cobre
+    # os 5: &pmsg_mem tambem e referencia proibida hoje.
     labels = [v[0] for v in children.values() if v[0]]
-    assert len(labels) == len(set(labels)) == 4, "pool labels"
+    assert len(labels) == len(set(labels)) == 5, "pool labels"
+    assert children["pmsg@6ec00000"][0] == "pmsg_mem", "pmsg label"
     for name, (_, props) in children.items():
         names = re.findall(r"(?m)^\s*([\w-]+)\s*(?:=|;)", props)
         assert len(names) == len(set(names)), \

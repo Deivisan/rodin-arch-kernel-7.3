@@ -14,7 +14,8 @@ int main(void)
 	int named = 0, hwv_named = 0;
 
 	CHECK(MT6899_SCPSYS_ENABLE_ALLOWED == 0);
-	CHECK(MT6899_BP_PORTED_STEPS == 0 && MT6899_BP_VENDOR_STEPS == 62);
+	CHECK(MT6899_BP_PORTED_STEPS == 62 && MT6899_BP_VENDOR_STEPS == 62);
+	CHECK(MT6899_BP_LOWERED_STEPS == 0);
 	CHECK(mt6899_scpsys_data.num_domains == 7);
 	CHECK(mt6899_hfrpsys_data.num_domains == 25);
 	CHECK(mt6899_hfrpsys_hwv_data.num_hwv_domains == 19);

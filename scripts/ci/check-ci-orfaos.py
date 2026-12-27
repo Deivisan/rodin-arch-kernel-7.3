@@ -2,17 +2,33 @@
 """Ratchet de orfaos CI (rodin MT6899, NAO-FLASHABLE, HW=0).
 
 Orfao = checker (scripts/check*.py|sh, scripts/ci/check*.py|sh) nao
-referenciado transitivamente pelos workflows e nao exercitado por
-nenhum teste executado no CI, ou teste (tests/test_*.py|sh,
+EXECUTADO transitivamente pelos workflows e nao exercitado por
+nenhum teste executado no CI, host test C (tests/host_test_*.c)
+sem basename em teste executado nem workflow (cc direto no
+guardas conta), ou teste (tests/test_*.py|sh,
 scripts/test[-_]*.py, scripts/ci/test_*.py, fora do papel
 test_swarm_*) nao executado (run-lane-tests explicitos/globs +
 python3/bash direto em workflow ou script transitivamente
-referenciado; glob de sintaxe nao conta).
+executado; glob de sintaxe nao conta).
+
+Mencao nao e execucao (noite-0650 lane03, furo F4 da re-auditoria
+0556): `test -s scripts/check-x.py`, `echo scripts/check-x.py`,
+branch morta (`if false; then python3 scripts/check-x.py; fi`,
+`false && ...`, `true || ...`), basename em string morta de teste
+executado e `python3 tests/test_x.py` em comentario de workflow
+NAO contam mais. Conta execucao real: python3/bash/sh <script>,
+exec direto em posicao de comando ("$root/scripts/check-x.sh"),
+lista de `for` cujo corpo executa a variavel (inclusive loop de
+basenames com python3 "$ROOT/scripts/$c"), e, em .py, literal em
+chamada de execucao (subprocess/runpy/importlib/...) ou const de
+caminho reusada em chamada. Checker exercitado por teste segue a
+mesma regra: basename em literal de chamada de exec, argumento de
+chamada em teste com API de exec, ou const reusada em chamada --
+string morta/atribuicao sem reuso nao exercita.
 
 Referencia quebrada tambem reprova: workflow/script transitivo
-apontando para scripts/... inexistente, ou teste explicito/direto
-ausente, nao passa mais silencioso (antes o queue pulava o
-inexistente e o orfao sumia do placar).
+executando scripts/... inexistente, test -s/-f de inexistente, ou
+teste explicito/direto ausente, nao passa silencioso.
 
 Baseline scripts/ci/ci-orfaos-baseline.txt lista os orfaos
 conhecidos (FAIL/hang/pin velho, nao plugaveis sem correcao).
@@ -32,6 +48,12 @@ import glob
 import os
 import re
 import sys
+
+REF = r"scripts/[A-Za-z0-9_./-]+\.(?:py|sh)"
+EXEC_API = re.compile(
+    r"(subprocess|Popen|check_output|check_call|runpy|importlib|"
+    r"os\.system|os\.exec|\brun\(|\bcall\(|SourceFileLoader|"
+    r"spec_from_file_location)")
 
 
 def read(root, rel):
@@ -64,10 +86,121 @@ def exercised(checker, exec_text):
     return any(pat.search(t) for t in exec_text)
 
 
+def strip_dead(text):
+    """Remove branch morta shell: if false/0 ... fi, false && cmd,
+    true || cmd. Execucao dentro dela nunca roda no CI."""
+    text = re.sub(r"\bif\s+(?:false|0)\s*;\s*then\b.*?\bfi\b", "",
+                  text, flags=re.S)
+    text = re.sub(r"\bfalse\s*&&[^\n;|]*", "", text)
+    text = re.sub(r"\btrue\s*\|\|[^\n;|]*", "", text)
+    return text
+
+
+def logical_lines(text):
+    """Junta continuacoes (barra invertida e parenteses/colchetes
+    abertos): CHECKER = ... \\ + basename na linha seguinte e uma
+    atribuicao so."""
+    out, buf, depth = [], "", 0
+    for ln in text.splitlines():
+        buf = f"{buf} {ln.strip()}" if buf else ln
+        depth += ln.count("(") + ln.count("[") - ln.count(")") \
+            - ln.count("]")
+        if depth <= 0 and not ln.rstrip().endswith("\\"):
+            out.append(buf)
+            buf, depth = "", 0
+    if buf:
+        out.append(buf)
+    return out
+
+
+def exec_refs(rel, text):
+    """Scripts realmente executados por um workflow/.sh/.py.
+    Mencao (test -s, echo, read(), string morta) nao entra."""
+    text = strip_dead(code_only(text))
+    out = set()
+    if rel.endswith(".py"):
+        consts = {}
+        for ln in logical_lines(text):
+            for m in re.finditer(REF, ln):
+                if EXEC_API.search(ln):
+                    out.add(m.group(0))
+                am = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=", ln)
+                if am:
+                    consts.setdefault(am.group(1), set()).add(m.group(0))
+        for name, refs in consts.items():
+            for ln in logical_lines(text):
+                if re.search(rf"\b{name}\b", ln) \
+                        and EXEC_API.search(ln) \
+                        and not re.match(rf"\s*{name}\s*=", ln):
+                    out |= refs
+        return out
+    # shell / workflow YAML: interpretador + caminho
+    out |= set(re.findall(
+        r"\b(?:python3?|bash|sh)\s+(?:-[a-zA-Z]+\s+)*"
+        r"[\"']?(?:\$\{?[A-Za-z_]+\}?/)?(" + REF + r")", text))
+    # exec direto em posicao de comando: "$root/scripts/check-x.sh" args
+    out |= set(re.findall(
+        r"(?:^|[;&|]|\bthen\b|\bdo\b)\s*"
+        r"[\"'](?:\$\{?[A-Za-z_]+\}?/)?(" + REF + r")[\"']",
+        text, flags=re.M))
+    # lista de for executada via variavel (caminhos ou basenames)
+    for m in re.finditer(r"\bfor\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+"
+                         r"((?:[^\n;]*\\\n)*[^\n;]*)", text):
+        var, items = m.group(1), m.group(2)
+        if re.search(r"\b(?:python3?|bash|sh)\s+[\"']?\$\{?" + var +
+                     r"\b", text) or \
+                re.search(r"(?:^|[;&|])\s*[\"']?\$\{?" + var + r"\b",
+                          text, flags=re.M):
+            out |= set(re.findall(REF, items))
+        mdir = re.search(r"(scripts/(?:ci/)?)\$\{?" + var + r"\b", text)
+        if mdir and re.search(r"\b(?:python3?|bash|sh)\s+[\"'][^\"']*"
+                              r"scripts/(?:ci/)?\$\{?" + var + r"\b",
+                              text):
+            for bn in re.findall(r"\b(check[A-Za-z0-9_.-]+\.(?:py|sh))\b",
+                                 items):
+                out.add(mdir.group(1) + bn)
+    return out
+
+
+def test_exercised(basename, text):
+    """Checker exercitado por teste executado: basename precisa
+    estar em caminho que o teste executa (chamada de exec, argumento
+    de chamada em teste com API de exec, ou const reusada em
+    chamada). String morta nao exercita."""
+    text = code_only(text)
+    # import do modulo do checker e execucao real (ex.:
+    # test_pmdomain_gate importa check_mt6899_pmdomain).
+    stem = re.escape(basename.rsplit(".", 1)[0])
+    if re.search(rf"^\s*(?:from|import)\s+{stem}\b", text, re.M):
+        return True
+    if basename not in text:
+        return False
+    consts = set()
+    for ln in logical_lines(text):
+        if basename not in ln:
+            continue
+        if not re.search(r"[\"'][^\"']*" + re.escape(basename), ln):
+            continue
+        if EXEC_API.search(ln):
+            return True
+        am = re.match(r"\s*(?:self\.)?([A-Za-z_][A-Za-z0-9_]*)\s*=", ln)
+        if am:
+            consts.add(am.group(1))
+        elif "(" in ln or ln.rstrip().endswith((",", ")", "\\")):
+            if EXEC_API.search(text):
+                return True
+    for name in consts:
+        for ln in logical_lines(text):
+            if re.search(rf"\b{name}\b", ln) and "(" in ln \
+                    and not re.match(rf"\s*(?:self\.)?{name}\s*=", ln):
+                return True
+    return False
+
+
 def orphans(root):
     # todos os workflows, nao so ci-*: kernel-modal.yml e
-    # qemu-smoke.yml tambem executam/referenciam scripts e uma
-    # referencia quebrada neles nao pode passar silenciosa
+    # qemu-smoke.yml tambem executam scripts e uma referencia
+    # quebrada neles nao pode passar silenciosa (furo F6)
     wf = sorted(glob.glob(os.path.join(root, ".github/workflows/*.yml"))
                 + glob.glob(os.path.join(root,
                                          ".github/workflows/*.yaml")))
@@ -75,14 +208,20 @@ def orphans(root):
     if not wf:
         raise SystemExit("FAIL: nenhum workflow em .github/workflows/")
     wf_text = [read(root, f) for f in wf]
-    # scripts referenciados transitivamente a partir dos workflows;
-    # referenciado-mas-inexistente e FAIL, nunca skip silencioso
+    # scripts EXECUTADOS transitivamente a partir dos workflows;
+    # executado-mas-inexistente e FAIL, nunca skip silencioso.
+    # test -s/-f de inexistente tambem e FAIL (existencia cobrada),
+    # mas test -s sozinho nao torna o checker executado.
     queue = []
-    for t in wf_text:
-        queue += re.findall(r"scripts/[A-Za-z0-9_./-]+\.(?:py|sh)",
-                            code_only(t))
-    referenced = set()
     broken = set()
+    for f, t in zip(wf, wf_text):
+        queue += sorted(exec_refs(f, t))
+        for m in re.finditer(
+                r"\btest\s+-[sf]\s+[\"']?(?:\$\{?[A-Za-z_]+\}?/)?("
+                + REF + r")", strip_dead(code_only(t))):
+            if not os.path.isfile(os.path.join(root, m.group(1))):
+                broken.add(m.group(1))
+    referenced = set()
     while queue:
         p = queue.pop()
         if p in referenced or p in broken:
@@ -91,19 +230,19 @@ def orphans(root):
             broken.add(p)
             continue
         referenced.add(p)
-        queue += re.findall(r"scripts/[A-Za-z0-9_./-]+\.(?:py|sh)",
-                             code_only(read(root, p)))
+        queue += sorted(exec_refs(p, read(root, p)))
     # testes executados: explicitos+globs do run-lane + direto no
-    # workflow + teste em scripts/ chamado por script referenciado
+    # workflow (codigo, nao comentario) + teste em scripts/
+    # executado por script transitivo
     # (ex.: mini-build.sh -> scripts/test-check-series-*.py)
     executed = set()
     lane = os.path.join(root, "scripts/ci/run-lane-tests.sh")
     if os.path.isfile(lane):
-        txt = read(root, "scripts/ci/run-lane-tests.sh")
+        txt = code_only(read(root, "scripts/ci/run-lane-tests.sh"))
         m = re.search(r"explicitos=\((.*?)\)", txt, re.S)
         if m:
             executed |= set(re.findall(
-                r"(?:tests|scripts(?:/ci)?)/test[-_][A-Za-z0-9_.-]+\.py",
+                r"(?:tests|scripts(?:/ci)?)/test[-_][A-Za-z0-9_.-]+\.(?:py|sh)",
                 m.group(1)))
     for pat in ("tests/test_73_real_*.py", "tests/test_rodin_audio_*.py"):
         executed |= {os.path.relpath(p, root)
@@ -111,12 +250,13 @@ def orphans(root):
     for t in wf_text:
         executed |= set(re.findall(
             r"(?:python3|bash) ((?:tests|scripts(?:/ci)?)/"
-            r"test[-_][A-Za-z0-9_.-]+\.(?:py|sh))", t))
+            r"test[-_][A-Za-z0-9_.-]+\.(?:py|sh))",
+            strip_dead(code_only(t))))
     executed |= {p for p in referenced
                  if re.search(r"/test[-_][^/]+\.py$", p)}
     broken |= {t for t in executed
                if not os.path.isfile(os.path.join(root, t))}
-    exec_text = [code_only(read(root, t)) for t in sorted(executed)
+    exec_text = [read(root, t) for t in sorted(executed)
                  if os.path.isfile(os.path.join(root, t))]
     cand = []
     for pat in ("scripts/check*.py", "scripts/check*.sh",
@@ -125,7 +265,8 @@ def orphans(root):
                  for p in glob.glob(os.path.join(root, pat))]
     orphan_checkers = sorted(
         c for c in cand if c not in referenced
-        and not exercised(c, exec_text))
+        and not any(test_exercised(os.path.basename(c), t)
+                    for t in exec_text))
     tests = []
     for pat in ("tests/test_*.py", "tests/test_*.sh",
                 "scripts/test_*.py", "scripts/test-*.py",
@@ -135,8 +276,15 @@ def orphans(root):
     orphan_tests = sorted(
         t for t in tests if t not in executed
         and not os.path.basename(t).startswith("test_swarm_"))
+    hosts = [os.path.relpath(p, root) for p in glob.glob(
+        os.path.join(root, "tests/host_test_*.c"))]
+    wf_code = [code_only(t) for t in wf_text]
+    orphan_hosts = sorted(
+        h for h in hosts
+        if not any(os.path.basename(h) in t
+                   for t in exec_text + wf_code))
     return (orphan_checkers, orphan_tests, len(cand), len(tests),
-            sorted(broken))
+            sorted(broken), orphan_hosts, len(hosts))
 
 
 def main():
@@ -144,8 +292,10 @@ def main():
     ap.add_argument("--root", default=".")
     ap.add_argument("--print-orphans", action="store_true")
     args = ap.parse_args()
-    oc, ot, n_check, n_test, broken = orphans(args.root)
-    current = {f"checker {c}" for c in oc} | {f"test {t}" for t in ot}
+    oc, ot, n_check, n_test, broken, oh, n_host = orphans(args.root)
+    current = ({f"checker {c}" for c in oc}
+               | {f"test {t}" for t in ot}
+               | {f"host {h}" for h in oh})
     if args.print_orphans:
         print("\n".join(sorted(current)))
         for b in broken:
@@ -163,7 +313,7 @@ def main():
     bad = sorted({ln for ln in lines if lines.count(ln) > 1}
                  | {ln for ln in lines
                     if not re.fullmatch(
-                        r"(checker|test) (scripts|tests)/\S+", ln)})
+                        r"(checker|test|host) (scripts|tests)/\S+", ln)})
     new = sorted(current - baseline)
     stale = sorted(baseline - current)
     for b in broken:
@@ -179,8 +329,9 @@ def main():
     if broken or bad or new or stale:
         return 1
     print(f"OK orfaos CI ratchet: checkers={n_check} testes={n_test} "
-          f"orfaos_conhecidos={len(current)} "
-          f"(checker={len(oc)} test={len(ot)}) novos=0 quebradas=0")
+          f"hosts={n_host} orfaos_conhecidos={len(current)} "
+          f"(checker={len(oc)} test={len(ot)} host={len(oh)}) "
+          f"novos=0 quebradas=0")
     return 0
 
 

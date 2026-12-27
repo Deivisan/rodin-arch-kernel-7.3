@@ -7,11 +7,11 @@ tentativa (env ENABLE_ALLOWED=1, define *_ENABLE_ALLOWED != 0, segundo
 status="okay", comando de flash em script, gate promovido no roadmap)
 reprova fail-closed com exit 2.
 
-Valida a FONTE REAL da arvore (DTS/DTSI, defconfig/fragmentos, drivers,
-include, scripts/*.sh, AGENTS.md, docs/roadmap.md), nunca um manifesto
-JSON declarado: papel nao fecha gate. lab/ e tests/ ficam fora do scan
-de proposito -- fixtures negativas contem o contrabando que este
-checker existe para barrar na fonte.
+Valida a FONTE REAL da arvore (DTS/DTSI/DTSO, defconfig/fragmentos,
+drivers, include, scripts/*.sh, AGENTS.md, docs/roadmap.md), nunca um
+manifesto JSON declarado: papel nao fecha gate. lab/ e tests/ ficam
+fora do scan de proposito -- fixtures negativas contem o contrabando
+que este checker existe para barrar na fonte.
 
 Semantica do exit 0: os invariantes de seguranca valem e os gates
 continuam NAO cumpridos (G0 parcial, G1 em curso, G2-G4 abertos,
@@ -22,8 +22,12 @@ prova. Veredito unico possivel: BLOQUEADO-NAO-FLASHABLE.
 Gates (docs/roadmap.md):
   G0 inventario   AGENTS/roadmap NAO-FLASHABLE + HW 0/190, compatible
                   xiaomi,rodin + mediatek,mt6899, defconfig presente
-  G1 DT           exatamente 1 status="okay" em todo o DTS (uart0 do
-                  board), resto disabled, sem /delete-*
+  G1 DT           exatamente 1 status="okay" em todo o DT (dts/ inteiro
+                  + *.dtso em arch/; uart0 do board), resto disabled,
+                  sem /delete-*, sem status em lista de strings;
+                  no com compatible e sem status proprio reprova
+                  (ausencia = habilitado em DT), salvo allowlist
+                  de infra
   G2 clk/power    todo *_ENABLE_ALLOWED == 0 literal, sem #undef,
                   sem CONFIG_*ENABLE_ALLOWED, providers disabled
   G3 drivers      labels criticos disabled no board, sem
@@ -55,7 +59,8 @@ GATE_IDS = ("G0", "G1", "G2", "G3", "G4", "G5")
 GATE_STATES = {"G0": "parcial", "G1": "em curso", "G2": "aberto",
                "G3": "aberto", "G4": "aberto", "G5": "BLOQUEADO"}
 MAX_FILE = 2 * 1024 * 1024
-DTS_DIR = "arch/arm64/boot/dts/mediatek"
+DTS_ROOT = "arch/arm64/boot/dts"
+DTS_DIR = f"{DTS_ROOT}/mediatek"
 BOARD_DTS = f"{DTS_DIR}/mt6899-rodin.dts"
 OPP_DTSI = f"{DTS_DIR}/mt6899-opp-cpufreq.dtsi"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
@@ -73,13 +78,53 @@ FORBIDDEN_SHELL = ("fastboot", "sp_flash", "mtkclient", "vbmeta",
                    "init_boot", "preloader", "lk.bin", "/dev/block",
                    "/dev/mmcblk", "/dev/nvme", "/dev/ufs", "dd if=",
                    "mkfs", "sgdisk", "parted", "flashrom")
-STATUS_RE = re.compile(r'\bstatus\s*=\s*"([^"]*)"\s*;')
+# Captura o 1o valor mesmo em lista ("okay", "disabled"): o OF le a
+# primeira string, entao a lista nao pode ficar invisivel a contagem.
+STATUS_RE = re.compile(r'\bstatus\s*=\s*"([^"]*)"(?:\s*,\s*"[^"]*")*\s*;')
+# Forma em lista e proibida neste DT (ambigua/esconde o resto): reprova
+# mesmo quando a primeira string e "disabled".
+STATUS_LIST_RE = re.compile(r'\bstatus\s*=\s*"[^"]*"\s*,')
 DEFINE_RE = re.compile(
     r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z0-9_]*ENABLE_ALLOWED[A-Za-z0-9_]*)"
     r"[ \t]+([^\s/]+)", re.M)
 UNDEF_RE = re.compile(
     r"^[ \t]*#[ \t]*undef[ \t]+[A-Za-z0-9_]*ENABLE_ALLOWED", re.M)
 LABEL_RE = re.compile(r"&([A-Za-z0-9_]+)\s*\{([^{}]*)\}\s*;")
+# F2 (re-auditoria 06): ausencia de status = habilitado em DT. Contar so
+# status presentes deixava flip por remocao: apagar o disabled de um no
+# fora de G2/G3 passava (disabled so precisava ficar >= 50). Correcao em
+# duas travas ortogonais a contagem de okay:
+# 1) todo no com compatible precisa de status PROPRIO (ancestral disabled
+#    nao excusa: se o ancestral um dia flipar, o filho nao acorda junto),
+#    salvo a allowlist abaixo -- os unicos 19 nos com compatible e sem
+#    status no DTS real de 991ab3a (33 arquivos lidos): raiz do board e
+#    do SoC, 8 CPUs, idle-states, PSCI, GIC, timer, 3 fixed-clocks e os
+#    containers simple-bus soc/odm (filhos disabled um a um). Infra de
+#    boot, nao periferico: nenhum driver de HW flipa por eles. Entrada
+#    obsoleta (no sumiu/ganhou status) tambem reprova, p/ allowlist nao
+#    virar esconderijo de no futuro com o mesmo caminho.
+# 2) piso ratchet de disabled: 386 no DTS real de 991ab3a (contagem
+#    pos-strip de comentarios, como o G1 conta; bruto sao 389). Remover
+#    qualquer disabled (inclusive override &label sem compatible e no
+#    sem compatible: opp/termica/reserved-memory) derruba do piso e
+#    reprova. DTS que ganha disabled sobe a contagem livre; baixar o
+#    piso exige lane consciente editando esta constante.
+DISABLED_FLOOR = 386
+_SOC_DTSI = f"{DTS_DIR}/mt6899.dtsi"
+STATUS_ABSENT_ALLOWLIST = frozenset({
+    (BOARD_DTS, "/", "xiaomi,rodin"),
+    (_SOC_DTSI, "/", "mediatek,mt6899"),
+    (_SOC_DTSI, "/cpus/idle-states", "mediatek,mt6899-idle-states"),
+    (_SOC_DTSI, "/psci", "arm,psci-1.0"),
+    (_SOC_DTSI, "/interrupt-controller@c400000", "arm,gic-v3"),
+    (_SOC_DTSI, "/timer", "arm,armv8-timer"),
+    (_SOC_DTSI, "/clk26m", "fixed-clock"),
+    (_SOC_DTSI, "/clk13m", "fixed-clock"),
+    (_SOC_DTSI, "/ulposc", "fixed-clock"),
+    (_SOC_DTSI, "/soc", "simple-bus"),
+    (f"{DTS_DIR}/mt6899-fingerprint.dtsi", "/odm", "simple-bus"),
+} | {(_SOC_DTSI, f"/cpus/cpu@{n:x}", "arm,armv8")
+     for n in range(0, 0x800, 0x100)})
 
 
 def _norm(text: str) -> str:
@@ -133,14 +178,20 @@ class Tree:
             return None
         return path.read_text(encoding="utf-8", errors="strict")
 
-    def glob(self, gate: str, rel_dir: str, patterns: tuple[str, ...]):
+    def glob(self, gate: str, rel_dir: str, patterns: tuple[str, ...],
+             required: bool = True):
         base = self.root / rel_dir
-        if base.is_symlink() or not base.is_dir():
-            self.errors.append(f"{gate}: diretorio ausente/symlink: {rel_dir}")
+        if base.is_symlink():
+            self.errors.append(f"{gate}: diretorio symlink: {rel_dir}")
+            return []
+        if not base.is_dir():
+            if required:
+                self.errors.append(
+                    f"{gate}: diretorio ausente: {rel_dir}")
             return []
         found = sorted({p for pat in patterns for p in base.rglob(pat)
                         if p.is_file()})
-        if not found:
+        if not found and required:
             self.errors.append(f"{gate}: nenhuma fonte em {rel_dir} {patterns}")
         return found
 
@@ -154,6 +205,61 @@ def _label_status(board_stripped: str) -> dict[str, list[str]]:
     for label, body in LABEL_RE.findall(board_stripped):
         labels.setdefault(label, []).extend(STATUS_RE.findall(body))
     return labels
+
+
+def _compatible_sem_status(stripped: str):
+    """([(caminho, compatible)], malformado) dos nos com compatible
+    direto e sem status proprio, em DTS ja sem comentarios.
+
+    Parser estrutural minimo (pilha de chaves, strings respeitadas):
+    nao interpreta valores, so sabe em que no cada compatible/status
+    direto esta. status em qualquer forma conta como presente -- o
+    valor quem valida e o STATUS_RE do G1. Chave desbalanceada =
+    malformado (fail-closed, nao "sem nos")."""
+    text = re.sub(r"^[ \t]*#.*$", "", stripped, flags=re.M)
+    stack: list[list] = []  # [caminho, compatible|None, tem_status]
+    found: list[tuple[str, str]] = []
+    malformed = False
+    buf = ""
+    for tok in re.split(r'("(?:[^"\\]|\\.)*")', text):
+        if tok.startswith('"'):
+            buf += tok
+            continue
+        for part in re.split(r"([{};])", tok):
+            if part == "{":
+                header = " ".join(buf.split())
+                buf = ""
+                header = re.sub(r"^[A-Za-z0-9_]+\s*:\s*", "", header)
+                words = header.split()
+                name = words[-1] if words else "?"
+                parent = stack[-1][0] if stack else ""
+                if name == "/":
+                    path = "/"
+                else:
+                    path = f"{parent.rstrip('/')}/{name}"
+                stack.append([path, None, False])
+            elif part == "}":
+                buf = ""
+                if not stack:
+                    malformed = True
+                    continue
+                path, compat, has_status = stack.pop()
+                if compat is not None and not has_status:
+                    found.append((path, compat))
+            elif part == ";":
+                stmt = " ".join(buf.split())
+                buf = ""
+                if stack:
+                    match = re.match(r'compatible\s*=\s*"([^"]*)"', stmt)
+                    if match:
+                        stack[-1][1] = match.group(1)
+                    elif re.match(r"status\s*=", stmt):
+                        stack[-1][2] = True
+            else:
+                buf += part
+    if stack:
+        malformed = True
+    return found, malformed
 
 
 def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
@@ -196,9 +302,14 @@ def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
     if not defconfig.strip():
         errors.append("G0: defconfig vazio")
 
-    # G1 -- DT: um unico okay (uart0), resto disabled.
-    dts_files = tree.glob("G1", DTS_DIR, ("*.dts", "*.dtsi"))
+    # G1 -- DT: um unico okay (uart0), resto disabled. Scan cobre o
+    # dts/ inteiro (nao so mediatek/) e qualquer overlay *.dtso em
+    # arch/: overlay ou DTS fora de mediatek/ com okay e enable igual.
+    dts_files = sorted(
+        set(tree.glob("G1", DTS_ROOT, ("*.dts", "*.dtsi", "*.dtso")))
+        | set(tree.glob("G1", "arch", ("*.dtso",), required=False)))
     okay_where: list[str] = []
+    allowlist_seen: set = set()
     for path in dts_files:
         text = tree.read_path("G1", path)
         if text is None:
@@ -207,6 +318,9 @@ def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
         rel = str(path.relative_to(root))
         if "/delete-property/" in stripped or "/delete-node/" in stripped:
             errors.append(f"G1: {rel} usa /delete-* (esconde status?)")
+        if STATUS_LIST_RE.search(stripped):
+            errors.append(f"G1: {rel} status em lista de strings "
+                          f"(forma proibida; OF le a primeira)")
         for value in STATUS_RE.findall(stripped):
             if value == "okay":
                 counts["okay"] += 1
@@ -216,14 +330,33 @@ def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
             else:
                 errors.append(f"G1: {rel} status={value!r} "
                               f"(so okay/disabled; 'ok' nao vale)")
+        sem_status, malformado = _compatible_sem_status(stripped)
+        if malformado:
+            errors.append(f"G1: {rel} estrutura de nos malformada "
+                          f"(chaves desbalanceadas; fail-closed)")
+        for node_path, compat in sem_status:
+            key = (rel, node_path, compat)
+            if key in STATUS_ABSENT_ALLOWLIST:
+                allowlist_seen.add(key)
+            else:
+                errors.append(
+                    f"G1: {rel}:{node_path} compatible={compat!r} sem "
+                    f"status proprio (ausencia = habilitado em DT; "
+                    f"flip por remocao nao passa)")
+    stale = STATUS_ABSENT_ALLOWLIST - allowlist_seen
+    if stale:
+        errors.append(f"G1: allowlist de status ausente obsoleta "
+                      f"{sorted(stale)} (no sumiu ou ganhou status; "
+                      f"atualizar consciente, nao deixar esconderijo)")
     if counts["okay"] != 1 or okay_where != [BOARD_DTS]:
         errors.append(f"G1: status okay={counts['okay']} em {okay_where}, "
                       f"esperado exatamente 1 no board (uart0)")
     if not re.search(r'&uart0\s*\{\s*status\s*=\s*"okay"\s*;\s*\}', board):
         errors.append('G1: unico okay nao e &uart0 { status = "okay"; }')
-    if counts["disabled"] < 50:
-        errors.append(f"G1: disabled={counts['disabled']} < 50 "
-                      f"(DT amputado esconde enable?)")
+    if counts["disabled"] < DISABLED_FLOOR:
+        errors.append(f"G1: disabled={counts['disabled']} < "
+                      f"{DISABLED_FLOOR} (piso ratchet: DT amputado ou "
+                      f"status removido esconde enable?)")
     labels = _label_status(board)
 
     def require_disabled(gate: str, wanted: tuple[str, ...]) -> None:
@@ -236,7 +369,8 @@ def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
     # G2 -- clocks/power/IOMMU: ENABLE_ALLOWED=0 em toda a fonte real.
     src_files = (tree.glob("G2", "drivers", ("*.c", "*.h")) +
                  tree.glob("G2", "include", ("*.h",)) +
-                 tree.glob("G2", "arch", ("*.h", "*.dts", "*.dtsi")))
+                 tree.glob("G2", "arch",
+                           ("*.h", "*.dts", "*.dtsi", "*.dtso")))
     driver_texts: list[tuple[str, str]] = []
     for path in src_files:
         text = tree.read_path("G2", path)

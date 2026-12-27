@@ -48,8 +48,10 @@ def check(root_d=D):
                      r"interrupt-parent = <&spmi>;\s*interrupts = <4 0 4>;",
                      frag, flags=re.S):
         errs.append("mt6363: want interrupts=<4 0 4> under &spmi")
-    if frag.count('status = "disabled";') != 1:
-        errs.append("mt6363 fragment: exactly one disabled status")
+    statuses = re.findall(r'status = "([^"]+)";', frag)
+    if not statuses or any(s != "disabled" for s in statuses):
+        errs.append(f"mt6363 fragment: statuses {statuses}, "
+                    "want all disabled (main + regulators@30)")
     labels = re.findall(r"(mt6363_\w+): [\w-]+ \{", frag)
     if len(labels) != len(set(labels)) or len(labels) < 30:
         errs.append(f"mt6363 rails: {len(labels)} labels (main=36, sem regressao)")
