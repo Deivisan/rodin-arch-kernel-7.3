@@ -62,15 +62,46 @@ class Mt6899Variant(unittest.TestCase):
 
     def test_binding_forte(self):
         # reg-names pinado como required, nao so descrito
-        req = BINDING.split("required:")[1].split("additionalProperties")[0]
+        req = BINDING.split("required:")[1].split("unevaluatedProperties")[0]
         for item in ("compatible", "reg", "reg-names",
-                     '"#performance-domain-cells"'):
+                     '"#performance-domain-cells"', "status"):
             self.assertIn(item, req)
-        self.assertIn("additionalProperties: false", BINDING)
+        self.assertIn("unevaluatedProperties: false", BINDING)
+        self.assertNotIn("additionalProperties", BINDING)
         for name in ("performance-domain0", "performance-domain1",
                      "performance-domain2"):
             self.assertIn(f"const: {name}", BINDING)
             self.assertIn(f'"{name}"', DTSI)
+
+    def test_binding_contagens_explicitas_e_mutante(self):
+        # Forma fraca anterior: reg/reg-names so com items (tupla),
+        # sem min/max explicitos, e additionalProperties. O contrato
+        # forte exige exatamente 3+3 (nr_domains=3 no driver; 4o reg
+        # seria outro bloco, FDVFS e no separado), status disabled
+        # pinado e nenhuma propriedade nao avaliada.
+        def forte(texto):
+            for prop in ("reg", "reg-names"):
+                m = re.search(r"(?m)^  " + prop + r":\n(.*?)(?=^  \S|\Z)",
+                              texto, re.S)
+                if not m or "minItems: 3" not in m.group(1) \
+                        or "maxItems: 3" not in m.group(1):
+                    return False
+            return ("unevaluatedProperties: false" in texto
+                    and re.search(r"(?m)^  status:\n    const: disabled$",
+                                  texto) is not None)
+
+        self.assertTrue(forte(BINDING))
+        # Mutantes executados: cada enfraquecimento tem de reprovar.
+        mutantes = [
+            BINDING.replace("    maxItems: 3\n", "", 1),   # 4o dominio
+            BINDING.replace("    minItems: 3\n", "", 1),   # dominio faltando
+            BINDING.replace("const: disabled", "const: okay"),
+            BINDING.replace("unevaluatedProperties: false",
+                            "additionalProperties: false"),
+        ]
+        for mutante in mutantes:
+            self.assertNotEqual(mutante, BINDING)
+            self.assertFalse(forte(mutante))
 
     def test_hybrid_status_nao_rejeitado(self):
         # unevaluatedProperties:false sem status rejeitava o DTS real;

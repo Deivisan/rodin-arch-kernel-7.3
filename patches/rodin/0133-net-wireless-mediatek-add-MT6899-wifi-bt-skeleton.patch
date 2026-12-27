@@ -1,0 +1,298 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Sun, 27 Dec 2026 07:53:00 -0300
+Subject: [PATCH 133/133] net: wireless: mediatek: add MT6899 wifi-bt skeleton
+ (fail-closed)
+
+Primary patch da celula wifi-bt: a serie so tinha o secundario
+0112 (labels reserved consys/wifi no DTS) e nenhum patch
+introduzia o esqueleto wifi-bt que ja vive na arvore overlay
+(drivers/net/wireless/mediatek/mt6899-wifi-bt/ + fragmento
+rodin-73-wifi-bt.config), orfao de wiring nos pais.
+
+Este patch, sobre a base pinada v7.3.11 apos 0001-0132:
+- adiciona mtk-wifi-bt-mt6899.{c,h} byte-identicos aos da main
+  (blob 4416984/b03fcfa): tabelas vendor wifi 1 reg SPI 437/430
+  EMI 0x1400000/0x1000000/0xc0000000 e bt 7 regs SPI 431/441,
+  validacao pura e probe() que recusa bind com -EOPNOTSUPP;
+- adiciona Kconfig/Makefile do subdir (37a0232/c588a7e) e o
+  wiring nos pais mediatek (source dentro de
+  WLAN_VENDOR_MEDIATEK, obj-$(CONFIG_MTK_WIFI_BT_MT6899));
+- adiciona arch/arm64/configs/rodin-73-wifi-bt.config
+  (b86970c) com CONFIG_MTK_WIFI_BT_MT6899 not set.
+
+Disabled-only, sem reverter fail-closed: sem default y/m, sem
+status okay, sem ioremap/clk/regulator/IRQ/firmware/cfg80211/
+hci; DTS mt6899-connsys.dtsi (wifi/bt disabled) nao e tocado
+aqui -- e celula connsys, fora deste patch. NAO-FLASHABLE,
+HW=0, authorizes=False.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/configs/rodin-73-wifi-bt.config         |   2 +
+ drivers/net/wireless/mediatek/Kconfig              |   1 +
+ drivers/net/wireless/mediatek/Makefile             |   1 +
+ .../mediatek/mt6899-wifi-bt/Kconfig                |  17 +++
+ .../mediatek/mt6899-wifi-bt/Makefile               |   2 +
+ .../mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c   | 147 +++++++++++++++++++++
+ .../mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h   |  39 ++++++
+ 7 files changed, 209 insertions(+)
+
+diff --git a/arch/arm64/configs/rodin-73-wifi-bt.config b/arch/arm64/configs/rodin-73-wifi-bt.config
+new file mode 100644
+index 0000000..b86970c
+--- /dev/null
++++ b/arch/arm64/configs/rodin-73-wifi-bt.config
+@@ -0,0 +1,2 @@
++# MT6899 Wi-Fi/BT child skeleton -- fail-closed, NAO-FLASHABLE.
++# CONFIG_MTK_WIFI_BT_MT6899 is not set
+diff --git a/drivers/net/wireless/mediatek/Kconfig b/drivers/net/wireless/mediatek/Kconfig
+index bd4db12..d3e79aa 100644
+--- a/drivers/net/wireless/mediatek/Kconfig
++++ b/drivers/net/wireless/mediatek/Kconfig
+@@ -13,4 +13,5 @@ config WLAN_VENDOR_MEDIATEK
+ if WLAN_VENDOR_MEDIATEK
+ source "drivers/net/wireless/mediatek/mt7601u/Kconfig"
+ source "drivers/net/wireless/mediatek/mt76/Kconfig"
++source "drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig"
+ endif # WLAN_VENDOR_MEDIATEK
+diff --git a/drivers/net/wireless/mediatek/Makefile b/drivers/net/wireless/mediatek/Makefile
+index 8061726..6fbe479 100644
+--- a/drivers/net/wireless/mediatek/Makefile
++++ b/drivers/net/wireless/mediatek/Makefile
+@@ -1,3 +1,4 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ obj-$(CONFIG_MT7601U)	+= mt7601u/
+ obj-$(CONFIG_MT76_CORE)	+= mt76/
++obj-$(CONFIG_MTK_WIFI_BT_MT6899)	+= mt6899-wifi-bt/
+diff --git a/drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig b/drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig
+new file mode 100644
+index 0000000..37a0232
+--- /dev/null
++++ b/drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig
+@@ -0,0 +1,17 @@
++# SPDX-License-Identifier: GPL-2.0
++# MT6899 Wi-Fi/BT child skeleton -- Linux 7.3 rodin, NAO-FLASHABLE.
++# Default off; probe() refuses to bind (-EOPNOTSUPP) and the DTS
++# nodes are status="disabled" until connsys power/clock/firmware
++# are ported and measured.
++
++config MTK_WIFI_BT_MT6899
++	tristate "MediaTek MT6899 Wi-Fi/BT child skeleton (fail-closed)"
++	depends on ARCH_MEDIATEK || COMPILE_TEST
++	depends on OF
++	help
++	  Vendor reg/IRQ tables for the MT6899 wifi@18000000 and
++	  bt@18800000 child nodes, with DT validation and a probe
++	  that always refuses to bind.  Provides no Wi-Fi, no
++	  Bluetooth, no firmware loading and no RF state.
++
++	  If unsure, say N.
+diff --git a/drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile b/drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile
+new file mode 100644
+index 0000000..c588a7e
+--- /dev/null
++++ b/drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile
+@@ -0,0 +1,2 @@
++# SPDX-License-Identifier: GPL-2.0
++obj-$(CONFIG_MTK_WIFI_BT_MT6899) += mtk-wifi-bt-mt6899.o
+diff --git a/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c b/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c
+new file mode 100644
+index 0000000..4416984
+--- /dev/null
++++ b/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c
+@@ -0,0 +1,147 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * MT6899 Wi-Fi/BT child-node skeleton -- Linux 7.3 rodin.
++ *
++ * Fail-closed by construction: probe() validates the DT description
++ * against the vendor tables below, then refuses to bind with
++ * -EOPNOTSUPP.  It never maps registers, enables clocks/regulators,
++ * requests IRQs/GPIOs or loads firmware: the connsys power/clock
++ * path (scpsys CONN, conn_infra, ANTSEL, mt6685-consys) is not
++ * ported, so a bound wifi/bt device would be half-powered.
++ * Flip only with that path ported+measured and explicit OK from
++ * Deivison for any hardware step.  NAO-FLASHABLE, HW 0%.
++ */
++
++#include <linux/err.h>
++#include <linux/kernel.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++#include <linux/types.h>
++
++#include "mtk-wifi-bt-mt6899.h"
++
++static const struct mtk_wifi_bt_reg mt6899_wifi_regs[] = {
++	{ "wifi", 0x18000000, 0x700000 },
++};
++
++static const struct mtk_wifi_bt_reg mt6899_bt_regs[] = {
++	{ "bgfsys", 0x18800000, 0x1000 },
++	{ "conn_infra_rgu", 0x18000000, 0x1000 },
++	{ "conn_infra_cfg", 0x18001000, 0x1000 },
++	{ "sys_ram", 0x18051000, 0x1000 },
++	{ "conn_host_csr_top", 0x18060000, 0x1000 },
++	{ "bgfsys_hw_info", 0x18812000, 0x1000 },
++	{ "coninfra_cfg_ao", 0x10001000, 0x1000 },
++};
++
++const struct mtk_wifi_bt_data mtk_wifi_mt6899_data = {
++	.kind = "wifi",
++	.regs = mt6899_wifi_regs,
++	.num_regs = ARRAY_SIZE(mt6899_wifi_regs),
++	.irqs = { 437, 430 },
++	.emi_size = 0x1400000,
++	.emi_alignment = 0x1000000,
++	.emi_max_addr = 0xc0000000,
++};
++EXPORT_SYMBOL_GPL(mtk_wifi_mt6899_data);
++
++const struct mtk_wifi_bt_data mtk_bt_mt6899_data = {
++	.kind = "bt",
++	.regs = mt6899_bt_regs,
++	.num_regs = ARRAY_SIZE(mt6899_bt_regs),
++	.irqs = { 431, 441 },
++	.emi_size = 0,
++	.emi_alignment = 0,
++	.emi_max_addr = 0,
++};
++EXPORT_SYMBOL_GPL(mtk_bt_mt6899_data);
++
++bool mtk_wifi_bt_mt6899_data_valid(const struct mtk_wifi_bt_data *data)
++{
++	unsigned int i, j;
++
++	if (!data || !data->kind || !data->regs || !data->num_regs)
++		return false;
++	/* Both children carry exactly two distinct, non-zero SPIs. */
++	if (!data->irqs[0] || !data->irqs[1] ||
++	    data->irqs[0] == data->irqs[1])
++		return false;
++	for (i = 0; i < data->num_regs; i++) {
++		const struct mtk_wifi_bt_reg *r = &data->regs[i];
++
++		if (!r->name || !r->base || !r->size)
++			return false;
++		if (r->base + r->size < r->base)	/* overflow */
++			return false;
++		/* No duplicate window inside one child.  Overlap with
++		 * the sibling/consys base is vendor-inherent (bt maps
++		 * conn_infra inside the wifi aperture) and allowed.
++		 */
++		for (j = i + 1; j < data->num_regs; j++)
++			if (data->regs[j].base == r->base &&
++			    data->regs[j].size == r->size)
++				return false;
++	}
++	/* Wi-Fi EMI: alignment power of two, window fits max addr. */
++	if (data->emi_size) {
++		if (!data->emi_alignment ||
++		    (data->emi_alignment & (data->emi_alignment - 1)))
++			return false;
++		/* vendor: emi 0x1400000, align 0x1000000 -- size is NOT
++		 * a multiple of alignment; do not invent that invariant. */
++		if (data->emi_max_addr < data->emi_size)
++			return false;
++	} else if (data->emi_alignment || data->emi_max_addr) {
++		return false;	/* bt must not claim an EMI window */
++	}
++	return true;
++}
++EXPORT_SYMBOL_GPL(mtk_wifi_bt_mt6899_data_valid);
++
++static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
++{
++	const struct mtk_wifi_bt_data *data;
++	unsigned int i;
++
++	data = of_device_get_match_data(&pdev->dev);
++	if (!data || !mtk_wifi_bt_mt6899_data_valid(data))
++		return -EINVAL;
++	if (!pdev->dev.of_node)
++		return -ENODEV;
++
++	for (i = 0; i < data->num_regs; i++) {
++		struct resource *res = platform_get_resource(pdev,
++						IORESOURCE_MEM, i);
++
++		if (!res || res->start != data->regs[i].base ||
++		    resource_size(res) != data->regs[i].size)
++			return -EINVAL;
++	}
++	if (platform_get_resource(pdev, IORESOURCE_MEM, data->num_regs))
++		return -EINVAL;	/* extra window: description drifted */
++
++	dev_err(&pdev->dev,
++		"%s: DT validated (%u reg windows, SPI %u/%u), connsys power/clock/firmware not ported, refusing to bind\n",
++		data->kind, data->num_regs, data->irqs[0], data->irqs[1]);
++	return -EOPNOTSUPP;
++}
++
++static const struct of_device_id mtk_wifi_bt_mt6899_of_match[] = {
++	{ .compatible = "mediatek,wifi", .data = &mtk_wifi_mt6899_data },
++	{ .compatible = "mediatek,bt", .data = &mtk_bt_mt6899_data },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, mtk_wifi_bt_mt6899_of_match);
++
++static struct platform_driver mtk_wifi_bt_mt6899_driver = {
++	.probe = mtk_wifi_bt_mt6899_probe,
++	.driver = {
++		.name = "mtk-wifi-bt-mt6899",
++		.of_match_table = mtk_wifi_bt_mt6899_of_match,
++	},
++};
++module_platform_driver(mtk_wifi_bt_mt6899_driver);
++
++MODULE_DESCRIPTION("MediaTek MT6899 Wi-Fi/BT child skeleton (fail-closed)");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h b/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h
+new file mode 100644
+index 0000000..b03fcfa
+--- /dev/null
++++ b/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h
+@@ -0,0 +1,39 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++#ifndef __MTK_WIFI_BT_MT6899_H
++#define __MTK_WIFI_BT_MT6899_H
++
++#include <linux/types.h>
++
++/*
++ * MT6899 (rodin) Wi-Fi / Bluetooth child nodes -- Linux 7.3 bring-up.
++ * NAO-FLASHABLE, HW 0%: DTS nodes are status="disabled", Kconfig is
++ * off by default and probe() refuses to bind.  Values transcribed
++ * from the vendor wifi@18000000 / bt@18800000 nodes already extracted
++ * in mt6899-connsys.dtsi (see 73-connsys-driver-authorial provenance).
++ * No firmware name, MAC/BD address, channel or regdom is invented:
++ * identity and RF state belong to firmware/NVRAM not ported yet.
++ */
++
++struct mtk_wifi_bt_reg {
++	const char *name;
++	phys_addr_t base;
++	resource_size_t size;
++};
++
++struct mtk_wifi_bt_data {
++	const char *kind;		/* "wifi" or "bt" */
++	const struct mtk_wifi_bt_reg *regs;
++	unsigned int num_regs;
++	unsigned int irqs[2];		/* GIC SPI numbers, vendor DTS */
++	u32 emi_size;			/* wifi only; 0 for bt */
++	u32 emi_alignment;		/* wifi only; 0 for bt */
++	u32 emi_max_addr;		/* wifi only; 0 for bt */
++};
++
++extern const struct mtk_wifi_bt_data mtk_wifi_mt6899_data;
++extern const struct mtk_wifi_bt_data mtk_bt_mt6899_data;
++
++/* Pure validation, no HW access: ranges, overflow, IRQ sanity. */
++bool mtk_wifi_bt_mt6899_data_valid(const struct mtk_wifi_bt_data *data);
++
++#endif /* __MTK_WIFI_BT_MT6899_H */
+-- 
+2.56.1

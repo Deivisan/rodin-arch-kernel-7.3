@@ -43,15 +43,22 @@ jobs:
           set -euo pipefail
           test -s scripts/check-rodin-patch-subsistema.py
           python3 scripts/check-rodin-patch-subsistema.py \
-            --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,gps-connsys,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq
+            --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint
           # mutacao P5: sem o unico patch primario de charger (0084
           # fuel-gauge), o checker TEM que falhar nomeando charger
           mut="$(mktemp -d)"
           mkdir -p "$mut/patches"
           cp -r patches/rodin "$mut/patches/rodin"
           grep -v 'fuel-ga' patches/rodin/series > "$mut/patches/rodin/series"
-          if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate charger; then
+          if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint; then
             echo "FAIL: mutacao sem patch de charger passou (checker no-op)" >&2
             exit 1
           fi
           echo "PASS mutacao patch charger removido reprovou como esperado"
+          # mutacao P5: sem o unico patch primario de camera (0130),
+          # o checker TEM que falhar nomeando camera
+          grep -v '0130-.*camera' patches/rodin/series > "$mut/patches/rodin/series"
+          if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint; then
+            echo "FAIL: mutacao sem patch de camera passou (checker no-op)" >&2
+            exit 1
+          fi

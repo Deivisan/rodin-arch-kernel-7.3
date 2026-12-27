@@ -6,7 +6,11 @@ Builds a synthetic minimal tree (skeleton copied from this repo,
 synthetic defconfig/fragment/DTSI pins), proves the checker passes
 on it, then proves each mutant is rejected: CONFIG_SUSPEND=y,
 s2idle status okay, probe refusal removed, suspend_set_ops added,
-Kconfig default y.  No hardware, no build: NAO-FLASHABLE, HW=0.
+Kconfig default y, and the suspend/cpuidle-adjacent pins
+(HIBERNATION/PM_USERSPACE_AUTOSLEEP/CPU_IDLE_GOV_MENU/IDLE_INJECT
+enabled, MTK_MT6899_SUSPEND_RODIN pin dropped, .valid accepting,
+mediatek,mt6899-suspend DTS node added).  No hardware, no build:
+NAO-FLASHABLE, HW=0.
 Run: python3 tests/test_rodin_suspend_driver.py
 """
 import shutil
@@ -24,7 +28,11 @@ SKELETON = [
 ]
 CONFIG_OFF = "".join(
     f"# CONFIG_{s} is not set\n"
-    for s in ["SUSPEND", "PM_SLEEP", "CPU_IDLE", "ARM_PSCI_CPUIDLE"])
+    for s in ["SUSPEND", "PM_SLEEP", "CPU_IDLE", "ARM_PSCI_CPUIDLE",
+              "MTK_MT6899_SUSPEND_RODIN", "HIBERNATION",
+              "PM_USERSPACE_AUTOSLEEP", "PM_WAKELOCKS",
+              "CPU_IDLE_GOV_MENU", "CPU_IDLE_GOV_TEO",
+              "CPU_IDLE_THERMAL", "IDLE_INJECT"])
 PARAMS = [("cpuoff_l", "cpuoff-l", "0x00010000"),
           ("cpuoff_m", "cpuoff-m", "0x00010000"),
           ("cpuoff_b", "cpuoff-b", "0x00010000"),
@@ -88,12 +96,36 @@ def main() -> int:
             ("skeleton-y", "arch/arm64/configs/rodin_defconfig",
              "# CONFIG_CPU_IDLE is not set",
              "# CONFIG_CPU_IDLE is not set\nCONFIG_MTK_MT6899_SUSPEND_RODIN=y"),
+            ("skeleton-pin-dropped", "arch/arm64/configs/rodin_defconfig",
+             "# CONFIG_MTK_MT6899_SUSPEND_RODIN is not set\n", ""),
+            ("hibernation-y", "arch/arm64/configs/rodin_defconfig",
+             "# CONFIG_HIBERNATION is not set", "CONFIG_HIBERNATION=y"),
+            ("autosleep-y",
+             "arch/arm64/configs/rodin-73-power-failclosed.config",
+             "# CONFIG_PM_USERSPACE_AUTOSLEEP is not set",
+             "CONFIG_PM_USERSPACE_AUTOSLEEP=y"),
+            ("gov-menu-y", "arch/arm64/configs/rodin_defconfig",
+             "# CONFIG_CPU_IDLE_GOV_MENU is not set",
+             "CONFIG_CPU_IDLE_GOV_MENU=y"),
+            ("idle-inject-y",
+             "arch/arm64/configs/rodin-73-power-failclosed.config",
+             "# CONFIG_IDLE_INJECT is not set", "CONFIG_IDLE_INJECT=y"),
             ("s2idle-okay", "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
              's2idle: s2idle {\n\t\t\t\tstatus = "disabled";',
              's2idle: s2idle {\n\t\t\t\tstatus = "okay";'),
+            ("dts-node-okay", "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+             "\t\tidle-states {\n",
+             '\t\tsuspend-rodin {\n'
+             '\t\t\tcompatible = "mediatek,mt6899-suspend";\n'
+             '\t\t\tstatus = "okay";\n\t\t};\n\t\tidle-states {\n'),
             ("probe-binds", SKELETON[0],
              "return -EOPNOTSUPP;\n}\n\nstatic const struct of_device_id",
              "return 0;\n}\n\nstatic const struct of_device_id"),
+            ("valid-accepts", SKELETON[0],
+             "mt6899_suspend_valid(suspend_state_t state)\n{\n"
+             "\treturn 0;\n}",
+             "mt6899_suspend_valid(suspend_state_t state)\n{\n"
+             "\treturn 1;\n}"),
             ("ops-registered", SKELETON[0],
              "module_platform_driver(mt6899_suspend_driver);",
              "suspend_set_ops(&mt6899_suspend_ops);\n"

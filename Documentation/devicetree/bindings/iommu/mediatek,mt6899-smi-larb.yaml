@@ -20,14 +20,18 @@ description: |
   not an enable. larb-id enumerates exactly the vendor
   ids described (gaps 6, 10, 24, 31 are not described and
   must not appear without a reviewed census change).
-  additionalProperties stays false and status only
-  allows "disabled" until hardware validation.
+  unevaluatedProperties stays false (additionalProperties
+  cannot see allOf subschemas) and status only allows
+  "disabled" until hardware validation. Each larb-id pins
+  its reg window below, so windows cannot be swapped
+  between ids (or duplicated) and still validate.
 
 properties:
   compatible:
     const: mediatek,mt6899-smi-larb
 
   reg:
+    minItems: 1
     maxItems: 1
 
   "#mediatek,larb-cells":
@@ -55,7 +59,223 @@ required:
   - mediatek,larb-id
   - status
 
-additionalProperties: false
+allOf:
+  # One described (disabled) node per larb-id: pin its
+  # window (mt6899-iommu-smi.dtsi, size 0x1000 each) so
+  # blocks cannot be swapped between ids and still
+  # validate, mirroring the IOMMU compatible pinning.
+  - if:
+      properties: {"mediatek,larb-id": {const: 0}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1440c000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 1}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1440d000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 2}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1f002000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 3}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1f802000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 4}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1602e000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 5}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1600d000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 7}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x17010000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 8}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x17810000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 9}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x15001000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 11}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x15230000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 12}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x15320000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 13}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a001000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 14}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a002000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 15}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x15140000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 16}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a010000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 17}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a011000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 18}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x15006000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 19}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a018000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 20}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x14410000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 21}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x14411000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 22}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x15530000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 23}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x15630000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 25}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a016000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 26}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a017000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 27}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a003000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 28}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x15720000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 29}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a004000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 30}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1b801000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 32}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x14020000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 33}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1420f000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 34}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a013000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 35}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a015000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 36}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a012000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 37}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1a014000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,larb-id": {const: 38}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x15190000},
+                               {const: 0}, {const: 0x1000}]}]}
+
+unevaluatedProperties: false
 
 examples:
   - |

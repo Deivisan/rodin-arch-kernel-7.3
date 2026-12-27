@@ -17,8 +17,11 @@ description: |
   sysram keeps the vendor mediatek,mt6991-smi-common
   compatible (do not rename); it is enumerated here so
   the census is closed, not as a fallback for the others.
-  additionalProperties stays false and status only
-  allows "disabled" until hardware validation.
+  unevaluatedProperties stays false (additionalProperties
+  cannot see allOf subschemas) and status only allows
+  "disabled" until hardware validation. Each common-id
+  pins its reg window below, so disp/mdp/sysram windows
+  cannot be swapped between ids and still validate.
 
 properties:
   compatible:
@@ -27,6 +30,7 @@ properties:
       - mediatek,mt6991-smi-common
 
   reg:
+    minItems: 1
     maxItems: 1
 
   mediatek,common-id:
@@ -62,8 +66,29 @@ allOf:
       properties:
         mediatek,common-id:
           enum: [0, 1]
+  # One described (disabled) node per common-id: pin its
+  # window (mt6899-iommu-smi.dtsi) so blocks cannot be
+  # swapped between ids and still validate.
+  - if:
+      properties: {"mediatek,common-id": {const: 0}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1e801000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,common-id": {const: 1}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1e809000},
+                               {const: 0}, {const: 0x1000}]}]}
+  - if:
+      properties: {"mediatek,common-id": {const: 2}}
+    then:
+      properties:
+        reg: {items: [{items: [{const: 0}, {const: 0x1e806000},
+                               {const: 0}, {const: 0x1000}]}]}
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

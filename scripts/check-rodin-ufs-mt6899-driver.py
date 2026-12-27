@@ -9,7 +9,12 @@
 # with no select of the UFS/SCSI stack, the rodin config
 # fragment keeps the symbol explicitly not set, the gate locks
 # stay 0, probe only returns the gate, and no MMIO/host/command
-# surface exists outside comments.
+# surface exists outside comments. The storage DTS is pinned
+# too: ufshci/ufsphy stay status = "disabled" and no node in
+# the file may flip to "okay" (noite-0753 lane05: this checker
+# and its mutant test were orphans -- neither mini-build nor
+# run-lane-tests invoked them, so a gate/probe/config flip
+# passed CI green; mini-build now runs both before the fetch).
 #
 # Usage: check-rodin-ufs-mt6899-driver.py [--root <repo-root>]
 # Missing/empty files and any forbidden surface are failures.
@@ -23,7 +28,8 @@ GATE = "drivers/ufs/host/ufs-mt6899-gate.h"
 KCFG = "drivers/ufs/host/Kconfig.ufs-mt6899"
 MK = "drivers/ufs/host/Makefile.ufs-mt6899"
 CFG = "arch/arm64/configs/rodin-73-ufs-mt6899.config"
-FILES = (DRV, GATE, KCFG, MK, CFG)
+DTS = "arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi"
+FILES = (DRV, GATE, KCFG, MK, CFG, DTS)
 OBJ_LINE = "obj-$(CONFIG_SCSI_UFS_MT6899_GATE) += ufs-mt6899.o"
 # No hardware touch, no host/command surface -- outside comments.
 FORBIDDEN = (
@@ -51,6 +57,7 @@ def check_texts(texts):
     drv = strip_comments(texts[DRV])
     gate = strip_comments(texts[GATE])
     kcfg, mk, cfg = texts[KCFG], texts[MK], texts[CFG]
+    dts = strip_comments(texts[DTS])
 
     for name, text in ((DRV, drv), (GATE, gate)):
         low = text.lower()
@@ -95,6 +102,28 @@ def check_texts(texts):
                      "isolated, never this fragment)")
     if re.search(r"^CONFIG_SCSI_UFS_MT6899_GATE=[ym]", cfg, flags=re.M):
         fails.append("config fragment: symbol flipped on")
+
+    # DTS: no storage node may come up. "okay" anywhere outside
+    # comments, or a ufshci/ufsphy block without exactly one
+    # status = "disabled", is a fail -- enabling needs its own
+    # authorised lane, never a status flip riding along.
+    if re.search(r'status\s*=\s*"okay"', dts):
+        fails.append('DTS: status = "okay" in storage dtsi '
+                     "(ufshci/ufsphy must stay disabled, HW=0)")
+    for label, node, compat in (
+            ("ufshci", "ufshci@112b0000", "mediatek,mt6899-ufshci"),
+            ("ufsphy", "ufsphy@112a0000", "mediatek,mt6899-ufsphy")):
+        m = re.search(rf"{label}:\s*{re.escape(node)}\s*\{{(.*?)\n\t\t\}};",
+                      dts, flags=re.S)
+        if not m:
+            fails.append(f"DTS: {label} node {node} missing")
+            continue
+        block = m.group(1)
+        if f'compatible = "{compat}"' not in block:
+            fails.append(f"DTS: {label} compatible want {compat!r}")
+        if block.count('status = "disabled"') != 1:
+            fails.append(f'DTS: {label} want exactly one '
+                         'status = "disabled"')
     return fails
 
 

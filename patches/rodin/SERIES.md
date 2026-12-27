@@ -1,7 +1,7 @@
-# Série real 0001–0129 — rodin (MT6899) sobre Linux 7.3.11
+# Série real 0001–0133 — rodin (MT6899) sobre Linux 7.3.11
 
-> Atualização 2026-12-27: a série atual tem **129 patches**
-> (0001–0129; arquivo `series` com 129 linhas, conferido na main).
+> Atualização 2026-12-27: a série atual tem **133 patches**
+> (0001–0133; arquivo `series` com 133 linhas, conferido na main).
 > O texto de proveniência abaixo descreve a importação original
 > até 0122 e os hashes pinados daquela época — não é a contagem atual.
 
@@ -113,3 +113,23 @@ reconciliar nome e lane propria. NAO-FLASHABLE HW=0.
 candidato3 port166 (probe=2, cap 4000ms, sem latch, ~0,5 IRQ/s
 a 135/s, recuperacao <=4s) sobre 0124+0125; series/SHA256SUMS
 = 129. DT disabled, BERLIN_SPI=m, HW=0, NAO-FLASHABLE.
+0132 fingerprint (lane 09 noite-0753): patch primario do
+subsistema fingerprint (goodix touch 0123-0125/0129 nao conta),
+disabled-only/no-enroll: bindings xiaomi,xiaomi-fp +
+mediatek,goodix-fp (status const disabled), dtsi com os 3 nos
+disabled (sem include no DTS da serie ate reconciliar labels
+spi1/spi3 do 0088 com spi2@11012800) e skeleton fail-closed
+rodin-fingerprint no Kconfig/Makefile do input, default n, gate
+sem caminho de sucesso. Gate patch-subsistema da CI ganha
+fingerprint (16->20 com camera/nfc/wifi-bt). NAO-FLASHABLE HW=0, sem enroll/flash/reboot/UFS.
+0130 camera (lane 07 noite-0753): cria mt6899-camera.dtsi
+verbatim do overlay (9 nos seninf/camisp/cam-raw disabled,
+sem clocks/power/iommu/sensor) + include no mt6899-rodin.dts;
+series/SHA256SUMS = 130, gate camera na ci-apply-check com
+mutacao P5. HW=0, NAO-FLASHABLE.
+0131 nfc (lane 08 noite-0753): skeleton fail-closed disabled-only
+verbatim da arvore, sem bind eSE/chip. 0133 wifi-bt (lane 10):
+skeleton fail-closed + wiring pais mediatek, fragmento off.
+series/SHA256SUMS/manifesto/renumeracao = 133. Gate
+patch-subsistema 20/21 (so modem-ccci sem primario).
+NAO-FLASHABLE HW=0.

@@ -196,7 +196,7 @@ jobs:
           test -s tests/test_rodin_patch_subsistema.py
           python3 tests/test_rodin_patch_subsistema.py
           grep -q 'check-rodin-patch-subsistema.py' .github/workflows/ci-apply-check.yml
-          grep -q -- '--gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,gps-connsys,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq' .github/workflows/ci-apply-check.yml
+          grep -q -- '--gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint' .github/workflows/ci-apply-check.yml
           grep -q '^  apply-check:$' .github/workflows/ci-apply-check.yml
           grep -q '^  dtbs-check:$' .github/workflows/ci-dtbs.yml
           test -s scripts/ci/dt-binding-check.sh

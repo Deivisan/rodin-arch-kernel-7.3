@@ -78,12 +78,32 @@ class UfsMt6899DriverTest(unittest.TestCase):
         self.mutant(checker.DRV, "return ufs_mt6899_probe_gate();",
                     "scsi_host_alloc(NULL, 0);\n"
                     "\treturn ufs_mt6899_probe_gate();")
-
     def test_missing_makefile_fails(self):
         texts = dict(self.texts)
         texts[checker.MK] = ""
         self.assertTrue(checker.check_texts(texts))
 
+    def test_dts_ufshci_okay_fails(self):
+        # Anchor on the ufshci block tail so the mutant flips
+        # only the host node, not an earlier storage node.
+        self.mutant(checker.DTS,
+                    'phy-names = "ufsphy";\n\t\t\tstatus = "disabled";',
+                    'phy-names = "ufsphy";\n\t\t\tstatus = "okay";')
+
+    def test_dts_ufsphy_okay_fails(self):
+        self.mutant(checker.DTS,
+                    'mphy-ver = <1>;\n\t\t\tstatus = "disabled";',
+                    'mphy-ver = <1>;\n\t\t\tstatus = "okay";')
+
+    def test_dts_ufshci_status_removed_fails(self):
+        self.mutant(checker.DTS,
+                    'phy-names = "ufsphy";\n\t\t\tstatus = "disabled";',
+                    'phy-names = "ufsphy";')
+
+    def test_missing_dts_fails(self):
+        texts = dict(self.texts)
+        texts[checker.DTS] = ""
+        self.assertTrue(checker.check_texts(texts))
 
 if __name__ == "__main__":
     unittest.main()

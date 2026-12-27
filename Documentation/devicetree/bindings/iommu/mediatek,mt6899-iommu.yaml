@@ -17,10 +17,12 @@ description: |
   fallback (e.g. mediatek,mtk-iommu) would let an
   unvalidated driver bind. Clocks, power-domains,
   mediatek,smi-supply and bank properties from vendor are
-  deliberately not defined: additionalProperties stays
-  false so they cannot be copied in silently and make a
-  node look probe-ready. status only allows "disabled"
-  until hardware validation is a reviewed binding change.
+  deliberately not defined: unevaluatedProperties stays
+  false so they cannot be copied in silently (including
+  via an allOf/$ref subschema, which additionalProperties
+  cannot see) and make a node look probe-ready. status
+  only allows "disabled" until hardware validation is a
+  reviewed binding change.
 
 properties:
   compatible:
@@ -31,9 +33,11 @@ properties:
       - mediatek,mt6899-apu-iommu1
 
   reg:
+    minItems: 1
     maxItems: 1
 
   interrupts:
+    minItems: 1
     maxItems: 1
 
   "#iommu-cells":
@@ -134,7 +138,7 @@ allOf:
                 - const: 307
                 - const: 4
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

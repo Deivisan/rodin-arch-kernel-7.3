@@ -1,0 +1,459 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Sun, 27 Dec 2026 07:53:00 -0300
+Subject: [PATCH] input: fingerprint: rodin disabled-only gate, no enroll
+
+Primary series patch for the fingerprint subsystem (the goodix
+touchscreen patches 0123-0125/0129 are touch, not fingerprint).
+Code, nodes and bindings are the in-tree main state verbatim
+(header comments condensed), so series and tree stop diverging:
+
+- bindings xiaomi,xiaomi-fp and mediatek,goodix-fp, both with
+  status const "disabled" and only the vendor properties already
+  described in the DTS (8 MHz, netlink-event 29, power-type 1;
+  the goodix placeholder carries no property at all);
+- mt6899-fingerprint.dtsi with xiaomi_fingerprint, goodix_fp and
+  spi2@11012800 (IRQ 754) all status = "disabled".  It is not
+  included from mt6899-rodin.dts in this patch: the series DTS
+  names its SPI controllers spi1/spi3 (0088) while this fragment
+  carries spi2, and including it before that label reconciliation
+  would redefine labels.  No node is enabled either way;
+- rodin-fingerprint fail-closed skeleton wired into
+  drivers/input Kconfig/Makefile, default n (no "default y/m"):
+  probe only inspects DT property presence/values, feeds the
+  identity gate and returns its refusal (-ENODEV on exact vendor
+  identity, -EINVAL on drift/wiring).  The gate has no success
+  path, no bus/IRQ/pin/supply/clock acquisition, no input/misc
+  registration and no secure-world or enroll path.
+
+NAO-FLASHABLE, HW=0, NO ENROLL: nothing here authorises flash,
+reboot, slot switch, UFS write, probing or enrollment; flipping
+any node to "okay" needs Deivison's explicit OK naming it, after
+pinctrl/EINT, regulators, spi2 clocks, a proven sensor protocol
+and a TEE path exist.  None of those is in this patch.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../bindings/input/mediatek,goodix-fp.yaml | 40 +++++++++
+ .../bindings/input/xiaomi,xiaomi-fp.yaml | 54 ++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6899-fingerprint.dtsi | 62 ++++++++++++++
+ drivers/input/Kconfig | 18 +++++
+ drivers/input/Makefile | 2 +
+ drivers/input/rodin-fingerprint-gate.h | 70 ++++++++++++++++
+ drivers/input/rodin-fingerprint.c | 108 ++++++++++++++++++++++++
+ 7 files changed, 354 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/input/mediatek,goodix-fp.yaml b/Documentation/devicetree/bindings/input/mediatek,goodix-fp.yaml
+new file mode 100644
+--- /dev/null
++++ b/Documentation/devicetree/bindings/input/mediatek,goodix-fp.yaml
+@@ -0,0 +1,40 @@
++# SPDX-License-Identifier: (GPL-2.0 OR MIT)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/input/mediatek,goodix-fp.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek goodix-fp placeholder on MT6899 rodin (fail-closed)
++
++maintainers:
++  - Deivinho (Muse) <deivinho@muse.ai>
++
++description: |
++  Vendor goodix_fp placeholder node on the MT6899 (POCO X7
++  Pro, rodin): no properties in the vendor DTS beyond the
++  compatible.  NAO-FLASHABLE, HW=0, NO ENROLL: described
++  disabled in mt6899-fingerprint.dtsi, no driver binds this
++  compatible, and it must never be enrolled, probed or
++  flipped to okay without Deivison's explicit OK naming
++  that action.  Reg, interrupts, supplies and pinctrl are
++  deliberately not defined: none is proven for this node.
++
++properties:
++  compatible:
++    const: mediatek,goodix-fp
++
++  status:
++    const: disabled
++
++required:
++  - compatible
++  - status
++
++unevaluatedProperties: false
++
++examples:
++  - |
++    fingerprint {
++        compatible = "mediatek,goodix-fp";
++        status = "disabled";
++    };
+diff --git a/Documentation/devicetree/bindings/input/xiaomi,xiaomi-fp.yaml b/Documentation/devicetree/bindings/input/xiaomi,xiaomi-fp.yaml
+new file mode 100644
+--- /dev/null
++++ b/Documentation/devicetree/bindings/input/xiaomi,xiaomi-fp.yaml
+@@ -0,0 +1,54 @@
++# SPDX-License-Identifier: (GPL-2.0 OR MIT)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/input/xiaomi,xiaomi-fp.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Xiaomi fingerprint on MT6899 rodin (fail-closed, no enroll)
++
++maintainers:
++  - Deivinho (Muse) <deivinho@muse.ai>
++
++description: |
++  Xiaomi fingerprint node as wired on the MT6899 (POCO X7
++  Pro, rodin) vendor fragment, under the odm simple-bus.
++  NAO-FLASHABLE, HW=0, NO ENROLL: described disabled in
++  mt6899-fingerprint.dtsi, there is no fingerprint driver,
++  no TEE/mitee path and no biometric userspace in the 7.3
++  tree, and the sensor must never be enrolled, probed or
++  flipped to okay without Deivison's explicit OK naming
++  that action.  Only the vendor properties already in the
++  DTS are defined; supplies, pinctrl states and the IRQ/
++  reset GPIOs are deliberately not defined until their
++  providers are ported and measured.
++
++properties:
++  compatible:
++    const: xiaomi,xiaomi-fp
++
++  reg:
++    maxItems: 1
++
++  spi-max-frequency:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    const: 8000000
++
++  netlink-event:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    const: 29
++
++  power-type:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    const: 1
++
++  status:
++    const: disabled
++
++required:
++  - compatible
++  - status
++  - reg
++  - spi-max-frequency
++  - netlink-event
++  - power-type
++
++unevaluatedProperties: false
++
++examples:
++  - |
++    xiaomi-fingerprint@0 {
++        compatible = "xiaomi,xiaomi-fp";
++        reg = <0>;
++        spi-max-frequency = <8000000>;
++        netlink-event = <29>;
++        power-type = <1>;
++        status = "disabled";
++    };
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-fingerprint.dtsi b/arch/arm64/boot/dts/mediatek/mt6899-fingerprint.dtsi
+new file mode 100644
+--- /dev/null
++++ b/arch/arm64/boot/dts/mediatek/mt6899-fingerprint.dtsi
+@@ -0,0 +1,62 @@
++// SPDX-License-Identifier: (GPL-2.0 OR MIT)
++/*
++ * MediaTek MT6899 / Xiaomi rodin fingerprint -- Linux 7.3 bring-up.
++ *
++ * NAO-FLASHABLE, HW=0, NO ENROLL: offline validation only.  The
++ * sensor must never be enrolled, probed or flipped to "okay"
++ * without Deivison's explicit OK naming that action; every node
++ * below is status = "disabled" on purpose.  Vendor facts
++ * (xiaomi_rodin_mt6899_fingerprint.dtsi + mt6899.dts, 6.6):
++ * xiaomi_fingerprint under &odm, "xiaomi,xiaomi-fp", 8 MHz,
++ * netlink-event 29, power-type 1; goodix_fp placeholder,
++ * "mediatek,goodix-fp", no properties; spi2 spi@11012800,
++ * "mediatek,mt6899-spi", GIC_SPI 754, pad-select 0, reset-bit
++ * 16, tickdly <12>, <0>, pins GPIO11-14, IRQ GPIO8, reset
++ * GPIO60.  Deliberately omitted until providers are ported and
++ * measured: vfp/vibr/vufs18 supplies, pinctrl/EINT states and
++ * spi2 clocks.  Biometric matching runs in the vendor TEE
++ * (mitee); this tree has no TEE node, no secure-world channel
++ * and no fingerprint driver, so even a probed sensor could not
++ * enroll or match.  Flip order, only with explicit OK:
++ * pinctrl/EINT + regulators + spi2 clocks, driver + TEE path,
++ * enroll last.
++ */
++
++/ {
++	odm: odm {
++		compatible = "simple-bus";
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		xiaomi_fingerprint: xiaomi-fingerprint@0 {
++			compatible = "xiaomi,xiaomi-fp";
++			reg = <0>;
++			spi-max-frequency = <8000000>;
++			netlink-event = <29>;
++			power-type = <1>;
++			/* No enroll, no probe: see header. */
++			status = "disabled";
++		};
++	};
++
++	goodix_fp: fingerprint {
++		compatible = "mediatek,goodix-fp";
++		/* No enroll, no probe: see header. */
++		status = "disabled";
++	};
++
++	soc {
++		spi2: spi@11012800 {
++			compatible = "mediatek,mt6899-spi";
++			mediatek,pad-select = <0>;
++			mediatek,reset-bit = <16>;
++			mediatek,tickdly = <12>, <0>;
++			reg = <0 0x11012800 0 0x100>,
++			      <0 0x11036000 0 0x10>;
++			interrupts = <GIC_SPI 754 IRQ_TYPE_LEVEL_HIGH>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++	};
++};
+diff --git a/drivers/input/Kconfig b/drivers/input/Kconfig
+--- a/drivers/input/Kconfig
++++ b/drivers/input/Kconfig
+@@ -174,6 +174,24 @@
+ 	  To compile this driver as a module, choose M here: the
+ 	  module will be called apm-power.
+ 
++config INPUT_RODIN_FINGERPRINT
++	tristate "rodin fingerprint skeleton (fail-closed)"
++	depends on OF
++	help
++	  Skeleton for the fingerprint sensor described, disabled,
++	  in mt6899-fingerprint.dtsi on the POCO X7 Pro (rodin,
++	  MT6899): the xiaomi,xiaomi-fp vendor node and the
++	  mediatek,goodix-fp placeholder.
++
++	  This driver performs no bus transfer, requests no
++	  interrupt, acquires no pin, supply or clock, registers
++	  no input or misc device and has no secure-world path:
++	  probe always fails with -ENODEV (or -EINVAL on identity
++	  drift).  It exists so the compatibles are claimed by an
++	  explicit refusal instead of silently falling through.
++
++	  If unsure, say N.
++
+ comment "Input Device Drivers"
+ 
+ source "drivers/input/keyboard/Kconfig"
+diff --git a/drivers/input/Makefile b/drivers/input/Makefile
+--- a/drivers/input/Makefile
++++ b/drivers/input/Makefile
+@@ -30,3 +30,5 @@
+ obj-$(CONFIG_INPUT_APMPOWER)	+= apm-power.o
+ 
+ obj-$(CONFIG_RMI4_CORE)		+= rmi4/
++
++obj-$(CONFIG_INPUT_RODIN_FINGERPRINT)	+= rodin-fingerprint.o
+diff --git a/drivers/input/rodin-fingerprint-gate.h b/drivers/input/rodin-fingerprint-gate.h
+new file mode 100644
+--- /dev/null
++++ b/drivers/input/rodin-fingerprint-gate.h
+@@ -0,0 +1,70 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++/*
++ * rodin (MT6899) fingerprint identity gate -- fail-closed.
++ *
++ * NAO-FLASHABLE, HW=0, NO ENROLL.  The two compatibles are the
++ * exact vendor compatibles carried, disabled, in
++ * mt6899-fingerprint.dtsi; no vendor or model is invented.
++ * This gate has no success path: -EINVAL on NULL/unknown
++ * compatible, vendor-value drift, or any claim of HW
++ * validation, secure-world channel or board wiring; -ENODEV
++ * on exact identity, still inert.  Adding a return 0 requires
++ * a reviewed sensor lane plus Deivison's explicit OK.
++ */
++#ifndef RODIN_FINGERPRINT_GATE_H
++#define RODIN_FINGERPRINT_GATE_H
++
++#ifdef __KERNEL__
++#include <linux/errno.h>
++#include <linux/string.h>
++#include <linux/types.h>
++#else
++#include <errno.h>
++#include <stdbool.h>
++#include <string.h>
++#endif
++
++#define RODIN_FP_COMPAT_XIAOMI "xiaomi,xiaomi-fp"
++#define RODIN_FP_COMPAT_PLACEHOLDER "mediatek,goodix-fp"
++#define RODIN_FP_SPI_MAX_FREQUENCY_HZ 8000000U
++#define RODIN_FP_NETLINK_EVENT 29U
++#define RODIN_FP_POWER_TYPE 1U
++
++struct rodin_fingerprint_gate_data {
++	const char *compatible;
++	unsigned int spi_max_frequency_hz;
++	unsigned int netlink_event;
++	unsigned int power_type;
++	bool hw_validated;
++	bool secure_channel_described;
++	bool wiring_described;
++};
++
++static inline int
++rodin_fingerprint_identity_gate(const struct rodin_fingerprint_gate_data *data)
++{
++	if (!data || !data->compatible)
++		return -EINVAL;
++	if (data->hw_validated || data->secure_channel_described ||
++	    data->wiring_described)
++		return -EINVAL;
++	if (!strcmp(data->compatible, RODIN_FP_COMPAT_XIAOMI)) {
++		if (data->spi_max_frequency_hz !=
++		    RODIN_FP_SPI_MAX_FREQUENCY_HZ)
++			return -EINVAL;
++		if (data->netlink_event != RODIN_FP_NETLINK_EVENT)
++			return -EINVAL;
++		if (data->power_type != RODIN_FP_POWER_TYPE)
++			return -EINVAL;
++	} else if (!strcmp(data->compatible, RODIN_FP_COMPAT_PLACEHOLDER)) {
++		/* Vendor placeholder: no property may be invented. */
++		if (data->spi_max_frequency_hz || data->netlink_event ||
++		    data->power_type)
++			return -EINVAL;
++	} else {
++		return -EINVAL;
++	}
++
++	/* Identity exact, still no sensor: refuse. */
++	return -ENODEV;
++}
++
++#endif /* RODIN_FINGERPRINT_GATE_H */
+diff --git a/drivers/input/rodin-fingerprint.c b/drivers/input/rodin-fingerprint.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/input/rodin-fingerprint.c
+@@ -0,0 +1,108 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * rodin (MT6899) fingerprint skeleton -- fail-closed.
++ *
++ * NAO-FLASHABLE, HW=0, NO ENROLL, both nodes disabled in DTS.
++ * This driver exists so the two exact vendor compatibles in
++ * mt6899-fingerprint.dtsi are claimed by an explicit refusal
++ * instead of silently falling through to a vendor module.
++ * Deliberately absent, and not to be added without a reviewed
++ * sensor lane plus Deivison's explicit OK: bus transfers,
++ * interrupt requests, pin/supply/clock acquisition, input or
++ * misc registration, firmware loading, and every secure-world
++ * or identity-matching path.  Probe only inspects which
++ * properties the device tree carries (existence and exact
++ * vendor values, never acquisition), feeds them to the
++ * identity gate in rodin-fingerprint-gate.h, and returns its
++ * refusal.  The gate has no success path.
++ */
++
++#include <linux/errno.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++
++#include "rodin-fingerprint-gate.h"
++
++static const struct rodin_fingerprint_gate_data rodin_fp_xiaomi_data = {
++	.compatible = RODIN_FP_COMPAT_XIAOMI,
++	.spi_max_frequency_hz = RODIN_FP_SPI_MAX_FREQUENCY_HZ,
++	.netlink_event = RODIN_FP_NETLINK_EVENT,
++	.power_type = RODIN_FP_POWER_TYPE,
++};
++
++static const struct rodin_fingerprint_gate_data rodin_fp_placeholder_data = {
++	.compatible = RODIN_FP_COMPAT_PLACEHOLDER,
++};
++
++/*
++ * Property names whose mere presence means board wiring was
++ * described.  Presence is inspected only; nothing is acquired.
++ */
++static const char * const rodin_fp_wiring_props[] = {
++	"interrupts",
++	"interrupt-parent",
++	"clocks",
++	"resets",
++	"pinctrl-0",
++	"power-domains",
++	"vfp-supply",
++	"vibr-supply",
++	"wakeup-source",
++};
++
++static int rodin_fingerprint_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	const struct rodin_fingerprint_gate_data *match;
++	struct rodin_fingerprint_gate_data data;
++	unsigned int i;
++	u32 value;
++
++	match = of_device_get_match_data(dev);
++	if (!match)
++		return -EINVAL;
++	data = *match;
++
++	if (!of_property_read_u32(dev->of_node, "spi-max-frequency",
++				  &value))
++		data.spi_max_frequency_hz = value;
++	if (!of_property_read_u32(dev->of_node, "netlink-event", &value))
++		data.netlink_event = value;
++	if (!of_property_read_u32(dev->of_node, "power-type", &value))
++		data.power_type = value;
++
++	for (i = 0; i < ARRAY_SIZE(rodin_fp_wiring_props); i++) {
++		if (of_property_present(dev->of_node,
++				       rodin_fp_wiring_props[i]))
++			data.wiring_described = true;
++	}
++
++	dev_err(dev,
++		"rodin fingerprint not HW-validated (compatible=%s "
++		"wiring=%d); refusing to probe (fail-closed, "
++		"no sensor)\n",
++		data.compatible, data.wiring_described);
++
++	return rodin_fingerprint_identity_gate(&data);
++}
++
++static const struct of_device_id rodin_fingerprint_of_match[] = {
++	{ .compatible = RODIN_FP_COMPAT_XIAOMI,
++	  .data = &rodin_fp_xiaomi_data },
++	{ .compatible = RODIN_FP_COMPAT_PLACEHOLDER,
++	  .data = &rodin_fp_placeholder_data },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, rodin_fingerprint_of_match);
++
++static struct platform_driver rodin_fingerprint_driver = {
++	.probe = rodin_fingerprint_probe,
++	.driver = {
++		.name = "rodin-fingerprint",
++		.of_match_table = rodin_fingerprint_of_match,
++	},
++};
++module_platform_driver(rodin_fingerprint_driver);
++
++MODULE_DESCRIPTION("rodin fingerprint skeleton (fail-closed)");
++MODULE_AUTHOR("Deivinho (Muse) <deivinho@muse.ai>");
++MODULE_LICENSE("GPL");
+-- 
+2.56.1

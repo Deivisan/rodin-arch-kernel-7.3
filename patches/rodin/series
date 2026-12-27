@@ -127,3 +127,7 @@
 0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch
 0128-pmdomain-mediatek-add-MT6899-SCPSYS-HFRPSYS-data.patch
 0129-input-touchscreen-goodix-berlin-storm-probe-backoff.patch
+0130-arm64-dts-mt6899-rodin-add-disabled-camera-seninf-camisp.patch
+0131-nfc-mt6899-rodin-fail-closed-skeleton-disabled.patch
+0132-input-fingerprint-rodin-disabled-only-gate.patch
+0133-net-wireless-mediatek-add-MT6899-wifi-bt-skeleton.patch

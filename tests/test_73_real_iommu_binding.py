@@ -53,9 +53,15 @@ class IommuBindingGate(unittest.TestCase):
         r = self.mutated(FILES[1], "const: disabled", "const: okay")
         self.assertNotEqual(r.returncode, 0)
 
-    def test_additional_props_open_fails(self):
-        r = self.mutated(FILES[3], "additionalProperties: false",
-                         "additionalProperties: true")
+    def test_unevaluated_props_open_fails(self):
+        r = self.mutated(FILES[3], "unevaluatedProperties: false",
+                         "unevaluatedProperties: true")
+        self.assertNotEqual(r.returncode, 0)
+
+    # lane02 noite-0753: regressao p/ forma fraca nao volta
+    def test_additional_props_regression_fails(self):
+        r = self.mutated(FILES[3], "unevaluatedProperties: false",
+                         "additionalProperties: false")
         self.assertNotEqual(r.returncode, 0)
 
     def test_fallback_compatible_fails(self):
@@ -123,6 +129,36 @@ class IommuBindingGate(unittest.TestCase):
 
     def test_larb_cells_required_dropped_fails(self):
         r = self.mutated(FILES[3], '  - "#mediatek,larb-cells"\n', "")
+        self.assertNotEqual(r.returncode, 0)
+
+    # lane02 noite-0753: reg pinado por id/compatible
+    def test_larb_reg_pin_trocado_fails(self):
+        r = self.mutated(FILES[3], "{const: 0x1440c000}",
+                         "{const: 0x1440d000}")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_common_reg_pin_trocado_fails(self):
+        r = self.mutated(FILES[2], "{const: 0x1e801000}",
+                         "{const: 0x1e809000}")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_iommu_irq_pin_trocado_fails(self):
+        r = self.mutated(FILES[1], "const: 672", "const: 667")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_reg_minitems_removido_fails(self):
+        r = self.mutated(FILES[3], "  reg:\n    minItems: 1\n",
+                         "  reg:\n")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_dt_larb_reg_trocado_fails(self):
+        r = self.mutated(FILES[0], "reg = <0x0 0x1440c000",
+                         "reg = <0x0 0x1440d000")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_dt_common_reg_trocado_fails(self):
+        r = self.mutated(FILES[0], "reg = <0x0 0x1e806000",
+                         "reg = <0x0 0x1e801000")
         self.assertNotEqual(r.returncode, 0)
 
 

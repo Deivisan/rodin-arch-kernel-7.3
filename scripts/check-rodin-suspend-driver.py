@@ -4,12 +4,19 @@
 
 Fails (exit 1) if any of these regress:
   * skeleton .c/Kconfig/Makefile fragments missing or probe stops
-    refusing with -EOPNOTSUPP;
+    refusing with -EOPNOTSUPP, or suspend ops .valid starts
+    accepting a state (must return 0 for every state);
   * skeleton registers suspend ops / cpuidle / issues PSCI suspend;
   * Kconfig gains default y/m or selects SUSPEND/PM_SLEEP/CPU_IDLE/
-    ARM_PSCI_CPUIDLE;
-  * rodin_defconfig or rodin-73-power-failclosed.config enables
-    SUSPEND/PM_SLEEP/CPU_IDLE/ARM_PSCI_CPUIDLE/MTK_MT6899_SUSPEND_RODIN;
+    ARM_PSCI_CPUIDLE/HIBERNATION/PM_USERSPACE_AUTOSLEEP;
+  * rodin_defconfig or rodin-73-power-failclosed.config enables or
+    drops the explicit not-set pin of SUSPEND/PM_SLEEP/CPU_IDLE/
+    ARM_PSCI_CPUIDLE/MTK_MT6899_SUSPEND_RODIN/HIBERNATION/
+    PM_USERSPACE_AUTOSLEEP/PM_WAKELOCKS/CPU_IDLE_GOV_MENU/
+    CPU_IDLE_GOV_TEO/CPU_IDLE_THERMAL/IDLE_INJECT (suspend- and
+    cpuidle-adjacent actuation stays off until a measured port);
+  * a mediatek,mt6899-suspend node appears in mt6899.dtsi (probe
+    must stay unbindable until the flip conditions in the .c);
   * any idle-state in mt6899.dtsi stops being status = "disabled"
     (in particular a flip to "okay"), or the vendor psci params in
     the DTS and in the skeleton table diverge.
@@ -30,7 +37,10 @@ DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FRAGMENT = "arch/arm64/configs/rodin-73-power-failclosed.config"
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 OFF_SYMBOLS = ["SUSPEND", "PM_SLEEP", "CPU_IDLE", "ARM_PSCI_CPUIDLE",
-               "MTK_MT6899_SUSPEND_RODIN"]
+               "MTK_MT6899_SUSPEND_RODIN", "HIBERNATION",
+               "PM_USERSPACE_AUTOSLEEP", "PM_WAKELOCKS",
+               "CPU_IDLE_GOV_MENU", "CPU_IDLE_GOV_TEO",
+               "CPU_IDLE_THERMAL", "IDLE_INJECT"]
 FORBIDDEN_C = ["suspend_set_ops", "cpuidle_register",
                "psci_cpu_suspend", "cpu_suspend(", "arm_cpuidle_init"]
 EXPECTED_PARAMS = {
@@ -71,6 +81,10 @@ def main():
     if c:
         if c.count("return -EOPNOTSUPP;") < 2:
             errors.append(f"{C_REL}: probe AND enter must refuse -EOPNOTSUPP")
+        if not re.search(r"mt6899_suspend_valid\(suspend_state_t state\)\s*"
+                         r"\{\s*return 0;\s*\}", c):
+            errors.append(f"{C_REL}: .valid must reject every state "
+                          "(return 0)")
         if 'compatible = "mediatek,mt6899-suspend"' not in c:
             errors.append(f"{C_REL}: of_match compatible missing")
         for bad in FORBIDDEN_C:
@@ -91,7 +105,8 @@ def main():
         if re.search(r"^\s*default\s+[ym]\b", k, re.M):
             errors.append(f"{K_REL}: default y/m forbidden (default n)")
         if re.search(r"^\s*select\s+(SUSPEND|PM_SLEEP|CPU_IDLE|"
-                     r"ARM_PSCI_CPUIDLE)\b", k, re.M):
+                     r"ARM_PSCI_CPUIDLE|HIBERNATION|"
+                     r"PM_USERSPACE_AUTOSLEEP)\b", k, re.M):
             errors.append(f"{K_REL}: select of suspend/cpuidle forbidden")
 
     m = read(root, overlay, M_REL, errors)
@@ -99,14 +114,15 @@ def main():
         errors.append(f"{M_REL}: obj- line missing")
 
     check_config_off(read(root, overlay, DEFCONFIG, errors), DEFCONFIG,
-                     errors, required={"SUSPEND", "PM_SLEEP", "CPU_IDLE",
-                                       "ARM_PSCI_CPUIDLE"})
+                     errors, required=set(OFF_SYMBOLS))
     check_config_off(read(root, overlay, FRAGMENT, errors), FRAGMENT,
-                     errors, required={"SUSPEND", "PM_SLEEP", "CPU_IDLE",
-                                       "ARM_PSCI_CPUIDLE"})
+                     errors, required=set(OFF_SYMBOLS))
 
     dtsi = read(root, overlay, DTSI, errors)
     if dtsi:
+        if '"mediatek,mt6899-suspend"' in dtsi:
+            errors.append(f"{DTSI}: mediatek,mt6899-suspend node present "
+                          "(probe must stay unbindable, HW=0)")
         block = re.search(r"idle-states\s*\{(.*?)\n\t\t\};", dtsi, re.S)
         if not block:
             errors.append(f"{DTSI}: idle-states block not found")

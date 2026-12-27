@@ -1,0 +1,255 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Sun, 27 Dec 2026 10:58:18 +0000
+Subject: [PATCH] nfc: mt6899-rodin: add fail-closed NFC skeleton, disabled only
+
+Primary NFC patch for the rodin series: patches/rodin/series
+0001-0130 contains no NFC patch at all, while the skeleton
+already lives latent in the tree.  This adds it to the series
+as 0131, verbatim (blob-identical to main), disabled-only:
+
+- drivers/nfc/nfc-mt6899-rodin.c: i2c skeleton for the
+  unidentified NFCC at i2c3 0x28 (vendor "qcom,nq-nci");
+  probe() unconditionally refuses with -ENODEV.  No I2C
+  transaction, GPIO, IRQ, clock, regulator, firmware, polling,
+  card emulation or secure-element access; the eSE (nxp,p61)
+  is never bound and no chip model is guessed.
+- drivers/nfc/Kconfig.mt6899-nfc / Makefile.mt6899-nfc:
+  latent fragments, NFC_MT6899_RODIN tristate with no
+  default y/m, pinned off in rodin_defconfig; not sourced
+  from drivers/nfc/Kconfig or Makefile yet.
+- arch/arm64/boot/dts/mediatek/mt6899-nfc.dtsi: i2c3/nxp@28
+  and spi3/p61@0 carriers, every node status = "disabled",
+  zero "okay"; no clocks, pinctrl or supply phandles invented.
+
+Fence: scripts/check-rodin-nfc-driver.py on main pins exactly
+these invariants.  Enabling anything needs chip identification,
+described VEN/IRQ/clock/supply providers, a measured power-off
+path and Deivison's explicit OK for any hardware step.
+
+NAO-FLASHABLE, HW=0.  No flash/reboot/UFS, no status flip.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ arch/arm64/boot/dts/mediatek/mt6899-nfc.dtsi | 98 +
+ drivers/nfc/Kconfig.mt6899-nfc | 23 +
+ drivers/nfc/Makefile.mt6899-nfc | 7 +
+ drivers/nfc/nfc-mt6899-rodin.c | 62 +
+ 4 files changed, 190 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-nfc.dtsi b/arch/arm64/boot/dts/mediatek/mt6899-nfc.dtsi
+new file mode 100644
+index 0000000..524dbdf
+--- /dev/null
++++ b/arch/arm64/boot/dts/mediatek/mt6899-nfc.dtsi
+@@ -0,0 +1,98 @@
++// SPDX-License-Identifier: (GPL-2.0 OR MIT)
++/*
++ * MediaTek MT6899 NFC (rodin) -- Linux 7.3 bring-up fragment.
++ *
++ * NAO-FLASHABLE: offline dtc validation only.  Every node here is
++ * status = "disabled"; nothing in this file authorises flash,
++ * reboot, slot switch, UFS write, an I2C/SPI transaction, or any
++ * interaction with the eSE.
++ *
++ * Topology read from the vendor source on deivihome (kleaf-166-v2):
++ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/
++ *     cust_mt6899_nfc_nxp.dtsi   (NFCC + eSE board wiring)
++ *     mt6899.dts                 (i2c3 / spi3 SoC nodes)
++ * Cross-checked against docs/arch1-nfc-route.md in arch-linux-rodin:
++ * NFCC enumerated as 3-0028 (nq-nci) on the 6.6 Arch boot, chip
++ * model NOT identified (do not conclude PN7150/SN220/SN100/ST21),
++ * eSE spi3.0 absent in that snapshot, rail/clock state unproven.
++ *
++ * Deliberate omissions, all fail-closed until the providers are
++ * ported to 7.3 and measured:
++ *  - No clocks: vendor i2c3 main/dma come from imp_iic_wrap_n_clk /
++ *    pericfg_ao_clk and spi3 from topckgen/pericfg; none of those
++ *    clock drivers exist in this tree yet.
++ *  - No GPIO/pinctrl phandles: vendor wires NFCC IRQ=GPIO37
++ *    (level high), VEN=GPIO38, CLKREQ=GPIO84 (SRCLKENAI0) and eSE
++ *    SPI3 on GPIO27-30, all via &pio.  The mt6899 pinctrl node is
++ *    a separate lane; referencing it here would not compile on
++ *    this base, and inventing pinmux would fake IRQ routing.
++ *    qcom,nq-firm is commented out in vendor (GPIO36) and stays out.
++ *  - No supply/regulator: the vendor NXP driver takes no supply
++ *    phandle and the real rail is unknown; do not invent one.
++ *  - The vendor NFCC driver (nxp_i2c) is a char device
++ *    (/dev/nq-nci), not a mainline NCI stack; qcom,nq-nci has no
++ *    7.3 driver here.  Probe success in vendor does not identify
++ *    the chip, so "okay" needs identification + a validated
++ *    power-off path first, plus Deivison's explicit OK.
++ *  - eSE (nxp,p61) stays disabled permanently in this lane: it is
++ *    a secure element, never a bring-up target.
++ *
++ * GPIO143/144 owner UNDECIDED: i2c3-pins describes SCL3/SDA3
++ * (this NFC bus) while vendor rodin.dts muxes GPIO143/144/145 as
++ * pcie0 PERSTN/CLKREQN (mt6899-pcie.dtsi).  Neither claim is
++ * proven on this board; both sides stay disabled and no pinctrl
++ * consumer exists until the owner is measured -- do not invent
++ * an owner to enable either side.
++ *
++ * The i2c3/spi3 bus nodes below are the minimal disabled carriers
++ * for the NFC children, with vendor reg/IRQ only.  When the
++ * i2c/spi lane lands its full bus description, it replaces these
++ * two nodes and keeps the children.
++ */
++
++/* Vendor i2c3: mediatek,mt6989-i2c, GIC_SPI 567, scl/sda GPIO143/144. */
++i2c3: i2c@11f00000 {
++	compatible = "mediatek,mt6989-i2c";
++	reg = <0 0x11f00000 0 0x1000>,
++	      <0 0x11300480 0 0x80>;
++	interrupts = <GIC_SPI 567 IRQ_TYPE_LEVEL_HIGH>;
++	#address-cells = <1>;
++	#size-cells = <0>;
++	/* Vendor board value, declared not measured. */
++	clock-frequency = <3400000>;
++	status = "disabled";
++
++	/* NXP NFCC, vendor cust_mt6899_nfc_nxp.dtsi. */
++	nfc_nxp: nxp@28 {
++		compatible = "qcom,nq-nci";
++		reg = <0x28>;
++		status = "disabled";
++	};
++};
++
++/*
++ * spi3 (spi@11013800, GIC_SPI 755) is defined exactly once, in
++ * mt6899-i2c-spi.dtsi; this fragment only merges the disabled eSE
++ * child into it.  Do not redeclare compatible/reg/interrupts
++ * here: a second definition silently overwrites the first at
++ * dtc merge time (the vendor 0x11036000 second range was being
++ * dropped that way; it is modelled once, in the spi3 definition
++ * in mt6899-i2c-spi.dtsi).  spi3 is the eSE bus, never
++ * fingerprint (spi2).
++ */
++spi@11013800 {
++	status = "disabled";
++
++	/*
++	 * NXP eSE.  Vendor reg = <0> is CS0 (vendor wrote p61@31;
++	 * unit address fixed to @0 for dtc); nxp,nfcc names the NFCC
++	 * endpoint 3-0028.  Disabled, always, in bring-up.
++	 */
++	ese_p61: p61@0 {
++		compatible = "nxp,p61";
++		reg = <0>;
++		nxp,nfcc = "3-0028";
++		spi-max-frequency = <8000000>;
++		status = "disabled";
++	};
++};
+diff --git a/drivers/nfc/Kconfig.mt6899-nfc b/drivers/nfc/Kconfig.mt6899-nfc
+new file mode 100644
+index 0000000..619af1e
+--- /dev/null
++++ b/drivers/nfc/Kconfig.mt6899-nfc
+@@ -0,0 +1,23 @@
++# SPDX-License-Identifier: GPL-2.0
++# MT6899 rodin NFC fail-closed skeleton -- Linux 7.3, NAO-FLASHABLE.
++# Fragment to be sourced from drivers/nfc/Kconfig when the real
++# NFCC port lands.  Default off and latent (scripts/ci/mini-build.sh):
++# the NFCC chip is unidentified, the DTS node is status = "disabled"
++# and probe() refuses every bind with -ENODEV, so enabling this
++# symbol alone still provides no NFC function.
++
++config NFC_MT6899_RODIN
++	tristate "MediaTek MT6899 rodin NFC fail-closed skeleton"
++	depends on NFC && I2C && OF
++	help
++	  Skeleton i2c driver for the unidentified NFCC at i2c3 0x28
++	  (vendor compatible "qcom,nq-nci") on the POCO X7 Pro
++	  (rodin).  Probe always fails with -ENODEV: no I2C
++	  transaction, GPIO, IRQ, clock, regulator, firmware,
++	  polling, card emulation or secure-element access.
++
++	  This does not provide NFC.  The eSE (nxp,p61) is never
++	  bound.  A real driver needs chip identification plus
++	  described VEN/IRQ/clock/supply providers first.
++
++	  If unsure, say N.
+diff --git a/drivers/nfc/Makefile.mt6899-nfc b/drivers/nfc/Makefile.mt6899-nfc
+new file mode 100644
+index 0000000..24e04ee
+--- /dev/null
++++ b/drivers/nfc/Makefile.mt6899-nfc
+@@ -0,0 +1,7 @@
++# SPDX-License-Identifier: GPL-2.0
++# MT6899 rodin NFC fail-closed skeleton -- Linux 7.3, NAO-FLASHABLE.
++# Fragment to be included from drivers/nfc/Makefile when the real
++# NFCC port lands.  Nothing builds while CONFIG_NFC_MT6899_RODIN
++# is off (latent skeleton, pinned off in rodin_defconfig).
++
++obj-$(CONFIG_NFC_MT6899_RODIN) += nfc-mt6899-rodin.o
+diff --git a/drivers/nfc/nfc-mt6899-rodin.c b/drivers/nfc/nfc-mt6899-rodin.c
+new file mode 100644
+index 0000000..f93bd46
+--- /dev/null
++++ b/drivers/nfc/nfc-mt6899-rodin.c
+@@ -0,0 +1,62 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * MT6899 (rodin) NFC skeleton -- Linux 7.3, NAO-FLASHABLE, HW=0.
++ *
++ * Fail-closed by construction: probe() refuses every bind with
++ * -ENODEV.  It performs no I2C transaction, requests no GPIO, IRQ,
++ * clock or regulator, loads no firmware and registers no NFC/NCI
++ * device, so there is no polling, card emulation or secure-element
++ * path here at all -- not even a disabled one.
++ *
++ * Why refuse: the NFCC on i2c3 at 0x28 (vendor compatible
++ * "qcom,nq-nci", see mt6899-nfc.dtsi) is not identified.  The 6.6
++ * vendor boot enumerated it as 3-0028 with a char-device driver
++ * (/dev/nq-nci); that does not identify the chip model, and the
++ * 7.3 tree has no VEN/IRQ/clock/supply wiring described for it.
++ * Guessing a chip (PN7150/SN100/SN220/ST21/...) or a power sequence
++ * would be inventing hardware behaviour.  The eSE on
++ * spi3 is a secure element and is never a bring-up target; this
++ * driver deliberately does not bind it.
++ *
++ * The DTS node stays status = "disabled" and
++ * CONFIG_NFC_MT6899_RODIN stays off (latent skeleton, see
++ * scripts/ci/mini-build.sh).  Removing the -ENODEV refusal needs,
++ * together: chip identification, described VEN/IRQ/clock/supply
++ * providers, a measured power-off path, a real NCI transport and
++ * Deivison's explicit OK for any hardware step.
++ */
++
++#include <linux/err.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/of.h>
++
++static int mt6899_nfc_probe(struct i2c_client *client)
++{
++	/*
++	 * Unconditional refusal, before touching the bus: with the
++	 * chip unidentified there is no safe first transaction
++	 * (not even a chip-id read -- the register map is unknown).
++	 */
++	dev_err(&client->dev,
++		"MT6899 NFC skeleton: chip unidentified, refusing bind\n");
++	return -ENODEV;
++}
++
++static const struct of_device_id mt6899_nfc_of_match[] = {
++	{ .compatible = "qcom,nq-nci" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, mt6899_nfc_of_match);
++
++static struct i2c_driver mt6899_nfc_driver = {
++	.driver = {
++		.name = "nfc-mt6899-rodin",
++		.of_match_table = mt6899_nfc_of_match,
++	},
++	.probe = mt6899_nfc_probe,
++};
++module_i2c_driver(mt6899_nfc_driver);
++
++MODULE_DESCRIPTION("MT6899 rodin NFC fail-closed skeleton (probe refuses)");
++MODULE_LICENSE("GPL");
+-- 
+2.47.0

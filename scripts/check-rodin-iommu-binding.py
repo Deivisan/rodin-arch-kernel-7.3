@@ -12,7 +12,7 @@ could be copied in silently, making a node look probe-ready.
 This gate pins the closed census: exactly 4 binding files (3 iommu-smi + rv-apummu fase B),
 their compatible enum/const set == the 7 compatibles in
 mt6899-iommu-smi.dtsi (counts 4 iommu + 3 common + 35 larb),
-additionalProperties: false, status const disabled, required
+unevaluatedProperties: false, status const disabled, required
 props present, DT compatibles single-string (no fallback),
 common-id/larb-id within the enumerated ids, #iommu-cells=<1>
 x4 and status="disabled" x42. Missing/extra/duplicate fails,
@@ -29,6 +29,16 @@ pinado: properties/required/compatible exatos, consts de
 cells, enum+$ref+description de common-id/larb-id, toda prop
 vendor/$ref com description, allOf do smi-common exato e
 examples sem "okay".
+
+Lane02 noite-0753: os 3 bindings iommu/smi eram os ultimos do
+subsistema com additionalProperties:false (excecao fraca em
+dt-binding-exceptions.txt; nao enxerga allOf/$ref). Agora os 4
+fecham com unevaluatedProperties:false e as 3 excecoes saem.
+Furo vizinho fechado junto: smi-common/smi-larb nao pinavam reg
+por id (janela trocada entre ids validava); allOf de reg por
+common-id (3) e larb-id (35) pinado aqui, idem reg/IRQ por
+compatible do iommu (antes sem pin no gate) e minItems=1 em
+reg/interrupts (reg vazio passava no maxItems).
 """
 import argparse
 import re
@@ -72,15 +82,15 @@ PIN = {
     "mediatek,mt6899-iommu.yaml": (
         {"compatible", "reg", "interrupts", "#iommu-cells", "status"},
         {"#iommu-cells": 1, "status": "disabled"},
-        "additionalProperties"),
+        "unevaluatedProperties"),
     "mediatek,mt6899-smi-common.yaml": (
         {"compatible", "reg", "mediatek,common-id", "status"},
-        {"status": "disabled"}, "additionalProperties"),
+        {"status": "disabled"}, "unevaluatedProperties"),
     "mediatek,mt6899-smi-larb.yaml": (
         {"compatible", "reg", "#mediatek,larb-cells",
          "mediatek,larb-id", "status"},
         {"#mediatek,larb-cells": 1, "status": "disabled"},
-        "additionalProperties"),
+        "unevaluatedProperties"),
     "mediatek,rv-apummu-mt6899.yaml": (
         {"compatible", "#address-cells", "#size-cells",
          "dma-ranges", "status"},
@@ -91,13 +101,55 @@ PIN = {
 ID_PROPS = {"mediatek,common-id": [0, 1, 2],
             "mediatek,larb-id": sorted(LARB_IDS)}
 UINT32_REF = "/schemas/types.yaml#/definitions/uint32"
+# id/compatible -> janela reg descrita no dtsi (size 0x1000);
+# sem o pin, janela trocada entre ids validava no schema.
+COMMON_REG = {0: 0x1E801000, 1: 0x1E809000, 2: 0x1E806000}
+LARB_REG = {0: 0x1440C000, 1: 0x1440D000, 2: 0x1F002000,
+            3: 0x1F802000, 4: 0x1602E000, 5: 0x1600D000,
+            7: 0x17010000, 8: 0x17810000, 9: 0x15001000,
+            11: 0x15230000, 12: 0x15320000, 13: 0x1A001000,
+            14: 0x1A002000, 15: 0x15140000, 16: 0x1A010000,
+            17: 0x1A011000, 18: 0x15006000, 19: 0x1A018000,
+            20: 0x14410000, 21: 0x14411000, 22: 0x15530000,
+            23: 0x15630000, 25: 0x1A016000, 26: 0x1A017000,
+            27: 0x1A003000, 28: 0x15720000, 29: 0x1A004000,
+            30: 0x1B801000, 32: 0x14020000, 33: 0x1420F000,
+            34: 0x1A013000, 35: 0x1A015000, 36: 0x1A012000,
+            37: 0x1A014000, 38: 0x15190000}
+IOMMU_REG_IRQ = {"mediatek,mt6899-disp-iommu": (0x1E816000, 672),
+                 "mediatek,mt6899-mdp-iommu": (0x1E81B000, 667),
+                 "mediatek,mt6899-apu-iommu0": (0x19010000, 302),
+                 "mediatek,mt6899-apu-iommu1": (0x19015000, 307)}
+
+
+def _reg_items(addr):
+    return {"items": [{"items": [{"const": 0}, {"const": addr},
+                                  {"const": 0}, {"const": 0x1000}]}]}
+
+
+def _id_reg_pin(prop, ident, addr):
+    return {"if": {"properties": {prop: {"const": ident}}},
+            "then": {"properties": {"reg": _reg_items(addr)}}}
+
+
 COMMON_ALLOF = [{
     "if": {"properties": {"compatible": {"contains": {
         "const": "mediatek,mt6991-smi-common"}}}},
     "then": {"properties": {"mediatek,common-id": {"const": 2}}},
     "else": {"properties": {"mediatek,common-id": {
         "enum": [0, 1]}}},
-}]
+}] + [_id_reg_pin("mediatek,common-id", i, a)
+      for i, a in COMMON_REG.items()]
+LARB_ALLOF = [_id_reg_pin("mediatek,larb-id", i, a)
+              for i, a in LARB_REG.items()]
+IOMMU_ALLOF = [{
+    "if": {"properties": {"compatible": {"contains": {
+        "const": compat}}}},
+    "then": {"properties": {
+        "reg": _reg_items(addr),
+        "interrupts": {"items": [{"items": [
+            {"const": 0}, {"const": irq}, {"const": 4}]}]}}},
+} for compat, (addr, irq) in IOMMU_REG_IRQ.items()]
 
 
 def _check_schema(name, text, compats, required, fail):
@@ -134,8 +186,10 @@ def _check_schema(name, text, compats, required, fail):
     for prop, val in consts.items():
         if (props.get(prop) or {}).get("const") != val:
             fail(f"{name}: {prop} const != {val!r}")
-    if "reg" in props and (props["reg"] or {}).get("maxItems") != 1:
-        fail(f"{name}: reg maxItems != 1")
+    for prop in ("reg", "interrupts"):
+        if prop in props and ((props[prop] or {}).get("minItems") != 1
+                              or (props[prop] or {}).get("maxItems") != 1):
+            fail(f"{name}: {prop} minItems/maxItems != 1")
     for prop, spec in props.items():
         spec = spec or {}
         # dt-doc-validate: vendor/$ref sem description e erro
@@ -153,7 +207,13 @@ def _check_schema(name, text, compats, required, fail):
                      f"{ID_PROPS[prop]}")
     if name == "mediatek,mt6899-smi-common.yaml" \
             and doc.get("allOf") != COMMON_ALLOF:
-        fail(f"{name}: allOf mt6991<->common-id 2 divergente")
+        fail(f"{name}: allOf mt6991<->common-id 2 + reg/id divergente")
+    if name == "mediatek,mt6899-smi-larb.yaml" \
+            and doc.get("allOf") != LARB_ALLOF:
+        fail(f"{name}: allOf reg por larb-id divergente")
+    if name == "mediatek,mt6899-iommu.yaml" \
+            and doc.get("allOf") != IOMMU_ALLOF:
+        fail(f"{name}: allOf reg/IRQ por compatible divergente")
     examples = doc.get("examples") or []
     blob = "\n".join(str(e) for e in examples)
     if not examples or '"disabled"' not in blob or '"okay"' in blob:
@@ -198,6 +258,28 @@ def main():
                re.findall(rf'{re.escape(prop)}\s*=\s*<(\d+)>\s*;', dtsi)]
         if len(ids) != n or set(ids) != allowed or len(set(ids)) != n:
             fail(f"{prop}: ids {sorted(ids)} != censo fechado")
+    # reg do DT == pin do schema, por id/compatible: janela
+    # trocada no DTS falha aqui mesmo sem dtbs_check (fase A).
+    nodes = re.findall(
+        r'compatible\s*=\s*"([^"]+)"\s*;\s*'
+        r'reg\s*=\s*<0x0\s+(0x[0-9a-fA-F]+)\s+0x0\s+0x1000>\s*;'
+        r'(?:\s*interrupts\s*=\s*<0\s+(\d+)\s+4>\s*;)?'
+        r'(?:\s*#[-\w,]+\s*=\s*<1>\s*;)?'
+        r'(?:\s*mediatek,(?:common|larb)-id\s*=\s*<(\d+)>\s*;)?',
+        dtsi)
+    if len(nodes) != 42:
+        fail(f"nos parseados {len(nodes)} != 42 (reg fora do padrao?)")
+    for compat, addr, irq, ident in nodes:
+        addr = int(addr, 16)
+        if compat in IOMMU_REG_IRQ:
+            if (addr, int(irq)) != IOMMU_REG_IRQ[compat]:
+                fail(f"{compat}: reg/irq DT != pin")
+        elif compat.endswith("smi-common"):
+            if COMMON_REG.get(int(ident)) != addr:
+                fail(f"common-id {ident}: reg DT != pin")
+        elif compat == "mediatek,mt6899-smi-larb":
+            if LARB_REG.get(int(ident)) != addr:
+                fail(f"larb-id {ident}: reg DT != pin")
 
     bindir = root / BINDIR
     present = sorted(p.name for p in bindir.glob("*.yaml")) \

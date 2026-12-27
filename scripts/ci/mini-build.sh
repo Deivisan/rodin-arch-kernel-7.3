@@ -685,6 +685,14 @@ python3 "$ROOT/scripts/check-rodin-storage-guard.py" \
 	--dts "$ROOT/arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi" \
 	"$ROOT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts" \
 	--defconfig "$DEFCONFIG"
+# UFS MT6899 esqueleto (noite-0753 lane05): checker+mutantes eram
+# orfaos (mini-build/run-lane-tests nao chamavam); flip de gate/
+# probe/default/config ou status okay no DTS passava verde.
+# Fail-closed antes do fetch, HW=0, zero escrita UFS.
+test -s "$ROOT/scripts/check-rodin-ufs-mt6899-driver.py"
+python3 "$ROOT/scripts/check-rodin-ufs-mt6899-driver.py" --root "$ROOT"
+test -s "$ROOT/tests/test_rodin_ufs_mt6899_driver.py"
+python3 "$ROOT/tests/test_rodin_ufs_mt6899_driver.py"
 # Fonte unica power: canonico+seed; devfreq estrangeiro fora do
 # canonico e FAIL antes do fetch (checker existia, ninguem chamava).
 # USB: nos MTU3/xhci/xsphy disabled + DWC2/3 e host estrangeiro

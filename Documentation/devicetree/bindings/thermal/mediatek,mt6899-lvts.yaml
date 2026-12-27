@@ -23,9 +23,18 @@ description: |
   (vendor lvts_e_data1..9) are NOT described in the tree and
   are deliberately not defined here: adding any of them is a
   reviewed binding change backed by vendor source, not a
-  DTS-only edit.  Until then additionalProperties stays false
+  DTS-only edit.  Until then unevaluatedProperties stays false
   so vendor properties cannot be copied in silently and make
-  the node look probe-ready when it is not.
+  the node look probe-ready when it is not.  This must be
+  unevaluatedProperties, not additionalProperties: the latter
+  only sees properties/patternProperties in the same schema
+  object, so the moment a common schema is composed into this
+  binding via allOf/$ref (the upstream pattern, cf. the i2c
+  binding) it falsely rejects every property that composed
+  schema evaluated, while unevaluatedProperties -- which sees
+  adjacent allOf -- accepts exactly that composed exception
+  and still rejects every property no schema evaluated
+  (clocks, nvmem-cells, mediatek,* knobs, child nodes).
 
   status is required and pinned to "disabled": in DT an omitted
   status means "okay", so an optional status would let a DTS
@@ -58,7 +67,7 @@ required:
   - "#thermal-sensor-cells"
   - status
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |
