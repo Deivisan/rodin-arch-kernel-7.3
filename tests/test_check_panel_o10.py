@@ -54,6 +54,30 @@ class TestPanelO10(unittest.TestCase):
                 '&pio {\n\tstatus = "disabled";',
                 '&pio {\n\tstatus = "okay";'),
             "panel ausente": DTS.replace("panel2@1", "panelX@1"),
+            # Lanes DSI nao extraidas: incoerente (2 vs 1) e
+            # coerente inventada falham igual ate extracao.
+            "lanes incoerentes": DTS.replace(
+                "remote-endpoint = <&panel_in1>;",
+                "remote-endpoint = <&panel_in1>;\n"
+                "\t\t\t\t\tdata-lanes = <1 2>;\n"
+                "\t\t\t\t\tlane-polarities = <0>;", 1),
+            "lanes coerentes inventadas": DTS.replace(
+                "remote-endpoint = <&panel_in1>;",
+                "remote-endpoint = <&panel_in1>;\n"
+                "\t\t\t\t\tdata-lanes = <1 2 3 4>;\n"
+                "\t\t\t\t\tlane-polarities = <0 0 0 0>;", 1),
+            "link-frequencies vivo": DTS.replace(
+                "remote-endpoint = <&panel_in1>;",
+                "remote-endpoint = <&panel_in1>;\n"
+                "\t\t\t\t\tlink-frequencies = /bits/ 64 "
+                "<1000000000>;", 1),
+            "num-lanes vivo": DTS.replace(
+                "gate-ic = <4831>;",
+                "gate-ic = <4831>;\n\t\t\t\tnum-lanes = <4>;", 1),
+            "clock-lane vivo": DTS.replace(
+                "remote-endpoint = <&panel_in1>;",
+                "remote-endpoint = <&panel_in1>;\n"
+                "\t\t\t\t\tclock-lane = <0>;", 1),
         }
         for nome, txt in muts.items():
             with self.subTest(nome):

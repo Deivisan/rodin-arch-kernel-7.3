@@ -41,7 +41,9 @@ BANNED = ["hactive", "vactive", "hfront-porch",
           "vfront-porch", "hsync-len", "vsync-len",
           "pixel-clock", "clock-frequency", "dsi-lanes",
           "slice-width", "slice-height", "dsc-version",
-          "bits-per-pixel", "init-sequence", "interrupts"]
+          "bits-per-pixel", "init-sequence", "interrupts",
+          "data-lanes", "lane-polarities", "clock-lane",
+          "data-clock-lane", "link-frequencies", "num-lanes"]
 
 
 def check_texts(bind, shape, p0018, p0067, p0121, lane50):

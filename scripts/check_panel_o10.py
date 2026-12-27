@@ -46,6 +46,13 @@ FORBIDDEN = {
     "native-mode", "width-mm", "height-mm", "max-brightness",
     "default-brightness", "brightness", "backlight", "dsc-bpp",
     "slice-width", "slice-height", "chunk-size",
+    # DSI/DPHY lanes nao extraidas: endpoints so tem
+    # remote-endpoint. Sem ban, data-lanes/lane-polarities com
+    # contagens incoerentes (ex. 2 vs 1) passavam. Extracao
+    # futura exige pin de coerencia antes de sair daqui.
+    "data-lanes", "lane-polarities", "clock-lane",
+    "data-clock-lane", "link-frequencies", "num-lanes",
+    "dsi-lanes",
 }
 FORBIDDEN_SUFFIXES = ("-gpios", "-supply", "-supplies")
 COMMENT_FACTS = (
