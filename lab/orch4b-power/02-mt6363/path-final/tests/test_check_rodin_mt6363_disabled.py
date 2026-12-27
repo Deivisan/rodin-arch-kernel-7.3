@@ -95,5 +95,23 @@ class Mt6363Disabled(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+    # --- mutantes orch4b-checkers (fail-open cacados) ---
+
+    def test_override_okay_sem_espacos_fails(self):
+        r = run(self.text + '\n&mt6363{status="okay";};\n')
+        self.assertEqual(r.returncode, 1, r.stdout)
+
+    def test_delete_property_status_fails(self):
+        r = run(self.text +
+                "\n&mt6363 { /delete-property/ status; };\n")
+        self.assertEqual(r.returncode, 1, r.stdout)
+
+    def test_supply_sem_espacos_e_multi_phandle_fails(self):
+        for bad in ("\nfoo { vcc-supply=<&mt6363_vbuck1>; };\n",
+                    "\nfoo { vcc-supply = <&other>, "
+                    "<&mt6363_vbuck1>; };\n"):
+            r = run(self.text + bad)
+            self.assertEqual(r.returncode, 1, r.stdout)
+
 if __name__ == "__main__":
     unittest.main()
