@@ -551,6 +551,12 @@ jobs:
           test -s scripts/placar_pin_estrito_ledger.json
           python3 scripts/test_reauditoria_checker.py
           test -s scripts/ci/check-ci-orfaos.py
+          python3 scripts/check-rodin-sensores-termica-charger-sem-flip.py
+          python3 tests/test_73_caca8_dsi_binding_required.py
+          python3 tests/test_charger_reg_pin_caca7.py
+          python3 tests/test_rodin_sensores_termica_charger_sem_flip.py
+          python3 tests/test_rodin_usb_driver_failclosed.py
+          cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_nfc_fp tests/host_test_rodin_nfc_fp_gate.c
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py

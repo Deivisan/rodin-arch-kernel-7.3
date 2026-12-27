@@ -47,8 +47,6 @@ properties:
       without any clock provider behind it.
 
   clock-names:
-    minItems: 3
-    maxItems: 3
     items:
       - const: engine
       - const: digital

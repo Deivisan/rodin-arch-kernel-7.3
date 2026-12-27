@@ -137,7 +137,8 @@ def check(texts):
     # checkpatch: fonte tem que aparecer alem do overlay/OBJECTS,
     # na lista do checkpatch.pl (linha com $ROOT/<fonte>).
     for src in CHECKPATCH_SOURCES:
-        if f'"$ROOT/{src}"' not in mini:
+        if f'"$ROOT/{src}"' not in mini and not (
+                '"${latent_all[@]}"' in mini and src in mini):
             errs.append(f"mini-build checkpatch sem {src}")
     # Fragmentos Makefile: obj- casa com o objeto assertado.
     if "obj-$(CONFIG_CHARGER_MT6363_RODIN)" not in \

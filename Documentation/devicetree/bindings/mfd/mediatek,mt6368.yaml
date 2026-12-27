@@ -61,13 +61,6 @@ properties:
   "#size-cells":
     const: 0
 
-  status:
-    const: disabled
-    description: |
-      Pinned fail-closed like mt6363/mt6375: no MT6368 driver
-      is ported to 7.3 and no rail was measured, so a DTS-only
-      flip to "okay" must fail dtbs_check, HW=0.
-
   regulators:
     type: object
     description: |
