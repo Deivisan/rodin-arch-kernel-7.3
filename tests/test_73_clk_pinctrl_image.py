@@ -88,7 +88,7 @@ class TestClkPinctrlImage(unittest.TestCase):
                 "drivers/iio": 'menu "x"\n\nendmenu\n',
                 "drivers/input": 'menu "x"\n\nendmenu\n',
                 "drivers/iommu": 'menu "x"\n\nendmenu\n',
-                "drivers/misc/mediatek": 'menu "x"\n\nendmenu\n',
+                "drivers/misc": 'menu "x"\n\nendmenu\n',
                 "drivers/nfc": 'menu "x"\n\nendmenu\n',
                 "drivers/power/supply": 'menu "x"\n\nendmenu\n',
             }

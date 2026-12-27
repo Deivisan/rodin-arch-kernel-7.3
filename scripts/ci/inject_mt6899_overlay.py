@@ -263,6 +263,22 @@ def main(argv):
     # descartado em silencio e o .c nunca compila. Injetar nao
     # liga nada: simbolo off (so fragmento skeleton, fora do
     # defconfig), nos DTS disabled, probe -ENODEV, HW=0.
+    # Pinada nao tem drivers/misc/mediatek/Kconfig: criar menu e
+    # sourcar de drivers/misc/Kconfig, senao simbolo invisivel.
+    mtk_kcfg = tree / "drivers/misc/mediatek/Kconfig"
+    if not mtk_kcfg.is_file():
+        mtk_kcfg.parent.mkdir(parents=True, exist_ok=True)
+        mtk_kcfg.write_text('menu "MediaTek misc (rodin)"\n\n'
+                            "endmenu\n")
+        misc_kcfg = tree / "drivers/misc/Kconfig"
+        mtext = misc_kcfg.read_text()
+        src = 'source "drivers/misc/mediatek/Kconfig"'
+        if src not in mtext:
+            idx = mtext.rfind("\nendmenu")
+            if idx < 0:
+                sys.exit("FAIL Kconfig: misc/Kconfig sem endmenu")
+            misc_kcfg.write_text(mtext[:idx] + "\n" + src + "\n"
+                                 + mtext[idx + 1:])
     inject_kconfig_before_endmenu(
         root, tree, "drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci",
         "drivers/misc/mediatek/Kconfig", "MTK_CCCI_MT6899")
@@ -275,6 +291,14 @@ def main(argv):
         sys.exit("FAIL Makefile: ccci/Makefile sem obj- CCCI "
                  "(overlay nao copiou o fragmento)")
     mtk_mk = tree / "drivers/misc/mediatek/Makefile"
+    if not mtk_mk.is_file():
+        mtk_mk.parent.mkdir(parents=True, exist_ok=True)
+        mtk_mk.write_text("# rodin: descida compile-only\n")
+        misc_mk = tree / "drivers/misc/Makefile"
+        if "obj-y += mediatek/" not in \
+                misc_mk.read_text().splitlines():
+            misc_mk.write_text(misc_mk.read_text().rstrip()
+                               + "\nobj-y += mediatek/\n")
     if "obj-y += ccci/" not in mtk_mk.read_text().splitlines():
         mtk_mk.write_text(mtk_mk.read_text().rstrip()
                           + "\nobj-y += ccci/\n")
