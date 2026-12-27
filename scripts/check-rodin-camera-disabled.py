@@ -581,8 +581,7 @@ def check_drivers(root, errors):
         errors.append("mini-build: checker camera direto != 1x "
                       "(orfo ou duplicado, fail closed)")
     for tok in ("VIDEO_MT6899_RODIN_CAMERA",
-                "obj-$(CONFIG_VIDEO_MT6899_RODIN_CAMERA) += "
-                "mt6899-rodin-camera/"):
+                "obj-y += mt6899-rodin-camera/"):
         if tok not in inject:
             errors.append(f"inject: {tok!r} ausente (camera "
                           "fora do overlay, fail closed)")
