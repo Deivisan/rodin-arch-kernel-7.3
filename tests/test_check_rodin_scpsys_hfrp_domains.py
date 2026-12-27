@@ -315,8 +315,8 @@ class ScpsysHfrpDomainsGate(unittest.TestCase):
         self.assert_fails("override &hfrpsys: clocks prematuro")
 
     def test_binding_clocks_falha(self):
-        self.mutate(BINDING_YAML, "  reg:\n    maxItems: 1\n",
-                    "  reg:\n    maxItems: 1\n\n  clocks:\n"
+        self.mutate(BINDING_YAML, "  status:\n    const: disabled\n",
+                    "  status:\n    const: disabled\n\n  clocks:\n"
                     "    maxItems: 2\n")
         self.assert_fails("binding: declara clocks")
 

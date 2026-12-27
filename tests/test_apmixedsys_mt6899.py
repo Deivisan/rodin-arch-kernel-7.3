@@ -130,9 +130,9 @@ class TestApmixedsysMt6899(unittest.TestCase):
             "mt6899_hwv_pll_unprepare")[0]
         # timeout must withdraw the CG_9 vote (no unprepare call
         # from clk core after a failed prepare)
-        self.assertIn("HWV_CG_9_CLR", hwv)
+        self.assertIn("mt6899_hwv_vote_clr(hwv)", hwv)
         self.assertLess(hwv.index("regmap_read_poll_timeout"),
-                        hwv.index("HWV_CG_9_CLR"))
+                        hwv.index("mt6899_hwv_vote_clr(hwv)"))
 
     def test_neg_prepare_unprepare_mutants_fail_provider_gate(self):
         # noite-0453/01: these passed rates+provider+this file
