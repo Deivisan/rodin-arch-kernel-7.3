@@ -82,7 +82,8 @@ class TestClkMt6899(unittest.TestCase):
         # when the display providers were described.
         self.assertEqual(DTS.count('status = "disabled"'), 7)
         self.assertNotIn('status = "okay"', DTS)
-        self.assertEqual(DTS.count("mediatek,hardware-voter ="), 1)
+        # topckgen spi0 CG_3 + apmixedsys CG_9 (lane16)
+        self.assertEqual(DTS.count("mediatek,hardware-voter ="), 2)
 
     def test_probe_registers_each_table_once(self):
         # Regression: probe once carried a duplicated

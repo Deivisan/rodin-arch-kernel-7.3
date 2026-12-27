@@ -121,13 +121,10 @@ jobs:
           files = list(pathlib.Path("scripts").rglob("*.py")) if pathlib.Path("scripts").exists() else []
           # lista unica deduplicada: antes test_73_real_*+qemu entravam 2x
           # (182 parses p/ 92 unicos) a cada check novo colado como linha nova.
-          # Check novo: nomear tests/test_73_real_*.py entra sozinho aqui e
-          # no loop de testes; nome fora do glob exige entrar nas 2 listas.
-          files += [pathlib.Path(f) for f in sorted(set(
-              glob.glob("tests/test_73_real_*.py")
-              + glob.glob("tests/test_qemu_smoke_rodin.py")
-              + glob.glob("tests/test_check_rodin_usb_disabled.py")
-              + glob.glob("tests/test_check_rodin_gps_connsys.py") + glob.glob("tests/test_lvts_mt6899.py") + glob.glob("tests/test_mt6375_rodin_charger.py") + glob.glob("tests/test_check_fingerprint_disabled.py") + glob.glob("tests/test_connsys_disabled_checker.py") + glob.glob("tests/test_connsys_mt6899.py") + glob.glob("tests/test_check_rodin_gpu_mali_disabled.py") + glob.glob("tests/test_rodin_storage_guard.py") + glob.glob("tests/test_rodin_ufs_failclosed.py") + glob.glob("tests/test_rodin_ufs_binding.py") + glob.glob("tests/test_rodin_doc_cells.py") + glob.glob("tests/test_rodin_i2c_spi_bindings.py") + glob.glob("tests/test_apply_check_series.py") + glob.glob("tests/test_check_rodin_providers_disabled.py") + glob.glob("tests/test_dt_binding_shape.py") + glob.glob("tests/test_check_drm_pipeline_disabled.py") + glob.glob("tests/test_check_rodin_dts_integrity.py") + glob.glob("tests/test_cpufreq_hw_mt6899.py") + glob.glob("tests/test_rodin_camera_disabled.py") + glob.glob("tests/test_rodin_nfc_ese.py") + glob.glob("tests/test_touch_node.py") + glob.glob("tests/test_check_rodin_roadmap.py") + glob.glob("tests/test_lvts_dts_exact.py") + glob.glob("tests/test_lvts_efuse_canal.py") + glob.glob("tests/test_lvts39_calib_cooling.py") + glob.glob("tests/test_rodin_patch_subsistema.py") + glob.glob("tests/test_iio_buffer_kfifo_espelhos.py")))]
+          # noite-2112: sintaxe cobre TODOS tests/test_*.py (533, parse OK
+          # local) -- orfao novo nao escapa nem da sintaxe; execucao
+          # continua so via run-lane-tests.sh (glob+explicitos).
+          files += [pathlib.Path(f) for f in sorted(set(glob.glob("tests/test_*.py")))]
           bad = 0
           for f in files:
               try:

@@ -15,7 +15,12 @@ description: |
   0x1163e000/0x1000) as described, both status = "disabled"
   (NAO-FLASHABLE), in mt6899-scpsys.dtsi. Child power-domain@N
   nodes carry only reg (domain ID, dt-bindings/power/
-  mediatek,mt6899-power.h) and may nest. mediatek,bus-prot is
+  mediatek,mt6899-power.h) and status, and may nest. No domain
+  has a proven power sequence yet (bus protection not lowered,
+  VCP/clocks unported), so status is const "disabled" at the
+  controller and at every child level: enabling anything must
+  first relax this binding in the same change that proves the
+  sequence, instead of flipping DTS alone (fail-closed). mediatek,bus-prot is
   required on both controllers with exactly the four vendor
   regmap syscons (see below), so a partial or single-controller
   phandle set fails validation instead of silently skipping EMI
@@ -36,6 +41,9 @@ properties:
 
   reg:
     maxItems: 1
+
+  status:
+    const: disabled
 
   mediatek,bus-prot:
     $ref: /schemas/types.yaml#/definitions/phandle-array
@@ -64,6 +72,8 @@ patternProperties:
     properties:
       reg:
         maxItems: 1
+      status:
+        const: disabled
       "#address-cells":
         const: 1
       "#size-cells":
@@ -74,6 +84,8 @@ patternProperties:
         properties:
           reg:
             maxItems: 1
+          status:
+            const: disabled
           "#address-cells":
             const: 1
           "#size-cells":
@@ -84,19 +96,25 @@ patternProperties:
             properties:
               reg:
                 maxItems: 1
+              status:
+                const: disabled
             required:
               - reg
+              - status
             unevaluatedProperties: false
         required:
           - reg
+          - status
         unevaluatedProperties: false
     required:
       - reg
+      - status
     unevaluatedProperties: false
 
 required:
   - compatible
   - reg
+  - status
   - mediatek,bus-prot
   - "#power-domain-cells"
 
@@ -144,6 +162,7 @@ examples:
 
             power-domain@0 {
                 reg = <0>;
+                status = "disabled";
             };
         };
     };

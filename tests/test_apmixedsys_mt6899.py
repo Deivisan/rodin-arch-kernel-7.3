@@ -71,7 +71,8 @@ class TestApmixedsysMt6899(unittest.TestCase):
         self.assertEqual(len(regs), len(set(regs.values())))
 
     def test_dts_disabled_and_output_order(self):
-        self.assertEqual(DTS.count('status = "disabled"'), 4)
+        # 4 vendor + 3 display providers, todos disabled
+        self.assertEqual(DTS.count('status = "disabled"'), 7)
         self.assertNotIn('status = "okay"', DTS)
         names = re.search(
             r"clock-output-names = ([^;]+);", DTS, re.S)[1]

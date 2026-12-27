@@ -73,7 +73,8 @@ def test_supply_trocado_falha():
 
 
 def test_sem_ports_binding_falha():
-    assert mutated(0, '"^port@0$":', '"^port@9$":') != 0
+    # Binding atual: port@0 literal (lane10 noite-2112).
+    assert mutated(0, "      port@0:\n", "      port@9:\n") != 0
 
 
 def test_port_extra_shape_falha():
@@ -126,3 +127,14 @@ def test_status_nao_required_falha():
 def test_port_singular_liberado_falha():
     assert mutated(0, "  port: false",
                    "  port:\n    type: object") != 0
+
+
+if __name__ == "__main__":
+    # Sem pytest no CI: runner script-style (run-lane-tests.sh).
+    # Antes rodar direto era vacuo (rc=0 sem executar nenhum teste).
+    _fns = [v for k, v in sorted(globals().items())
+            if k.startswith("test_") and callable(v)]
+    for _fn in _fns:
+        _fn()
+        print(f"ok {_fn.__name__}")
+    print(f"PASS test_panel_o10: {len(_fns)} testes")

@@ -51,6 +51,8 @@ class ResetPmdomainL1831(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             dst = Path(td)
             for p in ("include/dt-bindings/power/mediatek,mt6899-power.h",
+                      "Documentation/devicetree/bindings/power/"
+                      "mediatek,mt6899-power-controller.yaml",
                       HEADER):
                 (dst / p).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / p, dst / p)

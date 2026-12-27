@@ -13,16 +13,29 @@ way another file could power a rail behind its back:
      provider is measured would claim a disabled PMIC);
   2. any &mt6363 / &mt6363_<rail> override block flipping
      status to "okay" or adding regulator-always-on/boot-on;
-  3. CONFIG_REGULATOR_MT6363 / CONFIG_MFD_MT6363 enabled (=y/=m)
-     in rodin_defconfig or the power fail-closed fragment.
+  3. any CONFIG_*MT6363* / CONFIG_MFD_MTK_SPMI_PMIC enabled
+     (=y/=m) in rodin_defconfig, the power fail-closed or the
+     charger-battery fragment;
+  4. charger side: MT6363 has no charger child in this tree
+     (charger is the separate MT6375, mt6899-charger-battery.dtsi);
+     inventing a mediatek,mt6363-chg node, flipping any of the
+     six charger/gauge/pump nodes or the &mt6375 / &mt6375_chg /
+     &mt6375_gauge board overrides
+     to "okay", or adding any charge/input current or charge
+     voltage property (no measured value exists, none may be
+     guessed) fails;
+  5. binding side: mfd/mediatek,mt6363.yaml must keep the const
+     compatible, the $ref to the upstream regulator schema and
+     additionalProperties: false, and the fragment must keep
+     regulators@30 { compatible/reg <0x30>, disabled } under the
+     disabled main-pmic@4 (exactly two disabled statuses).
 
 Upstream shape gap is reported, not hidden: vendor node names
 vio075/vrf09/vrfio18 differ from upstream mt6363-regulator
-of_match (vio0p75/vrf0p9/vrf-io18), regulators{} lacks
-compatible="mediatek,mt6363-regulator" + reg base, rails carry
-vendor regulator-compatible, and isink-load has no upstream
-descriptor (35 vs 36).  Reshaping needs the upstream reg base
-from the real 7.3 binding -- not guessed here.  Default mode
+of_match (vio0p75/vrf0p9/vrf-io18), rails carry vendor
+regulator-compatible, and isink-load has no upstream descriptor
+(35 vs 36).  Reshaping is its own lane with HW proof -- not
+guessed here.  Default mode
 prints these as BLOCKER lines and still passes the safety
 invariants; --strict-upstream turns them into FAILs.
 
@@ -35,10 +48,15 @@ import sys
 RENAMES = {"vio075": "vio0p75", "vrf09": "vrf0p9",
            "vrfio18": "vrf-io18"}
 CONFIGS = ("arch/arm64/configs/rodin_defconfig",
-           "arch/arm64/configs/rodin-73-power-failclosed.config")
+           "arch/arm64/configs/rodin-73-power-failclosed.config",
+           "arch/arm64/configs/rodin-73-charger-battery.config")
 ENABLED = re.compile(
-    r"^CONFIG_(REGULATOR_MT6363|MFD_MT6363|MFD_MTK_SPMI_PMIC)"
-    r"=(y|m)\s*$", re.M)
+    r"^CONFIG_(\w*MT6363\w*|MFD_MTK_SPMI_PMIC)=(y|m)\s*$", re.M)
+# No measured charge parameter exists for rodin; any such property
+# in the PMIC/charger fragments is an invented value, fail-closed.
+CHARGE_PROPS = re.compile(
+    r"(charge|input|precharge|termination)-current|"
+    r"charge-voltage|constant-charge|monitored-battery")
 
 
 def strip_comments(text):
@@ -48,7 +66,7 @@ def strip_comments(text):
 
 def override_bodies(code):
     """Yield (label, body) for &label { ... }; with brace balance."""
-    for m in re.finditer(r"&(mt6363(?:_\w+)?)\s*\{", code):
+    for m in re.finditer(r"&((?:mt6363|mt6375)(?:_\w+)?)\s*\{", code):
         depth, i = 1, m.end()
         while i < len(code) and depth:
             depth += {"{": 1, "}": -1}.get(code[i], 0)
@@ -68,8 +86,52 @@ def main(argv):
         print(f"FAIL: fragment missing: {frag}")
         return 1
     frag_code = strip_comments(frag.read_text())
-    if re.findall(r'status = "([^"]+)";', frag_code) != ["disabled"]:
-        fails.append("fragment status is not exactly [disabled]")
+    # main-pmic@4 + regulators@30: both disabled, nothing else.
+    if re.findall(r'status = "([^"]+)";', frag_code) != \
+            ["disabled", "disabled"]:
+        fails.append("fragment statuses are not exactly "
+                     "[disabled, disabled] (pmic + regulators@30)")
+    if not re.search(r'regulators@30 \{\s*compatible = '
+                     r'"mediatek,mt6363-regulator";\s*reg = <0x30>;',
+                     frag_code):
+        fails.append("regulators@30 lacks mediatek,mt6363-regulator "
+                     "+ reg <0x30> (binding shape)")
+    if re.search(r'mediatek,mt6363-(chg|charger)', frag_code):
+        fails.append("invented MT6363 charger node: charger on "
+                     "rodin is MT6375, not MT6363")
+    binding = (root / "Documentation/devicetree/bindings/mfd/"
+               "mediatek,mt6363.yaml")
+    if not binding.is_file():
+        fails.append(f"binding missing: {binding}")
+    else:
+        btext = binding.read_text()
+        for needle in ("const: mediatek,mt6363",
+                       "$ref: /schemas/regulator/"
+                       "mediatek,mt6363-regulator.yaml#",
+                       "additionalProperties: false"):
+            if needle not in btext:
+                fails.append(f"binding lost gate: {needle}")
+    charger = dts_dir / "mt6899-charger-battery.dtsi"
+    if not charger.is_file():
+        fails.append(f"charger fragment missing: {charger}")
+        charger_code = ""
+    else:
+        charger_code = strip_comments(charger.read_text())
+        # mt6375 + charger + gauge + fuel-gauge + 2 charge pumps.
+        if re.findall(r'status = "([^"]+)";', charger_code) != \
+                ["disabled"] * 6:
+            fails.append("charger fragment statuses are not "
+                         "exactly 6x disabled")
+        for compat in ("mediatek,mt6375", "mediatek,mt6375-chg",
+                       "mediatek,mt6375-gauge"):
+            if f'compatible = "{compat}"' not in charger_code:
+                fails.append(f"charger fragment lost {compat}")
+    for name, code in (("mt6363", frag_code),
+                       ("charger", charger_code)):
+        m = CHARGE_PROPS.search(code)
+        if m:
+            fails.append(f"{name} fragment carries {m.group(0)}: "
+                         "no measured charge value, none invented")
 
     wired = overrides = 0
     for f in sorted(dts_dir.glob("*.dts*")):
@@ -106,10 +168,6 @@ def main(argv):
             blockers.append(f"rail node {old} != upstream {new}")
     if "isink-load" in nodes:
         blockers.append("isink-load: no upstream descriptor (36 vs 35)")
-    if 'compatible = "mediatek,mt6363-regulator"' not in frag_code:
-        blockers.append('regulators{} lacks compatible='
-                        '"mediatek,mt6363-regulator" + reg base '
-                        "(upstream value not in this tree; no guess)")
     if "regulator-compatible" in frag_code:
         blockers.append("regulator-compatible is vendor shape; "
                         "upstream matches rail node names")

@@ -21,14 +21,18 @@ CHECKER = ROOT / "scripts/check-rodin-mt6363-consumers.py"
 FRAG = "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi"
 BOARD = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 CONFIGS = ("arch/arm64/configs/rodin_defconfig",
-           "arch/arm64/configs/rodin-73-power-failclosed.config")
+           "arch/arm64/configs/rodin-73-power-failclosed.config",
+           "arch/arm64/configs/rodin-73-charger-battery.config")
+CHARGER = "arch/arm64/boot/dts/mediatek/mt6899-charger-battery.dtsi"
+BINDING = ("Documentation/devicetree/bindings/mfd/"
+           "mediatek,mt6363.yaml")
 
 
 class Mt6363ConsumersTest(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.td.name)
-        for rel in (FRAG, BOARD, *CONFIGS):
+        for rel in (FRAG, BOARD, CHARGER, BINDING, *CONFIGS):
             dst = self.root / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / rel, dst)
@@ -54,6 +58,8 @@ class Mt6363ConsumersTest(unittest.TestCase):
         r = self.run_checker()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("supplies-wired=0", r.stdout)
+        # &mt6363 + &mt6375 + &mt6375_chg + &mt6375_gauge na placa
+        self.assertIn("overrides=4", r.stdout)
         self.assertIn("BLOCKER: rail node vio075", r.stdout)
 
     def test_strict_upstream_fails_vendor_shape(self):
@@ -105,7 +111,20 @@ class Mt6363ConsumersTest(unittest.TestCase):
         p = self.root / FRAG
         p.write_text(p.read_text().replace(
             'status = "disabled";', 'status = "okay";', 1))
-        self.assert_rejected("not exactly [disabled]")
+        self.assert_rejected("not exactly [disabled, disabled]")
+
+    def test_mt6375_chg_okay_override_rejected(self):
+        self.append(BOARD, '\n&mt6375_chg { status = "okay"; };\n')
+        self.assert_rejected("&mt6375_chg override status=okay")
+
+    def test_mt6375_gauge_okay_override_rejected(self):
+        self.append(BOARD, '\n&mt6375_gauge { status = "okay"; };\n')
+        self.assert_rejected("&mt6375_gauge override status=okay")
+
+    def test_charge_current_inventado_rejected(self):
+        self.append(CHARGER,
+                    "\n&mt6375_chg { charge-current = <1>; };\n")
+        self.assert_rejected("charger fragment carries charge-current")
 
 
 if __name__ == "__main__":

@@ -460,6 +460,7 @@ for sym in CONFIG_MMC=y CONFIG_MMC_BLOCK=y CONFIG_MMC_MTK=y; do
 # flip de status). Fail-closed: checker ausente/quebrado derruba.
 done
 for checker in check-rodin-mt6363-disabled.py \
+	check-rodin-mt6363-consumers.py \
 	check-rodin-mt6363-rail-consumers.py \
 	check-rodin-mt6368-rail-consumers.py \
 	check-rodin-power-failclosed.py \
@@ -605,6 +606,11 @@ python3 "$ROOT/scripts/check-rodin-pinctrl-gpio-espelhos.py" --root "$ROOT"
 # Touch/display: pins estrangeiros off nos 3 espelhos + nos disabled
 # (sem status = okay implicito). Antes do fetch, fail-closed.
 python3 "$ROOT/scripts/check_display_touch_disabled.py"
+# Display shapes (lane10 noite-2112): checkers existiam orfaos e o
+# panel-o10 estava stale vs binding (port@0 literal); flip okay nos
+# shapes nao passava por nenhum gate do CI. HW=0, sem flip.
+python3 "$ROOT/scripts/check-rodin-display-ports.py" --root "$ROOT" --patches "$ROOT/patches/rodin"
+python3 "$ROOT/scripts/check-rodin-panel-o10.py" --root "$ROOT" --patches "$ROOT/patches/rodin" --lane50-shape "$ROOT/arch/arm64/boot/dts/mediatek/mt6899-rodin-display-ports-shape.dts"
 # Touch goodix-0129: storm probe + guard 0124/0125 (testes eram
 # orfaos; fix glob 0126=pci quebrava). Mock offline, HW=0, DT disabled.
 python3 -m unittest discover -s "$ROOT/tests" -p 'test_goodix_storm*.py'

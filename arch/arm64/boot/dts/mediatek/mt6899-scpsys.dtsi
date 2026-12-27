@@ -3,7 +3,10 @@
  * MediaTek MT6899 SCPSYS/HFRPSYS power controllers -- fragment for
  * inclusion inside the soc node of mt6899.dtsi.
  *
- * NAO-FLASHABLE: both controllers are status = "disabled".  The
+ * NAO-FLASHABLE: both controllers and every child power-domain
+ * are status = "disabled" (no domain has a proven power sequence:
+ * bp_cfg empty, VCP/clocks unported), so flipping a controller
+ * alone still exposes no live domain.  The
  * generic upstream driver (drivers/pmdomain/mediatek/mtk-pm-domains.c
  * + mt6899-pm-domains.h) compiles against this description, but
  * nothing probes until bus protection, VCP-ready checks and the
@@ -79,18 +82,22 @@ scpsys: power-controller@1c001000 {
 
 	power-domain@0 {
 		reg = <0>;	/* md */
+		status = "disabled";
 	};
 
 	power-domain@1 {
 		reg = <1>;	/* conn */
+		status = "disabled";
 	};
 
 	power-domain@2 {
 		reg = <2>;	/* peri-usb0 */
+		status = "disabled";
 	};
 
 	power-domain@3 {
 		reg = <3>;	/* peri-audio */
+		status = "disabled";
 	};
 
 	/* Vendor subdomain chain: adsp-ao > adsp-infra >
@@ -98,16 +105,19 @@ scpsys: power-controller@1c001000 {
 	 */
 	power-domain@4 {
 		reg = <4>;	/* adsp-ao */
+		status = "disabled";
 		#address-cells = <1>;
 		#size-cells = <0>;
 
 		power-domain@5 {
 			reg = <5>;	/* adsp-infra */
+			status = "disabled";
 			#address-cells = <1>;
 			#size-cells = <0>;
 
 			power-domain@6 {
 				reg = <6>;	/* adsp-top-dormant */
+				status = "disabled";
 			};
 		};
 	};
@@ -125,75 +135,92 @@ hfrpsys: power-controller@1163e000 {
 
 	power-domain@2 {
 		reg = <2>;	/* isp-main */
+		status = "disabled";
 		#address-cells = <1>;
 		#size-cells = <0>;
 
 		power-domain@3 {
 			reg = <3>;	/* isp-traw */
+			status = "disabled";
 		};
 
 		power-domain@4 {
 			reg = <4>;	/* isp-dip1 */
+			status = "disabled";
 		};
 	};
 
 	power-domain@a {
 		reg = <10>;	/* cam-main */
+		status = "disabled";
 		#address-cells = <1>;
 		#size-cells = <0>;
 
 		power-domain@b {
 			reg = <11>;	/* cam-mraw */
+			status = "disabled";
 		};
 
 		power-domain@c {
 			reg = <12>;	/* cam-suba */
+			status = "disabled";
 		};
 
 		power-domain@d {
 			reg = <13>;	/* cam-subb */
+			status = "disabled";
 		};
 
 		power-domain@e {
 			reg = <14>;	/* cam-subc */
+			status = "disabled";
 		};
 	};
 
 	power-domain@f {
 		reg = <15>;	/* cam-ccu */
+		status = "disabled";
 		#address-cells = <1>;
 		#size-cells = <0>;
 
 		power-domain@10 {
 			reg = <16>;	/* cam-ccu-ao */
+			status = "disabled";
 		};
 	};
 
 	power-domain@11 {
 		reg = <17>;	/* disp-vcore; dis1 chain is HWV, absent */
+		status = "disabled";
 	};
 
 	power-domain@13 {
 		reg = <19>;	/* mml0-shutdown */
+		status = "disabled";
 	};
 
 	power-domain@14 {
 		reg = <20>;	/* mml1-shutdown */
+		status = "disabled";
 	};
 
 	power-domain@15 {
 		reg = <21>;	/* dis0-shutdown */
+		status = "disabled";
 	};
 
 	power-domain@16 {
 		reg = <22>;	/* ovl0-shutdown */
+		status = "disabled";
 	};
 
 	power-domain@17 {
 		reg = <23>;	/* dp-tx */
+		status = "disabled";
 	};
 
 	power-domain@18 {
 		reg = <24>;	/* csi-rx */
+		status = "disabled";
 	};
 };

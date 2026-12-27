@@ -12,8 +12,11 @@ from pathlib import Path
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
 PF = ROOT / "path-final" if (ROOT / "path-final").is_dir() else ROOT
 SRC = PF / "drivers/clk/mediatek/clk-mt6899.c"
+APM = PF / "drivers/clk/mediatek/clk-mt6899-apmixedsys.c"
 HDR = PF / "include/dt-bindings/clock/mt6899-clk.h"
 DTSI = PF / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
+SOC = PF / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+BIND = PF / "Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml"
 
 # (id-macro, nome, pai, mult, div) vendor top_divs[] via patches 0026/0057
 EXPECTED_FACTORS = {
@@ -59,14 +62,47 @@ def check(cond, msg):
         fails.append(msg)
 
 
-for p in (SRC, HDR, DTSI):
+# Ordem dos pais = valor do campo HW do mux: reordenar troca o pai
+# selecionado sem mudar o conjunto. Listas exatas (vendor, clk-mt6899.c).
+EXPECTED_PARENTS = {
+    "axi_parents": ["tck_26m_mx9_ck", "osc_d20", "osc_d8", "osc_d4",
+                    "mainpll_d4_d4", "mainpll_d7_d2"],
+    "peri_faxi_parents": ["tck_26m_mx9_ck", "mainpll_d7_d8", "mainpll_d5_d8",
+                          "osc_d8", "mainpll_d7_d4", "mainpll_d5_d4",
+                          "mainpll_d4_d4", "mainpll_d7_d2"],
+    "uart_parents": ["tck_26m_mx9_ck", "univpll_d6_d8", "univpll_d6_d4",
+                     "univpll_d6_d2"],
+    "spi0_b_parents": ["tck_26m_mx9_ck", "univpll_d6_d4", "univpll_d5_d4",
+                       "mainpll_d4_d4", "univpll_d4_d4", "mainpll_d6_d2",
+                       "univpll_192m_ck", "univpll_d6_d2"],
+}
+# (id, nome, pais, reg, set, clr, shift, width, upd-shift) exatos
+EXPECTED_MUXES = [
+    ("CLK_TOP_AXI_SEL", "axi_sel", "axi_parents", "CLK_CFG_0",
+     "CLK_CFG_0_SET", "CLK_CFG_0_CLR", 0, 3, "TOP_MUX_AXI_SHIFT"),
+    ("CLK_TOP_P_FAXI_SEL", "peri_faxi_sel", "peri_faxi_parents", "CLK_CFG_0",
+     "CLK_CFG_0_SET", "CLK_CFG_0_CLR", 8, 3, "TOP_MUX_PERI_FAXI_SHIFT"),
+    ("CLK_TOP_UART_SEL", "uart_sel", "uart_parents", "CLK_CFG_6",
+     "CLK_CFG_6_SET", "CLK_CFG_6_CLR", 16, 2, "TOP_MUX_UART_SHIFT"),
+]
+APMIXED_OUTPUTS = ["apll2", "apll1", "emipll2", "msdcpll", "emipll",
+                   "adsppll", "mainpll", "univpll", "mmpll", "imgpll",
+                   "tvdpll"]
+# Raizes dos fatores: fixed-clocks vendor em mt6899.dtsi (nome = no,
+# sem clock-output-names) + PLLs HW-voter do apmixedsys.
+EXPECTED_ROOTS = {"clk26m": 26000000, "ulposc": 520000000}
+
+for p in (SRC, APM, HDR, DTSI, SOC, BIND):
     check(p.is_file() and p.stat().st_size > 0, f"existe nao-vazio: {p.name}")
 if fails:
     sys.exit(1)
 
 text = SRC.read_text()
+apm = re.sub(r"/\*.*?\*/", "", APM.read_text(), flags=re.S)
 hdr = HDR.read_text()
 dtsi = DTSI.read_text()
+soc = SOC.read_text()
+bind = BIND.read_text()
 code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
 
 # --- fatores: conjunto exato, sem osc/ulposc, sem rate inventado ---
@@ -96,9 +132,8 @@ check(ids.get("CLK_TOP_SPI0_BCLK_SEL") == 27,
 arrays = re.findall(r"static const char \* const (\w+_parents)\[\] = \{(.*?)\};",
                     code, re.S)
 parents = {name: re.findall(r'"([^"]+)"', body) for name, body in arrays}
-check(set(parents) == {"axi_parents", "peri_faxi_parents",
-                       "spi0_b_parents", "uart_parents"},
-      f"3 tabelas plain + spi0 HW-voter ({sorted(parents)})")
+check(parents == EXPECTED_PARENTS,
+      f"pais exatos e na ordem HW do mux ({parents})")
 unique = {p for v in parents.values() for p in v}
 factor_names = {n for _, n, *_ in factors}
 check(unique <= factor_names | BLOCKED_PARENTS and BLOCKED_PARENTS <= unique,
@@ -109,13 +144,24 @@ check(factor_names - unique == set(),
       f"nenhum fator reservado pos lane16 ({sorted(factor_names-unique)})")
 
 # --- muxes: 3 plain, largura cobre pais, sem overlap ---
-muxes = re.findall(
-    r"MUX_CLR_SET_UPD\((CLK_TOP_\w+), \"(\w+)\", (\w+_parents),\s*"
-    r"(\w+), \w+, \w+,\s*(\d+), (\d+), CLK_CFG_UPDATE, (\w+)\)", code)
-check([m[1] for m in muxes] == ["axi_sel", "peri_faxi_sel", "uart_sel"],
-      f"muxes plain exatos, spi0 fora ({[m[1] for m in muxes]})")
+muxes = [(a, b, c, d, e, f, int(g), int(h), i) for a, b, c, d, e, f, g, h, i
+         in re.findall(
+             r"MUX_CLR_SET_UPD\((CLK_TOP_\w+), \"(\w+)\", (\w+_parents),\s*"
+             r"(\w+), (\w+), (\w+),\s*(\d+), (\d+), CLK_CFG_UPDATE, (\w+)\)",
+             code)]
+check(muxes == EXPECTED_MUXES,
+      f"muxes plain exatos reg/set/clr/shift/width/upd, spi0 fora ({muxes})")
+# spi0_b_sel: tupla HW-voter exata (gate/CG_3/fenc), nunca plain
+hwv = re.findall(
+    r"MUX_GATE_HWV_FENC_CLR_SET_UPD\(CLK_TOP_SPI0_BCLK_SEL,\s*"
+    r"\"spi0_b_sel\", spi0_b_parents,\s*CLK_CFG_6, CLK_CFG_6_SET,\s*"
+    r"CLK_CFG_6_CLR, HWV_CG_3_DONE,\s*HWV_CG_3_SET, HWV_CG_3_CLR,\s*"
+    r"24, 3, 31, CLK_CFG_UPDATE,\s*TOP_MUX_SPI0_BCLK_SHIFT,\s*"
+    r"CKSTA_REG, 4\)", code)
+check(len(hwv) == 1 and code.count("MUX_GATE_HWV_FENC_CLR_SET_UPD(") == 1,
+      "spi0_b_sel HW-voter exato: campo 24/3 gate31 CG_3 fenc CKSTA/4")
 fields = {}
-for cid, name, parr, reg, shift, width, _upd in muxes:
+for cid, name, parr, reg, _set, _clr, shift, width, _upd in muxes:
     shift, width = int(shift), int(width)
     n = len(parents.get(parr, []))
     check(cid in ids and width >= math.ceil(math.log2(max(n, 2))),
@@ -153,13 +199,54 @@ check("goto free_clk_data;" in probe and "goto unregister_factors;" in probe
 check(probe.find("unregister_muxes:") < probe.find("unregister_factors:")
       < probe.find("free_clk_data:"), "unwind muxes -> fatores -> free")
 
-# --- DTS: tudo disabled, apmixed com voter, topckgen sem flip ---
+# --- raizes dos fatores existem com o nome que o pai referencia ---
+for root, freq in EXPECTED_ROOTS.items():
+    m = re.search(rf"\b{root}: {root} \{{(.*?)\}};", soc, re.S)
+    check(m is not None and 'compatible = "fixed-clock";' in m.group(1)
+          and f"clock-frequency = <{freq}>;" in m.group(1)
+          and "clock-output-names" not in m.group(1),
+          f"raiz {root} fixed-clock vendor {freq} sem rename")
+check({par for _, _, par, _, _ in factors}
+      == set(EXPECTED_ROOTS) | {"mainpll", "univpll"},
+      "pais dos fatores so clk26m/ulposc/mainpll/univpll")
+for pll, macro in (("mainpll", "CLK_APMIXED_MAINPLL"),
+                   ("univpll", "CLK_APMIXED_UNIVPLL")):
+    check(apm.count(f'.name = "{pll}"') == 1
+          and f".id = {macro}," in apm,
+          f"raiz {pll} registrada pelo apmixedsys ({macro})")
+
+# --- DTS: tudo disabled por no, apmixed com voter, sem flip ---
 check(dtsi.count('status = "disabled";') == 7, "7 nos disabled no clocks.dtsi")
 check('status = "okay"' not in dtsi, "nenhum status okay")
-top = dtsi[dtsi.find("mediatek,mt6899-topckgen"):]
-check('status = "disabled";' in top[:900], "topckgen disabled")
-check("mediatek,hardware-voter = <&hw_ccf>;" in dtsi,
-      "apmixedsys mantem hardware-voter (raizes main/univ)")
+for compat in ("mediatek,mt6899-topckgen",
+               "mediatek,mt6899-infra_infracfg_ao_reg",
+               "mediatek,mt6899-apmixedsys",
+               "mediatek,mt6899-pericfg_ao",
+               "mediatek,mt6899-mmsys0", "mediatek,mt6899-mmsys1",
+               "mediatek,mt6899-ovlsys_config"):
+    node = dtsi[dtsi.find(f'compatible = "{compat}"'):]
+    first = re.search(r'status = "(\w+)";', node)
+    check(node and first is not None and first.group(1) == "disabled"
+          and first.start() < 1200,
+          f"{compat} disabled no proprio no")
+check(dtsi.count("mediatek,hardware-voter = <&hw_ccf>;") == 2,
+      "hardware-voter so topckgen+apmixedsys (raizes main/univ)")
+out = re.search(r"clock-output-names = ([^;]+);", dtsi)
+check(out is not None
+      and re.findall(r'"([^"]+)"', out.group(1)) == APMIXED_OUTPUTS,
+      "clock-output-names apmixed exatos na ordem CLK_APMIXED_*")
+
+# --- binding: status obrigatorio disabled, saidas 11, apmixed exige ---
+check(re.search(r"^  status:\n    const: disabled$", bind, re.M) is not None
+      and re.search(r"^required:\n(?:  (?:- .+|#.*)\n)*  - status$", bind, re.M)
+      is not None,
+      "binding exige status (sem status = okay implicito, proibido)")
+check("minItems: 11" in bind and "maxItems: 11" in bind,
+      "binding clock-output-names exatamente 11")
+check(re.search(r"const: mediatek,mt6899-apmixedsys\n    then:\n"
+                r"      required:\n        - clock-output-names", bind)
+      is not None,
+      "binding apmixedsys exige clock-output-names")
 
 print(f"\n{'FAIL' if fails else 'PASS'}: {len(fails)} falhas")
 sys.exit(1 if fails else 0)

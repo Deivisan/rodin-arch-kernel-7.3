@@ -110,10 +110,15 @@ def check_texts(bind, shape, p0018, p0067, p0121, lane50):
         if enum else []
     if got_enum != COMPATS:
         return 1, f"binding enum {got_enum} != {COMPATS}"
+    # Retarget lane10 noite-2112: binding atual descreve
+    # port@0 literal em ports.properties (nao pattern
+    # "^port@0$") + patternProperties false p/ port@>=1;
+    # forma equivalente-ou-mais-forte, checker acompanha.
     for needle in ("dvdd-gpios:", "ports:",
-                   '"^port@0$"', '"^port@[1-9][0-9]*$": false',
+                   "      port@0:\n",
+                   '"^port@[1-9][0-9]*$": false',
                    "remote-endpoint", "port: false",
-                   "display-timings: false",
+                   "display-timings: false", "backlight: false",
                    "unevaluatedProperties: false",
                    "$ref: panel-common.yaml#",
                    "http://devicetree.org/meta-schemas/"

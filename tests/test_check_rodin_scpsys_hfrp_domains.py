@@ -18,8 +18,10 @@ FILES = [
     f"{DTS_DIR}/mt6899-scpsys.dtsi",
     "drivers/pmdomain/mediatek/mt6899-pm-domains.h",
     "include/dt-bindings/power/mediatek,mt6899-power.h",
+    "Documentation/devicetree/bindings/power/"
+    "mediatek,mt6899-power-controller.yaml",
 ]
-SCPSYS, HEADER, BINDINGS = FILES
+SCPSYS, HEADER, BINDINGS, BINDING_YAML = FILES
 
 
 class ScpsysHfrpDomainsGate(unittest.TestCase):
@@ -123,7 +125,7 @@ class ScpsysHfrpDomainsGate(unittest.TestCase):
         self.assert_fails("filhos DTS")
 
     def test_filho_faltando_falha(self):
-        self.mutate(SCPSYS, "\tpower-domain@18 {\n\t\treg = <24>;\t/* csi-rx */\n\t};\n",
+        self.mutate(SCPSYS, "\tpower-domain@18 {\n\t\treg = <24>;\t/* csi-rx */\n\t\tstatus = \"disabled\";\n\t};\n",
                     "")
         self.assert_fails("filhos DTS")
 
@@ -182,6 +184,72 @@ class ScpsysHfrpDomainsGate(unittest.TestCase):
         self.mutate(SCPSYS, "hfrpsys: power-controller@1163e000",
                     "hfrpsys: power-controller@1ec3e000")
         self.assert_fails("unit/reg")
+
+    # --- lane noite-2112/06: furos provados PASS antes do fix ---
+    def test_filho_sem_status_falha(self):
+        self.mutate(SCPSYS,
+                    '\t\treg = <0>;\t/* md */\n\t\tstatus = "disabled";',
+                    '\t\treg = <0>;\t/* md */')
+        self.assert_fails("status proprio")
+
+    def test_filho_okay_falha(self):
+        self.mutate(SCPSYS,
+                    '\t\treg = <0>;\t/* md */\n\t\tstatus = "disabled";',
+                    '\t\treg = <0>;\t/* md */\n\t\tstatus = "okay";')
+        self.assert_fails("status proprio")
+
+    def test_override_chave_aninhada_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\n&scpsys { foo { }; status = "okay"; };\n')
+        self.assert_fails("override &scpsys status='okay'")
+
+    def test_override_filho_okay_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\n&scpsys { power-domain@0 {'
+                     ' status = "okay"; }; };\n')
+        self.assert_fails("override &scpsys status='okay'")
+
+    def test_delete_property_status_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\n&scpsys { /delete-property/ status; };\n')
+        self.assert_fails("/delete-*")
+
+    def test_override_por_path_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\n&{/soc/power-controller@1c001000}'
+                     ' { status = "okay"; };\n')
+        self.assert_fails("override &scpsys status='okay'")
+
+    def test_wakeup_source_falha(self):
+        # double-count com suspend: outra lane, aqui so recusa
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() + '\n&scpsys { wakeup-source; };\n')
+        self.assert_fails("wakeup-source/suspend")
+
+    def test_consumidor_duplicado_double_count_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-usb.dtsi"
+        p.write_text(p.read_text() +
+                     '\n&usb { power-domains = <&hfrpsys 21>,'
+                     ' <&hfrpsys 21>; status = "disabled"; };\n')
+        self.assert_fails("double-count")
+
+    def test_binding_status_okay_falha(self):
+        self.mutate(BINDING_YAML, "const: disabled", "const: okay")
+        self.assert_fails("binding: status const disabled")
+
+    def test_binding_busprot_minitems_falha(self):
+        self.mutate(BINDING_YAML, "minItems: 4", "minItems: 0")
+        self.assert_fails("binding: mediatek,bus-prot")
+
+    def test_binding_enum_falha(self):
+        self.mutate(BINDING_YAML,
+                    "      - mediatek,mt6899-hfrp-power-controller",
+                    "      - mediatek,mt6899-hwv-hfrp-power-controller")
+        self.assert_fails("binding: enum")
 
 
 if __name__ == "__main__":

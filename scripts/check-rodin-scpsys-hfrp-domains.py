@@ -5,6 +5,7 @@ NAO-FLASHABLE, HW=0, ENABLE_ALLOWED=0. Zero flash/UFS/DL0: este checker
 so le fontes reais e recusa qualquer caminho que ligue dominio:
 
   include/dt-bindings/power/mediatek,mt6899-power.h   (IDs vendor)
+  Documentation/.../power/mediatek,mt6899-power-controller.yaml
   drivers/pmdomain/mediatek/mt6899-pm-domains.h       (tabela ctl/HWV)
   arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi     (nos filhos)
   arch/arm64/boot/dts/mediatek/mt6899*.dts*           (consumidores)
@@ -31,6 +32,18 @@ FAIL se:
     ou aninhamento de subdominio divergente do vendor
     (adsp-ao>adsp-infra>adsp-top-dormant, isp-main>{traw,dip1},
      cam-main>{mraw,suba,subb,subc}, cam-ccu>cam-ccu-ao);
+  - binding divergente do DTS: enum de compatibles, bus-prot
+    min/maxItems 4, status const disabled (controlador + 3 niveis
+    de filho) e required status nos 4 niveis;
+  - filho power-domain sem status proprio exatamente "disabled"
+    (dominio sem sequencia provada nao fica live se o controlador
+    virar; status de filho aninhado nao mascara o pai);
+  - override &scpsys/&hfrpsys ou &{/.../power-controller@base}
+    com status != disabled em qualquer nivel (chave aninhada antes
+    do status nao esconde), /delete-property/ ou /delete-node/
+    (apagar status = default okay), wakeup-source/suspend no
+    controlador (enable prematuro/double-count com a lane de
+    suspend, que e outra frente: aqui so recusa, nao duplica);
   - consumidor referenciando provider disabled:
     power-domains = <&scpsys ID> ou <&hfrpsys ID> em qualquer
     mt6899*.dts* (inclui peri-audio: nada de rota p/ DL0), salvo
@@ -41,6 +54,8 @@ FAIL se:
     default DT e okay = FAIL; status de filho nao mascara pai.
     Independente do status, ID tem que ser filho direct-ctl
     exposto: HWV/hole/inventado/ausente = FAIL mesmo disabled.
+    Mesmo (controlador,ID) duas vezes na mesma propriedade
+    power-domains = double-count de genpd: FAIL.
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -50,6 +65,8 @@ import sys
 from pathlib import Path
 
 BINDINGS = "include/dt-bindings/power/mediatek,mt6899-power.h"
+BINDING_YAML = ("Documentation/devicetree/bindings/power/"
+                "mediatek,mt6899-power-controller.yaml")
 HEADER = "drivers/pmdomain/mediatek/mt6899-pm-domains.h"
 SCPSYS_DTSI = "arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi"
 DTS_DIR = "arch/arm64/boot/dts/mediatek"
@@ -151,9 +168,10 @@ def parse_hwv(slice_text):
 
 
 def parse_dts_children(text):
-    """{label: {reg_id: parent_id|None}} + props do controlador."""
+    """({label: {reg_id: parent|None}}, props, {label: {reg_id:
+    [status proprios]}}). Status em bloco aninhado nao conta p/ pai."""
     clean = strip_comments(text)
-    result, props = {}, {}
+    result, props, child_statuses = {}, {}, {}
     for label, (compat, base) in CONTROLLERS.items():
         m = re.search(rf"\b{label}:\s*power-controller@([0-9a-fA-F]+)\s*\{{",
                       clean)
@@ -185,14 +203,15 @@ def parse_dts_children(text):
             "expected_base": base,
         }
         # filhos com pilha de pais via varredura de tokens
-        children, stack = {}, []
+        children, stack, statuses = {}, [], {}
         token = re.compile(
-            r"power-domain@([0-9a-fA-F]+)\s*\{|reg\s*=\s*<(\d+)>|(\{)|(\})")
+            r"power-domain@([0-9a-fA-F]+)\s*\{|reg\s*=\s*<(\d+)>"
+            r"|status\s*=\s*\"([^\"]+)\"|(\{)|(\})")
         pending_unit = None
         for tok in token.finditer(body):
             if tok.group(1) is not None:
                 pending_unit = int(tok.group(1), 16)
-                stack.append([pending_unit, None])  # [unit, reg_id]
+                stack.append([pending_unit, None, []])  # unit,reg,status
             elif tok.group(2) is not None and stack and stack[-1][1] is None:
                 rid = int(tok.group(2))
                 if stack[-1][0] != rid:
@@ -205,13 +224,30 @@ def parse_dts_children(text):
                     children.setdefault("__dup__", set()).add(rid)
                 children[rid] = parent
                 stack[-1][1] = rid
-            elif tok.group(3):
-                stack.append([None, "brace"])
+                statuses.setdefault(rid, stack[-1][2])
+            elif tok.group(3) is not None:
+                # so conta no nivel do proprio power-domain
+                if stack and stack[-1][0] is not None:
+                    stack[-1][2].append(tok.group(3))
             elif tok.group(4):
+                stack.append([None, "brace", []])
+            elif tok.group(5):
                 if stack:
                     stack.pop()
         result[label] = children
-    return result, props
+        child_statuses[label] = statuses
+    return result, props, child_statuses
+
+
+def balanced_body(clean, open_pos):
+    """Texto dentro das chaves em open_pos, ou None se nao fecha."""
+    depth, i = 0, open_pos
+    while i < len(clean):
+        depth += {"{": 1, "}": -1}.get(clean[i], 0)
+        if depth == 0:
+            return clean[open_pos + 1:i]
+        i += 1
+    return None
 
 
 def own_level_statuses(clean, pos):
@@ -356,7 +392,29 @@ def check(root):
                       f"{sorted(set(HFRP_IDS) - hfrp_ids - hwv_ids - HFRP_HOLE)}")
 
     # --- DTS ---
-    children, props = parse_dts_children(dtsi_raw)
+    children, props, child_statuses = parse_dts_children(dtsi_raw)
+
+    # --- binding coerente com DTS/checker (sem ler = drift livre) ---
+    binding = read(root, BINDING_YAML)
+    enum = re.findall(r"^\s+- (mediatek,mt6899[-\w]*)$", binding,
+                      flags=re.M)
+    if enum != [c for c, _ in CONTROLLERS.values()]:
+        errors.append(f"binding: enum compatibles {enum} divergente")
+    if binding.count("const: disabled") != 4 or "const: okay" in binding:
+        errors.append("binding: status const disabled != 4 niveis "
+                      "(controlador + 3 de filho)")
+    if len(re.findall(r"^\s+- status$", binding, flags=re.M)) != 4:
+        errors.append("binding: required status != 4 niveis")
+    if "minItems: 4" not in binding or "maxItems: 4" not in binding:
+        errors.append("binding: mediatek,bus-prot min/maxItems != 4")
+    if binding.count("unevaluatedProperties: false") < 4:
+        errors.append("binding: unevaluatedProperties false < 4 niveis")
+    if not re.search(r'"#power-domain-cells":\s*\n\s*const: 1', binding):
+        errors.append("binding: #power-domain-cells const != 1")
+    if re.search(r"\bwakeup-source\b|\bsuspend\b",
+                 strip_comments(dtsi_raw)):
+        errors.append("scpsys.dtsi: wakeup-source/suspend prematuro "
+                      "(double-count com suspend, ENABLE_ALLOWED=0)")
     for label, p in props.items():
         if p["status"] != "disabled":
             errors.append(f"{label}: status {p['status']!r} != disabled")
@@ -378,6 +436,12 @@ def check(root):
             errors.append(f"{label}: filhos DTS {sorted(kids)} != "
                           f"direct-ctl {sorted(expect_children[label])} "
                           "(HWV/mm-infra exposto ou filho faltando)")
+        for rid in kids:
+            if child_statuses[label].get(rid) != ["disabled"]:
+                errors.append(
+                    f"{label}: power-domain@{rid:x} status proprio "
+                    f"{child_statuses[label].get(rid)} != [disabled] "
+                    "(dominio sem sequencia provada)")
         nesting = {}
         for rid, parent in kids.items():
             if parent is not None:
@@ -396,6 +460,7 @@ def check(root):
                                                errors="strict"))
         for prop in re.finditer(r"power-domains\s*=\s*([^;]*);",
                                 clean, flags=re.S):
+            seen_refs = set()
             for ref in re.finditer(
                     r"&(scpsys|hfrpsys)\b\s*([^\s,>]+)?", prop.group(1)):
                 label, token = ref.group(1), ref.group(2)
@@ -410,6 +475,12 @@ def check(root):
                         "MT6899_POWER_DOMAIN_"):
                     dom_id = idmaps[label].get(
                         token[len("MT6899_POWER_DOMAIN_"):])
+                if (label, dom_id) in seen_refs and dom_id is not None:
+                    errors.append(
+                        f"{path.name}: power-domains duplica "
+                        f"&{label} {dom_id} (double-count genpd)")
+                    continue
+                seen_refs.add((label, dom_id))
                 if dom_id is None or dom_id not in expect_children[label]:
                     errors.append(
                         f"{path.name}: consumidor referencia &{label} "
@@ -419,13 +490,39 @@ def check(root):
                 if statuses != ["disabled"]:
                     errors.append(f"{path.name}: consumidor referencia "
                                   f"&{label} disabled")
-        for label in CONTROLLERS:
-            for st in re.findall(
-                    rf"&{label}\s*\{{[^}}]*?status\s*=\s*\"([^\"]+)\"",
-                    clean, flags=re.S):
+        # overrides: corpo balanceado (chave aninhada antes do
+        # status nao esconde flip), por label ou por path da base
+        overrides = [(m.group(1), m.end() - 1) for m in re.finditer(
+            r"&(scpsys|hfrpsys)\s*\{", clean)]
+        base_label = {f"{b:x}": lab for lab, (_, b) in
+                      CONTROLLERS.items()}
+        overrides += [(base_label[m.group(1).lower()], m.end() - 1)
+                      for m in re.finditer(
+                          r"&\{[^}]*power-controller@([0-9a-fA-F]+)"
+                          r"\s*\}\s*\{", clean)
+                      if m.group(1).lower() in base_label]
+        for label, open_pos in overrides:
+            body = balanced_body(clean, open_pos)
+            if body is None:
+                errors.append(f"{path.name}: override &{label} "
+                              "sem fechar chaves (fail-closed)")
+                continue
+            for st in re.findall(r'\bstatus\s*=\s*"([^"]+)"', body):
                 if st != "disabled":
                     errors.append(f"{path.name}: override &{label} "
                                   f"status={st!r}")
+            if re.search(r"/delete-(?:property|node)/", body):
+                errors.append(f"{path.name}: override &{label} "
+                              "/delete-* (apagar status = okay)")
+            if re.search(r"\bwakeup-source\b|\bsuspend\b", body):
+                errors.append(f"{path.name}: override &{label} "
+                              "wakeup-source/suspend prematuro "
+                              "(double-count com suspend)")
+        for label in re.findall(
+                r"/delete-(?:node|property)/\s*&?(scpsys|hfrpsys)\b",
+                clean):
+            errors.append(f"{path.name}: /delete-* &{label} "
+                          "(provider nao pode sumir/mudar)")
     return errors
 
 

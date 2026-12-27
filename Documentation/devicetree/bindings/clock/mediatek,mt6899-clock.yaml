@@ -36,6 +36,8 @@ properties:
     const: disabled
 
   clock-output-names:
+    minItems: 11
+    maxItems: 11
     items:
       - const: apll2
       - const: apll1
@@ -76,8 +78,19 @@ required:
   - compatible
   - reg
   - "#clock-cells"
+  # Sem status o no nasce okay: obrigatorio + const disabled
+  # acima fecha o flip por omissao (NAO-FLASHABLE).
+  - status
 
 allOf:
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-apmixedsys
+    then:
+      required:
+        - clock-output-names
   - if:
       properties:
         compatible:
@@ -117,6 +130,9 @@ examples:
             compatible = "mediatek,mt6899-apmixedsys";
             reg = <0x0 0x1000c000 0x0 0x1000>;
             #clock-cells = <1>;
+            clock-output-names = "apll2", "apll1", "emipll2",
+                "msdcpll", "emipll", "adsppll", "mainpll",
+                "univpll", "mmpll", "imgpll", "tvdpll";
             mediatek,hardware-voter = <&hw_ccf>;
             status = "disabled";
         };
