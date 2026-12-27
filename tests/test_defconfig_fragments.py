@@ -38,8 +38,8 @@ CASCATA_IIO = ["MAX9611", "MEDIATEK_MT6577_AUXADC", "TI_ADS1015",
 def parse(path):
     d, dup = {}, []
     for line in pathlib.Path(path).read_text().splitlines():
-        m = re.match(r"CONFIG_([A-Z0-9_]+)=(.*)$", line)
-        n = re.match(r"# CONFIG_([A-Z0-9_]+) is not set$", line)
+        m = re.match(r"CONFIG_([A-Za-z0-9_]+)=(.*)$", line)  # MT76x0U/x2U/x2E minusculos
+        n = re.match(r"# CONFIG_([A-Za-z0-9_]+) is not set$", line)
         if m:
             sym, val = m.group(1), m.group(2)
         elif n:

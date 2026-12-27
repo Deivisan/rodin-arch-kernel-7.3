@@ -95,6 +95,8 @@ class TestClkPinctrlImage(unittest.TestCase):
                 "drivers/net": 'menu "x"\n\nendmenu\n',
                 "drivers/net/wireless": 'menu "x"\n\nendmenu\n',
                 "drivers/net/wireless/mediatek": 'menu "x"\n\nendmenu\n',
+                "drivers/media/platform/mediatek": 'menu "x"\n\nendmenu\n',
+                "drivers/media/platform/mediatek/mt6899-rodin-camera": 'menu "x"\n\nendmenu\n',
             }
             for rel, kcfg in fixtures.items():
                 (tree / rel).mkdir(parents=True, exist_ok=True)
@@ -113,6 +115,11 @@ class TestClkPinctrlImage(unittest.TestCase):
             (tree / "sound/Makefile").write_text(
                 "obj-$(CONFIG_SND) += core/ i2c/ usb/ \\\n"
                 "\tfirewire/ soc/ virtio/\n")
+            cam = (tree / "drivers/media/platform/mediatek"
+                   / "mt6899-rodin-camera")
+            (cam / "Makefile").write_text(
+                "obj-$(CONFIG_VIDEO_MT6899_RODIN_CAMERA) "
+                "+= rodin-mt6899-camera.o\n")
             ccci = tree / "drivers/misc/mediatek/ccci"
             ccci.mkdir(parents=True, exist_ok=True)
             (ccci / "Makefile").write_text(

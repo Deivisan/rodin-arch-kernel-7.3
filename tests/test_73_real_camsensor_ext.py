@@ -66,6 +66,11 @@ class ForeignSensorTest(unittest.TestCase):
                         "drivers/media/platform/mediatek/"
                         "mt6899-rodin-camera"):
                 shutil.copytree(ROOT / rel, root / rel)
+            # checker exige wiring mini-build/inject na raiz auditada
+            (root / "scripts/ci").mkdir(parents=True)
+            for rel in ("scripts/ci/mini-build.sh",
+                        "scripts/ci/inject_mt6899_overlay.py"):
+                shutil.copy(ROOT / rel, root / rel)
             clean = subprocess.run(
                 [sys.executable, str(CHECKER), str(root)],
                 capture_output=True, text=True)
