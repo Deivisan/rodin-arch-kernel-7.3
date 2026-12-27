@@ -281,7 +281,7 @@ jobs:
             echo "FAIL: kernel-modal if=$nif env=$nenv (esperado 2 e 1)" >&2; exit 1
           fi
           grep -q '^    if: inputs.lancar_runner$' "$modal" || { echo "FAIL: kernel-modal if sobe-runner fora do padrao" >&2; exit 1; }
-          grep -qF '    if: ${{ !cancelled() && (needs.sobe-runner.result == '\''success'\'' || needs.sobe-runner.result == '\''skipped'\'') }}' "$modal" || { echo "FAIL: kernel-modal if build fora do padrao (build pulado verde)" >&2; exit 1; }
+          grep -qF '    if: $''{{ !cancelled() && (needs.sobe-runner.result == '\''success'\'' || needs.sobe-runner.result == '\''skipped'\'') }}' "$modal" || { echo "FAIL: kernel-modal if build fora do padrao (build pulado verde)" >&2; exit 1; }
           grep -q '^        default: true$' "$modal" || { echo "FAIL: kernel-modal lancar_runner default != true" >&2; exit 1; }
           grep -q 'MODAL_TOKEN_ID: [$][{][{] secrets[.]MODAL_TOKEN_ID [}][}]' "$modal" || { echo "FAIL: kernel-modal env MODAL_TOKEN_ID fora do padrao" >&2; exit 1; }
           grep -q 'MODAL_TOKEN_SECRET: [$][{][{] secrets[.]MODAL_TOKEN_SECRET [}][}]' "$modal" || { echo "FAIL: kernel-modal env MODAL_TOKEN_SECRET fora do padrao" >&2; exit 1; }
