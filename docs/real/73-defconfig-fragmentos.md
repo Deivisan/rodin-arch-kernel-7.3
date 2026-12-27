@@ -65,3 +65,7 @@ concordantes medidos na rodada2; duplicar pin novo reprova.
 - rodin-73-gpu-panthor.config
 - rodin-73-touch-dual.config
 - rodin-73-ufs-mt6899.config
+- rodin-73-cmdq-gce.config
+- rodin-73-devfreq-dvfsrc.config
+- rodin-73-emi-mpu.config
+- rodin-73-tee-genzone.config

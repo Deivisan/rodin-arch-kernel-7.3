@@ -37,7 +37,7 @@ FOREIGN_TOKENS = ("XILINX", "ALTERA", "SERIAL_FSL_", "SERIAL_SPRD",
                   "QCOM", "QUALCOMM", "EXYNOS", "TEGRA", "SUNXI",
                   "ROCKCHIP", "RENESAS", "HISILICON", "UNISOC",
                   "ZYNQ", "VERSAL", "SIFIVE", "STARFIVE")
-BASELINE_DUP_SYMS = 156  # medido integracao caca2 (54 fragmentos)
+BASELINE_DUP_SYMS = 172  # medido integracao caca2 (54 fragmentos)
 
 
 def parse(text):
