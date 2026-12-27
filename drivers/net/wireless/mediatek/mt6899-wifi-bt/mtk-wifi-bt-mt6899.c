@@ -13,10 +13,13 @@
  */
 
 #include <linux/err.h>
+#include <linux/irq.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/of.h>
+#include <linux/of_irq.h>
 #include <linux/platform_device.h>
+#include <linux/string.h>
 #include <linux/types.h>
 
 #include "mtk-wifi-bt-mt6899.h"
@@ -103,24 +106,81 @@ EXPORT_SYMBOL_GPL(mtk_wifi_bt_mt6899_data_valid);
 static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 {
 	const struct mtk_wifi_bt_data *data;
+	struct device_node *np;
 	unsigned int i;
+	u32 val;
 
 	data = of_device_get_match_data(&pdev->dev);
 	if (!data || !mtk_wifi_bt_mt6899_data_valid(data))
 		return -EINVAL;
-	if (!pdev->dev.of_node)
+	np = pdev->dev.of_node;
+	if (!np)
 		return -ENODEV;
 
 	for (i = 0; i < data->num_regs; i++) {
 		struct resource *res = platform_get_resource(pdev,
 						IORESOURCE_MEM, i);
 
-		if (!res || res->start != data->regs[i].base ||
+		if (!res || !res->name ||
+		    strcmp(res->name, data->regs[i].name) ||
+		    res->start != data->regs[i].base ||
 		    resource_size(res) != data->regs[i].size)
 			return -EINVAL;
 	}
 	if (platform_get_resource(pdev, IORESOURCE_MEM, data->num_regs))
 		return -EINVAL;	/* extra window: description drifted */
+
+	/*
+	 * The DTB at boot can drift from the source dtsi (overlay or
+	 * bootloader patch), so the SPI numbers in the table must be
+	 * checked against the live description, not only offline.
+	 * GIC hwirq is SPI + 32.  Mapping is disposed right away: this
+	 * skeleton never requests the IRQ.  A not-yet-ready interrupt
+	 * controller defers instead of failing or, worse, passing.
+	 */
+	if (of_irq_count(np) != ARRAY_SIZE(data->irqs))
+		return -EINVAL;
+	for (i = 0; i < ARRAY_SIZE(data->irqs); i++) {
+		struct irq_data *irq_data;
+		int virq = of_irq_get(np, i);
+
+		if (virq == -EPROBE_DEFER)
+			return -EPROBE_DEFER;
+		if (virq < 0)
+			return -EINVAL;
+		irq_data = irq_get_irq_data(virq);
+		if (!irq_data ||
+		    irqd_to_hwirq(irq_data) != data->irqs[i] + 32) {
+			irq_dispose_mapping(virq);
+			return -EINVAL;
+		}
+		irq_dispose_mapping(virq);
+	}
+
+	/*
+	 * EMI: wifi must describe exactly the table window and keep
+	 * emi-addr at the vendor placeholder 0 (nonzero means someone
+	 * wired a carveout this skeleton cannot validate, same guard
+	 * as the consys parent); bt must claim no EMI property at all.
+	 */
+	if (data->emi_size) {
+		if (of_property_read_u32(np, "emi-addr", &val) || val)
+			return -EINVAL;
+		if (of_property_read_u32(np, "emi-size", &val) ||
+		    val != data->emi_size)
+			return -EINVAL;
+		if (of_property_read_u32(np, "emi-alignment", &val) ||
+		    val != data->emi_alignment)
+			return -EINVAL;
+		if (of_property_read_u32(np, "emi-max-addr", &val) ||
+		    val != data->emi_max_addr)
+			return -EINVAL;
+	} else if (of_property_present(np, "emi-addr") ||
+		   of_property_present(np, "emi-size") ||
+		   of_property_present(np, "emi-alignment") ||
+		   of_property_present(np, "emi-max-addr")) {
+		return -EINVAL;
+	}
 
 	dev_err(&pdev->dev,
 		"%s: DT validated (%u reg windows, SPI %u/%u), connsys power/clock/firmware not ported, refusing to bind\n",

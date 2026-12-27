@@ -10,7 +10,14 @@
  *   - issue, queue or translate any command,
  *   - expose any write/format/erase path.
  * Probe exists only so the compatible string is claimed in-tree and
- * auditable; it always returns -ENODEV via the gate. Enabling real
+ * auditable; it always returns -ENODEV via the gate. The claimed
+ * string must be the ufshci node's own compatible
+ * (mediatek,mt6899-ufshci, as in mt6899-storage.dtsi, the binding
+ * and patches/rodin/0015): claiming a look-alike string that no
+ * node carries left the node unclaimed by this skeleton, so only
+ * the real ufs-mediatek driver could ever bind it. The node stays
+ * status = "disabled", so this probe still never runs on
+ * hardware. Enabling real
  * hardware requires a separate, explicitly reviewed change that
  * removes the gate -- it cannot happen by flipping a flag here
  * (see ufs-mt6899-gate.h, which #errors if the locks are flipped).
@@ -29,7 +36,7 @@ static int ufs_mt6899_probe(struct platform_device *pdev)
 }
 
 static const struct of_device_id ufs_mt6899_of_match[] = {
-	{ .compatible = "mediatek,mt6899-ufs" },
+	{ .compatible = "mediatek,mt6899-ufshci" },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, ufs_mt6899_of_match);

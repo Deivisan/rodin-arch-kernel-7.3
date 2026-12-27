@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Deivinho (Muse) <deivinho@muse.ai>
+Date: Sun, 27 Dec 2026 12:26:30 -0300
+Subject: [PATCH] misc: mediatek: ccci: guardas de probe e da tabela de janelas MT6899
+
+Espelho de serie da lane 06-modem-ccci (lanes-1149) sobre o
+0134: a guarda de stage era "stage < MTK_CCCI_NR_STAGES" e
+passava para stage negativo (match data e inteiro via cast),
+indexando mtk_ccci_stage_names[] fora dos limites; a
+comparacao unsigned manda fora de [0, NR_STAGES) para
+"unknown". mt6899_ccci_windows[] nao tinha consumidor
+(-Wunused-const-variable no compile-only); static_assert
+ARRAY_SIZE == MT6899_CCCI_NR_WINDOWS fixa a tabela.
+
+Tambem alinha o static_assert de ordem ao texto in-tree da
+main ("- == 1", divergia do ">" do 0134), de modo que a
+arvore da serie termina byte-identica ao .c in-tree apos a
+lane. NAO-FLASHABLE, HW=0/190, probe segue -ENODEV e
+CONFIG_MTK_CCCI_MT6899 off.
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c | 24 ++++++++++++++++++---
+ 1 file changed, 21 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c b/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c
+--- a/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c
++++ b/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c
+@@ -37,9 +37,21 @@ static const struct mtk_ccci_window mt6899_ccci_windows[] = {
+ 	[MT6899_CCCI_DPMAIF] = { "dpmaif", 0x10014000, 0 },
+ };
+ 
+-static_assert(MTK_CCCI_STAGE_MDDRIVER > MTK_CCCI_STAGE_CCIF &&
+-	      MTK_CCCI_STAGE_DPMAIF > MTK_CCCI_STAGE_MDDRIVER,
++static_assert(MTK_CCCI_STAGE_MDDRIVER - MTK_CCCI_STAGE_CCIF == 1 &&
++	      MTK_CCCI_STAGE_DPMAIF - MTK_CCCI_STAGE_MDDRIVER == 1,
+ 	      "CCCI stage order must stay ccif < mddriver < dpmaif");
++
++/*
++ * The window table is inventory data for the future port and
++ * has no runtime consumer yet; pin its size at compile time
++ * so a dropped/added window id fails the build instead of
++ * silently shifting the designated initialisers, and so the
++ * table is not an unused-const-variable warning in the
++ * compile-only mini-build object.
++ */
++static_assert(ARRAY_SIZE(mt6899_ccci_windows) ==
++	      MT6899_CCCI_NR_WINDOWS,
++	      "CCCI window table must cover every window id");
+ 
+ static const char *const mtk_ccci_stage_names[MTK_CCCI_NR_STAGES] = {
+ 	[MTK_CCCI_STAGE_CCIF] = "ccci_ccif",
+@@ -61,9 +73,15 @@ static int mtk_ccci_mt6899_probe(struct platform_device *pdev)
+ 	 * (mddriver/dpmaif) can never run ahead of the CCIF
+ 	 * HIF the way the unbound ccifdriver broke HS1 on 6.6.
+ 	 */
++	/*
++	 * Unsigned compare: match data is a cast integer, so a
++	 * negative/garbage stage must land in "unknown", not
++	 * index mtk_ccci_stage_names[] out of bounds (a plain
++	 * stage < MTK_CCCI_NR_STAGES passes for stage < 0).
++	 */
+ 	dev_warn(&pdev->dev,
+ 		 "CCCI skeleton stage %s: modem disabled on rodin 7.3 (HW=0), refusing to bind\n",
+-		 stage < MTK_CCCI_NR_STAGES ?
++		 (unsigned int)stage < MTK_CCCI_NR_STAGES ?
+ 			 mtk_ccci_stage_names[stage] : "unknown");
+ 	return -ENODEV;
+ }

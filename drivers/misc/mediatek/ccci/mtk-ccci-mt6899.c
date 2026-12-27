@@ -41,6 +41,18 @@ static_assert(MTK_CCCI_STAGE_MDDRIVER - MTK_CCCI_STAGE_CCIF == 1 &&
 	      MTK_CCCI_STAGE_DPMAIF - MTK_CCCI_STAGE_MDDRIVER == 1,
 	      "CCCI stage order must stay ccif < mddriver < dpmaif");
 
+/*
+ * The window table is inventory data for the future port and
+ * has no runtime consumer yet; pin its size at compile time
+ * so a dropped/added window id fails the build instead of
+ * silently shifting the designated initialisers, and so the
+ * table is not an unused-const-variable warning in the
+ * compile-only mini-build object.
+ */
+static_assert(ARRAY_SIZE(mt6899_ccci_windows) ==
+	      MT6899_CCCI_NR_WINDOWS,
+	      "CCCI window table must cover every window id");
+
 static const char *const mtk_ccci_stage_names[MTK_CCCI_NR_STAGES] = {
 	[MTK_CCCI_STAGE_CCIF] = "ccci_ccif",
 	[MTK_CCCI_STAGE_MDDRIVER] = "mddriver",
@@ -61,9 +73,15 @@ static int mtk_ccci_mt6899_probe(struct platform_device *pdev)
 	 * (mddriver/dpmaif) can never run ahead of the CCIF
 	 * HIF the way the unbound ccifdriver broke HS1 on 6.6.
 	 */
+	/*
+	 * Unsigned compare: match data is a cast integer, so a
+	 * negative/garbage stage must land in "unknown", not
+	 * index mtk_ccci_stage_names[] out of bounds (a plain
+	 * stage < MTK_CCCI_NR_STAGES passes for stage < 0).
+	 */
 	dev_warn(&pdev->dev,
 		 "CCCI skeleton stage %s: modem disabled on rodin 7.3 (HW=0), refusing to bind\n",
-		 stage < MTK_CCCI_NR_STAGES ?
+		 (unsigned int)stage < MTK_CCCI_NR_STAGES ?
 			 mtk_ccci_stage_names[stage] : "unknown");
 	return -ENODEV;
 }

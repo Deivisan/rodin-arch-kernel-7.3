@@ -65,8 +65,30 @@ def check_texts(texts):
             if tok in low:
                 fails.append(f"{name}: forbidden surface {tok!r} "
                              "(zero MMIO/host/command, probe refuses)")
-    if drv.count('"mediatek,mt6899-ufs"') != 1:
-        fails.append("driver: want exactly 1 of_match compatible")
+    # The skeleton must claim the ufshci node's own compatible.
+    # It previously claimed "mediatek,mt6899-ufs", a string no
+    # node carries (DTS/binding/patch 0015 all say -ufshci, and
+    # the Kconfig help already claimed -ufshci), so the audit
+    # claim was void: only the real ufs-mediatek driver could
+    # ever bind the boot-storage node. Pin the exact of_match
+    # list and cross-check it against DTS and Kconfig so the
+    # three cannot drift apart again.
+    drv_compats = re.findall(r'\.compatible\s*=\s*"([^"]+)"', drv)
+    if drv_compats != ["mediatek,mt6899-ufshci"]:
+        fails.append("driver: of_match compatibles want exactly "
+                     f"['mediatek,mt6899-ufshci'], got {drv_compats!r} "
+                     "(must claim the ufshci node, not a look-alike)")
+    if '"mediatek,mt6899-ufs"' in drv:
+        fails.append("driver: stale look-alike compatible "
+                     "'mediatek,mt6899-ufs' (no DTS node carries it)")
+    if drv_compats and \
+            f'compatible = "{drv_compats[0]}"' not in dts:
+        fails.append("cross-check: driver compatible "
+                     f"{drv_compats[0]!r} not carried by any "
+                     "storage DTS node")
+    if "mediatek,mt6899-ufshci" not in kcfg:
+        fails.append("cross-check: Kconfig help must name the "
+                     "claimed compatible mediatek,mt6899-ufshci")
     for want in ("return ufs_mt6899_probe_gate();",
                  "module_platform_driver(ufs_mt6899_driver)",
                  "MODULE_DEVICE_TABLE(of, ufs_mt6899_of_match)",

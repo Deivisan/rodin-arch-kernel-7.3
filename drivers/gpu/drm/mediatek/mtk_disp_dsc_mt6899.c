@@ -52,11 +52,22 @@ static int mtk_disp_dsc_mt6899_probe(struct platform_device *pdev)
 		return -ENODEV;
 
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
-	irq = platform_get_irq(pdev, 0);
-	clk = devm_clk_get(dev, NULL);
 	reg_start = res ? (u32)res->start : 0;
 	reg_size = res ? (u32)resource_size(res) : 0;
+	irq = platform_get_irq(pdev, 0);
+	/*
 	if (!mtk_disp_dsc_mt6899_contract_valid(reg_start, reg_size, irq,
+	 * propagate, not collapse into the contract check below as
+	 * -EINVAL: that would fail probe permanently instead of
+	 * reprobing once the providers appear (same contract the
+	 * MT6899 DSI host probe already follows).
+	 */
+	if (irq < 0)
+		return irq;
+	clk = devm_clk_get(dev, NULL);
+	if (IS_ERR(clk))
+		return PTR_ERR(clk);
+	if (!mtk_disp_dsc_mt6899_contract_valid(reg_start, reg_size,
 						!IS_ERR(clk))) {
 		dev_err(dev,
 			"reg/irq/clock is not the vendor DSC contract, refusing (NAO-FLASHABLE)\n");

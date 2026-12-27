@@ -39,8 +39,9 @@ def probe_returns_ok(c):
     if body is None:
         return False
     rets = [r.strip() for r in re.findall(r"return\s+([^;]+);", body)]
+    # -EPROBE_DEFER (guarda de IRQ, lane05) tem underscore: -E[A-Z_]+
     return bool(rets) and rets[-1] == "-EOPNOTSUPP" and all(
-        re.fullmatch(r"-E[A-Z]+", r) for r in rets)
+        re.fullmatch(r"-E[A-Z_]+", r) for r in rets)
 
 def check(tree: Path):
     errs = []
@@ -106,6 +107,19 @@ def check(tree: Path):
     for tok in FORBIDDEN:
         if tok in code:
             errs.append(f"codigo proibido nesta fase: {tok}")
+    # Guardas runtime do probe (lanes-1149 lane05): o checker offline
+    # ja cruzava C x DTS, mas o probe so validava regs -- DTB com IRQ
+    # trocada, reg-names drift ou emi-addr patchado pelo bootloader
+    # passava como "DT validated". Remover qualquer guarda falha.
+    for tok in ("of_irq_count(np) != ARRAY_SIZE(data->irqs)",
+                "virq == -EPROBE_DEFER",
+                "irqd_to_hwirq(irq_data) != data->irqs[i] + 32",
+                "irq_dispose_mapping(virq)",
+                "strcmp(res->name, data->regs[i].name)",
+                'of_property_read_u32(np, "emi-addr", &val)',
+                'of_property_present(np, "emi-size")'):
+        if tok not in code:
+            errs.append(f"guarda runtime ausente no probe: {tok}")
     if "NAO-FLASHABLE" not in c or "NAO-FLASHABLE" not in dts:
         errs.append("marcador NAO-FLASHABLE ausente")
     # tabelas C x DTS

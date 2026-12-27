@@ -72,7 +72,15 @@ mtk_disp_dsc_mt6899_params_valid(const struct mtk_disp_dsc_mt6899_params *p)
 		return false;
 	if (!p->slice_width || !p->slice_count)
 		return false;
-	if (p->slice_width * p->slice_count != MT6899_DISP_DSC_PANEL_WIDTH)
+	/*
+	 * Division form, not slice_width * slice_count: the u32
+	 * product wraps (1220 * (1 + 2^30) == 1220 mod 2^32), so
+	 * an absurd slice_count could pass the partition gate.
+	 */
+	if (p->slice_width > MT6899_DISP_DSC_PANEL_WIDTH)
+		return false;
+	if (MT6899_DISP_DSC_PANEL_WIDTH % p->slice_width ||
+	    p->slice_count != MT6899_DISP_DSC_PANEL_WIDTH / p->slice_width)
 		return false;
 	if (!p->bpp_x16 || p->bpp_x16 > 24 * 16)
 		return false;

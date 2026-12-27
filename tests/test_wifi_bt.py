@@ -60,6 +60,23 @@ MUTATIONS = [
      "\tdepends on OF\n\tselect MTK_WIFI_BT_MT6899\n"),
     ("kconfig-depends-drop", KC_REL,
      "\tdepends on ARCH_MEDIATEK || COMPILE_TEST\n", ""),
+    # lanes-1149 lane05: guardas runtime do probe (IRQ/reg-names/EMI)
+    ("sem-guarda-irq-count", C_REL,
+     "of_irq_count(np) != ARRAY_SIZE(data->irqs)",
+     "of_irq_count(np) < 0"),
+    ("sem-guarda-irq-defer", C_REL, "virq == -EPROBE_DEFER",
+     "virq == -EAGAIN"),
+    ("sem-guarda-irq-hwirq", C_REL,
+     "irqd_to_hwirq(irq_data) != data->irqs[i] + 32",
+     "irqd_to_hwirq(irq_data) < 0"),
+    ("sem-guarda-reg-names", C_REL,
+     "strcmp(res->name, data->regs[i].name)",
+     "res->name == data->regs[i].name"),
+    ("sem-guarda-emi-addr", C_REL,
+     'of_property_read_u32(np, "emi-addr", &val)',
+     'of_property_read_u32(np, "emi-size", &val)'),
+    ("sem-guarda-bt-emi", C_REL, 'of_property_present(np, "emi-size")',
+     'of_property_present(np, "emi-addr-x")'),
 ]
 
 class WifiBt(unittest.TestCase):

@@ -156,6 +156,14 @@ CONFIG = {
     "CONFIG_EXTCON_USBC_CROS_EC": None,
     # extcon estrangeiro sem no/provider (lane1896): off fail-closed
     "CONFIG_EXTCON_USB_GPIO": None,
+    # Phy/role estrangeiro (lane 03-usb 1149): PHY_QCOM_USB_HS ja
+    # era off no defconfig sem pin/gate; USB_OTG e o choice
+    # MTU3_HOST/GADGET (role fixo, sem dual-role) nem existiam --
+    # ligar qualquer um em fragmento/defconfig passava verde.
+    "CONFIG_PHY_QCOM_USB_HS": None,
+    "CONFIG_USB_OTG": None,
+    "CONFIG_USB_MTU3_HOST": None,
+    "CONFIG_USB_MTU3_GADGET": None,
 }
 STATUS = re.compile(r'status\s*=\s*"([^"]*)"\s*;')
 EXTCON_SYM = re.compile(r"CONFIG_EXTCON_\w+")  # provider; classe isenta
@@ -168,6 +176,12 @@ SERIAL_SYM = re.compile(r"CONFIG_USB_(?:SERIAL(?:_\w+)?|ACM)")
 # these families turned on anywhere is an unreviewed function.
 GADGET_SYM = re.compile(
     r"CONFIG_USB_(?:GADGET|CONFIGFS|F|G)(?:_\w+)?")
+# Phy USB estrangeiro + role fixo/OTG: familia inteira off (so
+# PHY_MTK_TPHY/XSPHY + MTU3_DUAL_ROLE + ROLE_SWITCH=m no mirror).
+# PHY generico nao entra: PHY_MTK_PCIE/MIPI_DSI sao de outras
+# celulas; o recorte e PHY_*USB* + USB_OTG* + MTU3_HOST/GADGET.
+ROLE_PHY_SYM = re.compile(
+    r"CONFIG_(?:PHY_\w*USB\w*|USB_OTG\w*|USB_MTU3_(?:HOST|GADGET))")
 
 
 def strip_comments(text):
@@ -255,7 +269,8 @@ def parse_config(text):
         if sym in out and (sym in CONFIG or sym == "CONFIG_USB"
                            or FOREIGN_SYM.fullmatch(sym)
                            or TYPEC_SYM.fullmatch(sym)
-                           or GADGET_SYM.fullmatch(sym)):
+                           or GADGET_SYM.fullmatch(sym)
+                           or ROLE_PHY_SYM.fullmatch(sym)):
             dups.append(sym)
         out[sym] = val
     return out, dups
@@ -425,6 +440,11 @@ def main():
                 fails.append(f"{where}: {sym}={val}, Type-C "
                              "provider/mux estrangeiro off "
                              "(onda2/3, sem provider provado)")
+            if (ROLE_PHY_SYM.fullmatch(sym) and sym not in CONFIG
+                    and val is not None):
+                fails.append(f"{where}: {sym}={val}, phy USB/"
+                             "role fixo estrangeiro off "
+                             "(lane 03-usb 1149)")
 
     ddir = pathlib.Path(a.dts_dir)
     if not ddir.is_dir():
@@ -475,6 +495,11 @@ def main():
                     fails.append(f"{p.name}: {sym}={val}, gadget/"
                                  "configfs fora da superficie "
                                  "exata espelhada (lane1797)")
+                elif (ROLE_PHY_SYM.fullmatch(sym)
+                        and sym not in CONFIG and val is not None):
+                    fails.append(f"{p.name}: {sym}={val}, phy USB/"
+                                 "role fixo estrangeiro off em "
+                                 "todo config (lane 03-usb 1149)")
 
     for f in fails:
         print(f"FAIL: {f}")

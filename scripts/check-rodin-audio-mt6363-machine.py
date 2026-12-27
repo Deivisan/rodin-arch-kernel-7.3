@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Checker fail-closed: machine MT6899/MT6363 audio (lane 01-audio).
+
+HW=0, NAO-FLASHABLE, zero playback.  Os checkers de audio
+existentes nao leem este driver: o de AFE le so mt6899-afe.c/.h,
+o de MT6368/AW882xx le so codec/amp, e o compile-only declara a
+machine fora de proposito (so checkpatch, sem compilar).  Sem
+este gate, o probe da machine podia ganhar retorno de sucesso,
+aquisicao de clock/regulator/MMIO/IRQ, ou um compatible extra
+reivindicando um no vizinho (AFE/sound/codec/amp), verde em
+todos os gates.  Aqui: compatibles exatos, fatos exatos, unica
+saida do probe e a decisao fail-closed do header, e nenhuma
+superficie de hardware/ASoC fora de comentario.
+Aceita --root na raiz do repo ou numa lane com tree/...
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+SOC = "sound/soc/mediatek/mt6899"
+DRV = f"{SOC}/rodin-mt6899-mt6363.c"
+HDR = f"{SOC}/rodin-mt6899-mt6363.h"
+MK = f"{SOC}/Makefile"
+COMPATIBLES = ["mediatek,mt6899-mt6363-audio-rodin",
+               "mediatek,mt6363-codec-rodin"]
+# Aquisicao/registro/toque de hardware: probe so inspeciona
+# existencia de propriedade e recusa.  devm_ cobre a familia
+# inteira de aquisicao gerenciada.
+FORBIDDEN = (
+    "ioremap", "readl", "writel", "readq", "writeq", "ioread",
+    "iowrite", "regmap", "clk_get", "clk_prepare", "clk_enable",
+    "of_clk", "regulator_get", "regulator_enable", "devm_",
+    "reset_control", "dma_request", "request_irq",
+    "platform_get_irq", "of_irq", "snd_soc_register", "snd_pcm",
+    "snd_card", "dai_link", "dai-link", "gpiod", "gpio_request",
+    "pm_runtime", "of_platform_populate", "platform_get_resource",
+    "i2c_transfer", "i2c_master",
+)
+RETURN_ZERO = re.compile(r"return\s*\(?\s*-?\s*0\s*\)?\s*;")
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", " ", text)
+
+
+def check(root):
+    base = root / "tree" if (root / "tree" / SOC).is_dir() else root
+    fails = []
+    texts = {}
+    for rel in (DRV, HDR, MK):
+        p = base / rel
+        if not p.is_file() or not p.read_text(errors="strict").strip():
+            fails.append(f"{rel}: ausente ou vazio")
+            texts[rel] = ""
+        else:
+            texts[rel] = p.read_text(errors="strict")
+    if fails:
+        return fails
+    drv = strip_comments(texts[DRV])
+    hdr = strip_comments(texts[HDR])
+
+    for name, text in ((DRV, drv), (HDR, hdr)):
+        for tok in FORBIDDEN:
+            if tok in text:
+                fails.append(f"{name}: superficie proibida {tok!r} "
+                             "(probe so inspeciona e recusa, HW=0)")
+        if RETURN_ZERO.search(text):
+            fails.append(f"{name}: return 0 (sucesso) no probe/"
+                         "politica fail-closed")
+
+    # Compatibles exatos: um extra reivindica no vizinho sem
+    # lane propria; um a menos apaga a recusa explicita.
+    compats = re.findall(r'\.compatible\s*=\s*"([^"]+)"', drv)
+    if compats != COMPATIBLES:
+        fails.append(f"{DRV}: compatibles {compats} != "
+                     f"{COMPATIBLES} (claim exato, sem vizinho)")
+    for want in ("module_platform_driver(rodin_audio_driver)",
+                 "MODULE_DEVICE_TABLE(of, rodin_audio_of_match)",
+                 'MODULE_LICENSE("GPL")'):
+        if drv.count(want) != 1:
+            fails.append(f"{DRV}: want exatamente 1x {want!r}")
+
+    # Fatos exatos: estado do no, provider, reg, clocks.  Sem o
+    # guarda de no habilitado, no disabled/sem OF vira fato
+    # completo; prop extra e superficie nova sem revisao.
+    if drv.count("of_device_is_available(dev->of_node)") != 1:
+        fails.append(f"{DRV}: guarda node_enabled "
+                     "(of_device_is_available) != 1x")
+    if drv.count('"mediatek,audio-provider"') != 1:
+        fails.append(f"{DRV}: phandle mediatek,audio-provider != 1x")
+    props = re.findall(
+        r'device_property_present\(dev,\s*"([^"]+)"\)', drv)
+    if props != ["reg", "clocks"]:
+        fails.append(f"{DRV}: props inspecionadas {props} != "
+                     "['reg', 'clocks']")
+
+    # Unica saida: a decisao do header, sem atalho de sucesso.
+    if drv.count("ret = rodin_audio_probe_decision(&facts);") != 1:
+        fails.append(f"{DRV}: probe fora da decisao fail-closed")
+    if len(re.findall(r"\breturn\b", drv)) != 1 or \
+            drv.count("return ret;") != 1:
+        fails.append(f"{DRV}: probe deve ter um unico return, "
+                     "o da decisao (return ret;)")
+
+    # Politica: -ENODEV (NULL/desabilitado/incompleto) e
+    # -EOPNOTSUPP (completo, sem data path); nunca sucesso.
+    if hdr.count("return -ENODEV;") != 2:
+        fails.append(f"{HDR}: return -ENODEV x"
+                     f"{hdr.count('return -ENODEV;')}, want 2")
+    if hdr.count("return -EOPNOTSUPP;") != 1:
+        fails.append(f"{HDR}: return -EOPNOTSUPP x"
+                     f"{hdr.count('return -EOPNOTSUPP;')}, want 1")
+    if hdr.count("return rodin_audio_probe_decision(facts) == 0;") != 1:
+        fails.append(f"{HDR}: may_register fora da decisao")
+
+    mk = texts[MK]
+    if mk.count("obj-$(CONFIG_SND_SOC_MT6899_MT6363_RODIN) "
+                "+= rodin-mt6899-mt6363.o") != 1:
+        fails.append(f"{MK}: obj- da machine != 1x exato")
+    if mk.count("rodin-mt6899-mt6363.o") != 1:
+        fails.append(f"{MK}: rodin-mt6899-mt6363.o x"
+                     f"{mk.count('rodin-mt6899-mt6363.o')}, want 1")
+    if re.search(r"^ *(obj|lib|always|extra|subdir)-[ym]\b",
+                 mk, re.M):
+        fails.append(f"{MK}: obj-y/m liga skeleton sem prova/HW")
+    return fails
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(Path(__file__).resolve()
+                                          .parents[1]))
+    args = ap.parse_args(argv)
+    try:
+        fails = check(Path(args.root))
+    except Exception as exc:  # entrada ilegivel e falha
+        print(f"FAIL: audio-mt6363-machine check error: {exc}",
+              file=sys.stderr)
+        return 1
+    for f in fails:
+        print(f"FAIL: {f}", file=sys.stderr)
+    if fails:
+        return 1
+    print("OK: machine MT6899/MT6363 disabled, probe so recusa "
+          "(-ENODEV/-EOPNOTSUPP), compatibles exatos, zero "
+          "MMIO/clock/regulator/IRQ/ASoC")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
