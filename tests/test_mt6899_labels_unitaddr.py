@@ -103,6 +103,13 @@ class LabelsUnitaddr(unittest.TestCase):
             'pmic@34')
         self.assertFails({"top.dts": bad}, "enabled by default")
 
+    def test_underscore_nodename_fails(self):
+        # Generic DT node names use '-'; '_' belongs in the label
+        # only (mt6685_rtc: rtc { }).  Regression: mt6685_rtc node.
+        bad = CLEAN.replace("uart0: serial@11002000",
+                            "uart0: serial_port@11002000")
+        self.assertFails({"top.dts": bad}, "node name with '_'")
+
     def test_missing_include_fails(self):
         self.assertFails({"top.dts": '#include "ghost.dtsi"\n' + CLEAN},
                          "missing include")
@@ -123,7 +130,7 @@ class LabelsUnitaddr(unittest.TestCase):
         # Known, documented divergences -- if these change, the lane
         # audit must be redone, not the test silently loosened.
         for needle in ("usb-phy0@11c90000", "apu-top-3@190f0000",
-                       "mt6685_rtc", "mt6899-apu-iommu-power.dtsi",
+                       "mt6899-apu-iommu-power.dtsi",
                        "apu_iommu0", "apu_iommu1"):
             self.assertIn(needle, out)
 

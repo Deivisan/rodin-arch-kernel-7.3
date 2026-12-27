@@ -204,6 +204,30 @@ class Mt6363SpmiRegulatorDriver(unittest.TestCase):
                         "#define MT6363_RODIN_IRQ_FLAGS\t\t1U")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
+    def test_mutant_binding_reg_usid_fails(self):
+        r = self.mutant(
+            "Documentation/devicetree/bindings/mfd/mediatek,mt6363.yaml",
+            "  reg:\n    maxItems: 1\n    items:\n      - items:\n"
+            "          - const: 4\n",
+            "  reg:\n    maxItems: 1\n    items:\n      - items:\n"
+            "          - const: 5\n")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_binding_irq_usid_fails(self):
+        r = self.mutant(
+            "Documentation/devicetree/bindings/mfd/mediatek,mt6363.yaml",
+            "  interrupts:\n    maxItems: 1\n    items:\n      - items:\n"
+            "          - const: 4\n",
+            "  interrupts:\n    maxItems: 1\n    items:\n      - items:\n"
+            "          - const: 5\n")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_header_usid_fails(self):
+        r = self.mutant("drivers/mfd/mt6363-rodin.h",
+                        "#define MT6363_RODIN_USID\t\t4U",
+                        "#define MT6363_RODIN_USID\t\t5U")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
     def test_host_gate_logic(self):
         cc = shutil.which("cc") or shutil.which("gcc")
         if not cc:

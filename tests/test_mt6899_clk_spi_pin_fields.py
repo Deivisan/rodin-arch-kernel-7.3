@@ -24,6 +24,10 @@ DRIVER = (ROOT / "drivers/clk/mediatek/clk-mt6899.c").read_text()
 HEADER = (ROOT / "include/dt-bindings/clock/mt6899-clk.h").read_text()
 FIELDS_H = (ROOT / "drivers/pinctrl/mediatek/"
             "pinctrl-mt6899-fields.h").read_text()
+SPARSE_H = (ROOT / "drivers/pinctrl/mediatek/"
+            "pinctrl-mt6899-iocfg-sparse.h").read_text()
+IOCFG_H = (ROOT / "drivers/pinctrl/mediatek/"
+           "pinctrl-mt6899-iocfg.h").read_text()
 ORACLE = next((ROOT / "patches/rodin").glob("0013*")).read_text()
 
 
@@ -87,10 +91,40 @@ class PinFields(unittest.TestCase):
         self.assertNotEqual(bad, FIELDS_H)
         self.assertIsNotNone(pin.check(bad, ORACLE))
 
+    def test_sparse_exact(self):
+        self.assertIsNone(pin.check_sparse(SPARSE_H, ORACLE, IOCFG_H))
+
+    def test_mutant_sparse_entry(self):
+        # One sparse entry drifted: pin 48 pupd s_bit 5 -> 6.
+        bad = SPARSE_H.replace(
+            "MT6899_FIELD_RANGE(48, 48, 10, 0x00a0, 0x10, 5, 1)",
+            "MT6899_FIELD_RANGE(48, 48, 10, 0x00a0, 0x10, 6, 1)")
+        self.assertNotEqual(bad, SPARSE_H)
+        self.assertIsNotNone(pin.check_sparse(bad, ORACLE, IOCFG_H))
+
+    def test_mutant_sparse_densified(self):
+        # Invented entry for pin 50, which is a pu/pd pin: the
+        # sparse family must not densify into the pu/pd set.
+        bad = SPARSE_H.replace(
+            "MT6899_FIELD_RANGE(49, 49, 10, 0x00a0, 0x10, 4, 1),",
+            "MT6899_FIELD_RANGE(49, 49, 10, 0x00a0, 0x10, 4, 1),\n"
+            "\tMT6899_FIELD_RANGE(50, 50, 10, 0x00a0, 0x10, 6, 1),")
+        self.assertNotEqual(bad, SPARSE_H)
+        self.assertIsNotNone(pin.check_sparse(bad, ORACLE, IOCFG_H))
+
+    def test_mutant_sparse_iocfg_window(self):
+        # Pin 66 lives in IOCFG window 11, not 10.
+        bad = SPARSE_H.replace(
+            "MT6899_FIELD_RANGE(66, 66, 11, 0x0050, 0x10, 0, 1)",
+            "MT6899_FIELD_RANGE(66, 66, 10, 0x0050, 0x10, 0, 1)")
+        self.assertNotEqual(bad, SPARSE_H)
+        self.assertIsNotNone(pin.check_sparse(bad, ORACLE, IOCFG_H))
+
     def test_probe_still_fail_closed(self):
         src = (ROOT / "drivers/pinctrl/mediatek/"
                "pinctrl-mt6899.c").read_text()
         self.assertIn("mt6899_pin_mode_range", src)
+        self.assertIn("mt6899_pin_pupd_range", src)
         self.assertIn("return -ENODEV;", src)
         self.assertNotIn("ioremap", src.split("check_pinmux")[0]
                          .split("fields[]")[0][-2000:])

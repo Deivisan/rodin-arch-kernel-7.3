@@ -204,6 +204,44 @@ int main(void)
 	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
 	      -ENODATA, "global-all-ones");
 
+	/*
+	 * Constant fill: a multi-word cell repeating one
+	 * in-range word is missing data (unprogrammed or
+	 * read-failed efuse test pattern), not calibration.
+	 * 500U lies inside the synthetic ranges, so every
+	 * case below passed validation before this gate.
+	 */
+	for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS; cell++) {
+		unsigned int first = expected_offsets[cell];
+		unsigned int count = expected_lengths[cell] / 4U;
+
+		if (count < 2U)
+			continue;
+		reset_synthetic();
+		for (i = 0; i < count; i++)
+			words[first + i] = 500U;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == -ENODATA,
+		      "celula-fill-constante");
+		/* One differing word: presence is proven again. */
+		words[first + count - 1U] = 501U;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == 0,
+		      "celula-fill-mais-um-diferente");
+	}
+	reset_synthetic();
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++)
+		words[i] = 500U;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "global-fill-constante");
+	CHECK(mt6899_lvts_calib_enable_gate(lens, words, &proof) ==
+	      -ENODATA, "enable-fill-constante");
+	/* Single-word cells are trivially constant: still valid. */
+	reset_synthetic();
+	words[expected_offsets[2]] = 500U;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) == 0,
+	      "celula-1word-constante-ok");
+
 	/* Malformed / vacuous range tables prove nothing. */
 	reset_synthetic();
 	ranges[7].min = 1001U;

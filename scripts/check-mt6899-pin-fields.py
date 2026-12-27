@@ -5,8 +5,18 @@
 NAO-FLASHABLE / HW=0.  Re-derives every tuple from the in-repo
 oracle patches/rodin/0013 (vendor PIN_FIELD_BASE ranges) and
 requires exact equality plus tiling of pins 0..234 in window
-0: a swapped pin range, address or width fails.  IOCFG fields
-(ies/smt/pu/pd/pupd/r0/r1/drv/rsel) stay unported on purpose.
+0: a swapped pin range, address or width fails.
+
+Extension noite-0642 lane02: the sparse IOCFG bias fields
+pupd/r0/r1 are now ported (pinctrl-mt6899-iocfg-sparse.h,
+34 single pins each) and gated the same way, plus the two
+facts that make them sparse rather than merely short: their
+pin set is exactly the complement of vendor pu/pd (201 pins
+each; pu/pd and pupd/r0/r1 partition 0..234, so densifying
+either family with an invented entry fails), and every
+i_base equals the pin's IOCFG window in
+pinctrl-mt6899-iocfg.h (never window 0).  The remaining
+IOCFG fields (ies/smt/pu/pd/drv/rsel) stay unported.
 
 The tuples alone are not the compiled data, so the header is
 checked as the compiler sees it: comments are stripped before
@@ -16,6 +26,7 @@ pinctrl-mt6899.h include and the MT6899_FIELD_RANGE definition
 (no #if 0 / #undef can hide or redefine ranges), and both the
 macro expansion and the struct layout are pinned exactly (a
 macro swapping .s_addr/.s_bit fails even with tuples intact).
+The sparse header gets the same directive allowlist treatment.
 """
 import glob
 import pathlib
@@ -24,12 +35,21 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIELDS = {"mode": (30, 4), "dir": (8, 1), "di": (8, 1), "do": (8, 1)}
+SPARSE = ("pupd", "r0", "r1")
+SPARSE_NPINS = 34
 
 ALLOWED_DIRECTIVES = (
     "#ifndef __PINCTRL_MT6899_FIELDS_H",
     "#define __PINCTRL_MT6899_FIELDS_H",
     '#include "pinctrl-mt6899.h"',
     "#define MT6899_FIELD_RANGE(_s, _e, _b, _a, _x, _sb, _xb) \\",
+    "#endif",
+)
+SPARSE_ALLOWED_DIRECTIVES = (
+    "#ifndef __PINCTRL_MT6899_IOCFG_SPARSE_H",
+    "#define __PINCTRL_MT6899_IOCFG_SPARSE_H",
+    '#include "pinctrl-mt6899-fields.h"',
+    "#define MT6899_SPARSE_BIAS_NPINS\t34",
     "#endif",
 )
 EXPECTED_MACRO = (
@@ -71,22 +91,26 @@ def check_header_shape(text):
     return None
 
 
-def parse_header(text):
+def parse_tables(text, names, macro):
     out = {}
-    for name in FIELDS:
+    for name in names:
         m = re.search(rf"mt6899_pin_{name}_range\[\] = \{{(.*?)\}};",
                       text, re.S)
         if not m:
             raise ValueError(f"{name} range missing")
         out[name] = [tuple(int(x.strip(), 0) for x in r.split(","))
                      for r in re.findall(
-                         r"MT6899_FIELD_RANGE\(([^)]*)\)", m.group(1))]
+                         rf"{macro}\(([^)]*)\)", m.group(1))]
     return out
 
 
-def parse_oracle(text):
+def parse_header(text):
+    return parse_tables(text, FIELDS, "MT6899_FIELD_RANGE")
+
+
+def parse_oracle(text, names=None):
     out = {}
-    for name in FIELDS:
+    for name in (names or FIELDS):
         m = re.search(rf"mt6899_pin_{name}_range\[\] = \{{(.*?)\n\+}};",
                       text, re.S)
         if not m:
@@ -122,19 +146,81 @@ def check(header_text, oracle_text):
     return None
 
 
+def parse_iocfg_map(text):
+    m = re.search(r"mt6899_pin_iocfg_base\[MT6899_NPINS\] = "
+                  r"\{(.*?)\};", strip_comments(text), re.S)
+    if not m:
+        raise ValueError("mt6899_pin_iocfg_base table missing")
+    return [int(v) for v in re.findall(r"\d+", m.group(1))]
+
+
+def check_sparse(sparse_text, oracle_text, iocfg_text):
+    """Gate pupd/r0/r1: exact tuples, partition, IOCFG window."""
+    sparse_text = strip_comments(sparse_text)
+    for line in sparse_text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#") \
+                and stripped not in SPARSE_ALLOWED_DIRECTIVES:
+            return f"sparse directive not allowed: {stripped}"
+    for name in SPARSE:
+        if sparse_text.count(f"mt6899_pin_{name}_range[] =") != 1:
+            return f"{name} range not defined exactly once"
+    try:
+        got = parse_tables(sparse_text, SPARSE, "MT6899_FIELD_RANGE")
+        want = parse_oracle(oracle_text, SPARSE + ("pu", "pd"))
+        iocfg = parse_iocfg_map(iocfg_text)
+    except ValueError as e:
+        return str(e)
+    if len(iocfg) != 235:
+        return f"iocfg map has {len(iocfg)} pins, want 235"
+    pin_sets = {}
+    for name in SPARSE:
+        if got[name] != want[name]:
+            return f"{name} tuples drifted from oracle 0013"
+        if len(got[name]) != SPARSE_NPINS:
+            return (f"{name} has {len(got[name])} ranges, "
+                    f"want {SPARSE_NPINS}")
+        pins = []
+        for s, e, base, _addr, _x, sbit, xbits in got[name]:
+            if s != e or e > 234 or xbits != 1 \
+                    or sbit + xbits > 32 or base == 0 \
+                    or base != iocfg[s]:
+                return f"{name} pin {s}..{e} base {base} invalid"
+            pins.append(s)
+        if pins != sorted(set(pins)):
+            return f"{name} pins not strictly increasing"
+        pin_sets[name] = set(pins)
+    if not (pin_sets["pupd"] == pin_sets["r0"] == pin_sets["r1"]):
+        return "pupd/r0/r1 pin sets differ"
+    pu = {s for s, e, *_ in want["pu"] for s in range(s, e + 1)}
+    pd = {s for s, e, *_ in want["pd"] for s in range(s, e + 1)}
+    if pu != pd or len(pu) != 201:
+        return "oracle pu/pd pin sets drifted"
+    if pu & pin_sets["pupd"] or pu | pin_sets["pupd"] != set(range(235)):
+        return "pu/pupd do not partition pins 0..234"
+    return None
+
+
 def main():
     header = (ROOT / "drivers/pinctrl/mediatek/"
               "pinctrl-mt6899-fields.h").read_text()
+    sparse = (ROOT / "drivers/pinctrl/mediatek/"
+              "pinctrl-mt6899-iocfg-sparse.h").read_text()
+    iocfg = (ROOT / "drivers/pinctrl/mediatek/"
+             "pinctrl-mt6899-iocfg.h").read_text()
     hits = glob.glob(str(ROOT / "patches/rodin/0013*"))
     if not hits:
         print("FAIL: oracle patch 0013 missing")
         return 1
-    err = check(header, pathlib.Path(hits[0]).read_text())
+    oracle = pathlib.Path(hits[0]).read_text()
+    err = check(header, oracle) or check_sparse(sparse, oracle, iocfg)
     if err:
         print(f"FAIL: {err}")
         return 1
     print("PASS: mode/dir/di/do 54 ranges exact vs oracle 0013, "
-          "tile pins 0..234 window 0")
+          "tile pins 0..234 window 0; pupd/r0/r1 34 sparse pins "
+          "each exact, pu/pupd partition 0..234, i_base == IOCFG "
+          "window")
     return 0
 
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Drift defconfig/seed/fragmentos + pin GPU fail-closed (noite-0400).
 
-NAO-FLASHABLE, HW=0. A base real ja espelha (2040 simbolos, seed
-byte-identico ao gerado, 53 fragmentos); o furo era drift por
+NAO-FLASHABLE, HW=0. A base real ja espelha (2044 simbolos, seed
+byte-identico ao gerado, 55 fragmentos); o furo era drift por
 delecao consistente e allowlist fragmento-only sem arquivo canonico
 -- ambos passavam no regen. Anti-Skipped: arquivo ausente = FAIL.
 """
@@ -139,6 +139,24 @@ class TestRegenDrift(unittest.TestCase):
         findings = self.audit_mutant(mutate)
         self.assertTrue(any("sumiu do fragmento" in f
                             for f in findings), findings)
+
+
+    def test_quase_not_set_pega(self):
+        def mutate(cfg):
+            with open(cfg / "rodin-73-usb.config", "a") as fh:
+                fh.write("# CONFIG_INPUT is not set \n")
+        findings = self.audit_mutant(mutate)
+        self.assertTrue(any("quase-not-set" in f for f in findings),
+                        findings)
+
+    def test_fonte_desconhecida_pega(self):
+        def mutate(cfg):
+            (cfg / "extra.config").write_text(
+                "# CONFIG_INPUT is not set\n")
+        findings = self.audit_mutant(mutate)
+        self.assertTrue(
+            any("fonte-desconhecida" in f for f in findings),
+            findings)
 
 
 if __name__ == "__main__":

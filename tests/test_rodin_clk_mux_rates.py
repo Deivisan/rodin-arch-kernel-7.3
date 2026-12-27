@@ -106,6 +106,11 @@ MUTANTS = [
     ("envelope", TOP.replace('"mainpll_d7_d2", "mainpll", 1, 14',
                              '"mainpll_d7_d2", "mainpll", 1, 7', 1),
      APM, SOC),
+    # piso pd: div do fator de menor piso axi sobe 16->20; sem pd
+    # no envelope o minimo seguia 26 MHz e o mutante passava
+    ("pd-piso", TOP.replace('"mainpll_d4_d4", "mainpll", 1, 16',
+                            '"mainpll_d4_d4", "mainpll", 1, 20', 1),
+     APM, SOC),
     # axi ganha 7o pai: indice 6 deixa de ser invalido
     ("axi-7pais", TOP.replace('"mainpll_d4_d4", "mainpll_d7_d2",\n};',
                               '"mainpll_d4_d4", "mainpll_d7_d2", '

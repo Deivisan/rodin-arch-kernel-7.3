@@ -66,7 +66,7 @@ def check_binding(chip, text):
             e.append("mt6685: regulators inventado (vendor nao tem)")
         if re.search(r"^  interrupts:", props, flags=re.M):
             e.append("mt6685: interrupts proprio inventado")
-        if "mt6685_rtc:" not in text:
+        if "\n  rtc:" not in text:
             e.append("mt6685: no RTC filho nao reservado")
     return e
 

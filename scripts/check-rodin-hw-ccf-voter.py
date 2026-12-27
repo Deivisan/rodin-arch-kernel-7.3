@@ -38,7 +38,10 @@ check therefore requires, all at once:
   the vote registers. The unit address and the hex base address
   may therefore appear only in the single definition, and no reg
   tuple in any scanned file may overlap a voter window except
-  that definition's own. Not scanning them fails closed as well: the
+  that definition's own; a 3-cell reg (2+1 or 1+2 cells on a
+  sub-bus) is read both ways where the high cell allows, and a
+  child node inside a voter fails, so neither hides a second
+  mapping. Not scanning them fails closed as well: the
   three files above are not the whole include graph, so a flip
   hiding in e.g. mt6899-scpsys.dtsi must not pass unseen.
 
@@ -136,6 +139,9 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
         props = set(re.findall(r"(?m)^\s*([#\w,-]+)\s*(?:=|;)", body))
         if props - {"compatible", "reg", "status"}:
             errors.append(f"{label}: extra properties {sorted(props - {'compatible','reg','status'})}")
+        if "{" in body:
+            errors.append(f"{label}: child node inside voter syscon; "
+                          "a nested node is a second mapping surface")
         # A second node with this compatible -- unlabelled, or under
         # another label, in any scanned file -- is a second syscon
         # over the same voter window that label checks cannot see.
@@ -162,16 +168,30 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
         # No other reg tuple may overlap the voter window (a
         # sub-window syscon votes through the same registers).
         # soc uses 2 address + 2 size cells; a lone 2-cell reg is
-        # read as 1+1 so a sub-window there cannot hide either.
+        # read as 1+1 and 3-cell entries as 2+1/1+2 (below), so a
+        # sub-window on a sub-bus cannot hide either.
         for name, text in sites:
             for m in re.finditer(r"(?<![\w,-])reg\s*=\s*<([^>]*)>;", text):
                 cells = [int(c, 0) for c in
                          re.findall(r"0x[0-9a-fA-F]+|\d+", m.group(1))]
                 tuples = [((cells[i] << 32) | cells[i + 1],
                            (cells[i + 2] << 32) | cells[i + 3])
-                          for i in range(0, len(cells) - 3, 4)]
+                          for i in range(0, len(cells) - 3, 4)] \
+                    if len(cells) % 4 == 0 else []
                 if len(cells) == 2:
                     tuples.append((cells[0], cells[1]))
+                if len(cells) % 3 == 0 and len(cells) % 4:
+                    # 3-cell entries yield no 2+2 tuple at all, so a
+                    # sub-window syscon on a 2+1/1+2 sub-bus voted
+                    # unseen. Read both ways; skip the 1+2 reading
+                    # of a pure 2+1 shape (addr high cell 0, low
+                    # cell nonzero), whose invented >=4G size would
+                    # ban every legit 2+1 reg away from the voter.
+                    for i in range(0, len(cells), 3):
+                        a, b, c = cells[i:i + 3]
+                        tuples.append(((a << 32) | b, c))
+                        if a or not b:
+                            tuples.append((a, (b << 32) | c))
                 for base, length in tuples:
                     if (base < addr + size and addr < base + length
                             and not (name == sites[0][0]

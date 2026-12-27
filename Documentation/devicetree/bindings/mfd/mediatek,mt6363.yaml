@@ -26,10 +26,19 @@ properties:
 
   reg:
     maxItems: 1
+    items:
+      - items:
+          - const: 4
+          - const: 0
     description: SPMI <USID SPMI_USID> pair.
 
   interrupts:
     maxItems: 1
+    items:
+      - items:
+          - const: 4
+          - const: 0
+          - const: 4
     description: |
       Sob o pai SPMI (3 celulas): <USID peripheral flags>.
       A celula peripheral do rodin (<4 0 4>) vem do vendor

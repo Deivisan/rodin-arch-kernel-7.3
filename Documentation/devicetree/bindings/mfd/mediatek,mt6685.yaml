@@ -52,10 +52,11 @@ properties:
   "#size-cells":
     const: 0
 
-  mt6685_rtc:
+  rtc:
     type: object
     description: |
-      RTC filho (mediatek,mt6685-rtc), delegado ao binding
+      RTC filho de nome generico rtc (label mt6685_rtc no DTS;
+      compatible mediatek,mt6685-rtc), delegado ao binding
       proprio do RTC (draft upstream, nao mergeado). Aqui so
       se reserva o no: propriedades, reg/base e o specifier
       de IRQ sao gate da lane do RTC, nao deste binding.

@@ -24,6 +24,9 @@ skeleton added with it (drivers/mfd/mt6363-rodin.{c,h}):
   5. IRQ spec gate: binding #interrupt-cells const 3 ==
      DTS #interrupt-cells/interrupts <4 0 4> == header
      constants, gate fail-closed (EINVAL/ENODEV/EOPNOTSUPP).
+  6. binding identity: reg const cells <4 0> e interrupts
+     <4 0 4> (sem isso dtbs_check aceitava USID 5/mt6368 como
+     mt6363) == header USID/second-cell/regulators-reg.
 HW=0, NAO-FLASHABLE: nothing here enables a rail.
 """
 import argparse
@@ -139,6 +142,20 @@ def check(root):
         fails.append("irq_spec_gate missing/not fail-closed")
     if "irq_domain_add" in strip_comments(hdr):
         fails.append("irq_domain_add in header (domain not proven)")
+    # Identidade no binding, nao so shape: sem const cells o
+    # dtbs_check aceitava reg/interrupts de outro USID (5 =
+    # mt6368) num no mediatek,mt6363; DTS/header ja pinnavam.
+    for prop, cells in [("reg", (4, 0)), ("interrupts", (4, 0, 4))]:
+        pat = (rf"^  {prop}:\n    maxItems: 1\n    items:\n"
+               r"      - items:\n" +
+               "".join(rf"          - const: {c}\n" for c in cells))
+        if not re.search(pat, binding, re.M):
+            fails.append(f"binding {prop} const cells {cells} missing")
+    for const, val in [("MT6363_RODIN_USID", "4U"),
+                       ("MT6363_RODIN_REG_SECOND_CELL", "0U"),
+                       ("MT6363_RODIN_REGULATORS_REG", "0x30U")]:
+        if not re.search(rf"#define {const}\s+{val}\b", hdr):
+            fails.append(f"header {const} != {val}")
     for needle, where in [
             ("drivers/mfd/mt6363-rodin.c", mini),
             ("drivers/mfd/mt6363-rodin.h", mini),

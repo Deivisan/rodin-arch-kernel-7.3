@@ -21,7 +21,12 @@
  * because no range is ever consulted.  A calibration set
  * is therefore accepted as *structurally proven* here only
  * when every cell is individually present (not all-zero,
- * not all-ones saturated), the fallback state is known
+ * not all-ones saturated, and -- for a multi-word cell --
+ * not a constant fill: one word repeated across the whole
+ * cell is the same missing-data pattern as all-zero or
+ * all-ones with a different value, e.g. an unprogrammed
+ * or read-failed efuse returning a test pattern), the
+ * fallback state is known
  * and inactive, the provider binding is proven, and every
  * word lies inside a caller-supplied proven range table.
  * Absence of any of that proof is an error, never a
@@ -102,8 +107,9 @@ struct mt6899_lvts_calib_proof {
  *           described length (short/long/redistributed),
  *           an inverted or sentinel-inclusive range.
  * -ENODATA: proof missing -- fallback state unknown or
- *           active, provider unproven, a cell all-zero or
- *           all-ones, or no complete range table.
+ *           active, provider unproven, a cell all-zero,
+ *           all-ones or (multi-word) constant-filled, or
+ *           no complete range table.
  * -ERANGE:  a word outside its proven range.  It is never
  *           clamped, wrapped or replaced by a default.
  */
@@ -137,14 +143,28 @@ mt6899_lvts_calib_validate_proof(
 				mt6899_lvts_calib_cell_lengths[cell] / 4U;
 			bool any_nonzero = false;
 			bool any_not_ones = false;
+			bool any_different = false;
 
 			for (i = 0; i < count; i++) {
 				any_nonzero = any_nonzero ||
 					words[first + i] != 0U;
 				any_not_ones = any_not_ones ||
 					words[first + i] != 0xffffffffU;
+				any_different = any_different ||
+					words[first + i] != words[first];
 			}
 			if (!any_nonzero || !any_not_ones)
+				return -ENODATA;
+			/*
+			 * Constant fill in a multi-word cell is
+			 * missing data, not calibration, whatever
+			 * the repeated value: it passed before
+			 * whenever the value lay inside the
+			 * proven ranges.  A single-word cell is
+			 * trivially constant and stays governed
+			 * by the sentinel/range checks alone.
+			 */
+			if (count > 1U && !any_different)
 				return -ENODATA;
 			first += count;
 		}

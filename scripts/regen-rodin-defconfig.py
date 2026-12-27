@@ -37,6 +37,12 @@ deles passava neste regen/ci-guardas. A allowlist fragmento-only tambem
 e exata por arquivo: afirmacao fora do fragmento canonico, ou
 sumida dele, e FAIL -- nao e passe livre p/ qualquer fragmento.
 
+Parser unico rodin_defconfig_parse.py (compartilhado com
+check-defconfig-fonte-unica/check-rodin-defconfig-regen):
+quase-not-set, valor fora da gramatica Kconfig e arquivo-fonte
+fora do canon em arch/arm64/configs/ sao FAIL -- antes passavam
+ou eram invisiveis nos tres gates.
+
 LIMITE: isto nao e o regen Kconfig real (olddefconfig ->
 savedefconfig), que exige Makefile/Kconfig/scripts/kconfig da arvore
 pinada 7.3.11, ausentes neste repo overlay. Nao prova default nem
@@ -45,10 +51,12 @@ dependencia de simbolo; prova que nao ha segunda fonte divergindo.
 import argparse
 import difflib
 import pathlib
-import re
 import shutil
 import sys
 import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from rodin_defconfig_parse import parse, unknown_sources  # noqa: E402
 
 CFG = "arch/arm64/configs"
 DEFCONFIG = "rodin_defconfig"
@@ -91,33 +99,6 @@ REQUIRED_PINS = {
     "CONFIG_RODIN_MT6899_USB": "n",
     "CONFIG_SCSI_UFS_MT6899_GATE": "n",
 }
-SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
-UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
-
-
-def parse(text, label, findings):
-    entries, seen = [], {}
-    for lineno, line in enumerate(text.splitlines(), 1):
-        m, u = SET.match(line), UNSET.match(line)
-        if m:
-            sym, val = m.groups()
-            if val == "n":
-                findings.append(f"{label}:{lineno}: {sym}=n literal")
-        elif u:
-            sym, val = u.group(1), "n"
-        elif not line.strip() or line.startswith("#"):
-            continue
-        else:
-            findings.append(f"{label}:{lineno}: malformada {line!r}")
-            continue
-        if sym in seen:
-            kind = "duplicado" if seen[sym][0] == val else "conflito"
-            findings.append(f"{label}:{lineno}: {kind} {sym}={val} "
-                            f"(antes ={seen[sym][0]} linha {seen[sym][1]})")
-            continue
-        seen[sym] = (val, lineno)
-        entries.append((sym, val))
-    return entries
 
 
 def render_seed(entries):
@@ -129,7 +110,7 @@ def render_seed(entries):
 def audit(root):
     """Retorna (findings, stats, seed_gerado)."""
     cfg = pathlib.Path(root) / CFG
-    findings = []
+    findings = unknown_sources(p.name for p in cfg.glob("*"))
     defconfigs = sorted(p.name for p in cfg.glob("*_defconfig"))
     if defconfigs != [DEFCONFIG]:
         return [f"dupla-fonte: *_defconfig={defconfigs}"], {}, ""
@@ -302,6 +283,16 @@ def self_test(root):
     mutant("mutante-allowlist-fragmento-errado",
            allowlist_fragmento_errado)
     mutant("mutante-allowlist-sumiu", allowlist_sumiu)
+    def quase_not_set(cfg):
+        with open(cfg / "rodin-73-usb.config", "a") as fh:
+            fh.write("#CONFIG_INPUT is not set\n")
+
+    def fonte_desconhecida(cfg):
+        (cfg / "rodin-74-extra.config").write_text(
+            "# CONFIG_INPUT is not set\n")
+
+    mutant("mutante-quase-not-set", quase_not_set)
+    mutant("mutante-fonte-desconhecida", fonte_desconhecida)
     ok = True
     for name, caught, detail in cases:
         ok &= caught

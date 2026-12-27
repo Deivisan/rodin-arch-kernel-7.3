@@ -14,7 +14,9 @@ Rules, all must hold or exit 1:
      include-expansion order) is "disabled":
        display: dsi0 (dsi@1420a000), panel1@0, panel2@1,
                 dispsys_config_clk, dispsys1_config_clk,
-                ovlsys_config_clk (display clock providers)
+                ovlsys_config_clk (display clock providers),
+                disp_dsc_wrap0, smi_disp_common, disp_iommu
+                (DSC wrap + SMI/IOMMU do caminho de display)
        mipi:    mipi_tx_config0, mipi_tx_config1
        touch:   goodix_touch (touch@0), spi1 (spi@11011800, touch bus)
   2. Exactly one status = "okay" in the whole expanded tree, and it
@@ -68,6 +70,11 @@ REQUIRED = [
     ("display", "dispsys_config_clk", "syscon@14000000"),
     ("display", "dispsys1_config_clk", "syscon@14200000"),
     ("display", "ovlsys_config_clk", "syscon@14400000"),
+    # DSC wrap + SMI/IOMMU de display: sem REQUIRED, apagar o no
+    # passava (scoped so dispara com o no presente). HW=0.
+    ("display", "disp_dsc_wrap0", "disp1-dsc-wrap0@14206000"),
+    ("display", "smi_disp_common", "smi-disp-comm@1e801000"),
+    ("display", "disp_iommu", "iommu@1e816000"),
     ("mipi", "mipi_tx_config0", "mipi-tx-config0@11e90000"),
     ("mipi", "mipi_tx_config1", "mipi-tx-config0@11ea0000"),
     ("touch", "goodix_touch", "touch@0"),

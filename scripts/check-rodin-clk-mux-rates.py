@@ -7,7 +7,12 @@ check-rodin-clk-rates.py (aritmetica dos fatores/PLLs): aqui so o
 que nenhum dos dois nomeia -- o rate que cada indice de mux pode
 selecionar, derivado de pais (top_divs) + raizes fixed-clock
 (clk26m/ulposc) + intervalo [fmin,fmax] dos PLLs apmixedsys.
-Rate de pai PLL e intervalo, nunca rate medido.
+Rate de pai PLL e intervalo, nunca rate medido. O piso do
+intervalo inclui o pos-divisor pd dos PLLs (2 bits, /1../4, o
+mesmo modelo de check-rodin-clk-rates.py secao 6): pai PLL pode
+selecionar ate fmin/(4*div), abaixo dos 26 MHz do indice 0 --
+sem o pd o envelope minimo de todo mux era 26 MHz e um divisor
+maior no fator de menor piso passava sem mudar o envelope.
 
 Invariantes fail-closed:
  1. exatamente os 11 muxes nomeados, cada um com array de pais;
@@ -20,8 +25,9 @@ Invariantes fail-closed:
  5. sem pai duplicado dentro do mux; slots: len(pais) <= 2^width,
     com axi_sel 6/8 (indices 6,7 invalidos) e os demais cheios;
  6. envelope [min,max] selecionavel exato por tipo de mux
-    (Fraction, sem float): axi/peri [26M, 3800/14 M],
-    uart/spi [26M, 3800/12 M].
+    (Fraction, sem float), piso com pd /4: axi [1500/64,
+    3800/14] M, peri [1500/224, 3800/14] M, uart [1500/192,
+    3800/12] M, spi [1500/96, 3800/12] M.
 
 Uso: check-rodin-clk-mux-rates.py [raiz]  (com ou sem path-final/)
 Exit 0 = PASS.
@@ -32,15 +38,19 @@ from fractions import Fraction
 from pathlib import Path
 
 # mux -> (array de pais, width, nº de pais de rate exato, envelope MHz)
+# Piso = fmin/(4*div) do pai PLL de maior div (pd /4, ver docstring);
+# teto = fmax/div do pai PLL de menor div.
 EXPECTED = {
-    "axi_sel": ("axi_parents", 3, 4, (Fraction(26), Fraction(1900, 7))),
+    "axi_sel": ("axi_parents", 3, 4,
+                (Fraction(375, 16), Fraction(1900, 7))),
     "peri_faxi_sel": ("peri_faxi_parents", 3, 2,
-                      (Fraction(26), Fraction(1900, 7))),
-    "uart_sel": ("uart_parents", 2, 1, (Fraction(26), Fraction(950, 3))),
+                      (Fraction(375, 56), Fraction(1900, 7))),
+    "uart_sel": ("uart_parents", 2, 1,
+                 (Fraction(125, 16), Fraction(950, 3))),
 }
 for _i in range(8):
     EXPECTED[f"spi{_i}_b_sel"] = ("spi0_b_parents", 3, 1,
-                                  (Fraction(26), Fraction(950, 3)))
+                                  (Fraction(125, 8), Fraction(950, 3)))
 ROOTS = {"clk26m", "ulposc"}
 PLLS = {"mainpll", "univpll"}
 
@@ -83,7 +93,10 @@ def check_texts(top, apm, soc):
             v = roots[par] * mult / div
             return v, v, True
         if par in PLLS:
-            return fmin * mult / div, fmax * mult / div, False
+            # Piso com pos-divisor pd /4 (clk-rates secao 6);
+            # teto com pd /1. Sem o /4 o piso era fmin/div e
+            # todo envelope comecava nos 26 MHz do indice 0.
+            return fmin * mult / (4 * div), fmax * mult / div, False
         return None
 
     arrays = {a: re.findall(r'"(\w+)"', body) for a, body in re.findall(
@@ -131,7 +144,8 @@ def check_texts(top, apm, soc):
             return fail(f"{name}: indice 0 = {parents[:1]} != "
                         "tck_26m_mx9_ck (26 MHz exatos)")
     return 0, ("PASS mux-rates: 11 muxes, indice0=26MHz exato, "
-               "envelopes axi/peri [26,1900/7] uart/spi [26,950/3] MHz")
+               "envelopes pd/4 axi [375/16,1900/7] peri [375/56,1900/7] "
+               "uart [125/16,950/3] spi [125/8,950/3] MHz")
 
 
 def main(argv):

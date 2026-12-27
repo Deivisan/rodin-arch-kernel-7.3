@@ -16,8 +16,10 @@ parses the merged tree and reports, with file:line:
          structural containers listed in NO_STATUS_OK and uart0
   WARN   node with reg but no unit-address (or vice versa)
   WARN   same node path defined more than once (dtc merges silently)
-  WARN   node name with '_' / uppercase / unit-address with leading
-         zeros or uppercase hex (dtc style)
+  ERROR  node name with '_' (generic DT names use '-'; labels may
+         keep '_', e.g. mt6685_rtc: rtc { })
+  WARN   node name uppercase / unit-address with leading zeros or
+         uppercase hex (dtc style)
   WARN   .dtsi in the dir not reachable from the top DTS (orphan)
 
 Exit 0 only if no ERROR.  WARNs are printed but do not fail, except
@@ -213,7 +215,7 @@ def parse(lines):
                 if lab not in node.labels:
                     node.labels.append(lab)
         if "_" in name:
-            warns.append(f"node name with '_': {path} at {fname}:{lineno}")
+            errors.append(f"node name with '_': {path} at {fname}:{lineno}")
         if name != name.lower():
             warns.append(f"node name not lowercase: {path} at "
                          f"{fname}:{lineno}")

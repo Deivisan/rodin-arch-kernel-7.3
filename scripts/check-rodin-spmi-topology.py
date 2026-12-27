@@ -154,7 +154,7 @@ def check(root):
                          "is rtc <0x9 0> under its 2-cell domain")
     if len(usids) != len(set(usids)):
         fails.append(f"duplicate SPMI USIDs {usids}")
-    rtc = body_of(texts["mt6899.dtsi"], r"\bmt6685_rtc:\s*mt6685_rtc\s*\{")
+    rtc = body_of(texts["mt6899.dtsi"], r"\bmt6685_rtc:\s*rtc\s*\{")
     if cells((rtc or "").split("{", 1)[0], "interrupts") != [9, 0]:
         fails.append("mt6685_rtc interrupts != <0x9 0>")
 

@@ -36,9 +36,12 @@
  *     pins 0..234); it does not carry the IOCFG-per-pin mapping;
  *  2. register field calculations: mode/dir/di/do ranges are
  *     now ported verbatim (pinctrl-mt6899-fields.h, oracle
- *     patches/rodin/0013) and validated in probe, but the
- *     IOCFG fields (ies/smt/pu/pd/pupd/r0/r1/drv/rsel) are
- *     still missing -- not copied from mt6878/mt6893;
+ *     patches/rodin/0013) and validated in probe, as are the
+ *     sparse IOCFG bias fields pupd/r0/r1 (34 pins each,
+ *     pinctrl-mt6899-iocfg-sparse.h, the exact complement of
+ *     vendor pu/pd), but the remaining IOCFG fields
+ *     (ies/smt/pu/pd/drv/rsel) are still missing -- not copied
+ *     from mt6878/mt6893;
  *  3. EINT driver binding (apirq@11ce0000) before any consumer may
  *     request a pin interrupt;
  *  4. only then: switch probe to mtk_paris_pinctrl_probe(), flip the
@@ -60,6 +63,7 @@
 #include "pinctrl-mt6899-iocfg.h"
 #include "pinctrl-mt6899-pinfunc.h"
 #include "pinctrl-mt6899-fields.h"
+#include "pinctrl-mt6899-iocfg-sparse.h"
 
 /*
  * Validate one DT register window against the vendor table.  A
@@ -431,6 +435,63 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 					"%s ranges cover %u pins, vendor %u\n",
 					fields[f].name, next, MT6899_NPINS);
 				return -EINVAL;
+			}
+		}
+	}
+
+	/*
+	 * Sparse IOCFG bias fields (pupd/r0/r1) must each cover
+	 * exactly the same 34 single pins, strictly increasing,
+	 * in the pin's own IOCFG window (never window 0), width
+	 * 1.  These pins are the exact complement of vendor
+	 * pu/pd, so a densified table -- an invented entry for a
+	 * pu/pd pin, or a dropped sparse pin -- refuses here,
+	 * still -ENODEV below, no register is touched.
+	 */
+	{
+		static const struct {
+			const struct mt6899_pin_field_range *ranges;
+			unsigned int nranges;
+			const char *name;
+		} sparse[] = {
+			{ mt6899_pin_pupd_range,
+			  ARRAY_SIZE(mt6899_pin_pupd_range), "pupd" },
+			{ mt6899_pin_r0_range,
+			  ARRAY_SIZE(mt6899_pin_r0_range), "r0" },
+			{ mt6899_pin_r1_range,
+			  ARRAY_SIZE(mt6899_pin_r1_range), "r1" },
+		};
+		unsigned int f, r;
+
+		for (f = 0; f < ARRAY_SIZE(sparse); f++) {
+			if (sparse[f].nranges != MT6899_SPARSE_BIAS_NPINS) {
+				dev_err(&pdev->dev,
+					"%s has %u ranges, vendor %u\n",
+					sparse[f].name, sparse[f].nranges,
+					MT6899_SPARSE_BIAS_NPINS);
+				return -EINVAL;
+			}
+			for (r = 0; r < sparse[f].nranges; r++) {
+				const struct mt6899_pin_field_range *rg =
+					&sparse[f].ranges[r];
+
+				if (rg->s_pin != rg->e_pin ||
+				    rg->e_pin >= MT6899_NPINS ||
+				    rg->s_pin !=
+					mt6899_pin_pupd_range[r].s_pin ||
+				    (r && rg->s_pin <=
+					sparse[f].ranges[r - 1].s_pin) ||
+				    rg->i_base !=
+					mt6899_pin_iocfg_base[rg->s_pin] ||
+				    rg->x_bits != 1 ||
+				    rg->s_bit + rg->x_bits > 32) {
+					dev_err(&pdev->dev,
+						"%s range %u pin %u..%u base %u bits %u invalid\n",
+						sparse[f].name, r, rg->s_pin,
+						rg->e_pin, rg->i_base,
+						rg->x_bits);
+					return -EINVAL;
+				}
 			}
 		}
 	}

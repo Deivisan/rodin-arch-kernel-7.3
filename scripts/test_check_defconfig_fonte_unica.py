@@ -44,9 +44,8 @@ def append(name, text):
 
 
 # 1. Base real 5579580 + lotes 2112/4lanes passa limpa (sem DEBT);
-# pin 2043/54: 2040/54 noite-0400 (GPU + fragmento
-# gpu-panthor) +3 skeletons SENSORS/USB/UFS_GATE
-# (noite-0312/08); era 2039/53 (lote 0042/noite-0212).
+# pin 2044/55 medido (2043/54 + gate UFS no defconfig +
+# fragmento ufs-mt6899); era 2040/54 noite-0400.
 findings, stats = gate.audit(BASE)
 check("base-5579580-pass", not findings, f"findings={findings}")
 check("base-contagens", stats["defconfig_syms"] == 2044
@@ -82,6 +81,22 @@ def frag_vs_frag(cfg):
 
 
 check("mutante-fragmento-vs-fragmento", bool(mutant(frag_vs_frag)))
+
+# Parser unico: quase-not-set/valor invalido/fonte paralela
+# escapavam nos tres gates (medido em 71ab07c).
+check("mutante-quase-not-set",
+      bool(mutant(append("rodin_defconfig",
+                         "# CONFIG_INPUT is not set \n"))))
+check("mutante-valor-invalido",
+      bool(mutant(append("rodin-73-usb.config",
+                         "CONFIG_RODIN_MUTANTE=maybe\n"))))
+
+
+def fonte_desconhecida(cfg):
+    (cfg / "extra.config").write_text("# CONFIG_INPUT is not set\n")
+
+
+check("mutante-fonte-desconhecida", bool(mutant(fonte_desconhecida)))
 
 print(f"{sum(results)}/{len(results)} testes PASS")
 sys.exit(0 if all(results) else 1)

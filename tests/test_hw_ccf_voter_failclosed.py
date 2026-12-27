@@ -205,6 +205,42 @@ class HwCcfVoterFailClosed(unittest.TestCase):
             "\tmediatek,hardware-voter = <&hw_ccf>;\n};\n")
         self.assertRejected(extra=extra)
 
+    # 3-cell reg (sub-bus 2+1 / 1+2 cells) yielded no 2+2 tuple, so
+    # a sub-window syscon there passed unseen; same for a child node
+    # nested in the voter (the extra-props check cannot see it).
+    def test_mutante_extra_subjanela_reg_3celulas_2mais1(self):
+        extra = dict(EXTRA)
+        extra["mt6899.dtsi"] += (
+            '\n&soc { bus { #address-cells = <2>; #size-cells = <1>; '
+            'ranges; sub@10321000 { compatible = "syscon"; '
+            'reg = <0x0 0x10321000 0x1000>; status = "okay"; }; }; };\n')
+        self.assertRejected(extra=extra)
+
+    def test_mutante_extra_subjanela_reg_3celulas_1mais2(self):
+        extra = dict(EXTRA)
+        extra["mt6899.dtsi"] += (
+            '\n&soc { bus { #address-cells = <1>; #size-cells = <2>; '
+            'ranges; sub@1163b000 { compatible = "syscon"; '
+            'reg = <0x1163b000 0x0 0x1000>; status = "okay"; }; }; };\n')
+        self.assertRejected(extra=extra)
+
+    def test_mutante_filho_dentro_do_voter(self):
+        v = VOTER.replace(
+            'status = "disabled";',
+            'status = "disabled";\n\tvote@0 { compatible = "syscon"; '
+            'reg = <0x0 0x0 0x0 0x2000>; status = "okay"; };', 1)
+        self.assertNotEqual(v, VOTER)
+        self.assertRejected(v=v)
+
+    def test_reg_3celulas_fora_do_voter_passa(self):
+        # Legit 2+1 sub-bus reg away from both voters stays legal.
+        extra = dict(EXTRA)
+        extra["mt6899.dtsi"] += (
+            '\n&soc { bus { #address-cells = <2>; #size-cells = <1>; '
+            'ranges; sub@10000000 { compatible = "syscon"; '
+            'reg = <0x0 0x10000000 0x1000>; status = "disabled"; }; }; };\n')
+        self.assertEqual(voter.check(VOTER, CLOCKS, BOARD, extra), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -72,7 +72,7 @@ unevaluatedProperties: false
 
 examples:
   - |
-    mt6685_rtc {
+    rtc {
         compatible = "mediatek,mt6685-rtc";
         interrupts = <0x9 0>;
         interrupt-names = "rtc";

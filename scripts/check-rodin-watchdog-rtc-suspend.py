@@ -255,7 +255,7 @@ def check_dts(root, errors):
     if "reboot-mode" in wdt:
         errors.append(f"{DTSI}: watchdog com filho reboot-mode "
                       "(valores BOOT_* nao portados)")
-    rtc = node_body(dtsi, r"\bmt6685_rtc\s*:\s*mt6685_rtc\s*\{") or ""
+    rtc = node_body(dtsi, r"\bmt6685_rtc\s*:\s*rtc\s*\{") or ""
     for needle, what in (('"mediatek,mt6685-rtc"', "compatible RTC"),
                          ("0x580", "base 0x580"), ("<0x9 0>", "IRQ 9")):
         if needle not in rtc:

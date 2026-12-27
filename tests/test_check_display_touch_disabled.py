@@ -91,6 +91,28 @@ class CheckerTest(unittest.TestCase):
                                         '{ status = "okay"; };\n')
         self.assert_rejected("dispsys clock provider flip")
 
+    def test_flip_disp_dsc_smi_iommu_okay_rejected(self):
+        # DSC wrap/SMI/IOMMU de display: REQUIRED no checker
+        # (noite-0642 lane09); flip nao pode passar.
+        for label in ("disp_dsc_wrap0", "smi_disp_common",
+                      "disp_iommu"):
+            with self.subTest(label=label):
+                self.setUp()
+                self.mutate_rodin(
+                    lambda t, label=label: t + f'\n&{label} '
+                    '{ status = "okay"; };\n')
+                self.assert_rejected(f"{label} flip")
+
+    def test_missing_disp_dsc_wrap_rejected(self):
+        # Sem REQUIRED, apagar o no passava (provado no HEAD
+        # 71ab07c): existencia tambem e fail-closed.
+        def drop(text):
+            return re.sub(
+                r"\n\t\tdisp_dsc_wrap0: disp1-dsc-wrap0@14206000 "
+                r"\{.*?\n\t\t\};\n", "\n", text, count=1, flags=re.S)
+        self.mutate_rodin(drop)
+        self.assert_rejected("disp_dsc_wrap0 missing")
+
     def test_implicit_okay_disp_mutex_rejected(self):
         # No status = implicit "okay" in DT: a new display-pipeline
         # device must not escape the sole-okay accounting.

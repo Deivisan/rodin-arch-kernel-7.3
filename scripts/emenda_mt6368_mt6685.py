@@ -60,7 +60,7 @@ def emenda(text):
         raise ValueError(f"rails {names} != 23 esperados")
     if "-supply" in regs:
         raise ValueError("supply no bloco regulators: nao ligar")
-    j = text.index("mt6685_rtc: mt6685_rtc {")
+    j = text.index("mt6685_rtc: rtc {")
     rtc = dedent(block(text, j), 4)
     for want in ('compatible = "mediatek,mt6685-rtc";',
                  "interrupts = <0x9 0>;", "base = <0x580>;",
@@ -98,7 +98,7 @@ def emenda(text):
 \t\t\t#interrupt-cells = <3>;
 \t\t\tstatus = "disabled";
 
-\t\t\tmt6685_rtc: mt6685_rtc {{
+\t\t\tmt6685_rtc: rtc {{
 {rtc}
 \t\t\t}};
 \t\t}};

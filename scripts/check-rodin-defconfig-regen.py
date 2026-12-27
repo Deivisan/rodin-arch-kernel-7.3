@@ -23,6 +23,9 @@ Este gate FAIL (exit 1) se:
   7. pins off PINNED_OFF =n no defconfig E em fragmento; ausente/=y/=m
      FAIL (GPU skeleton era o unico obj- rodin sem pin, 0142/09).
 
+  8. parser unico rodin_defconfig_parse.py: quase-not-set, valor
+     fora da gramatica Kconfig e arquivo-fonte fora do canon em
+     arch/arm64/configs/ = FAIL (antes passavam/invisiveis).
 REGEN real (olddefconfig->savedefconfig) NAO e provado aqui: exige
 Makefile/Kconfig/scripts/kconfig da arvore pinada 7.3.11, ausentes
 neste repo (overlay). O gate reporta REGEN=BLOCKED com a evidencia e
@@ -31,14 +34,14 @@ Uso: scripts/check-rodin-defconfig-regen.py [--root .] [--self-test]
 """
 import argparse
 import pathlib
-import re
 import shutil
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from rodin_defconfig_parse import parse, serialize, unknown_sources  # noqa: E402
+
 CFG = "arch/arm64/configs"
-SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
-UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
 
 # Pins off nas duas fontes (noite-0242/03 sobre 4ef2fd6, HW=0). CCCI
 # NAO entra: canon fragment-only (ver FRAGMENT_ONLY_OFF).
@@ -60,40 +63,10 @@ FRAGMENT_ONLY_OFF = (
 )
 
 
-def parse(text, label, findings):
-    entries, seen = [], {}
-    for lineno, line in enumerate(text.splitlines(), 1):
-        m, u = SET.match(line), UNSET.match(line)
-        if m:
-            sym, val = m.groups()
-            if val == "n":
-                findings.append(f"{label}:{lineno}: {sym}=n literal")
-        elif u:
-            sym, val = u.group(1), "n"
-        elif not line.strip() or line.startswith("#"):
-            continue
-        else:
-            findings.append(f"{label}:{lineno}: malformada {line!r}")
-            continue
-        if sym in seen:
-            kind = "duplicado" if seen[sym][0] == val else "conflito"
-            findings.append(f"{label}:{lineno}: {kind} {sym}={val} "
-                            f"(antes ={seen[sym][0]} linha {seen[sym][1]})")
-            continue
-        seen[sym] = (val, lineno)
-        entries.append((sym, val))
-    return entries
-
-
-def serialize(entries):
-    return "".join(f"# {s} is not set\n" if v == "n" else f"{s}={v}\n"
-                   for s, v in entries)
-
-
 def audit(root):
     root = pathlib.Path(root)
     cfg = root / CFG
-    findings = []
+    findings = unknown_sources(p.name for p in cfg.glob("*"))
     defconfigs = sorted(p.name for p in cfg.glob("*_defconfig"))
     if defconfigs != ["rodin_defconfig"]:
         findings.append(f"dupla-fonte: *_defconfig={defconfigs} "
@@ -263,6 +236,15 @@ def self_test(root):
     mutant("mutante-usb-fragmento-m", usb_fragmento_m)
     mutant("mutante-ufs-gate-sem-fragmento",
            ufs_gate_fragmento_removido)
+    def quase_not_set(cfg):
+        with open(cfg / "rodin-73-usb.config", "a") as fh:
+            fh.write("# CONFIG_INPUT is not set \n")
+
+    def fonte_desconhecida(cfg):
+        (cfg / "extra.config").write_text("CONFIG_INPUT=y\n")
+
+    mutant("mutante-quase-not-set", quase_not_set)
+    mutant("mutante-fonte-desconhecida", fonte_desconhecida)
     ok = True
     for name, failed_as_expected, detail in cases:
         ok &= failed_as_expected

@@ -221,7 +221,7 @@ def main(argv):
                     num = toks[1]
                     if toks[2] != "4":
                         fail(f"{w} {occ['node']}: numeric type {toks[2]} != 4")
-                elif occ["node"] == "mt6685_rtc" and toks == ["0x9", "0"]:
+                elif occ["node"] == "rtc" and toks == ["0x9", "0"]:  # label mt6685_rtc
                     continue  # 2-cell via &mt6685_mfd, rule 4
                 elif (occ["node"], toks) in (("main-pmic@4", ["4", "0", "4"]),
                                              ("second-pmic@5", ["5", "0", "4"])):

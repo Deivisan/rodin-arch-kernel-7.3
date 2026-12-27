@@ -30,7 +30,7 @@ def fixture():
 \tmt6685_mfd: mt6685@9 {{
 \t\tcompatible = "mediatek,mt6685";
 \t\treg = <0x9 0>;
-\t\tmt6685_rtc: mt6685_rtc {{
+\t\tmt6685_rtc: rtc {{
 \t\t\tcompatible = "mediatek,mt6685-rtc";
 \t\t\tinterrupt-parent = <&mt6685_mfd>;
 \t\t\tinterrupts = <0x9 0>;
@@ -93,12 +93,12 @@ class Lane46(unittest.TestCase):
             (B68.replace("regulator-always-on: false",
                          "regulator-always-on: true"), B85),
             (B68, B85.replace("const: 3", "const: 2")),
-            (B68, B85.replace("  mt6685_rtc:",
+            (B68, B85.replace("  rtc:",
                               "  regulators:\n    type: object\n"
-                              "  mt6685_rtc:")),
-            (B68, B85.replace("  mt6685_rtc:",
+                              "  rtc:")),
+            (B68, B85.replace("  rtc:",
                               "  interrupts:\n    maxItems: 1\n"
-                              "  mt6685_rtc:")),
+                              "  rtc:")),
             (B68.replace("const: mediatek,mt6368",
                          "enum:\n      - mediatek,mt6363\n"
                          "      - mediatek,mt6368"), B85),

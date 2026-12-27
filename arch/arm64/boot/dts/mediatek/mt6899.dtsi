@@ -672,7 +672,7 @@
 				#interrupt-cells = <2>;
 				status = "disabled";
 
-				mt6685_rtc: mt6685_rtc {
+				mt6685_rtc: rtc {
 					compatible = "mediatek,mt6685-rtc";
 					interrupt-parent = <&mt6685_mfd>;
 					interrupts = <0x9 0>; /* IRQ_TYPE_NONE */
