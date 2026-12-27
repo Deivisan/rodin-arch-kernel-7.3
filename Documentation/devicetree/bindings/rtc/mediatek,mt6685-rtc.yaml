@@ -26,8 +26,6 @@ properties:
   compatible:
     const: mediatek,mt6685-rtc
 
-  interrupt-parent: true
-
   interrupts:
     maxItems: 1
 

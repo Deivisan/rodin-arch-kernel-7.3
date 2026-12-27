@@ -402,7 +402,8 @@
 		 * Vendor (0120/DT vivo HH97): reg 0x14206000, SPI 481,
 		 * clock dispsys1 21.  Sem driver ate esta lane; probe do
 		 * esqueleto recusa (NAO-FLASHABLE).  Flip bloqueado ate
-		 * params DSC medidos + 0120/0122 + OK do Deivison. */
+		 * params DSC medidos + 0120/0122 + OK do Deivison.
+		 */
 		disp_dsc_wrap0: disp1-dsc-wrap0@14206000 {
 			compatible = "mediatek,mt6899-disp-dsc";
 			reg = <0 0x14206000 0 0x1000>;

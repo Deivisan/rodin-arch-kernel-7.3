@@ -48,7 +48,7 @@ required:
   - compatible
   - reg
   - reg-names
-  - #phy-cells
+  - "#phy-cells"
   - num-lanes
   - status
 
