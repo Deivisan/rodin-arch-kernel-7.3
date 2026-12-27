@@ -55,6 +55,15 @@ class Mt6375Rodin(unittest.TestCase):
         self.assertNotIn('status = "okay"', DTSI)
         self.assertGreaterEqual(DTSI.count('status = "disabled"'), 5)
 
+    def test_contrato_dos_filhos(self):
+        # Presenca nao basta: filho okay/com supply/duplicado/
+        # terceiro tem que gerar has_child_violation e reprovar.
+        self.assertIn("has_child_violation", HDR)
+        self.assertIn("mt6375_children_contract", SRC)
+        self.assertIn('strcmp(status, "disabled")', SRC)
+        self.assertIn("n_chg > 1 || n_gauge > 1", SRC)
+        self.assertNotIn("mt6375_child_present", SRC)
+
     def test_gate_terminal_sem_defer(self):
         self.assertIn("return -MT6375_RODIN_ENODEV;", HDR)
         self.assertNotIn("EPROBE_DEFER", SRC + HDR)

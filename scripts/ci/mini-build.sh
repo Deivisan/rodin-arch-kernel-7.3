@@ -1549,31 +1549,45 @@ for f in "$ROOT"/arch/arm64/boot/dts/mediatek/mt6899*.dts*; do
 done
 if [ "$ran" -eq 0 ]; then echo "FAIL checkpatch: nenhum DTS conferido" >&2; exit 1; fi
 echo "checkpatch DTS OK: $ran arquivos"
-perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f \
-	"$ROOT/drivers/clk/mediatek/clk-mt6899.c" \
-	"$ROOT/drivers/clk/mediatek/clk-mt6899-apmixedsys.c" \
-	"$ROOT/drivers/clk/mediatek/clk-mt6899-mmsys.c" \
-	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c" \
-	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c" \
-	"${latent_c[@]}" \
-	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c" \
-	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h" \
-	"$ROOT/drivers/input/touchscreen/focaltech-ft3683g.c" \
-	"$ROOT/drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c" \
-	"$ROOT/drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h" \
-	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c" \
-	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c" \
-	"$ROOT/drivers/leds/leds-aw21024.c" \
-	"$ROOT/drivers/thermal/mt6899-lvts.c" \
-	"$ROOT/drivers/iommu/mtk-iommu-smi-mt6899.h" \
-	"$ROOT/drivers/remoteproc/mtk_scp_mt6899.c" \
-	"$ROOT/drivers/power/supply/mt6363-charger-rodin.c" \
+# Lista em array (sem continuacao \\ por linha): backslash esquecido
+# ja cortou a lista em sensors.c/amp.c -- 6 arquivos (sound/cpufreq/mfd)
+# escaparam do checkpatch e o shell tentou executar o .c seguinte como
+# comando (set -e derrubava o mini-build apos Image OK, sem MINI_BUILD_OK).
+# Array dispensa continuacao; contagem exata e ratchet fail-closed:
+# arquivo novo/removido exige atualizar o numero conscientemente.
+checkpatch_files=(
+	"$ROOT/drivers/clk/mediatek/clk-mt6899.c"
+	"$ROOT/drivers/clk/mediatek/clk-mt6899-apmixedsys.c"
+	"$ROOT/drivers/clk/mediatek/clk-mt6899-mmsys.c"
+	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c"
+	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
+	"${latent_c[@]}"
+	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c"
+	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h"
+	"$ROOT/drivers/input/touchscreen/focaltech-ft3683g.c"
+	"$ROOT/drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c"
+	"$ROOT/drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h"
+	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c"
+	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c"
+	"$ROOT/drivers/leds/leds-aw21024.c"
+	"$ROOT/drivers/thermal/mt6899-lvts.c"
+	"$ROOT/drivers/iommu/mtk-iommu-smi-mt6899.h"
+	"$ROOT/drivers/remoteproc/mtk_scp_mt6899.c"
+	"$ROOT/drivers/power/supply/mt6363-charger-rodin.c"
 	"$ROOT/drivers/iio/sensors/rodin-mt6899-sensors.c"
-	"$ROOT/sound/soc/mediatek/mt6899/mt6899-afe.c" \
-	"$ROOT/sound/soc/mediatek/mt6899/rodin-mt6368-codec.c" \
+	"$ROOT/sound/soc/mediatek/mt6899/mt6899-afe.c"
+	"$ROOT/sound/soc/mediatek/mt6899/rodin-mt6368-codec.c"
 	"$ROOT/sound/soc/mediatek/mt6899/rodin-aw882xx-amp.c"
-	"$ROOT/drivers/cpufreq/mediatek-cpufreq-hw.c" \
-	"$ROOT/drivers/mfd/mt6363-rodin.c" \
+	"$ROOT/drivers/cpufreq/mediatek-cpufreq-hw.c"
+	"$ROOT/drivers/mfd/mt6363-rodin.c"
 	"$ROOT/drivers/mfd/mt6375-rodin.c"
+)
+if [ "${#checkpatch_files[@]}" -ne 46 ]; then
+	echo "FAIL checkpatch: esperado 46 arquivos (24 nomeados + 22 latentes), veio ${#checkpatch_files[@]}" >&2; exit 1
+fi
+for f in "${checkpatch_files[@]}"; do
+	test -s "$f" || { echo "FAIL checkpatch: $f ausente/vazio" >&2; exit 1; }
+done
+perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f "${checkpatch_files[@]}"
 echo "checkpatch OK: mt6899*.dts* + drivers MT6899 + latentes"
 echo "MINI_BUILD_OK NAO-FLASHABLE HW=0"

@@ -15,6 +15,8 @@ IOMMU ja tinha censo (lane1878); aqui os tres viram censo fechado:
 - qualquer config/fragmento: simbolo COMMON_CLK_*/PINCTRL_*/*IOMMU*/
   *SMMU*/DART/IPMMU ligado fora de {MT6899=y} ou pin fora do censo
   = FAIL (simbolo novo nao entra calado); duplicado = FAIL;
+  MT6899 clk/pinctrl =m/=n em fragmento/allowlist tambem
+  = FAIL (built-in nao rebaixa por merge last-wins);
 - allowlist do resolvido: ligado da familia so MT6899 + infra
   promptless (COMMON_CLK_MEDIATEK[_FHCTL], PINCTRL_MTK*) + core
   IOMMU selecionado sem driver (excecao ja registrada no mini-build:
@@ -153,10 +155,18 @@ def census(rel, on, pins, erros):
             continue
         if len(vals) != 1:
             erros.append(f"{rel}: CONFIG_{sym} duplicado {vals}")
-        if ALLOW_ON.get(sym) != vals[0] or len(vals) != 1:
-            if sym not in ALLOW_ON:
-                erros.append(f"{rel}: provider ligado fora do censo: "
-                             f"CONFIG_{sym}={vals}")
+        if sym in ALLOW_ON:
+            # MT6899 clk/pinctrl sao built-in (=y) em qualquer
+            # arquivo: =m/=n num fragmento nao-espelho merged por
+            # ultimo rebaixava o provider p/ modulo/off sem FAIL
+            # (census so reprovava simbolo fora do ALLOW_ON).
+            if vals != [ALLOW_ON[sym]]:
+                erros.append(f"{rel}: CONFIG_{sym}={vals} != "
+                             f"[{ALLOW_ON[sym]}] exato (provider "
+                             "built-in, fragmento nao rebaixa)")
+        else:
+            erros.append(f"{rel}: provider ligado fora do censo: "
+                         f"CONFIG_{sym}={vals}")
     for sym in sorted(set(pins)):
         if RE_FAMILY.search(sym) and sym not in ALL_PINS:
             erros.append(f"{rel}: pin fora do censo: CONFIG_{sym}")
@@ -201,6 +211,10 @@ def main():
             erros.append(f"{rel}: fragmento espelho ausente")
     on, pins = parse(root, ALLOWLIST, erros)
     for sym, vals in sorted(on.items()):
+        if sym in ALLOW_ON and vals != [ALLOW_ON[sym]]:
+            erros.append(f"{ALLOWLIST}: CONFIG_{sym}={vals} != "
+                         f"[{ALLOW_ON[sym]}] exato (resolvido "
+                         "built-in)")
         if RE_FAMILY.search(sym) and sym not in RESOLVED_ALLOW:
             erros.append(f"{ALLOWLIST}: provider estrangeiro resolvido "
                          f"CONFIG_{sym}={vals} (regenerar allowlist)")

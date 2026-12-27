@@ -39,6 +39,11 @@ KOS = ("mt6899-afe.ko", "rodin-mt6368-codec.ko",
        "rodin-aw882xx-amp.ko")
 SYMS = ("SND_SOC_MT6899_AFE", "SND_SOC_MT6368_CODEC_RODIN",
         "SND_SOC_AW882XX_AMP_RODIN")
+# Machine MT6363: fora do compile-only de proposito (nem copia
+# nem compila), mas o simbolo/.o vivem nos mesmos Kconfig/
+# Makefile/fragmentos -- sem pin proprio, flip/select/obj extra
+# ligavam a machine sem lane (provado verde no HEAD 45dabaf).
+MACHINE = "SND_SOC_MT6899_MT6363_RODIN"
 FILES = SRCS + HDRS + (
     "sound/soc/mediatek/mt6899/Makefile",
     "sound/soc/mediatek/mt6899/Kconfig",
@@ -127,11 +132,20 @@ def check_texts(texts):
     need("sound/soc/mediatek/Makefile.mt6899-afe",
          "obj-$(CONFIG_SND_SOC_MT6899_AFE)\t+= mt6899/mt6899-afe.o",
          "obj- afe")
+    need("sound/soc/mediatek/mt6899/Makefile",
+         f"obj-$(CONFIG_{MACHINE}) += rodin-mt6899-mt6363.o",
+         "obj- machine mt6363")
     for rel in ("sound/soc/mediatek/mt6899/Makefile",
                 "sound/soc/mediatek/Makefile.mt6899-afe"):
         if re.search(r"^obj-[ym]\b", texts[rel], re.M):
             fails.append(f"{rel}: obj-y/m liga skeleton "
                          "sem prova/HW (compile-only != linkar)")
+        # lib-y/always-y/extra-y/subdir-y linkam/desem igual
+        # sem passar por obj-y (lib-y mt6363 passava verde).
+        if re.search(r"^(lib|always|extra|subdir)-[ym]\b",
+                     texts[rel], re.M):
+            fails.append(f"{rel}: lib/always/extra/subdir-y/m "
+                         "liga skeleton sem prova/HW")
     # Cada .o exatamente 1x no seu Makefile: linha extra sob
     # outro simbolo ligaria sem flip do pin.
     for rel, obj in (("sound/soc/mediatek/Makefile.mt6899-afe",
@@ -139,7 +153,9 @@ def check_texts(texts):
                      ("sound/soc/mediatek/mt6899/Makefile",
                       "rodin-mt6368-codec.o"),
                      ("sound/soc/mediatek/mt6899/Makefile",
-                      "rodin-aw882xx-amp.o")):
+                      "rodin-aw882xx-amp.o"),
+                     ("sound/soc/mediatek/mt6899/Makefile",
+                      "rodin-mt6899-mt6363.o")):
         if texts[rel].count(obj) != 1:
             fails.append(f"{rel}: {obj} x{texts[rel].count(obj)}, "
                          "want 1 (obj extra = link sem flip)")
@@ -152,16 +168,22 @@ def check_texts(texts):
                      ("sound/soc/mediatek/mt6899/Kconfig",
                       "SND_SOC_MT6368_CODEC_RODIN"),
                      ("sound/soc/mediatek/mt6899/Kconfig",
-                      "SND_SOC_AW882XX_AMP_RODIN")):
+                      "SND_SOC_AW882XX_AMP_RODIN"),
+                     ("sound/soc/mediatek/mt6899/Kconfig",
+                      MACHINE)):
         if len(re.findall(rf"^config {sym}$", texts[rel],
                           re.M)) != 1:
             fails.append(f"{rel}: config {sym} != 1x")
     for rel in ("sound/soc/mediatek/Kconfig.mt6899-afe",
                 "sound/soc/mediatek/mt6899/Kconfig"):
-        if re.search(r"^\s*default\s+[ym]\b", texts[rel], re.M):
-            fails.append(f"{rel}: default y/m proibido (HW=0)")
+        # default (y), def_bool y e def_tristate m ligam igual
+        # sem flip; so "default y/m" era banido (verde no HEAD).
+        if re.search(r"^\s*(default|def_bool|def_tristate)"
+                     r"\s+\(?[ym]\b", texts[rel], re.M):
+            fails.append(f"{rel}: default/def_bool/"
+                         "def_tristate y/m proibido (HW=0)")
         # select/imply ligam sem flip de pin/default.
-        for sym in SYMS:
+        for sym in SYMS + (MACHINE,):
             if re.search(rf"^\s*(select|imply)\s+{sym}\b",
                          texts[rel], re.M):
                 fails.append(f"{rel}: select/imply {sym} proibido "
@@ -170,15 +192,16 @@ def check_texts(texts):
     # fragmentos espelho.  Flip ou pin apagado = FAIL pre-fetch.
     pins = {
         "arch/arm64/configs/rodin_defconfig":
-            ("SOUND", "SND", "SND_SOC") + SYMS,
+            ("SOUND", "SND", "SND_SOC") + SYMS + (MACHINE,),
         "arch/arm64/configs/rodin-73-audio-mt6368-aw882xx.config":
-            SYMS,
+            SYMS + (MACHINE,),
         "arch/arm64/configs/rodin-73-sound-codec.config":
             ("SOUND", "SND", "SND_SOC", "SND_SOC_MT6899_AFE"),
         "arch/arm64/configs/rodin-73-objetos-orfaos.config":
             ("SND_SOC_MT6899_AFE",),
         "arch/arm64/configs/seed-off.config":
-            ("SOUND", "SND", "SND_SOC", "SND_SOC_MT6899_AFE"),
+            ("SOUND", "SND", "SND_SOC", "SND_SOC_MT6899_AFE",
+             MACHINE),
     }
     for rel, syms in pins.items():
         for sym in syms:

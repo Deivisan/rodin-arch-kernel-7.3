@@ -120,6 +120,38 @@ class AudioCompileOnlyTest(unittest.TestCase):
                     "\tdefault n",
                     "\tdefault n\n\tselect "
                     "SND_SOC_AW882XX_AMP_RODIN")
+        # Machine MT6363 fora dos pins (noite-1050/07): flip,
+        # last-wins, select e .o extra passavam verdes no HEAD.
+        mach = "SND_SOC_MT6899_MT6363_RODIN"
+        self.mutant(frag, f"# CONFIG_{mach} is not set",
+                    f"# CONFIG_{mach} is not set\n"
+                    f"CONFIG_{mach}=y")
+        self.mutant("arch/arm64/configs/rodin_defconfig",
+                    f"# CONFIG_{mach} is not set",
+                    f"CONFIG_{mach}=y")
+        self.mutant("sound/soc/mediatek/mt6899/Kconfig",
+                    "\tdefault n",
+                    f"\tdefault n\n\tselect {mach}")
+        self.mutant("sound/soc/mediatek/mt6899/Makefile",
+                    "rodin-mt6368-codec.o",
+                    "rodin-mt6368-codec.o\n"
+                    "obj-$(CONFIG_OF) += "
+                    "rodin-mt6899-mt6363.o")
+        self.mutant("sound/soc/mediatek/mt6899/Makefile",
+                    "rodin-mt6368-codec.o",
+                    "rodin-mt6368-codec.o\n"
+                    "lib-y += rodin-mt6899-mt6363.o")
+        # Formas Kconfig que ligam sem "default y/m" literal.
+        self.mutant("sound/soc/mediatek/mt6899/Kconfig",
+                    'tristate "Rodin MT6368 codec skeleton '
+                    '(disabled)"', "def_tristate m")
+        self.mutant("sound/soc/mediatek/mt6899/Kconfig",
+                    'tristate "Rodin AW882xx amp skeleton '
+                    '(disabled)"', "def_bool y")
+        self.mutant("sound/soc/mediatek/Kconfig.mt6899-afe",
+                    "\tdepends on SND_SOC && OF",
+                    "\tdepends on SND_SOC && OF\n"
+                    "\tdefault (y)")
 
 
 if __name__ == "__main__":

@@ -60,19 +60,59 @@ static bool mt6375_extra_property(struct device *dev)
 	return false;
 }
 
-static bool mt6375_child_present(struct device *dev, const char *compat)
+/*
+ * Contrato dos filhos, nao so presenca: exatamente um charger e
+ * um gauge, compatible unico e exato (sem fallback p/ outro
+ * driver), status = "disabled" explicito e nenhuma propriedade
+ * alem de compatible/status (binding dos filhos,
+ * unevaluatedProperties: false).  Terceiro filho, duplicado,
+ * filho "okay" ou com supply/IRQ/monitored-battery e violacao:
+ * antes nada disso gerava flag e o validate retornava 0.
+ * So leitura de DT: nenhum filho e instanciado nem tocado.
+ */
+static void mt6375_children_contract(struct device *dev,
+				     struct mt6375_rodin_contract *contract)
 {
+	static const char * const allowed[] = {
+		"compatible", "status", "name",
+		"phandle", "linux,phandle",
+	};
 	struct device_node *child;
-	bool found = false;
+	unsigned int n_chg = 0, n_gauge = 0;
 
 	for_each_child_of_node(dev->of_node, child) {
-		if (of_device_is_compatible(child, compat)) {
-			found = true;
-			break;
+		const char *compat = NULL, *status = NULL;
+		struct property *prop;
+		size_t i;
+
+		if (of_property_count_strings(child, "compatible") != 1 ||
+		    of_property_read_string_index(child, "compatible", 0,
+						  &compat) ||
+		    !compat)
+			contract->has_child_violation = true;
+		else if (!strcmp(compat, "mediatek,mt6375-chg"))
+			n_chg++;
+		else if (!strcmp(compat, "mediatek,mt6375-gauge"))
+			n_gauge++;
+		else
+			contract->has_child_violation = true;
+
+		if (of_property_read_string(child, "status", &status) ||
+		    !status || strcmp(status, "disabled"))
+			contract->has_child_violation = true;
+
+		for_each_property_of_node(child, prop) {
+			for (i = 0; i < ARRAY_SIZE(allowed); i++)
+				if (!strcmp(prop->name, allowed[i]))
+					break;
+			if (i == ARRAY_SIZE(allowed))
+				contract->has_child_violation = true;
 		}
 	}
-	of_node_put(child);
-	return found;
+	if (n_chg > 1 || n_gauge > 1)
+		contract->has_child_violation = true;
+	contract->has_charger_child = n_chg == 1;
+	contract->has_gauge_child = n_gauge == 1;
 }
 
 static int mt6375_probe(struct i2c_client *client)
@@ -89,10 +129,7 @@ static int mt6375_probe(struct i2c_client *client)
 	/* So leitura de DT/endereco: zero I2C, zero registrador. */
 	contract.addr = client->addr;
 	contract.has_extra_property = mt6375_extra_property(dev);
-	contract.has_charger_child =
-		mt6375_child_present(dev, "mediatek,mt6375-chg");
-	contract.has_gauge_child =
-		mt6375_child_present(dev, "mediatek,mt6375-gauge");
+	mt6375_children_contract(dev, &contract);
 	for (i = 0; i < ARRAY_SIZE(mt6375_forbidden_props); i++) {
 		const char *prop = mt6375_forbidden_props[i];
 
@@ -112,11 +149,12 @@ static int mt6375_probe(struct i2c_client *client)
 	ret = mt6375_rodin_validate(&contract);
 	if (ret)
 		return dev_err_probe(dev, ret,
-			"MT6375 binding addr=0x%02x chg=%d gauge=%d irq=%d sup=%d batt=%d pin=%d\n",
+			"MT6375 binding addr=0x%02x chg=%d gauge=%d irq=%d sup=%d batt=%d pin=%d child=%d\n",
 			contract.addr, contract.has_charger_child,
 			contract.has_gauge_child, contract.has_interrupts,
 			contract.has_supply, contract.has_monitored_battery,
-			contract.has_pinctrl);
+			contract.has_pinctrl,
+			contract.has_child_violation);
 
 	return dev_err_probe(dev, mt6375_rodin_probe_gate(),
 		"MT6375 fail-closed: sem i2c5/IRQ/supplies/mapa provados em HW (NAO-FLASHABLE)\n");

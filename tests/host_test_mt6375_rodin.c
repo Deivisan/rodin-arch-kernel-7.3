@@ -67,6 +67,11 @@ int main(void)
 	c = ok_contract(); c.has_extra_property = true;
 	CHECK(mt6375_rodin_validate(&c) == -22);
 
+	/* Filho fora do contrato (okay/supply/duplicado/terceiro):
+	 * antes so presenca era conferida e validava 0. */
+	c = ok_contract(); c.has_child_violation = true;
+	CHECK(mt6375_rodin_validate(&c) == -22);
+
 	/* Gate nao tem caminho de sucesso. */
 	CHECK(mt6375_rodin_probe_gate() != 0);
 	CHECK(mt6375_rodin_probe_gate() != -517); /* nunca EPROBE_DEFER */

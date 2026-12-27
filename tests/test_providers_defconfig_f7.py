@@ -72,6 +72,21 @@ class ProvidersDefconfigF7(unittest.TestCase):
              "# CONFIG_COMMON_CLK_PWM is not set",
              "# CONFIG_COMMON_CLK_PWM is not set\n"
              "# CONFIG_COMMON_CLK_PWM is not set"),
+            # noite-1050 lane01: census so reprovava simbolo fora
+            # do ALLOW_ON; MT6899 =m em fragmento/allowlist passava
+            # (allowlist=m passava tambem estrangeiro+roundtrip).
+            ("MT6899 clk=m fragmento clk-ext",
+             "arch/arm64/configs/rodin-73-clk-ext.config",
+             "CONFIG_COMMON_CLK_MT6899=y", "CONFIG_COMMON_CLK_MT6899=m"),
+            ("MT6899 pinctrl=m fragmento",
+             "arch/arm64/configs/rodin-73-pinctrl-gpio.config",
+             "CONFIG_PINCTRL_MT6899=y", "CONFIG_PINCTRL_MT6899=m"),
+            ("allowlist clk MT6899=m",
+             "scripts/ci/resolved-config-allowlist.txt",
+             "CONFIG_COMMON_CLK_MT6899=y", "CONFIG_COMMON_CLK_MT6899=m"),
+            ("allowlist pinctrl MT6899=m",
+             "scripts/ci/resolved-config-allowlist.txt",
+             "CONFIG_PINCTRL_MT6899=y", "CONFIG_PINCTRL_MT6899=m"),
             ("allowlist estrangeiro",
              "scripts/ci/resolved-config-allowlist.txt",
              "CONFIG_COMMON_CLK_MT6899=y",

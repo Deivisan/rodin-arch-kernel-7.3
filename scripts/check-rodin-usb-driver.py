@@ -10,6 +10,10 @@ Uso: checker.py [--mutant] [--obj PATH] [--repo PATH]
 Mutante (probe return 0 + clk_prepare_enable + compatible DWC3
 + DTS status okay) tem de ser rejeitado: imprime
 MUTANT-REJECTED e sai 0; se passar, sai 1.
+Lane05 noite-1050: parsing estrito (returns exatos sem
+comentarios, Kconfig defaults==[n] sem select/imply, Makefile
+allowlist de 1 linha) -- substring deixava passar return (0);,
+return 0 ;, default y antes do n e obj-y sempre built-in.
 """
 import argparse
 import os
@@ -45,6 +49,21 @@ def find_repo(arg):
     return None
 
 
+def strip_c_comments(text):
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", " ", text)
+
+
+def returns_of(code):
+    """Expressoes de todo `return ...;`, normalizadas.
+
+    Substring nao basta: `return 0 ;` e `return (0);` escapavam
+    do proibido literal `return 0;`/`return 0` e ligavam o probe.
+    """
+    return [re.sub(r"\s+", "", expr)
+            for expr in re.findall(r"\breturn\b([^;]*);", code)]
+
+
 def check_src(text, label):
     errs = []
     for tok in ("NAO-FLASHABLE", "HW=0", "mediatek,mt6899-rodin-usb",
@@ -56,7 +75,75 @@ def check_src(text, label):
     for tok in FORBIDDEN:
         if tok in text:
             errs.append(f"{label}: proibido {tok!r} (HW/flip)")
+    code = strip_c_comments(text)
+    # Unico return do esqueleto e o do probe, com o decide fechado.
+    if returns_of(code) != ["ret"]:
+        errs.append(f"{label}: returns {returns_of(code)} != [ret] "
+                    "(probe fail-closed furado)")
+    # Token-paste/macro esconderia clk_get/phy_* do FORBIDDEN.
+    if "##" in code or re.search(r"(?m)^\s*#\s*define\b", code):
+        errs.append(f"{label}: macro/token-paste proibido")
+    if code.count(".probe = rodin_usb_probe") != 1:
+        errs.append(f"{label}: .probe != rodin_usb_probe x1")
+    if code.count("mediatek,mt6899-rodin-usb") != 1:
+        errs.append(f"{label}: compatible rodin-usb != x1")
     return errs
+
+
+def check_header(text):
+    errs = []
+    code = strip_c_comments(text)
+    # Sensors + USB: so dois returns, ambos -ENODEV. `return (0);`
+    # com um `if (0) return -ENODEV;` morto mantinha a contagem
+    # antiga (==2) e ligava o decide.
+    if returns_of(code) != ["-ENODEV", "-ENODEV"]:
+        errs.append("failclosed_probe.h: returns "
+                    f"{returns_of(code)} != [-ENODEV, -ENODEV]")
+    m = re.search(r"rodin_usb_probe_decide\([^)]*\)\s*\{(.*?)\n\}",
+                  code, flags=re.S)
+    if not m or returns_of(m.group(1)) != ["-ENODEV"]:
+        errs.append("failclosed_probe.h: usb decide != -ENODEV unico")
+    if "##" in code:
+        errs.append("failclosed_probe.h: token-paste proibido")
+    defines = re.findall(r"(?m)^\s*#\s*define\s+(\S+)", code)
+    if defines != ["RODIN_FAILCLOSED_PROBE_H"]:
+        errs.append(f"failclosed_probe.h: defines {defines} "
+                    "!= [include guard]")
+    return errs
+
+
+def check_kconfig(text):
+    errs = []
+    configs = re.findall(r"(?m)^config\s+(\S+)", text)
+    if configs != ["RODIN_MT6899_USB"]:
+        errs.append(f"Kconfig: configs {configs} "
+                    "!= [RODIN_MT6899_USB]")
+    # `default y` antes do `default n` vencia no Kconfig e a
+    # substring antiga so via o `default n` presente.
+    defaults = re.findall(r"(?m)^\tdefault\s+(\S+)", text)
+    if defaults != ["n"]:
+        errs.append(f"Kconfig: defaults {defaults} != [n] "
+                    "(default-n furado)")
+    if re.search(r"(?m)^\t(select|imply)\b", text):
+        errs.append("Kconfig: select/imply proibido (religa alheio)")
+    if not re.search(r"(?m)^\ttristate\b", text):
+        errs.append("Kconfig: tristate ausente")
+    if not re.search(r"(?m)^\tdepends on OF\s*$", text):
+        errs.append("Kconfig: depends on OF ausente")
+    return errs
+
+
+def check_makefile(text):
+    # Linha extra `obj-y += rodin-mt6899-usb.o` built-in sempre,
+    # furando o pin not-set do defconfig e sem gerar .ko (o
+    # mini-build so reprova .ko com simbolo off). Allowlist exata.
+    lines = [ln.strip() for ln in text.splitlines()
+             if ln.strip() and not ln.strip().startswith("#")]
+    want = ["obj-$(CONFIG_RODIN_MT6899_USB) += rodin-mt6899-usb.o"]
+    if lines != want:
+        return [f"Makefile: linhas {lines} != {want} "
+                "(obj-y/ccflags furam o pin)"]
+    return []
 
 
 def check_dts(text, label):
@@ -108,15 +195,9 @@ def main():
     mk = base / "drivers/usb/host/Makefile"
     kc = base / "drivers/usb/host/Kconfig"
     errs += check_src(src.read_text(), "rodin-mt6899-usb.c")
-    h = hdr.read_text()
-    if h.count("return -ENODEV;") != 2 or "return 0" in h:
-        errs.append("failclosed_probe.h: decide != sempre -ENODEV")
-    if "obj-$(CONFIG_RODIN_MT6899_USB) += rodin-mt6899-usb.o" \
-            not in mk.read_text():
-        errs.append("Makefile: wiring objeto ausente")
-    k = kc.read_text()
-    if "config RODIN_MT6899_USB" not in k or "\tdefault n" not in k:
-        errs.append("Kconfig: RODIN_MT6899_USB default n ausente")
+    errs += check_header(hdr.read_text())
+    errs += check_makefile(mk.read_text())
+    errs += check_kconfig(kc.read_text())
     if repo is None:
         errs.append("repo 7.3 nao encontrado (DTS/config)")
     else:

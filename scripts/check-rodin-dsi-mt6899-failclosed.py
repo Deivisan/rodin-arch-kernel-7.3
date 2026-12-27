@@ -11,6 +11,16 @@ Verifica, sem compilar kernel nem tocar HW:
  4. se DTS/defconfig existirem na raiz: dsi@1420a000 disabled e
     CONFIG_DRM_MEDIATEK_DSI_MT6899 not set (nunca =y/=m).
 
+Noite-1050 lane04: substring solta nao prova nada. Antes, trocar
+o retorno FINAL do probe p/ `return 0;` passava (o -ENODEV do
+driver_data nulo satisfazia a presenca), validacao/clock so em
+comentario contavam, e agulha numerica era prefixo
+(`!= 32` casava `!= 320`, `!= 115` casava `!= 1150`). Agora as
+checagens de codigo rodam sem comentarios, o corpo do probe e
+extraido com brace-match e o ultimo return tem que ser -ENODEV
+(sem nenhum `return 0` no probe), e agulha numerica exige
+fronteira (digito/hex extra = FAIL).
+
 Exit 0 PASS, 1 violacao, 2 entrada ilegivel (fail-closed).
 Uso: check-rodin-dsi-mt6899-failclosed.py [--root DIR]
 NAO-FLASHABLE, HW=0: este checker nao autoriza nada.
@@ -37,6 +47,47 @@ FORBIDDEN = ("writel", "writeb", "writew", "ioremap", "clk_prepare",
              "devm_phy_optional_get", "gpio_")
 
 
+def strip_comments(text):
+    """Remove /* */ e // preservando strings/chars (clock names)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            if j < 0:
+                break
+            out.append(" ")
+            i = j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            if j < 0:
+                break
+            i = j
+        elif text[i] in "\"'":
+            q = text[i]
+            j = i + 1
+            while j < n and text[j] != q:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def probe_body(code):
+    """Corpo (brace-matched) da definicao do probe, ou None."""
+    m = re.search(r"\bmtk_dsi_mt6899_probe\s*\(\s*struct\s+"
+                  r"platform_device\s*\*\s*pdev\s*\)\s*\{", code)
+    if not m:
+        return None
+    depth, i = 1, m.end()
+    while i < len(code) and depth:
+        depth += {"{": 1, "}": -1}.get(code[i], 0)
+        i += 1
+    return code[m.end():i - 1] if not depth else None
+
+
 def check(root: Path):
     try:
         c = (root / DRV / "mtk_dsi_mt6899.c").read_text()
@@ -56,9 +107,11 @@ def check(root: Path):
 def check_texts(c, h, dts_text=None, cfg_texts=None):
     """Pure core (mutation-testable in memory, no filesystem)."""
     errs = []
+    code = strip_comments(c)
+    hcode = strip_comments(h)
 
     offs = {m.group(1): int(m.group(2), 16) for m in re.finditer(
-        r"#define (MT6899_DSI_REG_\w+)\s+(0x[0-9a-fA-F]+)", h)}
+        r"#define (MT6899_DSI_REG_\w+)\s+(0x[0-9a-fA-F]+)", hcode)}
     if offs != EXPECTED_OFFSETS:
         errs.append(f"offsets != vendor exato: {offs}")
     for name, val in EXPECTED_OFFSETS.items():
@@ -67,38 +120,60 @@ def check_texts(c, h, dts_text=None, cfg_texts=None):
         if val % 4 or val + 4 > EXPECTED_OFFSETS["MT6899_DSI_REG_SIZE"]:
             errs.append(f"{name} desalinhado/fora do bloco")
 
-    # Validador puro presente e completo no header.
-    for needle in ("mtk_dsi_mt6899_data_valid", "mtk_dsi_mt6899_offset_valid",
-                   "d->buffer_unit != 32", "d->sram_unit != 32",
-                   "d->urgent_lo_fifo_us >= d->urgent_hi_fifo_us",
-                   "d->max_vfp != 0x7ffe", "d->bubble_rate != 115",
-                   "!d->require_phy_reset", "i * 0x10"):
-        if needle not in h:
-            errs.append(f"header sem {needle!r}")
+    # Validador puro presente e completo no header (sem comentario,
+    # agulha numerica com fronteira: 320/1150 nao casam 32/115).
+    for pat in (r"mtk_dsi_mt6899_data_valid\b",
+                r"mtk_dsi_mt6899_offset_valid\b",
+                r"d->buffer_unit != 32(?![0-9])",
+                r"d->sram_unit != 32(?![0-9])",
+                r"d->urgent_lo_fifo_us >= d->urgent_hi_fifo_us\b",
+                r"d->max_vfp != 0x7ffe(?![0-9a-fA-F])",
+                r"d->bubble_rate != 115(?![0-9])",
+                r"!d->require_phy_reset\b",
+                r"i \* 0x10(?![0-9a-fA-F])"):
+        if not re.search(pat, hcode):
+            errs.append(f"header sem {pat!r}")
 
     # Validacao antes de adquirir recurso/clock/PHY; recusa final.
-    pos_valid = c.find("mtk_dsi_mt6899_data_valid(dsi->data)")
+    # Tudo no codigo sem comentarios: padding em /* */ nao conta.
+    pos_valid = code.find("mtk_dsi_mt6899_data_valid(dsi->data)")
     if pos_valid < 0:
         errs.append("probe nao chama mtk_dsi_mt6899_data_valid")
     else:
         for later in ("platform_get_resource", "platform_get_irq",
                       "devm_clk_get", "devm_phy_get"):
-            p = c.find(later)
+            p = code.find(later)
             if 0 <= p < pos_valid:
                 errs.append(f"{later} antes da validacao do driver_data")
-    if "return -ENODEV;" not in c:
-        errs.append("probe sem recusa final -ENODEV")
-    if c.count("static_assert(") < 8:
-        errs.append(f"static_asserts insuficientes: {c.count('static_assert(')} < 8")
+    # Strings apagadas p/ brace-match/returns: "return 0;" ou "{"
+    # dentro de dev_err nao e codigo do probe.
+    body = probe_body(re.sub(r'"(?:\\.|[^"\\])*"', '""', code))
+    if body is None:
+        errs.append("probe mtk_dsi_mt6899_probe nao encontrado/"
+                    "chaves desbalanceadas (fail-closed)")
+    else:
+        returns = [re.sub(r"\s+", "", r) for r in
+                   re.findall(r"\breturn\s+([^;]+);", body)]
+        if not returns or returns[-1] != "-ENODEV":
+            errs.append(f"ultimo return do probe {returns[-1:]!r} "
+                        f"!= -ENODEV (skeleton nao pode bindar)")
+        if any(r in ("0", "(0)") for r in returns):
+            errs.append("probe com return 0 (bind de esqueleto "
+                        "sem pipeline = fail-open)")
+        if returns.count("-ENODEV") < 2:
+            errs.append("probe sem as 2 recusas -ENODEV "
+                        "(driver_data nulo + recusa final)")
+    if code.count("static_assert(") < 8:
+        errs.append(f"static_asserts insuficientes: {code.count('static_assert(')} < 8")
     for bad in FORBIDDEN:
         if bad in c:
             errs.append(f"driver contem proibido {bad!r}")
     for name in ("engine", "digital", "hs"):
-        if f'devm_clk_get(dev, "{name}")' not in c:
+        if f'devm_clk_get(dev, "{name}")' not in code:
             errs.append(f"clock {name} nao-obrigatorio/ausente")
-    if 'devm_phy_get(dev, "dphy")' not in c:
+    if 'devm_phy_get(dev, "dphy")' not in code:
         errs.append("phy dphy nao-obrigatorio/ausente")
-    if '"mediatek,mt6899-dsi"' not in c:
+    if '"mediatek,mt6899-dsi"' not in code:
         errs.append("compatible ausente")
 
     # DTS/defconfig quando presentes (arvore real ou mutacao).

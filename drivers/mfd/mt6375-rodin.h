@@ -43,6 +43,14 @@ struct mt6375_rodin_contract {
 	bool has_monitored_battery;
 	bool has_pinctrl;
 	bool has_extra_property;	/* fora de compatible/reg/status */
+	/*
+	 * Filho fora do contrato: terceiro filho, charger/gauge
+	 * duplicado, compatible com fallback, status != "disabled"
+	 * ou qualquer propriedade alem de compatible/status no
+	 * filho.  Sem isto so a presenca do compatible era
+	 * conferida e um filho "okay" com supply/IRQ validava 0.
+	 */
+	bool has_child_violation;
 };
 
 /*
@@ -60,7 +68,7 @@ mt6375_rodin_validate(const struct mt6375_rodin_contract *c)
 		return -MT6375_RODIN_EINVAL;
 	if (c->has_interrupts || c->has_supply ||
 	    c->has_monitored_battery || c->has_pinctrl ||
-	    c->has_extra_property)
+	    c->has_extra_property || c->has_child_violation)
 		return -MT6375_RODIN_EINVAL;
 	if (!c->has_charger_child || !c->has_gauge_child)
 		return -MT6375_RODIN_ENODEV;

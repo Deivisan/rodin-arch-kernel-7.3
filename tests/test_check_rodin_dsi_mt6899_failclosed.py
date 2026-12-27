@@ -59,6 +59,10 @@ _c, _h = (_drv / "mtk_dsi_mt6899.c").read_text(), (_drv / "mtk_dsi_mt6899.h").re
 _dts = 'dsi0: dsi@1420a000 {\n\tstatus = "disabled";\n\t\t};\n'
 _cfg = {"rodin_defconfig": "# CONFIG_DRM_MEDIATEK_DSI_MT6899 is not set\n"}
 check("memoria: limpo PASS", chk.check_texts(_c, _h, _dts, _cfg) == [])
+# Noite-1050 lane04: retorno final do probe e o ultimo -ENODEV;
+# trocar so ele p/ return 0 bindava o esqueleto e passava.
+_i = _c.rfind("return -ENODEV;")
+_probe_bind = _c[:_i] + "return 0;" + _c[_i + len("return -ENODEV;"):]
 for _name, _args in [
     ("flip DTS", (_c, _h, _dts.replace("disabled", "okay"), _cfg)),
     ("CONFIG=y", (_c, _h, _dts, {"x": "CONFIG_DRM_MEDIATEK_DSI_MT6899=y\n"})),
@@ -71,6 +75,20 @@ for _name, _args in [
         "mtk_dsi_mt6899_data_valid(dsi->data)", "true").replace(
         'devm_clk_get(dev, "engine")',
         'devm_clk_get(dev, "engine"); mtk_dsi_mt6899_data_valid(dsi->data)'), _h, _dts, _cfg)),
+    ("probe final return 0 (bind esqueleto)", (_probe_bind, _h, _dts, _cfg)),
+    ("validacao so em comentario", (
+        "/* mtk_dsi_mt6899_data_valid(dsi->data) */\n" + _c.replace(
+            "mtk_dsi_mt6899_data_valid(dsi->data)", "true"), _h, _dts, _cfg)),
+    ("clock engine so em comentario", (
+        _c.replace('devm_clk_get(dev, "engine")',
+                   'devm_clk_get(dev, "eng")')
+        + '\n/* devm_clk_get(dev, "engine") */\n', _h, _dts, _cfg)),
+    ("buffer_unit 320 (prefixo 32)", (
+        _c, _h.replace("d->buffer_unit != 32", "d->buffer_unit != 320"),
+        _dts, _cfg)),
+    ("bubble 1150 (prefixo 115)", (
+        _c, _h.replace("d->bubble_rate != 115", "d->bubble_rate != 1150"),
+        _dts, _cfg)),
 ]:
     check(f"memoria mutacao FAIL: {_name}", chk.check_texts(*_args) != [])
 
