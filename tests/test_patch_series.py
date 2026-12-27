@@ -22,16 +22,19 @@ def load(name):
 series = load("check-patch-series")
 
 
-def write_patch(d, name, subject=None):
+def write_patch(d, name, subject=None, corpo=None):
+    # corpo unico por patch: serie valida nao repete diff (gate
+    # reposicao-1412/07 reprova copia renumerada pelo fingerprint)
+    stem = corpo or name.removesuffix(".patch")
     (d / name).write_text(
         f"From: x\nSubject: {subject or '[PATCH] x'}\n"
         "Signed-off-by: Fixture <f@example.invalid>\n\n---\n"
         # caca5-07: patch valido tem diff+hunk (vazio reprova no gate)
-        "diff --git a/drivers/misc/rodin-fixture.c "
-        "b/drivers/misc/rodin-fixture.c\n"
-        "--- a/drivers/misc/rodin-fixture.c\n"
-        "+++ b/drivers/misc/rodin-fixture.c\n"
-        "@@ -1 +1 @@\n-x\n+y\n", encoding="utf-8")
+        f"diff --git a/drivers/misc/rodin-fixture-{stem}.c "
+        f"b/drivers/misc/rodin-fixture-{stem}.c\n"
+        f"--- a/drivers/misc/rodin-fixture-{stem}.c\n"
+        f"+++ b/drivers/misc/rodin-fixture-{stem}.c\n"
+        f"@@ -1 +1 @@\n-x-{stem}\n+y-{stem}\n", encoding="utf-8")
 
 
 class SeriesTest(unittest.TestCase):
@@ -86,6 +89,17 @@ class SeriesTest(unittest.TestCase):
         errors = series.check(self.d)
         self.assertTrue(any("intercalada" in e for e in errors), errors)
         self.assertTrue(any("Subject" in e for e in errors), errors)
+
+    def test_diff_duplicado_renumerado_reprova(self):
+        # mesmo corpo de diff sob numero/Subject novos = copia
+        self.base()
+        write_patch(self.d, "0004-copia.patch", "[PATCH] copia",
+                    corpo="0001-p1")
+        (self.d / "QUARANTINE.txt").write_text(
+            "0004-copia.patch  # copia renumerada\n")
+        errors = series.check(self.d)
+        self.assertTrue(any("diff duplicado" in e for e in errors),
+                        errors)
 
     def test_sha(self):
         names = self.base()
