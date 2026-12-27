@@ -32,6 +32,14 @@ C = "drivers/remoteproc/mtk_scp_mt6899.c"
 H = "drivers/remoteproc/mtk_scp_mt6899.h"
 KCONFIG = "drivers/remoteproc/Kconfig.mt6899-scp"
 MAKEFILE = "drivers/remoteproc/Makefile.mt6899-scp"
+# IIO skeleton (lane09): compatible orfao mediatek,mt6899-rodin-
+# sensors -- sem binding, sem no DTS, sem pin em config alguma;
+# este checker nunca lia drivers/iio/sensors/* nem o header da
+# decisao de probe (caca8/04: flip passava rc=0, provado). 
+IIO_C = "drivers/iio/sensors/rodin-mt6899-sensors.c"
+IIO_KCONFIG = "drivers/iio/sensors/Kconfig.fragment"
+IIO_MAKEFILE = "drivers/iio/sensors/Makefile.fragment"
+FAILCLOSED_H = "include/rodin/failclosed_probe.h"
 CFG_DIR = "arch/arm64/configs"
 FRAG = f"{CFG_DIR}/rodin-73-scp-sensorhub.config"
 FRAG_DRV = f"{CFG_DIR}/rodin-73-scp-driver.config"
@@ -211,6 +219,10 @@ def main():
     h = strip_comments(read(H))
     kconfig = read(KCONFIG)
     makefile = read(MAKEFILE)
+    iio_c = strip_comments(read(IIO_C))
+    iio_kconfig = read(IIO_KCONFIG)
+    iio_makefile = read(IIO_MAKEFILE)
+    failclosed_h = strip_comments(read(FAILCLOSED_H))
 
     # --- DTS nodes: exactly one scp + one sensorhub, disabled ---
     scp = blocks(dtsi, r"\bscp\s*:\s*scp@1c400000\s*\{")
@@ -322,6 +334,16 @@ def main():
                     "{" in b:
                 errors.append(f"rodin &{label}: override may "
                               "only pin status disabled")
+    # No AP inventado p/ sensor atras do SCP: compatible orfao do
+    # esqueleto IIO (sem binding), sensorhub fora do dtsi proprio,
+    # wakeup/mount-matrix sem driver+posicao medidos = flip.
+    for bad in ("mediatek,mt6899-rodin-sensors",
+                "mediatek,mt6899-sensorhub", "wakeup-source",
+                "mount-matrix", "accel-mount-matrix",
+                "gyro-mount-matrix", "mag-mount-matrix"):
+        if bad in sensors:
+            errors.append(f"sensors: {bad} sem binding/driver "
+                          "medido (no AP orfao)")
 
     # --- rodin.dts: include once; redundant disabled mirror for
     # both nodes is mandatory (dtsi header promises it; lane1919
@@ -388,6 +410,37 @@ def main():
     if objs != ["obj-$(CONFIG_MTK_SCP_MT6899) += mtk_scp_mt6899.o"]:
         errors.append(f"makefile: obj lines {objs}, want only "
                       "obj-$(CONFIG_MTK_SCP_MT6899)")
+
+    # --- esqueleto IIO local: fail-closed ou nada ---
+    if iio_c.count('"mediatek,mt6899-rodin-sensors"') != 1:
+        errors.append("iio: compatible orfao drift (sem binding, "
+                      "sem no DTS: exatamente 1 match)")
+    for m in BANNED.finditer(iio_c):
+        errors.append(f"{IIO_C}: banned call {m.group(0)} "
+                      "in fail-closed skeleton")
+    if "rodin_sensors_probe_decide(enabled, false, false)" \
+            not in iio_c:
+        errors.append("iio: probe must decide with gates closed")
+    decide = blocks(failclosed_h,
+                    r"rodin_sensors_probe_decide\s*\([^)]*\)\s*\{")
+    if len(decide) != 1 or "return -ENODEV;" not in decide[0] \
+            or re.search(r"return\s+0\s*;", decide[0]):
+        errors.append("failclosed.h: sensors decide must refuse "
+                      "with -ENODEV only")
+    if not re.search(r"^config RODIN_MT6899_SENSORS$",
+                     iio_kconfig, re.M):
+        errors.append("iio kconfig: RODIN_MT6899_SENSORS missing")
+    if not re.search(r"^\s*depends on IIO\b", iio_kconfig, re.M):
+        errors.append("iio kconfig: sem depends on IIO o "
+                      "esqueleto arma com IIO off")
+    if not re.search(r"^\s*default n$", iio_kconfig, re.M) or \
+            re.search(r"^\s*default\s+[ym]\b", iio_kconfig, re.M):
+        errors.append("iio kconfig: must stay default n")
+    iio_objs = [ln.strip() for ln in iio_makefile.splitlines()
+                if ln.strip().startswith("obj-")]
+    if iio_objs != ["obj-$(CONFIG_RODIN_MT6899_SENSORS) += "
+                    "rodin-mt6899-sensors.o"]:
+        errors.append(f"iio makefile: obj lines {iio_objs}")
 
     # --- configs: scan every fragment + defconfig ---
     cfg_files = sorted((root / CFG_DIR).glob("*.config")) + \
