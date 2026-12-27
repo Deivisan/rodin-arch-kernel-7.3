@@ -36,7 +36,8 @@ SPI = {
               "mediatek,tickdly": "<12>, <0>"}),
     "spi3": ("mt6899-i2c-spi.dtsi", [(0x11013800, 0x100), (0x11036000, 0x10)], 755, {}),
 }
-I2C_PROPS = {"compatible", "reg", "interrupts", "clocks", "clock-names",
+I2C_PROPS = {"compatible", "reg", "reg-names", "interrupts", "clocks",
+             "clock-names",
              "clock-div", "#address-cells", "#size-cells", "status"}
 SPI_PROPS = {"compatible", "reg", "interrupts", "mediatek,pad-select",
              "mediatek,reset-bit", "mediatek,tickdly", "clock-source-type",
@@ -164,7 +165,8 @@ def check(root):
     for label, (fname, regs, irq) in I2C.items():
         pr = check_node(root, label, fname, regs, irq,
                         "mediatek,mt6899-i2c", I2C_PROPS,
-                        {"clock-names": '"main", "dma"', "clock-div": "<1>"}, errs)
+                        {"reg-names": '"main", "dma"', "clock-names": '"main", "dma"',
+                         "clock-div": "<1>"}, errs)
         if pr is not None and len(re.findall(r"<&", pr.get("clocks", ""))) != 2:
             errs.append(f"{label}: clocks must have exactly 2 phandles (main, dma)")
     for label, (fname, regs, irq, extra) in SPI.items():

@@ -15,12 +15,15 @@ prova de build no deivihome e OK do Deivison, e FAIL:
     rodin_defconfig ou qualquer arch/arm64/configs/*.config;
   * pin explicito "is not set" ausente no defconfig ou no fragmento
     rodin-73-vcodec.config (off revisado, nao acidente savedefconfig);
-  * qualquer no/compatible/label vdec/venc/vpu/vcodec em mt6899*.dts*
+  * qualquer no/compatible/label vdec/venc/vpu/vcodec/video-codec
+    em mt6899*.dts*
     (nem disabled: sem reg/IRQ vendor conferido, no inventado mente;
     mvpu da APU nao e vpu de video e nao casa);
-  * power-domain@5..8 (VDE0/VDE1/VEN0/VEN1) dentro do bloco hfrpsys
-    (@5/@6 do SPM sao adsp-*, fora de escopo) ou referencia
-    power-domains = <&hfrpsys 5..8> em qualquer mt6899*.dts*;
+  * power-domain@5..8 (VDE0/VDE1/VEN0/VEN1) ou reg = <5..8> dentro
+    de qualquer bloco hfrpsys (definicao ou reopen &hfrpsys; @5/@6 do
+    SPM sao adsp-*, fora de escopo) ou referencia <&hfrpsys 5..8>
+    (decimal, hex ou macro MT6899_POWER_DOMAIN_VDE*/VEN*, em qualquer
+    posicao da lista power-domains) em qualquer mt6899*.dts*;
   * IDs VDE/VEN divergindo no dt-bindings/power/mediatek,mt6899-power.h;
   * este checker nao ser chamado por scripts/ci/mini-build.sh
     (checker orfao = o furo original).
@@ -38,15 +41,21 @@ HARD_OFF = ("MEDIA_SUPPORT", "VIDEO_MEDIATEK_VCODEC",
 EXPLICIT_OFF = HARD_OFF[1:]
 SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.+)$")
 OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
-NODE_RE = re.compile(r"(?<![\w-])(?:vdec|venc|vpu|vcodec)[\w-]*\s*"
+NODE_RE = re.compile(r"(?<![\w-])(?:vdec|venc|vpu|vcodec|"
+                     r"video[-_]codec)[\w-]*\s*"
                      r"(?:@[\da-fA-Fx]+)?\s*\{|"
                      r"compatible\s*=\s*\"[^\"]*(?<![a-z0-9])"
-                     r"(?:vdec|venc|vpu|vcodec)[^\"]*\"|"
-                     r"(?<![\w-])(?:vdec|venc|vpu|vcodec)\w*\s*:\s*"
+                     r"(?:vdec|venc|vpu|vcodec|video[-_]codec)[^\"]*\"|"
+                     r"(?<![\w-])(?:vdec|venc|vpu|vcodec|"
+                     r"video[-_]codec)\w*\s*:\s*"
                      r"[\w@.-]+\s*\{", re.I)
-PD_REF_RE = re.compile(r"power-domains\s*=\s*<&\s*hfrpsys\s+"
-                       r"(?:5|6|7|8)\b")
+# Qualquer posicao da lista e qualquer grafia do ID: decimal, hex ou
+# macro do dt-bindings. <&hfrpsys N> so ocorre como power-domain.
+PD_REF_RE = re.compile(r"<&\s*hfrpsys\s+(?:0x[5-8]|[5-8]|"
+                       r"MT6899_POWER_DOMAIN_(?:VDE[01]|VEN[01]))\b")
 PD_NODE_RE = re.compile(r"power-domain@(?:5|6|7|8)\s*\{")
+# reg e o ID autoritativo (binding): unit-address divergente nao escapa.
+PD_REG_RE = re.compile(r"\breg\s*=\s*<\s*(?:0x[5-8]|[5-8])\s*>")
 WANT_IDS = {"MT6899_POWER_DOMAIN_VDE0": 5,
             "MT6899_POWER_DOMAIN_VDE1": 6,
             "MT6899_POWER_DOMAIN_VEN0": 7,
@@ -80,6 +89,19 @@ def block_body(text, open_brace):
         depth += {"{": 1, "}": -1}.get(text[i], 0)
         i += 1
     return text[open_brace + 1:i - 1] if depth == 0 else None
+
+
+def hfrpsys_bodies(text):
+    """Corpos da definicao hfrpsys e de reopens &hfrpsys { ... }."""
+    bodies, defined = [], False
+    for m in re.finditer(r"(?<![\w-])hfrpsys\s*:\s*[\w@.-]+\s*\{|"
+                         r"&hfrpsys\s*\{", text):
+        body = block_body(text, m.end() - 1)
+        if body is None:
+            return None, False
+        defined = defined or ":" in m.group(0)
+        bodies.append(body)
+    return bodies, defined
 
 
 def check_cfg(text, label, errors, explicit=False):
@@ -135,16 +157,16 @@ def check(root):
             if PD_REF_RE.search(text):
                 errors.append(f"{f.name}: power-domains <&hfrpsys "
                               "5..8> VDE/VEN sem dominio HWV")
-            if f.name == "mt6899-scpsys.dtsi":
-                m = re.search(r"\bhfrpsys\s*:\s*[\w@.-]+\s*\{", text)
-                body = block_body(text, m.end() - 1) if m else None
-                if body is None:
-                    errors.append("mt6899-scpsys.dtsi: bloco hfrpsys "
-                                  "ausente/ilegivel (fail closed)")
-                elif PD_NODE_RE.search(body):
-                    errors.append("mt6899-scpsys.dtsi: power-domain"
-                                  "@5..8 VDE/VEN no hfrpsys sem "
-                                  "mm-hw-ccf/mminfra-hwv (HW-voter)")
+            bodies, defined = hfrpsys_bodies(text)
+            if bodies is None or (f.name == "mt6899-scpsys.dtsi"
+                                  and not defined):
+                errors.append(f"{f.name}: bloco hfrpsys "
+                              "ausente/ilegivel (fail closed)")
+            elif any(PD_NODE_RE.search(b) or PD_REG_RE.search(b)
+                     for b in bodies):
+                errors.append(f"{f.name}: power-domain VDE/VEN "
+                              "(5..8) no hfrpsys sem "
+                              "mm-hw-ccf/mminfra-hwv (HW-voter)")
         if "mt6899-scpsys.dtsi" not in {f.name for f in dts_files}:
             errors.append("dts: mt6899-scpsys.dtsi ausente")
         hdr = (root / "include/dt-bindings/power/"

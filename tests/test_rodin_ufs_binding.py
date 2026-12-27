@@ -34,7 +34,7 @@ STORAGE = """
   compatible = "mediatek,mt6899-ufsphy";
   reg = <0 0x112a0000 0 0x10000>;
   #phy-cells = <0>;
-  mphy-ver = <1>;
+  mediatek,mphy-ver = <1>;
   status = "disabled";
  };
  ufshci: ufshci@112b0000 {
@@ -59,6 +59,7 @@ RODIN = ('chosen { bootargs = "console=ttyS0"; };\n'
          '&ufshci { status = "disabled"; };\n')
 DEFCONFIG = ("# CONFIG_SCSI_UFS_MEDIATEK is not set\n"
              "# CONFIG_SCSI_UFS_BSG is not set\n"
+             "# CONFIG_PHY_MTK_UFS is not set\n"
              "# CONFIG_BLK_DEV_SD is not set\n")
 
 
@@ -85,8 +86,9 @@ class UfsBinding(unittest.TestCase):
         self.assertTrue(self.errs(storage=bad))
 
     def test_mutacao_sem_status(self):
-        bad = STORAGE.replace('mphy-ver = <1>;\n  status = "disabled";',
-                              'mphy-ver = <1>;')
+        bad = STORAGE.replace(
+            'mediatek,mphy-ver = <1>;\n  status = "disabled";',
+            'mediatek,mphy-ver = <1>;')
         self.assertTrue(self.errs(storage=bad))
 
     def test_mutacao_fallback_mt8183(self):
@@ -98,6 +100,11 @@ class UfsBinding(unittest.TestCase):
     def test_mutacao_driver_y(self):
         bad = DEFCONFIG.replace("# CONFIG_SCSI_UFS_MEDIATEK is not set",
                                 "CONFIG_SCSI_UFS_MEDIATEK=y")
+        self.assertTrue(self.errs(defconfig=bad))
+
+    def test_mutacao_phy_mtk_ufs_y(self):
+        bad = DEFCONFIG.replace("# CONFIG_PHY_MTK_UFS is not set",
+                                "CONFIG_PHY_MTK_UFS=y")
         self.assertTrue(self.errs(defconfig=bad))
 
     def test_mutacao_blk_dev_sd_y(self):

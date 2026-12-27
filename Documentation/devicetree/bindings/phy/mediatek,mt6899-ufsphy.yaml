@@ -29,7 +29,7 @@ properties:
   "#phy-cells":
     const: 0
 
-  mphy-ver:
+  mediatek,mphy-ver:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 1
 
@@ -40,7 +40,7 @@ required:
   - compatible
   - reg
   - "#phy-cells"
-  - mphy-ver
+  - mediatek,mphy-ver
   - status
 
 unevaluatedProperties: false
@@ -55,7 +55,7 @@ examples:
             compatible = "mediatek,mt6899-ufsphy";
             reg = <0 0x112a0000 0 0x10000>;
             #phy-cells = <0>;
-            mphy-ver = <1>;
+            mediatek,mphy-ver = <1>;
             status = "disabled";
         };
     };

@@ -3,7 +3,7 @@
 
 Exige ufscfg_ao/pdn + ufsphy + ufshci exatamente 1x e disabled no
 mt6899-storage.dtsi, nenhum override okay em rodin.dts/mt6899.dtsi e
-CONFIG_SCSI_UFS_MEDIATEK/BSG desligados no rodin_defconfig. Arquivo
+CONFIG_SCSI_UFS_MEDIATEK/BSG/PHY_MTK_UFS off no defconfig. Arquivo
 ausente, status ausente/duplicado ou flip = FAIL. Nada aqui acessa
 dispositivo, UFS ou GPT.
 """
@@ -18,7 +18,8 @@ NODES = {
     "ufsphy": "mediatek,mt6899-ufsphy",
     "ufshci": "mediatek,mt6899-ufshci",
 }
-OFF = ("CONFIG_SCSI_UFS_MEDIATEK", "CONFIG_SCSI_UFS_BSG")
+OFF = ("CONFIG_SCSI_UFS_MEDIATEK", "CONFIG_SCSI_UFS_BSG",
+       "CONFIG_PHY_MTK_UFS")
 
 
 def block(text, label):
@@ -86,7 +87,7 @@ def main():
         print("\n".join("FAIL " + e for e in errs), file=sys.stderr)
         return 1
     print("OK ufs fail-closed: 4 nos disabled, sem override, "
-          "UFS_MEDIATEK/BSG off (NAO-FLASHABLE HW=0)")
+          "UFS_MEDIATEK/BSG/PHY_MTK_UFS off (NAO-FLASHABLE HW=0)")
     return 0
 
 

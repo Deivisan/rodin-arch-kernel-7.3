@@ -67,6 +67,14 @@ properties:
     type: object
     $ref: /schemas/regulator/mediatek,mt6363-regulator.yaml#
 
+  # Filho obrigatorio e disabled (lane noite-0932/05): sem ele o
+  # AUXADC sumia do censo e um consumidor io-channels futuro
+  # apontaria p/ label inexistente; o schema filho pinna
+  # compatible/#io-channel-cells/status fail-closed.
+  adc:
+    type: object
+    $ref: /schemas/iio/adc/mediatek,mt6359-auxadc.yaml#
+
 required:
   - compatible
   - reg
@@ -77,6 +85,7 @@ required:
   - "#address-cells"
   - "#size-cells"
   - regulators@30
+  - adc
 
 additionalProperties: false
 
@@ -99,6 +108,12 @@ examples:
             regulators@30 {
                 compatible = "mediatek,mt6363-regulator";
                 reg = <0x30>;
+                status = "disabled";
+            };
+
+            adc {
+                compatible = "mediatek,mt6363-auxadc";
+                #io-channel-cells = <1>;
                 status = "disabled";
             };
         };

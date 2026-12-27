@@ -86,11 +86,11 @@ def main(argv):
         print(f"FAIL: fragment missing: {frag}")
         return 1
     frag_code = strip_comments(frag.read_text())
-    # main-pmic@4 + regulators@30: both disabled, nothing else.
+    # main-pmic@4 + regulators@30 + adc: all disabled, no more.
     if re.findall(r'status = "([^"]+)";', frag_code) != \
-            ["disabled", "disabled"]:
+            ["disabled", "disabled", "disabled"]:
         fails.append("fragment statuses are not exactly "
-                     "[disabled, disabled] (pmic + regulators@30)")
+                     "3x disabled (pmic + regulators@30 + adc)")
     if not re.search(r'regulators@30 \{\s*compatible = '
                      r'"mediatek,mt6363-regulator";\s*reg = <0x30>;',
                      frag_code):

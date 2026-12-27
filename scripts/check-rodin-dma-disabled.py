@@ -16,10 +16,18 @@
 #  1. apdma: exatamente 1 definicao (mt6899.dtsi, compatible
 #     mediatek,mt6985-uart-dma, status disabled) + 1 override
 #     &apdma disabled em mt6899-rodin.dts; nenhum outro status.
+#     Estrutura vendor exata (lane 03-dmaengine): 8 janelas reg
+#     0x80 stride 0x80 desde 0x11300e80, 8 SPIs, dma-requests=<8>,
+#     #dma-cells=<1> e zero clocks/clock-names -- o id pericfg do
+#     APDMA nao esta provado nesta arvore, inventar phandle/id
+#     ligaria gate errado num flip futuro; dtc sozinho nao pega
+#     janela/IRQ trocada nem #dma-cells=<2>.
 #  2. Zero dmas=/dma-names=/cqdma fora de comentario em todo
 #     mt6899*.dts/.dtsi (sem consumidor, sem CQDMA inventado).
-#  3. rodin_defconfig + fragmento rodin-73-dma.config: pins OFF
-#     explicitos e identicos; nenhum simbolo da lista =y/=m.
+#  3. rodin_defconfig + rodin-73-dma.config + seed-off.config:
+#     cada pin OFF exatamente 1x como linha exata (substring em
+#     comentario nao conta, duplicado falha); nenhum simbolo
+#     =y/=m; nenhum fragmento rodin-73-*.config liga MTK_*DMA.
 # Uso: check-rodin-dma-disabled.py [--root <repo-root>]
 import argparse
 import re
@@ -74,6 +82,26 @@ def main():
           or 'status = "disabled"' not in defs[0]
           or "okay" in defs[0]):
         fails.append("mt6899.dtsi: apdma sem compatible/status disabled")
+    else:
+        node = defs[0]
+        regs = [(int(a, 16), int(s, 16)) for a, s in re.findall(
+            r"<0\s+(0x[0-9a-fA-F]+)\s+0\s+(0x[0-9a-fA-F]+)>", node)]
+        want_regs = [(0x11300E80 + 0x80 * i, 0x80) for i in range(8)]
+        if regs != want_regs:
+            fails.append(f"mt6899.dtsi: apdma reg {regs!r} != "
+                         f"8 janelas vendor {want_regs!r}")
+        irqs = [int(n) for n in re.findall(
+            r"<GIC_SPI\s+(\d+)\s+IRQ_TYPE_LEVEL_HIGH>", node)]
+        if irqs != [748, 749, 750, 769, 770, 771, 772, 773]:
+            fails.append(f"mt6899.dtsi: apdma interrupts {irqs!r} != "
+                         "SPIs vendor [748,749,750,769,770,771,772,773]")
+        for prop in ("dma-requests = <8>;", "#dma-cells = <1>;"):
+            if node.count(prop) != 1:
+                fails.append(f"mt6899.dtsi: apdma {prop!r} "
+                             f"x{node.count(prop)} != 1")
+        if re.search(r"\bclocks?\b|\bclock-names\b", node):
+            fails.append("mt6899.dtsi: apdma com clocks sem id pericfg "
+                         "provado (nao inventar gate)")
     if len(re.findall(r"\bapdma\s*:", soc)) != 1:
         fails.append("mt6899.dtsi: label apdma duplicado")
 
@@ -84,20 +112,35 @@ def main():
         fails.append(f"mt6899-rodin.dts: override &apdma invalido: {ovr!r}")
 
     for rel in ("arch/arm64/configs/rodin_defconfig",
-                "arch/arm64/configs/rodin-73-dma.config"):
-        text = read(rel)
+                "arch/arm64/configs/rodin-73-dma.config",
+                "arch/arm64/configs/seed-off.config"):
+        lines = read(rel).splitlines()
         for sym in OFF:
-            if re.search(rf"^{sym}=[ym]$", text, flags=re.M):
-                fails.append(f"{rel}: {sym} ligado (=y/=m) sem peca/no")
-            if f"# {sym} is not set" not in text:
-                fails.append(f"{rel}: pin OFF ausente p/ {sym}")
+            if any(re.fullmatch(rf"{sym}=.+", ln) for ln in lines):
+                fails.append(f"{rel}: {sym} ligado sem peca/no provado")
+            pin = f"# {sym} is not set"
+            if lines.count(pin) != 1:
+                fails.append(f"{rel}: pin OFF {pin!r} "
+                             f"x{lines.count(pin)} != 1")
+    frag_dir = root / "arch/arm64/configs"
+    frags = sorted(frag_dir.glob("rodin-73-*.config")) \
+        if frag_dir.is_dir() else []
+    if not frags:
+        fails.append("nenhum fragmento rodin-73-*.config (scan vazio)")
+    for frag in frags:
+        for ln in frag.read_text(errors="strict").splitlines():
+            if re.fullmatch(
+                    r"CONFIG_MTK_(UART_APDMA|CQDMA|HSDMA)=.+", ln):
+                fails.append(f"{frag.name}: liga DMA MTK: {ln}")
 
     if fails:
         for f in fails:
             print(f"FAIL dma-disabled: {f}", file=sys.stderr)
         return 1
-    print(f"dma-disabled OK: apdma disabled x2, 0 dmas/cqdma em "
-          f"{len(dts_files)} DTS, {len(OFF)} pins OFF defconfig+fragmento")
+    print(f"dma-disabled OK: apdma disabled x2 (8 reg/8 SPI/cells=1, "
+          f"sem clocks), 0 dmas/cqdma em {len(dts_files)} DTS, "
+          f"{len(OFF)} pins OFF x1 defconfig+fragmento+seed-off, "
+          f"{len(frags)} fragmentos sem MTK DMA ligado")
     return 0
 
 

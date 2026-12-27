@@ -161,6 +161,16 @@ def audit_texts(texts, extra_configs=None):
         got = u64pairs(cells(body, "reg") or [])
         if got != regs:
             err.append(f"modem: {label} reg={got} != {regs}")
+        # AP/MD windows+IRQs are named only on ccif (2 regs,
+        # 2 SPIs); a swapped/missing name would let a future
+        # driver map the MD window as AP.  Other nodes: none.
+        for prop in ("reg-names", "interrupt-names"):
+            want = '"ap", "md"' if label == "ccifdriver" else None
+            m = re.search(rf"{prop}\s*=\s*([^;]+);", body)
+            got_names = m.group(1).strip() if m else None
+            if got_names != want:
+                err.append(f"modem: {label} {prop}={got_names} "
+                           f"!= {want}")
         for prop in ("memory-region", "clocks", "power-domains",
                      "*-supply"):
             if prop.strip("*-") in body:

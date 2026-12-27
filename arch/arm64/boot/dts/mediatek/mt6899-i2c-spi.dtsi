@@ -87,6 +87,7 @@
 			compatible = "mediatek,mt6899-i2c";
 			reg = <0 0x11d00000 0 0x1000>,
 			      <0 0x11300200 0 0x80>;
+			reg-names = "main", "dma";
 			interrupts = <0 564 4>; /* GIC_SPI 564 LEVEL_HIGH */
 			clocks = <&imp_iic_wrap_s_clk 1>,
 				 <&pericfg_ao_clk 38>;
@@ -101,6 +102,7 @@
 			compatible = "mediatek,mt6899-i2c";
 			reg = <0 0x11f01000 0 0x1000>,
 			      <0 0x11300680 0 0x80>;
+			reg-names = "main", "dma";
 			interrupts = <0 569 4>; /* GIC_SPI 569 LEVEL_HIGH */
 			clocks = <&imp_iic_wrap_n_clk 3>,
 				 <&pericfg_ao_clk 38>;
@@ -115,6 +117,7 @@
 			compatible = "mediatek,mt6899-i2c";
 			reg = <0 0x11e00000 0 0x1000>,
 			      <0 0x11300700 0 0x80>;
+			reg-names = "main", "dma";
 			interrupts = <0 570 4>; /* GIC_SPI 570 LEVEL_HIGH */
 			clocks = <&imp_iic_wrap_w_clk 1>,
 				 <&pericfg_ao_clk 38>;
@@ -129,6 +132,7 @@
 			compatible = "mediatek,mt6899-i2c";
 			reg = <0 0x11280000 0 0x1000>,
 			      <0 0x11300c00 0 0x80>;
+			reg-names = "main", "dma";
 			interrupts = <0 574 4>; /* GIC_SPI 574 LEVEL_HIGH */
 			clocks = <&imp_iic_wrap_c_clk 1>,
 				 <&pericfg_ao_clk 38>;

@@ -28,6 +28,16 @@
 # Ligar qualquer coisa exige no descrito+disabled antes, driver
 # portado e medido no deivihome e OK explicito do Deivison.
 #
+# Endurecimento noite-0932 lane02 (bypasses provados rc=0 antes):
+# provedor mediatek,mt6899-pwm/pwm-controller/#pwm-cells sem status
+# (=enabled por default OF) passava; corpo do irtx_pwm aceitava
+# clocks/pwm-supply/pinctrl extras, status duplicado com "okay"
+# por ultimo e ausencia de pwm-data-invert (binding exige os 4);
+# e so o rodin_defconfig era lido -- flip em seed-off.config ou
+# num fragmento rodin-73-*.config nao era visto por este gate.
+# Agora: corpo do irtx exato (4 props, 1x cada), provedor proibido,
+# seed-off espelho integral e fragmentos sem PWM/backlight ligado.
+#
 # Uso: check-rodin-pwm-disabled.py [--root <repo-root>]
 # Arquivo ausente/vazio e FAIL, nunca skip.
 import argparse
@@ -47,6 +57,8 @@ CORE_Y = ("CONFIG_PWM", "CONFIG_BACKLIGHT_CLASS_DEVICE")
 ALLOW_ON = frozenset(CORE_Y)
 DTS_DIR = "arch/arm64/boot/dts/mediatek"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
+SEED = "arch/arm64/configs/seed-off.config"
+CONFIGS_DIR = "arch/arm64/configs"
 
 
 def strip_comments(text):
@@ -75,7 +87,7 @@ def strip_comments(text):
     return "".join(out)
 
 
-def check_defconfig(text, errs):
+def check_defconfig(text, errs, label="defconfig", full=True):
     seen = {}
     for line in text.splitlines():
         m = re.match(r"^(CONFIG_[A-Z0-9_]+)=(.*)$", line)
@@ -87,18 +99,20 @@ def check_defconfig(text, errs):
         else:
             continue
         if sym in seen:
-            errs.append(f"defconfig: {sym} duplicado (last-wins)")
+            errs.append(f"{label}: {sym} duplicado (last-wins)")
         seen[sym] = val
         if val in ("y", "m") and sym not in ALLOW_ON and (
                 "PWM" in sym or sym.startswith("CONFIG_BACKLIGHT_")):
-            errs.append(f"defconfig: {sym}={val} fora da allowlist PWM")
+            errs.append(f"{label}: {sym}={val} fora da allowlist PWM")
+    if not full:
+        return
     for sym in OFF:
         if seen.get(sym) != "n":
-            errs.append(f"defconfig: {sym} deveria ser 'is not set', "
+            errs.append(f"{label}: {sym} deveria ser 'is not set', "
                         f"achei {seen.get(sym)!r}")
     for sym in CORE_Y:
         if seen.get(sym) != "y":
-            errs.append(f"defconfig: core {sym} deveria ser =y, "
+            errs.append(f"{label}: core {sym} deveria ser =y, "
                         f"achei {seen.get(sym)!r}")
 
 
@@ -144,18 +158,25 @@ def check_dts(root, errs):
         if re.search(r'compatible\s*=\s*"[^"]*(pwm-backlight|pwm-leds'
                      r'|backlight)', text):
             errs.append(f"dts: {f.name} compatible backlight/pwm-leds")
-        if re.search(r"(?<![\w-])(pwm|backlight)(@[\w]+)?\s*\{", text):
+        if re.search(r"(?<![\w-])(pwm|pwm[0-9]+|pwm-controller|"
+                     r"backlight)(@[\w]+)?\s*\{", text):
             errs.append(f"dts: {f.name} no pwm/backlight descrito")
+        if re.search(r"#pwm-cells\b", text):
+            errs.append(f"dts: {f.name} #pwm-cells (provedor PWM)")
+        if re.search(r'compatible\s*=\s*"[^"]*(mediatek,mt[0-9]+-pwm'
+                     r'|mediatek,pwm"|pwm-controller)', text):
+            errs.append(f"dts: {f.name} compatible provedor PWM")
         if re.search(r"/delete-(property|node)/\s*&?irtx_pwm", text):
             errs.append(f"dts: {f.name} /delete-* em irtx_pwm")
         for body in bodies(text, r"\birtx_pwm\s*:\s*irtx-pwm\s*"):
             defs += 1
-            if body is None or not re.search(
-                    r'status\s*=\s*"disabled"\s*;', body):
-                errs.append(f"dts: {f.name} irtx_pwm nao-disabled")
-            elif 'compatible = "mediatek,irtx-pwm";' not in body \
-                    or "pwm-ch = <0>;" not in body:
-                errs.append(f"dts: {f.name} irtx_pwm diverge do vendor")
+            stmts = [] if body is None else [
+                " ".join(x.split()) for x in body.split(";") if x.strip()]
+            if stmts != ['compatible = "mediatek,irtx-pwm"',
+                         "pwm-ch = <0>", "pwm-data-invert = <0>",
+                         'status = "disabled"']:
+                errs.append(f"dts: {f.name} irtx_pwm nao e o corpo "
+                            f"exato vendor+disabled: {stmts}")
         for body in bodies(text, r"&irtx_pwm\s*"):
             board += 1
             if body is None or body.strip() != 'status = "disabled";':
@@ -172,18 +193,28 @@ def main():
         Path(__file__).resolve().parent.parent))
     root = Path(ap.parse_args().root)
     errs = []
-    dc = root / DEFCONFIG
-    if not dc.is_file() or not dc.read_text(errors="strict").strip():
-        errs.append(f"defconfig ausente/vazio: {DEFCONFIG}")
-    else:
-        check_defconfig(dc.read_text(errors="strict"), errs)
+    for rel, label in ((DEFCONFIG, "defconfig"), (SEED, "seed-off")):
+        dc = root / rel
+        if not dc.is_file() or not dc.read_text(
+                errors="strict").strip():
+            errs.append(f"{label} ausente/vazio: {rel}")
+        else:
+            check_defconfig(dc.read_text(errors="strict"), errs, label)
+    frags = sorted((root / CONFIGS_DIR).glob("rodin-73-*.config"))
+    if not frags:
+        errs.append(f"fragmentos: nenhum rodin-73-*.config em "
+                    f"{CONFIGS_DIR}")
+    for frag in frags:
+        check_defconfig(frag.read_text(errors="strict"), errs,
+                        frag.name, full=False)
     check_dts(root, errs)
     if errs:
         for e in errs:
             print(f"FAIL pwm-disabled: {e}", file=sys.stderr)
         return 1
-    print("pwm-disabled OK: 12 provedores/consumidores off, core=y, "
-          "zero pwms/backlight no DTS, irtx_pwm disabled 1+1")
+    print("pwm-disabled OK: 13 provedores/consumidores off nos 2 "
+          "espelhos+fragmentos, core=y, zero provedor/pwms/"
+          "backlight no DTS, irtx_pwm corpo exato disabled 1+1")
     return 0
 
 

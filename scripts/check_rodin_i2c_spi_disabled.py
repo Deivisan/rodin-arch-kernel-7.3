@@ -145,7 +145,8 @@ PROP_RE = re.compile(r'^([A-Za-z0-9_,.#-]+)\s*(?:=\s*(.*))?$', re.S)
 SPI3_FP_RE = re.compile(r'spi3\s*(?:=|\(|,)\s*fingerprint', re.I)
 # Props an override may never redeclare (rule 7): dtc merge would
 # let them silently replace the pinned definition values.
-IDENTITY_PROPS = {"compatible", "reg", "interrupts", "clocks",
+IDENTITY_PROPS = {"compatible", "reg", "reg-names", "interrupts",
+                  "clocks",
                   "clock-names", "clock-div", "pinctrl-0",
                   "pinctrl-names", "#address-cells", "#size-cells",
                   "#clock-cells", "spi-max-frequency", "nxp,nfcc",
@@ -212,8 +213,10 @@ def expand(path, seen, errors):
             lines.append(expand(path.parent / m.group(1), seen, errors))
         elif line.lstrip().startswith("#include <"):
             continue  # dt-bindings macros only (GIC_SPI etc.)
-        elif line.lstrip().startswith("#"):
-            continue
+        elif re.match(r"#\s*(?:include|define|ifdef|ifndef|endif|"
+                      r"else|elif|undef|error|pragma)\b",
+                      line.lstrip()):
+            continue  # preprocessor only; #address-cells is a prop
         else:
             lines.append(line)
     return strip_comments("\n".join(lines))

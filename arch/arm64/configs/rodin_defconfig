@@ -1895,6 +1895,7 @@ CONFIG_PM_DEVFREQ_EVENT=y
 # CONFIG_IIO_KFIFO_BUF is not set
 # CONFIG_MAX9611 is not set
 # CONFIG_MEDIATEK_MT6577_AUXADC is not set
+# CONFIG_MT6359_AUXADC is not set
 # CONFIG_TI_ADS1015 is not set
 # CONFIG_XILINX_XADC is not set
 # CONFIG_IIO_CROS_EC_SENSORS_CORE is not set
@@ -1938,6 +1939,9 @@ CONFIG_RESET_GPIO=m
 CONFIG_PHY_MTK_PCIE=m
 CONFIG_PHY_MTK_TPHY=y
 CONFIG_PHY_MTK_XSPHY=y
+# UFS PHY fail-closed (lane 07-ufs, HW=0): outra metade do probe
+# do ufshci disabled; sem pin o off era so default do Kconfig.
+# CONFIG_PHY_MTK_UFS is not set
 # CONFIG_PHY_MTK_HDMI is not set
 CONFIG_PHY_MTK_MIPI_DSI=m
 # CONFIG_PHY_MTK_MIPI_DPHY_MT6899 is not set

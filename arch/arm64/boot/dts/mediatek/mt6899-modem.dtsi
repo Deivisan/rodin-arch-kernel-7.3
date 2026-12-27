@@ -45,8 +45,10 @@ ccifdriver: ccifdriver@10209000 {
 	compatible = "mediatek,ccci_ccif";
 	reg = <0 0x10209000 0 0x1000>,
 	      <0 0x1020a000 0 0x1000>;
+	reg-names = "ap", "md";
 	interrupts = <GIC_SPI 878 IRQ_TYPE_LEVEL_HIGH>,
 		     <GIC_SPI 879 IRQ_TYPE_LEVEL_HIGH>;
+	interrupt-names = "ap", "md";
 	mediatek,sram-size = <512>;
 	status = "disabled";
 };

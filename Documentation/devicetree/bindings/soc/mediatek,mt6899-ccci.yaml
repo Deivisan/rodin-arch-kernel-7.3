@@ -39,8 +39,18 @@ properties:
     minItems: 1
     maxItems: 2
 
+  reg-names:
+    items:
+      - const: ap
+      - const: md
+
   interrupts:
     maxItems: 2
+
+  interrupt-names:
+    items:
+      - const: ap
+      - const: md
 
   mediatek,sram-size:
     $ref: /schemas/types.yaml#/definitions/uint32
@@ -90,7 +100,9 @@ allOf:
             const: mediatek,ccci_ccif
     then:
       required:
+        - reg-names
         - interrupts
+        - interrupt-names
         - mediatek,sram-size
   - if:
       properties:
@@ -106,7 +118,9 @@ allOf:
         - alloc-ranges
       properties:
         reg: false
+        reg-names: false
         interrupts: false
+        interrupt-names: false
   - if:
       properties:
         compatible:
@@ -142,7 +156,9 @@ allOf:
       properties:
         reg:
           maxItems: 1
+        reg-names: false
         interrupts: false
+        interrupt-names: false
         mediatek,sram-size: false
         size: false
         alignment: false
@@ -170,7 +186,9 @@ examples:
         ccifdriver: ccifdriver@10209000 {
             compatible = "mediatek,ccci_ccif";
             reg = <0 0x10209000 0 0x1000>, <0 0x1020a000 0 0x1000>;
+            reg-names = "ap", "md";
             interrupts = <0 878 4>, <0 879 4>;
+            interrupt-names = "ap", "md";
             mediatek,sram-size = <512>;
             status = "disabled";
         };

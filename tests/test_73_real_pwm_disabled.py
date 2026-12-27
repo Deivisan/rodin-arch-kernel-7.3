@@ -22,13 +22,16 @@ SENSORS = ('/ {\n\tirtx_pwm: irtx-pwm {\n'
 BOARD = '&irtx_pwm {\n\tstatus = "disabled";\n};\n'
 
 
-def run(defconfig=DEFCONFIG, sensors=SENSORS, board=BOARD):
+def run(defconfig=DEFCONFIG, sensors=SENSORS, board=BOARD,
+        seed=DEFCONFIG, fragment="# CONFIG_PWM_MEDIATEK is not set\n"):
     with tempfile.TemporaryDirectory() as td:
         r = pathlib.Path(td)
         (r / "arch/arm64/configs").mkdir(parents=True)
         dts = r / "arch/arm64/boot/dts/mediatek"
         dts.mkdir(parents=True)
         (r / "arch/arm64/configs/rodin_defconfig").write_text(defconfig)
+        (r / "arch/arm64/configs/seed-off.config").write_text(seed)
+        (r / "arch/arm64/configs/rodin-73-pwm.config").write_text(fragment)
         (dts / "mt6899-sensors.dtsi").write_text(sensors)
         (dts / "mt6899-rodin.dts").write_text(board)
         p = subprocess.run([sys.executable, str(CHECKER), "--root", td],
@@ -83,6 +86,40 @@ class PwmDisabled(unittest.TestCase):
 
     def test_delete_property(self):
         rc, _ = run(board=BOARD + "/delete-property/ &irtx_pwm;\n")
+        self.assertEqual(rc, 1)
+
+    def test_provedor_mt6899_sem_status(self):
+        # Sem status = enabled por default OF; #pwm-cells = provedor.
+        rc, _ = run(board=BOARD + '/ { soc { pwm0: pwm-controller@11007000'
+                    ' { compatible = "mediatek,mt6899-pwm";'
+                    ' #pwm-cells = <3>; }; }; };\n')
+        self.assertEqual(rc, 1)
+
+    def test_irtx_props_extras(self):
+        rc, _ = run(sensors=SENSORS.replace(
+            'status = "disabled";',
+            'clocks = <&x 1>; pwm-supply = <&y>; status = "disabled";'))
+        self.assertEqual(rc, 1)
+
+    def test_irtx_status_duplicado_okay_por_ultimo(self):
+        rc, _ = run(sensors=SENSORS.replace(
+            'status = "disabled";',
+            'status = "disabled"; status = "okay";'))
+        self.assertEqual(rc, 1)
+
+    def test_irtx_sem_data_invert(self):
+        rc, _ = run(sensors=SENSORS.replace(
+            "\t\tpwm-data-invert = <0>;\n", ""))
+        self.assertEqual(rc, 1)
+
+    def test_seed_flip(self):
+        rc, out = run(seed=DEFCONFIG.replace(
+            "# CONFIG_PWM_MEDIATEK is not set", "CONFIG_PWM_MEDIATEK=y"))
+        self.assertEqual(rc, 1)
+        self.assertIn("seed-off", out)
+
+    def test_fragmento_flip(self):
+        rc, _ = run(fragment="CONFIG_PWM_MTK_DISP=y\n")
         self.assertEqual(rc, 1)
 
     def test_comentario_nao_esconde_okay(self):

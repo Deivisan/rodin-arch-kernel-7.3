@@ -92,14 +92,30 @@ def main():
                      "(3-cell), junto com mt6368 <5 0 4>")
     if re.search(r"interrupts = <4>;", code):
         fails.append("vendor 1-cell interrupts=<4> malformed")
-    # Exact count, not set: pmic + regulators@30, both disabled.
-    # A set check let deleting the pmic status pass (DT default
-    # is enabled), i.e. flip-by-deletion with no provider/proof.
+    # Exact count, not set: pmic + regulators@30 + adc, all
+    # disabled.  A set check let deleting the pmic status pass
+    # (DT default is enabled), i.e. flip-by-deletion with no
+    # provider/proof.
     statuses = re.findall(r'status = "([^"]+)";', code)
-    if statuses != ["disabled", "disabled"]:
+    if statuses != ["disabled", "disabled", "disabled"]:
         fails.append(f"status values {statuses}, want exactly "
-                     '["disabled", "disabled"] (pmic + '
-                     "regulators@30; checker exige disabled)")
+                     '3x "disabled" (pmic + regulators@30 + adc; '
+                     "checker exige disabled)")
+    # AUXADC (noite-0932/05): IIO provider shape only, fail-closed.
+    # Label auxadc_mt6363 (not mt6363_*) so the rail census below
+    # never counts it as a 37th rail.  No reg/io-channels/channel
+    # specifier may appear until SPMI reg_base + channel header
+    # are proven; a consumer wiring is another lane.
+    if not re.search(r"auxadc_mt6363: adc \{\s*"
+                     r'compatible = "mediatek,mt6363-auxadc";\s*'
+                     r"#io-channel-cells = <1>;\s*"
+                     r'status = "disabled";\s*\};', code):
+        fails.append("auxadc node shape wrong: want auxadc_mt6363: "
+                     "adc mediatek,mt6363-auxadc "
+                     "#io-channel-cells=<1> disabled")
+    if "io-channels" in code.replace("#io-channel-cells", ""):
+        fails.append("io-channels consumer wired in fragment; "
+                     "provider-only until thermal/charger lane")
     for bad in ("regulator-always-on", "regulator-boot-on",
                 "wakeup-source", "_sshub"):
         if bad in code:

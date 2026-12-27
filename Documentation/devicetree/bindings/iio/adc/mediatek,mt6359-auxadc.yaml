@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/iio/adc/mediatek,mt6359-auxadc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6363 PMIC Auxiliary ADC (rodin subset)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Subconjunto local do binding upstream mediatek,mt6359-auxadc.yaml
+  (driver drivers/iio/adc/mt6359-auxadc.c, CONFIG_MT6359_AUXADC),
+  cobrindo so o filho adc do MT6363 do rodin/MT6899: upstream o
+  mesmo arquivo cobre MT6357/MT6359/MT6373, nenhum deles e o PMIC
+  principal daqui, entao nao entram neste schema. NAO-FLASHABLE,
+  HW=0: status pinado disabled, sem reg (reg_base SPMI nao
+  provado, nenhum endereco inventado), sem consumidor io-channels
+  e sem especificador de canal (header de canais upstream ausente
+  desta arvore). E IIO, nao hwmon.
+
+properties:
+  compatible:
+    const: mediatek,mt6363-auxadc
+
+  "#io-channel-cells":
+    const: 1
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - "#io-channel-cells"
+  - status
+
+additionalProperties: false
+
+examples:
+  - |
+    adc {
+        compatible = "mediatek,mt6363-auxadc";
+        #io-channel-cells = <1>;
+        status = "disabled";
+    };

@@ -40,6 +40,14 @@ properties:
       Controller window (0x1000) then DMA window (0x80), in
       that order, as in every described bus.
 
+  reg-names:
+    items:
+      - const: main
+      - const: dma
+    description:
+      Controller window then DMA window, mirroring clock-names
+      so the two reg ranges can never be swapped silently.
+
   interrupts:
     maxItems: 1
 
@@ -71,6 +79,7 @@ properties:
 required:
   - compatible
   - reg
+  - reg-names
   - interrupts
   - clocks
   - clock-names
@@ -91,6 +100,7 @@ examples:
             compatible = "mediatek,mt6899-i2c";
             reg = <0 0x11d00000 0 0x1000>,
                   <0 0x11300200 0 0x80>;
+            reg-names = "main", "dma";
             interrupts = <0 564 4>;
             clocks = <&imp_iic_wrap_s_clk 1>, <&pericfg_ao_clk 38>;
             clock-names = "main", "dma";

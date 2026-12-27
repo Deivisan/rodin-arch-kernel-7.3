@@ -359,7 +359,19 @@
 		 */
 		/* pericfg_ao_clk: single copy in mt6899-clocks.dtsi */
 
-		/* Vendor APDMA (UART DMA).  Disabled, see header note. */
+		/*
+		 * Vendor APDMA (UART DMA): 8 channels, one 0x80 reg
+		 * window and one SPI per channel, dma-requests = <8>,
+		 * #dma-cells = <1> (channel id).  Disabled, see header
+		 * note.  No clocks/clock-names on purpose: the pericfg
+		 * gate id for APDMA is not proven in this tree, and a
+		 * guessed <&pericfg_ao_clk N> would gate the wrong
+		 * block on a future flip.  Flip prerequisites, all
+		 * measured: pericfg clock driver + proven gate id,
+		 * mt6985-uart-dma driver port, a UART dmas= consumer,
+		 * CONFIG_MTK_UART_APDMA and Deivison OK.  Structure is
+		 * pinned by scripts/check-rodin-dma-disabled.py.
+		 */
 		apdma: dma-controller@11300e80 {
 			compatible = "mediatek,mt6985-uart-dma";
 			reg = <0 0x11300e80 0 0x80>,

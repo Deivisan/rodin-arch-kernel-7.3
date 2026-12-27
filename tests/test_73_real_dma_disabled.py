@@ -14,8 +14,10 @@ CHECKER = ROOT / "scripts/check-rodin-dma-disabled.py"
 KEEP = (
     "arch/arm64/boot/dts/mediatek", "arch/arm64/configs/rodin_defconfig",
     "arch/arm64/configs/rodin-73-dma.config",
+    "arch/arm64/configs/seed-off.config",
     "scripts/check-rodin-dma-disabled.py",
 )
+DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 
 
 def run(root):
@@ -82,6 +84,40 @@ class DmaDisabled(unittest.TestCase):
     def test_neg_pin_removido(self):
         tmp = self.mutate("arch/arm64/configs/rodin_defconfig",
                           "# CONFIG_PL330_DMA is not set\n", "")
+        self.assertNotEqual(run(tmp).returncode, 0)
+
+    # Lane 03-dmaengine: estrutura APDMA + seed-off + pin exato.
+    def test_neg_dma_cells_2(self):
+        tmp = self.mutate(DTSI, "#dma-cells = <1>;", "#dma-cells = <2>;")
+        self.assertNotEqual(run(tmp).returncode, 0)
+
+    def test_neg_reg_janela_trocada(self):
+        tmp = self.mutate(DTSI, "<0 0x11301200 0 0x80>",
+                          "<0 0x11301280 0 0x80>")
+        self.assertNotEqual(run(tmp).returncode, 0)
+
+    def test_neg_spi_trocada(self):
+        tmp = self.mutate(DTSI, "<GIC_SPI 773 IRQ_TYPE_LEVEL_HIGH>",
+                          "<GIC_SPI 774 IRQ_TYPE_LEVEL_HIGH>")
+        self.assertNotEqual(run(tmp).returncode, 0)
+
+    def test_neg_clocks_inventado(self):
+        tmp = self.mutate(DTSI, "dma-requests = <8>;",
+                          "clocks = <&pericfg_ao_clk 1>;\n"
+                          "\t\t\tdma-requests = <8>;")
+        self.assertNotEqual(run(tmp).returncode, 0)
+
+    def test_neg_seed_off_apdma_y(self):
+        tmp = self.mutate("arch/arm64/configs/seed-off.config",
+                          "# CONFIG_MTK_UART_APDMA is not set",
+                          "CONFIG_MTK_UART_APDMA=y")
+        self.assertNotEqual(run(tmp).returncode, 0)
+
+    def test_neg_pin_duplicado(self):
+        tmp = self.mutate("arch/arm64/configs/rodin_defconfig",
+                          "# CONFIG_MTK_CQDMA is not set\n",
+                          "# CONFIG_MTK_CQDMA is not set\n"
+                          "# CONFIG_MTK_CQDMA is not set\n")
         self.assertNotEqual(run(tmp).returncode, 0)
 
 

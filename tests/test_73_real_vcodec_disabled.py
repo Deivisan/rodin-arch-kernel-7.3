@@ -70,6 +70,41 @@ class TestVcodecDisabled(unittest.TestCase):
                     "power-domain@5 { reg = <5>; };\n\tpower-domain@a {")
         self.assertEqual(run(self.tmp).returncode, 2)
 
+    def append(self, rel, text):
+        p = self.tmp / rel
+        p.write_text(p.read_text() + text)
+
+    def test_pd_ref_segunda_entrada_falha(self):
+        self.append("arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+                    "\nx { power-domains = <&scpsys 1>, "
+                    "<&hfrpsys 5>; };\n")
+        self.assertEqual(run(self.tmp).returncode, 2)
+
+    def test_pd_ref_macro_falha(self):
+        self.append("arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+                    "\nx { power-domains = <&hfrpsys "
+                    "MT6899_POWER_DOMAIN_VEN1>; };\n")
+        self.assertEqual(run(self.tmp).returncode, 2)
+
+    def test_reopen_hfrpsys_dominio_vde_falha(self):
+        self.append("arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+                    "\n&hfrpsys { power-domain@5 { reg = <5>; }; };\n")
+        self.assertEqual(run(self.tmp).returncode, 2)
+
+    def test_reg_divergente_dominio_ven_falha(self):
+        self.mutate("arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi",
+                    "power-domain@a {",
+                    "power-domain@19 { reg = <7>; };\n"
+                    "\tpower-domain@a {")
+        self.assertEqual(run(self.tmp).returncode, 2)
+
+    def test_no_video_codec_inventado_falha(self):
+        self.append("arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+                    '\nvideo-codec@0 { compatible = '
+                    '"mediatek,mt6899-video-codec"; '
+                    'status = "disabled"; };\n')
+        self.assertEqual(run(self.tmp).returncode, 2)
+
     def test_checker_orfao_falha(self):
         self.mutate("scripts/ci/mini-build.sh",
                     "check-rodin-vcodec-disabled.py", "check-removido.py")

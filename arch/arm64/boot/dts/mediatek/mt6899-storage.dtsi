@@ -118,7 +118,7 @@
 			compatible = "mediatek,mt6899-ufsphy";
 			reg = <0 0x112a0000 0 0x10000>;
 			#phy-cells = <0>;
-			mphy-ver = <1>;
+			mediatek,mphy-ver = <1>;
 			status = "disabled";
 		};
 

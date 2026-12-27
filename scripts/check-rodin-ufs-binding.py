@@ -11,8 +11,8 @@ NENHUM fallback mt8183-ufs*, reg/IRQ/phys exatos e nenhuma prop
 de provider/vendor nos nos UFS (clocks/resets/supplies/bootmode
 em no disabled = preparo de probe, FAIL);
 (3) rodin.dts sem override okay e bootargs sem root= (sem mount);
-(4) defconfig com SCSI_UFS_MEDIATEK/BSG e BLK_DEV_SD desligados
-(sem driver, sem passthrough, sem /dev/sd* p/ montar/escrever).
+(4) defconfig com SCSI_UFS_MEDIATEK/BSG, PHY_MTK_UFS e BLK_DEV_SD
+desligados (sem driver/PHY, sem passthrough, sem /dev/sd*).
 Arquivo ausente ou qualquer duvida = FAIL. Nunca toca dispositivo.
 """
 import argparse
@@ -37,7 +37,7 @@ NODES = {
     "ufshci": "mediatek,mt6899-ufshci",
 }
 OFF = ("CONFIG_SCSI_UFS_MEDIATEK", "CONFIG_SCSI_UFS_BSG",
-       "CONFIG_BLK_DEV_SD")
+       "CONFIG_PHY_MTK_UFS", "CONFIG_BLK_DEV_SD")
 # Valores exatos do vendor via mt6899-storage.dtsi (F-BND/F-UFS):
 # reg ou IRQ trocado descreve outro hardware = FAIL, nao "quase".
 EXACT = {
@@ -46,7 +46,7 @@ EXACT = {
     "ufscfg_pdn_clk": ("reg = <0 0x112bb000 0 0x1000>;",
                        "#clock-cells = <1>;"),
     "ufsphy": ("reg = <0 0x112a0000 0 0x10000>;",
-               "#phy-cells = <0>;", "mphy-ver = <1>;"),
+               "#phy-cells = <0>;", "mediatek,mphy-ver = <1>;"),
     "ufshci": ("reg = <0 0x112b0000 0 0x2a00>;",
                "phys = <&ufsphy>;", 'phy-names = "ufsphy";',
                "<GIC_SPI 707 IRQ_TYPE_LEVEL_HIGH>",
@@ -180,7 +180,7 @@ def main():
         return 1
     print("OK ufs binding fail-closed: 3 bindings disabled-only, "
           "6 nos disabled sem fallback mt8183, sem root=, "
-          "UFS_MEDIATEK/BSG/BLK_DEV_SD off (NAO-FLASHABLE HW=0)")
+          "UFS_MEDIATEK/BSG/PHY_MTK_UFS/BLK_DEV_SD off (HW=0)")
     return 0
 
 
