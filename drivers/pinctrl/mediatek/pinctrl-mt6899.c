@@ -559,7 +559,11 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 	 * 1.  These pins are the exact complement of vendor
 	 * pu/pd, so a densified table -- an invented entry for a
 	 * pu/pd pin, or a dropped sparse pin -- refuses here,
-	 * still -ENODEV below, no register is touched.
+	 * still -ENODEV below, no register is touched.  Each of
+	 * the 102 entries must also own a distinct physical bit
+	 * (i_base, s_addr, s_bit) inside its 0x1000 IOCFG window:
+	 * pupd/r0/r1 aliasing one register bit would silently
+	 * merge two bias fields once a consumer lands.
 	 */
 	{
 		static const struct {
@@ -574,7 +578,7 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 			{ mt6899_pin_r1_range,
 			  ARRAY_SIZE(mt6899_pin_r1_range), "r1" },
 		};
-		unsigned int f, r;
+		unsigned int f, r, f2, r2;
 
 		for (f = 0; f < ARRAY_SIZE(sparse); f++) {
 			if (sparse[f].nranges != MT6899_SPARSE_BIAS_NPINS) {
@@ -597,6 +601,9 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 				    rg->i_base !=
 					mt6899_pin_iocfg_base[rg->s_pin] ||
 				    rg->x_bits != 1 ||
+				    rg->x_addrs != 0x10 ||
+				    rg->s_addr >= 0x1000 ||
+				    (rg->s_addr & 0x3) ||
 				    rg->s_bit + rg->x_bits > 32) {
 					dev_err(&pdev->dev,
 						"%s range %u pin %u..%u base %u bits %u invalid\n",
@@ -604,6 +611,28 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 						rg->e_pin, rg->i_base,
 						rg->x_bits);
 					return -EINVAL;
+				}
+				for (f2 = 0; f2 <= f; f2++) {
+					unsigned int rmax = f2 == f ? r :
+						sparse[f2].nranges;
+
+					for (r2 = 0; r2 < rmax; r2++) {
+						const struct
+						mt6899_pin_field_range *prev =
+							&sparse[f2].ranges[r2];
+
+						if (prev->i_base == rg->i_base &&
+						    prev->s_addr == rg->s_addr &&
+						    prev->s_bit == rg->s_bit) {
+							dev_err(&pdev->dev,
+								"%s range %u pin %u aliases %s range %u pin %u bit\n",
+								sparse[f].name,
+								r, rg->s_pin,
+								sparse[f2].name,
+								r2, prev->s_pin);
+							return -EINVAL;
+						}
+					}
 				}
 			}
 		}
