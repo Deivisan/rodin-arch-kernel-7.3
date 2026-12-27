@@ -28,8 +28,18 @@ PAINEIS = [
 ]
 # Live props that would claim unextracted timing/DSC/brightness or a
 # provider that does not exist in 7.3 yet (0119-0122 BLOCKED).
+# Exception (noite-2142 lane09, 0121 retarget): clocks/clock-names/
+# phys/phy-names live ONLY with exact pinned values on disabled dsi0
+# (disabled providers); any other value/duplicate fails below.
+PINNED = {
+    "clocks": "<&dispsys1_config_clk 29>, <&dispsys1_config_clk 53>, "
+              "<&mipi_tx_config0>",
+    "clock-names": '"engine", "digital", "hs"',
+    "phys": "<&mipi_tx_config0>",
+    "phy-names": '"dphy"',
+}
 FORBIDDEN = {
-    "clocks", "clock-names", "phys", "phy-names", "power-domains",
+    "power-domains",
     "iommus", "resets", "dmas", "hactive", "vactive", "hfront-porch",
     "hback-porch", "hsync-len", "vfront-porch", "vback-porch",
     "vsync-len", "clock-frequency", "panel-timing", "display-timings",
@@ -248,6 +258,13 @@ def check_dts(raw, dphy_raw):
         e.append("dsi0 compatible/reg/IRQ divergem")
     if prop(dsi, "status") != '"disabled"':
         e.append("dsi0 nao disabled")
+    for name, want in PINNED.items():
+        hits = re.findall(r"(?<![\w-])" + re.escape(name) +
+                          r"\s*=\s*([^;]+);", dsi)
+        got = " ".join(hits[0].split()) if len(hits) == 1 else None
+        if got != want:
+            e.append(f"dsi0 {name} != pin 0121 {want!r} "
+                     f"(found {len(hits)}x {got!r})")
     for name in sorted(FORBIDDEN):
         if prop(dsi, name) is not None:
             e.append(f"propriedade viva proibida no dsi0: {name} "

@@ -153,7 +153,7 @@ class TestClkParents(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_neg_binding_output_names_curto(self):
-        r = self.mutated(REL_B, "    minItems: 11\n", "")
+        r = self.mutated(REL_B, "      - const: tvdpll\n", "")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
 

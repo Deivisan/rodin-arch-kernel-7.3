@@ -241,8 +241,16 @@ check(re.search(r"^  status:\n    const: disabled$", bind, re.M) is not None
       and re.search(r"^required:\n(?:  (?:- .+|#.*)\n)*  - status$", bind, re.M)
       is not None,
       "binding exige status (sem status = okay implicito, proibido)")
-check("minItems: 11" in bind and "maxItems: 11" in bind,
-      "binding clock-output-names exatamente 11")
+# items list of 11 consts pins length; min/maxItems redundant and
+# rejected by dt-doc-validate meta-schema (items.yaml).
+_items = re.search(r"  clock-output-names:\n    items:\n"
+                   r"((?:      - const: \w+\n)+)", bind)
+check(_items is not None
+      and re.findall(r"const: (\w+)", _items.group(1))
+      == APMIXED_OUTPUTS
+      and "minItems:" not in bind.split("clock-output-names:")[1]
+      .split("description:")[0],
+      "binding clock-output-names exatamente 11 consts")
 check(re.search(r"const: mediatek,mt6899-apmixedsys\n    then:\n"
                 r"      required:\n        - clock-output-names", bind)
       is not None,
