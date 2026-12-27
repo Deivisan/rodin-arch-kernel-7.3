@@ -14,7 +14,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(os.environ["RODIN_ROOT"])
+ROOT = pathlib.Path(os.environ.get("RODIN_ROOT") or
+                    pathlib.Path(__file__).resolve().parent.parent)
 CHECKER = pathlib.Path(__file__).resolve().parent.parent / \
     "scripts/check-rodin-pinmux-iocfg-eint-cross.py"
 PINFUNC = "include/dt-bindings/pinctrl/mt6899-pinfunc.h"

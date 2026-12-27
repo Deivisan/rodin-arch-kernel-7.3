@@ -115,6 +115,9 @@ class TestTouchExtDisabled(unittest.TestCase):
  dsi0: dsi@1420a000 { status = "disabled"; };
  rodin_42_02_0a_dsc_vdo: panel1@0 { status = "disabled"; };
  rodin_36_02_0b_dsc_vdo: panel2@1 { status = "disabled"; };
+ dispsys_config_clk: syscon@14000000 { status = "disabled"; };
+ dispsys1_config_clk: syscon@14200000 { status = "disabled"; };
+ ovlsys_config_clk: syscon@14400000 { status = "disabled"; };
  mipi_tx_config0: mipi-tx-config0@11e90000 { status = "disabled"; };
  mipi_tx_config1: mipi-tx-config0@11ea0000 { status = "disabled"; };
  goodix_touch: touch@0 { status = "disabled"; };
