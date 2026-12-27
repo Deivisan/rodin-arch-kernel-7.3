@@ -42,11 +42,25 @@ SEED = "seed-off.config"
 HEADER = (
     "# GERADO por scripts/regen-rodin-defconfig.py --write a partir de\n"
     "# arch/arm64/configs/rodin_defconfig (fonte unica). NAO editar a\n"
-    "# mao: drift aqui reprova no --check/CI. Rodin MT6899, HW=0,\n"
-    "# NAO-FLASHABLE. Simbolos/valores/ordem identicos ao defconfig.\n"
+    "# mao: drift aqui reprova no --check/CI. Rodin MT6899,\n"
+    "# NAO-FLASHABLE HW=0. Simbolos/valores/ordem identicos ao defconfig.\n"
 )
+# Fragmento-only fail-closed: bogus upstream (FOCALTECH_TOUCH, ausencia
+# no defconfig e o off) e esqueleto local CCCI (canon so no fragmento
+# skeleton; defconfig/seed com ele derrubam modem/display checkers).
+ALLOW_FRAGMENT_ONLY = {
+    "CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH": "n",
+    "CONFIG_MTK_CCCI_MT6899": "n",
+}
 SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
-UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
+UN# Fragmento-only fail-closed: bogus upstream (FOCALTECH_TOUCH, ausencia
+# no defconfig e o off) e esqueleto local CCCI (canon so no fragmento
+# skeleton; defconfig/seed com ele derrubam modem/display checkers).
+ALLOW_FRAGMENT_ONLY = {
+    "CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH": "n",
+    "CONFIG_MTK_CCCI_MT6899": "n",
+}
+SET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
 
 
 def parse(text, label, findings):
@@ -106,7 +120,9 @@ def audit(root):
     for frag in frags:
         for sym, val in parse(frag.read_text(), frag.name, findings):
             frag_syms.add(sym)
-            if sym not in defc:
+            if sym not in defc and ALLOW_FRAGMENT_ONLY.get(sym) == val:
+                only_frag.add(sym)
+            elif sym not in defc:
                 only_frag.add(sym)
                 findings.append(
                     f"drift {frag.name}: {sym}={val} so-no-fragmento, "
