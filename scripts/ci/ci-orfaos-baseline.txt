@@ -1,2 +1,4 @@
-# Orfaos CI conhecidos (noite-0112 lane10, base 6b5e294): FAIL/hang/arg-obrigatorio/pin-velho ao rodar direto; plugar so apos correcao, removendo a linha (ratchet). test_swarm_* = papel, fora.
-test tests/test_pinmux_conflicts_v2.py
+# Orfaos CI conhecidos: nenhum (noite-0753 caca3b lane04 plugou
+# tests/test_pinmux_conflicts_v2.py nos shards apos corrigir a
+# cerca de phandle p/ os shape DTS; ratchet so encolhe).
+# test_swarm_* = papel double-count, fora (297 em 4540804).

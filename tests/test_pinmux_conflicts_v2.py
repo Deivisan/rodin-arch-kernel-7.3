@@ -205,6 +205,22 @@ def test_undecided_doc_deleted_fails():
     assert r.returncode == 1 and "unresolved" in r.stdout
 
 
+def test_shape_phandle_73_fails():
+    # excecao shape e so dvdd GPIO72: 73 no shape reprova
+    r = mutated(lambda t: append(
+        t, "mt6899-rodin-panel-o10-shape.dts",
+        "\n&goodix_touch { avdd-gpios = <&pio 73 0>; };\n"))
+    assert r.returncode == 1 and "phandle" in r.stdout
+
+
+def test_phandle_72_fora_shape_fails():
+    # GPIO72 fora dos 2 shape exatos segue proibido
+    r = mutated(lambda t: append(
+        t, "mt6899-connsys.dtsi",
+        "\n&connfem { dvdd-gpios = <&pio 72 0>; };\n"))
+    assert r.returncode == 1 and "phandle" in r.stdout
+
+
 if __name__ == "__main__":
     for name, fn in sorted(dict(globals()).items()):
         if name.startswith("test_"):

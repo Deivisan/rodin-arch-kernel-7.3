@@ -28,11 +28,38 @@ INTERNAL = {"vs1-ldo1": "mt6363_vs1", "vs1-ldo2": "mt6363_vs1",
 
 
 def strip(t):
-    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+    """Remove /* */ e // preservando strings: comentario nao conta
+    como codigo/config (antes so /* */ saia; // satisfazia want)."""
+    out, i, n = [], 0, len(t)
+    while i < n:
+        if t[i] == '"':
+            j = i + 1
+            while j < n and t[j] != '"':
+                j += 2 if t[j] == "\\" else 1
+            if j >= n:
+                raise ValueError("unterminated string")
+            out.append(t[i:j + 1])
+            i = j + 1
+        elif t.startswith("/*", i):
+            j = t.find("*/", i + 2)
+            if j < 0:
+                raise ValueError("unterminated /* comment")
+            out.append("\n" * t[i:j + 2].count("\n"))
+            i = j + 2
+        elif t.startswith("//", i):
+            j = t.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(t[i])
+            i += 1
+    return "".join(out)
 
 
 def check_dts(text):
-    b = strip(text)
+    try:
+        b = strip(text)
+    except ValueError as exc:
+        return [f"dts: {exc}"]
     e = []
     for bad in ('"okay"', "regulator-always-on", "regulator-boot-on",
                 "regulator-compatible", "isink", ": vio075 {",
@@ -61,30 +88,49 @@ def check_dts(text):
 
 
 def check_binding(text):
+    # Linha/token exato, nunca substring: "const: 3" casava
+    # "const: 30" (idem 1->10) e exemplo/comentario YAML
+    # satisfazia schema removido.
     e = []
-    for want in ("mediatek,mt6363", '"#interrupt-cells":',
-                 "const: 3", '"#address-cells":', "const: 1",
-                 '"#size-cells":', "const: 0",
-                 '"regulators@30":', '- regulators@30',
-                 "mediatek,mt6363-regulator.yaml",
-                 "additionalProperties: false"):
-        if want not in text:
-            e.append(f"binding missing {want}")
-    if "const: 2" in text:
+    for pat in (r"(?m)^\s*const: mediatek,mt6363\s*$",
+                r'(?m)^\s*"#interrupt-cells":\s*$',
+                r"(?m)^\s*const: 3\s*$",
+                r'(?m)^\s*"#address-cells":\s*$',
+                r"(?m)^\s*const: 1\s*$",
+                r'(?m)^\s*"#size-cells":\s*$',
+                r"(?m)^\s*const: 0\s*$",
+                r'(?m)^\s*"regulators@30":\s*$',
+                r"(?m)^\s*- regulators@30\s*$",
+                r"mediatek,mt6363-regulator\.yaml(?![\w.-])",
+                r"(?m)^additionalProperties: false\s*$"):
+        if not re.search(pat, text):
+            e.append(f"binding missing {pat}")
+    if re.search(r"(?m)^\s*const: 2\s*$", text):
         e.append("binding #interrupt-cells=2 vendor: dominio quer 3")
     return e
 
 
 def check_driver(text):
-    """Driver upstream no pin + patch 0031 (texto concatenado)."""
+    """Driver upstream no pin + patch 0031 (texto concatenado).
+
+    Token numerico exato sobre codigo sem comentario: substring
+    casava .val_bits = 80 / param_count = 30 e /* .val_bits = 8 */
+    satisfazia o want com o driver real removido.
+    """
+    try:
+        code = strip(text)
+    except ValueError as exc:
+        return [f"driver: {exc}"]
     e = []
-    if ".val_bits = 16" in text:
+    if re.search(r"\.val_bits\s*=\s*16(?!\d)", code):
         e.append("val_bits=16: bug v7.3, registradores fundidos")
-    if ".val_bits = 8" not in text or ".reg_bits = 16" not in text:
+    if not re.search(r"\.val_bits\s*=\s*8(?!\d)", code) or \
+            not re.search(r"\.reg_bits\s*=\s*16(?!\d)", code):
         e.append("want reg_bits=16 val_bits=8 (pin 5e357b17)")
-    if "fwspec.param_count = 3" not in text:
+    if not re.search(r"fwspec\.param_count\s*=\s*3(?!\d)", code):
         e.append("want fwspec param_count=3 (dominio PMIC)")
-    if "irq_find_host" in text and "-EPROBE_DEFER" not in text:
+    if re.search(r"\birq_find_host\b", code) and \
+            not re.search(r"-EPROBE_DEFER\b", code):
         e.append("irq_find_host sem defer: NULL deref sem dominio")
     return e
 

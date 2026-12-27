@@ -5,8 +5,8 @@ Orfao = checker (scripts/check*.py|sh, scripts/ci/check*.py|sh) nao
 EXECUTADO transitivamente pelos workflows e nao exercitado por
 nenhum teste executado no CI, host test C (tests/host_test_*.c)
 sem basename em teste executado nem workflow (cc direto no
-guardas conta), ou teste (tests/test_*.py|sh,
-scripts/test[-_]*.py, scripts/ci/test_*.py, fora do papel
+guardas conta), ou teste (tests|scripts|tools, recursivo:
+test_*.py|sh e *_test.py, fora do papel
 test_swarm_*) nao executado (run-lane-tests explicitos/globs +
 python3/bash direto em workflow ou script transitivamente
 executado; glob de sintaxe nao conta).
@@ -29,6 +29,18 @@ string morta/atribuicao sem reuso nao exercita.
 Referencia quebrada tambem reprova: workflow/script transitivo
 executando scripts/... inexistente, test -s/-f de inexistente, ou
 teste explicito/direto ausente, nao passa silencioso.
+
+Escape de nome/lugar (noite-0753 caca3b lane05): o universo era
+so scripts/(ci/)?check* -- um scripts/verify-x.py, scripts/
+gate-x.py ou tools/check-x.py novo nunca era candidato e
+passava invisivel (hoje: 0 verify/gate em scripts/, 0 checker
+fora de scripts/+lab/). Agora verify*/gate* em scripts/(ci/) e
+(check|verify|gate)[-_]*(.py|.sh) em qualquer lugar fora de
+lab/ sao candidatos. lab/ e allowlist explicita de papel: 80
+check_*.py de swarm/orch/metodologia (fixtures, pins velhos,
+double-count se plugados); promover um deles = mover para
+scripts/, onde o ratchet cobra execucao. Lab e contado e
+impresso (lab_papel=N), nunca silencioso.
 
 Baseline scripts/ci/ci-orfaos-baseline.txt lista os orfaos
 conhecidos (FAIL/hang/pin velho, nao plugaveis sem correcao).
@@ -242,49 +254,88 @@ def orphans(root):
         m = re.search(r"explicitos=\((.*?)\)", txt, re.S)
         if m:
             executed |= set(re.findall(
-                r"(?:tests|scripts(?:/ci)?)/test[-_][A-Za-z0-9_.-]+\.(?:py|sh)",
+                r"(?:tests|scripts|tools)(?:/[A-Za-z0-9_.-]+)*/"
+                r"(?:test[-_][A-Za-z0-9_.-]+|[A-Za-z0-9_.-]+_test)"
+                r"\.(?:py|sh)",
                 m.group(1)))
     for pat in ("tests/test_73_real_*.py", "tests/test_rodin_audio_*.py"):
         executed |= {os.path.relpath(p, root)
                      for p in glob.glob(os.path.join(root, pat))}
     for t in wf_text:
         executed |= set(re.findall(
-            r"(?:python3|bash) ((?:tests|scripts(?:/ci)?)/"
-            r"test[-_][A-Za-z0-9_.-]+\.(?:py|sh))",
+            r"(?:python3|bash) ((?:tests|scripts|tools)"
+            r"(?:/[A-Za-z0-9_.-]+)*/"
+            r"(?:test[-_][A-Za-z0-9_.-]+|[A-Za-z0-9_.-]+_test)"
+            r"\.(?:py|sh))",
             strip_dead(code_only(t))))
     executed |= {p for p in referenced
-                 if re.search(r"/test[-_][^/]+\.py$", p)}
+                 if re.search(r"/(?:test[-_][^/]+|[^/]+_test)\.py$",
+                              p)}
     broken |= {t for t in executed
                if not os.path.isfile(os.path.join(root, t))}
     exec_text = [read(root, t) for t in sorted(executed)
                  if os.path.isfile(os.path.join(root, t))]
     cand = []
     for pat in ("scripts/check*.py", "scripts/check*.sh",
-                "scripts/ci/check*.py", "scripts/ci/check*.sh"):
+                "scripts/ci/check*.py", "scripts/ci/check*.sh",
+                "scripts/verify*.py", "scripts/verify*.sh",
+                "scripts/ci/verify*.py", "scripts/ci/verify*.sh",
+                "scripts/gate*.py", "scripts/gate*.sh",
+                "scripts/ci/gate*.py", "scripts/ci/gate*.sh"):
         cand += [os.path.relpath(p, root)
                  for p in glob.glob(os.path.join(root, pat))]
+    # checker fora de scripts/ (tools/, raiz, drivers/...):
+    # candidato igual; lab/ = allowlist papel contada a parte.
+    lab_papel = 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d != ".git"]
+        for fn in filenames:
+            if not re.fullmatch(
+                    r"(check|verify|gate)[-_][^/]*\.(py|sh)", fn):
+                continue
+            rel = os.path.relpath(os.path.join(dirpath, fn), root)
+            if rel.startswith("lab" + os.sep):
+                lab_papel += 1
+            elif not rel.startswith("scripts" + os.sep):
+                cand.append(rel)
+    cand = sorted(set(cand))
+    wf_code = [code_only(t) for t in wf_text]
+
+    def wf_exec(c):
+        # execucao direta em workflow de checker fora de scripts/
+        # (exec_refs so conhece scripts/...); mencao nao conta.
+        return any(re.search(
+            r"(?:python3?|bash|sh)\s+[\"']?"
+            r"(?:\$\{?[A-Za-z_]+\}?/)?" + re.escape(c) + r"\b", t)
+            for t in wf_code)
+
     orphan_checkers = sorted(
         c for c in cand if c not in referenced
+        and not wf_exec(c)
         and not any(test_exercised(os.path.basename(c), t)
                     for t in exec_text))
     tests = []
-    for pat in ("tests/test_*.py", "tests/test_*.sh",
-                "scripts/test_*.py", "scripts/test-*.py",
-                "scripts/ci/test_*.py"):
+    # recursivo + *_test.py + tools/ (noite-0753 caca3b lane04):
+    # orfao nesses padroes era invisivel ao ratchet (mutante PASS).
+    for pat in ("tests/**/test_*.py", "tests/**/*_test.py",
+                "tests/**/test_*.sh", "scripts/**/test[-_]*.py",
+                "scripts/**/*_test.py", "tools/**/test_*.py",
+                "tools/**/*_test.py"):
         tests += [os.path.relpath(p, root)
-                  for p in glob.glob(os.path.join(root, pat))]
+                  for p in glob.glob(os.path.join(root, pat),
+                                     recursive=True)]
+    tests = sorted(set(tests))
     orphan_tests = sorted(
         t for t in tests if t not in executed
         and not os.path.basename(t).startswith("test_swarm_"))
     hosts = [os.path.relpath(p, root) for p in glob.glob(
         os.path.join(root, "tests/host_test_*.c"))]
-    wf_code = [code_only(t) for t in wf_text]
     orphan_hosts = sorted(
         h for h in hosts
         if not any(os.path.basename(h) in t
                    for t in exec_text + wf_code))
     return (orphan_checkers, orphan_tests, len(cand), len(tests),
-            sorted(broken), orphan_hosts, len(hosts))
+            sorted(broken), orphan_hosts, len(hosts), lab_papel)
 
 
 def main():
@@ -292,7 +343,8 @@ def main():
     ap.add_argument("--root", default=".")
     ap.add_argument("--print-orphans", action="store_true")
     args = ap.parse_args()
-    oc, ot, n_check, n_test, broken, oh, n_host = orphans(args.root)
+    (oc, ot, n_check, n_test, broken, oh, n_host,
+     lab_papel) = orphans(args.root)
     current = ({f"checker {c}" for c in oc}
                | {f"test {t}" for t in ot}
                | {f"host {h}" for h in oh})
@@ -313,7 +365,7 @@ def main():
     bad = sorted({ln for ln in lines if lines.count(ln) > 1}
                  | {ln for ln in lines
                     if not re.fullmatch(
-                        r"(checker|test|host) (scripts|tests)/\S+", ln)})
+                        r"(checker|test|host) [A-Za-z0-9_./-]+", ln)})
     new = sorted(current - baseline)
     stale = sorted(baseline - current)
     for b in broken:
@@ -331,6 +383,7 @@ def main():
     print(f"OK orfaos CI ratchet: checkers={n_check} testes={n_test} "
           f"hosts={n_host} orfaos_conhecidos={len(current)} "
           f"(checker={len(oc)} test={len(ot)} host={len(oh)}) "
+          f"lab_papel={lab_papel} "
           f"novos=0 quebradas=0")
     return 0
 

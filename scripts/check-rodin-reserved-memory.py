@@ -194,14 +194,21 @@ def audit(root):
 
     for cfg in ("rodin-73-ramoops.config",
                 "rodin-73-reserved-memory.config"):
-        t = (root / "arch/arm64/configs" / cfg).read_text()
+        p = root / "arch/arm64/configs" / cfg
+        # Fail-closed: fragmento ausente/vazio nao prova nada --
+        # vazio passava (nenhum =y, nenhum &ramoops) em silencio.
+        assert p.is_file(), f"{cfg} ausente (fail-closed, nao skip)"
+        t = p.read_text()
+        assert t.strip(), f"{cfg} vazio/truncado (fail-closed)"
         assert not re.search(r"^CONFIG_\w+=[ym]\b", t, flags=re.M), cfg
         assert "&ramoops" not in t, f"{cfg}: phantom &ramoops"
     for cfg in ("rodin_defconfig", "seed-off.config"):
         p = root / "arch/arm64/configs" / cfg
-        if not p.exists():
-            continue
+        # Fail-closed: defconfig/seed sao superficies pinadas;
+        # ausente pulava o pin PSTORE/CMA inteiro (continue).
+        assert p.is_file(), f"{cfg} ausente (fail-closed, nao skip)"
         t = p.read_text()
+        assert t.strip(), f"{cfg} vazio/truncado (fail-closed)"
         for sym in CFG_OFF:
             assert not re.search(rf"^CONFIG_{sym}=[ym]\b", t, flags=re.M), \
                 f"{cfg}: CONFIG_{sym} on (consumer for disabled pool)"

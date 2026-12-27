@@ -8,9 +8,13 @@ dtschema pinado ainda (fase B, ver scripts/ci/DT-BINDING-FASE-A.md).
 O que este gate prova, fail-closed, sobre os YAML versionados:
   - conjunto exato de bindings == dt-binding-expected.txt (novo/removido
     sem atualizar a lista = FAIL consciente, nunca skip silencioso);
-  - $id == caminho, $schema core, maintainers, title, required,
-    compatible com const/enum, examples com compatible e sem
-    status okay (example nao habilita no);
+  - $id == caminho, $schema core, maintainers, title, required
+    contendo compatible, compatible com const/enum, compatible
+    primario unico entre bindings (fallback generico tipo syscon
+    pode repetir; primario duplicado = dois schemas reivindicando
+    o mesmo no, dt-mk-schema reprova), examples com compatible e
+    sem status okay/ok em qualquer espacamento (example nao
+    habilita no);
   - fechamento: unevaluatedProperties:false, ou
     additionalProperties:false SOMENTE com excecao nomeada e nao
     vencida em dt-binding-exceptions.txt; aberto/ausente = FAIL;
@@ -75,6 +79,31 @@ def collect_compatibles(node, vals):
             collect_compatibles(v, vals)
 
 
+def primary_compatibles(node):
+    """Compatible(s) de 1a posicao: const/enum direto, 1o item de
+    items, ou o primario de cada ramo oneOf/anyOf/allOf. Fallbacks
+    (2a posicao, ex. syscon) ficam fora: repetir fallback e legitimo,
+    repetir primario e dois bindings p/ o mesmo no."""
+    if not isinstance(node, dict):
+        return []
+    if "const" in node:
+        return [str(node["const"])]
+    if "enum" in node:
+        return [str(v) for v in node["enum"]]
+    vals = []
+    for key in ("oneOf", "anyOf", "allOf"):
+        for branch in node.get(key) or []:
+            vals.extend(primary_compatibles(branch))
+    if vals:
+        return vals
+    items = node.get("items")
+    if isinstance(items, list) and items:
+        return primary_compatibles(items[0])
+    if isinstance(items, dict):
+        return primary_compatibles(items)
+    return []
+
+
 def collect_refs(node, refs):
     if isinstance(node, dict):
         for k, v in node.items():
@@ -89,7 +118,7 @@ def collect_refs(node, refs):
 def check_binding(rel, data, exceptions):
     issues = []
     if not isinstance(data, dict):
-        return ["nao-dict"], [], []
+        return ["nao-dict"], [], [], []
     if not str(data.get("$id", "")).rstrip("#").endswith(rel):
         issues.append(f"$id != caminho ({data.get('$id')!r})")
     if data.get("$schema") != CORE_SCHEMA:
@@ -100,6 +129,10 @@ def check_binding(rel, data, exceptions):
         issues.append("sem title")
     if not data.get("required"):
         issues.append("sem required")
+    elif "compatible" not in data["required"]:
+        # required so com reg etc. deixa no sem compatible passar no
+        # schema: o binding nao reivindica no nenhum (fail-open).
+        issues.append("required sem compatible")
     comp = (data.get("properties") or {}).get("compatible") or {}
     vals = []
     collect_compatibles(comp, vals)
@@ -118,7 +151,8 @@ def check_binding(rel, data, exceptions):
             txt = yaml.safe_dump(ex)
         if "compatible" not in txt:
             issues.append("example sem compatible")
-        if 'status = "okay"' in txt or "status: okay" in txt:
+        if re.search(r'status\s*=\s*"(?:okay|ok)"', txt) or \
+                re.search(r"status:\s*(?:okay|ok)\b", txt):
             issues.append("example com status okay")
     uneval = data.get("unevaluatedProperties")
     addl = data.get("additionalProperties")
@@ -132,7 +166,7 @@ def check_binding(rel, data, exceptions):
         issues.append(f"fechamento aberto/ausente addl={addl!r} uneval={uneval!r}")
     refs = []
     collect_refs(data, refs)
-    return issues, vals, refs
+    return issues, vals, refs, primary_compatibles(comp)
 
 
 def dts_first_compatibles(dts_dir):
@@ -181,6 +215,7 @@ def main(argv=None):
         problems.append(f"excecao p/ binding inexistente: {rel}")
 
     schema_compats = {}
+    primary_owner = {}
     all_refs = []
     for rel in actual:
         try:
@@ -188,9 +223,16 @@ def main(argv=None):
         except Exception as e:  # parse quebrado = FAIL nomeado
             problems.append(f"{rel}: parse YAML: {e}")
             continue
-        issues, vals, refs = check_binding(rel, data, exceptions)
+        issues, vals, refs, primaries = check_binding(rel, data, exceptions)
         for v in vals:
             schema_compats.setdefault(v, rel)
+        for v in primaries:
+            if v in primary_owner and primary_owner[v] != rel:
+                issues.append(
+                    f"compatible primario duplicado {v!r} "
+                    f"(ja em {primary_owner[v]})")
+            else:
+                primary_owner[v] = rel
         all_refs.extend(f"{rel} -> {r}" for r in refs)
         status = "OK" if not issues else "ACHADOS: " + "; ".join(issues)
         print(f"{rel} | compat={';'.join(vals) or '-'} | {status}")

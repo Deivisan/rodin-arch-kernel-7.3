@@ -112,6 +112,39 @@ class DtBindingShapeTest(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("example com status okay", r.stderr)
 
+    def test_mutante_example_okay_sem_espaco_falha(self):
+        for status in ('status="okay"', 'status = "ok"'):
+            mut = STRONG.replace('status = "disabled"', status)
+            r = self.run_checker({"test/strong.yaml": mut})
+            self.assertNotEqual(r.returncode, 0, status)
+            self.assertIn("example com status okay", r.stderr)
+
+    def test_mutante_required_sem_compatible_falha(self):
+        mut = STRONG.replace("required: [compatible, reg]",
+                             "required: [reg]")
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("required sem compatible", r.stderr)
+
+    def test_mutante_compatible_primario_duplicado_falha(self):
+        outro = STRONG.replace("test/strong.yaml", "test/outro.yaml")
+        r = self.run_checker({"test/strong.yaml": STRONG,
+                              "test/outro.yaml": outro})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("compatible primario duplicado", r.stderr)
+        self.assertIn("test/strong.yaml", r.stderr)
+
+    def test_fallback_syscon_repetido_passa(self):
+        def syscon(name):
+            return (STRONG
+                    .replace("test/strong.yaml", f"test/{name}.yaml")
+                    .replace('compatible: {const: "test,strong"}',
+                             'compatible: {items: [{const: "test,'
+                             + name + '"}, {const: syscon}]}'))
+        r = self.run_checker({"test/a.yaml": syscon("a"),
+                              "test/b.yaml": syscon("b")})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

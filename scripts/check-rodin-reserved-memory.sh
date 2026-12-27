@@ -38,7 +38,9 @@ echo "OK /reserved-memory/pmsg@6ec00000 reg=$reg no-map"
 # Exact child set: an extra reservation (e.g. a duplicated LK
 # SCP/ATF/TEE/framebuffer node under an innocent name) must fail,
 # not just the known-bad substrings below.
-children=$(fdtget -l "$dtb" /reserved-memory | sort | tr '\n' ' ')
+children_raw=$(fdtget -l "$dtb" /reserved-memory) \
+	|| { echo "FAIL: cannot list /reserved-memory children" >&2; exit 1; }
+children=$(printf '%s\n' "$children_raw" | sort | tr '\n' ' ')
 want="ccci-dpmaif-cache-memory ccci-dpmaif-nocache-memory mkp-kernel-code-protection-memory pmsg@6ec00000 ssmr-reserved-cma-memory "
 [ "$children" = "$want" ] || { echo "FAIL: children=$children" >&2; exit 1; }
 echo "OK reserved-memory children exact"
@@ -65,7 +67,12 @@ echo "OK pmsg has no ramoops properties"
 # .py): substring no dump inteiro reprovava a arvore real --
 # "access-rcx-in-atf" (propriedade legitima) e "mediatek,platform"
 # contem "atf". atf/tee so como componente inteiro do ident.
-idents=$(fdtdump "$dtb" | awk '
+# Capture first: in POSIX sh (no pipefail) a failing fdtdump in a
+# pipe is masked by awk succeeding on empty input -- fail open.
+# Same pattern as check-rodin-storage-disabled.sh.
+dump=$(fdtdump "$dtb") || { echo "FAIL: fdtdump failed on $dtb" >&2; exit 1; }
+[ -n "$dump" ] || { echo "FAIL: empty fdtdump for $dtb" >&2; exit 1; }
+idents=$(printf '%s\n' "$dump" | awk '
 	/^[ \t]*[A-Za-z0-9_,@-]+[ \t]*\{/ { gsub(/[ \t{]/, ""); print }
 	/^[ \t]*compatible[ \t]*=/ {
 		line = $0

@@ -7,39 +7,47 @@ Medido em 555161c: rodin_defconfig tem 2041 pins (511 =y, 89 =m,
 (symdiff=0, valdiff=0) e 1110 pins tem espelho em fragmento, mas
 espelho nao e censo: flipar defconfig+seed(+fragmento) juntos nao
 FAILa em checker nenhum se o simbolo nao e nomeado em codigo.
-Cruzando os 2041 pins com todo token de simbolo em scripts/,
-tests/ e .github/ (805 arquivos executaveis; docs/lab nao contam,
-nao executam), 1881 sao nomeados e 160 (7,8%) nao sao nomeados em
-lugar nenhum: 150 "is not set" + 10 valor (ex.: LSM, KFENCE_*,
-DEFAULT_MMAP_MIN_ADDR). Apagar/flipar esses 160 nos espelhos era
+Cruzando os pins com todo token de simbolo em scripts/, tests/ e
+.github/ (docs/lab nao contam, nao executam), 165 nao sao nomeados
+em codigo nenhum: 155 "is not set" + 10 valor (ex.: LSM, KFENCE_*,
+DEFAULT_MMAP_MIN_ADDR). Apagar/flipar esses 165 nos espelhos era
 silencioso no CI de guardas; a allowlist do resolvido so pega
 =y/=m que sobrevive ao Kconfig no mini-build, nao valor nem pin
 apagado (default pode religar).
 
 Este gate fecha por cobertura total, nao por lista congelada:
- 1. EXPECTED = os 160 pins orfaos medidos, valor exato exigido em
+ 1. EXPECTED = os 165 pins orfaos medidos, valor exato exigido em
     rodin_defconfig E seed-off.config (ausente/flipado = FAIL);
  2. recomputa os nao-nomeados (defconfig x tokens de scripts/,
     tests/, .github/, excluindo este arquivo) e exige conjunto
     == EXPECTED: pin novo sem checker = FAIL ate ser censado
     aqui ou nomeado num checker; pin que ganhou checker proprio
     sai daqui no mesmo commit (EXPECTED velho = FAIL).
+Rodada3: mencao em comentario/docstring NAO conta como cobertura
+(antes "# CONFIG_X" num teste qualquer censava pin novo sem checker
+nenhum; CONFIG_DMI e CONFIG_USB_RTL8150 so eram citados assim e
+entraram no EXPECTED; CONFIG_MT76x0U/x2U/x2E, caixa mista,
+eram invisiveis ao SET [A-Z0-9_] e tambem entraram). Em .py contam strings de codigo e nomes
+(AST, sem docstrings; .py ilegivel = sem credito); em .sh/.yml/
+.txt, linhas de comentario nao contam. Residual conhecido: string
+morta em codigo ainda conta -- nomeado nao prova pinado.
 Sem allowlist generica nem bypass. audit() e puro (dict
 caminho->texto) p/ mutante em memoria. Uso: [--root .]
 [--self-test]. Exit 0 PASS, 1 FAIL, 2 IO. NAO-FLASHABLE, HW=0.
 """
 import argparse
+import ast
 import pathlib
 import re
 import sys
 
 CFG = "arch/arm64/configs"
 SELF = "scripts/check-rodin-defconfig-censo-total.py"
-SET = re.compile(r"^(CONFIG_[A-Z0-9_]+)=(.*)$")
-UNSET = re.compile(r"^# (CONFIG_[A-Z0-9_]+) is not set$")
+SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$")  # MT76x0U real tem caixa mista
+UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
 TOKEN = re.compile(r"[A-Z][A-Z0-9_]{2,}")
 
-# 160 pins orfaos medidos em 555161c (valor exato; "n" = not set).
+# 165 pins orfaos medidos na main (valor exato; "n" = not set).
 EXPECTED = {
     "CONFIG_ACPI_APEI": "n", "CONFIG_ACPI_APEI_EINJ": "n",
     "CONFIG_ACPI_APEI_GHES": "n",
@@ -55,7 +63,7 @@ EXPECTED = {
     "CONFIG_CHARGER_RK817": "n", "CONFIG_COMPAT_BRK": "n",
     "CONFIG_CORE_DUMP_DEFAULT_ELF_HEADERS": "n",
     "CONFIG_DEFAULT_MMAP_MIN_ADDR": "32768",
-    "CONFIG_DM_UEVENT": "n", "CONFIG_DNOTIFY": "n",
+    "CONFIG_DMI": "n", "CONFIG_DM_UEVENT": "n", "CONFIG_DNOTIFY": "n",
     "CONFIG_EDAC_GHES": "n", "CONFIG_EFI_ARMSTUB_DTB_LOADER": "n",
     "CONFIG_FHANDLE": "n", "CONFIG_FPGA_MGR_ALTERA_CVP": "n",
     "CONFIG_HID_APPLE": "n", "CONFIG_HID_LOGITECH": "n",
@@ -71,7 +79,8 @@ EXPECTED = {
     "CONFIG_LEDS_TRIGGER_DISK": "n", "CONFIG_LEGACY_PTYS": "n",
     "CONFIG_LSM": '"landlock,lockdown,yama,loadpin,safesetid,'
                   'selinux,smack,tomoyo,apparmor,bpf"',
-    "CONFIG_MMC_BLOCK_MINORS": "32", "CONFIG_MUX_GPIO": "n",
+    "CONFIG_MMC_BLOCK_MINORS": "32", "CONFIG_MT76x0U": "n", "CONFIG_MT76x2E": "n",
+    "CONFIG_MT76x2U": "n", "CONFIG_MUX_GPIO": "n",
     "CONFIG_MUX_MMIO": "n", "CONFIG_NET_VENDOR_3COM": "n",
     "CONFIG_NET_VENDOR_ADAPTEC": "n", "CONFIG_NET_VENDOR_ADI": "n",
     "CONFIG_NET_VENDOR_AGERE": "n",
@@ -136,10 +145,10 @@ EXPECTED = {
     "CONFIG_USB_NET_SR9800": "n", "CONFIG_USB_NET_ZAURUS": "n",
     "CONFIG_USB_ONBOARD_DEV": "n",
     "CONFIG_USB_ONBOARD_DEV_USB5744": "n",
-    "CONFIG_USB_PEGASUS": "n", "CONFIG_VGA_ARB": "n",
+    "CONFIG_USB_PEGASUS": "n", "CONFIG_USB_RTL8150": "n", "CONFIG_VGA_ARB": "n",
     "CONFIG_XILINX_PR_DECOUPLER": "n",
 }
-assert len(EXPECTED) == 160, len(EXPECTED)
+assert len(EXPECTED) == 165, len(EXPECTED)
 
 
 def parse(text, label, findings):
@@ -159,6 +168,45 @@ def parse(text, label, findings):
             findings.append(f"{label}:{lineno} duplicado {sym}")
         out[sym] = val
     return out
+
+
+def code_tokens(path, text):
+    """Tokens de simbolo em codigo; comentario/docstring nao censa."""
+    if path.endswith(".py"):
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            return set()  # ilegivel = sem credito de cobertura
+        docs = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.ClassDef,
+                                 ast.FunctionDef,
+                                 ast.AsyncFunctionDef)) and node.body \
+                    and isinstance(node.body[0], ast.Expr) \
+                    and isinstance(node.body[0].value, ast.Constant) \
+                    and isinstance(node.body[0].value.value, str):
+                docs.add(id(node.body[0].value))
+        words = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) \
+                    and isinstance(node.value, str) \
+                    and id(node) not in docs:
+                words.append(node.value)
+            elif isinstance(node, ast.Name):
+                words.append(node.id)
+            elif isinstance(node, ast.Attribute):
+                words.append(node.attr)
+            elif isinstance(node, (ast.FunctionDef,
+                                   ast.AsyncFunctionDef, ast.ClassDef)):
+                words.append(node.name)
+            elif isinstance(node, ast.arg):
+                words.append(node.arg)
+            elif isinstance(node, ast.keyword) and node.arg:
+                words.append(node.arg)
+        return set(TOKEN.findall("\n".join(words)))
+    kept = [re.sub(r"\s+#.*$", "", line) for line in text.splitlines()
+            if not line.strip().startswith("#")]
+    return set(TOKEN.findall("\n".join(kept)))
 
 
 def audit(files):
@@ -183,7 +231,7 @@ def audit(files):
             continue
         if path.startswith(("scripts/", "tests/", ".github/")) and \
                 path.endswith((".py", ".sh", ".yml", ".yaml", ".txt")):
-            tokens.update(TOKEN.findall(text))
+            tokens.update(code_tokens(path, text))
     orfaos = {s for s in defc
               if s not in tokens and s[len("CONFIG_"):] not in tokens}
     for sym in sorted(orfaos - set(EXPECTED)):
@@ -228,8 +276,23 @@ def self_test():
     novo = dict(ok); novo["CONFIG_SIMBOLO_NOVO_XYZ"] = "y"
     mut2[f"{CFG}/rodin_defconfig"] = render(novo)
     assert any("orfao-novo" in f for f in audit(mut2))
+    for label, extra in (
+            ("comentario-py", {"tests/test_x.py":
+                               "# CONFIG_SIMBOLO_NOVO_XYZ\n"}),
+            ("docstring-py", {"tests/test_x.py":
+                              '"""CONFIG_SIMBOLO_NOVO_XYZ."""\n'}),
+            ("comentario-sh", {"scripts/x.sh":
+                               "# CONFIG_SIMBOLO_NOVO_XYZ\n"}),
+            ("comentario-txt", {"scripts/x.txt":
+                                "# CONFIG_SIMBOLO_NOVO_XYZ\n"})):
+        mut3 = dict(mut2); mut3.update(extra)
+        assert any("orfao-novo" in f for f in audit(mut3)), label
+    mut4 = dict(mut2)
+    mut4["tests/test_x.py"] = 'PIN = "CONFIG_SIMBOLO_NOVO_XYZ"\n'
+    assert audit(mut4) == [], audit(mut4)  # string de codigo conta
     print("self-test PASS (limpo PASS, flip orfao FAIL, "
-          "pin novo sem censo FAIL)")
+          "pin novo sem censo FAIL, mencao em comentario/docstring "
+          "nao censa)")
     return 0
 
 

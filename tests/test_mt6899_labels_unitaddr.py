@@ -110,6 +110,21 @@ class LabelsUnitaddr(unittest.TestCase):
                             "uart0: serial_port@11002000")
         self.assertFails({"top.dts": bad}, "node name with '_'")
 
+    def test_reg_not_plain_cells_fails(self):
+        # Macro/garbage token in reg: cells() except -> None must be
+        # ERROR, never WARN+PASS hiding a unit-address mismatch.
+        bad = CLEAN.replace(
+            "reg = <0 0x11002000 0 0x100>;",
+            "reg = <0 0x99990000 0 0x100 SOME_MACRO>;")
+        self.assertFails({"top.dts": bad}, "reg not plain cells")
+
+    def test_malformed_address_cells_fails(self):
+        # No silent default fallback for malformed #address-cells.
+        for val in ("<GARBAGE>", "<1 2>"):
+            bad = CLEAN.replace("#address-cells = <2>;",
+                                f"#address-cells = {val};", 1)
+            self.assertFails({"top.dts": bad}, "#address-cells malformed")
+
     def test_missing_include_fails(self):
         self.assertFails({"top.dts": '#include "ghost.dtsi"\n' + CLEAN},
                          "missing include")

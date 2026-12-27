@@ -32,7 +32,12 @@ for g in $groups; do
 	echo "$g pinmux=[$vals]"
 done
 
-if fdtdump "$dtb" | grep -q 'pinctrl-0'; then
+# Capture first: in POSIX sh (no pipefail) a failing fdtdump in a
+# pipe is masked by grep finding nothing -- fail open.  Same
+# pattern as check-rodin-storage-disabled.sh.
+dump=$(fdtdump "$dtb") || { echo "FAIL: fdtdump failed on $dtb" >&2; exit 1; }
+[ -n "$dump" ] || { echo "FAIL: empty fdtdump for $dtb" >&2; exit 1; }
+if printf '%s\n' "$dump" | grep -q 'pinctrl-0'; then
 	echo "FAIL: a node references a pinmux group via pinctrl-0" >&2
 	exit 1
 fi

@@ -149,9 +149,17 @@ check(not missing, f"every pinmux macro defined in pinfunc (missing={missing})")
 
 conflict_pins = ({11, 12, 13, 14, 72, 73, 74, 75, 76, 77, 111, 112,
                   143, 144, 145} | set(range(173, 187)))
+# Excecao exata (noite-0753 caca3b lane04): os 2 shape DTS de
+# staging p/ dtc (panel disabled, stub pio local, fora da serie e
+# de Makefile) copiam o dvdd-gpios=<&pio 72 0> do patch 0121.
+# So (arquivo,pin) exatos; outro pin no shape ou 72 fora dele
+# segue FAIL -- a cerca nao afrouxa p/ a arvore real.
+SHAPE_DVDD = {("mt6899-rodin-display-ports-shape.dts", 72),
+              ("mt6899-rodin-panel-o10-shape.dts", 72)}
 phandles = [(n, int(p)) for n, t in code.items()
             for p in re.findall(r"<&pio\s+(\d+)\b", t)
-            if int(p) in conflict_pins]
+            if int(p) in conflict_pins
+            and (n, int(p)) not in SHAPE_DVDD]
 check(not phandles, f"no <&pio N> phandle on conflict pins (found: {phandles})")
 
 

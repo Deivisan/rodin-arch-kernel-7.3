@@ -10,7 +10,10 @@ parses the merged tree and reports, with file:line:
   ERROR  &label reference to an undefined label
   ERROR  missing/unreadable include, unparseable structure, empty tree
   ERROR  reg first address != unit-address
-  ERROR  sibling reg ranges overlapping (same parent, both sized)
+  ERROR  reg not plain cells (macro/garbage token: unchecked reg
+         must never pass as WARN) or malformed #address/#size-cells
+         (not exactly one plain cell: no silent default fallback)
+  WARN   sibling reg ranges overlapping (syscon alias in real tree)
   ERROR  status = "okay"/"ok" on anything but the uart0 label
   ERROR  compatible node with no status (enabled by default) except
          structural containers listed in NO_STATUS_OK and uart0
@@ -317,6 +320,15 @@ def check(root, labels):
     nodes = [n for n in walk_nodes(root) if n is not root]
     if not nodes:
         raise Fail("no nodes parsed")
+    for node in [root] + nodes:
+        for name in ("#address-cells", "#size-cells"):
+            if name in node.props:
+                vals = cells(node.props[name][0])
+                if not vals or len(vals) != 1:
+                    fname, lineno = node.props[name][1], node.props[name][2]
+                    errors.append(
+                        f"{name} malformed (not one plain cell): "
+                        f"{node.path} at {fname}:{lineno}")
     for node in nodes:
         fname, lineno = node.defs[0]
         parent = node.parent
@@ -326,8 +338,8 @@ def check(root, labels):
             if parent is not None else 1
         reg = cells(node.props["reg"][0]) if "reg" in node.props else None
         if "reg" in node.props and reg is None:
-            warns.append(f"reg not plain cells, unchecked: {node.path} "
-                         f"at {fname}:{lineno}")
+            errors.append(f"reg not plain cells, unchecked: {node.path} "
+                          f"at {fname}:{lineno}")
         unit_val = None
         if node.unit:
             try:

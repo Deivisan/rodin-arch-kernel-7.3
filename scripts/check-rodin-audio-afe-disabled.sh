@@ -41,7 +41,15 @@ done
 
 # No playback surface may exist in the blob at all, even under a
 # disabled parent: no dai-link, DL0, FS19xx amp or IPIC node/prop.
-if fdtdump "$dtb" | grep -qiE 'dai-link|dailink|dl0|fs19|ipic|playback|downlink'; then
+# Capture first: in POSIX sh (no pipefail) a failing fdtdump in a
+# pipe is masked by grep finding nothing -- fail open.  Same
+# pattern as check-rodin-storage-disabled.sh.
+dump=$(fdtdump "$dtb") || {
+	echo "FAIL: fdtdump failed, cannot prove no dai-link/DL0" >&2
+	exit 1
+}
+[ -n "$dump" ] || { echo "FAIL: empty fdtdump for $dtb" >&2; exit 1; }
+if printf '%s\n' "$dump" | grep -qiE 'dai-link|dailink|dl0|fs19|ipic|playback|downlink'; then
 	echo "FAIL: dai-link/DL0/FS19xx/IPIC/playback present in DTB" >&2
 	exit 1
 fi

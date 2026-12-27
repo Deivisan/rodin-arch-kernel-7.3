@@ -120,6 +120,39 @@ jobs:
               echo "FAIL: $wf com if em job/step de gate (pula verde)" >&2; exit 1
             fi
           done
+          # caca3b-10: os loops acima iteram sobre o que existe; nao
+          # assertavam o conjunto de workflows nem os shards. Apagar
+          # ci-testes-b.yml ou trocar 2/2 por 1/2 pulava metade dos
+          # testes em silencio (orfaos nao distingue shard), workflow
+          # .yaml escapava dos loops *.yml, checkout com ref velha
+          # testava arvore antiga verde, e cancel-in-progress: true
+          # reabria o cancelamento na main sem estado provado.
+          esperado="ci-apply-check.yml ci-build.yml ci-dtbs.yml ci-guardas.yml ci-testes-a.yml ci-testes-b.yml kernel-modal.yml qemu-smoke.yml"
+          for wf in $esperado; do
+            test -s ".github/workflows/$wf" || { echo "FAIL: workflow esperado ausente: $wf" >&2; exit 1; }
+          done
+          nwf=$(ls .github/workflows/*.yml | wc -l)
+          if [ "$nwf" != "8" ]; then
+            echo "FAIL: workflows .yml=$nwf (esperado 8; novo workflow exige atualizar o conjunto)" >&2; exit 1
+          fi
+          if ls .github/workflows/*.yaml >/dev/null 2>&1; then
+            echo "FAIL: workflow .yaml fora dos loops de guarda *.yml" >&2; exit 1
+          fi
+          na=$(grep -c 'run-lane-tests.sh 1/2' .github/workflows/ci-testes-a.yml)
+          nb=$(grep -c 'run-lane-tests.sh 2/2' .github/workflows/ci-testes-b.yml)
+          if [ "$na" != "1" ] || [ "$nb" != "1" ]; then
+            echo "FAIL: shards testes-a 1/2 x$na, testes-b 2/2 x$nb (esperado 1 e 1)" >&2; exit 1
+          fi
+          if grep -rnE '^[[:space:]]+(matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])[[:space:]]*:' .github/workflows/; then
+            echo "FAIL: matrix/strategy/environment/repository/ref em workflow de gate" >&2; exit 1
+          fi
+          for wf in .github/workflows/*.yml; do
+            if [ "$wf" = ".github/workflows/kernel-modal.yml" ]; then
+              grep -q '^  cancel-in-progress: false$' "$wf" || { echo "FAIL: $wf cancel-in-progress != false" >&2; exit 1; }
+            else
+              grep -qE 'cancel-in-progress: [$][{][{] github[.]ref != .refs/heads/main. [}][}]' "$wf" || { echo "FAIL: $wf cancel-in-progress fora da politica anti-cancel na main" >&2; exit 1; }
+            fi
+          done
           test -s scripts/ci/mini-build.sh
           python3 scripts/check-rodin-watchdog-rtc-suspend.py
           test -s scripts/check-rodin-led-estrangeiro-disabled.py

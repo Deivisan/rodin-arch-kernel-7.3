@@ -71,6 +71,26 @@ class T(unittest.TestCase):
         self.assertTrue(check_driver(DRIVER.replace("param_count = 3",
                                                     "param_count = 2")))
 
+    def test_matching_frouxo(self):
+        # Substring casava prefixo numerico e comentario (lane
+        # caca3b-07): cada mutante passava [] antes do fix.
+        self.assertTrue(check_binding(
+            BINDING.replace("const: 3", "const: 30")))
+        self.assertTrue(check_binding(
+            BINDING.replace("const: 1", "const: 10", 1)))
+        self.assertTrue(check_driver(DRIVER.replace(
+            ".val_bits = 8", ".val_bits = 80")))
+        self.assertTrue(check_driver(DRIVER.replace(
+            "param_count = 3", "param_count = 30")))
+        self.assertTrue(check_driver(
+            "/* .reg_bits = 16 .val_bits = 8 "
+            "fwspec.param_count = 3 */\n"))
+        self.assertTrue(check_dts(GOOD.replace(
+            'compatible = "mediatek,mt6363";',
+            '// compatible = "mediatek,mt6363";', 1)))
+        self.assertTrue(check_dts(GOOD.replace(
+            'status = "disabled";', '// status = "disabled";', 1)))
+
     def test_transform_fail_closed(self):
         with self.assertRaises(ValueError):
             transform('compatible = "mediatek,mt6363";')

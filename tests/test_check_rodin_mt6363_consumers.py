@@ -77,6 +77,10 @@ class Mt6363ConsumersTest(unittest.TestCase):
             "mt6363_vio075: vio0p75 {", "mt6363_vio075: vio075 {"))
         r = self.run_checker()
         self.assertIn("BLOCKER: rail node vio075", r.stdout)
+        # BLOCKER sai com rc=0 no modo default: sem conferir o rc,
+        # uma regressao do --strict-upstream passaria despercebida.
+        self.assert_rejected("FAIL: rail node vio075",
+                             "--strict-upstream")
 
     def test_ufs_supply_wiring_rejected(self):
         self.append(BOARD, "\n&ufshci { vcc-supply = <&mt6363_vemc>; };\n")

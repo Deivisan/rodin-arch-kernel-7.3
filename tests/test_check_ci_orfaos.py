@@ -181,6 +181,60 @@ class TestCiOrfaos(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("duplicada/malformada", r.stderr)
 
+    def test_mutante_escopo_sufixo_subdir_tools_fail(self):
+        # *_test.py, subdir e tools/ eram invisiveis (caca3b lane04)
+        tmp = self.fixture("")
+        (tmp / "tests/novo_test.py").write_text("pass\n")
+        (tmp / "tests/sub").mkdir()
+        (tmp / "tests/sub/test_sub.py").write_text("pass\n")
+        (tmp / "tools").mkdir()
+        (tmp / "tools/test_tool.py").write_text("pass\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        for nome in ("tests/novo_test.py", "tests/sub/test_sub.py",
+                     "tools/test_tool.py"):
+            self.assertIn(nome, r.stderr)
+
+
+
+    def test_mutante_verify_em_scripts_orfao_fail(self):
+        # noite-0753 caca3b lane05: verify-*.py escapava do
+        # universo scripts/check* e passava invisivel.
+        tmp = self.fixture("")
+        (tmp / "scripts/verify-novo-orfa.py").write_text("print('x')\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("verify-novo-orfa.py", r.stderr)
+
+    def test_mutante_gate_fora_de_scripts_orfao_fail(self):
+        # checker em tools/ tambem era invisivel ao ratchet.
+        tmp = self.fixture("")
+        (tmp / "tools").mkdir()
+        (tmp / "tools/gate-novo-orfa.py").write_text("print('x')\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("tools/gate-novo-orfa.py", r.stderr)
+
+    def test_gate_fora_de_scripts_executado_no_workflow_pass(self):
+        tmp = self.fixture("")
+        (tmp / "tools").mkdir()
+        (tmp / "tools/gate-ok.py").write_text("print('x')\n")
+        (tmp / ".github/workflows/ci-teste.yml").write_text(
+            "run: python3 scripts/check-ok.py\n"
+            "run: python3 tools/gate-ok.py\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_checker_em_lab_e_papel_contado_nao_orfao(self):
+        # lab/ = allowlist papel explicita: nao reprova, mas a
+        # contagem aparece no OK (nunca silencioso).
+        tmp = self.fixture("")
+        (tmp / "lab/swarm/lane-x").mkdir(parents=True)
+        (tmp / "lab/swarm/lane-x/check_papel.py").write_text(
+            "print('x')\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("lab_papel=1", r.stdout)
 
 if __name__ == "__main__":
     unittest.main()
