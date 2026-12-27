@@ -20,6 +20,12 @@ DTS = ROOT / "arch/arm64/boot/dts/mediatek"
 VOTER = (DTS / "mt6899-hw-ccf-voter.dtsi").read_text()
 CLOCKS = (DTS / "mt6899-clocks.dtsi").read_text()
 BOARD = (DTS / "mt6899-rodin.dts").read_text()
+# check() is fail-closed without the extra dts/dtsi beside the three
+# named files (a flip could hide there); mirror checker main().
+_NAMED = {"mt6899-hw-ccf-voter.dtsi", "mt6899-clocks.dtsi",
+          "mt6899-rodin.dts"}
+EXTRA = {q.name: q.read_text() for pat in ("*.dts", "*.dtsi", "*.dtso")
+         for q in sorted(DTS.glob(pat)) if q.name not in _NAMED}
 
 
 def flip_after(text, label):
@@ -30,11 +36,13 @@ def flip_after(text, label):
 
 
 class HwCcfVoterFailClosed(unittest.TestCase):
-    def assertRejected(self, v=VOTER, c=CLOCKS, b=BOARD):
-        self.assertTrue(voter.check(v, c, b), "mutant accepted (fail-open)")
+    def assertRejected(self, v=VOTER, c=CLOCKS, b=BOARD, extra=EXTRA):
+        self.assertTrue(voter.check(v, c, b, extra),
+                        "mutant accepted (fail-open)")
 
     def test_base_real_passa(self):
-        self.assertEqual(voter.check(VOTER, CLOCKS, BOARD), [])
+        self.assertTrue(EXTRA, "no extra dts scanned; scan blind")
+        self.assertEqual(voter.check(VOTER, CLOCKS, BOARD, EXTRA), [])
 
     def test_mutante_hw_ccf_okay(self):
         self.assertRejected(v=flip_after(VOTER, "hw_ccf:"))
@@ -142,6 +150,23 @@ class HwCcfVoterFailClosed(unittest.TestCase):
     def test_mutante_sem_board(self):
         self.assertTrue(voter.check(VOTER, CLOCKS),
                         "missing board accepted (fail-open)")
+
+    def test_mutante_sem_extra(self):
+        self.assertTrue(voter.check(VOTER, CLOCKS, BOARD),
+                        "missing extra dts accepted (fail-open)")
+
+    def test_mutante_extra_override_hw_ccf_okay(self):
+        extra = dict(EXTRA)
+        extra["mt6899-scpsys.dtsi"] += (
+            '\n&hw_ccf {\n\tstatus = "okay";\n};\n')
+        self.assertRejected(extra=extra)
+
+    def test_mutante_extra_voto_escondido(self):
+        extra = dict(EXTRA)
+        extra["mt6899-scpsys.dtsi"] += (
+            "\n&pericfg_ao_clk {\n"
+            "\tmediatek,hardware-voter = <&hw_ccf>;\n};\n")
+        self.assertRejected(extra=extra)
 
 
 if __name__ == "__main__":
