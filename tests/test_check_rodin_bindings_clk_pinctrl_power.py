@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Tests for scripts/check-rodin-bindings-clk-pinctrl-power.py."""
 import importlib.util
+import tempfile
+import unittest
 from pathlib import Path
 
 SCRIPT = (Path(__file__).resolve().parents[1] / "scripts" /
@@ -25,27 +27,44 @@ def make_tree(tmp_path, dts_text, drop_binding=None):
     return tmp_path
 
 
-def test_covered_tree_passes(tmp_path):
-    root = make_tree(tmp_path, 'x { compatible = "mediatek,mt6899-topckgen";'
-                               ' status = "disabled"; };')
-    assert checker.check(root) == []
+class BindingsClkPinctrlPower(unittest.TestCase):
+    def test_covered_tree_passes(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        tmp_path = Path(tmp.name)
+        root = make_tree(tmp_path, 'x { compatible = "mediatek,mt6899-topckgen";'
+                                   ' status = "disabled"; };')
+        self.assertEqual(checker.check(root), [])
 
 
-def test_uncovered_clk_compatible_fails(tmp_path):
-    root = make_tree(tmp_path, 'x { compatible = "mediatek,mt6899-vlp-clk";'
-                               ' status = "disabled"; };')
-    errors = checker.check(root)
-    assert any("mt6899-vlp-clk" in e for e in errors)
+    def test_uncovered_clk_compatible_fails(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        tmp_path = Path(tmp.name)
+        root = make_tree(tmp_path, 'x { compatible = "mediatek,mt6899-vlp-clk";'
+                                   ' status = "disabled"; };')
+        errors = checker.check(root)
+        self.assertTrue(any("mt6899-vlp-clk" in e for e in errors))
 
 
-def test_missing_binding_file_fails(tmp_path):
-    root = make_tree(tmp_path, 'x { compatible = "mediatek,mt6899-pinctrl"; };',
-                     drop_binding="pinctrl/mediatek,mt6899-pinctrl.yaml")
-    errors = checker.check(root)
-    assert any("binding missing" in e for e in errors)
+    def test_missing_binding_file_fails(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        tmp_path = Path(tmp.name)
+        root = make_tree(tmp_path, 'x { compatible = "mediatek,mt6899-pinctrl"; };',
+                         drop_binding="pinctrl/mediatek,mt6899-pinctrl.yaml")
+        errors = checker.check(root)
+        self.assertTrue(any("binding missing" in e for e in errors))
 
 
-def test_upstream_allowlist_passes(tmp_path):
-    root = make_tree(tmp_path, 'x { compatible = "fixed-clock"; };'
-                               'y { compatible = "mediatek,mt6363-regulator"; };')
-    assert checker.check(root) == []
+    def test_upstream_allowlist_passes(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        tmp_path = Path(tmp.name)
+        root = make_tree(tmp_path, 'x { compatible = "fixed-clock"; };'
+                                   'y { compatible = "mediatek,mt6363-regulator"; };')
+        self.assertEqual(checker.check(root), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

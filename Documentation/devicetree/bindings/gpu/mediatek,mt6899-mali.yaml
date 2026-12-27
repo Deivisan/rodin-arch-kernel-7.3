@@ -39,8 +39,6 @@ properties:
     maxItems: 6
 
   interrupt-names:
-    minItems: 6
-    maxItems: 6
     items:
       - const: job
       - const: mmu
@@ -68,8 +66,6 @@ properties:
 
   l2-hash-values:
     $ref: /schemas/types.yaml#/definitions/uint32-array
-    minItems: 3
-    maxItems: 3
     items:
       - const: 0xb
       - const: 0xe

@@ -129,7 +129,7 @@ class MutantesRequirements(unittest.TestCase):
 
     def test_arvore_real_conjunto_e_baseline(self):
         rels = up.expected_bindings(ROOT)
-        self.assertEqual(len(rels), 73)  # noite-0042: 62+10 binding-restantes+1 audio
+        self.assertEqual(len(rels), 75)  # noite-0400: 73+mt6363-charger+mt6375-gauge disabled
         for name in ("dt-binding-baseline.txt",
                      "dt-binding-warnings-allowed.txt"):
             text = (ROOT / "scripts/ci" / name).read_text()
