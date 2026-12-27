@@ -667,6 +667,9 @@ python3 "$ROOT/scripts/check-rodin-clk-estrangeiro.py" --root "$ROOT"
 # Providers clk/pinctrl/iommu fail-closed (F7): censo fechado nos
 # espelhos/fragmentos/allowlist; estrangeiro religado = FAIL.
 python3 "$ROOT/scripts/check-rodin-providers-defconfig.py" --root "$ROOT"
+# Censo total defconfig (caca3 lane6): 160 pins orfaos sem checker
+# nomeando; flip/apagar nos espelhos = FAIL, pin novo sem censo = FAIL.
+python3 "$ROOT/scripts/check-rodin-defconfig-censo-total.py" --root "$ROOT"
 # DMA estrangeiro (FSL/MV/PL330/Xilinx/Qcom/DW) off, pin no defconfig+seed.
 python3 "$ROOT/scripts/check-rodin-dma-ext-disabled.py" --root "$ROOT"
 # TPM estrangeiro/HWRNG: 7 OFF pinados, zero no tpm/cr50/infineon.

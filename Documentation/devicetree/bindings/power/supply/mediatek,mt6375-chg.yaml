@@ -27,10 +27,12 @@ properties:
   compatible:
     const: mediatek,mt6375-chg
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
+  - status
 
 unevaluatedProperties: false
 

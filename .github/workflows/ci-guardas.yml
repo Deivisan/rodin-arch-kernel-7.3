@@ -88,6 +88,32 @@ jobs:
               echo "FAIL: $wf run-blocks=$runs set-pipefail=$sets" >&2; exit 1
             fi
           done
+          # caca3-07: trigger e if de gate nao eram enforced: filtro
+          # de caminho/tipo estreita ou pula o run inteiro (sem run
+          # nao ha check vermelho), apagar pull_request ou trocar
+          # branches [main] idem, e if falso/por evento pula job ou
+          # step com o run verde (politica do repo: nenhum passo
+          # incondicional). Chave citada ou com espaco antes dos
+          # dois-pontos escapava do continue-on-error; barra-barra
+          # /bin/true e return 0 escapavam do barra-barra true.
+          # kernel-modal e dispatch-only (Modal pausado): fora da
+          # imposicao de trigger/if, dentro das demais proibicoes.
+          if grep -rnE '^[[:space:]]+["'\'']?paths(-ignore)?["'\'']?[[:space:]]*:|^[[:space:]]+["'\'']?(types|branches-ignore|tags(-ignore)?)["'\'']?[[:space:]]*:|["'\'']continue-on-err[o]r["'\''][[:space:]]*:|continue-on-err[o]r[[:space:]]+:|[|][|][[:space:]]*(/bin/true|return[[:space:]]+0)' .github/workflows/; then
+            echo "FAIL: trigger estreitado ou mascaramento citado" >&2; exit 1
+          fi
+          for wf in .github/workflows/*.yml; do
+            [ "$wf" = ".github/workflows/kernel-modal.yml" ] && continue
+            grep -q '^  push:$' "$wf" || { echo "FAIL: $wf sem push" >&2; exit 1; }
+            grep -q '^    branches: \[main\]$' "$wf" || { echo "FAIL: $wf push sem branches [main]" >&2; exit 1; }
+            grep -q '^  pull_request:$' "$wf" || { echo "FAIL: $wf sem pull_request" >&2; exit 1; }
+            branches=$(awk '/^    branches:/{n++} END{print n+0}' "$wf")
+            if [ "$branches" != "1" ]; then
+              echo "FAIL: $wf linhas branches=$branches (esperado 1: so push main)" >&2; exit 1
+            fi
+            if grep -qE '^[[:space:]]+["'\'']?i[f]["'\'']?[[:space:]]*:' "$wf"; then
+              echo "FAIL: $wf com if em job/step de gate (pula verde)" >&2; exit 1
+            fi
+          done
           test -s scripts/ci/mini-build.sh
           python3 scripts/check-rodin-watchdog-rtc-suspend.py
           test -s scripts/check-rodin-led-estrangeiro-disabled.py
@@ -140,6 +166,8 @@ jobs:
           test -s scripts/check-rodin-providers-disabled.py && python3 scripts/check-rodin-providers-disabled.py
           test -s scripts/check-rodin-dts-integrity.py && python3 scripts/check-rodin-dts-integrity.py
           test -s scripts/check-mt6899-dtsi-includes.py && python3 scripts/check-mt6899-dtsi-includes.py
+          test -s scripts/check-rodin-dts-okay-driver.py && python3 scripts/check-rodin-dts-okay-driver.py
+          test -s tests/test_check_rodin_dts_okay_driver.py && python3 tests/test_check_rodin_dts_okay_driver.py
           test -s scripts/check-rodin-nfc-driver.py && python3 scripts/check-rodin-nfc-driver.py
           test -s tests/test_rodin_nfc_driver.py
           # C-GPS gps-connsys:driver parser NMEA puro (nao-flashable)
@@ -172,6 +200,8 @@ jobs:
           test -s scripts/check-defconfig-fonte-unica.py && python3 scripts/check-defconfig-fonte-unica.py
           test -s scripts/check-rodin-defconfig-caca2.py && python3 scripts/check-rodin-defconfig-caca2.py
           python3 scripts/check-rodin-defconfig-caca2.py --self-test
+          test -s scripts/check-rodin-defconfig-censo-total.py && python3 scripts/check-rodin-defconfig-censo-total.py
+          python3 scripts/check-rodin-defconfig-censo-total.py --self-test
           test -s scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py --self-test
           test -s scripts/check-patch-series.py && python3 scripts/check-patch-series.py patches/rodin
           test -s scripts/check-rodin-dsi-0121-retarget.py && python3 scripts/check-rodin-dsi-0121-retarget.py

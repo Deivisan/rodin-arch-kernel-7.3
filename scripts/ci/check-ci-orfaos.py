@@ -20,6 +20,12 @@ FAIL se: orfao novo fora da baseline (mutante), entrada da
 baseline que deixou de ser orfa/inexistente (ratchet so encolhe:
 plugou, remove a linha), linha duplicada/malformada na baseline,
 ou referencia quebrada. Enforcement apenas, zero celula.
+
+Exercitado por teste = basename como token com fronteira
+(noite-0650 caca3 lane3): substring de nome maior
+(xcheck-x.py.bak, check-x.py.orig) NAO exercita check-x.py;
+antes `basename in texto` mascarava o orfao e ainda forcava
+remover a linha da baseline como "obsoleta".
 """
 import argparse
 import glob
@@ -45,6 +51,17 @@ def code_only(text):
     return "\n".join(re.sub(r"\s#.*$", "", ln)
                      for ln in text.splitlines()
                      if not ln.strip().startswith("#"))
+
+
+def exercised(checker, exec_text):
+    """Basename como token inteiro: fronteira = nao [A-Za-z0-9_.-]
+    dos dois lados (aspas/barra/espaco valem; prefixo/sufixo de
+    nome maior nao). Referencia legitima (path completo ou
+    basename entre aspas) continua contando."""
+    pat = re.compile(r"(?<![A-Za-z0-9_.-])"
+                     + re.escape(os.path.basename(checker))
+                     + r"(?![A-Za-z0-9_.-])")
+    return any(pat.search(t) for t in exec_text)
 
 
 def orphans(root):
@@ -108,7 +125,7 @@ def orphans(root):
                  for p in glob.glob(os.path.join(root, pat))]
     orphan_checkers = sorted(
         c for c in cand if c not in referenced
-        and not any(os.path.basename(c) in t for t in exec_text))
+        and not exercised(c, exec_text))
     tests = []
     for pat in ("tests/test_*.py", "tests/test_*.sh",
                 "scripts/test_*.py", "scripts/test-*.py",

@@ -112,6 +112,8 @@ def check_binding(root, rel, compat, want_props, want_required, errs):
         errs.append(f"{rel}: properties {sorted(got)} != {sorted(want_props)}")
     if (doc.get("properties") or {}).get("compatible", {}).get("const") != compat:
         errs.append(f"{rel}: compatible const != {compat}")
+    if (doc.get("properties") or {}).get("status") != {"const": "disabled"}:
+        errs.append(f"{rel}: status must be const disabled, not true/enum")
     if set(doc.get("required") or []) != want_required:
         errs.append(f"{rel}: required != {sorted(want_required)}")
     ex = "\n".join(doc.get("examples") or [])
@@ -156,9 +158,9 @@ def check_node(root, label, fname, regs, irq, compat, want_props, extra, errs):
 def check(root):
     root, errs = Path(root), []
     check_binding(root, I2C_YAML, "mediatek,mt6899-i2c", I2C_PROPS,
-                  I2C_PROPS - {"status"}, errs)
+                  I2C_PROPS, errs)
     check_binding(root, SPI_YAML, "mediatek,mt6899-spi", SPI_PROPS,
-                  SPI_PROPS - {"status"} - SPI_OPTIONAL, errs)
+                  SPI_PROPS - SPI_OPTIONAL, errs)
     for label, (fname, regs, irq) in I2C.items():
         pr = check_node(root, label, fname, regs, irq,
                         "mediatek,mt6899-i2c", I2C_PROPS,

@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Censo total do rodin_defconfig (caca-erros 3.6, base 555161c). HW=0.
+
+Medido em 555161c: rodin_defconfig tem 2041 pins (511 =y, 89 =m,
+1425 "is not set", 16 valor). seed-off.config e espelho exato
+(symdiff=0, valdiff=0) e 1110 pins tem espelho em fragmento, mas
+espelho nao e censo: flipar defconfig+seed(+fragmento) juntos nao
+FAILa em checker nenhum se o simbolo nao e nomeado em codigo.
+Cruzando os 2041 pins com todo token de simbolo em scripts/,
+tests/ e .github/ (805 arquivos executaveis; docs/lab nao contam,
+nao executam), 1881 sao nomeados e 160 (7,8%) nao sao nomeados em
+lugar nenhum: 150 "is not set" + 10 valor (ex.: LSM, KFENCE_*,
+DEFAULT_MMAP_MIN_ADDR). Apagar/flipar esses 160 nos espelhos era
+silencioso no CI de guardas; a allowlist do resolvido so pega
+=y/=m que sobrevive ao Kconfig no mini-build, nao valor nem pin
+apagado (default pode religar).
+
+Este gate fecha por cobertura total, nao por lista congelada:
+ 1. EXPECTED = os 160 pins orfaos medidos, valor exato exigido em
+    rodin_defconfig E seed-off.config (ausente/flipado = FAIL);
+ 2. recomputa os nao-nomeados (defconfig x tokens de scripts/,
+    tests/, .github/, excluindo este arquivo) e exige conjunto
+    == EXPECTED: pin novo sem checker = FAIL ate ser censado
+    aqui ou nomeado num checker; pin que ganhou checker proprio
+    sai daqui no mesmo commit (EXPECTED velho = FAIL).
+Sem allowlist generica nem bypass. audit() e puro (dict
+caminho->texto) p/ mutante em memoria. Uso: [--root .]
+[--self-test]. Exit 0 PASS, 1 FAIL, 2 IO. NAO-FLASHABLE, HW=0.
+"""
+import argparse
+import pathlib
+import re
+import sys
+
+CFG = "arch/arm64/configs"
+SELF = "scripts/check-rodin-defconfig-censo-total.py"
+SET = re.compile(r"^(CONFIG_[A-Z0-9_]+)=(.*)$")
+UNSET = re.compile(r"^# (CONFIG_[A-Z0-9_]+) is not set$")
+TOKEN = re.compile(r"[A-Z][A-Z0-9_]{2,}")
+
+# 160 pins orfaos medidos em 555161c (valor exato; "n" = not set).
+EXPECTED = {
+    "CONFIG_ACPI_APEI": "n", "CONFIG_ACPI_APEI_EINJ": "n",
+    "CONFIG_ACPI_APEI_GHES": "n",
+    "CONFIG_ACPI_APEI_MEMORY_FAILURE": "n",
+    "CONFIG_ACPI_APEI_PCIEAER": "n", "CONFIG_ACPI_HMAT": "n",
+    "CONFIG_ACPI_HOTPLUG_MEMORY": "n",
+    "CONFIG_ALTERA_FREEZE_BRIDGE": "n", "CONFIG_ARM_CCI_PMU": "n",
+    "CONFIG_ARM_CCN": "n", "CONFIG_ARM_CMN": "n",
+    "CONFIG_ARM_DMC620_PMU": "n", "CONFIG_ARM_DSU_PMU": "n",
+    "CONFIG_ARM_SPE_PMU": "n", "CONFIG_BLK_DEV_RAM_SIZE": "8192",
+    "CONFIG_BLK_DEV_ZONED": "n", "CONFIG_CGROUP_PERF": "n",
+    "CONFIG_CHARGER_BQ25890": "n", "CONFIG_CHARGER_MT6360": "n",
+    "CONFIG_CHARGER_RK817": "n", "CONFIG_COMPAT_BRK": "n",
+    "CONFIG_CORE_DUMP_DEFAULT_ELF_HEADERS": "n",
+    "CONFIG_DEFAULT_MMAP_MIN_ADDR": "32768",
+    "CONFIG_DM_UEVENT": "n", "CONFIG_DNOTIFY": "n",
+    "CONFIG_EDAC_GHES": "n", "CONFIG_EFI_ARMSTUB_DTB_LOADER": "n",
+    "CONFIG_FHANDLE": "n", "CONFIG_FPGA_MGR_ALTERA_CVP": "n",
+    "CONFIG_HID_APPLE": "n", "CONFIG_HID_LOGITECH": "n",
+    "CONFIG_HID_LOGITECH_DJ": "n", "CONFIG_HID_NINTENDO": "n",
+    "CONFIG_HID_PLAYSTATION": "n", "CONFIG_HID_PRODIKEYS": "n",
+    "CONFIG_HID_ROCCAT": "n", "CONFIG_HID_SONY": "n",
+    "CONFIG_HID_UCLOGIC": "n", "CONFIG_HID_WACOM": "n",
+    "CONFIG_HID_WIIMOTE": "n", "CONFIG_HISI_PMU": "n",
+    "CONFIG_HOTPLUG_PCI_ACPI": "n", "CONFIG_I2C_HELPER_AUTO": "n",
+    "CONFIG_I2C_HID_ACPI": "n", "CONFIG_KFENCE_NUM_OBJECTS": "63",
+    "CONFIG_KFENCE_SAMPLE_INTERVAL": "500",
+    "CONFIG_KUNIT_DEFAULT_ENABLED": "n",
+    "CONFIG_LEDS_TRIGGER_DISK": "n", "CONFIG_LEGACY_PTYS": "n",
+    "CONFIG_LSM": '"landlock,lockdown,yama,loadpin,safesetid,'
+                  'selinux,smack,tomoyo,apparmor,bpf"',
+    "CONFIG_MMC_BLOCK_MINORS": "32", "CONFIG_MUX_GPIO": "n",
+    "CONFIG_MUX_MMIO": "n", "CONFIG_NET_VENDOR_3COM": "n",
+    "CONFIG_NET_VENDOR_ADAPTEC": "n", "CONFIG_NET_VENDOR_ADI": "n",
+    "CONFIG_NET_VENDOR_AGERE": "n",
+    "CONFIG_NET_VENDOR_ALACRITECH": "n",
+    "CONFIG_NET_VENDOR_AQUANTIA": "n", "CONFIG_NET_VENDOR_ARC": "n",
+    "CONFIG_NET_VENDOR_ASIX": "n", "CONFIG_NET_VENDOR_BROCADE": "n",
+    "CONFIG_NET_VENDOR_CHELSIO": "n",
+    "CONFIG_NET_VENDOR_CISCO": "n", "CONFIG_NET_VENDOR_CORTINA": "n",
+    "CONFIG_NET_VENDOR_DAVICOM": "n", "CONFIG_NET_VENDOR_DEC": "n",
+    "CONFIG_NET_VENDOR_DLINK": "n", "CONFIG_NET_VENDOR_EMULEX": "n",
+    "CONFIG_NET_VENDOR_ENGLEDER": "n", "CONFIG_NET_VENDOR_EZCHIP": "n",
+    "CONFIG_NET_VENDOR_FUNGIBLE": "n", "CONFIG_NET_VENDOR_GOOGLE": "n",
+    "CONFIG_NET_VENDOR_HUAWEI": "n", "CONFIG_NET_VENDOR_LITEX": "n",
+    "CONFIG_NET_VENDOR_META": "n", "CONFIG_NET_VENDOR_MICREL": "n",
+    "CONFIG_NET_VENDOR_MICROCHIP": "n",
+    "CONFIG_NET_VENDOR_MICROSOFT": "n", "CONFIG_NET_VENDOR_MUCSE": "n",
+    "CONFIG_NET_VENDOR_MYRI": "n", "CONFIG_NET_VENDOR_NATSEMI": "n",
+    "CONFIG_NET_VENDOR_NETRONOME": "n", "CONFIG_NET_VENDOR_NI": "n",
+    "CONFIG_NET_VENDOR_NVIDIA": "n", "CONFIG_NET_VENDOR_OKI": "n",
+    "CONFIG_NET_VENDOR_QLOGIC": "n", "CONFIG_NET_VENDOR_RDC": "n",
+    "CONFIG_NET_VENDOR_ROCKER": "n", "CONFIG_NET_VENDOR_SAMSUNG": "n",
+    "CONFIG_NET_VENDOR_SEEQ": "n", "CONFIG_NET_VENDOR_SILAN": "n",
+    "CONFIG_NET_VENDOR_SIS": "n", "CONFIG_NET_VENDOR_SOLARFLARE": "n",
+    "CONFIG_NET_VENDOR_SUN": "n", "CONFIG_NET_VENDOR_SYNOPSYS": "n",
+    "CONFIG_NET_VENDOR_TEHUTI": "n", "CONFIG_NET_VENDOR_VERTEXCOM": "n",
+    "CONFIG_NET_VENDOR_VIA": "n", "CONFIG_NET_VENDOR_WANGXUN": "n",
+    "CONFIG_NET_VENDOR_WIZNET": "n", "CONFIG_NINTENDO_FF": "n",
+    "CONFIG_PID_NS": "n", "CONFIG_PLAYSTATION_FF": "n",
+    "CONFIG_PWRSEQ_SIMPLE": "n",
+    "CONFIG_RANDOMIZE_MODULE_REGION_FULL": "n",
+    "CONFIG_RD_BZIP2": "n", "CONFIG_RD_LZMA": "n",
+    "CONFIG_RD_LZO": "n", "CONFIG_RD_XZ": "n", "CONFIG_RSEQ": "n",
+    "CONFIG_RUNTIME_TESTING_MENU": "n",
+    "CONFIG_SCSI_HISI_SAS_PCI": "n", "CONFIG_SCSI_PROC_FS": "n",
+    "CONFIG_SCSI_UFS_CDNS_PLATFORM": "n",
+    "CONFIG_SCSI_UFS_DWC_TC_PLATFORM": "n",
+    "CONFIG_SECTION_MISMATCH_WARN_ONLY": "n",
+    "CONFIG_SERIAL_8250_EXAR": "n",
+    "CONFIG_SERIAL_8250_NR_UARTS": "32",
+    "CONFIG_SERIAL_8250_RUNTIME_UARTS": "0",
+    "CONFIG_SERIAL_FSL_LINFLEXUART": "n",
+    "CONFIG_SERIAL_FSL_LINFLEXUART_CONSOLE": "n",
+    "CONFIG_SERIAL_FSL_LPUART": "n",
+    "CONFIG_SERIAL_FSL_LPUART_CONSOLE": "n",
+    "CONFIG_SERIAL_SPRD_CONSOLE": "n",
+    "CONFIG_SERIAL_XILINX_PS_UART": "n",
+    "CONFIG_SERIAL_XILINX_PS_UART_CONSOLE": "n",
+    "CONFIG_SERIO_SERPORT": "n", "CONFIG_SLAB_MERGE_DEFAULT": "n",
+    "CONFIG_SND_DRIVERS": "n", "CONFIG_SND_HRTIMER": "n",
+    "CONFIG_SND_USB_AUDIO": "n", "CONFIG_SND_VERBOSE_PROCFS": "n",
+    "CONFIG_SONY_FF": "n", "CONFIG_STATIC_USERMODEHELPER_PATH": '""',
+    "CONFIG_TCP_CONG_BIC": "n", "CONFIG_TCP_CONG_HTCP": "n",
+    "CONFIG_TCP_CONG_WESTWOOD": "n",
+    "CONFIG_UCLAMP_BUCKETS_COUNT": "20",
+    "CONFIG_USB_CDNS3_GADGET": "n", "CONFIG_USB_CDNS3_HOST": "n",
+    "CONFIG_USB_CHIPIDEA_UDC": "n", "CONFIG_USB_HSIC_USB3503": "n",
+    "CONFIG_USB_LAN78XX": "n", "CONFIG_USB_NET_AQC111": "n",
+    "CONFIG_USB_NET_CDC_EEM": "n", "CONFIG_USB_NET_CDC_SUBSET": "n",
+    "CONFIG_USB_NET_DM9601": "n", "CONFIG_USB_NET_MCS7830": "n",
+    "CONFIG_USB_NET_NET1080": "n", "CONFIG_USB_NET_PLUSB": "n",
+    "CONFIG_USB_NET_SMSC75XX": "n", "CONFIG_USB_NET_SMSC95XX": "n",
+    "CONFIG_USB_NET_SR9800": "n", "CONFIG_USB_NET_ZAURUS": "n",
+    "CONFIG_USB_ONBOARD_DEV": "n",
+    "CONFIG_USB_ONBOARD_DEV_USB5744": "n",
+    "CONFIG_USB_PEGASUS": "n", "CONFIG_VGA_ARB": "n",
+    "CONFIG_XILINX_PR_DECOUPLER": "n",
+}
+assert len(EXPECTED) == 160, len(EXPECTED)
+
+
+def parse(text, label, findings):
+    out = {}
+    for lineno, line in enumerate(text.splitlines(), 1):
+        m, u = SET.match(line), UNSET.match(line)
+        if m:
+            sym, val = m.groups()
+        elif u:
+            sym, val = u.group(1), "n"
+        elif not line.strip() or line.startswith("#"):
+            continue
+        else:
+            findings.append(f"{label}:{lineno} malformada {line!r}")
+            continue
+        if sym in out:
+            findings.append(f"{label}:{lineno} duplicado {sym}")
+        out[sym] = val
+    return out
+
+
+def audit(files):
+    """files: {caminho_relativo: texto}. Retorna lista de findings."""
+    findings = []
+    defc = parse(files.get(f"{CFG}/rodin_defconfig", ""),
+                 "rodin_defconfig", findings)
+    seed = parse(files.get(f"{CFG}/seed-off.config", ""),
+                 "seed-off.config", findings)
+    if not defc or not seed:
+        findings.append("defconfig/seed ausente ou vazio")
+        return findings
+    for sym, val in sorted(EXPECTED.items()):
+        for label, pins in (("defconfig", defc), ("seed", seed)):
+            if pins.get(sym) != val:
+                findings.append(
+                    f"censo {sym} esperado ={val} no {label}, "
+                    f"achado ={pins.get(sym, 'AUSENTE')}")
+    tokens = set()
+    for path, text in files.items():
+        if path == SELF:
+            continue
+        if path.startswith(("scripts/", "tests/", ".github/")) and \
+                path.endswith((".py", ".sh", ".yml", ".yaml", ".txt")):
+            tokens.update(TOKEN.findall(text))
+    orfaos = {s for s in defc
+              if s not in tokens and s[len("CONFIG_"):] not in tokens}
+    for sym in sorted(orfaos - set(EXPECTED)):
+        findings.append(f"orfao-novo {sym}={defc[sym]} sem checker "
+                        "nem censo")
+    for sym in sorted(set(EXPECTED) - orfaos):
+        if sym in defc:
+            findings.append(f"censo-velho {sym} ja nomeado em "
+                            "checker; remover do EXPECTED")
+    return findings
+
+
+def load(root):
+    root = pathlib.Path(root)
+    files = {}
+    for base in (CFG, "scripts", "tests", ".github"):
+        for p in sorted((root / base).rglob("*")):
+            if p.is_file() and p.suffix in (
+                    ".py", ".sh", ".yml", ".yaml", ".txt", ".config"):
+                files[str(p.relative_to(root))] = \
+                    p.read_text(errors="replace")
+    defc = root / CFG / "rodin_defconfig"
+    files[f"{CFG}/rodin_defconfig"] = defc.read_text(errors="replace")
+    return files
+
+
+def self_test():
+    base = {f"{CFG}/rodin_defconfig": "", f"{CFG}/seed-off.config": ""}
+    def render(pins):
+        return "".join(f"# {s} is not set\n" if v == "n"
+                       else f"{s}={v}\n" for s, v in pins.items())
+    ok = dict(EXPECTED)
+    base[f"{CFG}/rodin_defconfig"] = render(ok)
+    base[f"{CFG}/seed-off.config"] = render(ok)
+    assert audit(base) == [], audit(base)
+    mut = dict(base)
+    flip = dict(ok); flip["CONFIG_NET_VENDOR_3COM"] = "y"
+    mut[f"{CFG}/rodin_defconfig"] = render(flip)
+    mut[f"{CFG}/seed-off.config"] = render(flip)
+    assert any("CONFIG_NET_VENDOR_3COM" in f for f in audit(mut))
+    mut2 = dict(base)
+    novo = dict(ok); novo["CONFIG_SIMBOLO_NOVO_XYZ"] = "y"
+    mut2[f"{CFG}/rodin_defconfig"] = render(novo)
+    assert any("orfao-novo" in f for f in audit(mut2))
+    print("self-test PASS (limpo PASS, flip orfao FAIL, "
+          "pin novo sem censo FAIL)")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--self-test", action="store_true")
+    args = ap.parse_args()
+    if args.self_test:
+        return self_test()
+    try:
+        files = load(args.root)
+    except OSError as e:
+        print(f"FAIL IO: {e}", file=sys.stderr)
+        return 2
+    findings = audit(files)
+    for f in findings:
+        print(f"FAIL {f}")
+    if findings:
+        print(f"FAIL censo-total: {len(findings)} finding(s)")
+        return 1
+    print(f"PASS censo-total: {len(EXPECTED)} orfaos pinados, "
+          "cobertura total do defconfig")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

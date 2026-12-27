@@ -113,6 +113,35 @@ class TestCiOrfaos(unittest.TestCase):
         r = run(tmp)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_substring_de_nome_maior_nao_exercita_checker(self):
+        # noite-0650 caca3 lane3: basename como substring de nome
+        # maior (xcheck-velho.py.bak) mascarava o orfao; troca
+        # 1-por-1 da referencia real por nome maior = FAIL.
+        tmp = self.fixture("")
+        (tmp / "scripts/check-velho.py").write_text("print('x')\n")
+        (tmp / "tests/test_sucessor.py").write_text(
+            'ARQUIVO = "xcheck-velho.py.bak"\n'
+            'OUTRO = "check-velho.py.orig"\n')
+        (tmp / ".github/workflows/ci-teste.yml").write_text(
+            "run: python3 scripts/check-ok.py\n"
+            "run: python3 tests/test_sucessor.py\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("check-velho.py", r.stderr)
+
+    def test_basename_exato_entre_aspas_exercita_checker(self):
+        # referencia legitima por basename exato continua contando
+        tmp = self.fixture("")
+        (tmp / "scripts/check-velho.py").write_text("print('x')\n")
+        (tmp / "tests/test_sucessor.py").write_text(
+            'import pathlib\n'
+            'CHECKER = pathlib.Path("scripts") / "check-velho.py"\n')
+        (tmp / ".github/workflows/ci-teste.yml").write_text(
+            "run: python3 scripts/check-ok.py\n"
+            "run: python3 tests/test_sucessor.py\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_baseline_duplicada_fail(self):
         tmp = self.fixture("checker scripts/check-x.py\n"
                            "checker scripts/check-x.py\n")

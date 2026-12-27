@@ -4,10 +4,17 @@ Regressao: CONFIG_RPMSG_QCOM_GLINK_RPM=y + CONFIG_RPMSG_VIRTIO=y
 selecionavam RPMSG invisivel (sem linha CONFIG_RPMSG) e armavam
 CONFIG_CROS_EC_RPMSG=m, sem pin de DRM_ACCEL/Ethos-U/Rocket/QAIC;
 o checker APU passava e o mini-build nem o chamava.
+
+Lane caca3-8 (checker sem teste negativo): ate aqui o teste so
+cobria o caminho PASS (pins na arvore real + checker rc=0), logo
+um checker quebrado-sempre-verde (ex.: esvaziado) passava no CI.
+Os mutantes abaixo montam uma arvore sintetica minima que o
+checker aprova e exigem rc=1 nomeando o furo em cada mutacao.
 """
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -17,6 +24,46 @@ OFF = ["CONFIG_MTK_APUSYS_SUPPORT", "CONFIG_MTK_APUSYS_MDLA_SUPPORT",
        "CONFIG_DRM_ACCEL_ROCKET", "CONFIG_RPMSG", "CONFIG_RPMSG_QCOM_GLINK",
        "CONFIG_RPMSG_QCOM_GLINK_RPM", "CONFIG_RPMSG_VIRTIO",
        "CONFIG_CROS_EC_RPMSG"]
+CHECKER = ROOT / "scripts/check-rodin-apu-iommu-power.py"
+# label -> fragmento definidor (espelho de NODES no checker)
+NODES = {
+    "apusys_rv": "mt6899-apu.dtsi",
+    "apusys_hw_logger": "mt6899-apu.dtsi",
+    "apu_top_3": "mt6899-apu.dtsi",
+    "apu_iommu0": "mt6899-iommu-smi.dtsi",
+    "apu_iommu1": "mt6899-iommu-smi.dtsi",
+    "apusys_apummu": "mt6899-apu-root.dtsi",
+    "mtk_apu_mem_data": "mt6899-apu-root.dtsi",
+    "mtk_apu_mem_code": "mt6899-apu-root.dtsi",
+    "mdla": "mt6899-apu-root.dtsi",
+    "mvpu": "mt6899-apu-root.dtsi",
+}
+
+
+def build_tree(root):
+    """Arvore sintetica minima que o checker aprova (base limpa)."""
+    dts = root / "arch/arm64/boot/dts/mediatek"
+    cfg = root / "arch/arm64/configs"
+    dts.mkdir(parents=True)
+    cfg.mkdir(parents=True)
+    frags = {}
+    for label, frag in NODES.items():
+        frags.setdefault(frag, []).append(
+            f'\t{label}: node@0 {{\n\t\tstatus = "disabled";\n\t}};')
+    for frag, nodes in frags.items():
+        (dts / frag).write_text("/ {\n" + "\n".join(nodes) + "\n};\n")
+    (dts / "mt6899-rodin.dts").write_text("".join(
+        f'&{label} {{\n\tstatus = "disabled";\n}};\n' for label in NODES))
+    (dts / "mt6899.dtsi").write_text("/* sintetico */\n")
+    pins = "".join(f"# {sym} is not set\n" for sym in OFF)
+    (cfg / "rodin-73-apu.config").write_text(pins)
+    (cfg / "rodin_defconfig").write_text(pins)
+    return dts, cfg
+
+
+def run_checker(root):
+    return subprocess.run([sys.executable, str(CHECKER), str(root)],
+                          capture_output=True, text=True, timeout=60)
 
 
 class TestApuEstrangeiro(unittest.TestCase):
@@ -36,6 +83,76 @@ class TestApuEstrangeiro(unittest.TestCase):
              str(ROOT / "scripts/check-rodin-apu-iommu-power.py"), str(ROOT)],
             capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def assert_mutant_fails(self, mutate, needle):
+        with tempfile.TemporaryDirectory(prefix="apu-mutant-") as td:
+            root = pathlib.Path(td)
+            dts, cfg = build_tree(root)
+            mutate(dts, cfg)
+            r = run_checker(root)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn(needle, r.stdout)
+
+    def test_sintetico_limpo_passa(self):
+        with tempfile.TemporaryDirectory(prefix="apu-limpo-") as td:
+            root = pathlib.Path(td)
+            build_tree(root)
+            r = run_checker(root)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("PASS:", r.stdout)
+
+    def test_mutante_status_okay_no_fragmento_falha(self):
+        def mut(dts, cfg):
+            p = dts / "mt6899-apu.dtsi"
+            p.write_text(p.read_text().replace(
+                'apusys_rv: node@0 {\n\t\tstatus = "disabled";',
+                'apusys_rv: node@0 {\n\t\tstatus = "okay";', 1))
+        self.assert_mutant_fails(mut, "apusys_rv: status='okay'")
+
+    def test_mutante_override_okay_na_placa_falha(self):
+        def mut(dts, cfg):
+            p = dts / "mt6899-rodin.dts"
+            p.write_text(p.read_text().replace(
+                '&mdla {\n\tstatus = "disabled";',
+                '&mdla {\n\tstatus = "okay";', 1))
+        self.assert_mutant_fails(mut, "&mdla: override status='okay'")
+
+    def test_mutante_override_ausente_falha(self):
+        def mut(dts, cfg):
+            p = dts / "mt6899-rodin.dts"
+            p.write_text(p.read_text().replace(
+                '&mvpu {\n\tstatus = "disabled";\n};\n', ""))
+        self.assert_mutant_fails(mut, "&mvpu: no override")
+
+    def test_mutante_power_domains_no_escopo_apu_falha(self):
+        def mut(dts, cfg):
+            p = dts / "mt6899-apu-root.dtsi"
+            p.write_text(p.read_text().replace(
+                'mdla: node@0 {\n\t\tstatus = "disabled";',
+                'mdla: node@0 {\n\t\tpower-domains = <&pd 0>;\n'
+                '\t\tstatus = "disabled";', 1))
+        self.assert_mutant_fails(mut, "forbidden property")
+
+    def test_mutante_config_ligado_falha(self):
+        def mut(dts, cfg):
+            p = cfg / "rodin_defconfig"
+            p.write_text(p.read_text().replace(
+                "# CONFIG_DRM_ACCEL is not set", "CONFIG_DRM_ACCEL=y"))
+        self.assert_mutant_fails(
+            mut, "CONFIG_DRM_ACCEL enabled in rodin_defconfig")
+
+    def test_mutante_pin_removido_do_fragmento_falha(self):
+        def mut(dts, cfg):
+            p = cfg / "rodin-73-apu.config"
+            p.write_text(p.read_text().replace(
+                "# CONFIG_RPMSG is not set\n", ""))
+        self.assert_mutant_fails(
+            mut, "CONFIG_RPMSG: not pinned off in rodin-73-apu.config")
+
+    def test_mutante_orfao_reaparece_falha(self):
+        def mut(dts, cfg):
+            (dts / "mt6899-apu-iommu-power.dtsi").write_text("/* orfao */\n")
+        self.assert_mutant_fails(mut, "orphan mt6899-apu-iommu-power.dtsi")
 
 
 if __name__ == "__main__":

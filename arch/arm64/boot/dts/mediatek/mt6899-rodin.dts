@@ -50,6 +50,7 @@
 #include "mt6899-charger-battery.dtsi"
 #include "mt6899-rodin-charger-onda5.dtsi"
 #include "mt6899-input-haptics.dtsi"
+#include "mt6899-audio-codec-amp.dtsi"
 
 / {
 	model = "Xiaomi POCO X7 Pro (rodin)";
@@ -714,7 +715,6 @@
 
 #include "mt6899-pinmux.dtsi"
 #include "mt6899-touch-focaltech.dtsi"
-#include "mt6899-audio-codec-amp.dtsi"
 
 /* USB explicitly off -- redundant with mt6899-usb.dtsi on purpose
  * (MTU3 + mtk-xhci + xsphy, NOT DWC3), so no board edit can

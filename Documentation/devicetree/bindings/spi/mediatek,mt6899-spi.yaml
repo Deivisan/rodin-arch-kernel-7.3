@@ -75,7 +75,8 @@ properties:
   "#size-cells":
     const: 0
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
@@ -83,6 +84,7 @@ required:
   - interrupts
   - "#address-cells"
   - "#size-cells"
+  - status
 
 unevaluatedProperties: false
 

@@ -65,7 +65,8 @@ properties:
   "#size-cells":
     const: 0
 
-  status: true
+  status:
+    const: disabled
 
 required:
   - compatible
@@ -76,6 +77,7 @@ required:
   - clock-div
   - "#address-cells"
   - "#size-cells"
+  - status
 
 unevaluatedProperties: false
 

@@ -534,26 +534,29 @@ def main(argv):
     ap.add_argument("--dts-dir", default=str(dts),
                     help="pasta varrida atras de flip escondido")
     ap.add_argument("--defconfig", default=None,
-                    help="default: rodin_defconfig do repo se existir")
+                    help="default: rodin_defconfig do repo (ausente = FAIL)")
     ap.add_argument("--fragment", default=None,
-                    help="default: rodin-73-gpu-panthor.config se existir")
+                    help="default: rodin-73-gpu-panthor.config (ausente = FAIL)")
     ap.add_argument("--seed", default=None,
-                    help="default: seed-off.config do repo se existir")
+                    help="default: seed-off.config do repo (ausente = FAIL)")
     args = ap.parse_args(argv[1:])
     if args.binding is None:
         cand = (root / "Documentation/devicetree/bindings/gpu"
                 / "mediatek,mt6899-mali.yaml")
         args.binding = str(cand) if cand.is_file() else None
-    if args.defconfig is None:
-        cand = root / "arch/arm64/configs/rodin_defconfig"
-        args.defconfig = str(cand) if cand.is_file() else None
-    if args.fragment is None:
-        cand = (root / "arch/arm64/configs"
-                / "rodin-73-gpu-panthor.config")
-        args.fragment = str(cand) if cand.is_file() else None
-    if args.seed is None:
-        cand = root / "arch/arm64/configs/seed-off.config"
-        args.seed = str(cand) if cand.is_file() else None
+    # Fail-closed: defconfig/fragmento/seed sao superficies pinadas
+    # do repo; ausente nao e skip (pin Panthor/IOMMU sem prova).
+    for attr, rel in (("defconfig", "arch/arm64/configs/rodin_defconfig"),
+                      ("fragment", "arch/arm64/configs/"
+                       "rodin-73-gpu-panthor.config"),
+                      ("seed", "arch/arm64/configs/seed-off.config")):
+        if getattr(args, attr) is None:
+            cand = root / rel
+            if not cand.is_file():
+                print(f"FAIL {attr}: {rel} ausente (fail-closed, "
+                      "nao skip)")
+                return 2
+            setattr(args, attr, str(cand))
 
     def read(path):
         return Path(path).read_text(encoding="utf-8")
