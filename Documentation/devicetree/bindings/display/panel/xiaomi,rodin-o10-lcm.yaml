@@ -36,6 +36,18 @@ properties:
 
   port:
     type: object
+    properties:
+      endpoint:
+        type: object
+        properties:
+          remote-endpoint:
+            $ref: /schemas/types.yaml#/definitions/phandle
+        required:
+          - remote-endpoint
+        additionalProperties: false
+    required:
+      - endpoint
+    additionalProperties: false
 
 required:
   - compatible
