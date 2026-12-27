@@ -35,6 +35,9 @@ def find_repo(arg):
     if os.environ.get("RODIN_REPO"):
         return Path(os.environ["RODIN_REPO"])
     for p in [ROOT, *ROOT.parents]:
+        if (p / "arch/arm64/boot/dts/mediatek"
+                / "mt6899-usb.dtsi").is_file():
+            return p
         cand = p / "rodin-arch-kernel-7.3"
         if (cand / "arch/arm64/boot/dts/mediatek"
                 / "mt6899-usb.dtsi").is_file():
@@ -99,10 +102,11 @@ def main():
         print(f"FAIL: mutante passou ({errs})")
         return 1
 
-    src = ROOT / "src/drivers/usb/host/rodin-mt6899-usb.c"
-    hdr = ROOT / "src/include/rodin/failclosed_probe.h"
-    mk = ROOT / "src/drivers/usb/host/Makefile"
-    kc = ROOT / "src/drivers/usb/host/Kconfig"
+    base = repo if repo is not None else ROOT / "src"
+    src = base / "drivers/usb/host/rodin-mt6899-usb.c"
+    hdr = base / "include/rodin/failclosed_probe.h"
+    mk = base / "drivers/usb/host/Makefile"
+    kc = base / "drivers/usb/host/Kconfig"
     errs += check_src(src.read_text(), "rodin-mt6899-usb.c")
     h = hdr.read_text()
     if h.count("return -ENODEV;") != 2 or "return 0" in h:
