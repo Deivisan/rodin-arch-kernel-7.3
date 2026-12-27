@@ -56,7 +56,7 @@ static bool rodin_camera_has_supply(struct device_node *node)
 	struct property *prop;
 
 	for_each_property_of_node(node, prop) {
-		if (str_has_suffix(prop->name, "-supply"))
+		if (str_ends_with(prop->name, "-supply"))
 			return true;
 	}
 	return false;
