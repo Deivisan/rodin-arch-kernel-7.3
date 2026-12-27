@@ -118,7 +118,6 @@ mtk_dsi_mt6899_data_valid(const struct mtk_dsi_mt6899_data *d)
 	return true;
 }
 
-
 /*
  * Panel child contract (partial display port, backlog-2309 lane10).
  *

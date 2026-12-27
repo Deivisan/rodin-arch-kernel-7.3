@@ -452,7 +452,8 @@ static int mtk_cpufreq_hw_cpu_init(struct cpufreq_policy *policy)
 			pr_info("cpufreq hardware of CPU%d is not enabled\n",
 				policy->cpu);
 			/* init falhou: core nao chama exit; nao vazar
-			 * regiao/mapa nem deixar HW habilitado. */
+			 * regiao/mapa nem deixar HW habilitado.
+ */
 			writel_relaxed(0x0, data->reg_bases[REG_FREQ_ENABLE]);
 			iounmap(data->base);
 			release_mem_region(data->res->start,

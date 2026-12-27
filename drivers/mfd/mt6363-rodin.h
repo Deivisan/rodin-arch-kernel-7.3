@@ -23,8 +23,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-typedef uint32_t u32;
-typedef int32_t s32;
+typedef unsigned int u32;
+typedef int s32;
 #endif
 
 /* Fatos vendor-verbatim do fragmento (checker cruza com o DTS). */
@@ -158,7 +158,8 @@ struct mt6363_rodin_rail {
 };
 
 /* Faixa/ramp/modes/set-load vendor-verbatim do DTS; checker
- * exige igualdade campo a campo (drift em qualquer um reprova). */
+ * exige igualdade campo a campo (drift em qualquer um reprova).
+ */
 static const struct mt6363_rodin_rail mt6363_rodin_rails[] = {
 	{ "mt6363_vs2", 300000U, 1600000U, 180U, 7U, true },
 	{ "mt6363_vbuck1", 300000U, 1193750U, 180U, 7U, false },

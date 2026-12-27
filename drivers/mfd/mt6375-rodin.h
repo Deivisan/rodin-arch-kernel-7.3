@@ -18,7 +18,7 @@
 #else
 #include <stdbool.h>
 #include <stdint.h>
-typedef uint32_t u32;
+typedef unsigned int u32;
 #endif
 
 /* Endereco vendor-verbatim: pmic@34 em i2c5 (I2C, nao SPMI). */

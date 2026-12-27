@@ -32,7 +32,7 @@ static int rodin_mt6368_codec_probe(struct platform_device *pdev)
 	provider = dev->of_node ?
 		of_parse_phandle(dev->of_node, "mediatek,afe-provider", 0) :
 		NULL;
-	facts.has_provider = provider != NULL;
+	facts.has_provider = !!provider;
 	of_node_put(provider);
 	facts.has_reg = device_property_present(dev, "reg");
 	facts.has_supply = device_property_present(dev, "vaud18-supply");

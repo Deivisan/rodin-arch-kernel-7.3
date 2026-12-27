@@ -35,9 +35,9 @@
 #include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
-typedef int32_t s32;
-typedef uint32_t u32;
-typedef uint8_t u8;
+typedef int s32;
+typedef unsigned int u32;
+typedef unsigned char u8;
 #endif
 
 /* NMEA 0183 caps a sentence at 82 characters including '$' and CRLF. */
@@ -90,10 +90,10 @@ int rodin_nmea_parse(const char *sentence, struct rodin_nmea_fix *out);
 
 /* Claimants for connsys power/clock; bitmask, one bit per claimant. */
 #define RODIN_CONNSYS_OWNER_NONE	0U
-#define RODIN_CONNSYS_OWNER_COMBO	(1U << 0) /* connsys combo drv */
-#define RODIN_CONNSYS_OWNER_GPS		(1U << 1)
-#define RODIN_CONNSYS_OWNER_WIFI	(1U << 2)
-#define RODIN_CONNSYS_OWNER_BT		(1U << 3)
+#define RODIN_CONNSYS_OWNER_COMBO	BIT(0) /* connsys combo drv */
+#define RODIN_CONNSYS_OWNER_GPS		BIT(1)
+#define RODIN_CONNSYS_OWNER_WIFI	BIT(2)
+#define RODIN_CONNSYS_OWNER_BT		BIT(3)
 
 /*
  * Reject double ownership of the shared connsys resources.

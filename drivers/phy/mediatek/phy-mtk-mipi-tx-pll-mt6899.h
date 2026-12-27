@@ -30,11 +30,11 @@
 #define MT6899_FLD_PLL_FBSEL		(0x1U << 13)
 #define MT6899_FLD_PLL_POSDIV		(0x7U << 8)
 #define MT6899_FLD_PLL_DIV3_EN		(0x1U << 28)
-#define MT6899_RG_PLL_EN		(1U << 0)
-#define MT6899_RG_PLL_SDM_SSC_EN	(1U << 1)
-#define MT6899_RG_PLL_SDM_PCW_CHG	(1U << 2)
-#define MT6899_AD_PLL_SDM_PWR_ON	(1U << 0)
-#define MT6899_AD_PLL_SDM_ISO_EN	(1U << 1)
+#define MT6899_RG_PLL_EN		BIT(0)
+#define MT6899_RG_PLL_SDM_SSC_EN	BIT(1)
+#define MT6899_RG_PLL_SDM_PCW_CHG	BIT(2)
+#define MT6899_AD_PLL_SDM_PWR_ON	BIT(0)
+#define MT6899_AD_PLL_SDM_ISO_EN	BIT(1)
 
 enum mt6899_mipi_pll_op {
 	MT6899_PLL_WRITE = 0,	/* writel(value, base + reg) */

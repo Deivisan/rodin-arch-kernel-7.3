@@ -28,7 +28,7 @@ static int rodin_audio_probe(struct platform_device *pdev)
 	provider = dev->of_node ?
 		of_parse_phandle(dev->of_node,
 				 "mediatek,audio-provider", 0) : NULL;
-	facts.has_provider = provider != NULL;
+	facts.has_provider = !!provider;
 	of_node_put(provider);
 	facts.has_reg = device_property_present(dev, "reg");
 	facts.has_clocks = device_property_present(dev, "clocks");

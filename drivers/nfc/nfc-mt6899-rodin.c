@@ -35,7 +35,8 @@
 /* Sole compatible literal in drivers/: the eSE fence
  * (check-rodin-nfc-ese.py) allows it only in this file.
  * The gate header and the of_match table both consume
- * this macro, so they cannot diverge. */
+ * this macro, so they cannot diverge.
+ */
 #define RODIN_NFC_COMPAT "qcom,nq-nci"
 #include "nfc-mt6899-rodin-gate.h"
 

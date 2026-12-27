@@ -32,7 +32,7 @@ static int rodin_aw882xx_amp_probe(struct i2c_client *client)
 	provider = dev->of_node ?
 		of_parse_phandle(dev->of_node, "mediatek,codec-provider", 0) :
 		NULL;
-	facts.has_provider = provider != NULL;
+	facts.has_provider = !!provider;
 	of_node_put(provider);
 	facts.has_reg = device_property_present(dev, "reg");
 	facts.has_supply = device_property_present(dev, "vbat-supply");
