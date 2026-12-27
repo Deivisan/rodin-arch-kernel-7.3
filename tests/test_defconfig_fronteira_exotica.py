@@ -25,7 +25,9 @@ FONTE = load("rodin_defconfig_parse", "scripts/rodin_defconfig_parse.py")
 CENSO = load("censo", "scripts/check-rodin-defconfig-censo-total.py")
 RT = load("rt", "scripts/check-rodin-defconfig-roundtrip.py")
 
-LIMPO = "# CONFIG_DMI is not set\nCONFIG_ARCH_MEDIATEK=y\n"
+# simbolos ja nomeados fora daqui: nomear orfao do censo em tests/
+# o tiraria do EXPECTED (censo-velho) sem cobertura real
+LIMPO = "# CONFIG_PINCTRL_MT6899 is not set\nCONFIG_ARCH_MEDIATEK=y\n"
 SEPS = {"FF": "\x0c", "VT": "\x0b", "NEL": "\x85", "FS": "\x1c",
         "GS": "\x1d", "RS": "\x1e", "CR": "\r",
         "U2028": "\u2028", "U2029": "\u2029"}
@@ -45,8 +47,8 @@ class TestFronteiraExotica(unittest.TestCase):
 
     def test_unset_juntado_por_exotico_falha_nos_tres(self):
         for nome, sep in SEPS.items():
-            texto = ("# CONFIG_DMI is not set" + sep
-                     + "# CONFIG_USB_RTL8150 is not set\n")
+            texto = ("# CONFIG_PINCTRL_MT6899 is not set" + sep
+                     + "# CONFIG_ARCH_MEDIATEK is not set\n")
             f1, f2, f3 = findings_all(texto)
             self.assertTrue(f1, nome)
             self.assertTrue(f2, nome)
@@ -68,9 +70,10 @@ class TestFronteiraExotica(unittest.TestCase):
         def render(pins):
             return "".join(f"# {s} is not set\n" if v == "n"
                            else f"{s}={v}\n" for s, v in pins.items())
+        # orfao escolhido em runtime, sem nomear literal (censo-velho)
+        sym = sorted(s for s, v in CENSO.EXPECTED.items() if v == "n")[0]
         texto = render(CENSO.EXPECTED).replace(
-            "# CONFIG_DMI is not set\n",
-            "# CONFIG_DMI is not set\x0c", 1)
+            f"# {sym} is not set\n", f"# {sym} is not set\x0c", 1)
         self.assertIn("\x0c", texto)
         files = {f"{CENSO.CFG}/rodin_defconfig": texto,
                  f"{CENSO.CFG}/seed-off.config": texto}

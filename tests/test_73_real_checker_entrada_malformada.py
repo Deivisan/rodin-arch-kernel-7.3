@@ -27,7 +27,12 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PATCH_OK = ("From: x\nSubject: [PATCH 1/1] a\n\n---\n"
-            "diff --git a/f b/f\n")
+            # caca5-07: patch valido tem diff+hunk (vazio reprova)
+            "diff --git a/drivers/misc/rodin-fixture.c "
+            "b/drivers/misc/rodin-fixture.c\n"
+            "--- a/drivers/misc/rodin-fixture.c\n"
+            "+++ b/drivers/misc/rodin-fixture.c\n"
+            "@@ -1 +1 @@\n-x\n+y\n")
 
 
 def roda(script, *args):

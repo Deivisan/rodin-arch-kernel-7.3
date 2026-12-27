@@ -24,7 +24,13 @@ series = load("check-patch-series")
 
 def write_patch(d, name, subject=None):
     (d / name).write_text(
-        f"From: x\nSubject: {subject or '[PATCH] x'}\n\n---\n", encoding="utf-8")
+        f"From: x\nSubject: {subject or '[PATCH] x'}\n\n---\n"
+        # caca5-07: patch valido tem diff+hunk (vazio reprova no gate)
+        "diff --git a/drivers/misc/rodin-fixture.c "
+        "b/drivers/misc/rodin-fixture.c\n"
+        "--- a/drivers/misc/rodin-fixture.c\n"
+        "+++ b/drivers/misc/rodin-fixture.c\n"
+        "@@ -1 +1 @@\n-x\n+y\n", encoding="utf-8")
 
 
 class SeriesTest(unittest.TestCase):
