@@ -60,6 +60,17 @@ class MalformadaTest(unittest.TestCase):
         for i in range(frags):
             (cfg / f"rodin-73-f{i}.config").write_text(
                 f"CONFIG_RODIN_FRAG_{i}=y\n")
+        # caca6/07: baseline exato so-no-fragmento; fixture integra
+        # espelha o baseline real e consolida RODIN_FRAG no defconfig.
+        with open(cfg / "rodin_defconfig", "a") as fh:
+            for i in range(frags):
+                fh.write(f"CONFIG_RODIN_FRAG_{i}=y\n")
+        (cfg / "rodin-73-modem-ccci-skeleton.config").write_text(
+            "# CONFIG_MTK_CCCI_MT6899 is not set\n")
+        (cfg / "rodin-73-display-touch.config").write_text(
+            "# CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH is not set\n")
+        (cfg / "rodin-73-touch-dual.config").write_text(
+            "# CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH is not set\n")
         return cfg
 
     def test_defconfig_integro_passa(self):
