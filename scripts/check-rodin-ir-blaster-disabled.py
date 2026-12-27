@@ -62,7 +62,9 @@ def check_binding(text, errs):
         m = re.search(rf"^  {re.escape(campo)}:\n((?:    .*\n)+)", text, re.M)
         bloco = m.group(1) if m else ""
         if not re.search(r"^    const: 0$", bloco, re.M) or \
-                re.search(r"enum:|^    \$ref:", bloco, re.M):
+                "$ref: /schemas/types.yaml#/definitions/uint32" \
+                not in bloco or \
+                re.search(r"enum:", bloco, re.M):
             errs.append(f"binding: {campo} sem const 0 fail-closed "
                         f"(enum/uint32 livre aceita valor fora do DTS)")
     for trecho in ("const: mediatek,irtx-pwm", "const: disabled"):
