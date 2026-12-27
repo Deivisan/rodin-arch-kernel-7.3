@@ -31,6 +31,11 @@
 #include <linux/module.h>
 #include <linux/of.h>
 
+/* Sole compatible literal in drivers/: the eSE fence
+ * (check-rodin-nfc-ese.py) allows it only in this file.
+ * The gate header and the of_match table both consume
+ * this macro, so they cannot diverge. */
+#define RODIN_NFC_COMPAT "qcom,nq-nci"
 #include "nfc-mt6899-rodin-gate.h"
 
 /*
@@ -54,10 +59,18 @@ static const char * const mt6899_nfc_wiring_props[] = {
 	"wakeup-source",
 };
 
+static const struct of_device_id mt6899_nfc_of_match[] = {
+	{ .compatible = RODIN_NFC_COMPAT },
+	{ }
+};
+MODULE_DEVICE_TABLE(of, mt6899_nfc_of_match);
+
 static int mt6899_nfc_probe(struct i2c_client *client)
 {
+	const struct of_device_id *match =
+		of_match_device(mt6899_nfc_of_match, &client->dev);
 	struct rodin_nfc_gate_data data = {
-		.compatible = RODIN_NFC_COMPAT,
+		.compatible = match ? match->compatible : NULL,
 		.i2c_addr = client->addr,
 	};
 	unsigned int i;
@@ -82,12 +95,6 @@ static int mt6899_nfc_probe(struct i2c_client *client)
 		data.i2c_addr, data.wiring_described);
 	return rodin_nfc_identity_gate(&data);
 }
-
-static const struct of_device_id mt6899_nfc_of_match[] = {
-	{ .compatible = "qcom,nq-nci" },
-	{ }
-};
-MODULE_DEVICE_TABLE(of, mt6899_nfc_of_match);
 
 static struct i2c_driver mt6899_nfc_driver = {
 	.driver = {

@@ -5,6 +5,10 @@
 #include <assert.h>
 #include <stdio.h>
 
+/* Gate header carries no compatible literal (eSE fence:
+ * sole literal lives in the driver .c); the host test
+ * defines it for itself, same value. */
+#define RODIN_NFC_COMPAT "qcom,nq-nci"
 #include "../drivers/nfc/nfc-mt6899-rodin-gate.h"
 #include "../drivers/input/rodin-fingerprint-gate.h"
 

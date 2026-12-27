@@ -8,8 +8,18 @@
  * validation) was indistinguishable from the honest disabled
  * node.  This gate makes drift -EINVAL and the exact vendor
  * identity -ENODEV.  There is deliberately no return 0: the NFCC
- * at i2c3 0x28 (compatible "qcom,nq-nci", mt6899-nfc.dtsi) is
- * unidentified, and the eSE (nxp,p61) is never a bind target.
+ * at i2c3 0x28 (vendor compatible in mt6899-nfc.dtsi) is
+ * unidentified, and the eSE is never a bind target.
+ *
+ * The compatible literal deliberately does NOT live in this
+ * header: check-rodin-nfc-ese.py raw-scans every drivers/
+ * file and allows that literal only in the .c, the sole
+ * latent binder, and the eSE literal in no drivers/ file
+ * at all.  The includer defines RODIN_NFC_COMPAT before
+ * including this header (the .c for the driver, the host
+ * test for itself), so bind table and gate share the one
+ * literal in the .c and cannot diverge.  No define, no
+ * compile: fail-closed.
  * Adding a success path needs chip identification, described
  * VEN/IRQ/clock/supply providers, a real NCI transport and
  * Deivison's explicit OK naming the hardware step.
@@ -27,7 +37,9 @@
 #include <string.h>
 #endif
 
-#define RODIN_NFC_COMPAT "qcom,nq-nci"
+#ifndef RODIN_NFC_COMPAT
+#error "define RODIN_NFC_COMPAT (sole literal lives in the .c) before including nfc-mt6899-rodin-gate.h"
+#endif
 #define RODIN_NFC_I2C_ADDR 0x28U
 
 struct rodin_nfc_gate_data {

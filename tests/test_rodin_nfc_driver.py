@@ -60,6 +60,7 @@ MINI_BUILD = (
 def clean_texts():
     return {
         checker.DRIVER: (ROOT / checker.DRIVER).read_text(),
+        checker.GATE: (ROOT / checker.GATE).read_text(),
         checker.KCONFIG: (ROOT / checker.KCONFIG).read_text(),
         checker.MAKEFILE: (ROOT / checker.MAKEFILE).read_text(),
         checker.DTS: DTS,
@@ -103,13 +104,36 @@ class NfcDriverSkeleton(unittest.TestCase):
                     "\treturn rodin_nfc_identity_gate(&data);")
 
     def test_bind_ese_fails(self):
-        self.mutate(checker.DRIVER, '{ .compatible = "qcom,nq-nci" },',
-                    '{ .compatible = "qcom,nq-nci" },\n'
+        self.mutate(checker.DRIVER,
+                    '{ .compatible = RODIN_NFC_COMPAT },',
+                    '{ .compatible = RODIN_NFC_COMPAT },\n'
                     '\t{ .compatible = "nxp,p61" },')
 
     def test_chip_model_guess_fails(self):
-        self.mutate(checker.DRIVER, '{ .compatible = "qcom,nq-nci" },',
-                    '{ .compatible = "nxp,pn7150" },')
+        self.mutate(checker.DRIVER,
+                    '#define RODIN_NFC_COMPAT "qcom,nq-nci"',
+                    '#define RODIN_NFC_COMPAT "nxp,pn7150"')
+
+    def test_gate_nfcc_literal_fails(self):
+        self.mutate(checker.GATE, "#ifndef RODIN_NFC_COMPAT",
+                    '#define RODIN_NFC_COMPAT "qcom,nq-nci"\n'
+                    "#ifndef RODIN_NFC_COMPAT")
+
+    def test_gate_ese_literal_fails(self):
+        self.mutate(checker.GATE, "#ifndef RODIN_NFC_COMPAT",
+                    '#define RODIN_NFC_ESE "nxp,p61"\n'
+                    "#ifndef RODIN_NFC_COMPAT")
+
+    def test_gate_success_return_fails(self):
+        self.mutate(checker.GATE, "return -ENODEV;", "return 0;")
+
+    def test_gate_define_guard_removed_fails(self):
+        self.mutate(checker.GATE, "#error",
+                    '#define RODIN_NFC_COMPAT "other"\n// #error')
+
+    def test_driver_define_removed_fails(self):
+        self.mutate(checker.DRIVER,
+                    '#define RODIN_NFC_COMPAT "qcom,nq-nci"\n', "")
 
     def test_config_module_fails(self):
         self.mutate(checker.DEFCONFIG,

@@ -12,7 +12,14 @@ probe() unconditionally refuses with -ENODEV.
 Invariants:
   1. Exactly one qcom,nq-nci compatible in the driver, zero
      nxp,p61 (eSE is never bound), probe returns -ENODEV and
-     contains no success return.
+     contains no success return.  The identity-gate header
+     is part of the driver: it carries neither literal
+     (the eSE fence raw-scans drivers/ and allows the NFCC
+     literal only in the .c), refuses to compile without
+     RODIN_NFC_COMPAT defined by the includer, and has no
+     success return.  The .c defines the macro once, before
+     the include, and its of_match table consumes the macro
+     so bind identity and gate identity cannot diverge.
   2. No hardware/function tokens in the driver: no I2C transfer,
      GPIO, IRQ, clock, regulator, firmware, regmap, NFC/NCI
      allocation, polling or card-emulation API.  A token appearing
@@ -33,6 +40,7 @@ import sys
 from pathlib import Path
 
 DRIVER = "drivers/nfc/nfc-mt6899-rodin.c"
+GATE = "drivers/nfc/nfc-mt6899-rodin-gate.h"
 KCONFIG = "drivers/nfc/Kconfig.mt6899-nfc"
 MAKEFILE = "drivers/nfc/Makefile.mt6899-nfc"
 DTS = "arch/arm64/boot/dts/mediatek/mt6899-nfc.dtsi"
@@ -57,7 +65,8 @@ def check_texts(texts):
         if not cond:
             fails.append(msg)
 
-    for rel in (DRIVER, KCONFIG, MAKEFILE, DTS, DEFCONFIG, MINI_BUILD):
+    for rel in (DRIVER, GATE, KCONFIG, MAKEFILE, DTS, DEFCONFIG,
+                MINI_BUILD):
         check(bool(texts.get(rel)), f"missing/empty {rel}")
     if fails:
         return fails
@@ -70,6 +79,27 @@ def check_texts(texts):
           "driver: exactly one qcom,nq-nci compatible")
     bad = [t for t in FORBIDDEN if t in code.lower()]
     check(not bad, f"driver: forbidden token(s) {bad}")
+    define = '#define RODIN_NFC_COMPAT "qcom,nq-nci"'
+    check(code.count(define) == 1
+          and code.index(define)
+          < code.index('#include "nfc-mt6899-rodin-gate.h"'),
+          "driver: RODIN_NFC_COMPAT defined once, before gate "
+          "include")
+    check("{ .compatible = RODIN_NFC_COMPAT }" in code,
+          "driver: of_match consumes RODIN_NFC_COMPAT macro")
+
+    gate = re.sub(r"//[^\n]*", "",
+                  re.sub(r"/\*.*?\*/", "", texts[GATE], flags=re.S))
+    check("qcom,nq-nci" not in gate and "nxp,p61" not in gate,
+          "gate: no compatible literal in header (sole literal "
+          "in the .c, eSE literal nowhere in drivers/)")
+    check("#ifndef RODIN_NFC_COMPAT" in gate
+          and "#error" in gate,
+          "gate: refuses to compile without RODIN_NFC_COMPAT")
+    check(not re.search(r"return\s+0\s*;", gate)
+          and "return -ENODEV;" in gate
+          and "return -EINVAL;" in gate,
+          "gate: no success return, -ENODEV/-EINVAL only")
     probe = re.search(r"mt6899_nfc_probe\(.*?\n\{(.*?)\n\}", code, re.S)
     check(bool(probe), "driver: probe function present")
     if probe:
@@ -130,7 +160,8 @@ def main(argv):
     root = Path(argv[1]).resolve() if len(argv) > 1 else \
         Path(__file__).resolve().parent.parent
     texts = {}
-    for rel in (DRIVER, KCONFIG, MAKEFILE, DTS, DEFCONFIG, MINI_BUILD):
+    for rel in (DRIVER, GATE, KCONFIG, MAKEFILE, DTS, DEFCONFIG,
+                MINI_BUILD):
         p = root / rel
         texts[rel] = p.read_text() if p.is_file() else ""
     fails = check_texts(texts)

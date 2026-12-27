@@ -178,6 +178,19 @@ class NfcEseFence(unittest.TestCase):
         self.append_mutate("drivers/misc/p61.c",
                            '/* .compatible = "nxp,p61" */\n')
 
+    def test_gate_header_nfcc_literal_fails(self):
+        # No special case for the identity-gate header: the
+        # NFCC literal is allowed only in the .c, so putting
+        # it back in the gate header must fail this fence.
+        self.append_mutate(
+            "drivers/nfc/nfc-mt6899-rodin-gate.h",
+            '#define RODIN_NFC_COMPAT "qcom,nq-nci"\n')
+
+    def test_gate_header_ese_literal_fails(self):
+        self.append_mutate(
+            "drivers/nfc/nfc-mt6899-rodin-gate.h",
+            '/* eSE (nxp,p61) is never a bind target */\n')
+
     def test_chip_driver_in_config_fragment_fails(self):
         self.append_mutate(
             "arch/arm64/configs/rodin-73-i2c-spi.config",
