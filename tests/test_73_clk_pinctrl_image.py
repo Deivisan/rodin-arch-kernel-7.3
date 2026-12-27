@@ -107,7 +107,8 @@ class TestClkPinctrlImage(unittest.TestCase):
             (tree / "sound/Makefile").write_text("# base\n")
             ccci = tree / "drivers/misc/mediatek/ccci"
             ccci.mkdir(parents=True, exist_ok=True)
-            (ccci / "Makefile").write_text("# base\n")
+            (ccci / "Makefile").write_text(
+                "obj-$(CONFIG_MTK_CCCI_MT6899) += mtk-ccci-mt6899.o\n")
             cmd = [sys.executable,
                    str(ROOT / "scripts/ci/inject_mt6899_overlay.py"),
                    str(ROOT), td]

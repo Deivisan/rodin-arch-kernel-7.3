@@ -64,3 +64,4 @@ concordantes medidos na rodada2; duplicar pin novo reprova.
 - rodin-73-audio-mt6368-aw882xx.config
 - rodin-73-gpu-panthor.config
 - rodin-73-touch-dual.config
+- rodin-73-ufs-mt6899.config
