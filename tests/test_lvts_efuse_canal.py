@@ -103,6 +103,31 @@ class LvtsEfuseCanal(unittest.TestCase):
                         "polling-delay = <1000>;")
         self.expect_fail("DTS_ZONA_POLLING:soc-max")
 
+    def test_trip_polling_duplicados(self):
+        # A second, wrong prop after the good one must fail:
+        # first-match search used to pass all of these.
+        cases = [
+            ("temperature = <119000>;",
+             "temperature = <119000>;\n\t\t\t\ttemperature = <20000>;",
+             "DTS_ZONA_TRIP_TEMP:soc-max"),
+            ("hysteresis = <2000>;",
+             "hysteresis = <2000>;\n\t\t\t\thysteresis = <0>;",
+             "DTS_ZONA_TRIP_HYST:soc-max"),
+            ('type = "critical";',
+             'type = "critical";\n\t\t\t\ttype = "passive";',
+             "DTS_ZONA_TRIP_TIPO:soc-max"),
+            ("polling-delay = <0>;",
+             "polling-delay = <0>;\n\t\t\tpolling-delay = <1000>;",
+             "DTS_ZONA_POLLING:soc-max"),
+            ("polling-delay-passive = <0>;",
+             "polling-delay-passive = <0>;\n"
+             "\t\t\tpolling-delay-passive = <1000>;",
+             "DTS_ZONA_POLLING:soc-max"),
+        ]
+        for old, new, code in cases:
+            self.mutate_dts(old, new)
+            self.expect_fail(code)
+
     def test_cooling_inventado(self):
         self.mutate_dts("\t\tgpu2 {",
                         "\t\tgpu2 {\n\t\t\tcooling-maps { };")

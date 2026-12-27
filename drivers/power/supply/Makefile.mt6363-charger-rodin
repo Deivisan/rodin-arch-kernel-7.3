@@ -1,0 +1,1 @@
+obj-$(CONFIG_CHARGER_MT6363_RODIN)	+= mt6363-charger-rodin.o

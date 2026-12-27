@@ -122,6 +122,7 @@ jobs:
           # (PASS sem arg/com arg fixo na arvore 8244830; apagar=FAIL).
           # Fora: dtb/bundle/stdin-dependentes e FAIL reais (ver lane).
           test -s scripts/check-defconfig-fonte-unica.py && python3 scripts/check-defconfig-fonte-unica.py
+          test -s scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py --self-test
           test -s scripts/check-patch-series.py && python3 scripts/check-patch-series.py patches/rodin
           test -s scripts/check-rodin-dsi-0121-retarget.py && python3 scripts/check-rodin-dsi-0121-retarget.py
           test -s scripts/check_touch_dual_source.py && python3 scripts/check_touch_dual_source.py
@@ -137,6 +138,15 @@ jobs:
           test -s scripts/check-rodin-iommu-larb-ids.py && python3 scripts/check-rodin-iommu-larb-ids.py
           test -s scripts/check-rodin-pinmux-claims.py && python3 scripts/check-rodin-pinmux-claims.py
           test -s scripts/check-rodin-tripleclaim-10005000.py && python3 scripts/check-rodin-tripleclaim-10005000.py
+          # noite-0112 lane10 orfaos: touch_node PASS direto plugado;
+          # ratchet pega checker/teste novo sem CI (baseline so encolhe).
+          test -s scripts/check_touch_node.py && python3 scripts/check_touch_node.py
+          test -s scripts/check-rodin-pinctrl-iocfg-eint-mapping.py && python3 scripts/check-rodin-pinctrl-iocfg-eint-mapping.py
+          test -s scripts/check-rodin-disp-dsc-mt6899-failclosed.py && python3 scripts/check-rodin-disp-dsc-mt6899-failclosed.py
+          test -s scripts/check-rodin-pinmux-iocfg-eint-cross.py && python3 scripts/check-rodin-pinmux-iocfg-eint-cross.py
+          test -s scripts/check-rodin-touch-dual.py && python3 scripts/check-rodin-touch-dual.py
+          test -s scripts/ci/check-ci-orfaos.py && python3 scripts/ci/check-ci-orfaos.py
+          test -s scripts/ci/ci-orfaos-baseline.txt
       - name: shell + python sintaxe (sem gerar pyc na arvore)
         run: |
           set -euo pipefail

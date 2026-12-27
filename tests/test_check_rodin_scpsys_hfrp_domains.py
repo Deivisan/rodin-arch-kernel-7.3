@@ -68,7 +68,7 @@ class ScpsysHfrpDomainsGate(unittest.TestCase):
                     '\tpower-domain@0 {',
                     '\t#size-cells = <0>;\n\tstatus = "okay";\n\n'
                     '\tpower-domain@0 {')
-        self.assert_fails("status 'okay'")
+        self.assert_fails("status ['okay']")
 
     def test_consumidor_shape_okay_falha(self):
         # base passa so porque mutex/ovl do shape estao disabled;
@@ -250,6 +250,50 @@ class ScpsysHfrpDomainsGate(unittest.TestCase):
                     "      - mediatek,mt6899-hfrp-power-controller",
                     "      - mediatek,mt6899-hwv-hfrp-power-controller")
         self.assert_fails("binding: enum")
+
+    # --- noite-0112/03: mutantes que escapavam rc=0 ---
+    def test_alias_override_okay_falha(self):
+        self.mutate(SCPSYS, "\nscpsys: power-controller@",
+                    "\npwr_alias: scpsys: power-controller@")
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() + '\n&pwr_alias { status = "okay"; };\n')
+        self.assert_fails("override &scpsys status='okay'")
+
+    def test_alias_consumidor_okay_falha(self):
+        self.mutate(SCPSYS, "\nscpsys: power-controller@",
+                    "\npwr_alias: scpsys: power-controller@")
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = <&pwr_alias 3>;'
+                     ' status = "okay"; };\n')
+        self.assert_fails("consumidor referencia &scpsys")
+
+    def test_consumidor_fora_glob_mt6899_falha(self):
+        (self.tmp / DTS_DIR / "rodin-board.dts").write_text(
+            'foo { power-domains = <&scpsys 3>; status = "okay"; };\n')
+        self.assert_fails("consumidor referencia &scpsys")
+
+    def test_power_domains_duplicada_no_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = <&scpsys 3>;'
+                     ' power-domains = <&scpsys 3>;'
+                     ' status = "disabled"; };\n')
+        self.assert_fails("power-domains duplicada")
+
+    def test_status_duplicado_controlador_falha(self):
+        self.mutate(SCPSYS,
+                    '\t#size-cells = <0>;\n\tstatus = "disabled";\n\n'
+                    '\tpower-domain@0 {',
+                    '\t#size-cells = <0>;\n\tstatus = "disabled";\n'
+                    '\tstatus = "okay";\n\n\tpower-domain@0 {')
+        self.assert_fails("dup = dtc last-wins")
+
+    def test_enable_allowed_duplicado_falha(self):
+        self.mutate(HEADER, "#define MT6899_SCPSYS_ENABLE_ALLOWED\t0",
+                    "#define MT6899_SCPSYS_ENABLE_ALLOWED\t0\n"
+                    "#define MT6899_SCPSYS_ENABLE_ALLOWED\t1")
+        self.assert_fails("ENABLE_ALLOWED defines")
 
 
 if __name__ == "__main__":

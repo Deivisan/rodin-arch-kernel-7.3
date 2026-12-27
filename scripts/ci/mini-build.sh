@@ -523,6 +523,11 @@ python3 "$ROOT/scripts/check-rodin-iocfg-eint-sparse.py" --root "$ROOT"
 # passava); REGEN real segue BLOCKED declarado, nunca PASS falso.
 python3 "$ROOT/scripts/check-rodin-defconfig-regen.py" --root "$ROOT"
 python3 "$ROOT/scripts/check-rodin-defconfig-regen.py" --root "$ROOT" --self-test
+# Regen fonte-unica gerador (noite-0112 lane04): seed-off.config e
+# GERADO do rodin_defconfig; fragmento so-no-fragmento/divergente ou
+# seed editado a mao = drift FAIL. --write regrava (idempotente).
+python3 "$ROOT/scripts/regen-rodin-defconfig.py" --root "$ROOT"
+python3 "$ROOT/scripts/regen-rodin-defconfig.py" --root "$ROOT" --self-test
 # Series+SHA256 manifestos (noite-2242 lane08): numeracao 0001..N,
 # disco==series e hash real == SHA256SUMS/manifesto/renumeracao.
 python3 "$ROOT/scripts/check-series-sha256-manifesto.py" "$ROOT"

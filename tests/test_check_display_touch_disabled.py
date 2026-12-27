@@ -86,6 +86,56 @@ class CheckerTest(unittest.TestCase):
                                         '{ status = "okay"; };\n')
         self.assert_rejected("touch flip")
 
+    def test_flip_dispsys_clk_okay_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n&dispsys_config_clk '
+                                        '{ status = "okay"; };\n')
+        self.assert_rejected("dispsys clock provider flip")
+
+    def test_implicit_okay_disp_mutex_rejected(self):
+        # No status = implicit "okay" in DT: a new display-pipeline
+        # device must not escape the sole-okay accounting.
+        self.mutate_rodin(lambda t: t + '\n/ { soc { disp_mutex_mut: '
+                                        'mutex@14900000 { compatible = '
+                                        '"mediatek,mt6899-mutex"; reg = '
+                                        '<0 0x14900000 0 0x1000>; }; }; };\n')
+        self.assert_rejected("implicit okay disp mutex")
+
+    def test_implicit_okay_panel_rejected(self):
+        self.mutate_rodin(lambda t: t + '\n/ { soc { panel_mut: '
+                                        'panel@2 { compatible = '
+                                        '"o10_mut,lcm"; reg = <2>; }; '
+                                        '}; };\n')
+        self.assert_rejected("implicit okay panel")
+
+    def test_stripped_dispsys_status_rejected(self):
+        # Required-list proof (flip alone is already caught by the
+        # sole-okay rule): removing status from BOTH the definition
+        # in mt6899-clocks.dtsi and the rodin override makes the
+        # clock provider implicit-okay and must fail closed.
+        clocks = self.rodin.parent / "mt6899-clocks.dtsi"
+        text = clocks.read_text()
+        i = text.index("dispsys_config_clk: syscon@14000000 {")
+        j = text.index('\t\t\tstatus = "disabled";\n', i)
+        clocks.write_text(text[:j] + text[j + len(
+            '\t\t\tstatus = "disabled";\n'):])
+        self.mutate_rodin(lambda t: t.replace(
+            '&dispsys_config_clk {\n\tstatus = "disabled";\n};\n',
+            '&dispsys_config_clk {\n};\n', 1))
+        self.assert_rejected("dispsys status stripped")
+
+    def test_implicit_okay_ovl_dsc_rejected(self):
+        for label, name, compat in (
+                ("ovl_mut", "ovl@14001000", "mediatek,mt6899-ovl"),
+                ("dsc_mut", "dsc@14002000", "mediatek,mt6899-dsc")):
+            with self.subTest(compat=compat):
+                self.setUp()
+                self.mutate_rodin(
+                    lambda t, label=label, name=name, compat=compat:
+                    t + f'\n/ {{ soc {{ {label}: {name} {{ compatible = '
+                        f'"{compat}"; reg = <0 0x14001000 0 0x1000>; '
+                        f'}}; }}; }};\n')
+                self.assert_rejected(f"implicit okay {compat}")
+
     def test_second_okay_uart1_rejected(self):
         self.mutate_rodin(lambda t: t + '\n&uart1 { status = "okay"; };\n')
         self.assert_rejected("second okay")

@@ -98,6 +98,26 @@ int main(void)
 	CHECK(mt6899_lvts_calib_coefficient(lens, words, &proof, 0,
 					    NULL) == -EINVAL,
 	      "coeficiente-out-null");
+	/* Extraction refuses at every index, not only 0. */
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
+		reset_synthetic();
+		out = 0xdeadbeefU;
+		CHECK(mt6899_lvts_calib_coefficient(lens, words,
+						    &proof, i, &out) ==
+		      -ENODEV && out == 0xdeadbeefU,
+		      "coeficiente-todos-indices-enodev");
+	}
+	/* A magic first word is not a success path anywhere. */
+	reset_synthetic();
+	words[0] = 0x12345678U;
+	out = 0xdeadbeefU;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ERANGE, "magic-nao-valida");
+	CHECK(mt6899_lvts_calib_enable_gate(lens, words, &proof) ==
+	      -ERANGE, "magic-nao-habilita");
+	CHECK(mt6899_lvts_calib_coefficient(lens, words, &proof, 28,
+					    &out) == -ERANGE &&
+	      out == 0xdeadbeefU, "magic-nao-extrai");
 
 	/* NULL inputs. */
 	reset_synthetic();

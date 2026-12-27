@@ -159,6 +159,56 @@ class TestClkParents(unittest.TestCase):
         r = self.mutated(REL_B, "  - status\n", "")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
+    # --- lane05 noite-0112: mutantes que escapavam dos 2 gates ---
+    def test_neg_factor_duplicado(self):
+        line = '\tFACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),\n'
+        r = self.mutated(REL_C, line, line + line)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_offset_cfg6(self):
+        r = self.mutated(REL_C, "#define CLK_CFG_6\t\t0x0070",
+                         "#define CLK_CFG_6\t\t0x0074")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_offset_hwv_cksta(self):
+        r = self.mutated(REL_C, "#define HWV_CG_3_DONE\t\t0x1c0c",
+                         "#define HWV_CG_3_DONE\t\t0x1c10")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_offset_apmixed_con1(self):
+        r = self.mutated(REL_A, "#define MAINPLL_CON1\t\t0x354",
+                         "#define MAINPLL_CON1\t\t0x30c")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_apmixed_id_header(self):
+        r = self.mutated(REL_H, "#define CLK_APMIXED_MAINPLL\t\t6",
+                         "#define CLK_APMIXED_MAINPLL\t\t7")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_pcw_reg_trocado(self):
+        r = self.mutated(REL_A, ".pcw_reg = MAINPLL_CON1,",
+                         ".pcw_reg = UNIVPLL_CON1,")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_setclr_en_bit(self):
+        r = self.mutated(REL_A, '"msdcpll", MSDCPLL_CON0, 5,',
+                         '"msdcpll", MSDCPLL_CON0, 6,')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_define_id_duplicado(self):
+        r = self.mutated(REL_H, "#define CLK_TOP_UART_SEL\t\t26",
+                         "#define CLK_TOP_UART_SEL\t\t99\n"
+                         "#define CLK_TOP_UART_SEL\t\t26")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_gate_extra(self):
+        r = self.mutated(REL_C, "static const struct mtk_mux top_muxes[] = {",
+                         "static const struct mtk_gate g[] = { "
+                         'GATE(CLK_TOP_AXI_SEL, "axi_gate", "axi_sel", '
+                         "CLK_CFG_0, 5, 0) };\n"
+                         "static const struct mtk_mux top_muxes[] = {")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
     def test_neg_binding_output_names_curto(self):
         r = self.mutated(REL_B, "      - const: tvdpll\n", "")
         self.assertNotEqual(r.returncode, 0, r.stdout)

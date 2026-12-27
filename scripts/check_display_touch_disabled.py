@@ -12,15 +12,19 @@ Rules, all must hold or exit 1:
   1. Required display/touch/MIPI nodes exist and EVERY status
      assignment to them (definition and any &label override, in
      include-expansion order) is "disabled":
-       display: dsi0 (dsi@1420a000), panel1@0, panel2@1
+       display: dsi0 (dsi@1420a000), panel1@0, panel2@1,
+                dispsys_config_clk, dispsys1_config_clk,
+                ovlsys_config_clk (display clock providers)
        mipi:    mipi_tx_config0, mipi_tx_config1
        touch:   goodix_touch (touch@0), spi1 (spi@11011800, touch bus)
   2. Exactly one status = "okay" in the whole expanded tree, and it
      belongs to uart0 (serial@11001000).  Any other status value
      (including the DT alias "ok") fails.
   3. Any other node whose label/name/compatible looks like
-     display/touch/MIPI/DSI/panel/focaltech and carries a status
-     must be "disabled".
+     display/touch/MIPI/DSI/panel/focaltech/disp-pipeline and
+     carries a status must be "disabled"; such a device node
+     (with compatible) and no status at all also fails, since
+     absence of status is implicit "okay" in DT.
   4. Zero DL0 / enroll / raw tokens in code (comments stripped, so
      prohibition comments mentioning them do not trip this), and no
      raw blob inclusion (#include of a .dtb, /incbin/).
@@ -53,6 +57,9 @@ REQUIRED = [
     ("display", "dsi0", "dsi@1420a000"),
     ("display", "rodin_42_02_0a_dsc_vdo", "panel1@0"),
     ("display", "rodin_36_02_0b_dsc_vdo", "panel2@1"),
+    ("display", "dispsys_config_clk", "syscon@14000000"),
+    ("display", "dispsys1_config_clk", "syscon@14200000"),
+    ("display", "ovlsys_config_clk", "syscon@14400000"),
     ("mipi", "mipi_tx_config0", "mipi-tx-config0@11e90000"),
     ("mipi", "mipi_tx_config1", "mipi-tx-config0@11ea0000"),
     ("touch", "goodix_touch", "touch@0"),
@@ -60,14 +67,14 @@ REQUIRED = [
 ]
 UART0_LABEL, UART0_NAME = "uart0", "serial@11001000"
 
-SCOPE_RE = re.compile(r"(?i)dsi|panel|mipi|touch|focaltech|display|disp[-_]|"
+SCOPE_RE = re.compile(r"(?i)dsi|panel|mipi|touch|focaltech|disp|"
+                      r"ovlsys|mmsys|mutex|ovl|dsc|"
                       r"atmel|maxtouch|ili\d|elan|himax|edt|goodix|"
                       r"synaptics|novatek")
-# No de dispositivo touch: sem status = "okay" implicito no DT,
-# escaparia da contagem okay==1. Endpoint/pinctrl sem compatible
-# nao sao dispositivo e ficam fora desta regra.
-TOUCH_RE = re.compile(r"(?i)touch|focaltech|goodix|atmel|maxtouch|"
-                      r"ili\d|elan|himax|edt|synaptics|novatek")
+# No de dispositivo display/touch: sem status = "okay" implicito
+# no DT, escaparia da contagem okay==1 (ex.: mutex/ovl/dsc novo
+# sem status). Endpoint/pinctrl sem compatible nao sao
+# dispositivo e ficam fora desta regra.
 FORBIDDEN = [
     ("DL0", re.compile(r"(?i)\bdl0\b")),
     ("enroll", re.compile(r"(?i)enroll")),
@@ -356,7 +363,7 @@ def check(lines):
     okay = []
     for node in nodes:
         ident = node.key()
-        if node.compatibles and TOUCH_RE.search(" ".join(
+        if node.compatibles and SCOPE_RE.search(" ".join(
                 node.labels + ([node.name] if node.name else [])
                 + ([node.ref_label] if node.ref_label else [])
                 + node.compatibles)):
@@ -374,7 +381,7 @@ def check(lines):
                         agg.extend(other.statuses)
             if not agg:
                 errors.append(
-                    f"{node.where}: touch {ident} sem status "
+                    f"{node.where}: display/touch {ident} sem status "
                     f"(okay implicito, fail closed)")
         scoped = bool(SCOPE_RE.search(" ".join(
             node.labels + ([node.name] if node.name else [])

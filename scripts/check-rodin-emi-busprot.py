@@ -53,6 +53,12 @@ um dominio sem bus-protection pode travar o barramento/EMI, logo:
         sha256 != pin vendor, offset >= 0x1000 (janela do regmap),
         vendor_ref alem das 822 linhas vendor, bus-prot so num
         controlador ou phandle sem label definido
+  FAIL  bypass noite-0112/03 (rc=0 provado): label alias do
+        controlador (alias: scpsys: power-controller@... /
+        alias: &scpsys {}) com override okay, syscon EMI
+        reaberto por unit-address (syscon@10270000) em outro
+        arquivo, alias de syscon, e mediatek,bus-prot escondido
+        em filho power-domain (nao e wiring do controlador)
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -165,6 +171,30 @@ def balanced_block(text, start):
         depth += {"{": 1, "}": -1}.get(text[i], 0)
         i += 1
     return None if depth else text[start:i - 1]
+
+
+def label_aliases(dtsi, node_re, canonical, extra_texts):
+    """Labels (canonico + aliases) de um no definido no dtsi.
+
+    Cobre cadeia na definicao (alias: canonico: node@base) e
+    label sobre referencia (alias: &canonico {}) em qualquer
+    arquivo varrido. Retorna set de labels do mesmo no.
+    """
+    labels = {canonical}
+    for m in re.finditer(rf"((?:\w+:\s*)+){node_re}", dtsi):
+        labs = re.findall(r"(\w+):", m.group(1))
+        if canonical in labs:
+            labels.update(labs)
+    for _ in range(4):
+        grew = False
+        for txt in extra_texts:
+            for lab, ref in re.findall(r"(\w+):\s*&(\w+)\s*\{", txt):
+                if ref in labels and lab not in labels:
+                    labels.add(lab)
+                    grew = True
+        if not grew:
+            break
+    return labels
 
 
 def parse_steps(registry, by_name, errors):
@@ -414,7 +444,11 @@ def check(root):
         r"|^\s*<\s*&\w+(?:\s+&\w+)*\s*>\s*$")
     for label in ("scpsys", "hfrpsys"):
         block = node_block(dtsi, label)
-        props = re.findall(r"mediatek,bus-prot\s*=\s*([^;]*);", block)
+        head = block.split("power-domain@", 1)[0]
+        props = re.findall(r"mediatek,bus-prot\s*=\s*([^;]*);", head)
+        if len(re.findall(r"mediatek,bus-prot\s*=", block)) != len(props):
+            errors.append(f"{label}: mediatek,bus-prot em filho "
+                          "power-domain nao e wiring do controlador")
         if len(props) > 1:
             errors.append(f"{label}: mediatek,bus-prot duplicated "
                           f"{len(props)}x")
@@ -489,12 +523,29 @@ def check(root):
             errors.append(f"syscon {label}: status x{len(sts)} {sts}")
         elif sts[0] != "disabled":
             syscon_flip.append(f"{label} definition={sts[0]}")
+        aliases = label_aliases(
+            dtsi, rf"syscon@{base:x}\s*\{{", label,
+            list(dts_text.values()))
         for fname, txt in sorted(dts_text.items()):
-            for m in re.finditer(rf"&{label}\s*\{{", txt):
-                b = balanced_block(txt, m.end()) or ""
-                for s in re.findall(r'status\s*=\s*"([^"]*)"', b):
-                    if s != "disabled":
-                        syscon_flip.append(f"&{label} in {fname}: {s}")
+            for alias in sorted(aliases):
+                for m in re.finditer(rf"&{alias}\s*\{{", txt):
+                    b = balanced_block(txt, m.end()) or ""
+                    for s in re.findall(r'status\s*=\s*"([^"]*)"', b):
+                        if s != "disabled":
+                            syscon_flip.append(
+                                f"&{alias} in {fname}: {s}")
+            # reabertura por unit-address: so a definicao no
+            # scpsys.dtsi (com a cadeia de labels canonica) vale;
+            # qualquer outra syscon@base e merge/redefinicao
+            for m in re.finditer(rf"syscon@{base:x}\s*\{{", txt):
+                if fname == "mt6899-scpsys.dtsi" and re.search(
+                        rf"(?:\w+:\s*)*{label}:\s*"
+                        rf"(?:\w+:\s*)*syscon@{base:x}\s*\{{",
+                        txt[:m.end()]):
+                    continue
+                syscon_flip.append(
+                    f"syscon@{base:x} reopened in {fname} "
+                    "(unit-address bypass)")
     info.append(f"bus-prot syscons disabled, flips={syscon_flip}")
     info.append(f"bus-prot regmap phandles in DTS: {present_by_ctrl}")
 
@@ -515,9 +566,15 @@ def check(root):
     # unit-address, em qualquer .dts/.dtsi/.dtso) e flip.
     unit = {"scpsys": "1c001000", "hfrpsys": "1163e000"}
     flip = {label: [] for label in unit}
+    ctrl_aliases = {
+        label: label_aliases(
+            dtsi, rf"power-controller@{unit[label]}\s*\{{", label,
+            list(dts_text.values()))
+        for label in unit}
     for fname, txt in sorted(dts_text.items()):
         for label in unit:
-            for m in re.finditer(rf"&{label}\s*\{{", txt):
+            for alias in sorted(ctrl_aliases[label]):
+             for m in re.finditer(rf"&{alias}\s*\{{", txt):
                 body = balanced_block(txt, m.end())
                 if body is None:
                     errors.append(f"{fname}: &{label} unbalanced")

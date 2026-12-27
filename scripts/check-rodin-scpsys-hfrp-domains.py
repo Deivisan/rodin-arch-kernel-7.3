@@ -56,6 +56,13 @@ FAIL se:
     exposto: HWV/hole/inventado/ausente = FAIL mesmo disabled.
     Mesmo (controlador,ID) duas vezes na mesma propriedade
     power-domains = double-count de genpd: FAIL.
+  - bypass noite-0112/03 (rc=0 provado): label alias do
+    controlador (alias: scpsys: power-controller@... ou
+    alias: &scpsys {}) usado em override/consumidor, consumidor
+    em .dts/.dtsi/.dtso fora do glob mt6899*, propriedade
+    power-domains duplicada no mesmo no, status duplicado no
+    controlador (disabled+okay, dtc last-wins) e define
+    ENABLE_ALLOWED/PWR_ACK duplicado (redefinicao).
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -192,14 +199,15 @@ def parse_dts_children(text):
         head = body.split("power-domain@", 1)[0]
         reg = re.search(r"\breg\s*=\s*<0\s+(0x[0-9a-fA-F]+)\s+0\s+"
                         r"(0x[0-9a-fA-F]+)>", head)
-        cells = re.search(r"#power-domain-cells\s*=\s*<(\d+)>", head)
-        status = re.search(r'\bstatus\s*=\s*"([^"]+)"', head)
+        cells = re.findall(r"#power-domain-cells\s*=\s*<(\d+)>", head)
+        statuses = re.findall(r'\bstatus\s*=\s*"([^"]+)"', head)
         props[label] = {
             "unit": unit, "compat_ok": f'compatible = "{compat}"' in head,
             "reg_base": int(reg.group(1), 16) if reg else None,
             "reg_size": int(reg.group(2), 16) if reg else None,
-            "cells": int(cells.group(1)) if cells else None,
-            "status": status.group(1) if status else None,
+            "cells": int(cells[0]) if len(cells) == 1 else None,
+            "status": statuses[0] if len(statuses) == 1 else None,
+            "statuses": statuses,
             "expected_base": base,
         }
         # filhos com pilha de pais via varredura de tokens
@@ -287,6 +295,45 @@ def own_level_statuses(clean, pos):
     return re.findall(r'\bstatus\s*=\s*"([^"]+)"', "".join(own))
 
 
+def alias_map(dtsi_clean, extra_texts):
+    """{label_ou_alias: controlador} p/ nao escapar por alias.
+
+    Cobre cadeia de labels na definicao (alias: scpsys:
+    power-controller@base) e label sobre referencia
+    (alias: &scpsys {}) em qualquer arquivo varrido.
+    """
+    amap = {label: label for label in CONTROLLERS}
+    for label, (_, base) in CONTROLLERS.items():
+        for m in re.finditer(
+                rf"((?:\w+:\s*)+)power-controller@{base:x}\s*\{{",
+                dtsi_clean):
+            for lab in re.findall(r"(\w+):", m.group(1)):
+                amap[lab] = label
+    for _ in range(4):  # alias de alias, profundidade limitada
+        grew = False
+        for txt in extra_texts:
+            for lab, ref in re.findall(r"(\w+):\s*&(\w+)\s*\{", txt):
+                if ref in amap and lab not in amap:
+                    amap[lab] = amap[ref]
+                    grew = True
+        if not grew:
+            break
+    return amap
+
+
+def enclosing_node_start(clean, pos):
+    """Posicao do '{' do no mais interno que contem pos, ou None."""
+    stack = []
+    for i, ch in enumerate(clean[:pos]):
+        if ch == "{":
+            stack.append(i)
+        elif ch == "}":
+            if not stack:
+                return None
+            stack.pop()
+    return stack[-1] if stack else None
+
+
 def check(root):
     errors = []
     bindings = strip_comments(read(root, BINDINGS))
@@ -294,13 +341,16 @@ def check(root):
     header = strip_comments(header_raw)
     dtsi_raw = read(root, SCPSYS_DTSI)
 
-    # --- trava global ---
-    m = re.search(r"#define\s+MT6899_SCPSYS_ENABLE_ALLOWED\s+(\d+)", header)
-    if not m or int(m.group(1)) != 0:
-        errors.append("ENABLE_ALLOWED != 0 (tem que ser 0, HW=0)")
+    # --- trava global (define duplicado = redefinicao, FAIL) ---
+    vals = re.findall(r"#define\s+MT6899_SCPSYS_ENABLE_ALLOWED\s+(\d+)",
+                      header)
+    if vals != ["0"]:
+        errors.append(f"ENABLE_ALLOWED defines {vals} != [0] unico "
+                      "(HW=0, redefinicao nao mascara)")
     for macro, bit in (("MT6899_PWR_ACK", 30), ("MT6899_PWR_ACK_2ND", 31)):
-        if not re.search(rf"#define\s+{macro}\s+BIT\({bit}\)", header):
-            errors.append(f"{macro} != BIT({bit})")
+        defs = re.findall(rf"#define\s+{macro}\s+(\S+)", header)
+        if defs != [f"BIT({bit})"]:
+            errors.append(f"{macro} defines {defs} != [BIT({bit})] unico")
 
     # --- IDs ---
     doms, nrs = parse_defines(bindings)
@@ -417,7 +467,8 @@ def check(root):
                       "(double-count com suspend, ENABLE_ALLOWED=0)")
     for label, p in props.items():
         if p["status"] != "disabled":
-            errors.append(f"{label}: status {p['status']!r} != disabled")
+            errors.append(f"{label}: status {p['statuses']} != "
+                          "[disabled] unico (dup = dtc last-wins)")
         if not p["compat_ok"]:
             errors.append(f"{label}: compatible divergente")
         if p["unit"] != p["reg_base"] or p["reg_base"] != p["expected_base"]:
@@ -450,20 +501,34 @@ def check(root):
             errors.append(f"{label}: aninhamento {nesting} != vendor "
                           f"{NESTING[label]}")
 
-    # --- consumidores / overrides em todos os mt6899*.dts* ---
+    # --- consumidores / overrides: TODOS os .dts/.dtsi/.dtso do
+    # diretorio (board fora do glob mt6899* nao escapa) ---
     dts_dir = root / DTS_DIR
     if not dts_dir.is_dir():
         raise BadInput(f"missing dir: {DTS_DIR}")
     idmaps = {"scpsys": spm, "hfrpsys": hfrp}
-    for path in sorted(dts_dir.glob("mt6899*.dts*")):
-        clean = strip_comments(path.read_text(encoding="utf-8",
-                                               errors="strict"))
+    dts_paths = sorted({*dts_dir.glob("*.dts"), *dts_dir.glob("*.dtsi"),
+                        *dts_dir.glob("*.dtso")})
+    texts = {path: strip_comments(path.read_text(encoding="utf-8",
+                                                  errors="strict"))
+             for path in dts_paths}
+    amap = alias_map(strip_comments(dtsi_raw), list(texts.values()))
+    alias_re = "|".join(sorted(amap, key=len, reverse=True))
+    for path in dts_paths:
+        clean = texts[path]
+        props_by_node = {}
         for prop in re.finditer(r"power-domains\s*=\s*([^;]*);",
                                 clean, flags=re.S):
+            node = enclosing_node_start(clean, prop.start())
+            props_by_node[node] = props_by_node.get(node, 0) + 1
+            if props_by_node[node] > 1:
+                errors.append(
+                    f"{path.name}: power-domains duplicada no mesmo "
+                    "no (dtc last-wins/double-count genpd)")
             seen_refs = set()
             for ref in re.finditer(
-                    r"&(scpsys|hfrpsys)\b\s*([^\s,>]+)?", prop.group(1)):
-                label, token = ref.group(1), ref.group(2)
+                    rf"&({alias_re})\b\s*([^\s,>]+)?", prop.group(1)):
+                label, token = amap[ref.group(1)], ref.group(2)
                 # ID: numero ou macro do bindings; tem que ser
                 # filho direct-ctl exposto (HWV/hole/inventado
                 # falha mesmo em consumidor disabled)
@@ -492,8 +557,9 @@ def check(root):
                                   f"&{label} disabled")
         # overrides: corpo balanceado (chave aninhada antes do
         # status nao esconde flip), por label ou por path da base
-        overrides = [(m.group(1), m.end() - 1) for m in re.finditer(
-            r"&(scpsys|hfrpsys)\s*\{", clean)]
+        overrides = [(amap[m.group(1)], m.end() - 1)
+                     for m in re.finditer(
+                         rf"&({alias_re})\s*\{{", clean)]
         base_label = {f"{b:x}": lab for lab, (_, b) in
                       CONTROLLERS.items()}
         overrides += [(base_label[m.group(1).lower()], m.end() - 1)
@@ -518,9 +584,9 @@ def check(root):
                 errors.append(f"{path.name}: override &{label} "
                               "wakeup-source/suspend prematuro "
                               "(double-count com suspend)")
-        for label in re.findall(
-                r"/delete-(?:node|property)/\s*&?(scpsys|hfrpsys)\b",
-                clean):
+        for label in (amap[x] for x in re.findall(
+                rf"/delete-(?:node|property)/\s*&?({alias_re})\b",
+                clean)):
             errors.append(f"{path.name}: /delete-* &{label} "
                           "(provider nao pode sumir/mudar)")
     return errors

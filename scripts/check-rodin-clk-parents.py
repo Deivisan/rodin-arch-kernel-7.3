@@ -144,6 +144,76 @@ _cfg_defs = re.findall(r"#define (CLK_CFG\w+|HWV_CG_3\w+|CKSTA_REG)\s+"
 check(len(_cfg_defs) == len(EXPECTED_CFG_DEFS)
       and {k: int(v, 16) for k, v in _cfg_defs} == EXPECTED_CFG_DEFS,
       f"defines CLK_CFG/HWV_CG_3/CKSTA exatos sem duplicata ({_cfg_defs})")
+# Conjunto colapsa duplicata: FACTOR repetido registraria o
+# mesmo id 2x sem mudar o set. Contagem bruta + macros extras.
+check(code.count("FACTOR(CLK_TOP_") == 17,
+      f"17 linhas FACTOR brutas, sem duplicata ({code.count('FACTOR(CLK_TOP_')})")
+check(code.count("MUX_CLR_SET_UPD(") == 3
+      and not re.search(r"(?<!\w)(?:GATE|MUX|MUX_GATE|DIV)\(", code),
+      "sem gate/mux/div extra fora das tuplas pinadas")
+# Offsets sao valores, nao so nomes nas tuplas: trocar
+# CLK_CFG_6/HWV/CKSTA/PLL_CON* muda o HW sem tocar pai/div.
+def _offsets(src):
+    return {k: int(v, 16) for k, v in
+            re.findall(r"#define (\w+)\s+(0x[0-9a-fA-F]+)\b", src)}
+check(_offsets(code) == {
+    "CLK_CFG_UPDATE": 0x4, "CLK_CFG_0": 0x10, "CLK_CFG_0_SET": 0x14,
+    "CLK_CFG_0_CLR": 0x18, "CLK_CFG_6": 0x70, "CLK_CFG_6_SET": 0x74,
+    "CLK_CFG_6_CLR": 0x78, "HWV_CG_3_SET": 0x18, "HWV_CG_3_CLR": 0x1c,
+    "HWV_CG_3_DONE": 0x1c0c, "CKSTA_REG": 0x230},
+    f"offsets topckgen exatos ({_offsets(code)})")
+check(_offsets(apm) == {
+    "AP_PLL_CON3": 0xc, "APLL1_TUNER_CON0": 0x40,
+    "APLL2_TUNER_CON0": 0x44, "APLL1_CON0": 0x328, "APLL1_CON1": 0x32c,
+    "APLL1_CON2": 0x330, "APLL2_CON0": 0x33c, "APLL2_CON1": 0x340,
+    "APLL2_CON2": 0x344, "MSDCPLL_CON0": 0x360, "MSDCPLL_CON1": 0x364,
+    "EMIPLL_CON0": 0x3b0, "EMIPLL_CON1": 0x3b4, "EMIPLL2_CON0": 0x3c0,
+    "EMIPLL2_CON1": 0x3c4, "ADSPPLL_CON0": 0x380, "ADSPPLL_CON1": 0x384,
+    "TVDPLL_CON0": 0x248, "TVDPLL_CON1": 0x24c, "UNIVPLL_CON0": 0x308,
+    "UNIVPLL_CON1": 0x30c, "MAINPLL_CON0": 0x350, "MAINPLL_CON1": 0x354,
+    "IMGPLL_CON0": 0x370, "IMGPLL_CON1": 0x374, "MMPLL_CON0": 0x3a0,
+    "MMPLL_CON1": 0x3a4, "HWV_CG_9_SET": 0x48, "HWV_CG_9_CLR": 0x4c,
+    "HWV_CG_9_DONE": 0x1c24, "PLL_EN": 0x914, "PLL_EN_SET": 0x918,
+    "PLL_EN_CLR": 0x91c},
+    "offsets apmixedsys exatos (33, incl. CG_9/PLL_EN)")
+# Tuplas PLL completas: id<->nome<->reg/pcw/en_bit pareados.
+# Presenca solta de ".id = CLK_APMIXED_MAINPLL" nao pega
+# pcw_reg trocado main<->univ nem en_bit errado.
+_hwv = re.findall(
+    r"\.id = (CLK_APMIXED_\w+),\s*\.name = \"(\w+)\",\s*"
+    r"\.reg = (\w+),\s*\.flags = (\w+),.*?\.pd_reg = (\w+),.*?"
+    r"\.pcw_reg = (\w+),.*?\.pll_en_bit = (\d+),", apm, re.S)
+check(_hwv == [
+    ("CLK_APMIXED_MAINPLL", "mainpll", "MAINPLL_CON0", "PLL_AO",
+     "MAINPLL_CON1", "MAINPLL_CON1", "8"),
+    ("CLK_APMIXED_UNIVPLL", "univpll", "UNIVPLL_CON0", "0",
+     "UNIVPLL_CON1", "UNIVPLL_CON1", "3"),
+    ("CLK_APMIXED_MMPLL", "mmpll", "MMPLL_CON0", "0",
+     "MMPLL_CON1", "MMPLL_CON1", "7"),
+    ("CLK_APMIXED_IMGPLL", "imgpll", "IMGPLL_CON0", "0",
+     "IMGPLL_CON1", "IMGPLL_CON1", "10"),
+    ("CLK_APMIXED_TVDPLL", "tvdpll", "TVDPLL_CON0", "0",
+     "TVDPLL_CON1", "TVDPLL_CON1", "4")],
+    f"5 PLLs HW-voter id/nome/reg/pd/pcw/en_bit exatos ({_hwv})")
+_setclr = [tuple(a.strip() for a in m.split(","))
+           for m in re.findall(
+               r"PLL_SETCLR_MT6899\((CLK_APMIXED_.*?)\)\s*,", apm, re.S)]
+check(_setclr == [
+    ("CLK_APMIXED_APLL2", '"apll2"', "APLL2_CON0", "0", "0",
+     "APLL2_CON1", "APLL2_TUNER_CON0", "AP_PLL_CON3", "5",
+     "APLL2_CON2", "32"),
+    ("CLK_APMIXED_APLL1", '"apll1"', "APLL1_CON0", "1", "0",
+     "APLL1_CON1", "APLL1_TUNER_CON0", "AP_PLL_CON3", "0",
+     "APLL1_CON2", "32"),
+    ("CLK_APMIXED_EMIPLL2", '"emipll2"', "EMIPLL2_CON0", "2",
+     "PLL_AO", "EMIPLL2_CON1", "0", "0", "0", "EMIPLL2_CON1", "22"),
+    ("CLK_APMIXED_MSDCPLL", '"msdcpll"', "MSDCPLL_CON0", "5",
+     "0", "MSDCPLL_CON1", "0", "0", "0", "MSDCPLL_CON1", "22"),
+    ("CLK_APMIXED_EMIPLL", '"emipll"', "EMIPLL_CON0", "9",
+     "PLL_AO", "EMIPLL_CON1", "0", "0", "0", "EMIPLL_CON1", "22"),
+    ("CLK_APMIXED_ADSPPLL", '"adsppll"', "ADSPPLL_CON0", "14",
+     "0", "ADSPPLL_CON1", "0", "0", "0", "ADSPPLL_CON1", "22")],
+    f"6 PLLs setclr tuplas completas exatas ({_setclr})")
 
 # --- ids do header: exatos, unicos, dentro de NR_CLK, spi27 hole ---
 ids = {k: int(v) for k, v in re.findall(r"#define (CLK_TOP_\w+)\s+(\d+)", hdr)}
@@ -153,6 +223,20 @@ check(all(v < ids["CLK_TOP_NR_CLK"] for k, v in ids.items()
           if k != "CLK_TOP_NR_CLK"), "ids < CLK_TOP_NR_CLK=245")
 check(ids.get("CLK_TOP_SPI0_BCLK_SEL") == 27,
       "id27 spi0 HW-voter lane16 (nunca plain)")
+# Dict colapsa #define duplicado (ultimo vence): redefinir id
+# antes do valor certo escapava. Contagem bruta == unicos.
+_defines = re.findall(r"#define (CLK_(?:TOP|APMIXED)_\w+)\s+\d+", hdr)
+check(len(_defines) == len(set(_defines)),
+      f"sem #define de id duplicado no header ({len(_defines)})")
+_apm_ids = {k: int(v) for k, v in
+            re.findall(r"#define (CLK_APMIXED_\w+)\s+(\d+)", hdr)}
+check(_apm_ids == {"CLK_APMIXED_APLL2": 0, "CLK_APMIXED_APLL1": 1,
+                   "CLK_APMIXED_EMIPLL2": 2, "CLK_APMIXED_MSDCPLL": 3,
+                   "CLK_APMIXED_EMIPLL": 4, "CLK_APMIXED_ADSPPLL": 5,
+                   "CLK_APMIXED_MAINPLL": 6, "CLK_APMIXED_UNIVPLL": 7,
+                   "CLK_APMIXED_MMPLL": 8, "CLK_APMIXED_IMGPLL": 9,
+                   "CLK_APMIXED_TVDPLL": 10, "CLK_APMIXED_NR_CLK": 11},
+      f"ids CLK_APMIXED exatos, ordem=ABI output-names ({_apm_ids})")
 
 # --- pais dos muxes = fatores + bloqueados, nada alem ---
 arrays = re.findall(r"static const char \* const (\w+_parents)\[\] = \{(.*?)\};",

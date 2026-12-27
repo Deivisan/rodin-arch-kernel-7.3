@@ -576,6 +576,46 @@ class EmiBusprotGate(unittest.TestCase):
         self.assertEqual(rc, 2, out)
         self.assertIn("BAD-INPUT", out)
 
+    # --- noite-0112/03: mutantes que escapavam rc=0 ---
+    def test_alias_controller_override_okay_fails(self):
+        self.mutate(SCPSYS, "\nscpsys: power-controller@",
+                    "\npwr_alias: scpsys: power-controller@")
+        p = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+        p.write_text(p.read_text() + '&pwr_alias { status = "okay"; };\n')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("status flip", out)
+
+    def test_syscon_reopen_by_unit_fails(self):
+        p = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+        p.write_text(p.read_text() +
+                     'emi2: syscon@10270000 { status = "okay"; };\n')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("reopened", out)
+
+    def test_alias_syscon_override_okay_fails(self):
+        self.mutate(SCPSYS, "\nemi_nemicfg_ao: syscon@",
+                    "\nemi_alias: emi_nemicfg_ao: syscon@")
+        p = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+        p.write_text(p.read_text() + '&emi_alias { status = "okay"; };\n')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("syscon flip", out)
+
+    def test_busprot_in_child_domain_fails(self):
+        self.mutate(SCPSYS,
+                    "\tmediatek,bus-prot = <&infra_ifrbus_ao>, "
+                    "<&emi_nemicfg_ao>,\n\t\t\t    "
+                    "<&emi_semicfg_ao>, <&vlpcfg>;\n", "")
+        self.mutate(SCPSYS, "\tpower-domain@0 {\n\t\treg = <0>;",
+                    "\tpower-domain@0 {\n\t\tmediatek,bus-prot = "
+                    "<&infra_ifrbus_ao>, <&emi_nemicfg_ao>, "
+                    "<&emi_semicfg_ao>, <&vlpcfg>;\n\t\treg = <0>;")
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("em filho power-domain", out)
+
 
 if __name__ == "__main__":
     unittest.main()

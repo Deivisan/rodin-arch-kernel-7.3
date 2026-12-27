@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Regen fonte-unica do defconfig rodin (MT6899, HW=0, NAO-FLASHABLE).
+
+Fonte unica: arch/arm64/configs/rodin_defconfig (simbolos, valores e
+ordem). Tudo o resto e derivado e nao se edita a mao:
+
+  * seed-off.config e GERADO daqui (espelho exato, mesma ordem);
+    editar seed-off sem regerar = drift = FAIL.
+  * fragmentos rodin-73-*.config so podem afirmar simbolo que ja
+    exista, com o mesmo valor, no defconfig. Simbolo so-no-fragmento
+    e drift (antes era so contado: 9 unicos em 6b5e294, incluindo
+    CONFIG_I2C/PM/PM_GENERIC_DOMAINS=y sem pin no defconfig, ou seja
+    merge de fragmentos ligava o que o defconfig nao declarava).
+
+Uso:
+  regen-rodin-defconfig.py [--root .]           # --check (default)
+  regen-rodin-defconfig.py [--root .] --write   # regrava seed-off
+  regen-rodin-defconfig.py [--root .] --self-test
+
+--check regenera em memoria e compara byte a byte: diff nao-vazio,
+fragmento divergente/so-no-fragmento, duplicado/conflito/malformado
+ou CONFIG_X=n literal = FAIL (exit 1). --write e idempotente: a 2a
+execucao nao muda nenhum byte. Exit 2 = uso/IO.
+
+LIMITE: isto nao e o regen Kconfig real (olddefconfig ->
+savedefconfig), que exige Makefile/Kconfig/scripts/kconfig da arvore
+pinada 7.3.11, ausentes neste repo overlay. Nao prova default nem
+dependencia de simbolo; prova que nao ha segunda fonte divergindo.
+"""
+import argparse
+import difflib
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+
+CFG = "arch/arm64/configs"
+DEFCONFIG = "rodin_defconfig"
+SEED = "seed-off.config"
+HEADER = (
+    "# GERADO por scripts/regen-rodin-defconfig.py --write a partir de\n"
+    "# arch/arm64/configs/rodin_defconfig (fonte unica). NAO editar a\n"
+    "# mao: drift aqui reprova no --check/CI. Rodin MT6899, HW=0,\n"
+    "# NAO-FLASHABLE. Simbolos/valores/ordem identicos ao defconfig.\n"
+)
+SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
+UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
+
+
+def parse(text, label, findings):
+    entries, seen = [], {}
+    for lineno, line in enumerate(text.splitlines(), 1):
+        m, u = SET.match(line), UNSET.match(line)
+        if m:
+            sym, val = m.groups()
+            if val == "n":
+                findings.append(f"{label}:{lineno}: {sym}=n literal")
+        elif u:
+            sym, val = u.group(1), "n"
+        elif not line.strip() or line.startswith("#"):
+            continue
+        else:
+            findings.append(f"{label}:{lineno}: malformada {line!r}")
+            continue
+        if sym in seen:
+            kind = "duplicado" if seen[sym][0] == val else "conflito"
+            findings.append(f"{label}:{lineno}: {kind} {sym}={val} "
+                            f"(antes ={seen[sym][0]} linha {seen[sym][1]})")
+            continue
+        seen[sym] = (val, lineno)
+        entries.append((sym, val))
+    return entries
+
+
+def render_seed(entries):
+    return HEADER + "".join(
+        f"# {s} is not set\n" if v == "n" else f"{s}={v}\n"
+        for s, v in entries)
+
+
+def audit(root):
+    """Retorna (findings, stats, seed_gerado)."""
+    cfg = pathlib.Path(root) / CFG
+    findings = []
+    defconfigs = sorted(p.name for p in cfg.glob("*_defconfig"))
+    if defconfigs != [DEFCONFIG]:
+        return [f"dupla-fonte: *_defconfig={defconfigs}"], {}, ""
+    entries = parse((cfg / DEFCONFIG).read_text(), DEFCONFIG, findings)
+    defc = dict(entries)
+    generated = render_seed(entries)
+
+    on_disk = (cfg / SEED).read_text()
+    if on_disk != generated:
+        diff = list(difflib.unified_diff(
+            on_disk.splitlines(), generated.splitlines(),
+            f"{SEED} (disco)", f"{SEED} (gerado)", lineterm=""))
+        findings.append(
+            f"drift {SEED}: disco != gerado do {DEFCONFIG} "
+            f"({len(diff)} linhas de diff; rode --write). "
+            f"Primeiras: {diff[2:8]}")
+
+    frags = sorted(cfg.glob("rodin-73-*.config"))
+    frag_syms, only_frag = set(), set()
+    for frag in frags:
+        for sym, val in parse(frag.read_text(), frag.name, findings):
+            frag_syms.add(sym)
+            if sym not in defc:
+                only_frag.add(sym)
+                findings.append(
+                    f"drift {frag.name}: {sym}={val} so-no-fragmento, "
+                    f"ausente do {DEFCONFIG} (dobre no defconfig e "
+                    f"regere, ou remova do fragmento)")
+            elif defc[sym] != val:
+                findings.append(
+                    f"drift {frag.name}: {sym}={val} vs "
+                    f"{DEFCONFIG} ={defc[sym]}")
+    stats = {"defconfig_syms": len(defc), "fragments": len(frags),
+             "fragment_syms": len(frag_syms),
+             "seed_lines": generated.count("\n"),
+             "only_fragment": len(only_frag)}
+    return findings, stats, generated
+
+
+def self_test(root):
+    base = pathlib.Path(root)
+    cases = []
+
+    def mutant(name, mutate):
+        with tempfile.TemporaryDirectory() as td:
+            dst = pathlib.Path(td)
+            shutil.copytree(base / CFG, dst / CFG)
+            mutate(dst / CFG)
+            findings, _, _ = audit(dst)
+            cases.append((name, bool(findings),
+                          findings[0][:110] if findings else "SEM FINDING"))
+
+    def flip_seed(cfg):
+        p = cfg / SEED
+        p.write_text(p.read_text().replace(
+            "\nCONFIG_INPUT=y\n", "\n# CONFIG_INPUT is not set\n", 1))
+
+    def reorder_seed(cfg):
+        p = cfg / SEED
+        lines = p.read_text().splitlines(keepends=True)
+        lines[-1], lines[-2] = lines[-2], lines[-1]
+        p.write_text("".join(lines))
+
+    def frag_only(cfg):
+        with open(cfg / "rodin-73-usb.config", "a") as fh:
+            fh.write("CONFIG_RODIN_MUTANTE_DRIFT=y\n")
+
+    def frag_diverge(cfg):
+        p = cfg / "rodin-73-usb.config"
+        p.write_text(p.read_text().replace(
+            "\nCONFIG_USB=y\n", "\n# CONFIG_USB is not set\n", 1))
+
+    def defconfig_sem_regen(cfg):
+        with open(cfg / DEFCONFIG, "a") as fh:
+            fh.write("CONFIG_RODIN_MUTANTE_DRIFT=y\n")
+
+    def dup_defconfig(cfg):
+        with open(cfg / DEFCONFIG, "a") as fh:
+            fh.write("CONFIG_INPUT=y\n")
+
+    mutant("mutante-seed-editado-a-mao", flip_seed)
+    mutant("mutante-seed-reordenado", reorder_seed)
+    mutant("mutante-fragmento-so-no-fragmento", frag_only)
+    mutant("mutante-fragmento-divergente", frag_diverge)
+    mutant("mutante-defconfig-sem-regen", defconfig_sem_regen)
+    mutant("mutante-defconfig-duplicado", dup_defconfig)
+    ok = True
+    for name, caught, detail in cases:
+        ok &= caught
+        print(f"{'PASS' if caught else 'FAIL'} {name}: "
+              f"{'pego' if caught else 'ESCAPOU'} ({detail})")
+    print(f"self-test: {sum(c[1] for c in cases)}/{len(cases)} "
+          f"mutantes de drift pegos")
+    return ok
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--write", action="store_true",
+                    help="regrava seed-off.config do defconfig")
+    ap.add_argument("--self-test", action="store_true")
+    args = ap.parse_args(argv)
+    try:
+        if args.write:
+            cfg = pathlib.Path(args.root) / CFG
+            findings = []
+            entries = parse((cfg / DEFCONFIG).read_text(),
+                            DEFCONFIG, findings)
+            if findings:
+                for f in findings:
+                    print(f"FAIL {f}")
+                return 1
+            generated = render_seed(entries)
+            before = (cfg / SEED).read_text() \
+                if (cfg / SEED).exists() else ""
+            (cfg / SEED).write_text(generated)
+            print(f"{SEED}: {'regravado' if before != generated else 'ja estava gerado (diff vazio)'} "
+                  f"({generated.count(chr(10))} linhas, "
+                  f"{len(entries)} simbolos)")
+        findings, stats, _ = audit(args.root)
+    except OSError as e:
+        print(f"ERRO IO: {e}", file=sys.stderr)
+        return 2
+    for f in findings:
+        print(f"FAIL {f}")
+    if stats:
+        print(f"defconfig={stats['defconfig_syms']} simbolos, "
+              f"seed-off gerado={stats['seed_lines']} linhas, "
+              f"fragmentos={stats['fragments']} "
+              f"({stats['fragment_syms']} simbolos, "
+              f"{stats['only_fragment']} so-no-fragmento)")
+    print("PASS regen fonte-unica (seed-off==gerado, fragmentos "
+          "espelhados; sem regen Kconfig real: ver limite)"
+          if not findings else
+          f"FAIL regen fonte-unica: {len(findings)} finding(s)")
+    if findings:
+        return 1
+    if args.self_test and not self_test(args.root):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

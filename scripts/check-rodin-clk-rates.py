@@ -77,6 +77,9 @@ factors = {n: (par, int(a), int(b)) for _m, n, par, a, b in re.findall(
     r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)',
     top)}
 check(len(factors) == 17, f"17 fatores top_divs ({len(factors)})")
+# Dict por nome colapsa FACTOR duplicado (mesmo id 2x).
+check(top.count("FACTOR(CLK_TOP_") == 17,
+      f"17 linhas FACTOR brutas, sem duplicata ({top.count('FACTOR(CLK_TOP_')})")
 check(all(mult == 1 for _par, mult, _d in factors.values()),
       "mult=1 em todos (rate = pai/div, sem escala escondida)")
 

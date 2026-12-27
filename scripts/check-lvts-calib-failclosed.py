@@ -14,6 +14,11 @@ from pathlib import Path
 
 REQUIRED = [
     "52U, 8U, 4U, 12U, 20U, 4U, 4U, 8U, 4U",   # exact cell lengths
+    # Offsets derivados dos lengths exatos (sem tabela separada,
+    # 0042): 0,13,15,16,19,24,25,26,28 words. Pinar a derivacao.
+    "unsigned int first = 0;",
+    "mt6899_lvts_calib_cell_lengths[cell] / 4U",
+    "first += count;",
     "!proof->fallback_known || proof->fallback_active",
     "!proof->provider_proven",
     "if (!any_nonzero || !any_not_ones)",       # per-cell presence
@@ -32,9 +37,22 @@ FORBIDDEN = [
 ]
 # Extraction must never yield a value, in any spelling.
 FORBIDDEN_RE = [
-    r"\*\s*out\s*=(?!=)", r"\bout\s*\[\s*0\s*\]\s*=(?!=)",
-    r"\bmemcpy\s*\(\s*out\b", r"\*\(\s*out\s*\)\s*=(?!=)",
+    r"\*\s*out\s*(=(?!=)|\+\+|--|\+=|-=)",
+    r"\bout\s*\[[^\]]*\]\s*=(?!=)",
+    r"\bout\s*(\+\+|--|\+=|-=)",
+    r"\*\s*\(?\s*(\+\+|--)\s*out\b",
+    r"\bmem(?:cpy|set|move)\s*\(\s*out\b",
+    r"\*\(\s*out\s*\)\s*=(?!=)",
 ]
+# Only these return expressions may exist, per function: a
+# conditional success/leak (return words[index], ternary 0,
+# magic-word early return 0) is not in the whitelist.
+ALLOWED_RETURNS = {
+    "mt6899_lvts_calib_validate_proof":
+        {"-EINVAL", "-ENODATA", "-ERANGE", "0"},
+    "mt6899_lvts_calib_enable_gate": {"ret", "-ENODEV"},
+    "mt6899_lvts_calib_coefficient": {"-EINVAL", "ret", "-ENODEV"},
+}
 # Probe wiring: the gate must be consulted, not an orphan header.
 DRIVER_REQUIRED = [
     '#include "mt6899-lvts-calib.h"',
@@ -75,13 +93,22 @@ def check(text: str, driver_text: str | None = None) -> list[str]:
         errors += [f"driver missing: {token}"
                    for token in DRIVER_REQUIRED
                    if token not in driver]
-    for fn in ("mt6899_lvts_calib_enable_gate",
-               "mt6899_lvts_calib_coefficient"):
+    for fn, allowed in ALLOWED_RETURNS.items():
         body = function_body(text, fn)
         if not body:
             errors.append(f"missing function: {fn}")
-        elif re.search(r"return\s*\(?\s*0\s*\)?\s*;", body):
-            errors.append(f"success path in {fn}")
+            continue
+        returns = [re.sub(r"[\s()]", "", expr) for expr in
+                   re.findall(r"return\s+([^;]+);", body)]
+        for expr in returns:
+            if expr not in allowed:
+                errors.append(f"non-whitelisted return in {fn}: {expr}")
+        if fn == "mt6899_lvts_calib_validate_proof":
+            # The single success return is the final statement:
+            # an early/magic-word return 0 bypasses every proof.
+            if returns.count("0") != 1 or not returns or \
+                    returns[-1] != "0":
+                errors.append("validate success return not final/unique")
         elif "return -ENODEV;" not in body:
             errors.append(f"no -ENODEV refusal in {fn}")
     # No hardcoded proven-range instance may sneak in.

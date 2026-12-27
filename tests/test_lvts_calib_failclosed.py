@@ -118,6 +118,46 @@ class LvtsCalibFailClosed(unittest.TestCase):
         mutant += "\n/* words[i] > proof->ranges[i].max */\n"
         self.assertNotEqual(run_checker(mutant).returncode, 0)
 
+    def test_mutant_conditional_success_and_leak_fail(self):
+        mutants = [
+            # Coefficient leaks the raw word at the last index.
+            self.text.replace(
+                "\tif (ret)\n\t\treturn ret;\n\treturn -ENODEV;"
+                "\n}\n\n#endif",
+                "\tif (ret)\n\t\treturn ret;\n"
+                "\tif (index == 28U)\n"
+                "\t\treturn (int)words[index];\n"
+                "\treturn -ENODEV;\n}\n\n#endif"),
+            # Enable succeeds only for a magic first word.
+            self.text.replace(
+                "\tif (ret)\n\t\treturn ret;\n\treturn -ENODEV;"
+                "\n}\n\n/*\n * Coefficient",
+                "\tif (words && words[0] == 0x12345678U)\n"
+                "\t\treturn ret == 0 ? 0 : ret;\n"
+                "\tif (ret)\n\t\treturn ret;\n"
+                "\treturn -ENODEV;\n}\n\n/*\n * Coefficient"),
+            # Validate bypass: magic word skips every proof.
+            self.text.replace(
+                "\tif (!lengths || !words || !proof)\n"
+                "\t\treturn -EINVAL;",
+                "\tif (words && words[0] == 0x12345678U)\n"
+                "\t\treturn 0;\n"
+                "\tif (!lengths || !words || !proof)\n"
+                "\t\treturn -EINVAL;"),
+            # Offset drift assigns words to the wrong cell.
+            self.text.replace("first += count;", "first += 0;"),
+        ]
+        for mutant in mutants:
+            self.assertNotEqual(mutant, self.text)
+            self.assertNotEqual(run_checker(mutant).returncode, 0)
+
+    def test_mutant_out_write_spellings_fail(self):
+        for spelling in ("out[1] = 1;", "memset(out, 0, 4);",
+                         "out++;", "*++out = 1;"):
+            mutant = self.text + "\n" + spelling + "\n"
+            self.assertNotEqual(run_checker(mutant).returncode, 0,
+                                spelling)
+
     def test_driver_with_calib_gate_compiles(self):
         cc = shutil.which("cc")
         if not cc:

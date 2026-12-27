@@ -251,20 +251,28 @@ def check_dts(path, errors, primary):
             errors.append(f"DTS_ZONA_SENSOR:{name}={sensors}"
                           f"esperado=<&lvts {exp_chan}>")
         for prop in ("polling-delay", "polling-delay-passive"):
-            if not re.search(rf"\b{prop}\s*=\s*<0>\s*;", zbody):
-                errors.append(f"DTS_ZONA_POLLING:{name}:{prop}!=0")
+            vals = re.findall(rf"\b{prop}\s*=\s*<([^>]*)>\s*;",
+                              zbody)
+            if vals != ["0"]:
+                errors.append(f"DTS_ZONA_POLLING:{name}:{prop}={vals}")
         trips = children(node_body(zbody, r"trips") or "")
         if len(trips) != 1:
             errors.append(f"DTS_ZONA_TRIPS:{name}={len(trips)}!=1")
             continue
         tbody = trips[0][1]
         exp_type = "critical" if name == "soc-max" else "passive"
-        if not re.search(r"temperature\s*=\s*<119000>\s*;", tbody):
-            errors.append(f"DTS_ZONA_TRIP_TEMP:{name}!=119000")
-        if not re.search(r"hysteresis\s*=\s*<2000>\s*;", tbody):
-            errors.append(f"DTS_ZONA_TRIP_HYST:{name}!=2000")
-        if not re.search(rf'type\s*=\s*"{exp_type}"\s*;', tbody):
-            errors.append(f"DTS_ZONA_TRIP_TIPO:{name}!={exp_type}")
+        # Exactly once each: a duplicated prop after the good
+        # one (temperature/hysteresis/type) must not sail past
+        # a first-match search.
+        temps = re.findall(r"temperature\s*=\s*<([^>]*)>\s*;", tbody)
+        if temps != ["119000"]:
+            errors.append(f"DTS_ZONA_TRIP_TEMP:{name}={temps}")
+        hysts = re.findall(r"hysteresis\s*=\s*<([^>]*)>\s*;", tbody)
+        if hysts != ["2000"]:
+            errors.append(f"DTS_ZONA_TRIP_HYST:{name}={hysts}")
+        types = re.findall(r'type\s*=\s*"([^"]*)"\s*;', tbody)
+        if types != [exp_type]:
+            errors.append(f"DTS_ZONA_TRIP_TIPO:{name}={types}")
     return len(zones)
 
 
