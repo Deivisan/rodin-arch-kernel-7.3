@@ -298,7 +298,7 @@ def validate_series(entries, series, quarantine, sums_text=None,
             errors.append(f"{name}: sem Subject (patch truncado?)")
             continue
         text = data.decode("utf-8", "replace")
-        header = text.split("diff --git", 1)[0]
+        header = text.split("\ndiff --git a/", 1)[0]
         has_sob = bool(SOB_RE.search(header))
         if not has_sob and name not in sob_exceptions:
             errors.append(f"{name}: sem Signed-off-by e sem excecao "
