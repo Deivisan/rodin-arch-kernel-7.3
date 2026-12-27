@@ -68,8 +68,7 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 	struct device *parent = dev->parent;
 	struct mt6363_charger_gate_in in = {
 		.node_available = of_device_is_available(dev->of_node),
-		.has_provider = parent &&
-				dev_get_drvdata(parent) != NULL,
+		.has_provider = parent && dev_get_drvdata(parent),
 		.provider_compatible_ok = parent && parent->of_node &&
 			of_device_is_compatible(parent->of_node,
 						"mediatek,mt6363"),
@@ -81,9 +80,7 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 	int ret = mt6363_charger_gate(&in);
 
 	if (ret) {
-		dev_info(dev,
-			 "charger MT6363 fail-closed: ret=%d provider=%d "
-			 "compat=%d pai-disponivel=%d (sem escrita, sem psy)\n",
+		dev_info(dev, "charger MT6363 fail-closed ret=%d prov=%d compat=%d pai=%d\n",
 			 ret, in.has_provider, in.provider_compatible_ok,
 			 in.provider_available);
 		return ret; /* -ENODEV sem provider / -EOPNOTSUPP sem limites */
