@@ -27,9 +27,9 @@
 #include <linux/ioport.h>
 #include <linux/module.h>
 #include <linux/of.h>
-#include <linux/string.h>
 #include <linux/phy/phy.h>
 #include <linux/platform_device.h>
+#include <linux/string.h>
 
 #include "mtk_dsi_mt6899.h"
 
@@ -118,12 +118,12 @@ static int mtk_dsi_mt6899_check_panels(struct device *dev)
 		}
 		desc = &panels[count];
 		if (of_device_is_compatible(child,
-					    "o10_42_02_0a_dsc_vdo,lcm"))
+					    "o10_42_02_0a_dsc_vdo,lcm")) {
 			desc->compat_id = MT6899_DSI_PANEL_COMPAT_42_02_0A;
-		else if (of_device_is_compatible(child,
-						 "o10_36_02_0b_dsc_vdo,lcm"))
+		} else if (of_device_is_compatible(child,
+						   "o10_36_02_0b_dsc_vdo,lcm")) {
 			desc->compat_id = MT6899_DSI_PANEL_COMPAT_36_02_0B;
-		else {
+		} else {
 			dev_err(dev, "unknown DSI panel child %pOFn\n", child);
 			of_node_put(child);
 			return -EINVAL;
