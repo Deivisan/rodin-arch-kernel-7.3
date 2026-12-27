@@ -127,7 +127,8 @@ check("mediatek,hardware-voter = <&hw_ccf>;" in top
 
 # --- binding: voter so topckgen/apmixedsys ---
 check("mediatek,mt6899-topckgen" in yaml and "CG_3" in yaml
-      and "spi0_b_sel" in yaml, "binding documenta spi0/CG_3 no topckgen")
+      and ("spi0_b_sel" in yaml or "spi0..7_b_sel" in yaml),
+      "binding documenta spi0/CG_3 no topckgen")
 check(yaml.count("mediatek,hardware-voter: false") == 1,
       "binding veda voter fora de topckgen/apmixedsys")
 
