@@ -140,5 +140,25 @@ class TestPowerPurge(unittest.TestCase):
         self.assertEqual(rc, 1, out)
 
 
+    # --- mutantes orch4b-checkers (fail-open cacados) ---
+
+    def test_suspend_pm_sleep_on_fails(self):
+        for sym in ("SUSPEND", "PM_SLEEP"):
+            rc, out = run(mutate(f"# CONFIG_{sym} is not set",
+                                 f"CONFIG_{sym}=y"))
+            self.assertEqual(rc, 1, out)
+
+    def test_fragment_unaudited_and_required_divergence_fail(self):
+        # Fragment introducing a symbol absent in defconfig, and
+        # fragment disabling a REQUIRED symbol (was WARN-only).
+        rc, out = run(fragments={"x.config": "CONFIG_SUSPEND=y\n"})
+        self.assertEqual(rc, 1, out)
+        rc, out = run(fragments={
+            "x.config": "# CONFIG_MEDIATEK_WATCHDOG is not set\n"})
+        self.assertEqual(rc, 1, out)
+        rc, out = run(fragments={
+            "x.config": 'CONFIG_LOCALVERSION="-evil"\n'})
+        self.assertEqual(rc, 1, out)
+
 if __name__ == "__main__":
     unittest.main()
