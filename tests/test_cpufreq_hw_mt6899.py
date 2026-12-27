@@ -73,9 +73,12 @@ class Mt6899Variant(unittest.TestCase):
             self.assertIn(f'"{name}"', DTSI)
 
     def test_hybrid_status_nao_rejeitado(self):
-        # unevaluatedProperties:false sem status rejeitava o DTS real
+        # unevaluatedProperties:false sem status rejeitava o DTS real;
+        # coord05 pinou status const disabled + required (HW=0)
         self.assertIn("unevaluatedProperties: false", HYBRID)
-        self.assertRegex(HYBRID, r"(?m)^  status: true$")
+        self.assertRegex(HYBRID, r"(?m)^  status:\n    const: disabled$")
+        req = HYBRID.split("required:")[1].split("allOf:")[0]
+        self.assertIn("- status", req)
         self.assertIn('status = "disabled"', HYBRID)  # exemplo = DTS
 
     def test_dominio_geometria_dts(self):
