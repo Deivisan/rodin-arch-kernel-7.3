@@ -74,8 +74,9 @@ def check_texts(texts):
     check(bool(probe), "driver: probe function present")
     if probe:
         body = probe.group(1)
-        check("return -ENODEV;" in body,
-              "driver: probe returns -ENODEV")
+        check("return rodin_nfc_identity_gate(&data);" in body
+              and '#include "nfc-mt6899-rodin-gate.h"' in code,
+              "driver: probe returns identity gate (no success)")
         check(not re.search(r"return\s+0\s*;", body),
               "driver: probe has no success return")
         check(body.count("return") == 1,

@@ -90,17 +90,17 @@ class NfcDriverSkeleton(unittest.TestCase):
                     'reg = <0>;\n\t\tstatus = "okay";')
 
     def test_probe_success_fails(self):
-        self.mutate(checker.DRIVER, "return -ENODEV;", "return 0;")
+        self.mutate(checker.DRIVER, "return rodin_nfc_identity_gate(&data);", "return 0;")
 
     def test_probe_conditional_refusal_fails(self):
-        self.mutate(checker.DRIVER, "return -ENODEV;",
+        self.mutate(checker.DRIVER, "return rodin_nfc_identity_gate(&data);",
                     "if (client->addr == 0x28)\n\t\treturn 0;\n"
-                    "\treturn -ENODEV;")
+                    "\treturn rodin_nfc_identity_gate(&data);")
 
     def test_i2c_transfer_fails(self):
-        self.mutate(checker.DRIVER, "return -ENODEV;",
+        self.mutate(checker.DRIVER, "return rodin_nfc_identity_gate(&data);",
                     "i2c_transfer(client->adapter, NULL, 0);\n"
-                    "\treturn -ENODEV;")
+                    "\treturn rodin_nfc_identity_gate(&data);")
 
     def test_bind_ese_fails(self):
         self.mutate(checker.DRIVER, '{ .compatible = "qcom,nq-nci" },',
