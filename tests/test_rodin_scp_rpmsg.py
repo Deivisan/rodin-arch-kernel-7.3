@@ -109,6 +109,69 @@ class TestScpRpmsg(unittest.TestCase):
         self.assertTrue(any("reserved-memory" in e
                             for e in errors), errors)
 
+    def test_rpmsg_okay_pareamento_quebrado_falha(self):
+        # Lane noite-0912/05: guarda generica era substring;
+        # canal p/ provider sem #mbox-cells, mbox-names 2:1,
+        # memory-region-names 1:2 e firmware-name passavam.
+        files = valid_files()
+        files[CHK.DTSI] = DTSI.replace("\n};\n", """
+    foo-rpmsg {
+        compatible = "mediatek,mt6899-foo-rpmsg";
+        mboxes = <&scp_mailbox>;
+        mbox-names = "tx", "rx";
+        memory-region = <&scp_share>, <&scp_share2>;
+        memory-region-names = "only";
+        firmware-name = "scp.bin";
+        status = "okay";
+    };
+};
+""", 1)
+        errors = CHK.check_files(files)
+        for needle in ("#mbox-cells", "mbox-names",
+                       "memory-region-names", "firmware-name"):
+            self.assertTrue(any(needle in e for e in errors),
+                            (needle, errors))
+
+    def test_rpmsg_okay_substring_e_filho_nao_contam(self):
+        # "mboxes memory-region" em string, props so no filho
+        # e status sem espacos nao satisfazem a guarda.
+        for extra in (
+                'mediatek,note = "mboxes memory-region";',
+                'child { mboxes = <&scp_mailbox 0>;'
+                ' memory-region = <&scp_share>; };'):
+            files = valid_files()
+            files[CHK.DTSI] = DTSI.replace("\n};\n", f"""
+    bar-rpmsg {{
+        compatible = "mediatek,mt6899-bar-rpmsg";
+        {extra}
+        status="okay";
+    }};
+}};
+""", 1)
+            self.assertTrue(CHK.check_files(files), extra)
+
+    def test_rpmsg_okay_pareado_com_provider_passa(self):
+        # Flip futuro legitimo: provider com #mbox-cells=<1>,
+        # canal com 1 cell, nomes/regioes pareados 1:1.
+        files = valid_files()
+        files[CHK.DTSI] = DTSI.replace("\n};\n", """
+    prov: mailbox@0 {
+        compatible = "mediatek,mt6899-prov-mailbox";
+        #mbox-cells = <1>;
+        status = "disabled";
+    };
+    foo-rpmsg {
+        compatible = "mediatek,mt6899-foo-rpmsg";
+        mboxes = <&prov 0>;
+        mbox-names = "tx";
+        memory-region = <&scp_share>;
+        memory-region-names = "share";
+        status = "okay";
+    };
+};
+""", 1)
+        self.assertEqual(CHK.check_files(files), [])
+
     def test_provider_e_firmware_falham(self):
         for prop in ('mboxes = <&scp_mailbox 0>;',
                      'memory-region = <&scp_share>;',

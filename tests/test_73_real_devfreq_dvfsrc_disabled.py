@@ -74,6 +74,48 @@ class TestDevfreqDvfsrcDisabled(unittest.TestCase):
         self.assertTrue(any("INTERCONNECT_MTK_DVFSRC_EMI" in e
                             for e in erros), erros)
 
+    def test_overlay_label_prearma_provider_falha(self):
+        # &dvfsrc { reg/clocks/supply } fundiria no DTB com status
+        # disabled: passava no checker e no binding (lane0912).
+        texts, dts = load()
+        dts[checker.BOARD] += (
+            "\n&dvfsrc { reg = <0 0x1c000000 0 0x1000>; "
+            "clocks = <&clk26m>; vcore-supply = <&vcore>; };\n")
+        erros = checker.validate(texts, dts)
+        self.assertTrue(any("&dvfsrc" in e for e in erros), erros)
+
+    def test_overlay_label_status_okay_falha(self):
+        texts, dts = load()
+        dts[checker.BOARD] += '\n&emi_devfreq { status = "okay"; };\n'
+        erros = checker.validate(texts, dts)
+        self.assertTrue(any("&emi_devfreq" in e for e in erros), erros)
+
+    def test_governor_polling_e_opp_v1_falham(self):
+        texts, dts = load()
+        frag = texts[checker.DTSI].replace(
+            'compatible = "mediatek,mt6899-emi-devfreq";',
+            'compatible = "mediatek,mt6899-emi-devfreq";\n'
+            '\t\t\tgovernor = "performance";\n'
+            '\t\t\tpolling-ms = <10>;\n'
+            '\t\t\toperating-points = <800000 800000>;', 1)
+        texts[checker.DTSI] = frag
+        dts[checker.DTSI] = frag
+        erros = checker.validate(texts, dts)
+        for prop in ("governor", "polling-ms", "operating-points"):
+            self.assertTrue(any(prop in e for e in erros), erros)
+
+    def test_opp_table_filho_falha(self):
+        texts, dts = load()
+        frag = texts[checker.DTSI].replace(
+            'compatible = "mediatek,mt6899-emi-devfreq";',
+            'compatible = "mediatek,mt6899-emi-devfreq";\n'
+            '\t\t\temi_opp: opp-table { compatible = '
+            '"operating-points-v2"; };', 1)
+        texts[checker.DTSI] = frag
+        dts[checker.DTSI] = frag
+        erros = checker.validate(texts, dts)
+        self.assertTrue(any("opp-table" in e for e in erros), erros)
+
     def test_include_removido_falha(self):
         texts, dts = load()
         texts[checker.BOARD] = texts[checker.BOARD].replace(

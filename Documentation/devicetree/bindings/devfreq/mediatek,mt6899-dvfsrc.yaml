@@ -58,6 +58,22 @@ required:
   - compatible
   - status
 
+# Disabled nao descreve provider: reg/clocks/supply so entram
+# junto do flip (com driver, fonte primaria, prova HW e OK),
+# nunca pre-armados num no disabled via overlay &label.
+allOf:
+  - if:
+      properties:
+        status:
+          const: disabled
+    then:
+      not:
+        anyOf:
+          - required: [reg]
+          - required: [clocks]
+          - required: [clock-names]
+          - required: [vcore-supply]
+
 unevaluatedProperties: false
 
 examples:

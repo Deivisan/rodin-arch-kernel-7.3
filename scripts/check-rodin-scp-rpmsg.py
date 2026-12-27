@@ -24,6 +24,14 @@
 # the generic framework only, no channel); fonte-unica canon
 # carries RPMSG + RPMSG_QCOM_GLINK; mini-build runs this
 # checker.  No firmware blob may be referenced.
+# Lane noite-0912/05: the generic rpmsg guard was substring
+# based ("mboxes"/"memory-region" anywhere in the body, child
+# nodes and string values included), so an okay rpmsg node
+# with broken mboxes/mbox-names pairing, a channel to a
+# provider with no #mbox-cells, mismatched memory-region
+# names and a firmware-name blob passed green.  The guard now
+# parses the node's own properties and pairs channels/names
+# and regions/names against the provider's #mbox-cells.
 #
 # Usage: check-rodin-scp-rpmsg.py [tree-root]
 # Exit 0 = PASS (fail-closed state intact), 1 = FAIL.
@@ -110,6 +118,144 @@ def blocks(text):
             start = i + 1
 
 
+def own_body(body):
+    """Body sem blocos filhos: so as props proprias do no."""
+    out, depth, i, n = "", 0, 0, len(body)
+    while i < n:
+        ch = body[i]
+        if ch == '"':
+            j = i + 1
+            while j < n and body[j] != '"':
+                j += 2 if body[j] == "\\" else 1
+            if depth == 0:
+                out += body[i:j + 1]
+            i = j + 1
+            continue
+        if ch == "{":
+            if depth == 0:
+                # Descarta o header do filho (apos o ultimo ';').
+                out = out[:out.rfind(";") + 1]
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif depth == 0:
+            out += ch
+        i += 1
+    return out
+
+
+def prop_values(body, name):
+    """Valores de `name = ...;` ancorado no inicio do comando.
+
+    Substring em string ou em outra prop (foo-mboxes, nota
+    "mboxes memory-region") nao conta como propriedade.
+    """
+    vals, cur, i, n = [], "", 0, len(body)
+    stmts = []
+    while i < n:
+        ch = body[i]
+        if ch == '"':
+            j = i + 1
+            while j < n and body[j] != '"':
+                j += 2 if body[j] == "\\" else 1
+            cur += body[i:j + 1]
+            i = j + 1
+            continue
+        if ch == ";":
+            stmts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+        i += 1
+    stmts.append(cur)
+    for stmt in stmts:
+        m = re.match(rf"\s*{re.escape(name)}\s*=\s*(.*)\s*$",
+                     stmt, re.S)
+        if m:
+            vals.append(m.group(1))
+    return vals
+
+
+def phandle_groups(value):
+    """[(&label, cells)] de <&label cells...>, ...; None=lixo."""
+    groups = []
+    for grp in re.findall(r"<([^<>]*)>", value):
+        toks = grp.split()
+        if not toks or not toks[0].startswith("&"):
+            return None
+        groups.append((toks[0][1:], toks[1:]))
+    rest = re.sub(r"<[^<>]*>", "", value).strip(" ,\t\n")
+    return groups if groups and not rest else None
+
+
+def string_list(value):
+    """["a", "b"] de lista de strings; None se houver lixo."""
+    names = re.findall(r'"([^"]*)"', value)
+    rest = re.sub(r'"[^"]*"', "", value).strip(" ,\t\n")
+    return names if names and not rest else None
+
+
+def provider_cells(texts, label):
+    """#mbox-cells do provider &label, ou None se nao provado."""
+    for text in texts:
+        for header, body in blocks(text):
+            if header.strip() != f"&{label}" and not re.search(
+                    rf"(?<![\w-]){re.escape(label)}\s*:", header):
+                continue
+            vals = prop_values(own_body(body), "#mbox-cells")
+            if len(vals) != 1:
+                return None
+            m = re.fullmatch(r"<\s*(0x[0-9a-fA-F]+|\d+)\s*>",
+                             vals[0].strip())
+            return int(m.group(1), 0) if m else None
+    return None
+
+
+def check_names(tag, own, prop, count, errors):
+    """mbox-names/memory-region-names pareiam 1:1, sem dup."""
+    vals = prop_values(own, prop)
+    if len(vals) > 1:
+        errors.append(f"{tag}: {prop} duplicado")
+    elif vals:
+        names = string_list(vals[0])
+        if names is None or len(names) != count or \
+                len(set(names)) != len(names):
+            errors.append(f"{tag}: {prop} nao pareia 1:1 com "
+                          f"{count} item(ns): {vals[0]!r}")
+
+
+def check_rpmsg_pairing(tag, own, texts, errors):
+    """Rpmsg okay: canais/regioes reais e pareados, ou FAIL."""
+    mboxes = prop_values(own, "mboxes")
+    channels = phandle_groups(mboxes[0]) \
+        if len(mboxes) == 1 else None
+    if not channels:
+        errors.append(f"{tag}: okay sem mailbox (mboxes) "
+                      "real/unico de canais <&provider cells>")
+    else:
+        for label, cells in channels:
+            want = provider_cells(texts, label)
+            if want is None:
+                errors.append(f"{tag}: canal &{label} sem "
+                              "#mbox-cells provado no provider")
+            elif len(cells) != want:
+                errors.append(f"{tag}: canal &{label} com "
+                              f"{len(cells)} cell(s), provider "
+                              f"#mbox-cells = <{want}>")
+        check_names(tag, own, "mbox-names", len(channels),
+                    errors)
+    regions = prop_values(own, "memory-region")
+    groups = phandle_groups(regions[0]) \
+        if len(regions) == 1 else None
+    if not groups or any(cells for _, cells in groups):
+        errors.append(f"{tag}: okay sem reserved-memory "
+                      "(memory-region) real/unico de phandles "
+                      "puros <&regiao>")
+    else:
+        check_names(tag, own, "memory-region-names",
+                    len(groups), errors)
+
+
 def check_dts(files, errors):
     dtsi = strip_comments(files.get(DTSI, ""))
     rodin = strip_comments(files.get(RODIN, ""))
@@ -138,23 +284,34 @@ def check_dts(files, errors):
                          body):
                 errors.append(f"{DTSI}: {name} com provider "
                               f"{prop}= antes da porta tinysys")
-    # Generic guard: ANY rpmsg-ish node okay without both a
-    # mailbox channel and a reserved-memory region fails,
-    # wherever it is described (dtsi or board file).
+    # Generic guard: ANY rpmsg-ish node okay without paired
+    # mailbox channels (mboxes/mbox-names vs provider
+    # #mbox-cells) and reserved-memory regions
+    # (memory-region/-names) fails, wherever it is described
+    # (dtsi or board file).  firmware-name (blob sem contrato
+    # medido) e #mbox-cells (consumidor nao e provider) num
+    # no rpmsg falham em qualquer status.
     for path, text in ((DTSI, dtsi), (RODIN, rodin)):
         for header, body in blocks(text):
             if header.strip() in ("", "/"):
                 continue
             if "rpmsg" not in header and "rpmsg" not in body:
                 continue
-            if 'status = "okay"' not in body:
+            own = own_body(body)
+            tag = f"{path}: no rpmsg {header[:40]!r}"
+            if prop_values(own, "firmware-name"):
+                errors.append(f"{tag} com firmware-name (blob "
+                              "sem contrato medido, HW=0)")
+            if prop_values(own, "#mbox-cells"):
+                errors.append(f"{tag} consumidor com "
+                              "#mbox-cells (nao e provider)")
+            status = prop_values(own, "status")
+            if len(status) > 1:
+                errors.append(f"{tag} com status duplicado")
+            if not any(s.strip() == '"okay"' for s in status):
                 continue
-            if "mboxes" not in body or \
-                    "memory-region" not in body:
-                errors.append(
-                    f"{path}: no rpmsg okay sem mailbox "
-                    f"(mboxes) e/ou reserved-memory "
-                    f"(memory-region): {header[:60]!r}")
+            check_rpmsg_pairing(tag, own, (dtsi, rodin),
+                                errors)
     if rodin.count('#include "mt6899-scp-rpmsg.dtsi"') != 1:
         errors.append(f"{RODIN}: include mt6899-scp-rpmsg.dtsi "
                       "ausente/duplicado (no orfao nao gateia)")

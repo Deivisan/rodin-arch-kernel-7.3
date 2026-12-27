@@ -18,7 +18,9 @@ import re
 
 MAIN = "22abc024af5c6a334f1a723dc185a470a51b7cd6"
 SHAPE_NAME = "mt6899-touch-focaltech-node.dtsi"
-FORBIDDEN_PROPS = ("interrupts", "interrupt-parent", "reset-gpios",
+FORBIDDEN_PROPS = ("interrupts", "interrupts-extended",
+                   "interrupt-parent", "interrupt-names",
+                   "wakeup-source", "linux,wakeup", "reset-gpios",
                    "pinctrl-names", "pinctrl-0", "clocks",
                    "clock-names", "vdd-supply", "iovdd-supply",
                    "iovdd_focal-supply", "avdd-supply")
@@ -122,9 +124,20 @@ def check(texts):
         err.append("driver reivindicou compatible compartilhado")
     if "return -ENODEV;" not in ds:
         err.append("driver probe sem recusa -ENODEV")
-    for bad in (r"\bwritel(_relaxed)?\s*\(", r"\bspi_sync\s*\(",
-                r"\bspi_write", r"\brequest_irq\s*\(",
-                r"\bdevm_request", r"\bgpiod_", r"\bregulator_enable"):
+    # Prefixo devm_/threaded e irmaos spi_read/async/transfer
+    # escapavam das regexes antigas (\bgpiod_ nao casa
+    # devm_gpiod_get: "_" e word-char, sem fronteira).
+    for bad in (r"\bwritel(_relaxed)?\s*\(",
+                r"\bspi_(sync|async|read|write|transfer|message|"
+                r"w8r\w*|setup)\w*\s*\(",
+                r"\b(devm_)?request(_threaded)?_irq\s*\(",
+                r"\bdevm_request", r"\b(devm_)?gpiod_\w+\s*\(",
+                r"\bgpio_\w+\s*\(",
+                r"\b(devm_)?regulator_\w+\s*\(",
+                r"\b(devm_)?clk_\w+\s*\(",
+                r"\b(devm_)?pinctrl_\w+\s*\(",
+                r"\binput_register_device\s*\(",
+                r"\bof_irq_get\s*\("):
         if re.search(bad, ds):
             err.append(f"driver com acesso HW {bad}")
 
@@ -136,17 +149,24 @@ def check(texts):
         err.append(f"shape compatible {_compat(s)} != ft3683g unico")
     if _status(s) != ["disabled"]:
         err.append(f"shape status {_status(s)} != [disabled] (flip?)")
-    if "reg = <0x0>;" not in ss:
-        err.append("shape reg != CS0")
-    m = re.search(r"spi-max-frequency\s*=\s*<(\d+)>;", ss)
-    if not m or int(m.group(1)) > 15000000:
-        err.append("shape spi-max-frequency ausente/>15MHz")
+    # Duplicado nao pode trocar CS/teto por tras do 1o match:
+    # dtc fica com o ultimo valor da propriedade repetida.
+    if len(re.findall(r"(?m)^\s*reg\s*=", ss)) != 1 or \
+            "reg = <0x0>;" not in ss:
+        err.append("shape reg != CS0 unico")
+    freqs = re.findall(r"spi-max-frequency\s*=\s*<(\d+)>;", ss)
+    if len(freqs) != 1 or int(freqs[0]) > 15000000:
+        err.append("shape spi-max-frequency ausente/duplicada/>15MHz")
+    if "/delete-property/" in ss or "/delete-node/" in ss:
+        err.append("shape delete-* (status some = okay implicito)")
     for prop in FORBIDDEN_PROPS:
-        if re.search(r"(?m)^\s*" + re.escape(prop) + r"\s*=", ss):
+        if re.search(r"(?m)^\s*" + re.escape(prop) + r"\s*(=|;)", ss):
             err.append(f"shape inventou {prop}")
-    if re.search(r"(?m)^\s*[\w-]+-gpios\s*=", ss):
-        err.append("shape inventou *-gpios")
-    if re.search(r"(?m)^\s*[\w-]+-supply\s*=", ss):
+    # Prefixo vendor (goodix,reset-gpio) e singular -gpio
+    # escapavam: [\w-]+ nao atravessa a virgula do prefixo.
+    if re.search(r"(?m)^\s*[\w,-]+-gpios?\s*=", ss):
+        err.append("shape inventou *-gpio(s)")
+    if re.search(r"(?m)^\s*[\w,-]+-supply\s*=", ss):
         err.append("shape inventou *-supply")
     if re.search(r"(?m)^\s*focaltech,", ss):
         err.append("shape duplicou focaltech,* (drift vs fragmento)")

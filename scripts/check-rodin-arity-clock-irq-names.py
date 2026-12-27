@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Aridade clocks/clock-names e interrupts/interrupt-names (rodin 7.3).
+"""Aridade clocks/clock-names, interrupts/interrupt-names e
+phys/phy-names (rodin 7.3).
 
 Fail-closed, host-only, sem pyyaml: cruza cada no DTS/DTSI de
 arch/arm64/boot/dts/mediatek/ com o binding YAML do repo cujo
@@ -18,8 +19,12 @@ compatible casa, e reprova:
   required e de qualquer allOf/then/required condicional
   (ex.: dsi sem clocks validava; gpu e isento: interrupt-names
   e exigido no ramo status=okay e proibido no disabled);
-- forma nao suportada (interrupts-extended, clocks sem phandle,
-  grupo vazio, binding ilegivel): FAIL, nunca skip silencioso.
+- phys sem phy-names (e vice-versa): FAIL. Todo consumidor rodin
+  nomeia o phy (ufshci "ufsphy", pcie "pcie-phy", dsi "dphy") e o
+  xsphy tem duas portas #phy-cells=<1> (u2port0/u3port0): phys
+  anonimo nao diz qual porta alimenta o controlador;
+- forma nao suportada (interrupts-extended, clocks/phys sem
+  phandle, grupo vazio, binding ilegivel): FAIL, nunca skip.
 
 No sem binding no repo (compatible upstream) so passa nas regras
 genericas (duplicado/orfao/contagem) e e contado no relatorio.
@@ -29,7 +34,8 @@ import re
 import sys
 from pathlib import Path
 
-PAIRS = (("clocks", "clock-names"), ("interrupts", "interrupt-names"))
+PAIRS = (("clocks", "clock-names"), ("interrupts", "interrupt-names"),
+         ("phys", "phy-names"))
 
 
 def strip_comments(text):
@@ -184,12 +190,15 @@ def check_node(where, name, props, binding):
             errs.append(f"{where} {name}: {base} sem grupo <...>")
         if any(not g.strip() for g in blist):
             errs.append(f"{where} {name}: {base} com grupo vazio")
-        if base == "clocks" and any("&" not in g for g in blist):
-            errs.append(f"{where} {name}: clocks sem phandle &")
+        if base in ("clocks", "phys") and any("&" not in g for g in blist):
+            errs.append(f"{where} {name}: {base} sem phandle &")
         if len(nlist) != len(set(nlist)):
             errs.append(f"{where} {name}: {names} duplicado {nlist}")
         if has_n and not has_b:
             errs.append(f"{where} {name}: {names} sem {base}")
+        if base == "phys" and has_b and not has_n:
+            errs.append(f"{where} {name}: phys sem phy-names "
+                        f"(consumidor rodin nomeia o phy)")
         if has_n and has_b and len(nlist) != len(blist):
             errs.append(f"{where} {name}: {names}={len(nlist)} != "
                         f"{base}={len(blist)}")
@@ -277,7 +286,7 @@ def main(argv):
         for e in errs:
             print(f"FAIL: {e}", file=sys.stderr)
         return 1
-    print(f"OK aridade clocks/interrupts: {stats['nodes']} nos "
+    print(f"OK aridade clocks/interrupts/phys: {stats['nodes']} nos "
           f"({stats['mapped']} com binding, "
           f"{len(stats['unmapped'])} sem binding no repo), "
           f"{stats['bindings']} bindings")

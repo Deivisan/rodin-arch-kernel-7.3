@@ -123,6 +123,29 @@ class TouchNode(unittest.TestCase):
                      "writel(1, p); return -ENODEV;")
         self.assertFalse(r["ok"])
 
+    def test_shape_arming_prefixo_vendor_e_singular(self):
+        for ins in ("goodix,reset-gpio = <&pio 134 0>;",
+                    "goodix,reset-gpios = <&pio 134 0>;",
+                    "goodix,iovdd-supply = <&mt6368_vtp>;",
+                    "interrupts-extended = <&pio 9 8>;",
+                    "wakeup-source;",
+                    "/delete-property/ status;",
+                    "reg = <1>;",
+                    "spi-max-frequency = <48000000>;"):
+            r = self.mut("shape", 'status = "disabled";',
+                         ins + '\n\tstatus = "disabled";')
+            self.assertFalse(r["ok"], ins)
+
+    def test_driver_toca_hw_devm_e_irmaos(self):
+        for ins in ("devm_gpiod_get(d, \"reset\", 0);",
+                    "spi_read(spi, buf, 4);",
+                    "request_threaded_irq(9, 0, h, 0, \"t\", 0);",
+                    "devm_regulator_get(d, \"iovdd\");",
+                    "clk_prepare_enable(devm_clk_get(d, 0));"):
+            r = self.mut("driver", "return -ENODEV;",
+                         ins + " return -ENODEV;")
+            self.assertFalse(r["ok"], ins)
+
     def test_binding_exige_irq(self):
         r = self.mut("binding", "  reg:\n    const: 0",
                      "  interrupts:\n    maxItems: 1\n"

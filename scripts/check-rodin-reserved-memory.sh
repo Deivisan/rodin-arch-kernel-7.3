@@ -4,7 +4,10 @@
 #
 # Usage: scripts/check-rodin-reserved-memory.sh <dtb>
 # Passes only if: the four vendor dynamic pools exist and are
-# disabled, pmsg@6ec00000 has the vendor reg and no-map, and no
+# disabled, boolean props match the vendor shape exactly
+# (mkp/cache: none, nocache/pmsg: no-map only, ssmr: reusable
+# only -- no-map and reusable are mutually exclusive),
+# pmsg@6ec00000 has the vendor reg and no-map, and no
 # LK-owned region (scp_share/ATF/TEE/framebuffer/videolfb) is
 # described -- duplicating the LK-injected live-DT node fails.
 set -eu
@@ -28,11 +31,38 @@ for path in /reserved-memory/mkp-kernel-code-protection-memory \
 	fi
 done
 
+# Boolean shape per pool, mirroring the .py checker: substring
+# checks there covered only nocache/ssmr/pmsg, so mkp/cache
+# gaining no-map/reusable (or both) passed both checkers.
+has_prop() { fdtget "$dtb" "$1" "$2" >/dev/null 2>&1; }
+for path in /reserved-memory/mkp-kernel-code-protection-memory \
+	/reserved-memory/ccci-dpmaif-cache-memory; do
+	for prop in no-map reusable; do
+		if has_prop "$path" "$prop"; then
+			echo "FAIL: $path has $prop (vendor shape: no boolean)" >&2; exit 1
+		fi
+	done
+done
+has_prop /reserved-memory/ccci-dpmaif-nocache-memory no-map \
+	|| { echo "FAIL: nocache pool not no-map" >&2; exit 1; }
+if has_prop /reserved-memory/ccci-dpmaif-nocache-memory reusable; then
+	echo "FAIL: nocache pool reusable+no-map (mutually exclusive)" >&2; exit 1
+fi
+has_prop /reserved-memory/ssmr-reserved-cma-memory reusable \
+	|| { echo "FAIL: ssmr pool not reusable" >&2; exit 1; }
+if has_prop /reserved-memory/ssmr-reserved-cma-memory no-map; then
+	echo "FAIL: ssmr pool no-map+reusable (mutually exclusive)" >&2; exit 1
+fi
+echo "OK reserved-memory boolean shape exact"
+
 reg=$(fdtget -t x "$dtb" /reserved-memory/pmsg@6ec00000 reg) \
 	|| { echo "FAIL: missing pmsg reg" >&2; exit 1; }
 [ "$reg" = "0 6ec00000 0 410000" ] || { echo "FAIL: pmsg reg=$reg" >&2; exit 1; }
 fdtget "$dtb" /reserved-memory/pmsg@6ec00000 no-map >/dev/null \
 	|| { echo "FAIL: pmsg not no-map" >&2; exit 1; }
+if has_prop /reserved-memory/pmsg@6ec00000 reusable; then
+	echo "FAIL: pmsg reusable+no-map (mutually exclusive)" >&2; exit 1
+fi
 echo "OK /reserved-memory/pmsg@6ec00000 reg=$reg no-map"
 
 # Exact child set: an extra reservation (e.g. a duplicated LK

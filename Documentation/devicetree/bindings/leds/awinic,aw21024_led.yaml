@@ -16,7 +16,11 @@ description: |
   lane) and gpio/supply/clock properties are rejected by
   unevaluatedProperties: false. Disabled-only: no LED may be driven
   until a driver and the reset line are ported and measured.
-  HW=0, NAO-FLASHABLE.
+  HW=0, NAO-FLASHABLE. Numeric caps mirror the driver probe
+  validation (clk_pwm is the 3-bit GCR clock field; led_current
+  and led_wb* are 8-bit) and the 8-bit GCCR/cdev max_brightness
+  of 255, so a DT that passes this binding cannot fail probe
+  on range or silently exceed the brightness the driver drives.
 
 properties:
   compatible:
@@ -31,18 +35,25 @@ properties:
 
   clk_pwm:
     $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 7
   max_brightness:
     $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 255
   led_current:
     $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 255
   led_wbr:
     $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 255
   led_wbg:
     $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 255
   led_wbb:
     $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 255
   brightness:
     $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 255
 
   status:
     const: disabled

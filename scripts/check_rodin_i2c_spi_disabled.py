@@ -52,6 +52,19 @@ Rules (any violation -> exit 1):
     (i2c1/2/4/7/8/9, spi0/4...) are undescribed on purpose and
     must enter through a reviewed lane, never as a stray node
     this checker does not know about.
+ 9. SPI chip-select surface is closed (lane 03-spi-bus): the only
+    described CS is CS0 (mediatek,pad-select = <0> on spi1/spi2,
+    eSE reg = <0> on spi3; no num-cs/cs-gpios/dmas anywhere), so
+    direct SPI children are exactly goodix_touch@spi1 and
+    ese_p61@spi3 -- none on spi2, whose fingerprint node lives
+    under &odm.  An unknown disabled child (CS1 on spi1, CS0 on
+    spi2, or no reg at all), an undescribed SPI mode prop
+    (spi-cpha/cpol/cs-high/lsb-first/3wire, tx/rx-bus-width) on a
+    child or its override, and cs-gpios/num-cs/dmas/dma-names on
+    a bus definition all fail: wiring a second CS, a GPIO CS or
+    DMA is a reviewed lane, never a silent DTS-only addition.
+    (Distinct from the I2C duplicate-address guard: SPI reg is a
+    chip-select, and only CS0 has any pad description.)
 
 Usage: check_rodin_i2c_spi_disabled.py [--root DIR]
 Exit: 0 PASS (WARNs allowed), 1 FAIL, 2 usage/IO error.
@@ -113,7 +126,21 @@ IDENTITY_PROPS = {"compatible", "reg", "interrupts", "clocks",
                   "pinctrl-names", "#address-cells", "#size-cells",
                   "#clock-cells", "spi-max-frequency", "nxp,nfcc",
                   "mediatek,pad-select", "mediatek,reset-bit",
-                  "mediatek,tickdly", "clock-source-type"}
+                  "mediatek,tickdly", "clock-source-type",
+                  "spi-cpha", "spi-cpol", "spi-cs-high",
+                  "spi-lsb-first", "spi-3wire", "spi-tx-bus-width",
+                  "spi-rx-bus-width", "cs-gpios", "num-cs", "dmas",
+                  "dma-names"}
+# Rule 9: closed SPI chip-select surface (see docstring).
+SPI_BUSES = {"spi1", "spi2", "spi3"}
+SPI_CHILDREN = {"spi1": {("goodix_touch", "touch@0")},
+                "spi2": set(),
+                "spi3": {("ese_p61", "p61@0")}}
+SPI_MODE_PROPS = {"spi-cpha", "spi-cpol", "spi-cs-high",
+                  "spi-lsb-first", "spi-3wire", "spi-tx-bus-width",
+                  "spi-rx-bus-width", "cs-gpios", "num-cs", "dmas",
+                  "dma-names"}
+SPI_BUS_WIRING = {"cs-gpios", "num-cs", "dmas", "dma-names"}
 BUS_LABEL_RE = re.compile(r"^(?:i2c|spi)\d+$")
 BUS_NAME_RE = re.compile(r"^(?:i2c|spi)\d*@")
 BUS_COMPATS = {"mediatek,mt6899-i2c", "mediatek,mt6989-i2c",
@@ -373,6 +400,12 @@ def check(root):
             if "pinctrl-0" in props:
                 errors.append(f"{label}: unaudited pinctrl-0 reference; "
                               "re-audit providers before wiring")
+            if label in SPI_BUSES and SPI_BUS_WIRING & set(props):
+                errors.append(
+                    f"{label}: unaudited SPI wiring "
+                    f"{sorted(SPI_BUS_WIRING & set(props))}; only CS0 "
+                    "is described (no num-cs/cs-gpios/dmas), "
+                    "re-audit before wiring")
             if main_clk is None:
                 if "clocks" in props:
                     errors.append(f"{label}: unaudited clocks reference; "
@@ -471,6 +504,20 @@ def check(root):
             if st != "disabled":
                 errors.append(f"{bus}/{nd['name']}: child status "
                               f"{st!r} != 'disabled' (fail-closed)")
+            if bus in SPI_BUSES:
+                if (nd["label"], nd["name"]) not in SPI_CHILDREN[bus]:
+                    errors.append(
+                        f"{bus}/{nd['name']}: unknown SPI child; "
+                        f"described children are "
+                        f"{sorted(SPI_CHILDREN[bus]) or 'none'} on CS0 "
+                        "only (no num-cs/cs-gpios), a new chip-select "
+                        "enters via a reviewed lane")
+                bad = SPI_MODE_PROPS & set(nd["props"])
+                if bad:
+                    errors.append(
+                        f"{bus}/{nd['name']}: undescribed SPI props "
+                        f"{sorted(bad)}; mode/CS/DMA wiring is not "
+                        "modelled for rodin, re-audit before adding")
             reg = nd["props"].get("reg", "").strip("<> ")
             if reg:
                 try:

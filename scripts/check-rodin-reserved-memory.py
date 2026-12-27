@@ -11,6 +11,10 @@ Asserts (vendor values pinned; everything else read from the DTS):
    would turn a disabled dynamic pool into a fixed carve-out),
    size>0, alignment power-of-two dividing size, alloc-range
    aligned, >= size, no 64-bit overflow
+ - boolean props pinned exact per child (mkp/cache: none,
+   nocache/pmsg: no-map only, ssmr: reusable only): no-map and
+   reusable are mutually exclusive in the reserved-memory
+   binding, and a valued no-map = <1> is not a DT boolean
  - pmsg fixed reg + no-map, NO compatible/status/ramoops props
    (record/console/pmsg/ftrace-size, ecc-info, max-reason): no
    ramoops layout claim; inside placeholder memory, 1 MiB aligned
@@ -44,6 +48,17 @@ VENDOR = {
          (0x40000000, 0xF0000000)),
     "ssmr-reserved-cma-memory":
         ("shared-dma-pool", 0x10000000, 0x1000000, None),
+}
+# Exact boolean-property set per child (vendor shape). Substring
+# checks covered only nocache/ssmr/pmsg: mkp/cache could gain
+# no-map/reusable (or both, mutually exclusive) unseen, and
+# nocache could gain reusable on top of its no-map.
+BOOLS = {
+    "mkp-kernel-code-protection-memory": set(),
+    "ccci-dpmaif-cache-memory": set(),
+    "ccci-dpmaif-nocache-memory": {"no-map"},
+    "ssmr-reserved-cma-memory": {"reusable"},
+    "pmsg@6ec00000": {"no-map"},
 }
 LK_SUB = ("scp_share", "scp-share", "videolfb", "atag", "framebuffer",
           "ramoops", "pstore", "mtdoops", "bootmonitor", "trusty",
@@ -110,6 +125,15 @@ def audit(root):
         names = re.findall(r"(?m)^\s*([\w-]+)\s*(?:=|;)", props)
         assert len(names) == len(set(names)), \
             f"{name}: duplicate property {names} (last-wins flip)"
+        bools = {n for n, sep in
+                 re.findall(r"(?m)^\s*([\w-]+)\s*(=|;)", props)
+                 if sep == ";"}
+        assert bools == BOOLS[name], \
+            f"{name}: boolean props {sorted(bools)} != " \
+            f"{sorted(BOOLS[name])} (no-map/reusable shape)"
+        assert not re.search(r"(?<![\w-])(?:no-map|reusable)\s*=",
+                             props), \
+            f"{name}: no-map/reusable with a value is not a boolean"
 
     # pmsg: the one fixed vendor reservation, no ramoops claim.
     _, pmsg = children["pmsg@6ec00000"]
@@ -117,7 +141,6 @@ def audit(root):
     assert reg and len(reg) == 4, "pmsg reg cells"
     base, size = u64(reg, 0), u64(reg, 2)
     assert (base, size) == (0x6EC00000, 0x410000), hex(base)
-    assert "no-map" in pmsg, "pmsg must be no-map"
     for bad in ("compatible", "status", "size", "alloc-ranges",
                 "reusable") + RAMOOPS_PROPS:
         assert not re.search(rf"(?<![\w-]){bad}(?![\w-])", pmsg), \
@@ -155,10 +178,6 @@ def audit(root):
             if align:
                 assert lo % align == 0, f"{name} alloc-range unaligned"
             ranges[name] = alloc
-    assert "no-map" in children["ccci-dpmaif-nocache-memory"][1]
-    ssmr = children["ssmr-reserved-cma-memory"][1]
-    assert "reusable" in ssmr and "no-map" not in ssmr, \
-        "reusable CMA pool must not be no-map"
 
     # Overlap: reported, and every dynamic side is disabled above.
     overlaps = sorted(n for n, r in ranges.items()

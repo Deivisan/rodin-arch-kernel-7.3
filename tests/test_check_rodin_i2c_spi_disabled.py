@@ -264,6 +264,48 @@ class I2cSpiDisabled(unittest.TestCase):
                      ' status = "disabled"; }; };\n')
         self.assertFails("goodix_touch: 2 labelled definitions")
 
+    # --- lane 03-spi-bus: closed SPI chip-select surface ---
+    def test_unknown_disabled_cs1_child_spi1(self):
+        # Only CS0 is described (pad-select <0>, no num-cs/cs-gpios);
+        # a disabled CS1 child used to pass every guard.
+        p = self.root / DTS / "mt6899-touch-goodix.dtsi"
+        p.write_text(p.read_text() +
+                     '\n&spi1 { rogue@1 { compatible = "x,rogue";'
+                     ' reg = <1>; spi-max-frequency = <999000000>;'
+                     ' status = "disabled"; }; };\n')
+        self.assertFails("spi1/rogue@1: unknown SPI child")
+
+    def test_unknown_disabled_cs0_child_spi2(self):
+        # spi2 has no SPI child (fingerprint lives under &odm).
+        p = self.root / DTS / "mt6899-fingerprint.dtsi"
+        p.write_text(p.read_text() +
+                     '\n&spi2 { rogue@0 { compatible = "x,rogue";'
+                     ' reg = <0>; status = "disabled"; }; };\n')
+        self.assertFails("spi2/rogue@0: unknown SPI child")
+
+    def test_goodix_spi_mode_props(self):
+        self.mutate(f"{DTS}/mt6899-touch-goodix.dtsi",
+                    "spi-max-frequency = <15000000>;",
+                    "spi-max-frequency = <15000000>;\n\t\tspi-cpha;"
+                    "\n\t\tspi-cs-high;")
+        self.assertFails("undescribed SPI props")
+
+    def test_spi1_cs_gpios_num_cs_dmas(self):
+        self.mutate(f"{DTS}/mt6899-i2c-spi.dtsi",
+                    'clock-source-type = "univpll";',
+                    'clock-source-type = "univpll";\n'
+                    '\t\t\tcs-gpios = <&pio 12 0>;\n'
+                    '\t\t\tnum-cs = <4>;\n'
+                    '\t\t\tdmas = <&dma 1>, <&dma 2>;\n'
+                    '\t\t\tdma-names = "tx", "rx";')
+        self.assertFails("spi1: unaudited SPI wiring")
+
+    def test_ese_override_spi_cs_high(self):
+        p = self.root / DTS / "mt6899-nfc.dtsi"
+        p.write_text(p.read_text() +
+                     '\n&ese_p61 { spi-cs-high; };\n')
+        self.assertFails("&ese_p61: override redeclares identity")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

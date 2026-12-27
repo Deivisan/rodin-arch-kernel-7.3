@@ -74,6 +74,28 @@ class T(unittest.TestCase):
                                            "\t\t\treusable;\n\t\t\tno-map;\n"))
         self.assertNotEqual(r.returncode, 0)
 
+    # --- lane08 noite-0912: boolean shape (no-map/reusable) ---
+    def test_neg_nocache_reusable(self):
+        r = self.check(lambda t: t.replace(
+            'compatible = "mediatek,dpmaif-resv-nocache-mem";\n\t\t\tno-map;',
+            'compatible = "mediatek,dpmaif-resv-nocache-mem";'
+            '\n\t\t\tno-map;\n\t\t\treusable;'))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_mkp_booleans(self):
+        r = self.check(lambda t: t.replace(
+            'compatible = "mkp-kernel-protection";',
+            'compatible = "mkp-kernel-protection";'
+            '\n\t\t\tno-map;\n\t\t\treusable;'))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_cache_no_map(self):
+        r = self.check(lambda t: t.replace(
+            'compatible = "mediatek,dpmaif-resv-cache-mem";',
+            'compatible = "mediatek,dpmaif-resv-cache-mem";'
+            '\n\t\t\tno-map;'))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
     # --- lane06 coord: holes that PASSed the previous checker ---
     def test_neg_flip_pmsg_label(self):
         # pmsg_mem (lane1753): &pmsg_mem tambem e flip/consumer

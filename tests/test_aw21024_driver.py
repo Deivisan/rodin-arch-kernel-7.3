@@ -3,6 +3,7 @@
 of kernel code): chip-id gate, no arbitrary-register sysfs, DT range
 validation, vendor board values, symbol kept out of rodin_defconfig."""
 import pathlib
+import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -41,6 +42,23 @@ class Aw21024(unittest.TestCase):
         defconfig = (ROOT / "arch/arm64/configs/rodin_defconfig").read_text()
         self.assertIn("CONFIG_LEDS_AW21024=m", defconfig)
         self.assertNotIn("CONFIG_LEDS_AW21024=y", frag + defconfig)
+
+    def test_binding_caps_mirror_driver_ranges(self):
+        # Binding sem maximum aceitava clk_pwm=8 (probe -EINVAL),
+        # brightness/max_brightness>255 (GCCR/cdev capam em 255,
+        # silencioso). Caps do binding = ranges do driver.
+        bind = (ROOT / "Documentation/devicetree/bindings/leds"
+                / "awinic,aw21024_led.yaml").read_text()
+        caps = {"clk_pwm": 7, "max_brightness": 255,
+                "led_current": 255, "led_wbr": 255,
+                "led_wbg": 255, "led_wbb": 255, "brightness": 255}
+        for prop, cap in caps.items():
+            m = re.search(rf"^  {prop}:\n(?:    .*\n)*?    maximum: (\d+)$",
+                          bind, re.M)
+            self.assertIsNotNone(m, f"{prop} sem maximum no binding")
+            self.assertEqual(int(m.group(1)), cap, prop)
+        self.assertIn("aw->wb[0] > 255", SRC)
+        self.assertIn("aw->cdev.max_brightness = 255;", SRC)
 
 
 if __name__ == "__main__":

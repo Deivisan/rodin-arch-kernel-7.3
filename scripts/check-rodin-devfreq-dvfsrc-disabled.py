@@ -17,6 +17,16 @@ no minimo, clocks + regulator supply no no E provider
 INTERCONNECT_MTK_DVFSRC_EMI ligado com fonte primaria + prova HW +
 OK do Deivison -- este checker reprova qualquer okay hoje.
 NAO-FLASHABLE: nada aqui autoriza flash/probe.
+
+Lane07 noite-0912: reabertura por label (&dvfsrc/&emi_devfreq
+{ ... }) em qualquer DTS mediatek escapava -- reg/clocks/
+vcore-supply inventados via overlay passavam neste checker E no
+binding (props permitidas p/ o flip futuro, status segue
+disabled), pre-armando provider sem fonte primaria; governor/
+polling-ms/operating-points(v1)/opp-table filho idem no checker
+(so o dtbs-upstream pegaria). Agora: qualquer &label, essas
+props e opp-table filho reprovam aqui, e o binding ganha allOf
+(status disabled => sem reg/clocks/clock-names/vcore-supply).
 """
 import argparse
 import pathlib
@@ -53,6 +63,17 @@ ON = re.compile(r"^CONFIG_([A-Z0-9_]*(?:DEVFREQ|INTERCONNECT)"
                 r"[A-Z0-9_]*)=[ym]$")
 ALLOWED_ON = {"PM_DEVFREQ", "DEVFREQ_GOV_SIMPLE_ONDEMAND",
               "DEVFREQ_GOV_PASSIVE", "PM_DEVFREQ_EVENT"}
+# Props de provider/governor/OPP proibidas no no disabled: sem
+# fonte primaria, qualquer uma pre-arma o flip (governor/
+# polling-ms sao a politica devfreq; operating-points v1 e
+# required-opps sao a tabela OPP fora do operating-points-v2).
+FORBIDDEN_PROPS = (
+    "reg", "clocks", "clock-names", "operating-points",
+    "operating-points-v2", "opp-table", "required-opps",
+    "opp-supported-hw", "suspend-opp", "governor", "polling-ms",
+    "upthreshold", "downdifferential", "interrupts",
+    "power-domains", "resets", "iommus",
+)
 
 
 def strip_comments(text):
@@ -111,14 +132,18 @@ def validate(texts, dts_texts):
                 erros.append(
                     f"{DTSI}: {label} status={st.group(1)} {detalhe}: "
                     "flip exige provider+prova HW+OK do Deivison")
-            for prop in ("reg", "clocks", "operating-points-v2",
-                         "opp-table"):
-                if re.search(rf"\b{prop}\s*=", block):
+            for prop in FORBIDDEN_PROPS:
+                if re.search(rf"\b{re.escape(prop)}\s*=", block):
                     erros.append(
                         f"{DTSI}: {label} {prop}= inventado sem fonte "
                         "primaria (no disabled nao descreve provider)")
             if re.search(r"[a-z0-9-]+-supply\s*=", block):
                 erros.append(f"{DTSI}: {label} *-supply inventado")
+            if re.search(r"\bopp-table\s*\{", block) or \
+                    '"operating-points-v2"' in block:
+                erros.append(
+                    f"{DTSI}: {label} opp-table filho inventado "
+                    "sem fonte primaria")
 
     board = texts.get(BOARD)
     if board is None:
@@ -134,6 +159,15 @@ def validate(texts, dts_texts):
         if re.search(r"\binterconnects\s*=", clean):
             erros.append(f"{caminho}: interconnects= sem provider "
                          "ICC MT6899 (path impossivel)")
+        # Reabertura por label: &dvfsrc { reg/clocks/status... }
+        # fora (ou dentro) do fragmento fundiria no DTB sem passar
+        # pelo bloco validado acima. Nenhum consumidor legitimo
+        # referencia esses labels hoje (interconnects ja reprova).
+        for label in NODES:
+            if re.search(rf"&{re.escape(label)}\b", clean):
+                erros.append(
+                    f"{caminho}: referencia &{label} (overlay/"
+                    "reabertura) sem provider provado")
         if caminho != DTSI and re.search(
                 r'compatible\s*=\s*"mediatek,mt6899-(?:dvfsrc|'
                 r'emi-devfreq)"', clean):
@@ -146,7 +180,8 @@ def validate(texts, dts_texts):
     else:
         for needle in ("mediatek,mt6899-dvfsrc",
                        "mediatek,mt6899-emi-devfreq",
-                       "const: disabled", "clocks:", "vcore-supply:"):
+                       "const: disabled", "clocks:", "vcore-supply:",
+                       "allOf:"):
             if needle not in binding:
                 erros.append(f"{BINDING}: falta {needle!r}")
 

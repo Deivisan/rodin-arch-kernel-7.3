@@ -15,6 +15,13 @@ Contract (until cooler+trip measured on HW + explicit Deivison OK):
     own message. A syntactically perfect map still FAILs: syntax
     is not proof.
   * cpufreq-hw/cpuhvfs/fdvfs/syscons (7/7) + LVTS sensor disabled;
+    their reg windows (address, size AND order), reg-names,
+    #performance-domain-cells and the cpuhvfs vendor arrays are
+    pinned exactly: the bindings pin only entry counts/names, so
+    swapping performance-domain0<->2 (little<->big cluster DVFS
+    once flipped), shrinking a 0x120 bank below the 0x114 latency
+    register, or permuting pll-con/clk-div/tbl-off would pass
+    dtbs_check and this checker while silently retargeting DVFS.
     no performance-domains on CPUs; no cooling registration in
     drivers/cpufreq/mediatek-cpufreq-hw.c.
   * No label-override bypass (onda23): ARM_MEDIATEK_CPUFREQ_HW=m
@@ -249,6 +256,67 @@ def check_opp_fragment(code):
               "mediatek,fdvfs"):
         if c not in code:
             fail(f"{OPP_FRAG}: compatible {c} missing")
+
+    # Exact vendor windows/arrays. Bindings pin counts and names
+    # only; order is semantics (domain0/1/2 = L/M/B clusters,
+    # cpuhvfs arrays are per-cluster), so any drift fails closed
+    # until re-measured on HW with explicit OK.
+    expect_reg = {
+        "performance": [(0x0c0dd360, 0x120), (0x0c0dd480, 0x120),
+                        (0x0c0dd5a0, 0x120)],
+        "cpuhvfs": [(0x0c0de750, 0xc00), (0x0c0dd350, 0x1400),
+                    (0x0c0d3800, 0x3b0), (0x0c0df290, 0xc0)],
+        "cpu_mcucfg": [(0x0c000000, 0x10000)],
+        "cpu_pll": [(0x0c030000, 0x1000)],
+        "csram_sys": [(0x0011bc00, 0x1400)],
+        "curve_adj": [(0x0c0dfd80, 0x280)],
+        "fdvfs": [(0x0c068200, 0x20), (0x0c068220, 0x4),
+                  (0x0c0de474, 0x4)],
+    }
+    expect_names = {
+        "performance": ["performance-domain0", "performance-domain1",
+                        "performance-domain2"],
+        "cpuhvfs": ["USRAM", "CSRAM", "ESRAM"],
+    }
+    expect_cells = {
+        "cpuhvfs": {"cslog-range": [0x03d0, 0x0fa0],
+                    "tbl-off": [4, 76, 148, 220],
+                    "mcucfg-ver": [0],
+                    "pll-con": [0x40c, 0x80c, 0xc0c, 0x00c],
+                    "clk-div": [0x10c, 0x118, 0x124, 0x100]},
+        "performance": {"#performance-domain-cells": [1]},
+    }
+    bodies = node_bodies(code)
+    for label, want in expect_reg.items():
+        body = bodies.get(label)
+        if body is None:
+            fail(f"{OPP_FRAG}: node &{label} missing")
+            continue
+        m = re.search(r"\breg\s*=\s*(.*?);", body, re.S)
+        got = [(int(a, 0), int(z, 0)) for a, z in re.findall(
+            r"<\s*0\s+(0x[0-9a-fA-F]+|\d+)\s+0\s+"
+            r"(0x[0-9a-fA-F]+|\d+)\s*>", m.group(1))] if m else []
+        if got != want:
+            fail(f"{OPP_FRAG}: &{label} reg drift (want exact "
+                 f"vendor windows in order {want}, got {got}); "
+                 f"domain/array order is cluster semantics, "
+                 f"binding pins counts only, HW=0")
+        if label in expect_names:
+            m = re.search(r"\breg-names\s*=\s*(.*?);", body, re.S)
+            names = re.findall(r'"([^"]*)"', m.group(1)) if m else []
+            if names != expect_names[label]:
+                fail(f"{OPP_FRAG}: &{label} reg-names drift "
+                     f"(want {expect_names[label]}, got {names})")
+        for prop, want_cells in expect_cells.get(label, {}).items():
+            vals = []
+            for grp in re.findall(
+                    rf"{re.escape(prop)}\s*=\s*(.*?);", body, re.S):
+                vals += [int(v, 0) for v in re.findall(
+                    r"0x[0-9a-fA-F]+|\d+", grp)]
+            if vals != want_cells:
+                fail(f"{OPP_FRAG}: &{label} {prop} drift (want "
+                     f"{want_cells}, got {vals}); per-cluster "
+                     f"vendor array, unmeasured, HW=0")
 
 
 def override_bodies(code):
