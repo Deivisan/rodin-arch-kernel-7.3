@@ -103,7 +103,7 @@ for i in "${!testes[@]}"; do
   # discover = NO TESTS rc5) rodam direto; rc propaga igual (set -e).
   case "$t" in
     scripts/*) PYTHONDONTWRITEBYTECODE=1 python3 -B "$t" ;;
-    *) case " tests/test_mt6363_lane.py tests/test_check_modem_ccci_disabled.py tests/test_check_rodin_compatibles.py tests/test_check_rodin_dsi_mt6899_failclosed.py tests/test_check_series.py tests/test_display_ports.py tests/test_mmsys_ccf.py tests/test_orch3_01_dsi_gap.py tests/test_orch3_02_dsi_driver.py tests/test_rodin_pinmux_conflitos.py tests/test_topckgen_audit.py tests/test_panel_o10.py tests/test_mt6899_bp_seq.py tests/test_mt6899_bp_txn.py tests/test_mt6899_hwv_seq.py tests/test_rodin_clk_mux_rates.py tests/test_pinmux_conflicts_v2.py tests/test_rodin_ufs_object_symbol.py tests/test_charger_fuelgauge_limits.py " in
+    *) case " tests/test_mt6363_lane.py tests/test_check_modem_ccci_disabled.py tests/test_check_rodin_compatibles.py tests/test_check_rodin_dsi_mt6899_failclosed.py tests/test_check_series.py tests/test_display_ports.py tests/test_mmsys_ccf.py tests/test_orch3_01_dsi_gap.py tests/test_orch3_02_dsi_driver.py tests/test_rodin_pinmux_conflitos.py tests/test_topckgen_audit.py tests/test_panel_o10.py tests/test_mt6899_bp_seq.py tests/test_mt6899_bp_txn.py tests/test_mt6899_hwv_seq.py tests/test_rodin_clk_mux_rates.py tests/test_pinmux_conflicts_v2.py tests/test_rodin_ufs_object_symbol.py tests/test_charger_fuelgauge_limits.py tests/test_check_rodin_mt6363_spmi_path_merge.py " in
     *" $t "*) PYTHONDONTWRITEBYTECODE=1 python3 -B "$t" ;;
     *) log_unittest="$(mktemp)"
        if PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "$(basename "$t")" -v >"$log_unittest" 2>&1; then
