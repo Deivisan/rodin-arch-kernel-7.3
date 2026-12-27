@@ -125,6 +125,25 @@ class NfcEseFence(unittest.TestCase):
     def test_enable_via_other_fragment_fails(self):
         self.append_mutate(PCIE, '\n&nfc_nxp {\n\tstatus = "okay";\n};\n')
 
+    def test_enable_via_path_merge_fails(self):
+        # Merge by node path repeats neither &label nor compatible:
+        # /soc/i2c@11f00000/nxp@28 + spi3/p61@0 flipped to okay.
+        self.append_mutate(
+            RODIN,
+            '\n/ {\n\tsoc {\n'
+            '\t\ti2c@11f00000 {\n\t\t\tstatus = "okay";\n'
+            '\t\t\tnxp@28 {\n\t\t\t\tstatus = "okay";\n'
+            '\t\t\t};\n\t\t};\n'
+            '\t\tspi@11013800 {\n\t\t\tstatus = "okay";\n'
+            '\t\t\tp61@0 {\n\t\t\t\tstatus = "okay";\n'
+            '\t\t\t};\n\t\t};\n\t};\n};\n')
+
+    def test_enable_via_phandle_path_fails(self):
+        self.append_mutate(
+            RODIN,
+            '\n&{/soc/i2c@11f00000/nxp@28} {\n'
+            '\tstatus = "okay";\n};\n')
+
     def test_enable_pio_board_override_fails(self):
         self.mutate(RODIN, '&pio {\n\tstatus = "disabled";',
                     '&pio {\n\tstatus = "okay";')
