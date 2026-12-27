@@ -91,6 +91,40 @@ class Mt6363RailConsumers(unittest.TestCase):
             '\n/ { x { vcc-supply = <&mt6363_vemc>; }; };\n'))
         self.assertEqual(rc, 1, out)
 
+    def edit_frag(self, old, new):
+        def mutate(root):
+            p = root / MEDIATEK / "mt6899-mt6363.dtsi"
+            text = p.read_text()
+            self.assertIn(old, text)
+            p.write_text(text.replace(old, new, 1))
+        return mutate
+
+    def test_inverted_min_max_rejected(self):
+        # vemc 1200000..3500000 -> min above max passed before rule 7.
+        rc, out = self.run_checker(self.edit_frag(
+            "regulator-min-microvolt = <1200000>;",
+            "regulator-min-microvolt = <3500001>;"))
+        self.assertEqual(rc, 1, out)
+
+    def test_override_min_above_max_rejected(self):
+        rc, out = self.run_checker(self.append(
+            f"{MEDIATEK}/mt6899-rodin.dts",
+            "\n&mt6363_vio18 { regulator-min-microvolt = <3300000>; };\n"))
+        self.assertEqual(rc, 1, out)
+
+    def test_swapped_regulator_name_rejected(self):
+        rc, out = self.run_checker(self.edit_frag(
+            'regulator-name = "mt6363_vemc";',
+            'regulator-name = "mt6363_vio18";'))
+        self.assertEqual(rc, 1, out)
+
+    def test_delete_property_max_rejected(self):
+        rc, out = self.run_checker(self.append(
+            f"{MEDIATEK}/mt6899-rodin.dts",
+            "\n&mt6363_vemc { /delete-property/ "
+            "regulator-max-microvolt; };\n"))
+        self.assertEqual(rc, 1, out)
+
     def test_comment_okay_always_on_ignored(self):
         rc, out = self.run_checker(self.append(
             f"{MEDIATEK}/mt6899-rodin.dts",

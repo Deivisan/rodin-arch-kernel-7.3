@@ -213,6 +213,17 @@ def check_cooling(rel, code, all_nodes):
     if re.search(r"cooling-maps\s*\{", code) and \
             not re.search(r"cooling-device\s*=", code):
         fail(f"{rel}: cooling-maps without cooling-device reference")
+    # Every cooling-device assignment must be the canonical single
+    # <&label cells>; form resolved above. A leading dummy cell or
+    # a comma list (`<0>, <&evil 0 1>;`) hides the real phandle
+    # from the label regex while DT still carries it.
+    n_assign = len(re.findall(r"cooling-device(?![\w-])\s*=", code))
+    n_canon = len(re.findall(
+        r"cooling-device\s*=\s*<&[\w-]+[^>]*>;", code))
+    if n_assign != n_canon:
+        fail(f"{rel}: cooling-device nao-canonico ({n_assign} "
+             f"atribuicoes, {n_canon} <&label cells>;: phandle "
+             f"escondido em lista/celula dummy, HW=0)")
 
 
 def check_thermal_zones_unique(codes):
@@ -397,6 +408,31 @@ def check_soc(code):
     types = re.findall(r'type\s*=\s*"(\w+)";', zones)
     if types != ["critical"] + ["passive"] * 28:
         fail(f"{SOC_DTSI}: trip types drift: {types}")
+    # Censo de tokens, nao so valores canonicos decimais: as
+    # regex acima so veem <119000>/<2000>/<0> decimais, entao uma
+    # redefinicao de trip (merge DT) com temperature=<0xc350> /
+    # hysteresis=<(-2000)>, um trip extra hex, ou polling/sensor
+    # duplicado em hex passava com as 29 contagens intactas --
+    # trip critico rebaixado p/ 50000 mC e hysteresis negativa
+    # invisiveis. Qualquer ocorrencia extra do token, em qualquer
+    # grafia, reprova; cooling nao existe nas zonas vendor.
+    for prop, want_n in (("temperature", 29), ("hysteresis", 29),
+                         ("polling-delay", 29),
+                         ("polling-delay-passive", 29),
+                         ("thermal-sensors", 29), ("type", 29),
+                         ("status", 29), ("cooling-maps", 0),
+                         ("cooling-device", 0)):
+        n = len(re.findall(rf"\b{prop}(?![\w-])", zones))
+        if n != want_n:
+            fail(f"{SOC_DTSI}: thermal token {prop} x{n} "
+                 f"(want x{want_n}: trip/polling/sensor extra ou "
+                 f"redefinido fora do censo vendor, HW=0)")
+    for pat, what in ((r"^\t\t\ttrips \{", "trips"),
+                      (r"^\t\t\t\t[\w-]+ \{", "trip")):
+        n = len(re.findall(pat, zones, re.M))
+        if n != 29:
+            fail(f"{SOC_DTSI}: thermal {what} nodes x{n} "
+                 f"(want x29: trip duplicado/redefinido, HW=0)")
 
 
 def parse_config(name, text):

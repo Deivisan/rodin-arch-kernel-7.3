@@ -18,8 +18,15 @@ sem a arvore e que o regen pressupoe:
      ordem do arquivo; ordem Kconfig real so o regen prova.)
   3. Fragmentos rodin-73-*.config sao espelho: valor divergente do
      defconfig ou de outro fragmento = FAIL (merge order nunca
-     decide). Simbolo so-no-fragmento e contado (proposta nao
-     consolidada), nao e conflito.
+     decide). Simbolo so-no-fragmento: conjunto exato medido
+     ONLY_FRAGMENT_BASELINE (2 simbolos/3 ocorrencias, todos n).
+     Antes era so contado: typo/unknown so-no-fragmento
+     (CONFIG_USBB=m, renomear espelho de dono unico p/ ...X,
+     flip n->y do baseline) passava neste gate e no caca2 --
+     kconfig descarta simbolo desconhecido em silencio e o
+     espelho some sem finding. Proposta nova/consolidacao exige
+     atualizar o baseline no mesmo commit (padrao BASELINE_DUP
+     do caca2); troca mantendo a contagem tambem FAILa.
   4. Entrada vazia/truncada/malformada reprova (fail-closed):
      defconfig com menos de MIN_DEFCONFIG_SYMS simbolos ou sem a
      ancora CONFIG_ARCH_MEDIATEK=y, scan de fragmentos abaixo de
@@ -52,9 +59,19 @@ DEFCONFIG = "rodin_defconfig"
 MIN_DEFCONFIG_SYMS = 1000
 MIN_FRAGMENTS = 10
 ANCORA = ("CONFIG_ARCH_MEDIATEK", "y")
+# (simbolo, valor, fragmento) so-no-fragmento medidos em ef920da:
+# proposta nao consolidada conhecida, nada alem disso.
+ONLY_FRAGMENT_BASELINE = frozenset({
+    ("CONFIG_MTK_CCCI_MT6899", "n",
+     "rodin-73-modem-ccci-skeleton.config"),
+    ("CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH", "n",
+     "rodin-73-display-touch.config"),
+    ("CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH", "n",
+     "rodin-73-touch-dual.config"),
+})
 
 
-def audit(root):
+def audit(root, only_fragment_baseline=ONLY_FRAGMENT_BASELINE):
     cfg = pathlib.Path(root) / CFG_DIR
     findings = unknown_sources(p.name for p in cfg.glob("*"))
     defc_path = cfg / DEFCONFIG
@@ -76,7 +93,7 @@ def audit(root):
         findings.append("idempotencia: diff nao-vazio na 2a passagem "
                         f"({findings2 or 'serializacao divergiu'})")
 
-    frag_owner, only_frag = {}, []
+    frag_owner, only_frag, only_occ = {}, [], set()
     frags = sorted(cfg.glob("rodin-73-*.config"))
     if len(frags) < MIN_FRAGMENTS:
         findings.append(f"scan de fragmentos vazio/truncado: "
@@ -98,6 +115,21 @@ def audit(root):
             frag_owner.setdefault(sym, (frag.name, val))
             if sym not in defc:
                 only_frag.append(f"{sym}@{frag.name}")
+                only_occ.add((sym, val, frag.name))
+    for sym, val, frag_name in sorted(only_occ
+                                      - only_fragment_baseline):
+        findings.append(
+            f"{frag_name}: so-no-fragmento fora do baseline exato "
+            f"{sym}={val} (typo/unknown que o kconfig descarta, "
+            f"espelho renomeado ou flip de proposta; proposta "
+            f"legitima atualiza ONLY_FRAGMENT_BASELINE no mesmo "
+            f"commit)")
+    for sym, val, frag_name in sorted(only_fragment_baseline
+                                      - only_occ):
+        findings.append(
+            f"{frag_name}: so-no-fragmento do baseline sumiu "
+            f"{sym}={val} (consolidou no defconfig ou apagou? "
+            f"atualizar ONLY_FRAGMENT_BASELINE no mesmo commit)")
     stats = {"defconfig_syms": len(defc), "fragments": len(frags),
              "fragment_syms": len(frag_owner), "only_fragment": only_frag}
     return findings, stats

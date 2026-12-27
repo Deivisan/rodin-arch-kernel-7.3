@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Aridade clocks/clock-names, interrupts/interrupt-names e
-phys/phy-names (rodin 7.3).
+"""Aridade clocks/interrupts/phys/dmas/resets/power-domains
+x *-names (rodin 7.3).
 
 Fail-closed, host-only, sem pyyaml: cruza cada no DTS/DTSI de
 arch/arm64/boot/dts/mediatek/ com o binding YAML do repo cujo
 compatible casa, e reprova:
 
-- nome duplicado em clock-names/interrupt-names;
+- nome duplicado/vazio em clock-names/interrupt-names, prop
+  clocks/clock-names/interrupts/interrupt-names duplicada ou
+  booleana no mesmo no (dict last-wins esconderia a 1a forma;
+  dtc fica com a ultima) e mesmo especificador de clock
+  (<&label args>) repetido sob dois nomes;
 - *-names sem a propriedade base, ou com contagem != base
   (base = grupos <...> de clocks/interrupts);
 - *-names presente mas nao definido no binding;
@@ -24,7 +28,14 @@ compatible casa, e reprova:
   xsphy tem duas portas #phy-cells=<1> (u2port0/u3port0): phys
   anonimo nao diz qual porta alimenta o controlador;
 - forma nao suportada (interrupts-extended, clocks/phys sem
-  phandle, grupo vazio, binding ilegivel): FAIL, nunca skip.
+  phandle, grupo vazio, binding ilegivel): FAIL, nunca skip;
+- dmas/resets/power-domains: phandle &label obrigatorio, nome
+  vazio proibido, 2+ entradas sem *-names (anonimo) proibido,
+  provider &label tem de existir no corpus DTS, declarar
+  #dma-cells/#reset-cells/#power-domain-cells e o especificador
+  tem de ter exatamente esse numero de celulas; consumidor
+  okay (status ausente = okay, spec DT) apontando p/ provider
+  disabled reprova. Consumidor disabled so confere forma.
 
 No sem binding no repo (compatible upstream) so passa nas regras
 genericas (duplicado/orfao/contagem) e e contado no relatorio.
@@ -35,7 +46,13 @@ import sys
 from pathlib import Path
 
 PAIRS = (("clocks", "clock-names"), ("interrupts", "interrupt-names"),
-         ("phys", "phy-names"))
+         ("phys", "phy-names"), ("dmas", "dma-names"),
+         ("resets", "reset-names"),
+         ("power-domains", "power-domain-names"))
+# base -> propriedade de celulas do provider (so estes 3 resolvem
+# phandle: clocks referencia label de outro corpus em teste/shape)
+CELLS = {"dmas": "#dma-cells", "resets": "#reset-cells",
+         "power-domains": "#power-domain-cells"}
 
 
 def strip_comments(text):
@@ -43,12 +60,20 @@ def strip_comments(text):
     return re.sub(r"//[^\n]*", "", text)
 
 
+PAIR_KEYS = frozenset(k for pair in PAIRS for k in pair)
+
+
 def parse_dts(text):
-    """[(nome_no, {prop: valor_bruto})] so props diretas do no."""
+    """[(nome_no, {prop: valor}, [props duplicadas/booleanas])].
+
+    So props diretas do no. Prop de PAIRS repetida nao pode cair
+    no dict last-wins em silencio: a 1a forma some da auditoria
+    e o dtc fica com a ultima, entao ela e registrada p/ FAIL.
+    """
     nodes, stack, buf = [], [], ""
     for tok in re.split(r"([{};])", strip_comments(text)):
         if tok == "{":
-            stack.append([buf.strip().split("\n")[-1].strip(), {}])
+            stack.append([buf.strip().split("\n")[-1].strip(), {}, []])
             buf = ""
         elif tok == "}":
             if stack:
@@ -58,7 +83,13 @@ def parse_dts(text):
             s = buf.strip()
             if stack and "=" in s:
                 k, v = s.split("=", 1)
-                stack[-1][1][k.strip()] = v.strip()
+                k = k.strip()
+                if k in PAIR_KEYS and k in stack[-1][1]:
+                    stack[-1][2].append(k)
+                stack[-1][1][k] = v.strip()
+            elif stack and s in PAIR_KEYS:
+                stack[-1][2].append(s + " (booleana, sem valor)")
+                stack[-1][1].setdefault(s, "")
             buf = ""
         else:
             buf += tok
@@ -178,8 +209,54 @@ def check_binding(info):
     return errs
 
 
-def check_node(where, name, props, binding):
+def _check_provider(where, name, props, base, names, blist, has_n,
+                    providers):
     errs = []
+    if len(blist) > 1 and not has_n:
+        errs.append(f"{where} {name}: {base} anonimo com "
+                    f"{len(blist)} entradas sem {names}")
+    if has_n and any(not n.strip() for n in strings(props[names])):
+        errs.append(f"{where} {name}: {names} com nome vazio")
+    status = strings(props.get("status", ""))
+    consumer_okay = not status or status[0] in ("okay", "ok")
+    for g in blist:
+        toks = g.split()
+        m = re.fullmatch(r"&([A-Za-z_]\w*)", toks[0]) if toks else None
+        if not m:
+            errs.append(f"{where} {name}: {base} sem phandle &label "
+                        f"em <{g.strip()}>")
+            continue
+        label = m.group(1)
+        prov = providers.get(label)
+        if prov is None:
+            errs.append(f"{where} {name}: {base} provider &{label} "
+                        f"desconhecido no corpus DTS")
+            continue
+        cells_prop = CELLS[base]
+        raw = prov.get(cells_prop)
+        if raw is None:
+            errs.append(f"{where} {name}: {base} provider &{label} "
+                        f"sem {cells_prop} (nao e provider de {base})")
+        else:
+            cg = groups(raw)
+            ctoks = cg[0].split() if len(cg) == 1 else []
+            if len(ctoks) != 1 or not ctoks[0].isdigit():
+                errs.append(f"{where} {name}: &{label} {cells_prop} "
+                            f"malformado {raw!r}")
+            elif len(toks) - 1 != int(ctoks[0]):
+                errs.append(f"{where} {name}: {base} <{g.strip()}> tem "
+                            f"{len(toks) - 1} celulas, &{label} "
+                            f"{cells_prop}=<{ctoks[0]}>")
+        pstatus = strings(prov.get("status", ""))
+        if consumer_okay and pstatus and pstatus[0] == "disabled":
+            errs.append(f"{where} {name}: {base} consumidor okay "
+                        f"aponta p/ provider &{label} disabled")
+    return errs
+
+
+def check_node(where, name, props, binding, dups=(), providers=None):
+    errs = [f"{where} {name}: prop duplicada/malformada {d}"
+            for d in dups]
     if "interrupts-extended" in props:
         errs.append(f"{where} {name}: interrupts-extended nao suportado")
     for base, names in PAIRS:
@@ -192,6 +269,9 @@ def check_node(where, name, props, binding):
             errs.append(f"{where} {name}: {base} com grupo vazio")
         if base in ("clocks", "phys") and any("&" not in g for g in blist):
             errs.append(f"{where} {name}: {base} sem phandle &")
+        if base in CELLS and has_b:
+            errs += _check_provider(where, name, props, base, names,
+                                    blist, has_n, providers or {})
         if len(nlist) != len(set(nlist)):
             errs.append(f"{where} {name}: {names} duplicado {nlist}")
         if has_n and not has_b:
@@ -199,6 +279,13 @@ def check_node(where, name, props, binding):
         if base == "phys" and has_b and not has_n:
             errs.append(f"{where} {name}: phys sem phy-names "
                         f"(consumidor rodin nomeia o phy)")
+        if any(not n.strip() for n in nlist):
+            errs.append(f"{where} {name}: {names} com nome vazio")
+        if base == "clocks":
+            specs = [" ".join(g.split()) for g in blist]
+            if len(specs) != len(set(specs)):
+                errs.append(f"{where} {name}: clocks com mesmo "
+                            f"especificador repetido {specs}")
         if has_n and has_b and len(nlist) != len(blist):
             errs.append(f"{where} {name}: {names}={len(nlist)} != "
                         f"{base}={len(blist)}")
@@ -243,13 +330,25 @@ def check_texts(dts_texts, binding_texts):
             by_compat.setdefault(c, info)
     stats = {"bindings": len(bindings), "nodes": 0, "mapped": 0,
              "unmapped": []}
+    parsed = {}
     for path, text in sorted(dts_texts.items()):
         try:
-            nodes = parse_dts(text)
+            parsed[path] = parse_dts(text)
         except ValueError as e:
             errs.append(f"{path}: {e}")
-            continue
-        for name, props in nodes:
+    providers = {}
+    for nodes in parsed.values():
+        for name, props, dups in nodes:
+            m = re.match(r"([A-Za-z_]\w*)\s*:", name)
+            if m:
+                providers.setdefault(m.group(1), dict(props))
+    for nodes in parsed.values():  # override &label vence status/cells
+        for name, props, dups in nodes:
+            m = re.fullmatch(r"&([A-Za-z_]\w*)", name)
+            if m and m.group(1) in providers:
+                providers[m.group(1)].update(props)
+    for path, nodes in sorted(parsed.items()):
+        for name, props, dups in nodes:
             if not any(k in props for pair in PAIRS for k in pair):
                 continue
             stats["nodes"] += 1
@@ -260,7 +359,7 @@ def check_texts(dts_texts, binding_texts):
                 stats["mapped"] += 1
             else:
                 stats["unmapped"].append(f"{path} {name} {compats}")
-            errs += check_node(path, name, props, binding)
+            errs += check_node(path, name, props, binding, dups, providers)
     return errs, stats
 
 
@@ -286,7 +385,7 @@ def main(argv):
         for e in errs:
             print(f"FAIL: {e}", file=sys.stderr)
         return 1
-    print(f"OK aridade clocks/interrupts/phys: {stats['nodes']} nos "
+    print(f"OK aridade clocks/irq/phys/dma/reset/power: {stats['nodes']} nos "
           f"({stats['mapped']} com binding, "
           f"{len(stats['unmapped'])} sem binding no repo), "
           f"{stats['bindings']} bindings")

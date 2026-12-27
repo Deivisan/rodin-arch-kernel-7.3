@@ -158,6 +158,39 @@ class CoolingGate(unittest.TestCase):
                     " /delete-property/ status; }; }; };\n")
         self.assert_fails("thermal-zones re-opened outside")
 
+    def test_trip_redefinido_hex_hysteresis_negativa(self):
+        # Merge DT: redefinir soc-max-trip com temperature hex
+        # (50000 mC, fora de ordem vs passive 119000) e hysteresis
+        # negativa passava: regex decimal so contava <119000>/<2000>
+        # canonicos, 29/29 intactos nos 3 checkers termicos.
+        self.mutate(f"{DTS}/mt6899.dtsi",
+                    "\t\t\t\t\ttype = \"critical\";\n"
+                    "\t\t\t\t};\n\t\t\t};\n\t\t};\n",
+                    "\t\t\t\t\ttype = \"critical\";\n"
+                    "\t\t\t\t};\n\t\t\t};\n"
+                    "\t\t\ttrips {\n\t\t\t\tsoc-max-trip {\n"
+                    "\t\t\t\t\ttemperature = <0xc350>;\n"
+                    "\t\t\t\t\thysteresis = <(-2000)>;\n"
+                    "\t\t\t\t};\n\t\t\t};\n\t\t};\n")
+        self.assert_fails("thermal token temperature x30")
+
+    def test_polling_e_sensor_duplicados_hex(self):
+        # polling-delay/thermal-sensors duplicados em hex nao
+        # entravam no censo decimal (polling 0 / canais 0..28).
+        self.mutate(f"{DTS}/mt6899.dtsi",
+                    "\t\t\tpolling-delay = <0>;\n",
+                    "\t\t\tpolling-delay = <0>;\n"
+                    "\t\t\tpolling-delay = <0x3e8>;\n")
+        self.assert_fails("thermal token polling-delay x30")
+
+    def test_cooling_device_lista_esconde_phandle(self):
+        # cooling-device = <0>, <&lvts 0 1>; escondia o phandle da
+        # regex <&label ...>; e o cooling-maps tinha "referencia".
+        self.append(f"{DTS}/mt6899.dtsi",
+                    "\n/ { x { cooling-maps { m {"
+                    " cooling-device = <0>, <&lvts 0 1>; }; }; }; };\n")
+        self.assert_fails("cooling-device nao-canonico")
+
     def test_second_thermal_zones_block_in_soc(self):
         self.append(f"{DTS}/mt6899.dtsi",
                     "\n/ { thermal-zones { soc-max {"

@@ -307,5 +307,51 @@ class I2cSpiDisabled(unittest.TestCase):
         self.assertFails("&ese_p61: override redeclares identity")
 
 
+    # --- caca6 rule 10: exact I2C child topology ---
+    def _append_rodin(self, text):
+        p = self.root / DTS / "mt6899-rodin.dts"
+        p.write_text(p.read_text() + text)
+
+    def test_unknown_disabled_i2c_child(self):
+        self._append_rodin(
+            '\n&i2c0 { rogue@50 { compatible = "evil,rogue";'
+            ' reg = <0x50>; status = "disabled"; }; };\n')
+        self.assertFails("i2c0/rogue@50: unknown I2C child")
+
+    def test_i2c_child_reg_outside_7bit(self):
+        self._append_rodin(
+            '\n&i2c6 { rogue@80 { compatible = "evil,rogue";'
+            ' reg = <0x80>; status = "disabled"; }; };\n')
+        self.assertFails("outside usable 7-bit I2C range")
+
+    def test_i2c_child_reg_multicell_dodges_dup(self):
+        self._append_rodin(
+            '\n&i2c3 { nxp2@28 { compatible = "evil,rogue";'
+            ' reg = <0x28 0x0>; status = "disabled"; }; };\n')
+        self.assertFails("is not exactly one cell")
+
+    def test_i2c11_cells_not_1_0(self):
+        self.mutate(f"{DTS}/mt6899-sensors.dtsi",
+                    "#address-cells = <1>;", "#address-cells = <2>;")
+        self.assertFails("i2c11: #address/#size-cells")
+
+    def test_i2c_child_interrupts_sem_parent(self):
+        self.mutate(f"{DTS}/mt6899-charger-battery.dtsi",
+                    'compatible = "ti,bq28z610";',
+                    'compatible = "ti,bq28z610";'
+                    '\n\t\tinterrupts = <0 10 4>;')
+        self.assertFails("undescribed ['interrupts']")
+
+    def test_i2c_child_override_wakeup_source(self):
+        self._append_rodin('\n&aw21024_led { wakeup-source; };\n')
+        self.assertFails("wakeup-source")
+
+    def test_mt6375_reg_removed(self):
+        self.mutate(f"{DTS}/mt6899-charger-battery.dtsi",
+                    "reg = <0x34>;", "")
+        self.assertFails("mt6375: reg")
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

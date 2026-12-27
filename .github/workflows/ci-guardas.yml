@@ -278,6 +278,8 @@ jobs:
           test -s scripts/check-rodin-dts-integrity.py && python3 scripts/check-rodin-dts-integrity.py
           test -s scripts/check-rodin-iommu-larb-ids.py && python3 scripts/check-rodin-iommu-larb-ids.py
           test -s scripts/check-rodin-pinmux-claims.py && python3 scripts/check-rodin-pinmux-claims.py
+          # caca6 lane06: consumidor *-gpios/gpio-names/pinctrl-names/hog
+          test -s scripts/check-rodin-gpio-consumers.py && python3 scripts/check-rodin-gpio-consumers.py
           test -s scripts/check-rodin-tripleclaim-10005000.py && python3 scripts/check-rodin-tripleclaim-10005000.py
           # noite-0112 lane10 orfaos: touch_node PASS direto plugado;
           # ratchet pega checker/teste novo sem CI (baseline so encolhe).

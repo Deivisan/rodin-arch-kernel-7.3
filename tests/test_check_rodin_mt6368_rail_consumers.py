@@ -239,6 +239,32 @@ class CheckerTest(unittest.TestCase):
         self.append_rodin(f'\n#include "{self.SHAPE}"\n')
         self.assert_rejected("shape incluido volta a ser serie")
 
+    def test_split_override_max_below_min_rejected(self):
+        # vio28 def is 1200000..3500000; a lone override max below
+        # the definition min inverted the merged range and passed
+        # the old per-block check.
+        self.append_rodin(
+            "\n&mt6368_vio28 { regulator-max-microvolt = <1000000>; };\n")
+        self.assert_rejected("override max abaixo do min da definicao")
+
+    def test_hex_min_above_max_rejected(self):
+        # 0x4C4B40 = 5000000 > vio28 max 3500000; the old
+        # decimal-only regex skipped hex values entirely.
+        self.append_rodin(
+            "\n&mt6368_vio28 { regulator-min-microvolt = <0x4C4B40>; };\n")
+        self.assert_rejected("min hex acima do max")
+
+    def test_expression_min_rejected(self):
+        self.append_rodin(
+            "\n&mt6368_vio28 { regulator-min-microvolt = <(5000000)>; };\n")
+        self.assert_rejected("min em expressao nao parseavel")
+
+    def test_delete_property_max_rejected(self):
+        self.append_rodin(
+            "\n&mt6368_vio28 { /delete-property/ "
+            "regulator-max-microvolt; };\n")
+        self.assert_rejected("delete-property max")
+
     def test_comment_always_on_ignored(self):
         self.rodin.write_text(self.rodin.read_text() +
                               "\n/* regulator-always-on proibido sem prova */\n")

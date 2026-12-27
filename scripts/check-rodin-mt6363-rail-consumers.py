@@ -28,6 +28,17 @@ Rules, all must hold or exit 1 with FAIL:
     vendor-always-on-dropped for the other 21 vendor always-on
     rails, keep-disabled-no-consumer for the remaining 10.
     Doc drift (missing/extra/retokenised row) fails.
+ 7. Rail voltage/name semantics (mirror of the mt6368 rule, which
+    this checker lacked: an inverted vemc min/max, a swapped
+    regulator-name and a /delete-property/ of the max all passed):
+    every definition carries regulator-name == its label and a
+    regulator-min/max-microvolt pair (only mt6363_isink_load has
+    neither, as in vendor); an override (&rail { ... }) may narrow
+    the range but the merged values must satisfy every min <=
+    every max (include order is not modelled, so any ordering that
+    could invert the range fails), each value a single decimal/hex
+    cell <= 20 V, no duplicate prop in one block and no
+    /delete-property/ of name/min/max.
 
 Usage: check-rodin-mt6363-rail-consumers.py [repo-root]
 """
@@ -103,6 +114,103 @@ def mt6363_status_fails(clean):
     return fails
 
 
+def parse_frames(text, fname):
+    """Brace-matched blocks: [(header, file, [direct props])]."""
+    frames, stack, buf, i, n = [], [], [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            buf.append(text[i:j + 1])
+            i = j + 1
+            continue
+        if c == "{":
+            frame = (" ".join("".join(buf).split()), fname, [])
+            frames.append(frame)
+            stack.append(frame)
+            buf = []
+        elif c == "}":
+            if stack:
+                stack.pop()
+            buf = []
+        elif c == ";":
+            stmt = " ".join("".join(buf).split())
+            if stack and stmt:
+                stack[-1][2].append(stmt)
+            buf = []
+        else:
+            buf.append(c)
+        i += 1
+    return frames
+
+
+def rail_voltage_fails(clean):
+    """Rule 7: name/min/max semantics merged over def + overrides."""
+    fails, mins, maxs = [], {}, {}
+    for name, text in sorted(clean.items()):
+        for header, fname, props in parse_frames(text, name):
+            m = re.match(r"([a-z0-9_]+)\s*:", header)
+            r = re.match(r"&([a-z0-9_]+)$", header)
+            rail = (m.group(1) if m else r.group(1) if r else None)
+            if rail not in EXPECTED_DECISIONS:
+                continue
+            seen = {}
+            for p in props:
+                dm = re.match(
+                    r"/delete-property/\s*(regulator-(?:name|min-microvolt"
+                    r"|max-microvolt))$", p)
+                if dm:
+                    fails.append(f"{rail} ({fname}): /delete-property/ "
+                                 f"{dm.group(1)}")
+                    continue
+                nm = re.match(r'regulator-name\s*=\s*"([^"]*)"$', p)
+                vm = re.match(
+                    r"regulator-(min|max)-microvolt\s*=\s*"
+                    r"<\s*(0[xX][0-9a-fA-F]+|[0-9]+)\s*>$", p)
+                if nm:
+                    key, val = "name", nm.group(1)
+                elif vm:
+                    key, val = vm.group(1), int(vm.group(2), 0)
+                elif re.match(r"regulator-(name|min-microvolt|"
+                              r"max-microvolt)\b", p):
+                    fails.append(f"{rail} ({fname}): unparseable {p!r} "
+                                 f"(want one decimal/hex cell)")
+                    continue
+                else:
+                    continue
+                if key in seen:
+                    fails.append(f"{rail} ({fname}): duplicate "
+                                 f"regulator-{key} in one block")
+                seen[key] = val
+                if key == "name" and val != rail:
+                    fails.append(f"{rail} ({fname}): regulator-name "
+                                 f"{val!r} != label")
+                if key in ("min", "max"):
+                    if val > 20_000_000:
+                        fails.append(f"{rail} ({fname}): {key} {val} uV "
+                                     f"> 20 V sanity cap")
+                    (mins if key == "min" else maxs).setdefault(
+                        rail, []).append(val)
+            if m:  # definition block: name + pair, isink excepted
+                if "name" not in seen:
+                    fails.append(f"{rail} ({fname}): definition without "
+                                 f"regulator-name")
+                if ("min" in seen) != ("max" in seen):
+                    fails.append(f"{rail} ({fname}): min/max not paired "
+                                 f"in definition")
+                elif "min" not in seen and rail != "mt6363_isink_load":
+                    fails.append(f"{rail} ({fname}): definition without "
+                                 f"min/max-microvolt")
+    for rail in sorted(set(mins) & set(maxs)):
+        if max(mins[rail]) > min(maxs[rail]):
+            fails.append(
+                f"{rail}: merged min {sorted(mins[rail])} > max "
+                f"{sorted(maxs[rail])} uV (definition + overrides)")
+    return fails
+
+
 def main(argv):
     root = Path(argv[1]) if len(argv) > 1 else \
         Path(__file__).resolve().parent.parent
@@ -155,6 +263,7 @@ def main(argv):
     if not statuses or set(statuses) != {"disabled"}:
         fails.append(f"fragment statuses {statuses}, want ['disabled']")
     fails.extend(mt6363_status_fails(clean))
+    fails.extend(rail_voltage_fails(clean))
 
     if not doc_path.is_file():
         fails.append(f"decision map missing: {doc_path}")

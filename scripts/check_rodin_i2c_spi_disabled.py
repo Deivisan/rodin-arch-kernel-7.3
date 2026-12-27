@@ -65,6 +65,16 @@ Rules (any violation -> exit 1):
     DMA is a reviewed lane, never a silent DTS-only addition.
     (Distinct from the I2C duplicate-address guard: SPI reg is a
     chip-select, and only CS0 has any pad description.)
+10. I2C child topology is exact (caca6): the only direct children
+    are nfc_nxp@i2c3, mt6375@i2c5, fuel_gauge and the two charge
+    pumps@i2c10, aw21024_led@i2c11 (i2c0/i2c6 have none).  An
+    unknown disabled child (compatible with no binding), a reg
+    outside the usable 7-bit range 0x08-0x77, a multi-cell or
+    missing reg (which also dodged the duplicate-address guard),
+    a unit-address != reg, bus #address/#size-cells other than
+    <1>/<0> (i2c3/i2c11 were outside the bindings checker), or
+    interrupts/interrupt-parent/wakeup-source on a child or its
+    override (none is described; wiring one is unaudited) fails.
 
 Usage: check_rodin_i2c_spi_disabled.py [--root DIR]
 Exit: 0 PASS (WARNs allowed), 1 FAIL, 2 usage/IO error.
@@ -104,7 +114,21 @@ CHILD_SPEC = {
     "nfc_nxp": ("i2c3", "nxp@28", "qcom,nq-nci", "0x28", None),
     "aw21024_led": ("i2c11", "led@30", "awinic,aw21024_led",
                     "0x30", None),
+    "mt6375": ("i2c5", "pmic@34", "mediatek,mt6375", "0x34", None),
+    "fuel_gauge": ("i2c10", "fuel-gauge@55", "ti,bq28z610",
+                   "0x55", None),
+    "charge_pump_bq25985": ("i2c10", "charge-pump@6e",
+                            "ti,bq25985", "0x6e", None),
+    "charge_pump_sc858x": ("i2c10", "charge-pump@6f",
+                           "sc,sc858x-standalone", "0x6f", None),
 }
+# Rule 10: exact direct I2C children, label -> parent bus.
+I2C_CHILDREN = {label: spec[0] for label, spec in CHILD_SPEC.items()
+                if spec[0].startswith("i2c")}
+# No I2C child describes an IRQ or wakeup source; adding one in a
+# definition or an override is unaudited provider wiring.
+I2C_CHILD_FORBIDDEN = {"interrupts", "interrupts-extended",
+                       "interrupt-parent", "wakeup-source"}
 CHILDREN = ["goodix_touch", "ese_p61", "nfc_nxp", "aw21024_led",
             "xiaomi_fingerprint", "goodix_fp",
             "mt6375", "mt6375_chg", "mt6375_gauge", "fuel_gauge",
@@ -323,6 +347,8 @@ def check(root):
                     "lives in the single definition)")
         elif node["label"] in CHILDREN + WRAPS:
             bad = set(node["props"]) & IDENTITY_PROPS
+            if node["label"] in I2C_CHILDREN:
+                bad |= set(node["props"]) & I2C_CHILD_FORBIDDEN
             if bad:
                 errors.append(
                     f"&{node['label']}: override redeclares identity "
@@ -396,6 +422,14 @@ def check(root):
             if "status" not in props:
                 errors.append(f"{label}: definition without status")
             flip_guard(label, name, node)
+            if label.startswith("i2c") and (
+                    props.get("#address-cells") != "<1>"
+                    or props.get("#size-cells") != "<0>"):
+                errors.append(
+                    f"{label}: #address/#size-cells "
+                    f"{props.get('#address-cells')!r}/"
+                    f"{props.get('#size-cells')!r} != <1>/<0> "
+                    "(child reg is one 7-bit address cell)")
             # Provider state pinned: re-audit before wiring any.
             if "pinctrl-0" in props:
                 errors.append(f"{label}: unaudited pinctrl-0 reference; "
@@ -500,6 +534,48 @@ def check(root):
             nd["parent"]["label"] == bus or
             nd["parent"]["name"] == BUSES[bus][0])
         if direct:
+            if bus.startswith("i2c"):
+                if I2C_CHILDREN.get(nd["label"]) != bus:
+                    known = sorted(k for k, v in I2C_CHILDREN.items()
+                                   if v == bus)
+                    errors.append(
+                        f"{bus}/{nd['name']}: unknown I2C child "
+                        f"label={nd['label']!r}; only {known} "
+                        "described on this bus (fail-closed)")
+                bad = set(nd["props"]) & I2C_CHILD_FORBIDDEN
+                if bad:
+                    errors.append(
+                        f"{bus}/{nd['name']}: undescribed {sorted(bad)}; "
+                        "no I2C child IRQ/wakeup is audited")
+                cells = nd["props"].get("reg", "").strip("<> ").split()
+                addr = None
+                if len(cells) != 1:
+                    errors.append(
+                        f"{bus}/{nd['name']}: reg "
+                        f"{nd['props'].get('reg')!r} is not exactly "
+                        "one cell (#address-cells=<1>, #size-cells=<0>)")
+                else:
+                    try:
+                        addr = int(cells[0], 0)
+                    except ValueError:
+                        errors.append(
+                            f"{bus}/{nd['name']}: reg {cells[0]!r} "
+                            "not an integer address")
+                if addr is not None:
+                    if not 0x08 <= addr <= 0x77:
+                        errors.append(
+                            f"{bus}/{nd['name']}: reg <{cells[0]}> "
+                            "outside usable 7-bit I2C range "
+                            "0x08-0x77 (0x00-0x07/0x78-0x7f reserved)")
+                    unit = nd["name"].rsplit("@", 1)[-1]
+                    try:
+                        unit_ok = int(unit, 16) == addr
+                    except ValueError:
+                        unit_ok = False
+                    if "@" not in nd["name"] or not unit_ok:
+                        errors.append(
+                            f"{bus}/{nd['name']}: unit-address != "
+                            f"reg <{cells[0]}>")
             st = nd["props"].get("status", "").strip('"')
             if st != "disabled":
                 errors.append(f"{bus}/{nd['name']}: child status "

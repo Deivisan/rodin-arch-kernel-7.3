@@ -6,8 +6,15 @@ NAO-FLASHABLE, HW=0.  Rules, all must hold or exit 1 with FAIL:
  1. Exactly the 23 known mt6368_* regulator labels are defined, once
     each, in the series DTS under arch/arm64/boot/dts/mediatek/
     (*.dts(i)/.dtso, every file, not only mt6899*); regulator-name,
-    when present, equals the label and regulator-min-microvolt <=
-    regulator-max-microvolt.  Standalone *-shape.dts staging files
+    when present, equals the label and the merged
+    regulator-min/max-microvolt values (definition + every &rail
+    override; include order is not modelled, so every min must be
+    <= every max -- a per-block check let a split override invert
+    the range, and a decimal-only regex let hex/expression values
+    skip the check entirely) satisfy min <= max, each a single
+    decimal/hex cell <= 20 V, no duplicate prop in one block and
+    no /delete-property/ of name/min/max.  Standalone *-shape.dts
+    staging files
     (separate dtc translation units: not #included by any scanned
     file and not named in Makefile/Makefile.rodin) may carry stub
     definitions of known rails so their phandles resolve standalone;
@@ -194,6 +201,7 @@ def main(argv):
         frames += parsed
 
     defined, shape_defined = {}, {}
+    rail_mins, rail_maxs = {}, {}
     for fr in frames:
         lab = fr.label()
         if lab and lab.startswith("mt6368_"):
@@ -204,21 +212,52 @@ def main(argv):
                 defined.setdefault(lab, []).append(fr)
         if (lab in EXPECTED) or (fr.ref() in EXPECTED):
             lab = lab or fr.ref()
+            # Shape stubs are their own TU: merge only within it.
+            bucket = fr.file if fr.file in shapes else ""
+            seen = {}
             for p in fr.props:
-                m = re.match(r'regulator-name\s*=\s*"([^"]*)"$', p)
-                if m and m.group(1) != lab:
+                dm = re.match(
+                    r"/delete-property/\s*(regulator-(?:name|min-microvolt"
+                    r"|max-microvolt))$", p)
+                if dm:
+                    fails.append(f"{lab} ({fr.file}): /delete-property/ "
+                                 f"{dm.group(1)}")
+                    continue
+                nm = re.match(r'regulator-name\s*=\s*"([^"]*)"$', p)
+                vm = re.match(
+                    r"regulator-(min|max)-microvolt\s*=\s*"
+                    r"<\s*(0[xX][0-9a-fA-F]+|[0-9]+)\s*>$", p)
+                if nm:
+                    key, val = "name", nm.group(1)
+                elif vm:
+                    key, val = vm.group(1), int(vm.group(2), 0)
+                elif re.match(r"regulator-(name|min-microvolt|"
+                              r"max-microvolt)\b", p):
+                    fails.append(f"{lab} ({fr.file}): unparseable {p!r} "
+                                 f"(want one decimal/hex cell)")
+                    continue
+                else:
+                    continue
+                if key in seen:
+                    fails.append(f"{lab} ({fr.file}): duplicate "
+                                 f"regulator-{key} in one block")
+                seen[key] = val
+                if key == "name" and val != lab:
                     fails.append(f"{lab} ({fr.file}): regulator-name "
-                                 f"{m.group(1)!r} != label")
-            lo = hi = None
-            for p in fr.props:
-                m = re.match(r"regulator-min-microvolt\s*=\s*<\s*(\d+)\s*>$", p)
-                if m:
-                    lo = int(m.group(1))
-                m = re.match(r"regulator-max-microvolt\s*=\s*<\s*(\d+)\s*>$", p)
-                if m:
-                    hi = int(m.group(1))
-            if lo is not None and hi is not None and lo > hi:
-                fails.append(f"{lab} ({fr.file}): min {lo} > max {hi} uV")
+                                 f"{val!r} != label")
+                if key in ("min", "max"):
+                    if val > 20_000_000:
+                        fails.append(f"{lab} ({fr.file}): {key} {val} uV "
+                                     f"> 20 V sanity cap")
+                    (rail_mins if key == "min" else rail_maxs).setdefault(
+                        (lab, bucket), []).append(val)
+    for (lab, bucket), los in sorted(rail_mins.items()):
+        his = rail_maxs.get((lab, bucket))
+        if his and max(los) > min(his):
+            fails.append(
+                f"{lab}{' (' + bucket + ')' if bucket else ''}: merged "
+                f"min {sorted(los)} > max {sorted(his)} uV "
+                f"(definition + overrides)")
     for lab, defs in sorted(defined.items()):
         if len(defs) > 1:
             fails.append(f"{lab}: defined {len(defs)}x "

@@ -151,6 +151,43 @@ class RoutingGraph(unittest.TestCase):
         self.assertTrue(self.check(defconfig=DEFCONFIG.replace(
             "# CONFIG_SND_SOC_MT6368_CODEC_RODIN is not set\n", "")))
 
+    def test_consumidor_clock_por_path_falha(self):
+        # &{/path} funde no dtc igual a &afe_clk, mas nao conta
+        # na contagem de &label: consumidor invisivel ao grafo.
+        texts, _, _ = baseline()
+        texts["mt6899-extra.dtsi"] = (
+            "/ { x { clocks = "
+            "<&{/soc/mt6899-afe-pcm@11050000/syscon@11050000} 1>; "
+            "}; };\n")
+        self.assertTrue(self.check(texts))
+
+    def test_redefinicao_por_path_sound_mclk_falha(self):
+        texts, _, _ = baseline()
+        texts["mt6899-rodin.dts"] = BOARD + (
+            "/ { sound { assigned-clock-rates = <999999999>; "
+            "}; };\n")
+        self.assertTrue(self.check(texts))
+
+    def test_redefinicao_por_path_codec_amp_falha(self):
+        for node in ("audio-codec-mt6368",
+                     "audio-amplifier-aw882xx"):
+            texts, _, _ = baseline()
+            texts["mt6899-rodin.dts"] = BOARD + (
+                f"/ {{ {node} {{ reg = <0x34>; }}; }};\n")
+            self.assertTrue(self.check(texts), node)
+
+    def test_overlay_e_alias_por_path_falham(self):
+        texts, _, _ = baseline()
+        texts["mt6899-extra.dtsi"] = (
+            '/ { fragment@0 { target-path = "/sound"; '
+            "__overlay__ { assigned-clock-rates = <24576000>; "
+            "}; }; };\n")
+        self.assertTrue(self.check(texts))
+        texts, _, _ = baseline()
+        texts["mt6899-rodin.dts"] = BOARD + \
+            '/ { aliases { snd = "/sound"; }; };\n'
+        self.assertTrue(self.check(texts))
+
     def test_arquivo_ausente_falha(self):
         self.assertTrue(GRAPH.check_texts({}, "", ""))
         texts, _, _ = baseline()

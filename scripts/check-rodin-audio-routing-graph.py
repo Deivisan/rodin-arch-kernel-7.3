@@ -31,6 +31,18 @@ Este checker prova, fail-closed, sobre TODOS os mt6899*.dts/.dtsi:
   * nenhum token de roteamento (dai-link, sound-dai,
     audio-graph-card, audio-routing, simple-audio-card, dl0,
     fs19) fora de comentarios;
+  * nenhuma referencia/redefinicao por path: `&{/soc/...}` e
+    `/ { sound { ... }; };` fundem no dtc igual a `&label`, mas
+    eram invisiveis a contagem de `&label` -- consumidor de clock
+    `clocks = <&{/soc/.../syscon@11050000} 1>`, mclk absurda via
+    assigned-clock-rates em redefinicao por path do sound, reg/
+    supply no codec/amp por path, overlay target-path/__overlay__
+    e alias string "/sound" passavam em todos os checkers de
+    audio (o de status DTB so ve status, nao provider armado).
+    Zero uso legitimo na arvore (busca `&{` em arch/ = 0): ban
+    fail-closed de `&{`, target-path/__overlay__, header nu de
+    no de audio (definicao legitima e sempre `label: nome {`) e
+    string de path com segmento de no de audio;
   * defconfig e fragmento: pin off exato (1x) dos tres simbolos
     e nenhum simbolo AW882XX/MT6368-codec ligado =y/=m.
 
@@ -62,6 +74,14 @@ EXPECTED_REFS = {
     "aw882xx_amp": 1,
 }
 BOARD = "mt6899-rodin.dts"
+# Nomes de no dos 8 labels: redefinicao por path usa o nome, nao
+# o label.  Definicao legitima e sempre `label: nome {`.
+AUDIO_NODE_NAMES = (
+    "mt6899-afe-pcm@11050000", "syscon@11050000",
+    "audio-sram@11060000", "mtk-btcvsd-snd@18830000",
+    "sound", "snd-audio-dsp",
+    "audio-codec-mt6368", "audio-amplifier-aw882xx",
+)
 FORBIDDEN = ("dai-link", "dailink", "sound-dai", "audio-graph-card",
              "audio-routing", "simple-audio-card", "dl0", "fs19")
 DEFCONFIG_PINS = (
@@ -101,6 +121,38 @@ def check_texts(texts, defconfig, fragment):
             if tok in low:
                 fails.append(f"{name}: token de roteamento proibido "
                              f"{tok!r} (zero dai-link/sound-dai/DL0)")
+
+    # Referencia/redefinicao por path: mesma fusao no dtc que
+    # &label, invisivel a contagem abaixo.  Fail-closed total:
+    # nenhum uso legitimo de &{/...} existe na arvore.
+    for name, text in clean.items():
+        if re.search(r"&\s*\{", text):
+            fails.append(f"{name}: referencia por path &{{/...}} "
+                         "proibida (consumidor invisivel a "
+                         "contagem de &label; use o grafo "
+                         "fail-closed, zero consumidor)")
+        low = text.lower()
+        for tok in ("target-path", "__overlay__"):
+            if tok in low:
+                fails.append(f"{name}: overlay {tok!r} proibido "
+                             "(arma no de audio por path)")
+        for node in AUDIO_NODE_NAMES:
+            for m in re.finditer(
+                    r"(?<![\w@,.+-])" + re.escape(node) + r"\s*\{",
+                    text):
+                if not text[:m.start()].rstrip().endswith(
+                        (":", "&")):
+                    fails.append(
+                        f"{name}: redefinicao por path de {node!r} "
+                        "(header nu funde no dtc sem &label; so a "
+                        "definicao label: nome e o override "
+                        "disabled de board sao permitidos)")
+        for path in re.findall(r'=\s*"(/[^"]*)"', text):
+            hit = set(path.split("/")) & set(AUDIO_NODE_NAMES)
+            if hit:
+                fails.append(f"{name}: string de path {path!r} "
+                             f"aponta p/ no de audio {sorted(hit)} "
+                             "(alias/target invisivel ao grafo)")
 
     for label, want in EXPECTED_REFS.items():
         refs = [(fn, m.start()) for fn, t in clean.items()
