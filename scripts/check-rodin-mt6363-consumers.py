@@ -26,7 +26,7 @@ way another file could power a rail behind its back:
      guessed) fails;
   5. binding side: mfd/mediatek,mt6363.yaml must keep the const
      compatible, the $ref to the upstream regulator schema and
-     additionalProperties: false, and the fragment must keep
+     unevaluatedProperties: false, and the fragment must keep
      regulators@30 { compatible/reg <0x30>, disabled } under the
      disabled main-pmic@4 (exactly two disabled statuses).
 
@@ -108,7 +108,7 @@ def main(argv):
         for needle in ("const: mediatek,mt6363",
                        "$ref: /schemas/regulator/"
                        "mediatek,mt6363-regulator.yaml#",
-                       "additionalProperties: false"):
+                       "unevaluatedProperties: false"):
             if needle not in btext:
                 fails.append(f"binding lost gate: {needle}")
     charger = dts_dir / "mt6899-charger-battery.dtsi"

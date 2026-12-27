@@ -125,6 +125,11 @@ NEAR_PIN = re.compile(
 
 def parse(text, name="?", findings=None):
     out = {}
+    if findings is not None and text and not text.endswith("\n"):
+        # Idem parser compartilhado: sem \n final o kconfig e o
+        # `while read` do mini-build descartam a ultima linha.
+        findings.append(f"{name}: sem newline final (ultima linha "
+                        "invisivel ao kconfig/mini-build)")
     for lineno, line in enumerate(text.splitlines(), 1):
         m, u = SET.match(line), UNSET.match(line)
         if m or u:
@@ -296,6 +301,9 @@ def self_test():
     f["rodin_defconfig"] += "# (99 =y, 99 =m)\n"
     f["seed-off.config"] += "# (99 =y, 99 =m)\n"
     mutant("header-segundo-errado", f)
+    f = dict(base_files)
+    f["rodin_defconfig"] = f["rodin_defconfig"].rstrip("\n")
+    mutant("defconfig-sem-newline-final", f)
     bad = [c for c in cases if not c[1]]
     for name, passed, detail in cases:
         print(f"{'OK ' if passed else 'BAD'} {name}: {detail}")

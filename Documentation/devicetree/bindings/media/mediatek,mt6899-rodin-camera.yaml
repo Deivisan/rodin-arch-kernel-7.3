@@ -28,7 +28,7 @@ required:
   - compatible
   - status
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

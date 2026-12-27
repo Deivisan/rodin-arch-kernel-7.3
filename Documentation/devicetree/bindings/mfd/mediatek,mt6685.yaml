@@ -52,6 +52,13 @@ properties:
   "#size-cells":
     const: 0
 
+  status:
+    const: disabled
+    description: |
+      Pinned fail-closed like mt6363/mt6375: no MT6685 driver
+      is ported to 7.3 and the RTC IRQ/base gate above is open,
+      so a DTS-only flip to "okay" must fail dtbs_check, HW=0.
+
   rtc:
     type: object
     description: |
@@ -67,8 +74,9 @@ required:
   - reg
   - interrupt-controller
   - "#interrupt-cells"
+  - status
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

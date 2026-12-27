@@ -4,9 +4,3 @@
 # caminho<TAB>motivo<TAB>expira:YYYY-MM-DD
 # Vencida, obsoleta ou p/ binding inexistente = FAIL. Nunca afrouxar
 # schema p/ true p/ passar: corrigir schema/DTS com fonte primaria.
-display/mediatek,mt6899-disp-pipeline.yaml	forma fraca pre-existente, dono display	expira:2027-01-31
-input/touchscreen/focaltech,ft3683g.yaml	forma fraca pre-existente, dono touchscreen	expira:2027-01-31
-mfd/mediatek,mt6363.yaml	forma fraca pre-existente, dono mfd	expira:2027-01-31
-mfd/mediatek,mt6368.yaml	forma fraca pre-existente, dono mfd	expira:2027-01-31
-mfd/mediatek,mt6685.yaml	forma fraca pre-existente, dono mfd	expira:2027-01-31
-media/mediatek,mt6899-rodin-camera.yaml	forma fraca esqueleto disabled sem reg validado, dono camera	expira:2027-01-31

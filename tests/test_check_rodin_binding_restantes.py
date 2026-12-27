@@ -125,12 +125,12 @@ class TestBindingRestantes(unittest.TestCase):
         rc, out = roda()  # defaults: caminhos do repo
         self.assertEqual(rc, 0, out)
         self.assertIn("sem-schema-cobertura=15", out)
-        self.assertIn("excecao-fraca-restante=6", out)
+        self.assertIn("excecao-fraca-restante=0", out)
         self.assertIn("baseline-dt-validate=2", out)
-        self.assertIn("restantes (sem-schema+excecao-fraca+baseline)=23", out)
+        self.assertIn("restantes (sem-schema+excecao-fraca+baseline)=17", out)
         rc, out = roda("--strict-restantes")
         self.assertEqual(rc, 1, out)  # restantes abertos: nao credita
-        self.assertIn("strict: 23 restantes", out)
+        self.assertIn("strict: 17 restantes", out)
 
     def test_mutante_ratchet_sem_linha_na_lista_falha(self):
         f = self.copia_fontes()
@@ -143,10 +143,12 @@ class TestBindingRestantes(unittest.TestCase):
 
     def test_mutante_excecao_endurecida_sem_apagar_lista_falha(self):
         f = self.copia_fontes()
-        linhas = f["exceptions"].read_text().splitlines()
-        f["exceptions"].write_text("\n".join(
-            ln for ln in linhas
-            if not ln.startswith("display/mediatek,mt6899-disp-pipeline.yaml")) + "\n")  # noite-0842/07: mmsys saiu das excecoes; mutante mira excecao restante
+        # noite-1035: excecoes=0; mutante reintroduz excecao obsoleta
+        # p/ binding ja endurecido (display) sem linha na lista.
+        with f["exceptions"].open("a") as fh:
+            fh.write("display/mediatek,mt6899-disp-pipeline.yaml\t"
+                     "forma fraca pre-existente, dono display\t"
+                     "expira:2027-01-31\n")
         rc, out = self.roda_cruzado(f)
         self.assertEqual(rc, 1, out)
         self.assertIn("cruzado exceptions: schema:display/mediatek,mt6899-disp-pipeline.yaml",

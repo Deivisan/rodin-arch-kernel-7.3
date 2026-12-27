@@ -58,6 +58,16 @@ def parse(text, label, findings):
     """Retorna [(sym, valor)] na ordem; valor 'n' = not set."""
     entries, seen = [], {}
     findings.extend(exotic_findings(text, label))
+    if text and not text.endswith("\n"):
+        # Ultima linha sem \n: splitlines credita o pin, mas o
+        # kconfig (unset exige strcmp "is not set\n") e o loop
+        # `while read` do mini-build.sh descartam a linha -- pin
+        # fail-closed da ultima linha (hoje SCSI_UFS_MT6899_GATE=n)
+        # sumia do resolvido com todos os guardas verdes.
+        findings.append(
+            f"{label}: sem newline final (ultima linha invisivel "
+            "ao kconfig/mini-build; pin creditado aqui nao existe "
+            "no .config resolvido)")
     for lineno, line in enumerate(text.splitlines(), 1):
         m, u = SET.match(line), UNSET.match(line)
         if m:

@@ -291,6 +291,14 @@ def self_test(root):
         (cfg / "rodin-74-extra.config").write_text(
             "# CONFIG_INPUT is not set\n")
 
+    def sem_newline_final(cfg):
+        # So o \n final some: parse/seed identicos, mas kconfig e
+        # o `while read` do mini-build descartam a ultima linha
+        # (pin fail-closed SCSI_UFS_MT6899_GATE=n).
+        p = cfg / DEFCONFIG
+        p.write_text(p.read_text().rstrip("\n"))
+
+    mutant("mutante-sem-newline-final", sem_newline_final)
     mutant("mutante-quase-not-set", quase_not_set)
     mutant("mutante-fonte-desconhecida", fonte_desconhecida)
     ok = True

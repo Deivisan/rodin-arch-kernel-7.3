@@ -102,7 +102,7 @@ def check_binding(text):
                 r'(?m)^\s*"regulators@30":\s*$',
                 r"(?m)^\s*- regulators@30\s*$",
                 r"mediatek,mt6363-regulator\.yaml(?![\w.-])",
-                r"(?m)^additionalProperties: false\s*$"):
+                r"(?m)^unevaluatedProperties: false\s*$"):
         if not re.search(pat, text):
             e.append(f"binding missing {pat}")
     if re.search(r"(?m)^\s*const: 2\s*$", text):

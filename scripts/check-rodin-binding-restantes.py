@@ -4,7 +4,7 @@
 Consolida, fail-closed, as tres fontes ja versionadas no repo:
   scripts/ci/rodin-binding-restantes.tsv   lista regenerada (esta lane)
   scripts/ci/rodin-compatible-sem-schema.tsv  ratchet sem-schema (14)
-  scripts/ci/dt-binding-exceptions.txt     excecoes fracas (6)
+  scripts/ci/dt-binding-exceptions.txt     excecoes fracas (0)
   scripts/ci/dt-binding-baseline.txt       violacoes dt-validate (2)
 Divergencia entre a lista e qualquer fonte = FAIL nomeando o item.
 Nao substitui dt_binding_check/dtbs_check fase B

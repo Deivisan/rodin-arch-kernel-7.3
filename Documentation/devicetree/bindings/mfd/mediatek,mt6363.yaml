@@ -87,7 +87,7 @@ required:
   - regulators@30
   - adc
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

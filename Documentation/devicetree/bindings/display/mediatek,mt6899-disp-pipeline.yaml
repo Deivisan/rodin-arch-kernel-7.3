@@ -192,7 +192,7 @@ allOf:
       required:
         - ports
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |

@@ -167,6 +167,12 @@ def parse(text, label, findings):
             f"linha no kconfig)")
     if text.startswith("\ufeff") or "\n\ufeff" in text:
         findings.append(f"{label} BOM UTF-8 no inicio de linha")
+    if text and not text.endswith("\n"):
+        # Sem \n final: kconfig (strcmp "is not set\n") e o
+        # `while read` do mini-build descartam a ultima linha;
+        # splitlines creditava o pin orfao mesmo assim.
+        findings.append(f"{label}: sem newline final (ultima linha "
+                        "invisivel ao kconfig/mini-build)")
     out = {}
     for lineno, line in enumerate(text.splitlines(), 1):
         m, u = SET.match(line), UNSET.match(line)
@@ -302,6 +308,10 @@ def self_test():
                                 "# CONFIG_SIMBOLO_NOVO_XYZ\n"})):
         mut3 = dict(mut2); mut3.update(extra)
         assert any("orfao-novo" in f for f in audit(mut3)), label
+    mut_eol = dict(base)
+    mut_eol[f"{CFG}/rodin_defconfig"] = \
+        base[f"{CFG}/rodin_defconfig"].rstrip("\n")
+    assert any("sem newline final" in f for f in audit(mut_eol))
     mut4 = dict(mut2)
     mut4["tests/test_x.py"] = 'PIN = "CONFIG_SIMBOLO_NOVO_XYZ"\n'
     assert audit(mut4) == [], audit(mut4)  # string de codigo conta

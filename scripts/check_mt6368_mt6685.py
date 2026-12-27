@@ -47,8 +47,8 @@ def check_binding(chip, text):
         e.append(f"{chip}: #interrupt-cells const 3 ausente")
     if "const: 2" in text:
         e.append(f"{chip}: cells=2 vendor presente")
-    if "additionalProperties: false" not in text:
-        e.append(f"{chip}: additionalProperties false ausente")
+    if "unevaluatedProperties: false" not in text:
+        e.append(f"{chip}: unevaluatedProperties false ausente")
     if chip == "mt6368":
         for want in ("regulators:", "regulator-always-on: false",
                      "regulator-boot-on: false",
