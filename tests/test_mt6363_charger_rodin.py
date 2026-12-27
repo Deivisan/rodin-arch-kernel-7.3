@@ -104,15 +104,20 @@ class Mt6363ChargerRodin(unittest.TestCase):
         self.assertEqual(violations(SRC, KCONFIG, MAKEFILE, configs()), [])
 
     def test_sem_no_dts_nem_binding(self):
-        # Compatible so existe no driver: nenhum DTS/binding o
-        # descreve, entao nada probeia; criar no exige lane com
-        # binding proprio (MFD e additionalProperties: false).
+        # Nenhum no DTS descreve o charger: nada probeia. O
+        # binding proprio (bindings-defconfig) so registra o
+        # contrato disabled-only; criar no exige prova+OK.
         self.assertIn('"mediatek,mt6363-charger"', SRC)
-        for base in ("arch/arm64/boot/dts", "Documentation/devicetree"):
-            for p in (ROOT / base).rglob("*"):
-                if p.is_file():
-                    self.assertNotIn("mt6363-charger", p.read_text(
-                        errors="ignore"), str(p))
+        for p in (ROOT / "arch/arm64/boot/dts").rglob("*"):
+            if p.is_file():
+                self.assertNotIn("mt6363-charger", p.read_text(
+                    errors="ignore"), str(p))
+        charger_binding = (
+            ROOT / "Documentation/devicetree/bindings/power/supply/"
+            "mediatek,mt6363-charger.yaml").read_text()
+        self.assertIn("const: mediatek,mt6363-charger",
+                      charger_binding)
+        self.assertIn("const: disabled", charger_binding)
         binding = (ROOT / "Documentation/devicetree/bindings/mfd/"
                    "mediatek,mt6363.yaml").read_text()
         self.assertIn("additionalProperties: false", binding)
