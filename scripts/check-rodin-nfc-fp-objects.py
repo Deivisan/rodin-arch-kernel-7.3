@@ -18,6 +18,16 @@ Este checker amarra a cadeia inteira, fail-closed:
   ausencia no System.map e de .ko pos-Image + entrada latente.
 Compilar != habilitar: nenhum no DTS muda, nenhum simbolo liga,
 probe continua recusando. HW segue 0.
+
+A recusa mora nos identity gates: o probe dos dois .c retorna
+o gate e cada gate retorna -ENODEV sem caminho de sucesso
+(exigir 'return -ENODEV' no .c do NFC era falso-positivo: o
+probe ja delegava ao gate).  API proibida e procurada no
+codigo sem comentarios e sem literais string: nome de
+propriedade DT na lista de wiring (ven-gpios, irq-gpios...)
+e prosa sobre GPIO nao sao chamada de API; identificador
+gpio*/i2c_transfer/etc no codigo continua FAIL, nos .c e
+nos dois gate headers.
 """
 import pathlib
 import re
@@ -25,6 +35,7 @@ import sys
 
 FILES = (
     "drivers/nfc/nfc-mt6899-rodin.c",
+    "drivers/nfc/nfc-mt6899-rodin-gate.h",
     "drivers/nfc/Kconfig.mt6899-nfc",
     "drivers/nfc/Makefile.mt6899-nfc",
     "drivers/input/rodin-fingerprint.c",
@@ -47,6 +58,26 @@ FORBIDDEN = (
 )
 
 
+def _strip_comments(src):
+    src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
+    return re.sub(r"//[^\n]*", "", src)
+
+
+def _code(src):
+    """Codigo sem comentarios nem literais string/char.
+
+    Propriedade DT citada como string (ven-gpios) e prosa
+    nao executam nada; API proibida so conta como
+    identificador no codigo de verdade.  Compatible e o
+    contrario: mora em string, entao o eSE e procurado
+    no codigo com strings (_strip_comments).
+    """
+    src = _strip_comments(src)
+    src = re.sub(r'"(?:\\.|[^"\\])*"'
+                 r"|'(?:\\.|[^'\\])*'", '""', src)
+    return src
+
+
 def _need(errors, text, needle, where):
     if needle not in text:
         errors.append(f"{where}: ausente {needle!r}")
@@ -62,22 +93,29 @@ def validate_texts(t):
         return errors
 
     nfc = t["drivers/nfc/nfc-mt6899-rodin.c"]
+    nfc_gate = t["drivers/nfc/nfc-mt6899-rodin-gate.h"]
     fp = t["drivers/input/rodin-fingerprint.c"]
     gate = t["drivers/input/rodin-fingerprint-gate.h"]
-    _need(errors, nfc, "return -ENODEV", "nfc")
+    # Recusa no gate, nao no .c: probe delega, gate -ENODEV.
+    _need(errors, nfc, "return rodin_nfc_identity_gate(&data);",
+          "nfc")
+    _need(errors, nfc_gate, "return -ENODEV", "nfc-gate")
     _need(errors, gate, "return -ENODEV", "gate")
-    for name, src in (("nfc", nfc), ("fingerprint", fp)):
+    for name, src in (("nfc", nfc), ("nfc-gate", nfc_gate),
+                      ("fingerprint", fp), ("gate", gate)):
+        code = _code(src)
         for bad in FORBIDDEN:
-            if bad in src:
+            if bad in code:
                 errors.append(f"{name}: API proibida {bad!r} no esqueleto")
     _need(errors, nfc, '"qcom,nq-nci"', "nfc")
-    if "nxp,p61" in nfc.split("MODULE_DESCRIPTION")[0].split(
-            "of_match[] = {")[-1]:
-        errors.append("nfc: eSE nxp,p61 no of_match (nunca alvo)")
+    if ("nxp,p61" in _strip_comments(nfc)
+            or "nxp,p61" in _strip_comments(nfc_gate)):
+        errors.append("nfc: eSE nxp,p61 no codigo (nunca alvo)")
     _need(errors, fp, "rodin_fingerprint_identity_gate(&data)",
           "fingerprint")
-    if re.search(r"return\s+0\s*;", gate):
-        errors.append("gate: return 0 (gate nao pode ter sucesso)")
+    for name, src in (("nfc-gate", nfc_gate), ("gate", gate)):
+        if re.search(r"return\s+0\s*;", _code(src)):
+            errors.append(f"{name}: return 0 (gate nao pode ter sucesso)")
 
     frags = (
         ("drivers/nfc/Kconfig.mt6899-nfc", "NFC_MT6899_RODIN",
@@ -119,7 +157,8 @@ def validate_texts(t):
         # latente: os dois simbolos guardados (fingerprint faltava)
         '"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|'
         'drivers/nfc/Makefile.mt6899-nfc|'
-        'drivers/nfc/nfc-mt6899-rodin.c"',
+        'drivers/nfc/nfc-mt6899-rodin.c,'
+        'drivers/nfc/nfc-mt6899-rodin-gate.h"',
         '"INPUT_RODIN_FINGERPRINT|'
         'drivers/input/Kconfig.rodin-fingerprint|'
         'drivers/input/Makefile.rodin-fingerprint|'
@@ -128,8 +167,11 @@ def validate_texts(t):
         '"${#latent_c[@]}" -ne 22',
         # overlay: fontes copiadas p/ a pinada
         "drivers/nfc/nfc-mt6899-rodin.c",
+        # cp exato (tab+barra): o latente sozinho nao pode
+        # satisfazer a needle se a linha de cp sumir
+        "\tdrivers/nfc/nfc-mt6899-rodin-gate.h \\\n",
         "drivers/input/rodin-fingerprint.c",
-        "drivers/input/rodin-fingerprint-gate.h",
+        "\tdrivers/input/rodin-fingerprint-gate.h \\\n",
         # objetos compile-only explicitos (linha exata: .o.off
         # nao pode satisfazer a needle por substring)
         "\tdrivers/nfc/nfc-mt6899-rodin.o\n",

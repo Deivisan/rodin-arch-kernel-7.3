@@ -373,7 +373,7 @@ LATENT=(
 	"MTK_CONNSYS_MT6899|drivers/misc/mediatek/connectivity/Kconfig.mt6899-connsys|drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys|drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c,drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h"
 	"PHY_MTK_MIPI_DPHY_MT6899|drivers/phy/mediatek/Kconfig.mt6899-mipi-dphy|drivers/phy/mediatek/Makefile.mt6899-mipi-dphy|drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.h,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.h"
 	"MTK_SCP_MT6899|drivers/remoteproc/Kconfig.mt6899-scp|drivers/remoteproc/Makefile.mt6899-scp|drivers/remoteproc/mtk_scp_mt6899.c,drivers/remoteproc/mtk_scp_mt6899.h"
-	"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|drivers/nfc/Makefile.mt6899-nfc|drivers/nfc/nfc-mt6899-rodin.c"
+	"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|drivers/nfc/Makefile.mt6899-nfc|drivers/nfc/nfc-mt6899-rodin.c,drivers/nfc/nfc-mt6899-rodin-gate.h"
 	"MTK_MT6899_LVTS_THERMAL|drivers/thermal/Kconfig.mt6899-lvts|drivers/thermal/Makefile.mt6899-lvts|drivers/thermal/mt6899-lvts.c,drivers/thermal/mt6899-lvts.h"
 	"MTK_MT6899_IOMMU_SMI|drivers/iommu/Kconfig.mt6899-iommu-smi|drivers/iommu/Makefile.mt6899-iommu-smi|drivers/iommu/mtk-iommu-smi-mt6899.c,drivers/iommu/mtk-iommu-smi-mt6899.h"
 	"RODIN_CONNSYS_NMEA|drivers/gnss/Kconfig.rodin-connsys-nmea|drivers/gnss/Makefile.rodin-connsys-nmea|drivers/gnss/rodin-connsys-nmea.c,drivers/gnss/rodin-connsys-nmea.h"
@@ -836,6 +836,7 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/thermal/mt6899-lvts-calib.h \
 	drivers/thermal/mt6899-lvts-convert.h \
 	drivers/nfc/nfc-mt6899-rodin.c \
+	drivers/nfc/nfc-mt6899-rodin-gate.h \
 	drivers/input/rodin-fingerprint.c \
 	drivers/input/rodin-fingerprint-gate.h \
 	drivers/iommu/mtk-iommu-smi-mt6899.c \

@@ -38,7 +38,7 @@
 #endif
 
 #ifndef RODIN_NFC_COMPAT
-#error "define RODIN_NFC_COMPAT (sole literal lives in the .c) before including nfc-mt6899-rodin-gate.h"
+#error "define RODIN_NFC_COMPAT before including this gate"
 #endif
 #define RODIN_NFC_I2C_ADDR 0x28U
 

@@ -147,7 +147,8 @@ def check_texts(texts):
     mini = texts[MINI_BUILD]
     check('"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|'
           'drivers/nfc/Makefile.mt6899-nfc|'
-          'drivers/nfc/nfc-mt6899-rodin.c"' in mini,
+          'drivers/nfc/nfc-mt6899-rodin.c,'
+          'drivers/nfc/nfc-mt6899-rodin-gate.h"' in mini,
           "mini-build: latent entry for NFC_MT6899_RODIN present")
     check('ne 22' in mini and "22 fontes" in mini
           and "21 simbolos" in mini,

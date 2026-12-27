@@ -45,7 +45,10 @@ class TestNfcFpObjetos(unittest.TestCase):
 
     def test_02_arquivo_ausente(self):
         self.assertBad(mut(lambda t: t.pop(FILES[0])))
-        self.assertBad(mut(lambda t: t.update({FILES[3]: ""})))
+        self.assertBad(mut(lambda t: t.update({
+            "drivers/nfc/nfc-mt6899-rodin-gate.h": ""})))
+        self.assertBad(mut(lambda t: t.update({
+            "drivers/input/rodin-fingerprint.c": ""})))
 
     def test_03_simbolo_ligado(self):
         for sym in ("NFC_MT6899_RODIN", "INPUT_RODIN_FINGERPRINT"):
@@ -98,9 +101,37 @@ class TestNfcFpObjetos(unittest.TestCase):
         self.assertBad(mut(lambda t: t.update({
             "drivers/nfc/nfc-mt6899-rodin.c":
             t["drivers/nfc/nfc-mt6899-rodin.c"].replace(
-                '{ .compatible = "qcom,nq-nci" },',
-                '{ .compatible = "qcom,nq-nci" },\n'
+                '{ .compatible = RODIN_NFC_COMPAT },',
+                '{ .compatible = RODIN_NFC_COMPAT },\n'
                 '\t{ .compatible = "nxp,p61" },')})))
+
+    def test_09b_gate_nfc_com_sucesso(self):
+        self.assertBad(mut(lambda t: t.update({
+            "drivers/nfc/nfc-mt6899-rodin-gate.h":
+            t["drivers/nfc/nfc-mt6899-rodin-gate.h"].replace(
+                "return -ENODEV;", "return 0;")})))
+
+    def test_09c_probe_nfc_sem_gate(self):
+        self.assertBad(mut(lambda t: t.update({
+            "drivers/nfc/nfc-mt6899-rodin.c":
+            t["drivers/nfc/nfc-mt6899-rodin.c"].replace(
+                "return rodin_nfc_identity_gate(&data);",
+                "return 0;")})))
+
+    def test_09d_gpio_api_no_codigo(self):
+        # gpio em string de propriedade/comentario passa no
+        # baseline; identificador de API no codigo nao.
+        for rel in ("drivers/nfc/nfc-mt6899-rodin.c",
+                    "drivers/input/rodin-fingerprint.c"):
+            self.assertBad(mut(lambda t, r=rel: t.update({
+                r: t[r] + "\nstatic int z(void) "
+                          "{ return gpio_request(1, 0); }\n"})))
+
+    def test_09e_gate_nfc_fora_do_cp(self):
+        self.assertBad(mut(lambda t: t.update({
+            "scripts/ci/mini-build.sh":
+            t["scripts/ci/mini-build.sh"].replace(
+                "\tdrivers/nfc/nfc-mt6899-rodin-gate.h \\\n", "")})))
 
     def test_10_sem_guarda_image_ko(self):
         for needle in ('" mt6899_nfc_probe$"',
