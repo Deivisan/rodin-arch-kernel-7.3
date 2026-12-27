@@ -127,7 +127,7 @@ a85c2b650448facad12b11760008d5f3df22bb35df2646dcf647d817ae69a18a  0114-arm64-dts
 2bfa66ded79ae06b016ced14b86f1dfcb29dce1292470e446bfaa7d3b38c0db1  0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch
 41da8b3428b756313420ecf490e84611339a087b2a6fc9c9ff7ce71421154bbd  0128-pmdomain-mediatek-add-MT6899-SCPSYS-HFRPSYS-data.patch
 493267756c5d0b09d90b360808bf8ee61c1e10d373251ed7e4ac951189c4c879  0129-input-touchscreen-goodix-berlin-storm-probe-backoff.patch
-cdefeb31f249dcbac6fc2bd49098b0a7f393609f83a9677364abc9617c80d883  0130-arm64-dts-mt6899-rodin-add-disabled-camera-seninf-camisp.patch
+88ab5c015c314e4aaa759dcd966119af03888fd06dd86fb617c227ba96e43858  0130-arm64-dts-mt6899-rodin-add-disabled-camera-seninf-camisp.patch
 8d6781561df83ce23bf68259c574205629e23281f28a4cc9e6fcf9fe73688920  0131-nfc-mt6899-rodin-fail-closed-skeleton-disabled.patch
 07475340e58722b7c3751836290208d474ddf06d8bf753e2029f2e03072a1ada  0132-input-fingerprint-rodin-disabled-only-gate.patch
 1c8550a645dd945ec6f5db338b08cfd5b415b9d633f1114fe8aa78e528cfef00  0133-net-wireless-mediatek-add-MT6899-wifi-bt-skeleton.patch
