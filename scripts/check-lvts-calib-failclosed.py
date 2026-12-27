@@ -22,6 +22,11 @@ REQUIRED = [
     "!proof->fallback_known || proof->fallback_active",
     "!proof->provider_proven",
     "if (!any_nonzero || !any_not_ones)",       # per-cell presence
+    # Binary pattern (<=2 distinct words over all 29, e.g.
+    # alternating test values) is missing data like constant
+    # fill; per-cell presence alone passes it.
+    "words[j] == words[i]",
+    "distinct_words <= 2U",
     "proof->num_ranges != MT6899_LVTS_CALIB_NUM_WORDS",
     # Sentinel-inclusive range (min==0 OR max==all-ones) is
     # rejected: either half alone admits a missing/saturated

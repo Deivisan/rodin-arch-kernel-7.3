@@ -242,6 +242,33 @@ int main(void)
 	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) == 0,
 	      "celula-1word-constante-ok");
 
+	/*
+	 * Binary pattern: alternating two in-range values over
+	 * all 29 words passes every per-cell check (no
+	 * multi-word cell is constant) but is a test pattern,
+	 * not calibration.  Both phases, and extraction too.
+	 */
+	reset_synthetic();
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++)
+		words[i] = (i & 1U) ? 501U : 500U;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "padrao-binario-alternado");
+	CHECK(mt6899_lvts_calib_enable_gate(lens, words, &proof) ==
+	      -ENODATA, "enable-padrao-binario");
+	out = 0xdeadbeefU;
+	CHECK(mt6899_lvts_calib_coefficient(lens, words, &proof, 0,
+					    &out) == -ENODATA &&
+	      out == 0xdeadbeefU, "extracao-padrao-binario");
+	reset_synthetic();
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++)
+		words[i] = (i & 1U) ? 500U : 501U;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "padrao-binario-fase-invertida");
+	/* A third distinct word is data again, structurally. */
+	words[28] = 502U;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) == 0,
+	      "padrao-binario-mais-um-diferente");
+
 	/* Malformed / vacuous range tables prove nothing. */
 	reset_synthetic();
 	ranges[7].min = 1001U;

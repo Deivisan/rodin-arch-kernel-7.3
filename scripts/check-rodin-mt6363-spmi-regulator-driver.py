@@ -98,16 +98,49 @@ def check(root):
         fails.append(f"header rail table != DTS rails: {diff}")
 
     code = strip_comments(src)
+    hdr_code = strip_comments(hdr)
     for bad in FORBIDDEN_C:
-        if bad in code:
-            fails.append(f"actuation API {bad} in mt6363-rodin.c")
-    if 'compatible = "mediatek,mt6363"' not in code:
-        fails.append("of_match mediatek,mt6363 missing")
-    if "module_spmi_driver" not in code:
-        fails.append("module_spmi_driver missing")
-    if not re.search(r"mt6363_rodin_probe_gate\(void\)\s*\{[^}]*"
-                     r"return -MT6363_RODIN_ENODEV;", strip_comments(hdr)):
+        if bad in code or bad in hdr_code:
+            fails.append(f"actuation API {bad} in mt6363-rodin.c/.h")
+    # Presenca nao basta: compatible extra (inclusive via macro)
+    # reivindica no vizinho (ex.: USID 5/mt6368) sem lane propria.
+    compats = re.findall(r'\.compatible\s*=\s*"([^"]+)"', code)
+    if compats != ["mediatek,mt6363"] or \
+            len(re.findall(r"\.compatible\s*=", code)) != 1:
+        fails.append(f"of_match compatibles {compats} != "
+                     "[mediatek,mt6363] exato")
+    if code.count("module_spmi_driver(") != 1:
+        fails.append("module_spmi_driver != 1")
+    # Sucesso disfarcado: trocar o gate por 0 ou somar return 0
+    # bindava provider inexistente; so as 3 recusas do probe e o
+    # return do helper de supply podem existir no .c.
+    if len(re.findall(r"\breturn\b", code)) != 4 or \
+            code.count("return dev_err_probe(dev, -ENODEV,") != 1 or \
+            code.count("return dev_err_probe(dev, ret,") != 1 or \
+            code.count("return dev_err_probe(dev, "
+                       "mt6363_rodin_probe_gate(),") != 1 or \
+            re.search(r"return\s*\(?\s*-?\s*(?:0[xX][0-9a-fA-F]+|"
+                      r"0[0-9]*|false)\s*\)?\s*;", code):
+        fails.append("probe .c fora das 3 recusas dev_err_probe "
+                     "(return 0/gate trocado?)")
+    if not re.search(r"mt6363_rodin_probe_gate\(void\)\s*\{\s*"
+                     r"return -MT6363_RODIN_ENODEV;\s*\}", hdr_code):
         fails.append("probe gate not unconditional -ENODEV")
+    # Filhos exatos do binding/DTS: regulators@30 + adc auxadc
+    # disabled; contrato child_count==1 reprovava o DTS perfeito
+    # e nao distinguia adc legitimo de filho extra sem provider.
+    for needle, where in [("c->child_count != 2U", hdr_code),
+                          ("c->auxadc_child_count != 1U", hdr_code),
+                          ("!c->auxadc_ok", hdr_code),
+                          ('"mediatek,mt6363-auxadc"', code),
+                          ("contract.auxadc_child_count++", code)]:
+        if needle not in where:
+            fails.append(f"contrato filhos mt6363 sem {needle}")
+    if not re.search(r'auxadc_mt6363: adc \{\s*compatible = '
+                     r'"mediatek,mt6363-auxadc";\s*'
+                     r'#io-channel-cells = <1>;\s*'
+                     r'status = "disabled";', dts):
+        fails.append("DTS adc auxadc disabled/#io-channel-cells drift")
 
     if "config MFD_MT6363_RODIN" not in kcfg or \
             "depends on SPMI && OF" not in kcfg:

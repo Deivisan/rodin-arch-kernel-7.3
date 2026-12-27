@@ -51,12 +51,21 @@ static bool rodin_camera_has_sensor(struct device_node *node)
 	return false;
 }
 
+static bool rodin_camera_name_is_supply(const char *name)
+{
+	size_t len = strlen(name);
+	size_t suffix_len = sizeof("-supply") - 1;
+
+	return len >= suffix_len &&
+	       !strcmp(name + len - suffix_len, "-supply");
+}
+
 static bool rodin_camera_has_supply(struct device_node *node)
 {
 	struct property *prop;
 
 	for_each_property_of_node(node, prop) {
-		if (str_ends_with(prop->name, "-supply"))
+		if (rodin_camera_name_is_supply(prop->name))
 			return true;
 	}
 	return false;

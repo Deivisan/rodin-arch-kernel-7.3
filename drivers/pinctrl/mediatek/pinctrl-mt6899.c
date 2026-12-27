@@ -176,12 +176,43 @@ static int mt6899_pinctrl_check_gpio_ranges(struct platform_device *pdev)
  * compatible child (the disabled gpio record included), or in a
  * subnode nested inside a group -- escapes that walk entirely,
  * so refuse those shapes too instead of validating around them.
+ * The same escape applied to every other unmeasured property:
+ * bias/drive/interrupt properties on the pio node or on a
+ * compatible child, and any subnode nested under a compatible
+ * child, were never walked either.  Whitelist the exact vendor
+ * property shape of both nodes and refuse nested children of a
+ * compatible child, so no electrical or interrupt description
+ * can hide outside a flat pinmux group.
  * This still muxes nothing; probe returns -ENODEV afterwards.
  */
+static bool mt6899_pinctrl_prop_allowed(const char *name,
+					const char * const *allowed,
+					unsigned int nallowed)
+{
+	unsigned int i;
+
+	for (i = 0; i < nallowed; i++)
+		if (!strcmp(name, allowed[i]))
+			return true;
+	return false;
+}
+
 static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 {
+	static const char * const pio_props[] = {
+		"compatible", "reg", "reg-names", "#address-cells",
+		"#size-cells", "gpio-controller", "#gpio-cells",
+		"gpio-ranges", "interrupt-controller",
+		"#interrupt-cells", "status", "phandle",
+		"linux,phandle", "name",
+	};
+	static const char * const child_props[] = {
+		"compatible", "reg", "status", "phandle",
+		"linux,phandle", "name",
+	};
 	DECLARE_BITMAP(claimed, MT6899_NPINS);
 	struct device_node *child;
+	struct property *prop;
 
 	bitmap_zero(claimed, MT6899_NPINS);
 
@@ -192,8 +223,24 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 		return -EINVAL;
 	}
 
+	/*
+	 * Whitelist the pio node itself: bias-*, drive-strength,
+	 * interrupts/interrupt-parent (an EINT route with no EINT
+	 * driver), clocks or any other property outside the vendor
+	 * shape describes something no lane has measured.
+	 */
+	for_each_property_of_node(pdev->dev.of_node, prop) {
+		if (mt6899_pinctrl_prop_allowed(prop->name, pio_props,
+						ARRAY_SIZE(pio_props)))
+			continue;
+		dev_err(&pdev->dev,
+			"pio node: unmeasured property \"%s\", refusing\n",
+			prop->name);
+		return -EINVAL;
+	}
+
 	for_each_child_of_node(pdev->dev.of_node, child) {
-		struct property *prop;
+		struct device_node *sub;
 		int count, i;
 
 		/*
@@ -201,13 +248,36 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 		 * enabled-child double-claim guard in probe owns them.
 		 * One carrying pinmux is a group in disguise: the
 		 * disabled gpio record must not smuggle an invalid or
-		 * double-claimed (pin, mux) past this walk.
+		 * double-claimed (pin, mux) past this walk.  Neither
+		 * may it carry bias/drive/interrupt properties, nor
+		 * hide a pinmux group in a nested subnode: whitelist
+		 * its exact vendor shape and refuse any subnode.
 		 */
 		if (of_property_present(child, "compatible")) {
 			if (of_property_present(child, "pinmux")) {
 				dev_err(&pdev->dev,
 					"compatible child %pOF carries pinmux, refusing\n",
 					child);
+				of_node_put(child);
+				return -EINVAL;
+			}
+			sub = of_get_next_child(child, NULL);
+			if (sub) {
+				dev_err(&pdev->dev,
+					"pinmux group %pOF: nested subnode %pOF unvalidated, refusing\n",
+					child, sub);
+				of_node_put(sub);
+				of_node_put(child);
+				return -EINVAL;
+			}
+			for_each_property_of_node(child, prop) {
+				if (mt6899_pinctrl_prop_allowed(
+						prop->name, child_props,
+						ARRAY_SIZE(child_props)))
+					continue;
+				dev_err(&pdev->dev,
+					"compatible child %pOF: unmeasured property \"%s\", refusing\n",
+					child, prop->name);
 				of_node_put(child);
 				return -EINVAL;
 			}
@@ -222,8 +292,7 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 		 * the paris port defines what it means.
 		 */
 		{
-			struct device_node *sub =
-				of_get_next_child(child, NULL);
+			sub = of_get_next_child(child, NULL);
 
 			if (sub) {
 				dev_err(&pdev->dev,

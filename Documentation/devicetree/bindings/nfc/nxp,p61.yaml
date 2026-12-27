@@ -22,7 +22,8 @@ properties:
     const: nxp,p61
 
   reg:
-    maxItems: 1
+    items:
+      - const: 0
 
   nxp,nfcc:
     const: 3-0028

@@ -31,6 +31,12 @@ Regras:
     ausente ou malformado falha, nunca base inventada;
   - --require-sha: SHA256SUMS cobre a series e hashes conferem;
     linha malformada/duplicada/fora-da-series falha (nunca ignorada);
+  - SERIES.md (manifesto) obrigatorio e coerente com a series: o
+    cabecalho (6 primeiras linhas) declara faixa 0001-NNNN, total
+    "**K patches**" e "`series` com K linhas"; qualquer divergencia
+    de K/faixa contra a series real falha (defeito 79d654a: series/
+    SHA256SUMS com 136 patches 0001-0136 e SERIES.md declarando
+    134/0001-0134, sem 0135/0136, passando no checker);
   - series/QUARANTINE/SHA256SUMS nao-UTF8 ou ilegivel: FAIL claro,
     nunca traceback nem PASS.
 
@@ -64,6 +70,11 @@ GATE_RE = re.compile(
 MODE_RE = re.compile(
     r"^(?:new file mode|deleted file mode|old mode|new mode|"
     r" create mode) (\d+)", re.M)
+# Manifesto SERIES.md: so o cabecalho declara a contagem vigente;
+# secoes historicas abaixo citam contagens antigas de proposito.
+MD_RANGE_RE = re.compile(r"(\d{4})[-–—](\d{4})\b")
+MD_TOTAL_RE = re.compile(r"\*\*(\d+) patches\*\*")
+MD_LINES_RE = re.compile(r"`series` com (\d+) linhas")
 
 
 def read_list(path):
@@ -108,9 +119,34 @@ def path_allowed(path, allowed):
     return False
 
 
+def validate_series_md(text, series_len, max_num):
+    """Cabecalho do SERIES.md == series real, ou erro nomeando."""
+    head = "\n".join(text.splitlines()[:6])
+    errors = []
+    m = MD_RANGE_RE.search(head)
+    if not m:
+        errors.append("SERIES.md: cabecalho sem faixa NNNN-NNNN "
+                      "declarada")
+    elif (int(m.group(1)), int(m.group(2))) != (1, max_num):
+        errors.append(f"SERIES.md: faixa declarada {m.group(1)}-"
+                      f"{m.group(2)} != series 0001-{max_num:04d}")
+    for label, regex in (("total '**K patches**'", MD_TOTAL_RE),
+                         ("'`series` com K linhas'", MD_LINES_RE)):
+        m = regex.search(head)
+        if not m:
+            errors.append(f"SERIES.md: cabecalho sem {label} "
+                          "declarado")
+        elif int(m.group(1)) != series_len:
+            errors.append(f"SERIES.md: {label} declara "
+                          f"{m.group(1)} != series com "
+                          f"{series_len} patches")
+    return errors
+
+
 def validate_series(entries, series, quarantine, sums_text=None,
                     require_sha=False, base_text=None,
-                    allowed_text=None, sob_text=None):
+                    allowed_text=None, sob_text=None,
+                    series_md_text=None):
     """entries: dict nome->bytes dos *.patch. Textos None = ausente."""
     errors = []
     on_disk = sorted(entries)
@@ -167,6 +203,15 @@ def validate_series(entries, series, quarantine, sums_text=None,
     elif not BASE_RE.match(base_text.strip()):
         errors.append(f"SERIES-BASE malformado (esperado um SHA40): "
                       f"{base_text.strip()!r}")
+    # manifesto coerente: sem SERIES.md a contagem declarada some
+    # junto com a divergencia; presente, tem que bater com a series
+    if series_md_text is None:
+        errors.append("SERIES.md ausente (manifesto da serie nao "
+                      "declarado; contagem/faixa sem fonte)")
+    else:
+        errors += validate_series_md(
+            series_md_text, len(series),
+            max(nums) if nums else 0)
     # escopo de paths versionado
     allowed = []
     if allowed_text is None:
@@ -319,7 +364,8 @@ def check(patchdir, require_sha=False):
         require_sha=require_sha,
         base_text=read_optional("SERIES-BASE"),
         allowed_text=read_optional("ALLOWED-PATHS.txt"),
-        sob_text=read_optional("SOB-EXCEPTIONS.txt"))
+        sob_text=read_optional("SOB-EXCEPTIONS.txt"),
+        series_md_text=read_optional("SERIES.md"))
 
 
 def main(argv=None):

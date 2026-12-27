@@ -17,6 +17,12 @@ check therefore requires, all at once:
 * no clocks/assigned-clocks reference to a voter label anywhere
   (a syscon vote is never a clock), and no voter property outside
   the allowlist (unknown consumer or wrong target fails);
+* no other &voter reference anywhere either: the only legal
+  mentions are the allowlisted votes plus the single board
+  re-disable, so an overlay fragment (target = <&hw_ccf> with
+  __overlay__ status="okay"), a generic syscon = <&mm_hw_ccf>
+  vote, or an aliases{} export all fail -- none of those is a
+  voter property, a clocks= reference or a &label override;
 * board level (mt6899-rodin.dts, included last, so its &label
   overrides win in the final DT): each voter/consumer has exactly
   one override whose whole body is status="disabled" -- an "okay",
@@ -246,6 +252,21 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
         if re.search(r"(?:^|[^\w-])(?:clocks|assigned-clocks)\s*=[^;]*<&"
                      + label + r"\b", everywhere):
             errors.append(f"{label} referenced as a clock; voter is not a provider")
+
+    # Reference census: allowlisted votes + the one board
+    # re-disable are the only legal &voter mentions. An overlay
+    # fragment target, a generic syscon phandle or an aliases{}
+    # export is none of voter-prop/clocks=/&label-override, so
+    # each voted/enabled blind past the checks above.
+    for label in VOTERS:
+        want = 1 + sum(1 for _c, _p, v in ALLOWED_VOTES if v == label)
+        got = sum(len(re.findall(r"&" + label + r"\b", text))
+                  for text in [everywhere, *extra.values()])
+        if got != want:
+            errors.append(f"{label}: {got} &{label} references, want "
+                          f"{want} (allowlisted votes + board "
+                          "re-disable); any other reference is an "
+                          "unproven vote/overlay surface")
 
     # Board overrides win over the dtsi: pin each guarded label to a
     # single lone re-disable, and forbid overrides in the dtsi files

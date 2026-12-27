@@ -51,8 +51,9 @@ typedef int s32;
 struct mt6363_rodin_contract {
 	u32 reg_cells; /* celulas exatas de reg (binding: 2) */
 	u32 irq_cells; /* celulas exatas de interrupts (binding: 3) */
-	u32 child_count; /* filhos totais do no (binding: so regulators) */
+	u32 child_count; /* filhos totais (binding: regulators@30 + adc) */
 	u32 regulators_child_count; /* duplicado 18+18 nao pode somar 36 */
+	u32 auxadc_child_count; /* adc auxadc, filho obrigatorio do binding */
 	u32 regulators_reg_cells; /* celulas exatas do reg do filho (1) */
 	u32 usid;
 	u32 reg_second_cell;
@@ -66,6 +67,7 @@ struct mt6363_rodin_contract {
 	bool has_boot_on;
 	bool has_supply_wired; /* qualquer *-supply na subarvore */
 	bool regulators_name_ok; /* filho chama-se regulators@30 */
+	bool auxadc_ok; /* adc: nome/#io-channel-cells=1/status disabled */
 	bool irq_shape_ok; /* interrupt-controller + #cells 3/1/0 */
 	u32 rail_mismatch_count; /* rails != tabela vendor abaixo */
 };
@@ -82,7 +84,8 @@ mt6363_rodin_validate(const struct mt6363_rodin_contract *c)
 	if (!c)
 		return -MT6363_RODIN_EINVAL;
 	if (c->reg_cells != 2U || c->irq_cells != 3U ||
-	    c->child_count != 1U || c->regulators_child_count != 1U ||
+	    c->child_count != 2U || c->regulators_child_count != 1U ||
+	    c->auxadc_child_count != 1U ||
 	    c->regulators_reg_cells != 1U)
 		return -MT6363_RODIN_EINVAL;
 	if (c->usid != MT6363_RODIN_USID ||
@@ -103,7 +106,7 @@ mt6363_rodin_validate(const struct mt6363_rodin_contract *c)
 	 * DTS (ex.: vemc max acima do vendor) passava no contrato
 	 * e so o checker externo -- ausente desta arvore -- via.
 	 */
-	if (!c->regulators_name_ok || !c->irq_shape_ok ||
+	if (!c->regulators_name_ok || !c->auxadc_ok || !c->irq_shape_ok ||
 	    c->rail_mismatch_count)
 		return -MT6363_RODIN_EINVAL;
 	return 0;

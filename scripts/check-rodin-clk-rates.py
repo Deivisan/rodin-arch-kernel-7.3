@@ -303,5 +303,55 @@ check(len(_factor_list) == 17
       and len({f[1] for f in _factor_list}) == 17,
       f"17 FACTOR sem duplicata de nome ({len(_factor_list)})")
 
+# --- 8: fonte unica das raizes/pais em TODO o DTS, nao so no
+# mt6899.dtsi/clocks.dtsi lidos acima: override &ulposc/&clk26m
+# com clock-frequency em outro .dts/.dtsi (ex. mt6899-rodin.dts,
+# incluido depois da definicao) muda o rate real -- fixed-clock
+# le o no mesclado, ultimo vence -- sem tocar a definicao que as
+# secoes 3/6 conferem: osc_* e a base pcw dos PLLs mudavam
+# calados. Idem clock-output-names (renomeia raiz/pai resolvido
+# por nome) e &apmixedsys_clk com clocks=/clock-output-names
+# (pai/nomes mainpll/univpll, estende a secao 6 a todo o DTS).
+# Override so de status (rodin.dts hoje) continua permitido.
+_dts_dir = PF / "arch/arm64/boot/dts/mediatek"
+_dts_files = sorted(p for pat in ("*.dts", "*.dtsi", "*.dtso")
+                    for p in _dts_dir.glob(pat)
+                    if not p.name.endswith("-shape.dts"))
+check(len(_dts_files) >= 25,
+      f"varredura DTS completa ({len(_dts_files)} arquivos)")
+
+
+def _override_bodies(text, label):
+    bodies = []
+    for m in re.finditer(rf"&{label}\s*\{{", text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        bodies.append(text[m.end():i - 1])
+    return bodies
+
+
+_root_defs = {r: 0 for r in ROOT_RATES}
+_bad_overrides = []
+for _p in _dts_files:
+    _txt = re.sub(r"//[^\n]*", "",
+                  re.sub(r"/\*.*?\*/", "", _p.read_text(), flags=re.S))
+    for _root in ROOT_RATES:
+        _root_defs[_root] += len(re.findall(
+            rf"\b{_root}:\s*{_root}\s*\{{", _txt))
+        for _body in _override_bodies(_txt, _root):
+            if re.search(r"clock-frequency|clock-output-names|"
+                         r"compatible\s*=", _body):
+                _bad_overrides.append(f"{_p.name}:&{_root}")
+    for _body in _override_bodies(_txt, "apmixedsys_clk"):
+        if re.search(r"(?<!#)clocks\s*=|clock-output-names|"
+                     r"clock-frequency", _body):
+            _bad_overrides.append(f"{_p.name}:&apmixedsys_clk")
+check(_root_defs == {r: 1 for r in ROOT_RATES},
+      f"raizes definidas 1x no DTS inteiro ({_root_defs})")
+check(not _bad_overrides,
+      f"sem override rate/nome/pai raizes/apmixed ({_bad_overrides})")
+
 print(f"\n{'FAIL' if fails else 'PASS'}: {len(fails)} falhas")
 sys.exit(1 if fails else 0)

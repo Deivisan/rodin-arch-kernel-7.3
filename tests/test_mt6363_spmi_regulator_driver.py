@@ -27,7 +27,8 @@ HOST_C = r"""
 #include "mt6363-rodin.h"
 int main(void) {
     struct mt6363_rodin_contract ok = { .reg_cells = 2, .irq_cells = 3,
-        .child_count = 1, .regulators_child_count = 1,
+        .child_count = 2, .regulators_child_count = 1,
+        .auxadc_child_count = 1, .auxadc_ok = true,
         .regulators_reg_cells = 1, .usid = 4, .irq_usid = 4,
         .irq_flags = 4, .has_regulators_child = true,
         .regulators_reg = 0x30, .rail_count = 36,
@@ -44,7 +45,9 @@ int main(void) {
     assert(mt6363_rodin_validate(&bad) == -22);
     bad = ok; bad.rail_mismatch_count = 1;
     assert(mt6363_rodin_validate(&bad) == -22);
-    bad = ok; bad.child_count = 2;
+    bad = ok; bad.child_count = 1; /* sem o adc do binding */
+    assert(mt6363_rodin_validate(&bad) == -22);
+    bad = ok; bad.auxadc_ok = false;
     assert(mt6363_rodin_validate(&bad) == -22);
     bad = ok; bad.rail_count = 35;
     assert(mt6363_rodin_validate(&bad) == -19);
@@ -233,6 +236,35 @@ class Mt6363SpmiRegulatorDriver(unittest.TestCase):
         r = self.mutant("drivers/mfd/mt6363-rodin.h",
                         "#define MT6363_RODIN_USID\t\t4U",
                         "#define MT6363_RODIN_USID\t\t5U")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_probe_gate_return_zero_fails(self):
+        r = self.mutant(
+            "drivers/mfd/mt6363-rodin.h",
+            "static inline int mt6363_rodin_probe_gate(void)\n{\n"
+            "\treturn -MT6363_RODIN_ENODEV;",
+            "static inline int mt6363_rodin_probe_gate(void)\n{\n"
+            "\treturn 0;\n\treturn -MT6363_RODIN_ENODEV;")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_probe_gate_trocado_por_zero_fails(self):
+        r = self.mutant("drivers/mfd/mt6363-rodin.c",
+                        "mt6363_rodin_probe_gate()", "0")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_compatible_extra_via_macro_fails(self):
+        r = self.mutant(
+            "drivers/mfd/mt6363-rodin.c",
+            '{ .compatible = "mediatek,mt6363" },',
+            '{ .compatible = "mediatek,mt6363" },\n'
+            '\t{ .compatible = MT6363_EXTRA_COMPAT },')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_adc_compatible_drift_fails(self):
+        r = self.mutant(
+            "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi",
+            'compatible = "mediatek,mt6363-auxadc";',
+            'compatible = "mediatek,mt6363-auxadc-x";')
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_host_gate_logic(self):

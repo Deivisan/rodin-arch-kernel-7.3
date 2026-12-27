@@ -59,6 +59,13 @@ um dominio sem bus-protection pode travar o barramento/EMI, logo:
         reaberto por unit-address (syscon@10270000) em outro
         arquivo, alias de syscon, e mediatek,bus-prot escondido
         em filho power-domain (nao e wiring do controlador)
+  FAIL  bypass reposicao-1312/03 (rc=0 provado): steps BP fora da
+        ordem vendor -- trocar EMI-nemi/EMI-semi no registry (ou
+        nos dois, registry+manifest) passava porque a comparacao
+        registry/manifest era Counter (sem ordem), mas o executor
+        mt6899-bp-seq.h protege na ordem do registry ao desligar
+        o dominio; ordem != bp_table (vendor_ref nao-crescente
+        ou sequencia != manifest) e fail-closed
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -322,14 +329,16 @@ def check_manifest(root, steps, errors, info):
                     s["ignore_clr_ack"], s["vendor_ref"])
         except (KeyError, TypeError, ValueError):
             return None
-    man_tuples = Counter(norm(s) for s in msteps)
-    if None in man_tuples:
+    man_list = [norm(s) for s in msteps]
+    if None in man_list:
         errors.append("manifest has malformed step entries")
-        del man_tuples[None]
-    hdr_tuples = Counter(
+        man_list = [t for t in man_list if t is not None]
+    hdr_list = [
         (s["ctrl"], s["domain"], s["regmap"], s["set"], s["clr"],
          s["sta"], s["mask"], s["ignore_clr_ack"], s["vendor_ref"])
-        for s in steps)
+        for s in steps]
+    man_tuples = Counter(man_list)
+    hdr_tuples = Counter(hdr_list)
     if hdr_tuples != man_tuples:
         only_hdr = sum((hdr_tuples - man_tuples).values())
         only_man = sum((man_tuples - hdr_tuples).values())
@@ -337,9 +346,34 @@ def check_manifest(root, steps, errors, info):
                       f"without manifest proof, {only_man} manifest "
                       "step(s) not in registry -- unproven steps "
                       "cannot open the gate")
+    # Ordem e semantica: o executor (mt6899-bp-seq.h) protege na
+    # ordem do registry ao desligar o dominio, entao a sequencia
+    # tem que ser a do bp_table vendor. Counter sozinho aceitava
+    # EMI-semi antes de EMI-nemi no md (rc=0, proven_complete).
+    order_ok = hdr_list == man_list
+    if hdr_tuples == man_tuples and not order_ok:
+        errors.append("registry/manifest step order mismatch: "
+                      "same tuples, different sequence -- power-off "
+                      "bus-protection runs in registry order, not "
+                      "vendor bp_table order (fail-closed)")
+    def refs_crescentes(tuples, onde):
+        refs = []
+        for t in tuples:
+            ref = t[8] if isinstance(t[8], str) else ""
+            m = re.fullmatch(r"mtk-scpsys-mt6899\.c:([1-9]\d*)", ref)
+            refs.append(int(m.group(1)) if m else None)
+        if any(r is None for r in refs) or refs != sorted(set(refs)):
+            errors.append(f"{onde}: vendor_ref sequence is not "
+                          "strictly increasing (bp_table order; "
+                          "reordered steps change power-off order)")
+            return False
+        return True
+    refs_ok = all([refs_crescentes(hdr_list, "registry"),
+                   refs_crescentes(man_list, "manifest")])
     dist = Counter(s["regmap"] for s in steps if s["regmap"])
     complete = (extracted and sha_ok and len(msteps) == VENDOR_STEPS
-                and hdr_tuples == man_tuples
+                and hdr_tuples == man_tuples and order_ok
+                and refs_ok
                 and len(steps) == VENDOR_STEPS
                 and dict(dist) == REGMAP_COUNTS)
     info.append(f"manifest: extracted={extracted} sha256_pinned={sha_ok} "

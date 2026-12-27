@@ -84,7 +84,8 @@ def synthetic_steps(n=62):
             "set": 0x10 + 4 * i, "clr": 0x210 + 4 * i,
             "sta": 0x410 + 4 * i, "mask": 1 << (i % 16),
             "ignore_clr_ack": i != 0,  # i=0: md IFR espera ack
-            "vendor_ref": f"mtk-scpsys-mt6899.c:{100 + i}",
+            # refs crescentes apos EMI 204/206 (ordem bp_table)
+            "vendor_ref": f"mtk-scpsys-mt6899.c:{210 + i}",
             "_enum": REGMAP_ENUMS[ri],
         })
     return steps[:n]
@@ -615,6 +616,27 @@ class EmiBusprotGate(unittest.TestCase):
         rc, out = self.run_checker()
         self.assertEqual(rc, 1, out)
         self.assertIn("em filho power-domain", out)
+
+    # --- reposicao-1312/03: ordem dos steps BP ---
+    def test_emi_step_order_swap_registry_fails(self):
+        # trocar EMI-nemi/EMI-semi so no registry: tuplas iguais,
+        # ordem de protect ao desligar o md errada (semi->nemi)
+        steps = synthetic_steps()
+        steps[0], steps[1] = steps[1], steps[0]
+        man = synthetic_steps()
+        self.install_steps(steps, manifest_steps=man)
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("step order mismatch", out)
+
+    def test_emi_step_order_swap_both_fails(self):
+        # trocar nos dois: sequencia bate, vendor_ref denuncia
+        steps = synthetic_steps()
+        steps[0], steps[1] = steps[1], steps[0]
+        self.install_steps(steps)
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("vendor_ref sequence", out)
 
 
 if __name__ == "__main__":

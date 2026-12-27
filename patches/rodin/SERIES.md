@@ -1,7 +1,7 @@
-# Série real 0001–0134 — rodin (MT6899) sobre Linux 7.3.11
+# Série real 0001–0136 — rodin (MT6899) sobre Linux 7.3.11
 
-> Atualização 2026-12-27: a série atual tem **134 patches**
-> (0001–0134; arquivo `series` com 134 linhas, conferido na main).
+> Atualização 2026-12-27: a série atual tem **136 patches**
+> (0001–0136; arquivo `series` com 136 linhas, conferido na main).
 > O texto de proveniência abaixo descreve a importação original
 > até 0122 e os hashes pinados daquela época — não é a contagem atual.
 
@@ -139,3 +139,10 @@ wiring em drivers/misc, ccci/{Kconfig,Makefile} (bool, sem
 default, descida obj-$(CONFIG_MTK_CCCI_MT6899)), .c/.h, dtsi e
 binding verbatim da main, fragmento skeleton pinado not-set.
 Gate patch-subsistema 21/21. NAO-FLASHABLE HW=0, sem flip.
+0135 ccci guardas probe/janelas MT6899 (espelho lane 06-modem-ccci
+sobre o 0134: stage negativo fora de [0, NR_STAGES) vira "unknown",
+tabela de janelas sem consumidor marcada). 0136 wifi-bt firmware/
+WMT guard (sobre o 0133; renumerado de 0135, ja ocupado pelo guard
+CCCI). series/SHA256SUMS = 136; cabecalho deste manifesto conferido
+contra a series pelo checker (divergencia 134 vs 136 reprova).
+NAO-FLASHABLE HW=0, sem flip.

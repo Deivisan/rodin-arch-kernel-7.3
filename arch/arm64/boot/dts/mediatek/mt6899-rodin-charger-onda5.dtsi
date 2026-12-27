@@ -8,7 +8,6 @@
 / {
 	rodin_charger_onda5: charger-onda5 {
 		compatible = "rodin,charger-onda5-disabled";
-		status = "disabled";
 		/* Sem reg: nenhum endereco I2C e reivindicado. */
 		rodin,charge-enable = <0>;
 		rodin,input-current-limit-microamp = <0>;
@@ -23,5 +22,6 @@
 		rodin,authorizes-load = <0>;
 		rodin,authorizes-flash = <0>;
 		rodin,prova-hw = <0>;
+		status = "disabled";
 	};
 };

@@ -26,7 +26,10 @@
  * cell is the same missing-data pattern as all-zero or
  * all-ones with a different value, e.g. an unprogrammed
  * or read-failed efuse returning a test pattern), the
- * fallback state is known
+ * whole 29-word set is not a binary pattern (at most two
+ * distinct words, e.g. alternating test values: per-cell
+ * presence alone passes that, since no multi-word cell
+ * is constant), the fallback state is known
  * and inactive, the provider binding is proven, and every
  * word lies inside a caller-supplied proven range table.
  * Absence of any of that proof is an error, never a
@@ -108,8 +111,10 @@ struct mt6899_lvts_calib_proof {
  *           an inverted or sentinel-inclusive range.
  * -ENODATA: proof missing -- fallback state unknown or
  *           active, provider unproven, a cell all-zero,
- *           all-ones or (multi-word) constant-filled, or
- *           no complete range table.
+ *           all-ones or (multi-word) constant-filled, a
+ *           binary-pattern set (at most two distinct
+ *           words across all 29), or no complete range
+ *           table.
  * -ERANGE:  a word outside its proven range.  It is never
  *           clamped, wrapped or replaced by a default.
  */
@@ -172,6 +177,38 @@ mt6899_lvts_calib_validate_proof(
 		if (first != MT6899_LVTS_CALIB_NUM_WORDS ||
 		    first * 4U != MT6899_LVTS_CALIB_TOTAL_BYTES)
 			return -EINVAL;
+	}
+
+	/*
+	 * Binary pattern across the whole set is the same
+	 * missing-data pattern as constant fill, one step
+	 * removed: alternating two in-range values passes
+	 * every per-cell check above (no multi-word cell is
+	 * constant, nothing is a sentinel), yet 29 words /
+	 * 9 cells of calibration carrying at most two
+	 * distinct values is a test pattern from an
+	 * unprogrammed or read-failed efuse, not data.
+	 * Reject it whatever the two values are; no
+	 * coefficient or threshold value is invented here.
+	 */
+	{
+		unsigned int distinct_words = 0;
+		unsigned int j;
+
+		for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
+			bool seen = false;
+
+			for (j = 0; j < i; j++) {
+				if (words[j] == words[i]) {
+					seen = true;
+					break;
+				}
+			}
+			if (!seen)
+				distinct_words++;
+		}
+		if (distinct_words <= 2U)
+			return -ENODATA;
 	}
 
 	if (!proof->ranges ||

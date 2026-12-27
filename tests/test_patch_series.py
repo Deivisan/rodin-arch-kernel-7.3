@@ -49,6 +49,9 @@ class SeriesTest(unittest.TestCase):
         (self.d / "series").write_text("\n".join(names) + "\n")
         (self.d / "SERIES-BASE").write_text("0" * 40 + "\n")
         (self.d / "ALLOWED-PATHS.txt").write_text("drivers/misc/\n")
+        (self.d / "SERIES.md").write_text(
+            f"# Série 0001–{n:04d}\n\n> **{n} patches** "
+            f"(`series` com {n} linhas)\n")
         return names
 
     def test_ok(self):

@@ -159,6 +159,21 @@ static int mt6363_probe(struct spmi_device *sdev)
 		struct device_node *rail;
 
 		contract.child_count++;
+		if (of_device_is_compatible(child,
+					    "mediatek,mt6363-auxadc")) {
+			const char *status = NULL;
+
+			contract.auxadc_child_count++;
+			of_property_read_string(child, "status", &status);
+			contract.auxadc_ok =
+				!strcmp(child->name, "adc") &&
+				!of_property_read_u32(child,
+						      "#io-channel-cells",
+						      cells) &&
+				cells[0] == 1U && status &&
+				!strcmp(status, "disabled");
+			continue;
+		}
 		if (!of_device_is_compatible(child,
 					     "mediatek,mt6363-regulator"))
 			continue;

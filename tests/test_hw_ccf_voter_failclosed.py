@@ -254,6 +254,24 @@ class HwCcfVoterFailClosed(unittest.TestCase):
         self.assertNotEqual(v, VOTER)
         self.assertRejected(v=v)
 
+    # &voter fora da allowlist: fragment overlay, syscon generico
+    # e alias nao sao voter-prop/clocks=/override, votavam cegos.
+    def test_mutante_extra_fragment_overlay_target_hw_ccf(self):
+        extra = dict(EXTRA)
+        extra["mt6899.dtsi"] += (
+            '\nfragment@0 { target = <&hw_ccf>; '
+            '__overlay__ { status = "okay"; }; };\n')
+        self.assertRejected(extra=extra)
+
+    def test_mutante_board_syscon_generico_mm_hw_ccf(self):
+        self.assertRejected(
+            b=BOARD + "\n&pericfg_ao_clk { syscon = <&mm_hw_ccf>; };\n")
+
+    def test_mutante_extra_alias_hw_ccf(self):
+        extra = dict(EXTRA)
+        extra["mt6899.dtsi"] += "\n/ { aliases { hwccf = &hw_ccf; }; };\n"
+        self.assertRejected(extra=extra)
+
     def test_reg_3celulas_fora_do_voter_passa(self):
         # Legit 2+1 sub-bus reg away from both voters stays legal.
         extra = dict(EXTRA)

@@ -25,7 +25,8 @@ properties:
     const: qcom,nq-nci
 
   reg:
-    maxItems: 1
+    items:
+      - const: 0x28
 
   status:
     const: disabled

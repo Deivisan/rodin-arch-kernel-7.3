@@ -25,6 +25,11 @@ def series(body, hdr=HDR, base="b"*40, allowed="drivers/\n",
         (d / "SERIES-BASE").write_text(base + "\n")
     if allowed is not None:
         (d / "ALLOWED-PATHS.txt").write_text(allowed)
+    (d / "SERIES.md").write_text(
+        f"# Serie 0001-{len(names):04d}\n\n"
+        f"> **{len(names)} patches**\n"
+        f"> (0001-{len(names):04d}; arquivo `series` com "
+        f"{len(names)} linhas)\n")
     for fname, text in (extra or {}).items():
         (d / fname).write_text(text)
     return d
