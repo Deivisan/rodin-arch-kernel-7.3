@@ -1,9 +1,0 @@
-fix ci lote b09cd56: fonte-unica input-ext + contagens (nao-flashable)
-
-check-rodin-touch-pen-disabled.py referencia
-rodin-73-input-ext.config: entrada ORFAOS_ALLOWLIST obsoleta
-removida. Pins base-contagens 2066/60 -> 2070/61 (4 simbolos
-novos no defconfig + fragmento hall-sensor).
-
-NAO-FLASHABLE HW=0/190.
-Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
