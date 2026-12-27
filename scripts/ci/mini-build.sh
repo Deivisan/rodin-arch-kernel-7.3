@@ -1127,6 +1127,15 @@ grep -qxF "# CONFIG_RODIN_MT6899_GPU is not set" "$OUT/.config" || {
 	echo "FAIL gpu: RODIN_MT6899_GPU nao resolveu not-set exato" >&2
 	exit 1
 }
+# CCCI skeleton estrito (idem GPU): pai drivers/misc/mediatek/
+# criado+ligado pelo inject; simbolo tem que resolver not-set
+# exato no .config. Ausencia = inject/pai quebrou e o pin do
+# fragmento skeleton voltou a passar por ausencia. HW=0.
+grep -qxF "# CONFIG_MTK_CCCI_MT6899 is not set" "$OUT/.config" || {
+	echo "FAIL ccci: MTK_CCCI_MT6899 nao resolveu not-set exato" >&2
+	exit 1
+}
+echo "ccci OK: MTK_CCCI_MT6899 not-set exato, pai mediatek ligado"
 # Thermal/LVTS fail-closed estrito: o pin generico acima aceita
 # ausencia como off, o que mascarava simbolo inexistente (overlay
 # sem thermal). Aqui ausencia e FAIL: THERMAL_OF/STEP_WISE tem que

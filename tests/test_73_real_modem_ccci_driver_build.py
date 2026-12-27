@@ -29,6 +29,8 @@ REQUIRED = {
         '"$TREE/drivers/misc/mediatek/ccci/Makefile"',
         "\tdrivers/misc/mediatek/ccci/mtk-ccci-mt6899.o\n",
         'grep -q " mtk_ccci_mt6899_probe\\$" "$OUT/System.map"',
+        'grep -qxF "# CONFIG_MTK_CCCI_MT6899 is not set" '
+        '"$OUT/.config"',
         '-name "mtk-ccci-mt6899.ko"',
         'if [ "${#latent_c[@]}" -ne 22 ]; then',
         'echo "latentes OK: 21 simbolos desligados, 22 fontes',
@@ -38,6 +40,9 @@ REQUIRED = {
         '"drivers/misc/mediatek/Kconfig", "MTK_CCCI_MT6899")',
         '"obj-y += ccci/"',
         '"obj-$(CONFIG_MTK_CCCI_MT6899)"',
+        "\n    ensure_mediatek_misc_parent(tree)\n",
+        'line = "obj-y += mediatek/"',
+        'menu "MediaTek misc drivers"',
     ),
     FRAG: ("# CONFIG_MTK_CCCI_MT6899 is not set",),
 }

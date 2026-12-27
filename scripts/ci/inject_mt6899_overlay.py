@@ -154,6 +154,64 @@ def inject_audio_compile_only(tree):
     if count == 0:
         snd.write_text(stext.rstrip() + "\n" + line + "\n")
 
+def ensure_mediatek_misc_parent(tree):
+    """Pai drivers/misc/mediatek/ nao existe na pinada v7.3.11.
+
+    Sem Kconfig/Makefile pai o inject do CCCI morria com
+    FileNotFoundError e, mesmo criando so o pai, nada ligava em
+    drivers/misc (simbolo invisivel, descida inexistente).
+    Cria o pai quando ausente e liga source/obj-y em
+    drivers/misc, idempotente e fail-closed em duplicidade.
+    Nao liga nada: MTK_CCCI_MT6899 segue off (fragmento skeleton
+    pinado not-set, nos DTS disabled, probe -ENODEV, HW=0);
+    obj-y so desce, quem compila e o obj-$(CONFIG_...) do ccci/.
+    """
+    parent = tree / "drivers/misc/mediatek"
+    parent.mkdir(parents=True, exist_ok=True)
+    kconfig = parent / "Kconfig"
+    if not kconfig.is_file():
+        kconfig.write_text(
+            "# SPDX-License-Identifier: GPL-2.0\n"
+            "# Pai criado pelo overlay rodin: a pinada v7.3.11 nao\n"
+            "# tem drivers/misc/mediatek/. NAO-FLASHABLE, HW=0.\n\n"
+            'menu "MediaTek misc drivers"\n\nendmenu\n')
+    makefile = parent / "Makefile"
+    if not makefile.is_file():
+        makefile.write_text(
+            "# SPDX-License-Identifier: GPL-2.0\n"
+            "# Pai criado pelo overlay rodin (pinada sem este dir).\n"
+            "# obj-y so desce p/ ccci/; CCCI segue off, HW=0.\n")
+    misc_k = tree / "drivers/misc/Kconfig"
+    if not misc_k.is_file():
+        sys.exit("FAIL Kconfig: drivers/misc/Kconfig ausente "
+                 "na pinada (sem onde ligar mediatek/)")
+    src = 'source "drivers/misc/mediatek/Kconfig"'
+    ktext = misc_k.read_text()
+    if ktext.splitlines().count(src) > 1:
+        sys.exit("FAIL Kconfig: source mediatek duplicado em "
+                 "drivers/misc/Kconfig")
+    if src not in ktext.splitlines():
+        marker = "\nendmenu\n"
+        if marker in ktext:
+            head, _, tail = ktext.rpartition(marker)
+            misc_k.write_text(head + "\n" + src + "\n"
+                              + marker + tail)
+        else:
+            misc_k.write_text(ktext.rstrip() + "\n\n"
+                              + src + "\n")
+    misc_mk = tree / "drivers/misc/Makefile"
+    if not misc_mk.is_file():
+        sys.exit("FAIL Makefile: drivers/misc/Makefile ausente "
+                 "na pinada (sem onde ligar mediatek/)")
+    line = "obj-y += mediatek/"
+    mtext = misc_mk.read_text()
+    if mtext.splitlines().count(line) > 1:
+        sys.exit("FAIL Makefile: descida mediatek duplicada em "
+                 "drivers/misc/Makefile")
+    if line not in mtext.splitlines():
+        misc_mk.write_text(mtext.rstrip() + "\n" + line + "\n")
+
+
 def main(argv):
     if len(argv) != 3:
         sys.exit("uso: inject_mt6899_overlay.py ROOT TREE")
@@ -285,22 +343,10 @@ def main(argv):
     # descartado em silencio e o .c nunca compila. Injetar nao
     # liga nada: simbolo off (so fragmento skeleton, fora do
     # defconfig), nos DTS disabled, probe -ENODEV, HW=0.
-    # Pinada nao tem drivers/misc/mediatek/Kconfig: criar menu e
-    # sourcar de drivers/misc/Kconfig, senao simbolo invisivel.
-    mtk_kcfg = tree / "drivers/misc/mediatek/Kconfig"
-    if not mtk_kcfg.is_file():
-        mtk_kcfg.parent.mkdir(parents=True, exist_ok=True)
-        mtk_kcfg.write_text('menu "MediaTek misc (rodin)"\n\n'
-                            "endmenu\n")
-        misc_kcfg = tree / "drivers/misc/Kconfig"
-        mtext = misc_kcfg.read_text()
-        src = 'source "drivers/misc/mediatek/Kconfig"'
-        if src not in mtext:
-            idx = mtext.rfind("\nendmenu")
-            if idx < 0:
-                sys.exit("FAIL Kconfig: misc/Kconfig sem endmenu")
-            misc_kcfg.write_text(mtext[:idx] + "\n" + src + "\n"
-                                 + mtext[idx + 1:])
+    # Pai mediatek/ ausente na pinada: criar Kconfig/Makefile e
+    # ligar em drivers/misc (idempotente), senao FileNotFound
+    # (ci-build d002863) ou simbolo invisivel sem descida.
+    ensure_mediatek_misc_parent(tree)
     inject_kconfig_before_endmenu(
         root, tree, "drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci",
         "drivers/misc/mediatek/Kconfig", "MTK_CCCI_MT6899")
@@ -313,14 +359,6 @@ def main(argv):
         sys.exit("FAIL Makefile: ccci/Makefile sem obj- CCCI "
                  "(overlay nao copiou o fragmento)")
     mtk_mk = tree / "drivers/misc/mediatek/Makefile"
-    if not mtk_mk.is_file():
-        mtk_mk.parent.mkdir(parents=True, exist_ok=True)
-        mtk_mk.write_text("# rodin: descida compile-only\n")
-        misc_mk = tree / "drivers/misc/Makefile"
-        if "obj-y += mediatek/" not in \
-                misc_mk.read_text().splitlines():
-            misc_mk.write_text(misc_mk.read_text().rstrip()
-                               + "\nobj-y += mediatek/\n")
     if "obj-y += ccci/" not in mtk_mk.read_text().splitlines():
         mtk_mk.write_text(mtk_mk.read_text().rstrip()
                           + "\nobj-y += ccci/\n")
