@@ -1,4 +1,6 @@
 import copy
+import tempfile
+import unittest
 import json
 import subprocess
 import sys
@@ -60,3 +62,22 @@ def test_cli_codes(tmp_path):
     bad = tmp_path / "bad.json"
     bad.write_text("{", encoding="utf-8")
     assert subprocess.run(cli + [str(bad)]).returncode == 2
+
+
+class ModemLoadTest(unittest.TestCase):
+    def test_fixtures(self):
+        test_fixtures()
+
+    def test_zero_primary_modem(self):
+        test_zero_primary_modem()
+
+    def test_mutations_fail_closed(self):
+        test_mutations_fail_closed()
+
+    def test_cli_codes(self):
+        with tempfile.TemporaryDirectory() as td:
+            test_cli_codes(Path(td))
+
+
+if __name__ == "__main__":
+    unittest.main()
