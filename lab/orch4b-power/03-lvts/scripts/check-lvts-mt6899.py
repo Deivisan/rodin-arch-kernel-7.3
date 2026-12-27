@@ -36,6 +36,9 @@ FORBIDDEN_CODE = (
     "thermal_of_zone_register", "thermal_cooling_device_register",
     "of_thermal_get_zone_by_name", "power_supply_register",
     "regulator_get", "gpio", "pm_runtime",
+    "ioread", "iowrite", "of_iomap", "clk_prepare", "clk_enable",
+    "regulator_enable", "regulator_disable", "of_thermal",
+    "thermal_zone_device_update",
 )
 OFF_SYMBOLS = ("CONFIG_MTK_MT6899_LVTS_THERMAL",
                "CONFIG_THERMAL_EMULATION",
@@ -87,10 +90,13 @@ def main():
                  "providers_described", "cooling_allowed"):
         if not re.search(rf"\.{gate}\s*=\s*false", code):
             errors.append(f"GATE_NAO_FALSE:{gate}")
-    if not re.search(r"\.num_reg_windows\s*=\s*4\b", code):
-        errors.append("NUM_REG_WINDOWS!=4")
-    if not re.search(r"\.num_channels\s*=\s*29\b", code):
-        errors.append("NUM_CHANNELS!=29")
+        if re.search(rf"\b{gate}\s*=\s*true", code):
+            errors.append(f"GATE_TRUE:{gate}")
+    for field, want in (("num_reg_windows", "4"),
+                        ("num_channels", "29")):
+        vals = re.findall(rf"\.{field}\s*=\s*(\d+)", code)
+        if vals != [want]:
+            errors.append(f"{field.upper()}!={want}:{vals}")
     for tok in FORBIDDEN_CODE:
         if tok in code:
             errors.append(f"ACESSO_PROIBIDO:{tok}")
@@ -102,9 +108,17 @@ def main():
         errors.append("KCONFIG_SIMBOLO_AUSENTE")
     if re.search(r"^\s*default\s+[ym]\b", text["kconfig"], re.M):
         errors.append("KCONFIG_DEFAULT_ON")
+    if re.search(r"^\s*(select|imply)\s+MTK_MT6899_LVTS_THERMAL\b",
+                 text["kconfig"], re.M) or \
+            re.search(r"^\s*def_bool\s+[ym]\b", text["kconfig"], re.M):
+        errors.append("KCONFIG_SELECT_FORCA_SIMBOLO")
     if "obj-$(CONFIG_MTK_MT6899_LVTS_THERMAL)" not in text["makefile"] \
             or "mt6899-lvts.o" not in text["makefile"]:
         errors.append("MAKEFILE_FRAGMENTO_DIVERGENTE")
+    for line in text["makefile"].splitlines():
+        if "mt6899-lvts.o" in line and not line.strip().startswith(
+                "obj-$(CONFIG_MTK_MT6899_LVTS_THERMAL)"):
+            errors.append(f"MAKEFILE_OBJ_INCONDICIONAL:{line.strip()}")
 
     seen = {}
     for line in text["config"].splitlines():
@@ -123,13 +137,15 @@ def main():
             errors.append(f"CONFIG_NAO_OFF:{sym}={seen.get(sym)}")
 
     binding = text["binding"]
-    if "additionalProperties: false" not in binding:
+    if "additionalProperties: false" not in binding or \
+            "additionalProperties: true" in binding:
         errors.append("BINDING_ADDITIONAL_PROPERTIES_NAO_FALSE")
     if "const: mediatek,mt6899-lvts" not in binding:
         errors.append("BINDING_COMPATIBLE_DIVERGENTE")
     for prop in ("clocks:", "resets:", "nvmem-cells:",
                  "power-domains:", "cooling"):
-        if re.search(rf"^\s+{re.escape(prop)}", binding, re.M):
+        if re.search(rf"^\s+[\"']?{re.escape(prop.rstrip(':'))}[\"']?\s*:",
+                     binding, re.M):
             errors.append(f"BINDING_PROP_NAO_PROVADA:{prop}")
 
     zones = None
