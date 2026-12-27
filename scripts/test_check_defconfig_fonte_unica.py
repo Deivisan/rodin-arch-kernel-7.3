@@ -49,8 +49,8 @@ def append(name, text):
 # (noite-0312/08); era 2039/53 (lote 0042/noite-0212).
 findings, stats = gate.audit(BASE)
 check("base-5579580-pass", not findings, f"findings={findings}")
-check("base-contagens", stats["defconfig_syms"] == 2043
-      and stats["fragments"] == 54, str(stats))
+check("base-contagens", stats["defconfig_syms"] == 2044
+      and stats["fragments"] == 55, str(stats))
 
 # 2. Idempotencia explicita: 2a passagem diff vazio.
 text = (BASE / CFG / "rodin_defconfig").read_text()

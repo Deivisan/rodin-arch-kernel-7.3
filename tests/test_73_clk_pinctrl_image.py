@@ -84,6 +84,13 @@ class TestClkPinctrlImage(unittest.TestCase):
                 "drivers/leds": 'menu "x"\n\nendmenu\nendif\n',
                 "drivers/thermal": 'menu "x"\n\nendmenu\n',
                 "drivers/remoteproc": 'menu "x"\n\nendmenu\n',
+                "drivers/gpu": 'menu "x"\n\nendmenu\n',
+                "drivers/iio": 'menu "x"\n\nendmenu\n',
+                "drivers/input": 'menu "x"\n\nendmenu\n',
+                "drivers/iommu": 'menu "x"\n\nendmenu\n',
+                "drivers/misc/mediatek": 'menu "x"\n\nendmenu\n',
+                "drivers/nfc": 'menu "x"\n\nendmenu\n',
+                "drivers/power/supply": 'menu "x"\n\nendmenu\n',
             }
             for rel, kcfg in fixtures.items():
                 (tree / rel).mkdir(parents=True)
