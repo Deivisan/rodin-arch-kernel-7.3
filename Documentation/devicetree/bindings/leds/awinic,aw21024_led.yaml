@@ -27,7 +27,6 @@ properties:
     const: awinic,aw21024_led
 
   reg:
-    maxItems: 1
     items:
       - const: 0x30
 

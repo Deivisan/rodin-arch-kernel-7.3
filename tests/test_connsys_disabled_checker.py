@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKER = ROOT / "scripts/check-rodin-connsys-disabled.py"
 FILES = [
     "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi",
+    "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
     "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
     "arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi",
     "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c",
