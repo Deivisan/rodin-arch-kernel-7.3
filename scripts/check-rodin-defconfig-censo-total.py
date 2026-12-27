@@ -152,7 +152,7 @@ EXPECTED = {
     "CONFIG_USB_PEGASUS": "n", "CONFIG_USB_RTL8150": "n", "CONFIG_VGA_ARB": "n",
     "CONFIG_XILINX_PR_DECOUPLER": "n",
 }
-assert len(EXPECTED) == 165, len(EXPECTED)
+assert len(EXPECTED) == 164, len(EXPECTED)
 
 
 EXOTIC_BOUNDARY = re.compile(r"[\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]")

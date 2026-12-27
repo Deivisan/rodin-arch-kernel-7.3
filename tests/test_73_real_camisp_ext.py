@@ -105,6 +105,11 @@ class ForeignIspTest(unittest.TestCase):
                         "drivers/media/platform/mediatek/"
                         "mt6899-rodin-camera"):
                 shutil.copytree(ROOT / rel, root / rel)
+            # integrador-1723: 2o skeleton camsys na fixture
+            camsys = "drivers/media/platform/mediatek/rodin"
+            (root / camsys).mkdir(parents=True)
+            shutil.copy(ROOT / camsys / "rodin_camera.c",
+                        root / camsys / "rodin_camera.c")
             (root / "scripts/ci").mkdir(parents=True)
             for rel in ("scripts/ci/mini-build.sh",
                         "scripts/ci/inject_mt6899_overlay.py"):
