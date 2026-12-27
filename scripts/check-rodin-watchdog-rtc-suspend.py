@@ -40,6 +40,28 @@ ARMING_PROPS = ("timeout-sec", "pretimeout-sec", "nowayout",
 IDLE_LABELS = ("cpuoff_l", "cpuoff_m", "cpuoff_b", "clusteroff_l",
                "clusteroff_m", "clusteroff_b", "mcusysoff_l",
                "mcusysoff_m", "mcusysoff_b", "system_vcore", "s2idle")
+# E-SUSP: pins vendor ja no mt6899.dtsi (drift = FAIL, HW=0).
+SUSPEND_PARAMS = {
+    "cpuoff_l": "0x00010000", "cpuoff_m": "0x00010000",
+    "cpuoff_b": "0x00010000", "clusteroff_l": "0x01010001",
+    "clusteroff_m": "0x01010001", "clusteroff_b": "0x01010001",
+    "mcusysoff_l": "0x02010007", "mcusysoff_m": "0x02010007",
+    "mcusysoff_b": "0x02010007", "system_vcore": "0x020100ff",
+    "s2idle": "0x020180ff",
+}
+CPU_IDLE_REFS = {}
+for _i in range(4):
+    CPU_IDLE_REFS[f"cpu{_i}"] = ("cpuoff_l", "clusteroff_l",
+                                 "mcusysoff_l", "system_vcore",
+                                 "s2idle")
+for _i in range(4, 7):
+    CPU_IDLE_REFS[f"cpu{_i}"] = ("cpuoff_m", "clusteroff_m",
+                                 "mcusysoff_m", "system_vcore",
+                                 "s2idle")
+CPU_IDLE_REFS["cpu7"] = ("cpuoff_b", "clusteroff_b", "mcusysoff_b",
+                         "system_vcore", "s2idle")
+SUSPEND_SYMS = ("SUSPEND", "PM_SLEEP", "HIBERNATION",
+                "PM_USERSPACE_AUTOSLEEP")
 HARD_OFF = (
     "CPU_IDLE", "CPU_IDLE_GOV_MENU", "CPU_IDLE_GOV_TEO",
     "ARM_PSCI_CPUIDLE",
@@ -263,6 +285,29 @@ def check_dts(root, errors):
             if re.search(rf"&{label}\b", board):
                 errors.append(f"{BOARD}: override &{label} proibido "
                               "(reativar idle so com prova HW + OK)")
+    # E-SUSP: psci pinado (CPU_ON/hotplug, nao idle), enable-method
+    # e refs por cluster, suspend-param vendor exato.
+    psci = node_body(dtsi, r"(?m)^\s*psci\s*\{") or ""
+    for needle in ('compatible = "arm,psci-1.0";', 'method = "smc";'):
+        if needle not in psci:
+            errors.append(f"{DTSI}: psci sem {needle} (pin E-SUSP)")
+    if re.search(r"\bstatus\s*=", psci):
+        errors.append(f"{DTSI}: psci com status explicito (E-SUSP)")
+    for cpu, refs in CPU_IDLE_REFS.items():
+        body = node_body(dtsi, rf"\b{cpu}\s*:\s*cpu@[0-9a-f]+\s*\{{")
+        if body is None or 'enable-method = "psci";' not in body:
+            errors.append(f"{DTSI}: {cpu} sem enable-method psci")
+            continue
+        m = re.search(r"cpu-idle-states\s*=\s*<([^>]*)>;", body, re.S)
+        got = tuple(re.findall(r"&(\w+)", m.group(1))) if m else ()
+        if got != refs:
+            errors.append(f"{DTSI}: {cpu} cpu-idle-states {got} "
+                          f"!= pin {refs} (E-SUSP)")
+    for label, param in SUSPEND_PARAMS.items():
+        body = node_body(dtsi, rf"\b{label}\s*:\s*[\w-]+\s*\{{") or ""
+        if f"arm,psci-suspend-param = <{param}>;" not in body:
+            errors.append(f"{DTSI}: {label} suspend-param != {param} "
+                          "(pin vendor E-SUSP, HW=0)")
     if re.search(r"(?<![\w-])cpu-idle-states(?![\w-])", board):
         errors.append(f"{BOARD}: cpu-idle-states na board proibido")
 
@@ -323,6 +368,19 @@ def check_dts(root, errors):
                                  rf"(?![\w-])", body):
                         errors.append(f"{rel}: &{label} com '{prop}' "
                                       "(arma HW sem provider/prova)")
+        # E-SUSP: idle so no mt6899.dtsi; fragmento incluido com
+        # &s2idle/cpu-idle-states/idle-states/param passava.
+        if rel != DTSI:
+            for label in IDLE_LABELS:
+                if re.search(rf"&{label}\b", text):
+                    errors.append(f"{rel}: override &{label} "
+                                  "proibido (E-SUSP, HW=0)")
+            for prop in ("cpu-idle-states", "idle-states",
+                         "arm,psci-suspend-param"):
+                if re.search(rf"(?<![\w-]){re.escape(prop)}(?![\w-])",
+                             text):
+                    errors.append(f"{rel}: {prop} fora do mt6899.dtsi "
+                                  "proibido (E-SUSP, HW=0)")
         if rel not in texts and re.search(
                 r"(?<![\w-])wakeup-source(?![\w-])", text):
             errors.append(f"{rel}: wakeup-source presente (suspend "
@@ -370,6 +428,14 @@ def check_config(root, rel, errors, hard_off=True):
             errors.append(f"{rel}:{ln}: CONFIG_{m.group(1)}="
                           f"{m.group(2)} (watchdog off, HW=0)")
             seen[m.group(1)] = m.group(2)
+        # E-SUSP: suspend ativo em QUALQUER fragmento (hard_off=False
+        # so flagrava watchdog/cpuidle/RTC; SUSPEND=y passava).
+        m = re.match(r"CONFIG_([A-Z0-9_]+)=(.+)$", line)
+        if m and m.group(1) in SUSPEND_SYMS and m.group(2) != "n":
+            errors.append(f"{rel}:{ln}: CONFIG_{m.group(1)}="
+                          f"{m.group(2)} (suspend ativo, HW=0)")
+            seen[m.group(1)] = m.group(2)
+            continue
         # Lane1921: cpuidle com qualquer valor (y/m/numerico) entra
         # no conjunto exato; regex =y/=m nao via pin numerico/=n.
         m = re.match(r"CONFIG_([A-Z0-9_]+)=(.+)$", line)

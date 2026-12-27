@@ -1,0 +1,2 @@
+# Fragment for drivers/input/Makefile.  NAO-FLASHABLE.
+obj-$(CONFIG_INPUT_RODIN_FINGERPRINT)	+= rodin-fingerprint.o

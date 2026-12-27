@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 rodin NFC fail-closed skeleton -- Linux 7.3, NAO-FLASHABLE.
+# Fragment to be sourced from drivers/nfc/Kconfig when the real
+# NFCC port lands.  Default off and latent (scripts/ci/mini-build.sh):
+# the NFCC chip is unidentified, the DTS node is status = "disabled"
+# and probe() refuses every bind with -ENODEV, so enabling this
+# symbol alone still provides no NFC function.
+
+config NFC_MT6899_RODIN
+	tristate "MediaTek MT6899 rodin NFC fail-closed skeleton"
+	depends on NFC && I2C && OF
+	help
+	  Skeleton i2c driver for the unidentified NFCC at i2c3 0x28
+	  (vendor compatible "qcom,nq-nci") on the POCO X7 Pro
+	  (rodin).  Probe always fails with -ENODEV: no I2C
+	  transaction, GPIO, IRQ, clock, regulator, firmware,
+	  polling, card emulation or secure-element access.
+
+	  This does not provide NFC.  The eSE (nxp,p61) is never
+	  bound.  A real driver needs chip identification plus
+	  described VEN/IRQ/clock/supply providers first.
+
+	  If unsure, say N.

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 connsys GPS NMEA parser -- Linux 7.3 rodin, NAO-FLASHABLE.
+# Fragment to be sourced from drivers/gnss/Kconfig when the connsys
+# combo port lands.  Default off.  This is a pure sentence parser:
+# no UART, no firmware, no regulator/clock/power-domain ownership
+# (the combo driver is the single owner), no DT node.  It is not
+# the upstream GNSS serial subsystem: CONFIG_GNSS / GNSS_MTK_SERIAL
+# stay pinned off by scripts/check-rodin-gps-connsys.py, and this
+# symbol deliberately lives outside the CONFIG_GNSS* family so that
+# pin keeps meaning "no serial GNSS driver".
+
+config RODIN_CONNSYS_NMEA
+	tristate "MediaTek MT6899 connsys GPS NMEA parser (pure, offline)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	help
+	  Integer-only NMEA 0183 parser (GGA/RMC/VTG decoded,
+	  GSA/GSV/GLL recognised) plus the connsys single-owner
+	  power/clock check for the GPS function of the MT6899
+	  Wi-Fi/BT/GPS combo.  No transport, no firmware loading
+	  and no power control: GPS stays inside the disabled
+	  consys node until the combo driver, scpsys CONN domain,
+	  conn_infra clocks and firmware path exist and are
+	  measured on hardware.
+
+	  If unsure, say N.

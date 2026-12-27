@@ -49,9 +49,13 @@ Rules, all must hold or exit 1:
      move or extra child smuggled through an override.  &odm has
      exactly the one sensor child.  No fingerprint driver source
      (xiaomi-fp/goodix-fp compatible, enrol*/mitee token under
-     drivers/ or include/) and no CONFIG_*FINGERPRINT* /
-     *BIOMETRIC* =y|m in arch/arm64/configs; missing drivers/ or
-     configs/ next to the DTS fails closed (unprovable).
+     drivers/ or include/) except the exact fail-closed skeleton
+     allowlisted in SKELETON_FILES, which must be present, carry
+     its refusal markers and contain no enrol/TEE/IRQ/bus/input
+     token or success return; and no CONFIG_*FINGERPRINT* /
+     *BIOMETRIC* =y|m in arch/arm64/configs, the skeleton symbol
+     included; missing drivers/ or configs/ next to the DTS
+     fails closed (unprovable).
   5. Missing include, include cycle, unbalanced braces,
      /delete-node/, /delete-property/, /incbin/ or a .dtb include
      fail closed (semantics this text parser does not model).
@@ -128,6 +132,35 @@ DRIVER_RE = re.compile(
     r"|\begis,|goodix,gf\d"
     r"|,[a-z0-9_-]*[-_]fp(?:[-_][a-z0-9_-]*)?[\"\s]"
     r"|,fp(?:[-_][a-z0-9_-]*)?[\"\s]")
+# The one allowed fingerprint driver: a fail-closed skeleton that
+# claims the two vendor compatibles only to refuse probe.  Exact
+# paths, exact refusal markers, and a stricter token ban than
+# DRIVER_RE (which its compatible strings would otherwise trip).
+# Anything else fingerprint-shaped under drivers/ still fails.
+SKELETON_FILES = {
+    "drivers/input/rodin-fingerprint.c": [
+        "return rodin_fingerprint_identity_gate(&data);",
+        "{ .compatible = RODIN_FP_COMPAT_XIAOMI,",
+        "{ .compatible = RODIN_FP_COMPAT_PLACEHOLDER,",
+    ],
+    "drivers/input/rodin-fingerprint-gate.h": [
+        '#define RODIN_FP_COMPAT_XIAOMI "xiaomi,xiaomi-fp"',
+        '#define RODIN_FP_COMPAT_PLACEHOLDER "mediatek,goodix-fp"',
+        "return -ENODEV;",
+    ],
+    "drivers/input/Kconfig.rodin-fingerprint": [
+        "config INPUT_RODIN_FINGERPRINT",
+    ],
+    "drivers/input/Makefile.rodin-fingerprint": [
+        "obj-$(CONFIG_INPUT_RODIN_FINGERPRINT)",
+    ],
+}
+SKELETON_FORBIDDEN_RE = re.compile(
+    r"(?i)enrol|mitee|optee|biometric|request_irq|devm_request"
+    r"|spi_sync|spi_write|spi_read|i2c_transfer|input_register"
+    r"|input_allocate|misc_register|regulator_get|clk_get"
+    r"|gpio_request|gpiod_get|request_firmware|\btee_")
+SKELETON_SUCCESS_RE = re.compile(r"^\s*return 0;", re.M)
 CONFIG_RE = re.compile(
     r"^CONFIG_([A-Z0-9_]*(FINGERPRINT|BIOMETRIC)[A-Z0-9_]*|"
     # Short/foreign names arm the same path: *_FP, MITEE, TEE_*,
@@ -547,7 +580,7 @@ def check(lines):
 
 
 def check_driver_config(dts_path):
-    """No fingerprint driver/config next to the DTS (TEE blocker).
+    """Only the fail-closed skeleton driver; no config (TEE blocker).
 
     Root is derived from .../arch/arm64/boot/dts/mediatek/<dts>.
     Missing drivers/ or configs/ is unprovable, hence FAIL.
@@ -560,6 +593,7 @@ def check_driver_config(dts_path):
         return [f"drivers/ or arch/arm64/configs/ missing under "
                 f"{root}: cannot prove no fingerprint driver/config, "
                 "fail closed"]
+    seen_skeleton = set()
     for base in (drivers, include):
         if not base.is_dir():
             continue
@@ -572,11 +606,32 @@ def check_driver_config(dts_path):
             except (OSError, UnicodeDecodeError) as exc:
                 errors.append(f"{f}: unreadable, fail closed: {exc}")
                 continue
+            rel = f.relative_to(root).as_posix()
+            if rel in SKELETON_FILES:
+                seen_skeleton.add(rel)
+                for marker in SKELETON_FILES[rel]:
+                    if marker not in text:
+                        errors.append(
+                            f"{rel}: skeleton refusal marker "
+                            f"missing: {marker!r}, fail closed")
+                if SKELETON_SUCCESS_RE.search(text):
+                    errors.append(
+                        f"{rel}: skeleton success return, "
+                        "fail closed")
+                for lineno, line in enumerate(text.splitlines(), 1):
+                    if SKELETON_FORBIDDEN_RE.search(line):
+                        errors.append(
+                            f"{rel}:{lineno}: skeleton forbidden "
+                            f"token: {line.strip()}")
+                continue
             for lineno, line in enumerate(text.splitlines(), 1):
                 if DRIVER_RE.search(line):
                     errors.append(
                         f"{f.relative_to(root)}:{lineno}: fingerprint "
                         f"driver token before TEE lane: {line.strip()}")
+    for rel in sorted(set(SKELETON_FILES) - seen_skeleton):
+        errors.append(f"{rel}: fail-closed skeleton missing, "
+                      "compatible unclaimed, fail closed")
     texts = {}
     for f in sorted(configs.iterdir()):
         if not f.is_file():

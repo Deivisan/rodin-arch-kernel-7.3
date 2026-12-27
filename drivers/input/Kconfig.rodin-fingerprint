@@ -1,0 +1,27 @@
+# Fragment for drivers/input/Kconfig when the real 7.3 tree
+# lands.  NAO-FLASHABLE, HW=0.
+#
+# Default is n on purpose: both DTS nodes are disabled, and
+# even built-in this driver only refuses probe with -ENODEV.
+# Do not add a "default y/m" here; claiming a sensor with no
+# proven protocol, no secure-world channel and no HW
+# validation is a separate, reviewed decision that also needs
+# Deivison's explicit OK.  scripts/check_fingerprint_disabled.py
+# rejects this symbol =y|m in every arch/arm64/configs file.
+config INPUT_RODIN_FINGERPRINT
+	tristate "rodin fingerprint skeleton (fail-closed)"
+	depends on OF
+	help
+	  Skeleton for the fingerprint sensor described, disabled,
+	  in mt6899-fingerprint.dtsi on the POCO X7 Pro (rodin,
+	  MT6899): the xiaomi,xiaomi-fp vendor node and the
+	  mediatek,goodix-fp placeholder.
+
+	  This driver performs no bus transfer, requests no
+	  interrupt, acquires no pin, supply or clock, registers
+	  no input or misc device and has no secure-world path:
+	  probe always fails with -ENODEV (or -EINVAL on identity
+	  drift).  It exists so the compatibles are claimed by an
+	  explicit refusal instead of silently falling through.
+
+	  If unsure, say N.

@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * rodin (MT6899) fingerprint skeleton -- fail-closed.
+ *
+ * NAO-FLASHABLE, HW=0, both nodes disabled in DTS.  This driver
+ * exists so the two exact vendor compatibles already described
+ * in mt6899-fingerprint.dtsi are claimed by an explicit refusal
+ * instead of silently falling through to a vendor module.
+ *
+ * Deliberately absent, and not to be added without a reviewed
+ * sensor lane plus Deivison's explicit OK: bus transfers of any
+ * kind, interrupt requests, pin or supply or clock acquisition,
+ * input or misc device registration, firmware loading, and
+ * every secure-world or identity-matching path.  Probe only
+ * inspects which properties the device tree carries (existence
+ * and the exact vendor values, never acquisition), feeds them
+ * to the identity gate in rodin-fingerprint-gate.h, and returns
+ * its refusal.  The gate has no success path.
+ */
+
+#include <linux/errno.h>
+#include <linux/module.h>
+#include <linux/of.h>
+#include <linux/platform_device.h>
+
+#include "rodin-fingerprint-gate.h"
+
+static const struct rodin_fingerprint_gate_data rodin_fp_xiaomi_data = {
+	.compatible = RODIN_FP_COMPAT_XIAOMI,
+	.spi_max_frequency_hz = RODIN_FP_SPI_MAX_FREQUENCY_HZ,
+	.netlink_event = RODIN_FP_NETLINK_EVENT,
+	.power_type = RODIN_FP_POWER_TYPE,
+};
+
+static const struct rodin_fingerprint_gate_data rodin_fp_placeholder_data = {
+	.compatible = RODIN_FP_COMPAT_PLACEHOLDER,
+};
+
+/*
+ * Property names whose mere presence means board wiring was
+ * described.  Presence is inspected only; nothing is acquired.
+ * The vendor nodes carry none of these today, and the checker
+ * (scripts/check_fingerprint_disabled.py) rejects them in DTS
+ * as well, so a future wiring edit trips both guards.
+ */
+static const char * const rodin_fp_wiring_props[] = {
+	"interrupts",
+	"interrupt-parent",
+	"clocks",
+	"resets",
+	"pinctrl-0",
+	"power-domains",
+	"vfp-supply",
+	"vibr-supply",
+	"wakeup-source",
+};
+
+static int rodin_fingerprint_probe(struct platform_device *pdev)
+{
+	struct device *dev = &pdev->dev;
+	const struct rodin_fingerprint_gate_data *match;
+	struct rodin_fingerprint_gate_data data;
+	unsigned int i;
+	u32 value;
+
+	match = of_device_get_match_data(dev);
+	if (!match)
+		return -EINVAL;
+	data = *match;
+
+	/*
+	 * Read back the exact vendor values when present so drift
+	 * is refused as -EINVAL instead of being silently
+	 * normalised to the match data.  Absence keeps the match
+	 * values for the xiaomi node and zeroes for the
+	 * placeholder, which the gate then judges.
+	 */
+	if (!of_property_read_u32(dev->of_node, "spi-max-frequency",
+				  &value))
+		data.spi_max_frequency_hz = value;
+	if (!of_property_read_u32(dev->of_node, "netlink-event", &value))
+		data.netlink_event = value;
+	if (!of_property_read_u32(dev->of_node, "power-type", &value))
+		data.power_type = value;
+
+	for (i = 0; i < ARRAY_SIZE(rodin_fp_wiring_props); i++) {
+		if (of_property_present(dev->of_node,
+					rodin_fp_wiring_props[i]))
+			data.wiring_described = true;
+	}
+
+	dev_err(dev,
+		"rodin fingerprint not HW-validated (compatible=%s "
+		"wiring=%d); refusing to probe (fail-closed, "
+		"no sensor)\n",
+		data.compatible, data.wiring_described);
+
+	return rodin_fingerprint_identity_gate(&data);
+}
+
+static const struct of_device_id rodin_fingerprint_of_match[] = {
+	{ .compatible = RODIN_FP_COMPAT_XIAOMI,
+	  .data = &rodin_fp_xiaomi_data },
+	{ .compatible = RODIN_FP_COMPAT_PLACEHOLDER,
+	  .data = &rodin_fp_placeholder_data },
+	{ }
+};
+MODULE_DEVICE_TABLE(of, rodin_fingerprint_of_match);
+
+static struct platform_driver rodin_fingerprint_driver = {
+	.probe = rodin_fingerprint_probe,
+	.driver = {
+		.name = "rodin-fingerprint",
+		.of_match_table = rodin_fingerprint_of_match,
+	},
+};
+module_platform_driver(rodin_fingerprint_driver);
+
+MODULE_DESCRIPTION("rodin fingerprint skeleton (fail-closed)");
+MODULE_AUTHOR("Deivinho (Muse) <deivinho@muse.ai>");
+MODULE_LICENSE("GPL");

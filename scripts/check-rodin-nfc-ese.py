@@ -40,14 +40,19 @@ path + Deivison's explicit OK; eSE additionally is never a target):
      spi-max-frequency are exact; NFC pin claims are exactly
      GPIO27-30 SPI3 + GPIO37/38/84, with no GPIO36 (vendor
      qcom,nq-firm, commented out) and no GPIO145 claim.
-  9. No driver under drivers/ binds qcom,nq-nci or nxp,p61:
-     a probe path for an unidentified NFCC / a secure element
-     must be a deliberate, reviewed checker change, not a
-     drive-by compatible string.
+  9. Exactly one driver may bind qcom,nq-nci: the latent
+     fail-closed skeleton drivers/nfc/nfc-mt6899-rodin.c, whose
+     probe() unconditionally refuses with -ENODEV (pinned by
+     check-rodin-nfc-driver.py).  No driver binds nxp,p61, and
+     no other qcom,nq-nci binder may appear: a probe path for
+     an unidentified NFCC / a secure element must be a
+     deliberate, reviewed checker change, not a drive-by
+     compatible string.
  10. Foreign NFC census: all 38 non-core NFC symbols of the
      pinned tree (stack + chip drivers + transports, incl.
      hidden select-only) are pinned off, anchored, exactly
-     once, in defconfig AND seed-off AND the i2c-spi fragment.
+     once, in defconfig AND seed-off AND the i2c-spi fragment,
+     together with the local latent NFC_MT6899_RODIN skeleton.
      Absence is not off (default/select/seed regeneration
      decides); substring/duplicate/malformed/out-of-census
      lines fail. A kernel pin bump must extend the census.
@@ -241,19 +246,25 @@ check(set(claimed) == nfc_pins and len(claimed) == len(nfc_pins),
       f"NFC/eSE pin claims exactly GPIO27-30/37/38/84, no GPIO36 "
       f"firm, no GPIO145 (found={sorted(claimed)})")
 
-# 9a. no driver binds the unidentified NFCC or the eSE
+# 9a. only the latent fail-closed skeleton binds the NFCC; eSE never
 drivers = ROOT / "drivers"
 check(drivers.is_dir(), "drivers/ present (missing tree is FAIL)")
-binders = []
+ALLOWED_BINDER = "drivers/nfc/nfc-mt6899-rodin.c"
+binders, ese_binders = [], []
 if drivers.is_dir():
     for f in sorted(drivers.rglob("*")):
         if f.is_file() and (f.suffix in (".c", ".h")
                             or f.name in ("Kconfig", "Makefile")):
             txt = f.read_text(errors="ignore")
-            if "qcom,nq-nci" in txt or "nxp,p61" in txt:
-                binders.append(str(f.relative_to(ROOT)))
-check(not binders, f"no drivers/ file binds qcom,nq-nci/nxp,p61 "
+            rel = str(f.relative_to(ROOT))
+            if "nxp,p61" in txt:
+                ese_binders.append(rel)
+            if "qcom,nq-nci" in txt and rel != ALLOWED_BINDER:
+                binders.append(rel)
+check(not binders, f"only {ALLOWED_BINDER} binds qcom,nq-nci "
                    f"(found={binders})")
+check(not ese_binders, f"no drivers/ file binds nxp,p61 "
+                       f"(found={ese_binders})")
 
 # 9b. config fragments obey the same fence as rodin_defconfig
 cfgdir = ROOT / "arch/arm64/configs"
@@ -295,14 +306,16 @@ for rel in ("arch/arm64/configs/rodin_defconfig",
         if m or e:
             sym = (m or e).group(1)
             if sym in seen or (sym not in NFC_FOREIGN
-                               and sym not in ("NFC", "NFC_NCI")):
+                               and sym not in ("NFC", "NFC_NCI",
+                                               "NFC_MT6899_RODIN")):
                 bad.append(line)
             seen[sym] = "n" if m else e.group(2)
         elif re.match(r"#? ?CONFIG_NFC", line):
             bad.append(line)  # malformed/substring never counts
-    missing = [s for s in NFC_FOREIGN if seen.get(s) != "n"]
+    missing = [s for s in NFC_FOREIGN + ("NFC_MT6899_RODIN",)
+               if seen.get(s) != "n"]
     check(not bad and not missing,
-          f"{rel}: 38 foreign NFC pinned off anchored "
+          f"{rel}: 38 foreign + local skeleton NFC pinned off anchored "
           f"(missing/on={missing} bad={bad})")
 
 if fails:

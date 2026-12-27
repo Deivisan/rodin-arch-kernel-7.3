@@ -43,11 +43,12 @@ def append(name, text):
     return f
 
 
-# 1. Base real 5579580 passa limpa (sem DEBT).
+# 1. Base real 5579580 + lotes 2112/4lanes passa limpa (sem DEBT);
+# pin 2025/51: +1 simbolo defconfig (NFC) +2 fragmentos (FP/GPS).
 findings, stats = gate.audit(BASE)
 check("base-5579580-pass", not findings, f"findings={findings}")
-check("base-contagens", stats["defconfig_syms"] == 2024
-      and stats["fragments"] == 49, str(stats))
+check("base-contagens", stats["defconfig_syms"] == 2025
+      and stats["fragments"] == 51, str(stats))
 
 # 2. Idempotencia explicita: 2a passagem diff vazio.
 text = (BASE / CFG / "rodin_defconfig").read_text()

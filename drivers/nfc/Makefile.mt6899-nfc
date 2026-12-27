@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 rodin NFC fail-closed skeleton -- Linux 7.3, NAO-FLASHABLE.
+# Fragment to be included from drivers/nfc/Makefile when the real
+# NFCC port lands.  Nothing builds while CONFIG_NFC_MT6899_RODIN
+# is off (latent skeleton, pinned off in rodin_defconfig).
+
+obj-$(CONFIG_NFC_MT6899_RODIN) += nfc-mt6899-rodin.o

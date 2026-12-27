@@ -79,6 +79,7 @@ jobs:
           # ganhos baratos: checkers orfaos plugados (apagar = FAIL)
           test -s scripts/check-lvts-mt6899.py && python3 scripts/check-lvts-mt6899.py --staging . --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
           test -s scripts/check_fingerprint_disabled.py && python3 scripts/check_fingerprint_disabled.py
+          cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_fp tests/host_test_rodin_fingerprint_gate.c && /tmp/host_test_fp
           test -s scripts/check-rodin-connsys-disabled.py && python3 scripts/check-rodin-connsys-disabled.py
           test -s scripts/check-rodin-gpu-mali-disabled.py && python3 scripts/check-rodin-gpu-mali-disabled.py
           test -s scripts/check-rodin-storage-guard.py && python3 scripts/check-rodin-storage-guard.py --dts arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
@@ -89,6 +90,11 @@ jobs:
           test -s scripts/ci/apply-check-series.sh
           test -s tests/test_apply_check_series.py
           test -s scripts/check-rodin-providers-disabled.py && python3 scripts/check-rodin-providers-disabled.py
+          test -s scripts/check-rodin-nfc-driver.py && python3 scripts/check-rodin-nfc-driver.py
+          test -s tests/test_rodin_nfc_driver.py
+          # C-GPS gps-connsys:driver parser NMEA puro (nao-flashable)
+          test -s scripts/check-rodin-gps-connsys.py && python3 scripts/check-rodin-gps-connsys.py .
+          test -s tests/test_rodin_connsys_nmea.py
           # orfaos doc/estado plugados (enforcement, zero celula nova):
           # roadmap = matematica do placar/gates sem credito por papel;
           # gates G0-G5 = meta-orfaao (1 okay uart0, ENABLE_ALLOWED=0,

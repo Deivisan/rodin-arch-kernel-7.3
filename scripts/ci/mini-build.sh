@@ -342,7 +342,7 @@ python3 "$ROOT/scripts/check-rodin-defconfig-power.py" "$DEFCONFIG"
 # estrangeiro descrito, media/V4L2/ISP off (fail-closed).
 # USB/extcon: checker nao-orfao (lane1896); pins EXTCON_* off, DTS disabled.
 
-# Latentes: 8 fontes / 7 simbolos fora do overlay (cp/OBJECTS/inject
+# Latentes: 9 fontes / 8 simbolos fora do overlay (cp/OBJECTS/inject
 # so clk/pinctrl). Sem esta guarda a fonte apodrece/apaga, o fragmento
 # ganha default y/m ou o defconfig liga o simbolo e o CI fica verde
 # sem compilar nada (fail-open por omissao). clk-mt6899-mmsys NAO e
@@ -355,6 +355,7 @@ LATENT=(
 	"MTK_CONNSYS_MT6899|drivers/misc/mediatek/connectivity/Kconfig.mt6899-connsys|drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys|drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c,drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h"
 	"PHY_MTK_MIPI_DPHY_MT6899|drivers/phy/mediatek/Kconfig.mt6899-mipi-dphy|drivers/phy/mediatek/Makefile.mt6899-mipi-dphy|drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.h,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.h"
 	"MTK_SCP_MT6899|drivers/remoteproc/Kconfig.mt6899-scp|drivers/remoteproc/Makefile.mt6899-scp|drivers/remoteproc/mtk_scp_mt6899.c,drivers/remoteproc/mtk_scp_mt6899.h"
+	"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|drivers/nfc/Makefile.mt6899-nfc|drivers/nfc/nfc-mt6899-rodin.c"
 	"MTK_MT6899_LVTS_THERMAL|drivers/thermal/Kconfig.mt6899-lvts|drivers/thermal/Makefile.mt6899-lvts|drivers/thermal/mt6899-lvts.c,drivers/thermal/mt6899-lvts.h"
 )
 latent_c=()
@@ -404,10 +405,10 @@ for entry in "${LATENT[@]}"; do
 		echo "FAIL latente: $sym tem $nobj objetos p/ $nc fontes .c" >&2; exit 1
 	fi
 done
-if [ "${#latent_c[@]}" -ne 8 ]; then
-	echo "FAIL latente: esperado 8 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
+if [ "${#latent_c[@]}" -ne 9 ]; then
+	echo "FAIL latente: esperado 9 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
 fi
-echo "latentes OK: 7 simbolos desligados, 8 fontes com fragmento/obj-"
+echo "latentes OK: 8 simbolos desligados, 9 fontes com fragmento/obj-"
 # Fingerprint Goodix SPI2+TEE fail-closed tambem no job que compila
 # a Image (antes so o job mini/DTB rodava): xiaomi/goodix/spi2
 # disabled, zero enroll/TEE, CONFIG_TEE/OPTEE desarmados.
@@ -627,6 +628,8 @@ python3 "$ROOT/scripts/check-rodin-wireless-ext-disabled.py" "$ROOT"
 # NFC/eSE: NFCC nao identificado + eSE nunca alvo; censo
 # estrangeiro pinado off (lane1891). Arg posicional = ROOT.
 python3 "$ROOT/scripts/check-rodin-nfc-ese.py" "$ROOT"
+# Esqueleto NFC latente: probe -ENODEV, sem poll/CE/firmware/SE.
+python3 "$ROOT/scripts/check-rodin-nfc-driver.py" "$ROOT"
 # Fingerprint/TEE fail-closed tambem no job Image (antes so o
 # job mini/DTB rodava): nos disabled, zero enroll, TEE off.
 # Hwmon estrangeiro residual fora: pins off x3 espelhos,

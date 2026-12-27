@@ -11,3 +11,7 @@ checker fora do CI reprovam o run.
 - teste: `tests/test_rodin_nfc_ese.py`
 
 Nota: NFC generico modular com no p61; transacao NFC nao provada.
+Esqueleto de driver latente em `drivers/nfc/nfc-mt6899-rodin.c`:
+probe recusa sempre `-ENODEV`, chip nao identificado, no
+`qcom,nq-nci` continua `disabled`, eSE nunca bindado.  Sem poll,
+card emulation, firmware ou SE; celula driver so apos CI+re-auditoria.

@@ -42,9 +42,18 @@ class CheckerTest(unittest.TestCase):
         hdr = self.tmp / "include" / "dt-bindings" / "pinctrl"
         hdr.mkdir(parents=True)
         shutil.copy2(PINFUNC, hdr / PINFUNC.name)
-        # Rule 6: checker proves no fingerprint driver/config, so
-        # the throwaway tree needs drivers/ (empty) + real configs.
-        (self.tmp / "drivers").mkdir()
+        # Rule 6: checker proves only the fail-closed skeleton
+        # driver exists and no fingerprint config is enabled, so
+        # the throwaway tree needs the real skeleton + real configs.
+        skel = self.tmp / "drivers" / "input"
+        skel.mkdir(parents=True)
+        for name in ("rodin-fingerprint.c",
+                     "rodin-fingerprint-gate.h",
+                     "Kconfig.rodin-fingerprint",
+                     "Makefile.rodin-fingerprint"):
+            shutil.copy2(SRC / "drivers" / "input" / name,
+                         skel / name)
+        self.skeleton = skel / "rodin-fingerprint.c"
         cfg = self.tmp / "arch" / "arm64" / "configs"
         cfg.mkdir(parents=True)
         for f in (SRC / "arch" / "arm64" / "configs").iterdir():
@@ -233,7 +242,7 @@ class CheckerTest(unittest.TestCase):
 
     def test_fingerprint_driver_and_config_rejected(self):
         drv = self.tmp / "drivers" / "input" / "fp.c"
-        drv.parent.mkdir(parents=True)
+        drv.parent.mkdir(parents=True, exist_ok=True)
         drv.write_text('static const struct of_device_id ids[] = {\n'
                        '\t{ .compatible = "xiaomi,xiaomi-fp" }, { } };\n')
         self.assert_rejected("fingerprint driver compatible in drivers/")
@@ -268,7 +277,7 @@ class CheckerTest(unittest.TestCase):
             with self.subTest(driver=name):
                 self.setUp()
                 drv = self.tmp / "drivers" / "input" / name
-                drv.parent.mkdir(parents=True)
+                drv.parent.mkdir(parents=True, exist_ok=True)
                 drv.write_text(text + "\n")
                 self.assert_rejected(f"alias driver {name}")
         for sym in ("CONFIG_GOODIX_FP=y", "CONFIG_XIAOMI_FP=m",
@@ -279,6 +288,26 @@ class CheckerTest(unittest.TestCase):
                        / "rodin_defconfig")
                 cfg.write_text(cfg.read_text() + sym + "\n")
                 self.assert_rejected(sym)
+
+    def test_skeleton_mutations_rejected(self):
+        # D-FP: allowlist estreita -- skeleton adulterado/ausente ou
+        # simbolo ligado = FAIL (fail-closed, HW0).
+        self.skeleton.write_text(
+            self.skeleton.read_text() + "\n\treturn 0;\n")
+        self.assert_rejected("skeleton success return")
+        self.setUp()
+        self.skeleton.write_text(
+            self.skeleton.read_text()
+            + "\n\trequest_irq(8, h, 0, n, d);\n")
+        self.assert_rejected("skeleton request_irq")
+        self.setUp()
+        cfg = (self.tmp / "arch" / "arm64" / "configs"
+               / "rodin-73-fingerprint.config")
+        cfg.write_text("CONFIG_INPUT_RODIN_FINGERPRINT=y\n")
+        self.assert_rejected("CONFIG_INPUT_RODIN_FINGERPRINT=y")
+        self.setUp()
+        self.skeleton.unlink()
+        self.assert_rejected("skeleton missing")
 
     def test_empty_and_missing_input_rejected(self):
         empty = self.tmp / "empty.dts"
