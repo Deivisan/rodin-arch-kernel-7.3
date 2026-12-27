@@ -446,7 +446,8 @@
 
 /* Codec MT6368 + amp AW882xx: off explicito no board tambem
  * (grafo em check-rodin-audio-routing-graph.py).  Sem dai-link,
- * sem sound-dai, sem provider: flip aqui nao arma playback. */
+ * sem sound-dai, sem provider: flip aqui nao arma playback.
+ */
 &rodin_mt6368_codec {
 	status = "disabled";
 };
