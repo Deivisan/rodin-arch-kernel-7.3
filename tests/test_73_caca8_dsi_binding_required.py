@@ -39,8 +39,8 @@ def main():
     props = s["properties"]
     if props["clocks"].get("minItems") != 3 or props["clocks"].get("maxItems") != 3:
         errs.append("clocks sem min/maxItems 3")
-    if props["phys"].get("minItems") != 1 or props["phys"].get("maxItems") != 1:
-        errs.append("phys sem min/maxItems 1")
+    if props["phys"].get("maxItems") != 1 or "minItems" in props["phys"]:
+        errs.append("phys sem maxItems 1 (meta-schema rejeita minItems)")
     names = [i["const"] for i in props["clock-names"]["items"]]
     if names != ["engine", "digital", "hs"]:
         errs.append(f"clock-names {names} != engine/digital/hs")

@@ -96,6 +96,8 @@ class DefconfigFonteUnicaNegativo(unittest.TestCase):
                 (cfg / f"rodin-73-sintetico{i}.config").write_text(
                     "# fragmento sintetico\n")
             # caca6/07: baseline exato so-no-fragmento espelhado.
+            (cfg / "rodin-73-connsys.config").write_text(
+                "# CONFIG_WLAN is not set\n")
             (cfg / "rodin-73-modem-ccci-skeleton.config").write_text(
                 "# CONFIG_MTK_CCCI_MT6899 is not set\n")
             (cfg / "rodin-73-display-touch.config").write_text(
