@@ -139,7 +139,8 @@ def _check_props_exact(name, doc, props, want, errs):
 
 
 def _check_common(name, doc, errs):
-    if doc.get("additionalProperties") is not False:
+    if doc.get("additionalProperties") is not False and \
+            doc.get("unevaluatedProperties") is not False:
         errs.append(f"{name}: additionalProperties != false")
     if not doc.get("examples"):
         errs.append(f"{name}: examples ausente/vazio (check vacuoso)")

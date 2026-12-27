@@ -142,7 +142,8 @@ def check_texts(text, dts_raw=None):
         if seen.get(sym) != f"# {sym} is not set":
             errors.append(f"CONFIG_NAO_OFF:{sym}={seen.get(sym)}")
     binding = text["binding"]
-    if "additionalProperties: false" not in binding:
+    if "additionalProperties: false" not in binding and \
+            "unevaluatedProperties: false" not in binding:
         errors.append("BINDING_ADDITIONAL_PROPERTIES_NAO_FALSE")
     if "const: mediatek,mt6899-lvts" not in binding:
         errors.append("BINDING_COMPATIBLE_DIVERGENTE")

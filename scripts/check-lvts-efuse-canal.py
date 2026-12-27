@@ -175,7 +175,8 @@ def check_driver(root, errors):
         if seen.get(sym) != f"# {sym} is not set":
             errors.append(f"CONFIG_NAO_OFF:{sym}={seen.get(sym)}")
     binding = text["binding"]
-    if "additionalProperties: false" not in binding:
+    if "additionalProperties: false" not in binding and \
+            "unevaluatedProperties: false" not in binding:
         errors.append("BINDING_ADDITIONAL_PROPERTIES_NAO_FALSE")
     for prop in ("reg", "interrupts"):
         if not re.search(rf"^\s+{prop}:\s*\n\s+minItems: 4\s*\n"
