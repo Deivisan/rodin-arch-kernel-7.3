@@ -7,7 +7,7 @@
  * mediatek,mt6899-xsphy.yaml): status="okay" exige clocks,
  * clock-names e power-domains; status="disabled" proibe os tres.
  * DTS (arch/arm64/boot/dts/mediatek/mt6899-usb.dtsi): u3phy
- * mediatek,xsphy disabled, sem provider, filhos u2port0/u3port0
+ * mediatek,mt6899-xsphy disabled, sem provider, filhos u2port0/u3port0
  * disabled. Controller MTU3/xHCI e lane 24; Type-C e lane 26.
  *
  * Fail-closed: probe valida disponibilidade e providers ANTES de
@@ -86,6 +86,7 @@ static int mt6899_xsphy_probe(struct platform_device *pdev)
 }
 
 static const struct of_device_id mt6899_xsphy_of_match[] = {
+	{ .compatible = "mediatek,mt6899-xsphy" },
 	{ .compatible = "mediatek,xsphy" },
 	{ }
 };

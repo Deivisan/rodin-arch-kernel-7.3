@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+# Gate clocksource/timer-arch rodin (MT6899), NAO-FLASHABLE/HW=0.
+# Uso: check-rodin-clocksource-timer.py [mt6899.dtsi] [rodin_defconfig]
+# Sem args: paths do repo a partir do cwd. Exit 1 = RED, 0 = GREEN.
+import re, sys, pathlib
+
+dtsi = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else
+                    "arch/arm64/boot/dts/mediatek/mt6899.dtsi")
+defc = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else
+                    "arch/arm64/configs/rodin_defconfig")
+dt, cfg = dtsi.read_text(), defc.read_text()
+fails = []
+def chk(cond, msg):
+    print(("PASS " if cond else "FAIL ") + msg)
+    if not cond: fails.append(msg)
+
+m = re.search(r"\n\ttimer \{(.*?)\n\t\};", dt, re.S)
+chk(m is not None, "no timer { } presente em mt6899.dtsi")
+node = m.group(1) if m else ""
+chk('compatible = "arm,armv8-timer";' in node, "compatible arm,armv8-timer")
+chk("interrupt-parent = <&gic>;" in node, "interrupt-parent = <&gic>")
+ppis = [int(x) for x in re.findall(r"GIC_PPI (\d+)", node)]
+chk(ppis == [13, 14, 11, 10],
+    f"PPIs sec-phys/phys/virt/hyp-phys == [13,14,11,10] (visto {ppis})")
+names = re.search(r'interrupt-names\s*=\s*([^;]+);', node)
+got = re.findall(r'"([^"]+)"', names.group(1)) if names else []
+chk(got == ["sec-phys", "phys", "virt", "hyp-phys"],
+    f"interrupt-names == sec-phys,phys,virt,hyp-phys (visto {got or 'AUSENTE'})")
+chk("clock-frequency = <13000000>;" in node,
+    "clock-frequency = <13000000> (CNTFRQ 13 MHz, = clk13m)")
+# local-timer-stop nas CPUs => timer para em idle => always-on seria mentira.
+if "local-timer-stop;" in dt:
+    chk("always-on;" not in node,
+        "sem always-on (consistente com local-timer-stop nas CPUs)")
+chk(re.search(r"^CONFIG_ARM_ARCH_TIMER=y$", cfg, re.M) is not None,
+    "CONFIG_ARM_ARCH_TIMER=y explicito em rodin_defconfig "
+    "(savedefconfig omite default; sem linha nao ha gate)")
+chk("# CONFIG_ARM_ARCH_TIMER is not set" not in cfg,
+    "CONFIG_ARM_ARCH_TIMER nao desligado")
+
+print(f"\n{'GREEN' if not fails else 'RED'}: {len(fails)} falha(s)")
+sys.exit(1 if fails else 0)

@@ -33,12 +33,19 @@
 #     de dt-binding-expected.txt/DT_SCHEMA_FILES). dma-controller;
 #     e clocks seguem ausentes de proposito (flip futuro exige
 #     prova + atualizar esta allowlist no mesmo commit).
-#  2. Zero dmas=/dma-names=/cqdma fora de comentario em todo
-#     mt6899*.dts/.dtsi (sem consumidor, sem CQDMA inventado).
+#  2. Zero dmas=/dma-names=/cqdma/hsdma fora de comentario em
+#     todo mt6899*.dts/.dtsi (sem consumidor, sem CQDMA/HSDMA
+#     inventado); &apdma so no override de mt6899-rodin.dts e
+#     label apdma:/dma-controller@ so na definicao de
+#     mt6899.dtsi -- include tardio (pinmux/scp/mipi apos o
+#     override do rodin.dts) com &apdma okay venceria o
+#     disabled e passava neste gate (lane 02-dmaengine-mtk).
 #  3. rodin_defconfig + rodin-73-dma.config + seed-off.config:
 #     cada pin OFF exatamente 1x como linha exata (substring em
 #     comentario nao conta, duplicado falha); nenhum simbolo
-#     =y/=m; nenhum fragmento rodin-73-*.config liga MTK_*DMA.
+#     =y/=m; nenhum fragmento rodin-73-*.config liga simbolo
+#     da lista OFF (MTK ou estrangeiro: fragmento aplicado apos
+#     o defconfig religaria PL330/FSL/QCOM/etc. sem peca).
 # Uso: check-rodin-dma-disabled.py [--root <repo-root>]
 import argparse
 import re
@@ -79,10 +86,23 @@ def main():
         fails.append("nenhum mt6899*.dts/.dtsi encontrado")
     for p in dts_files:
         body = strip_comments(p.read_text(errors="strict"))
-        for tok in (r"\bdmas\s*=", r"\bdma-names\s*=", r"cqdma"):
+        for tok in (r"\bdmas\s*=", r"\bdma-names\s*=", r"cqdma",
+                    r"hsdma"):
             if re.search(tok, body, flags=re.I):
                 fails.append(f"{p.name}: token proibido {tok!r} "
-                             "(consumidor/CQDMA sem provider provado)")
+                             "(consumidor/CQDMA/HSDMA sem provider "
+                             "provado)")
+        if p.name != "mt6899-rodin.dts" and \
+                re.search(r"&apdma\b", body):
+            fails.append(f"{p.name}: &apdma fora do override de "
+                         "mt6899-rodin.dts (include tardio com "
+                         "okay venceria o disabled)")
+        if p.name != "mt6899.dtsi" and (
+                re.search(r"\bapdma\s*:", body)
+                or re.search(r"\bdma-controller@", body)):
+            fails.append(f"{p.name}: label apdma:/dma-controller@ "
+                         "fora de mt6899.dtsi (provider DMA extra "
+                         "sem prova)")
 
     soc = strip_comments(read("arch/arm64/boot/dts/mediatek/mt6899.dtsi"))
     defs = re.findall(r"\bapdma\s*:\s*dma-controller@11300e80\s*\{([^}]*)\}",
@@ -152,9 +172,8 @@ def main():
         fails.append("nenhum fragmento rodin-73-*.config (scan vazio)")
     for frag in frags:
         for ln in frag.read_text(errors="strict").splitlines():
-            if re.fullmatch(
-                    r"CONFIG_MTK_(UART_APDMA|CQDMA|HSDMA)=.+", ln):
-                fails.append(f"{frag.name}: liga DMA MTK: {ln}")
+            if any(re.fullmatch(rf"{sym}=.+", ln) for sym in OFF):
+                fails.append(f"{frag.name}: liga DMA OFF: {ln}")
 
     if fails:
         for f in fails:
@@ -163,7 +182,7 @@ def main():
     print(f"dma-disabled OK: apdma disabled x2 (8 reg/8 SPI/cells=1, "
           f"sem clocks), 0 dmas/cqdma em {len(dts_files)} DTS, "
           f"{len(OFF)} pins OFF x1 defconfig+fragmento+seed-off, "
-          f"{len(frags)} fragmentos sem MTK DMA ligado")
+          f"{len(frags)} fragmentos sem DMA OFF ligado")
     return 0
 
 

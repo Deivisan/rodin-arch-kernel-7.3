@@ -38,6 +38,12 @@
 # COMMON_CLK_MEDIATEK e promptless: vem do select, nunca linha direta.
 CONFIG_COMMON_CLK_MT6899=y
 CONFIG_PINCTRL_MT6899=y
+# Arch timer explicito (lane clocksource/timer-arch, HW=0): no
+# timer arm,armv8-timer do mt6899.dtsi (PPIs 13/14/11/10, 13 MHz)
+# e a unica fonte clocksource/clockevent descrita; savedefconfig
+# omitiria o default e nenhum fragment/gate cobria o simbolo.
+# Checker: scripts/check-rodin-clocksource-timer.py
+CONFIG_ARM_ARCH_TIMER=y
 # EINT data/validator built-in (nos DTS disabled, may_unmask -EPERM):
 # sem isto o objeto nao compilava e o validator nao tinha chamador.
 CONFIG_EINT_MTK_MT6899=y

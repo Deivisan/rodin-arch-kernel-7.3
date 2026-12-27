@@ -301,6 +301,7 @@
 			     <GIC_PPI 14 IRQ_TYPE_LEVEL_HIGH>,
 			     <GIC_PPI 11 IRQ_TYPE_LEVEL_HIGH>,
 			     <GIC_PPI 10 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "sec-phys", "phys", "virt", "hyp-phys";
 		clock-frequency = <13000000>;
 	};
 

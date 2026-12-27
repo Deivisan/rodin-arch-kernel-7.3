@@ -232,6 +232,28 @@
 	status = "disabled";
 };
 
+/* Devfreq/DVFSRC/EMI: redundant with mt6899-devfreq-dvfsrc.dtsi
+ * on purpose, same pattern as &lvts and &performance above.
+ * Neither node carries reg, clocks, *-supply or operating-points
+ * and no MT6899 DVFSRC/EMI/CCI provider is ported
+ * (ARM_MEDIATEK_CCI_DEVFREQ, INTERCONNECT_MTK_DVFSRC_EMI and
+ * DEVFREQ_THERMAL all off), while PM_DEVFREQ=y is already armed
+ * via DRM_PANTHOR select: a single status="okay" in the dtsi
+ * must not be the only edit between this board and a DDR
+ * devfreq device voting without a proven provider. Flip only
+ * together with reg/clocks/supply from a primary source, the
+ * provider driver ported and enabled, binding/checker updated,
+ * hardware proof and Deivison's explicit OK.
+ * NAO-FLASHABLE, HW=0.
+ */
+&dvfsrc {
+	status = "disabled";
+};
+
+&emi_devfreq {
+	status = "disabled";
+};
+
 &apdma {
 	status = "disabled";
 };

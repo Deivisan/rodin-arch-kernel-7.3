@@ -45,7 +45,7 @@
 		};
 
 		u3phy: xs-phy@11c93000 { /* unit = first reg (xsphy) */
-			compatible = "mediatek,xsphy";
+			compatible = "mediatek,mt6899-xsphy", "mediatek,xsphy";
 			reg = <0 0x11c93000 0 0x200>;
 			#address-cells = <2>;
 			#size-cells = <2>;

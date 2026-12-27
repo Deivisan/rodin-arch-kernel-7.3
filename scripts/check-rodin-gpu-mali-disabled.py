@@ -52,7 +52,14 @@ portados). Este checker le os arquivos reais e reprova:
     pin CONFIG_DRM_PANTHOR=m (modulo, nunca =y com no disabled),
     PANFROST desligado e IOMMU_SUPPORT/MTK_IOMMU desligados -- a
     Mali tem MMU propria (IRQ MMU) e o no vendor nao tem iommus;
-    ligar IOMMU/SMI aqui inventaria provider que o no nao declara.
+    ligar IOMMU/SMI aqui inventaria provider que o no nao declara;
+  * simbolo GPU (PANTHOR/PANFROST/LIMA/RODIN_MT6899_GPU) fora do
+    pin em QUALQUER fragmento arch/arm64/configs/*.config: as 3
+    superficies pinadas (defconfig/fragmento-gpu/seed) nao bastam,
+    fragmento vizinho com PANFROST=y/PANTHOR=y merged depois
+    sobrescreveria o pin sem este checker ver (display-touch ja
+    carrega os pins, pinado pelo checker dele; aqui e a varredura
+    completa da pasta, como a do dts-dir p/ flip escondido).
 
 Comentarios /* */ e // sao removidos antes da analise: status ou
 provider apenas comentado nao conta (nem para aprovar, nem reprova).
@@ -439,6 +446,54 @@ def check_defconfig(text, errs, label="defconfig",
                         "Panfrost JM, sem IOMMU/SMI inventado)")
 
 
+# Simbolos GPU varridos em TODOS os fragmentos *.config: presenca
+# opcional (fragmento vizinho nao precisa repetir o pin), mas se
+# presente e exatamente 1x no valor fail-closed.  IOMMU fora daqui:
+# dono unico e o fragmento iommu-ext (gate proprio).
+EXPECTED_ANY_FRAGMENT = {k: v for k, v in EXPECTED_DEFCONFIG.items()
+                         if "IOMMU" not in k}
+
+
+def check_config_fragments(texts, errs):
+    """texts: {nome: texto} de arch/arm64/configs/*.config."""
+    for name, text in sorted(texts.items()):
+        if not text.strip():
+            errs.append(f"configs/{name}: arquivo vazio")
+            continue
+        found = {}
+        for line in text.splitlines():
+            line = line.strip()
+            m = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(\S+)", line)
+            if not m:
+                m = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set",
+                                 line)
+                if m:
+                    found.setdefault(m.group(1), []).append(None)
+                    continue
+                # Linha com simbolo GPU fora do formato estrito
+                # (espaco, aspas, comentario colado) nao e pin
+                # legivel: reprova em vez de ignorar.
+                for symbol in EXPECTED_ANY_FRAGMENT:
+                    if symbol in line and not line.startswith("#"):
+                        errs.append(
+                            f"configs/{name}: linha GPU fora do "
+                            f"formato estrito: {line[:60]!r}")
+                continue
+            found.setdefault(m.group(1), []).append(m.group(2))
+        for symbol, expected in EXPECTED_ANY_FRAGMENT.items():
+            vals = found.get(symbol, [])
+            if len(vals) > 1:
+                errs.append(f"configs/{name}.{symbol}: duplicado "
+                            f"({len(vals)}x)")
+            elif vals and vals[0] != expected:
+                want = ("is not set" if expected is None
+                        else f"={expected}")
+                errs.append(
+                    f"configs/{name}.{symbol}: esperado {want}, veio "
+                    f"{vals[0]!r} (fragmento vizinho nao sobrescreve "
+                    "o pin GPU fail-closed)")
+
+
 GPU_REF_RE = re.compile(r"&gpu\b|gpu@13000000|mediatek,mt6899-mali")
 DELETE_RE = re.compile(
     r"/delete-(?:node|property)/\s*(?:&?gpu\b|gpu@13000000|status\b)")
@@ -628,6 +683,9 @@ def main(argv):
                     help="default: rodin-73-gpu-panthor.config (ausente = FAIL)")
     ap.add_argument("--seed", default=None,
                     help="default: seed-off.config do repo (ausente = FAIL)")
+    ap.add_argument("--configs-dir", default=None,
+                    help="default: arch/arm64/configs do repo "
+                         "(ausente = FAIL); varre *.config")
     args = ap.parse_args(argv[1:])
     if args.binding is None:
         cand = (root / "Documentation/devicetree/bindings/gpu"
@@ -647,6 +705,14 @@ def main(argv):
                 return 2
             setattr(args, attr, str(cand))
 
+    if args.configs_dir is None:
+        cand = root / "arch/arm64/configs"
+        if not cand.is_dir():
+            print("FAIL configs-dir: arch/arm64/configs ausente "
+                  "(fail-closed, nao skip)")
+            return 2
+        args.configs_dir = str(cand)
+
     def read(path):
         return Path(path).read_text(encoding="utf-8")
 
@@ -662,6 +728,11 @@ def main(argv):
         soc_text = read(args.soc_dtsi)
         known = {Path(p).resolve() for p in
                  (args.gpu_dtsi, args.rodin_dts, args.soc_dtsi)}
+        fragments = {path.name: read(path) for path in
+                     sorted(Path(args.configs_dir).glob("*.config"))}
+        if not fragments:
+            print("FAIL configs-dir: nenhum *.config (fail-closed)")
+            return 2
         extras = {}
         for path in sorted(Path(args.dts_dir).glob("*.dts*")):
             if path.suffix not in (".dts", ".dtsi"):
@@ -681,6 +752,7 @@ def main(argv):
                         expected_map=EXPECTED_FRAGMENT)
     if seed_text is not None:
         check_defconfig(seed_text, errs, label="seed")
+    check_config_fragments(fragments, errs)
     if errs:
         print("FAIL gpu-mali-mt6899 (NAO-FLASHABLE)")
         for e in errs:

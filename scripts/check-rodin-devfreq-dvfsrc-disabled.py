@@ -163,8 +163,24 @@ def validate(texts, dts_texts):
         # fora (ou dentro) do fragmento fundiria no DTB sem passar
         # pelo bloco validado acima. Nenhum consumidor legitimo
         # referencia esses labels hoje (interconnects ja reprova).
+        # Excecao estreita lanes-1856 lane05: na board, exatamente
+        # 1x por label o re-disable redundante e nada mais:
+        # &label { status = "disabled"; }; Qualquer outra forma
+        # (okay, prop extra, duplicado, outro arquivo) reprova,
+        # e a trava passa a ser obrigatoria (remover reprova).
         for label in NODES:
-            if re.search(rf"&{re.escape(label)}\b", clean):
+            resto = clean
+            if caminho == BOARD:
+                trava = (rf"&{re.escape(label)}\s*\{{\s*"
+                         r'status\s*=\s*"disabled"\s*;\s*\}\s*;')
+                achados = re.findall(trava, clean)
+                if len(achados) != 1:
+                    erros.append(
+                        f"{caminho}: trava &{label} disabled "
+                        f"x{len(achados)} (exige exatamente 1x "
+                        "lanes-1856 lane05)")
+                resto = re.sub(trava, "", clean)
+            if re.search(rf"&{re.escape(label)}\b", resto):
                 erros.append(
                     f"{caminho}: referencia &{label} (overlay/"
                     "reabertura) sem provider provado")

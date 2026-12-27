@@ -670,6 +670,9 @@ jobs:
           python3 scripts/check-rodin-arch-timer-ppi.py
           test -s tests/test_check_rodin_arch_timer_ppi.py
           python3 tests/test_check_rodin_arch_timer_ppi.py
+          # lanes-1856 lane01: clocksource/timer (anti-orfao)
+          test -s scripts/check-rodin-clocksource-timer.py
+          python3 scripts/check-rodin-clocksource-timer.py
           test -s scripts/check-defconfig-seed-ci-wiring.py
           python3 scripts/check-defconfig-seed-ci-wiring.py --self-test
           python3 scripts/check-defconfig-seed-ci-wiring.py
