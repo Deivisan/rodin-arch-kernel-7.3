@@ -194,7 +194,7 @@ def main(argv=None):
             return 1
 
     erros, contagem, por_tipo = check_lista(a.lista)
-    print("lista: " + " ".join(f"{k}={v}" for k, v in sorted(contagem.items())))
+    print("lista: " + " ".join(f"{k}={contagem.get(k, 0)}" for k in sorted(TIPOS)))
     restantes = sum(contagem.values())
     print(f"restantes (sem-schema+excecao-fraca+baseline)={restantes}")
     erros += check_cruzado(por_tipo, a.ratchet, a.exceptions, a.baseline)
