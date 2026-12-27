@@ -31,7 +31,7 @@ actions por SHA, artifact fail-closed) rodando
    conjunto exato vs `dt-binding-expected.txt`; `$id`/`$schema`/
    maintainers/title/required/compatible const-enum; `examples` com
    compatible e sem `okay`; fechamento forte ou exceção nomeada com
-   prazo em `dt-binding-exceptions.txt` (7 fracos pré-existentes,
+   prazo em `dt-binding-exceptions.txt` (6 fracos pré-existentes,
    vencem 2027-01-31; exceção obsoleta/vencida = FAIL).
 3. Cobertura publicada no artifact: compatibles de schema × 1ª posição
    no DTS (nó sem schema passa em silêncio no `dtbs_check` futuro — o
