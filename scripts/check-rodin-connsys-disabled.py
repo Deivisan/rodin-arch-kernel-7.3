@@ -298,6 +298,37 @@ def u32(block, prop):
     return int(m.group(1), 0) if m else None
 
 
+def probe_returns_ok(c_src, allow_ret=True):
+    # noite-1109-c3 lane09: presenca de "return -EOPNOTSUPP" nao
+    # basta -- early "return 0;" ou "ret = 0; return ret;" antes
+    # dele ligava o bind com a recusa inalcancavel. Todo return do
+    # probe tem que ser -E* (ou o "return ret;" guardado por
+    # "if (ret)" do validate_dt) e o ultimo -EOPNOTSUPP. O helper
+    # validate_dt tem return 0 legitimo fora do probe: por isso o
+    # escopo e o corpo do probe, nao o arquivo (cf. modem-ccci).
+    m = re.search(r"_probe\(struct platform_device \*\w+\)\s*\{", c_src)
+    if not m:
+        return False
+    depth, body = 0, None
+    for i in range(m.end() - 1, len(c_src)):
+        if c_src[i] == "{":
+            depth += 1
+        elif c_src[i] == "}":
+            depth -= 1
+            if depth == 0:
+                body = c_src[m.end() - 1:i + 1]
+                break
+    if body is None:
+        return False
+    rets = [r.strip() for r in re.findall(r"return\s+([^;]+);", body)]
+    guarded = len(re.findall(r"if\s*\(\s*ret\s*\)\s*return\s+ret\s*;",
+                             body))
+    if rets.count("ret") != (guarded if allow_ret else 0):
+        return False
+    return bool(rets) and rets[-1] == "-EOPNOTSUPP" and all(
+        re.fullmatch(r"-E[A-Z]+", r) or r == "ret" for r in rets)
+
+
 def check(root):
     errors = []
     dtsi = strip_comments(read(root, DTSI, errors))
@@ -513,6 +544,10 @@ def check(root):
         if "return -EOPNOTSUPP" not in c_src:
             errors.append("probe no longer refuses with -EOPNOTSUPP "
                           "while nodes/config stay disabled")
+        if not probe_returns_ok(c_src):
+            errors.append("probe returns must all be -E* (guarded "
+                          "ret only) ending in -EOPNOTSUPP; early "
+                          "return 0 binds while fail-closed")
         for banned in BANNED_CALLS:
             m = re.search(rf"\b{banned}\s*\(", c_src + h_src)
             if m:

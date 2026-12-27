@@ -100,6 +100,55 @@ class UfsMt6899DriverTest(unittest.TestCase):
                     'phy-names = "ufsphy";\n\t\t\tstatus = "disabled";',
                     'phy-names = "ufsphy";')
 
+    # noite-1109-c3 lane07: all of these survived the old
+    # substring pins (probe success / built-in / stack pull).
+    def test_enodev_redefined_zero_fails(self):
+        self.mutant(checker.GATE, "#define UFS_MT6899_WRITE_ENABLED 0",
+                    "#define ENODEV 0\n"
+                    "#define UFS_MT6899_WRITE_ENABLED 0")
+
+    def test_lock_undef_redefine_fails(self):
+        self.mutant(checker.GATE,
+                    "#define UFS_MT6899_DEVICE_ENABLED 0",
+                    "#define UFS_MT6899_DEVICE_ENABLED 0\n"
+                    "#undef UFS_MT6899_WRITE_ENABLED\n"
+                    "#define UFS_MT6899_WRITE_ENABLED 1")
+
+    def test_probe_dead_gate_paren_zero_fails(self):
+        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate();",
+                    "if (0) return ufs_mt6899_probe_gate();\n"
+                    "\treturn (0);")
+
+    def test_kconfig_dup_default_y_first_fails(self):
+        self.mutant(checker.KCFG, "\tdefault n",
+                    "\tdefault y\n\tdefault n")
+
+    def test_kconfig_imply_ufshcd_fails(self):
+        self.mutant(checker.KCFG, "\tdefault n",
+                    "\timply SCSI_UFSHCD\n\tdefault n")
+
+    def test_kconfig_second_config_phy_fails(self):
+        self.mutant(checker.KCFG, "\tdefault n",
+                    "\tdefault n\n\nconfig PHY_MTK_UFS\n"
+                    "\tdefault y")
+
+    def test_makefile_config_assign_y_fails(self):
+        self.mutant(checker.MK, "obj-$(CONFIG_SCSI_UFS_MT6899_GATE)",
+                    "CONFIG_SCSI_UFS_MT6899_GATE := y\n"
+                    "obj-$(CONFIG_SCSI_UFS_MT6899_GATE)")
+
+    def test_cfg_mediatek_flip_fails(self):
+        self.mutant(checker.CFG,
+                    "# CONFIG_SCSI_UFS_MEDIATEK is not set",
+                    "# CONFIG_SCSI_UFS_MEDIATEK is not set\n"
+                    "CONFIG_SCSI_UFS_MEDIATEK=y")
+
+    def test_dts_status_ok_duplicate_fails(self):
+        self.mutant(checker.DTS,
+                    'phy-names = "ufsphy";\n\t\t\tstatus = "disabled";',
+                    'phy-names = "ufsphy";\n\t\t\tstatus = "disabled";'
+                    '\n\t\t\tstatus = "ok";')
+
     def test_missing_dts_fails(self):
         texts = dict(self.texts)
         texts[checker.DTS] = ""

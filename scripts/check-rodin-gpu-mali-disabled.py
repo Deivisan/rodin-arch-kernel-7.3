@@ -41,6 +41,12 @@ portados). Este checker le os arquivos reais e reprova:
     um phandle, interrupt-names fora da ordem vendor/duplicado,
     clock-names vazio/duplicado, IRQ extra cru alem dos 6 vendor;
   * arquivo vazio/ilegivel, caminho home/IP/segredo vazado no texto;
+  * flip via include fora do scan: todo #include//include/ de
+    gpu/rodin/soc/extras deve ser "mt6899-*.dtsi" da mesma pasta
+    (varrido como extra) ou o unico angle allowlistado
+    <dt-bindings/pinctrl/mt6899-pinfunc.h>; .h local, subdir/../,
+    angle novo ou /include/ do dtc reprova (cpp/dtc incluiria o
+    arquivo com &gpu okay sem o checker ver);
   * deriva de defconfig da decisao Panthor/IOMMU (onda5): Mali-G720
     e Valhall CSF, driver e Panthor (Panfrost e JM, geracao errada);
     pin CONFIG_DRM_PANTHOR=m (modulo, nunca =y com no disabled),
@@ -438,6 +444,30 @@ DELETE_RE = re.compile(
     r"/delete-(?:node|property)/\s*(?:&?gpu\b|gpu@13000000|status\b)")
 INVENTED_RE = re.compile(
     r"\bopp-hz\b|\boperating-points(?!-v2)|\bassigned-clock-rates\b")
+INCLUDE_RE = re.compile(
+    r'#\s*include\s*(?:"([^"]*)"|<([^>]*)>)'
+    r'|/include/\s*"([^"]*)"')
+# Unico angle real da pasta; angle novo = arquivo fora do scan.
+ALLOWED_ANGLE_INCLUDES = {"dt-bindings/pinctrl/mt6899-pinfunc.h"}
+ALLOWED_QUOTED_INCLUDE_RE = re.compile(
+    r"mt6899(?:-[a-z0-9-]+)?\.dtsi")
+
+
+def check_includes(what, text, errs):
+    """Include fora do scan = flip invisivel (cpp/dtc resolve)."""
+    for m in INCLUDE_RE.finditer(strip_comments(text)):
+        quoted, angle, dtc_inc = m.groups()
+        if dtc_inc is not None:
+            errs.append(f"{what}: /include/ \"{dtc_inc}\" proibido "
+                        "(so #include varrido)")
+        elif angle is not None:
+            if angle not in ALLOWED_ANGLE_INCLUDES:
+                errs.append(f"{what}: #include <{angle}> fora da "
+                            "allowlist (arquivo fora do scan)")
+        elif not ALLOWED_QUOTED_INCLUDE_RE.fullmatch(quoted):
+            errs.append(f"{what}: #include \"{quoted}\" deve ser "
+                        "mt6899-*.dtsi da mesma pasta (varrido); "
+                        ".h/subdir/../ escapa do scan")
 
 
 def validate(gpu_text, rodin_text, binding_text=None, soc_text=None,
@@ -497,6 +527,14 @@ def validate(gpu_text, rodin_text, binding_text=None, soc_text=None,
             if n != 1:
                 errs.append(f"{what}: #include \"{inc}\" exatamente 1x "
                             f"(veio {n}; include-chain quebrada)")
+
+    for what, text in (("gpu-dtsi", gpu_text),
+                       ("rodin-dts", rodin_text)):
+        check_includes(what, text, errs)
+    if soc_text is not None:
+        check_includes("soc-dtsi", soc_text, errs)
+    for name, text in (extra_texts or {}).items():
+        check_includes(name, text, errs)
 
     gpu_body = extract_block(
         strip_comments(gpu_text),

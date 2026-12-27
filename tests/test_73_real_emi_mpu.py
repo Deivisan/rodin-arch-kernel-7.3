@@ -9,6 +9,9 @@ validos) e regiao sem dono/fora da janela do dono reprovam com
 motivo especifico; regiao bem-formada tambem reprova (sem
 provider/binding/driver provado, tabela nao habilita);
 CONFIG_MTK_DEVAPC=y e compatible devapc/emi-mpu reprovam.
+No/label devapc/emi-mpu sem compatible, fragmento com pin
+duplicado =m+=y, simbolo EMI_MPU no seed-off e "no-map-extra"
+no pmsg tambem reprovam (escapavam do checker anterior).
 """
 import importlib.util
 import subprocess
@@ -122,8 +125,12 @@ class EmiMpuGate(unittest.TestCase):
 
     def test_regiao_bem_formada_nao_habilita(self):
         errors, _ = self.audit(region(0x6EC00000, 0x410000, "pmsg_mem"))
-        self.assertEqual(len(errors), 1, errors)
-        self.assertIn("sem provider/binding/driver provado", errors[0])
+        # no emi-mpu@0 declarado + regiao sem provider: 2 motivos,
+        # nenhum deles habilita
+        self.assertTrue(any("sem provider/binding/driver provado" in e
+                            for e in errors), errors)
+        self.assertTrue(any("declarado sem" in e for e in errors),
+                        errors)
 
     def test_compatible_devapc_e_emi_mpu_falham(self):
         for comp in ("mediatek,mt6899-devapc",
@@ -134,17 +141,51 @@ class EmiMpuGate(unittest.TestCase):
             self.assertTrue(any("sem provider" in e for e in errors),
                             (comp, errors))
 
+    def test_no_devapc_sem_compatible_falha(self):
+        # declaracao do no ja e o claim; sem compatible escapava
+        extra = ('\ndevapc@10270000 {\n'
+                 '\treg = <0 0x10270000 0 0x1000>;\n'
+                 '\tstatus = "okay";\n};\n')
+        errors, _ = self.audit(extra)
+        self.assertTrue(any("declarado sem" in e for e in errors),
+                        errors)
+
+    def test_label_emi_mpu_sem_compatible_falha(self):
+        extra = '\nemi_mpu: protecao@0 {\n\tstatus = "okay";\n};\n'
+        errors, _ = self.audit(extra)
+        self.assertTrue(any("declarado sem" in e for e in errors),
+                        errors)
+
     def test_devapc_y_falha(self):
         errors, _ = self.audit(defconfig="CONFIG_MTK_DEVAPC=y\n")
         self.assertTrue(any("CONFIG_MTK_DEVAPC=y" in e
                             for e in errors), errors)
+
+    def test_fragmento_pin_duplicado_m_mais_y_falha(self):
+        errors, _ = self.audit(
+            fragment="CONFIG_MTK_DEVAPC=m\nCONFIG_MTK_DEVAPC=y\n")
+        self.assertTrue(any("pin unico" in e for e in errors), errors)
+
+    def test_seed_off_simbolo_emi_mpu_falha(self):
+        errors, _ = self.audit(
+            seed="CONFIG_MTK_DEVAPC=m\nCONFIG_MTK_EMI_MPU=y\n")
+        self.assertTrue(any("seed-off.config: CONFIG_MTK_EMI_MPU" in e
+                            for e in errors), errors)
+
+    def test_pmsg_no_map_extra_nao_e_no_map(self):
+        rodin = RODIN.replace("\t\t\tno-map;\n\t\t};\n\t};",
+                              "\t\t\tno-map-extra;\n\t\t};\n\t};")
+        self.assertNotEqual(rodin, RODIN)
+        errors, _ = self.audit(rodin=rodin)
+        self.assertTrue(any("pmsg sem no-map" in e for e in errors),
+                        errors)
 
     def test_fragmento_ausente_ou_sem_pin_falha(self):
         errors, _ = self.audit(fragment=None)
         self.assertTrue(any("rodin-73-emi-mpu.config ausente" in e
                             for e in errors), errors)
         errors, _ = self.audit(fragment="# vazio\n")
-        self.assertTrue(any("sem pin" in e for e in errors), errors)
+        self.assertTrue(any("pin unico" in e for e in errors), errors)
 
     def test_pool_do_dono_habilitado_falha(self):
         rodin = RODIN.replace('status = "disabled";',

@@ -33,7 +33,10 @@ tabela -- dono tem que ser label reserved-memory, faixa dentro da
 janela do dono, tamanho <= pool, regioes sem sobreposicao entre
 si -- E mesmo bem-formada reprova: sem provider/binding/driver
 provados, regiao MPU declarada e claim sem dono de hardware.
-Sobreposta ou sem dono reprova com o motivo especifico.
+Sobreposta ou sem dono reprova com o motivo especifico. No ou
+label *emi-mpu*/*devapc*/*memory-protection* sem compatible
+tambem reprova: declaracao do no ja e o claim, compatible
+ausente nao o esconde do gate.
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim.
 """
@@ -59,6 +62,13 @@ OWNERS = {
                  (0x6EC00000, 0x410000), 0x410000, None),
 }
 MPU_COMPAT = re.compile(r"emi-mpu|devapc|memory-protection", re.I)
+# declaracao de no (nome ou label) do claim, com ou sem compatible:
+# "devapc@10270000 {", "emi_mpu: protecao@0 {", "x-emi-mpu {"
+MPU_NODE = re.compile(
+    r"(?:(?P<label>[\w-]*(?:emi[_-]mpu|devapc|memory-protection)"
+    r"[\w-]*)\s*:\s*[\w@-]+"
+    r"|(?P<node>[\w-]*(?:emi-mpu|devapc|memory-protection)[\w-]*)"
+    r"(?:@[0-9a-fA-F]+)?)\s*\{", re.I)
 
 
 class BadInput(Exception):
@@ -134,7 +144,8 @@ def parse_reserved(rodin, errors, info):
             if got != window:
                 errors.append(f"pmsg reg {got} != janela do dono "
                               f"{window}")
-            if "no-map" not in props:
+            # prop exata, nao substring: "no-map-extra;" nao e no-map
+            if not re.search(r"(?<![\w-])no-map\s*;", props):
                 errors.append("pmsg sem no-map (faixa do dono exposta "
                               "ao page allocator)")
         elif window:
@@ -184,6 +195,14 @@ def parse_mpu_regions(dts_text, errors):
                         f"{fname}: compatible {s!r} sem provider/"
                         "binding/driver EMI-MPU/devapc provado na "
                         "arvore (claim sem dono de hardware)")
+        # no/label declarado sem compatible escapava de tudo acima:
+        # "devapc@10270000 { status = \"okay\"; };" passava verde
+        for m in MPU_NODE.finditer(txt):
+            errors.append(
+                f"{fname}: no {m.group('node') or m.group('label')!r} "
+                "declarado sem "
+                "provider/binding/driver EMI-MPU/devapc provado "
+                "(claim sem dono de hardware, compatible ou nao)")
         for ref in re.findall(r"&(emi_mpu|devapc\w*)\s*\{", txt):
             errors.append(f"{fname}: override &{ref} sem no/provider "
                           "EMI-MPU provado")
@@ -250,11 +269,15 @@ def check_config(defconfig, seed_off, fragment, errors, info):
     if fragment is None:
         errors.append("arch/arm64/configs/rodin-73-emi-mpu.config "
                       "ausente (pin do teto DEVAPC/EMI-MPU)")
-    elif not re.search(r"(?m)^CONFIG_MTK_DEVAPC=m$", fragment):
-        errors.append("rodin-73-emi-mpu.config sem pin "
-                      "CONFIG_MTK_DEVAPC=m (espelho do teto; =y ou "
-                      "ausente quebra o espelho)")
+    elif re.findall(r"(?m)^CONFIG_MTK_DEVAPC=(\w+)$",
+                    fragment) != ["m"]:
+        # pin unico =m: "=m" seguido de "=y" passava no search antigo
+        # e o loop abaixo isenta MTK_DEVAPC
+        errors.append("rodin-73-emi-mpu.config sem pin unico "
+                      "CONFIG_MTK_DEVAPC=m (espelho do teto; =y, "
+                      "duplicado ou ausente quebra o espelho)")
     for nome, txt in (("rodin_defconfig", defconfig),
+                      ("seed-off.config", seed_off),
                       ("fragmento", fragment or "")):
         for sym in re.findall(r"(?m)^CONFIG_(\w*(?:EMI_MPU|DEVAPC)\w*)"
                               r"=[ym]$", txt):

@@ -6,9 +6,12 @@ NAO-FLASHABLE, HW=0.  The 42 DTS nodes stay disabled and
 MTK_IOMMU/MTK_SMI/IOMMU_SUPPORT stay off (census in
 check-rodin-iommu-smi-disabled.py / -estrangeiro.py); this
 gate proves the new skeleton cannot quietly become a real
-driver: probe refuses -ENODEV, no MMIO/clock/regulator/IRQ/
-iommu registration token exists in the source, the Kconfig
-symbol selects nothing and has no default, the off-pin is
+driver: probe refuses -ENODEV and stays the only .probe, no
+MMIO/clock/regulator/IRQ/iommu registration token exists in
+the source, the census macros cannot be #undef/redefined in
+source or header, the Kconfig symbol selects/implies nothing
+and has no default/def_*, the Makefile fragment has exactly
+one build line (no obj-y side door), the off-pin is
 mirrored in defconfig/seed-off/fragment, and the mini-build
 wiring (latent census, overlay copy, explicit compile-only
 .o, System.map/.ko absence, this checker) plus the overlay
@@ -79,6 +82,11 @@ def check(files):
     src, kcfg, mk = files[SRC], files[KCFG], files[MKFRAG]
     if src.count("return -ENODEV;") != 1:
         fails.append("probe must refuse -ENODEV exactly once")
+    if src.count(".probe = mtk_iommu_smi_mt6899_probe,") != 1:
+        fails.append(".probe must stay the refusing probe exactly once")
+    if src.count("module_platform_driver("
+                 "mtk_iommu_smi_mt6899_driver);") != 1:
+        fails.append("module_platform_driver wiring drift")
     for tok in FORBIDDEN:
         if tok in src:
             fails.append(f"forbidden hardware token in source: {tok}")
@@ -91,6 +99,18 @@ def check(files):
                         len(COMPATS))):
         if hdr.count(f"#define {macro}\t{val}\n") != 1:
             fails.append(f"header census drift: {macro} != {val}")
+        # Any-spacing second define or an #undef in header or
+        # source would silently rebind the static_assert census.
+        if len(re.findall(rf"^\s*#\s*define\s+{macro}\b",
+                          hdr, re.M)) != 1:
+            fails.append(f"header census redefined: {macro}")
+        for rel, text in ((SRC, src), (HDR, hdr)):
+            if re.search(rf"^\s*#\s*(undef|define)\s+{macro}\b",
+                         text, re.M) and rel == SRC:
+                fails.append(f"census macro rebound in source: {macro}")
+            if re.search(rf"^\s*#\s*undef\s+{macro}\b",
+                         text, re.M):
+                fails.append(f"census macro #undef in {rel}: {macro}")
     if src.count("static_assert(sizeof(mtk_iommu_smi_mt6899_"
                  "of_match)") != 1:
         fails.append("compile-time census static_assert missing")
@@ -98,13 +118,22 @@ def check(files):
         fails.append("static_assert not tied to header census")
     if kcfg.count(f"config {SYM}\n") != 1:
         fails.append("Kconfig symbol must be defined exactly once")
-    if re.search(r"^\s*(default|select)\s", kcfg, re.M):
-        fails.append("Kconfig must have no default/select")
-    if "\tdepends on OF\n" not in kcfg:
+    if re.search(r"^\s*(default|select|imply|def_bool|"
+                 r"def_tristate)\s", kcfg, re.M):
+        fails.append("Kconfig must have no default/select/imply/def_*")
+    if kcfg.count("\tdepends on OF\n") != 1 or \
+            len(re.findall(r"^\s*depends on\s", kcfg, re.M)) != 1:
         fails.append("Kconfig must depend only on OF")
     if mk.count(f"obj-$(CONFIG_{SYM}) += "
                 "mtk-iommu-smi-mt6899.o") != 1:
         fails.append("Makefile fragment obj- line drift")
+    # Exactly one build line: an extra obj-y/obj-m/ccflags line
+    # would link the object around the OFF pin unnoticed.
+    build = [ln for ln in mk.splitlines()
+             if ln.strip() and not ln.lstrip().startswith("#")]
+    if build != [f"obj-$(CONFIG_{SYM}) += "
+                 "mtk-iommu-smi-mt6899.o"]:
+        fails.append(f"Makefile fragment extra build line: {build}")
     for rel in CONFIGS:
         lines = files[rel].splitlines()
         if lines.count(f"# CONFIG_{SYM} is not set") != 1:

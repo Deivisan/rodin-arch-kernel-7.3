@@ -390,6 +390,7 @@ LATENT=(
 	"RODIN_MT6899_USB|drivers/usb/host/Kconfig|drivers/usb/host/Makefile|drivers/usb/host/rodin-mt6899-usb.c"
 )
 latent_c=()
+latent_all=() # .c+.h: header latente tambem passa no checkpatch
 for entry in "${LATENT[@]}"; do
 	IFS='|' read -r sym kcfg mkfrag srcs <<<"$entry"
 	for f in "$kcfg" "$mkfrag"; do
@@ -433,6 +434,7 @@ for entry in "${LATENT[@]}"; do
 	IFS=',' read -ra src_list <<<"$srcs"
 	for f in "${src_list[@]}"; do
 		test -s "$ROOT/$f" || { echo "FAIL latente: fonte ausente/vazia: $f" >&2; exit 1; }
+		latent_all+=("$ROOT/$f")
 		case "$f" in
 		*.c)
 			nc=$((nc + 1))
@@ -451,7 +453,10 @@ done
 if [ "${#latent_c[@]}" -ne 22 ]; then
 	echo "FAIL latente: esperado 22 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
 fi
-echo "latentes OK: 21 simbolos desligados, 22 fontes com fragmento/obj-"
+if [ "${#latent_all[@]}" -ne 40 ]; then
+	echo "FAIL latente: esperado 40 fontes .c+.h, veio ${#latent_all[@]}" >&2; exit 1
+fi
+echo "latentes OK: 21 simbolos desligados, 22 fontes .c (40 .c+.h) com fragmento/obj-"
 # Fingerprint Goodix SPI2+TEE fail-closed tambem no job que compila
 # a Image (antes so o job mini/DTB rodava): xiaomi/goodix/spi2
 # disabled, zero enroll/TEE, CONFIG_TEE/OPTEE desarmados.
@@ -1555,35 +1560,39 @@ echo "checkpatch DTS OK: $ran arquivos"
 # comando (set -e derrubava o mini-build apos Image OK, sem MINI_BUILD_OK).
 # Array dispensa continuacao; contagem exata e ratchet fail-closed:
 # arquivo novo/removido exige atualizar o numero conscientemente.
+# Sem duplicata: 10 nomeados ja estavam em latent_c (connsys/focal/
+# dsi/phy/aw21024/lvts/scp/charger/sensors) -- ratchet
+# 46 contava 36 unicos e 15 headers latentes escapavam do --strict.
+# latent_all (.c+.h) + nomeados nao-latentes + headers dos nomeados
+# + machine audio mt6363 (.c escapava). Unico == total, senao FAIL.
 checkpatch_files=(
 	"$ROOT/drivers/clk/mediatek/clk-mt6899.c"
 	"$ROOT/drivers/clk/mediatek/clk-mt6899-apmixedsys.c"
 	"$ROOT/drivers/clk/mediatek/clk-mt6899-mmsys.c"
 	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c"
+	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.h"
 	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
-	"${latent_c[@]}"
-	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c"
-	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h"
-	"$ROOT/drivers/input/touchscreen/focaltech-ft3683g.c"
-	"$ROOT/drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c"
-	"$ROOT/drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h"
-	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c"
-	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c"
-	"$ROOT/drivers/leds/leds-aw21024.c"
-	"$ROOT/drivers/thermal/mt6899-lvts.c"
-	"$ROOT/drivers/iommu/mtk-iommu-smi-mt6899.h"
-	"$ROOT/drivers/remoteproc/mtk_scp_mt6899.c"
-	"$ROOT/drivers/power/supply/mt6363-charger-rodin.c"
-	"$ROOT/drivers/iio/sensors/rodin-mt6899-sensors.c"
+	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.h"
+	"${latent_all[@]}"
 	"$ROOT/sound/soc/mediatek/mt6899/mt6899-afe.c"
+	"$ROOT/sound/soc/mediatek/mt6899/mt6899-afe.h"
 	"$ROOT/sound/soc/mediatek/mt6899/rodin-mt6368-codec.c"
 	"$ROOT/sound/soc/mediatek/mt6899/rodin-aw882xx-amp.c"
+	"$ROOT/sound/soc/mediatek/mt6899/rodin-mt6368-aw882xx.h"
+	"$ROOT/sound/soc/mediatek/mt6899/rodin-mt6899-mt6363.c"
+	"$ROOT/sound/soc/mediatek/mt6899/rodin-mt6899-mt6363.h"
 	"$ROOT/drivers/cpufreq/mediatek-cpufreq-hw.c"
 	"$ROOT/drivers/mfd/mt6363-rodin.c"
+	"$ROOT/drivers/mfd/mt6363-rodin.h"
 	"$ROOT/drivers/mfd/mt6375-rodin.c"
+	"$ROOT/drivers/mfd/mt6375-rodin.h"
 )
-if [ "${#checkpatch_files[@]}" -ne 46 ]; then
-	echo "FAIL checkpatch: esperado 46 arquivos (24 nomeados + 22 latentes), veio ${#checkpatch_files[@]}" >&2; exit 1
+if [ "${#checkpatch_files[@]}" -ne 59 ]; then
+	echo "FAIL checkpatch: esperado 59 arquivos (19 nomeados + 40 latentes .c+.h), veio ${#checkpatch_files[@]}" >&2; exit 1
+fi
+unicos="$(printf '%s\n' "${checkpatch_files[@]}" | sort -u | wc -l)"
+if [ "$unicos" -ne "${#checkpatch_files[@]}" ]; then
+	echo "FAIL checkpatch: duplicata na lista ($unicos unicos de ${#checkpatch_files[@]}; ratchet inflado)" >&2; exit 1
 fi
 for f in "${checkpatch_files[@]}"; do
 	test -s "$f" || { echo "FAIL checkpatch: $f ausente/vazio" >&2; exit 1; }

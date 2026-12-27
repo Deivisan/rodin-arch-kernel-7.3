@@ -32,6 +32,11 @@ MUTATIONS = [
     ("config-y", CFG_REL, "# CONFIG_MTK_WIFI_BT_MT6899 is not set", "CONFIG_MTK_WIFI_BT_MT6899=y"),
     ("kconfig-default-y", KC_REL, "\tdepends on OF\n", "\tdepends on OF\n\tdefault y\n"),
     ("probe-bind", C_REL, "return -EOPNOTSUPP;", "return 0;"),
+    # noite-1109-c3 lane09: early return antes da recusa (passava)
+    ("probe-early-return-0", C_REL, "\treturn -EOPNOTSUPP;",
+     "\tif (data)\n\t\treturn 0;\n\treturn -EOPNOTSUPP;"),
+    ("probe-return-paren-0", C_REL, "\treturn -EOPNOTSUPP;",
+     "\tif (data)\n\t\treturn (0);\n\treturn -EOPNOTSUPP;"),
     ("ioremap", C_REL, "return -EOPNOTSUPP;", "ioremap(0x18000000, 0x1000);\n\treturn -EOPNOTSUPP;"),
     ("firmware", C_REL, "return -EOPNOTSUPP;", "request_firmware(NULL, NULL, NULL);\n\treturn -EOPNOTSUPP;"),
     ("irq-drift", C_REL, ".irqs = { 437, 430 }", ".irqs = { 438, 430 }"),

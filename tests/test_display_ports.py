@@ -93,6 +93,47 @@ def test_binding_sem_compatible_falha():
                    "- mediatek,mt6899-disp-ovl2\n") != 0
 
 
+# Noite-1109-c3 lane06: flip/grafo/comentario que passavam.
+def _shape_mutado(shape):
+    texts = list(TEXTS)
+    texts[1] = shape
+    return mod.check_texts(*texts)[0]
+
+
+def test_flip_status_ok_alias_falha():
+    # "ok" e alias DT de enabled; override no fim vence.
+    assert _shape_mutado(
+        TEXTS[1] + '\n&disp_ovl0_2l { status = "ok"; };\n') != 0
+
+
+def test_flip_delete_property_status_falha():
+    # Sem status = enabled por padrao.
+    assert _shape_mutado(
+        TEXTS[1] + "\n&dsi0 { /delete-property/ status; };\n") != 0
+
+
+def test_grafo_swap_destinos_falha():
+    # Troca preserva o multiset de remote-endpoint; o destino
+    # tem que estar dentro do corpo daquele endpoint.
+    shape = TEXTS[1].replace("remote-endpoint = <&dsc_in>;",
+                             "remote-endpoint = <&SWAP>;", 1)
+    shape = shape.replace("remote-endpoint = <&dsi_in>;",
+                          "remote-endpoint = <&dsc_in>;", 1)
+    shape = shape.replace("remote-endpoint = <&SWAP>;",
+                          "remote-endpoint = <&dsi_in>;", 1)
+    assert _shape_mutado(shape) != 0
+
+
+def test_exact_so_em_comentario_falha():
+    assert mutated(1, "power-domains = <&hfrpsys 22>;",
+                   "/* power-domains = <&hfrpsys 22>; */") != 0
+
+
+def test_binding_ports_false_em_comentario_falha():
+    assert mutated(0, "        ports: false",
+                   "        # ports: false") != 0
+
+
 if __name__ == "__main__":
     for name, fn in sorted(dict(globals()).items()):
         if name.startswith("test_"):

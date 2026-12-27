@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
 """Mutants for the MT6899 IOMMU/SMI skeleton gate: tree passes;
-probe success, MMIO token, symbol flip, Kconfig select and
-removed compile-only object wire each fail.  Mutations run on
-a temp copy of the gated files, never the real tree.
-NAO-FLASHABLE, HW=0."""
+probe success/swap, MMIO token, symbol flip, Kconfig
+select/imply/def_tristate, Makefile obj-y side door, census
+#undef/redefine and removed compile-only object wire each
+fail.  Mutations run on a temp copy of the gated files,
+never the real tree.  NAO-FLASHABLE, HW=0."""
 import shutil
 import subprocess
 import sys
@@ -85,6 +86,54 @@ class IommuSmiDriverGate(unittest.TestCase):
                          "static_assert(1 || sizeof(mtk_iommu_smi_"
                          "mt6899_of_match)")
         self.assertNotEqual(r.returncode, 0)
+
+    def test_makefile_obj_y_side_door_fails(self):
+        r = self.mutated(FILES[3],
+                         "obj-$(CONFIG_MTK_MT6899_IOMMU_SMI) += "
+                         "mtk-iommu-smi-mt6899.o\n",
+                         "obj-$(CONFIG_MTK_MT6899_IOMMU_SMI) += "
+                         "mtk-iommu-smi-mt6899.o\n"
+                         "obj-y += mtk-iommu-smi-mt6899.o\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("extra build line", r.stderr)
+
+    def test_kconfig_imply_fails(self):
+        r = self.mutated(FILES[2], "\tdepends on OF\n",
+                         "\tdepends on OF\n\timply IOMMU_SUPPORT\n")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_kconfig_def_tristate_fails(self):
+        r = self.mutated(FILES[2],
+                         '\ttristate "MediaTek MT6899 IOMMU/SMI '
+                         '(rodin, fail-closed skeleton)"\n',
+                         "\tdef_tristate y\n")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_census_undef_redefine_fails(self):
+        r = self.mutated(FILES[0],
+                         "static_assert(sizeof(mtk_iommu_smi_"
+                         "mt6899_of_match)",
+                         "#undef MT6899_IOMMU_SMI_COMPAT_COUNT\n"
+                         "#define MT6899_IOMMU_SMI_COMPAT_COUNT 8\n"
+                         "static_assert(sizeof(mtk_iommu_smi_"
+                         "mt6899_of_match)")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("census macro", r.stderr)
+
+    def test_header_undef_redefine_fails(self):
+        r = self.mutated(FILES[1], "#endif",
+                         "#undef MT6899_IOMMU_SMI_COMPAT_COUNT\n"
+                         "#define MT6899_IOMMU_SMI_COMPAT_COUNT 8\n"
+                         "#endif")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("census", r.stderr)
+
+    def test_probe_swapped_fails(self):
+        r = self.mutated(FILES[0],
+                         ".probe = mtk_iommu_smi_mt6899_probe,",
+                         ".probe = outro_probe,")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(".probe", r.stderr)
 
     def test_object_wire_removed_fails(self):
         r = self.mutated(FILES[4],

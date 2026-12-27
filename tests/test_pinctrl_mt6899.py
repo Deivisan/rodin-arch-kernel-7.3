@@ -13,6 +13,8 @@ C = ROOT / "drivers/pinctrl/mediatek/pinctrl-mt6899.c"
 H = ROOT / "drivers/pinctrl/mediatek/pinctrl-mt6899.h"
 CHECK = ROOT / "scripts/check-pinctrl-mt6899.sh"
 MASK = ROOT / "drivers/pinctrl/mediatek/pinctrl-mt6899-pinfunc.h"
+EINT = ROOT / "drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
+EINT_H = ROOT / "drivers/pinctrl/mediatek/mtk-eint-mt6899.h"
 
 
 class PinctrlMt6899Test(unittest.TestCase):
@@ -52,7 +54,7 @@ class PinctrlMt6899Test(unittest.TestCase):
         self.assertIn("return -ENODEV", src)
         self.assertNotIn('status = "okay"', src)
 
-    def _checker_rc(self, c_text, h_text):
+    def _checker_rc(self, c_text, h_text, extra=None):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             dst = root / "drivers/pinctrl/mediatek"
@@ -60,6 +62,12 @@ class PinctrlMt6899Test(unittest.TestCase):
             (dst / "pinctrl-mt6899.c").write_text(c_text)
             (dst / "pinctrl-mt6899.h").write_text(h_text)
             (dst / "pinctrl-mt6899-pinfunc.h").write_text(MASK.read_text())
+            if EINT.exists():
+                (dst / "mtk-eint-mt6899.c").write_text(EINT.read_text())
+            if EINT_H.exists():
+                (dst / "mtk-eint-mt6899.h").write_text(EINT_H.read_text())
+            for name, text in (extra or {}).items():
+                (dst / name).write_text(text)
             r = subprocess.run(["sh", str(CHECK), str(root)],
                                capture_output=True, text=True, timeout=30)
             return r.returncode
@@ -113,6 +121,59 @@ class PinctrlMt6899Test(unittest.TestCase):
         probe = probe[:probe.index("mt6899_pinctrl_of_match")]
         self.assertIn("return -ENODEV", probe)
         self.assertNotIn("return 0", probe)
+
+    # noite-1109-c3 lane01: blacklist so olhava pinctrl-mt6899.c com
+    # substring literal "sym(" e probe so exigia -ENODEV em algum
+    # lugar; cada mutante abaixo passava no checker velho.
+    def test_checker_rejects_hw_outside_pinctrl_c(self):
+        self.assertNotEqual(self._checker_rc(
+            C.read_text(),
+            H.read_text()
+            + "\nstatic inline void x(void){ writel(1, 0); }\n"), 0)
+        self.assertNotEqual(self._checker_rc(
+            C.read_text(), H.read_text(),
+            extra={"pinctrl-mt6899-evil.h":
+                   "static inline void x(void){ writel(1, 0); }\n"}), 0)
+        self.assertNotEqual(self._checker_rc(
+            C.read_text(), H.read_text(),
+            extra={"mtk-eint-mt6899.c":
+                   "void x(void){ ioremap(0, 0); }\n"}), 0)
+
+    def test_checker_rejects_hw_alias_forms(self):
+        for snippet in ("void x(void){ writel (1, 0); }",
+                        "#define W writel\nvoid x(void){ W(1, 0); }",
+                        "void *p = (void *)writel;",
+                        "#define CAT(a,b) a##b\n"
+                        "void x(void){ CAT(write,l)(1, 0); }",
+                        "void x(void){ iowrite32(1, 0); writeq(1, 0); }",
+                        "int y(void){ return mtk_paris_pinctrl_probe(0); }"):
+            rc = self._checker_rc(C.read_text() + "\n" + snippet + "\n",
+                                  H.read_text())
+            self.assertNotEqual(rc, 0, snippet)
+        rc = self._checker_rc(
+            C.read_text().replace(
+                "#include <linux/module.h>",
+                "#include <linux/module.h>\n#include <linux/io.h>", 1),
+            H.read_text())
+        self.assertNotEqual(rc, 0, "linux/io.h")
+
+    def test_checker_pins_probe_terminal_refusal(self):
+        src = C.read_text()
+        terminal = "refusing probe\\n\",\n\t\tMT6899_NBASES, MT6899_NPINS);"
+        for mutated in (
+                src.replace(terminal + "\n\treturn -ENODEV;",
+                            terminal + "\n\treturn 0;", 1),
+                src.replace(terminal + "\n\treturn -ENODEV;",
+                            terminal + "\n\treturn (0);", 1),
+                src.replace("\treturn -ENODEV;\n}\n\n"
+                            "static const struct of_device_id",
+                            "\tret = 0;\n\treturn ret;\n}\n\n"
+                            "static const struct of_device_id", 1),
+                src.replace("\t.probe = mt6899_pinctrl_probe,",
+                            "\t.probe_new = mt6899_pinctrl_probe,", 1)):
+            self.assertNotEqual(mutated, src)
+            self.assertNotEqual(
+                self._checker_rc(mutated, H.read_text()), 0)
 
 
 if __name__ == "__main__":

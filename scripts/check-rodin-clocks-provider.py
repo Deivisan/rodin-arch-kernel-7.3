@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """MT6899 clock-provider invariants (kernel 7.3 rodin, NAO-FLASHABLE).
 
-Fail-closed audit, no HW: provider ids unique/bounded per
-controller, every table registered exactly once in probe, the
+Fail-closed audit, no HW: provider ids unique/bounded and
+exact per controller (DT ABI, do not renumber), every table
+registered exactly once in probe, the
 topckgen defer guard precedes any allocation/registration, all
 clock-controller DT nodes stay disabled, the hardware-voter
 phandle exists only on topckgen+apmixedsys (binding allOf), and the defconfig keeps the
@@ -53,6 +54,47 @@ for label in ("CLK_MMSYS0_", "CLK_MMSYS1_", "CLK_OVLSYS_"):
            re.findall(r"#define (%s\w+)\s+(\d+)" % label, mmsys_hdr)]
     chk("%s ids unique (%d)" % (label, len(ids)),
         bool(ids) and len(ids) == len(set(ids)))
+
+# --- ids exactos (ABI DT): unico+limitado nao pega swap/renumerar
+# (noite-1109-c3/03: MAINPLL_D4_D4 117<->121, MAINPLL 6<->UNIVPLL 7
+# e MMSYS1_DSI_DIGITAL 53->54 passavam rc0). Headers dizem "do not
+# renumber" (vendor-verbatim/consumer specifiers); mapa fechado --
+# id novo exige atualizar aqui junto, nunca entra/renumera calado.
+_EXACT_IDS = {
+    "CLK_TOP_AXI_SEL": 0, "CLK_TOP_P_FAXI_SEL": 1,
+    "CLK_TOP_UART_SEL": 26, "CLK_TOP_SPI0_BCLK_SEL": 27,
+    "CLK_TOP_SPI1_BCLK_SEL": 28, "CLK_TOP_SPI2_BCLK_SEL": 29,
+    "CLK_TOP_SPI3_BCLK_SEL": 30, "CLK_TOP_SPI4_BCLK_SEL": 31,
+    "CLK_TOP_SPI5_BCLK_SEL": 32, "CLK_TOP_SPI6_BCLK_SEL": 33,
+    "CLK_TOP_SPI7_BCLK_SEL": 34, "CLK_TOP_MAINPLL_D4_D4": 117,
+    "CLK_TOP_MAINPLL_D5_D4": 121, "CLK_TOP_MAINPLL_D5_D8": 122,
+    "CLK_TOP_MAINPLL_D6_D2": 124, "CLK_TOP_MAINPLL_D7_D2": 127,
+    "CLK_TOP_MAINPLL_D7_D4": 128, "CLK_TOP_MAINPLL_D7_D8": 129,
+    "CLK_TOP_UNIVPLL_D4_D4": 135, "CLK_TOP_UNIVPLL_D5_D4": 139,
+    "CLK_TOP_UNIVPLL_D6_D2": 141, "CLK_TOP_UNIVPLL_D6_D4": 142,
+    "CLK_TOP_UNIVPLL_D6_D8": 143, "CLK_TOP_UNIVPLL_192M": 146,
+    "CLK_TOP_TCK_26M_MX9": 176, "CLK_TOP_OSC_D4": 181,
+    "CLK_TOP_OSC_D8": 184, "CLK_TOP_OSC_D20": 186,
+    "CLK_TOP_NR_CLK": 245,
+    "CLK_APMIXED_APLL2": 0, "CLK_APMIXED_APLL1": 1,
+    "CLK_APMIXED_EMIPLL2": 2, "CLK_APMIXED_MSDCPLL": 3,
+    "CLK_APMIXED_EMIPLL": 4, "CLK_APMIXED_ADSPPLL": 5,
+    "CLK_APMIXED_MAINPLL": 6, "CLK_APMIXED_UNIVPLL": 7,
+    "CLK_APMIXED_MMPLL": 8, "CLK_APMIXED_IMGPLL": 9,
+    "CLK_APMIXED_TVDPLL": 10, "CLK_APMIXED_NR_CLK": 11,
+}
+chk("mt6899-clk.h ids exact (DT ABI, no renumber/swap)",
+    {k: int(v) for k, v in
+     re.findall(r"#define (CLK_(?:TOP|APMIXED)_\w+)\s+(\d+)", hdr)}
+    == _EXACT_IDS)
+chk("mt6899-mmsys-clk.h ids exact (DT ABI, no renumber)",
+    {k: int(v) for k, v in
+     re.findall(r"#define (CLK_(?:MMSYS0|MMSYS1|OVLSYS)_\w+)\s+(\d+)",
+                mmsys_hdr)}
+    == {"CLK_MMSYS0_DISP_MUTEX": 3, "CLK_MMSYS1_DISP_MUTEX": 3,
+        "CLK_MMSYS1_DISP_DSC": 21, "CLK_MMSYS1_DSI_ENGINE": 29,
+        "CLK_MMSYS1_DSI_DIGITAL": 53, "CLK_OVLSYS_DISP_MUTEX": 7,
+        "CLK_OVLSYS_DISP_OVL": 9})
 
 # --- probe registers each table exactly once (regression: the
 # duplicated hwv/alloc/factors/muxes block leaked clk_data and

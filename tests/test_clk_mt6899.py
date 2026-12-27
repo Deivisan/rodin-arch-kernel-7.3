@@ -109,6 +109,30 @@ class TestClkMt6899(unittest.TestCase):
                if k != "CLK_APMIXED_NR_CLK"]
         self.assertEqual(sorted(ids), list(range(nr)))
 
+    def test_ids_exact_dt_abi(self):
+        # noite-1109-c3/03: unico+limitado nao pega swap/renumerar
+        # (MAINPLL_D4_D4 117<->121, MAINPLL 6<->UNIVPLL 7 passavam).
+        # Ids sao ABI DT vendor-verbatim: mapa fechado, sem renumerar.
+        got = {k: int(v) for k, v in
+               re.findall(r"#define (CLK_(?:TOP|APMIXED)_\w+)\s+(\d+)",
+                          HDR)}
+        self.assertEqual(got["CLK_TOP_MAINPLL_D4_D4"], 117)
+        self.assertEqual(got["CLK_TOP_MAINPLL_D5_D4"], 121)
+        self.assertEqual(got["CLK_TOP_TCK_26M_MX9"], 176)
+        self.assertEqual(got["CLK_TOP_OSC_D20"], 186)
+        self.assertEqual(got["CLK_APMIXED_MAINPLL"], 6)
+        self.assertEqual(got["CLK_APMIXED_UNIVPLL"], 7)
+        self.assertEqual(len(got), 41)  # 28+NR top, 11+NR apmixed
+        mmsys = (ROOT / "include/dt-bindings/clock/"
+                 "mt6899-mmsys-clk.h").read_text()
+        got_m = {k: int(v) for k, v in re.findall(
+            r"#define (CLK_(?:MMSYS0|MMSYS1|OVLSYS)_\w+)\s+(\d+)", mmsys)}
+        self.assertEqual(got_m, {
+            "CLK_MMSYS0_DISP_MUTEX": 3, "CLK_MMSYS1_DISP_MUTEX": 3,
+            "CLK_MMSYS1_DISP_DSC": 21, "CLK_MMSYS1_DSI_ENGINE": 29,
+            "CLK_MMSYS1_DSI_DIGITAL": 53, "CLK_OVLSYS_DISP_MUTEX": 7,
+            "CLK_OVLSYS_DISP_OVL": 9})
+
     def test_no_hw_side_effects(self):
         for bad in ("writel", "regmap_write", "clk_prepare_enable"):
             self.assertNotIn(bad, DRV)

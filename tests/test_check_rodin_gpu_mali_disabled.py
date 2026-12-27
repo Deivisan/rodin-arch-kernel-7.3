@@ -282,6 +282,28 @@ class TestGpuMaliChecker(unittest.TestCase):
             GPU, RODIN_INC, BINDING_TEXT,
             soc_text=SOC + '&gpu {\n\tstatus = "okay";\n};\n'))
 
+    def test_include_fora_do_scan_fail(self):
+        # Flip invisivel: cpp/dtc resolve include que o scan nao ve.
+        for rodin in (RODIN_INC + '#include "mt6899-gpu-flip.h"\n',
+                      RODIN_INC + '#include "../gpu-flip.dtsi"\n',
+                      RODIN_INC + '/include/ "gpu-flip.h"\n'):
+            with self.subTest(rodin=rodin[-30:]):
+                self.assertTrue(mod.validate(
+                    GPU, rodin, BINDING_TEXT, soc_text=SOC))
+        self.assertTrue(mod.validate(
+            GPU, RODIN_INC, BINDING_TEXT,
+            soc_text=SOC + "#include <dt-bindings/gpu-flip.h>\n"))
+        self.assertTrue(mod.validate(
+            GPU, RODIN_INC, BINDING_TEXT, soc_text=SOC,
+            extra_texts={"mt6899-clocks.dtsi":
+                         '#include "gpu-flip.h"\n'}))
+        # Angle allowlistado (unico real da pasta) nao reprova.
+        self.assertEqual(mod.validate(
+            GPU, RODIN_INC, BINDING_TEXT, soc_text=SOC,
+            extra_texts={"mt6899-pinmux.dtsi":
+                         "#include <dt-bindings/pinctrl/"
+                         "mt6899-pinfunc.h>\n"}), [])
+
     def test_provider_misto_e_single_phandle_fail(self):
         base = "\n\t".join(PROVIDERS.values())
         for bad in (base.replace("clocks = <&clk_ficticio 1>;",

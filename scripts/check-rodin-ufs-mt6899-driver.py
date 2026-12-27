@@ -81,27 +81,75 @@ def check_texts(texts):
         fails.append("gate: want #error on both lock flips")
     if "return -ENODEV;" not in gate or "return -EPERM;" not in gate:
         fails.append("gate: probe/read -ENODEV and mutating -EPERM")
+    # Exact preprocessor/return surface (noite-1109-c3 lane07):
+    # substring pins alone let "#define ENODEV 0" turn the gate
+    # return into success, "#undef"+redefine flip a lock after
+    # its #error, and "if (0) return gate(); return (0);" evade
+    # the "return 0" ban. No macro may hide a forbidden token.
+    for name, text, want_defs, want_rets in (
+            (DRV, drv, [], ["return ufs_mt6899_probe_gate();"]),
+            (GATE, gate,
+             ["#define _UFS_MT6899_GATE_H",
+              "#define UFS_MT6899_WRITE_ENABLED 0",
+              "#define UFS_MT6899_DEVICE_ENABLED 0"],
+             ["return -ENODEV;", "return -ENODEV;",
+              "return -EPERM;"])):
+        defs = [ln.strip() for ln in text.splitlines()
+                if re.match(r"\s*#\s*(define|undef)\b", ln)]
+        if defs != want_defs:
+            fails.append(f"{name}: #define/#undef want "
+                         f"{want_defs!r}, got {defs!r}")
+        if "##" in text:
+            fails.append(f"{name}: token paste ## forbidden")
+        rets = re.findall(r"\breturn\b[^;]*;", text)
+        if rets != want_rets:
+            fails.append(f"{name}: returns want {want_rets!r}, "
+                         f"got {rets!r}")
+    if drv.count(".probe") != 1 or \
+            drv.count("module_platform_driver(") != 1:
+        fails.append("driver: want exactly 1 .probe and 1 "
+                     "module_platform_driver")
 
-    obj_lines = [ln.strip() for ln in mk.splitlines()
-                 if ln.strip().startswith("obj-")]
-    if obj_lines != [OBJ_LINE]:
+    # Allowlist, not obj- substring: a leading
+    # "CONFIG_SCSI_UFS_MT6899_GATE := y" (or lib-y/ccflags-y)
+    # line built the object in despite the not-set pin.
+    active = [ln.strip() for ln in mk.splitlines()
+              if ln.strip() and not ln.strip().startswith("#")]
+    if active != [OBJ_LINE]:
         fails.append(f"Makefile: want exactly [{OBJ_LINE!r}], "
-                     f"got {obj_lines!r} (no obj-y, no extra object)")
-    if "config SCSI_UFS_MT6899_GATE" not in kcfg:
-        fails.append("Kconfig: symbol SCSI_UFS_MT6899_GATE missing")
-    if not re.search(r"^\s*default n\s*$", kcfg, flags=re.M):
-        fails.append("Kconfig: want explicit 'default n'")
-    if "depends on OF || COMPILE_TEST" not in kcfg:
+                     f"got {active!r} (no obj-y, no extra object, "
+                     "no CONFIG assignment)")
+    # Exactly one config/default: a first "default y" wins over
+    # a later "default n", "imply" pulls the stack like select,
+    # and a second "config PHY_MTK_UFS / default y" redefines a
+    # provider symbol -- all passed the substring pins before.
+    configs = re.findall(r"^config\s+(\S+)\s*$", kcfg, flags=re.M)
+    if configs != ["SCSI_UFS_MT6899_GATE"]:
+        fails.append(f"Kconfig: configs want exactly "
+                     f"['SCSI_UFS_MT6899_GATE'], got {configs!r}")
+    defaults = re.findall(r"^\s*default\s+(\S+)\s*$", kcfg,
+                          flags=re.M)
+    if defaults != ["n"]:
+        fails.append(f"Kconfig: defaults want exactly ['n'], "
+                     f"got {defaults!r}")
+    if kcfg.count("depends on OF || COMPILE_TEST") != 1:
         fails.append("Kconfig: want 'depends on OF || COMPILE_TEST'")
-    if re.search(r"^\s*select\s", kcfg, flags=re.M):
-        fails.append("Kconfig: select forbidden (must not pull "
-                     "SCSI_UFSHCD or any provider stack)")
-    if "# CONFIG_SCSI_UFS_MT6899_GATE is not set" not in cfg:
-        fails.append("config fragment: symbol must stay explicitly "
-                     "not set in rodin config (mini-build =m is "
-                     "isolated, never this fragment)")
-    if re.search(r"^CONFIG_SCSI_UFS_MT6899_GATE=[ym]", cfg, flags=re.M):
-        fails.append("config fragment: symbol flipped on")
+    if len(re.findall(r"^\s*tristate\s", kcfg, flags=re.M)) != 1:
+        fails.append("Kconfig: want exactly 1 tristate")
+    if re.search(r"^\s*(select|imply|def_bool|def_tristate)\s",
+                 kcfg, flags=re.M):
+        fails.append("Kconfig: select/imply/def_* forbidden "
+                     "(must not pull SCSI_UFSHCD or any stack)")
+    # Every pin in the fragment, not just the gate: flipping
+    # MEDIATEK/BSG/PHY here merges over the defconfig off pins.
+    for sym in ("CONFIG_SCSI_UFS_MEDIATEK", "CONFIG_SCSI_UFS_BSG",
+                "CONFIG_PHY_MTK_UFS",
+                "CONFIG_SCSI_UFS_MT6899_GATE"):
+        if cfg.count(f"# {sym} is not set") != 1:
+            fails.append(f"config fragment: {sym} must stay "
+                         "explicitly not set exactly once")
+        if re.search(rf"^{sym}=[ym]", cfg, flags=re.M):
+            fails.append(f"config fragment: {sym} flipped on")
 
     # DTS: no storage node may come up. "okay" anywhere outside
     # comments, or a ufshci/ufsphy block without exactly one
@@ -110,6 +158,12 @@ def check_texts(texts):
     if re.search(r'status\s*=\s*"okay"', dts):
         fails.append('DTS: status = "okay" in storage dtsi '
                      "(ufshci/ufsphy must stay disabled, HW=0)")
+    # "ok" is a valid enabled status too, and a duplicated
+    # status property lets the last one win in the DTB.
+    statuses = re.findall(r'status\s*=\s*"([^"]*)"', dts)
+    if not statuses or any(s != "disabled" for s in statuses):
+        fails.append(f"DTS: every status must be disabled, "
+                     f"got {statuses!r}")
     for label, node, compat in (
             ("ufshci", "ufshci@112b0000", "mediatek,mt6899-ufshci"),
             ("ufsphy", "ufsphy@112a0000", "mediatek,mt6899-ufsphy")):

@@ -17,6 +17,31 @@ FORBIDDEN = ["ioremap", "devm_ioremap", "clk_prepare", "clk_enable",
              "cfg80211_register", "hci_register", "wmt", "flavor-bin"]
 DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
 
+def probe_returns_ok(c):
+    # noite-1109-c3 lane09: so banir "return 0;\n}" no fim deixava
+    # passar early "return 0;"/"return (0);" antes da recusa final
+    # (bind liberado com -EOPNOTSUPP inalcancavel). Todo return do
+    # probe tem que ser -E* e o ultimo -EOPNOTSUPP, como o checker
+    # modem-ccci ja exige (return 0 banido no driver inteiro).
+    code = re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", c, flags=re.S))
+    m = re.search(r"_probe\(struct platform_device \*\w+\)\s*\{", code)
+    if not m:
+        return False
+    depth, body = 0, None
+    for i in range(m.end() - 1, len(code)):
+        if code[i] == "{":
+            depth += 1
+        elif code[i] == "}":
+            depth -= 1
+            if depth == 0:
+                body = code[m.end() - 1:i + 1]
+                break
+    if body is None:
+        return False
+    rets = [r.strip() for r in re.findall(r"return\s+([^;]+);", body)]
+    return bool(rets) and rets[-1] == "-EOPNOTSUPP" and all(
+        re.fullmatch(r"-E[A-Z]+", r) for r in rets)
+
 def check(tree: Path):
     errs = []
     drv = tree / "drivers/net/wireless/mediatek/mt6899-wifi-bt"
@@ -73,8 +98,9 @@ def check(tree: Path):
         errs.append(f"Makefile: unica linha obj gated exata: {obj_lines}")
     if c.count("return -EOPNOTSUPP;") != 1:
         errs.append("probe: exatamente um return -EOPNOTSUPP (recusa bind)")
-    if re.search(r"return 0;\s*\n\}", c.split("probe")[-1]):
-        errs.append("probe: return 0 proibido (bind liberado)")
+    if not probe_returns_ok(c):
+        errs.append("probe: todo return -E*, ultimo -EOPNOTSUPP "
+                    "(early return 0 = bind liberado)")
     code = re.sub(r"/\*.*?\*/", "", c, flags=re.S)
     code = re.sub(r"//.*", "", code)
     for tok in FORBIDDEN:

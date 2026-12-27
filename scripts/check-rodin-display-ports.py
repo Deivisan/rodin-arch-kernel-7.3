@@ -8,6 +8,19 @@ rdma/color/aal/gamma/merge/dither), every node disabled,
 and the ports graph ovl -> dsc -> dsi -> panel reciprocal.
 Mutex has no ports; dsc has no power-domains (0120 shape).
 check_texts() is pure so negative tests mutate in memory.
+
+Noite-1109-c3 lane06: substring solta nao prova nada. Antes,
+`&ovl { status = "ok"; }` (alias DT de enabled) e
+`/delete-property/ status` flipavam no com checker verde
+(so "okay" era banido e os 5 disabled originais contavam),
+trocar os destinos de dois remote-endpoint preservava o
+multiset de strings com o grafo nao-reciproco, e needle
+EXACT/binding so em comentario contava. Agora o shape e
+conferido sem comentarios, toda atribuicao de status tem
+que ser "disabled" (exatamente 5, sem delete-property/
+delete-node), cada endpoint e extraido com brace-match e
+o remote-endpoint dele tem que ser o par reciproco, e as
+needles do binding rodam sem comentarios YAML.
 """
 import argparse
 import pathlib
@@ -59,6 +72,53 @@ BANNED_BLOCKS = ["disp-rdma", "disp-color", "disp-aal",
                  "mt6899-disp-rdma", "mt6899-disp-color"]
 
 
+def strip_dts_comments(text):
+    """Remove /* */ e // preservando strings (compatibles)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            if j < 0:
+                break
+            out.append("\n" * text[i:j].count("\n"))
+            i = j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            if j < 0:
+                break
+            i = j
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def strip_yaml_comments(text):
+    """Remove comentarios # de linha inteira/fim de linha."""
+    return re.sub(r"(?m)(^|\s)#[^\n]*", r"\1", text)
+
+
+def endpoint_body(shape, label):
+    """Corpo (brace-matched) de `label: endpoint { ... }`.
+
+    Return (count, body): count != 1 ou body None = fail-closed.
+    """
+    matches = list(re.finditer(rf"\b{label}:\s*endpoint\s*\{{", shape))
+    if len(matches) != 1:
+        return len(matches), None
+    depth, i = 1, matches[0].end()
+    while i < len(shape) and depth:
+        depth += {"{": 1, "}": -1}.get(shape[i], 0)
+        i += 1
+    return 1, shape[matches[0].end():i - 1] if not depth else None
+
+
 def node_block(shape, label):
     """Return text from 'label:' to the next top node label."""
     m = re.search(rf"\b{label}:\s", shape)
@@ -72,6 +132,10 @@ def node_block(shape, label):
 def check_texts(bind, shape, p119, p120, p121):
     """Return (0, pass-msg) or (1, fail-msg)."""
     patches = [p119, p120, p121]
+    # Padding em comentario nao conta: shape/binding sem
+    # comentarios p/ toda checagem de presenca/contagem.
+    shape = strip_dts_comments(shape)
+    bind_code = strip_yaml_comments(bind)
     # Providers referenced by the shape exist in 0119.
     for label in ("dispsys_config_clk", "dispsys1_config_clk",
                   "ovlsys_config_clk", "hfrpsys"):
@@ -108,21 +172,32 @@ def check_texts(bind, shape, p119, p120, p121):
     if irqs != [442, 475, 481, 488, 678, 679]:
         return 1, f"IRQs shape {irqs} != fonte"
 
-    if 'status = "okay"' in shape or 'status = "okay"' in bind:
-        return 1, "flip detectado (status okay)"
-    if len(re.findall(r'(?m)^\s+status = "disabled";', shape)) != 5:
-        return 1, "shape: esperado 5 nos disabled " \
-                  "(mutex/ovl/dsc/dsi/panel)"
-    if 'status = "disabled"' not in bind:
+    # Flip: "ok" e alias de enabled e /delete-property/ status
+    # apaga o disabled (sem status = enabled por padrao); a
+    # ultima atribuicao vence no DT, entao TODA atribuicao de
+    # status no shape tem que ser "disabled", exatamente 5.
+    if "/delete-property/" in shape or "/delete-node/" in shape:
+        return 1, "flip detectado (/delete-property/ ou /delete-node/)"
+    statuses = re.findall(r'\bstatus\s*=\s*"([^"]*)"\s*;', shape)
+    if statuses != ["disabled"] * 5:
+        return 1, f"shape: status {statuses} != 5x disabled " \
+                  "(mutex/ovl/dsc/dsi/panel, sem ok/okay/override)"
+    if re.search(r'\bstatus\s*=\s*"(?:ok|okay)"', bind):
+        return 1, "flip detectado (status ok/okay no binding)"
+    if 'status = "disabled"' not in bind_code:
         return 1, "binding exemplo sem disabled"
 
     # Graph: each endpoint defined once, reciprocal pairs.
+    # O destino tem que estar DENTRO do corpo daquele endpoint:
+    # trocar destinos preserva o multiset global de strings.
     for a, b in PAIRS:
         for src, dst in ((a, b), (b, a)):
-            if shape.count(f"{src}: endpoint") != 1:
-                return 1, f"endpoint {src} ausente/duplicado"
-            if f"remote-endpoint = <&{dst}>;" not in shape:
-                return 1, f"grafo quebrado: {src} nao aponta {dst}"
+            count, body = endpoint_body(shape, src)
+            if count != 1 or body is None:
+                return 1, f"endpoint {src} ausente/duplicado/desbalanceado"
+            got = re.findall(r"remote-endpoint\s*=\s*<&(\w+)>", body)
+            if got != [dst]:
+                return 1, f"grafo quebrado: {src} aponta {got} != [{dst}]"
     if shape.count("remote-endpoint") != 6:
         return 1, "shape: esperado 6 remote-endpoint (3 pares)"
     mutex = node_block(shape, "disp1_mutex0")
@@ -140,7 +215,7 @@ def check_texts(bind, shape, p119, p120, p121):
                 return 1, f"{label} sem {port}"
 
     enum = re.search(r"compatible:\n    enum:\n((?:      - .+\n)+)",
-                     bind)
+                     bind_code)
     got_enum = re.findall(r"- (\S+)", enum.group(1)) if enum else []
     if got_enum != COMPATS:
         return 1, f"binding enum {got_enum} != {COMPATS}"
@@ -154,7 +229,7 @@ def check_texts(bind, shape, p119, p120, p121):
                    '"^port@[0-9]+$"', "remote-endpoint",
                    "ports: false", "power-domains: false",
                    "- disabled"):
-        if needle not in bind:
+        if needle not in bind_code:
             return 1, f"binding sem {needle!r}"
     return 0, ("display-ports: mutex/ovl/dsc binding+shape, "
                "grafo ovl->dsc->dsi->panel reciproco, "

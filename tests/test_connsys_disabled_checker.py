@@ -205,6 +205,18 @@ class ConnsysDisabledChecker(unittest.TestCase):
         self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
         self.assert_rejected("-EOPNOTSUPP")
 
+    # noite-1109-c3 lane09: recusa presente mas inalcancavel
+    def test_probe_early_return_0_rejected(self):
+        self.mutate(C_SRC, "\treturn -EOPNOTSUPP;",
+                    "\treturn 0;\n\treturn -EOPNOTSUPP;")
+        self.assert_rejected("probe returns")
+
+    def test_probe_ret_0_rejected(self):
+        self.mutate(C_SRC, "\treturn -EOPNOTSUPP;",
+                    "\tret = 0;\n\treturn ret;\n"
+                    "\treturn -EOPNOTSUPP;")
+        self.assert_rejected("probe returns")
+
     def test_banned_call_rejected(self):
         self.mutate(C_SRC, "return -EOPNOTSUPP;",
                     "request_firmware(NULL, NULL, NULL);\n"

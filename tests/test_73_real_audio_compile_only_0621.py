@@ -152,6 +152,46 @@ class AudioCompileOnlyTest(unittest.TestCase):
                     "\tdepends on SND_SOC && OF",
                     "\tdepends on SND_SOC && OF\n"
                     "\tdefault (y)")
+        # noite-1109-c3/08: matriz de pins incompleta,
+        # indirecao include/source, espaco+obj-suffix e
+        # machine .o/wildcard passavam verdes no HEAD.
+        self.mutant(frag, "# CONFIG_SND_SOC_MT6899_MT6363_"
+                    "RODIN is not set",
+                    "# CONFIG_SND_SOC_MT6899_MT6363_RODIN is "
+                    "not set\nCONFIG_SOUND=y")
+        self.mutant("arch/arm64/configs/"
+                    "rodin-73-sound-codec.config",
+                    "# CONFIG_SND_SOC_MT6899_AFE is not set",
+                    "# CONFIG_SND_SOC_MT6899_AFE is not set\n"
+                    "CONFIG_SND_SOC_MT6368_CODEC_RODIN=y")
+        self.mutant("arch/arm64/configs/"
+                    "rodin-73-objetos-orfaos.config",
+                    "# CONFIG_SND_SOC_MT6899_AFE is not set",
+                    "# CONFIG_SND_SOC_MT6899_AFE is not set\n"
+                    "CONFIG_SND_SOC_AW882XX_AMP_RODIN=m")
+        self.mutant("sound/soc/mediatek/mt6899/Makefile",
+                    "rodin-mt6368-codec.o",
+                    "rodin-mt6368-codec.o\n obj-y += "
+                    "rodin-mt6368-codec$(obj-suffix)")
+        self.mutant("sound/soc/mediatek/mt6899/Makefile",
+                    "rodin-mt6368-codec.o",
+                    "rodin-mt6368-codec.o\ninclude sound/soc/"
+                    "mediatek/mt6899/evil.mk")
+        self.mutant("sound/soc/mediatek/mt6899/Kconfig",
+                    "config SND_SOC_MT6368_CODEC_RODIN",
+                    'source "sound/soc/mediatek/mt6899/'
+                    'Kconfig.evil"\n'
+                    "config SND_SOC_MT6368_CODEC_RODIN")
+        self.mutant(mini, "\tsound/soc/mediatek/mt6899/"
+                    "rodin-mt6368-codec.o\n",
+                    "\tsound/soc/mediatek/mt6899/"
+                    "rodin-mt6368-codec.o\n\tsound/soc/"
+                    "mediatek/mt6899/rodin-mt6899-mt6363.o\n")
+        self.mutant(mini, '"$ROOT/sound/soc/mediatek/mt6899/'
+                    'rodin-mt6368-codec.c"',
+                    '"$ROOT/sound/soc/mediatek/mt6899/'
+                    'rodin-mt6368-codec.c"\ncp "$ROOT/sound/'
+                    'soc/mediatek/mt6899/"*.c "$TREE/"')
 
 
 if __name__ == "__main__":

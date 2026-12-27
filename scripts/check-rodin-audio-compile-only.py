@@ -88,6 +88,14 @@ def check_texts(texts):
     if "rodin-mt6899-mt6363.c" in texts[mini]:
         fails.append("mini-build: rodin-mt6899-mt6363.c wired "
                      "sem lane propria (fora do escopo 03)")
+    # .o da machine em OBJECTS e wildcard do subdir ligam/
+    # copiam a machine sem o literal .c (verde no HEAD).
+    if "rodin-mt6899-mt6363.o" in texts[mini]:
+        fails.append("mini-build: rodin-mt6899-mt6363.o wired "
+                     "sem lane propria (fora do escopo 03)")
+    if re.search(r"mt6899/[\x22']?\*\.[co]\b", texts[mini]):
+        fails.append("mini-build: wildcard mt6899/*.c|o copia "
+                     "machine sem lane propria")
     # Objetos explicitos compile-only (simbolo off, single-target).
     for obj in OBJS:
         need(mini, "\t" + obj + "\n", "objeto fora de OBJECTS")
@@ -137,15 +145,22 @@ def check_texts(texts):
          "obj- machine mt6363")
     for rel in ("sound/soc/mediatek/mt6899/Makefile",
                 "sound/soc/mediatek/Makefile.mt6899-afe"):
-        if re.search(r"^obj-[ym]\b", texts[rel], re.M):
+        # Espaco inicial e atribuicao valida no make e
+        # escapava do ^obj- (com $(obj-suffix) tambem do
+        # count do .o): obj-y linkava verde no HEAD.
+        if re.search(r"^ *(obj|lib|always|extra|subdir)-[ym]\b",
+                     texts[rel], re.M):
             fails.append(f"{rel}: obj-y/m liga skeleton "
                          "sem prova/HW (compile-only != linkar)")
-        # lib-y/always-y/extra-y/subdir-y linkam/desem igual
-        # sem passar por obj-y (lib-y mt6363 passava verde).
-        if re.search(r"^(lib|always|extra|subdir)-[ym]\b",
+        # include indireto: obj-y mora noutro arquivo, fora
+        # de FILES, e este checker nunca o le.
+        if re.search(r"^\s*(-?include|sinclude)\b",
                      texts[rel], re.M):
-            fails.append(f"{rel}: lib/always/extra/subdir-y/m "
-                         "liga skeleton sem prova/HW")
+            fails.append(f"{rel}: include proibido "
+                         "(obj-y indireto sem espelho, HW=0)")
+        if "obj-suffix" in texts[rel]:
+            fails.append(f"{rel}: $(obj-suffix) proibido "
+                         "(evade count do .o, HW=0)")
     # Cada .o exatamente 1x no seu Makefile: linha extra sob
     # outro simbolo ligaria sem flip do pin.
     for rel, obj in (("sound/soc/mediatek/Makefile.mt6899-afe",
@@ -182,6 +197,12 @@ def check_texts(texts):
                      r"\s+\(?[ym]\b", texts[rel], re.M):
             fails.append(f"{rel}: default/def_bool/"
                          "def_tristate y/m proibido (HW=0)")
+        # source indireto: select/default mora noutro
+        # Kconfig, fora de FILES, nunca lido aqui.
+        if re.search(r"^\s*(source|rsource|osource)\b",
+                     texts[rel], re.M):
+            fails.append(f"{rel}: source proibido "
+                         "(select/default indireto, HW=0)")
         # select/imply ligam sem flip de pin/default.
         for sym in SYMS + (MACHINE,):
             if re.search(rf"^\s*(select|imply)\s+{sym}\b",
@@ -203,10 +224,17 @@ def check_texts(texts):
             ("SOUND", "SND", "SND_SOC", "SND_SOC_MT6899_AFE",
              MACHINE),
     }
+    # Matriz incompleta: fragmento sem pin de um simbolo
+    # aceitava CONFIG_<sym>=y/m verde (SOUND no audio,
+    # codec no sound-codec, amp no objetos-orfaos).  Pin
+    # segue exigido onde existe; a atribuicao e banida
+    # p/ a matriz inteira nos 5 arquivos.
+    matriz = ("SOUND", "SND", "SND_SOC") + SYMS + (MACHINE,)
     for rel, syms in pins.items():
-        for sym in syms:
-            need(rel, f"# CONFIG_{sym} is not set",
-                 "pin off ausente/flipado (sem flip, HW=0)")
+        for sym in matriz:
+            if sym in syms:
+                need(rel, f"# CONFIG_{sym} is not set",
+                     "pin off ausente/flipado (sem flip, HW=0)")
             # Pin presente nao basta: atribuicao posterior no
             # mesmo arquivo vence (last-wins) e passava verde
             # p/ codec/amp/SOUND.  CONFIG_<sym>= e flip mesmo
