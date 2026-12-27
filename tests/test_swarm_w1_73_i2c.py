@@ -105,6 +105,21 @@ class MutacoesFailClosed(unittest.TestCase):
         self.aceita(lambda d: d["buses"][0].update(pullup_ohms=500))
         self.rejeita(lambda d: d["buses"][0].update(pullup_ohms=499))
 
+    def test_compatible_malformado(self):
+        # Contrato DT 'vendor,part': exatamente uma virgula, os dois
+        # lados nao-vazios, minusculas, sem espaco. Antes o checker so
+        # exigia uma virgula e aceitava todos estes mutantes.
+        for bad in (",touch", "vendor,", "vendor,touch,extra",
+                    "vendor,,touch", "vendor, touch", "VENDOR,Touch",
+                    "-vendor,touch", "vendor,-touch"):
+            self.rejeita(
+                lambda d, b=bad: d["buses"][0]["devices"][0].update(
+                    compatible=b))
+        self.aceita(lambda d: d["buses"][0]["devices"][0].update(
+            compatible="mediatek,mt6375"))
+        self.aceita(lambda d: d["buses"][0]["devices"][0].update(
+            compatible="vendor,fuel-gauge"))
+
     def test_reg_irq_id(self):
         self.rejeita(lambda d: d["buses"][0].update(reg=[0, 0]))
         self.rejeita(lambda d: d["buses"][0].update(irq=0))

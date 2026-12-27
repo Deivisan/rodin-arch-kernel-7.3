@@ -470,6 +470,17 @@ def check_dts(root, errors):
                     errors.append(f"{rel}: &{label} status=\"okay\" "
                                   "proibido (override duplicado ou "
                                   "fragmento incluido, HW=0)")
+                # Lane04-1826: /delete-property/ status num override
+                # &label (2o na board ou fragmento incluido) apaga o
+                # pin disabled da arvore efetiva = implicito-okay,
+                # sem escrever "okay" nem prop armadora; o delete so
+                # era barrado na redefinicao por path (caca5-03).
+                # /delete-node/ filho idem: some com no pinado.
+                if re.search(r"/delete-(?:node|property)/", body):
+                    errors.append(f"{rel}: &{label} com "
+                                  "/delete-node|property/ (apagaria "
+                                  "pin disabled/filho da arvore "
+                                  "efetiva, HW=0)")
                 for prop in ARMING_PROPS:
                     if re.search(rf"(?<![\w-]){re.escape(prop)}"
                                  rf"(?![\w-])", body):

@@ -15,8 +15,15 @@ pin set is exactly the complement of vendor pu/pd (201 pins
 each; pu/pd and pupd/r0/r1 partition 0..234, so densifying
 either family with an invented entry fails), and every
 i_base equals the pin's IOCFG window in
-pinctrl-mt6899-iocfg.h (never window 0).  The remaining
-IOCFG fields (ies/smt/pu/pd/drv/rsel) stay unported.
+pinctrl-mt6899-iocfg.h (never window 0).
+
+Extension reposicao-1812 lane02: pu/pd are now ported too
+(pinctrl-mt6899-iocfg-pull.h, 201 single pins each), gated
+the same way against the oracle, plus the partition against
+the ported sparse header itself (not only the oracle copy)
+and distinct physical bits (i_base, s_addr, s_bit) across
+all five bias families (502 entries).  The remaining IOCFG
+fields (ies/smt/drv/rsel) stay unported.
 
 The tuples alone are not the compiled data, so the header is
 checked as the compiler sees it: comments are stripped before
@@ -37,6 +44,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIELDS = {"mode": (30, 4), "dir": (8, 1), "di": (8, 1), "do": (8, 1)}
 SPARSE = ("pupd", "r0", "r1")
 SPARSE_NPINS = 34
+PULL = ("pu", "pd")
+PULL_NPINS = 201
 
 ALLOWED_DIRECTIVES = (
     "#ifndef __PINCTRL_MT6899_FIELDS_H",
@@ -50,6 +59,13 @@ SPARSE_ALLOWED_DIRECTIVES = (
     "#define __PINCTRL_MT6899_IOCFG_SPARSE_H",
     '#include "pinctrl-mt6899-fields.h"',
     "#define MT6899_SPARSE_BIAS_NPINS\t34",
+    "#endif",
+)
+PULL_ALLOWED_DIRECTIVES = (
+    "#ifndef __PINCTRL_MT6899_IOCFG_PULL_H",
+    "#define __PINCTRL_MT6899_IOCFG_PULL_H",
+    '#include "pinctrl-mt6899-fields.h"',
+    "#define MT6899_PULL_NPINS\t201",
     "#endif",
 )
 EXPECTED_MACRO = (
@@ -201,11 +217,72 @@ def check_sparse(sparse_text, oracle_text, iocfg_text):
     return None
 
 
+def check_pull(pull_text, sparse_text, oracle_text, iocfg_text):
+    """Gate pu/pd: exact tuples, partition vs sparse, bits."""
+    pull_text = strip_comments(pull_text)
+    for line in pull_text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#") \
+                and stripped not in PULL_ALLOWED_DIRECTIVES:
+            return f"pull directive not allowed: {stripped}"
+    for name in PULL:
+        if pull_text.count(f"mt6899_pin_{name}_range[] =") != 1:
+            return f"{name} range not defined exactly once"
+    try:
+        got = parse_tables(pull_text, PULL, "MT6899_FIELD_RANGE")
+        sparse = parse_tables(strip_comments(sparse_text), SPARSE,
+                              "MT6899_FIELD_RANGE")
+        want = parse_oracle(oracle_text, PULL)
+        iocfg = parse_iocfg_map(iocfg_text)
+    except ValueError as e:
+        return str(e)
+    if len(iocfg) != 235:
+        return f"iocfg map has {len(iocfg)} pins, want 235"
+    pin_sets = {}
+    bits = {}
+    for name in SPARSE:
+        for s, _e, base, addr, _x, sbit, _xb in sparse[name]:
+            bits[(base, addr, sbit)] = f"{name} pin {s}"
+    for name in PULL:
+        if got[name] != want[name]:
+            return f"{name} tuples drifted from oracle 0013"
+        if len(got[name]) != PULL_NPINS:
+            return (f"{name} has {len(got[name])} ranges, "
+                    f"want {PULL_NPINS}")
+        pins = []
+        for s, e, base, addr, xaddrs, sbit, xbits in got[name]:
+            if s != e or e > 234 or xbits != 1 or xaddrs != 0x10 \
+                    or addr >= 0x1000 or addr & 0x3 \
+                    or sbit + xbits > 32 or base == 0 \
+                    or base != iocfg[s]:
+                return f"{name} pin {s}..{e} base {base} invalid"
+            key = (base, addr, sbit)
+            if key in bits:
+                return (f"{name} pin {s} aliases {bits[key]} "
+                        f"bit {key}")
+            bits[key] = f"{name} pin {s}"
+            pins.append(s)
+        if pins != sorted(set(pins)):
+            return f"{name} pins not strictly increasing"
+        pin_sets[name] = set(pins)
+    if pin_sets["pu"] != pin_sets["pd"]:
+        return "pu/pd pin sets differ"
+    sparse_pins = {s for s, *_ in sparse["pupd"]}
+    if pin_sets["pu"] & sparse_pins or \
+            pin_sets["pu"] | sparse_pins != set(range(235)):
+        return "pu/pupd do not partition pins 0..234"
+    if len(bits) != 3 * SPARSE_NPINS + 2 * PULL_NPINS:
+        return f"bias bits {len(bits)}, want 502 distinct"
+    return None
+
+
 def main():
     header = (ROOT / "drivers/pinctrl/mediatek/"
               "pinctrl-mt6899-fields.h").read_text()
     sparse = (ROOT / "drivers/pinctrl/mediatek/"
               "pinctrl-mt6899-iocfg-sparse.h").read_text()
+    pull = (ROOT / "drivers/pinctrl/mediatek/"
+            "pinctrl-mt6899-iocfg-pull.h").read_text()
     iocfg = (ROOT / "drivers/pinctrl/mediatek/"
              "pinctrl-mt6899-iocfg.h").read_text()
     hits = glob.glob(str(ROOT / "patches/rodin/0013*"))
@@ -213,14 +290,16 @@ def main():
         print("FAIL: oracle patch 0013 missing")
         return 1
     oracle = pathlib.Path(hits[0]).read_text()
-    err = check(header, oracle) or check_sparse(sparse, oracle, iocfg)
+    err = (check(header, oracle)
+           or check_sparse(sparse, oracle, iocfg)
+           or check_pull(pull, sparse, oracle, iocfg))
     if err:
         print(f"FAIL: {err}")
         return 1
     print("PASS: mode/dir/di/do 54 ranges exact vs oracle 0013, "
           "tile pins 0..234 window 0; pupd/r0/r1 34 sparse pins "
-          "each exact, pu/pupd partition 0..234, i_base == IOCFG "
-          "window")
+          "each exact, pu/pd 201 each exact, pu/pupd partition "
+          "0..234, 502 bias bits distinct, i_base == IOCFG window")
     return 0
 
 

@@ -38,9 +38,11 @@
  *     now ported verbatim (pinctrl-mt6899-fields.h, oracle
  *     patches/rodin/0013) and validated in probe, as are the
  *     sparse IOCFG bias fields pupd/r0/r1 (34 pins each,
- *     pinctrl-mt6899-iocfg-sparse.h, the exact complement of
- *     vendor pu/pd), but the remaining IOCFG fields
- *     (ies/smt/pu/pd/drv/rsel) are still missing -- not copied
+ *     pinctrl-mt6899-iocfg-sparse.h) and their exact complement
+ *     pu/pd (201 pins each, pinctrl-mt6899-iocfg-pull.h), so
+ *     the bias families partition pins 0..234, but the
+ *     remaining IOCFG fields (ies/smt/drv/rsel) are still
+ *     missing -- not copied
  *     from mt6878/mt6893;
  *  3. EINT driver binding (apirq@11ce0000) before any consumer may
  *     request a pin interrupt;
@@ -64,6 +66,7 @@
 #include "pinctrl-mt6899-pinfunc.h"
 #include "pinctrl-mt6899-fields.h"
 #include "pinctrl-mt6899-iocfg-sparse.h"
+#include "pinctrl-mt6899-iocfg-pull.h"
 
 /*
  * Validate one DT register window against the vendor table.  A
@@ -383,21 +386,22 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 }
 
 /*
- * One sparse bias entry must own a distinct physical bit
+ * One bias entry must own a distinct physical bit
  * (i_base, s_addr, s_bit) among every entry validated before it
- * across pupd/r0/r1; aliasing one register bit would silently
- * merge two bias fields once a consumer lands.
+ * across pupd/r0/r1/pu/pd; aliasing one register bit would
+ * silently merge two bias fields once a consumer lands.
  */
 static int mt6899_sparse_bit_alias(struct platform_device *pdev,
 				   const struct mt6899_pin_field_range *const *tables,
 				   const char *const *names,
+				   const unsigned int *counts,
 				   unsigned int f, unsigned int r,
 				   const struct mt6899_pin_field_range *rg)
 {
 	unsigned int f2, r2;
 
 	for (f2 = 0; f2 <= f; f2++) {
-		unsigned int rmax = f2 == f ? r : MT6899_SPARSE_BIAS_NPINS;
+		unsigned int rmax = f2 == f ? r : counts[f2];
 
 		for (r2 = 0; r2 < rmax; r2++) {
 			const struct mt6899_pin_field_range *prev =
@@ -618,6 +622,10 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 			mt6899_pin_r1_range,
 		};
 		const char *const names[] = { "pupd", "r0", "r1" };
+		static const unsigned int counts[] = {
+			MT6899_SPARSE_BIAS_NPINS, MT6899_SPARSE_BIAS_NPINS,
+			MT6899_SPARSE_BIAS_NPINS,
+		};
 		unsigned int f, r;
 
 		for (f = 0; f < ARRAY_SIZE(sparse); f++) {
@@ -653,9 +661,108 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 					return -EINVAL;
 				}
 				ret = mt6899_sparse_bit_alias(pdev, tables,
-							      names, f, r, rg);
+							      names, counts, f, r, rg);
 				if (ret)
 					return ret;
+			}
+		}
+	}
+
+	/*
+	 * IOCFG pull fields (pu/pd) must each cover exactly the
+	 * same 201 single pins, strictly increasing, in the pin's
+	 * own IOCFG window (never window 0), width 1.  Together
+	 * with the sparse pupd/r0/r1 set validated above they
+	 * partition pins 0..234: a pu/pd entry for a sparse pin,
+	 * a dropped pull pin, or a pin in neither family refuses
+	 * here, still -ENODEV below, no register is touched.
+	 * Each pu/pd entry must also own a distinct physical bit
+	 * (i_base, s_addr, s_bit) against every pupd/r0/r1/pu/pd
+	 * entry before it, so the five bias families can never
+	 * silently merge two fields into one register bit.
+	 */
+	{
+		static const struct {
+			const struct mt6899_pin_field_range *ranges;
+			unsigned int nranges;
+			const char *name;
+		} pull[] = {
+			{ mt6899_pin_pu_range,
+			  ARRAY_SIZE(mt6899_pin_pu_range), "pu" },
+			{ mt6899_pin_pd_range,
+			  ARRAY_SIZE(mt6899_pin_pd_range), "pd" },
+		};
+		const struct mt6899_pin_field_range *const tables[] = {
+			mt6899_pin_pupd_range, mt6899_pin_r0_range,
+			mt6899_pin_r1_range, mt6899_pin_pu_range,
+			mt6899_pin_pd_range,
+		};
+		const char *const names[] = {
+			"pupd", "r0", "r1", "pu", "pd",
+		};
+		static const unsigned int counts[] = {
+			MT6899_SPARSE_BIAS_NPINS, MT6899_SPARSE_BIAS_NPINS,
+			MT6899_SPARSE_BIAS_NPINS, MT6899_PULL_NPINS,
+			MT6899_PULL_NPINS,
+		};
+		unsigned char seen[MT6899_NPINS] = { };
+		unsigned int f, r;
+
+		for (r = 0; r < ARRAY_SIZE(mt6899_pin_pupd_range); r++)
+			seen[mt6899_pin_pupd_range[r].s_pin] = 1;
+		for (f = 0; f < ARRAY_SIZE(pull); f++) {
+			if (pull[f].nranges != MT6899_PULL_NPINS) {
+				dev_err(&pdev->dev,
+					"%s has %u ranges, vendor %u\n",
+					pull[f].name, pull[f].nranges,
+					MT6899_PULL_NPINS);
+				return -EINVAL;
+			}
+			for (r = 0; r < pull[f].nranges; r++) {
+				const struct mt6899_pin_field_range *rg =
+					&pull[f].ranges[r];
+
+				if (rg->s_pin != rg->e_pin ||
+				    rg->e_pin >= MT6899_NPINS ||
+				    rg->s_pin !=
+					mt6899_pin_pu_range[r].s_pin ||
+				    (r && rg->s_pin <=
+					pull[f].ranges[r - 1].s_pin) ||
+				    rg->i_base !=
+					mt6899_pin_iocfg_base[rg->s_pin] ||
+				    rg->x_bits != 1 ||
+				    rg->x_addrs != 0x10 ||
+				    rg->s_addr >= 0x1000 ||
+				    (rg->s_addr & 0x3) ||
+				    rg->s_bit + rg->x_bits > 32) {
+					dev_err(&pdev->dev,
+						"%s range %u pin %u..%u base %u bits %u invalid\n",
+						pull[f].name, r, rg->s_pin,
+						rg->e_pin, rg->i_base,
+						rg->x_bits);
+					return -EINVAL;
+				}
+				if (!f && seen[rg->s_pin]) {
+					dev_err(&pdev->dev,
+						"pu pin %u also in sparse pupd set, bias partition broken\n",
+						rg->s_pin);
+					return -EINVAL;
+				}
+				if (!f)
+					seen[rg->s_pin] = 1;
+				ret = mt6899_sparse_bit_alias(pdev, tables,
+							      names, counts,
+							      f + 3, r, rg);
+				if (ret)
+					return ret;
+			}
+		}
+		for (i = 0; i < MT6899_NPINS; i++) {
+			if (!seen[i]) {
+				dev_err(&pdev->dev,
+					"pin %u in neither pu/pd nor pupd bias family\n",
+					i);
+				return -EINVAL;
 			}
 		}
 	}

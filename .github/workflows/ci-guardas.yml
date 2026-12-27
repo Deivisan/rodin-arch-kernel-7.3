@@ -428,6 +428,10 @@ jobs:
           python3 scripts/check-rodin-clk-index-bounds.py
           test -s tests/test_check_rodin_clk_index_bounds.py
           python3 tests/test_check_rodin_clk_index_bounds.py
+          test -s scripts/check-mt6899-hwv-cg9-pll.py
+          python3 scripts/check-mt6899-hwv-cg9-pll.py .
+          test -s tests/test_mt6899_hwv_cg9_pll.py
+          python3 tests/test_mt6899_hwv_cg9_pll.py
           test -s scripts/check-rodin-clk-mux-parents.py
           python3 scripts/check-rodin-clk-mux-parents.py .
           python3 scripts/check-rodin-clk-mux-parents.py --self-test
@@ -689,6 +693,11 @@ jobs:
           python3 scripts/check-rodin-dram-memory-node.py
           test -s scripts/check-rodin-mt6363-regulator-seq.py
           python3 scripts/check-rodin-mt6363-regulator-seq.py
+          # reposicao-1812 lane04: merge por caminho mt6363 (anti-orfao)
+          test -s scripts/check-rodin-mt6363-spmi-path-merge.py
+          python3 scripts/check-rodin-mt6363-spmi-path-merge.py
+          test -s tests/test_check_rodin_mt6363_spmi_path_merge.py
+          python3 tests/test_check_rodin_mt6363_spmi_path_merge.py
           test -s scripts/check-rodin-eint-debounce-trigger.py
           python3 scripts/check-rodin-eint-debounce-trigger.py
           test -s scripts/check-rodin-audio-dapm-supplies.py
@@ -707,6 +716,10 @@ jobs:
           python3 scripts/check-rodin-usb3-phy-tuning.py
           test -s scripts/check-rodin-scp-mailbox-allowlist.py
           python3 scripts/check-rodin-scp-mailbox-allowlist.py .
+          test -s scripts/check-rodin-keypad-kpd.py
+          python3 scripts/check-rodin-keypad-kpd.py
+          test -s scripts/check-rodin-serial-uart-ap.py
+          python3 scripts/check-rodin-serial-uart-ap.py
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py

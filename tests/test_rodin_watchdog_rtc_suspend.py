@@ -266,6 +266,23 @@ class WatchdogRtcSuspend(unittest.TestCase):
                      '\t\t\t/delete-property/ status;\n'
                      '\t\t};\n\t};\n};\n')
         self.assertFails("/delete-")
+    def test_watchdog_delete_property_override_falha(self):
+        # Lane04-1826: 2o override &watchdog com /delete-property/
+        # status apaga o disabled efetivo (implicito = okay) sem
+        # escrever "okay"; so a redefinicao por path barrava delete.
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n&watchdog {\n\t/delete-property/ status;\n};\n')
+        self.assertFails("/delete-")
+
+    def test_watchdog_delete_property_fragmento_falha(self):
+        # Idem num fragmento incluido pela board (mt6899-*.dtsi).
+        frag = self.tmp / mod.DTSI.replace("mt6899.dtsi",
+                                           "mt6899-pinmux.dtsi")
+        frag.write_text('&watchdog {\n\t/delete-property/ status;\n'
+                        '};\n')
+        self.assertFails("/delete-")
+
     # Caca7-07: cpu@/reg/capacity/latencia/override CPU-PSCI.
     def test_cpu_reg_unit_trocado_falha(self):
         self.mutate(mod.DTSI, "cpu1: cpu@100 {", "cpu1: cpu@700 {")

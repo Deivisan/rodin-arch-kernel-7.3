@@ -13,8 +13,9 @@
  * These four fields live in window 0 (gpio) for every pin;
  * the sparse IOCFG bias fields pupd/r0/r1 (34 pins each, the
  * exact complement of vendor pu/pd) are ported separately in
- * pinctrl-mt6899-iocfg-sparse.h, and the remaining IOCFG
- * fields (ies/smt/pu/pd/drv/rsel) are deliberately NOT ported
+ * pinctrl-mt6899-iocfg-sparse.h, pu/pd (201 pins each) in
+ * pinctrl-mt6899-iocfg-pull.h, and the remaining IOCFG
+ * fields (ies/smt/drv/rsel) are deliberately NOT ported
  * yet -- see the missing list in pinctrl-mt6899.c.
  * scripts/check-mt6899-pin-fields.py re-derives every tuple
  * from the 0013 oracle and fails closed on drift.

@@ -11,7 +11,8 @@ a aritmetica de rates do provider real, que aquele gate nao cobre:
   3. rates nominais das raizes fixed-clock (clk26m/ulposc do
      mt6899.dtsi) dividem exatas: tck=26M, osc=130/65/26M;
   4. PLLs apmixedsys: fmin/fmax exatos, toda entrada usa as
-     macros (sem override literal), pcw nao invade pd_shift;
+     macros (sem override literal), pd_shift=24/pcw [0,22)
+     exatos, pcwibits so via macro e .ops pinado por PLL;
   5. intervalo de rate de cada fator main/univ dentro de
      [fmin,fmax]/div, monotonico no div; univpll_192m implica
      pai de 192*13=2496 MHz dentro de [fmin,fmax] -- aritmetica
@@ -138,17 +139,38 @@ check([h[0] for h in hwv] == ["mainpll", "univpll", "mmpll", "imgpll",
       f"5 PLLs HW-voter na ordem ({[h[0] for h in hwv]})")
 for name, pd, pcw_shift, pcwbits in hwv:
     pd, pcw_shift, pcwbits = int(pd), int(pcw_shift), int(pcwbits)
-    check(pcw_shift == 0 and pcwbits == 22 and pcw_shift + pcwbits <= pd,
-          f"{name}: pcw [0,22) nao invade pd_shift {pd} "
-          f"(fracionario {pcwbits - 8} bits)")
+    # pd_shift exato: so "pcw nao invade pd" deixava pd 23..31
+    # passar, lendo o pos-divisor /1../4 de bits errados.
+    check(pd == 24 and pcw_shift == 0 and pcwbits == 22,
+          f"{name}: pd_shift=24 pcw [0,22) exatos "
+          f"(pd {pd}, fracionario {pcwbits - 8} bits)")
 setclr = re.findall(r"PLL_SETCLR_MT6899\(CLK_APMIXED_\w+, \"(\w+)\","
                     r"[^;]*?,\s*(\d+)\)", apm, re.S)
 check([s[0] for s in setclr] == ["apll2", "apll1", "emipll2", "msdcpll",
                                  "emipll", "adsppll"]
       and [int(s[1]) for s in setclr] == [32, 32, 22, 22, 22, 22],
       f"6 PLLs setclr, pcwbits apll=32 resto=22 ({setclr})")
-check(".pd_shift = 24," in apm and ".pcw_shift = 0," in apm,
-      "macro setclr: pd_shift 24 / pcw_shift 0")
+# Dentro da macro, nao substring em qualquer lugar: os 5 literais
+# HW-voter satisfaziam o check antigo mesmo com a macro (6 PLLs
+# setclr) com pd_shift/pcw_shift errados. Idem pcwibits por
+# entrada (so o #define era pinado; .pcwibits=7 muda o
+# fracionario 14->15 e o rate recalculado 2x) e .ops por PLL
+# (corpos pinados abaixo, atribuicao nao: mainpll com
+# mt6899_pll_ops expoe set_rate em PLL CG_9 compartilhado).
+_macro = re.search(r"#define PLL_SETCLR_MT6899\(.*?\n}\n", apm, re.S)
+_macro_body = _macro.group(0) if _macro else ""
+check(bool(_macro_body)
+      and ".pd_shift = 24," in _macro_body
+      and ".pcw_shift = 0," in _macro_body
+      and ".pcwibits = MT6899_INTEGER_BITS," in _macro_body
+      and ".ops = &mt6899_pll_ops," in _macro_body,
+      "macro setclr: pd_shift 24/pcw_shift 0/pcwibits/ops na macro")
+check(apm.count(".pcwibits = MT6899_INTEGER_BITS,") == 6
+      and not re.search(r"\.pcwibits\s*=\s*\d", apm),
+      "pcwibits so via MT6899_INTEGER_BITS (5 HW-voter + 1 macro)")
+check(apm.count(".ops = &mt6899_hwv_pll_ops,") == 5
+      and apm.count(".ops = &mt6899_pll_ops,") == 1,
+      "ops por PLL: 5x hwv sem set_rate + 1x plain na macro")
 for ops, fields in (("mt6899_pll_ops",
                      ("recalc_rate", "determine_rate", "set_rate")),
                     # CG_9 compartilhado: voter nao arbitra rate

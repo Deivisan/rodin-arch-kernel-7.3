@@ -87,6 +87,19 @@ int main(void)
 	expect_err(&bad, 150, -EINVAL, "dominio-invertido");
 	bad = a; bad.raw_min = 0; bad.raw_max = 0xffffffffU;
 	expect_err(&bad, 10, -EINVAL, "dominio-vacuo-full-u32");
+	/* Effectively constant: swing < 1 mC over the domain. */
+	bad = a; bad.slope_num = 1; bad.slope_den = 0xffffffffU;
+	expect_err(&bad, 65535, -EINVAL, "quase-constante-den-enorme");
+	bad = a; bad.slope_num = 1; bad.slope_den = 65536;
+	expect_err(&bad, 65535, -EINVAL, "swing-abaixo-1mc");
+	bad = a; bad.raw_min = 1000; bad.raw_max = 1000;
+	expect_err(&bad, 1000, -EINVAL, "dominio-degenerado-ponto");
+	bad = a; bad.slope_num = -1; bad.slope_den = 0xffffffffU;
+	expect_err(&bad, 65535, -EINVAL, "quase-constante-negativo");
+	/* Boundary: swing exactly 1 mC is not constant. */
+	bad = a; bad.slope_num = 1; bad.slope_den = 65535;
+	bad.offset_mc = 0;
+	expect_ok(&bad, 65535, 1, "swing-exato-1mc");
 	CHECK(mt6899_lvts_convert_raw_to_mc(NULL, 0, &out) ==
 	      -EINVAL, "coef-null");
 	CHECK(mt6899_lvts_convert_raw_to_mc(&a, 0, NULL) ==
@@ -258,6 +271,13 @@ int main(void)
 		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
 		      out == SENTINEL, "coef-outro-canal-vacuo");
 		coefs[28] = a;
+		coefs[17].slope_num = 1;
+		coefs[17].slope_den = 0xffffffffU;
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
+		      out == SENTINEL,
+		      "coef-outro-canal-constante");
+		coefs[17] = a;
 		coefs[13].slope_num = -a.slope_num;
 		out = SENTINEL;
 		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&

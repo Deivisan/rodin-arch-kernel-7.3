@@ -95,6 +95,21 @@ class PwmDisabled(unittest.TestCase):
                     ' #pwm-cells = <3>; }; }; };\n')
         self.assertEqual(rc, 1)
 
+    def test_provedor_segunda_string_compatible(self):
+        # Fallback na 2a string, sem #pwm-cells: a regex antiga so
+        # olhava a 1a string e o provedor enabled passava (rc=0).
+        rc, out = run(board=BOARD + '/ { soc { disp@11007000'
+                      ' { compatible = "vendor,disp",'
+                      ' "mediatek,mt6899-pwm";'
+                      ' clocks = <&x 1>; status = "okay"; }; }; };\n')
+        self.assertEqual(rc, 1)
+        self.assertIn("mediatek,mt6899-pwm", out)
+
+    def test_backlight_segunda_string_compatible(self):
+        rc, _ = run(board=BOARD + '/ { bl { compatible = "vendor,bl",'
+                    ' "pwm-backlight"; status = "okay"; }; };\n')
+        self.assertEqual(rc, 1)
+
     def test_irtx_props_extras(self):
         rc, _ = run(sensors=SENSORS.replace(
             'status = "disabled";',

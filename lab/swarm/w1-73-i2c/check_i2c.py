@@ -12,6 +12,7 @@ Qualquer duvida de tipo, campo ausente/desconhecido ou regra violada
 => FAIL (fail-closed).
 """
 import json
+import re
 import sys
 
 TOP_KEYS = {"lane", "kernel", "flashable", "authorizes", "hw_evidence", "buses"}
@@ -19,6 +20,12 @@ BUS_KEYS = {"name", "id", "reg", "irq", "clock_hz", "speed_hz", "timing",
             "addressing_bits", "pullup_ohms", "dma_channels", "devices"}
 TIMING_KEYS = {"scl_high_ns", "scl_low_ns"}
 DEVICE_KEYS = {"name", "addr", "compatible"}
+# Compatible DT 'vendor,part': exatamente uma virgula, os dois lados
+# nao-vazios comecando em [a-z0-9], minusculas, sem espaco. So exigir
+# uma virgula aceitava ',touch', 'vendor,' e 'vendor,touch,extra',
+# que nenhum binding/driver casa (fail-open de contrato).
+COMPATIBLE_RE = re.compile(
+    r"[a-z0-9][a-z0-9._-]*,[a-z0-9][a-z0-9._+-]*")
 # Velocidades padrao I2C (Hz): standard, fast, fast-plus, high-speed.
 SPEEDS = {100_000, 400_000, 1_000_000, 3_400_000}
 # Minimos de tHIGH/tLOW por velocidade (ns, especificacao I2C UM10204).
@@ -148,8 +155,10 @@ def check(doc):
                 errs.append(f"{name}: device chaves {sorted(DEVICE_KEYS)}")
                 continue
             reg_name(d["name"], "device")
-            if not is_name(d["compatible"]) or "," not in d["compatible"]:
-                errs.append(f"{d['name']}: compatible 'vendor,part' nao-vazio")
+            if not (type(d["compatible"]) is str
+                    and COMPATIBLE_RE.fullmatch(d["compatible"])):
+                errs.append(f"{d['name']}: compatible 'vendor,part' "
+                            "(uma virgula, lados nao-vazios, minusculas)")
             addr = d["addr"]
             if not is_int(addr):
                 errs.append(f"{d['name']}: addr inteiro")

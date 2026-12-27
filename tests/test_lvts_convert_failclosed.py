@@ -121,6 +121,16 @@ class LvtsConvertFailClosed(unittest.TestCase):
             "\t    coef->raw_max == 0xffffffffU)",
             "if (0)")
 
+    def test_mutant_constant_coef_accepted_fails(self):
+        self.mutant_fails(
+            "if (mt6899_lvts_convert_coef_constant(coef))",
+            "if (0)")
+
+    def test_mutant_other_channel_constant_unchecked_fails(self):
+        self.mutant_fails(
+            "if (mt6899_lvts_convert_coef_constant(&coefs[i]))",
+            "if (0)")
+
     def test_mutant_provider_delivers_temperature_fails(self):
         self.mutant_fails(
             "\tret = mt6899_lvts_convert_raw_to_mc(coef, raw, "

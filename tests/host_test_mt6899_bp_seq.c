@@ -30,13 +30,14 @@ struct logent { char kind; unsigned int regmap; unsigned int offs;
 struct fake {
 	unsigned int sta[MT6899_BP_REGMAP_COUNT][0x1000 / 4];
 	struct logent log[MAX_LOG];
-	int nlog, nread, nwrite;
+	int nlog, nread, nwrite, ndelay;
 	int ack_delay_reads;	/* sta reads before a pending ack lands */
 	int pending_reads;
 	unsigned int pend_regmap, pend_offs, pend_mask;
 	int pend_set;
 	int never_ack_regmap;	/* -1 = ack everything */
 	int fail_write_at;	/* 1-based write index to fail, 0 = never */
+	int fail_read_at;	/* 1-based read index to fail, 0 = never */
 };
 
 static void fake_init(struct fake *f)
@@ -86,6 +87,8 @@ static int fake_read(void *ctx, unsigned int regmap, unsigned int offs,
 	f->nread++;
 	if (f->nlog < MAX_LOG)
 		f->log[f->nlog++] = (struct logent){ 'R', regmap, offs, 0 };
+	if (f->fail_read_at == f->nread)
+		return -EIO;
 	if (f->pend_mask && (int)f->pend_regmap != f->never_ack_regmap &&
 	    f->pending_reads-- <= 0) {
 		if (f->pend_set)
@@ -98,9 +101,19 @@ static int fake_read(void *ctx, unsigned int regmap, unsigned int offs,
 	return 0;
 }
 
+static void fake_poll_delay(void *ctx)
+{
+	struct fake *f = ctx;
+
+	f->ndelay++;
+	if (f->nlog < MAX_LOG)
+		f->log[f->nlog++] = (struct logent){ 'D', 0, 0, 0 };
+}
+
 static struct mt6899_bp_ops ops_of(struct fake *f)
 {
-	struct mt6899_bp_ops ops = { f, fake_write, fake_read, NULL };
+	struct mt6899_bp_ops ops = { f, fake_write, fake_read,
+				     fake_poll_delay };
 
 	return ops;
 }
@@ -139,6 +152,7 @@ int main(void)
 				MT6899_POWER_DOMAIN_MD, true, 10);
 	CHECK(ret == 0);
 	CHECK(f.nwrite == 3 && f.nread == 3);
+	CHECK(f.ndelay == 0);	/* ack on 1st poll: no delay owed */
 	CHECK(write_is(&f, 0, MT6899_BP_REGMAP_INFRA_IFRBUS_AO,
 		       md_set[0], md_mask[0]));
 	CHECK(write_is(&f, 1, MT6899_BP_REGMAP_EMI_NEMICFG_AO,
@@ -181,6 +195,7 @@ int main(void)
 				MT6899_POWER_DOMAIN_MD, true, 5);
 	CHECK(ret == -ETIMEDOUT);
 	CHECK(f.nread == 2 + 5);	/* 2 acked + 5 bounded tries */
+	CHECK(f.ndelay == 4);	/* between the 5 tries, not after last */
 	CHECK(f.nwrite == 3 + 3);	/* 3 set + 3 rollback clr */
 	CHECK(write_is(&f, 3, MT6899_BP_REGMAP_EMI_SEMICFG_AO,
 		       md_clr[2], md_mask[2]));
@@ -196,6 +211,7 @@ int main(void)
 				MT6899_POWER_DOMAIN_MD, true, 10);
 	CHECK(ret == 0);
 	CHECK(f.nread == 12);		/* 4 reads per step */
+	CHECK(f.ndelay == 9);		/* 3 waits per step, none on ack */
 
 	/* 7. set write fails on step 2: rollback step 1 only,
 	 *    step 3 never attempted */
@@ -267,6 +283,50 @@ int main(void)
 	CHECK(ret == -EIO);
 	CHECK(f.nwrite == 5);
 	CHECK(f.nread == 3 + 1);	/* protect acks + IFR clr ack */
+
+	/* 13. sta read fails while polling step 2 (EMI-nemi) on
+	 *     protect: the read error is reported as-is, never
+	 *     swallowed as an ack; step 3 is never attempted and
+	 *     steps 2+1 are rolled back in reverse order, exactly
+	 *     like the timeout path (case 5) */
+	fake_init(&f); ops = ops_of(&f);
+	f.fail_read_at = 2;	/* IFR ack read ok, nemi poll fails */
+	ret = mt6899_bp_seq_run(&ops, MT6899_BP_CTRL_SPM,
+				MT6899_POWER_DOMAIN_MD, true, 10);
+	CHECK(ret == -EIO);
+	CHECK(f.nread == 2);		/* poll stops at the error */
+	CHECK(f.nwrite == 2 + 2);	/* 2 set + 2 rollback clr */
+	CHECK(write_is(&f, 2, MT6899_BP_REGMAP_EMI_NEMICFG_AO,
+		       md_clr[1], md_mask[1]));
+	CHECK(write_is(&f, 3, MT6899_BP_REGMAP_INFRA_IFRBUS_AO,
+		       md_clr[0], md_mask[0]));
+
+	/* 14. sta read fails while polling the clr ack on
+	 *     unprotect step 2: error reported as-is, step 3
+	 *     never attempted, no re-protect (case 11 contract) */
+	fake_init(&f); ops = ops_of(&f);
+	ret = mt6899_bp_seq_run(&ops, MT6899_BP_CTRL_SPM,
+				MT6899_POWER_DOMAIN_MD, true, 10);
+	CHECK(ret == 0);
+	f.fail_read_at = 5;	/* 3 protect acks + IFR clr ack + fail */
+	ret = mt6899_bp_seq_run(&ops, MT6899_BP_CTRL_SPM,
+				MT6899_POWER_DOMAIN_MD, false, 10);
+	CHECK(ret == -EIO);
+	CHECK(f.nread == 5);
+	CHECK(f.nwrite == 3 + 2);	/* 3 set + 2 clr, no re-protect */
+	CHECK(write_is(&f, 4, MT6899_BP_REGMAP_EMI_NEMICFG_AO,
+		       md_clr[1], md_mask[1]));
+
+	/* 15. poll_delay may be NULL (documented tight bounded
+	 *     poll): delayed ack still succeeds, bound unchanged */
+	fake_init(&f); ops = ops_of(&f);
+	ops.poll_delay = NULL;
+	f.ack_delay_reads = 2;
+	ret = mt6899_bp_seq_run(&ops, MT6899_BP_CTRL_SPM,
+				MT6899_POWER_DOMAIN_MD, true, 10);
+	CHECK(ret == 0);
+	CHECK(f.nread == 9);		/* 3 reads per step */
+	CHECK(f.ndelay == 0);
 
 	printf(fails ? "host_test_mt6899_bp_seq FAIL %d/%d\n"
 		     : "host_test_mt6899_bp_seq PASS %d/%d\n",

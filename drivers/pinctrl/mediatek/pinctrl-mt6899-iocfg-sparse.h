@@ -18,7 +18,8 @@
  * fields (201 pins each in the same oracle): pu/pd and
  * pupd/r0/r1 partition pins 0..234 with no overlap, so a pin
  * described by one family must never gain an invented entry
- * in the other.  pu/pd themselves, and ies/smt/drv/rsel, are
+ * in the other.  pu/pd are ported in
+ * pinctrl-mt6899-iocfg-pull.h; ies/smt/drv/rsel are
  * still NOT ported -- see the missing list in
  * pinctrl-mt6899.c.  Every i_base below is the pin's IOCFG
  * window from pinctrl-mt6899-iocfg.h (never window 0).

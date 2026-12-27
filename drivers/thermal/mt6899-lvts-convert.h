@@ -67,12 +67,42 @@ struct mt6899_lvts_convert_coef {
 };
 
 /*
+ * Effectively constant: nonzero slope is not enough.  If
+ * |slope_num| * (raw_max - raw_min) < slope_den, the total
+ * swing across the whole proven raw domain is under 1 mC
+ * (the output unit) -- a fixed temperature in disguise,
+ * e.g. slope 1/0xffffffff over raw 0..65535, or a
+ * degenerate single-point domain (span 0, the min == max
+ * case the calibration ranges already reject).  Trip
+ * hysteresis alone is 2000 mC; such a set can never move
+ * a thermal zone and proves no sensor.  Callers check
+ * slope_den != 0, slope_num != 0 and raw_min <= raw_max
+ * first.  Overflow: |slope_num| <= 2^31 and span <=
+ * 2^32 - 2 (vacuous full-u32 domain already rejected, and
+ * even without that span <= 2^32 - 1 gives a product of
+ * at most 2^63 - 2^31), so the product fits s64.
+ */
+static inline int
+mt6899_lvts_convert_coef_constant(
+		const struct mt6899_lvts_convert_coef *coef)
+{
+	mt6899_lvts_s64 num = coef->slope_num;
+
+	if (num < 0)
+		num = -num;
+	return num * (mt6899_lvts_s64)(coef->raw_max -
+				       coef->raw_min) <
+		(mt6899_lvts_s64)coef->slope_den;
+}
+
+/*
  * Pure conversion, no HW, no defaults.
  *
  * 0:        *out_mc holds the exact result.
  * -EINVAL:  NULL input, zero denominator, zero slope
- *           (constant temperature is not a sensor), or an
- *           inverted/vacuous raw domain.
+ *           (constant temperature is not a sensor), an
+ *           inverted/vacuous raw domain, or an effectively
+ *           constant coefficient set (below).
  * -ERANGE:  raw outside [raw_min, raw_max], or the exact
  *           result does not fit s32 milli-Celsius.  Never
  *           clamped, wrapped or replaced by a default;
@@ -99,6 +129,8 @@ mt6899_lvts_convert_raw_to_mc(
 		return -EINVAL;
 	if (coef->raw_min == 0U &&
 	    coef->raw_max == 0xffffffffU)
+		return -EINVAL;
+	if (mt6899_lvts_convert_coef_constant(coef))
 		return -EINVAL;
 	if (raw < coef->raw_min || raw > coef->raw_max)
 		return -ERANGE;
@@ -161,7 +193,8 @@ mt6899_lvts_provider_raw_to_mc(
  *            are already proven), channel >= 29, or any
  *            of the 29 coefficient sets malformed
  *            (zero slope/denominator, inverted or vacuous
- *            raw domain, or a slope sign differing from
+ *            raw domain, effectively constant over its
+ *            domain, or a slope sign differing from
  *            channel 0's) -- a table with one good entry
  *            and 28 garbage entries proves nothing.  All
  *            29 channels are the same LVTS hardware, so
@@ -215,6 +248,8 @@ mt6899_lvts_provider_channel_raw_to_mc(
 			return -EINVAL;
 		if (coefs[i].raw_min == 0U &&
 		    coefs[i].raw_max == 0xffffffffU)
+			return -EINVAL;
+		if (mt6899_lvts_convert_coef_constant(&coefs[i]))
 			return -EINVAL;
 		if ((coefs[i].slope_num < 0) !=
 		    (coefs[0].slope_num < 0))

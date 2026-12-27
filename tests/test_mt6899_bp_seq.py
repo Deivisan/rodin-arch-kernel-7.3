@@ -5,7 +5,8 @@ Compiles tests/host_test_mt6899_bp_seq.c against the real
 registry headers and runs it; then recompiles with one textual
 mutation of the sequence header at a time and requires the host
 test to FAIL each mutant (inverted order, timeout swallowed,
-gate removed, IGN inverted, rollback removed).  A mutant that
+gate removed, IGN inverted, rollback removed, sta read error
+swallowed as ack, poll_delay dropped).  A mutant that
 still passes means the host test does not pin that behaviour.
 
 MT6899_BP_SEQ_INCLUDE_DIRS (colon-separated) overrides the
@@ -46,6 +47,16 @@ MUTANTS = {
     "sem-rollback": (
         "unsigned int j = write_landed ? i + 1 : i;",
         "unsigned int j = 0;",
+    ),
+    # sta read error swallowed as if the ack had landed
+    "erro-read-engolido": (
+        "\t\tif (ret)\n\t\t\treturn ret;",
+        "\t\tif (ret)\n\t\t\treturn 0;",
+    ),
+    # busy-poll: no poll_delay between sta poll tries
+    "sem-poll-delay": (
+        "\t\tif (ops->poll_delay && i + 1 < poll_tries)",
+        "\t\tif (0)",
     ),
 }
 

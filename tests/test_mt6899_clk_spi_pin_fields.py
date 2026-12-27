@@ -26,6 +26,8 @@ FIELDS_H = (ROOT / "drivers/pinctrl/mediatek/"
             "pinctrl-mt6899-fields.h").read_text()
 SPARSE_H = (ROOT / "drivers/pinctrl/mediatek/"
             "pinctrl-mt6899-iocfg-sparse.h").read_text()
+PULL_H = (ROOT / "drivers/pinctrl/mediatek/"
+          "pinctrl-mt6899-iocfg-pull.h").read_text()
 IOCFG_H = (ROOT / "drivers/pinctrl/mediatek/"
            "pinctrl-mt6899-iocfg.h").read_text()
 ORACLE = next((ROOT / "patches/rodin").glob("0013*")).read_text()
@@ -120,11 +122,35 @@ class PinFields(unittest.TestCase):
         self.assertNotEqual(bad, SPARSE_H)
         self.assertIsNotNone(pin.check_sparse(bad, ORACLE, IOCFG_H))
 
+    def test_pull_exact(self):
+        self.assertIsNone(
+            pin.check_pull(PULL_H, SPARSE_H, ORACLE, IOCFG_H))
+
+    def test_mutant_pull_entry_aliases_pd(self):
+        # pu pin 0 s_addr 0x00a0 -> 0x0090 aliases pd pin 0 bit.
+        bad = PULL_H.replace(
+            "MT6899_FIELD_RANGE(0, 0, 14, 0x00a0, 0x10, 12, 1)",
+            "MT6899_FIELD_RANGE(0, 0, 14, 0x0090, 0x10, 12, 1)", 1)
+        self.assertNotEqual(bad, PULL_H)
+        self.assertIsNotNone(
+            pin.check_pull(bad, SPARSE_H, ORACLE, IOCFG_H))
+
+    def test_mutant_pull_densified_into_sparse(self):
+        # Pin 44 is a sparse pupd pin: pu must not claim it.
+        bad = PULL_H.replace(
+            "MT6899_FIELD_RANGE(43, 43, 14, 0x00a0, 0x10, 0, 1),",
+            "MT6899_FIELD_RANGE(43, 43, 14, 0x00a0, 0x10, 0, 1),\n"
+            "\tMT6899_FIELD_RANGE(44, 44, 10, 0x00a0, 0x10, 6, 1),", 1)
+        self.assertNotEqual(bad, PULL_H)
+        self.assertIsNotNone(
+            pin.check_pull(bad, SPARSE_H, ORACLE, IOCFG_H))
+
     def test_probe_still_fail_closed(self):
         src = (ROOT / "drivers/pinctrl/mediatek/"
                "pinctrl-mt6899.c").read_text()
         self.assertIn("mt6899_pin_mode_range", src)
         self.assertIn("mt6899_pin_pupd_range", src)
+        self.assertIn("mt6899_pin_pu_range", src)
         self.assertIn("return -ENODEV;", src)
         self.assertNotIn("ioremap", src.split("check_pinmux")[0]
                          .split("fields[]")[0][-2000:])

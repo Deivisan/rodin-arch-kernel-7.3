@@ -155,17 +155,23 @@ def check_dts(root, errs):
             continue
         if re.search(r"\bpwms\s*=", text):
             errs.append(f"dts: {f.name} tem 'pwms =' (consumidor PWM)")
-        if re.search(r'compatible\s*=\s*"[^"]*(pwm-backlight|pwm-leds'
-                     r'|backlight)', text):
-            errs.append(f"dts: {f.name} compatible backlight/pwm-leds")
+        # compatible e lista: TODAS as strings, nao so a 1a --
+        # fallback "vendor,foo", "mediatek,mt6899-pwm" (sem
+        # #pwm-cells) bindava no provedor sem ser visto (lane03).
+        for comp in re.finditer(r"compatible\s*=\s*([^;]+);", text):
+            for s in re.findall(r'"([^"]*)"', comp.group(1)):
+                if re.search(r"pwm-backlight|pwm-leds|backlight", s):
+                    errs.append(f"dts: {f.name} compatible "
+                                f"backlight/pwm-leds: {s}")
+                if re.search(r"mediatek,mt[0-9]+-pwm|mediatek,pwm$"
+                             r"|pwm-controller", s):
+                    errs.append(f"dts: {f.name} compatible provedor "
+                                f"PWM: {s}")
         if re.search(r"(?<![\w-])(pwm|pwm[0-9]+|pwm-controller|"
                      r"backlight)(@[\w]+)?\s*\{", text):
             errs.append(f"dts: {f.name} no pwm/backlight descrito")
         if re.search(r"#pwm-cells\b", text):
             errs.append(f"dts: {f.name} #pwm-cells (provedor PWM)")
-        if re.search(r'compatible\s*=\s*"[^"]*(mediatek,mt[0-9]+-pwm'
-                     r'|mediatek,pwm"|pwm-controller)', text):
-            errs.append(f"dts: {f.name} compatible provedor PWM")
         if re.search(r"/delete-(property|node)/\s*&?irtx_pwm", text):
             errs.append(f"dts: {f.name} /delete-* em irtx_pwm")
         for body in bodies(text, r"\birtx_pwm\s*:\s*irtx-pwm\s*"):
