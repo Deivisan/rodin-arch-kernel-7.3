@@ -19,7 +19,7 @@ sem a arvore e que o regen pressupoe:
   3. Fragmentos rodin-73-*.config sao espelho: valor divergente do
      defconfig ou de outro fragmento = FAIL (merge order nunca
      decide). Simbolo so-no-fragmento: conjunto exato medido
-     ONLY_FRAGMENT_BASELINE (3 simbolos/4 ocorrencias, todos n).
+     ONLY_FRAGMENT_BASELINE (2 simbolos/3 ocorrencias, todos n).
      Antes era so contado: typo/unknown so-no-fragmento
      (CONFIG_USBB=m, renomear espelho de dono unico p/ ...X,
      flip n->y do baseline) passava neste gate e no caca2 --
@@ -62,8 +62,6 @@ ANCORA = ("CONFIG_ARCH_MEDIATEK", "y")
 # (simbolo, valor, fragmento) so-no-fragmento medidos em ef920da:
 # proposta nao consolidada conhecida, nada alem disso.
 ONLY_FRAGMENT_BASELINE = frozenset({
-    ("CONFIG_WLAN", "n",
-     "rodin-73-connsys.config"),
     ("CONFIG_MTK_CCCI_MT6899", "n",
      "rodin-73-modem-ccci-skeleton.config"),
     ("CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH", "n",
