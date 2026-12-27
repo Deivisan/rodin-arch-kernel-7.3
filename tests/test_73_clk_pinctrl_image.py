@@ -96,15 +96,19 @@ class TestClkPinctrlImage(unittest.TestCase):
                 (tree / rel).mkdir(parents=True, exist_ok=True)
                 (tree / rel / "Kconfig").write_text(kcfg)
                 (tree / rel / "Makefile").write_text("# base\n")
-            # Audio compile-only + CCCI: injetor exige top
-            # Makefile com obj-$(CONFIG_SOUND), sound/Makefile,
-            # subdir mt6899 e ccci/Makefile no fixture.
-            (tree / "Makefile").write_text(
-                "obj-$(CONFIG_SOUND) += sound/\n")
+            # Audio compile-only + CCCI: forma real pinada
+            # v7.3.11 = Kbuild raiz obj-y += sound/ (Makefile
+            # raiz sem sound/) + sound/Makefile com
+            # obj-$(CONFIG_SND) += ... soc/ em continuacao.
+            (tree / "Makefile").write_text("# base\n")
+            (tree / "Kbuild").write_text(
+                "obj-y\t\t\t+= sound/\n")
             snd = tree / "sound/soc/mediatek/mt6899"
             snd.mkdir(parents=True, exist_ok=True)
             (snd / "Makefile").write_text("# base\n")
-            (tree / "sound/Makefile").write_text("# base\n")
+            (tree / "sound/Makefile").write_text(
+                "obj-$(CONFIG_SND) += core/ i2c/ usb/ \\\n"
+                "\tfirewire/ soc/ virtio/\n")
             ccci = tree / "drivers/misc/mediatek/ccci"
             ccci.mkdir(parents=True, exist_ok=True)
             (ccci / "Makefile").write_text(

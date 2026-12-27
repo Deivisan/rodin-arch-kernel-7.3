@@ -90,47 +90,69 @@ def inject_makefile(root, tree, frag_rel, target_rel):
 
 
 def inject_audio_compile_only(tree):
-    """Descida compile-only em sound/ com CONFIG_SOUND off.
+    """Descida compile-only em sound/soc/mediatek/mt6899/.
 
-    Sem isto o kbuild nao desce em sound/ (obj-$(CONFIG_SOUND))
-    e o single-target dos 3 objetos de audio nao existe.  A
-    troca e exata e fail-closed: marcador ja presente com a
-    linha original de volta (flip de SOUND) ou linha original
-    ausente/duplicada derruba o build.  Nada aqui liga som:
-    os obj-$(CONFIG_SND_SOC_*) do subdir seguem off, nenhum
-    objeto entra no Image nem vira .ko (guarda no mini-build).
+    Forma real da pinada v7.3.11 (medida, nao assumida): o
+    Makefile raiz NAO tem linha sound/; quem desce e o Kbuild
+    raiz, com "obj-y += sound/" incondicional.  Dentro de
+    sound/, a descida p/ soc/ e "obj-$(CONFIG_SND) += ... soc/"
+    (continuacao de linha) -- com SOUND/SND/SND_SOC off ela nao
+    desce, e o single-target dos 3 objetos nao existe.  Por
+    isso a unica injecao e o marcador obj-y direto p/ o subdir
+    mt6899 em sound/Makefile; Kbuild e a linha CONFIG_SND sao
+    conferidos exatos (ausente/duplicado/forma velha
+    via CONFIG_SOUND no Makefile raiz = FAIL, sem fallback).
+    Nada aqui liga som: os obj-$(CONFIG_SND_SOC_*) do subdir
+    seguem off, nenhum objeto entra no Image nem vira .ko
+    (guarda no mini-build), zero playback (HW=0).
     """
     subdir_mk = tree / "sound/soc/mediatek/mt6899/Makefile"
     if not subdir_mk.is_file() or not subdir_mk.read_text().strip():
         sys.exit("FAIL audio: Makefile do subdir mt6899 ausente "
                  "no overlay (cp do mini-build nao rodou)")
-    marker = "obj-y += sound/ # rodin-audio-compile-only"
-    top = tree / "Makefile"
-    text = top.read_text()
-    pat = re.compile(
-        r"^obj-\$\(CONFIG_SOUND\)[ \t]*\+=[ \t]*sound/[ \t]*$",
+    # Forma velha/assumida ou marcador obsoleto em qualquer um
+    # dos dois arquivos raiz = arvore divergente, nao injetar.
+    stale = re.compile(
+        r"^obj-\$\(CONFIG_SOUND\)[ \t]*\+=[ \t]*sound/",
         re.M)
-    hits = pat.findall(text)
-    if marker in text:
-        if hits:
-            sys.exit("FAIL audio: descida compile-only e "
-                     "obj-$(CONFIG_SOUND) coexistem (flip?)")
-    elif len(hits) != 1:
-        sys.exit(f"FAIL audio: obj-$(CONFIG_SOUND) += sound/ "
-                 f"x{len(hits)} no Makefile pinado, esperado 1")
-    else:
-        top.write_text(pat.sub(marker, text, count=1))
-    line = ("obj-y += soc/mediatek/mt6899/ "
-            "# rodin-audio-compile-only")
+    for rel in ("Makefile", "Kbuild"):
+        f = tree / rel
+        if f.is_file() and (stale.search(f.read_text())
+                            or "obj-y += sound/ # rodin" in
+                            f.read_text()):
+            sys.exit(f"FAIL audio: forma obsoleta de descida "
+                     f"sound/ em {rel} (pinada usa Kbuild obj-y)")
+    kbuild = tree / "Kbuild"
+    if not kbuild.is_file():
+        sys.exit("FAIL audio: Kbuild raiz ausente na pinada")
+    hits = re.findall(r"^obj-y[ \t]+\+=[ \t]*sound/[ \t]*$",
+                      kbuild.read_text(), re.M)
+    if len(hits) != 1:
+        sys.exit(f"FAIL audio: obj-y += sound/ x{len(hits)} "
+                 f"no Kbuild pinado, esperado 1")
     snd = tree / "sound/Makefile"
+    if not snd.is_file():
+        sys.exit("FAIL audio: sound/Makefile ausente na pinada")
     stext = snd.read_text()
+    snd_hits = re.findall(
+        r"^obj-\$\(CONFIG_SND\)[ \t]*\+="
+        r"(?:[^\n]*\\\n)*[^\n]*\bsoc/",
+        stext, re.M)
+    if len(snd_hits) != 1:
+        sys.exit(f"FAIL audio: obj-$(CONFIG_SND) += ... soc/ "
+                 f"x{len(snd_hits)} em sound/Makefile pinado, "
+                 f"esperado 1")
+    if re.search(r"^obj-y[ \t]*\+=[ \t]*soc/[ \t]*$",
+                 stext, re.M):
+        sys.exit("FAIL audio: obj-y += soc/ generico em "
+                 "sound/Makefile (descida ampla, flip?)")
+    line = "obj-y += soc/mediatek/mt6899/ # rodin-audio-compile-only"
     count = stext.splitlines().count(line)
     if count > 1:
         sys.exit("FAIL audio: descida mt6899 duplicada em "
                  "sound/Makefile")
     if count == 0:
         snd.write_text(stext.rstrip() + "\n" + line + "\n")
-
 
 def main(argv):
     if len(argv) != 3:

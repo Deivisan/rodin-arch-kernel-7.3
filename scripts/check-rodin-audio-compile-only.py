@@ -98,17 +98,22 @@ def check_texts(texts):
     for rel in SRCS:
         need(mini, f'"$ROOT/{rel}"', "fonte fora do checkpatch")
     # Inject: descida compile-only fail-closed com SOUND off.
+    # Forma real pinada v7.3.11: Kbuild raiz obj-y += sound/
+    # incondicional + sound/Makefile obj-$(CONFIG_SND) += soc/;
+    # a forma assumida via CONFIG_SOUND no Makefile raiz nao
+    # existe upstream e derrubou o ci-build 52094121968 (x0).
     for needle in (
             "def inject_audio_compile_only(tree):",
             "\n    inject_audio_compile_only(tree)\n",
-            'marker = "obj-y += sound/ # rodin-audio-compile-only"',
-            '"obj-y += soc/mediatek/mt6899/ "',
-            '"# rodin-audio-compile-only"'):
+            'kbuild = tree / "Kbuild"',
+            r'r"^obj-y[ \t]+\+=[ \t]*sound/[ \t]*$"',
+            r'r"^obj-\$\(CONFIG_SND\)[ \t]*\+="',
+            'line = "obj-y += soc/mediatek/mt6899/ '
+            '# rodin-audio-compile-only"'):
         need(inject, needle, "descida overlay audio ausente")
-    if "CONFIG_SOUND) += sound/" in texts[inject] and \
-            "obj-\\$\\(CONFIG_SOUND\\)" not in texts[inject]:
-        fails.append("inject: descida sem regex fail-closed "
-                     "do obj-$(CONFIG_SOUND)")
+    if "CONFIG_SOUND) += sound/" in texts[inject]:
+        fails.append("inject: forma obsoleta CONFIG_SOUND/sound "
+                     "no Makefile raiz (pinada usa Kbuild obj-y)")
     # Makefile do subdir: obj- exato por simbolo, nada obj-y/m.
     mk = texts["sound/soc/mediatek/mt6899/Makefile"]
     for sym, obj in (("SND_SOC_MT6368_CODEC_RODIN",

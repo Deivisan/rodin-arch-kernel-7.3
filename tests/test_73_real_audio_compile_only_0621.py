@@ -68,8 +68,11 @@ class AudioCompileOnlyTest(unittest.TestCase):
         # Descida overlay removida/duplicada no inject.
         self.mutant(inject, "\n    inject_audio_compile_only(tree)\n",
                     "\n    pass  # removido\n")
-        self.mutant(inject, "obj-y += sound/",
-                    "obj-$(CONFIG_SOUND) += sound/")
+        self.mutant(inject, "obj-y += soc/mediatek/mt6899/",
+                    "obj-$(CONFIG_SND) += soc/mediatek/mt6899/")
+        # Forma velha (Makefile raiz/CONFIG_SOUND) nao volta.
+        self.mutant(inject, 'kbuild = tree / "Kbuild"',
+                    'kbuild = tree / "Makefile"')
         # obj-y no Makefile do subdir liga skeleton.
         self.mutant("sound/soc/mediatek/mt6899/Makefile",
                     "obj-$(CONFIG_SND_SOC_AW882XX_AMP_RODIN)",
