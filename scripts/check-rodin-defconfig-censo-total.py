@@ -151,7 +151,22 @@ EXPECTED = {
 assert len(EXPECTED) == 165, len(EXPECTED)
 
 
+EXOTIC_BOUNDARY = re.compile(r"[\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]")
+
+
 def parse(text, label, findings):
+    # Fronteira exotica (\f \v \x85 \x1c-\x1e U+2028/29 \r): o
+    # splitlines separa e credita pin que o kconfig (fgets por \n,
+    # unset com strcmp exato) ignora -- pin orfao "n" forjado sem
+    # FAIL. Canon em rodin_defconfig_parse.exotic_findings; aqui
+    # duplicado p/ o censo seguir standalone. BOM idem.
+    for m in EXOTIC_BOUNDARY.finditer(text):
+        findings.append(
+            f"{label}:{text.count(chr(10), 0, m.start()) + 1} "
+            f"fronteira exotica {m.group(0)!r} (so \\n separa "
+            f"linha no kconfig)")
+    if text.startswith("\ufeff") or "\n\ufeff" in text:
+        findings.append(f"{label} BOM UTF-8 no inicio de linha")
     out = {}
     for lineno, line in enumerate(text.splitlines(), 1):
         m, u = SET.match(line), UNSET.match(line)

@@ -65,6 +65,17 @@ for p in "${SERIES[@]}"; do
 	[ -s "$SERIES_DIR/$p" ] || fail "patch do series ausente/vazio: $p"
 	grep -q '^diff --git ' "$SERIES_DIR/$p" \
 		|| fail "patch sem cabecalho diff --git: $p"
+	grep -q '^@@ ' "$SERIES_DIR/$p" \
+		|| fail "patch com diff sem hunk (vazio): $p"
+	# self-modify: patch nunca toca o proprio gate (workflow/checker/
+	# CI), nem via rename/copy/delete (os dois lados aparecem).
+	if grep -qE '^(diff --git [ab]/|rename (from|to) |copy (from|to) |(---|\+\+\+) [ab]/)(\.github/|scripts/(check[-_]|ci/|checkpatch\.pl$|get_maintainer\.pl$)|tools/check)' "$SERIES_DIR/$p"; then
+		fail "patch toca gate (.github/scripts-check/ci): $p"
+	fi
+	# so mode 100644: 100755/symlink 120000/gitlink 160000 fora.
+	if grep -E '^(new file mode|deleted file mode|old mode|new mode| create mode) ' "$SERIES_DIR/$p" | grep -qvE ' 100644( |$)'; then
+		fail "patch com mode indevido (so 100644): $p"
+	fi
 done
 mapfile -t ON_DISK < <(cd "$SERIES_DIR" && ls -1 -- *.patch | sort)
 [ "${#ON_DISK[@]}" -eq "$n" ] \

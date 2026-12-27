@@ -129,6 +129,40 @@ class TouchNode(unittest.TestCase):
                      "  reg:\n    const: 0")
         self.assertFalse(r["ok"])
 
+    def test_status_shape_so_em_comentario_linha(self):
+        # // status disabled nao desabilita: no fica implicit okay.
+        r = self.mut("shape", '\tstatus = "disabled";',
+                     '\t// status = "disabled";')
+        self.assertFalse(r["ok"])
+
+    def test_rodin_so_em_comentario_linha(self):
+        t = base()
+        t["rodin"] = ('// #include "mt6899-touch-goodix.dtsi"\n'
+                      '// #include "mt6899-touch-focaltech.dtsi"\n'
+                      '// &spi1 { status = "disabled"; };\n'
+                      '// &goodix_touch { status = "disabled"; };\n')
+        self.assertFalse(c.check(t)["ok"])
+
+    def test_driver_so_em_comentario_linha(self):
+        t = base()
+        t["driver"] = ('// { .compatible = "focaltech,ft3683g" },\n'
+                       '// return -ENODEV;\n')
+        self.assertFalse(c.check(t)["ok"])
+
+    def test_harness_include_so_em_comentario_linha(self):
+        r = self.mut("harness",
+                     '/include/ "mt6899-touch-focaltech-node.dtsi"',
+                     '// /include/ "mt6899-touch-focaltech-node.dtsi"')
+        self.assertFalse(r["ok"])
+
+    def test_comentario_dentro_de_string_nao_engole_codigo(self):
+        # /* */ dentro de string nao e comentario: interrupts real
+        # entre as duas strings tem que continuar visivel e reprovar.
+        r = self.mut("shape", '\tstatus = "disabled";',
+                     '\tmodel = "/*";\n\tinterrupts = <9 8>;\n'
+                     '\tfoo = "*/";\n\tstatus = "disabled";')
+        self.assertFalse(r["ok"])
+
     def test_harness_dois_filhos(self):
         r = self.mut("harness", "goodix_touch: touch@0 {",
                      "goodix_touch: touch@0 {\n\t\t\t};\n"

@@ -153,6 +153,15 @@ jobs:
               grep -qE 'cancel-in-progress: [$][{][{] github[.]ref != .refs/heads/main. [}][}]' "$wf" || { echo "FAIL: $wf cancel-in-progress fora da politica anti-cancel na main" >&2; exit 1; }
             fi
           done
+          # caca5-05: permissoes/supply-chain nao enforcadas
+          # (checker dedicado, fail-closed, sem enfraquecer gate)
+          test -s scripts/ci/check-workflow-permissoes.py
+          python3 scripts/ci/check-workflow-permissoes.py
+          # caca5-08: artefato/binario trackeado (dobrado aqui:
+          # workflow novo reprovaria na guarda 05 sem pin SHA)
+          test -s scripts/ci/check-artefatos-trackeados.py
+          python3 scripts/ci/test_check_artefatos_trackeados.py
+          python3 scripts/ci/check-artefatos-trackeados.py
           test -s scripts/ci/mini-build.sh
           python3 scripts/check-rodin-watchdog-rtc-suspend.py
           test -s scripts/check-rodin-led-estrangeiro-disabled.py
@@ -247,6 +256,7 @@ jobs:
           python3 scripts/check-rodin-defconfig-censo-total.py --self-test
           test -s scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py --self-test
           test -s scripts/check-patch-series.py && python3 scripts/check-patch-series.py patches/rodin
+          test -s tests/test_patch_series_gate.py && python3 tests/test_patch_series_gate.py
           test -s scripts/check-rodin-dsi-0121-retarget.py && python3 scripts/check-rodin-dsi-0121-retarget.py
           test -s scripts/check_touch_dual_source.py && python3 scripts/check_touch_dual_source.py
           # coord-0015 lane01: 8 checkers orfaos reais (testes ja rodam

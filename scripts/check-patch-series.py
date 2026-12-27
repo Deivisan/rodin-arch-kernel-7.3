@@ -32,6 +32,19 @@ from pathlib import Path
 PATCH_RE = re.compile(r"^(\d{4})-.+\.patch$")
 SUBJECT_RE = re.compile(r"^Subject: \[PATCH (\d+)/(\d+)\]", re.M)
 SHA_LINE_RE = re.compile(r"^([0-9a-f]{64})  \*?(\S+)$")
+# Patch da serie NUNCA toca o proprio gate (self-modify): workflow,
+# checker ou script de CI dentro do patch enfraqueceria a trava que
+# deveria reprova-lo. Rename/copy/delete de gate cai aqui tambem
+# (diff --git traz os dois lados; rename/copy idem).
+GATE_RE = re.compile(
+    r"^(?:diff --git [ab]/|rename (?:from|to) |copy (?:from|to) |"
+    r"(?:---|\+\+\+) [ab]/)"
+    r"(\.github/|scripts/(?:check[-_]|ci/|checkpatch\.pl$|"
+    r"get_maintainer\.pl$)|tools/check)", re.M)
+# So 100644: 100755 indevido, symlink 120000 e gitlink 160000 fora.
+MODE_RE = re.compile(
+    r"^(?:new file mode|deleted file mode|old mode|new mode|"
+    r" create mode) (\d+)", re.M)
 
 
 def read_list(path):
@@ -120,6 +133,19 @@ def check(patchdir, require_sha=False):
         if not re.search(r"^Subject: ", head, re.M):
             errors.append(f"{name}: sem Subject (patch truncado?)")
             continue
+        text = data.decode("utf-8", "replace")
+        if GATE_RE.search(text):
+            errors.append(f"{name}: patch toca gate "
+                          "(.github/scripts-check/ci/tools-check)")
+        for mode in sorted(set(MODE_RE.findall(text))):
+            if mode != "100644":
+                errors.append(f"{name}: mode indevido {mode} "
+                              "(so 100644)")
+        if "^diff --git " not in text and \
+                not re.search(r"^diff --git ", text, re.M):
+            errors.append(f"{name}: sem diff (patch vazio)")
+        elif not re.search(r"^@@ ", text, re.M):
+            errors.append(f"{name}: diff sem hunk (patch vazio)")
         sm = SUBJECT_RE.search(head)
         if sm and int(sm.group(1)) != int(m.group(1)):
             errors.append(f"{name}: Subject [PATCH {sm.group(1)}/{sm.group(2)}] "

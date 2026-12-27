@@ -53,7 +53,13 @@ def rodar(root, *extra):
     return r.returncode, r.stdout + r.stderr
 
 
-@unittest.skipUnless(CHECKER, "checker nao encontrado")
+def setUpModule():
+    # caca5 lane06: checker ausente/renomeado reprova, nunca skip
+    # silencioso da classe inteira com CI verde.
+    if not CHECKER:
+        raise AssertionError("checker patch-subsistema nao encontrado")
+
+
 class PatchSubsistema(unittest.TestCase):
     def test_gate_passa_so_com_primario(self):
         with tempfile.TemporaryDirectory() as td:

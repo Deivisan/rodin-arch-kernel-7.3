@@ -29,6 +29,19 @@ DTS_DIR = "arch/arm64/boot/dts/mediatek"
 # (descricao no .dtsi e override na board): flip num so nao basta.
 LABELS = ("watchdog", "spmi", "mt6685_mfd", "mt6685_rtc",
           "fg_init", "fg_soc", "ext_32k")
+# Nome@unit de cada label: dtc funde redefinicao por path
+# (/ { soc { watchdog@1c00b000 { timeout-sec = <1>; }; }; };)
+# no mesmo no, sem &label nenhum -- varrer so overrides &label
+# deixava prop armadora entrar pela redefinicao (caca5-03).
+NODE_NAMES = {
+    "watchdog": "watchdog@1c00b000",
+    "spmi": "spmi@1cc04000",
+    "mt6685_mfd": "mt6685@9",
+    "mt6685_rtc": "rtc",
+    "fg_init": "fg-init@0",
+    "fg_soc": "fg-soc@1",
+    "ext_32k": "ext-32k@2",
+}
 # Propriedades que armam/atiravam HW: proibidas nos nos acima.
 ARMING_PROPS = ("timeout-sec", "pretimeout-sec", "nowayout",
                 "wakeup-source", "wakealarm", "regulator-always-on")
@@ -373,6 +386,31 @@ def check_dts(root, errors):
                                  rf"(?![\w-])", body):
                         errors.append(f"{rel}: &{label} com '{prop}' "
                                       "(arma HW sem provider/prova)")
+            # Caca5-03: redefinicao por path/nome (com ou sem o
+            # mesmo label) funde no no efetivo igual ao override;
+            # a definicao legitima tambem casa e passa (disabled,
+            # sem prop armadora). /delete-*/ dentro idem: apagaria
+            # o status pinado da arvore efetiva.
+            for body in node_bodies(
+                    text, rf"(?<![\w-]){re.escape(NODE_NAMES[label])}"
+                          rf"\s*\{{"):
+                if re.search(r'status\s*=\s*"okay"', body):
+                    errors.append(
+                        f"{rel}: {NODE_NAMES[label]} status=\"okay\" "
+                        "proibido (redefinicao por path funde no no "
+                        f"&{label}, HW=0)")
+                if re.search(r"/delete-(?:node|property)/", body):
+                    errors.append(
+                        f"{rel}: {NODE_NAMES[label]} com "
+                        "/delete-node|property/ (apagaria pin do no "
+                        f"&{label} na arvore efetiva, HW=0)")
+                for prop in ARMING_PROPS:
+                    if re.search(rf"(?<![\w-]){re.escape(prop)}"
+                                 rf"(?![\w-])", body):
+                        errors.append(
+                            f"{rel}: {NODE_NAMES[label]} com '{prop}' "
+                            "(redefinicao por path arma HW sem "
+                            "provider/prova)")
         # E-SUSP: idle so no mt6899.dtsi; fragmento incluido com
         # &s2idle/cpu-idle-states/idle-states/param passava.
         if rel != DTSI:

@@ -124,11 +124,6 @@ class TestClkRates(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_neg_factor_duplicado(self):
-        r = self.mutated(
-            REL[0], 'FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),',
-            'FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),\n'
-            '\tFACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),')
-    def test_neg_factor_duplicado(self):
         line = '\tFACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),\n'
         r = self.mutated(REL[0], line, line + line)
         self.assertNotEqual(r.returncode, 0, r.stdout)

@@ -259,6 +259,17 @@ def parse(text, label, findings):
         return cfg, order
     if "\r" in text:
         findings.add(f"CRLF@{label}")
+    # Fronteiras exoticas alem do \r (\f \v \x85 \x1c-\x1e
+    # U+2028/29): splitlines separa, kconfig (fgets por \n) le
+    # uma linha so e ignora o pin -- unset forjado passava aqui,
+    # no censo e na fonte-unica. BOM no inicio de linha idem.
+    for m in re.finditer(r"[\v\f\x1c\x1d\x1e\x85\u2028\u2029]",
+                         text):
+        findings.add(
+            f"FRONTEIRA-EXOTICA:"
+            f"{text.count(chr(10), 0, m.start()) + 1}@{label}")
+    if text.startswith("\ufeff") or "\n\ufeff" in text:
+        findings.add(f"BOM@{label}")
     for lineno, raw in enumerate(text.splitlines(), 1):
         if raw != raw.strip():
             findings.add(f"WHITESPACE:{lineno}@{label}")

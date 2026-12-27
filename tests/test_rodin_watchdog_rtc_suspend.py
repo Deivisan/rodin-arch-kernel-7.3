@@ -234,6 +234,39 @@ class WatchdogRtcSuspend(unittest.TestCase):
                     "# CONFIG_RTC_DRV_PCF8563 is not set\n", "")
         self.assertFails("RTC_DRV_PCF8563")
 
+    def test_watchdog_armado_redefinicao_path_falha(self):
+        # Caca5-03: dtc funde /soc/watchdog@1c00b000 reaberto no
+        # mesmo no; sem &watchdog, a varredura antiga nao via
+        # timeout-sec/nowayout e o CI passava com watchdog armado
+        # para o dia do flip (status segue disabled).
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n/ {\n\tsoc {\n\t\twatchdog@1c00b000 {\n'
+                     '\t\t\ttimeout-sec = <1>;\n\t\t\tnowayout;\n'
+                     '\t\t};\n\t};\n};\n')
+        self.assertFails("timeout-sec")
+
+    def test_watchdog_okay_redefinicao_mesmo_label_falha(self):
+        # Mesmo label no mesmo path tambem funde (dup-label so
+        # reprova em no diferente); 2a definicao okay nao mascara.
+        frag = self.tmp / mod.DTSI.replace("mt6899.dtsi",
+                                           "mt6899-pinmux.dtsi")
+        frag.parent.mkdir(parents=True, exist_ok=True)
+        frag.write_text('/ {\n\tsoc {\n\t\twatchdog: '
+                        'watchdog@1c00b000 {\n'
+                        '\t\t\tstatus = "okay";\n\t\t};\n\t};\n};\n')
+        self.assertFails("watchdog@1c00b000")
+
+    def test_rtc_delete_property_redefinicao_path_falha(self):
+        # /delete-property/ status dentro de redefinicao por path
+        # apagaria o pin disabled do RTC na arvore efetiva.
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n&spmi {\n\tmt6685@9 {\n\t\trtc {\n'
+                     '\t\t\t/delete-property/ status;\n'
+                     '\t\t};\n\t};\n};\n')
+        self.assertFails("/delete-")
+
     def test_wq_watchdog_software_nao_falha(self):
         # WQ_WATCHDOG=y ja esta no defconfig e nao arma HW.
         self.assertIn("CONFIG_WQ_WATCHDOG=y",

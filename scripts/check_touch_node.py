@@ -36,7 +36,32 @@ FOCAL_PROPS = {
 
 
 def _strip(t):
-    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+    """Apaga /* */ e // preservando strings e quebras de linha.
+
+    Sem isso, status/include/compatible so em comentario // conta
+    como presente e /* */ dentro de string engole codigo real
+    (ex.: interrupts inventado entre model="/*" e foo="*/").
+    """
+    out, i, n = [], 0, len(t)
+    while i < n:
+        if t.startswith("/*", i) or t.startswith("//", i):
+            end = t.find("*/", i + 2) if t[i + 1] == "*" else \
+                t.find("\n", i)
+            end = n if end < 0 else end + (2 if t[i + 1] == "*" else 0)
+            out.append("".join("\n" if ch == "\n" else " "
+                               for ch in t[i:end]))
+            i = end
+        elif t[i] in "\"'":
+            j = i + 1
+            while j < n and t[j] not in (t[i], "\n"):
+                j += 2 if t[j] == "\\" else 1
+            j = min(j + 1, n) if j < n and t[j] == t[i] else j
+            out.append(t[i:j])
+            i = j
+        else:
+            out.append(t[i])
+            i += 1
+    return "".join(out)
 
 
 def _compat(t):
@@ -54,7 +79,7 @@ def check(texts):
     g, f, r, d = (texts[k] for k in ("goodix", "focaltech",
                                      "rodin", "driver"))
     s, b, h = texts["shape"], texts["binding"], texts["harness"]
-    gs, fs, rs, ss, hs = (_strip(x) for x in (g, f, r, s, h))
+    gs, fs, rs, ss, hs, ds = (_strip(x) for x in (g, f, r, s, h, d))
 
     # --- main: spi1 filho unico, sem assert de chip ---
     kids = [k.strip().rstrip("{").strip() for k in
@@ -76,11 +101,11 @@ def check(texts):
     for prop, val in FOCAL_PROPS.items():
         if f"{prop} = {val};" not in fs:
             err.append(f"fragmento focaltech sem {prop} = {val}")
-    if SHAPE_NAME in r:
+    if SHAPE_NAME in rs:
         err.append("shape incluido no rodin.dts default = assert de chip")
-    if '#include "mt6899-touch-goodix.dtsi"' not in r:
+    if '#include "mt6899-touch-goodix.dtsi"' not in rs:
         err.append("rodin sem include goodix")
-    if '#include "mt6899-touch-focaltech.dtsi"' not in r:
+    if '#include "mt6899-touch-focaltech.dtsi"' not in rs:
         err.append("rodin sem include focaltech")
     for ref in ("&spi1", "&goodix_touch"):
         m = re.search(re.escape(ref) + r"\s*\{\s*status\s*=\s*\"(\w+)\";", rs)
@@ -90,16 +115,17 @@ def check(texts):
         err.append("main assertou focaltech,ft3683g no no compartilhado")
 
     # --- driver: match unico, recusa, zero HW ---
-    if re.findall(r'\.compatible\s*=\s*"([^"]+)"', d) != ["focaltech,ft3683g"]:
+    if re.findall(r'\.compatible\s*=\s*"([^"]+)"', ds) != \
+            ["focaltech,ft3683g"]:
         err.append("driver of_match != [focaltech,ft3683g] unico")
-    if ".compatible = \"xiaomi,touch-spi\"" in d:
+    if ".compatible = \"xiaomi,touch-spi\"" in ds:
         err.append("driver reivindicou compatible compartilhado")
-    if "return -ENODEV;" not in d:
+    if "return -ENODEV;" not in ds:
         err.append("driver probe sem recusa -ENODEV")
     for bad in (r"\bwritel(_relaxed)?\s*\(", r"\bspi_sync\s*\(",
                 r"\bspi_write", r"\brequest_irq\s*\(",
                 r"\bdevm_request", r"\bgpiod_", r"\bregulator_enable"):
-        if re.search(bad, d):
+        if re.search(bad, ds):
             err.append(f"driver com acesso HW {bad}")
 
     # --- shape: override unico, disabled, nada inventado ---
@@ -147,7 +173,7 @@ def check(texts):
     if hk.count("goodix_touch: touch@0") != 1 or \
             len([k for k in hk if "touch" in k]) != 1:
         err.append(f"harness filhos touch {hk} != 1")
-    if f'/include/ "{SHAPE_NAME}"' not in h:
+    if f'/include/ "{SHAPE_NAME}"' not in hs:
         err.append("harness sem include do shape")
     if set(_status(h)) != {"disabled"}:
         err.append(f"harness status {_status(h)} com nao-disabled")

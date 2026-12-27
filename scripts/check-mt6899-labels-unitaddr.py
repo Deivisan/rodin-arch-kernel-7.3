@@ -13,6 +13,16 @@ parses the merged tree and reports, with file:line:
   ERROR  reg not plain cells (macro/garbage token: unchecked reg
          must never pass as WARN) or malformed #address/#size-cells
          (not exactly one plain cell: no silent default fallback)
+  ERROR  reg arity: empty, or cell count not a multiple of the
+         parent stride (#address-cells + #size-cells) -- a truncated
+         last entry would be read shifted by dtc/kernel; reg-names
+         without reg, duplicated, or count != reg entries
+  ERROR  ranges/dma-ranges truncated: cell count not a multiple of
+         (own #address-cells + parent #address-cells + own
+         #size-cells); empty (identity mapping) stays valid
+  ERROR  interrupts with no resolvable interrupt-parent chain to a
+         node carrying #interrupt-cells, or token count not a
+         multiple of #interrupt-cells (macros count as one cell)
   WARN   sibling reg ranges overlapping (syscon alias in real tree)
   ERROR  status = "okay"/"ok" on anything but the uart0 label
   ERROR  compatible node with no status (enabled by default) except
@@ -309,6 +319,58 @@ def prop_cells(node, name, default):
     return default
 
 
+def cell_tokens(value):
+    """Tokens inside <...> groups (macro = 1 cell), or None.
+
+    None when the value is not plain <...> groups of int/identifier
+    tokens: an expression form this checker cannot count must fail
+    closed, never pass uncounted.
+    """
+    if value is None:
+        return None
+    flat = " ".join(value.split())
+    groups = re.findall(r"<([^>]*)>", flat)
+    if not groups or re.sub(r"<[^>]*>", "", flat).strip(" ,"):
+        return None
+    toks = " ".join(groups).split()
+    if any(not re.fullmatch(r"[A-Za-z_]\w*|0[xX][0-9A-Fa-f]+|\d+", t)
+           for t in toks):
+        return None
+    return toks
+
+
+def interrupt_cells(node, labels):
+    """#interrupt-cells of node's interrupt parent, or None.
+
+    Walks node+ancestors for interrupt-parent = <&label> (resolving
+    &label placeholder ancestors to their real node), falling back
+    to an ancestor interrupt-controller.  None = unresolvable: the
+    interrupts tuple arity cannot be checked, so it must not pass.
+    """
+    seen, cur = set(), node
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        raw = (cur.props.get("interrupt-parent") or ("",))[0] or ""
+        m = re.search(r"&([A-Za-z_]\w*)", raw)
+        if m:
+            target = labels.get(m.group(1))
+            if target is None:
+                return None
+            vals = cells((target.props.get("#interrupt-cells")
+                          or (None,))[0])
+            return vals[0] if vals and len(vals) == 1 else None
+        if "interrupt-controller" in cur.props and cur is not node:
+            vals = cells((cur.props.get("#interrupt-cells")
+                          or (None,))[0])
+            if vals and len(vals) == 1:
+                return vals[0]
+        if cur.via_ref and cur.name.startswith("&"):
+            cur = labels.get(cur.name[1:], cur.parent)
+        else:
+            cur = cur.parent
+    return None
+
+
 def walk_nodes(node):
     yield node
     for child in node.children.values():
@@ -321,7 +383,8 @@ def check(root, labels):
     if not nodes:
         raise Fail("no nodes parsed")
     for node in [root] + nodes:
-        for name in ("#address-cells", "#size-cells"):
+        for name in ("#address-cells", "#size-cells",
+                     "#interrupt-cells"):
             if name in node.props:
                 vals = cells(node.props[name][0])
                 if not vals or len(vals) != 1:
@@ -374,6 +437,73 @@ def check(root, labels):
         elif unit_val is not None and "reg" not in node.props:
             warns.append(f"unit-address but no reg: {node.path} at "
                          f"{fname}:{lineno}")
+        # reg / reg-names / ranges / interrupts arity (fail-closed:
+        # presence of the first tuple is not enough -- dtc/kernel
+        # walk these properties in fixed strides, so a truncated
+        # tail shifts every following entry)
+        stride = addr_cells + size_cells
+        if reg is not None:
+            if not reg or stride == 0 or len(reg) % stride:
+                errors.append(
+                    f"reg arity: {len(reg)} cells not a multiple of "
+                    f"parent stride {stride} (#address-cells="
+                    f"{addr_cells} + #size-cells={size_cells}): "
+                    f"{node.path} at {fname}:{lineno}")
+        if "reg-names" in node.props:
+            raw = node.props["reg-names"][0] or ""
+            names = re.findall(r'"([^"]*)"', raw)
+            if "reg" not in node.props:
+                errors.append(f"reg-names without reg: {node.path} "
+                              f"at {fname}:{lineno}")
+            elif not names or len(names) != len(set(names)):
+                errors.append(f"reg-names empty/duplicated {names}: "
+                              f"{node.path} at {fname}:{lineno}")
+            elif reg is not None and stride and \
+                    len(names) != len(reg) // stride:
+                errors.append(
+                    f"reg-names={len(names)} != reg entries "
+                    f"{len(reg) // stride}: {node.path} at "
+                    f"{fname}:{lineno}")
+        for prop in ("ranges", "dma-ranges"):
+            if prop not in node.props:
+                continue
+            value = node.props[prop][0]
+            if value is None:
+                continue  # bare ranges; = identity mapping, valid
+            vals = cells(value)
+            own_addr = prop_cells(node, "#address-cells", 2)
+            own_size = prop_cells(node, "#size-cells", 1)
+            par_addr = prop_cells(parent, "#address-cells", 2) \
+                if parent is not None else 2
+            tuple_cells = own_addr + par_addr + own_size
+            if vals is None:
+                errors.append(f"{prop} not plain cells, unchecked: "
+                              f"{node.path} at {fname}:{lineno}")
+            elif vals and (tuple_cells == 0
+                           or len(vals) % tuple_cells):
+                errors.append(
+                    f"{prop} arity: {len(vals)} cells not a multiple "
+                    f"of tuple {tuple_cells} (own #address-cells="
+                    f"{own_addr} + parent #address-cells={par_addr} "
+                    f"+ own #size-cells={own_size}): {node.path} "
+                    f"at {fname}:{lineno}")
+        if "interrupts" in node.props:
+            toks = cell_tokens(node.props["interrupts"][0])
+            icells = interrupt_cells(node, labels)
+            if toks is None:
+                errors.append(f"interrupts not countable cells, "
+                              f"unchecked: {node.path} at "
+                              f"{fname}:{lineno}")
+            elif not icells:
+                errors.append(
+                    f"interrupts without resolvable "
+                    f"#interrupt-cells (no interrupt-parent chain): "
+                    f"{node.path} at {fname}:{lineno}")
+            elif not toks or len(toks) % icells:
+                errors.append(
+                    f"interrupts arity: {len(toks)} cells not a "
+                    f"multiple of #interrupt-cells={icells}: "
+                    f"{node.path} at {fname}:{lineno}")
         # status discipline
         status = None
         if "status" in node.props:

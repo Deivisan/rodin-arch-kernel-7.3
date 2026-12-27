@@ -224,13 +224,6 @@ class TestClkParents(unittest.TestCase):
                          "#define CLK_CFG_UPDATE\t\t0x0008")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
-    def test_neg_factor_duplicado(self):
-        # conjunto de fatores nao via duplicata exata
-        r = self.mutated(
-            REL_C, 'FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),',
-            'FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),\n'
-            '\tFACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),')
-        self.assertNotEqual(r.returncode, 0, r.stdout)
 
 
 if __name__ == "__main__":

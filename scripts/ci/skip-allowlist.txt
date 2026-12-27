@@ -1,0 +1,33 @@
+# Allowlist skip-silencioso (caca5 lane06). NAO-FLASHABLE, HW=0.
+# static <arquivo> <trecho-do-site> # motivo: site conhecido; qualquer
+#   skip novo fora daqui reprova o gate estatico. Entrada morta reprova.
+# runtime <arquivo>::<teste> # motivo: unico skipped tolerado na saida
+#   do CI; qualquer outro skipped reprova o shard (condicao que devia
+#   estar satisfeita na arvore/ferramentas do CI quebrou).
+# --- static: condicao satisfeita no CI (arvore completa + dtc/fdtdump/
+#     cross-gcc instalados nos shards); runtime reprova se disparar ---
+static tests/test_rodin_storage_guard.py arvore real ausente neste layout # DTS+defconfig existem na arvore do CI
+static tests/test_rodin_scp_rpmsg.py ausente nesta arvore # arquivos do checker existem na arvore do CI
+static tests/test_rodin_gates_g0_g5.py staging sem arvore real # AGENTS.md existe na arvore do CI
+static tests/test_rodin_audio_mt6368_aw882xx.py gcc ausente # gcc host presente no runner ubuntu-24.04
+static tests/test_qemu_initramfs_min.py sem cross gcc aarch64 neste host # shards instalam gcc-aarch64-linux-gnu e conferem command -v
+static tests/test_mt6363_spmi_regulator_driver.py sem cc host # cc host presente no runner
+static tests/test_lvts_flip_gate.py base ausente # mt6899.dtsi existe na arvore do CI
+static tests/test_lvts_flip_gate.py sem compilador host # cc host presente no runner
+static tests/test_lvts_convert_failclosed.py cc ausente # cc host presente no runner
+static tests/test_lvts_calib_failclosed.py cc ausente # cc host presente no runner
+static tests/test_defconfig_roundtrip_lane04.py base ausente # BASE default e a raiz do repo, existe no CI
+static tests/test_check_rodin_dts_integrity.py base DTS not present # mt6899-rodin.dts existe na arvore do CI
+static tests/test_check_rodin_dtb_status.py consolidated repo absent # REPO e a raiz do checkout, existe no CI
+static tests/test_certify_rodin_image.py fora do repo rodin (staging) # defconfig+mini-build existem na arvore do CI
+static tests/test_73_real_emi_mpu.py staging parcial, sem DTS real # mt6899-rodin.dts existe na arvore do CI
+# --- static: dispara sempre no CI, tolerado so via runtime abaixo ---
+static tests/test_check_display_touch_disabled.py fdtdump present # invertido de proposito: prova fail-closed sem fdtdump; com fdtdump o caminho .dtb e provavel
+static tests/test_mt6899_iocfg.py MT6899_VENDOR_PINCTRL not set # vendor verbatim exige env externa ausente no CI
+static tests/test_mt6899_labels_unitaddr.py real DTS dir absent # REAL_DTS default e path local do dev, ausente no CI
+static tests/test_lvts39_calib_cooling.py staging estrutural lane08 ausente # REAL_STAGING default e path local, ausente no CI
+# --- runtime: os 4 skipped esperados no CI, nomeados um a um ---
+runtime test_check_display_touch_disabled.py::test_dtb_without_fdtdump_fails_closed # fdtdump instalado nos shards, skip esperado
+runtime test_mt6899_iocfg.py::test_vendor_verbatim_when_available # env vendor ausente no CI, skip esperado
+runtime test_mt6899_labels_unitaddr.py::test_real_tree_passes_with_known_warns # DTS vendor local ausente no CI, skip esperado
+runtime test_lvts39_calib_cooling.py::test_positivo_staging_real_lane08 # staging lane08 local ausente no CI, skip esperado

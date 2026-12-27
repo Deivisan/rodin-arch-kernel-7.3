@@ -32,11 +32,32 @@ VALID_VALUE = re.compile(
     r'^(?:[ym]|-?[0-9]+|0x[0-9a-fA-F]+|"(?:[^"\\]|\\.)*")$')
 KNOWN_SOURCES = frozenset({"rodin_defconfig", "seed-off.config"})
 FRAGMENT = re.compile(r"^rodin-73-.+\.config$")
+# Fronteiras de linha exoticas: str.splitlines() separa tambem em
+# \r \v \f \x1c-\x1e \x85 U+2028/U+2029, mas o kconfig
+# (conf_read_simple, fgets por \n; unset exige strcmp exato
+# "is not set\n") le tudo como UMA linha e ignora o pin. Sem este
+# guard, '# CONFIG_X is not set\f# CONFIG_Y is not set\n' creditava
+# dois pins "n" nos checkers e nenhum no kconfig (default religa,
+# mini-build nao pega pin apagado). So \n separa linha; BOM no
+# inicio de linha idem (kconfig nao casa CONFIG_/# apos o BOM).
+EXOTIC_BOUNDARY = re.compile(r"[\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]")
+
+
+def exotic_findings(text, label):
+    out = [f"{label}:{text.count(chr(10), 0, m.start()) + 1}: "
+           f"fronteira exotica {m.group(0)!r} (so \\n separa linha "
+           f"no kconfig; splitlines forjava pin invisivel)"
+           for m in EXOTIC_BOUNDARY.finditer(text)]
+    if text.startswith("\ufeff") or "\n\ufeff" in text:
+        out.append(f"{label}: BOM UTF-8 no inicio de linha "
+                   f"(kconfig nao casa o pin apos o BOM)")
+    return out
 
 
 def parse(text, label, findings):
     """Retorna [(sym, valor)] na ordem; valor 'n' = not set."""
     entries, seen = [], {}
+    findings.extend(exotic_findings(text, label))
     for lineno, line in enumerate(text.splitlines(), 1):
         m, u = SET.match(line), UNSET.match(line)
         if m:

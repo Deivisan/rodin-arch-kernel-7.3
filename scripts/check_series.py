@@ -39,6 +39,14 @@ COMPAT_RE = re.compile(r'^([+-])\s*(?:\{\s*)?\.compatible\s*=\s*"([^"]+)"')
 INCLUDE_RE = re.compile(r'^\+\s*#include "([^"]+)"')
 CREATE_RE = re.compile(r"^\s*create mode \d+ (.+)$")
 HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+GATE_RE = re.compile(
+    r"^(?:diff --git [ab]/|rename (?:from|to) |copy (?:from|to) |"
+    r"(?:---|\+\+\+) [ab]/)"
+    r"(\.github/|scripts/(?:check[-_]|ci/|checkpatch\.pl$|"
+    r"get_maintainer\.pl$)|tools/check)", re.M)
+MODE_RE = re.compile(
+    r"^(?:new file mode|deleted file mode|old mode|new mode|"
+    r" create mode) (\d+)", re.M)
 DIFFSTAT_RE = re.compile(
     r"^\s*(\d+) files? changed(?:, (\d+) insertions?\(\+\))?"
     r"(?:, (\d+) deletions?\(-\))?\s*$")
@@ -157,6 +165,14 @@ def validate(entries, series, sha_entries, quarantine=frozenset()):
             errors.append(f"HEADER {n}: no Signed-off-by before '---'")
         if diff_at is None:
             errors.append(f"HEADER {n}: no diff")
+        elif not any(l.startswith("@@ ") for l in lines):
+            errors.append(f"EMPTY-DIFF {n}: diff sem hunk")
+        if GATE_RE.search(texts[n]):
+            errors.append(f"GATE-SELF-MODIFY {n}: patch toca "
+                          ".github/scripts-check/ci/tools-check")
+        for mode in sorted(set(MODE_RE.findall(texts[n]))):
+            if mode != "100644":
+                errors.append(f"BAD-MODE {n}: mode {mode} (so 100644)")
         for l in lines:
             if l.startswith("diff --git "):
                 for tok in l.split()[2:]:
