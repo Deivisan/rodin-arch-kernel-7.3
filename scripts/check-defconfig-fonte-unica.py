@@ -110,8 +110,6 @@ ORFAOS_ALLOWLIST = {
         "espelho firmware-loader off; so docs/fragmentos",
     "rodin-73-gps-nmea.config":
         "espelho GPS NMEA; tests/test_rodin_connsys_nmea.py",
-    "rodin-73-input-ext.config":
-        "espelho input estrangeiro; checker por glob, so docs/fragmentos",
     "rodin-73-opp-cpufreq.config":
         "espelho OPP/cpufreq; lab/orch4-power + docs/fragmentos",
     "rodin-73-pcie-host.config":
