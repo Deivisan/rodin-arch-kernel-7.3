@@ -74,17 +74,19 @@ class Mt6899Variant(unittest.TestCase):
             self.assertIn(f'"{name}"', DTSI)
 
     def test_binding_contagens_explicitas_e_mutante(self):
-        # Forma fraca anterior: reg/reg-names so com items (tupla),
-        # sem min/max explicitos, e additionalProperties. O contrato
-        # forte exige exatamente 3+3 (nr_domains=3 no driver; 4o reg
-        # seria outro bloco, FDVFS e no separado), status disabled
-        # pinado e nenhuma propriedade nao avaliada.
+        # Contrato forte: reg/reg-names com tupla items de
+        # exatamente 3+3 (nr_domains=3 no driver; 4o reg seria
+        # outro bloco, FDVFS e no separado) e sem min/maxItems
+        # redundantes (dt-doc-validate reprova min/max junto a
+        # lista items fixa), status disabled pinado e nenhuma
+        # propriedade nao avaliada.
         def forte(texto):
             for prop in ("reg", "reg-names"):
                 m = re.search(r"(?m)^  " + prop + r":\n(.*?)(?=^  \S|\Z)",
                               texto, re.S)
-                if not m or "minItems: 3" not in m.group(1) \
-                        or "maxItems: 3" not in m.group(1):
+                if not m or "minItems" in m.group(1) \
+                        or "maxItems" in m.group(1) \
+                        or m.group(1).count("      - ") != 3:
                     return False
             return ("unevaluatedProperties: false" in texto
                     and re.search(r"(?m)^  status:\n    const: disabled$",
@@ -93,8 +95,9 @@ class Mt6899Variant(unittest.TestCase):
         self.assertTrue(forte(BINDING))
         # Mutantes executados: cada enfraquecimento tem de reprovar.
         mutantes = [
-            BINDING.replace("    maxItems: 3\n", "", 1),   # 4o dominio
-            BINDING.replace("    minItems: 3\n", "", 1),   # dominio faltando
+            BINDING.replace("      - description: OPP table and control"
+                            " for performance domain 2\n", "", 1),
+            BINDING.replace("  reg:\n", "  reg:\n    maxItems: 3\n", 1),
             BINDING.replace("const: disabled", "const: okay"),
             BINDING.replace("unevaluatedProperties: false",
                             "additionalProperties: false"),

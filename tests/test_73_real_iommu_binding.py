@@ -146,8 +146,8 @@ class IommuBindingGate(unittest.TestCase):
         r = self.mutated(FILES[1], "const: 672", "const: 667")
         self.assertNotEqual(r.returncode, 0)
 
-    def test_reg_minitems_removido_fails(self):
-        r = self.mutated(FILES[3], "  reg:\n    minItems: 1\n",
+    def test_reg_maxitems_removido_fails(self):
+        r = self.mutated(FILES[3], "  reg:\n    maxItems: 1\n",
                          "  reg:\n")
         self.assertNotEqual(r.returncode, 0)
 

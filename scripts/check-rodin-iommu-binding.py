@@ -37,8 +37,9 @@ fecham com unevaluatedProperties:false e as 3 excecoes saem.
 Furo vizinho fechado junto: smi-common/smi-larb nao pinavam reg
 por id (janela trocada entre ids validava); allOf de reg por
 common-id (3) e larb-id (35) pinado aqui, idem reg/IRQ por
-compatible do iommu (antes sem pin no gate) e minItems=1 em
-reg/interrupts (reg vazio passava no maxItems).
+compatible do iommu (antes sem pin no gate) e maxItems=1 em
+reg/interrupts (minItems=1 e invalido no meta-schema cell.yaml
+para entrada unica; reg/interrupts sao required).
 """
 import argparse
 import re
@@ -187,9 +188,9 @@ def _check_schema(name, text, compats, required, fail):
         if (props.get(prop) or {}).get("const") != val:
             fail(f"{name}: {prop} const != {val!r}")
     for prop in ("reg", "interrupts"):
-        if prop in props and ((props[prop] or {}).get("minItems") != 1
-                              or (props[prop] or {}).get("maxItems") != 1):
-            fail(f"{name}: {prop} minItems/maxItems != 1")
+        if prop in props and ((props[prop] or {}).get("maxItems") != 1
+                              or "minItems" in (props[prop] or {})):
+            fail(f"{name}: {prop} maxItems != 1 ou minItems presente")
     for prop, spec in props.items():
         spec = spec or {}
         # dt-doc-validate: vendor/$ref sem description e erro
