@@ -157,6 +157,12 @@ jobs:
           # colheita-0416 lane04: orfao da baseline que PASSA direto
           # (5 testes, <1s em d739d3a); plugado aqui e fora da baseline.
           test -s tests/test_defconfig_orphans_lane21.py && python3 tests/test_defconfig_orphans_lane21.py
+          # noite-0621 qemu-repin: checker+teste plugados (orfao=FAIL);
+          # binding-restantes do commit pai idem.
+          test -s scripts/check-rodin-qemu-smoke-failclosed.py && python3 scripts/check-rodin-qemu-smoke-failclosed.py .github/workflows/qemu-smoke.yml
+          test -s tests/test_rodin_qemu_smoke_failclosed.py && python3 tests/test_rodin_qemu_smoke_failclosed.py
+          test -s scripts/check-rodin-binding-restantes.py && python3 scripts/check-rodin-binding-restantes.py
+          test -s tests/test_check_rodin_binding_restantes.py && python3 tests/test_check_rodin_binding_restantes.py
           test -s scripts/ci/check-ci-orfaos.py && python3 scripts/ci/check-ci-orfaos.py
           test -s scripts/ci/ci-orfaos-baseline.txt
       - name: shell + python sintaxe (sem gerar pyc na arvore)

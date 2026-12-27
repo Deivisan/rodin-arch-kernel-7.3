@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler bc flex bison libssl-dev libelf-dev qemu-system-arm binutils >/dev/null
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler bc flex bison libssl-dev libelf-dev qemu-system-arm binutils
           LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=4 bash scripts/ci/mini-build.sh
           IMAGE=.kernel-out/arch/arm64/boot/Image
           DTB=.kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
