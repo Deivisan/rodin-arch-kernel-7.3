@@ -13,6 +13,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "scripts" / "check-mt6899-labels-unitaddr.py"
@@ -107,8 +108,18 @@ def test_reg_names_without_reg():
     assert rc == 1 and "reg-names without reg" in out, out
 
 
+class RegCellsArity(unittest.TestCase):
+    # run-lane-tests usa unittest discover: script-style rodava 0
+    # testes e o gate skip-silencioso (caca5-06) reprova Ran 0.
+    def test_good(self):
+        test_good_passes()
+
+    def test_mutants(self):
+        test_mutants_fail_closed()
+
+    def test_reg_names_orfao(self):
+        test_reg_names_without_reg()
+
+
 if __name__ == "__main__":
-    test_good_passes()
-    test_mutants_fail_closed()
-    test_reg_names_without_reg()
-    print("OK reg-cells arity: good PASS, 8 mutantes FAIL")
+    unittest.main()

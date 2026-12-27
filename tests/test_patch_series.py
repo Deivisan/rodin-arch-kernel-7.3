@@ -24,7 +24,7 @@ series = load("check-patch-series")
 
 def write_patch(d, name, subject=None):
     (d / name).write_text(
-        f"From: x\nSubject: {subject or '[PATCH] x'}\n\n---\ndiff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1 @@\n-a\n+b\n"
+        f"From: x\nSubject: {subject or '[PATCH] x'}\n\n---\n"
         # caca5-07: patch valido tem diff+hunk (vazio reprova no gate)
         "diff --git a/drivers/misc/rodin-fixture.c "
         "b/drivers/misc/rodin-fixture.c\n"
