@@ -106,9 +106,10 @@ _EXPECTED_SEQ = {
     "mt6899_pll_prepare": ["PLL_EN_SET", "PLL_EN", "PLL_EN_CLR"],
     "mt6899_pll_unprepare": ["PLL_EN_CLR"],
     "mt6899_hwv_pll_is_prepared": ["HWV_CG_9_DONE"],
-    "mt6899_hwv_pll_prepare": ["HWV_CG_9_SET", "HWV_CG_9_DONE",
-                               "HWV_CG_9_CLR"],
-    "mt6899_hwv_pll_unprepare": ["HWV_CG_9_CLR", "HWV_CG_9_DONE"],
+    # CLR virou helper mt6899_hwv_vote_clr (retry+warn): corpos
+    # so SET/DONE e DONE; helper pinado abaixo.
+    "mt6899_hwv_pll_prepare": ["HWV_CG_9_SET", "HWV_CG_9_DONE"],
+    "mt6899_hwv_pll_unprepare": ["HWV_CG_9_DONE"],
 }
 _bodies = {}
 for _fn, _seq in _EXPECTED_SEQ.items():
@@ -118,6 +119,13 @@ for _fn, _seq in _EXPECTED_SEQ.items():
     chk(f"{_fn}: reg sequence exact {_seq}",
         _m is not None
         and re.findall(_REG, _bodies[_fn]) == _seq)
+chk("hwv vote_clr helper: CLR retry+warn, chamado prepare/unprepare",
+    _apm_nc.count("regmap_write(hwv->hwv_regmap, HWV_CG_9_CLR,") == 2
+    and "vote may leak" in _apm_nc
+    and "mt6899_hwv_vote_clr(hwv);" in _bodies["mt6899_hwv_pll_prepare"]
+    and _bodies["mt6899_hwv_pll_unprepare"].index(
+        "mt6899_hwv_vote_clr(hwv);")
+    < _bodies["mt6899_hwv_pll_unprepare"].index("HWV_CG_9_DONE"))
 chk("plain prepare poll waits bit set, hwv unprepare waits clear",
     "val & BIT(pll->data->pll_en_bit)" in _bodies["mt6899_pll_prepare"]
     and "!(val" not in _bodies["mt6899_pll_prepare"]
