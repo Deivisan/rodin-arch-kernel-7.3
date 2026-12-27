@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lane12: fonte unica defconfig x 60 fragmentos, checker lane07 PASS.
+"""Lane12: fonte unica defconfig x 61 fragmentos, checker lane07 PASS.
 
 NAO-FLASHABLE, HW=0. Inclui mutacao: reverter qualquer uma das 12
 divergencias (11 simbolos; THERMAL_NETLINK em 2 fragmentos) ou religar
@@ -64,9 +64,9 @@ class Lane12(unittest.TestCase):
         self.assertIn("PASS", out)
         self.assertIn("perigosos_on=0", out)
 
-    def test_60_fragmentos_e_espelhos(self):
+    def test_61_fragmentos_e_espelhos(self):
         frags = sorted(CONFIGS.glob("rodin-73-*.config"))
-        self.assertEqual(len(frags), 60)
+        self.assertEqual(len(frags), 61)
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
         espelhos = 0
@@ -93,7 +93,7 @@ class Lane12(unittest.TestCase):
         # Contagem fechada no HEAD noite-0650: 2044 simbolos (lote noite-0753: +MTK_MT6899_SUSPEND_RODIN).
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
-        self.assertEqual(len(d), 2066)  # medido pos caca-1050/hwspinlock OFF
+        self.assertEqual(len(d), 2070)  # medido pos caca-1050/hwspinlock OFF
 
     def test_mutacao_cada_divergencia_falha(self):
         for sym, (val, _names) in RECONCILIADO.items():

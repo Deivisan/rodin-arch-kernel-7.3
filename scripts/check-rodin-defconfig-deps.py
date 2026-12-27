@@ -4,7 +4,7 @@
 
 O overlay nao contem a arvore upstream: so os fragmentos Kconfig
 locais (drivers/**/Kconfig*, sound/**/Kconfig*; medido em 134af0a:
-30 arquivos, 35 simbolos definidos) e o rodin_defconfig (2066
+30 arquivos, 35 simbolos definidos) e o rodin_defconfig (2070
 entradas, 599 y/m). Sem a arvore completa nao da para provar que
 um CONFIG upstream existe; o kconfig, porem, descarta em silencio
 pin/depends/select de simbolo desconhecido, entao o que este gate
@@ -69,7 +69,7 @@ ABSENT_BASELINE = frozenset({
     "MTK_CCCI_MT6899", "RODIN_CAMERA",
     "RODIN_CONNSYS_WIFI_BT", "RODIN_GNSS",
 })
-# Pisos anti-truncamento (real: 30/35/2066/599), nao pin de contagem.
+# Pisos anti-truncamento (real: 30/35/2070/602), nao pin de contagem.
 MIN_KCONFIG_FILES = 20
 MIN_DEFINED = 30
 MIN_DEFCONFIG_ENTRIES = 1500

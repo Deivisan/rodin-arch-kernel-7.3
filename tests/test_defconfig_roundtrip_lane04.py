@@ -210,7 +210,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (2279, 2066, 512, 87, 1451))  # medido pos caca-1050/hwspinlock OFF
+                         (2287, 2070, 515, 87, 1452))  # medido pos caca-1050/hwspinlock OFF
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"
