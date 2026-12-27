@@ -30,9 +30,12 @@ This checker enumerates *every* node instead of sampling:
       (scp_share / atf / tee / videolfb / framebuffer) -- the rule the
       build script comments on but never checks.
   R5  no regulator-always-on / regulator-boot-on anywhere in the tree.
-  R6  /chosen must exist; stdout-path/bootargs point at uart0 and
-      /aliases serial0..serial3 resolve to uart0..uart3 (deleting
-      chosen or repointing serial0 at uart1 fails, not skips).
+  R6  /chosen must exist with the exact bootargs/stdout-path the
+      xiaomi,rodin binding pins as const (earlycon mtk8250 on
+      uart0 + console=ttyS0,921600n8, stdout serial0:921600n8)
+      and /aliases serial0..serial3 resolve to uart0..uart3
+      (deleting chosen, repointing serial0, silencing/moving the
+      console or appending root=/init=/ramoops.* fails, not skips).
   R7  uart0 identity: reg exactly <0 0x11001000 0 0x1000> and
       compatible contains mediatek,mt6577-uart (the one okay node
       cannot be silently re-addressed under the same path).
@@ -82,6 +85,15 @@ RESERVED_POOLS = [
 PMSG = "/reserved-memory/pmsg@6ec00000"
 PMSG_REG = (0, 0x6EC00000, 0, 0x410000)
 UART0_REG = (0, 0x11001000, 0, 0x1000)
+# Exact chosen contract, mirroring the const pins in
+# Documentation/devicetree/bindings/arm/xiaomi,rodin.yaml.  The
+# binding only gates dtbs_check on the DTS source; this checker is
+# the gate for a built/LK-patched DTB, so a substring test here
+# would let a blob carry console=ttynull, a wrong console/baud, or
+# extra root=/init=/ramoops.* tokens next to the uart0 address.
+BOOTARGS = ("earlycon=mtk8250,mmio32,0x11001000 "
+            "console=ttyS0,921600n8")
+STDOUT_PATHS = ("serial0:921600n8", UART0 + ":921600n8")
 MIN_NODES, MIN_DISABLED = 300, 100
 LARB_IDS = frozenset((0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15,
                       16, 17, 18, 19, 20, 21, 22, 23, 25, 26, 27, 28,
@@ -377,12 +389,12 @@ def check(nodes, floors=False):
     if chosen is None:
         bad.append("R6 /chosen missing")
     else:
-        if not chosen.get("stdout-path", "").startswith(("serial0", UART0)):
-            bad.append("R6 chosen stdout-path=%r, want serial0/uart0"
-                       % chosen.get("stdout-path"))
-        if "0x11001000" not in chosen.get("bootargs", ""):
-            bad.append("R6 chosen bootargs lacks uart0 earlycon "
-                       "0x11001000: %r" % chosen.get("bootargs"))
+        if chosen.get("stdout-path") not in STDOUT_PATHS:
+            bad.append("R6 chosen stdout-path=%r, want %r"
+                       % (chosen.get("stdout-path"), STDOUT_PATHS[0]))
+        if chosen.get("bootargs") != BOOTARGS:
+            bad.append("R6 chosen bootargs=%r, want exact %r"
+                       % (chosen.get("bootargs"), BOOTARGS))
     aliases = nodes.get("/aliases", {})
     for i in range(4):
         want = ("/soc/serial@1100%d000" % (i + 1), "&uart%d" % i,
