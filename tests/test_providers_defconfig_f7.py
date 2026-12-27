@@ -38,7 +38,7 @@ class ProvidersDefconfigF7(unittest.TestCase):
         self.assertTrue(CHECKER.is_file(), "checker ausente")
         r = run(ROOT)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("169 pins", r.stdout)
+        self.assertIn("170 pins", r.stdout)
 
     def test_mutacoes_falham(self):
         cases = [

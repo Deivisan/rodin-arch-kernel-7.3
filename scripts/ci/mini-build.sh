@@ -807,7 +807,7 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/thermal/mt6899-lvts-convert.h \
 	drivers/nfc/nfc-mt6899-rodin.c \
 	drivers/input/rodin-fingerprint.c \
-	drivers/input/rodin-fingerprint-gate.h; do
+	drivers/input/rodin-fingerprint-gate.h \
 	drivers/iommu/mtk-iommu-smi-mt6899.c \
 	drivers/iommu/mtk-iommu-smi-mt6899.h; do
 	test -s "$ROOT/$f"
