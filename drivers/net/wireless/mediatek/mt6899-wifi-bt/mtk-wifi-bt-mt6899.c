@@ -133,8 +133,7 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 					 "mediatek,mt6899-consys");
 	if (!consys || !of_device_is_available(consys)) {
 		dev_err(&pdev->dev,
-			"%s: WMT/conninfra provider "
-			"mediatek,mt6899-consys absent/disabled\n",
+			"%s: consys provider absent/disabled\n",
 			data->kind);
 		of_node_put(consys);
 		return -EPROBE_DEFER;
@@ -143,8 +142,7 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 	if (of_property_read_string(np, "firmware-name", &fw) ||
 	    !fw || !*fw) {
 		dev_err(&pdev->dev,
-			"%s: firmware-name absent, no firmware "
-			"blob declared, deferring\n", data->kind);
+			"%s: firmware-name absent, deferring\n", data->kind);
 		return -EPROBE_DEFER;
 	}
 

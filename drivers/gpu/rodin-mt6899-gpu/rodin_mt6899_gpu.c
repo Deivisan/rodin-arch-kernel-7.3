@@ -68,8 +68,7 @@ static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 	gpu.deps.clk_present =
 		rodin_mt6899_gpu_provider_resolves(np, "clocks");
 	gpu.deps.opp_table_present =
-		rodin_mt6899_gpu_provider_resolves(np,
-						  "operating-points-v2");
+		rodin_mt6899_gpu_provider_resolves(np, "operating-points-v2");
 	gpu.deps.iommu_present =
 		rodin_mt6899_gpu_provider_resolves(np, "iommus");
 

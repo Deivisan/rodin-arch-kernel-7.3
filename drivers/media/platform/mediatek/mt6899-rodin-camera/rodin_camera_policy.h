@@ -20,7 +20,8 @@
  * "okay" -- so that no MMIO or power sequencing can ever happen.
  */
 /* Providers a future pipeline must describe before any V4L2/media
- * registration; probe names every missing one and refuses. */
+ * registration; probe names every missing one and refuses.
+ */
 enum rodin_camera_missing {
 	RODIN_CAMERA_MISSING_SENSOR = 1U << 0,
 	RODIN_CAMERA_MISSING_PHY = 1U << 1,

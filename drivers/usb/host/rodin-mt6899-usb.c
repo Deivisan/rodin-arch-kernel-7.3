@@ -20,7 +20,8 @@ static int rodin_usb_probe(struct platform_device *pdev)
 	int ret = rodin_usb_probe_decide(enabled, false, false);
 
 	/* Sem provider de clk/phy/VBUS/role/power: gate fechado
-	 * antes de MMIO/IRQ/DMA/VBUS/role/gadget (lane 24). */
+	 * antes de MMIO/IRQ/DMA/VBUS/role/gadget (lane 24).
+	 */
 	ret = rodin_usb_role_decide(enabled, false, false, false,
 				    false, false);
 

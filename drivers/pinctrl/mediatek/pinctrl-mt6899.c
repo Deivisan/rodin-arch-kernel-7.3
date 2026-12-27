@@ -271,9 +271,9 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 				return -EINVAL;
 			}
 			for_each_property_of_node(child, prop) {
-				if (mt6899_pinctrl_prop_allowed(
-						prop->name, child_props,
-						ARRAY_SIZE(child_props)))
+				if (mt6899_pinctrl_prop_allowed(prop->name,
+							        child_props,
+							        ARRAY_SIZE(child_props)))
 					continue;
 				dev_err(&pdev->dev,
 					"compatible child %pOF: unmeasured property \"%s\", refusing\n",
