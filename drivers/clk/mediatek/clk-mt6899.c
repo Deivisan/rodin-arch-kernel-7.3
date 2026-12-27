@@ -47,8 +47,9 @@
  * spi0_b_parents): they register only when the
  * mediatek,hardware-voter phandle resolves in probe,
  * otherwise ids 27..34 stay holes -- never plain muxes.
- * No rate is added: every spi parent is an existing factor. Probe still defers while the parents guard below
- * is closed, so nothing registers today (NAO-FLASHABLE).
+ * No rate is added: every spi parent is an existing factor.
+ * Probe still defers while the parents guard below is closed,
+ * so nothing registers today (NAO-FLASHABLE).
  *
  * Probe therefore still defers: the mainpll/univpll roots
  * only register with the apmixedsys hardware voter, and

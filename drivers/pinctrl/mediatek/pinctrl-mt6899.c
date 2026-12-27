@@ -379,7 +379,6 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 		}
 	}
 
-
 	/*
 	 * GPIO-window field ranges (mode/dir/di/do) must tile
 	 * pins 0..234 exactly, in window 0, with the vendor
