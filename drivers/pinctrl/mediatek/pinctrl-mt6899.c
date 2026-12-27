@@ -382,6 +382,41 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 	return 0;
 }
 
+/*
+ * One sparse bias entry must own a distinct physical bit
+ * (i_base, s_addr, s_bit) among every entry validated before it
+ * across pupd/r0/r1; aliasing one register bit would silently
+ * merge two bias fields once a consumer lands.
+ */
+static int mt6899_sparse_bit_alias(struct platform_device *pdev,
+					const struct mt6899_pin_field_range *const *tables,
+					const char *const *names,
+					unsigned int f, unsigned int r,
+					const struct mt6899_pin_field_range *rg)
+{
+	unsigned int f2, r2;
+
+	for (f2 = 0; f2 <= f; f2++) {
+		unsigned int rmax = f2 == f ? r : MT6899_SPARSE_BIAS_NPINS;
+
+		for (r2 = 0; r2 < rmax; r2++) {
+			const struct mt6899_pin_field_range *prev =
+				&tables[f2][r2];
+
+			if (prev->i_base == rg->i_base &&
+			    prev->s_addr == rg->s_addr &&
+			    prev->s_bit == rg->s_bit) {
+				dev_err(&pdev->dev,
+					"%s range %u pin %u aliases %s range %u pin %u bit\n",
+					names[f], r, rg->s_pin,
+					names[f2], r2, prev->s_pin);
+				return -EINVAL;
+			}
+		}
+	}
+	return 0;
+}
+
 static int mt6899_pinctrl_probe(struct platform_device *pdev)
 {
 	unsigned int i;
@@ -578,7 +613,12 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 			{ mt6899_pin_r1_range,
 			  ARRAY_SIZE(mt6899_pin_r1_range), "r1" },
 		};
-		unsigned int f, r, f2, r2;
+		const struct mt6899_pin_field_range *const tables[] = {
+			mt6899_pin_pupd_range, mt6899_pin_r0_range,
+			mt6899_pin_r1_range,
+		};
+		const char *const names[] = { "pupd", "r0", "r1" };
+		unsigned int f, r;
 
 		for (f = 0; f < ARRAY_SIZE(sparse); f++) {
 			if (sparse[f].nranges != MT6899_SPARSE_BIAS_NPINS) {
@@ -612,28 +652,10 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 						rg->x_bits);
 					return -EINVAL;
 				}
-				for (f2 = 0; f2 <= f; f2++) {
-					unsigned int rmax = f2 == f ? r :
-						sparse[f2].nranges;
-
-					for (r2 = 0; r2 < rmax; r2++) {
-						const struct
-						mt6899_pin_field_range *prev =
-							&sparse[f2].ranges[r2];
-
-						if (prev->i_base == rg->i_base &&
-						    prev->s_addr == rg->s_addr &&
-						    prev->s_bit == rg->s_bit) {
-							dev_err(&pdev->dev,
-								"%s range %u pin %u aliases %s range %u pin %u bit\n",
-								sparse[f].name,
-								r, rg->s_pin,
-								sparse[f2].name,
-								r2, prev->s_pin);
-							return -EINVAL;
-						}
-					}
-				}
+				ret = mt6899_sparse_bit_alias(
+					pdev, tables, names, f, r, rg);
+				if (ret)
+					return ret;
 			}
 		}
 	}
