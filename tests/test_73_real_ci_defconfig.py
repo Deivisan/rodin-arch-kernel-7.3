@@ -98,7 +98,15 @@ class TestRealCiDefconfig(unittest.TestCase):
         self.assertIn("scripts/qemu-smoke-rodin.sh --self-test", qemu)
         self.assertIn("exit 1", qemu)
         self.assertNotIn("/dev/null", qemu)
-        self.assertNotIn("QEMU_SMOKE_OK", qemu)
+        # noite-0621: qemu-smoke virou boot virt real; o pin antigo
+        # (sem QEMU_SMOKE_OK, era so self-test) ficou defasado.
+        # Marcador so vale assertado via grep no stdout/log da
+        # rodada; echo solto do marcador = fake smoke, proibido.
+        self.assertIn('grep -q "QEMU_SMOKE_OK"', qemu)
+        self.assertIn('grep -aq "Linux version 7.3"', qemu)
+        self.assertIn('grep -aq "Run /init"', qemu)
+        self.assertIn('grep -aq "RODIN_INITRAMFS_OK"', qemu)
+        self.assertNotIn('echo "QEMU_SMOKE_OK"', qemu)
 
     def test_script_pin_e_etapas(self):
         text = SCRIPT.read_text()
