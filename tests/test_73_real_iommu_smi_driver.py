@@ -135,6 +135,15 @@ class IommuSmiDriverGate(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn(".probe", r.stderr)
 
+    def test_latent_census_41_60_drift_fails(self):
+        for old, new in (('"${#latent_all[@]}" -ne 41',
+                          '"${#latent_all[@]}" -ne 40'),
+                         ('"${#checkpatch_files[@]}" -ne 60',
+                          '"${#checkpatch_files[@]}" -ne 59')):
+            r = self.mutated(FILES[4], old, new)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("latent census", r.stderr)
+
     def test_object_wire_removed_fails(self):
         r = self.mutated(FILES[4],
                          "\tdrivers/iommu/mtk-iommu-smi-mt6899.o\n",

@@ -76,6 +76,12 @@ class TestGpuDriverBuild(unittest.TestCase):
             ("checker orfao", mini,
              "check-rodin-gpu-driver-build.py",
              "checker-removido.py"),
+            ("latentes 41->40", mini,
+             '"${#latent_all[@]}" -ne 41',
+             '"${#latent_all[@]}" -ne 40'),
+            ("checkpatch 60->59", mini,
+             '"${#checkpatch_files[@]}" -ne 60',
+             '"${#checkpatch_files[@]}" -ne 59'),
             ("compatible csf real", src,
              '{ .compatible = "mediatek,mt6899-mali-gpu-skeleton" },',
              '{ .compatible = "mediatek,mt6899-mali-gpu-skeleton" },\n'

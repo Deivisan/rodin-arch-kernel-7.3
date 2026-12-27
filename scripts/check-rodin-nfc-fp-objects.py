@@ -165,6 +165,9 @@ def validate_texts(t):
         'drivers/input/rodin-fingerprint.c,'
         'drivers/input/rodin-fingerprint-gate.h"',
         '"${#latent_c[@]}" -ne 22',
+        '"${#latent_all[@]}" -ne 41',
+        '"${#checkpatch_files[@]}" -ne 60',
+        "esperado 60 arquivos (19 nomeados + 41 latentes .c+.h)",
         # overlay: fontes copiadas p/ a pinada
         "drivers/nfc/nfc-mt6899-rodin.c",
         # cp exato (tab+barra): o latente sozinho nao pode

@@ -156,6 +156,15 @@ class TestNfcFpObjetos(unittest.TestCase):
                 '"INPUT_RODIN_FINGERPRINT|drivers/input/',
                 '"INPUT_RODIN_FINGERPRINT_X|drivers/input/')})))
 
+    def test_12b_latentes_41_checkpatch_60(self):
+        for old, new in (('"${#latent_all[@]}" -ne 41',
+                          '"${#latent_all[@]}" -ne 40'),
+                         ('"${#checkpatch_files[@]}" -ne 60',
+                          '"${#checkpatch_files[@]}" -ne 59')):
+            self.assertBad(mut(lambda t, o=old, n=new: t.update({
+                "scripts/ci/mini-build.sh":
+                t["scripts/ci/mini-build.sh"].replace(o, n)})))
+
     def test_13_cli(self):
         cli = os.path.join(ROOT, "scripts",
                            "check-rodin-nfc-fp-objects.py")

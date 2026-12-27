@@ -132,7 +132,11 @@ def check(texts):
             "check-rodin-gpu-driver-build.py",
             "check-rodin-gpu-mali-disabled.py",
             '"${#latent_c[@]}" -ne 22',
-            "latentes OK: 21 simbolos desligados, 22 fontes"):
+            '"${#latent_all[@]}" -ne 41',
+            '"${#checkpatch_files[@]}" -ne 60',
+            "esperado 60 arquivos (19 nomeados + 41 latentes .c+.h)",
+            "latentes OK: 21 simbolos desligados, 22 fontes .c "
+            "(41 .c+.h)"):
         if needle not in mini:
             bad.append(f"mini-build: sem {needle}")
     if re.search(r"CONFIG_DRM_PANFROST=[ym]", mini + inj):

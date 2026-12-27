@@ -56,7 +56,11 @@ REQUIRED = {
         '"$OUT/.config"',
         '-name "mtk-ccci-mt6899.ko"',
         'if [ "${#latent_c[@]}" -ne 22 ]; then',
-        'echo "latentes OK: 21 simbolos desligados, 22 fontes',
+        'if [ "${#latent_all[@]}" -ne 41 ]; then',
+        'if [ "${#checkpatch_files[@]}" -ne 60 ]; then',
+        'esperado 60 arquivos (19 nomeados + 41 latentes .c+.h)',
+        'echo "latentes OK: 21 simbolos desligados, 22 fontes .c '
+        '(41 .c+.h)',
     ),
     INJECT: (
         '"drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci"',

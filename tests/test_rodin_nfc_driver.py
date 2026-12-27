@@ -54,6 +54,9 @@ MINI_BUILD = (
     'drivers/nfc/nfc-mt6899-rodin-gate.h"\n'
     ')\n'
     'if [ "${#latent_c[@]}" -ne 22 ]; then\n'
+    'if [ "${#latent_all[@]}" -ne 41 ]; then\n'
+    'if [ "${#checkpatch_files[@]}" -ne 60 ]; then\n'
+    'echo "esperado 60 arquivos (19 nomeados + 41 latentes)"\n'
     'echo "latentes OK: 21 simbolos desligados, 22 fontes"\n'
 )
 
@@ -152,6 +155,16 @@ class NfcDriverSkeleton(unittest.TestCase):
 
     def test_latent_entry_removed_fails(self):
         self.mutate(checker.MINI_BUILD, "NFC_MT6899_RODIN|", "REMOVED|")
+
+    def test_latent_all_41_para_40_fails(self):
+        self.mutate(checker.MINI_BUILD,
+                    '"${#latent_all[@]}" -ne 41',
+                    '"${#latent_all[@]}" -ne 40')
+
+    def test_checkpatch_60_para_59_fails(self):
+        self.mutate(checker.MINI_BUILD,
+                    '"${#checkpatch_files[@]}" -ne 60',
+                    '"${#checkpatch_files[@]}" -ne 59')
 
     def test_makefile_extra_obj_fails(self):
         self.mutate(checker.MAKEFILE, "nfc-mt6899-rodin.o",
