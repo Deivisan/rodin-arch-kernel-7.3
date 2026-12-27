@@ -139,5 +139,33 @@ class WatchdogSuspend(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
 
 
+    # --- mutantes orch4b-checkers (fail-open cacados) ---
+
+    def test_override_okay_sem_espacos_e_delete(self):
+        r = self.mutate(DTSI, "watchdog: watchdog@1c00b000 {",
+                        'watchdog: watchdog@1c00b000 {\n'
+                        '&watchdog{status="okay";};')
+        self.assertEqual(r.returncode, 1, r.stdout)
+        r = self.mutate(RODIN, "&watchdog {",
+                        "&watchdog { /delete-property/ status; }\n"
+                        "&watchdog {")
+        self.assertEqual(r.returncode, 1, r.stdout)
+
+    def test_s2idle_residency_board(self):
+        r = self.mutate(RODIN, "&uart0 {",
+                        "&s2idle { min-residency-us = <0>; };\n"
+                        "&uart0 {")
+        self.assertEqual(r.returncode, 1, r.stdout)
+
+    def test_cfg_wdt_e_malformada(self):
+        r = self.mutate(CFG, "# CONFIG_WATCHDOG is not set",
+                        "# CONFIG_WATCHDOG is not set\n"
+                        "CONFIG_MTK_WDT=y\nCONFIG_WATCHDOG_CORE=y")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        r = self.mutate(CFG, "# CONFIG_WATCHDOG is not set",
+                        "# CONFIG_WATCHDOG is not set\n"
+                        "CONFIG_RTC_DRV_EVIL=y # liga")
+        self.assertEqual(r.returncode, 1, r.stdout)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
