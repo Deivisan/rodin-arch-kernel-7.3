@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Gate fail-closed: PCIe MT6991 do MT6899 (rodin) segue DISABLED.
+
+NAO-FLASHABLE, HW=0/190. Nao ha driver host/phy mt6991-pcie na 7.3,
+nem providers pextp (clocks/resets/scpsys PEXTP/pinctrl): o fragmento
+mt6899-pcie.dtsi descreve pcie0/1 + pciephy0/1 + pcie-eint todos
+status="disabled", sem props de provider penduradas. Este checker
+pina esse contrato: qualquer flip p/ "okay" (no fragmento ou via
+override &pcie* no board DTS), troca de phys/domain/ranges, ou
+provider adicionado sem driver reprova. Sem flip CONFIG/status aqui:
+mudar o contrato exige driver portado + OK do Deivison, nao so
+editar este arquivo.
+"""
+import re
+import sys
+from pathlib import Path
+
+LABELS = {"pcie0", "pcie1", "pciephy0", "pciephy1",
+          "pcie_intc0", "pcie_intc1", "pcie_eint"}
+DISABLED = ["pcie0", "pcie1", "pciephy0", "pciephy1", "pcie_eint"]
+COMPAT = {
+    "pcie0": "mediatek,mt6991-pcie", "pcie1": "mediatek,mt6991-pcie",
+    "pciephy0": "mediatek,mt6991-pcie-phy",
+    "pciephy1": "mediatek,mt6991-pcie-phy",
+    "pcie_eint": "mediatek,pcie-eint-wake",
+}
+# reg = <0 base 0 size> (2 celulas de endereco/tamanho, soc)
+REG = {
+    "pcie0": [(0x16910000, 0x4000)],
+    "pcie1": [(0x16940000, 0x4000)],
+    "pciephy0": [(0x16900000, 0x10000), (0x16920000, 0x10000)],
+    "pciephy1": [(0x16930000, 0x10000), (0x16950000, 0x10000)],
+}
+REG_NAMES = {"pcie0": ["pcie-mac"], "pcie1": ["pcie-mac"],
+             "pciephy0": ["sif", "ckm"], "pciephy1": ["sif", "ckm"]}
+PHYS = {"pcie0": "pciephy0", "pcie1": "pciephy1"}  # sem cruzamento
+DOMAIN = {"pcie0": 0, "pcie1": 1}
+SPI = {"pcie0": 337, "pcie1": 338}
+# ranges: (cpu_base, tamanho); janelas contiguas, sem overlap
+RANGES = {"pcie0": (0x50000000, 0x08000000),
+          "pcie1": (0x58000000, 0x18000000)}
+FLAGS = {"pcie0": {"mediatek,peri-reset-dis", "mediatek,dvfs-req-dis",
+                   "mediatek,suspend-mode-l12"},
+         "pcie1": {"mediatek,peri-reset-dis", "mediatek,dvfs-req-dis"}}
+LANES = {"pciephy0": 1, "pciephy1": 2}
+# providers nao portados: prop presente = phandle pendurado/probe
+# meio-alimentado. Adicionar exige driver+provider medidos.
+FORBIDDEN = ["clocks", "clock-names", "resets", "reset-names",
+             "power-domains", "pinctrl-0", "pinctrl-names",
+             "nvmem", "nvmem-cells", "interrupt-parent",
+             "assigned-clocks", "assigned-clock-rates"]
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def node_block(text, label):
+    """Bloco { ... } do no com esse label (brace-match), ou None."""
+    m = re.search(rf"\b{re.escape(label)}\s*:\s*[\w@-]+\s*\{{", text)
+    if not m:
+        return None
+    depth, i = 0, m.end() - 1
+    while i < len(text):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[m.end():i]
+        i += 1
+    return None
+
+
+def cells(block, prop):
+    # (?<![\w#-]) e nao \b: props #address-cells comecam com #
+    m = re.search(rf"(?<![\w#-]){re.escape(prop)}\s*=\s*<([^>]*)>\s*;",
+                  block)
+    if not m:
+        return None
+    out = []
+    for tok in m.group(1).split():
+        try:
+            out.append(int(tok, 0))
+        except ValueError:
+            return None
+    return out
+
+
+def reg_pairs(block):
+    """reg = <0 base 0 size>[, <0 base 0 size>]; -> [(base, size)]"""
+    m = re.search(r"(?<![\w#-])reg\s*=\s*([^;]*);", block)
+    if not m:
+        return None
+    pairs = []
+    for group in re.findall(r"<([^>]*)>", m.group(1)):
+        vals = [int(t, 0) for t in group.split()]
+        if len(vals) != 4 or vals[0] != 0 or vals[2] != 0:
+            return None
+        pairs.append((vals[1], vals[3]))
+    return pairs or None
+
+
+def strings(block, prop):
+    m = re.search(rf"\b{re.escape(prop)}\s*=\s*([^;]*);", block)
+    if not m:
+        return None
+    return re.findall(r'"([^"]*)"', m.group(1))
+
+
+def check_text(pcie, rodin=None, soc=None):
+    """Retorna lista de erros (vazia = PASS). Textos crus, com comentarios."""
+    errs = []
+    body = strip_comments(pcie)
+    found = re.findall(r"\b(pcie\w*|pciephy\w*|pcie_\w+)\s*:\s*[\w@-]+\s*\{",
+                       body)
+    if set(found) != LABELS or len(found) != len(LABELS):
+        errs.append(f"labels {sorted(found)} != {sorted(LABELS)} "
+                    "(pcie2/pciephy2 nao sao fiados no rodin)")
+    if re.search(r'status\s*=\s*"okay"', body):
+        errs.append('status="okay" no fragmento pcie (flip proibido)')
+    for prop in FORBIDDEN:
+        if re.search(rf"(?m)^\s*{re.escape(prop)}\s*[=;]", body):
+            errs.append(f"prop de provider nao portado presente: {prop}")
+    blocks = {}
+    for label in LABELS:
+        blocks[label] = node_block(body, label)
+        if blocks[label] is None:
+            errs.append(f"no ausente ou sem fechamento: {label}")
+    for label in DISABLED:
+        blk = blocks.get(label) or ""
+        if strings(blk, "status") != ["disabled"]:
+            errs.append(f"{label}: status != disabled")
+        if strings(blk, "compatible") != [COMPAT[label]]:
+            errs.append(f"{label}: compatible != {COMPAT[label]}")
+    for label, want in REG.items():
+        pairs = reg_pairs(blocks.get(label) or "")
+        if pairs != want:
+            errs.append(f"{label}: reg {pairs} != {want}")
+        if strings(blocks.get(label) or "", "reg-names") != REG_NAMES[label]:
+            errs.append(f"{label}: reg-names != {REG_NAMES[label]}")
+    for label in ("pcie0", "pcie1"):
+        blk = blocks.get(label) or ""
+        if not re.search(rf"phys\s*=\s*<&{PHYS[label]}>\s*;", blk):
+            errs.append(f"{label}: phys != <&{PHYS[label]}>")
+        if strings(blk, "phy-names") != ["pcie-phy"]:
+            errs.append(f"{label}: phy-names != pcie-phy")
+        if cells(blk, "linux,pci-domain") != [DOMAIN[label]]:
+            errs.append(f"{label}: linux,pci-domain != {DOMAIN[label]}")
+        irq = re.search(r"interrupts\s*=\s*<\s*GIC_SPI\s+(\d+)\s+"
+                        r"IRQ_TYPE_LEVEL_HIGH\s*>", blk)
+        if not irq or int(irq.group(1)) != SPI[label]:
+            errs.append(f"{label}: interrupts != GIC_SPI {SPI[label]} LEVEL_HIGH")
+        rng = re.search(r"ranges\s*=\s*<([^>]*)>\s*;", blk, flags=re.S)
+        vals = ([int(t, 0) for t in rng.group(1).split()]
+                if rng else [])
+        # <0x82000000 0 cpu_base 0 cpu_base 0 tamanho>
+        if (len(vals) != 7 or vals[0] != 0x82000000
+                or (vals[2], vals[6]) != RANGES[label]
+                or vals[4] != vals[2]):
+            errs.append(f"{label}: ranges != cpu {RANGES[label]}")
+        flags = {f for f in FLAGS["pcie0"] | FLAGS["pcie1"]
+                 if re.search(rf"(?m)^\s*{re.escape(f)}\s*;", blk)}
+        if flags != FLAGS[label]:
+            errs.append(f"{label}: flags mediatek,* {sorted(flags)} "
+                        f"!= {sorted(FLAGS[label])}")
+        intc = f"pcie_intc{DOMAIN[label]}"
+        pins = re.findall(rf"<0 0 0 (\d+) &{intc} (\d+)>", blk)
+        if pins != [("1", "0"), ("2", "1"), ("3", "2"), ("4", "3")]:
+            errs.append(f"{label}: interrupt-map != pinos 1-4 -> &{intc} 0-3")
+        if cells(blk, "#address-cells") != [3] or \
+                cells(blk, "#size-cells") != [2] or \
+                cells(blk, "#interrupt-cells") != [1]:
+            errs.append(f"{label}: #address/#size/#interrupt-cells != 3/2/1")
+    if cells(blocks.get("pcie0") or "", "max-link-speed") != [3]:
+        errs.append("pcie0: max-link-speed != <3> (valor da placa)")
+    if "max-link-speed" in (blocks.get("pcie1") or ""):
+        errs.append("pcie1: max-link-speed presente (vendor nao declara)")
+    for label, lanes in LANES.items():
+        if cells(blocks.get(label) or "", "num-lanes") != [lanes]:
+            errs.append(f"{label}: num-lanes != {lanes}")
+        if cells(blocks.get(label) or "", "#phy-cells") != [0]:
+            errs.append(f"{label}: #phy-cells != 0")
+    eint = blocks.get("pcie_eint") or ""
+    if re.search(r"\binterrupts\s*=", eint):
+        errs.append("pcie_eint: interrupts presente (IRQ145 nao roteia: "
+                    "gap EINT 131-234, ver comentario no fragmento)")
+    base0, size0 = RANGES["pcie0"]
+    if base0 + size0 != RANGES["pcie1"][0]:
+        errs.append("ranges pcie0/pcie1 nao contiguas (overlap/gap)")
+    if rodin is not None:
+        over = re.findall(r"&(pcie\w*)\s*\{", strip_comments(rodin))
+        if over:
+            errs.append(f"override &pcie* no board DTS: {over} "
+                        "(flip so com driver + OK do Deivison)")
+    if soc is not None:
+        inc = strip_comments(soc).count('#include "mt6899-pcie.dtsi"')
+        if inc != 1:
+            errs.append(f"mt6899.dtsi inclui mt6899-pcie.dtsi {inc}x != 1")
+    return errs
+
+
+def main(argv):
+    root = Path(__file__).resolve().parent.parent
+    dts = root / "arch/arm64/boot/dts/mediatek"
+    paths = {"pcie": dts / "mt6899-pcie.dtsi",
+             "rodin": dts / "mt6899-rodin.dts",
+             "soc": dts / "mt6899.dtsi"}
+    fragment_only = "--fragment-only" in argv
+    texts = {}
+    for key, path in paths.items():
+        if fragment_only and key != "pcie":
+            texts[key] = None
+        elif not path.is_file():
+            print(f"FAIL: arquivo ausente: {path}", file=sys.stderr)
+            return 1
+        else:
+            texts[key] = path.read_text()
+    errs = check_text(texts["pcie"], texts["rodin"], texts["soc"])
+    for err in errs:
+        print(f"FAIL: {err}", file=sys.stderr)
+    if errs:
+        return 1
+    print("PASS: pcie mt6991 disabled (pcie0/1+phy0/1+eint, sem "
+          "providers, sem override no board) NAO-FLASHABLE HW=0/190")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

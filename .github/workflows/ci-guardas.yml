@@ -617,6 +617,9 @@ jobs:
           python3 scripts/check-dts-style.py arch/arm64/boot/dts/mediatek/mt6899-rodin-charger-onda5.dtsi arch/arm64/boot/dts/mediatek/mt6899-gpu.dtsi arch/arm64/boot/dts/mediatek/mt6899-usb.dtsi arch/arm64/boot/dts/mediatek/mt6899-nfc.dtsi
           python3 scripts/check-rodin-mt6363-regulator-binding.py
           python3 tests/test_check_rodin_mt6363_regulator_binding.py
+          # reposicao-1412 lane04: gate pcie mt6991 disabled (anti-orfao)
+          python3 scripts/check-rodin-pcie-disabled.py
+          python3 tests/test_check_rodin_pcie_disabled.py
           # reposicao-1412 lane03: arch timer PPI ordem (anti-orfao)
           test -s scripts/check-rodin-arch-timer-ppi.py
           python3 scripts/check-rodin-arch-timer-ppi.py

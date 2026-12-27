@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Mutantes em memoria do gate pcie-disabled: cada um tem que reprovar.
+
+NAO-FLASHABLE, HW=0/190. Sem escrita em disco: muta o texto do
+fragmento real e chama check_text() direto.
+"""
+import importlib.util
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DTS = ROOT / "arch/arm64/boot/dts/mediatek"
+spec = importlib.util.spec_from_file_location(
+    "check_pcie", ROOT / "scripts/check-rodin-pcie-disabled.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+PCIE = (DTS / "mt6899-pcie.dtsi").read_text()
+RODIN = (DTS / "mt6899-rodin.dts").read_text()
+SOC = (DTS / "mt6899.dtsi").read_text()
+
+MUTANTS = [
+    ("flip pcie0 okay",
+     PCIE.replace('status = "disabled";', 'status = "okay";', 1), RODIN, SOC),
+    ("flip phy1 okay (ultimo status)",
+     PCIE.rsplit('status = "disabled";', 1)[0] + 'status = "okay";\n};\n',
+     RODIN, SOC),
+    ("phys cruzado pcie0->phy1",
+     PCIE.replace("phys = <&pciephy0>;", "phys = <&pciephy1>;"), RODIN, SOC),
+    ("domain duplicado",
+     PCIE.replace("linux,pci-domain = <1>;", "linux,pci-domain = <0>;"),
+     RODIN, SOC),
+    ("ranges overlap pcie1",
+     PCIE.replace("0x58000000", "0x54000000"), RODIN, SOC),
+    ("provider pendurado clocks",
+     PCIE.replace('status = "disabled";',
+                  'clocks = <&pextp 0>;\n\tstatus = "disabled";', 1),
+     RODIN, SOC),
+    ("eint com interrupts IRQ145",
+     PCIE.replace('compatible = "mediatek,pcie-eint-wake";',
+                  'compatible = "mediatek,pcie-eint-wake";\n'
+                  '\t\tinterrupts = <145 IRQ_TYPE_EDGE_FALLING>;'),
+     RODIN, SOC),
+    ("pcie2 inventado",
+     PCIE + '\npcie2: pcie@16970000 {\n\tcompatible = '
+     '"mediatek,mt6991-pcie";\n\tstatus = "disabled";\n};\n', RODIN, SOC),
+    ("num-lanes phy0 trocado",
+     PCIE.replace("num-lanes = <1>;", "num-lanes = <2>;"), RODIN, SOC),
+    ("override &pcie0 no board",
+     PCIE, RODIN + '\n&pcie0 {\n\tstatus = "okay";\n};\n', SOC),
+    ("include duplicado no soc",
+     PCIE, RODIN, SOC + '\n#include "mt6899-pcie.dtsi"\n'),
+    ("max-link-speed no pcie1",
+     PCIE.replace("linux,pci-domain = <1>;",
+                  "linux,pci-domain = <1>;\n\tmax-link-speed = <3>;"),
+     RODIN, SOC),
+]
+
+
+def main():
+    errs = mod.check_text(PCIE, RODIN, SOC)
+    if errs:
+        print(f"FAIL: fragmento real reprovou: {errs}", file=sys.stderr)
+        return 1
+    print("PASS: fragmento real + board + soc")
+    bad = 0
+    for name, pcie, rodin, soc in MUTANTS:
+        if (pcie, rodin, soc) == (PCIE, RODIN, SOC):
+            print(f"FAIL: mutante nao mutou: {name}", file=sys.stderr)
+            bad = 1
+        elif not mod.check_text(pcie, rodin, soc):
+            print(f"FAIL: mutante passou: {name}", file=sys.stderr)
+            bad = 1
+        else:
+            print(f"PASS: mutante reprovado: {name}")
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(main())
