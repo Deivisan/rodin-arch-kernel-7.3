@@ -64,6 +64,34 @@ properties:
 
   ports:
     type: object
+    properties:
+      "#address-cells":
+        const: 1
+      "#size-cells":
+        const: 0
+    patternProperties:
+      "^port@[01]$":
+        type: object
+        properties:
+          reg:
+            maxItems: 1
+          endpoint:
+            type: object
+            properties:
+              remote-endpoint:
+                $ref: /schemas/types.yaml#/definitions/phandle
+            required:
+              - remote-endpoint
+            additionalProperties: false
+        required:
+          - reg
+          - endpoint
+        additionalProperties: false
+      "^port@([2-9]|[0-9]{2,})$": false
+    required:
+      - "#address-cells"
+      - "#size-cells"
+    additionalProperties: false
 
   panel1@0:
     type: object
