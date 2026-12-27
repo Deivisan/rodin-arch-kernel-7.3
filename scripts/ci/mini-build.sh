@@ -798,6 +798,7 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/pinctrl/mediatek/pinctrl-mt6899-iocfg.h \
 	drivers/pinctrl/mediatek/pinctrl-mt6899-pinfunc.h \
 	drivers/pinctrl/mediatek/pinctrl-mt6899-fields.h \
+	drivers/pinctrl/mediatek/pinctrl-mt6899-iocfg-sparse.h \
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.c \
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.h \
 	drivers/leds/leds-aw21024.c \
