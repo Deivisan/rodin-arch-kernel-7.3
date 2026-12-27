@@ -1,8 +1,8 @@
 # Defconfig completo rodin 7.3 — NAO-FLASHABLE, HW=0
 
 `arch/arm64/configs/rodin_defconfig` deixou de ser o fragmento mínimo de
-54 linhas da lane CI e virou defconfig seed completo: **2276 linhas,
-2063 símbolos** (medido; não é savedefconfig canônico — pins fail-closed
+54 linhas da lane CI e virou defconfig seed completo: **2279 linhas,
+2066 símbolos** (medido; não é savedefconfig canônico — pins fail-closed
 das lanes entraram depois do round-trip original). Sem flash/reboot/UFS, sem prova
 de hardware — número do placar não move por isto.
 

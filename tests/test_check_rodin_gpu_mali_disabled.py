@@ -43,17 +43,37 @@ properties:
     items:
       - const: mediatek,mt6899-mali
       - const: arm,mali-valhall-csf
-  reg: true
-  interrupts: true
-  interrupt-names: true
-  clocks: true
-  clock-names: true
+  reg:
+    maxItems: 1
+  interrupts:
+    minItems: 6
+    maxItems: 6
+  interrupt-names:
+    items:
+      - const: job
+      - const: mmu
+      - const: gpu
+      - const: event
+      - const: pwr
+      - const: gpueb-mbox1
+  clocks:
+    minItems: 1
+  clock-names:
+    minItems: 1
   mali-supply: true
-  power-domains: true
-  iommus: true
-  operating-points-v2: true
-  l2-hash-values: true
-  system-coherency: true
+  power-domains:
+    minItems: 1
+  iommus:
+    minItems: 1
+  operating-points-v2:
+    maxItems: 1
+  l2-hash-values:
+    items:
+      - const: 0xb
+      - const: 0xe
+      - const: 0x0
+  system-coherency:
+    const: 0
   status:
     enum: [disabled, okay]
 required:
@@ -341,7 +361,8 @@ class TestGpuMaliChecker(unittest.TestCase):
                                  "- const: x,y # mediatek,mt6899-mali"),
             BINDING_TEXT.replace("enum: [disabled, okay]",
                                  "const: okay"),
-            BINDING_TEXT.replace("  clocks: true", "  clocks: false"),
+            BINDING_TEXT.replace("  clocks:\n    minItems: 1",
+                                 "  clocks: false"),
             # required plano de provider quebra o disabled: proibido
             BINDING_TEXT.replace("  - status\n",
                                  "  - status\n  - clocks\n"),

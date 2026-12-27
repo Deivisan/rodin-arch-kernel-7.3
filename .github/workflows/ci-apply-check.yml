@@ -67,10 +67,10 @@ jobs:
             exit 1
           fi
           echo "PASS mutacao patch camera removido reprovou como esperado"
-          # mutacao P5: sem o unico patch primario de modem-ccci
-          # (0134), o checker TEM que falhar nomeando modem-ccci;
+          # mutacao P5: sem os patches primarios de modem-ccci
+          # (0134+0135), o checker TEM que falhar nomeando modem-ccci;
           # era a ultima celula sem primario (gate 20/21 -> 21/21)
-          grep -v '0134-.*ccci' patches/rodin/series > "$mut/patches/rodin/series"
+          grep -v -E '013[45]-.*ccci' patches/rodin/series > "$mut/patches/rodin/series"
           if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,modem-ccci,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint; then
             echo "FAIL: mutacao sem patch de modem-ccci passou (checker no-op)" >&2
             exit 1

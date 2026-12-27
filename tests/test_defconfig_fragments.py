@@ -93,7 +93,7 @@ class Lane12(unittest.TestCase):
         # Contagem fechada no HEAD noite-0650: 2044 simbolos (lote noite-0753: +MTK_MT6899_SUSPEND_RODIN).
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
-        self.assertEqual(len(d), 2063)  # medido pos caca-1050/hwspinlock OFF
+        self.assertEqual(len(d), 2066)  # medido pos caca-1050/hwspinlock OFF
 
     def test_mutacao_cada_divergencia_falha(self):
         for sym, (val, _names) in RECONCILIADO.items():

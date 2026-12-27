@@ -43,7 +43,7 @@ sem a arvore e que o regen pressupoe:
   6. Inventario + fragmento orfao (lane45): saida deterministica
      fragmento -> nº simbolos -> referenciado por quem (nome
      explicito em scripts/ ou .github/workflows/, excluindo este
-     gate; glob rodin-73-*.config NAO conta como referencia, senao
+     gate e seu auto-teste; glob rodin-73-*.config NAO conta como referencia, senao
      nenhum fragmento seria orfao por construcao). Fragmento sem
      referencia explicita e fora de ORFAOS_ALLOWLIST = FAIL
      nomeando o fragmento. A allowlist so dispensa a orfandade:
@@ -123,19 +123,27 @@ ORFAOS_ALLOWLIST = {
         "espelho codec estrangeiro off; tests/test_73_real_sndcodec_ext.py",
 }
 REF_DIRS = ("scripts", ".github/workflows")
-SELF = "scripts/check-defconfig-fonte-unica.py"
+# Gate + auto-teste excluidos do scan de referencias: ambos citam os
+# nomes dos fragmentos (allowlist/mutantes) e contariam como
+# auto-referencia -- medido em 41c59fe (alsa-ext "referenciado" so
+# pelo teste; mutante orfao idem). Referencia real em outro
+# script/workflow continua contando.
+SELF = frozenset({
+    "scripts/check-defconfig-fonte-unica.py",
+    "scripts/test_check_defconfig_fonte_unica.py",
+})
 
 
 def _refs(root, frag_names, files):
     """{fragmento: [arquivos que citam o nome]} + avaliado?.
 
     files: dict relpath->texto (prova em memoria) ou None (disco).
-    Este gate e excluido: a allowlist cita os orfaos e contaria
-    como auto-referencia.
+    Gate + auto-teste excluidos (SELF): citam os orfaos/mutantes e
+    contariam como auto-referencia.
     """
     if files is not None:
         ref_texts = {k: v for k, v in files.items()
-                     if k != SELF and any(
+                     if k not in SELF and any(
                          k.startswith(d + "/") for d in REF_DIRS)}
     else:
         ref_texts = {}
@@ -147,7 +155,7 @@ def _refs(root, frag_names, files):
                 if not p.is_file():
                     continue
                 rel = p.relative_to(root).as_posix()
-                if rel == SELF:
+                if rel in SELF:
                     continue
                 try:
                     ref_texts[rel] = p.read_text(encoding="utf-8")
