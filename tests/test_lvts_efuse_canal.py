@@ -190,8 +190,8 @@ class LvtsEfuseCanal(unittest.TestCase):
         y = (self.stage / "Documentation/devicetree/bindings"
              "/thermal/mediatek,mt6899-lvts.yaml")
         y.write_text(y.read_text().replace(
-            "additionalProperties: false",
-            "additionalProperties: true"))
+            "unevaluatedProperties: false",
+            "unevaluatedProperties: true"))
         self.expect_fail("BINDING_ADDITIONAL_PROPERTIES_NAO_FALSE")
 
     def test_host_c_gates(self):

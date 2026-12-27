@@ -103,8 +103,8 @@ class TestLvts(unittest.TestCase):
         self.assertTrue(CHK.check_texts(txt, DTS)[0])
 
     def test_negativo_binding_aberto(self):
-        self.assertTrue(mut("binding", "additionalProperties: false",
-                            "additionalProperties: true"))
+        self.assertTrue(mut("binding", "unevaluatedProperties: false",
+                            "unevaluatedProperties: true"))
 
     def test_negativo_dts_okay(self):
         node = DTS.split("lvts: thermal-sensor@10315000", 1)

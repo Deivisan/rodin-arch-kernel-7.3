@@ -90,10 +90,10 @@ class Lane12(unittest.TestCase):
         self.assertEqual(d.get("KEXEC"), "n")  # explicito lane07/12
 
     def test_sem_simbolo_inventado(self):
-        # Contagem fechada no HEAD noite-0650: 2043 simbolos.
+        # Contagem fechada no HEAD noite-0650: 2044 simbolos (lote noite-0753: +MTK_MT6899_SUSPEND_RODIN).
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
-        self.assertEqual(len(d), 2043)
+        self.assertEqual(len(d), 2044)
 
     def test_mutacao_cada_divergencia_falha(self):
         for sym, (val, _names) in RECONCILIADO.items():

@@ -204,8 +204,8 @@ class LvtsFlipGate(unittest.TestCase):
         dst = self.mutate(
             "Documentation/devicetree/bindings/thermal"
             "/mediatek,mt6899-lvts.yaml",
-            "additionalProperties: false",
-            "additionalProperties: true")
+            "unevaluatedProperties: false",
+            "unevaluatedProperties: true")
         rc, out = run(staging=dst, dts_text=fixture())
         self.assert_blocked(rc, out, "FLIP_SEM_")
 
