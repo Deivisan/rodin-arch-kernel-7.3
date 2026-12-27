@@ -120,7 +120,7 @@ class Mt6363ChargerRodin(unittest.TestCase):
         self.assertIn("const: disabled", charger_binding)
         binding = (ROOT / "Documentation/devicetree/bindings/mfd/"
                    "mediatek,mt6363.yaml").read_text()
-        self.assertIn("additionalProperties: false", binding)
+        self.assertIn("unevaluatedProperties: false", binding)
         self.assertIn('"regulators@30":', binding)
         # Pin que o gate espelha: status const disabled no pai.
         self.assertIn("const: disabled", binding)
