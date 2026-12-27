@@ -84,7 +84,15 @@ def main():
             (r"interrupts = <4>;", "interrupts <4>")]:
         if not re.search(pat, code):
             fails.append(f"missing/wrong {what}")
-    statuses = re.findall(r'status = "([^"]+)";', code)
+    # Flexible spacing: status="okay" in a later &mt6363 override
+    # merged over the disabled node and evaded the exact-space
+    # regex.  Any status assignment counts; exactly one, disabled.
+    statuses = re.findall(r'\bstatus\s*=\s*"([^"]+)"\s*;', code)
+    if len(re.findall(r"\bstatus\s*=", code)) != 1:
+        fails.append("status assignments != 1 (override/delete?)")
+    for bad in ("/delete-property/", "/delete-node/"):
+        if bad in code:
+            fails.append(f"forbidden {bad} present (removes disabled)")
     if statuses != ["disabled"]:
         fails.append(f"status values {statuses}, want exactly "
                      '["disabled"] (checker exige disabled)')
@@ -116,7 +124,10 @@ def main():
     for lbl in sorted(CONSUMER_RAILS - set(found)):
         fails.append(f"consumer rail {lbl} not defined")
 
-    supplies = re.findall(r"[\w-]+-supply = <&(mt6363_\w+)>", code)
+    # Any &mt6363_* reference in code is wiring, whatever the
+    # property/spacing/phandle position (vcc-supply=<&..> and
+    # multi-phandle lists evaded the exact '-supply = <&..>' form).
+    supplies = re.findall(r"&(mt6363_\w+)", code)
     for lbl in supplies:
         if lbl not in found:
             fails.append(f"dangling supply reference &{lbl}")
