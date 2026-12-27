@@ -64,6 +64,14 @@ jobs:
           if grep -rnE '[|][|][[:space:]]*(/bin/)?(true|:|echo|printf|exit[[:space:]]+0|return[[:space:]]+0)([[:space:];|&)]|$)|set[[:space:]]+[+]e|if:[[:space:]]*always[(][)]' .github/workflows/ scripts/ci/ scripts/*.sh; then
             echo "FAIL: mascaramento de rc" >&2; exit 1
           fi
+          # noite-0842 F5 residual: barra-barra seguido de comando
+          # que sucede (python3 -c pass, cat, ls) mascara rc igual
+          # ao true e nao estava na lista de nomes acima. Em
+          # workflow o uso legitimo e so bloco de falha, teste em
+          # if, saida nao-zero ou expressao needs; resto reprova.
+          if grep -rnE '[|][|]' .github/workflows/ | grep -vE '[|][|][[:space:]]*(\{|\[|(exit|return)[[:space:]]+[1-9]|false([[:space:];]|$)|needs[.])|:[0-9]+:[[:space:]]*#' | grep -q .; then
+            echo "FAIL: barra-barra mascara rc em workflow" >&2; exit 1
+          fi
           # caca2-05: pin/permissoes/timeout/pipefail nao eram enforced:
           # uses@tag-movel, sem permissions/timeout (default 360min)/
           # concurrency, write-all e outros *:write, continue-on-error
