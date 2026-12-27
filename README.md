@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner-rodin-73.webp" alt="rodin-arch-kernel-7.3 — Linux 7.3 · Arch Linux ARM · POCO X7 Pro" width="100%">
+  <img src="docs/assets/banner-rodin-73.png" alt="rodin-arch-kernel-7.3 — Linux 7.3.11 · Arch Linux ARM · POCO X7 Pro · offline 85,26% @04c4667 · CI 7/7 · NAO-FLASHABLE" width="100%">
 </p>
 
 <h1 align="center">rodin-arch-kernel-7.3</h1>
@@ -13,7 +13,8 @@
   <img alt="status" src="https://img.shields.io/badge/status-NAO--FLASHABLE-red?style=for-the-badge">
   <img alt="kernel" src="https://img.shields.io/badge/kernel-Linux%207.3.11-00ff88?style=for-the-badge&logo=linux&logoColor=black">
   <img alt="arch" src="https://img.shields.io/badge/Arch%20Linux-ARM-36e0ff?style=for-the-badge&logo=archlinux&logoColor=black">
-  <img alt="placar" src="https://img.shields.io/badge/offline-em%20re--auditoria-a06bff?style=for-the-badge">
+  <img alt="checkpoint" src="https://img.shields.io/badge/checkpoint-27%2F12%2F2026-a06bff?style=for-the-badge">
+  <img alt="ci" src="https://img.shields.io/badge/CI-7%2F7%20verde-00ff88?style=for-the-badge">
   <img alt="hw" src="https://img.shields.io/badge/hardware-0%2F190-orange?style=for-the-badge">
 </p>
 
@@ -26,58 +27,57 @@
 
 ---
 
-## 📊 Status atual — 27/12/2026
+## 📊 Status atual — checkpoint 27/12/2026
 
 ```
-🐧 Linux 7.3   placar em re-auditoria (ver abaixo, sem número inflado)
-📱 Hardware    ░░░░░░░░░░   0,00% HW=0  (0/190 — nada provado no aparelho)
-🌿 Branch      só main
-📌 base        main (sem SHA pinado aqui: apodrece a cada push)
-🟠 CI          ver Actions no HEAD atual; verde só com run success completo no mesmo SHA
-🏷️ Tags        marco-7.3-895d88a · lts-7.3-c05b172
+🐧 Linux 7.3.11  offline 85,26% @04c4667 (162/190 @04c4667, teto 88,95% @04c4667)
+📱 Hardware      ░░░░░░░░░░  0/190 HW=0 (nada provado no aparelho)
+🌿 Branch        só main, consolidada
+📌 Checkpoint    04c4667 — CI 7/7 verde no mesmo SHA
+🏷️ Release       checkpoint-2026-12-27 (Image + DTB + System.map + SHA256SUMS)
 ```
 
-**Placar honesto:** até a re-auditoria fechar célula a célula com prova
-executada no mesmo HEAD, **nenhuma porcentagem nova é afirmada** (nenhuma % oficial nova).
-Todos os números vivos estão reconciliados abaixo, cada um com rótulo e
-SHA/estado — nenhum deles, sozinho, é "o placar atual":
+**Placar real offline auditado: 85,26% @04c4667** — 162/190 @04c4667
+(162 provada / 24 parcial / 4 não), teto rotulado 88,95% @04c4667
+(169/190 @04c4667). Re-auditoria célula a célula sobre SHA com CI 7/7
+verde no mesmo commit; delta posterior transferiu o placar sem perda.
+Hardware segue **0/190 HW=0**, separado do offline: compilar e linkar
+não é funcionar no aparelho.
+
+📦 **Release do checkpoint:**
+[checkpoint-2026-12-27](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-27)
+— Image, DTB `mt6899-rodin`, System.map e SHA256SUMS do build verde.
+**Não recomendado flashar** (NAO-FLASHABLE).
 
 | Número | Rótulo | SHA / estado |
 |---|---|---|
-| 137/190 stale = 72,11% stale (137 provada / 38 parcial / 15 não) | último fechado, **stale** — não vale para HEADs posteriores | fechado @ `524f775`; delta posterior sem prova verde no mesmo HEAD |
-| 66 provada / 119 parcial / 5 não (de 190) | re-auditoria **não oficial**, régua de toque mista entre lanes (artefato vs. subsistema/DTB) | @ `555161c`, CI desse HEAD vermelho/cancelado; não é % oficial |
-| 156/190 refutado = 82,11% refutado | **refutado** em re-auditoria — não se confirmou na main | divulgado externamente, refutado; não usar |
-| 153/190 refutado | **refutado** — rotulado/removido dos arquivos vivos (docs+checker Panthor, noite-0650 placar) | presente na main @ `555161c`; não usar |
-| pin 54/190 | piso imposto na main, constante hardcoded **sem lista de células** | README/checkers na main @ `555161c` |
-| estrito 37/190 = 19,47% | auditado estrito, constante hardcoded **sem lista de células** (as 17 pin−estrito não são nomeadas) | README/checkers na main @ `555161c` |
-| hardware 0/190 HW=0 = 0,00% HW=0 | **NAO-FLASHABLE** — nada provado no aparelho | estado atual, independente de SHA offline |
-
-Fechar uma % nova exige: HEAD com CI verde cobrindo o delta + passada
-única nas 190 células com régua de toque decidida. Hardware segue
-**0/190**.
+| 162/190 @04c4667 = 85,26% @04c4667 | **placar real offline auditado atual** | CI 7/7 verde no mesmo SHA |
+| 169/190 @04c4667 = 88,95% @04c4667 | teto rotulado offline sem hardware | idem |
+| 137/190 stale = 72,11% stale | stale — superado pela re-auditoria | não usar como atual |
+| 156/190 refutado = 82,11% refutado | **refutado** em re-auditoria | não usar |
+| hardware 0/190 HW=0 | **NAO-FLASHABLE** — nada provado no aparelho | estado atual |
 
 | Prova | Resultado |
 |---|---|
+| Checkpoint | `04c4667`, CI 7/7 success no mesmo SHA (guardas, testes-a, testes-b, dtbs, apply-check, qemu-smoke, build) |
+| QEMU | Image boota na machine `virt` até `Run /init` |
 | Marco | `895d88a`, CI verde completo 20m39s (26/12), tag `marco-7.3-895d88a` |
 | LTS | `c05b172`, CI verde 16m01s, tag `lts-7.3-c05b172` |
-| Build PC | Image + DTB + QEMU até `Run /init` provados no PC de casa |
-| Série de patches | 129 patches integrados, apply-check no CI |
-| Bindings | 75 arquivos `.yaml` em `Documentation/devicetree/bindings/` (contados na árvore da main em 27/12/2026), dt_binding_check no `ci-dtbs`, ratchet de compatibles |
-| CI atual | 8 workflows: 6 `ci-*` paralelos fail-closed + `kernel-modal` (pausado) + `qemu-smoke`; verde só com run `success` completo no mesmo SHA |
+| Série de patches | 143 arquivos em `patches/rodin/`, apply-check no CI |
+| CI | 7 workflows de CI fail-closed + `kernel-modal` (pausado) |
 
 ## 🏃 Runner Modal (pausado)
 
 Runner self-hosted efêmero do GitHub Actions em sandbox Arch Linux x64
-(cross `aarch64-linux-gnu-`, 32 cores físicos/128 GiB, `-j64`, ccache em
-Volume persistente) foi **provado**: build verde em 7m41s, sandbox
-desliga sozinho ao fim do job. **Uso pausado por decisão do Deivison**
-(configuração em curso em outra frente) — não disparar sem liberação.
-Repo privado com self-hosted não consome minutos do GitHub.
+(cross `aarch64-linux-gnu-`, `-j64`, ccache em Volume persistente) foi
+**provado**: build verde em 7m41s, sandbox desliga sozinho ao fim do
+job. **Uso pausado por decisão do Deivison** — o caminho atual é só
+GitHub CI; não disparar sem liberação.
 
 ## 🧩 O que tem aqui
 
 <p align="center">
-  <img src="docs/assets/bringup-mt6899.webp" alt="MT6899 bring-up fail-closed: subsistemas disabled, uart0 okay" width="100%">
+  <img src="docs/assets/bringup-mt6899.png" alt="MT6899 bring-up fail-closed: só uart0 okay, resto disabled · offline 85,26% @04c4667 · CI 7/7 · NAO-FLASHABLE" width="100%">
 </p>
 
 - **DTS real do MT6899/rodin** — clocks, pinctrl, IOMMU/SMI, USB (MTU3,
@@ -100,14 +100,19 @@ Repo privado com self-hosted não consome minutos do GitHub.
 
 ## 🚀 Build (offline, sem flash)
 
+Clonar **só este repo** compila do começo ao fim: o script baixa a
+árvore upstream pinada (v7.3.11) na primeira compilação e aplica o
+overlay rodin. Receita completa, dependências apt e pacman e caminho
+offline em **[docs/BUILD.md](docs/BUILD.md)**.
+
 ```bash
-bash scripts/ci/mini-build.sh
-bash scripts/build-rodin-dtb.sh
-bash scripts/qemu-smoke-rodin.sh --self-test
+git clone https://github.com/Deivisan/rodin-arch-kernel-7.3
+cd rodin-arch-kernel-7.3
+LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=4 bash scripts/ci/mini-build.sh
 ```
 
-Build pesado no PC de casa (`-j12 nice -n 10`, 1 por vez). Artefatos
-(`Image`, `.dtb`) não são versionados.
+Saída: `Image` + `mt6899-rodin.dtb` + `System.map`. Não gera
+`boot.img` nem pacote de flash.
 
 ## ⚠️ Avisos que salvam o aparelho
 
