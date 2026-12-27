@@ -24,7 +24,8 @@ series = load("check-patch-series")
 
 def write_patch(d, name, subject=None):
     (d / name).write_text(
-        f"From: x\nSubject: {subject or '[PATCH] x'}\n\n---\n"
+        f"From: x\nSubject: {subject or '[PATCH] x'}\n"
+        "Signed-off-by: Fixture <f@example.invalid>\n\n---\n"
         # caca5-07: patch valido tem diff+hunk (vazio reprova no gate)
         "diff --git a/drivers/misc/rodin-fixture.c "
         "b/drivers/misc/rodin-fixture.c\n"
@@ -46,6 +47,8 @@ class SeriesTest(unittest.TestCase):
         for name in names:
             write_patch(self.d, name)
         (self.d / "series").write_text("\n".join(names) + "\n")
+        (self.d / "SERIES-BASE").write_text("0" * 40 + "\n")
+        (self.d / "ALLOWED-PATHS.txt").write_text("drivers/misc/\n")
         return names
 
     def test_ok(self):

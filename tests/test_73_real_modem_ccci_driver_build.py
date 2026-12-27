@@ -124,8 +124,8 @@ def check_series(texts):
     # contagem exata, remover modem de uma so nao passa
     if texts[CI].count("audio,modem-ccci,wifi-bt") != 4:
         err.append("ci-apply-check: gate modem-ccci != 4 invocacoes")
-    if "0134-.*ccci" not in texts[CI]:
-        err.append("ci-apply-check: mutacao P5 do 0134 ausente")
+    if "013[45]-.*ccci" not in texts[CI]:
+        err.append("ci-apply-check: mutacao P5 0134+0135 ausente")
     return err
 
 
@@ -183,7 +183,7 @@ class TestCcciDriverBuild(unittest.TestCase):
                             f"mutante passou: 0134 {needle!r}")
         for rel, needle in ((SERIES, PATCH.rsplit("/", 1)[1]),
                             (CI, "audio,modem-ccci,wifi-bt"),
-                            (CI, "0134-.*ccci")):
+                            (CI, "013[45]-.*ccci")):
             txt = dict(base)
             txt[rel] = txt[rel].replace(needle, "", 1)
             self.assertTrue(check_series(txt),
