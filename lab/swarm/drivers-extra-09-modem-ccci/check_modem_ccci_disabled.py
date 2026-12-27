@@ -139,7 +139,11 @@ def check(root):
         for f in sorted(p for p in d.rglob("*") if p.is_file()):
             try:
                 t = f.read_text(errors="strict")
-            except (OSError, UnicodeDecodeError):
+            except (OSError, UnicodeDecodeError) as e:
+                # Fail-closed: arquivo ilegivel/nao-UTF8 em configs/data
+                # pode esconder CONFIG_*CCCI*=y; pular = PASS vacuo.
+                errs.append(f"{f.relative_to(root)}:ilegivel:"
+                            f"{type(e).__name__} (scan CCCI incompleto)")
                 continue
             for line in t.splitlines():
                 if re.match(r"CONFIG_[A-Z0-9_]*(CCCI|CCIF|DPMAIF)"
@@ -153,7 +157,9 @@ def check(root):
         for f in drv.rglob("*.[ch]"):
             try:
                 t = f.read_text(errors="ignore")
-            except OSError:
+            except OSError as e:
+                errs.append(f"{f.relative_to(root)}:driver-ilegivel:"
+                            f"{type(e).__name__} (scan CCCI incompleto)")
                 continue
             if any(c in t for c, _ in NODES.values()):
                 driver_present = True

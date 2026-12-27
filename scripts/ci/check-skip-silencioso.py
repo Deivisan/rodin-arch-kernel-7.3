@@ -6,7 +6,10 @@ Dois modos, ambos fail-closed:
   estatico (default): AST dos testes plugados (explicitos+globs do
     run-lane-tests.sh + patch_subsistema do ci-guardas). Reprova
     skip/skipIf/skipUnless/skipTest/expectedFailure fora da
-    allowlist, teste vazio/pass, assertTrue(True)/assert True,
+    allowlist, teste vazio/pass, arquivo plugado vazio/so
+    import/docstring/def sem chamada (script-style roda direto
+    no runner, sem runtime-log/Ran 0: rc=0 com cobertura zero),
+    assertTrue(True)/assert True,
     nome test_* duplicado na mesma classe (sombreia o anterior) e
     classe TestCase sem nenhum test_*. Entrada de allowlist que nao
     casa nenhum site (morta) tambem reprova.
@@ -77,6 +80,27 @@ def static_check(files, static_allow):
         except SyntaxError as e:
             errs.append(f"{rel}: SyntaxError {e}")
             continue
+        # Evidencia executavel de teste: test_* em qualquer nivel,
+        # assert, ou chamada em nivel de modulo (script-style:
+        # check()/print/sys.exit/main-guard). Vazio, so docstring,
+        # so import ou so def/class sem chamada = cobertura zero
+        # que o AST abaixo nao via (sem classe, sem test_*).
+        tem_teste = any(
+            isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and n.name.startswith("test") for n in ast.walk(tree))
+        tem_assert = any(isinstance(n, ast.Assert)
+                         for n in ast.walk(tree))
+        chamada_topo = any(
+            isinstance(n, ast.Call)
+            for stmt in tree.body
+            if not isinstance(stmt, (ast.FunctionDef,
+                                     ast.AsyncFunctionDef,
+                                     ast.ClassDef, ast.Import,
+                                     ast.ImportFrom))
+            for n in ast.walk(stmt))
+        if not (tem_teste or tem_assert or chamada_topo):
+            errs.append(f"{rel}: plugado sem teste executavel "
+                        "(vazio/so import/docstring/def)")
         for node in ast.walk(tree):
             # skip* como chamada/decorador (string de fixture nao conta)
             if isinstance(node, ast.Call):
@@ -185,6 +209,23 @@ def self_test():
     for needle in ("skip fora", "assertTrue(True)", "vazio/pass",
                    "duplicado"):
         assert needle in joined, (needle, joined)
+    # mutante arquivo vazio/import-only: sem classe nem test_* o
+    # AST nao gerava erro; script-style passava rc=0 no runner.
+    with tempfile.TemporaryDirectory() as td:
+        (pathlib.Path(td) / "test_vazio.py").write_text("")
+        (pathlib.Path(td) / "test_import.py").write_text(
+            '"""doc."""\nimport unittest\n')
+        (pathlib.Path(td) / "test_script.py").write_text(
+            "print('ok')\n")
+        old, ROOT = ROOT, pathlib.Path(td)
+        try:
+            errs = static_check(
+                ["test_vazio.py", "test_import.py",
+                 "test_script.py"], [])
+        finally:
+            ROOT = old
+    assert sum("sem teste executavel" in e for e in errs) == 2, errs
+    assert not any("test_script" in e for e in errs), errs
     print("self-test skip-silencioso OK (mutantes reprovados)")
     return 0
 

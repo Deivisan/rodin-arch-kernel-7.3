@@ -29,7 +29,11 @@ nenhum; CONFIG_DMI e CONFIG_USB_RTL8150 so eram citados assim e
 entraram no EXPECTED; CONFIG_MT76x0U/x2U/x2E, caixa mista,
 eram invisiveis ao SET [A-Z0-9_] e tambem entraram). Em .py contam strings de codigo e nomes
 (AST, sem docstrings; .py ilegivel = sem credito); em .sh/.yml/
-.txt, linhas de comentario nao contam. Residual conhecido: string
+.txt, comentario nao conta -- inclusive shell apos operador sem
+espaco ('true;# CONFIG_X', 'true &&# CONFIG_X', bloco run: do
+YAML): o strip antigo so cortava espaco+# e o comentario forcava
+cobertura de pin novo sem checker nenhum (caca-1035/05).
+Residual conhecido: string
 morta em codigo ainda conta -- nomeado nao prova pinado.
 Sem allowlist generica nem bypass. audit() e puro (dict
 caminho->texto) p/ mutante em memoria. Uso: [--root .]
@@ -225,8 +229,13 @@ def code_tokens(path, text):
             elif isinstance(node, ast.keyword) and node.arg:
                 words.append(node.arg)
         return set(TOKEN.findall("\n".join(words)))
-    kept = [re.sub(r"\s+#.*$", "", line) for line in text.splitlines()
-            if not line.strip().startswith("#")]
+    # Comentario shell/YAML: '#' no inicio de palavra -- inicio da
+    # linha, apos espaco ou apos operador ;&|()<> ('true;# CONFIG_X'
+    # e comentario, nao codigo). '#' colado em palavra ('foo#bar',
+    # 'x=#bar') e literal e segue contando. Cortar a mais so tira
+    # credito (fail-closed); nunca forja cobertura.
+    kept = [re.sub(r"(^|[\s;&|()<>])#.*$", r"\1", line)
+            for line in text.splitlines()]
     return set(TOKEN.findall("\n".join(kept)))
 
 
@@ -305,7 +314,16 @@ def self_test():
             ("comentario-sh", {"scripts/x.sh":
                                "# CONFIG_SIMBOLO_NOVO_XYZ\n"}),
             ("comentario-txt", {"scripts/x.txt":
-                                "# CONFIG_SIMBOLO_NOVO_XYZ\n"})):
+                                "# CONFIG_SIMBOLO_NOVO_XYZ\n"}),
+            ("comentario-sh-;#", {"scripts/x.sh":
+                                  "true;# CONFIG_SIMBOLO_NOVO_XYZ\n"}),
+            ("comentario-sh-&&#", {"scripts/x.sh":
+                                   "true &&# CONFIG_SIMBOLO_NOVO_XYZ\n"}),
+            ("comentario-yml-run-;#",
+             {".github/workflows/x.yml":
+              "run: |\n  true;# CONFIG_SIMBOLO_NOVO_XYZ\n"}),
+            ("comentario-txt-;#", {"scripts/x.txt":
+                                   "x;# CONFIG_SIMBOLO_NOVO_XYZ\n"})):
         mut3 = dict(mut2); mut3.update(extra)
         assert any("orfao-novo" in f for f in audit(mut3)), label
     mut_eol = dict(base)
@@ -315,6 +333,9 @@ def self_test():
     mut4 = dict(mut2)
     mut4["tests/test_x.py"] = 'PIN = "CONFIG_SIMBOLO_NOVO_XYZ"\n'
     assert audit(mut4) == [], audit(mut4)  # string de codigo conta
+    mut5 = dict(mut2)
+    mut5["scripts/x.sh"] = "grep -q CONFIG_SIMBOLO_NOVO_XYZ cfg\n"
+    assert audit(mut5) == [], audit(mut5)  # codigo sh conta
     print("self-test PASS (limpo PASS, flip orfao FAIL, "
           "pin novo sem censo FAIL, mencao em comentario/docstring "
           "nao censa)")

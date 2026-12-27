@@ -70,6 +70,52 @@ def main():
             f"teste-comentario nao reprovado: {r.stderr}"
         assert "check-mutante-ok" not in r.stderr, \
             f"controle executado virou orfao: {r.stderr}"
+    # caca-1035 lane07: interpretador fora de posicao de comando
+    # (echo/printf/heredoc/name:) e string morta com cara de
+    # execucao -- checker e teste mascarados assim sao orfaos.
+    for rotulo, morto in (
+            ("echo-python3",
+             "          echo python3 scripts/check-mutante-echo.py\n"
+             "          echo python3 tests/test_mutante_comentario.py\n"),
+            ("printf-string",
+             "          printf '%s\\n' "
+             "'python3 scripts/check-mutante-echo.py' "
+             "'python3 tests/test_mutante_comentario.py'\n"),
+            ("heredoc",
+             "          cat <<'EOF'\n"
+             "          python3 scripts/check-mutante-echo.py\n"
+             "          python3 tests/test_mutante_comentario.py\n"
+             "          EOF\n")):
+        wf = ("name: mutante\non: [push]\njobs:\n  x:\n"
+              "    runs-on: ubuntu-latest\n    steps:\n      - run: |\n"
+              + morto
+              + "          python3 tests/test_mutante_vivo.py\n"
+              "          test -s scripts/check-mutante-ok.py && "
+              "python3 scripts/check-mutante-ok.py\n")
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            monta(base, wf)
+            r = roda(base)
+            assert r.returncode == 1, \
+                f"{rotulo}: mascarado passou rc={r.returncode} {r.stdout}"
+            assert "checker scripts/check-mutante-echo.py" in r.stderr, \
+                f"{rotulo}: checker nao reprovado: {r.stderr}"
+            assert "test tests/test_mutante_comentario.py" in r.stderr, \
+                f"{rotulo}: teste nao reprovado: {r.stderr}"
+            assert "check-mutante-ok" not in r.stderr, \
+                f"{rotulo}: controle virou orfao: {r.stderr}"
+    with tempfile.TemporaryDirectory() as td:
+        base = Path(td)
+        monta(base,
+              "name: mutante\non: [push]\njobs:\n  x:\n"
+              "    runs-on: ubuntu-latest\n    steps:\n"
+              "      - name: python3 scripts/check-mutante-echo.py\n"
+              "        run: python3 tests/test_mutante_vivo.py\n")
+        r = roda(base)
+        assert r.returncode == 1, \
+            f"name-step: mascarado passou rc={r.returncode} {r.stdout}"
+        assert "checker scripts/check-mutante-echo.py" in r.stderr, \
+            f"name-step: checker nao reprovado: {r.stderr}"
     workflow_vivo = (
         "name: vivo\non: [push]\njobs:\n  x:\n"
         "    runs-on: ubuntu-latest\n    steps:\n      - run: |\n"

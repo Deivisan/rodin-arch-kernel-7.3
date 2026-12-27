@@ -16,7 +16,10 @@ Mencao nao e execucao (noite-0650 lane03, furo F4 da re-auditoria
 branch morta (`if false; then python3 scripts/check-x.py; fi`,
 `false && ...`, `true || ...`), basename em string morta de teste
 executado e `python3 tests/test_x.py` em comentario de workflow
-NAO contam mais. Conta execucao real: python3/bash/sh <script>,
+NAO contam mais. Idem (caca-1035 lane07) interpretador fora de
+posicao de comando: `echo python3 scripts/check-x.py`, corpo de
+heredoc, `printf` com o comando em string e `- name: python3
+scripts/check-x.py` -- string morta com cara de execucao. Conta execucao real: python3/bash/sh <script>,
 exec direto em posicao de comando ("$root/scripts/check-x.sh"),
 lista de `for` cujo corpo executa a variavel (inclusive loop de
 basenames com python3 "$ROOT/scripts/$c"), e, em .py, literal em
@@ -100,12 +103,32 @@ def exercised(checker, exec_text):
 
 def strip_dead(text):
     """Remove branch morta shell: if false/0 ... fi, false && cmd,
-    true || cmd. Execucao dentro dela nunca roda no CI."""
+    true || cmd. Execucao dentro dela nunca roda no CI.
+    Corpo de heredoc tambem e string morta (caca-1035 lane07):
+    `cat <<'EOF' ... python3 scripts/check-x.py ... EOF` so
+    imprime o comando, nunca executa -- mas a linha do corpo
+    comeca com o interpretador e casava como execucao."""
+    text = re.sub(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?"
+                  r"[^\n]*\n(?:.*\n)*?[ \t]*\1[ \t]*(?:\n|$)",
+                  "\n", text)
     text = re.sub(r"\bif\s+(?:false|0)\s*;\s*then\b.*?\bfi\b", "",
                   text, flags=re.S)
     text = re.sub(r"\bfalse\s*&&[^\n;|]*", "", text)
     text = re.sub(r"\btrue\s*\|\|[^\n;|]*", "", text)
     return text
+
+
+# Interpretador so conta em posicao de comando (caca-1035 lane07):
+# inicio de linha, apos ; & | && || then/do/if/elif/else/while/
+# until/{/!/substituicao de comando, ou `run:` de workflow, com
+# atribuicoes de ambiente opcionais. `echo python3 scripts/x.py`,
+# `printf '%s' 'python3 tests/test_x.py'` e `- name: python3
+# scripts/x.py` sao string morta: o interpretador e argumento/
+# rotulo, nao comando -- antes casavam e o orfao passava verde.
+CMD_POS = (r"(?:(?:^|[;&|]|\bthen\b|\bdo\b|\bif\b|\belif\b|\belse\b"
+           r"|\bwhile\b|\buntil\b|\{|\$\(|`|\brun:)\s*!?\s*"
+           r"(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*"
+           r"|^[ \t]*[A-Za-z_][A-Za-z0-9_]*\+?=\()")
 
 
 def logical_lines(text):
@@ -146,10 +169,12 @@ def exec_refs(rel, text):
                         and not re.match(rf"\s*{name}\s*=", ln):
                     out |= refs
         return out
-    # shell / workflow YAML: interpretador + caminho
+    # shell / workflow YAML: interpretador em posicao de comando
+    # + caminho (echo/printf/name: com python3 dentro nao conta)
     out |= set(re.findall(
-        r"\b(?:python3?|bash|sh)\s+(?:-[a-zA-Z]+\s+)*"
-        r"[\"']?(?:\$\{?[A-Za-z_]+\}?/)?(" + REF + r")", text))
+        CMD_POS + r"(?:python3?|bash|sh)\s+(?:-[a-zA-Z]+\s+)*"
+        r"[\"']?(?:\$\{?[A-Za-z_]+\}?/)?(" + REF + r")",
+        text, flags=re.M))
     # exec direto em posicao de comando: "$root/scripts/check-x.sh" args
     out |= set(re.findall(
         r"(?:^|[;&|]|\bthen\b|\bdo\b)\s*"
@@ -269,11 +294,11 @@ def orphans(root):
                      for p in glob.glob(os.path.join(root, pat))}
     for t in wf_text:
         executed |= set(re.findall(
-            r"(?:python3|bash) ((?:tests|scripts|tools)"
+            CMD_POS + r"(?:python3|bash)\s+((?:tests|scripts|tools)"
             r"(?:/[A-Za-z0-9_.-]+)*/"
             r"(?:test[-_][A-Za-z0-9_.-]+|[A-Za-z0-9_.-]+_test)"
             r"\.(?:py|sh))",
-            strip_dead(code_only(t))))
+            strip_dead(code_only(t)), flags=re.M))
     executed |= {p for p in referenced
                  if re.search(r"/(?:test[-_][^/]+|[^/]+_test)\.py$",
                               p)}
@@ -316,8 +341,9 @@ def orphans(root):
         if c.startswith("scripts" + os.sep):
             return False
         return any(re.search(
-            r"(?:python3?|bash|sh)\s+[\"']?"
-            r"(?:\$\{?[A-Za-z_]+\}?/)?" + re.escape(c) + r"\b", t)
+            CMD_POS + r"(?:python3?|bash|sh)\s+[\"']?"
+            r"(?:\$\{?[A-Za-z_]+\}?/)?" + re.escape(c) + r"\b",
+            strip_dead(t), flags=re.M)
             for t in wf_code)
 
     orphan_checkers = sorted(

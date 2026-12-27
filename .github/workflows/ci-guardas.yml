@@ -161,6 +161,41 @@ jobs:
               grep -qE 'cancel-in-progress: [$][{][{] github[.]ref != .refs/heads/main. [}][}]' "$wf" || { echo "FAIL: $wf cancel-in-progress fora da politica anti-cancel na main" >&2; exit 1; }
             fi
           done
+          # caca-1035-03: residuais do caca3b-10 (grep sem ancora e
+          # sem grupo). (1) group nunca era conferido: group sem a
+          # ref faz run de PR, cujo cancel e true, cancelar o run da
+          # main no mesmo grupo; group igual ao de outro workflow
+          # colapsa o pendente entre workflows. (2) cancel sem ancora
+          # casava com comentario e o valor real podia ser true.
+          # (3) shard contava comentario: metade dos testes fora com
+          # o texto do shard certo so em comentario. (4) chave citada
+          # ou em flow (strategy/matrix vazia pula o job verde, ref
+          # velha no checkout testa arvore antiga) e chave citada
+          # com escape unicode escapavam dos bans plain.
+          for wf in .github/workflows/*.yml; do
+            nome=$(basename "$wf" .yml)
+            grep -q "^  group: ${nome}-[\$][{][{] github[.]ref [}][}]\$" "$wf" || { echo "FAIL: $wf group fora de ${nome}-ref (cancel cruzado ou colisao)" >&2; exit 1; }
+            ncancel=$(awk '/^  cancel-in-progres[s]:/{n++} END{print n+0}' "$wf")
+            if [ "$ncancel" != "1" ]; then
+              echo "FAIL: $wf cancel-in-progress x$ncancel (esperado 1)" >&2; exit 1
+            fi
+            if [ "$wf" = ".github/workflows/kernel-modal.yml" ]; then
+              grep -q '^  cancel-in-progress: false$' "$wf" || { echo "FAIL: $wf cancel-in-progress != false" >&2; exit 1; }
+            else
+              grep -qE '^  cancel-in-progress: [$][{][{] github[.]ref != .refs/heads/main. [}][}]$' "$wf" || { echo "FAIL: $wf cancel-in-progress real fora da politica (comentario nao conta)" >&2; exit 1; }
+            fi
+          done
+          na=$(awk '/^          bash scripts\/ci\/run-lane-tests[.]sh 1\/2$/{n++} END{print n+0}' .github/workflows/ci-testes-a.yml)
+          nb=$(awk '/^          bash scripts\/ci\/run-lane-tests[.]sh 2\/2$/{n++} END{print n+0}' .github/workflows/ci-testes-b.yml)
+          if [ "$na" != "1" ] || [ "$nb" != "1" ]; then
+            echo "FAIL: shard executavel testes-a 1/2 x$na, testes-b 2/2 x$nb (comentario nao conta)" >&2; exit 1
+          fi
+          if grep -rnE '["'\''](matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])["'\''][[:space:]]*:|[{,][[:space:]]*(matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])[[:space:]]*:' .github/workflows/; then
+            echo "FAIL: matrix/strategy/environment/repository/ref citado ou flow" >&2; exit 1
+          fi
+          if grep -rnE '["'\''][^"'\'']*[\\](u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2})[^"'\'']*["'\''][[:space:]]*:' .github/workflows/; then
+            echo "FAIL: chave citada com escape unicode/hex em workflow" >&2; exit 1
+          fi
           # caca5-05: permissoes/supply-chain nao enforcadas
           # (checker dedicado, fail-closed, sem enfraquecer gate)
           test -s scripts/ci/check-workflow-permissoes.py
@@ -322,6 +357,10 @@ jobs:
           # (filho okay sob pai disabled; disponivel -> provider disabled).
           test -s scripts/check-rodin-dts-disabled-coerente.py && python3 scripts/check-rodin-dts-disabled-coerente.py
           test -s tests/test_check_rodin_dts_disabled_coerente.py && python3 tests/test_check_rodin_dts_disabled_coerente.py
+          # caca-1035 lane04: pin status-enum (flip so-DTS gpu/xsphy/
+          # mtu3/xhci, angle-include/delete-node, gate allOf bindings).
+          test -s scripts/check-rodin-dts-status-enum.py && python3 scripts/check-rodin-dts-status-enum.py
+          test -s tests/test_check_rodin_dts_status_enum.py && python3 tests/test_check_rodin_dts_status_enum.py
           # noite-0556 lane08: aliases/chosen coerentes (chosen so no board;
           # bootargs exato sem permissive/console duplicado).
           test -s scripts/check-rodin-aliases-chosen.py && python3 scripts/check-rodin-aliases-chosen.py

@@ -130,11 +130,27 @@ def check_driver(root, errors):
         errors.append("COMPATIBLE_AUSENTE_OU_DIVERGENTE")
     for gate in ("hw_validated", "calibration_described",
                  "providers_described", "cooling_allowed"):
-        if not re.search(rf"\.{gate}\s*=\s*false", code):
+        # Ancorado: falsehood/isca em string nao casa prefixo;
+        # duplicado false+true (ultimo vence) reprova.
+        if len(re.findall(rf"(?m)^\s*\.{gate}\s*=\s*false\s*[,}}]",
+                          code)) != 1 \
+                or re.search(rf"\.{gate}\s*=\s*(?:true|1)\b", code):
             errors.append(f"GATE_NAO_FALSE:{gate}")
-    if not re.search(r"#define\s+MT6899_LVTS_NUM_CHANNELS\s+29U", code):
+    # Ancorado fim-de-linha: 29U<<1 (=58), 29ULL e isca em
+    # string casavam o prefixo 29U; define duplicado idem.
+    if len(re.findall(r"(?m)^\s*#define\s+"
+                      r"MT6899_LVTS_NUM_CHANNELS\s+29U\s*$",
+                      code)) != 1 \
+            or len(re.findall(r"(?m)^\s*#define\s+"
+                              r"MT6899_LVTS_NUM_CHANNELS\b",
+                              code)) != 1:
         errors.append("NUM_CHANNELS_DEFINE!=29")
-    if not re.search(r"#define\s+MT6899_LVTS_NUM_EFUSE_CELLS\s+9U", code):
+    if len(re.findall(r"(?m)^\s*#define\s+"
+                      r"MT6899_LVTS_NUM_EFUSE_CELLS\s+9U\s*$",
+                      code)) != 1 \
+            or len(re.findall(r"(?m)^\s*#define\s+"
+                              r"MT6899_LVTS_NUM_EFUSE_CELLS\b",
+                              code)) != 1:
         errors.append("NUM_EFUSE_DEFINE!=9")
     for fn in ("mt6899_lvts_probe_guard", "mt6899_lvts_channel_gate",
                "mt6899_lvts_efuse_names_gate"):

@@ -174,6 +174,32 @@ class LvtsEfuseCanal(unittest.TestCase):
             ".calibration_described = true"))
         self.expect_fail("GATE_NAO_FALSE:calibration_described")
 
+    def test_define_gate_prefixo(self):
+        # Prefixo nao e valor: 29U<<1=58, 9U+1=10, falsehood
+        # e duplicados casavam a regex sem ancora.
+        h = self.stage / "drivers/thermal/mt6899-lvts.h"
+        orig = h.read_text()
+        cases = [
+            ("#define MT6899_LVTS_NUM_CHANNELS 29U",
+             "#define MT6899_LVTS_NUM_CHANNELS 29U<<1",
+             "NUM_CHANNELS_DEFINE!=29"),
+            ("#define MT6899_LVTS_NUM_EFUSE_CELLS 9U",
+             "#define MT6899_LVTS_NUM_EFUSE_CELLS 9U+1",
+             "NUM_EFUSE_DEFINE!=9"),
+            (".hw_validated = false",
+             ".hw_validated = falsehood",
+             "GATE_NAO_FALSE:hw_validated"),
+            (".hw_validated = false,",
+             ".hw_validated = false,\n\t.hw_validated = true,",
+             "GATE_NAO_FALSE:hw_validated"),
+        ]
+        for old, new, code in cases:
+            assert old in orig, old
+            h.write_text(orig.replace(old, new, 1))
+            self.expect_fail(code)
+        h.write_text(orig + "\n#define MT6899_LVTS_NUM_CHANNELS 58U\n")
+        self.expect_fail("NUM_CHANNELS_DEFINE!=29")
+
     def test_tabela_efuse_reordenada(self):
         h = self.stage / "drivers/thermal/mt6899-lvts.h"
         h.write_text(h.read_text().replace(
