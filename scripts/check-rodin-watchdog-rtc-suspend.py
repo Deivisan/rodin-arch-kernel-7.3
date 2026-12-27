@@ -335,15 +335,20 @@ def check_dts(root, errors):
             if re.search(rf"(?<![\w-]){prop}(?![\w-])", text):
                 errors.append(f"{rel}: {prop} presente (suspend "
                               "nao provado, HW=0)")
-        for compat in re.findall(r'compatible\s*=\s*"([^"]+)"', text):
-            low = compat.lower()
-            if compat == "mediatek,mt6685-rtc":
-                continue
-            if "rtc" in low or any(c in low
-                                   for c in EXTERNAL_RTC_CHIPS):
-                errors.append(f"{rel}: compatible RTC externo "
-                              f"{compat!r} proibido (sem no/provider "
-                              "no rodin, HW=0)")
+        # Lane08-0850: compatible e lista e o OF casa qualquer
+        # string dela, nao so a 1a: RTC externo como fallback
+        # ("rodin,foo", "nxp,pcf8563") passava mesmo disabled,
+        # contra o contrato acima. Varrer todas as strings.
+        for assign in re.findall(r'compatible\s*=\s*([^;]+);', text):
+            for compat in re.findall(r'"([^"]+)"', assign):
+                low = compat.lower()
+                if compat == "mediatek,mt6685-rtc":
+                    continue
+                if "rtc" in low or any(c in low
+                                       for c in EXTERNAL_RTC_CHIPS):
+                    errors.append(f"{rel}: compatible RTC externo "
+                                  f"{compat!r} proibido (sem no/"
+                                  "provider no rodin, HW=0)")
 
     # Lane1779: os dois arquivos acima nao sao a arvore inteira. A
     # board inclui mt6899-*.dtsi no fim (pinmux, usb, apu, ...):
