@@ -8,6 +8,8 @@ OFF canonico sem MFD_*, OFF_PREFIXES so =y/=m, fragmento so
 comparado no simbolo presente, checker defconfig-power orfao fora
 do CI e reprovando o MFD_MT6375_RODIN=m canonico pela familia.
 MT6375=m preservado (charger-battery + seed fonte-unica).
+noite-2242 lane04: MFD_MT6363_RODIN off entra no conjunto exato
+(esqueleto SPMI fail-closed, nunca =y/=m sem HW).
 """
 import pathlib
 import re
@@ -28,7 +30,7 @@ MFD_ACT8945A MFD_ADP5585 MFD_AXP20X_I2C MFD_BD9571MWV MFD_DA9062
 MFD_HI6421_PMIC MFD_MAX77620 MFD_MAX77759 MFD_MT6360 MFD_MT6397
 MFD_MT6685 MFD_QCOM_PM8008 MFD_RK8XX_I2C MFD_RK8XX_SPI
 MFD_ROHM_BD718XX MFD_SEC_I2C MFD_TI_LP873X MFD_TPS65219
-MFD_TPS6594_I2C MFD_WCD934X MFD_MT6363
+MFD_TPS6594_I2C MFD_WCD934X MFD_MT6363 MFD_MT6363_RODIN
 """.split())
 
 
