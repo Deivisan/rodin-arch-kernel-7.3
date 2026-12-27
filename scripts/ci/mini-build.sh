@@ -922,6 +922,7 @@ cp "$ROOT/drivers/misc/mediatek/ccci/Makefile.mt6899-ccci" \
 # ja copiado acima. HW=0, nos disabled, probe -ENODEV.
 for f in drivers/ufs/host/ufs-mt6899.c \
 	drivers/ufs/host/ufs-mt6899-gate.h \
+	include/rodin/usb_role_gate.h \
 	drivers/usb/host/rodin-mt6899-usb.c; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"

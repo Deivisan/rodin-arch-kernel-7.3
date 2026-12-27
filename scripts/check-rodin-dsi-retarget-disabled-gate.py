@@ -113,8 +113,7 @@ def check_file(path):
 
 def default_files():
     repo = Path(os.environ.get(
-        "RODIN_REPO",
-        Path.home() / "workspace/kernel/rodin-arch-kernel-7.3"))
+        "RODIN_REPO", Path(__file__).resolve().parents[1]))
     d = repo / "arch/arm64/boot/dts/mediatek"
     files = sorted(set(d.glob("mt6899*.dts")) | set(d.glob("mt6899*.dtsi"))
                    | set(d.glob("*rodin*.dts")) | set(d.glob("*rodin*.dtsi")))

@@ -213,8 +213,15 @@ def check_binding(rel, text, spec, errs):
         if items is None:
             continue
         sub = (doc.get("properties") or {}).get(key) or {}
-        if sub.get("maxItems") != items or (
-                items > 1 and sub.get("minItems") != items):
+        # items:[const...] fixa a contagem sem maxItems (meta-schema
+        # proibe maxItems+items juntos); aceitar as duas formas.
+        declared = sub.get("items")
+        count_ok = sub.get("maxItems") == items or (
+            isinstance(declared, list) and len(declared) == items)
+        if not count_ok or (
+                items > 1 and sub.get("minItems") != items
+                and not (isinstance(declared, list)
+                         and len(declared) == items)):
             errs.append(f"{rel}: {key} items != {items}")
     if compat == "mediatek,seninf-core":
         pat = doc.get("patternProperties") or {}
