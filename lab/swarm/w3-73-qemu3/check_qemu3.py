@@ -10,7 +10,12 @@ DT virt adaptado com nos mt6899 = teto DIAGNOSTIC_ONLY, nunca PASS),
 Qualquer ausencia/ambiguidade = FAIL (exit 2). DIAGNOSTIC_ONLY sai 3
 p/ CI nunca confundir com PASS (exit 0, so PASS_QEMU_ONLY).
 Nao executa QEMU, nao flasheia, nao toca UFS/GPT, sem rede/push.
-Stdlib apenas.
+Stdlib apenas. Machine virt usa o DTB gerado pela virt, nunca o
+mt6899-rodin.dtb: GICv3 rodin @0x0c400000 + mt6577-uart @0x11001000
+nao existem na virt (GICv2 @0x08000000, PL011 @0x09000000), entao
+falha de irqchip (gic_of_init/sem interrupt controller) e/ou log
+vazio sao o resultado esperado -- e smoke virt nunca credita celula
+DT rodin (dt_rodin_credited=false em todo veredito).
 """
 from __future__ import annotations
 import argparse, hashlib, json, re, sys
@@ -41,6 +46,15 @@ FLASHABLE_BASENAMES = {"boot.img", "vendor_boot.img", "vbmeta.img",
                        "super.img", "dtbo.img", "init_boot.img",
                        "recovery.img", "preloader.bin"}
 RODIN_MARKERS = ("xiaomi,rodin", "mediatek,mt6899", "mediatek,mt6577-uart")
+# Log evidenciando DT rodin na virt ou falha de GIC: sentinela junto
+# disso e log inconsistente, nunca PASS nem credito de celula DT.
+LOG_DT_RODIN = (r"xiaomi,rodin", r"mediatek,mt6899",
+                r"mediatek,mt6577-uart",
+                r"Machine model:[^\n]*\brodin\b",
+                r"Machine model:[^\n]*MT6899")
+LOG_GIC_FAIL = (r"gic_of_init[^\n]*(?:fail|error|unable|not found)",
+                r"No interrupt controller found",
+                r"irqchip[^\n]*(?:fail|error|unable)")
 CMDLINE_OK = re.compile(
     r"^(console=ttyAMA0|earlycon=pl011,0x0?9000000|loglevel=\d+|"
     r"rdinit=/init|panic=-?\d+|init=/init)$")
@@ -284,6 +298,20 @@ def check_log_text(text, *, elapsed_s=None, timeout_s=DEFAULT_TIMEOUT_S,
     head = "\n".join(text.splitlines()[:5])
     if MARKER not in head or f"lane={LANE}" not in head:
         _fail(f"log sem cabecalho '{MARKER} lane={LANE}' nas 5 primeiras linhas")
+    for pat in LOG_GIC_FAIL:
+        hit = re.search(pat, text, re.IGNORECASE)
+        if hit:
+            _fail(f"GIC_OF_INIT_FALHA_DT_RODIN_NA_VIRT: {hit.group(0)!r} "
+                  f"(esperado com mt6899-rodin.dtb na virt; smoke virt "
+                  f"nao credita celula DT rodin)")
+    for pat in LOG_DT_RODIN:
+        hit = re.search(pat, text, re.IGNORECASE)
+        # diagnostic_dts (virt-shaped + nos mt6899) ja tem teto
+        # DIAGNOSTIC_ONLY; model rodin = DT rodin inteiro, nem isso.
+        if hit and (not diagnostic_only or "Machine model" in pat):
+            _fail(f"DT_RODIN_NAO_CREDITADO: log evidencia DT rodin na "
+                  f"virt ({hit.group(0)!r}); smoke virt usa DTB da virt "
+                  f"e nao credita celula DT rodin")
     for pat in FORBIDDEN_LOG:
         hit = re.search(pat, text, re.IGNORECASE)
         if hit:
@@ -300,6 +328,9 @@ def check_log_text(text, *, elapsed_s=None, timeout_s=DEFAULT_TIMEOUT_S,
     return {"verdict": verdict, "marker": MARKER, "lane": LANE,
             "flashable": False, "authorizes_flash": False,
             "probe_mt6899_proven": False, "hw_proof_percent": 0,
+            "dt_rodin_credited": False,
+            "dtb_source": "diagnostic-dts" if diagnostic_only
+                          else "virt-generated",
             "milestones": found, "elapsed_s": elapsed_s,
             "timeout_s": timeout_s}
 

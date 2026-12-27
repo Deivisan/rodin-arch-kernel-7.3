@@ -1,30 +1,124 @@
 name: qemu-smoke
-# NAO-FLASHABLE. Sem Image+DTB reais nao ha PASS: roda o self-test
-# fail-closed do script da lane K; script ausente = FAIL explicito.
-on: [workflow_dispatch, pull_request]
+# NAO-FLASHABLE, HW=0. Boot real da Image 7.3 em QEMU machine virt
+# (DTB gerado pelo QEMU) ate Run /init + RODIN_INITRAMFS_OK, com
+# initramfs minimo. O DTB rodin NAO entra no QEMU: GIC/console MT6899
+# nao existem na virt e o boot aborta em gic_of_init (medido); ele e
+# conferido a parte (existencia, magic, sha256). Verde aqui prova a
+# Image ate userspace em emulador, nunca hardware/UFS/flash.
+# Fail-closed: sem Image/DTB/initramfs, timeout, panic ou sem
+# marcador = FAIL. Nenhum rc mascarado, nenhum passo incondicional.
+# Reusa scripts/ci/mini-build.sh + scripts/make-initramfs-min.sh +
+# scripts/qemu-smoke-rodin.sh (mesma cadeia do kernel-mini do
+# ci-build.yml; Actions gratuito, sem Modal).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: qemu-smoke-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
-  qemu:
+  self-test:
+    # Negativos do script, rapido: reprova antes de gastar o build.
+    # Verde aqui sozinho NAO e prova de boot (quem prova e o job qemu).
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: qemu smoke fail-closed (self-test, sem kernel falso)
+      - name: qemu smoke self-test fail-closed (sem kernel falso)
         run: |
           set -euo pipefail
           if [ ! -f scripts/qemu-smoke-rodin.sh ]; then
             echo "FAIL: scripts/qemu-smoke-rodin.sh ausente; smoke QEMU nao provado nesta branch" >&2
             exit 1
           fi
+          if [ ! -f scripts/make-initramfs-min.sh ]; then
+            echo "FAIL: scripts/make-initramfs-min.sh ausente; initramfs minimo nao provado" >&2
+            exit 1
+          fi
           bash -n scripts/qemu-smoke-rodin.sh
-          # self-test prova so os negativos; boot real e no job kernel-mini
-          # do ci-build.yml. Verde aqui NAO e prova de boot.
+          bash -n scripts/make-initramfs-min.sh
           bash scripts/qemu-smoke-rodin.sh --self-test | tee /tmp/qemu-selftest.log
           grep -q "QEMU_SMOKE_SELFTEST_OK" /tmp/qemu-selftest.log
-          echo "NOTA: self-test apenas; sem Image bootada neste workflow"
+          bash scripts/make-initramfs-min.sh --self-test | tee /tmp/initramfs-selftest.log
+          grep -q "INITRAMFS_MIN_SELFTEST_OK" /tmp/initramfs-selftest.log
+          python3 scripts/check-rodin-qemu-smoke-failclosed.py .github/workflows/qemu-smoke.yml
+          echo "NOTA: self-test apenas; prova de boot e o job qemu"
+  qemu:
+    # Boot real: mini-build compila Image+DTB rodin, initramfs minimo
+    # sobe /init na virt e desliga (poweroff). PASS exige, no log
+    # serial desta rodada: Linux version 7.3, Run /init depois dela,
+    # RODIN_INITRAMFS_OK depois do Run /init, zero Kernel panic e
+    # rc=0 do QEMU (timeout/hang = FAIL, teto de 60s do script).
+    needs: self-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: mini-build + initramfs + boot QEMU virt fail-closed
+        timeout-minutes: 35
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler bc flex bison libssl-dev libelf-dev qemu-system-arm binutils >/dev/null
+          LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=4 bash scripts/ci/mini-build.sh
+          IMAGE=.kernel-out/arch/arm64/boot/Image
+          DTB=.kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+          INITRAMFS=.kernel-out/initramfs-min.cpio.gz
+          LOG=.kernel-out/qemu-virt.log
+          if [ ! -s "$IMAGE" ]; then
+            echo "FAIL: Image ausente ou vazia apos mini-build: $IMAGE" >&2
+            exit 1
+          fi
+          if [ ! -s "$DTB" ]; then
+            echo "FAIL: DTB rodin ausente ou vazio apos mini-build: $DTB" >&2
+            exit 1
+          fi
+          DTB_MAGIC="$(od -An -tx1 -N 4 -- "$DTB" | tr -d ' \n')"
+          if [ "$DTB_MAGIC" != "d00dfeed" ]; then
+            echo "FAIL: DTB rodin sem magic d00dfeed (=$DTB_MAGIC): $DTB" >&2
+            exit 1
+          fi
+          test -s "$IMAGE"
+          test -s "$DTB"
+          bash scripts/make-initramfs-min.sh "$INITRAMFS"
+          test -s "$INITRAMFS"
+          if [ ! -s "$INITRAMFS" ]; then
+            echo "FAIL: initramfs minimo ausente ou vazio: $INITRAMFS" >&2
+            exit 1
+          fi
+          QEMU_SMOKE_TIMEOUT=60 QEMU_SMOKE_LOG="$LOG" bash scripts/qemu-smoke-rodin.sh --virt "$IMAGE" "$INITRAMFS" | tee .kernel-out/qemu-smoke.stdout
+          grep -q "QEMU_SMOKE_OK" .kernel-out/qemu-smoke.stdout
+          if [ ! -s "$LOG" ]; then
+            echo "FAIL: log serial QEMU ausente ou vazio: $LOG" >&2
+            exit 1
+          fi
+          grep -aq "Linux version 7.3" "$LOG"
+          grep -aq "Run /init" "$LOG"
+          grep -aq "RODIN_INITRAMFS_OK" "$LOG"
+          if grep -aq "Kernel panic" "$LOG"; then
+            echo "FAIL: Kernel panic no log serial QEMU" >&2
+            exit 1
+          fi
+          sha256sum "$IMAGE" "$DTB" "$INITRAMFS" "$LOG"
+          (cd .kernel-out && sha256sum arch/arm64/boot/Image arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb initramfs-min.cpio.gz qemu-virt.log > SHA256SUMS && sha256sum -c SHA256SUMS)
+          cat .kernel-out/SHA256SUMS
+          echo "QEMU_BOOT_VIRT_OK: Image 7.3 bootou na virt ate Run /init + RODIN_INITRAMFS_OK (NAO-FLASHABLE, HW=0)"
+      - name: artifact log+sha do boot (prova fora do log do job)
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rodin-qemu-virt-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            .kernel-out/qemu-virt.log
+            .kernel-out/qemu-smoke.stdout
+            .kernel-out/SHA256SUMS

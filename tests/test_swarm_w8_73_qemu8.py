@@ -38,6 +38,8 @@ class TestQemu8WorkflowAudit(unittest.TestCase):
             self.assertTrue(v["nao_flashable"])
             self.assertEqual(v["hw_proof_percent"], 0)
             self.assertFalse(v["probe_mt6899_proven"])
+            self.assertFalse(v["dt_rodin_credited"])
+            self.assertEqual(v["dtb_source"], "virt-generated")
 
     def test_fixtures_todas_conferem(self):
         self.assertGreaterEqual(len(MANIFEST["fixtures"]), 15)
@@ -124,6 +126,20 @@ class TestQemu8WorkflowAudit(unittest.TestCase):
         self.assertIn("FORBIDDEN_QEMU_FLAG", v["reasons"])
         v = audit(GOOD.replace("accel=tcg", "accel=kvm"))
         self.assertIn("ACCEL_KVM_FORBIDDEN", v["reasons"])
+
+    def test_dtb_rodin_formas_equals_e_double_dash(self):
+        # mutante lane05: -dtb= escapava de FORBIDDEN_FLAGS e passava
+        for form in ("-dtb=mt6899-rodin.dtb", "--dtb=mt6899-rodin.dtb",
+                     "--dtb mt6899-rodin.dtb", "-dtb board.dtb"):
+            v = audit(GOOD.replace("-kernel Image",
+                                   "-kernel Image " + form))
+            self.assertFalse(v["ok"], form)
+            self.assertIn("DTB_RODIN_FORBIDDEN" if "rodin" in form
+                          else "FORBIDDEN_QEMU_FLAG", v["reasons"], form)
+        # forma equals honesta continua honesta (normalizacao nao pune)
+        v = audit(GOOD.replace("-machine virt,accel=tcg",
+                               "-machine=virt,accel=tcg"))
+        self.assertTrue(v["ok"], v)
 
     def test_cli_fixtures_rc0_e_rapido(self):
         start = time.monotonic()

@@ -171,6 +171,25 @@ class Qemu3Test(unittest.TestCase):
                     "Call trace:", "Unable to mount root fs", "No working init found"):
             self.assertFail(cq.check_log_text, GOOD + bad + "\n")
 
+    def test_25_log_gic_of_init_e_dt_rodin_nunca_pass(self):
+        # mutantes lane05: sentinela + falha GIC/model rodin passava
+        for bad in ("[    0.1] gic_of_init: failed to initialize GIC\n",
+                    "[    0.1] No interrupt controller found\n",
+                    "[    0.1] OF: fdt: xiaomi,rodin mediatek,mt6899\n"):
+            with self.assertRaises(cq.CheckFail):
+                cq.check_log_text(GOOD.replace(
+                    "Run /init", bad + "[    0.4] Run /init"))
+        with self.assertRaises(cq.CheckFail) as cm:
+            cq.check_log_text(GOOD.replace(
+                "linux,dummy-virt", "Xiaomi POCO X7 Pro (rodin, MT6899)"))
+        self.assertIn("DT_RODIN_NAO_CREDITADO", str(cm.exception))
+        # nem diagnostic_dts salva model rodin / falha de GIC
+        self.assertFail(cq.check_log_text, GOOD.replace(
+            "linux,dummy-virt", "rodin"), diagnostic_only=True)
+        r = cq.check_log_text(GOOD)
+        self.assertIs(r["dt_rodin_credited"], False)
+        self.assertEqual(r["dtb_source"], "virt-generated")
+
     # CLI / bundle
     def _cli(self, *args):
         return subprocess.run([sys.executable, str(LANE / "check_qemu3.py"), *args],

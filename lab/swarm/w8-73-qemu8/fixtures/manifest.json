@@ -80,6 +80,11 @@
       "code": "DTB_RODIN_FORBIDDEN"
     },
     {
+      "file": "neg-dtb-rodin-equals.yml",
+      "ok": false,
+      "code": "DTB_RODIN_FORBIDDEN"
+    },
+    {
       "file": "neg-sem-initrd.yml",
       "ok": false,
       "code": "INITRD_MISSING"

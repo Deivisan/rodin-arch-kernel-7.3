@@ -63,7 +63,16 @@ Por invocacao, obrigatorio:
   `-append` com `console=ttyAMA0`; rede desligada (`-net none` ou
   `-nic none`); serial capturado (`> serial.log`, `tee`, `-serial file:`).
 - Sem `-dtb/-drive/-hda/-pflash/-bios/-device/-netdev/-blockdev/...`
-  (`FORBIDDEN_QEMU_FLAG`; `-dtb` rodin/mt6899 = `DTB_RODIN_FORBIDDEN`).
+  (`FORBIDDEN_QEMU_FLAG`; `-dtb` rodin/mt6899 = `DTB_RODIN_FORBIDDEN`,
+  inclusive nas formas `-dtb=mt6899-rodin.dtb`/`--dtb=...`, que
+  escapavam da lista de flags — lane05). Machine `virt` usa o DTB
+  gerado pela propria virt: o `mt6899-rodin.dtb` aponta GICv3
+  @0x0c400000 e mt6577-uart @0x11001000, inexistentes na virt (GICv2
+  @0x08000000, PL011 @0x09000000), entao falha de irqchip
+  (`gic_of_init`/sem interrupt controller) e log vazio sao o esperado
+  — nao prova de DT. Veredito carrega `dt_rodin_credited=false` e
+  `dtb_source="virt-generated"`: smoke virt nao credita celula DT
+  rodin.
 
 No workflow inteiro, obrigatorio/proibido:
 
@@ -94,14 +103,14 @@ fica vermelho — que e o comportamento que um smoke deve ter.
 
 ## Fixtures e testes
 
-- `fixtures/`: 28 workflows sinteticos — 3 bons (canonico, fronteira
-  `timeout 60`, `-serial file:` + `-nic none`) e 25 negativos
+- `fixtures/`: 29 workflows sinteticos — 3 bons (canonico, fronteira
+  `timeout 60`, `-serial file:` + `-nic none`) e 26 negativos
   (>=12 exigidos), incluindo replica do smoke atual falso, kernel
   `/dev/zero`/`boot.img`, mascaras de rc, echo antes/sem grep, timeout
   61/`2m`/ausente, `-dtb` rodin, sem initrd/console/sha/serial, grep em
   comentario, QEMU so no echo, segunda invocacao falsa, rede ligada.
   `manifest.json` fixa veredito + codigo esperado de cada uma.
-- `tests/test_swarm_w8_73_qemu8.py`: 18 testes unittest (fronteiras
+- `tests/test_swarm_w8_73_qemu8.py`: 19 testes unittest (fronteiras
   60/61, variantes de mascara, comentario nao e prova, CLI rc 0/3,
   tempo <60s), sem QEMU instalado e sem rede.
 

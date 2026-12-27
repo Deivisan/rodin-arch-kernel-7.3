@@ -10,7 +10,7 @@ nada no POCO X7 Pro (rodin/MT6899) nem prova probe de driver algum.
 - `lab/swarm/w3-73-qemu3/**` — `check_qemu3.py`, `README.md`,
   `manifest.example.json`, `fixtures/{good.log,virt.dts,rodin.dts,virt-adaptado.dts}`
 - `docs/swarm/w3-73-qemu3.md` — este documento
-- `tests/test_swarm_w3_73_qemu3.py` — 24 testes (≥12), unittest/pytest
+- `tests/test_swarm_w3_73_qemu3.py` — 25 testes (≥12), unittest/pytest
 
 ## Por que w3 (além do smoke básico)
 
@@ -18,7 +18,17 @@ O smoke em `virt` com `-dtb` do rodin produz log vazio
 deterministicamente: console (mt6577-uart @0x11001000), GICv3, CPUs e
 memória são de outra máquina. E um DT casado com a virt mas com nós
 `mediatek,mt6899*` enxertados gera risco de falso PASS — o marker sai,
-mas clocks leriam MMIO não emulado. Esta lane fecha os dois furos num
+mas clocks leriam MMIO não emulado. O mecanismo nomeado: o DT rodin
+aponta GICv3 @0x0c400000 e mt6577-uart @0x11001000, que a `virt` não
+emula (GICv2 @0x08000000, PL011 @0x09000000) — falha de irqchip
+(`gic_of_init`/sem interrupt controller) e/ou log vazio são o
+resultado **esperado** de `mt6899-rodin.dtb` na `virt`, nunca prova
+de DT. Smoke `virt` usa o DTB gerado pela `virt` e **não credita
+célula DT rodin** (`dt_rodin_credited=false`,
+`dtb_source="virt-generated"` em todo veredito; log com falha de GIC
+ou model/compat rodin + sentinela reprova nomeado
+`GIC_OF_INIT_FALHA_DT_RODIN_NA_VIRT`/`DT_RODIN_NAO_CREDITADO`,
+lane05). Esta lane fecha os dois furos num
 gate offline único, antes de qualquer run gastar tempo:
 
 1. **Manifesto fechado** (chave desconhecida reprova): obrigatórios

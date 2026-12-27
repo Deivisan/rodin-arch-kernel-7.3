@@ -6,6 +6,12 @@ do CI. O smoke atual e falso por construcao -- kernel apontando para o
 dispositivo nulo, rc mascarado e echo de sucesso incondicional -- e nenhum
 checker anterior lia o workflow. Este modulo nao executa QEMU, nao prova
 boot, nao prova probe mt6899. NAO-FLASHABLE, HW=0, authorizes=false.
+Machine virt usa o DTB gerado pela propria virt: -dtb mt6899-rodin.dtb
+(em qualquer forma: '-dtb X', '-dtb=X', '--dtb=X') e proibido, pois o
+GICv3 do rodin @0x0c400000 e o mt6577-uart @0x11001000 nao existem na
+virt (GICv2 @0x08000000, PL011 @0x09000000) -- falha de irqchip
+(gic_of_init/sem interrupt controller) e log vazio sao o esperado.
+Smoke virt nunca credita celula DT rodin: dt_rodin_credited=false.
 """
 import re
 import shlex
@@ -103,6 +109,24 @@ def _timeout_value(tokens):
     return val
 
 
+def _normalize_args(args):
+    """-flag=valor / --flag=valor / --flag viram '-flag', 'valor'.
+
+    Sem isso '-dtb=mt6899-rodin.dtb' escapava de FORBIDDEN_FLAGS (o
+    token inteiro nao e '-dtb') e passava como workflow honesto.
+    """
+    out = []
+    for tok in args:
+        m = re.fullmatch(r"--?([A-Za-z][\w-]*)=(.*)", tok, re.S)
+        if m:
+            out += ["-" + m.group(1), m.group(2)]
+        elif tok.startswith("--") and len(tok) > 2:
+            out.append("-" + tok[2:])
+        else:
+            out.append(tok)
+    return out
+
+
 def _flag_value(args, flag):
     if flag not in args:
         return None
@@ -198,7 +222,8 @@ def audit_text(text):
             reject("EXIT0_SKIPS_MARKER_CHECK")
 
     max_timeout = None
-    for _idx, tokens, args, raw in invocations:
+    for _idx, tokens, raw_args, raw in invocations:
+        args = _normalize_args(raw_args)
         timeout = _timeout_value(tokens)
         if timeout is None:
             reject("TIMEOUT_MISSING")
@@ -251,4 +276,6 @@ def _verdict(reasons, max_timeout):
         "authorizes": False,
         "hw_proof_percent": 0,
         "probe_mt6899_proven": False,
+        "dt_rodin_credited": False,
+        "dtb_source": "virt-generated",
     }
