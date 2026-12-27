@@ -39,6 +39,7 @@
 typedef int s32;
 typedef unsigned int u32;
 typedef unsigned char u8;
+#define BIT(nr) (1U << (nr))
 #endif
 
 /* NMEA 0183 caps a sentence at 82 characters including '$' and CRLF. */
