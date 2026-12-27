@@ -49,6 +49,10 @@ struct rodin_fingerprint_gate_data {
 	bool hw_validated;
 	bool secure_channel_described;
 	bool wiring_described;
+	/* reg is only judged when described, so zero-initialised
+	 * callers (existing host test) keep their old verdict. */
+	bool reg_described;
+	unsigned int reg;
 };
 
 static inline int
@@ -67,10 +71,12 @@ rodin_fingerprint_identity_gate(const struct rodin_fingerprint_gate_data *data)
 			return -EINVAL;
 		if (data->power_type != RODIN_FP_POWER_TYPE)
 			return -EINVAL;
+		if (data->reg_described && data->reg != 0)
+			return -EINVAL;
 	} else if (!strcmp(data->compatible, RODIN_FP_COMPAT_PLACEHOLDER)) {
 		/* Vendor placeholder: no property may be invented. */
 		if (data->spi_max_frequency_hz || data->netlink_event ||
-		    data->power_type)
+		    data->power_type || data->reg_described)
 			return -EINVAL;
 	} else {
 		return -EINVAL;

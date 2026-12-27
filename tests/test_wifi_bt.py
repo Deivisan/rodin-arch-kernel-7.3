@@ -21,7 +21,8 @@ KC_REL = "drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig"
 MK_REL = "drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile"
 DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
 CFG_REL = "arch/arm64/configs/rodin-73-wifi-bt.config"
-NEEDED = (C_REL, H_REL, KC_REL, MK_REL, DTS_REL, CFG_REL)
+DEF_REL = "arch/arm64/configs/rodin_defconfig"
+NEEDED = (C_REL, H_REL, KC_REL, MK_REL, DTS_REL, CFG_REL, DEF_REL)
 
 MUTATIONS = [
     ("wifi-okay", DTS_REL, 'emi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";',
@@ -43,6 +44,17 @@ MUTATIONS = [
     ("bt-emi-claim", C_REL, ".emi_size = 0,", ".emi_size = 0x100000,"),
     ("sem-marcador", DTS_REL, "NAO-FLASHABLE", "FLASHABLE"),
     ("bd-addr", C_REL, "MODULE_LICENSE", "static const char *bd_addr;\nMODULE_LICENSE"),
+    # noite-1035 lane06: build gate exato (passavam antes)
+    ("makefile-obj-y-extra", MK_REL,
+     "obj-$(CONFIG_MTK_WIFI_BT_MT6899) += mtk-wifi-bt-mt6899.o\n",
+     "obj-$(CONFIG_MTK_WIFI_BT_MT6899) += mtk-wifi-bt-mt6899.o\n"
+     "obj-y += mtk-wifi-bt-mt6899.o\n"),
+    ("defconfig-y", DEF_REL, "# CONFIG_MTK_WIFI_BT_MT6899 is not set",
+     "CONFIG_MTK_WIFI_BT_MT6899=y"),
+    ("kconfig-select", KC_REL, "\tdepends on OF\n",
+     "\tdepends on OF\n\tselect MTK_WIFI_BT_MT6899\n"),
+    ("kconfig-depends-drop", KC_REL,
+     "\tdepends on ARCH_MEDIATEK || COMPILE_TEST\n", ""),
 ]
 
 class WifiBt(unittest.TestCase):

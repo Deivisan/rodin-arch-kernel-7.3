@@ -43,14 +43,14 @@ jobs:
           set -euo pipefail
           test -s scripts/check-rodin-patch-subsistema.py
           python3 scripts/check-rodin-patch-subsistema.py \
-            --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint
+            --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,modem-ccci,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint
           # mutacao P5: sem o unico patch primario de charger (0084
           # fuel-gauge), o checker TEM que falhar nomeando charger
           mut="$(mktemp -d)"
           mkdir -p "$mut/patches"
           cp -r patches/rodin "$mut/patches/rodin"
           grep -v 'fuel-ga' patches/rodin/series > "$mut/patches/rodin/series"
-          if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint; then
+          if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,modem-ccci,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint; then
             echo "FAIL: mutacao sem patch de charger passou (checker no-op)" >&2
             exit 1
           fi
@@ -58,7 +58,17 @@ jobs:
           # mutacao P5: sem o unico patch primario de camera (0130),
           # o checker TEM que falhar nomeando camera
           grep -v '0130-.*camera' patches/rodin/series > "$mut/patches/rodin/series"
-          if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint; then
+          if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,modem-ccci,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint; then
             echo "FAIL: mutacao sem patch de camera passou (checker no-op)" >&2
             exit 1
           fi
+          echo "PASS mutacao patch camera removido reprovou como esperado"
+          # mutacao P5: sem o unico patch primario de modem-ccci
+          # (0134), o checker TEM que falhar nomeando modem-ccci;
+          # era a ultima celula sem primario (gate 20/21 -> 21/21)
+          grep -v '0134-.*ccci' patches/rodin/series > "$mut/patches/rodin/series"
+          if python3 scripts/check-rodin-patch-subsistema.py --root "$mut" --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,modem-ccci,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint; then
+            echo "FAIL: mutacao sem patch de modem-ccci passou (checker no-op)" >&2
+            exit 1
+          fi
+          echo "PASS mutacao patch modem-ccci removido reprovou como esperado"

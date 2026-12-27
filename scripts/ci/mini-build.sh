@@ -894,6 +894,17 @@ done
 test -s "$ROOT/drivers/misc/mediatek/ccci/Makefile.mt6899-ccci"
 cp "$ROOT/drivers/misc/mediatek/ccci/Makefile.mt6899-ccci" \
 	"$TREE/drivers/misc/mediatek/ccci/Makefile"
+# UFS+USB skeletons compile-only (lane05 noite-1035): fontes
+# copiadas p/ o objeto avulso compilar com simbolo off; sem cp
+# + inject + OBJECTS os .c nunca compilavam e o pin not-set do
+# defconfig passava por ausencia (fail-open). failclosed_probe.h
+# ja copiado acima. HW=0, nos disabled, probe -ENODEV.
+for f in drivers/ufs/host/ufs-mt6899.c \
+	drivers/ufs/host/ufs-mt6899-gate.h \
+	drivers/usb/host/rodin-mt6899-usb.c; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
 # Kconfig/Makefile: injeta os fragmentos MT6899 na arvore pinada.
 # Idempotente e fail-closed: marcador ausente ou simbolo duplicado
 # derruba o build em vez de linkar pela metade.
@@ -1257,6 +1268,13 @@ OBJECTS=(
 	drivers/usb/mtu3/mtu3_plat.o
 	drivers/usb/host/xhci-mtk.o
 	drivers/usb/roles/class.o
+	# UFS/USB skeletons compile-only (lane05 noite-1035): alvo .o
+	# explicito compila com SCSI_UFS_MT6899_GATE/RODIN_MT6899_USB
+	# off (pins not-set no defconfig); nao entra no Image nem
+	# vira .ko (conferido pos-Image). Compilar != habilitar:
+	# nos disabled, probe -ENODEV, zero escrita UFS, HW=0.
+	drivers/ufs/host/ufs-mt6899.o
+	drivers/usb/host/rodin-mt6899-usb.o
 	# MMC_MTK=y: compila/link mas nos mmc1/mmc2 disabled, sem probe.
 	drivers/mmc/host/mtk-sd.o
 	drivers/clk/mediatek/clk-mt6899.o
@@ -1462,6 +1480,20 @@ if find "$OUT" -name "mtk-ccci-mt6899.ko" -print -quit | grep -q .; then
 	exit 1
 fi
 fi
+# UFS/USB skeletons compile-only: objeto compilado nao pode
+# linkar no Image nem virar .ko com simbolo off (lane05).
+for sym in ufs_mt6899_probe rodin_usb_probe; do
+	if grep -q " $sym\$" "$OUT/System.map"; then
+		echo "FAIL Image: $sym linkado com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
+for ko in ufs-mt6899.ko rodin-mt6899-usb.ko; do
+	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
 # Audio compile-only: objeto compilado nao pode linkar no
 # Image nem virar .ko com SOUND/simbolos off (compilar !=
 # habilitar; zero playback/DL0/FS19xx, HW=0).

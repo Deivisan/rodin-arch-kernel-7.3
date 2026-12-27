@@ -27,6 +27,7 @@ def check(tree: Path):
         mk = (drv / "Makefile").read_text()
         dts = (tree / DTS_REL).read_text()
         cfg = (tree / "arch/arm64/configs/rodin-73-wifi-bt.config").read_text()
+        defcfg = (tree / "arch/arm64/configs/rodin_defconfig").read_text()
     except OSError as e:
         return [f"arquivo ausente: {e.filename}"]
     def node(label):
@@ -47,13 +48,29 @@ def check(tree: Path):
                         f" (={node_status(label)})")
     if re.search(r'status\s*=\s*"okay"', dts):
         errs.append('DTS: status = "okay" proibido (flip sem provider)')
-    if "# CONFIG_MTK_WIFI_BT_MT6899 is not set" not in cfg or re.search(
-            r"CONFIG_MTK_WIFI_BT_MT6899=[ym]", cfg):
-        errs.append("config: MTK_WIFI_BT_MT6899 deve estar not set")
-    if "default y" in kc or "default m" in kc:
-        errs.append("Kconfig: sem default y/m")
-    if "obj-$(CONFIG_MTK_WIFI_BT_MT6899)" not in mk:
-        errs.append("Makefile: objeto nao gated pelo CONFIG")
+    # Build gate exato (noite-1035 lane06): substring deixava passar
+    # obj-y extra ao lado da linha gated e flip so no defconfig.
+    for label, txt in (("config", cfg), ("defconfig", defcfg)):
+        if txt.count("# CONFIG_MTK_WIFI_BT_MT6899 is not set") != 1 or \
+                re.search(r"CONFIG_MTK_WIFI_BT_MT6899=[ym]", txt):
+            errs.append(f"{label}: MTK_WIFI_BT_MT6899 deve estar "
+                        "not set exatamente uma vez")
+    kc_code = [ln.strip() for ln in kc.splitlines()
+               if ln.strip() and not ln.strip().startswith("#")]
+    if kc_code.count("config MTK_WIFI_BT_MT6899") != 1 or \
+            not any(ln.startswith("tristate ") for ln in kc_code) or \
+            [ln for ln in kc_code if ln.startswith("depends on")] != [
+                "depends on ARCH_MEDIATEK || COMPILE_TEST",
+                "depends on OF"] or \
+            any(ln.startswith(("default", "select", "imply"))
+                for ln in kc_code):
+        errs.append("Kconfig: tristate unico, depends exatos, "
+                    "sem default/select/imply")
+    obj_lines = [ln.strip() for ln in mk.splitlines()
+                 if re.match(r"[\w$(){}-]+\s*[-+:]?=", ln.strip())]
+    if obj_lines != ["obj-$(CONFIG_MTK_WIFI_BT_MT6899) += "
+                     "mtk-wifi-bt-mt6899.o"]:
+        errs.append(f"Makefile: unica linha obj gated exata: {obj_lines}")
     if c.count("return -EOPNOTSUPP;") != 1:
         errs.append("probe: exatamente um return -EOPNOTSUPP (recusa bind)")
     if re.search(r"return 0;\s*\n\}", c.split("probe")[-1]):

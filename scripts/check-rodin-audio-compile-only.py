@@ -49,6 +49,8 @@ FILES = SRCS + HDRS + (
     "arch/arm64/configs/rodin_defconfig",
     "arch/arm64/configs/rodin-73-audio-mt6368-aw882xx.config",
     "arch/arm64/configs/rodin-73-sound-codec.config",
+    "arch/arm64/configs/rodin-73-objetos-orfaos.config",
+    "arch/arm64/configs/seed-off.config",
 )
 
 
@@ -125,9 +127,25 @@ def check_texts(texts):
     need("sound/soc/mediatek/Makefile.mt6899-afe",
          "obj-$(CONFIG_SND_SOC_MT6899_AFE)\t+= mt6899/mt6899-afe.o",
          "obj- afe")
-    if re.search(r"^obj-[ym]\b", mk, re.M):
-        fails.append("Makefile mt6899: obj-y/m liga skeleton "
-                     "sem prova/HW")
+    for rel in ("sound/soc/mediatek/mt6899/Makefile",
+                "sound/soc/mediatek/Makefile.mt6899-afe"):
+        if re.search(r"^obj-[ym]\b", texts[rel], re.M):
+            fails.append(f"{rel}: obj-y/m liga skeleton "
+                         "sem prova/HW (compile-only != linkar)")
+    # Cada .o exatamente 1x no seu Makefile: linha extra sob
+    # outro simbolo ligaria sem flip do pin.
+    for rel, obj in (("sound/soc/mediatek/Makefile.mt6899-afe",
+                      "mt6899-afe.o"),
+                     ("sound/soc/mediatek/mt6899/Makefile",
+                      "rodin-mt6368-codec.o"),
+                     ("sound/soc/mediatek/mt6899/Makefile",
+                      "rodin-aw882xx-amp.o")):
+        if texts[rel].count(obj) != 1:
+            fails.append(f"{rel}: {obj} x{texts[rel].count(obj)}, "
+                         "want 1 (obj extra = link sem flip)")
+    if "mt6899-afe.o" in mk:
+        fails.append("Makefile mt6899: mt6899-afe.o duplicado "
+                     "fora do fragmento AFE")
     # Kconfig: simbolo existe 1x, sem default que ligue sozinho.
     for rel, sym in (("sound/soc/mediatek/Kconfig.mt6899-afe",
                       "SND_SOC_MT6899_AFE"),
@@ -142,6 +160,12 @@ def check_texts(texts):
                 "sound/soc/mediatek/mt6899/Kconfig"):
         if re.search(r"^\s*default\s+[ym]\b", texts[rel], re.M):
             fails.append(f"{rel}: default y/m proibido (HW=0)")
+        # select/imply ligam sem flip de pin/default.
+        for sym in SYMS:
+            if re.search(rf"^\s*(select|imply)\s+{sym}\b",
+                         texts[rel], re.M):
+                fails.append(f"{rel}: select/imply {sym} proibido "
+                             "(liga sem flip, HW=0)")
     # Pins off: defconfig (SOUND/SND/SND_SOC + 3 simbolos) e
     # fragmentos espelho.  Flip ou pin apagado = FAIL pre-fetch.
     pins = {
@@ -151,11 +175,22 @@ def check_texts(texts):
             SYMS,
         "arch/arm64/configs/rodin-73-sound-codec.config":
             ("SOUND", "SND", "SND_SOC", "SND_SOC_MT6899_AFE"),
+        "arch/arm64/configs/rodin-73-objetos-orfaos.config":
+            ("SND_SOC_MT6899_AFE",),
+        "arch/arm64/configs/seed-off.config":
+            ("SOUND", "SND", "SND_SOC", "SND_SOC_MT6899_AFE"),
     }
     for rel, syms in pins.items():
         for sym in syms:
             need(rel, f"# CONFIG_{sym} is not set",
                  "pin off ausente/flipado (sem flip, HW=0)")
+            # Pin presente nao basta: atribuicao posterior no
+            # mesmo arquivo vence (last-wins) e passava verde
+            # p/ codec/amp/SOUND.  CONFIG_<sym>= e flip mesmo
+            # com o pin intacto.
+            if re.search(rf"^CONFIG_{sym}=", texts[rel], re.M):
+                fails.append(f"{rel}: CONFIG_{sym}= presente "
+                             "apesar do pin (last-wins, sem flip)")
     return fails
 
 

@@ -90,6 +90,36 @@ class AudioCompileOnlyTest(unittest.TestCase):
             "CONFIG_SND_SOC_MT6368_CODEC_RODIN=y")
         self.mutant("sound/soc/mediatek/mt6899/Kconfig",
                     "\tdefault n", "\tdefault m")
+        # Append apos o pin (last-wins): pin intacto, flip real.
+        # Passava verde antes desta lane (provado no HEAD).
+        frag = ("arch/arm64/configs/"
+                "rodin-73-audio-mt6368-aw882xx.config")
+        self.mutant(frag, "# CONFIG_SND_SOC_AW882XX_AMP_RODIN "
+                    "is not set",
+                    "# CONFIG_SND_SOC_AW882XX_AMP_RODIN is not "
+                    "set\nCONFIG_SND_SOC_AW882XX_AMP_RODIN=m")
+        self.mutant("arch/arm64/configs/rodin_defconfig",
+                    "# CONFIG_SOUND is not set",
+                    "# CONFIG_SOUND is not set\nCONFIG_SOUND=y")
+        self.mutant("arch/arm64/configs/"
+                    "rodin-73-objetos-orfaos.config",
+                    "# CONFIG_SND_SOC_MT6899_AFE is not set",
+                    "CONFIG_SND_SOC_MT6899_AFE=y")
+        self.mutant("arch/arm64/configs/seed-off.config",
+                    "# CONFIG_SND_SOC_MT6899_AFE is not set",
+                    "# CONFIG_SND_SOC_MT6899_AFE is not set\n"
+                    "CONFIG_SND_SOC_MT6899_AFE=m")
+        # obj-y no fragmento AFE / .o extra sob outro simbolo.
+        self.mutant("sound/soc/mediatek/Makefile.mt6899-afe",
+                    "obj-$(CONFIG_SND_SOC_MT6899_AFE)", "obj-y")
+        self.mutant("sound/soc/mediatek/mt6899/Makefile",
+                    "rodin-aw882xx-amp.o",
+                    "rodin-aw882xx-amp.o rodin-mt6368-codec.o")
+        # select liga o amp sem flip de pin nem default.
+        self.mutant("sound/soc/mediatek/mt6899/Kconfig",
+                    "\tdefault n",
+                    "\tdefault n\n\tselect "
+                    "SND_SOC_AW882XX_AMP_RODIN")
 
 
 if __name__ == "__main__":

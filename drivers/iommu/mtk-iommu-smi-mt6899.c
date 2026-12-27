@@ -26,6 +26,7 @@
  * port, and Deivison's explicit OK for any hardware step.
  */
 
+#include <linux/build_bug.h>
 #include <linux/err.h>
 #include <linux/module.h>
 #include <linux/of.h>
@@ -56,6 +57,23 @@ static const struct of_device_id mtk_iommu_smi_mt6899_of_match[] = {
 	{ }
 };
 MODULE_DEVICE_TABLE(of, mtk_iommu_smi_mt6899_of_match);
+
+/*
+ * Compile-time census gate: the header counts were documentation
+ * only, so the table could drift from them silently (checker
+ * pinned the strings, nothing pinned the object).  Tie the
+ * object to the header: adding/removing a compatible without
+ * updating MT6899_IOMMU_SMI_COMPAT_COUNT now fails the
+ * compile-only build, and the node census must stay larger
+ * than the compatible census it is claimed through.
+ */
+static_assert(sizeof(mtk_iommu_smi_mt6899_of_match) /
+	      sizeof(mtk_iommu_smi_mt6899_of_match[0]) - 1 ==
+	      MT6899_IOMMU_SMI_COMPAT_COUNT,
+	      "MT6899 IOMMU/SMI compatible census drift");
+static_assert(MT6899_IOMMU_SMI_NODE_COUNT >
+	      MT6899_IOMMU_SMI_COMPAT_COUNT,
+	      "MT6899 IOMMU/SMI node census drift");
 
 static struct platform_driver mtk_iommu_smi_mt6899_driver = {
 	.probe = mtk_iommu_smi_mt6899_probe,

@@ -393,6 +393,26 @@ def main(argv):
                     "drivers/iommu/Makefile.mt6899-iommu-smi",
                     "drivers/iommu/Makefile")
     print("overlay iommu-smi MT6899 OK")
+    # UFS+USB skeletons compile-only (lane05 noite-1035): sem
+    # injetar, SCSI_UFS_MT6899_GATE/RODIN_MT6899_USB nao existem
+    # na pinada, os pins not-set do defconfig passam por
+    # ausencia e os .c nunca compilam (claim sem objeto).
+    # Append EOF (terminator=None, depends OF[/COMPILE_TEST],
+    # sem select): injetar nao liga UFS/MTU3/xhci, nos DTS
+    # disabled, probe -ENODEV, zero escrita UFS, HW=0.
+    inject_kconfig(root, tree,
+                   "drivers/ufs/host/Kconfig.ufs-mt6899",
+                   "drivers/ufs/host/Kconfig",
+                   "SCSI_UFS_MT6899_GATE", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/ufs/host/Makefile.ufs-mt6899",
+                    "drivers/ufs/host/Makefile")
+    inject_kconfig(root, tree, "drivers/usb/host/Kconfig",
+                   "drivers/usb/host/Kconfig",
+                   "RODIN_MT6899_USB", terminator=None)
+    inject_makefile(root, tree, "drivers/usb/host/Makefile",
+                    "drivers/usb/host/Makefile")
+    print("overlay ufs-usb skeletons MT6899 OK (off, compile-only)")
     return 0
 
 

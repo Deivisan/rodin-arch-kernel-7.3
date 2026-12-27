@@ -85,6 +85,17 @@ def check(files):
     got = re.findall(r'\.compatible = "([^"]+)"', src)
     if got != list(COMPATS):
         fails.append(f"compatible census drift: {got}")
+    hdr = files[HDR]
+    for macro, val in (("MT6899_IOMMU_SMI_NODE_COUNT", 42),
+                       ("MT6899_IOMMU_SMI_COMPAT_COUNT",
+                        len(COMPATS))):
+        if hdr.count(f"#define {macro}\t{val}\n") != 1:
+            fails.append(f"header census drift: {macro} != {val}")
+    if src.count("static_assert(sizeof(mtk_iommu_smi_mt6899_"
+                 "of_match)") != 1:
+        fails.append("compile-time census static_assert missing")
+    if "MT6899_IOMMU_SMI_COMPAT_COUNT," not in src:
+        fails.append("static_assert not tied to header census")
     if kcfg.count(f"config {SYM}\n") != 1:
         fails.append("Kconfig symbol must be defined exactly once")
     if re.search(r"^\s*(default|select)\s", kcfg, re.M):

@@ -1,0 +1,593 @@
+From ae2950fed44fcbdfc81d7e900a5ad269afe2357b Mon Sep 17 00:00:00 2001
+From: "Deivinho (Muse)" <deivinho@muse.ai>
+Date: Sun, 27 Dec 2026 10:35:00 -0300
+Subject: [PATCH] misc: mediatek: ccci: add MT6899 modem skeleton (fail-closed)
+
+Primary patch da celula modem-ccci, a unica das 21 sem patch
+primario na serie (gate 20/21 apos 0130-0133): o esqueleto CCCI
+ja vive na arvore overlay (drivers/misc/mediatek/ccci/ como
+fragmentos Kconfig.mt6899-ccci/Makefile.mt6899-ccci orfaos,
+mt6899-modem.dtsi, binding e fragmento skeleton), mas nenhum
+patch da serie o introduzia e o build dele dependia so do
+inject/mini-build da overlay -- na serie o simbolo nem existia.
+
+Este patch, sobre a base pinada v7.3.11 apos 0001-0133:
+- cria os pais drivers/misc/mediatek/{Kconfig,Makefile} (a
+  pinada nao tem o diretorio) e liga source/obj-y em
+  drivers/misc/{Kconfig,Makefile}; a descida p/ ccci/ e
+  obj-$(CONFIG_MTK_CCCI_MT6899), nao obj-y cego;
+- adiciona ccci/{Kconfig,Makefile} com o bloco do fragmento
+  overlay (bool, sem default y/m, depends ARCH_MEDIATEK ||
+  COMPILE_TEST + OF) e mtk-ccci-mt6899.{c,h} byte-identicos
+  aos da main: probe() recusa bind com -ENODEV, ordem canonica
+  ccif < mddriver < dpmaif, sem MODULE_DEVICE_TABLE;
+- adiciona mt6899-modem.dtsi e o binding
+  mediatek,mt6899-ccci verbatim da main (3 nos disabled,
+  status const disabled no binding), sem include no DTS da
+  serie neste patch, e o fragmento
+  rodin-73-modem-ccci-skeleton.config com o pin not-set.
+
+Disabled-only, sem flip: sem default y/m, sem status okay,
+sem ioremap/IRQ/clock/regulator/mailbox/firmware/NVRAM/DO_START.
+Ligar exige providers CCIF clock/power portados, mapa
+reserved-memory medido, HS1 medido e OK explicito do Deivison.
+NAO-FLASHABLE, HW=0, authorizes=False.
+
+Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+---
+ .../bindings/soc/mediatek,mt6899-ccci.yaml    | 195 ++++++++++++++++++
+ .../arm64/boot/dts/mediatek/mt6899-modem.dtsi |  61 ++++++
+ .../rodin-73-modem-ccci-skeleton.config       |   8 +
+ drivers/misc/Kconfig                          |   1 +
+ drivers/misc/Makefile                         |   1 +
+ drivers/misc/mediatek/Kconfig                 |  11 +
+ drivers/misc/mediatek/Makefile                |   6 +
+ drivers/misc/mediatek/ccci/Kconfig            |  27 +++
+ drivers/misc/mediatek/ccci/Makefile           |   6 +
+ drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c  |  98 +++++++++
+ drivers/misc/mediatek/ccci/mtk-ccci-mt6899.h  |  47 +++++
+ 11 files changed, 461 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/soc/mediatek,mt6899-ccci.yaml
+ create mode 100644 arch/arm64/boot/dts/mediatek/mt6899-modem.dtsi
+ create mode 100644 arch/arm64/configs/rodin-73-modem-ccci-skeleton.config
+ create mode 100644 drivers/misc/mediatek/Kconfig
+ create mode 100644 drivers/misc/mediatek/Makefile
+ create mode 100644 drivers/misc/mediatek/ccci/Kconfig
+ create mode 100644 drivers/misc/mediatek/ccci/Makefile
+ create mode 100644 drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c
+ create mode 100644 drivers/misc/mediatek/ccci/mtk-ccci-mt6899.h
+
+diff --git a/Documentation/devicetree/bindings/soc/mediatek,mt6899-ccci.yaml b/Documentation/devicetree/bindings/soc/mediatek,mt6899-ccci.yaml
+new file mode 100644
+index 0000000..d9a0104
+--- /dev/null
++++ b/Documentation/devicetree/bindings/soc/mediatek,mt6899-ccci.yaml
+@@ -0,0 +1,195 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/soc/mediatek,mt6899-ccci.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6899 modem CCCI (rodin, fail-closed, disabled-only)
++
++maintainers:
++  - Deivinho (Muse) <deivinho@muse.ai>
++
++description: |
++  Modem nodes described in mt6899-modem.dtsi / mt6899-rodin.dts
++  for the POCO X7 Pro (rodin, MT6899): the MD driver block, the
++  CCCI CCIF mailbox, the DPMAIF block and its two reserved-memory
++  pools. There is no CCCI driver in the 7.3 tree (mtk_t7xx is the
++  PCIe T7xx part, not integrated CCCI), no firmware, no shared
++  memory consumer and no IPC channel described.
++
++  This binding is deliberately disabled-only: status is pinned to
++  "disabled", it is required, and properties that would arm the
++  modem (clocks, power-domains, pinctrl-*, memory-region,
++  mediatek,md-* supplies, firmware-name) are not part of the
++  schema, so unevaluatedProperties: false rejects them. Enabling
++  any of these nodes is a new, reviewed binding change with a
++  proven driver, firmware path and HW validation, never a status
++  flip. HW=0, NAO-FLASHABLE, zero UFS/flash involvement.
++
++properties:
++  compatible:
++    enum:
++      - mediatek,mddriver
++      - mediatek,ccci_ccif
++      - mediatek,dpmaif
++      - mediatek,dpmaif-resv-cache-mem
++      - mediatek,dpmaif-resv-nocache-mem
++
++  reg:
++    minItems: 1
++    maxItems: 2
++
++  reg-names:
++    items:
++      - const: ap
++      - const: md
++
++  interrupts:
++    maxItems: 2
++
++  interrupt-names:
++    items:
++      - const: ap
++      - const: md
++
++  mediatek,sram-size:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: Vendor CCIF SRAM size (512), inert while disabled.
++
++  size:
++    $ref: /schemas/types.yaml#/definitions/uint64
++    description: Reserved-pool size, inert while the pool is disabled.
++
++  alignment:
++    $ref: /schemas/types.yaml#/definitions/uint64
++    description: Reserved-pool alignment, inert while disabled.
++
++  alloc-ranges:
++    $ref: /schemas/types.yaml#/definitions/uint32-array
++    minItems: 4
++    maxItems: 4
++    description: Reserved-pool allocation window, inert disabled.
++
++  no-map:
++    type: boolean
++    description: Nocache pool only; inert while disabled.
++
++  status:
++    const: disabled
++
++required:
++  - compatible
++  - status
++
++allOf:
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - mediatek,mddriver
++              - mediatek,ccci_ccif
++              - mediatek,dpmaif
++    then:
++      required:
++        - reg
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: mediatek,ccci_ccif
++    then:
++      required:
++        - reg-names
++        - interrupts
++        - interrupt-names
++        - mediatek,sram-size
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - mediatek,dpmaif-resv-cache-mem
++              - mediatek,dpmaif-resv-nocache-mem
++    then:
++      required:
++        - size
++        - alignment
++        - alloc-ranges
++      properties:
++        reg: false
++        reg-names: false
++        interrupts: false
++        interrupt-names: false
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: mediatek,dpmaif-resv-cache-mem
++    then:
++      properties:
++        no-map: false
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: mediatek,ccci_ccif
++    then:
++      properties:
++        reg:
++          minItems: 2
++          maxItems: 2
++        mediatek,sram-size:
++          const: 512
++        size: false
++        alignment: false
++        alloc-ranges: false
++        no-map: false
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - mediatek,mddriver
++              - mediatek,dpmaif
++    then:
++      properties:
++        reg:
++          maxItems: 1
++        reg-names: false
++        interrupts: false
++        interrupt-names: false
++        mediatek,sram-size: false
++        size: false
++        alignment: false
++        alloc-ranges: false
++        no-map: false
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - mediatek,dpmaif-resv-cache-mem
++              - mediatek,dpmaif-resv-nocache-mem
++    then:
++      properties:
++        mediatek,sram-size: false
++
++unevaluatedProperties: false
++
++examples:
++  - |
++    soc {
++        #address-cells = <2>;
++        #size-cells = <2>;
++
++        ccifdriver: ccifdriver@10209000 {
++            compatible = "mediatek,ccci_ccif";
++            reg = <0 0x10209000 0 0x1000>, <0 0x1020a000 0 0x1000>;
++            reg-names = "ap", "md";
++            interrupts = <0 878 4>, <0 879 4>;
++            interrupt-names = "ap", "md";
++            mediatek,sram-size = <512>;
++            status = "disabled";
++        };
++    };
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-modem.dtsi b/arch/arm64/boot/dts/mediatek/mt6899-modem.dtsi
+new file mode 100644
+index 0000000..f36fc25
+--- /dev/null
++++ b/arch/arm64/boot/dts/mediatek/mt6899-modem.dtsi
+@@ -0,0 +1,61 @@
++// SPDX-License-Identifier: (GPL-2.0 OR MIT)
++/*
++ * MediaTek MT6899 modem (CCCI) -- Linux 7.3 bring-up, DISABLED.
++ *
++ * NAO-FLASHABLE, HW=0: offline dtc validation only.  Nothing here
++ * enables the modem: no DO_START, no NVRAM/slot access, no flash,
++ * reboot or UFS write is authorised by this file.
++ *
++ * Addresses/IRQs from the live 6.6 DT inventory (arch-linux-rodin
++ * docs/swarm/09-linux73-0119-09d-modem-slbc-ccci.md and
++ * 22-66-modem-emi.md, recibo TTT), not invented:
++ *  - ccifdriver@10209000 mediatek,ccci_ccif, AP 0x10209000 +
++ *    MD 0x1020a000, SPI 878/879, sram-size 512.  CCIF is the CCCI
++ *    control HIF (mdhif-type 6 = CCIF|DPMAIF); on 6.6 the node
++ *    stayed unbound because ccci_ccif.ko was never loaded, which
++ *    alone explains MD_BOOT_HS1_FAIL.  7.3 has no CCCI driver at
++ *    all (mtk_t7xx is PCIe T7xx, not integrated CCCI), so this
++ *    node must stay disabled until a real driver exists.
++ *  - mddriver mediatek,mddriver reg 0x0d180000/0x2000.
++ *  - dpmaif@10014000 mediatek,dpmaif (data path / ccmni); window
++ *    size is not recorded in the inventory, so reg size is 0
++ *    rather than invented -- fix from the vendor DTB before any
++ *    driver work.
++ * Deliberately omitted, fail-closed:
++ *  - clocks (infra-ccif{,1,4,5}-{ap,md}), power-domains (scpsys)
++ *    and md-* supplies: providers/IDs are not ported to 7.3;
++ *    a dangling phandle would defer or half-power the block.
++ *  - ccci-scp@1023c000 and slbc@117800: size/compatible unknown
++ *    in the inventory; slbc okay without a gid provider is what
++ *    produced "slbc gid request ret = -19" on 6.6.
++ *  - reserved-memory (ap_md_*_smem, md_mem_usage, ccci_tag_mem):
++ *    injected by LK at boot, not present in the vendor DTS;
++ *    duplicating it here would fight the bootloader map.
++ *  - vendor mddriver props (sequencer/power-flow/srclken/spm):
++ *    no upstream binding yet; copying vendor names is not a port.
++ */
++
++mddriver: mddriver@d180000 {
++	compatible = "mediatek,mddriver";
++	reg = <0 0x0d180000 0 0x2000>;
++	status = "disabled";
++};
++
++ccifdriver: ccifdriver@10209000 {
++	compatible = "mediatek,ccci_ccif";
++	reg = <0 0x10209000 0 0x1000>,
++	      <0 0x1020a000 0 0x1000>;
++	reg-names = "ap", "md";
++	interrupts = <GIC_SPI 878 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 879 IRQ_TYPE_LEVEL_HIGH>;
++	interrupt-names = "ap", "md";
++	mediatek,sram-size = <512>;
++	status = "disabled";
++};
++
++dpmaif: dpmaif@10014000 {
++	compatible = "mediatek,dpmaif";
++	/* Window size unknown in inventory; 0 = not invented. */
++	reg = <0 0x10014000 0 0>;
++	status = "disabled";
++};
+diff --git a/arch/arm64/configs/rodin-73-modem-ccci-skeleton.config b/arch/arm64/configs/rodin-73-modem-ccci-skeleton.config
+new file mode 100644
+index 0000000..15d6425
+--- /dev/null
++++ b/arch/arm64/configs/rodin-73-modem-ccci-skeleton.config
+@@ -0,0 +1,8 @@
++# rodin MT6899 CCCI skeleton fragment -- Linux 7.3,
++# NAO-FLASHABLE, HW=0.  The skeleton probe returns -ENODEV,
++# mt6899-modem.dtsi nodes and the dpmaif reserved-memory
++# pools are disabled; this pin keeps the driver unbuilt too.
++# Checker: scripts/check-rodin-modem-ccci-skeleton.py.
++# Merge LAST (scripts/kconfig/merge_config.sh) onto
++# rodin_defconfig.  Flip exige provider medido + OK do Deivison.
++# CONFIG_MTK_CCCI_MT6899 is not set
+diff --git a/drivers/misc/Kconfig b/drivers/misc/Kconfig
+index 7364931..3dfc6d1 100644
+--- a/drivers/misc/Kconfig
++++ b/drivers/misc/Kconfig
+@@ -586,4 +586,5 @@ source "drivers/misc/keba/Kconfig"
+ source "drivers/misc/amd-sbi/Kconfig"
+ source "drivers/misc/rp1/Kconfig"
+ source "drivers/misc/issei/Kconfig"
++source "drivers/misc/mediatek/Kconfig"
+ endmenu
+diff --git a/drivers/misc/Makefile b/drivers/misc/Makefile
+index e8d8d5d..24ad182 100644
+--- a/drivers/misc/Makefile
++++ b/drivers/misc/Makefile
+@@ -71,3 +71,4 @@ obj-y				+= keba/
+ obj-y				+= amd-sbi/
+ obj-$(CONFIG_MISC_RP1)		+= rp1/
+ obj-$(CONFIG_INTEL_SSEI)	+= issei/
++obj-y				+= mediatek/
+diff --git a/drivers/misc/mediatek/Kconfig b/drivers/misc/mediatek/Kconfig
+new file mode 100644
+index 0000000..6b6be8d
+--- /dev/null
++++ b/drivers/misc/mediatek/Kconfig
+@@ -0,0 +1,11 @@
++# SPDX-License-Identifier: GPL-2.0
++# MediaTek misc drivers -- rodin MT6899, NAO-FLASHABLE, HW=0.
++# Pai novo na serie: a base pinada v7.3.11 nao tem este diretorio.
++# Nada aqui liga hardware; quem decide e o simbolo do filho,
++# desligado por padrao e pinado not-set no fragmento skeleton.
++
++menu "MediaTek misc drivers"
++
++source "drivers/misc/mediatek/ccci/Kconfig"
++
++endmenu
+diff --git a/drivers/misc/mediatek/Makefile b/drivers/misc/mediatek/Makefile
+new file mode 100644
+index 0000000..fadb5e4
+--- /dev/null
++++ b/drivers/misc/mediatek/Makefile
+@@ -0,0 +1,6 @@
++# SPDX-License-Identifier: GPL-2.0
++# MediaTek misc drivers -- rodin MT6899, NAO-FLASHABLE, HW=0.
++# Descida so com o simbolo ligado (bool, off por padrao):
++# com MTK_CCCI_MT6899 off o subdir nem e parseado.
++
++obj-$(CONFIG_MTK_CCCI_MT6899)	+= ccci/
+diff --git a/drivers/misc/mediatek/ccci/Kconfig b/drivers/misc/mediatek/ccci/Kconfig
+new file mode 100644
+index 0000000..3b40c12
+--- /dev/null
++++ b/drivers/misc/mediatek/ccci/Kconfig
+@@ -0,0 +1,27 @@
++# SPDX-License-Identifier: GPL-2.0
++# MT6899 CCCI modem skeleton -- Linux 7.3 rodin, NAO-FLASHABLE.
++# Sourced de drivers/misc/mediatek/Kconfig (patch primario
++# 0134 da serie). Default off: probe() retorna -ENODEV e os
++# nos DTS / pools reserved-memory sao disabled.
++
++config MTK_CCCI_MT6899
++	bool "MediaTek MT6899 CCCI modem skeleton (-ENODEV)"
++	depends on ARCH_MEDIATEK || COMPILE_TEST
++	depends on OF
++	help
++	  Fail-closed skeleton for the integrated MT6899 modem
++	  (mddriver / ccci_ccif / dpmaif).  Probe always refuses
++	  to bind with -ENODEV: no modem boot, no IPC, no
++	  firmware/NVRAM access, no clock/power/IRQ handling.
++
++	  Bool, not tristate, on purpose: a module plus the OF
++	  modalias would be an autoload surface past the disabled
++	  DTS nodes and the canonical ccif < mddriver < dpmaif
++	  order.  There is also no MODULE_DEVICE_TABLE.
++
++	  This does not provide telephony or data.  Kept off in
++	  arch/arm64/configs/rodin-73-modem-ccci-skeleton.config;
++	  flipping it requires the measured providers listed in
++	  mtk-ccci-mt6899.c plus explicit OK from Deivison.
++
++	  If unsure, say N.
+diff --git a/drivers/misc/mediatek/ccci/Makefile b/drivers/misc/mediatek/ccci/Makefile
+new file mode 100644
+index 0000000..4f242b5
+--- /dev/null
++++ b/drivers/misc/mediatek/ccci/Makefile
+@@ -0,0 +1,6 @@
++# SPDX-License-Identifier: GPL-2.0
++# MT6899 CCCI modem skeleton -- Linux 7.3 rodin, NAO-FLASHABLE.
++# Nada compila enquanto CONFIG_MTK_CCCI_MT6899 estiver off
++# (rodin-73-modem-ccci-skeleton.config).
++
++obj-$(CONFIG_MTK_CCCI_MT6899) += mtk-ccci-mt6899.o
+diff --git a/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c b/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c
+new file mode 100644
+index 0000000..8f48c19
+--- /dev/null
++++ b/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c
+@@ -0,0 +1,98 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * MediaTek MT6899 modem (CCCI) skeleton -- Linux 7.3 rodin.
++ *
++ * NAO-FLASHABLE, HW=0, fail-closed by construction: the DTS
++ * nodes in mt6899-modem.dtsi are status = "disabled", the
++ * dpmaif reserved-memory pools in mt6899-rodin.dts are
++ * disabled with no consumer, and CONFIG_MTK_CCCI_MT6899 is
++ * off.  Even if all three gates were flipped by hand, probe()
++ * refuses to bind with -ENODEV.
++ *
++ * Deliberately absent, and guarded by
++ * scripts/check-rodin-modem-ccci-skeleton.py: no boot/DO_START
++ * sequence, no IPC/CCIF ring, no firmware or NVRAM access, no
++ * ioremap, IRQ, clock, regulator, power-domain or mailbox
++ * handling.  None of those providers/paths are ported to 7.3
++ * or measured on rodin.  A real port needs, together: CCIF
++ * clock/power providers, the LK-injected reserved-memory map
++ * from an authorised live DT, a measured HS1 handshake and
++ * explicit OK from Deivison for any hardware step.
++ */
++
++#include <linux/err.h>
++#include <linux/kernel.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++
++#include "mtk-ccci-mt6899.h"
++
++/* Mirrors mt6899-modem.dtsi; cross-checked by the checker. */
++static const struct mtk_ccci_window mt6899_ccci_windows[] = {
++	[MT6899_CCCI_MDDRIVER] = { "mddriver", 0x0d180000, 0x2000 },
++	[MT6899_CCCI_CCIF_AP] = { "ccif-ap", 0x10209000, 0x1000 },
++	[MT6899_CCCI_CCIF_MD] = { "ccif-md", 0x1020a000, 0x1000 },
++	/* Window size unknown in inventory; 0 = not invented. */
++	[MT6899_CCCI_DPMAIF] = { "dpmaif", 0x10014000, 0 },
++};
++
++static_assert(MTK_CCCI_STAGE_MDDRIVER > MTK_CCCI_STAGE_CCIF &&
++	      MTK_CCCI_STAGE_DPMAIF > MTK_CCCI_STAGE_MDDRIVER,
++	      "CCCI stage order must stay ccif < mddriver < dpmaif");
++
++static const char *const mtk_ccci_stage_names[MTK_CCCI_NR_STAGES] = {
++	[MTK_CCCI_STAGE_CCIF] = "ccci_ccif",
++	[MTK_CCCI_STAGE_MDDRIVER] = "mddriver",
++	[MTK_CCCI_STAGE_DPMAIF] = "dpmaif",
++};
++
++static int mtk_ccci_mt6899_probe(struct platform_device *pdev)
++{
++	enum mtk_ccci_stage stage =
++		(enum mtk_ccci_stage)(uintptr_t)
++		of_device_get_match_data(&pdev->dev);
++
++	/*
++	 * Skeleton only: never bind, never touch hardware, in
++	 * canonical stage order or any other.  -ENODEV (not
++	 * -EPROBE_DEFER) so a hand-flipped DTS fails loudly
++	 * instead of retrying forever, and a consumer stage
++	 * (mddriver/dpmaif) can never run ahead of the CCIF
++	 * HIF the way the unbound ccifdriver broke HS1 on 6.6.
++	 */
++	dev_warn(&pdev->dev,
++		 "CCCI skeleton stage %s: modem disabled on rodin 7.3 (HW=0), refusing to bind\n",
++		 stage < MTK_CCCI_NR_STAGES ?
++			 mtk_ccci_stage_names[stage] : "unknown");
++	return -ENODEV;
++}
++
++/*
++ * Canonical order, first entry first: ccci_ccif (HIF),
++ * mddriver (MD sequencer), dpmaif (data path).  No
++ * MODULE_DEVICE_TABLE on purpose: a modalias would let
++ * udev autoload this driver past the disabled DTS nodes
++ * and the canonical order.  Built-in only (Kconfig bool).
++ */
++static const struct of_device_id mtk_ccci_mt6899_of_match[] = {
++	{ .compatible = "mediatek,ccci_ccif",
++	  .data = (void *)MTK_CCCI_STAGE_CCIF },
++	{ .compatible = "mediatek,mddriver",
++	  .data = (void *)MTK_CCCI_STAGE_MDDRIVER },
++	{ .compatible = "mediatek,dpmaif",
++	  .data = (void *)MTK_CCCI_STAGE_DPMAIF },
++	{ }
++};
++
++static struct platform_driver mtk_ccci_mt6899_driver = {
++	.probe = mtk_ccci_mt6899_probe,
++	.driver = {
++		.name = "mtk-ccci-mt6899",
++		.of_match_table = mtk_ccci_mt6899_of_match,
++	},
++};
++module_platform_driver(mtk_ccci_mt6899_driver);
++
++MODULE_DESCRIPTION("MediaTek MT6899 CCCI modem skeleton (disabled, -ENODEV)");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.h b/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.h
+new file mode 100644
+index 0000000..9b64caf
+--- /dev/null
++++ b/drivers/misc/mediatek/ccci/mtk-ccci-mt6899.h
+@@ -0,0 +1,47 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++/*
++ * MediaTek MT6899 modem (CCCI) skeleton -- Linux 7.3 rodin.
++ *
++ * NAO-FLASHABLE, HW=0.  Window data mirrors mt6899-modem.dtsi
++ * (live 6.6 DT inventory, see that file); nothing here is a
++ * measured hardware fact beyond that inventory.  The dpmaif
++ * window size is unknown in the inventory and stays 0 rather
++ * than invented.
++ */
++#ifndef MTK_CCCI_MT6899_H
++#define MTK_CCCI_MT6899_H
++
++#include <linux/types.h>
++
++struct mtk_ccci_window {
++	const char *name;
++	phys_addr_t base;
++	resource_size_t size;	/* 0 = unknown, not invented */
++};
++
++/*
++ * Canonical load/probe order (fail-closed, HW=0): the CCIF HIF
++ * must come up before the MD sequencer, and the DPMAIF data
++ * path last -- the 6.6 HS1 failure was exactly ccifdriver
++ * unbound while consumers expected it.  Consumers probing
++ * before their predecessor is ready must never start the MD;
++ * in this skeleton every stage refuses with -ENODEV.
++ * Cross-checked by scripts/check-rodin-ccci-ccif-load-order.py
++ * and scripts/check-rodin-modem-ccci-skeleton.py.
++ */
++enum mtk_ccci_stage {
++	MTK_CCCI_STAGE_CCIF = 0,
++	MTK_CCCI_STAGE_MDDRIVER = 1,
++	MTK_CCCI_STAGE_DPMAIF = 2,
++	MTK_CCCI_NR_STAGES,
++};
++
++enum mtk_ccci_window_id {
++	MT6899_CCCI_MDDRIVER,
++	MT6899_CCCI_CCIF_AP,
++	MT6899_CCCI_CCIF_MD,
++	MT6899_CCCI_DPMAIF,
++	MT6899_CCCI_NR_WINDOWS,
++};
++
++#endif /* MTK_CCCI_MT6899_H */
+-- 
+2.43.0

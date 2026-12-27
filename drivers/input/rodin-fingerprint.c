@@ -52,6 +52,12 @@ static const char * const rodin_fp_wiring_props[] = {
 	"power-domains",
 	"vfp-supply",
 	"vibr-supply",
+	"vdd-supply",
+	"reset-gpios",
+	"irq-gpios",
+	"enable-gpios",
+	"dmas",
+	"iommus",
 	"wakeup-source",
 };
 
@@ -82,6 +88,10 @@ static int rodin_fingerprint_probe(struct platform_device *pdev)
 		data.netlink_event = value;
 	if (!of_property_read_u32(dev->of_node, "power-type", &value))
 		data.power_type = value;
+	if (!of_property_read_u32(dev->of_node, "reg", &value)) {
+		data.reg_described = true;
+		data.reg = value;
+	}
 
 	for (i = 0; i < ARRAY_SIZE(rodin_fp_wiring_props); i++) {
 		if (of_property_present(dev->of_node,

@@ -38,7 +38,8 @@ def mini_root(tmp):
     skel = ("drivers/media/platform/mediatek/"
             "mt6899-rodin-camera")
     (root / skel).mkdir(parents=True, exist_ok=True)
-    for name in ("rodin_camera.c", "rodin_camera_policy.h"):
+    for name in ("rodin_camera.c", "rodin_camera_policy.h",
+                 "Makefile", "Kconfig"):
         shutil.copy(ROOT / skel / name, root / skel / name)
     return root
 
@@ -387,6 +388,26 @@ class CameraDisabled(unittest.TestCase):
     def test_neg_imgsys_config_resurrected_fragment(self):
         self.assert_reject(self.mutate(FRAG, lambda s: s +
             "\nCONFIG_COMMON_CLK_MT6899_IMGSYS=y\n"))
+
+
+    # --- negative: build gate skeleton (noite-1035 lane06) ---
+    def test_neg_skeleton_makefile_obj_y_extra(self):
+        skel = ("drivers/media/platform/mediatek/"
+                "mt6899-rodin-camera/Makefile")
+        self.assert_reject(self.mutate(skel, lambda s: s +
+            "obj-y += rodin-mt6899-camera.o\n"))
+
+    def test_neg_skeleton_kconfig_default_y(self):
+        skel = ("drivers/media/platform/mediatek/"
+                "mt6899-rodin-camera/Kconfig")
+        self.assert_reject(self.mutate(skel, lambda s: s.replace(
+            "\tdefault n\n", "\tdefault y\n", 1)))
+
+    def test_neg_skeleton_kconfig_depends_drop(self):
+        skel = ("drivers/media/platform/mediatek/"
+                "mt6899-rodin-camera/Kconfig")
+        self.assert_reject(self.mutate(skel, lambda s: s.replace(
+            "\tdepends on VIDEO_DEV\n", "", 1)))
 
 
 if __name__ == "__main__":

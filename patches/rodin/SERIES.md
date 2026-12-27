@@ -1,7 +1,7 @@
-# Série real 0001–0133 — rodin (MT6899) sobre Linux 7.3.11
+# Série real 0001–0134 — rodin (MT6899) sobre Linux 7.3.11
 
-> Atualização 2026-12-27: a série atual tem **133 patches**
-> (0001–0133; arquivo `series` com 133 linhas, conferido na main).
+> Atualização 2026-12-27: a série atual tem **134 patches**
+> (0001–0134; arquivo `series` com 134 linhas, conferido na main).
 > O texto de proveniência abaixo descreve a importação original
 > até 0122 e os hashes pinados daquela época — não é a contagem atual.
 
@@ -133,3 +133,9 @@ skeleton fail-closed + wiring pais mediatek, fragmento off.
 series/SHA256SUMS/manifesto/renumeracao = 133. Gate
 patch-subsistema 20/21 (so modem-ccci sem primario).
 NAO-FLASHABLE HW=0.
+0134 modem-ccci (lane 04 noite-1035): patch primario da ultima
+celula sem primario -- pais drivers/misc/mediatek/ novos +
+wiring em drivers/misc, ccci/{Kconfig,Makefile} (bool, sem
+default, descida obj-$(CONFIG_MTK_CCCI_MT6899)), .c/.h, dtsi e
+binding verbatim da main, fragmento skeleton pinado not-set.
+Gate patch-subsistema 21/21. NAO-FLASHABLE HW=0, sem flip.

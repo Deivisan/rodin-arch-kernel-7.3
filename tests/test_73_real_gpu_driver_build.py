@@ -35,6 +35,7 @@ class TestGpuDriverBuild(unittest.TestCase):
         dtsi = "arch/arm64/boot/dts/mediatek/mt6899-gpu.dtsi"
         kcfg = "drivers/gpu/rodin-mt6899-gpu/Kconfig"
         src = "drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.c"
+        hdr = "drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h"
         inj = "scripts/ci/inject_mt6899_overlay.py"
         mini = "scripts/ci/mini-build.sh"
         mkfrag = "drivers/gpu/Makefile.rodin-mt6899-gpu"
@@ -75,6 +76,22 @@ class TestGpuDriverBuild(unittest.TestCase):
             ("checker orfao", mini,
              "check-rodin-gpu-driver-build.py",
              "checker-removido.py"),
+            ("compatible csf real", src,
+             '{ .compatible = "mediatek,mt6899-mali-gpu-skeleton" },',
+             '{ .compatible = "mediatek,mt6899-mali-gpu-skeleton" },\n'
+             '\t{ .compatible = "arm,mali-valhall-csf" },'),
+            ("writel", src, "(void)pdev;",
+             "writel(0, NULL); (void)pdev;"),
+            ("clk_get", src, "(void)pdev;",
+             "(void)clk_get(NULL, NULL); (void)pdev;"),
+            ("probe return 0", src,
+             "return rodin_mt6899_gpu_probe_gate(&gpu.deps);",
+             "return 0;"),
+            ("gate return (0)", hdr,
+             "return -RODIN_GPU_EOPNOTSUPP;",
+             "return (0);"),
+            ("select panfrost", kcfg, "default n",
+             "default n\n\tselect DRM_PANFROST"),
         ]
         for name, rel, old, new in mutants:
             with self.subTest(mutante=name):

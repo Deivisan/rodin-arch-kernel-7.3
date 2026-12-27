@@ -27,7 +27,7 @@ Regra (honesta, anti-inflacao):
 
 Gate / rc:
   - Sem --gate: gate = os 21. rc=1 enquanto houver subsistema sem
-    patch primario (hoje: so modem-ccci;
+    patch primario (nenhum desde o 0134 modem-ccci;
 camera/nfc/fingerprint/wifi-bt entraram com 0130-0133). E o
 retrato honesto completo.
   - --gate a,b,c: rc=0 sse todos os listados tem n>=1. E assim que a

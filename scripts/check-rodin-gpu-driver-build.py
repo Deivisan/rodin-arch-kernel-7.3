@@ -40,7 +40,17 @@ PINS = {
 }
 HW_TOKENS = ("ioremap", "clk_enable", "clk_prepare", "regulator_enable",
              "request_firmware", "devm_platform_ioremap",
-             "pm_runtime_get", "reset_control_deassert")
+             "pm_runtime_get", "reset_control_deassert",
+             "writel", "readl", "writeq", "readq", "clk_get",
+             "devm_clk", "regulator_get", "devm_regulator",
+             "of_iomap", "devm_ioremap", "platform_get_resource",
+             "firmware_request", "pm_runtime_enable",
+             "reset_control_get")
+# Compatibles reais (Panthor/G720 CSF e geracoes erradas): nenhum
+# pode entrar no of_match do skeleton, so o -skeleton inventado.
+REAL_COMPATIBLES = ("mediatek,mt6899-mali", "arm,mali-valhall-csf",
+                    "arm,mali-valhall", "arm,mali-bifrost",
+                    "arm,mali-g720")
 
 
 def _values(text, sym):
@@ -77,6 +87,9 @@ def check(texts):
         bad.append("Kconfig skeleton: sem default n exato")
     if re.search(r"^\s*default [ym]\b", kcfg, re.M):
         bad.append("Kconfig skeleton: default y/m liga sem prova")
+    if re.search(r"^\s*(select|imply)\b", kcfg, re.M):
+        bad.append("Kconfig skeleton: select/imply liga simbolo "
+                   "(ex. DRM_PANFROST JM) sem prova")
     mk = texts["drivers/gpu/rodin-mt6899-gpu/Makefile"]
     if mk.count("obj-$(CONFIG_RODIN_MT6899_GPU) += "
                 "rodin_mt6899_gpu.o") != 1:
@@ -88,9 +101,17 @@ def check(texts):
             bad.append(f"fonte skeleton: token de HW {tok}")
     if '"mediatek,mt6899-mali-gpu-skeleton"' not in src:
         bad.append("fonte skeleton: compatible skeleton sumiu")
-    if '"mediatek,mt6899-mali"' in src:
-        bad.append("fonte skeleton: bind no compatible real (flip)")
-    if "return 0" in hdr or "-RODIN_GPU_EOPNOTSUPP" not in hdr:
+    for compat in REAL_COMPATIBLES:
+        if f'"{compat}"' in src:
+            bad.append(f"fonte skeleton: bind no compatible real "
+                       f"{compat} (flip/compete com Panthor)")
+    if src.count(".compatible =") != 1:
+        bad.append("fonte skeleton: of_match != 1 compatible")
+    if re.search(r"return\s*\(?\s*0\s*\)?\s*;", src + hdr):
+        bad.append("skeleton: return 0 (probe/gate sucesso)")
+    if re.search(r"return\s+(?!-)", hdr):
+        bad.append("gate skeleton: return nao-negativo")
+    if "-RODIN_GPU_EOPNOTSUPP" not in hdr:
         bad.append("gate skeleton: pode retornar sucesso")
     inj = texts["scripts/ci/inject_mt6899_overlay.py"]
     for needle in ('"drivers/gpu/rodin-mt6899-gpu/Kconfig"',

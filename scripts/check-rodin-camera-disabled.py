@@ -457,6 +457,42 @@ def check_drivers(root, errors):
         errors.append(
             "skeleton policy: probe result must be exactly "
             "-ENODEV with no success return (fail closed)")
+    # Build gate exato (noite-1035 lane06): Makefile/Kconfig do
+    # skeleton nao eram lidos; obj-y extra ou default y passavam
+    # com a config off. Sem flip: objeto so gated, default n.
+    skel_dir = root / pathlib.Path(SKELETON).parent
+    try:
+        mk = (skel_dir / "Makefile").read_text()
+        kc = (skel_dir / "Kconfig").read_text()
+    except OSError as exc:
+        errors.append(f"skeleton build files unreadable: {exc} "
+                      "(fail closed)")
+        return
+    obj_lines = [ln.strip() for ln in mk.splitlines()
+                 if re.match(r"[\w$(){}-]+\s*[-+:]?=",
+                             ln.strip())]
+    if obj_lines != [
+            "obj-$(CONFIG_VIDEO_MT6899_RODIN_CAMERA) += "
+            "rodin-mt6899-camera.o",
+            "rodin-mt6899-camera-y := rodin_camera.o"]:
+        errors.append(f"skeleton Makefile: linhas obj exatas "
+                      f"gated/composite: {obj_lines} (fail closed)")
+    kc_code = [ln.strip() for ln in kc.splitlines()
+               if ln.strip() and not ln.strip().startswith("#")]
+    if kc_code.count("config VIDEO_MT6899_RODIN_CAMERA") != 1 or \
+            not any(ln.startswith("tristate ") for ln in kc_code) or \
+            [ln for ln in kc_code
+             if ln.startswith("depends on")] != [
+                "depends on VIDEO_DEV",
+                "depends on MEDIA_PLATFORM_SUPPORT",
+                "depends on OF"] or \
+            [ln for ln in kc_code
+             if ln.startswith("default")] != ["default n"] or \
+            any(ln.startswith(("select", "imply"))
+                for ln in kc_code):
+        errors.append("skeleton Kconfig: tristate unico, depends "
+                      "exatos, default n, sem select/imply "
+                      "(fail closed)")
 
 
 def parse_cfg(text, label, errors):

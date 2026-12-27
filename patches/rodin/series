@@ -131,3 +131,4 @@
 0131-nfc-mt6899-rodin-fail-closed-skeleton-disabled.patch
 0132-input-fingerprint-rodin-disabled-only-gate.patch
 0133-net-wireless-mediatek-add-MT6899-wifi-bt-skeleton.patch
+0134-misc-mediatek-ccci-add-MT6899-modem-skeleton.patch

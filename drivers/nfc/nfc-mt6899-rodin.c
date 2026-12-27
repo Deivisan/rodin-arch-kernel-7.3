@@ -31,16 +31,56 @@
 #include <linux/module.h>
 #include <linux/of.h>
 
+#include "nfc-mt6899-rodin-gate.h"
+
+/*
+ * Property names whose mere presence means board wiring was
+ * described.  Presence is inspected only; nothing is acquired.
+ * The disabled vendor node carries none of these today, so a
+ * future wiring edit trips this guard as -EINVAL drift instead
+ * of looking like the honest unidentified-chip refusal.
+ */
+static const char * const mt6899_nfc_wiring_props[] = {
+	"interrupts",
+	"interrupt-parent",
+	"clocks",
+	"resets",
+	"pinctrl-0",
+	"power-domains",
+	"ven-gpios",
+	"irq-gpios",
+	"enable-gpios",
+	"vdd-supply",
+	"wakeup-source",
+};
+
 static int mt6899_nfc_probe(struct i2c_client *client)
 {
+	struct rodin_nfc_gate_data data = {
+		.compatible = RODIN_NFC_COMPAT,
+		.i2c_addr = client->addr,
+	};
+	unsigned int i;
+
 	/*
-	 * Unconditional refusal, before touching the bus: with the
-	 * chip unidentified there is no safe first transaction
-	 * (not even a chip-id read -- the register map is unknown).
+	 * Refusal before touching the bus: with the chip
+	 * unidentified there is no safe first transaction (not
+	 * even a chip-id read -- the register map is unknown).
+	 * Only DT property presence and the client address are
+	 * inspected, feeding the identity gate, which has no
+	 * success path.
 	 */
+	for (i = 0; i < ARRAY_SIZE(mt6899_nfc_wiring_props); i++) {
+		if (of_property_present(client->dev.of_node,
+					mt6899_nfc_wiring_props[i]))
+			data.wiring_described = true;
+	}
+
 	dev_err(&client->dev,
-		"MT6899 NFC skeleton: chip unidentified, refusing bind\n");
-	return -ENODEV;
+		"MT6899 NFC skeleton: chip unidentified "
+		"addr=0x%02x wiring=%d, refusing bind\n",
+		data.i2c_addr, data.wiring_described);
+	return rodin_nfc_identity_gate(&data);
 }
 
 static const struct of_device_id mt6899_nfc_of_match[] = {

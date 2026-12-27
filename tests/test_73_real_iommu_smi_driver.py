@@ -71,6 +71,21 @@ class IommuSmiDriverGate(unittest.TestCase):
                          "\tdepends on OF\n\tselect IOMMU_SUPPORT\n")
         self.assertNotEqual(r.returncode, 0)
 
+    def test_header_census_drift_fails(self):
+        r = self.mutated(FILES[1],
+                         "#define MT6899_IOMMU_SMI_COMPAT_COUNT\t7",
+                         "#define MT6899_IOMMU_SMI_COMPAT_COUNT\t8")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("header census drift", r.stderr)
+
+    def test_static_assert_removed_fails(self):
+        r = self.mutated(FILES[0],
+                         "static_assert(sizeof(mtk_iommu_smi_"
+                         "mt6899_of_match)",
+                         "static_assert(1 || sizeof(mtk_iommu_smi_"
+                         "mt6899_of_match)")
+        self.assertNotEqual(r.returncode, 0)
+
     def test_object_wire_removed_fails(self):
         r = self.mutated(FILES[4],
                          "\tdrivers/iommu/mtk-iommu-smi-mt6899.o\n",
