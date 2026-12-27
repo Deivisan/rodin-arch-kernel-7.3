@@ -65,6 +65,26 @@ class ProbeGateTest(unittest.TestCase):
         self.assertNotEqual(mutant, self.src)
         self.assertTrue(self.checker.audit(mutant))
 
+    def test_mutant_return_paren_zero_after_gate_fails(self):
+        # caca-1253: gate intacto + return (0) condicional
+        # bindava; presenca de return ret/-ENODEV nao basta.
+        final = "\treturn -ENODEV;\n}\n\n/*\n * Canonical order"
+        mutant = self.src.replace(
+            final,
+            "\tif (stage == MTK_CCCI_STAGE_CCIF)\n"
+            "\t\treturn (0);\n" + final, 1)
+        self.assertNotEqual(mutant, self.src)
+        errors = self.checker.audit(mutant)
+        self.assertTrue(any("whitelist" in e for e in errors),
+                        errors)
+
+    def test_mutant_ret_zero_after_gate_fails(self):
+        final = "\treturn -ENODEV;\n}\n\n/*\n * Canonical order"
+        mutant = self.src.replace(
+            final, "\tret = 0;\n\treturn ret;\n" + final, 1)
+        self.assertNotEqual(mutant, self.src)
+        self.assertTrue(self.checker.audit(mutant))
+
     def test_base_without_gate_fails(self):
         # Antes (main sem gate/checker): audit reprova.
         base = self.src.split("/*\n * Provider gate")[0]

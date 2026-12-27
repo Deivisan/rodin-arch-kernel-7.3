@@ -149,7 +149,27 @@ check("mutante-lane45-allowlist-obsoleta", any(
     "allowlist de orfaos obsoleta" in x
     for x in files_mutant(lambda f: f.__setitem__(
         "scripts/check-mutante-l45.py",
-        "# cita rodin-73-alsa-ext.config\n"))))
+        'FRAG = "rodin-73-alsa-ext.config"\n'))))
+# Referencia falsa: comentario/docstring nao e dono. Fragmento
+# novo citado so em prosa segue orfao (antes passava); citado em
+# string de codigo, nao e orfao.
+def _orfao_com_citacao(texto):
+    def mut(f):
+        f[f"{CFG}/rodin-73-mutante-orfa.config"] = \
+            "CONFIG_ARCH_MEDIATEK=y\n"
+        f["scripts/check-mutante-l45.py"] = texto
+    return files_mutant(mut)
+
+
+check("mutante-orfao-so-comentario", any(
+    "fragmento orfao" in x for x in _orfao_com_citacao(
+        "# cita rodin-73-mutante-orfa.config\n")))
+check("mutante-orfao-so-docstring", any(
+    "fragmento orfao" in x for x in _orfao_com_citacao(
+        '"""cita rodin-73-mutante-orfa.config"""\n')))
+check("controle-orfao-string-codigo", not any(
+    "fragmento orfao" in x for x in _orfao_com_citacao(
+        'FRAG = "rodin-73-mutante-orfa.config"\n')))
 
 print(f"{sum(results)}/{len(results)} testes PASS")
 sys.exit(0 if all(results) else 1)

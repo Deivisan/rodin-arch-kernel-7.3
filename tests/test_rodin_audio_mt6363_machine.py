@@ -116,6 +116,25 @@ class Mt6363MachineDisabled(unittest.TestCase):
                     "\treturn (0);")
         self.assert_rejected("header return (0)")
 
+    def test_ret_sobrescrito_apos_decisao(self):
+        self.mutate(FILES[0], "\treturn ret;",
+                    "\tret = 0;\n\treturn ret;")
+        self.assert_rejected("ret = 0 apos decisao")
+
+    def test_header_return_00(self):
+        self.mutate(FILES[1], "\treturn -EOPNOTSUPP;",
+                    "\tif (facts->has_clocks)\n"
+                    "\t\treturn 00;\n"
+                    "\treturn -EOPNOTSUPP;")
+        self.assert_rejected("header return 00")
+
+    def test_compatible_extra_via_macro(self):
+        self.mutate(FILES[0],
+                    '{ .compatible = "mediatek,mt6363-codec-rodin" },',
+                    '{ .compatible = "mediatek,mt6363-codec-rodin" },\n'
+                    '\t{ .compatible = RODIN_EXTRA_COMPAT },')
+        self.assert_rejected("compatible extra via macro")
+
     def test_makefile_obj_y(self):
         self.mutate(FILES[2],
                     "obj-$(CONFIG_SND_SOC_MT6899_MT6363_RODIN)",

@@ -338,6 +338,58 @@ class SparseGate(unittest.TestCase):
             "\t\treturn -ENODEV;",
             "slot_to_id")
 
+    # --- reposicao-1512 lane02: validate() unicidade/faixa.
+    # Each mutant below passed this gate before the body pin.
+    def test_validate_duplicate_check_removed_fails(self):
+        self.assertFails(
+            EINT_C,
+            "\t\t\tif (other->id == pin->id)\n"
+            "\t\t\t\treturn -EINVAL;\n"
+            "\t\t\tif (other->instance == pin->instance &&\n"
+            "\t\t\t    other->index == pin->index)\n"
+            "\t\t\t\treturn -EINVAL;\n",
+            "", "validate(void)")
+
+    def test_validate_early_return_fails(self):
+        self.assertFails(
+            EINT_C, "unsigned int i, j, debounce = 0;",
+            "return 0; unsigned int i, j, debounce = 0;",
+            "validate(void)")
+
+    def test_validate_init_ignores_ret_fails(self):
+        self.assertFails(
+            EINT_C, "\treturn ret;\n}\nlate_initcall",
+            "\treturn 0;\n}\nlate_initcall", "validate_init(void)")
+
+    def test_validator_initcall_removed_fails(self):
+        self.assertFails(
+            EINT_C, "late_initcall(mt6899_eint_validate_init);",
+            "", "initcall")
+
+    def test_duplicate_eint_id_mirrored_fails(self):
+        tmp = self.staging()
+        d = tmp / GPIO_EINT
+        d.write_text(d.read_text().replace(
+            "<255 4 20 0>", "<254 4 20 0>"))
+        h = tmp / EINT_H
+        h.write_text(h.read_text().replace(
+            "MT6899_EINT_PIN(255, 4, 20, 0)",
+            "MT6899_EINT_PIN(254, 4, 20, 0)"))
+        r = run(tmp)
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_duplicate_eint_coord_mirrored_fails(self):
+        tmp = self.staging()
+        d = tmp / GPIO_EINT
+        d.write_text(d.read_text().replace(
+            "<255 4 20 0>", "<255 4 19 0>"))
+        h = tmp / EINT_H
+        h.write_text(h.read_text().replace(
+            "MT6899_EINT_PIN(255, 4, 20, 0)",
+            "MT6899_EINT_PIN(255, 4, 19, 0)"))
+        r = run(tmp)
+        self.assertNotEqual(r.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

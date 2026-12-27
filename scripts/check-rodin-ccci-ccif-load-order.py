@@ -35,7 +35,10 @@
 #    drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c, e so se
 #    of_match estiver na ordem canonica com .data de stage,
 #    probe retornar -ENODEV e nao houver
-#    MODULE_DEVICE_TABLE/MODULE_ALIAS (autoload)
+#    MODULE_DEVICE_TABLE/MODULE_ALIAS (autoload); todo return
+#    do skeleton esta na whitelist {-ENODEV, ret} (caca-1253:
+#    `return (0);` condicional escapava do regex return 0 e
+#    bindava o skeleton fora da ordem canonica)
 #  - ccifdriver/mddriver/dpmaif nao-disabled no dtsi/rodin.dts
 # Usage: check-rodin-ccci-ccif-load-order.py [tree-root]
 # Exit 0 = PASS, 1 = FAIL com motivos.
@@ -83,8 +86,14 @@ def _skeleton_errs(rel, code):
     if not re.search(r"probe[^{]*\{(?:[^{}]|\{[^{}]*\})*"
                      r"return\s+-ENODEV\s*;", code, flags=re.S):
         errs.append(f"{rel}: probe sem -ENODEV (bind possivel)")
-    if re.search(r"return\s+0\s*;", code):
-        errs.append(f"{rel}: return 0 presente (bind possivel)")
+    # Whitelist de forma, nao grafia de sucesso: return (0),
+    # 0x0, +0 ou return solto sao bind fora da ordem.
+    returns = [re.sub(r"\s+", "", e)
+               for e in re.findall(r"\breturn\b([^;]*);", code)]
+    if "-ENODEV" not in returns or \
+            any(r not in ("-ENODEV", "ret") for r in returns):
+        errs.append(f"{rel}: returns {returns} fora da "
+                    "whitelist {-ENODEV, ret} (bind possivel)")
     return errs
 
 

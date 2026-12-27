@@ -320,6 +320,77 @@ class ScpsysHfrpDomainsGate(unittest.TestCase):
                     "    maxItems: 2\n")
         self.assert_fails("binding: declara clocks")
 
+    # --- reposicao-1442/03: consumidor por path escapava rc=0 ---
+    def test_consumidor_path_id_inventado_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = '
+                     '<&{/soc/power-controller@1c001000} 99>;'
+                     ' status = "disabled"; };\n')
+        self.assert_fails("nao-exposto")
+
+    def test_consumidor_path_hwv_falha(self):
+        # isp-vcore (1) HW-voter nao exposto, via path do hfrpsys
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = '
+                     '<&{/soc/power-controller@1163e000} 1>;'
+                     ' status = "disabled"; };\n')
+        self.assert_fails("nao-exposto")
+
+    def test_consumidor_path_okay_falha(self):
+        # peri-audio (3) sem label: consumidor okay nao escapa
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = '
+                     '<&{/soc/power-controller@1c001000} 3>;'
+                     ' status = "okay"; };\n')
+        self.assert_fails("consumidor referencia &scpsys")
+
+    def test_consumidor_path_duplicado_label_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = <&scpsys 3>, '
+                     '<&{/soc/power-controller@1c001000} 3>;'
+                     ' status = "disabled"; };\n')
+        self.assert_fails("double-count")
+
+    def test_consumidor_path_base_desconhecida_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = '
+                     '<&{/soc/power-controller@dead0000} 0>;'
+                     ' status = "disabled"; };\n')
+        self.assert_fails("consumidor por path")
+
+    def test_consumidor_path_filho_falha(self):
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = '
+                     '<&{/soc/power-controller@1c001000/'
+                     'power-domain@0}>; status = "disabled"; };\n')
+        self.assert_fails("consumidor por path")
+
+    def test_consumidor_label_filho_falha(self):
+        self.mutate(SCPSYS, "\tpower-domain@0 {",
+                    "\tmd_dom: power-domain@0 {")
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = <&md_dom>;'
+                     ' status = "disabled"; };\n')
+        self.assert_fails("como provider genpd")
+
+    def test_consumidor_path_disabled_valido_passa(self):
+        # path p/ ID direct-ctl exposto + disabled: sem falso
+        # positivo, igual ao consumidor por label
+        p = self.tmp / DTS_DIR / "mt6899-rodin.dts"
+        p.write_text(p.read_text() +
+                     '\nfoo { power-domains = '
+                     '<&{/soc/power-controller@1c001000} 3>;'
+                     ' status = "disabled"; };\n')
+        rc, out = self.run_checker()
+        self.assertEqual(rc, 0, out)
+
 
 if __name__ == "__main__":
     unittest.main()

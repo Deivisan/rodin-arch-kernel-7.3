@@ -1,13 +1,7 @@
 # Patches da serie sem Signed-off-by, excecao explicita e auditada
-# (lane 48, NAO-FLASHABLE HW=0). Formato: "NNNN-slug.patch  # motivo".
-# 130/134 patches tem Signed-off-by; os 4 abaixo foram regenerados via
-# format-patch em 2026-12-26 (ver SERIES.md, secao Regeneracao
-# 0119-0122) e nasceram sem o trailer. Reescrever patch da serie muda
-# SHA256SUMS e a cadeia aplicada: divida registrada, nao excecao
-# generica. Excecao obsoleta (patch ganhou SOB), duplicada, fora da
-# series ou sem motivo reprova no checker. Patch novo sem SOB e sem
-# linha aqui reprova nomeando o arquivo.
-0119-arm64-dts-mt6899-rodin-B7a-disp-syscons-PROPOSTO.patch  # regenerado 2026-12-26 sem SOB, ver SERIES.md
-0120-arm64-dts-mt6899-rodin-B7b-disp-pipeline-PROPOSTO.patch  # regenerado 2026-12-26 sem SOB, ver SERIES.md
-0121-arm64-dts-mt6899-rodin-B7c-dsi0-completo-PROPOSTO.patch  # regenerado 2026-12-26 sem SOB, ver SERIES.md
-0122-arm64-dts-mt6899-rodin-B7-display-gate-PROPOSTO.patch  # regenerado 2026-12-26 sem SOB, ver SERIES.md
+# (NAO-FLASHABLE HW=0). Formato: "NNNN-slug.patch  # motivo".
+# Nenhuma excecao vigente: 136/136 patches tem Signed-off-by
+# (0119-0122 ganharam o trailer; as excecoes antigas estavam
+# obsoletas e foram removidas). Excecao obsoleta, duplicada,
+# fora da series ou sem motivo reprova em check-patch-series.py;
+# scripts/check-rodin-series-headers.py exige SOB sem excecao.

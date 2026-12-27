@@ -408,6 +408,17 @@ def check_soc(code):
     types = re.findall(r'type\s*=\s*"(\w+)";', zones)
     if types != ["critical"] + ["passive"] * 28:
         fail(f"{SOC_DTSI}: trip types drift: {types}")
+    # Status value, not just token count: census below counts
+    # `status` x29 but never its value, so flipping one zone
+    # (e.g. soc-max, the sole critical trip) to "okay"/"ok"
+    # armed a zone fed by the uncalibrated LVTS while every
+    # count stayed vendor-exact. All 29 must be the canonical
+    # single-string re-disable.
+    n_dis = len(re.findall(r'\bstatus\s*=\s*"disabled"\s*;', zones))
+    if n_dis != 29:
+        fail(f"{SOC_DTSI}: thermal zone status disabled x{n_dis} "
+             f"(want x29: zone armed without LVTS calibration/"
+             f"cooler proof, HW=0)")
     # Censo de tokens, nao so valores canonicos decimais: as
     # regex acima so veem <119000>/<2000>/<0> decimais, entao uma
     # redefinicao de trip (merge DT) com temperature=<0xc350> /

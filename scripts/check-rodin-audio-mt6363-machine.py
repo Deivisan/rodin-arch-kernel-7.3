@@ -38,7 +38,9 @@ FORBIDDEN = (
     "pm_runtime", "of_platform_populate", "platform_get_resource",
     "i2c_transfer", "i2c_master",
 )
-RETURN_ZERO = re.compile(r"return\s*\(?\s*-?\s*0\s*\)?\s*;")
+RETURN_ZERO = re.compile(
+    r"return\s*\(?\s*-?\s*(?:0[xX][0-9a-fA-F]+|0[0-9]*|false)"
+    r"\s*\)?\s*;")
 
 
 def strip_comments(text):
@@ -74,6 +76,12 @@ def check(root):
     # Compatibles exatos: um extra reivindica no vizinho sem
     # lane propria; um a menos apaga a recusa explicita.
     compats = re.findall(r'\.compatible\s*=\s*"([^"]+)"', drv)
+    # Contar atribuicoes, nao so literais: compatible extra via
+    # macro (#define X "..."; .compatible = X) nao aparece na
+    # lista de literais, mas reivindica o no do mesmo jeito.
+    if len(re.findall(r"\.compatible\s*=", drv)) != len(COMPATIBLES):
+        fails.append(f"{DRV}: atribuicoes .compatible != "
+                     f"{len(COMPATIBLES)} (extra via macro?)")
     if compats != COMPATIBLES:
         fails.append(f"{DRV}: compatibles {compats} != "
                      f"{COMPATIBLES} (claim exato, sem vizinho)")
@@ -100,6 +108,13 @@ def check(root):
     # Unica saida: a decisao do header, sem atalho de sucesso.
     if drv.count("ret = rodin_audio_probe_decision(&facts);") != 1:
         fails.append(f"{DRV}: probe fora da decisao fail-closed")
+    # Unico return nao basta: "ret = 0; return ret;" sobrescreve
+    # a decisao sem return 0 literal.  ret so pode ser atribuido
+    # pela decisao, nunca reatribuido/incrementado depois.
+    if len(re.findall(r"\bret\s*(?:[-+*/%&|^]?=(?!=)|\+\+|--)",
+                      drv)) != 1:
+        fails.append(f"{DRV}: ret reatribuido apos a decisao "
+                     "(sobrescrita de sucesso)")
     if len(re.findall(r"\breturn\b", drv)) != 1 or \
             drv.count("return ret;") != 1:
         fails.append(f"{DRV}: probe deve ter um unico return, "
@@ -115,6 +130,12 @@ def check(root):
                      f"{hdr.count('return -EOPNOTSUPP;')}, want 1")
     if hdr.count("return rodin_audio_probe_decision(facts) == 0;") != 1:
         fails.append(f"{HDR}: may_register fora da decisao")
+    # Allowlist total: qualquer return extra no header (return
+    # 00, return false, return !1, return 1 - 1) e sucesso
+    # disfarcado que contagem de -ENODEV/-EOPNOTSUPP nao ve.
+    if len(re.findall(r"\breturn\b", hdr)) != 4:
+        fails.append(f"{HDR}: returns no header != 4 "
+                     "(2x -ENODEV, -EOPNOTSUPP, may_register)")
 
     mk = texts[MK]
     if mk.count("obj-$(CONFIG_SND_SOC_MT6899_MT6363_RODIN) "

@@ -69,6 +69,12 @@ FAIL se:
     declarando clocks/clock-names: topckgen/camsys sem
     provider provado, wiring agora seria herdado por um
     flip futuro sem prova (ENABLE_ALLOWED=0).
+  - consumidor por path (reposicao-1442/03): power-domains =
+    <&{/soc/power-controller@base} ID> e o mesmo provider sem
+    label; ID inventado/HWV, duplicado label+path e consumidor
+    okay escapavam (override por path ja era tratado). Base
+    desconhecida ou path p/ filho power-domain@ = FAIL, e label
+    de filho power-domain usado como provider = FAIL.
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -538,6 +544,13 @@ def check(root):
              for path in dts_paths}
     amap = alias_map(strip_comments(dtsi_raw), list(texts.values()))
     alias_re = "|".join(sorted(amap, key=len, reverse=True))
+    base_label = {f"{b:x}": lab for lab, (_, b) in
+                  CONTROLLERS.items()}
+    # labels de filho power-domain@: provider genpd e o
+    # controlador (#power-domain-cells=1), filho direto nao
+    child_labels = set(re.findall(
+        r"(\w+):\s*power-domain@[0-9a-fA-F]+\s*\{",
+        strip_comments(dtsi_raw)))
     for path in dts_paths:
         clean = texts[path]
         props_by_node = {}
@@ -550,9 +563,37 @@ def check(root):
                     f"{path.name}: power-domains duplicada no mesmo "
                     "no (dtc last-wins/double-count genpd)")
             seen_refs = set()
-            for ref in re.finditer(
-                    rf"&({alias_re})\b\s*([^\s,>]+)?", prop.group(1)):
-                label, token = amap[ref.group(1)], ref.group(2)
+            refs = [(m.start(), amap[m.group(1)], m.group(2))
+                    for m in re.finditer(
+                        rf"&({alias_re})\b\s*([^\s,>]+)?",
+                        prop.group(1))]
+            # filho power-domain rotulado nao e provider: sem
+            # #power-domain-cells proprio, genpd nao resolve
+            for m in re.finditer(r"&(\w+)\b", prop.group(1)):
+                if m.group(1) in child_labels:
+                    errors.append(
+                        f"{path.name}: consumidor referencia filho "
+                        f"&{m.group(1)} como provider genpd "
+                        "(provider e o controlador)")
+            # consumidor por path &{/soc/power-controller@base} ID:
+            # mesmo provider sem label (override por path ja era
+            # tratado, consumidor nao); base desconhecida ou
+            # path p/ filho = provider inventado, fail-closed
+            for m in re.finditer(
+                    r"&\{([^}]*power-controller@[^}]*)\}"
+                    r"\s*([^\s,>]+)?", prop.group(1)):
+                tail = re.search(
+                    r"power-controller@([0-9a-fA-F]+)$", m.group(1))
+                lab = (base_label.get(tail.group(1).lower())
+                       if tail else None)
+                if lab is None:
+                    errors.append(
+                        f"{path.name}: consumidor por path "
+                        f"&{{{m.group(1)}}} desconhecido/filho "
+                        "(provider inventado, fail-closed)")
+                    continue
+                refs.append((m.start(), lab, m.group(2)))
+            for _, label, token in sorted(refs):
                 # ID: numero ou macro do bindings; tem que ser
                 # filho direct-ctl exposto (HWV/hole/inventado
                 # falha mesmo em consumidor disabled)
@@ -584,8 +625,6 @@ def check(root):
         overrides = [(amap[m.group(1)], m.end() - 1)
                      for m in re.finditer(
                          rf"&({alias_re})\s*\{{", clean)]
-        base_label = {f"{b:x}": lab for lab, (_, b) in
-                      CONTROLLERS.items()}
         overrides += [(base_label[m.group(1).lower()], m.end() - 1)
                       for m in re.finditer(
                           r"&\{[^}]*power-controller@([0-9a-fA-F]+)"

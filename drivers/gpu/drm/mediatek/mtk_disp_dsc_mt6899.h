@@ -48,9 +48,13 @@ struct mtk_disp_dsc_mt6899_params {
  * compiles this exact function: exact vendor block, a real IRQ
  * and the dispsys1 clock present.  Anything else is a mutated
  * DTS, refused before any clock/PHY/register is touched.
+ * reg_base/reg_size are u64 on purpose: truncating res->start
+ * to u32 would let 0x114206000 alias the vendor block.  irq
+ * is the Linux virq from platform_get_irq(), not SPI 481, so
+ * any positive value is the contract; do not compare to 481.
  */
 static inline bool
-mtk_disp_dsc_mt6899_contract_valid(u32 reg_base, u32 reg_size,
+mtk_disp_dsc_mt6899_contract_valid(u64 reg_base, u64 reg_size,
 				   int irq, bool has_clock)
 {
 	return reg_base == MT6899_DISP_DSC_REG_BASE &&

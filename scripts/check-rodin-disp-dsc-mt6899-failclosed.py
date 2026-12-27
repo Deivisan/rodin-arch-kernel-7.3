@@ -25,10 +25,29 @@ DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FILES = [DRV, HDR, KCFG, MK, DTS, FRAG, DEFCONFIG]
 
 FORBIDDEN_DRIVER = [
-    "clk_prepare_enable", "clk_enable", "devm_ioremap", "ioremap(",
-    "request_irq", "devm_request_irq", "writel", "writew", "writeb",
-    "regmap_write", "phy_power_on", "pm_runtime_get",
+    "clk_prepare_enable", "clk_enable", "clk_prepare(", "devm_ioremap",
+    "ioremap", "of_iomap", "request_irq", "devm_request_irq",
+    "request_threaded_irq", "devm_request_threaded_irq",
+    "writel", "writew", "writeb", "writeq",
+    "writel_relaxed", "writew_relaxed", "writeb_relaxed",
+    "writeq_relaxed", "regmap_write", "regmap_update_bits",
+    "phy_power_on", "pm_runtime_get", "pm_runtime_resume",
 ]
+
+
+def strip_c_comments_and_strings(text, strings=True):
+    """Blank /* */, // and "..." so substring pins see code only.
+
+    A pin satisfied inside a comment or string literal is not a
+    gate: the 3ad86e2 driver passed this checker with its only
+    well-formed contract_valid() call inside a comment and a
+    3-argument call in real code.
+    """
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", " ", text)
+    if strings:
+        text = re.sub(r'"(?:\\.|[^"\\])*"', '""', text)
+    return text
 
 
 def apply_patch(base, patch_text):
@@ -103,13 +122,16 @@ def validate(texts):
         return err
     drv, hdr, kcfg, mk = texts[DRV], texts[HDR], texts[KCFG], texts[MK]
     dts, frag, defc = texts[DTS], texts[FRAG], texts[DEFCONFIG]
+    drv_code = strip_c_comments_and_strings(drv)
+    hdr_code = strip_c_comments_and_strings(hdr)
+    dts_code = strip_c_comments_and_strings(dts, strings=False)
 
     # DTS: exactly one DSC node, disabled, exact vendor contract.
-    need(dts.count('compatible = "mediatek,mt6899-disp-dsc"') == 1,
+    need(dts_code.count('compatible = "mediatek,mt6899-disp-dsc"') == 1,
          "DTS must have exactly one mt6899-disp-dsc compatible")
     node = re.search(
         r"disp_dsc_wrap0: disp1-dsc-wrap0@14206000 \{(.*?)\n\t\t\};",
-        dts, re.S)
+        dts_code, re.S)
     need(node is not None, "DTS disp_dsc_wrap0 node not found")
     if node:
         body = node.group(1)
@@ -123,16 +145,27 @@ def validate(texts):
     # Driver: refuses, never touches hardware.
     need('.compatible = "mediatek,mt6899-disp-dsc"' in drv,
          "driver compatible missing")
-    need(drv.count("return -ENODEV;") >= 3,
+    need(drv_code.count("return -ENODEV;") >= 3,
          "probe must refuse with -ENODEV on every path")
-    need(".measured = false" in drv,
+    need(".measured = false" in drv_code,
          "DSC params must ship unmeasured")
-    need("mtk_disp_dsc_mt6899_params_valid(params)" in drv,
+    need("measured = true" not in drv_code,
+         "DSC params must not be marked measured anywhere in code")
+    need("mtk_disp_dsc_mt6899_params_valid(params)" in drv_code,
          "probe must gate on params_valid")
-    need("mtk_disp_dsc_mt6899_contract_valid(" in drv,
-         "probe must gate on contract_valid")
+    need(re.search(r"contract_valid\(reg_start, reg_size, irq,",
+                   drv_code) is not None,
+         "probe must call contract_valid(reg_start, reg_size, irq, ...)")
+    need("if (irq < 0)" in drv_code and "return irq;" in drv_code,
+         "probe must propagate platform_get_irq() errors (defer)")
+    need("if (IS_ERR(clk))" in drv_code
+         and "return PTR_ERR(clk);" in drv_code,
+         "probe must propagate devm_clk_get() errors (defer)")
+    need("(u32)res->start" not in drv_code
+         and "(u32)resource_size(res)" not in drv_code,
+         "probe must not truncate the reg resource to u32 (alias)")
     for bad in FORBIDDEN_DRIVER:
-        need(bad not in drv, f"driver must not call {bad}")
+        need(bad not in drv_code, f"driver must not call {bad}")
     need("NAO-FLASHABLE" in drv and "NAO-FLASHABLE" in hdr,
          "NAO-FLASHABLE marker missing")
 
@@ -140,8 +173,13 @@ def validate(texts):
     for pin in ["MT6899_DISP_DSC_REG_BASE\t0x14206000",
                 "MT6899_DISP_DSC_REG_SIZE\t0x1000",
                 "MT6899_DISP_DSC_IRQ_SPI\t\t481",
-                "if (!p || !p->measured)"]:
-        need(pin in hdr, f"header missing {pin!r}")
+                "if (!p || !p->measured)",
+                "contract_valid(u64 reg_base, u64 reg_size",
+                "MT6899_DISP_DSC_PANEL_WIDTH % p->slice_width"]:
+        need(pin in hdr_code, f"header missing {pin!r}")
+    need("slice_width * p->slice_count" not in hdr_code
+         and "slice_count * p->slice_width" not in hdr_code,
+         "params_valid must use the division form, not a u32 product")
 
     # Kconfig/Makefile/defconfig: default-n, pinned off.
     need("config DRM_MEDIATEK_DISP_DSC_MT6899" in kcfg,

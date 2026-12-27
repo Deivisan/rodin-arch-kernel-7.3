@@ -86,6 +86,11 @@ jobs:
           python3 scripts/ci/check-higiene-repo.py
           test -s tests/test_higiene_repo.py
           python3 tests/test_higiene_repo.py
+          # higiene workflows estrutural: permissions exatas, timeout
+          # com valor, pin consistente, persist-credentials, secrets
+          # confinado (adjacente aos bans inline caca2-05/caca3b-10)
+          test -s scripts/check-rodin-ci-workflows.py
+          python3 scripts/check-rodin-ci-workflows.py
           grep -q "NAO-FLASHABLE" README.md
           grep -q "NAO-FLASHABLE" AGENTS.md
           if ban grep -rnE '\|\|[[:space:]]*true|continue-on-error:[[:space:]]*true|pull_request[_]target|contents:[[:space:]]*write' .github/workflows/; then
@@ -375,6 +380,11 @@ jobs:
           python3 scripts/check-lvts-thermal-map.py --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
           test -s tests/test_check_lvts_thermal_map.py
           python3 tests/test_check_lvts_thermal_map.py
+          # reposicao-1542 lane05: histerese x gap entre trips LVTS
+          test -s scripts/check-rodin-lvts-trips.py
+          python3 scripts/check-rodin-lvts-trips.py --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
+          test -s tests/test_check_rodin_lvts_trips.py
+          python3 tests/test_check_rodin_lvts_trips.py
           test -s scripts/check_fingerprint_disabled.py
           python3 scripts/check_fingerprint_disabled.py
           # noite-0650 lane05 tee-genzone: ausencia TEE/GenZone provada
@@ -412,6 +422,15 @@ jobs:
           python3 scripts/check-rodin-bindings-clk-pinctrl-power.py .
           test -s scripts/check-rodin-clk-assigned-rates.py
           python3 scripts/check-rodin-clk-assigned-rates.py .
+          test -s scripts/check-rodin-clk-index-bounds.py
+          python3 scripts/check-rodin-clk-index-bounds.py
+          test -s tests/test_check_rodin_clk_index_bounds.py
+          python3 tests/test_check_rodin_clk_index_bounds.py
+          test -s scripts/check-rodin-clk-mux-parents.py
+          python3 scripts/check-rodin-clk-mux-parents.py .
+          python3 scripts/check-rodin-clk-mux-parents.py --self-test
+          test -s scripts/check-rodin-clk-rate-table.py
+          python3 scripts/check-rodin-clk-rate-table.py .
           test -s scripts/check-rodin-doc-cells.py
           python3 scripts/check-rodin-doc-cells.py
           test -s scripts/check-rodin-i2c-spi-bindings.py
@@ -471,6 +490,9 @@ jobs:
           test -s scripts/check-rodin-defconfig-censo-total.py
           python3 scripts/check-rodin-defconfig-censo-total.py
           python3 scripts/check-rodin-defconfig-censo-total.py --self-test
+          test -s scripts/check-rodin-defconfig-deps.py
+          python3 scripts/check-rodin-defconfig-deps.py
+          python3 scripts/check-rodin-defconfig-deps.py --self-test
           test -s scripts/regen-rodin-defconfig.py
           python3 scripts/regen-rodin-defconfig.py
           python3 scripts/regen-rodin-defconfig.py --self-test
@@ -508,6 +530,9 @@ jobs:
           python3 scripts/check-rodin-iommu-larb-ids.py
           test -s scripts/check-rodin-pinmux-claims.py
           python3 scripts/check-rodin-pinmux-claims.py
+          # reposicao-1542 lane02: gpio-ranges unica sem override/split
+          test -s scripts/check-rodin-pinctrl-gpio-ranges.py
+          python3 scripts/check-rodin-pinctrl-gpio-ranges.py
           # caca6 lane06: consumidor *-gpios/gpio-names/pinctrl-names/hog
           test -s scripts/check-rodin-gpio-consumers.py
           python3 scripts/check-rodin-gpio-consumers.py
@@ -622,6 +647,9 @@ jobs:
           python3 scripts/check-dts-style.py arch/arm64/boot/dts/mediatek/mt6899-rodin-charger-onda5.dtsi arch/arm64/boot/dts/mediatek/mt6899-gpu.dtsi arch/arm64/boot/dts/mediatek/mt6899-usb.dtsi arch/arm64/boot/dts/mediatek/mt6899-nfc.dtsi
           python3 scripts/check-rodin-mt6363-regulator-binding.py
           python3 tests/test_check_rodin_mt6363_regulator_binding.py
+          # reposicao-1542 lane04: censo subnos mt6363 (anti-orfao)
+          python3 scripts/check-rodin-mt6363-subnodes.py --self-test
+          python3 scripts/check-rodin-mt6363-subnodes.py
           # reposicao-1412 lane04: gate pcie mt6991 disabled (anti-orfao)
           python3 scripts/check-rodin-pcie-disabled.py
           python3 tests/test_check_rodin_pcie_disabled.py
@@ -637,6 +665,10 @@ jobs:
           test -s scripts/test-check-rodin-resets-idx.py
           python3 scripts/check-rodin-resets-idx.py
           python3 scripts/test-check-rodin-resets-idx.py
+          # reposicao-1542 lane03: gate clk/reset por dominio scpsys (anti-orfao)
+          test -s scripts/check-rodin-scpsys-clk-reset.py
+          python3 scripts/check-rodin-scpsys-clk-reset.py
+          python3 scripts/check-rodin-scpsys-clk-reset.py --self-test
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py

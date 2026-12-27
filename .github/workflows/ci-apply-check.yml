@@ -39,6 +39,19 @@ jobs:
           test -s scripts/check-patch-series.py
           python3 scripts/check-patch-series.py patches/rodin \
             --require-sha --list
+          # cabecalho/diffstat/@@ de cada patch == diff real
+          test -s scripts/check-rodin-series-headers.py
+          python3 scripts/check-rodin-series-headers.py patches/rodin
+          # mutacao: diffstat adulterado reprova nomeando o patch
+          mut="$(mktemp -d)"
+          mkdir -p "$mut"
+          cp -r patches/rodin "$mut/rodin"
+          sed -i 's/64 insertions/65 insertions/' "$mut/rodin/0001-dt-bindings-spmi-add-mediatek-mt6899-spmi-binding.patch"
+          if python3 scripts/check-rodin-series-headers.py "$mut/rodin"; then
+            echo "FAIL: mutacao diffstat 0001 passou (checker no-op)" >&2
+            exit 1
+          fi
+          echo "PASS mutacao diffstat adulterado reprovou como esperado"
           test -s scripts/ci/apply-check-series.sh
           bash scripts/ci/apply-check-series.sh
       - name: mapa patch-subsistema (21 celulas patch)

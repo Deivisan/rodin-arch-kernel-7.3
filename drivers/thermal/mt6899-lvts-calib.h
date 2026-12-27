@@ -38,6 +38,25 @@
  * a sentinel (0 or all-ones) proves nothing: it would
  * admit a missing/saturated word as a coefficient.
  *
+ * A word duplicated across two different cells is the
+ * same aliasing one step further: two sensors/cells
+ * sharing one coefficient word is copied or aliased
+ * efuse data, even when the value lies inside its proven
+ * ranges, the set carries many distinct words and no
+ * cell is constant (so per-cell presence and the binary
+ * pattern check both pass it).  A repeat inside one cell
+ * is not rejected here: the field layout is unproven,
+ * and constant fill already covers a cell carrying no
+ * data.  Likewise a single sentinel word (0 or all-ones)
+ * anywhere is missing/saturated data even when its cell
+ * stays live via its other words and a range table
+ * exists: it is -ENODATA, never a coefficient that
+ * merely falls outside a range.  And a degenerate range
+ * (min == max) proves nothing: it restates the word
+ * instead of bounding it, so it is rejected like an
+ * inverted range.  No coefficient value, duplicate
+ * allowance or range width is invented here.
+ *
  * Even a structurally proven set does not enable anything:
  * the enable gate and coefficient extraction always return
  * -ENODEV, because layout/conversion/HW validation do not
@@ -108,13 +127,16 @@ struct mt6899_lvts_calib_proof {
  *           extract a coefficient or report a temperature.
  * -EINVAL:  NULL input, a cell length other than the exact
  *           described length (short/long/redistributed),
- *           an inverted or sentinel-inclusive range.
+ *           an inverted, degenerate (min == max) or
+ *           sentinel-inclusive range.
  * -ENODATA: proof missing -- fallback state unknown or
  *           active, provider unproven, a cell all-zero,
  *           all-ones or (multi-word) constant-filled, a
  *           binary-pattern set (at most two distinct
- *           words across all 29), or no complete range
- *           table.
+ *           words across all 29), a word duplicated
+ *           across two different cells, a single
+ *           sentinel word (0 or all-ones), or no
+ *           complete range table.
  * -ERANGE:  a word outside its proven range.  It is never
  *           clamped, wrapped or replaced by a default.
  */
@@ -211,15 +233,72 @@ mt6899_lvts_calib_validate_proof(
 			return -ENODATA;
 	}
 
+	/*
+	 * Unicidade entre celulas: a word duplicated in a
+	 * different cell means two sensors/cells share one
+	 * coefficient word -- copied or aliased efuse data.
+	 * It passes per-cell presence (no cell is constant)
+	 * and the binary pattern check (many distinct words
+	 * remain) and can lie inside every proven range, so
+	 * only this pairwise cross-cell comparison catches
+	 * it.  Offsets are derived from the exact lengths,
+	 * like everywhere else; a repeat inside one cell is
+	 * not compared, on purpose (see header comment).
+	 */
+	{
+		unsigned int a, b, first_a = 0;
+
+		for (a = 0; a < MT6899_LVTS_CALIB_NUM_CELLS; a++) {
+			unsigned int count_a =
+				mt6899_lvts_calib_cell_lengths[a] / 4U;
+			unsigned int first_b = first_a + count_a;
+
+			for (b = a + 1U;
+			     b < MT6899_LVTS_CALIB_NUM_CELLS; b++) {
+				unsigned int count_b =
+					mt6899_lvts_calib_cell_lengths[b] /
+					4U;
+				unsigned int x, y;
+
+				for (x = 0; x < count_a; x++) {
+					for (y = 0; y < count_b; y++) {
+						if (words[first_a + x] ==
+						    words[first_b + y])
+							return -ENODATA;
+					}
+				}
+				first_b += count_b;
+			}
+			first_a += count_a;
+		}
+	}
+
 	if (!proof->ranges ||
 	    proof->num_ranges != MT6899_LVTS_CALIB_NUM_WORDS)
 		return -ENODATA;
+	/*
+	 * Range-table validity first, so a malformed table
+	 * stays -EINVAL even when a word is also a sentinel:
+	 * inverted, degenerate (min == max restates the word
+	 * instead of bounding it) and sentinel-inclusive
+	 * ranges all prove nothing.
+	 */
 	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
-		if (proof->ranges[i].min > proof->ranges[i].max)
+		if (proof->ranges[i].min >= proof->ranges[i].max)
 			return -EINVAL;
 		if (proof->ranges[i].min == 0U ||
 		    proof->ranges[i].max == 0xffffffffU)
 			return -EINVAL;
+	}
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
+		/*
+		 * A single sentinel word is missing/saturated
+		 * data (-ENODATA), not a coefficient that
+		 * merely falls outside its range, even when
+		 * its cell stays live via its other words.
+		 */
+		if (words[i] == 0U || words[i] == 0xffffffffU)
+			return -ENODATA;
 		if (words[i] < proof->ranges[i].min ||
 		    words[i] > proof->ranges[i].max)
 			return -ERANGE;

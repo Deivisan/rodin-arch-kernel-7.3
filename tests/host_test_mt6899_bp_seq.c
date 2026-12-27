@@ -236,6 +236,38 @@ int main(void)
 				true, 10) == -EINVAL);
 	CHECK(f.nwrite == 0 && f.nread == 0);
 
+	/* 11. unprotect ack never comes on step 2: stop, step 3
+	 *     never attempted, and NO re-protect (asymmetry vs
+	 *     case 5: a powering-on domain is never bus-isolated
+	 *     again by an error path) */
+	fake_init(&f); ops = ops_of(&f);
+	ret = mt6899_bp_seq_run(&ops, MT6899_BP_CTRL_SPM,
+				MT6899_POWER_DOMAIN_MD, true, 10);
+	CHECK(ret == 0);
+	f.never_ack_regmap = MT6899_BP_REGMAP_EMI_NEMICFG_AO;
+	ret = mt6899_bp_seq_run(&ops, MT6899_BP_CTRL_SPM,
+				MT6899_POWER_DOMAIN_MD, false, 5);
+	CHECK(ret == -ETIMEDOUT);
+	CHECK(f.nwrite == 3 + 2);	/* 3 set + 2 clr, no re-protect */
+	CHECK(f.nread == 3 + 1 + 5);	/* protect acks + IFR ack + tries */
+	CHECK(write_is(&f, 3, MT6899_BP_REGMAP_INFRA_IFRBUS_AO,
+		       md_clr[0], md_mask[0]));
+	CHECK(write_is(&f, 4, MT6899_BP_REGMAP_EMI_NEMICFG_AO,
+		       md_clr[1], md_mask[1]));
+
+	/* 12. unprotect clr write fails on step 2: same contract,
+	 *     step 3 never attempted, no set_offs written */
+	fake_init(&f); ops = ops_of(&f);
+	ret = mt6899_bp_seq_run(&ops, MT6899_BP_CTRL_SPM,
+				MT6899_POWER_DOMAIN_MD, true, 10);
+	CHECK(ret == 0);
+	f.fail_write_at = 5;	/* 3 set + IFR clr + failing nemi clr */
+	ret = mt6899_bp_seq_run(&ops, MT6899_BP_CTRL_SPM,
+				MT6899_POWER_DOMAIN_MD, false, 10);
+	CHECK(ret == -EIO);
+	CHECK(f.nwrite == 5);
+	CHECK(f.nread == 3 + 1);	/* protect acks + IFR clr ack */
+
 	printf(fails ? "host_test_mt6899_bp_seq FAIL %d/%d\n"
 		     : "host_test_mt6899_bp_seq PASS %d/%d\n",
 	       fails ? fails : checks, checks);

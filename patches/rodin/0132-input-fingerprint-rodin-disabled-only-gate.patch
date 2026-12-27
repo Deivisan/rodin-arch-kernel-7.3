@@ -35,13 +35,18 @@ and a TEE path exist.  None of those is in this patch.
 Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
 ---
  .../bindings/input/mediatek,goodix-fp.yaml | 40 +++++++++
- .../bindings/input/xiaomi,xiaomi-fp.yaml | 54 ++++++++++++
+ .../bindings/input/xiaomi,xiaomi-fp.yaml | 66 ++++++++++++++
  arch/arm64/boot/dts/mediatek/mt6899-fingerprint.dtsi | 62 ++++++++++++++
  drivers/input/Kconfig | 18 +++++
  drivers/input/Makefile | 2 +
- drivers/input/rodin-fingerprint-gate.h | 70 ++++++++++++++++
+ drivers/input/rodin-fingerprint-gate.h | 72 ++++++++++++++++
  drivers/input/rodin-fingerprint.c | 108 ++++++++++++++++++++++++
- 7 files changed, 354 insertions(+)
+ 7 files changed, 368 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/input/mediatek,goodix-fp.yaml
+ create mode 100644 Documentation/devicetree/bindings/input/xiaomi,xiaomi-fp.yaml
+ create mode 100644 arch/arm64/boot/dts/mediatek/mt6899-fingerprint.dtsi
+ create mode 100644 drivers/input/rodin-fingerprint-gate.h
+ create mode 100644 drivers/input/rodin-fingerprint.c
 
 diff --git a/Documentation/devicetree/bindings/input/mediatek,goodix-fp.yaml b/Documentation/devicetree/bindings/input/mediatek,goodix-fp.yaml
 new file mode 100644
@@ -92,7 +97,7 @@ diff --git a/Documentation/devicetree/bindings/input/xiaomi,xiaomi-fp.yaml b/Doc
 new file mode 100644
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/input/xiaomi,xiaomi-fp.yaml
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,66 @@
 +# SPDX-License-Identifier: (GPL-2.0 OR MIT)
 +%YAML 1.2
 +---
@@ -267,7 +272,7 @@ diff --git a/drivers/input/rodin-fingerprint-gate.h b/drivers/input/rodin-finger
 new file mode 100644
 --- /dev/null
 +++ b/drivers/input/rodin-fingerprint-gate.h
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,72 @@
 +/* SPDX-License-Identifier: GPL-2.0 */
 +/*
 + * rodin (MT6899) fingerprint identity gate -- fail-closed.
@@ -344,7 +349,7 @@ diff --git a/drivers/input/rodin-fingerprint.c b/drivers/input/rodin-fingerprint
 new file mode 100644
 --- /dev/null
 +++ b/drivers/input/rodin-fingerprint.c
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,108 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * rodin (MT6899) fingerprint skeleton -- fail-closed.

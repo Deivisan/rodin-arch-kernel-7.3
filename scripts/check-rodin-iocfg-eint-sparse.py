@@ -61,6 +61,15 @@ narrowing the lookup gap faixa or shifting the bitmap rank.
 The six sparse lookup/slot/unmask bodies are now pinned exact
 (comment-free, whitespace-normalised): total/gap bounds,
 bitmap word/bit, rank mask, slot bound and the -EPERM gate.
+
+Extension reposicao-1512 lane02: validate() itself was not
+pinned, so deleting its duplicate id/(instance,index) checks,
+its faixa/gap/sorted/bitmap/debounce/per-instance checks, or
+returning 0 early passed this gate, as did an init wrapper
+ignoring ret or losing the late_initcall (the table gates
+above cannot see a weakened runtime validator).  The
+validate()+init bodies are now pinned exact too and the
+initcall is required verbatim.
 """
 import argparse
 import collections
@@ -280,6 +289,50 @@ EINT_C_BODIES = {
     "mtk_eint_mt6899_may_unmask":
         "{ if (!mtk_eint_mt6899_id_present(id)) "
         "return -ENODEV; return -EPERM; }",
+    "mtk_eint_mt6899_validate(void)":
+        "{ unsigned int i, j, debounce = 0; u16 "
+        "per_instance[MT6899_EINT_INSTANCES] = { }; if "
+        "(ARRAY_SIZE(mt6899_eint_instances) != MT6899_EINT_INSTANCES) return "
+        "-EINVAL; if (ARRAY_SIZE(mt6899_eint_pins) != "
+        "MT6899_EINT_ENABLED_PINS) return -EINVAL; for (i = 0; i < "
+        "ARRAY_SIZE(mt6899_eint_pins); i++) { const struct mt6899_eint_pin "
+        "*pin = &mt6899_eint_pins[i]; if (pin->id >= MT6899_EINT_TOTAL_PINS) "
+        "return -EINVAL; if (pin->id >= MT6899_EINT_GAP_FIRST && pin->id <= "
+        "MT6899_EINT_GAP_LAST) return -EINVAL; if (pin->instance >= "
+        "MT6899_EINT_INSTANCES) return -EINVAL; if (pin->index > "
+        "mt6899_eint_instances[pin->instance].max_index) return -EINVAL; if "
+        "(pin->debounce && pin->id >= MT6899_EINT_DEBOUNCE_PINS) return "
+        "-EINVAL; if (pin->debounce) debounce++; "
+        "per_instance[pin->instance]++; for (j = i + 1; j < "
+        "ARRAY_SIZE(mt6899_eint_pins); j++) { const struct mt6899_eint_pin "
+        "*other = &mt6899_eint_pins[j]; if (other->id == pin->id) return "
+        "-EINVAL; if (other->instance == pin->instance && other->index == "
+        "pin->index) return -EINVAL; } } if (debounce != "
+        "MT6899_EINT_DEBOUNCE_PINS) return -EINVAL; for (i = 0; i < "
+        "MT6899_EINT_INSTANCES; i++) { if (per_instance[i] != "
+        "mt6899_eint_instances[i].pins) return -EINVAL; if "
+        "(mt6899_eint_instances[i].max_index + 1 != "
+        "mt6899_eint_instances[i].pins) return -EINVAL; } for (i = 1; i < "
+        "ARRAY_SIZE(mt6899_eint_pins); i++) if (mt6899_eint_pins[i].id <= "
+        "mt6899_eint_pins[i - 1].id) return -EINVAL; { unsigned int bits = 0, "
+        "id; for (i = 0; i < MT6899_EINT_BITMAP_WORDS; i++) bits += "
+        "hweight64(mt6899_eint_id_bitmap[i]); if (bits != "
+        "MT6899_EINT_ENABLED_PINS) return -EINVAL; for (id = 0; id < "
+        "MT6899_EINT_TOTAL_PINS; id++) { bool present = "
+        "mtk_eint_mt6899_id_present(id); int slot = "
+        "mtk_eint_mt6899_id_to_slot(id); if (present != "
+        "!!mtk_eint_mt6899_lookup(id)) return -EINVAL; if (!present && slot "
+        "!= -ENODEV) return -EINVAL; if (present && (slot < 0 || "
+        "mtk_eint_mt6899_slot_to_id(slot) != (int)id || "
+        "mtk_eint_mt6899_lookup_by_slot(slot)->id != id)) return -EINVAL; if "
+        "(mtk_eint_mt6899_may_unmask(id) != (present ? -EPERM : -ENODEV)) "
+        "return -EINVAL; } } for (i = 1; mt6899_eint_debounce_time[i]; i++) "
+        "if (mt6899_eint_debounce_time[i] <= mt6899_eint_debounce_time[i - "
+        "1]) return -EINVAL; return 0; }",
+    "mt6899_eint_validate_init(void)":
+        "{ int ret = mtk_eint_mt6899_validate(); if (ret) "
+        "pr_emerg(\"mt6899-eint: tabela invalida (%d), EINT segue disabled e "
+        "sem unmask\\n\", ret); return ret; }",
 }
 
 
@@ -300,6 +353,8 @@ def check_eint_c_bodies(text):
             return f"EINT C: {sig} body unterminated"
         if body != want:
             return f"EINT C: {sig} faixa/gate drift: {body}"
+    if "late_initcall(mt6899_eint_validate_init);" not in code:
+        return "EINT C: validator initcall orphaned/removed"
     return None
 
 

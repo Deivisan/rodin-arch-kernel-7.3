@@ -264,10 +264,15 @@ int main(void)
 		words[i] = (i & 1U) ? 500U : 501U;
 	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
 	      -ENODATA, "padrao-binario-fase-invertida");
-	/* A third distinct word is data again, structurally. */
+	/*
+	 * A third distinct word is not data again: 500/501
+	 * are still duplicated across different cells, so
+	 * two cells share coefficient words (see unicidade
+	 * block below).  This passed before that gate.
+	 */
 	words[28] = 502U;
-	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) == 0,
-	      "padrao-binario-mais-um-diferente");
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "padrao-binario-mais-um-duplicado-entre-celulas");
 
 	/* Malformed / vacuous range tables prove nothing. */
 	reset_synthetic();
@@ -400,6 +405,102 @@ int main(void)
 		      MT6899_LVTS_CALIB_NUM_CELLS, 0U, &out) ==
 	      -EINVAL && out == 0xdeadbeefU,
 	      "celula-bound-antes-da-prova");
+
+	/*
+	 * Unicidade entre celulas: a coefficient word duplicated
+	 * in a different cell means two sensors/cells share one
+	 * coefficient (copied or aliased efuse data), even when
+	 * the value is in range, the set has many distinct
+	 * words and no cell is constant.  Every case below
+	 * passed validation before this gate.  A repeat inside
+	 * one cell is not rejected here: the field layout is
+	 * unproven and constant fill already covers a cell
+	 * carrying no data.
+	 */
+	reset_synthetic();
+	words[expected_offsets[8]] = words[expected_offsets[2]];
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "coef-duplicado-celulas-1word");
+	reset_synthetic();
+	words[expected_offsets[1]] = words[0];
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "coef-duplicado-celula0-na-celula1");
+	reset_synthetic();
+	words[expected_offsets[5]] = 500U;	/* in range */
+	words[expected_offsets[6]] = 500U;	/* same, other cell */
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -ENODATA, "coef-duplicado-in-range-500");
+	/* Every ordered pair of single-word cells: 2, 5, 6, 8. */
+	{
+		static const unsigned int single[4] = { 2U, 5U, 6U, 8U };
+		unsigned int a, b;
+
+		for (a = 0; a < 4U; a++) {
+			for (b = 0; b < 4U; b++) {
+				if (a == b)
+					continue;
+				reset_synthetic();
+				words[expected_offsets[single[b]]] =
+					words[expected_offsets[single[a]]];
+				CHECK(mt6899_lvts_calib_validate_proof(
+					      lens, words, &proof) ==
+				      -ENODATA,
+				      "coef-duplicado-par-1word");
+			}
+		}
+	}
+	/* Repeat inside one cell only: still structurally ok. */
+	reset_synthetic();
+	words[1] = words[0];
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) == 0,
+	      "coef-repetido-na-mesma-celula-ok");
+	/* Duplication also blocks enable/extraction, out intact. */
+	reset_synthetic();
+	words[expected_offsets[8]] = words[expected_offsets[2]];
+	CHECK(mt6899_lvts_calib_enable_gate(lens, words, &proof) ==
+	      -ENODATA, "enable-coef-duplicado");
+	out = 0xdeadbeefU;
+	CHECK(mt6899_lvts_calib_coefficient(lens, words, &proof,
+					    expected_offsets[8], &out) ==
+	      -ENODATA && out == 0xdeadbeefU,
+	      "extracao-coef-duplicado");
+
+	/*
+	 * Sentinel coefficient: one zero (or all-ones) word is
+	 * missing/saturated data at every position, even with
+	 * a valid range table and the rest of its cell live.
+	 * It is -ENODATA, not a coefficient outside a range.
+	 */
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
+		reset_synthetic();
+		words[i] = 0U;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == -ENODATA,
+		      "coef-zero-sentinela");
+		reset_synthetic();
+		words[i] = 0xffffffffU;
+		CHECK(mt6899_lvts_calib_validate_proof(lens, words,
+						       &proof) == -ENODATA,
+		      "coef-ones-sentinela");
+	}
+
+	/*
+	 * Degenerate range (min == max) proves nothing: it
+	 * restates the word instead of bounding it, even when
+	 * the word equals that single admitted value.
+	 */
+	reset_synthetic();
+	ranges[7].min = words[7];
+	ranges[7].max = words[7];
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -EINVAL, "faixa-degenerada-min-eq-max");
+	reset_synthetic();
+	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
+		ranges[i].min = words[i];
+		ranges[i].max = words[i];
+	}
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -EINVAL, "faixas-degeneradas-tautologicas");
 
 	if (failures) {
 		printf("LVTS-CALIB HOST FAIL %d/%d\n", failures, checks);

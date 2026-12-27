@@ -72,6 +72,67 @@ class TestCcciSkeleton(unittest.TestCase):
         err, _ = self.audit(("driver", "return -ENODEV;", "return 0;"))
         self.assertTrue(err)
 
+    # caca-1253: bypasses que PASSavam no checker do HEAD
+    # 3ad86e2 (regex de grafia/substring, sem golden pin).
+    FINAL = "\treturn -ENODEV;\n}\n\n/*\n * Canonical order"
+
+    def test_probe_return_paren_zero_fails(self):
+        # return (0) condicional apos o gate: bind possivel.
+        err, _ = self.audit(("driver", self.FINAL,
+                             "\tif (stage == MTK_CCCI_STAGE_CCIF)\n"
+                             "\t\treturn (0);\n" + self.FINAL))
+        self.assertTrue(any("whitelist" in e for e in err), err)
+
+    def test_probe_return_hex_zero_fails(self):
+        err, _ = self.audit(("driver", self.FINAL,
+                             "\tif (stage == MTK_CCCI_STAGE_CCIF)\n"
+                             "\t\treturn 0x0;\n" + self.FINAL))
+        self.assertTrue(any("whitelist" in e for e in err), err)
+
+    def test_probe_ret_zero_fails(self):
+        err, _ = self.audit(("driver", self.FINAL,
+                             "\tret = 0;\n\treturn ret;\n"
+                             + self.FINAL))
+        self.assertTrue(err)
+
+    def test_window_addr_mutation_fails(self):
+        # ccif-ap 0x10209000 -> 0x1020b000 na tabela do driver.
+        err, _ = self.audit(("driver", "0x10209000", "0x1020b000"))
+        self.assertTrue(any("janelas" in e for e in err), err)
+
+    def test_window_size_mutation_fails(self):
+        err, _ = self.audit(
+            ("driver", '{ "mddriver", 0x0d180000, 0x2000 }',
+             '{ "mddriver", 0x0d180000, 0x4000 }'))
+        self.assertTrue(any("janelas" in e for e in err), err)
+
+    def test_data_stage_swap_fails(self):
+        err, _ = self.audit(
+            ("driver", ".data = (void *)MTK_CCCI_STAGE_MDDRIVER",
+             ".data = (void *)MTK_CCCI_STAGE_DPMAIF"))
+        self.assertTrue(any("stage .data" in e for e in err), err)
+
+    def test_guard_morta_fails(self):
+        # Guarda unsigned morta em if (0 && ...) + indice
+        # desguardado: substring da guarda continua presente.
+        guard = ("\t\t (unsigned int)stage < MTK_CCCI_NR_STAGES ?\n"
+                 "\t\t\t mtk_ccci_stage_names[stage] : \"unknown\");")
+        err, _ = self.audit(
+            ("driver", guard,
+             "\t\t mtk_ccci_stage_names[stage]);\n"
+             "\tif (0 && (unsigned int)stage < "
+             "MTK_CCCI_NR_STAGES)\n\t\treturn -ENODEV;"))
+        self.assertTrue(any("guarda" in e for e in err), err)
+
+    def test_index_extra_desguardado_fails(self):
+        guard = ("\t\t (unsigned int)stage < MTK_CCCI_NR_STAGES ?\n"
+                 "\t\t\t mtk_ccci_stage_names[stage] : \"unknown\");")
+        err, _ = self.audit(
+            ("driver", guard,
+             guard + "\n\tdev_warn(&pdev->dev, \"%s\\n\", "
+             "mtk_ccci_stage_names[stage]);"))
+        self.assertTrue(any("guarda" in e for e in err), err)
+
     def test_firmware_token_fails(self):
         err, _ = self.audit(("driver", "return -ENODEV;",
                              "request_firmware(NULL, NULL, NULL);\n\treturn -ENODEV;"))

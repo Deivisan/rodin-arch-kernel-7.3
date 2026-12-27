@@ -18,10 +18,17 @@ closes exactly that, HW=0 NAO-FLASHABLE, nothing enabled:
   2. direct SPMI children are exactly MT6363 main-pmic@4 (in
      mt6899-mt6363.dtsi under &spmi), MT6368 second-pmic@5 and
      MT6685 mt6685@9 (in mt6899.dtsi): unit-address == reg USID,
-     reg second cell 0, USIDs unique, interrupts first cell ==
-     USID with 3 cells for mt6363/mt6368, mt6685 keeps its legacy
+     reg second cell 0, USIDs unique, IRQ tuple exactly
+     <USID 0 4> for mt6363/mt6368, mt6685 keeps its legacy
      2-cell domain with rtc interrupts <0x9 0> (documented gate,
-     not converted by invention);
+     not converted by invention).  The fragment is censused too:
+     exactly one &spmi block whose only direct child is
+     main-pmic@4, exactly one interrupts/interrupt-parent in the
+     whole fragment (no child consumes the unproven MT6363 IRQ
+     domain yet) and no interrupts-extended/interrupt-map(-mask)
+     remapping the tuple in the fragment or the bus head -- a
+     duplicate sibling/second &spmi block otherwise reuses a
+     USID+IRQ tuple past every search-based gate;
   3. every arch/arm64/configs/rodin*.config fragment plus
      rodin_defconfig: SPMI/SPMI_MTK_PMIF/MFD_MTK_SPMI_PMIC/
      MFD_MT6363/REGULATOR_MT6363 never =y/=m, and SPMI +
@@ -79,6 +86,23 @@ def cells(body, prop):
         return None
 
 
+def direct_children(body):
+    """Depth-1 nodes with a unit address: [(name, unit-addr)]."""
+    direct, depth = [], 0
+    for line in (body or "").splitlines():
+        if depth == 0:
+            m = re.match(r"\s*(?:\w+:\s*)?([a-z0-9-]+)@([0-9a-f]+)\s*\{",
+                         line)
+            if m:
+                direct.append((m.group(1), int(m.group(2), 16)))
+        depth += line.count("{") - line.count("}")
+    return direct
+
+
+REMAP = ("interrupts-extended", "interrupt-map",
+         "interrupt-map-mask")
+
+
 def check(root):
     fails = []
     texts = {}
@@ -111,22 +135,42 @@ def check(root):
             fails.append(f"spmi {prop} != <{want[0]}>")
     if "interrupt-controller;" not in head:
         fails.append("spmi lost interrupt-controller")
+    for prop in REMAP:
+        if re.search(rf"(?<![\w-]){prop}\s*=", head):
+            fails.append(f"spmi head gained {prop} (IRQ remap of "
+                         "the pinned <USID 0 4> tuples)")
 
     # Direct children of the bus in mt6899.dtsi (depth-1 nodes with
     # a unit address); mt6363 arrives via &spmi in its fragment.
-    direct = []
-    depth = 0
-    for line in bus.splitlines():
-        if depth == 0:
-            m = re.match(r"\s*(?:\w+:\s*)?([a-z0-9-]+)@([0-9a-f]+)\s*\{",
-                         line)
-            if m:
-                direct.append((m.group(1), int(m.group(2), 16)))
-        depth += line.count("{") - line.count("}")
+    direct = direct_children(bus)
     if sorted(direct) != [("mt6685", 9), ("second-pmic", 5)]:
         fails.append(f"spmi direct children {sorted(direct)} != "
                      "mt6685@9 + second-pmic@5 (mt6363 via fragment; "
                      "a 4th child is undescribed HW)")
+
+    # Census the fragment itself, not just the bus body: a
+    # duplicate main-pmic@4 sibling or a second &spmi block
+    # reuses a USID+IRQ tuple and every search-based gate still
+    # finds the original first match.
+    frag = texts["mt6899-mt6363.dtsi"]
+    if len(re.findall(r"&spmi\s*\{", frag)) != 1:
+        fails.append("mt6363 fragment must hold exactly one &spmi "
+                     "block (second block duplicates a USID)")
+    frag_direct = direct_children(body_of(frag, r"&spmi\s*\{"))
+    if frag_direct != [("main-pmic", 4)]:
+        fails.append(f"mt6363 fragment &spmi children {frag_direct} "
+                     "!= [main-pmic@4] (duplicate/extra SPMI child "
+                     "reuses a USID+IRQ tuple)")
+    for prop in ("interrupts", "interrupt-parent"):
+        n = len(re.findall(rf"(?<![\w-]){prop}\s*=", frag))
+        if n != 1:
+            fails.append(f"mt6363 fragment has {n} {prop} != 1 "
+                         "(no child may consume the unproven "
+                         "MT6363 IRQ domain yet)")
+    for prop in REMAP:
+        if re.search(rf"(?<![\w-]){prop}\s*=", frag):
+            fails.append(f"mt6363 fragment gained {prop} (IRQ "
+                         "remap past the pinned <4 0 4> tuple)")
 
     usids = []
     for label, node, usid, fname, irq_cells in CHILDREN:
@@ -144,9 +188,9 @@ def check(root):
             fails.append(f"{label} #interrupt-cells != <{irq_cells}>")
         irq = cells(head, "interrupts")
         if irq_cells == 3:
-            if not irq or len(irq) != 3 or irq[0] != usid:
-                fails.append(f"{label} interrupts {irq}: want 3 cells "
-                             f"starting with USID {usid}")
+            if irq != [usid, 0, 4]:
+                fails.append(f"{label} interrupts {irq}: want exact "
+                             f"<{usid} 0 4> (USID peripheral flags)")
             if "interrupt-parent = <&spmi>;" not in head:
                 fails.append(f"{label} lost interrupt-parent = <&spmi>")
         elif irq is not None:

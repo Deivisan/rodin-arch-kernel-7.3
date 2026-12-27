@@ -44,7 +44,7 @@ static int mtk_disp_dsc_mt6899_probe(struct platform_device *pdev)
 	const struct mtk_disp_dsc_mt6899_params *params;
 	struct resource *res;
 	struct clk *clk;
-	u32 reg_start, reg_size;
+	u64 reg_start, reg_size;
 	int irq;
 
 	params = of_device_get_match_data(dev);
@@ -52,8 +52,8 @@ static int mtk_disp_dsc_mt6899_probe(struct platform_device *pdev)
 		return -ENODEV;
 
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
-	reg_start = res ? (u32)res->start : 0;
-	reg_size = res ? (u32)resource_size(res) : 0;
+	reg_start = res ? res->start : 0;
+	reg_size = res ? resource_size(res) : 0;
 	irq = platform_get_irq(pdev, 0);
 	/*
 	 * IRQ/clock provider errors propagate, not collapse into

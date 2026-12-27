@@ -144,6 +144,21 @@ class TestCcifLoadOrder(unittest.TestCase):
             "\nMODULE_" + "DEVICE_TABLE(of, m);")
         self.assertTrue(chk.check_texts(txt))
 
+    def test_mutacao_skeleton_return_paren_zero(self):
+        # caca-1253: return (0) escapava do regex return 0.
+        txt = fixture()
+        txt[self.SKEL] = self._skel(("ccif", "md", "dp")).replace(
+            "return -ENODEV;",
+            "if (1) return (0); return -ENODEV;")
+        self.assertTrue(chk.check_texts(txt))
+
+    def test_mutacao_skeleton_return_hex_zero(self):
+        txt = fixture()
+        txt[self.SKEL] = self._skel(("ccif", "md", "dp")).replace(
+            "return -ENODEV;",
+            "if (1) return 0x0; return -ENODEV;")
+        self.assertTrue(chk.check_texts(txt))
+
     def test_mutacao_driver_misc_nao_skeleton(self):
         txt = fixture()
         txt["drivers/misc/mediatek/ccci/evil.c"] = \

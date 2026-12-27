@@ -140,8 +140,11 @@ FORBIDDEN_RE = re.compile(
 # Foreign ISP platform too (ipu3/ipu6/rkisp/camss/dcmipp/...):
 # enumerated, never bare "isp"/"csi" -- disp-pipeline is a
 # legitimate compatible containing "isp".
+# Any string in the compatible list counts, not just the first:
+# compatible = "mediatek,mt6899-foo", "sony,imx766" must fail.
 SENSOR_COMPAT_RE = re.compile(
-    r'compatible\s*=\s*"[^"]*(?:imx\d|ov\d{3,}|s5k\w|gc\d{4}|'
+    r'compatible\s*=\s*(?:"[^"]*"\s*,\s*)*"[^"]*(?:imx\d|'
+    r'ov\d{3,}|s5k\w|gc\d{4}|'
     r"ar\d{4}|mt9\w|hi\d{3,}|hm\d{4}|sr\d{3}|vd\d{2}|"
     r"sensor(?!hub)|seninf|camisp|cam-raw|camsys|imgsys|cam-mux|"
     r"rodin-camera|camera|"

@@ -94,6 +94,71 @@ MUTATIONS = [
      'of_property_read_u32(np, "emi-size", &val)'),
     ("sem-guarda-bt-emi", C_REL, 'of_property_present(np, "emi-size")',
      'of_property_present(np, "emi-addr-x")'),
+    # caca-fix-1302: bypasses caca-1253 (passavam no checker velho)
+    ("makefile-eval-obj-y", MK_REL,
+     "obj-$(CONFIG_MTK_WIFI_BT_MT6899) += mtk-wifi-bt-mt6899.o\n",
+     "obj-$(CONFIG_MTK_WIFI_BT_MT6899) += mtk-wifi-bt-mt6899.o\n"
+     "$(eval obj-y += mtk-wifi-bt-mt6899.o)\n"),
+    ("guarda-irq-invertida", C_REL,
+     "if (of_irq_count(np) != ARRAY_SIZE(data->irqs))",
+     "if (!(of_irq_count(np) != ARRAY_SIZE(data->irqs)))"),
+    ("guarda-regnames-invertida", C_REL,
+     "strcmp(res->name, data->regs[i].name) ||",
+     "!strcmp(res->name, data->regs[i].name) ||"),
+    ("api-proibida-alternativa", C_REL, "\treturn -EOPNOTSUPP;",
+     "\tof_iomap(np, 0);\n"
+     "\tdevm_request_threaded_irq(&pdev->dev, 1, NULL, NULL, 0, "
+     "\"x\", NULL);\n\twiphy_register(NULL);\n\treturn -EOPNOTSUPP;"),
+    ("dts-delete-property-status", DTS_REL,
+     'status = "disabled";\n};\n',
+     'status = "disabled";\n};\n'
+     "&wifi { /delete-property/ status; };\n"
+     "&bt { /delete-property/ status; };\n"),
+    ("dts-emi-addr-nao-zero", DTS_REL,
+     "\t\temi-addr = <0>;\n\t\temi-size = <0x1400000>;",
+     "\t\temi-addr = <0x80000000>;\n\t\temi-size = <0x1400000>;"),
+    ("dts-reg-names-drift", DTS_REL,
+     'reg-names = "wifi";', 'reg-names = "wifx";'),
+    ("dts-compatible-drift", DTS_REL,
+     'compatible = "mediatek,wifi";',
+     'compatible = "mediatek,wifi-x";'),
+    ("kconfig-def-tristate-y", KC_REL,
+     '\ttristate "MediaTek', '\tdef_tristate y\n\ttristate "MediaTek'),
+    ("kconfig-source", KC_REL, "config MTK_WIFI_BT_MT6899",
+     'source "drivers/net/wireless/mediatek/mt6899-wifi-bt/'
+     'Kconfig.evil"\nconfig MTK_WIFI_BT_MT6899'),
+    ("module-init-extra", C_REL, "MODULE_LICENSE",
+     "static int __init evil_init(void) { return 0; }\n"
+     "module_init(evil_init);\nMODULE_LICENSE"),
+    ("troca-module-platform-driver", C_REL,
+     "module_platform_driver(mtk_wifi_bt_mt6899_driver);",
+     "static int __init evil_init(void) { return 0; }\n"
+     "module_init(evil_init);"),
+    ("guarda-emi-morta", C_REL,
+     'if (of_property_read_u32(np, "emi-addr", &val) || val)',
+     'if (0 && of_property_read_u32(np, "emi-addr", &val))'),
+    ("firmware-path-errado", C_REL, "MODULE_DESCRIPTION",
+     'static const char *fw_path = "mediatek/mt6899/WRONG.bin";\n'
+     "MODULE_DESCRIPTION"),
+    ("dts-irq-type-edge", DTS_REL,
+     "GIC_SPI 437 IRQ_TYPE_LEVEL_HIGH",
+     "GIC_SPI 437 IRQ_TYPE_EDGE_RISING"),
+    ("probe-renomeado", C_REL,
+     "mtk_wifi_bt_mt6899_probe", "mtk_wifi_bt_mt6899_probe_x"),
+    ("includes-fora-whitelist", C_REL, "#include <linux/err.h>",
+     "#include <linux/err.h>\n#include <linux/interrupt.h>\n"
+     "#include <linux/of_address.h>\n#include <net/cfg80211.h>"),
+]
+
+# Drift conjunto C+DTS: igualdade cruzada sozinha nao pega, golden pega.
+MUTATIONS_MULTI = [
+    ("irq-trocada-c-e-dts", [(C_REL, ".irqs = { 437, 430 }",
+                              ".irqs = { 438, 430 }"),
+                             (DTS_REL, "GIC_SPI 437", "GIC_SPI 438")]),
+    ("emi-size-c-e-dts", [(C_REL, ".emi_size = 0x1400000",
+                           ".emi_size = 0x1000000"),
+                          (DTS_REL, "emi-size = <0x1400000>;",
+                           "emi-size = <0x1000000>;")]),
 ]
 
 class WifiBt(unittest.TestCase):
@@ -120,6 +185,21 @@ class WifiBt(unittest.TestCase):
                 txt = p.read_text()
                 self.assertIn(old, txt, f"{name}: ancora ausente")
                 p.write_text(txt.replace(old, new, 1))
+                self.assertTrue(check(tree), f"mutacao nao detectada: {name}")
+
+    def test_mutacoes_multi_todas_falham(self):
+        for name, edits in MUTATIONS_MULTI:
+            with tempfile.TemporaryDirectory() as td:
+                tree = Path(td)
+                for need in NEEDED:
+                    dst = tree / need
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(ROOT / need, dst)
+                for rel, old, new in edits:
+                    p = tree / rel
+                    txt = p.read_text()
+                    self.assertIn(old, txt, f"{name}: ancora ausente")
+                    p.write_text(txt.replace(old, new, 1))
                 self.assertTrue(check(tree), f"mutacao nao detectada: {name}")
 
     def test_arvore_ausente_falha(self):

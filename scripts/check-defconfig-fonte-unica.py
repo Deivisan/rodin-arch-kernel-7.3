@@ -65,6 +65,7 @@ Uso: check-defconfig-fonte-unica.py [--root <dir-com-arch/arm64/configs>]
 Exit: 0 PASS, 1 FAIL, 2 uso/IO.
 """
 import argparse
+import ast
 import pathlib
 import sys
 
@@ -134,6 +135,40 @@ SELF = frozenset({
 })
 
 
+def _code_text(rel, text):
+    """Texto que conta como referencia: codigo, nao prosa.
+
+    .py: strings de codigo via AST, sem docstrings (comentario nem
+    entra no AST); .py ilegivel = sem credito. Demais (yml/sh):
+    linhas que nao sao comentario. Antes o nome em comentario ou
+    docstring de qualquer script contava como dono do fragmento:
+    fragmento orfao + "# cita rodin-73-x.config" num checker
+    qualquer passava sem allowlist justificada (mesmo furo que o
+    censo-total rodada3 fechou p/ pins). Medido em 8afb8f1: regra
+    estrita preserva o estado atual (13 orfaos allowlist seguem
+    sem referencia; os 47 referenciados seguem referenciados).
+    """
+    if rel.endswith(".py"):
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            return ""
+        docs = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.FunctionDef,
+                                 ast.AsyncFunctionDef, ast.ClassDef)) \
+                    and node.body and isinstance(node.body[0], ast.Expr) \
+                    and isinstance(node.body[0].value, ast.Constant) \
+                    and isinstance(node.body[0].value.value, str):
+                docs.add(id(node.body[0].value))
+        return "\n".join(n.value for n in ast.walk(tree)
+                         if isinstance(n, ast.Constant)
+                         and isinstance(n.value, str)
+                         and id(n) not in docs)
+    return "\n".join(line for line in text.splitlines()
+                     if not line.lstrip().startswith("#"))
+
+
 def _refs(root, frag_names, files):
     """{fragmento: [arquivos que citam o nome]} + avaliado?.
 
@@ -161,7 +196,8 @@ def _refs(root, frag_names, files):
                     ref_texts[rel] = p.read_text(encoding="utf-8")
                 except (OSError, UnicodeDecodeError):
                     continue  # binario/ilegivel nao referencia nome
-    refs = {name: sorted(k for k, v in ref_texts.items()
+    code = {k: _code_text(k, v) for k, v in ref_texts.items()}
+    refs = {name: sorted(k for k, v in code.items()
                          if name in v)
             for name in frag_names}
     return refs, bool(ref_texts)

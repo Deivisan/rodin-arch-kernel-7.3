@@ -69,6 +69,53 @@ class DispDscFailClosed(unittest.TestCase):
                              "\tdepends on DRM_MEDIATEK && OF\n\tdefault y")
         self.assertTrue(checker.validate(texts))
 
+    def test_measured_true_behind_comment_fails(self):
+        texts = self.mutated(checker.DRV, ".measured = false",
+                             "/* .measured = false */ .measured = true")
+        self.assertTrue(checker.validate(texts))
+
+    def test_enodev_only_in_comment_fails(self):
+        texts = dict(self.texts)
+        texts[checker.DRV] = texts[checker.DRV].replace(
+            "return -ENODEV;", "/* return -ENODEV; */ return 0;")
+        self.assertTrue(checker.validate(texts))
+
+    def test_writeq_fails(self):
+        texts = self.mutated(checker.DRV, "return -ENODEV;\n}\n\nstatic const",
+                             "writeq(1, regs);\n\treturn -ENODEV;\n}\n\nstatic const")
+        self.assertTrue(checker.validate(texts))
+
+    def test_threaded_irq_fails(self):
+        texts = self.mutated(
+            checker.DRV, "return -ENODEV;\n}\n\nstatic const",
+            "devm_request_threaded_irq(dev, irq, NULL, NULL, 0, \"x\", NULL);"
+            "\n\treturn -ENODEV;\n}\n\nstatic const")
+        self.assertTrue(checker.validate(texts))
+
+    def test_defer_swallowed_fails(self):
+        texts = self.mutated(checker.DRV, "if (irq < 0)\n\t\treturn irq;",
+                             "if (irq < 0)\n\t\treturn -EINVAL;")
+        self.assertTrue(checker.validate(texts))
+
+    def test_contract_arity_fails(self):
+        texts = self.mutated(checker.DRV,
+                             "contract_valid(reg_start, reg_size, irq,",
+                             "contract_valid(reg_start, reg_size,")
+        self.assertTrue(checker.validate(texts))
+
+    def test_reg_alias_cast_fails(self):
+        texts = self.mutated(checker.DRV,
+                             "reg_start = res ? res->start : 0;",
+                             "reg_start = res ? (u32)res->start : 0;")
+        self.assertTrue(checker.validate(texts))
+
+    def test_params_product_reverso_fails(self):
+        texts = self.mutated(
+            checker.HDR,
+            "p->slice_count != MT6899_DISP_DSC_PANEL_WIDTH / p->slice_width",
+            "p->slice_count * p->slice_width != MT6899_DISP_DSC_PANEL_WIDTH")
+        self.assertTrue(checker.validate(texts))
+
 
 if __name__ == "__main__":
     unittest.main()

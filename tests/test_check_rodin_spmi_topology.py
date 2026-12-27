@@ -75,6 +75,46 @@ class SpmiTopologyTest(unittest.TestCase):
             "\t\t\t};\n\n\t\t\tmt6685_mfd: mt6685@9 {")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
+    def test_duplicate_fragment_child_fails(self):
+        r = self.mutant(
+            FRAG, "&spmi {\n\tmt6363: main-pmic@4 {",
+            "&spmi {\n\tdup: main-pmic@4 {\n"
+            "\t\tcompatible = \"mediatek,mt6363\";\n"
+            "\t\treg = <0x4 0>;\n"
+            "\t\tinterrupt-parent = <&spmi>;\n"
+            "\t\tinterrupts = <4 0 4>;\n\t};\n"
+            "\tmt6363: main-pmic@4 {")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_second_spmi_block_fails(self):
+        r = self.mutant(
+            FRAG, "&spmi {\n\tmt6363: main-pmic@4 {",
+            "&spmi {\n\trogue@5 {\n\t\treg = <0x5 0>;\n"
+            "\t\tinterrupt-parent = <&spmi>;\n"
+            "\t\tinterrupts = <5 0 4>;\n\t};\n};\n"
+            "&spmi {\n\tmt6363: main-pmic@4 {")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_interrupts_extended_usid5_fails(self):
+        r = self.mutant(
+            FRAG, "\t\tinterrupts = <4 0 4>;\n",
+            "\t\tinterrupts = <4 0 4>;\n"
+            "\t\tinterrupts-extended = <&spmi 5 0 4>;\n")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_adc_child_irq_consumer_fails(self):
+        r = self.mutant(
+            FRAG, "\t\tauxadc_mt6363: adc {\n",
+            "\t\tauxadc_mt6363: adc {\n"
+            "\t\t\tinterrupt-parent = <&mt6363>;\n"
+            "\t\t\tinterrupts = <4 0 4>;\n")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mt6368_irq_peripheral_drift_fails(self):
+        r = self.mutant(DTSI, "interrupts = <5 0 4>;",
+                        "interrupts = <5 1 4>;")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
     def test_spmi_enabled_in_other_fragment_fails(self):
         r = self.mutant(
             "arch/arm64/configs/rodin-73-power-failclosed.config",

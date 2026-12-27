@@ -1,5 +1,14 @@
 # SPDX-License-Identifier: (GPL-2.0 OR MIT)
-# Lane 48 proposed binding (staging only, not in the default tree).
+# orphan-justification: in-tree binding with deliberately no DTS
+# node yet.  The rodin touch is dual-source on one spi1 CS0 child
+# (Goodix GT9916R or FocalTech FT3683G per unit); the default node
+# keeps the shared "xiaomi,touch-spi" compatible, disabled, and
+# asserting "focaltech,ft3683g" before chip identification would
+# claim the fitted chip on units that may carry the Goodix part.
+# The driver (drivers/input/touchscreen/focaltech-ft3683g.c) only
+# matches this compatible, so the binding is kept for it and for
+# a future chip-id-confirmed node (lab/touch48 shape); it is not
+# a leftover staging file.  Do not add a second CS0 node for it.
 # No upstream focaltech,ft3683g binding exists: the upstream
 # FocalTech family binding is edt-ft5x06 (I2C, different parts).
 # This skeleton describes exactly the rodin board contract already

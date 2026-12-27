@@ -26,6 +26,15 @@ Asserts, all fail-closed:
    hardware
    token appears (ioremap, IRQ, clock, regulator, mailbox,
    rpmsg, request_firmware, DO_START, ...).
+ - driver forma exata (caca-1253): todo return do driver esta
+   na whitelist por sequencia exata (-ENODEV x3 no gate, ret,
+   -ENODEV final) -- `return (0);` condicional, 0x0, +0 ou
+   ret=0 bindam o skeleton e escapavam do regex return 0;
+   a tabela mt6899_ccci_windows[] e golden pin (id/nome/
+   base/size exatos, espelho do dtsi: endereco trocado
+   passava); a guarda unsigned do indice de stage_names e
+   forma exata unica (ternario vivo, 1 indice, sem if(0&&..)
+   morto com indice desguardado).
  - config: Kconfig bool (never tristate/module) with no
    default y/m; fragment
    pins exactly "# CONFIG_MTK_CCCI_MT6899 is not set".
@@ -74,6 +83,26 @@ PATHS = {
     "seed": "arch/arm64/configs/seed-off.config",
 }
 CONFIGS_DIR = "arch/arm64/configs"
+# Whitelist de returns do driver, sequencia exata: gate de
+# providers (disabled, sem clocks/power-domains, final),
+# propagacao do erro do gate no probe e recusa final. Qualquer
+# outra forma (return (0), 0x0, +0, return solto, ret=0) e
+# bind possivel do skeleton: FAIL, nao regex de grafia.
+DRIVER_RETURNS = ["-ENODEV", "-ENODEV", "-ENODEV", "ret",
+                  "-ENODEV"]
+# Golden pin da tabela de janelas do driver (espelho exato do
+# mt6899-modem.dtsi pinado acima): id, nome, base, size.
+DRIVER_WINDOWS = [
+    ("MT6899_CCCI_MDDRIVER", "mddriver", 0x0D180000, 0x2000),
+    ("MT6899_CCCI_CCIF_AP", "ccif-ap", 0x10209000, 0x1000),
+    ("MT6899_CCCI_CCIF_MD", "ccif-md", 0x1020A000, 0x1000),
+    ("MT6899_CCCI_DPMAIF", "dpmaif", 0x10014000, 0),
+]
+DRIVER_STAGE_NAMES = [
+    ("MTK_CCCI_STAGE_CCIF", "ccci_ccif"),
+    ("MTK_CCCI_STAGE_MDDRIVER", "mddriver"),
+    ("MTK_CCCI_STAGE_DPMAIF", "dpmaif"),
+]
 # Atribuicao do simbolo local em qualquer forma que o
 # merge_config/kconfig aceitaria ou que um regen reemitiria:
 # =y/=m/=n ou "# ... is not set", com espaco/comentario a
@@ -247,8 +276,55 @@ def audit_texts(texts, extra_configs=None):
     if not re.search(r"probe[^{]*\{(?:[^{}]|\{[^{}]*\})*"
                      r"return\s+-ENODEV\s*;", drv, flags=re.S):
         err.append("driver: probe nao retorna -ENODEV")
-    if re.search(r"return\s+0\s*;", drv):
-        err.append("driver: return 0 presente (bind possivel)")
+    # Whitelist exata: grafia de sucesso nao importa, so as
+    # formas pinadas passam, na ordem pinada.
+    returns = [re.sub(r"\s+", "", e)
+               for e in re.findall(r"\breturn\b([^;]*);", drv)]
+    if returns != DRIVER_RETURNS:
+        err.append(f"driver: returns {returns} != whitelist "
+                   f"{DRIVER_RETURNS} (bind possivel)")
+    # ret so nasce do gate, so e testado e so e propagado:
+    # ret=0 + return ret manteria a whitelist e bindaria.
+    if len(re.findall(r"\bret\b", drv)) != 3 or \
+            "int ret = mtk_ccci_gate_providers(&pdev->dev);" \
+            not in drv or \
+            not re.search(r"if \(ret\)\s*return ret;", drv):
+        err.append("driver: ret fora da forma exata "
+                   "(init do gate + if (ret) return ret)")
+    if re.search(r"\bgoto\b", drv):
+        err.append("driver: goto presente (fluxo nao pinado)")
+    # Golden pin das janelas: endereco/size/nome trocado na
+    # tabela (sem consumidor hoje) envenena o port futuro e
+    # divergia do dtsi pinado sem nenhum checker ver.
+    got_windows = [(i, n, int(b, 0), int(s, 0)) for i, n, b, s
+                   in re.findall(
+                       r"\[(MT6899_CCCI_\w+)\]\s*=\s*\{\s*"
+                       r'"([^"]+)",\s*(0x[0-9a-fA-F]+|\d+),\s*'
+                       r"(0x[0-9a-fA-F]+|\d+)\s*\}", drv)]
+    if got_windows != DRIVER_WINDOWS:
+        err.append(f"driver: janelas {got_windows} != golden "
+                   f"{DRIVER_WINDOWS}")
+    if drv.count("mt6899_ccci_windows") != 2:
+        err.append("driver: mt6899_ccci_windows fora da forma "
+                   "exata (tabela + static_assert)")
+    got_names = re.findall(
+        r'\[(MTK_CCCI_STAGE_\w+)\]\s*=\s*"([^"]+)"', drv)
+    if got_names != DRIVER_STAGE_NAMES:
+        err.append(f"driver: stage_names {got_names} != "
+                   f"{DRIVER_STAGE_NAMES}")
+    # Guarda unsigned viva e unica: substring solta passava
+    # com a guarda morta em if (0 && ...) e o indice
+    # desguardado (stage negativo = leitura fora da tabela).
+    guard = re.findall(
+        r"\(unsigned int\)stage < MTK_CCCI_NR_STAGES \?\s*"
+        r'mtk_ccci_stage_names\[stage\] : "unknown"', drv)
+    if len(guard) != 1 or \
+            drv.count("mtk_ccci_stage_names[stage]") != 1:
+        err.append("driver: guarda unsigned de stage_names "
+                   "ausente/duplicada ou indice desguardado")
+    if re.search(r"\bif\s*\(\s*(?:0|false)\b|\b0\s*&&", drv):
+        err.append("driver: guarda morta if (0/false/0 && ...)"
+                   " presente")
     got_compat = re.findall(r'\.compatible\s*=\s*"([^"]+)"', drv)
     # Canonical order, not just the set: ccif HIF first, MD
     # sequencer second, dpmaif data path last (6.6 HS1 class).

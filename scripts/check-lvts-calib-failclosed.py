@@ -2,7 +2,9 @@
 """Gate: MT6899 LVTS calibration header stays fail-closed.
 
 HW=0, NAO-FLASHABLE.  Fails if the header loses the per-cell
-presence check, the fallback/provider/range proof checks, the
+presence check, the cross-cell coefficient uniqueness check,
+the single-sentinel-word rejection, the degenerate-range
+rejection, the fallback/provider/range proof checks, the
 -ERANGE rejection, or gains a success path in the enable gate
 / coefficient extraction, a hardcoded default coefficient, or
 the vendor temperature term.  No value is proven, so no value
@@ -27,7 +29,26 @@ REQUIRED = [
     # fill; per-cell presence alone passes it.
     "words[j] == words[i]",
     "distinct_words <= 2U",
+    # Unicidade entre celulas: a coefficient word duplicated
+    # in a different cell (two sensors sharing one word) is
+    # copied/aliased data; per-cell presence, the binary
+    # pattern check and in-range values all pass it.  Pin
+    # the pairwise cross-cell comparison and its derived
+    # offsets (no offset table to drift).
+    "for (b = a + 1U;",
+    "words[first_a + x] ==",
+    "words[first_b + y])",
+    "first_b += count_b;",
+    "first_a += count_a;",
     "proof->num_ranges != MT6899_LVTS_CALIB_NUM_WORDS",
+    # Degenerate range (min == max) restates the word
+    # instead of bounding it: rejected like an inverted
+    # range, so the comparison must be >=, never > alone.
+    "proof->ranges[i].min >= proof->ranges[i].max",
+    # Single sentinel word is missing/saturated data
+    # (-ENODATA), not merely out of range, even when its
+    # cell stays live via its other words.
+    "words[i] == 0U || words[i] == 0xffffffffU",
     # Sentinel-inclusive range (min==0 OR max==all-ones) is
     # rejected: either half alone admits a missing/saturated
     # word; && would only catch the vacuous full-u32 range.

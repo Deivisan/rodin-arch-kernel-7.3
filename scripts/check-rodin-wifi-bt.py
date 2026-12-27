@@ -15,7 +15,15 @@ FORBIDDEN = ["ioremap", "devm_ioremap", "clk_prepare", "clk_enable",
              "regulator_enable", "request_irq", "devm_request_irq",
              "request_firmware", "gpio_request", "power_domain",
              "cfg80211_register", "hci_register", "register_netdev",
-             "wmt", "flavor-bin"]
+             "wmt", "flavor-bin",
+             # caca-fix-1302: APIs alternativas que passavam (B4/B4b)
+             "of_iomap", "devm_request_threaded_irq",
+             "request_threaded_irq", "wiphy_", "ieee80211_",
+             "cfg80211", "hci_", "rfkill", "clk_get",
+             "regulator_get", "gpio_", "pinctrl_", "dma_",
+             # init extra / troca de registro (B11/B11b)
+             "module_init", "module_exit", "__init", "__exit",
+             "initcall"]
 DTS_REL = "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi"
 
 def probe_returns_ok(c):
@@ -213,6 +221,99 @@ def check(tree: Path):
                 "channels"):
         if tok in code_h:
             errs.append(f"identidade/RF inventado: {tok}")
+    # caca-fix-1302 (bypasses caca-1253): forma exata/whitelist/golden.
+    # Token solto nao basta: guarda invertida/morta mantem o token,
+    # drift conjunto C+DTS mantem a igualdade e linha extra no
+    # Makefile/Kconfig nao casa o regex de obj/default. Valores
+    # golden sao os vendor ja transcritos acima (IRQ/EMI/regs).
+    mk_code = [ln.strip() for ln in mk.splitlines()
+               if ln.strip() and not ln.strip().startswith("#")]
+    if mk_code != ["obj-$(CONFIG_MTK_WIFI_BT_MT6899) += "
+                   "mtk-wifi-bt-mt6899.o"]:
+        errs.append(f"Makefile: whitelist exata violada: {mk_code}")
+    if kc_code != ["config MTK_WIFI_BT_MT6899",
+                   'tristate "MediaTek MT6899 Wi-Fi/BT child '
+                   'skeleton (fail-closed)"',
+                   "depends on ARCH_MEDIATEK || COMPILE_TEST",
+                   "depends on OF", "help",
+                   "Vendor reg/IRQ tables for the MT6899 "
+                   "wifi@18000000 and",
+                   "bt@18800000 child nodes, with DT validation "
+                   "and a probe",
+                   "that always refuses to bind.  Provides no "
+                   "Wi-Fi, no",
+                   "Bluetooth, no firmware loading and no RF "
+                   "state.",
+                   "If unsure, say N."]:
+        errs.append("Kconfig: whitelist exata violada "
+                    "(def_tristate/source/default/select extra)")
+    includes = re.findall(r"(?m)^#include\s+(\S+)$", c)
+    if includes != ["<linux/err.h>", "<linux/irq.h>",
+                    "<linux/kernel.h>", "<linux/module.h>",
+                    "<linux/of.h>", "<linux/of_irq.h>",
+                    "<linux/platform_device.h>", "<linux/string.h>",
+                    "<linux/types.h>", '"mtk-wifi-bt-mt6899.h"']:
+        errs.append(f"C: includes fora da whitelist: {includes}")
+    for forma in ("if (of_irq_count(np) != ARRAY_SIZE(data->irqs))",
+                  "strcmp(res->name, data->regs[i].name) ||",
+                  'if (of_property_read_u32(np, "emi-addr", &val) '
+                  "|| val)",
+                  ".probe = mtk_wifi_bt_mt6899_probe,",
+                  "static int mtk_wifi_bt_mt6899_probe("
+                  "struct platform_device *pdev)",
+                  "module_platform_driver("
+                  "mtk_wifi_bt_mt6899_driver);"):
+        if code.count(forma) != 1:
+            errs.append(f"C: forma exata ausente/duplicada: {forma}")
+    for morta in ("!strcmp", "!(of_", "if (0", "if (1", "0 &&", "1 ||"):
+        if morta in code:
+            errs.append(f"C: guarda invertida/morta: {morta}")
+    dts_code = re.sub(r"//.*", "",
+                      re.sub(r"/\*.*?\*/", "", dts, flags=re.S))
+    for tok in ("/delete-property/", "/delete-node/"):
+        if tok in dts_code:
+            errs.append(f"DTS: {tok} proibido (apaga status disabled)")
+    if re.search(r"(?m)^\s*&[a-z]", dts_code):
+        errs.append("DTS: override &label proibido neste fragmento")
+    if dts_code.count("emi-addr = <0>;") != 2 or \
+            re.search(r"emi-addr = <(?!0>;)", dts_code):
+        errs.append("DTS: emi-addr consys+wifi deve ser <0> exato")
+    golden_irqs = {"wifi: wifi@": [437, 430], "bt: bt@": [431, 441]}
+    for label, want in golden_irqs.items():
+        if dts_irqs(label) != want:
+            errs.append(f"DTS: IRQs golden {label} != {want}")
+    if len(re.findall(r"GIC_SPI \d+ IRQ_TYPE_LEVEL_HIGH",
+                      dts_code)) != 4 or "IRQ_TYPE_EDGE" in dts_code:
+        errs.append("DTS: 4 IRQs IRQ_TYPE_LEVEL_HIGH exatas")
+    if wifi != [("wifi", 0x18000000, 0x700000)] or bt != [
+            ("bgfsys", 0x18800000, 0x1000),
+            ("conn_infra_rgu", 0x18000000, 0x1000),
+            ("conn_infra_cfg", 0x18001000, 0x1000),
+            ("sys_ram", 0x18051000, 0x1000),
+            ("conn_host_csr_top", 0x18060000, 0x1000),
+            ("bgfsys_hw_info", 0x18812000, 0x1000),
+            ("coninfra_cfg_ao", 0x10001000, 0x1000)]:
+        errs.append("C: regs golden wifi/bt divergem do vendor")
+    for campo, valor in (("emi_size", "0x1400000"),
+                         ("emi_alignment", "0x1000000"),
+                         ("emi_max_addr", "0xc0000000")):
+        if f".{campo} = {valor}," not in c:
+            errs.append(f"C: EMI golden .{campo} != {valor}")
+    for prop, valor in (("emi-size", "0x1400000"),
+                        ("emi-alignment", "0x1000000"),
+                        ("emi-max-addr", "0xc0000000")):
+        if f"{prop} = <{valor}>;" not in wifi_node:
+            errs.append(f"DTS: EMI golden wifi {prop} != {valor}")
+    def dts_strings(label, prop):
+        m = re.search(rf'{prop} = ((?:"[^"]*"(?:,\s*)?)+);',
+                      node(label))
+        return re.findall(r'"([^"]*)"', m.group(1)) if m else []
+    if dts_strings("wifi: wifi@", "compatible") != ["mediatek,wifi"] or \
+            dts_strings("bt: bt@", "compatible") != ["mediatek,bt"] or \
+            dts_strings("wifi: wifi@", "reg-names") != ["wifi"] or \
+            dts_strings("bt: bt@", "reg-names") != [
+                n for n, _, _ in bt]:
+        errs.append("DTS: compatible/reg-names golden wifi/bt")
     return errs
 
 if __name__ == "__main__":

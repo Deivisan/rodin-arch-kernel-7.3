@@ -14,6 +14,11 @@ access, and the refusal must be structural, not incidental:
    so the gate always refuses today), returning -ENODEV;
  - probe() calls the gate and returns its error before doing
    anything else;
+ - every return in the driver is whitelisted by exact form
+   and sequence (-ENODEV x3 in the gate, ret, -ENODEV): a
+   conditional `return (0);` after the gate (caca-1253
+   bypass) binds the skeleton and must FAIL, as must any
+   other success spelling (0x0, +0, (0), bare return);
  - no MMIO/IRQ/DMA token (ioremap, request_irq, writel,
    readl, dma_*, ...) appears anywhere in the driver, before
    or after the gate: the skeleton has no hardware path at
@@ -84,6 +89,23 @@ def audit(text):
             if needle not in gate:
                 err.append(
                     f"driver:{g0}: gate sem {what} ({needle})")
+
+    # Whitelist exata de returns (sequencia do driver real):
+    # presenca de "return ret"/"return -ENODEV" no tail nao
+    # basta -- um `return (0);` condicional apos o gate
+    # bindava o skeleton com o gate intacto (caca-1253).
+    code = "\n".join(lines)
+    returns = [re.sub(r"\s+", "", e)
+               for e in re.findall(r"\breturn\b([^;]*);", code)]
+    want = ["-ENODEV", "-ENODEV", "-ENODEV", "ret", "-ENODEV"]
+    if returns != want:
+        err.append(
+            f"driver: returns {returns} != whitelist {want} "
+            "(bind possivel apos o gate)")
+    if len(re.findall(r"\bret\b", code)) != 3:
+        err.append(
+            "driver: ret fora da forma exata (init do gate + "
+            "if (ret) return ret; ret=0 bindaria)")
 
     p0, p1 = func_body(lines, "mtk_ccci_mt6899_probe")
     if p0 is None:
