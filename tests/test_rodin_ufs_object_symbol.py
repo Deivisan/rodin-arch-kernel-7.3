@@ -72,10 +72,15 @@ casos = [
     ("mut-d report HW=1", chk.check_report("HW=1"), False),
 ]
 
-falhas = 0
-for nome, erros, quer_pass in casos:
-    ok = (not erros) == quer_pass
-    print(f"{'PASS' if ok else 'FAIL'} {nome}: {erros or 'sem erro'}")
-    falhas += 0 if ok else 1
-print(f"{len(casos) - falhas}/{len(casos)} casos")
-sys.exit(1 if falhas else 0)
+def main():
+    falhas = 0
+    for nome, erros, quer_pass in casos:
+        ok = (not erros) == quer_pass
+        print(f"{'PASS' if ok else 'FAIL'} {nome}: {erros or 'sem erro'}")
+        falhas += 0 if ok else 1
+    print(f"{len(casos) - falhas}/{len(casos)} casos")
+    return 1 if falhas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

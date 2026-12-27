@@ -436,7 +436,7 @@ class CameraDisabled(unittest.TestCase):
         skel = ("drivers/media/platform/mediatek/"
                 "mt6899-rodin-camera/Makefile")
         self.assert_reject(self.mutate(skel, lambda s: s +
-            "obj-y += rodin-mt6899-camera.o\n"))
+            "obj-y += rodin_camera.o\n"))
 
     def test_neg_skeleton_kconfig_default_y(self):
         skel = ("drivers/media/platform/mediatek/"
@@ -455,7 +455,7 @@ class CameraDisabled(unittest.TestCase):
     def test_neg_camera_object_out_of_objects(self):
         self.assert_reject(self.mutate(
             "scripts/ci/mini-build.sh", lambda s: s.replace(
-                "mt6899-rodin-camera/rodin-mt6899-camera.o\n",
+                "mt6899-rodin-camera/rodin_camera.o\n",
                 "", 1)))
 
     def test_neg_skeleton_kconfig_depends_drop(self):

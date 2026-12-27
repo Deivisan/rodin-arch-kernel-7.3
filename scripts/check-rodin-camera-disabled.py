@@ -511,8 +511,7 @@ def check_drivers(root, errors):
                              ln.strip())]
     if obj_lines != [
             "obj-$(CONFIG_VIDEO_MT6899_RODIN_CAMERA) += "
-            "rodin-mt6899-camera.o",
-            "rodin-mt6899-camera-y := rodin_camera.o"]:
+            "rodin_camera.o"]:
         errors.append(f"skeleton Makefile: linhas obj exatas "
                       f"gated/composite: {obj_lines} (fail closed)")
     kc_code = [ln.strip() for ln in kc.splitlines()
@@ -566,7 +565,7 @@ def check_drivers(root, errors):
                       "(fail closed)")
         return
     for tok in ("drivers/media/platform/mediatek/"
-                "mt6899-rodin-camera/rodin-mt6899-camera.o",
+                "mt6899-rodin-camera/rodin_camera.o",
                 "mt6899-rodin-camera/rodin_camera.c",
                 "mt6899-rodin-camera/rodin_camera_policy.h",
                 "mt6899-rodin-camera/Makefile",

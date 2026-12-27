@@ -1364,7 +1364,7 @@ OBJECTS=(
 	# not-set acima); nao entra no Image nem vira .ko. Compilar
 	# nao habilita: nos disabled, guard recusa sem sensor
 	# remote-endpoint/PHY/clocks/supplies, probe -ENODEV, HW=0.
-	drivers/media/platform/mediatek/mt6899-rodin-camera/rodin-mt6899-camera.o
+	drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera.o
 	# IOMMU/SMI: compile-only, CONFIG_MTK_MT6899_IOMMU_SMI off,
 	# 42 nos disabled e core/SMI off; sem listar, o objeto nunca
 	# compila e o CI verde nao prova iommu-smi:build.

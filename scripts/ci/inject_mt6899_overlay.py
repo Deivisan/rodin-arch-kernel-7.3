@@ -77,7 +77,7 @@ def inject_kconfig_before_endmenu(root, tree, frag_rel, target_rel, symbol):
 def inject_makefile(root, tree, frag_rel, target_rel):
     # Alem de obj-: parte de objeto composto ("<obj>-y :=") tambem
     # tem que viajar, senao o .o composto linka vazio em silencio
-    # (camera: rodin-mt6899-camera-y := rodin_camera.o).
+    # (camera: objeto = fonte rodin_camera.o).
     import re
     lines = [ln for ln in (root / frag_rel).read_text().splitlines()
              if ln.startswith("obj-")
@@ -246,7 +246,7 @@ def inject_camera_compile_only(root, tree):
     sub = (tree / "drivers/media/platform/mediatek/"
            "mt6899-rodin-camera/Makefile")
     if not sub.is_file() or \
-            "rodin-mt6899-camera.o" not in sub.read_text():
+            "rodin_camera.o" not in sub.read_text():
         sys.exit("FAIL Makefile: camera/Makefile sem objeto "
                  "(overlay nao copiou o skeleton)")
 

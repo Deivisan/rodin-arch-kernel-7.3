@@ -119,7 +119,7 @@ class TestClkPinctrlImage(unittest.TestCase):
                    / "mt6899-rodin-camera")
             (cam / "Makefile").write_text(
                 "obj-$(CONFIG_VIDEO_MT6899_RODIN_CAMERA) "
-                "+= rodin-mt6899-camera.o\n")
+                "+= rodin_camera.o\n")
             ccci = tree / "drivers/misc/mediatek/ccci"
             ccci.mkdir(parents=True, exist_ok=True)
             (ccci / "Makefile").write_text(
