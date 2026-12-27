@@ -30,6 +30,7 @@
 #include <linux/i2c.h>
 #include <linux/module.h>
 #include <linux/of.h>
+#include <linux/of_device.h>
 
 /* Sole compatible literal in drivers/: the eSE fence
  * (check-rodin-nfc-ese.py) allows it only in this file.
