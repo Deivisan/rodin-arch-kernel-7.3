@@ -97,6 +97,11 @@ EXPECTED_DEFCONFIG = {
     "CONFIG_IOMMU_SUPPORT": None,
     "CONFIG_MTK_IOMMU": None,
 }
+# Fragmento gpu nao repete IOMMU: dono unico e o fragmento
+# rodin-73-iommu-ext.config (gate iommu-estrangeiro reprova pin
+# fora dele); defconfig/seed seguem com o pin completo acima.
+EXPECTED_FRAGMENT = {k: v for k, v in EXPECTED_DEFCONFIG.items()
+                     if "IOMMU" not in k}
 
 LEAK_RE = re.compile(
     r"(/home/|/Users/|\.env\b|token|secret|password|passwd|api[_-]?key"
@@ -340,7 +345,8 @@ def check_binding(text, errs):
             errs.append("binding: exemplo deve ser disabled sem provider")
 
 
-def check_defconfig(text, errs, label="defconfig"):
+def check_defconfig(text, errs, label="defconfig",
+                    expected_map=None):
     """Pin fail-closed da decisao Panthor/IOMMU no rodin_defconfig.
 
     Cada simbolo exatamente 1x, no valor esperado; duplicado,
@@ -362,7 +368,8 @@ def check_defconfig(text, errs, label="defconfig"):
         m = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
         if m:
             found.setdefault(m.group(1), []).append(None)
-    for symbol, expected in EXPECTED_DEFCONFIG.items():
+    for symbol, expected in (expected_map
+                             or EXPECTED_DEFCONFIG).items():
         vals = found.get(symbol, [])
         if len(vals) != 1:
             errs.append(f"{label}.{symbol}: exatamente 1 ocorrencia "
@@ -578,7 +585,8 @@ def main(argv):
     if defconfig_text is not None:
         check_defconfig(defconfig_text, errs)
     if fragment_text is not None:
-        check_defconfig(fragment_text, errs, label="fragment")
+        check_defconfig(fragment_text, errs, label="fragment",
+                        expected_map=EXPECTED_FRAGMENT)
     if seed_text is not None:
         check_defconfig(seed_text, errs, label="seed")
     if errs:
