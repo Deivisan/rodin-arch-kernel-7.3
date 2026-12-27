@@ -105,7 +105,7 @@ def main() -> None:
         "bash", "-lc", script, app=app, image=imagem_arch(modal),
         # tupla (pedido, limite): trava burst e cobrança no preset exato
         cpu=(float(cores), float(cores)), memory=(gib * 1024, gib * 1024),
-        timeout=a.timeout_min * 60, idle_timeout=300,
+        timeout=a.timeout_min * 60,  # sem idle_timeout: matava build longo silencioso
         env={"REG_TOKEN": reg, "CCACHE_DIR": "/cache/ccache",
              "CCACHE_MAXSIZE": "20G", "ARCH": "arm64", "CROSS_COMPILE": "aarch64-linux-gnu-"},
         volumes={"/cache": cache},
