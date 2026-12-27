@@ -24,10 +24,16 @@ def monta(base, workflow):
     (base / "tests").mkdir(parents=True)
     (base / ".github/workflows/ci-x.yml").write_text(workflow)
     (base / "scripts/ci/ci-orfaos-baseline.txt").write_text("# vazia\n")
-    for nome in ("tests", "echo", "branch", "string", "ok"):
+    for nome in ("tests", "echo", "branch", "string", "ok",
+                 "print", "const"):
         (base / f"scripts/check-mutante-{nome}.py").write_text(FALHA)
     (base / "tests/test_mutante_vivo.py").write_text(
-        'MORTO = "check-mutante-string.py"\nprint("ok")\n')
+        'import subprocess\n'
+        'MORTO = "check-mutante-string.py"\n'
+        'CONST = "check-mutante-const.py"\n'
+        'subprocess.run(["true"])\n'
+        'print("check-mutante-print.py")\n'
+        'print(CONST)\n')
     (base / "tests/test_mutante_comentario.py").write_text(
         'print("nunca roda")\n')
 
@@ -56,7 +62,8 @@ def main():
         r = roda(base)
         assert r.returncode == 1, \
             f"mutante mascarado passou: rc={r.returncode} {r.stdout}"
-        for nome in ("tests", "echo", "branch", "string"):
+        for nome in ("tests", "echo", "branch", "string",
+                     "print", "const"):
             assert f"checker scripts/check-mutante-{nome}.py" in r.stderr, \
                 f"{nome} nao reprovado como orfao: {r.stderr}"
         assert "test tests/test_mutante_comentario.py" in r.stderr, \
@@ -71,6 +78,8 @@ def main():
         "          python3 scripts/check-mutante-branch.py\n"
         "          python3 scripts/check-mutante-string.py\n"
         "          python3 scripts/check-mutante-ok.py\n"
+        "          python3 scripts/check-mutante-print.py\n"
+        "          python3 scripts/check-mutante-const.py\n"
         "          python3 tests/test_mutante_vivo.py\n"
         "          python3 tests/test_mutante_comentario.py\n")
     with tempfile.TemporaryDirectory() as td:
