@@ -101,6 +101,28 @@ class HwCcfVoterFailClosed(unittest.TestCase):
         node = re.search(r"hw_ccf: syscon@10320000 \{.*?\};", VOTER, re.S)
         self.assertRejected(v=VOTER + "\n" + node.group(0) + "\n")
 
+    # Duplicate pinned property in the definition: prop() reads
+    # the first value, dtc keeps the last -- disabled-then-okay
+    # passed every check before this guard (cf. lvts exact).
+    def test_mutante_voter_status_duplicado(self):
+        v = VOTER.replace('status = "disabled";',
+                          'status = "disabled";\n\tstatus = "okay";', 1)
+        self.assertRejected(v=v)
+
+    def test_mutante_voter_compatible_duplicado(self):
+        v = VOTER.replace(
+            'compatible = "mediatek,mt6899-hw_ccf", "syscon";',
+            'compatible = "mediatek,mt6899-hw_ccf", "syscon";\n'
+            '\tcompatible = "syscon";', 1)
+        self.assertRejected(v=v)
+
+    def test_mutante_consumidor_status_duplicado(self):
+        i = CLOCKS.index("apmixedsys_clk:")
+        c = CLOCKS[:i] + CLOCKS[i:].replace(
+            'status = "disabled";',
+            'status = "disabled";\n\t\t\tstatus = "okay";', 1)
+        self.assertRejected(c=c)
+
     def test_mutante_mm_hw_ccf_ausente(self):
         v = re.sub(r"mm_hw_ccf: syscon@1163a000 \{.*?\};", "", VOTER, flags=re.S)
         self.assertRejected(v=v)
