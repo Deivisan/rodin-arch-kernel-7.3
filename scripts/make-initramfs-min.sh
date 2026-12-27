@@ -86,16 +86,23 @@ entries += [
     ("TRAILER!!!", 0, 0, 0, b""),
 ]
 out = sys.stdout.buffer
+# stdout pode ser pipe (gzip): tell() faz seek e quebra (Illegal seek
+# no CI); contar bytes escritos na mao, saida identica/deterministica.
+total = 0
+def emite(b):
+    global total
+    out.write(b)
+    total += len(b)
 for ino, (name, emode, rmaj, rmin, data) in enumerate(entries, 1):
     nb = name.encode() + b"\0"
     fields = [ino, emode, 0, 0, 1, 0, len(data), 0, 0, rmaj, rmin,
               len(nb), 0]
     hdr = b"070701" + b"".join(b"%08x" % v for v in fields)
-    out.write(hdr + nb)
-    out.write(b"\0" * (-(len(hdr) + len(nb)) % 4))
-    out.write(data)
-    out.write(b"\0" * (-len(data) % 4))
-out.write(b"\0" * (-out.tell() % 512))
+    emite(hdr + nb)
+    emite(b"\0" * (-(len(hdr) + len(nb)) % 4))
+    emite(data)
+    emite(b"\0" * (-len(data) % 4))
+emite(b"\0" * (-total % 512))
 PY
 }
 
