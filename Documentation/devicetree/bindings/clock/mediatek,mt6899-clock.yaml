@@ -36,8 +36,6 @@ properties:
     const: disabled
 
   clock-output-names:
-    minItems: 11
-    maxItems: 11
     items:
       - const: apll2
       - const: apll1

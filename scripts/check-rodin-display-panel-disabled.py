@@ -24,10 +24,23 @@ DEFAULT = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 
 # Provider phandles that must stay documented in comments only, never
 # as live properties inside the dsi0 block, until 0119-0122 land.
+# Exception (noite-2142 lane09, 0121 retarget): clocks/clock-names/
+# phys/phy-names are live ONLY with the exact values pinned below,
+# on the disabled dsi0, pointing at disabled providers
+# (dispsys1_config_clk + mipi_tx_config0); guard irmao:
+# scripts/check-rodin-dsi-0121-retarget.py. Any other value, a
+# duplicate prop, or a status flip fails here.
 FORBIDDEN_PROPS = (
-    "clocks", "clock-names", "phys", "phy-names", "power-domains",
-    "iommus", "resets", "reset-names", "dmas", "dma-names",
+    "power-domains", "iommus", "resets", "reset-names",
+    "dmas", "dma-names",
 )
+PINNED_PROPS = {
+    "clocks": "<&dispsys1_config_clk 29>, <&dispsys1_config_clk 53>, "
+              "<&mipi_tx_config0>",
+    "clock-names": '"engine", "digital", "hs"',
+    "phys": "<&mipi_tx_config0>",
+    "phy-names": '"dphy"',
+}
 FORBIDDEN_SUFFIXES = ("-gpios", "-supply", "-supplies")
 
 
@@ -98,7 +111,15 @@ def check_text(raw):
             prop(dsi, "#size-cells") != "<0>":
         errors.append("dsi0 #address-cells/#size-cells != <1>/<0>")
 
-    # No live provider phandles inside the fragment (comments stripped).
+    # 0121 retarget pins: exact value, exactly once (comments stripped).
+    for name, want in PINNED_PROPS.items():
+        hits = re.findall(r"(?<![\w-])" + re.escape(name) +
+                          r"\s*=\s*([^;]+);", dsi)
+        got = " ".join(hits[0].split()) if len(hits) == 1 else None
+        if got != want:
+            errors.append(f"dsi0 {name} != pin 0121 {want!r} "
+                          f"(found {len(hits)}x {got!r})")
+    # No other live provider phandles inside the fragment.
     for name in FORBIDDEN_PROPS:
         if prop(dsi, name) is not None:
             errors.append(f"dsi0 block has forbidden live property {name!r} "
