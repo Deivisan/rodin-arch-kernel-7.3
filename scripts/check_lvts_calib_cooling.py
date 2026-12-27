@@ -213,8 +213,12 @@ def main():
 
     # --- binding fechado -----------------------------------------
     binding = text["binding"]
-    if "additionalProperties: false" not in binding:
-        flips.append("binding:additionalProperties")
+    # Binding real fechou com unevaluatedProperties (fase B); o
+    # literal additionalProperties ficou obsoleto e reprovava o
+    # positivo. Exigir o fechamento ancorado no topo do schema.
+    if not re.search(r"^unevaluatedProperties:\s*false\s*$",
+                     binding, re.M):
+        flips.append("binding:unevaluatedProperties")
     if "const: mediatek,mt6899-lvts" not in binding:
         errors.append("BINDING_COMPATIBLE_DIVERGENTE")
     for prop in ("clocks:", "resets:", "nvmem-cells:",
