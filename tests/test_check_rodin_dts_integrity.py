@@ -114,11 +114,33 @@ class DtsIntegrity(unittest.TestCase):
         self.assertFails("0x10005000 window claimants")
 
     def test_implicit_okay_compatible_fails(self):
-        # Drop dsi0's explicit status: no disabled ancestor, so DT
-        # semantics would enable it.  Must fail, not pass silently.
+        # Drop BOTH dsi0 status assignments: the definition in
+        # /soc and the redundant &dsi0 mirror at the end of the
+        # board file (noite-0712 lane10).  Dropping only the
+        # definition leaves the mirror disabling it, so the
+        # effective tree is still disabled and the checker is
+        # right to pass -- that incomplete mutant is what made
+        # this test fail on 772fddd (testes-b 52100747484).
+        # With both gone there is no disabled ancestor, so DT
+        # semantics would enable dsi0: implicit okay must fail.
         self.mutate("mt6899-rodin.dts",
                     '\t\t\t#size-cells = <0>;\n\t\t\tstatus = "disabled";',
                     "\t\t\t#size-cells = <0>;")
+        self.mutate("mt6899-rodin.dts",
+                    '&dsi0 {\n\tstatus = "disabled";\n};',
+                    "&dsi0 {\n};")
+        self.assertFails("implicit okay")
+
+    def test_implicit_okay_new_compatible_node_fails(self):
+        # A brand-new compatible node with no status at all (and
+        # no mirror/ancestor to mask it) is implicit okay in DT
+        # semantics: the checker must fail it, allowlist aside.
+        self.mutate("mt6899-rodin.dts", "&uart1 {",
+                    "/ {\n\tsoc {\n\t\tlaneprobe: probe@dead1000 {\n"
+                    "\t\t\tcompatible = \"rodin,lane-probe\";\n"
+                    "\t\t\treg = <0 0xdead1000 0 0x100>;\n"
+                    "\t\t};\n\t};\n};\n"
+                    "&uart1 {")
         self.assertFails("implicit okay")
 
 
