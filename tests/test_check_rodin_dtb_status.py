@@ -192,6 +192,30 @@ class TestDtbNegatives(unittest.TestCase):
         self.mutate(lambda t: t["kids"]["chosen"]["props"].__setitem__(
             "bootargs", S("earlycon=mtk8250,mmio32,0x11002000")))
 
+    def test_bootargs_exact_pin(self):
+        # Every mutant keeps the uart0 address substring the old R6
+        # looked for; all must still fail the exact binding const.
+        good = ("earlycon=mtk8250,mmio32,0x11001000 "
+                "console=ttyS0,921600n8")
+        for bad in ("foo=0x11001000",
+                    "earlycon=mtk8250,mmio32,0x11001000",
+                    good.replace("console=ttyS0,921600n8",
+                                 "console=ttynull"),
+                    good.replace("ttyS0,921600n8", "ttyS1,115200n8"),
+                    good + " root=/dev/mmcblk0p1 init=/bin/sh",
+                    good + " ramoops.mem_address=0x6ec00000",
+                    good + " loglevel=0 panic=-1"):
+            with self.subTest(bootargs=bad):
+                self.mutate(lambda t, b=bad: t["kids"]["chosen"]
+                            ["props"].__setitem__("bootargs", S(b)))
+
+    def test_stdout_path_exact_pin(self):
+        for bad in ("serial0:115200n8", "serial01:921600n8",
+                    "serial0", "/soc/serial@11001000:115200n8"):
+            with self.subTest(stdout_path=bad):
+                self.mutate(lambda t, b=bad: t["kids"]["chosen"]
+                            ["props"].__setitem__("stdout-path", S(b)))
+
 
 class TestDtbMalformed(unittest.TestCase):
     def test_empty_and_short(self):
@@ -224,7 +248,7 @@ DTS_GOOD = """
     aliases { serial0 = &uart0; serial1 = &uart1;
               serial2 = &uart2; serial3 = &uart3; };
     chosen { stdout-path = "serial0:921600n8";
-             bootargs = "earlycon=mtk8250,mmio32,0x11001000"; };
+             bootargs = "earlycon=mtk8250,mmio32,0x11001000 console=ttyS0,921600n8"; };
     reserved-memory {
         mkp-kernel-code-protection-memory { status = "disabled"; };
         ccci-dpmaif-cache-memory { status = "disabled"; };
