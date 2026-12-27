@@ -201,6 +201,18 @@ jobs:
           test -s tests/test_rodin_qemu_smoke_failclosed.py && python3 tests/test_rodin_qemu_smoke_failclosed.py
           test -s scripts/check-rodin-binding-restantes.py && python3 scripts/check-rodin-binding-restantes.py
           test -s tests/test_check_rodin_binding_restantes.py && python3 tests/test_check_rodin_binding_restantes.py
+          # noite-0621 driver-build orfaos plugados (fixer CI):
+          # suspend/ufs/usb checker+teste e sens-term-chg; apagar
+          # qualquer um = FAIL no ratchet abaixo.
+          test -s scripts/check-rodin-suspend-compile-only.py && python3 scripts/check-rodin-suspend-compile-only.py
+          test -s tests/test_rodin_suspend_compile_only.py && python3 tests/test_rodin_suspend_compile_only.py
+          test -s scripts/check-rodin-suspend-driver.py && python3 scripts/check-rodin-suspend-driver.py
+          test -s tests/test_rodin_suspend_driver.py && python3 tests/test_rodin_suspend_driver.py
+          test -s scripts/check-rodin-ufs-mt6899-driver.py && python3 scripts/check-rodin-ufs-mt6899-driver.py
+          test -s tests/test_rodin_ufs_mt6899_driver.py && python3 tests/test_rodin_ufs_mt6899_driver.py
+          test -s scripts/check-rodin-usb-driver.py && python3 scripts/check-rodin-usb-driver.py
+          test -s scripts/check-rodin-sens-term-chg-build.py && python3 scripts/check-rodin-sens-term-chg-build.py --root .
+          test -s tests/test_73_real_sens_term_chg_build.py && python3 tests/test_73_real_sens_term_chg_build.py
           test -s scripts/ci/check-ci-orfaos.py && python3 scripts/ci/check-ci-orfaos.py
           test -s scripts/ci/ci-orfaos-baseline.txt
       - name: shell + python sintaxe (sem gerar pyc na arvore)
