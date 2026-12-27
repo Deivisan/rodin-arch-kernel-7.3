@@ -83,8 +83,8 @@ def _scan():
 
 class OrfaosGuard(unittest.TestCase):
     def test_lane_sem_teste_e_py_orfao_ratchet(self):
-        if not (ROOT / "lab" / "swarm").is_dir():
-            self.skipTest("sem lab/swarm")
+        self.assertTrue((ROOT / "lab" / "swarm").is_dir(),
+                        "sem lab/swarm: guard nao pode pular")
         sem_teste, orfaos = _scan()
         self.assertEqual(sorted(set(sem_teste) - BASELINE_SEM_TESTE), [],
                          "lanes sem teste novas")
@@ -97,8 +97,7 @@ class OrfaosGuard(unittest.TestCase):
 
     def test_workflow_sem_mascara_or_true(self):
         wf = ROOT / ".github" / "workflows"
-        if not wf.is_dir():
-            self.skipTest("sem workflows")
+        self.assertTrue(wf.is_dir(), "sem workflows: guard nao pode pular")
         mascarados = []
         for p in sorted(wf.glob("*.yml")) + sorted(wf.glob("*.yaml")):
             for i, linha in enumerate(
