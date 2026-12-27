@@ -218,6 +218,17 @@ class WatchdogRtcSuspend(unittest.TestCase):
         self.assertFails("pcf8563")
         self.assertFails("wakeup-source")
 
+    def test_rtc_externo_como_fallback_falha(self):
+        # Lane08-0850: OF casa qualquer string da lista compatible;
+        # RTC externo na 2a posicao (fallback) passava, mesmo
+        # disabled, porque so a 1a string era varrida.
+        dtsi = (self.tmp / "arch/arm64/boot/dts/mediatek"
+                / "mt6899-i2c-spi.dtsi")
+        dtsi.write_text('&i2c0 { rtc@51 { compatible = "rodin,foo",'
+                        ' "nxp,pcf8563"; reg = <0x51>;'
+                        ' status = "disabled"; }; };\n')
+        self.assertFails("pcf8563")
+
     def test_fragmento_sem_pino_rtc_externo_falha(self):
         self.mutate(mod.FRAGMENT,
                     "# CONFIG_RTC_DRV_PCF8563 is not set\n", "")
