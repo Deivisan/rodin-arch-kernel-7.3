@@ -118,9 +118,9 @@ def check_texts(texts):
           'drivers/nfc/Makefile.mt6899-nfc|'
           'drivers/nfc/nfc-mt6899-rodin.c"' in mini,
           "mini-build: latent entry for NFC_MT6899_RODIN present")
-    check('ne 9' in mini and "9 fontes" in mini
-          and "8 simbolos" in mini,
-          "mini-build: latent counts 9 fontes/8 simbolos")
+    check('ne 10' in mini and "10 fontes" in mini
+          and "9 simbolos" in mini,
+          "mini-build: latent counts 10 fontes/9 simbolos")
 
     return fails
 

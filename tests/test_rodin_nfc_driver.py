@@ -52,8 +52,8 @@ MINI_BUILD = (
     'drivers/nfc/Makefile.mt6899-nfc|'
     'drivers/nfc/nfc-mt6899-rodin.c"\n'
     ')\n'
-    'if [ "${#latent_c[@]}" -ne 9 ]; then\n'
-    'echo "latentes OK: 8 simbolos desligados, 9 fontes"\n'
+    'if [ "${#latent_c[@]}" -ne 22 ]; then\n'
+    'echo "latentes OK: 21 simbolos desligados, 22 fontes"\n'
 )
 
 

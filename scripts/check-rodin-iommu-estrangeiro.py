@@ -38,7 +38,7 @@ PINS = (
     "SUN50I_IOMMU", "OMAP_IOMMU", "TEGRA_IOMMU_SMMU", "SPRD_IOMMU",
     "IPMMU_VMSA", "APPLE_DART",
     # nativo sem driver data mt6899 (1774): nos todos disabled
-    "MTK_IOMMU", "MTK_SMI",
+    "MTK_IOMMU", "MTK_SMI", "MTK_MT6899_IOMMU_SMI",
     # core default/select residual (1878)
     "IOMMU_SUPPORT", "IOMMU_DMA", "IOMMU_DEFAULT_DMA_STRICT",
     "IOMMU_DEFAULT_DMA_LAZY", "IOMMU_DEFAULT_PASSTHROUGH",

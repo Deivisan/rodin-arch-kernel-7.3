@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Mutant tests for scripts/check-rodin-suspend-driver.py.
+
+Builds a synthetic minimal tree (skeleton copied from this repo,
+synthetic defconfig/fragment/DTSI pins), proves the checker passes
+on it, then proves each mutant is rejected: CONFIG_SUSPEND=y,
+s2idle status okay, probe refusal removed, suspend_set_ops added,
+Kconfig default y.  No hardware, no build: NAO-FLASHABLE, HW=0.
+Run: python3 tests/test_rodin_suspend_driver.py
+"""
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHECKER = ROOT / "scripts/check-rodin-suspend-driver.py"
+SKELETON = [
+    "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c",
+    "drivers/misc/mediatek/suspend/Kconfig.mt6899-suspend",
+    "drivers/misc/mediatek/suspend/Makefile.mt6899-suspend",
+]
+CONFIG_OFF = "".join(
+    f"# CONFIG_{s} is not set\n"
+    for s in ["SUSPEND", "PM_SLEEP", "CPU_IDLE", "ARM_PSCI_CPUIDLE"])
+PARAMS = [("cpuoff_l", "cpuoff-l", "0x00010000"),
+          ("cpuoff_m", "cpuoff-m", "0x00010000"),
+          ("cpuoff_b", "cpuoff-b", "0x00010000"),
+          ("clusteroff_l", "clusteroff-l", "0x01010001"),
+          ("clusteroff_m", "clusteroff-m", "0x01010001"),
+          ("clusteroff_b", "clusteroff-b", "0x01010001"),
+          ("mcusysoff_l", "mcusysoff-l", "0x02010007"),
+          ("mcusysoff_m", "mcusysoff-m", "0x02010007"),
+          ("mcusysoff_b", "mcusysoff-b", "0x02010007"),
+          ("system_vcore", "system-vcore", "0x020100ff"),
+          ("s2idle", "s2idle", "0x020180ff")]
+
+
+def make_tree(base: Path) -> Path:
+    for rel in SKELETON:
+        dst = base / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, dst)
+    for rel in ["arch/arm64/configs/rodin_defconfig",
+                "arch/arm64/configs/rodin-73-power-failclosed.config"]:
+        dst = base / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(CONFIG_OFF)
+    states = "".join(
+        f'\t\t\t{label}: {name} {{\n\t\t\t\tstatus = "disabled";\n'
+        f"\t\t\t\tarm,psci-suspend-param = <{val}>;\n\t\t\t}};\n"
+        for label, name, val in PARAMS)
+    dtsi = base / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+    dtsi.parent.mkdir(parents=True, exist_ok=True)
+    dtsi.write_text("\t\tidle-states {\n" + states + "\t\t};\n")
+    return base
+
+
+def run_checker(root: Path) -> int:
+    return subprocess.run(
+        [sys.executable, str(CHECKER), "--root", str(root)],
+        capture_output=True, text=True).returncode
+
+
+def mutate(root: Path, rel: str, old: str, new: str):
+    p = root / rel
+    text = p.read_text()
+    assert old in text, f"mutant anchor missing in {rel}: {old!r}"
+    p.write_text(text.replace(old, new, 1))
+
+
+def main() -> int:
+    failures = []
+    with tempfile.TemporaryDirectory() as td:
+        base = Path(td)
+        clean = make_tree(base / "clean")
+        if run_checker(clean) != 0:
+            failures.append("clean tree must pass (exit 0)")
+
+        mutants = [
+            ("suspend-y", "arch/arm64/configs/rodin_defconfig",
+             "# CONFIG_SUSPEND is not set", "CONFIG_SUSPEND=y"),
+            ("cpuidle-y", "arch/arm64/configs/rodin-73-power-failclosed.config",
+             "# CONFIG_ARM_PSCI_CPUIDLE is not set",
+             "CONFIG_ARM_PSCI_CPUIDLE=y"),
+            ("skeleton-y", "arch/arm64/configs/rodin_defconfig",
+             "# CONFIG_CPU_IDLE is not set",
+             "# CONFIG_CPU_IDLE is not set\nCONFIG_MTK_MT6899_SUSPEND_RODIN=y"),
+            ("s2idle-okay", "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+             's2idle: s2idle {\n\t\t\t\tstatus = "disabled";',
+             's2idle: s2idle {\n\t\t\t\tstatus = "okay";'),
+            ("probe-binds", SKELETON[0],
+             "return -EOPNOTSUPP;\n}\n\nstatic const struct of_device_id",
+             "return 0;\n}\n\nstatic const struct of_device_id"),
+            ("ops-registered", SKELETON[0],
+             "module_platform_driver(mt6899_suspend_driver);",
+             "suspend_set_ops(&mt6899_suspend_ops);\n"
+             "module_platform_driver(mt6899_suspend_driver);"),
+            ("kconfig-default-y", SKELETON[1],
+             '\ttristate "MediaTek MT6899 rodin suspend skeleton (fail-closed)"',
+             '\ttristate "MediaTek MT6899 rodin suspend skeleton (fail-closed)"\n'
+             "\tdefault y"),
+            ("param-drift", "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+             "arm,psci-suspend-param = <0x020180ff>;",
+             "arm,psci-suspend-param = <0x02018000>;"),
+        ]
+        # probe-binds: enter() still returns -EOPNOTSUPP, so also strip it
+        for name, rel, old, new in mutants:
+            tree = make_tree(base / name)
+            mutate(tree, rel, old, new)
+            if name == "probe-binds":
+                mutate(tree, SKELETON[0], "return -EOPNOTSUPP;", "return 0;")
+            rc = run_checker(tree)
+            print(f"mutant {name}: checker exit={rc} (want !=0)")
+            if rc == 0:
+                failures.append(f"mutant {name} not rejected")
+
+    if failures:
+        for f in failures:
+            print(f"FAIL: {f}")
+        return 1
+    print("PASS: clean tree accepted, all mutants rejected")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

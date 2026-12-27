@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+# Mutant tests for check-rodin-ufs-mt6899-driver.py.
+# NAO-FLASHABLE, HW=0, zero escrita UFS. Mutants are applied to
+# in-memory copies of the real source texts; every mutant must
+# make the checker fail, the unmutated tree must pass.
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location(
+    "ufs_checker", ROOT / "scripts/check-rodin-ufs-mt6899-driver.py")
+checker = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(checker)
+
+
+def load_texts():
+    return {rel: (ROOT / rel).read_text() for rel in checker.FILES}
+
+
+class UfsMt6899DriverTest(unittest.TestCase):
+    def setUp(self):
+        self.texts = load_texts()
+
+    def mutant(self, rel, old, new):
+        texts = dict(self.texts)
+        self.assertIn(old, texts[rel], f"mutant anchor gone: {old!r}")
+        texts[rel] = texts[rel].replace(old, new, 1)
+        self.assertTrue(checker.check_texts(texts),
+                        f"mutant survived: {rel} {old!r} -> {new!r}")
+
+    def test_real_tree_passes(self):
+        self.assertEqual(checker.check_texts(self.texts), [])
+        self.assertEqual(checker.check(ROOT), [])
+
+    def test_flip_write_lock_fails(self):
+        self.mutant(checker.GATE, "#define UFS_MT6899_WRITE_ENABLED 0",
+                    "#define UFS_MT6899_WRITE_ENABLED 1")
+
+    def test_flip_device_lock_fails(self):
+        self.mutant(checker.GATE, "#define UFS_MT6899_DEVICE_ENABLED 0",
+                    "#define UFS_MT6899_DEVICE_ENABLED 1")
+
+    def test_obj_y_fails(self):
+        self.mutant(checker.MK, "obj-$(CONFIG_SCSI_UFS_MT6899_GATE)",
+                    "obj-y")
+
+    def test_extra_object_fails(self):
+        self.mutant(checker.MK, "ufs-mt6899.o",
+                    "ufs-mt6899.o ufs-mt6899-dbg.o")
+
+    def test_config_flip_y_fails(self):
+        self.mutant(checker.CFG,
+                    "# CONFIG_SCSI_UFS_MT6899_GATE is not set",
+                    "CONFIG_SCSI_UFS_MT6899_GATE=y")
+
+    def test_config_flip_m_fails(self):
+        self.mutant(checker.CFG,
+                    "# CONFIG_SCSI_UFS_MT6899_GATE is not set",
+                    "CONFIG_SCSI_UFS_MT6899_GATE=m")
+
+    def test_kconfig_default_y_fails(self):
+        self.mutant(checker.KCFG, "\tdefault n", "\tdefault y")
+
+    def test_kconfig_select_ufshcd_fails(self):
+        self.mutant(checker.KCFG, "\tdefault n",
+                    "\tselect SCSI_UFSHCD\n\tdefault n")
+
+    def test_probe_return_zero_fails(self):
+        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate();",
+                    "return 0;")
+
+    def test_mmio_write_fails(self):
+        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate();",
+                    "writel(1, NULL);\n\treturn ufs_mt6899_probe_gate();")
+
+    def test_host_alloc_fails(self):
+        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate();",
+                    "scsi_host_alloc(NULL, 0);\n"
+                    "\treturn ufs_mt6899_probe_gate();")
+
+    def test_missing_makefile_fails(self):
+        texts = dict(self.texts)
+        texts[checker.MK] = ""
+        self.assertTrue(checker.check_texts(texts))
+
+
+if __name__ == "__main__":
+    unittest.main()

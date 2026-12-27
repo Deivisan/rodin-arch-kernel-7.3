@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * MediaTek MT6899 (rodin) system-suspend skeleton -- Linux 7.3.
+ *
+ * NAO-FLASHABLE, HW=0, fail-closed by construction.  There is no
+ * measured suspend/cpuidle path on rodin yet: CONFIG_SUSPEND,
+ * CONFIG_PM_SLEEP, CONFIG_CPU_IDLE and CONFIG_ARM_PSCI_CPUIDLE are
+ * all off in rodin_defconfig and in rodin-73-power-failclosed.config,
+ * and every state under idle-states in mt6899.dtsi (cpuoff, clusteroff,
+ * mcusysoff, system-vcore, s2idle) is status = "disabled".  The
+ * arm,psci-suspend-param values below are vendor data mirrored from
+ * that DTS block; they have never been exercised on hardware.
+ *
+ * This skeleton therefore refuses to do anything: probe() returns
+ * -EOPNOTSUPP, the platform suspend ops are never registered (no
+ * suspend_set_ops()), no cpuidle driver is registered, and no PSCI
+ * CPU_SUSPEND is ever issued.  There is intentionally no DTS node
+ * for "mediatek,mt6899-suspend", so probe() cannot even bind today;
+ * if a node appears, probe() still refuses.
+ *
+ * Flip conditions (all of them, together): SPM/SPM-fw and SCP power
+ * sequencing ported and measured, wakeup sources (EINT/RTC/modem)
+ * proven, idle-states re-enabled state by state with measured
+ * entry/exit latency, CONFIG_SUSPEND/CPU_IDLE enabled in the
+ * defconfig, and explicit OK from Deivison for any hardware step.
+ * cpuidle idle-states are NOT system suspend: do not credit this
+ * file, or the cpuidle binding, as a suspend implementation.
+ */
+
+#include <linux/errno.h>
+#include <linux/kernel.h>
+#include <linux/module.h>
+#include <linux/of.h>
+#include <linux/platform_device.h>
+#include <linux/suspend.h>
+#include <linux/types.h>
+
+/*
+ * Vendor arm,psci-suspend-param values, mirrored 1:1 from the
+ * disabled idle-states block in arch/arm64/boot/dts/mediatek/
+ * mt6899.dtsi.  Data only: nothing here issues these params.
+ * scripts/check-rodin-suspend-driver.py pins table == DTS.
+ */
+struct mt6899_idle_state_param {
+	const char *name;
+	u32 psci_suspend_param;
+};
+
+static const struct mt6899_idle_state_param mt6899_idle_params[] = {
+	{ "cpuoff-l",     0x00010000 },
+	{ "cpuoff-m",     0x00010000 },
+	{ "cpuoff-b",     0x00010000 },
+	{ "clusteroff-l", 0x01010001 },
+	{ "clusteroff-m", 0x01010001 },
+	{ "clusteroff-b", 0x01010001 },
+	{ "mcusysoff-l",  0x02010007 },
+	{ "mcusysoff-m",  0x02010007 },
+	{ "mcusysoff-b",  0x02010007 },
+	{ "system-vcore", 0x020100ff },
+	{ "s2idle",       0x020180ff },
+};
+
+/*
+ * Suspend ops exist only so the eventual port has a typed home.
+ * They are never registered: .valid rejects every state and
+ * .enter refuses, so even a stray registration could not suspend.
+ */
+static int mt6899_suspend_valid(suspend_state_t state)
+{
+	return 0;
+}
+
+static int mt6899_suspend_enter(suspend_state_t state)
+{
+	return -EOPNOTSUPP;
+}
+
+static const struct platform_suspend_ops mt6899_suspend_ops __maybe_unused = {
+	.valid = mt6899_suspend_valid,
+	.enter = mt6899_suspend_enter,
+};
+
+static int mt6899_suspend_probe(struct platform_device *pdev)
+{
+	dev_err(&pdev->dev,
+		"mt6899 suspend skeleton: %zu vendor idle params known, "
+		"no measured SPM/SCP/wakeup path; refusing to bind\n",
+		ARRAY_SIZE(mt6899_idle_params));
+	return -EOPNOTSUPP;
+}
+
+static const struct of_device_id mt6899_suspend_of_match[] = {
+	{ .compatible = "mediatek,mt6899-suspend" },
+	{ }
+};
+MODULE_DEVICE_TABLE(of, mt6899_suspend_of_match);
+
+static struct platform_driver mt6899_suspend_driver = {
+	.probe = mt6899_suspend_probe,
+	.driver = {
+		.name = "mt6899-suspend-rodin",
+		.of_match_table = mt6899_suspend_of_match,
+	},
+};
+module_platform_driver(mt6899_suspend_driver);
+
+MODULE_DESCRIPTION("MediaTek MT6899 rodin suspend skeleton (fail-closed)");
+MODULE_LICENSE("GPL");

@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Mutants for the MT6899 IOMMU/SMI skeleton gate: tree passes;
+probe success, MMIO token, symbol flip, Kconfig select and
+removed compile-only object wire each fail.  Mutations run on
+a temp copy of the gated files, never the real tree.
+NAO-FLASHABLE, HW=0."""
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHECK = ROOT / "scripts/check-rodin-iommu-smi-driver.py"
+FILES = ["drivers/iommu/mtk-iommu-smi-mt6899.c",
+         "drivers/iommu/mtk-iommu-smi-mt6899.h",
+         "drivers/iommu/Kconfig.mt6899-iommu-smi",
+         "drivers/iommu/Makefile.mt6899-iommu-smi",
+         "scripts/ci/mini-build.sh",
+         "scripts/ci/inject_mt6899_overlay.py",
+         "scripts/check-rodin-iommu-estrangeiro.py",
+         "arch/arm64/configs/rodin_defconfig",
+         "arch/arm64/configs/seed-off.config",
+         "arch/arm64/configs/rodin-73-iommu-ext.config"]
+
+
+def run(root):
+    return subprocess.run([sys.executable, str(CHECK),
+                           "--root", str(root)],
+                          capture_output=True, text=True)
+
+
+class IommuSmiDriverGate(unittest.TestCase):
+    def mutated(self, rel, old, new):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        for f in FILES:
+            (tmp / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / f, tmp / f)
+        p = tmp / rel
+        text = p.read_text()
+        self.assertIn(old, text)
+        p.write_text(text.replace(old, new, 1))
+        return run(tmp)
+
+    def test_tree_passes(self):
+        r = run(ROOT)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("compile-only", r.stdout)
+
+    def test_probe_success_fails(self):
+        r = self.mutated(FILES[0], "return -ENODEV;", "return 0;")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_mmio_token_fails(self):
+        r = self.mutated(FILES[0], "return -ENODEV;",
+                         "writel(1, NULL);\n\treturn -ENODEV;")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("writel", r.stderr)
+
+    def test_symbol_flip_fails(self):
+        r = self.mutated(FILES[7],
+                         "# CONFIG_MTK_MT6899_IOMMU_SMI is not set",
+                         "CONFIG_MTK_MT6899_IOMMU_SMI=y")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_kconfig_select_fails(self):
+        r = self.mutated(FILES[2], "\tdepends on OF\n",
+                         "\tdepends on OF\n\tselect IOMMU_SUPPORT\n")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_object_wire_removed_fails(self):
+        r = self.mutated(FILES[4],
+                         "\tdrivers/iommu/mtk-iommu-smi-mt6899.o\n",
+                         "")
+        self.assertNotEqual(r.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

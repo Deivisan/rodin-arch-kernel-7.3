@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Mutantes do wiring audio compile-only (noite-0621/03).
+
+Anti-Skipped: nome casa o glob do CI (test_73_real_*.py), zero
+skip -- base ausente e FAIL.  Mutacoes em memoria sobre os
+textos reais: cada uma passava verde antes da lane (fonte fora
+do overlay/OBJECTS/checkpatch, checker orfao, flip de simbolo)
+e tem que reprovar no checker agora.
+"""
+import importlib.util
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+CHECKER = ROOT / "scripts/check-rodin-audio-compile-only.py"
+
+
+def load_checker():
+    spec = importlib.util.spec_from_file_location(
+        "check_audio_compile_only", CHECKER)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class AudioCompileOnlyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not CHECKER.is_file():
+            raise AssertionError(f"checker ausente: {CHECKER}")
+        cls.mod = load_checker()
+        cls.texts = {}
+        for rel in cls.mod.FILES:
+            f = ROOT / rel
+            if not f.is_file():
+                raise AssertionError(f"base ausente: {rel}")
+            cls.texts[rel] = f.read_text(errors="strict")
+
+    def mutant(self, rel, old, new):
+        texts = dict(self.texts)
+        self.assertIn(old, texts[rel], f"mutante sem alvo: {old!r}")
+        texts[rel] = texts[rel].replace(old, new, 1)
+        self.assertTrue(self.mod.check_texts(texts),
+                        f"mutante passou verde: {rel} {old!r}")
+
+    def test_base_passa(self):
+        self.assertEqual(self.mod.check_texts(self.texts), [])
+
+    def test_mutantes_wiring(self):
+        mini = "scripts/ci/mini-build.sh"
+        inject = "scripts/ci/inject_mt6899_overlay.py"
+        # Checker orfao (mini-build nao chama).
+        self.mutant(mini, "check-rodin-audio-compile-only.py",
+                    "check-rodin-audio-compile-only.py.off")
+        # Fonte fora do overlay cp / objeto fora de OBJECTS /
+        # fonte fora do checkpatch, um por objeto.
+        for rel in self.mod.SRCS:
+            self.mutant(mini, rel + " \\", "# removido \\")
+            self.mutant(mini, "\t" + rel[:-2] + ".o\n", "")
+            self.mutant(mini, f'"$ROOT/{rel}"', '"/dev/null"')
+        # Sem guarda pos-Image (linkar/virar .ko passaria).
+        self.mutant(mini, "mt6899_afe_probe", "probe_removido")
+        self.mutant(mini, "rodin-aw882xx-amp.ko", "amp.ko.off")
+        # MT6363 machine wirado sem lane propria.
+        self.mutant(mini, "rodin-mt6368-codec.c",
+                    "rodin-mt6899-mt6363.c")
+        # Descida overlay removida/duplicada no inject.
+        self.mutant(inject, "\n    inject_audio_compile_only(tree)\n",
+                    "\n    pass  # removido\n")
+        self.mutant(inject, "obj-y += sound/",
+                    "obj-$(CONFIG_SOUND) += sound/")
+        # obj-y no Makefile do subdir liga skeleton.
+        self.mutant("sound/soc/mediatek/mt6899/Makefile",
+                    "obj-$(CONFIG_SND_SOC_AW882XX_AMP_RODIN)",
+                    "obj-y")
+        # Flip de simbolo / pin apagado / default y.
+        self.mutant("arch/arm64/configs/rodin_defconfig",
+                    "# CONFIG_SND_SOC_MT6899_AFE is not set",
+                    "CONFIG_SND_SOC_MT6899_AFE=m")
+        self.mutant("arch/arm64/configs/rodin_defconfig",
+                    "# CONFIG_SOUND is not set\n", "")
+        self.mutant(
+            "arch/arm64/configs/"
+            "rodin-73-audio-mt6368-aw882xx.config",
+            "# CONFIG_SND_SOC_MT6368_CODEC_RODIN is not set",
+            "CONFIG_SND_SOC_MT6368_CODEC_RODIN=y")
+        self.mutant("sound/soc/mediatek/mt6899/Kconfig",
+                    "\tdefault n", "\tdefault m")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0
+# Wiring lane 09: fragmento Kconfig.fragment promovido a Kconfig
+# real do diretorio (overlay). default n: esqueleto fail-closed,
+# probe retorna -ENODEV, no DTS disabled. HW=0, NAO-FLASHABLE.
+config RODIN_MT6899_USB
+	tristate "Rodin MT6899 USB skeleton (fail-closed)"
+	depends on OF
+	default n
+	help
+	  Esqueleto USB (MTU3/mtk-xhci/xsphy, nao DWC3) sem clk/phy
+	  e sem acesso a hardware. Probe sempre -ENODEV; DTS
+	  disabled. HW=0, NAO-FLASHABLE.

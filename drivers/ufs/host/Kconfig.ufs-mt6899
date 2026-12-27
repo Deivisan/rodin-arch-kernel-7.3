@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Fragment for drivers/ufs/host/Kconfig -- skeleton only, HW=0.
+# Compile-only wiring: COMPILE_TEST lets CI build the object on
+# any arch; it does not enable the device (probe is -ENODEV and
+# the gate header #errors if the locks are flipped).
 config SCSI_UFS_MT6899_GATE
 	tristate "UFS MT6899 fail-closed skeleton (disabled, no I/O)"
-	depends on OF
+	depends on OF || COMPILE_TEST
 	default n
 	help
 	  Claims the mediatek,mt6899-ufs compatible for audit purposes
 	  only. Probe always returns -ENODEV; there is no MMIO, no SCSI
 	  host and no write/format/erase path. This is not a working
 	  UFS driver and must not be used to access storage hardware.
-	  If unsure, say N.
+	  The rodin config fragment keeps this explicitly not set;
+	  only the compile-only mini-build turns it on as a module
+	  to prove the object builds. If unsure, say N.

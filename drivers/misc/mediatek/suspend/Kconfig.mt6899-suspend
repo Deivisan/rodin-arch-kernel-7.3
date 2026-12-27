@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 rodin suspend skeleton -- Linux 7.3, NAO-FLASHABLE, HW=0.
+# Fragment to be sourced from drivers/misc/mediatek/suspend/Kconfig
+# when the real suspend port lands.  Default off and NOT enabled in
+# rodin_defconfig: probe() refuses to bind (-EOPNOTSUPP), no suspend
+# ops are registered and no cpuidle driver exists, because SPM/SCP
+# sequencing and wakeup sources are unported and unmeasured and every
+# idle-state in mt6899.dtsi is status = "disabled".  This symbol must
+# never select SUSPEND/PM_SLEEP/CPU_IDLE/ARM_PSCI_CPUIDLE: enabling
+# those is a separate, measured, explicitly approved step.
+
+config MTK_MT6899_SUSPEND_RODIN
+	tristate "MediaTek MT6899 rodin suspend skeleton (fail-closed)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on OF
+	help
+	  Fail-closed skeleton for MT6899 system suspend on rodin:
+	  vendor PSCI idle-param data mirrored from the disabled
+	  idle-states DTS block, a probe that always refuses with
+	  -EOPNOTSUPP, and suspend ops that are never registered.
+
+	  This does not suspend, idle, or power anything down.
+	  CONFIG_SUSPEND, CONFIG_PM_SLEEP, CONFIG_CPU_IDLE and
+	  CONFIG_ARM_PSCI_CPUIDLE stay off in rodin_defconfig.
+
+	  If unsure, say N.

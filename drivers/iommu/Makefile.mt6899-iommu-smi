@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 rodin IOMMU/SMI fail-closed skeleton -- NAO-FLASHABLE.
+# Fragment injected into drivers/iommu/Makefile by
+# scripts/ci/inject_mt6899_overlay.py.  Nothing builds while
+# CONFIG_MTK_MT6899_IOMMU_SMI is off; the mini-build compiles
+# the explicit .o target only (never linked, no .ko).
+obj-$(CONFIG_MTK_MT6899_IOMMU_SMI) += mtk-iommu-smi-mt6899.o

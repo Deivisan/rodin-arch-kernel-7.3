@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 rodin IOMMU/SMI fail-closed skeleton -- Linux 7.3.
+# Fragment injected into drivers/iommu/Kconfig by
+# scripts/ci/inject_mt6899_overlay.py (append at EOF, outside
+# "if IOMMU_SUPPORT", so the off-pin is visible and auditable
+# while the IOMMU core itself stays off).  NAO-FLASHABLE.
+#
+# Distinct from upstream MTK_IOMMU/MTK_SMI (no MT6899 driver
+# data): depends only on OF and selects nothing, so it can
+# never arm the IOMMU core, SMI or a DMA consumer by itself.
+# Default off, pinned off in rodin_defconfig/seed-off/fragment
+# and compile-only in the mini-build; probe refuses -ENODEV.
+
+config MTK_MT6899_IOMMU_SMI
+	tristate "MediaTek MT6899 IOMMU/SMI (rodin, fail-closed skeleton)"
+	depends on OF
+	help
+	  Skeleton for the MT6899 (POCO X7 Pro / rodin) IOMMU
+	  and SMI common/larb nodes, all status = "disabled"
+	  in mt6899-iommu-smi.dtsi with no clock, power-domain,
+	  smi-supply or larb port providers described.
+
+	  This driver maps no MMIO, enables no larb, registers
+	  no iommu device or domain and arms no DMA consumer:
+	  probe always fails with -ENODEV.  It exists so the
+	  compatibles are claimed by an explicit refusal and
+	  the object is compile-proven, instead of silently
+	  falling through or borrowing another SoC's data.
+
+	  If unsure, say N.

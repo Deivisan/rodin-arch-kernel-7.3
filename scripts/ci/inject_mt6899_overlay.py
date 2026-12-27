@@ -11,6 +11,7 @@ built-in + mtk-eint-mt6899.o data-only, simbolo desligado no
 defconfig); todas sao injetadas, nenhuma e descartada em silencio.
 """
 import pathlib
+import re
 import sys
 
 
@@ -86,6 +87,49 @@ def inject_makefile(root, tree, frag_rel, target_rel):
     if missing:
         target.write_text(target.read_text().rstrip() + "\n"
                           + "\n".join(missing) + "\n")
+
+
+def inject_audio_compile_only(tree):
+    """Descida compile-only em sound/ com CONFIG_SOUND off.
+
+    Sem isto o kbuild nao desce em sound/ (obj-$(CONFIG_SOUND))
+    e o single-target dos 3 objetos de audio nao existe.  A
+    troca e exata e fail-closed: marcador ja presente com a
+    linha original de volta (flip de SOUND) ou linha original
+    ausente/duplicada derruba o build.  Nada aqui liga som:
+    os obj-$(CONFIG_SND_SOC_*) do subdir seguem off, nenhum
+    objeto entra no Image nem vira .ko (guarda no mini-build).
+    """
+    subdir_mk = tree / "sound/soc/mediatek/mt6899/Makefile"
+    if not subdir_mk.is_file() or not subdir_mk.read_text().strip():
+        sys.exit("FAIL audio: Makefile do subdir mt6899 ausente "
+                 "no overlay (cp do mini-build nao rodou)")
+    marker = "obj-y += sound/ # rodin-audio-compile-only"
+    top = tree / "Makefile"
+    text = top.read_text()
+    pat = re.compile(
+        r"^obj-\$\(CONFIG_SOUND\)[ \t]*\+=[ \t]*sound/[ \t]*$",
+        re.M)
+    hits = pat.findall(text)
+    if marker in text:
+        if hits:
+            sys.exit("FAIL audio: descida compile-only e "
+                     "obj-$(CONFIG_SOUND) coexistem (flip?)")
+    elif len(hits) != 1:
+        sys.exit(f"FAIL audio: obj-$(CONFIG_SOUND) += sound/ "
+                 f"x{len(hits)} no Makefile pinado, esperado 1")
+    else:
+        top.write_text(pat.sub(marker, text, count=1))
+    line = ("obj-y += soc/mediatek/mt6899/ "
+            "# rodin-audio-compile-only")
+    snd = tree / "sound/Makefile"
+    stext = snd.read_text()
+    count = stext.splitlines().count(line)
+    if count > 1:
+        sys.exit("FAIL audio: descida mt6899 duplicada em "
+                 "sound/Makefile")
+    if count == 0:
+        snd.write_text(stext.rstrip() + "\n" + line + "\n")
 
 
 def main(argv):
@@ -174,6 +218,97 @@ def main(argv):
     inject_makefile(root, tree, "drivers/mfd/Makefile.mt6363-rodin",
                     "drivers/mfd/Makefile")
     print("overlay clk/pinctrl/mt6375 MT6899 OK")
+    # Charger MT6363 + sensores IIO rodin compile-only (lane10
+    # noite-0621): sem injetar, simbolo morto, pin "not set" passa
+    # por ausencia e o .c nunca compila. Append EOF
+    # (terminator=None): drivers/power/supply/Kconfig e
+    # drivers/iio/Kconfig fecham com "endif # ..." e o terminator
+    # nao casa; fora do menu/if, depends segura o simbolo off.
+    # Zero flip: CHARGER_MT6363_RODIN/RODIN_MT6899_SENSORS/IIO
+    # seguem not set, nos DTS disabled, HW=0.
+    inject_kconfig(root, tree,
+                   "drivers/power/supply/Kconfig.mt6363-charger-rodin",
+                   "drivers/power/supply/Kconfig",
+                   "CHARGER_MT6363_RODIN", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/power/supply/Makefile.mt6363-charger-rodin",
+                    "drivers/power/supply/Makefile")
+    inject_kconfig(root, tree, "drivers/iio/sensors/Kconfig.fragment",
+                   "drivers/iio/Kconfig", "RODIN_MT6899_SENSORS",
+                   terminator=None)
+    inject_makefile(root, tree, "drivers/iio/sensors/Makefile.fragment",
+                    "drivers/iio/Makefile")
+    print("overlay charger-mt6363/sensores-iio compile-only OK")
+    # NFC/fingerprint compile-only: sem injetar, os simbolos
+    # nao existem na pinada, os pins not-set do defconfig
+    # passam por ausencia e os .c nunca compilam (fingerprint
+    # nem latente era). Injetar nao liga nada: simbolos off,
+    # nos DTS disabled, probe -ENODEV, eSE nunca alvo.
+    inject_kconfig(root, tree,
+                   "drivers/nfc/Kconfig.mt6899-nfc",
+                   "drivers/nfc/Kconfig", "NFC_MT6899_RODIN")
+    inject_makefile(root, tree,
+                    "drivers/nfc/Makefile.mt6899-nfc",
+                    "drivers/nfc/Makefile")
+    inject_kconfig(root, tree,
+                   "drivers/input/Kconfig.rodin-fingerprint",
+                   "drivers/input/Kconfig",
+                   "INPUT_RODIN_FINGERPRINT")
+    inject_makefile(root, tree,
+                    "drivers/input/Makefile.rodin-fingerprint",
+                    "drivers/input/Makefile")
+    print("overlay clk/pinctrl/nfc-fingerprint MT6899 OK")
+    # CCCI modem skeleton sidecar (noite-0621/04): sem injetar, o
+    # simbolo nao existe na pinada, o pin do fragmento skeleton e
+    # descartado em silencio e o .c nunca compila. Injetar nao
+    # liga nada: simbolo off (so fragmento skeleton, fora do
+    # defconfig), nos DTS disabled, probe -ENODEV, HW=0.
+    inject_kconfig_before_endmenu(
+        root, tree, "drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci",
+        "drivers/misc/mediatek/Kconfig", "MTK_CCCI_MT6899")
+    # Descida p/ ccci/: Makefile do subdir ja copiado pelo
+    # mini-build a partir do fragmento; obj-y so desce, quem
+    # decide compilar e o obj-$(CONFIG_MTK_CCCI_MT6899) de la.
+    ccci_mk = tree / "drivers/misc/mediatek/ccci/Makefile"
+    if not ccci_mk.is_file() or "obj-$(CONFIG_MTK_CCCI_MT6899)" \
+            not in ccci_mk.read_text():
+        sys.exit("FAIL Makefile: ccci/Makefile sem obj- CCCI "
+                 "(overlay nao copiou o fragmento)")
+    mtk_mk = tree / "drivers/misc/mediatek/Makefile"
+    if "obj-y += ccci/" not in mtk_mk.read_text().splitlines():
+        mtk_mk.write_text(mtk_mk.read_text().rstrip()
+                          + "\nobj-y += ccci/\n")
+    print("overlay clk/pinctrl/ccci-skeleton MT6899 OK")
+    # Audio afe/codec/amp compile-only: descida em sound/ com
+    # SOUND off; simbolos seguem off, zero playback (HW=0).
+    inject_audio_compile_only(tree)
+    print("overlay audio compile-only MT6899 OK")
+    # GPU skeleton rodin_mt6899_gpu: sem injetar, o simbolo nao
+    # existe na pinada, o pin not-set do defconfig passa por
+    # ausencia e o .c nunca compila (claim sem objeto). Injetar
+    # nao liga nada: simbolo segue not-set exato no .config, no
+    # gpu disabled, probe recusa -ENODEV/-EOPNOTSUPP, Panthor=m
+    # e Panfrost/Lima off (G720 Valhall CSF, nunca JM/Utgard).
+    inject_kconfig(root, tree,
+                   "drivers/gpu/rodin-mt6899-gpu/Kconfig",
+                   "drivers/gpu/Kconfig",
+                   "RODIN_MT6899_GPU", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/gpu/Makefile.rodin-mt6899-gpu",
+                    "drivers/gpu/Makefile")
+    print("overlay gpu skeleton rodin-mt6899 OK (off, compile-only)")
+    # IOMMU/SMI skeleton: sem injetar, o simbolo nao existe na
+    # pinada, o pin "not set" passa por ausencia e o .c nunca
+    # compila. Append EOF (fora do if IOMMU_SUPPORT, depends so
+    # OF, sem select): injetar nao liga core/SMI nem consumidor.
+    inject_kconfig(root, tree,
+                   "drivers/iommu/Kconfig.mt6899-iommu-smi",
+                   "drivers/iommu/Kconfig",
+                   "MTK_MT6899_IOMMU_SMI", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/iommu/Makefile.mt6899-iommu-smi",
+                    "drivers/iommu/Makefile")
+    print("overlay iommu-smi MT6899 OK")
     return 0
 
 

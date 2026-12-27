@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 rodin suspend skeleton -- Linux 7.3, NAO-FLASHABLE, HW=0.
+# Fragment to be included from drivers/misc/mediatek/suspend/Makefile
+# when the real suspend port lands.  Nothing builds while
+# CONFIG_MTK_MT6899_SUSPEND_RODIN is off (default n, absent from
+# rodin_defconfig).
+
+obj-$(CONFIG_MTK_MT6899_SUSPEND_RODIN) += mt6899-suspend-rodin.o

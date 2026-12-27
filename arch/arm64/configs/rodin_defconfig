@@ -1825,6 +1825,7 @@ CONFIG_MAILBOX=y
 # CONFIG_ARM_SMMU is not set
 # CONFIG_ARM_SMMU_V3 is not set
 # CONFIG_MTK_IOMMU is not set
+# CONFIG_MTK_MT6899_IOMMU_SMI is not set
 # IOMMU estrangeiro OFF (lane1823): MT6899 nao tem ARM SMMU
 # nem IOMMU de outro SoC; so mediatek,mt6899-* no DTS.
 # Pin explicito: select que religar reprova no mini-build.

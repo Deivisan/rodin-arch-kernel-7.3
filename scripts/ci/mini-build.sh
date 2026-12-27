@@ -11,6 +11,9 @@
 #      clk-mt6899, pinctrl-mt6899, phy-mtk-mipi-dphy/tx-pll
 #      mt6899 via single-target com simbolo OFF: prova de
 #      compilacao sem registrar driver nem tocar HW)
+#      audio mt6899-afe/mt6368-codec/aw882xx-amp idem
+#      compile-only (SOUND/SND/SND_SOC off, descida no
+#      inject, sem link no Image nem .ko, zero playback)
 #   3. clk/pinctrl MT6899 =y linkam no Image (simbolos no System.map,
 #      nenhum .ko): registro apenas, nos DTS disabled, sem probe
 #   4. mt6899-rodin.dtb compila via dtc do kernel e so uart0 esta okay
@@ -142,9 +145,14 @@ for sym in "# CONFIG_NVMEM is not set" \
 done
 # GPU estrangeira off (lane1929/1917): rodin e Mali-G720 Valhall,
 # PANTHOR=m preservado; apagar pin ou ressuscitar = FAIL pre-fetch.
-for sym in "# CONFIG_DRM_ETNAVIV is not set" "# CONFIG_DRM_LIMA is not set" "# CONFIG_DRM_NOUVEAU is not set" "# CONFIG_DRM_PANFROST is not set" "CONFIG_DRM_PANTHOR=m"; do
+for sym in "# CONFIG_DRM_ETNAVIV is not set" "# CONFIG_DRM_LIMA is not set" "# CONFIG_DRM_NOUVEAU is not set" "# CONFIG_DRM_PANFROST is not set" "CONFIG_DRM_PANTHOR=m" "# CONFIG_RODIN_MT6899_GPU is not set"; do
 	grep -qxF "$sym" "$DEFCONFIG" || { echo "FAIL defconfig: pin GPU ausente: $sym" >&2; exit 1; }
 done
+# GPU skeleton compile-only: checkers existiam orfaos (mini-build
+# nao chamava); flip do no, Panfrost ou elo do objeto removido
+# passava verde. Panthor nunca Panfrost (CSF != JM), HW=0.
+python3 "$ROOT/scripts/check-rodin-gpu-mali-disabled.py"
+python3 "$ROOT/scripts/check-rodin-gpu-driver-build.py" --root "$ROOT"
 
 # UART0 e o unico periferico status=okay (serial@11001000): driver e
 # console tem que ser built-in. Sem pin, =m/not-set/ausente passava no
@@ -331,6 +339,9 @@ done
 python3 "$ROOT/scripts/check_defconfig_perigoso.py" --seed "$DEFCONFIG"
 # Audio AFE: 6 nos disabled, zero dai-link/DL0/FS19xx/IPIC/playback.
 python3 "$ROOT/scripts/check-rodin-audio-afe-disabled.py" --root "$ROOT"
+# Audio compile-only: afe/codec/amp wirados no overlay/OBJECTS/
+# checkpatch com SOUND off; flip/remocao = FAIL antes do fetch.
+python3 "$ROOT/scripts/check-rodin-audio-compile-only.py" --root "$ROOT"
 # USB MTU3/xsphy disabled + PHY/Type-C estrangeiro off (lane1881).
 # IOMMU/SMMU estrangeiro + core residual fora:
 # pins off x3 espelhos, censo fechado, wiring anti-orfao.
@@ -349,7 +360,7 @@ python3 "$ROOT/scripts/check-rodin-defconfig-power.py" "$DEFCONFIG"
 # estrangeiro descrito, media/V4L2/ISP off (fail-closed).
 # USB/extcon: checker nao-orfao (lane1896); pins EXTCON_* off, DTS disabled.
 
-# Latentes: 21 fontes / 20 simbolos fora do overlay (cp/OBJECTS/inject
+# Latentes: 22 fontes / 21 simbolos fora do overlay (cp/OBJECTS/inject
 # so clk/pinctrl). Sem esta guarda a fonte apodrece/apaga, o fragmento
 # ganha default y/m ou o defconfig liga o simbolo e o CI fica verde
 # sem compilar nada (fail-open por omissao). clk-mt6899-mmsys NAO e
@@ -364,6 +375,7 @@ LATENT=(
 	"MTK_SCP_MT6899|drivers/remoteproc/Kconfig.mt6899-scp|drivers/remoteproc/Makefile.mt6899-scp|drivers/remoteproc/mtk_scp_mt6899.c,drivers/remoteproc/mtk_scp_mt6899.h"
 	"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|drivers/nfc/Makefile.mt6899-nfc|drivers/nfc/nfc-mt6899-rodin.c"
 	"MTK_MT6899_LVTS_THERMAL|drivers/thermal/Kconfig.mt6899-lvts|drivers/thermal/Makefile.mt6899-lvts|drivers/thermal/mt6899-lvts.c,drivers/thermal/mt6899-lvts.h"
+	"MTK_MT6899_IOMMU_SMI|drivers/iommu/Kconfig.mt6899-iommu-smi|drivers/iommu/Makefile.mt6899-iommu-smi|drivers/iommu/mtk-iommu-smi-mt6899.c,drivers/iommu/mtk-iommu-smi-mt6899.h"
 	"RODIN_CONNSYS_NMEA|drivers/gnss/Kconfig.rodin-connsys-nmea|drivers/gnss/Makefile.rodin-connsys-nmea|drivers/gnss/rodin-connsys-nmea.c,drivers/gnss/rodin-connsys-nmea.h"
 	"DRM_MEDIATEK_DISP_DSC_MT6899|drivers/gpu/drm/mediatek/Kconfig.mt6899-disp-dsc|drivers/gpu/drm/mediatek/Makefile.mt6899-disp-dsc|drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.c,drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.h"
 	"RODIN_MT6899_GPU|drivers/gpu/rodin-mt6899-gpu/Kconfig|drivers/gpu/rodin-mt6899-gpu/Makefile|drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.c,drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h"
@@ -433,10 +445,10 @@ for entry in "${LATENT[@]}"; do
 		echo "FAIL latente: $sym tem $nobj objetos p/ $nc fontes .c" >&2; exit 1
 	fi
 done
-if [ "${#latent_c[@]}" -ne 21 ]; then
-	echo "FAIL latente: esperado 21 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
+if [ "${#latent_c[@]}" -ne 22 ]; then
+	echo "FAIL latente: esperado 22 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
 fi
-echo "latentes OK: 20 simbolos desligados, 21 fontes com fragmento/obj-"
+echo "latentes OK: 21 simbolos desligados, 22 fontes com fragmento/obj-"
 # Fingerprint Goodix SPI2+TEE fail-closed tambem no job que compila
 # a Image (antes so o job mini/DTB rodava): xiaomi/goodix/spi2
 # disabled, zero enroll/TEE, CONFIG_TEE/OPTEE desarmados.
@@ -455,6 +467,12 @@ python3 "$ROOT/scripts/check-rodin-usb-disabled.py"
 # status okay==1). Fail-closed antes de fetch/build, HW=0.
 test -s "$ROOT/scripts/check-rodin-modem-ccci-disabled.py"
 python3 "$ROOT/scripts/check-rodin-modem-ccci-disabled.py" "$ROOT"
+# Esqueleto CCCI (noite-0621/04): checker existia orfao; sem esta
+# linha probe -ENODEV/nos disabled/pin do fragmento skeleton
+# apodreciam com CI verde. Simbolo so no fragmento skeleton,
+# fora do defconfig (sem flip), HW=0.
+test -s "$ROOT/scripts/check-rodin-modem-ccci-skeleton.py"
+python3 "$ROOT/scripts/check-rodin-modem-ccci-skeleton.py" "$ROOT"
 # Camera: 9 nos seninf/camisp/cam-raw disabled, zero imgsensor e
 # media/camsys off no defconfig e em todo fragmento. Sem esta linha
 # o checker existia mas o CI nunca o rodava: ligar MEDIA_SUPPORT=y
@@ -469,6 +487,10 @@ python3 "$ROOT/scripts/check-rodin-iommu-smi-disabled.py" --root "$ROOT"
 # fallback/vendor prop entrava silencioso. Fail-closed, HW=0.
 test -s "$ROOT/scripts/check-rodin-iommu-binding.py"
 python3 "$ROOT/scripts/check-rodin-iommu-binding.py" --root "$ROOT"
+# IOMMU/SMI skeleton driver/build: probe -ENODEV, simbolo OFF x3,
+# objeto compile-only wirado; sem isto o esqueleto apodrece ou
+# vira driver real sem o CI ver. Fail-closed, HW=0.
+python3 "$ROOT/scripts/check-rodin-iommu-smi-driver.py" --root "$ROOT"
 # Clocks infra/topckgen/apmixed/pericfg: pais/fatores/ids exatos,
 # 4 nos disabled, voter so no apmixedsys. Checker existia orfao:
 # workflow so faz sintaxe de scripts/*.py e roda test_73_real_*.
@@ -517,6 +539,10 @@ python3 "$ROOT/scripts/check-rodin-spmi-topology.py" --root "$ROOT"
 # rails do header == DTS, probe -ENODEV, zero API de atuacao.
 test -s "$ROOT/scripts/check-rodin-mt6363-spmi-regulator-driver.py" || { echo "FAIL checker ausente: check-rodin-mt6363-spmi-regulator-driver.py" >&2; exit 1; }
 python3 "$ROOT/scripts/check-rodin-mt6363-spmi-regulator-driver.py" --root "$ROOT"
+# Sensores/termica/charger compile-only (lane10 noite-0621): objeto
+# fora de OBJECTS/overlay/injecao ou pin flipado = FAIL pre-fetch.
+test -s "$ROOT/scripts/check-rodin-sens-term-chg-build.py" || { echo "FAIL checker ausente: check-rodin-sens-term-chg-build.py" >&2; exit 1; }
+python3 "$ROOT/scripts/check-rodin-sens-term-chg-build.py" --root "$ROOT"
 # Vcodec/VPU: sem no DTS, VDE/VEN ausentes, config off pinado.
 python3 "$ROOT/scripts/check-rodin-vcodec-disabled.py" --root "$ROOT"
 # GPS/GNSS: consys disabled, combo+GNSS off no defconfig/fragmento.
@@ -694,6 +720,9 @@ python3 "$ROOT/scripts/check-rodin-wireless-ext-disabled.py" "$ROOT"
 python3 "$ROOT/scripts/check-rodin-nfc-ese.py" "$ROOT"
 # Esqueleto NFC latente: probe -ENODEV, sem poll/CE/firmware/SE.
 python3 "$ROOT/scripts/check-rodin-nfc-driver.py" "$ROOT"
+# NFC+fingerprint compile-only: objeto sem simbolo ligado
+# nem Image/.ko; fingerprint nem latente era (lane08).
+python3 "$ROOT/scripts/check-rodin-nfc-fp-objects.py" "$ROOT"
 # Fingerprint/TEE fail-closed tambem no job Image (antes so o
 # job mini/DTB rodava): nos disabled, zero enroll, TEE off.
 # Hwmon estrangeiro residual fora: pins off x3 espelhos,
@@ -775,8 +804,24 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/thermal/mt6899-lvts.h \
 	drivers/thermal/mt6899-lvts-gate.h \
 	drivers/thermal/mt6899-lvts-calib.h \
-	drivers/thermal/mt6899-lvts-convert.h; do
+	drivers/thermal/mt6899-lvts-convert.h \
+	drivers/nfc/nfc-mt6899-rodin.c \
+	drivers/input/rodin-fingerprint.c \
+	drivers/input/rodin-fingerprint-gate.h; do
+	drivers/iommu/mtk-iommu-smi-mt6899.c \
+	drivers/iommu/mtk-iommu-smi-mt6899.h; do
 	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+# Charger MT6363 + sensores IIO rodin compile-only (lane10
+# noite-0621): fonte copiada p/ o objeto avulso compilar com o
+# simbolo off; failclosed_probe.h e o header local dos sensores.
+for f in drivers/power/supply/mt6363-charger-rodin.c \
+	drivers/power/supply/mt6363-charger-gate.h \
+	drivers/iio/sensors/rodin-mt6899-sensors.c \
+	include/rodin/failclosed_probe.h; do
+	test -s "$ROOT/$f"
+	mkdir -p "$TREE/$(dirname "$f")"
 	cp "$ROOT/$f" "$TREE/$f"
 done
 # SCP/sensorhub: fonte copiada p/ compile-check do objeto avulso
@@ -786,6 +831,44 @@ for f in drivers/remoteproc/mtk_scp_mt6899.c \
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done
+# GPU skeleton: fonte+Makefile copiados p/ compile-check do objeto
+# avulso (simbolo off, no gpu disabled, probe recusa). Sem copiar,
+# o alvo .o explicito morre ou, pior, some da lista sem prova.
+mkdir -p "$TREE/drivers/gpu/rodin-mt6899-gpu"
+for f in drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.c \
+	drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h \
+	drivers/gpu/rodin-mt6899-gpu/Makefile; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+# Audio compile-only (noite-0621/03): fontes copiadas p/ o
+# single-target .o com SOUND/SND/SND_SOC off e nos disabled;
+# probe recusa -ENODEV/-ENOSYS, zero playback/DL0/FS19xx.
+# MT6363 machine nao entra (lane propria).  A descida em
+# sound/ e do inject abaixo (fail-closed, marcador unico).
+mkdir -p "$TREE/sound/soc/mediatek/mt6899"
+for f in sound/soc/mediatek/mt6899/mt6899-afe.c \
+	sound/soc/mediatek/mt6899/rodin-mt6368-codec.c \
+	sound/soc/mediatek/mt6899/rodin-aw882xx-amp.c \
+	sound/soc/mediatek/mt6899/mt6899-afe.h \
+	sound/soc/mediatek/mt6899/rodin-mt6368-aw882xx.h \
+	sound/soc/mediatek/mt6899/Makefile; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+# CCCI modem skeleton sidecar (noite-0621/04): fonte+header e o
+# fragmento Makefile como Makefile do subdir ccci/ (inexistente
+# na pinada); simbolo off, nos disabled, probe -ENODEV. So
+# compile-only do objeto abaixo, nunca linka nem vira .ko.
+mkdir -p "$TREE/drivers/misc/mediatek/ccci"
+for f in drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c \
+	drivers/misc/mediatek/ccci/mtk-ccci-mt6899.h; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+test -s "$ROOT/drivers/misc/mediatek/ccci/Makefile.mt6899-ccci"
+cp "$ROOT/drivers/misc/mediatek/ccci/Makefile.mt6899-ccci" \
+	"$TREE/drivers/misc/mediatek/ccci/Makefile"
 # Kconfig/Makefile: injeta os fragmentos MT6899 na arvore pinada.
 # Idempotente e fail-closed: marcador ausente ou simbolo duplicado
 # derruba o build em vez de linkar pela metade.
@@ -1009,6 +1092,25 @@ for entry in "${LATENT[@]}"; do
 	fi
 done
 echo "latentes OK: nenhum simbolo ligado no .config"
+# NFC/fingerprint estrito: ausencia no .config mascarava
+# simbolo inexistente (fragmento fora do overlay); os dois
+# tem que existir resolvidos como not-set exato, HW=0.
+for sym in "# CONFIG_NFC_MT6899_RODIN is not set" \
+	"# CONFIG_INPUT_RODIN_FINGERPRINT is not set"; do
+	grep -qxF "$sym" "$OUT/.config" || {
+		echo "FAIL nfc-fp: $sym ausente do .config (overlay/defconfig divergiu)" >&2
+		exit 1
+	}
+done
+echo "nfc-fp OK: NFC_MT6899_RODIN/INPUT_RODIN_FINGERPRINT not-set presentes"
+# GPU skeleton estrito (idem LVTS): simbolo injetado tem que
+# resolver not-set exato; ausencia = inject quebrou e o pin do
+# defconfig voltou a passar por ausencia. Panthor segue =m no
+# defconfig/fragmento (checker acima), Panfrost nunca.
+grep -qxF "# CONFIG_RODIN_MT6899_GPU is not set" "$OUT/.config" || {
+	echo "FAIL gpu: RODIN_MT6899_GPU nao resolveu not-set exato" >&2
+	exit 1
+}
 # Thermal/LVTS fail-closed estrito: o pin generico acima aceita
 # ausencia como off, o que mascarava simbolo inexistente (overlay
 # sem thermal). Aqui ausencia e FAIL: THERMAL_OF/STEP_WISE tem que
@@ -1138,6 +1240,11 @@ OBJECTS=(
 	# com CONFIG_DRM_MEDIATEK_DSI_MT6899 off (pin not-set acima);
 	# nao entra no Image nem vira .ko (conferido pos-Image).
 	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.o
+	# GPU skeleton compile-only: alvo .o explicito compila mesmo
+	# com CONFIG_RODIN_MT6899_GPU off (not-set exato acima); nao
+	# entra no Image nem vira .ko (conferido pos-Image). Compilar
+	# nao habilita: no disabled, probe -ENODEV/-EOPNOTSUPP, HW=0.
+	drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.o
 	drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.o
 	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.o
 	drivers/leds/leds-aw21024.o
@@ -1148,12 +1255,40 @@ OBJECTS=(
 	# nunca compila e o CI verde nao prova termica-lvts:build;
 	# gate.h copiado no overlay, senao mt6899-lvts.h nao compila.
 	drivers/thermal/mt6899-lvts.o
+	# CCCI skeleton compile-only (noite-0621/04): alvo .o explicito
+	# compila com CONFIG_MTK_CCCI_MT6899 off (pin so no fragmento
+	# skeleton, fora do defconfig); nao entra no Image nem .ko.
+	drivers/misc/mediatek/ccci/mtk-ccci-mt6899.o
+	# IOMMU/SMI: compile-only, CONFIG_MTK_MT6899_IOMMU_SMI off,
+	# 42 nos disabled e core/SMI off; sem listar, o objeto nunca
+	# compila e o CI verde nao prova iommu-smi:build.
+	drivers/iommu/mtk-iommu-smi-mt6899.o
 	# =m, DTS disabled: so compile-proof do variant MT6899 local;
 	# sem overlay acima compilaria o .c upstream sem o compatible.
 	drivers/cpufreq/mediatek-cpufreq-hw.o
 	drivers/mfd/mt6375-rodin.o
 	# MT6363: compile-only, simbolo off e nos disabled (idem LVTS).
 	drivers/mfd/mt6363-rodin.o
+	# Charger/sensores compile-only (lane10 noite-0621): simbolo
+	# off e nos disabled; sem listar, nunca compilam. Gauge
+	# BQ27XXX/BQ27XXX_I2C =m: make Image nao compila modulo,
+	# objeto so prova aqui. Assert test -s/readelf no loop abaixo.
+	drivers/power/supply/mt6363-charger-rodin.o
+	drivers/power/supply/bq27xxx_battery.o
+	drivers/power/supply/bq27xxx_battery_i2c.o
+	drivers/iio/sensors/rodin-mt6899-sensors.o
+	# NFC/fingerprint: compile-only, simbolos off e nos DTS
+	# disabled, probe -ENODEV (precedente DSI/SCP/LVTS). Sem
+	# listar, nenhum dos dois objetos nunca compila na pinada
+	# e o CI verde nao prova os esqueletos; compilar != ligar.
+	drivers/nfc/nfc-mt6899-rodin.o
+	drivers/input/rodin-fingerprint.o
+	# Audio afe/codec/amp: compile-only, SOUND/SND/SND_SOC e
+	# simbolos off, nos disabled; sem listar, as fontes nunca
+	# compilam e o CI verde nao prova audio:build (HW=0).
+	sound/soc/mediatek/mt6899/mt6899-afe.o
+	sound/soc/mediatek/mt6899/rodin-mt6368-codec.o
+	sound/soc/mediatek/mt6899/rodin-aw882xx-amp.o
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.o
 	# I2C_MT65XX=m so resolvia no Kconfig, objeto nunca compilava:
 	# CI verde nao provava o driver do barramento na pinada 7.3.
@@ -1252,6 +1387,83 @@ fi
 if find "$OUT" -name "mt6899-lvts.ko" -print -quit | grep -q .; then
 	echo "FAIL Image: mt6899-lvts.ko existe com simbolo off (fail-open)" >&2
 	exit 1
+# Familia sens-term-chg compile-only: nenhum probe linka no Image
+# nem vira .ko (MT6375 =m nao gera .ko sem alvo modules).
+for probe in mt6899_scp_probe mt6363_charger_probe \
+		rodin_sensors_probe mt6363_probe mt6375_probe; do
+	if grep -q " $probe\$" "$OUT/System.map"; then
+		echo "FAIL Image: $probe linkado com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
+for ko in mtk_scp_mt6899.ko mt6363-charger-rodin.ko \
+		rodin-mt6899-sensors.ko mt6363-rodin.ko mt6375-rodin.ko; do
+	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
+# NFC/fingerprint compile-only: objeto compilado nao pode
+# linkar no Image nem virar .ko com o simbolo off.
+for sym in " mt6899_nfc_probe$" " rodin_fingerprint_probe$"; do
+	if grep -q "$sym" "$OUT/System.map"; then
+		echo "FAIL Image: $sym linkado com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
+for ko in "nfc-mt6899-rodin.ko" "rodin-fingerprint.ko"; do
+	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
+# CCCI compile-only: objeto compilado nao pode linkar no Image
+# nem virar .ko com o simbolo off (compilar != habilitar modem).
+if grep -q " mtk_ccci_mt6899_probe\$" "$OUT/System.map"; then
+	echo "FAIL Image: CCCI skeleton linkado com simbolo off (fail-open)" >&2
+	exit 1
+fi
+if find "$OUT" -name "mtk-ccci-mt6899.ko" -print -quit | grep -q .; then
+	echo "FAIL Image: mtk-ccci-mt6899.ko existe com simbolo off (fail-open)" >&2
+	exit 1
+fi
+fi
+# Audio compile-only: objeto compilado nao pode linkar no
+# Image nem virar .ko com SOUND/simbolos off (compilar !=
+# habilitar; zero playback/DL0/FS19xx, HW=0).
+for sym in mt6899_afe_probe rodin_mt6368_codec_probe \
+		rodin_aw882xx_amp_probe; do
+	if grep -q " $sym\$" "$OUT/System.map"; then
+		echo "FAIL Image: audio $sym linkado com simbolo off" >&2
+		exit 1
+	fi
+done
+for ko in mt6899-afe.ko rodin-mt6368-codec.ko \
+		rodin-aw882xx-amp.ko; do
+	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+		echo "FAIL Image: $ko existe com simbolo off" >&2
+		exit 1
+	fi
+done
+# GPU skeleton compile-only: objeto compilado nao pode linkar no
+# Image nem virar .ko com o simbolo off (compilar != habilitar).
+if grep -q " rodin_mt6899_gpu" "$OUT/System.map"; then
+	echo "FAIL Image: GPU skeleton linkado com simbolo off" >&2
+	exit 1
+fi
+if find "$OUT" -name "rodin_mt6899_gpu.ko" -print -quit | grep -q .; then
+	echo "FAIL Image: rodin_mt6899_gpu.ko com simbolo off" >&2
+	exit 1
+fi
+# IOMMU/SMI compile-only: objeto compilado nao pode linkar no
+# Image nem virar .ko com o simbolo off (compilar != habilitar).
+if grep -q " mtk_iommu_smi_mt6899_probe\$" "$OUT/System.map"; then
+	echo "FAIL Image: IOMMU/SMI skeleton linkado com simbolo off (fail-open)" >&2
+	exit 1
+fi
+if find "$OUT" -name "mtk-iommu-smi-mt6899.ko" -print -quit | grep -q .; then
+	echo "FAIL Image: mtk-iommu-smi-mt6899.ko existe com simbolo off (fail-open)" >&2
+	exit 1
 fi
 for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko clk-mt6899-mmsys.ko pinctrl-mt6899.ko mtk_dsi_mt6899.ko mtk-eint-mt6899.ko mtk-sd.ko; do
 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
@@ -1282,11 +1494,18 @@ perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f \
 	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h" \
 	"$ROOT/drivers/input/touchscreen/focaltech-ft3683g.c" \
 	"$ROOT/drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c" \
+	"$ROOT/drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h" \
 	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c" \
 	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c" \
 	"$ROOT/drivers/leds/leds-aw21024.c" \
 	"$ROOT/drivers/thermal/mt6899-lvts.c" \
+	"$ROOT/drivers/iommu/mtk-iommu-smi-mt6899.h" \
 	"$ROOT/drivers/remoteproc/mtk_scp_mt6899.c" \
+	"$ROOT/drivers/power/supply/mt6363-charger-rodin.c" \
+	"$ROOT/drivers/iio/sensors/rodin-mt6899-sensors.c"
+	"$ROOT/sound/soc/mediatek/mt6899/mt6899-afe.c" \
+	"$ROOT/sound/soc/mediatek/mt6899/rodin-mt6368-codec.c" \
+	"$ROOT/sound/soc/mediatek/mt6899/rodin-aw882xx-amp.c"
 	"$ROOT/drivers/cpufreq/mediatek-cpufreq-hw.c" \
 	"$ROOT/drivers/mfd/mt6363-rodin.c" \
 	"$ROOT/drivers/mfd/mt6375-rodin.c"

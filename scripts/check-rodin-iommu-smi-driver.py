@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Fail-closed gate: MT6899 IOMMU/SMI skeleton driver/build.
+
+NAO-FLASHABLE, HW=0.  The 42 DTS nodes stay disabled and
+MTK_IOMMU/MTK_SMI/IOMMU_SUPPORT stay off (census in
+check-rodin-iommu-smi-disabled.py / -estrangeiro.py); this
+gate proves the new skeleton cannot quietly become a real
+driver: probe refuses -ENODEV, no MMIO/clock/regulator/IRQ/
+iommu registration token exists in the source, the Kconfig
+symbol selects nothing and has no default, the off-pin is
+mirrored in defconfig/seed-off/fragment, and the mini-build
+wiring (latent census, overlay copy, explicit compile-only
+.o, System.map/.ko absence, this checker) plus the overlay
+injector wiring are each present exactly once.  Removing
+any wire, flipping the symbol or adding a hardware token
+fails, never skips.  Usage: $0 [--root <repo-root>]
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+SYM = "MTK_MT6899_IOMMU_SMI"
+SRC = "drivers/iommu/mtk-iommu-smi-mt6899.c"
+HDR = "drivers/iommu/mtk-iommu-smi-mt6899.h"
+KCFG = "drivers/iommu/Kconfig.mt6899-iommu-smi"
+MKFRAG = "drivers/iommu/Makefile.mt6899-iommu-smi"
+CONFIGS = ("arch/arm64/configs/rodin_defconfig",
+           "arch/arm64/configs/seed-off.config",
+           "arch/arm64/configs/rodin-73-iommu-ext.config")
+COMPATS = ("mediatek,mt6899-smi-common",
+           "mediatek,mt6991-smi-common",
+           "mediatek,mt6899-smi-larb",
+           "mediatek,mt6899-disp-iommu",
+           "mediatek,mt6899-mdp-iommu",
+           "mediatek,mt6899-apu-iommu0",
+           "mediatek,mt6899-apu-iommu1")
+FORBIDDEN = ("iommu_device_register", "iommu_domain_alloc",
+             "devm_ioremap", "ioremap(", "readl", "writel",
+             "clk_get", "clk_prepare", "regulator_get",
+             "request_irq", "of_iommu", "mtk_smi_larb_enable",
+             "dma_map", "iova_", "return 0;")
+MINI_WIRES = (
+    '"MTK_MT6899_IOMMU_SMI|drivers/iommu/Kconfig.mt6899-iommu-smi'
+    '|drivers/iommu/Makefile.mt6899-iommu-smi'
+    '|drivers/iommu/mtk-iommu-smi-mt6899.c'
+    ',drivers/iommu/mtk-iommu-smi-mt6899.h"',
+    'python3 "$ROOT/scripts/check-rodin-iommu-smi-driver.py" '
+    '--root "$ROOT"',
+    "drivers/iommu/mtk-iommu-smi-mt6899.c \\",
+    "drivers/iommu/mtk-iommu-smi-mt6899.h; do",
+    "\tdrivers/iommu/mtk-iommu-smi-mt6899.o\n",
+    'grep -q " mtk_iommu_smi_mt6899_probe\\$" "$OUT/System.map"',
+    'find "$OUT" -name "mtk-iommu-smi-mt6899.ko"',
+)
+INJECT_WIRES = (
+    'inject_kconfig(root, tree,\n'
+    '                   "drivers/iommu/Kconfig.mt6899-iommu-smi",\n'
+    '                   "drivers/iommu/Kconfig",\n'
+    '                   "MTK_MT6899_IOMMU_SMI", terminator=None)',
+    'inject_makefile(root, tree,\n'
+    '                    "drivers/iommu/Makefile.mt6899-iommu-smi",\n'
+    '                    "drivers/iommu/Makefile")',
+)
+FILES = (SRC, HDR, KCFG, MKFRAG, "scripts/ci/mini-build.sh",
+         "scripts/ci/inject_mt6899_overlay.py",
+         "scripts/check-rodin-iommu-estrangeiro.py") + CONFIGS
+
+
+def check(files):
+    """files: {relpath: text}. Returns list of failure strings."""
+    fails = []
+    for rel in FILES:
+        if not files.get(rel):
+            fails.append(f"missing/empty: {rel}")
+    if fails:
+        return fails
+    src, kcfg, mk = files[SRC], files[KCFG], files[MKFRAG]
+    if src.count("return -ENODEV;") != 1:
+        fails.append("probe must refuse -ENODEV exactly once")
+    for tok in FORBIDDEN:
+        if tok in src:
+            fails.append(f"forbidden hardware token in source: {tok}")
+    got = re.findall(r'\.compatible = "([^"]+)"', src)
+    if got != list(COMPATS):
+        fails.append(f"compatible census drift: {got}")
+    if kcfg.count(f"config {SYM}\n") != 1:
+        fails.append("Kconfig symbol must be defined exactly once")
+    if re.search(r"^\s*(default|select)\s", kcfg, re.M):
+        fails.append("Kconfig must have no default/select")
+    if "\tdepends on OF\n" not in kcfg:
+        fails.append("Kconfig must depend only on OF")
+    if mk.count(f"obj-$(CONFIG_{SYM}) += "
+                "mtk-iommu-smi-mt6899.o") != 1:
+        fails.append("Makefile fragment obj- line drift")
+    for rel in CONFIGS:
+        lines = files[rel].splitlines()
+        if lines.count(f"# CONFIG_{SYM} is not set") != 1:
+            fails.append(f"{rel}: off-pin for {SYM} != 1x")
+        if any(re.match(rf"CONFIG_{SYM}=[ym]$", ln) for ln in lines):
+            fails.append(f"{rel}: {SYM} flipped on (sem flip)")
+    if f'"{SYM}"' not in files["scripts/check-rodin-iommu-"
+                               "estrangeiro.py"]:
+        fails.append("symbol absent from estrangeiro census PINS")
+    mini = files["scripts/ci/mini-build.sh"]
+    for wire in MINI_WIRES:
+        if mini.count(wire) != 1:
+            fails.append(f"mini-build wire != 1x: {wire[:60]}")
+    if 'if [ "${#latent_c[@]}" -ne 22 ]; then' not in mini:
+        fails.append("mini-build latent census != 10 fontes")
+    inject = files["scripts/ci/inject_mt6899_overlay.py"]
+    for wire in INJECT_WIRES:
+        if inject.count(wire) != 1:
+            fails.append(f"inject wire != 1x: {wire[:60]}")
+    return fails
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    root = Path(ap.parse_args().root)
+    files = {}
+    for rel in FILES:
+        p = root / rel
+        files[rel] = p.read_text() if p.is_file() else ""
+    fails = check(files)
+    if fails:
+        print("\n".join("FAIL " + f for f in fails), file=sys.stderr)
+        return 1
+    print("iommu-smi driver OK: skeleton -ENODEV, simbolo OFF x3, "
+          "objeto compile-only wirado, zero registro iommu")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
