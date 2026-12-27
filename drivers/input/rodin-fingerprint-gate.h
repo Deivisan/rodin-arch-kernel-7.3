@@ -51,7 +51,7 @@ struct rodin_fingerprint_gate_data {
 	bool wiring_described;
 	/* reg is only judged when described, so zero-initialised
 	 * callers (existing host test) keep their old verdict.
- */
+	 */
 	bool reg_described;
 	unsigned int reg;
 };
