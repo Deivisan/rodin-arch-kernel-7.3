@@ -37,6 +37,15 @@ Regras:
     de K/faixa contra a series real falha (defeito 79d654a: series/
     SHA256SUMS com 136 patches 0001-0136 e SERIES.md declarando
     134/0001-0134, sem 0135/0136, passando no checker);
+  - diff duplicado sob numeros diferentes falha: fingerprint
+    canonico do corpo do diff (paths, rename/copy/mode e linhas
+    +/-/contexto; fora cabecalho, Subject, From, index e offsets
+    @@) tem que ser unico na serie+quarentena. Copia renumerada
+    com Subject/From reescritos e index/@@ regenerados -- que
+    passa no prefixo unico, no SHA256 (conteudo difere) e no
+    Subject n==prefixo -- reprova nomeando os dois patches.
+    Mesmo Subject com diff distinto NAO reprova aqui (identidade
+    de cabecalho e outra regra); diff distinto nunca colide.
   - series/QUARANTINE/SHA256SUMS nao-UTF8 ou ilegivel: FAIL claro,
     nunca traceback nem PASS.
 
@@ -75,6 +84,44 @@ MODE_RE = re.compile(
 MD_RANGE_RE = re.compile(r"(\d{4})[-–—](\d{4})\b")
 MD_TOTAL_RE = re.compile(r"\*\*(\d+) patches\*\*")
 MD_LINES_RE = re.compile(r"`series` com (\d+) linhas")
+
+
+def diff_fingerprint(text):
+    """SHA256 do diff canonico, ou None sem diff/hunk.
+
+    Canonico = a partir do 1o `diff --git`, sem linhas `index`
+    (hashes de blob mudam a cada regeneracao), sem os offsets do
+    `@@` (renumerar/rebase desloca o hunk sem mudar a mudanca) e
+    sem `---`/`+++` (paths ja vao no `diff --git`). Cabecalho do
+    patch (From/Subject/Date/SOB) fica fora de proposito: e o que
+    uma copia renumerada reescreve. Paths, rename/copy/mode e
+    linhas +/-/contexto entram: mesma mudanca = mesmo fingerprint,
+    mudanca distinta (outro path, outra linha, outro contexto)
+    nao colide. Rodape format-patch (`-- ` + versao) fica fora.
+    """
+    start = text.find("\ndiff --git ")
+    if start < 0:
+        if not text.startswith("diff --git "):
+            return None
+        start = -1
+    lines = []
+    has_hunk = False
+    for line in text[start + 1:].splitlines():
+        if line == "-- " or line.startswith("-- \n"):
+            break
+        if line.startswith("index "):
+            continue
+        if line.startswith(("--- ", "+++ ")):
+            continue
+        if line.startswith("@@ "):
+            has_hunk = True
+            lines.append("@@")
+            continue
+        lines.append(line.rstrip())
+    if not has_hunk:
+        return None
+    return hashlib.sha256(
+        "\n".join(lines).encode("utf-8", "replace")).hexdigest()
 
 
 def read_list(path):
@@ -237,6 +284,7 @@ def validate_series(entries, series, quarantine, sums_text=None,
                 errors.append(f"SOB-EXCEPTIONS.txt fora da series: "
                               f"{name}")
             sob_exceptions[name] = _motivo
+    fingerprints = {}
     for name in on_disk:
         m = PATCH_RE.match(name)
         if not m:
@@ -290,6 +338,16 @@ def validate_series(entries, series, quarantine, sums_text=None,
         if sm and int(sm.group(1)) != int(m.group(1)):
             errors.append(f"{name}: Subject [PATCH {sm.group(1)}/{sm.group(2)}] "
                           f"!= prefixo {m.group(1)}")
+        fp = diff_fingerprint(text)
+        if fp is not None:
+            if fp in fingerprints:
+                errors.append(
+                    f"diff duplicado (copia renumerada?): {name} "
+                    f"tem o mesmo corpo de diff que "
+                    f"{fingerprints[fp]} (fingerprint {fp[:12]}; "
+                    "remover a copia ou justificar mudanca real)")
+            else:
+                fingerprints[fp] = name
     if require_sha:
         if sums_text is None:
             errors.append("--require-sha mas SHA256SUMS ausente")
