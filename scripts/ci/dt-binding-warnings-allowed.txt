@@ -16,3 +16,5 @@ Warning: Duplicate compatible "mediatek,mt6589-wdt" found in schemas matching "$
 Warning: Duplicate compatible "mediatek,mtk-xhci" found in schemas matching "$id":
 Warning: Duplicate compatible "mediatek,mtu3" found in schemas matching "$id":
 Warning: Duplicate compatible "mediatek,xsphy" found in schemas matching "$id":
+# aw86927: gate local disabled-only reivindica o compatible upstream de proposito (no ausente, driver off); dt-validate casa os dois, mais estrito. Revisar ate 2027-01-31.
+Warning: Duplicate compatible "awinic,aw86927" found in schemas matching "$id":
