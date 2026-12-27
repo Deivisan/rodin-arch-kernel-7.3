@@ -63,8 +63,8 @@ class ClocksBinding(unittest.TestCase):
         self.assertTrue(chk.check_texts(CLOCK, mut, DTSI))
 
     def test_mmsys_sem_allof_mm_hw_ccf_fail(self):
-        mut = MMSYS.split("allOf:")[0] + "additionalProperties" \
-            + MMSYS.split("additionalProperties", 1)[1]
+        mut = MMSYS.split("allOf:")[0] + "unevaluatedProperties" \
+            + MMSYS.split("unevaluatedProperties", 1)[1]  # noite-0842/07: mmsys unevaluated
         self.assertTrue(chk.check_texts(CLOCK, mut, DTSI))
 
     def test_reg_drift_oraculo_fail(self):
