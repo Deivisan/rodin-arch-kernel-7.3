@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Teste focado + mutantes. Rodar: python3 test_reauditoria_checker.py"""
-import copy, sys
-from reauditoria_checker import EXPECTED, eligibility, recount
+import copy, json, os, sys
+from reauditoria_checker import (EXPECTED, LEDGER_PATH, afirmar_itemizado,
+                                 derive_ledger, eligibility, recount)
 
 README = ("os 82,11% (156/190) divulgados em auditoria externa\n"
           "o pin\nna main é 54/190 e o auditado estrito é 37/190 = 19,47%.\n"
@@ -46,5 +47,42 @@ try:
 except ValueError:
     check("mutante fonte sem padrao fail-closed", True)
 
-print(f"{passed}/{passed + failed} testes (incl. 8 mutantes)")
+# --- ledger pin/estrito itemizado (fail-closed, sem inventar celulas) ---
+real = json.load(open(LEDGER_PATH))
+d = derive_ledger(real)
+check("ledger real NAO-ITEMIZADO deriva 0/0 != alegado 54/37",
+      d["estado"] == "NAO-ITEMIZADO" and not d["itemizado"]
+      and (d["pin_derivado"], d["estrito_derivado"]) == (0, 0)
+      and d["alegado"] == {"pin": 54, "estrito": 37}
+      and d["pin_menos_estrito_nao_nomeadas"] == 17)
+def reprova(fn):
+    try:
+        fn(); return False
+    except ValueError:
+        return True
+check("afirmar 54/37 itemizado c/ ledger vazio reprova",
+      reprova(lambda: afirmar_itemizado(real)))
+m = copy.deepcopy(real); m["estado"] = "ITEMIZADO"
+check("mutante estado ITEMIZADO c/ contagem divergente reprova",
+      reprova(lambda: derive_ledger(m)))
+sha = "a" * 40
+sint = {"schema": 1, "estado": "ITEMIZADO", "total": 190, "hw": 0,
+        "alegado": {"pin": 2, "estrito": 1},
+        "celulas_pin": [{"celula": "usb:dt", "prova": "ci-dtbs run 1", "sha": sha},
+                        {"celula": "ufs:dt", "prova": "ci-dtbs run 1", "sha": sha}],
+        "celulas_estrito": [{"celula": "usb:dt", "prova": "ci-dtbs run 1", "sha": sha}]}
+check("sintetico 2/1 deriva e afirma itemizado",
+      afirmar_itemizado(copy.deepcopy(sint))["itemizado"])
+m = copy.deepcopy(sint); m["alegado"]["pin"] = 3
+check("mutante alegado 3 != derivado 2 reprova", reprova(lambda: derive_ledger(m)))
+m = copy.deepcopy(sint); m["celulas_pin"].append(dict(m["celulas_pin"][0]))
+check("mutante celula duplicada reprova", reprova(lambda: derive_ledger(m)))
+m = copy.deepcopy(sint); m["celulas_pin"][0]["sha"] = "curto"
+check("mutante sha nao-40hex reprova", reprova(lambda: derive_ledger(m)))
+m = copy.deepcopy(sint); m["celulas_estrito"][0]["celula"] = "nfc:dt"
+check("mutante estrito fora do pin reprova", reprova(lambda: derive_ledger(m)))
+m = copy.deepcopy(sint); m["celulas_pin"][0]["prova"] = "  "
+check("mutante prova vazia reprova", reprova(lambda: derive_ledger(m)))
+
+print(f"{passed}/{passed + failed} testes (incl. mutantes)")
 sys.exit(1 if failed else 0)

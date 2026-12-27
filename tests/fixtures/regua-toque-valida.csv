@@ -1,0 +1,6 @@
+id,artefato_tocado,dtb_defconfig_workflow_tocado,prova_verde_head,estado
+boot-dt:patch,nao,sim,sim,provada
+clocks:doc,nao,nao,nao,provada
+wifi-bt:dt,nao,sim,nao,suspensa
+gpu:driver,sim,sim,nao,parcial
+nfc:patch,nao,nao,nao,nao

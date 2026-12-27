@@ -30,18 +30,31 @@
 
 ```
 🐧 Linux 7.3   placar em re-auditoria (ver abaixo, sem número inflado)
-📱 Hardware    ░░░░░░░░░░   0,00%  (0/190 — nada provado no aparelho)
+📱 Hardware    ░░░░░░░░░░   0,00% HW=0  (0/190 — nada provado no aparelho)
 🌿 Branch      só main
 📌 base        main (sem SHA pinado aqui: apodrece a cada push)
 🟠 CI          ver Actions no HEAD atual; verde só com run success completo no mesmo SHA
 🏷️ Tags        marco-7.3-895d88a · lts-7.3-c05b172
 ```
 
-**Placar honesto:** os 82,11% (156/190) divulgados em auditoria externa
-**não se confirmaram na main** e foram refutados em re-auditoria: o pin
-na main é 54/190 e o auditado estrito é 37/190 = 19,47%. Até a
-re-auditoria fechar célula a célula com prova executada no mesmo HEAD,
-**nenhuma porcentagem nova é afirmada**. Hardware segue **0/190**.
+**Placar honesto:** até a re-auditoria fechar célula a célula com prova
+executada no mesmo HEAD, **nenhuma porcentagem nova é afirmada** (nenhuma % oficial nova).
+Todos os números vivos estão reconciliados abaixo, cada um com rótulo e
+SHA/estado — nenhum deles, sozinho, é "o placar atual":
+
+| Número | Rótulo | SHA / estado |
+|---|---|---|
+| 137/190 stale = 72,11% stale (137 provada / 38 parcial / 15 não) | último fechado, **stale** — não vale para HEADs posteriores | fechado @ `524f775`; delta posterior sem prova verde no mesmo HEAD |
+| 66 provada / 119 parcial / 5 não (de 190) | re-auditoria **não oficial**, régua de toque mista entre lanes (artefato vs. subsistema/DTB) | @ `555161c`, CI desse HEAD vermelho/cancelado; não é % oficial |
+| 156/190 refutado = 82,11% refutado | **refutado** em re-auditoria — não se confirmou na main | divulgado externamente, refutado; não usar |
+| 153/190 refutado | **refutado** — rotulado/removido dos arquivos vivos (docs+checker Panthor, noite-0650 placar) | presente na main @ `555161c`; não usar |
+| pin 54/190 | piso imposto na main, constante hardcoded **sem lista de células** | README/checkers na main @ `555161c` |
+| estrito 37/190 = 19,47% | auditado estrito, constante hardcoded **sem lista de células** (as 17 pin−estrito não são nomeadas) | README/checkers na main @ `555161c` |
+| hardware 0/190 HW=0 = 0,00% HW=0 | **NAO-FLASHABLE** — nada provado no aparelho | estado atual, independente de SHA offline |
+
+Fechar uma % nova exige: HEAD com CI verde cobrindo o delta + passada
+única nas 190 células com régua de toque decidida. Hardware segue
+**0/190**.
 
 | Prova | Resultado |
 |---|---|

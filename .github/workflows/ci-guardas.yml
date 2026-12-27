@@ -273,6 +273,14 @@ jobs:
           # bootargs exato sem permissive/console duplicado).
           test -s scripts/check-rodin-aliases-chosen.py && python3 scripts/check-rodin-aliases-chosen.py
           test -s tests/test_rodin_aliases_chosen.py && python3 tests/test_rodin_aliases_chosen.py
+          # noite-0650 placar: guarda rotulo ligada apos 01+02+06
+          # matarem 153 imposto; escopo = superficie limpa (README,
+          # docs/lab Panthor, regua) -- docs/ inteiro ainda tem
+          # placar pelado historico, expandir e lane propria.
+          test -s scripts/ci/check-placar-rotulo.py && python3 scripts/ci/check-placar-rotulo.py README.md docs/swarm/prox0015-lane02-gpu.md lab/swarm/prox0015-lane02-gpu docs/regua-toque-unica.md
+          test -s tests/test_placar_rotulo.py && python3 tests/test_placar_rotulo.py
+          test -s docs/regua-toque-unica.md && python3 scripts/check_regua_toque.py tests/fixtures/regua-toque-valida.csv
+          test -s scripts/placar_pin_estrito_ledger.json && python3 scripts/test_reauditoria_checker.py
           test -s scripts/ci/check-ci-orfaos.py && python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py && python3 tests/test_ci_orfaos_mencao.py
           test -s scripts/ci/ci-orfaos-baseline.txt

@@ -7,13 +7,79 @@ Credito novo NUNCA e emitido aqui: so elegibilidade + recontagem.
 Elegivel = HEAD parado (== main atual) E 7/7 workflows completed/success
 no mesmo HEAD. Qualquer missing/in_progress/failure/cancelled => nao elegivel.
 """
-import argparse, json, re, subprocess, sys
+import argparse, json, os, re, subprocess, sys
 
 REPO = "Deivisan/rodin-arch-kernel-7.3"
 EXPECTED = ["ci-apply-check", "ci-build", "ci-dtbs", "ci-guardas",
             "ci-testes-a", "ci-testes-b", "qemu-smoke"]  # kernel-modal: manual, fora
 TOTAL = 190
 BASELINE = {"pin": 54, "estrito": 37, "refutado": 156, "hw": 0}
+LEDGER_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "placar_pin_estrito_ledger.json")
+_CELULA = re.compile(r"^[a-z0-9][a-z0-9-]*:[a-z0-9][a-z0-9-]*$")
+_SHA40 = re.compile(r"^[0-9a-f]{40}$")
+
+
+def derive_ledger(ledger: dict) -> dict:
+    """Deriva pin/estrito do ledger itemizado (fail-closed).
+
+    Cada entrada exige {celula: 'subsistema:dimensao', prova: str nao vazia,
+    sha: 40 hex}. Contagem NUNCA vem de constante: e len() das listas.
+    Estado ITEMIZADO so vale se o derivado == alegado; divergencia reprova
+    (ValueError). Sem itemizacao completa o estado honesto e NAO-ITEMIZADO.
+    """
+    if ledger.get("schema") != 1 or ledger.get("total") != TOTAL:
+        raise ValueError("ledger schema/total invalido")
+    if ledger.get("hw") != 0:
+        raise ValueError("ledger hw != 0 (NAO-FLASHABLE)")
+    alegado = ledger.get("alegado") or {}
+    out = {}
+    for nome in ("pin", "estrito"):
+        entradas = ledger.get(f"celulas_{nome}")
+        if not isinstance(entradas, list):
+            raise ValueError(f"ledger celulas_{nome} nao e lista")
+        vistas = set()
+        for e in entradas:
+            if not isinstance(e, dict) or set(e) != {"celula", "prova", "sha"}:
+                raise ValueError(f"ledger {nome}: entrada fora do schema {e!r}")
+            if not _CELULA.match(str(e["celula"])):
+                raise ValueError(f"ledger {nome}: celula invalida {e['celula']!r}")
+            if not str(e["prova"]).strip():
+                raise ValueError(f"ledger {nome}: prova vazia {e['celula']}")
+            if not _SHA40.match(str(e["sha"])):
+                raise ValueError(f"ledger {nome}: sha nao-40hex {e['celula']}")
+            if e["celula"] in vistas:
+                raise ValueError(f"ledger {nome}: celula duplicada {e['celula']}")
+            vistas.add(e["celula"])
+        out[nome] = len(entradas)
+        out[f"celulas_{nome}"] = vistas
+    if not out["celulas_estrito"] <= out["celulas_pin"]:
+        raise ValueError("ledger estrito nao e subconjunto do pin")
+    itemizado = (out["pin"], out["estrito"]) == (alegado.get("pin"), alegado.get("estrito"))
+    estado = ledger.get("estado")
+    if estado == "ITEMIZADO" and not itemizado:
+        raise ValueError(
+            f"ledger afirma ITEMIZADO mas deriva pin={out['pin']} "
+            f"estrito={out['estrito']} != alegado {alegado} (fail-closed)")
+    if estado not in ("ITEMIZADO", "NAO-ITEMIZADO"):
+        raise ValueError(f"ledger estado desconhecido: {estado!r}")
+    return {"pin_derivado": out["pin"], "estrito_derivado": out["estrito"],
+            "alegado": alegado, "estado": "ITEMIZADO" if itemizado else "NAO-ITEMIZADO",
+            "itemizado": itemizado,
+            "pin_menos_estrito_nao_nomeadas": (
+                alegado.get("pin", 0) - alegado.get("estrito", 0)
+                if not itemizado else out["pin"] - out["estrito"])}
+
+
+def afirmar_itemizado(ledger: dict) -> dict:
+    """Unico caminho p/ afirmar 54/37 como itemizado: deriva ou reprova."""
+    d = derive_ledger(ledger)
+    if not d["itemizado"]:
+        raise ValueError(
+            f"NAO-ITEMIZADO: derivado pin={d['pin_derivado']} "
+            f"estrito={d['estrito_derivado']} != alegado {d['alegado']}; "
+            "54/37 nao pode ser afirmado como itemizado")
+    return d
 
 
 def recount(readme: str, roadmap: str = "") -> dict:
@@ -92,6 +158,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--head", required=True)
     ap.add_argument("--fixture", help="JSON offline {main_head,runs,readme,roadmap}")
+    ap.add_argument("--ledger", default=LEDGER_PATH,
+                    help="ledger pin/estrito itemizado (default: ao lado do script)")
     a = ap.parse_args(argv)
     if a.fixture:
         d = json.load(open(a.fixture))
@@ -101,6 +169,7 @@ def main(argv=None):
     result = {"head": a.head, "main_head": main_head,
               "elegibilidade": eligibility(a.head, main_head, runs),
               "recontagem": recount(readme, roadmap),
+              "ledger": derive_ledger(json.load(open(a.ledger))),
               "credito_novo": 0, "flashable": False}
     print(json.dumps(result, ensure_ascii=False, indent=1))
     return 0 if result["elegibilidade"]["elegivel"] else 2

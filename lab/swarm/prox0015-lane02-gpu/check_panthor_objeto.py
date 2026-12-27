@@ -22,6 +22,14 @@ OBJETOS = ["panthor_drv.o", "panthor_device.o", "panthor_fw.o",
 PROIBIDOS = ["arm,mali-valhall-csf", "arm,mali-bifrost",
              "mediatek,mt6899-mali", "mediatek,mt6899-gpu"]
 GATES = {"compile_o", "dt_binding_check", "dtbs_check", "probe_hw", "qemu"}
+# Placar vigente NAO afirmado (sem re-auditoria fechada em HEAD verde):
+# 153/190 e REFUTADO, so pode aparecer rotulado como tal. Qualquer numero
+# em vigente/atual (153 ou novo inventado, ex. 66/119/5 nao oficial) reprova.
+PLACAR_HONESTO = {"vigente": None,
+                  "vigente_estado": "NAO_AFIRMADO_SEM_REAUDITORIA_FECHADA",
+                  "total": 190, "hw": 0,
+                  "refutados": [{"atual": 153, "total": 190,
+                                  "rotulo": "REFUTADO_NAO_VIGENTE"}]}
 
 
 def _is_bool(v):
@@ -65,10 +73,18 @@ def validate(d):
         if not _is_bool(d[k]) or d[k] is not False:
             erros.append(f"{k} deve ser false booleano, veio {d[k]!r}")
     p = d["placar"]
-    if not isinstance(p, dict) or set(p) != {"atual", "total", "hw"}:
-        erros.append("placar: schema invalido")
-    elif not all(_is_int(p[k]) for k in p) or p != {"atual": 153, "total": 190, "hw": 0}:
-        erros.append(f"placar {p!r} != 153/190 HW0 (inflar celula reprova)")
+    if not isinstance(p, dict) or set(p) != set(PLACAR_HONESTO):
+        erros.append(f"placar {p!r}: schema invalido (fail-closed; "
+                     "153 como vigente/atual reprova, e refutado)")
+    elif p != PLACAR_HONESTO or not _is_int(p["total"]) or not _is_int(p["hw"]):
+        if p.get("vigente") == 153 or p.get("atual") == 153:
+            erros.append("placar 153/190 e REFUTADO, nao vigente: reprova")
+        elif p.get("vigente") is not None:
+            erros.append(f"placar vigente {p.get('vigente')!r} inventado/"
+                         "nao fechado em re-auditoria: reprova")
+        else:
+            erros.append(f"placar {p!r} diverge do honesto (vigente nao "
+                         "afirmado, 153 so refutado rotulado, HW0): reprova")
 
     o = d["objeto"]
     if not isinstance(o, dict) or set(o) != {"kconfig_simbolo", "kconfig_estado",
@@ -162,7 +178,8 @@ def main(argv):
             print(f"FAIL {path}: {e}")
         return 1
     print(f"PASS {path}: Panthor objeto TODO/NAO-RODADO, gpu disabled, "
-          f"153/190 HW0, NAO-FLASHABLE")
+          f"placar vigente NAO AFIRMADO (153/190 REFUTADO), HW0, "
+          f"NAO-FLASHABLE")
     return 0
 
 

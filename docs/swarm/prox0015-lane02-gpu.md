@@ -1,6 +1,8 @@
 # prox-0015-lane02-gpu — objeto Panthor fail-closed (7.3 NAO-FLASHABLE)
 
-Celula: driver GPU Panthor, objeto. Placar **153/190**, **HW=0**,
+Celula: driver GPU Panthor, objeto. Placar citado na origem: **153/190
+REFUTADO/STALE — nunca placar vigente** (re-auditoria 0650 @555161c:
+66/119/5 nao oficial, sem % nova fechada), **HW=0/190 NAO-FLASHABLE**,
 `gpu_status=disabled`, zero flash/reboot/UFS/DL0. PanVK 6.6 nao transfere.
 Esta lane nao duplica gpu5 (claims/ledger) nem gpu6 (power/clock/devfreq):
 ela trava especificamente o **objeto** — Kconfig, Makefile, lista de `.o`,
@@ -23,7 +25,9 @@ binding, firmware CSF e probe — no estado honesto TODO/NAO-RODADO.
   `NAO-RODADO`, nao reivindicaveis.
 - Checker fail-closed (`check_panthor_objeto.py`, stdlib): schema estrito
   (chave extra reprova), tipo estrito (bool nao e int), placar travado em
-  153/190 HW0, gates todos NAO-RODADO, QEMU declarado como nao-prova
+  153/190 REFUTADO/STALE (constante herdada no checker, a corrigir na
+  lane 02 do placar; nao e placar vigente) HW0, gates todos NAO-RODADO,
+  QEMU declarado como nao-prova
   (virt sem Mali). Fixtures pass/fail + testes com 22 mutacoes.
 
 ## O que NAO esta provado
