@@ -313,6 +313,44 @@ class ScpSensorhubChecker(unittest.TestCase):
                            '&irtx_pwm { status = "okay"; };\n')
         self.assert_rejected("rodin &aw21024_led")
 
+    # -- noite-0829/08: child/fallback/board-file bypass (rc=0) --
+    def test_inline_dup_addr_child_no_compatible_rejected(self):
+        self.mutate(SENSORS, "aw21024_led: led@30 {",
+                    'accel@30 { reg = <0x30>; status = "okay"; };\n'
+                    "\t\t\taw21024_led: led@30 {")
+        self.assert_rejected("sensors i2c11: children")
+
+    def test_fallback_compatible_second_string_rejected(self):
+        self.mutate(SENSORS, 'compatible = "awinic,aw21024_led";',
+                    'compatible = "awinic,aw21024_led", '
+                    '"st,lsm6dsvq";')
+        self.assert_rejected("compatible inventory")
+
+    def test_rodin_root_accel_node_rejected(self):
+        self.append(RODIN, '\n/ { accel@6a { compatible = '
+                           '"st,lsm6dsvq"; reg = <0x6a>; '
+                           'status = "okay"; }; };\n')
+        self.assert_rejected("rodin: AP sensor compatible")
+
+    def test_led_reg_unit_addr_drift_rejected(self):
+        self.mutate(SENSORS, "reg = <0x30>;", "reg = <0x31>;")
+        self.assert_rejected("aw21024_led: reg")
+
+    def test_child_inside_irtx_rejected(self):
+        self.mutate(SENSORS, "pwm-ch = <0>;",
+                    'pwm-ch = <0>;\n\t\tals { status = "okay"; };')
+        self.assert_rejected("sensors irtx_pwm: children")
+
+    def test_sensors_include_removed_rejected(self):
+        self.mutate(RODIN, '#include "mt6899-sensors.dtsi"',
+                    "/* removed */")
+        self.assert_rejected("sensors include count")
+
+    def test_i2c11_irq_drift_rejected(self):
+        self.mutate(SENSORS, "interrupts = <GIC_SPI 575",
+                    "interrupts = <GIC_SPI 576")
+        self.assert_rejected("sensors i2c11: interrupts")
+
     def test_rodin_sensors_skeleton_enable_rejected(self):
         self.append(FRAG_DRV, "CONFIG_RODIN_MT6899_SENSORS=y\n")
         self.assert_rejected("CONFIG_RODIN_MT6899_SENSORS=y")

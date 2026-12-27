@@ -19,6 +19,9 @@ import sys
 import yaml
 
 CATEGORIAS = {"upstream", "generico", "rodin-novo"}
+FECHAMENTOS_FORTES = {"unevaluatedProperties:false",
+                      "additionalProperties:false",
+                      "additionalProperties:false+unevaluatedProperties:false"}
 COMPAT_RE = re.compile(r'(?<![-\w])compatible\s*=\s*"([^"]+)"')
 
 
@@ -90,18 +93,55 @@ def load_baseline(path):
     return piso, rows, problems
 
 
+def load_upstream(path):
+    # Fechamento via schema da arvore upstream pinada (fase B).
+    # Fail-closed: TSV ausente/malformado/fraco nao fecha nada.
+    rows, problems = {}, []
+    if not pathlib.Path(path).is_file():
+        return rows, [f"upstream-schema ausente: {path} "
+                      "(fechamento upstream nao some em silencio)"]
+    for raw in pathlib.Path(path).read_text().splitlines():
+        line = raw.strip()
+        if line and not line.startswith("#"):
+            parts = line.split("\t")
+            if len(parts) != 3 or parts[2] not in FECHAMENTOS_FORTES \
+                    or not parts[1].endswith(".yaml") \
+                    or parts[1].startswith(("/", ".")):
+                problems.append(f"upstream malformado/fraco: {raw!r}")
+            elif parts[0] in rows:
+                problems.append(f"upstream duplicado: {parts[0]}")
+            else:
+                rows[parts[0]] = (parts[1], parts[2])
+    return rows, problems
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
     ap.add_argument("--baseline",
                     default="scripts/ci/rodin-compatible-sem-schema.tsv")
+    ap.add_argument("--upstream",
+                    default="scripts/ci/rodin-compatible-upstream-schema.tsv")
     args = ap.parse_args(argv)
     root = pathlib.Path(args.root)
     base = pathlib.Path(args.baseline)
     if not base.is_absolute():
         base = root / base
+    up = pathlib.Path(args.upstream)
+    if not up.is_absolute():
+        up = root / up
     piso, rows, problems = load_baseline(base)
-    first, covered = dts_first(root), schema_compats(root)
+    upstream, up_problems = load_upstream(up)
+    problems += up_problems
+    first, covered_local = dts_first(root), schema_compats(root)
+    for c in sorted(set(upstream) & covered_local):
+        problems.append(f"upstream duplicado local (colide no overlay): {c}")
+    for c in sorted(set(upstream) & set(rows)):
+        problems.append(f"upstream tambem na baseline sem-schema "
+                        f"(apagar a linha): {c}")
+    for c in sorted(set(upstream) - first):
+        problems.append(f"upstream obsoleto (fora do DT, apagar linha): {c}")
+    covered = covered_local | set(upstream)
     sem, casados = first - covered, first & covered
     for c in sorted(sem - set(rows)):
         problems.append(f"novo compatible sem schema fora da baseline: {c} "
@@ -112,7 +152,8 @@ def main(argv=None):
         problems.append(f"piso casados {piso} != medido {len(casados)} "
                         "(cobertura subiu: subir piso; caiu: regressao)")
     print(f"ratchet compatibles: 1a-posicao={len(first)} casados={len(casados)} "
-          f"sem-schema={len(sem)} baseline={len(rows)}")
+          f"sem-schema={len(sem)} baseline={len(rows)} "
+          f"upstream={len(upstream)}")
     if problems:
         for p in problems:
             print(f"FAIL {p}", file=sys.stderr)

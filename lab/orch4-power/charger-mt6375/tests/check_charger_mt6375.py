@@ -15,7 +15,8 @@ import sys
 from pathlib import Path
 
 STAGING = Path(__file__).resolve().parent.parent
-WORKTREE = STAGING.parent.parent / "orch4-power"
+# Repo layout: lab/orch4-power/charger-mt6375 -> raiz do repo.
+WORKTREE = STAGING.parents[2]
 
 FORBIDDEN_CODE_TOKENS = (
     "regmap_", "i2c_smbus", "i2c_master_send", "i2c_transfer",
@@ -43,10 +44,11 @@ def check_driver(c_text, h_text):
         errs.append("probe guard missing")
     if code.count("return -ENODEV") < 2:
         errs.append("guard must refuse -ENODEV on gate failure AND unconditionally")
-    if re.search(r"\.hw_validated\s*=\s*true", code):
-        errs.append("hw_validated must stay false (HW=0)")
-    if re.search(r"\.actuation_allowed\s*=\s*true", code):
-        errs.append("actuation_allowed must stay false")
+    # Exactamente false: =1/=true/qualquer outro valor e fail-open.
+    for gate in ("hw_validated", "actuation_allowed"):
+        vals = re.findall(rf"\.{gate}\s*=\s*([^,;}}]+)", code)
+        if vals != ["false"]:
+            errs.append(f"{gate} must be exactly false, got {vals}")
     if ".parent_i2c_addr = 0x34" not in code:
         errs.append("parent_i2c_addr must record DTS reservation 0x34")
     if '"mediatek,mt6375-chg"' not in code:
@@ -98,12 +100,15 @@ def check_worktree_dts(dtsi_text, rodin_text, i2c_text, cfg_text):
         # comment as deliberately-omitted; check assignments only.
         if re.search(rf"^\s*{re.escape(prop)}[\w-]*\s*=", dtsi_text, flags=re.M):
             errs.append(f"charger dtsi must not assign property: {prop}")
-    # Board DTS re-asserts disabled for the whole subtree.
+    # Board DTS re-asserts disabled; TODOS os overrides contam (o
+    # ultimo vence no DTS: override posterior okay e fail-open).
     for label in ("mt6375", "mt6375_chg", "mt6375_gauge"):
-        m = re.search(rf"&{label}\s*\{{\s*status\s*=\s*\"([^\"]+)\"",
-                      rodin_text)
-        if not m or m.group(1) != "disabled":
-            errs.append(f"rodin.dts &{label} must re-assert disabled")
+        blocks = re.findall(rf"&{label}\s*\{{(.*?)\}};", rodin_text, re.S)
+        sts = [s for b in blocks
+               for s in re.findall(r'status\s*=\s*"([^"]+)"', b)]
+        if not sts or any(s != "disabled" for s in sts):
+            errs.append(f"rodin.dts &{label} overrides must all be "
+                        f"disabled: {sts}")
     # Parent bus i2c5 disabled.
     m = re.search(r"i2c5:\s*i2c@11f01000\s*\{(.*?)\n\t\t\};", i2c_text, flags=re.S)
     if not m or 'status = "disabled";' not in m.group(1):
@@ -111,8 +116,12 @@ def check_worktree_dts(dtsi_text, rodin_text, i2c_text, cfg_text):
     if re.search(r'status\s*=\s*"okay"', dtsi_text):
         errs.append("charger dtsi must contain no status okay")
     # Existing config fragment enables no MT6375/charger driver.
-    if re.search(r"^CONFIG_(CHARGER_MT6375|.*MT6375.*)=[ym]", cfg_text, flags=re.M):
-        errs.append("worktree config must not enable an MT6375 driver")
+    # Unica excecao: esqueleto fail-closed MFD_MT6375_RODIN=m (probe
+    # -ENODEV, nos disabled). =y ou qualquer outro MT6375: FAIL.
+    for sym, val in re.findall(r"^CONFIG_(\w*MT6375\w*)=([ym])",
+                               cfg_text, flags=re.M):
+        if (sym, val) != ("MFD_MT6375_RODIN", "m"):
+            errs.append(f"worktree config enables MT6375 driver {sym}={val}")
     return errs
 
 

@@ -81,7 +81,15 @@ def expand(dts_dir, errors):
         if fname in seen:
             errors.append(f"duplicate include: {fname}")
             return ""
-        path = dts_dir / fname
+        # Containment on the resolved path: "../x", an absolute
+        # include, or a symlink inside dts_dir pointing outside
+        # would otherwise read a file that is not in the tree and
+        # mask a missing/wrong fragment (is_file follows links).
+        # Same guard as check-rodin-dts-disabled-coerente.py.
+        path = (dts_dir / fname).resolve()
+        if dts_dir.resolve() not in path.parents:
+            errors.append(f"include fora do dts-dir: {fname}")
+            return ""
         if not path.is_file():
             errors.append(f"missing include: {fname}")
             return ""

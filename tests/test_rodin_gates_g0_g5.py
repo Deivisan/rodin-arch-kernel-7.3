@@ -197,6 +197,25 @@ class GatesG0G5Test(unittest.TestCase):
                             f'&gpu {{\n\tstatus = "{val}";')
                 self.assertFails("G1:")
 
+    def test_status_caixa_trocada_reprova(self):
+        # Caca4/05-case: "Status" e propriedade desconhecida p/ OF --
+        # no sem compatible fica habilitado (ausencia de status) e o
+        # STATUS_RE nao conta. Com folga no piso (aqui +1 disabled
+        # extra), o flip passava rc=0; a guarda de caixa reprova.
+        p = self.root / f"{DTS}/mt6899-rodin.dts"
+        p.write_text(p.read_text()
+                     + '&extra {\n\tstatus = "disabled";\n};\n')
+        self.mutate(f"{DTS}/mt6899-rodin.dts",
+                    '\tn0 {\n\t\tstatus = "disabled";',
+                    '\tn0 {\n\t\tStatus = "disabled";')
+        self.assertFails("caixa trocada")
+
+    def test_compatible_caixa_trocada_reprova(self):
+        self.mutate(f"{DTS}/mt6899.dtsi",
+                    '\tpsci {\n\t\tcompatible = "arm,psci-1.0";',
+                    '\tpsci {\n\t\tCompatible = "arm,psci-1.0";')
+        self.assertFails("caixa trocada")
+
     def test_delete_property_reprova(self):
         p = self.root / f"{DTS}/mt6899-rodin.dts"
         p.write_text(p.read_text() + "&gpu {\n\t/delete-property/ status;\n};\n")

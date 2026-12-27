@@ -8,7 +8,7 @@ Anything unknown, extra, enabled or actuating => FAIL (exit 1).
 import argparse, json, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-WT = HERE.parents[1] / "orch4-power"
+WT = HERE.parents[2]  # raiz do repo
 DEF = {
     "data": HERE / "driver-data.json",
     "dts": WT / "arch/arm64/boot/dts/mediatek/mt6899-charger-battery.dtsi",
@@ -51,15 +51,13 @@ def parse_config(text):
     cfg = {}
     for line in text.splitlines():
         line = line.strip()
-        m = re.match(r"(CONFIG_[A-Z0-9_]+)=([ymn])$", line)
+        m = re.match(r"(CONFIG_[A-Za-z0-9_]+)=([ymn])$", line) or \
+            re.match(r"#\s+(CONFIG_[A-Za-z0-9_]+) is not set$", line)
         if m:
-            if m.group(1) in cfg:
-                cfg[m.group(1)] = "DUP"
-            else:
-                cfg[m.group(1)] = m.group(2)
-        m = re.match(r"#\s+(CONFIG_[A-Z0-9_]+) is not set$", line)
-        if m:
-            cfg.setdefault(m.group(1), "n")
+            # Duplicado em qualquer ordem = DUP (not-set depois =y
+            # mascarava forbidden: fail-open).
+            cfg[m.group(1)] = "DUP" if m.group(1) in cfg else \
+                (m.group(2) if m.lastindex > 1 else "n")
     return cfg
 
 def check(paths):
@@ -152,10 +150,13 @@ def check(paths):
     # of_match table is proven not to bind ti,bq25985 (fail-closed). ---
     defc = parse_config(texts["defconfig"])
     for sym in data["forbidden_config_enabled"]:
-        if defc.get(sym) in ("y","m"):
+        if defc.get(sym) in ("y","m","DUP"):
             v.append(f"defconfig enables actuation-capable {sym}={defc[sym]} "
                      f"(nodes disabled today; one status flip from probe)")
     # gauge driver divergence fragment(m) vs defconfig
+    if defc.get("CONFIG_MFD_MT6375_RODIN") not in (None, "m"):
+        v.append("defconfig MFD_MT6375_RODIN so pode ser =m (esqueleto "
+                 "fail-closed); =y/DUP e fail-open")
     if defc.get("CONFIG_BATTERY_BQ27XXX") not in (None, "m"):
         v.append(f"defconfig CONFIG_BATTERY_BQ27XXX={defc.get('CONFIG_BATTERY_BQ27XXX')} "
                  f"diverges from fragment =m (merge-order dependent)")

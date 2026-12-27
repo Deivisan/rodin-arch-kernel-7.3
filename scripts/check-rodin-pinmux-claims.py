@@ -16,6 +16,16 @@ Passes only if, in arch/arm64/boot/dts/mediatek/ (comments stripped):
         function in any group (mmc1/msdc1 group omitted);
   - zero pinctrl-0 / pinctrl-names properties in any .dts/.dtsi
     (mentions inside comments do not count);
+  - no pinmux property outside mt6899-pinmux.dtsi and no raw
+    (non-PINMUX-macro) pinmux cell inside it: a raw cell such as
+    <0x900> is GPIO9 mux0 and would double-claim the touch IRQ
+    while every macro-scanning checker sees nothing (lane
+    noite-0829/03, mutant passed claims/conflitos-v2/cross/sparse);
+  - no pinconf property (bias-*, drive-strength, slew-rate,
+    input-schmitt-enable, output-low/high) in any fragment: no
+    vendor electrical value is recorded, so any of them -- in
+    whichever fragment, not only mt6899-pinmux.dtsi -- invents
+    bias/drive behaviour;
   - &pio / pio node is status = "disabled" in mt6899.dtsi,
     mt6899-pinmux.dtsi and mt6899-rodin.dts, and never "okay".
 Unresolved textual claims found in comments are printed as WARN and
@@ -43,6 +53,11 @@ EXCLUSIVE = {
     73: ("touch-gpio-pins", "GPIO73"),
 }
 FORBIDDEN_FUNC_PREFIXES = ("ANT_SEL", "MSDC1")
+# Pinconf with no vendor record in this tree (see pinmux header):
+# forbidden in every fragment, not only mt6899-pinmux.dtsi.
+PINCONF_RE = re.compile(
+    r"\b(bias-[a-z-]+|drive-strength|slew-rate|"
+    r"input-schmitt-enable|output-low|output-high)\b\s*(?:=|;)")
 
 
 def strip_comments(text):
@@ -91,6 +106,17 @@ def main():
                               "owner of the rival claim is unresolved")
     if not groups:
         errors.append("no pinmux groups parsed from mt6899-pinmux.dtsi")
+    # Raw cells bypass every macro scan: <0x900> claims GPIO9
+    # without naming it.  Every cell must be a PINMUX macro.
+    for prop in re.findall(r"\bpinmux\s*=\s*(.*?);", pinmux, re.S):
+        cells = re.findall(r"<(.*?)>", prop, re.S)
+        if not cells:
+            errors.append("mt6899-pinmux.dtsi: pinmux with no cells")
+        for tok in " ".join(cells).replace(",", " ").split():
+            if not PIN_RE.fullmatch(tok):
+                errors.append(
+                    f"mt6899-pinmux.dtsi: raw pinmux cell {tok!r} "
+                    "(only PINMUX_GPIO<n>__FUNC_<f> macros allowed)")
     for num, (group, fn) in EXCLUSIVE.items():
         if (num, fn) not in groups.get(group, []):
             errors.append(f"expected GPIO{num}/{fn} in {group}, absent")
@@ -107,6 +133,18 @@ def main():
                               "(groups must stay inert, zero consumers)")
         if re.search(r"&pio\s*\{[^}]*status\s*=\s*\"okay\"", code, re.S):
             errors.append(f"{path.name}: &pio flipped to okay")
+        # A group hidden in another fragment is still a claim:
+        # pinmux groups live only in mt6899-pinmux.dtsi, and
+        # pinconf lives nowhere until a vendor value is recorded.
+        if path.name != "mt6899-pinmux.dtsi" \
+                and re.search(r"\bpinmux\s*=", code):
+            errors.append(
+                f"{path.name}: pinmux property outside "
+                "mt6899-pinmux.dtsi (unscanned pin claim)")
+        for m in PINCONF_RE.finditer(code):
+            errors.append(
+                f"{path.name}: pinconf {m.group(1)!r} with no "
+                "vendor bias/drive record (fail-closed)")
     for name, pat in (
             ("mt6899.dtsi",
              r"pio:\s*pinctrl@10005000\s*\{.*?status\s*=\s*\"disabled\""),

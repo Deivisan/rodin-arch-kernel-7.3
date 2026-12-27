@@ -1,4 +1,7 @@
 # Warnings upstream conhecidos do dt-mk-schema (fase B), conjunto EXATO:
+# expira: 2027-01-31
+# (diretiva acima e parseada por dt-binding-upstream.py; vencida,
+# ausente ou duplicada = FAIL, nao e so comentario)
 # warning novo ou obsoleto = FAIL (dt-binding-upstream.py warnings).
 # Motivo: compatible fallback/arm e compatible ja descrito upstream
 # (mali/audio) + fallbacks mt6589-wdt/mtk-xhci/mtu3/xsphy descritos

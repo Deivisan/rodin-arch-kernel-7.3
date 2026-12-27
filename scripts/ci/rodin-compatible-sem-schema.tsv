@@ -1,21 +1,10 @@
-# Ratchet compatibles sem schema rodin (noite-0012 lane04: 72 bindings, HW0 NAO-FLASHABLE)
-# cobertura-minima-casados: 112
+# Ratchet compatibles sem schema rodin (lane4-1156: 13 fechados via upstream pinado, HW0 NAO-FLASHABLE)
+# cobertura-minima-casados: 125
 # Novo sem-schema = FAIL; cobrir/remover exige apagar a linha (ratchet so sobe).
 # Restantes sao upstream/generico: schema vem da arvore upstream
 # pinada na fase B; duplicar localmente colidiria no overlay.
+# shared-dma-pool/simple-bus: schema no pacote dtschema, fora da
+# arvore kernel pinada; fechar exige pinar dtschema, nao inventar.
 # compatible	categoria	subsistema
 shared-dma-pool	generico	board
-ti,bq28z610	upstream	charger-battery
 simple-bus	generico	fingerprint
-gpio-keys	generico	input-haptics
-pwm-vibrator	generico	input-haptics
-mediatek,mt6991-pcie	upstream	pcie
-mediatek,mt6363-regulator	upstream	pmic-mt6363
-mediatek,mt6363-auxadc	upstream	pmic-mt6363
-arm,armv8	upstream	soc/cpu
-arm,armv8-timer	upstream	soc/cpu
-arm,gic-v3	upstream	soc/cpu
-arm,psci-1.0	upstream	soc/cpu
-fixed-clock	generico	soc/cpu
-mediatek,mt6577-uart	upstream	soc/cpu
-mediatek,mt6985-uart-dma	upstream	soc/cpu

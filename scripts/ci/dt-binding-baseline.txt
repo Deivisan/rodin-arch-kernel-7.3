@@ -1,4 +1,7 @@
 # Baseline EXATA/ratchet das violacoes dt-validate no escopo rodin
+# expira: 2027-01-31
+# (diretiva acima e parseada por dt-binding-upstream.py; vencida,
+# ausente ou duplicada = FAIL, nao e so comentario)
 # (examples dos bindings locais + mt6899-rodin.dtb, fase B).
 # Medido 2026-12-26 base 251dd3b + fase B integrada: examples limpos e DTB com
 # 3 violacoes apos corrigir schema (doc-validate/yamllint/style

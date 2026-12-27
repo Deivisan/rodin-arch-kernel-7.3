@@ -124,22 +124,23 @@ class TestBindingRestantes(unittest.TestCase):
     def test_lista_real_consistente_mas_strict_falha(self):
         rc, out = roda()  # defaults: caminhos do repo
         self.assertEqual(rc, 0, out)
-        self.assertIn("sem-schema-cobertura=15", out)
+        self.assertIn("sem-schema-cobertura=2", out)
         self.assertIn("excecao-fraca-restante=0", out)
         self.assertIn("baseline-dt-validate=2", out)
-        self.assertIn("restantes (sem-schema+excecao-fraca+baseline)=17", out)
+        self.assertIn("restantes (sem-schema+excecao-fraca+baseline)=4", out)
         rc, out = roda("--strict-restantes")
         self.assertEqual(rc, 1, out)  # restantes abertos: nao credita
-        self.assertIn("strict: 17 restantes", out)
+        self.assertIn("strict: 4 restantes", out)
 
     def test_mutante_ratchet_sem_linha_na_lista_falha(self):
         f = self.copia_fontes()
         linhas = f["lista"].read_text().splitlines()
         f["lista"].write_text("\n".join(
-            ln for ln in linhas if not ln.startswith("arm,gic-v3\t")) + "\n")
+            ln for ln in linhas
+            if not ln.startswith("shared-dma-pool\t")) + "\n")
         rc, out = self.roda_cruzado(f)
         self.assertEqual(rc, 1, out)
-        self.assertIn("cruzado ratchet: arm,gic-v3", out)
+        self.assertIn("cruzado ratchet: shared-dma-pool", out)
 
     def test_mutante_excecao_endurecida_sem_apagar_lista_falha(self):
         f = self.copia_fontes()

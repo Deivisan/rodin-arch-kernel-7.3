@@ -171,6 +171,33 @@ def top_props(body):
     return props
 
 
+def child_headers(body):
+    """Headers of direct child nodes (depth-0 `... {` openings)."""
+    headers, depth, cur = [], 0, ""
+    for ch in body:
+        if ch == "{":
+            if depth == 0:
+                headers.append(" ".join(cur.split()))
+            depth += 1
+            cur = ""
+        elif ch == "}":
+            depth -= 1
+            cur = ""
+        elif depth == 0:
+            cur += ch
+            if ch == ";":
+                cur = ""
+    return headers
+
+
+def compatibles(text):
+    """Every string of every compatible = "a", "b"; (fallbacks too)."""
+    out = []
+    for m in re.finditer(r'compatible\s*=\s*([^;]+);', text):
+        out += re.findall(r'"([^"]+)"', m.group(1))
+    return out
+
+
 def top_status(body):
     """status values at depth 0 only (children excluded)."""
     vals, depth, cur = [], 0, ""
@@ -298,8 +325,16 @@ def main():
     # (bindings ja sao status const disabled; gate e este).
     allowed = {"mediatek,mt6989-i2c": 1, "awinic,aw21024_led": 1,
                "mediatek,irtx-pwm": 1}
+    # noite-0829/08 furo provado rc=0: inventory read only the
+    # first compatible string and never child nodes, so an inline
+    # accel@30 child (duplicate i2c addr, no compatible), a
+    # fallback "st,lsm6dsvq" second string, a child inside
+    # irtx-pwm, an AP accel node appended to rodin.dts and
+    # dropping the sensors include all passed.  Count every
+    # fallback string, pin the child inventory + bus identity,
+    # and scan rodin.dts for the SCP-behind sensor compatibles.
     got = {}
-    for comp in re.findall(r'compatible\s*=\s*"([^"]+)"', sensors):
+    for comp in compatibles(sensors):
         got[comp] = got.get(comp, 0) + 1
     if got != allowed:
         errors.append(f"sensors: compatible inventory {got}, "
@@ -328,6 +363,54 @@ def main():
             if prop in PROVIDERS or prop.startswith("pinctrl-"):
                 errors.append(f"sensors {label}: provider prop "
                               f"{prop} before provider port")
+    # Child inventory + bus identity: i2c11 has exactly the
+    # led@30 child (a second child is a duplicate-addr or
+    # invented AP sensor, compatible or not); led/irtx are leaves.
+    want_children = {"i2c11": ["aw21024_led: led@30"],
+                     "aw21024_led": [], "irtx_pwm": []}
+    for label, header in (
+            ("i2c11", r"\bi2c11\s*:\s*i2c@11281000\s*\{"),
+            ("aw21024_led", r"\baw21024_led\s*:\s*led@30\s*\{"),
+            ("irtx_pwm", r"\birtx_pwm\s*:\s*irtx-pwm\s*\{")):
+        found = blocks(sensors, header)
+        if len(found) == 1 and \
+                child_headers(found[0]) != want_children[label]:
+            errors.append(f"sensors {label}: children "
+                          f"{child_headers(found[0])}, want "
+                          f"{want_children[label]} (no AP sensor "
+                          "child before SCP/sensorhub port)")
+    led = blocks(sensors, r"\baw21024_led\s*:\s*led@30\s*\{")
+    if led:
+        regs = [int(x, 0) for x in re.findall(
+            r"\breg\s*=\s*<\s*(0x[0-9a-fA-F]+|\d+)\s*>", led[0])]
+        if regs != [0x30]:
+            errors.append(f"sensors aw21024_led: reg {regs}, "
+                          "want [0x30] (unit-address mirror)")
+    bus = blocks(sensors, r"\bi2c11\s*:\s*i2c@11281000\s*\{")
+    if bus:
+        irqs = [int(x) for x in re.findall(
+            r"GIC_SPI\s+(\d+)\s+IRQ_TYPE_LEVEL_HIGH", bus[0])]
+        if irqs != [575]:
+            errors.append(f"sensors i2c11: interrupts {irqs}, "
+                          "want [575] (vendor mirror)")
+        if "0x11281000" not in bus[0] or "0x11300c80" not in bus[0]:
+            errors.append("sensors i2c11: reg drift, want "
+                          "0x11281000 + 0x11300c80")
+    if rodin.count('#include "mt6899-sensors.dtsi"') != 1:
+        errors.append("rodin: sensors include count != 1")
+    # SCP-behind sensors must not reappear as AP nodes in the
+    # board file (any fallback position), nor duplicate the
+    # three fragment compatibles there.
+    banned_rodin = {"awinic,aw21024_led", "mediatek,irtx-pwm",
+                    "mediatek,mt6989-i2c"}
+    for comp in compatibles(rodin):
+        low = comp.lower()
+        if comp in banned_rodin or any(
+                k in low for k in ("lsm6", "qmc6308", "tsl2522",
+                                   "tsl2772", "sensorhub",
+                                   "mt6899-scp")):
+            errors.append(f"rodin: AP sensor compatible {comp} "
+                          "before SCP/sensorhub port")
     # rodin.dts: override destes labels so pode re-fixar disabled.
     for label in ("i2c11", "aw21024_led", "irtx_pwm"):
         for b in blocks(rodin, rf"&{label}\s*\{{"):

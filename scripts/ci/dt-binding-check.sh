@@ -39,7 +39,8 @@ for f in scripts/ci/check-providers-binding.py \
 	scripts/ci/check-display-schemas.py \
 	scripts/ci/check-plataforma-schemas.py \
 	scripts/ci/check-rodin-compatible-ratchet.py \
-	scripts/ci/rodin-compatible-sem-schema.tsv; do
+	scripts/ci/rodin-compatible-sem-schema.tsv \
+	scripts/ci/rodin-compatible-upstream-schema.tsv; do
 	test -s "$f" || { echo "FAIL dt-binding fase B: ausente $f" >&2; exit 1; }
 done
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest \

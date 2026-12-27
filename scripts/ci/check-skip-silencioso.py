@@ -9,6 +9,9 @@ Dois modos, ambos fail-closed:
     allowlist, teste vazio/pass, arquivo plugado vazio/so
     import/docstring/def sem chamada (script-style roda direto
     no runner, sem runtime-log/Ran 0: rc=0 com cobertura zero),
+    test_* async fora de IsolatedAsyncioTestCase (unittest comum
+    nao aguarda a corrotina: corpo nunca roda, Ran 1/OK/rc=0 com
+    cobertura zero; idem async test_* solto em nivel de modulo),
     assertTrue(True)/assert True,
     nome test_* duplicado na mesma classe (sombreia o anterior) e
     classe TestCase sem nenhum test_*. Entrada de allowlist que nao
@@ -101,6 +104,13 @@ def static_check(files, static_allow):
         if not (tem_teste or tem_assert or chamada_topo):
             errs.append(f"{rel}: plugado sem teste executavel "
                         "(vazio/so import/docstring/def)")
+        # async test_* solto: ninguem chama/aguarda (script-style
+        # roda o modulo e sai rc=0; unittest so coleta classes).
+        for stmt in tree.body:
+            if isinstance(stmt, ast.AsyncFunctionDef) and \
+                    stmt.name.startswith("test"):
+                errs.append(f"{rel}:{stmt.lineno} {stmt.name} async "
+                            "em nivel de modulo (nunca executado)")
         for node in ast.walk(tree):
             # skip* como chamada/decorador (string de fixture nao conta)
             if isinstance(node, ast.Call):
@@ -141,6 +151,18 @@ def static_check(files, static_allow):
                     and node.name not in herdadas:
                 errs.append(f"{rel} {node.name} TestCase sem test_*")
             for t in tests:
+                # async em TestCase comum: unittest cria a
+                # corrotina e descarta sem aguardar (so
+                # RuntimeWarning); corpo/asserts nunca rodam e
+                # o log diz Ran N/OK -- runtime_check nao ve.
+                # IsolatedAsyncioTestCase aguarda: liberado.
+                if isinstance(t, ast.AsyncFunctionDef) and not any(
+                        "IsolatedAsyncioTestCase" in b
+                        for b in bases):
+                    errs.append(
+                        f"{rel}:{t.lineno} {node.name}.{t.name} "
+                        "async fora de IsolatedAsyncioTestCase "
+                        "(corpo nunca executado)")
                 body = [b for b in t.body if not (
                     isinstance(b, ast.Expr)
                     and isinstance(b.value, ast.Constant))]
@@ -198,7 +220,11 @@ def self_test():
             "    @unittest.skip('x')\n"
             "    def test_a(self): self.assertTrue(True)\n"
             "    def test_b(self): pass\n"
-            "    def test_b(self): self.assertEqual(1, 1)\n")
+            "    def test_b(self): self.assertEqual(1, 1)\n"
+            "    async def test_c(self): self.assertFalse(True)\n"
+            "class D(unittest.IsolatedAsyncioTestCase):\n"
+            "    async def test_d(self): self.assertTrue(1)\n"
+            "async def test_solto(): pass\n")
         global ROOT
         old, ROOT = ROOT, pathlib.Path(td)
         try:
@@ -207,8 +233,10 @@ def self_test():
             ROOT = old
     joined = "\n".join(errs)
     for needle in ("skip fora", "assertTrue(True)", "vazio/pass",
-                   "duplicado"):
+                   "duplicado", "test_c async fora",
+                   "test_solto async"):
         assert needle in joined, (needle, joined)
+    assert "test_d async" not in joined, joined
     # mutante arquivo vazio/import-only: sem classe nem test_* o
     # AST nao gerava erro; script-style passava rc=0 no runner.
     with tempfile.TemporaryDirectory() as td:

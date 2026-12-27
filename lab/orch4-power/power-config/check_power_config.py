@@ -13,8 +13,9 @@ import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-DEF = HERE / "../../orch4-power/arch/arm64/configs"
-DTS = HERE / "../../orch4-power/arch/arm64/boot/dts/mediatek"
+ROOT = HERE.parents[2]  # raiz do repo
+DEF = ROOT / "arch/arm64/configs"
+DTS = ROOT / "arch/arm64/boot/dts/mediatek"
 FRAG = HERE / "rodin-73-power-thermal.config"
 
 # Atuacao de carga/rail/TCPC ou PMIC errado: nunca y/m no efetivo.
@@ -70,9 +71,13 @@ MISSING = ["POWER_SUPPLY", "THERMAL", "PM", "SUSPEND", "REGULATOR",
 def parse(path):
     """{sym: (valor, linha)}; erro de formato/ausencia levanta."""
     out = {}
-    for i, ln in enumerate(path.read_text().splitlines(), 1):
-        m = re.match(r"CONFIG_([A-Z0-9_]+)=(.+)$", ln)
-        n = re.match(r"# CONFIG_([A-Z0-9_]+) is not set$", ln)
+    for i, ln0 in enumerate(path.read_text().splitlines(), 1):
+        ln = ln0.strip()  # espaco em volta nao esconde simbolo
+        m = re.match(r"CONFIG_([A-Za-z0-9_]+)=(.+)$", ln)
+        n = re.match(r"# CONFIG_([A-Za-z0-9_]+) is not set$", ln)
+        if m and not re.fullmatch(r'[ymn]|"[^"]*"|0x[0-9a-fA-F]+|-?\d+',
+                                  m.group(2).strip()):
+            raise ValueError(f"{path.name}:{i}: valor malformado: {ln0!r}")
         if m:
             sym, val = m.group(1), m.group(2)
         elif n:
@@ -114,7 +119,7 @@ def audit(defc, frags):
     return f
 
 
-def check(defc, frag, dts_charger, dts_soc):
+def check(defc, frag, dts_charger, dts_soc, frags=None):
     """Violacoes do efetivo corrigido + DTS; vazio = PASS."""
     eff = dict(defc)
     eff.update(frag)
@@ -122,6 +127,12 @@ def check(defc, frag, dts_charger, dts_soc):
     for sym in sorted(FORBIDDEN):
         if eff.get(sym, ("n", 0))[0] in ("y", "m"):
             v.append(f"FORBIDDEN {sym}={eff[sym][0]} no efetivo")
+    # Outro fragmento ligando forbidden e fail-open mesmo se este
+    # fragmento desliga depois (ordem de merge nao e garantia).
+    for name, fd in sorted((frags or {}).items()):
+        for sym in sorted(FORBIDDEN):
+            if fd.get(sym, ("n", 0))[0] in ("y", "m"):
+                v.append(f"FORBIDDEN {sym}={fd[sym][0]} em {name}")
     for sym, want in sorted(REQUIRED.items()):
         got = eff.get(sym, ("ausente", 0))[0]
         if got != want:
@@ -166,7 +177,7 @@ def main(argv=None):
         print(f"  {x}")
     if a.audit:
         return 0
-    viol = check(defc, frag, dts_c, dts_s)
+    viol = check(defc, frag, dts_c, dts_s, frags)
     if viol:
         for x in viol:
             print(f"FAIL {x}", file=sys.stderr)

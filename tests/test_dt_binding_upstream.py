@@ -6,6 +6,7 @@ warnings exatos, mutantes com ancora unica e requirements pinado.
 O upstream real (make dt_binding_check/dtbs_check) roda no CI
 job dtbs-upstream; aqui so a logica que nao pode mascarar.
 """
+import datetime
 import importlib.util
 import pathlib
 import re
@@ -79,7 +80,8 @@ class BaselineWarnings(unittest.TestCase):
 
     def test_baseline_exata_e_ratchet(self):
         with tempfile.TemporaryDirectory() as tmp:
-            base = self._write(tmp, "base.txt", "# dono/prazo\nviolacao A\n")
+            base = self._write(tmp, "base.txt",
+                               "# expira: 2999-01-01\nviolacao A\n")
             log = self._write(tmp, "log.txt",
                               "/x/y.dtb: violacao A\n\tfrom schema $id: z\n")
             self.assertEqual(up.cmd_baseline(base, [log]), 0)
@@ -91,12 +93,48 @@ class BaselineWarnings(unittest.TestCase):
 
     def test_warnings_exatos(self):
         with tempfile.TemporaryDirectory() as tmp:
-            allow = self._write(tmp, "allow.txt", "Warning: conhecido\n")
+            allow = self._write(tmp, "allow.txt",
+                                "# expira: 2999-01-01\n"
+                                "Warning: conhecido\n")
             log = self._write(tmp, "log.txt",
                               "make stuff\nWarning: conhecido\n")
             self.assertEqual(up.cmd_warnings(log, allow), 0)
             log2 = self._write(tmp, "log2.txt", "Warning: novo\n")
             self.assertEqual(up.cmd_warnings(log2, allow), 1)
+
+    def test_expira_obrigatoria_e_vencida(self):
+        # caca4 08: prazo so em comentario livre nunca expirava;
+        # violacao persistente passava verde apos o prazo.
+        hoje = datetime.date(2026, 12, 27)
+        with tempfile.TemporaryDirectory() as tmp:
+            log = self._write(tmp, "log.txt", "Warning: conhecido\n")
+            blog = self._write(tmp, "blog.txt", "/x/y.dtb: violacao A\n")
+            vencida = self._write(
+                tmp, "vencida.txt",
+                "# expira: 2026-12-26\nWarning: conhecido\n")
+            self.assertEqual(up.cmd_warnings(log, vencida, hoje), 1)
+            base_vencida = self._write(
+                tmp, "base_vencida.txt",
+                "# expira: 2020-01-01\nviolacao A\n")
+            self.assertEqual(
+                up.cmd_baseline(base_vencida, [blog], hoje), 1)
+            sem = self._write(tmp, "sem.txt",
+                              "# Revisar ate 2020-01-01.\n"
+                              "Warning: conhecido\n")
+            self.assertEqual(up.cmd_warnings(log, sem, hoje), 1)
+            dup = self._write(tmp, "dup.txt",
+                              "# expira: 2999-01-01\n"
+                              "# expira: 2999-01-01\n"
+                              "Warning: conhecido\n")
+            self.assertEqual(up.cmd_warnings(log, dup, hoje), 1)
+            invalida = self._write(tmp, "invalida.txt",
+                                   "# expira: 2027-13-01\n"
+                                   "Warning: conhecido\n")
+            self.assertEqual(up.cmd_warnings(log, invalida, hoje), 1)
+            no_dia = self._write(tmp, "no_dia.txt",
+                                 "# expira: 2026-12-27\n"
+                                 "Warning: conhecido\n")
+            self.assertEqual(up.cmd_warnings(log, no_dia, hoje), 0)
 
 
 class MutantesRequirements(unittest.TestCase):

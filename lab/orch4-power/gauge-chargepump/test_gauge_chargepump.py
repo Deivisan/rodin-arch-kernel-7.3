@@ -24,10 +24,15 @@ class T(unittest.TestCase):
 
     def test_pass_fixture(self):
         self.assertEqual(checker.check(BASE), [])
-    def test_current_worktree_fails_on_defconfig(self):
-        viol = checker.check(checker.DEF)
-        self.assertFails(viol, "CONFIG_CHARGER_BQ25980=y")
-        self.assertFails(viol, "CONFIG_BATTERY_BQ27XXX=y")
+    def test_current_worktree_passes(self):
+        # Arvore real pos-integracao: BQ25980 not-set, gauge =m,
+        # MFD_MT6375_RODIN=m (esqueleto fail-closed). PASS != autoriza.
+        self.assertEqual(checker.check(checker.DEF), [])
+    def test_defconfig_duplicate_forbidden(self):
+        # Mutante fail-open: not-set + =y duplicado mascarava (DUP).
+        self.assertFails(self.run_mut(
+            "defconfig", lambda s: s + "CONFIG_CHARGER_BQ25980=y\n"),
+            "CONFIG_CHARGER_BQ25980=DUP")
     def test_status_okay_gauge(self):
         self.assertFails(self.run_mut("dts", lambda s: s.replace(
             'reg = <0x55>;\n\t\tstatus = "disabled";',

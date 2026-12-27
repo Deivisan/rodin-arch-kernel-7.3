@@ -84,6 +84,28 @@ class PinmuxClaimsTest(unittest.TestCase):
                            '&pio {\n\tstatus = "okay";')
         self.assertNotEqual(self.run_checker().returncode, 0)
 
+    def test_raw_group_in_other_fragment_fails(self):
+        # <0x900> is GPIO9 mux0 (touch IRQ, already claimed):
+        # a raw cell in another fragment named no macro, so
+        # every macro scan passed it before noite-0829/03.
+        touch = self.tmp / MEDIATEK / "mt6899-touch-goodix.dtsi"
+        touch.write_text(touch.read_text() + (
+            "\n&pio {\n\tmutant_pins: mutant-pins {\n"
+            "\t\tpinmux = <0x900>;\n\t};\n};\n"))
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_pinconf_in_other_fragment_fails(self):
+        touch = self.tmp / MEDIATEK / "mt6899-touch-goodix.dtsi"
+        touch.write_text(touch.read_text() + (
+            "\n&pio {\n\tmutant_pins: mutant-pins {\n"
+            "\t\tdrive-strength = <999>;\n\t\tbias-pull-up;\n"
+            "\t};\n};\n"))
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_raw_cell_in_pinmux_fails(self):
+        self.mutate_pinmux("PINMUX_GPIO9__FUNC_GPIO9", "0x900")
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
     def test_missing_fragment_fails_closed(self):
         (self.tmp / MEDIATEK / "mt6899-pcie.dtsi").unlink()
         self.assertNotEqual(self.run_checker().returncode, 0)

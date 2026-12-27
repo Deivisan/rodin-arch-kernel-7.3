@@ -143,6 +143,28 @@ class DtsIntegrity(unittest.TestCase):
                     "&uart1 {")
         self.assertFails("implicit okay")
 
+    def _move_camera_outside(self):
+        victim = self.dts / "mt6899-camera.dtsi"
+        outside = self.tmp / "outside-camera.dtsi"
+        outside.write_bytes(victim.read_bytes())
+        victim.unlink()
+        return victim, outside
+
+    def test_symlink_include_outside_dts_dir_fails(self):
+        # Fragment replaced by a symlink to a copy outside the
+        # tree: content is identical, but the file in the tree is
+        # gone -- is_file() following the link must not mask it.
+        victim, outside = self._move_camera_outside()
+        victim.symlink_to(outside.resolve())
+        self.assertFails("include fora do dts-dir")
+
+    def test_dotdot_include_outside_dts_dir_fails(self):
+        self._move_camera_outside()
+        self.mutate("mt6899-rodin.dts",
+                    '#include "mt6899-camera.dtsi"',
+                    '#include "../outside-camera.dtsi"')
+        self.assertFails("include fora do dts-dir")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

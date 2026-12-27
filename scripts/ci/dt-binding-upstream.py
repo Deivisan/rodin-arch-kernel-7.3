@@ -12,13 +12,20 @@ Subcomandos usados por scripts/ci/dt-binding-upstream.sh e pelos testes:
   baseline BASE LOG.. compara violacoes dt-validate (examples+DTB,
                       normalizadas sem path) com baseline exata/ratchet:
                       nova ou obsoleta = FAIL nos dois sentidos
+  Ambos exigem exatamente uma diretiva "# expira: YYYY-MM-DD" no
+  arquivo allowlist/baseline: ausente, duplicada, invalida ou
+  vencida = FAIL (prazo so em comentario livre nunca expirava:
+  caca4 08-allowlist-stale). --today YYYY-MM-DD injeta a data
+  (teste), padrao hoje UTC, espelhando check-binding-shape.py.
   mutant NOME TREE    aplica mutante nomeado na arvore (o .sh restaura
                       via git checkout e confere hash; aqui so edita e
                       exige ancora unica, senao FAIL sem editar nada)
 
 Nenhum subcomando mascara rc: erro = exit 1 nomeando arquivo/motivo.
 """
+import datetime
 import pathlib
+import re
 import shutil
 import sys
 
@@ -40,6 +47,36 @@ MAKEFILE_LINE = "dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb"
 def fail(msg):
     print(f"FAIL dt-binding-upstream: {msg}", file=sys.stderr)
     return 1
+
+
+EXPIRA_RE = re.compile(r"^# expira: (\d{4}-\d{2}-\d{2})$")
+
+
+def check_expira(path, today=None):
+    """Prazo da allowlist/baseline: diretiva unica e nao vencida.
+
+    Antes o prazo vivia so em comentario livre ("Revisar ate ..."),
+    descartado pelo parser: violacao persistente passava verde para
+    sempre, sem revalidacao. Retorna None (ok) ou 1 (FAIL nomeado).
+    """
+    hits = []
+    for ln in path.read_text().splitlines():
+        m = EXPIRA_RE.match(ln.strip())
+        if m:
+            hits.append(m.group(1))
+    if len(hits) != 1:
+        return fail(f"{path}: esperado exatamente um '# expira: "
+                    f"YYYY-MM-DD', achados {len(hits)}")
+    try:
+        deadline = datetime.date.fromisoformat(hits[0])
+    except ValueError:
+        return fail(f"{path}: expira com data invalida: {hits[0]}")
+    if today is None:
+        today = datetime.datetime.now(datetime.timezone.utc).date()
+    if deadline < today:
+        return fail(f"allowlist/baseline VENCIDA {hits[0]}: {path} "
+                    "(revalidar dono/prazo ou corrigir e remover)")
+    return None
 
 
 def expected_bindings(root):
@@ -119,11 +156,14 @@ def cmd_schema_files(root):
     return 0
 
 
-def cmd_warnings(log_path, allow_path):
+def cmd_warnings(log_path, allow_path, today=None):
     if not log_path.is_file() or log_path.stat().st_size == 0:
         return fail(f"log ausente/vazio: {log_path}")
     if not allow_path.is_file():
         return fail(f"allowlist ausente: {allow_path}")
+    rc = check_expira(allow_path, today)
+    if rc is not None:
+        return rc
     seen = sorted({ln.strip() for ln in log_path.read_text(
         errors="replace").splitlines() if ln.startswith("Warning:")})
     allowed = sorted({ln.strip() for ln in allow_path.read_text().splitlines()
@@ -217,9 +257,12 @@ def normalize_validate(lines):
     return sorted(out)
 
 
-def cmd_baseline(base_path, log_paths):
+def cmd_baseline(base_path, log_paths, today=None):
     if not base_path.is_file():
         return fail(f"baseline ausente: {base_path}")
+    rc = check_expira(base_path, today)
+    if rc is not None:
+        return rc
     allowed = sorted({ln.strip() for ln in base_path.read_text().splitlines()
                       if ln.strip() and not ln.startswith("#")})
     seen = set()
@@ -240,16 +283,28 @@ def cmd_baseline(base_path, log_paths):
 
 
 def main(argv):
+    today = None
+    if "--today" in argv:
+        i = argv.index("--today")
+        if i + 1 >= len(argv):
+            return fail("--today sem valor YYYY-MM-DD")
+        try:
+            today = datetime.date.fromisoformat(argv[i + 1])
+        except ValueError:
+            return fail(f"--today invalido: {argv[i + 1]}")
+        argv = argv[:i] + argv[i + 2:]
     try:
         if len(argv) == 4 and argv[1] == "overlay":
             return cmd_overlay(pathlib.Path(argv[2]), pathlib.Path(argv[3]))
         if len(argv) == 3 and argv[1] == "schema-files":
             return cmd_schema_files(pathlib.Path(argv[2]))
         if len(argv) == 4 and argv[1] == "warnings":
-            return cmd_warnings(pathlib.Path(argv[2]), pathlib.Path(argv[3]))
+            return cmd_warnings(pathlib.Path(argv[2]),
+                                pathlib.Path(argv[3]), today)
         if len(argv) >= 4 and argv[1] == "baseline":
             return cmd_baseline(pathlib.Path(argv[2]),
-                                [pathlib.Path(a) for a in argv[3:]])
+                                [pathlib.Path(a) for a in argv[3:]],
+                                today)
         if len(argv) == 4 and argv[1] == "mutant":
             return apply_mutant(argv[2], pathlib.Path(argv[3]))
         if len(argv) == 3 and argv[1] == "mutant-needle":

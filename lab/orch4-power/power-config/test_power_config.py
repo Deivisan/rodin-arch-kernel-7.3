@@ -8,7 +8,7 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 CHK = HERE / "check_power_config.py"
 FRAG = HERE / "rodin-73-power-thermal.config"
-DEF = HERE / "../../orch4-power/arch/arm64/configs/rodin_defconfig"
+DEF = HERE.parents[2] / "arch/arm64/configs/rodin_defconfig"
 
 
 def run(*args):
@@ -25,11 +25,7 @@ class TestPowerConfig(unittest.TestCase):
     def test_audit_acha_criticos(self):
         r = run("--audit")
         self.assertEqual(r.returncode, 0, r.stderr)
-        for s in ("CHARGER_BQ25980=y", "BATTERY_BQ27XXX=y sem _I2C",
-                  "FALTANTE defconfig sem POWER_SUPPLY",
-                  "CONFLITO rodin-73-charger-battery.config",
-                  "CONFLITO rodin-73-opp-cpufreq.config",
-                  "CONFLITO rodin-73-usb.config"):
+        for s in ("FALTANTE defconfig sem REGULATOR", "HWMON=n"):
             self.assertIn(s, r.stdout)
 
     def _mutant(self, transform):
@@ -68,7 +64,7 @@ class TestPowerConfig(unittest.TestCase):
         self.assertIn("FAIL-CLOSED", r.stderr)
 
     def test_dts_okay_falha(self):
-        src = (HERE / "../../orch4-power/arch/arm64/boot/dts/mediatek"
+        src = (HERE.parents[2] / "arch/arm64/boot/dts/mediatek"
                "/mt6899-charger-battery.dtsi").read_text()
         with tempfile.TemporaryDirectory() as td:
             p = pathlib.Path(td) / "c.dtsi"
@@ -77,6 +73,18 @@ class TestPowerConfig(unittest.TestCase):
             r = run("--dts-charger", str(p))
         self.assertEqual(r.returncode, 1)
         self.assertIn("fail-open", r.stderr)
+
+    def test_outro_fragmento_forbidden_falha(self):
+        # Mutante fail-open: fragmento alheio liga forbidden.
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            (td / "rodin_defconfig").write_text(
+                "# CONFIG_CHARGER_BQ25980 is not set\n")
+            (td / "rodin-73-usb.config").write_text(
+                "CONFIG_CHARGER_BQ25980=y\n")
+            r = run("--defconfig", str(td / "rodin_defconfig"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("rodin-73-usb.config", r.stderr)
 
     def test_fragmento_sem_atuacao(self):
         text = FRAG.read_text()

@@ -4,7 +4,7 @@ import json, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ORCH4 = ROOT.parent.parent / "orch4-power"
+ORCH4 = ROOT.parents[2]  # raiz do repo
 DTSI = ORCH4 / "arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi"
 HDR = ORCH4 / "drivers/pmdomain/mediatek/mt6899-pm-domains.h"
 CHK = ROOT / "check_busprot_gate.py"
@@ -33,6 +33,8 @@ def main():
     rc, out = run(dtsi.replace('status = "disabled";', 'status = "okay";'), hdr)
     cases.append(("flip ambos okay FAIL", rc != 0, out))
     rc, out = run("", hdr); cases.append(("dtsi vazio FAIL", rc != 0, out))
+    rc, out = run(dtsi + '\n&scpsys { status = "okay"; };\n', hdr)
+    cases.append(("override &scpsys okay FAIL", rc != 0, out))
     bad = json.loads(json.dumps(data)); bad["domains"][0]["bp"][0]["mask"] = "0x0"
     bad["domains"][0]["bp"][0]["mask_bits"] = []
     rc, out = run(dtsi, hdr, bad); cases.append(("mascara zero FAIL", rc != 0, out))

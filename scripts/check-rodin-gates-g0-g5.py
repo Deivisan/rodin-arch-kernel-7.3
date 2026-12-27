@@ -85,6 +85,13 @@ STATUS_RE = re.compile(r'\bstatus\s*=\s*"([^"]*)"(?:\s*,\s*"[^"]*")*\s*;')
 # Forma em lista e proibida neste DT (ambigua/esconde o resto): reprova
 # mesmo quando a primeira string e "disabled".
 STATUS_LIST_RE = re.compile(r'\bstatus\s*=\s*"[^"]*"\s*,')
+# Nome de propriedade DT e case-sensitive no kernel/OF: "Status" ou
+# "Compatible" sao propriedades desconhecidas -- o no fica SEM status
+# (ausencia = habilitado) e invisivel ao STATUS_RE/sem_status acima.
+# Em no sem compatible, so o piso de disabled segurava, e ele tem folga
+# (402 reais vs piso 386): ate 16 flips de caixa passavam rc=0 (caca4).
+CASE_PROP_RE = re.compile(r"(?<![\w,-])(status|compatible)\s*=",
+                          re.IGNORECASE)
 DEFINE_RE = re.compile(
     r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z0-9_]*ENABLE_ALLOWED[A-Za-z0-9_]*)"
     r"[ \t]+([^\s/]+)", re.M)
@@ -324,6 +331,13 @@ def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
         rel = str(path.relative_to(root))
         if "/delete-property/" in stripped or "/delete-node/" in stripped:
             errors.append(f"G1: {rel} usa /delete-* (esconde status?)")
+        sem_strings = re.sub(r'"(?:[^"\\]|\\.)*"', '""', stripped)
+        for m in CASE_PROP_RE.finditer(sem_strings):
+            if m.group(1) not in ("status", "compatible"):
+                errors.append(
+                    f"G1: {rel} propriedade {m.group(1)!r} com caixa "
+                    f"trocada (OF e case-sensitive: no fica sem "
+                    f"status/compatible real; flip de caixa nao passa)")
         if STATUS_LIST_RE.search(stripped):
             errors.append(f"G1: {rel} status em lista de strings "
                           f"(forma proibida; OF le a primeira)")

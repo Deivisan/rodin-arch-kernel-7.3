@@ -12,9 +12,17 @@ from pathlib import Path
 def fail(msg):
     print(f"FAIL: {msg}"); return 1
 
+def strip(t):
+    return re.sub(r"//[^\n]*","",re.sub(r"/\*.*?\*/","",t,flags=re.S))
+
 def main() -> int:
-    dtsi = Path(sys.argv[1]).read_text()
-    hdr = Path(sys.argv[2]).read_text()
+    if len(sys.argv) < 3:
+        return fail("uso: check_busprot_gate.py <dtsi> <hdr> [json]")
+    try:
+        dtsi = strip(Path(sys.argv[1]).read_text())
+        hdr = strip(Path(sys.argv[2]).read_text())
+    except OSError as e:
+        return fail(f"entrada ilegivel: {e}")
     data = json.loads(Path(sys.argv[3] if len(sys.argv) > 3
                              else Path(__file__).with_name(
                                  "busprot-vendor.json")).read_text())
@@ -47,6 +55,11 @@ def main() -> int:
             return fail(f"no {label} nao encontrado no dtsi")
         s = re.search(r'status\s*=\s*"([^"]+)"', m.group(1))
         status[label] = s.group(1) if s else "okay(implicito)"
+        # Override &label posterior vence a definicao (fail-open).
+        for ov in re.finditer(rf"&{label}\s*\{{(.*?)\}};", dtsi, re.S):
+            for st in re.findall(r'status\s*=\s*"([^"]+)"', ov.group(1)):
+                if st != "disabled":
+                    status[label] = st
     # bp_cfg presente no header, por nome de dominio
     bp_names = set(re.findall(
         r'\.name\s*=\s*"([^"]+)"[^}]*?\.bp_cfg\s*=\s*\{', hdr, re.S))
@@ -55,6 +68,18 @@ def main() -> int:
     has_ac = "access-controllers" in dtsi
     emi_block = bool(re.search(r"BUS_PROT_BLOCK_EMI", hdr))
 
+    # Syscons bus-prot (infra/emi/vlp) tambem sao gate: okay neles
+    # sem bp_cfg completo e o mesmo flip proibido.
+    for label in ("infra_ifrbus_ao","emi_nemicfg_ao","emi_semicfg_ao","vlpcfg"):
+        m = re.search(rf"\b{label}:\s*syscon@\w+\s*\{{(.*?)\n\}};", dtsi, re.S)
+        if not m:
+            return fail(f"syscon {label} nao encontrado no dtsi")
+        s = re.search(r'status\s*=\s*"([^"]+)"', m.group(1))
+        status[label] = s.group(1) if s else "okay(implicito)"
+        for ov in re.finditer(rf"&{label}\s*\{{(.*?)\}};", dtsi, re.S):
+            for st in re.findall(r'status\s*=\s*"([^"]+)"', ov.group(1)):
+                if st != "disabled":
+                    status[label] = st
     print(f"status={status} bp_cfg_domains={sorted(bp_names)} "
           f"bp_entries={n_bp_entries} blocks={has_blocks} "
           f"access-controllers={has_ac} emi_block={emi_block}")

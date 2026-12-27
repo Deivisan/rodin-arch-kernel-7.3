@@ -48,6 +48,10 @@ class TestChargerMt6375(unittest.TestCase):
         self.assertTrue(check.check_driver(
             C_TEXT, H_TEXT.replace(".actuation_allowed = false",
                                    ".actuation_allowed = true")))
+        # Mutante fail-open: gate =1 (nao-true) tambem liga.
+        self.assertTrue(check.check_driver(
+            C_TEXT, H_TEXT.replace(".hw_validated = false",
+                                   ".hw_validated = 1")))
 
     def test_mutation_claim_parent_rejected(self):
         bad = C_TEXT.replace('"mediatek,mt6375-chg"', '"mediatek,mt6375"')
@@ -78,6 +82,12 @@ class TestChargerMt6375(unittest.TestCase):
         self.assertTrue(check.check_worktree_dts(bad, rodin, i2c, cfg))
         bad_cfg = cfg + "CONFIG_CHARGER_MT6375=y\n"
         self.assertTrue(check.check_worktree_dts(dtsi, rodin, i2c, bad_cfg))
+        # Mutante fail-open: override posterior okay (ultimo vence).
+        bad_rodin = rodin + '\n&mt6375 { status = "okay"; };\n'
+        self.assertTrue(check.check_worktree_dts(dtsi, bad_rodin, i2c, cfg))
+        bad_cfg2 = cfg.replace("CONFIG_MFD_MT6375_RODIN=m",
+                               "CONFIG_MFD_MT6375_RODIN=y")
+        self.assertTrue(check.check_worktree_dts(dtsi, rodin, i2c, bad_cfg2))
 
     def test_host_guard_compiles_and_refuses(self):
         with tempfile.TemporaryDirectory() as td:

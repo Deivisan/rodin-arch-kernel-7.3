@@ -22,7 +22,9 @@ MISSING_PROVIDERS={"mt6363_vbuck2":"apu vcore","mt6363_vsram_apu":"apu vsram",
  "mt6363_vemc":"ufshci supply"}
 def strip(t): return re.sub(r'//.*','',re.sub(r'/\*.*?\*/','',t,flags=re.S))
 def audit(root):
- root=pathlib.Path(root); files=sorted(root.glob("*.dts*"))
+ root=pathlib.Path(root); # *-shape.dts: shapes standalone p/ dtc, fora da serie/Makefile;
+ # labels duplicados neles nao sao da arvore real.
+ files=sorted(f for f in root.glob("*.dts*") if not f.name.endswith("-shape.dts"))
  if not files: return {"verdict":"FAIL","errors":[f"sem DTS em {root}"]}
  defined=collections.defaultdict(list); refs=collections.defaultdict(list)
  supplies=[]; errors=[]; rails={}
@@ -62,6 +64,14 @@ def audit(root):
   for m in re.finditer(r'&'+lab+r'\s*\{(.*?)\};',allcode,re.S):
    if '"okay"' in m.group(1): errors.append(f"&{lab} status=okay (flip proibido)")
   if lab not in defined: errors.append(f"label da cadeia ausente: {lab}")
+  # status okay na DEFINICAO (nao so override) tambem e flip.
+  for m in re.finditer(r'(?m)^\s*'+lab+r'\s*:\s*[\w@.,+-]+\s*\{',allcode):
+   depth=0; end=m.end()-1
+   for k in range(m.end()-1,len(allcode)):
+    depth+=allcode[k]=="{"; depth-=allcode[k]=="}"
+    if depth==0: end=k; break
+   if '"okay"' in allcode[m.start():end]:
+    errors.append(f"{lab} definicao com status=okay (flip proibido)")
  # overrides de placa dentro do range SoC
  rodin=strip((root/"mt6899-rodin.dts").read_text(errors='ignore')) if (root/"mt6899-rodin.dts").exists() else ""
  for m in re.finditer(r'&(mt6368_\w+)\s*\{(.*?)\};',rodin,re.S):
