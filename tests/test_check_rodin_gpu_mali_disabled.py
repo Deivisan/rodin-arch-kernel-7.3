@@ -89,6 +89,8 @@ unevaluatedProperties: false
 """
 DEFCONFIG = """# CONFIG_DRM_PANFROST is not set
 CONFIG_DRM_PANTHOR=m
+# CONFIG_DRM_LIMA is not set
+# CONFIG_RODIN_MT6899_GPU is not set
 # CONFIG_IOMMU_SUPPORT is not set
 # CONFIG_MTK_IOMMU is not set
 """
