@@ -417,7 +417,9 @@ def main(argv=None):
                             ("config", args.config)):
             try:
                 mtimes[label] = pathlib.Path(path).stat().st_mtime
-            except OSError:
+            except OSError as exc:
+                cert.fail(f"{label}: stat impossivel p/ checar "
+                          f"idade (fail-closed): {exc}")
                 continue
             age = now - mtimes[label]
             if age > args.max_age_seconds or age < -60:

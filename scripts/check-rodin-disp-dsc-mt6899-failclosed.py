@@ -167,12 +167,12 @@ def main():
     base = {}
     for f in FILES:
         p = root / f
-        base[f] = p.read_text(errors="ignore") if p.exists() else ""
+        base[f] = p.read_text(encoding="utf-8", errors="strict") if p.exists() else ""
     texts = base
     if args.patch:
         try:
             texts = apply_patch(
-                base, pathlib.Path(args.patch).read_text())
+                base, pathlib.Path(args.patch).read_text(encoding="utf-8", errors="strict"))
         except ValueError as e:
             print(f"FAIL patch: {e}")
             return 1
@@ -187,4 +187,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"FAIL: entrada ilegivel/nao-UTF8 (fail-closed): {exc}")
+        sys.exit(1)

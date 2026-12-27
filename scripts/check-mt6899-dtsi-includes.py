@@ -14,7 +14,14 @@ NAO-FLASHABLE, HW=0.  Starting from mt6899-rodin.dts, verify:
   * no label is defined twice across the closure;
   * apu_iommu0/apu_iommu1 are defined exactly once, disabled;
   * status = "okay" occurs exactly once in the closure (uart0 in
-    mt6899-rodin.dts); everything else stays disabled.
+    mt6899-rodin.dts); everything else stays disabled;
+  * include context matches fragment form: a ROOT fragment
+    (/ { ... } or &label { ... }) is included only at brace
+    depth 0, a BARE fragment (loose nodes) only at depth >= 1
+    (inside / or /soc).  Moving a ROOT fragment inside soc{}
+    would silently nest /soc/soc/... with every child still
+    disabled and the okay census unchanged; a BARE fragment at
+    the root would land outside the soc simple-bus/ranges.
 
 Usage: check-mt6899-dtsi-includes.py [dts-dir]
 Exit 0 = PASS, 1 = FAIL (any doubt fails closed).
@@ -33,6 +40,47 @@ LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 
 def strip_comments(text):
     return LINE_COMMENT_RE.sub("", BLOCK_COMMENT_RE.sub("", text))
+
+
+def fragment_form(text):
+    """ROOT if the fragment opens / { or &label {, else BARE."""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#"):
+            if stripped.startswith("/ {") or stripped.startswith("&"):
+                return "ROOT"
+            return "BARE"
+    return None
+
+
+def check_include_context(texts, errors):
+    for name, text in sorted(texts.items()):
+        depth = 0
+        for lineno, line in enumerate(text.splitlines(), 1):
+            match = INCLUDE_RE.match(line)
+            if match and match.group(1) in texts:
+                form = fragment_form(texts[match.group(1)])
+                if form == "ROOT" and depth != 0:
+                    errors.append(
+                        f"include-context: {name}:{lineno} includes "
+                        f"ROOT fragment {match.group(1)} at brace "
+                        f"depth {depth}, want 0 (would nest nodes, "
+                        f"e.g. /soc/soc/)")
+                elif form == "BARE" and depth == 0:
+                    errors.append(
+                        f"include-context: {name}:{lineno} includes "
+                        f"BARE fragment {match.group(1)} at brace "
+                        f"depth 0, want >= 1 (inside / or /soc)")
+                elif form is None:
+                    errors.append(
+                        f"include-context: {match.group(1)} has no "
+                        f"node form (fail-closed)")
+            bare = re.sub(r'"[^"]*"', '""', line)
+            depth += bare.count("{") - bare.count("}")
+        if depth != 0:
+            errors.append(
+                f"include-context: {name} ends at brace depth "
+                f"{depth}, want 0 (unbalanced, fail-closed)")
 
 
 def main(argv):
@@ -89,6 +137,8 @@ def main(argv):
     for name in sorted(set(texts) - on_disk - {entry.name}):
         if not name.endswith(".dtsi"):
             errors.append(f"included file is not a .dtsi: {name}")
+
+    check_include_context(texts, errors)
 
     labels = {}
     for name, text in texts.items():

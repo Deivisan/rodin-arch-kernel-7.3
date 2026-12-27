@@ -36,6 +36,10 @@ jobs:
         timeout-minutes: 3 # job 5 = 3 guardas + 1 sintaxe + checkout
         run: |
           set -euo pipefail
+          # caca-1050 lane01: NUNCA `test -s X && python3 X` numa
+          # linha so: sob set -e o test nao-final do && e isento e
+          # checker ausente/vazio era pulado em silencio (verde).
+          # test em linha propria mata o step (fail-closed).
           # higiene: bytecode trackeado = FAIL (11 .pyc na main;
           # .gitignore sozinho nao destrackeia)
           if git ls-files '*.pyc' '*__pycache__*' | grep -q .; then
@@ -196,6 +200,92 @@ jobs:
           if grep -rnE '["'\''][^"'\'']*[\\](u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2})[^"'\'']*["'\''][[:space:]]*:' .github/workflows/; then
             echo "FAIL: chave citada com escape unicode/hex em workflow" >&2; exit 1
           fi
+          # caca-1050-03: execucao/inventario nao enforcados.
+          # (1) shel[l]/defaults/working-directory/container/services
+          # desviam ou neutralizam o step sem tocar no run ancorado
+          # (shel[l] customizado que ignora o script = verde sem
+          # rodar); sparse-checkout/submodules/ssh-key/clean/token
+          # mudam a arvore do checkout. (2) en[v] fora do modal
+          # (BASH_ENV/PATH/PYTHON*) desvia o interpretador. (3)
+          # permissao write citada escapava dos bans plain e do
+          # checker. (4) if-no-files-found so era assertado no
+          # ci-build: ignore nos demais apagava a prova em silencio.
+          # (5) runs-on so bania latest: self-hosted pendura o gate
+          # sem vermelho, outra versao muda a toolchain. (6) name,
+          # ids de job e contagem run/uses nao eram inventario:
+          # renomear muda o contexto do check e apagar step encolhe
+          # o gate verde. (7) chave top-level duplicada (segundo
+          # on/permissions/jobs) e if/default do modal fora do
+          # padrao passavam (modal e isento do ban de if).
+          if grep -rnE '^[[:space:]]*-?[[:space:]]*["'\'']?(shel[l]|working-director[y]|default[s]|containe[r]|service[s]|sparse-checkou[t]|submodule[s]|ssh-ke[y]|clea[n]|toke[n])["'\'']?[[:space:]]*:|[{,][[:space:]]*["'\'']?(shel[l]|working-director[y]|default[s]|containe[r]|service[s]|sparse-checkou[t]|submodule[s]|ssh-ke[y]|clea[n]|toke[n])["'\'']?[[:space:]]*:' .github/workflows/; then
+            echo "FAIL: chave que desvia execucao/checkout em workflow" >&2; exit 1
+          fi
+          if grep -rnE '^[[:space:]]*-?[[:space:]]*["'\'']?en[v]["'\'']?[[:space:]]*:|[{,][[:space:]]*["'\'']?en[v]["'\'']?[[:space:]]*:' .github/workflows/ | grep -v '/kernel-modal.yml:' | grep -q .; then
+            echo "FAIL: env fora do kernel-modal (desvia interpretador)" >&2; exit 1
+          fi
+          if grep -rnE ':[[:space:]]*["'\'']writ[e]["'\'']' .github/workflows/; then
+            echo "FAIL: permissao write com valor citado" >&2; exit 1
+          fi
+          if grep -rnE 'persist-credential[s][[:space:]]*:' .github/workflows/ | grep -vE 'persist-credential[s]: false$' | grep -q .; then
+            echo "FAIL: persist-credential diferente de false" >&2; exit 1
+          fi
+          for wf in .github/workflows/*.yml; do
+            nome=$(basename "$wf" .yml)
+            grep -q "^name: ${nome}\$" "$wf" || { echo "FAIL: $wf name != arquivo (contexto do check)" >&2; exit 1; }
+            dup=$(grep -oE '^[A-Za-z_-]+:' "$wf" | sort | uniq -d)
+            if [ -n "$dup" ]; then
+              echo "FAIL: $wf chave top-level duplicada: $dup" >&2; exit 1
+            fi
+            up=$(awk '/use[s]: actions\/upload-artifact@/{n++} END{print n+0}' "$wf")
+            err=$(awk '/^          if-no-files-found: error$/{n++} END{print n+0}' "$wf")
+            all=$(awk '/^          if-no-files-found:/{n++} END{print n+0}' "$wf")
+            if [ "$up" != "$err" ] || [ "$all" != "$err" ]; then
+              echo "FAIL: $wf upload-artifact=$up if-no-files-found error=$err total=$all" >&2; exit 1
+            fi
+            case "$nome" in
+              ci-apply-check) esp_jobs="apply-check"; esp_runs=2; esp_uses=1 ;;
+              ci-build) esp_jobs="kernel-mini"; esp_runs=1; esp_uses=2 ;;
+              ci-dtbs) esp_jobs="dtb-real dtbs-check dtbs-upstream"; esp_runs=3; esp_uses=5 ;;
+              ci-guardas) esp_jobs="mini"; esp_runs=2; esp_uses=1 ;;
+              ci-testes-a) esp_jobs="testes-a"; esp_runs=1; esp_uses=1 ;;
+              ci-testes-b) esp_jobs="testes-b"; esp_runs=1; esp_uses=1 ;;
+              kernel-modal) esp_jobs="sobe-runner build"; esp_runs=2; esp_uses=4 ;;
+              qemu-smoke) esp_jobs="self-test qemu"; esp_runs=2; esp_uses=3 ;;
+              *) echo "FAIL: workflow sem inventario: $nome" >&2; exit 1 ;;
+            esac
+            jobs_ids=$(awk '/^jobs:/{f=1; next} f && /^  [a-z0-9-]+:$/{sub(/:$/, "", $1); printf "%s ", $1}' "$wf")
+            jobs_ids=${jobs_ids% }
+            nruns=$(awk '/^        run:/{n++} END{print n+0}' "$wf")
+            nuses=$(awk '/^      - use[s]:|^        use[s]:/{n++} END{print n+0}' "$wf")
+            if [ "$jobs_ids" != "$esp_jobs" ] || [ "$nruns" != "$esp_runs" ] || [ "$nuses" != "$esp_uses" ]; then
+              echo "FAIL: $wf inventario jobs=[$jobs_ids] runs=$nruns uses=$nuses (esperado [$esp_jobs] $esp_runs $esp_uses)" >&2; exit 1
+            fi
+            if [ "$nome" = "kernel-modal" ]; then
+              nro=$(awk '/^    runs-on:/{n++} END{print n+0}' "$wf")
+              nub=$(awk '/^    runs-on: ubuntu-24.04$/{n++} END{print n+0}' "$wf")
+              nsh=$(grep -cF '    runs-on: [self-hosted, modal, x64, kernel64]' "$wf")
+              if [ "$nro" != "2" ] || [ "$nub" != "1" ] || [ "$nsh" != "1" ]; then
+                echo "FAIL: $wf runs-on fora do par ubuntu-24.04 + modal exato" >&2; exit 1
+              fi
+            else
+              badro=$(awk '/^    runs-on:/ && !/^    runs-on: ubuntu-24.04( #.*)?$/{n++} END{print n+0}' "$wf")
+              if [ "$badro" != "0" ]; then
+                echo "FAIL: $wf runs-on != ubuntu-24.04 exato (self-hosted/outra versao)" >&2; exit 1
+              fi
+            fi
+          done
+          modal=.github/workflows/kernel-modal.yml
+          nif=$(awk '/^    if:/{n++} END{print n+0}' "$modal")
+          nenv=$(awk '/^        env:/{n++} END{print n+0}' "$modal")
+          if [ "$nif" != "2" ] || [ "$nenv" != "1" ]; then
+            echo "FAIL: kernel-modal if=$nif env=$nenv (esperado 2 e 1)" >&2; exit 1
+          fi
+          grep -q '^    if: inputs.lancar_runner$' "$modal" || { echo "FAIL: kernel-modal if sobe-runner fora do padrao" >&2; exit 1; }
+          grep -qF '    if: ${{ !cancelled() && (needs.sobe-runner.result == '\''success'\'' || needs.sobe-runner.result == '\''skipped'\'') }}' "$modal" || { echo "FAIL: kernel-modal if build fora do padrao (build pulado verde)" >&2; exit 1; }
+          grep -q '^        default: true$' "$modal" || { echo "FAIL: kernel-modal lancar_runner default != true" >&2; exit 1; }
+          grep -q 'MODAL_TOKEN_ID: [$][{][{] secrets[.]MODAL_TOKEN_ID [}][}]' "$modal" || { echo "FAIL: kernel-modal env MODAL_TOKEN_ID fora do padrao" >&2; exit 1; }
+          grep -q 'MODAL_TOKEN_SECRET: [$][{][{] secrets[.]MODAL_TOKEN_SECRET [}][}]' "$modal" || { echo "FAIL: kernel-modal env MODAL_TOKEN_SECRET fora do padrao" >&2; exit 1; }
+          grep -q 'GITHUB_TOKEN: [$][{][{] secrets[.]RUNNER_ADMIN_TOKEN [}][}]' "$modal" || { echo "FAIL: kernel-modal env GITHUB_TOKEN fora do padrao" >&2; exit 1; }
           # caca5-05: permissoes/supply-chain nao enforcadas
           # (checker dedicado, fail-closed, sem enfraquecer gate)
           test -s scripts/ci/check-workflow-permissoes.py
@@ -234,46 +324,76 @@ jobs:
           test -s scripts/check-rodin-usb-disabled.py
           test -s tests/test_check_rodin_usb_disabled.py
           # ganhos baratos: checkers orfaos plugados (apagar = FAIL)
-          test -s scripts/check-lvts-mt6899.py && python3 scripts/check-lvts-mt6899.py --staging . --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
-          test -s scripts/check_fingerprint_disabled.py && python3 scripts/check_fingerprint_disabled.py
+          test -s scripts/check-lvts-mt6899.py
+          python3 scripts/check-lvts-mt6899.py --staging . --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
+          test -s scripts/check_fingerprint_disabled.py
+          python3 scripts/check_fingerprint_disabled.py
           # noite-0650 lane05 tee-genzone: ausencia TEE/GenZone provada
-          test -s scripts/check-rodin-tee-genzone-disabled.py && python3 scripts/check-rodin-tee-genzone-disabled.py --root .
-          test -s tests/test_73_real_tee_genzone.py && python3 tests/test_73_real_tee_genzone.py
-          test -s tests/test_dt_binding_spi2_nodename.py && python3 tests/test_dt_binding_spi2_nodename.py
-          test -s scripts/check_xiaomi_spi_tee_gate.py && python3 scripts/check_xiaomi_spi_tee_gate.py
-          cc -std=c11 -Wall -Wextra -Werror -D__KERNEL__ -I tests/lvts-stub-include -I drivers/thermal -o /tmp/host_test_lvts_efuse tests/host_test_lvts_efuse_gate.c && /tmp/host_test_lvts_efuse
-          cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_fp tests/host_test_rodin_fingerprint_gate.c && /tmp/host_test_fp
-          test -s scripts/check-rodin-connsys-disabled.py && python3 scripts/check-rodin-connsys-disabled.py
-          test -s scripts/check-rodin-wifi-bt.py && python3 scripts/check-rodin-wifi-bt.py
-          test -s tests/test_wifi_bt.py && python3 tests/test_wifi_bt.py
-          test -s tests/test_check_slot_psci_prevoo.py && python3 tests/test_check_slot_psci_prevoo.py
-          test -s scripts/check-rodin-gpu-mali-disabled.py && python3 scripts/check-rodin-gpu-mali-disabled.py
-          test -s scripts/check-rodin-storage-guard.py && python3 scripts/check-rodin-storage-guard.py --dts arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
-          test -s scripts/check-rodin-ufs-failclosed.py && python3 scripts/check-rodin-ufs-failclosed.py
-          test -s scripts/check-rodin-ufs-binding.py && python3 scripts/check-rodin-ufs-binding.py
-          test -s scripts/check-ufs-mt6899-gate.py && python3 scripts/check-ufs-mt6899-gate.py .
-          test -s scripts/check-rodin-bindings-clk-pinctrl-power.py && python3 scripts/check-rodin-bindings-clk-pinctrl-power.py .
-          test -s scripts/check-rodin-doc-cells.py && python3 scripts/check-rodin-doc-cells.py
-          test -s scripts/check-rodin-i2c-spi-bindings.py && python3 scripts/check-rodin-i2c-spi-bindings.py
+          test -s scripts/check-rodin-tee-genzone-disabled.py
+          python3 scripts/check-rodin-tee-genzone-disabled.py --root .
+          test -s tests/test_73_real_tee_genzone.py
+          python3 tests/test_73_real_tee_genzone.py
+          test -s tests/test_dt_binding_spi2_nodename.py
+          python3 tests/test_dt_binding_spi2_nodename.py
+          test -s scripts/check_xiaomi_spi_tee_gate.py
+          python3 scripts/check_xiaomi_spi_tee_gate.py
+          cc -std=c11 -Wall -Wextra -Werror -D__KERNEL__ -I tests/lvts-stub-include -I drivers/thermal -o /tmp/host_test_lvts_efuse tests/host_test_lvts_efuse_gate.c
+          /tmp/host_test_lvts_efuse
+          cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_fp tests/host_test_rodin_fingerprint_gate.c
+          /tmp/host_test_fp
+          test -s scripts/check-rodin-connsys-disabled.py
+          python3 scripts/check-rodin-connsys-disabled.py
+          test -s scripts/check-rodin-wifi-bt.py
+          python3 scripts/check-rodin-wifi-bt.py
+          test -s tests/test_wifi_bt.py
+          python3 tests/test_wifi_bt.py
+          test -s tests/test_check_slot_psci_prevoo.py
+          python3 tests/test_check_slot_psci_prevoo.py
+          test -s scripts/check-rodin-gpu-mali-disabled.py
+          python3 scripts/check-rodin-gpu-mali-disabled.py
+          test -s scripts/check-rodin-storage-guard.py
+          python3 scripts/check-rodin-storage-guard.py --dts arch/arm64/boot/dts/mediatek/mt6899-storage.dtsi arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+          test -s scripts/check-rodin-ufs-failclosed.py
+          python3 scripts/check-rodin-ufs-failclosed.py
+          test -s scripts/check-rodin-ufs-binding.py
+          python3 scripts/check-rodin-ufs-binding.py
+          test -s scripts/check-ufs-mt6899-gate.py
+          python3 scripts/check-ufs-mt6899-gate.py .
+          test -s scripts/check-rodin-bindings-clk-pinctrl-power.py
+          python3 scripts/check-rodin-bindings-clk-pinctrl-power.py .
+          test -s scripts/check-rodin-doc-cells.py
+          python3 scripts/check-rodin-doc-cells.py
+          test -s scripts/check-rodin-i2c-spi-bindings.py
+          python3 scripts/check-rodin-i2c-spi-bindings.py
           test -s scripts/ci/apply-check-series.sh
           test -s tests/test_apply_check_series.py
-          test -s scripts/check-rodin-providers-disabled.py && python3 scripts/check-rodin-providers-disabled.py
-          test -s scripts/check-rodin-dts-integrity.py && python3 scripts/check-rodin-dts-integrity.py
-          test -s scripts/check-mt6899-dtsi-includes.py && python3 scripts/check-mt6899-dtsi-includes.py
-          test -s scripts/check-rodin-dts-okay-driver.py && python3 scripts/check-rodin-dts-okay-driver.py
-          test -s tests/test_check_rodin_dts_okay_driver.py && python3 tests/test_check_rodin_dts_okay_driver.py
-          test -s scripts/check-rodin-nfc-driver.py && python3 scripts/check-rodin-nfc-driver.py
+          test -s scripts/check-rodin-providers-disabled.py
+          python3 scripts/check-rodin-providers-disabled.py
+          test -s scripts/check-rodin-dts-integrity.py
+          python3 scripts/check-rodin-dts-integrity.py
+          test -s scripts/check-mt6899-dtsi-includes.py
+          python3 scripts/check-mt6899-dtsi-includes.py
+          test -s scripts/check-rodin-dts-okay-driver.py
+          python3 scripts/check-rodin-dts-okay-driver.py
+          test -s tests/test_check_rodin_dts_okay_driver.py
+          python3 tests/test_check_rodin_dts_okay_driver.py
+          test -s scripts/check-rodin-nfc-driver.py
+          python3 scripts/check-rodin-nfc-driver.py
           test -s tests/test_rodin_nfc_driver.py
           # C-GPS gps-connsys:driver parser NMEA puro (nao-flashable)
-          test -s scripts/check-rodin-gps-connsys.py && python3 scripts/check-rodin-gps-connsys.py .
+          test -s scripts/check-rodin-gps-connsys.py
+          python3 scripts/check-rodin-gps-connsys.py .
           test -s tests/test_rodin_connsys_nmea.py
           # orfaos doc/estado plugados (enforcement, zero celula nova):
           # roadmap = matematica do placar/gates sem credito por papel;
           # gates G0-G5 = meta-orfaao (1 okay uart0, ENABLE_ALLOWED=0,
           # G5 bloqueado). Apagar qualquer um = FAIL aqui.
-          test -s scripts/check-rodin-roadmap.py && python3 scripts/check-rodin-roadmap.py
-          test -s scripts/check-rodin-gates-g0-g5.py && python3 scripts/check-rodin-gates-g0-g5.py
-          test -s tests/test_rodin_gates_g0_g5.py && python3 tests/test_rodin_gates_g0_g5.py
+          test -s scripts/check-rodin-roadmap.py
+          python3 scripts/check-rodin-roadmap.py
+          test -s scripts/check-rodin-gates-g0-g5.py
+          python3 scripts/check-rodin-gates-g0-g5.py
+          test -s tests/test_rodin_gates_g0_g5.py
+          python3 tests/test_rodin_gates_g0_g5.py
           test -s tests/test_check_rodin_roadmap.py
           # patch21 anti-orfao: checker+teste+step gate16 no
           # ci-apply-check; apagar qualquer um = FAIL aqui.
@@ -281,7 +401,7 @@ jobs:
           test -s tests/test_rodin_patch_subsistema.py
           python3 tests/test_rodin_patch_subsistema.py
           grep -q 'check-rodin-patch-subsistema.py' .github/workflows/ci-apply-check.yml
-          grep -q -- '--gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint' .github/workflows/ci-apply-check.yml
+          grep -q -- '--gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,modem-ccci,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint' .github/workflows/ci-apply-check.yml
           grep -q '^  apply-check:$' .github/workflows/ci-apply-check.yml
           grep -q '^  dtbs-check:$' .github/workflows/ci-dtbs.yml
           test -s scripts/ci/dt-binding-check.sh
@@ -292,97 +412,151 @@ jobs:
           # backlog-2309 lane10: checkers orfaos plugaveis restantes
           # (PASS sem arg/com arg fixo na arvore 8244830; apagar=FAIL).
           # Fora: dtb/bundle/stdin-dependentes e FAIL reais (ver lane).
-          test -s scripts/check-defconfig-fonte-unica.py && python3 scripts/check-defconfig-fonte-unica.py
-          test -s scripts/check-rodin-defconfig-caca2.py && python3 scripts/check-rodin-defconfig-caca2.py
+          test -s scripts/check-defconfig-fonte-unica.py
+          python3 scripts/check-defconfig-fonte-unica.py
+          test -s scripts/check-rodin-defconfig-caca2.py
+          python3 scripts/check-rodin-defconfig-caca2.py
           python3 scripts/check-rodin-defconfig-caca2.py --self-test
-          test -s scripts/check-rodin-defconfig-censo-total.py && python3 scripts/check-rodin-defconfig-censo-total.py
+          test -s scripts/check-rodin-defconfig-censo-total.py
+          python3 scripts/check-rodin-defconfig-censo-total.py
           python3 scripts/check-rodin-defconfig-censo-total.py --self-test
-          test -s scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py --self-test
-          test -s scripts/check-patch-series.py && python3 scripts/check-patch-series.py patches/rodin
-          test -s tests/test_patch_series_gate.py && python3 tests/test_patch_series_gate.py
-          test -s scripts/check-rodin-dsi-0121-retarget.py && python3 scripts/check-rodin-dsi-0121-retarget.py
-          test -s scripts/check_touch_dual_source.py && python3 scripts/check_touch_dual_source.py
+          test -s scripts/regen-rodin-defconfig.py
+          python3 scripts/regen-rodin-defconfig.py
+          python3 scripts/regen-rodin-defconfig.py --self-test
+          test -s scripts/check-patch-series.py
+          python3 scripts/check-patch-series.py patches/rodin
+          test -s tests/test_patch_series_gate.py
+          python3 tests/test_patch_series_gate.py
+          test -s scripts/check-rodin-dsi-0121-retarget.py
+          python3 scripts/check-rodin-dsi-0121-retarget.py
+          test -s scripts/check_touch_dual_source.py
+          python3 scripts/check_touch_dual_source.py
           # coord-0015 lane01: 8 checkers orfaos reais (testes ja rodam
           # via run-lane-tests.sh explicitos; checker nunca rodava).
           # PASS bare <1s cada em 43a74e6, mutacao FAIL provada na lane.
           # Enforcement apenas: zero celula nova, placar nao muda.
-          test -s scripts/check-mt6899-dtsi-includes.py && python3 scripts/check-mt6899-dtsi-includes.py
-          test -s scripts/check-mt6899-iocfg.py && python3 scripts/check-mt6899-iocfg.py
-          test -s scripts/check-mt6899-pinfunc.py && python3 scripts/check-mt6899-pinfunc.py
-          test -s scripts/check-overlay-coverage.py && python3 scripts/check-overlay-coverage.py
-          test -s scripts/check-rodin-dts-integrity.py && python3 scripts/check-rodin-dts-integrity.py
-          test -s scripts/check-rodin-iommu-larb-ids.py && python3 scripts/check-rodin-iommu-larb-ids.py
-          test -s scripts/check-rodin-pinmux-claims.py && python3 scripts/check-rodin-pinmux-claims.py
+          test -s scripts/check-mt6899-dtsi-includes.py
+          python3 scripts/check-mt6899-dtsi-includes.py
+          test -s scripts/check-mt6899-iocfg.py
+          python3 scripts/check-mt6899-iocfg.py
+          test -s scripts/check-mt6899-pinfunc.py
+          python3 scripts/check-mt6899-pinfunc.py
+          test -s scripts/check-overlay-coverage.py
+          python3 scripts/check-overlay-coverage.py
+          test -s scripts/check-rodin-dts-integrity.py
+          python3 scripts/check-rodin-dts-integrity.py
+          test -s scripts/check-rodin-iommu-larb-ids.py
+          python3 scripts/check-rodin-iommu-larb-ids.py
+          test -s scripts/check-rodin-pinmux-claims.py
+          python3 scripts/check-rodin-pinmux-claims.py
           # caca6 lane06: consumidor *-gpios/gpio-names/pinctrl-names/hog
-          test -s scripts/check-rodin-gpio-consumers.py && python3 scripts/check-rodin-gpio-consumers.py
-          test -s scripts/check-rodin-tripleclaim-10005000.py && python3 scripts/check-rodin-tripleclaim-10005000.py
+          test -s scripts/check-rodin-gpio-consumers.py
+          python3 scripts/check-rodin-gpio-consumers.py
+          test -s scripts/check-rodin-tripleclaim-10005000.py
+          python3 scripts/check-rodin-tripleclaim-10005000.py
           # noite-0112 lane10 orfaos: touch_node PASS direto plugado;
           # ratchet pega checker/teste novo sem CI (baseline so encolhe).
-          test -s scripts/check_touch_node.py && python3 scripts/check_touch_node.py
-          test -s scripts/check-rodin-pinctrl-iocfg-eint-mapping.py && python3 scripts/check-rodin-pinctrl-iocfg-eint-mapping.py
-          test -s scripts/check-rodin-disp-dsc-mt6899-failclosed.py && python3 scripts/check-rodin-disp-dsc-mt6899-failclosed.py
-          test -s scripts/check-rodin-pinmux-iocfg-eint-cross.py && python3 scripts/check-rodin-pinmux-iocfg-eint-cross.py
-          test -s scripts/check-rodin-touch-dual.py && python3 scripts/check-rodin-touch-dual.py
+          test -s scripts/check_touch_node.py
+          python3 scripts/check_touch_node.py
+          test -s scripts/check-rodin-pinctrl-iocfg-eint-mapping.py
+          python3 scripts/check-rodin-pinctrl-iocfg-eint-mapping.py
+          test -s scripts/check-rodin-disp-dsc-mt6899-failclosed.py
+          python3 scripts/check-rodin-disp-dsc-mt6899-failclosed.py
+          test -s scripts/check-rodin-pinmux-iocfg-eint-cross.py
+          python3 scripts/check-rodin-pinmux-iocfg-eint-cross.py
+          test -s scripts/check-rodin-touch-dual.py
+          python3 scripts/check-rodin-touch-dual.py
           # colheita-0416 lane04: orfao da baseline que PASSA direto
           # (5 testes, <1s em d739d3a); plugado aqui e fora da baseline.
-          test -s tests/test_defconfig_orphans_lane21.py && python3 tests/test_defconfig_orphans_lane21.py
+          test -s tests/test_defconfig_orphans_lane21.py
+          python3 tests/test_defconfig_orphans_lane21.py
           # noite-0650 lane10 orfaos meta: pins atualizados p/ HEAD
           # (59 frags/2043 simbolos, EINT select, seed espelho,
           # README re-auditoria); enforcement, zero celula, HW=0.
-          test -s tests/test_06_defconfig_fonte_unica.py && python3 tests/test_06_defconfig_fonte_unica.py
-          test -s tests/test_defconfig_fragments.py && python3 tests/test_defconfig_fragments.py
-          test -s tests/test_defconfig_seed_espelho_lane1923.py && python3 tests/test_defconfig_seed_espelho_lane1923.py
-          test -s tests/test_readme_status.py && python3 tests/test_readme_status.py
-          test -s tests/test_rodin_defconfig_power.py && python3 tests/test_rodin_defconfig_power.py
-          test -s tests/test_rodin_power_fonte_unica.py && python3 tests/test_rodin_power_fonte_unica.py
+          test -s tests/test_06_defconfig_fonte_unica.py
+          python3 tests/test_06_defconfig_fonte_unica.py
+          test -s tests/test_defconfig_fragments.py
+          python3 tests/test_defconfig_fragments.py
+          test -s tests/test_defconfig_seed_espelho_lane1923.py
+          python3 tests/test_defconfig_seed_espelho_lane1923.py
+          test -s tests/test_readme_status.py
+          python3 tests/test_readme_status.py
+          test -s tests/test_rodin_defconfig_power.py
+          python3 tests/test_rodin_defconfig_power.py
+          test -s tests/test_rodin_power_fonte_unica.py
+          python3 tests/test_rodin_power_fonte_unica.py
           # noite-0621 qemu-repin: checker+teste plugados (orfao=FAIL);
           # binding-restantes do commit pai idem.
-          test -s scripts/check-rodin-qemu-smoke-failclosed.py && python3 scripts/check-rodin-qemu-smoke-failclosed.py .github/workflows/qemu-smoke.yml
-          test -s tests/test_rodin_qemu_smoke_failclosed.py && python3 tests/test_rodin_qemu_smoke_failclosed.py
-          test -s scripts/check-rodin-binding-restantes.py && python3 scripts/check-rodin-binding-restantes.py
-          test -s tests/test_check_rodin_binding_restantes.py && python3 tests/test_check_rodin_binding_restantes.py
+          test -s scripts/check-rodin-qemu-smoke-failclosed.py
+          python3 scripts/check-rodin-qemu-smoke-failclosed.py .github/workflows/qemu-smoke.yml
+          test -s tests/test_rodin_qemu_smoke_failclosed.py
+          python3 tests/test_rodin_qemu_smoke_failclosed.py
+          test -s scripts/check-rodin-binding-restantes.py
+          python3 scripts/check-rodin-binding-restantes.py
+          test -s tests/test_check_rodin_binding_restantes.py
+          python3 tests/test_check_rodin_binding_restantes.py
           # noite-0621 driver-build orfaos plugados (fixer CI):
           # suspend/ufs/usb checker+teste e sens-term-chg; apagar
           # qualquer um = FAIL no ratchet abaixo.
-          test -s scripts/check-rodin-suspend-compile-only.py && python3 scripts/check-rodin-suspend-compile-only.py
-          test -s tests/test_rodin_suspend_compile_only.py && python3 tests/test_rodin_suspend_compile_only.py
-          test -s scripts/check-rodin-suspend-driver.py && python3 scripts/check-rodin-suspend-driver.py
-          test -s tests/test_rodin_suspend_driver.py && python3 tests/test_rodin_suspend_driver.py
-          test -s scripts/check-rodin-ufs-mt6899-driver.py && python3 scripts/check-rodin-ufs-mt6899-driver.py
-          test -s tests/test_rodin_ufs_mt6899_driver.py && python3 tests/test_rodin_ufs_mt6899_driver.py
-          test -s scripts/check-rodin-usb-driver.py && python3 scripts/check-rodin-usb-driver.py
-          test -s scripts/check-rodin-sens-term-chg-build.py && python3 scripts/check-rodin-sens-term-chg-build.py --root .
-          test -s tests/test_73_real_sens_term_chg_build.py && python3 tests/test_73_real_sens_term_chg_build.py
+          test -s scripts/check-rodin-suspend-compile-only.py
+          python3 scripts/check-rodin-suspend-compile-only.py
+          test -s tests/test_rodin_suspend_compile_only.py
+          python3 tests/test_rodin_suspend_compile_only.py
+          test -s scripts/check-rodin-suspend-driver.py
+          python3 scripts/check-rodin-suspend-driver.py
+          test -s tests/test_rodin_suspend_driver.py
+          python3 tests/test_rodin_suspend_driver.py
+          test -s scripts/check-rodin-ufs-mt6899-driver.py
+          python3 scripts/check-rodin-ufs-mt6899-driver.py
+          test -s tests/test_rodin_ufs_mt6899_driver.py
+          python3 tests/test_rodin_ufs_mt6899_driver.py
+          test -s scripts/check-rodin-usb-driver.py
+          python3 scripts/check-rodin-usb-driver.py
+          test -s scripts/check-rodin-sens-term-chg-build.py
+          python3 scripts/check-rodin-sens-term-chg-build.py --root .
+          test -s tests/test_73_real_sens_term_chg_build.py
+          python3 tests/test_73_real_sens_term_chg_build.py
           # noite-0556 lane04: coerencia disabled/okay arvore mesclada
           # (filho okay sob pai disabled; disponivel -> provider disabled).
-          test -s scripts/check-rodin-dts-disabled-coerente.py && python3 scripts/check-rodin-dts-disabled-coerente.py
-          test -s tests/test_check_rodin_dts_disabled_coerente.py && python3 tests/test_check_rodin_dts_disabled_coerente.py
+          test -s scripts/check-rodin-dts-disabled-coerente.py
+          python3 scripts/check-rodin-dts-disabled-coerente.py
+          test -s tests/test_check_rodin_dts_disabled_coerente.py
+          python3 tests/test_check_rodin_dts_disabled_coerente.py
           # caca-1035 lane04: pin status-enum (flip so-DTS gpu/xsphy/
           # mtu3/xhci, angle-include/delete-node, gate allOf bindings).
-          test -s scripts/check-rodin-dts-status-enum.py && python3 scripts/check-rodin-dts-status-enum.py
-          test -s tests/test_check_rodin_dts_status_enum.py && python3 tests/test_check_rodin_dts_status_enum.py
+          test -s scripts/check-rodin-dts-status-enum.py
+          python3 scripts/check-rodin-dts-status-enum.py
+          test -s tests/test_check_rodin_dts_status_enum.py
+          python3 tests/test_check_rodin_dts_status_enum.py
           # noite-0556 lane08: aliases/chosen coerentes (chosen so no board;
           # bootargs exato sem permissive/console duplicado).
-          test -s scripts/check-rodin-aliases-chosen.py && python3 scripts/check-rodin-aliases-chosen.py
-          test -s tests/test_rodin_aliases_chosen.py && python3 tests/test_rodin_aliases_chosen.py
+          test -s scripts/check-rodin-aliases-chosen.py
+          python3 scripts/check-rodin-aliases-chosen.py
+          test -s tests/test_rodin_aliases_chosen.py
+          python3 tests/test_rodin_aliases_chosen.py
           # noite-0650 placar: guarda rotulo ligada apos 01+02+06
           # matarem 153 imposto; escopo = superficie limpa (README,
           # docs/lab Panthor, regua) -- docs/ inteiro ainda tem
           # placar pelado historico, expandir e lane propria.
-          test -s scripts/ci/check-placar-rotulo.py && python3 scripts/ci/check-placar-rotulo.py README.md docs/swarm/prox0015-lane02-gpu.md lab/swarm/prox0015-lane02-gpu docs/regua-toque-unica.md
-          test -s tests/test_placar_rotulo.py && python3 tests/test_placar_rotulo.py
-          test -s docs/regua-toque-unica.md && python3 scripts/check_regua_toque.py tests/fixtures/regua-toque-valida.csv
-          test -s scripts/placar_pin_estrito_ledger.json && python3 scripts/test_reauditoria_checker.py
-          test -s scripts/ci/check-ci-orfaos.py && python3 scripts/ci/check-ci-orfaos.py
-          test -s tests/test_ci_orfaos_mencao.py && python3 tests/test_ci_orfaos_mencao.py
+          test -s scripts/ci/check-placar-rotulo.py
+          python3 scripts/ci/check-placar-rotulo.py README.md docs/swarm/prox0015-lane02-gpu.md lab/swarm/prox0015-lane02-gpu docs/regua-toque-unica.md
+          test -s tests/test_placar_rotulo.py
+          python3 tests/test_placar_rotulo.py
+          test -s docs/regua-toque-unica.md
+          python3 scripts/check_regua_toque.py tests/fixtures/regua-toque-valida.csv
+          test -s scripts/placar_pin_estrito_ledger.json
+          python3 scripts/test_reauditoria_checker.py
+          test -s scripts/ci/check-ci-orfaos.py
+          python3 scripts/ci/check-ci-orfaos.py
+          test -s tests/test_ci_orfaos_mencao.py
+          python3 tests/test_ci_orfaos_mencao.py
           test -s scripts/ci/ci-orfaos-baseline.txt
       - name: shell + python sintaxe (sem gerar pyc na arvore)
         timeout-minutes: 1 # parse de ~533 arquivos: segundos, nao min
         run: |
           set -euo pipefail
-          if [ -d scripts ]; then
+          test -d scripts
             find scripts -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
-          fi
           python3 - <<'PYEOF'
           import ast, glob, pathlib, sys
           files = list(pathlib.Path("scripts").rglob("*.py")) if pathlib.Path("scripts").exists() else []

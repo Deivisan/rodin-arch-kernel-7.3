@@ -223,7 +223,7 @@ def main(argv):
     if not files:
         print(f"FAIL: no DTS under {mediatek}")
         return 1
-    clean = {f.name: strip_comments(f.read_text(errors="ignore"))
+    clean = {f.name: strip_comments(f.read_text(encoding="utf-8", errors="strict"))
              for f in files}
     all_code = "\n".join(clean.values())
 
@@ -269,7 +269,7 @@ def main(argv):
         fails.append(f"decision map missing: {doc_path}")
         doc = ""
     else:
-        doc = doc_path.read_text(errors="ignore")
+        doc = doc_path.read_text(encoding="utf-8", errors="strict")
     rows = re.findall(
         r"\|\s*(mt6363_[a-z0-9_]+)\s*\|[^|]*\|\s*decision:\s*([a-z0-9_:-]+)",
         doc)
@@ -298,4 +298,8 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    try:
+        sys.exit(main(sys.argv))
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"FAIL: entrada ilegivel/nao-UTF8 (fail-closed): {exc}")
+        sys.exit(1)

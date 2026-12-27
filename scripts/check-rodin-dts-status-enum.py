@@ -34,6 +34,9 @@ Este checker fecha a camada de fonte, sem depender de dtc:
   D2 bypass de expansao proibido em qualquer DTS/DTSI:
      #include <...> fora de dt-bindings/, /include/,
      /delete-node/, /delete-property/, /plugin/ = FAIL.
+     Backslash-newline (splice do cpp) tambem: sta\<newline>tus
+     = "okay" some do regex D1 mas o dtc ve status = "okay"
+     (censo na main: 0 splices, proibir nao gera falso positivo).
   Pisos anti-stub: >=380 status disabled, >=60 bindings.
 
 Usage: check-rodin-dts-status-enum.py [--root DIR]
@@ -108,6 +111,11 @@ def check_dts(root, min_disabled, errors):
                 errors.append(
                     f"D2 {path.name}: {tok} proibido (esconde status "
                     "do merge; redefinir sem status = implicit-okay)")
+        if "\\\n" in code:
+            errors.append(
+                f"D2 {path.name}: backslash-newline (splice do "
+                "cpp) proibido (sta\\<newline>tus = \"okay\" some "
+                "do regex D1 e o dtc habilita o no)")
         assigns = re.findall(r'(?<![\w-])status\s*=\s*([^;]+);', code)
         tokens = len(re.findall(r'(?<![\w-])status\b', code))
         if tokens != len(assigns):

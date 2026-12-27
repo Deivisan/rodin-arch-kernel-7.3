@@ -276,7 +276,7 @@ if drivers.is_dir():
     for f in sorted(drivers.rglob("*")):
         if f.is_file() and (f.suffix in (".c", ".h")
                             or f.name in ("Kconfig", "Makefile")):
-            txt = f.read_text(errors="ignore")
+            txt = f.read_text(encoding="utf-8", errors="strict")
             rel = str(f.relative_to(ROOT))
             if "nxp,p61" in txt:
                 ese_binders.append(rel)

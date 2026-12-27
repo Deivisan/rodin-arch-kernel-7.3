@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
  * MT6899 MIPI TX D-PHY fragment for rodin Linux 7.3.
- * Include inside the soc node of mt6899.dtsi when the DTS lanes
- * consolidate.  NAO-FLASHABLE: both instances disabled.
+ * Root-level fragment: this file already wraps / { soc { } },
+ * so include it at depth 0 (mt6899-rodin.dts), never inside
+ * soc{} -- that would nest /soc/soc/.  NAO-FLASHABLE: disabled.
  *
  * Vendor facts (kleaf-166-v2 mt6899.dts, read 2026-12-26):
  * mipi_tx_config0@11e90000 / mipi_tx_config1@11ea0000 (vendor

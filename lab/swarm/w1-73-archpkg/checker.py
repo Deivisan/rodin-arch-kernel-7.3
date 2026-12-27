@@ -160,17 +160,23 @@ def validar_pkgbuild(texto):
         e.append("PKGBUILD sem marcador NAO-FLASHABLE/authorizes=false")
     # Remove comentarios para a varredura de comandos.
     codigo = "\n".join(l.split("#", 1)[0] for l in texto.splitlines())
-    if not re.search(r"^pkgbase=linux-rodin73-desenho\s*$", codigo, re.M):
-        e.append("pkgbase nao e linux-rodin73-desenho")
-    if not re.search(r"^arch=\('aarch64'\)\s*$", codigo, re.M):
-        e.append("arch nao e exatamente ('aarch64')")
-    if re.search(r"^pkgver=[0-9]", codigo, re.M) \
-            or not re.search(r"^pkgver=TBD", codigo, re.M):
-        e.append("pkgver concreto/inventado (esperado TBD)")
-    if not re.search(r"^pkgrel=0\s*$", codigo, re.M):
-        e.append("pkgrel nao e 0 (desenho nao-publicavel)")
-    if not re.search(r"^sha256sums=\('TBD'\)\s*$", codigo, re.M):
-        e.append("sha256sums nao e ('TBD') desenho")
+    # Ancorado nas duas pontas ([ \t]*, nao \s* que cruza linha) e unico:
+    # existencia sem unicidade deixa a 2a atribuicao (a que o bash usa)
+    # livre; sem ancora final, pkgver=TBD$(...) passava como TBD.
+    for var, padrao, msg in (
+            ("pkgbase", r"^pkgbase=linux-rodin73-desenho[ \t]*$",
+             "pkgbase nao e linux-rodin73-desenho"),
+            ("arch", r"^arch=\('aarch64'\)[ \t]*$",
+             "arch nao e exatamente ('aarch64')"),
+            ("pkgver", r"^pkgver=TBD(_NAO_PUBLICAVEL)?[ \t]*$",
+             "pkgver concreto/inventado (esperado TBD)"),
+            ("pkgrel", r"^pkgrel=0[ \t]*$",
+             "pkgrel nao e 0 (desenho nao-publicavel)"),
+            ("sha256sums", r"^sha256sums=\('TBD'\)[ \t]*$",
+             "sha256sums nao e ('TBD') desenho")):
+        if len(re.findall(rf"^{var}=", codigo, re.M)) != 1 \
+                or not re.search(padrao, codigo, re.M):
+            e.append(msg)
     if "GPL-2.0-only WITH Linux-syscall-note" not in codigo:
         e.append("license SPDX do kernel ausente")
     for tok in TOKENS_PROIBIDOS:
@@ -179,14 +185,27 @@ def validar_pkgbuild(texto):
     # Trava fail-closed: build() e package() existem e retornam 1, e
     # nenhum comando real de build/install roda no desenho.
     for funcao in ("build", "package"):
-        m = re.search(rf"^{funcao}\(\)\s*\{{\n(.*?)^\}}", codigo, re.M | re.S)
-        if not m:
-            e.append(f"{funcao}() ausente")
-        elif "return 1" not in m.group(1):
+        # Definicao unica em qualquer forma bash (build(), build (),
+        # function build): regex so na 1a deixava redefinicao livre, e
+        # o bash usa a ultima. Trava e linha exata 'return 1' e unico
+        # return do corpo: substring aceitava echo "return 1"/return 0
+        # e return 0 antes da trava (codigo morto).
+        defs = re.findall(
+            rf"^[ \t]*(?:function[ \t]+)?{funcao}\b[ \t]*(?:\(\))?[ \t]*\{{",
+            codigo, re.M)
+        m = re.search(rf"^{funcao}\(\)[ \t]*\{{\n(.*?)^\}}",
+                      codigo, re.M | re.S)
+        if len(defs) != 1 or not m:
+            e.append(f"{funcao}() ausente ou redefinida")
+        elif [l.strip() for l in
+              re.findall(r"^[ \t]*return\b.*$", m.group(1), re.M)] \
+                != ["return 1"]:
             e.append(f"{funcao}() sem trava return 1")
-    for cmd in ("make ", "install ", "cp ", "mv ", "ln ", "mkdir "):
-        if re.search(rf"^\s*{re.escape(cmd)}", codigo, re.M):
-            e.append(f"comando real no desenho: {cmd.strip()}")
+    # Comando em qualquer posicao de comando, nao so inicio de linha:
+    # '; make', '&& install', '$(cp ...)' escapavam do ^\s*.
+    for cmd in ("make", "install", "cp", "mv", "ln", "mkdir"):
+        if re.search(rf"(?:^|[;&|]|\$\(|`)[ \t]*{cmd}\b", codigo, re.M):
+            e.append(f"comando real no desenho: {cmd}")
     # Destino absoluto fora de $pkgdir (ex.: /boot, /usr) proibido.
     if re.search(r"(?<![\w$\"'])/(boot|usr|etc|var)/", codigo):
         e.append("destino absoluto fora do $pkgdir desenho")

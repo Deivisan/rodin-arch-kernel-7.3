@@ -72,7 +72,7 @@ EXEC_API = re.compile(
 
 
 def read(root, rel):
-    with open(os.path.join(root, rel), errors="ignore") as f:
+    with open(os.path.join(root, rel), encoding="utf-8", errors="strict") as f:
         return f.read()
 
 
@@ -426,4 +426,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"FAIL: entrada ilegivel/nao-UTF8 (fail-closed): {exc}")
+        sys.exit(1)

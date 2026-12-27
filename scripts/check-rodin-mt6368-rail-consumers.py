@@ -175,13 +175,13 @@ def main(argv):
     if not files:
         print(f"FAIL: no DTS under {mediatek}")
         return 1
-    clean = {f.name: strip_comments(f.read_text(errors="ignore"))
+    clean = {f.name: strip_comments(f.read_text(encoding="utf-8", errors="strict"))
              for f in files}
     # Standalone shape staging = its own dtc translation unit.  It only
     # counts as shape while nothing builds or includes it; otherwise
     # it is series DTS and every series rule applies to it.
     makefiles = "".join(
-        (mediatek / name).read_text(errors="ignore")
+        (mediatek / name).read_text(encoding="utf-8", errors="strict")
         for name in ("Makefile", "Makefile.rodin")
         if (mediatek / name).is_file())
     shapes = set()
@@ -325,7 +325,7 @@ def main(argv):
         fails.append(f"decision map missing: {doc_path}")
         doc = ""
     else:
-        doc = doc_path.read_text(errors="ignore")
+        doc = doc_path.read_text(encoding="utf-8", errors="strict")
 
     for rail, fnames in sorted(always_on.items()):
         proof = re.search(rf"always-on-proof:\s*{rail}\s+(.+)", doc)
@@ -401,4 +401,8 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    try:
+        sys.exit(main(sys.argv))
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"FAIL: entrada ilegivel/nao-UTF8 (fail-closed): {exc}")
+        sys.exit(1)

@@ -222,14 +222,22 @@ def main():
         if not obj.is_file():
             errs.append(f"objeto ausente {obj}")
         else:
-            hdr_out = subprocess.run(
+            hdr = subprocess.run(
                 ["readelf", "-h", str(obj)], capture_output=True,
-                text=True).stdout
+                text=True)
+            if hdr.returncode != 0:
+                errs.append(f"readelf -h rc={hdr.returncode} "
+                            f"{hdr.stderr.strip()[:200]}")
+            hdr_out = hdr.stdout
             if "AArch64" not in hdr_out or "REL" not in hdr_out:
                 errs.append("objeto nao e ELF REL AArch64")
-            syms = subprocess.run(
+            sym = subprocess.run(
                 ["readelf", "-sW", str(obj)], capture_output=True,
-                text=True).stdout
+                text=True)
+            if sym.returncode != 0:
+                errs.append(f"readelf -sW rc={sym.returncode} "
+                            f"{sym.stderr.strip()[:200]}")
+            syms = sym.stdout
             for s in ("rodin_usb_probe", "rodin_usb_driver"):
                 if s not in syms:
                     errs.append(f"objeto sem simbolo {s}")
@@ -238,9 +246,13 @@ def main():
             if undef != ["dev_info"]:
                 errs.append(f"undefined {undef} != [dev_info] "
                             "(API de HW vazou)")
-            strs = subprocess.run(
+            strp = subprocess.run(
                 ["strings", str(obj)], capture_output=True,
-                text=True).stdout
+                text=True)
+            if strp.returncode != 0:
+                errs.append(f"strings rc={strp.returncode} "
+                            f"{strp.stderr.strip()[:200]}")
+            strs = strp.stdout
             for s in ("mediatek,mt6899-rodin-usb",
                       "usb fail-closed"):
                 if s not in strs:

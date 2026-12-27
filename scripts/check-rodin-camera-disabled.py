@@ -467,7 +467,7 @@ def check_drivers(root, errors):
                 or f.name in ("Kconfig", "Makefile")):
             continue
         rel = str(f.relative_to(root))
-        txt = f.read_text(errors="ignore")
+        txt = f.read_text(encoding="utf-8", errors="strict")
         for compat in CAMERA_DRIVER_COMPATS:
             if compat in txt and rel not in (SKELETON,
                                              SKELETON_CAMSYS):
@@ -628,4 +628,8 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    try:
+        sys.exit(main(sys.argv))
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"FAIL: entrada ilegivel/nao-UTF8 (fail-closed): {exc}")
+        sys.exit(1)
