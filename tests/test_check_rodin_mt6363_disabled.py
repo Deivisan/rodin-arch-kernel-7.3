@@ -88,6 +88,39 @@ class Mt6363Disabled(unittest.TestCase):
                             "<&mt6363_vemc>; }; };\n")
         self.assertEqual(r.returncode, 1)
 
+    def test_regulators_status_missing_fails(self):
+        # regulators@30 status (3 tabs): deleting it must fail too,
+        # not only the pmic one (test_status_missing_fails).
+        r = run(self.text.replace('\t\t\tstatus = "disabled";\n',
+                                  "", 1))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("checker exige disabled", r.stdout)
+
+    def test_rail_vin_supply_other_pmic_fails(self):
+        # vin-supply to a non-mt6363 label slipped past the old
+        # <&mt6363_*>-only supply scan.
+        r = run(self.text.replace(
+            'regulator-name = "mt6363_vbuck2";',
+            'regulator-name = "mt6363_vbuck2";\n\t\t\t\t'
+            "vin-supply = <&mt6368_vbuck1>;"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("non-vendor properties", r.stdout)
+
+    def test_rail_extra_limit_property_fails(self):
+        r = run(self.text.replace(
+            'regulator-name = "mt6363_vbuck2";',
+            'regulator-name = "mt6363_vbuck2";\n\t\t\t\t'
+            "regulator-max-microamp = <2000000>;"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("non-vendor properties", r.stdout)
+
+    def test_isink_load_invented_limit_fails(self):
+        r = run(self.text.replace(
+            'regulator-name = "mt6363_isink_load";',
+            'regulator-name = "mt6363_isink_load";\n\t\t\t\t'
+            "regulator-min-microvolt = <0>;"))
+        self.assertEqual(r.returncode, 1)
+
     def test_comment_mentions_ignored(self):
         r = run(self.text + "\n/* regulator-always-on "
                             'status = "okay"; vcc-supply = '

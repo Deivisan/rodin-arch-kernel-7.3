@@ -22,7 +22,7 @@
  *    power-type 1, vendor status "okay" (disabled here).
  *  - goodix_fp placeholder at root, compatible "mediatek,goodix-fp",
  *    no properties in vendor.
- *  - spi2 controller spi2@11012800, compatible
+ *  - spi2 controller spi@11012800 (label spi2; vendor spi2@), compatible
  *    "mediatek,mt6899-spi", GIC_SPI 754, pad-select 0, reset-bit 16,
  *    tickdly <12>, <0>.  Fingerprint SPI pins are GPIO11 (CLK),
  *    GPIO12 (CSB), GPIO13 (MI), GPIO14 (MO) in SPI2 function.
@@ -89,7 +89,7 @@
 	};
 
 	soc {
-		spi2: spi2@11012800 {
+		spi2: spi@11012800 {
 			compatible = "mediatek,mt6899-spi";
 			mediatek,pad-select = <0>;
 			mediatek,reset-bit = <16>;

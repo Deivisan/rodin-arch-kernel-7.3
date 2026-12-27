@@ -78,6 +78,61 @@ chk("apmixedsys alloc/provider exactly once",
     apm.count("mtk_alloc_clk_data(CLK_APMIXED_NR_CLK)") == 1
     and apm.count("of_clk_add_hw_provider(") == 1)
 
+# --- apmixedsys prepare/unprepare/is_prepared exact sequence:
+# rates gate pins only recalc/determine/set_rate in the ops, and
+# the apmixedsys test pins only substring presence, so swapping
+# .unprepare plain<->hwv, SET->CLR in plain prepare, CLR->SET in
+# plain unprepare, inverting the prepare poll or returning 1 on
+# a hwv is_prepared regmap error all passed (noite-0453/01).
+# Plain PLLs vote via PLL_EN_SET/CLR on base_addr; HW-voter PLLs
+# via CG_9 SET/CLR/DONE on hwv_regmap -- never crossed.
+_apm_nc = re.sub(r"/\*.*?\*/", "", apm, flags=re.S)
+for _ops, _pfx in (("mt6899_pll_ops", "mt6899_pll"),
+                   ("mt6899_hwv_pll_ops", "mt6899_hwv_pll")):
+    _m = re.search(rf"struct clk_ops {_ops} = \{{(.*?)\}};",
+                   _apm_nc, re.S)
+    chk(f"{_ops}: is_prepared/prepare/unprepare exact",
+        _m is not None and re.findall(r"\.(\w+) = (\w+),",
+                                      _m.group(1)) == [
+            ("is_prepared", f"{_pfx}_is_prepared"),
+            ("prepare", f"{_pfx}_prepare"),
+            ("unprepare", f"{_pfx}_unprepare"),
+            ("recalc_rate", "mtk_pll_recalc_rate"),
+            ("determine_rate", "mtk_pll_determine_rate"),
+            ("set_rate", "mtk_pll_set_rate")])
+_REG = r"\b(PLL_EN_SET|PLL_EN_CLR|PLL_EN|HWV_CG_9_SET|HWV_CG_9_CLR|HWV_CG_9_DONE)\b"
+_EXPECTED_SEQ = {
+    "mt6899_pll_is_prepared": ["PLL_EN"],
+    "mt6899_pll_prepare": ["PLL_EN_SET", "PLL_EN", "PLL_EN_CLR"],
+    "mt6899_pll_unprepare": ["PLL_EN_CLR"],
+    "mt6899_hwv_pll_is_prepared": ["HWV_CG_9_DONE"],
+    "mt6899_hwv_pll_prepare": ["HWV_CG_9_SET", "HWV_CG_9_DONE",
+                               "HWV_CG_9_CLR"],
+    "mt6899_hwv_pll_unprepare": ["HWV_CG_9_CLR", "HWV_CG_9_DONE"],
+}
+_bodies = {}
+for _fn, _seq in _EXPECTED_SEQ.items():
+    _m = re.search(rf"\b{_fn}\(struct clk_hw \*hw\)\n\{{(.*?)\n\}}",
+                   _apm_nc, re.S)
+    _bodies[_fn] = _m.group(1) if _m else ""
+    chk(f"{_fn}: reg sequence exact {_seq}",
+        _m is not None
+        and re.findall(_REG, _bodies[_fn]) == _seq)
+chk("plain prepare poll waits bit set, hwv unprepare waits clear",
+    "val & BIT(pll->data->pll_en_bit)" in _bodies["mt6899_pll_prepare"]
+    and "!(val" not in _bodies["mt6899_pll_prepare"]
+    and "val & BIT(hwv->pll.data->pll_en_bit)"
+        in _bodies["mt6899_hwv_pll_prepare"]
+    and "!(val" not in _bodies["mt6899_hwv_pll_prepare"]
+    and "!(val & BIT(hwv->pll.data->pll_en_bit))"
+        in _bodies["mt6899_hwv_pll_unprepare"])
+chk("is_prepared fail-closed: plain reads PLL_EN bit, hwv err=0",
+    "return !!(readl(pll->base_addr + PLL_EN)"
+        in _bodies["mt6899_pll_is_prepared"]
+    and "return 0;" in _bodies["mt6899_hwv_pll_is_prepared"]
+    and "return !!(val & BIT(hwv->pll.data->pll_en_bit))"
+        in _bodies["mt6899_hwv_pll_is_prepared"])
+
 # --- DT fail-closed: 7 controller nodes, all disabled, no okay,
 # voter phandle only on topckgen+apmixedsys (binding allOf;
 # spi0_b_sel CG_3 + PLLs CG_9, lane15/16)

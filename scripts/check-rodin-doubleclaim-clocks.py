@@ -53,8 +53,14 @@ for label, compat in [("topckgen_clk", "mt6899-topckgen"), ("infra_infracfg_ao_r
     chk(f"{label} ({compat}) disabled, #clock-cells=1", compat in n and 'status = "disabled"' in n)
 for label in ("hw_ccf", "mm_hw_ccf"):
     chk(f"{label} syscon disabled", 'status = "disabled"' in node(hwccf, label))
-chk("apmixed hardware-voter = <&hw_ccf> (only voter phandle in clocks file)",
-    clocks.count("mediatek,hardware-voter =") == 1 and "mediatek,hardware-voter = <&hw_ccf>;" in clocks)
+# exatamente 2 phandles, um por no (topckgen spi*_b_sel + apmixedsys
+# PLLs), ambos <&hw_ccf> e ambos os nos disabled (acima): phandle
+# extra/removido/alvo trocado = FAIL (antes: so apmixedsys, defasado)
+chk("hardware-voter = <&hw_ccf> x2 (topckgen+apmixedsys, nenhum outro)",
+    clocks.count("mediatek,hardware-voter =") == 2
+    and clocks.count("mediatek,hardware-voter = <&hw_ccf>;") == 2
+    and "mediatek,hardware-voter = <&hw_ccf>;" in node(clocks, "topckgen_clk")
+    and "mediatek,hardware-voter = <&hw_ccf>;" in node(clocks, "apmixedsys_clk"))
 chk("no assigned-clock-rates/clock-frequency invented in clocks+hwccf+gpio files",
     not re.search(r"assigned-clock|clock-frequency", clocks + hwccf + gpio))
 chk("rodin re-disables &pericfg_ao_clk explicitly",

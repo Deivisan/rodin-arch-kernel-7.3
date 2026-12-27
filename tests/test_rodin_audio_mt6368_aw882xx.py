@@ -122,6 +122,49 @@ class Mt6368Aw882xxDisabled(unittest.TestCase):
                     '\t\tvbat-supply = <&mt6368_vaud18>;')
         self.assert_rejected("supply")
 
+    def test_no_extra_okay_implicito(self):
+        # Sem status = okay por semantica DT; substring nao via.
+        self.mutate("arch/arm64/boot/dts/mediatek/"
+                    "mt6899-audio-codec-amp.dtsi",
+                    'status = "disabled";\n\t};\n};',
+                    'status = "disabled";\n\t};\n\n'
+                    '\tspeaker_amp: audio-amplifier {\n'
+                    '\t\tcompatible = "awinic,aw88261";\n\t};\n};')
+        self.assert_rejected("no extra okay implicito")
+
+    def test_no_extra_status_okay_sem_espaco(self):
+        self.mutate("arch/arm64/boot/dts/mediatek/"
+                    "mt6899-audio-codec-amp.dtsi",
+                    'status = "disabled";\n\t};\n};',
+                    'status = "disabled";\n\t};\n\n'
+                    '\tamp2: audio-amplifier-2 {\n'
+                    '\t\tcompatible = "awinic,aw882xx";\n'
+                    '\t\tstatus="okay";\n\t};\n};')
+        self.assert_rejected("no extra status okay sem espaco")
+
+    def test_reg_sem_espaco(self):
+        self.mutate("arch/arm64/boot/dts/mediatek/"
+                    "mt6899-audio-codec-amp.dtsi",
+                    'compatible = "awinic,aw882xx-rodin";',
+                    'compatible = "awinic,aw882xx-rodin";\n'
+                    '\t\treg=<0x34>;')
+        self.assert_rejected("reg sem espaco")
+
+    def test_arming_props_no_no_disabled(self):
+        for prop in ("interrupts = <1 2>;",
+                     "enable-gpios = <&pio 3 0>;",
+                     "pinctrl-0 = <&aud_pins>;",
+                     "dmas = <&dma 4>;",
+                     "power-domains = <&scpsys 5>;"):
+            with self.subTest(prop=prop):
+                self.setUp()
+                self.mutate("arch/arm64/boot/dts/mediatek/"
+                    "mt6899-audio-codec-amp.dtsi",
+                            'compatible = "awinic,aw882xx-rodin";',
+                            'compatible = "awinic,aw882xx-rodin";\n'
+                            f'\t\t{prop}')
+                self.assert_rejected(f"arming {prop}")
+
     def test_simbolo_ligado(self):
         self.mutate("arch/arm64/configs/"
                     "rodin-73-audio-mt6368-aw882xx.config",

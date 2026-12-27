@@ -208,6 +208,36 @@ def check_cooling(rel, code, all_nodes):
         fail(f"{rel}: cooling-maps without cooling-device reference")
 
 
+def check_thermal_zones_unique(codes):
+    """Exactly one thermal-zones block, in SOC_DTSI, nowhere else.
+
+    Zones carry no labels, so a board/fragment file can re-open
+    one by path (`/ { thermal-zones { soc-max { status="okay";
+    polling-delay=<1000>; thermal-governor=...; }; }; };`) and
+    DT merge overwrites the disabled status/polling of the SoC
+    block -- arming a zone fed by the uncalibrated LVTS with no
+    label override for check_overrides to see, and invisible to
+    the LVTS checkers (they read only mt6899.dtsi). Same for a
+    second thermal-zones block inside SOC_DTSI itself and for
+    /delete-property/ status smuggled through a re-opened zone.
+    Rule: the token occurs exactly once across every scanned
+    DTS/DTSI/DTSO (comments stripped), in SOC_DTSI. Any future
+    zone edit belongs in that single block, re-audited there.
+    """
+    total = 0
+    for rel, code in codes.items():
+        n = len(re.findall(r"\bthermal-zones\b", code))
+        total += n
+        if n and rel != SOC_DTSI:
+            fail(f"{rel}: thermal-zones re-opened outside {SOC_DTSI} "
+                 f"({n}x; path merge can flip a disabled zone/"
+                 f"polling/governor past the LVTS checkers, "
+                 f"no calibration/cooler proof, HW=0)")
+    if total != 1:
+        fail(f"thermal-zones must occur exactly once (in "
+             f"{SOC_DTSI}), got {total} across scanned DTS")
+
+
 def check_opp_fragment(code):
     if '"okay"' in code:
         fail(f"{OPP_FRAG}: status okay present, must stay disabled")
@@ -376,6 +406,7 @@ def main(argv):
                      f"OPP/power model?)")
         check_cooling(rel, code, all_nodes)
     check_overrides(codes)
+    check_thermal_zones_unique(codes)
     if (opp := read(root, OPP_FRAG)) is not None:
         check_opp_fragment(strip_comments(opp))
     if (soc := read(root, SOC_DTSI)) is not None:

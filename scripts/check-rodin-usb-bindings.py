@@ -56,6 +56,23 @@ SCHEMAS = {
         {"clocks", "clock-names", "power-domains"}),
 }
 
+# schema rel -> {patternProperties pattern: child node names in
+# mt6899-usb.dtsi it must match}.  Lane noite-0453/05: patterns
+# were ^xhci@ / ^usb[23]-phy@, matching NO real child
+# (xhci0@11200000, usb2-phy0@11c90000, usb3-phy0@11c93400), so
+# unevaluatedProperties:false rejected the real DTS/example
+# under dt-validate while this checker (which never looked at
+# patternProperties) stayed green.  Exact patterns + a fullmatch
+# against every real child name, fail-closed.
+CHILD_PATTERNS = {
+    f"{B}/usb/mediatek,mt6899-mtu3.yaml": {
+        "^xhci0@[0-9a-f]+$": ["xhci0@11200000"]},
+    f"{B}/usb/mediatek,mt6899-xhci.yaml": {},
+    f"{B}/phy/mediatek,mt6899-xsphy.yaml": {
+        "^usb[23]-phy0@[0-9a-f]+$": ["usb2-phy0@11c90000",
+                                     "usb3-phy0@11c93400"]},
+}
+
 # label -> (dtsi, compatible string, reg pairs, gic_spis, exact props)
 NODES = {
     "ssusb": (USB_DTSI, '"mediatek,mt6899-mtu3", "mediatek,mtu3"',
@@ -188,6 +205,17 @@ def check_schema(rel, text, errs):
         errs.append(f"{rel}: okay-gate {sorted(okay)}/"
                     f"{sorted(forbidden)} != {sorted(want_gate)} "
                     "(okay needs providers, disabled forbids them)")
+    want_pat = CHILD_PATTERNS[rel]
+    got_pat = doc.get("patternProperties") or {}
+    if set(got_pat) != set(want_pat):
+        errs.append(f"{rel}: patternProperties {sorted(got_pat)} "
+                    f"!= {sorted(want_pat)} (child pattern must "
+                    "match the real DTS node name)")
+    for pat, names in want_pat.items():
+        for name in names:
+            if not re.fullmatch(pat, name):
+                errs.append(f"{rel}: pattern {pat} does not "
+                            f"match child {name}")
     ex = "\n".join(doc.get("examples") or [])
     if 'status = "disabled"' not in ex or '"okay"' in ex:
         errs.append(f"{rel}: example must be disabled, never okay")

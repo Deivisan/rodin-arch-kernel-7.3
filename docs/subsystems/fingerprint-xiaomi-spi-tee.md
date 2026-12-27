@@ -15,7 +15,7 @@ teste: `tests/test_check_xiaomi_spi_tee_gate.py`.
 | Módulo vendor | `xiaomi_spi_tee.ko` | listagem de árvore Artecxyz/android_device_xiaomi_rodin-kernel (prebuilt RedPanda 6.18, só nome de arquivo lido); modules.load de vários device trees Xiaomi |
 | Descrição/alias | "Xiaomi Fingerprint chip TEE driver", alias `xiaomi,xiaomi-fp` | auditoria de hardware do rodin (postmarketos-rodin) |
 | Nó DT vendor | `xiaomi-fingerprint@0` sob `&odm`, `spi-max-frequency = <8000000>`, `netlink-event = <29>`, `power-type = <1>` | fragmento vendor já pinado em `mt6899-fingerprint.dtsi` + binding `xiaomi,xiaomi-fp.yaml` |
-| Barramento/pinos | spi2@11012800 GIC_SPI 754; CLK/CSB/MI/MO = GPIO11/12/13/14; IRQ GPIO8; reset GPIO60 | header de `mt6899-fingerprint.dtsi` (vendor 6.6) |
+| Barramento/pinos | spi@11012800 (label spi2) GIC_SPI 754; CLK/CSB/MI/MO = GPIO11/12/13/14; IRQ GPIO8; reset GPIO60 | header de `mt6899-fingerprint.dtsi` (vendor 6.6) |
 | Supplies vendor | `vfp`/`vibr` (mt6368), `vufs18` (mt6363) — omitidos no 7.3 | idem, deliberadamente fora até provider+medida |
 | Firmware Goodix (nomes) | `goodix_firmware_rodin.bin`, `goodix_cfg_group_rodin.bin` em odm/firmware | auditoria de hardware do rodin |
 | Composição (outro SoC) | mt6897: `fp_driver.o fp_netlink.o fp_platform.o`, `obj-m`, `-DCONFIG_FP_MTK_PLATFORM`, includes `drivers/tee/teei/510/...` | zenin1504/kernel_xiaomi_mt6897, Makefile |

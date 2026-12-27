@@ -17,7 +17,9 @@ import re
 import sys
 
 # label: (node, regulator-compatible, min-uV, max-uV); vendor
-# mt6363.dtsi verbatim, *_sshub deleted by vendor mt6899.dts.
+# mt6363.dtsi verbatim, *_sshub deleted by vendor mt6899.dts;
+# node vio0p75/vrf0p9/vrf-io18 = nodename canonico upstream
+# (vendor vio075/vrf09/vrfio18, noite-0512/09), labels intactos.
 EXPECTED = {
     'mt6363_vs2': ('vs2', 'VS2', '300000', '1600000'),
     'mt6363_vbuck1': ('vbuck1', 'VBUCK1', '300000', '1193750'),
@@ -46,14 +48,14 @@ EXPECTED = {
     'mt6363_vm18': ('vm18', 'VM18', '550000', '1850000'),
     'mt6363_va15': ('va15', 'VA15', '600000', '2100000'),
     'mt6363_vrf18': ('vrf18', 'VRF18', '600000', '2100000'),
-    'mt6363_vrfio18': ('vrfio18', 'VRFIO18', '600000', '2100000'),
-    'mt6363_vio075': ('vio075', 'VIO075', '600000', '800000'),
+    'mt6363_vrfio18': ('vrf-io18', 'VRFIO18', '600000', '2100000'),
+    'mt6363_vio075': ('vio0p75', 'VIO075', '600000', '800000'),
     'mt6363_vufs12': ('vufs12', 'VUFS12', '550000', '1850000'),
     'mt6363_va12_1': ('va12-1', 'VA12_1', '600000', '2100000'),
     'mt6363_va12_2': ('va12-2', 'VA12_2', '600000', '2100000'),
     'mt6363_vrf12': ('vrf12', 'VRF12', '600000', '2100000'),
     'mt6363_vrf13': ('vrf13', 'VRF13', '900000', '1810000'),
-    'mt6363_vrf09': ('vrf09', 'VRF09', '900000', '1810000'),
+    'mt6363_vrf09': ('vrf0p9', 'VRF09', '900000', '1810000'),
     'mt6363_isink_load': ('isink-load', 'isink_load', None, None),
 }
 CONSUMER_RAILS = {"mt6363_vsram_apu", "mt6363_vbuck2",
@@ -90,10 +92,14 @@ def main():
                      "(3-cell), junto com mt6368 <5 0 4>")
     if re.search(r"interrupts = <4>;", code):
         fails.append("vendor 1-cell interrupts=<4> malformed")
+    # Exact count, not set: pmic + regulators@30, both disabled.
+    # A set check let deleting the pmic status pass (DT default
+    # is enabled), i.e. flip-by-deletion with no provider/proof.
     statuses = re.findall(r'status = "([^"]+)";', code)
-    if not statuses or set(statuses) != {"disabled"}:
+    if statuses != ["disabled", "disabled"]:
         fails.append(f"status values {statuses}, want exactly "
-                     '["disabled"] (checker exige disabled)')
+                     '["disabled", "disabled"] (pmic + '
+                     "regulators@30; checker exige disabled)")
     for bad in ("regulator-always-on", "regulator-boot-on",
                 "wakeup-source", "_sshub"):
         if bad in code:
@@ -111,6 +117,27 @@ def main():
                       g(r"regulator-max-microvolt = <(\d+)>"))
         if g(r'regulator-name = "([^"]+)"') != lbl:
             fails.append(f"{lbl}: regulator-name != label")
+        # Property allowlist (vendor verbatim): anything else in a
+        # rail -- vin-supply to another PMIC, *-microamp limits,
+        # regulator-initial-mode/state-*, per-rail status -- arms
+        # or rewires a rail this fragment must only label.  The
+        # supply scan below only saw <&mt6363_*> references.
+        props = set(re.findall(r"(?m)^\s*([\w-]+)\s*(?:=|;)", body))
+        allowed = {"regulator-compatible", "regulator-name",
+                   "regulator-min-microvolt",
+                   "regulator-max-microvolt",
+                   "regulator-enable-ramp-delay",
+                   "regulator-allowed-modes",
+                   "regulator-allow-set-load"}
+        if lbl == "mt6363_isink_load":
+            allowed = {"regulator-compatible", "regulator-name"}
+        extra = sorted(props - allowed)
+        if extra:
+            fails.append(f"{lbl}: non-vendor properties {extra}")
+        missing = sorted((allowed - {"regulator-allow-set-load"})
+                         - props)
+        if missing:
+            fails.append(f"{lbl}: missing properties {missing}")
     if set(found) != set(EXPECTED):
         fails.append(f"rail set differs: missing="
                      f"{sorted(set(EXPECTED) - set(found))} extra="

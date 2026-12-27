@@ -161,6 +161,43 @@ class HwCcfVoterFailClosed(unittest.TestCase):
             '\n&hw_ccf {\n\tstatus = "okay";\n};\n')
         self.assertRejected(extra=extra)
 
+    # Path-merge / duplicate-window mutants: no label, no voter
+    # compatible, no voter property -- DT merges by node path, so
+    # these flipped the voter past every label check.
+    def test_mutante_board_path_merge_syscon_okay(self):
+        self.assertRejected(
+            b=BOARD + '\n&soc { syscon@10320000 { status = "okay"; }; };\n')
+
+    def test_mutante_board_root_path_merge_syscon_okay(self):
+        self.assertRejected(
+            b=BOARD + '\n/ { soc { syscon@1163a000 { status = "okay"; }; }; };\n')
+
+    def test_mutante_extra_path_merge_delete_status(self):
+        extra = dict(EXTRA)
+        extra["mt6899.dtsi"] += (
+            '\n&soc { syscon@1163a000 { /delete-property/ status; }; };\n')
+        self.assertRejected(extra=extra)
+
+    def test_mutante_extra_syscon_generico_mesma_janela(self):
+        extra = dict(EXTRA)
+        extra["mt6899.dtsi"] += (
+            '\n&soc { hwccf_alias@10320000 { compatible = "syscon"; '
+            'reg = <0x0 0x10320000 0x0 0x2000>; status = "okay"; }; };\n')
+        self.assertRejected(extra=extra)
+
+    def test_mutante_clocks_subjanela_do_voter(self):
+        self.assertRejected(
+            c=CLOCKS + '\n&soc { sub@10321000 { compatible = "syscon"; '
+                       'reg = <0x0 0x10321000 0x0 0x1000>; '
+                       'status = "okay"; }; };\n')
+
+    def test_mutante_extra_subjanela_reg_1celula_decimal(self):
+        extra = dict(EXTRA)
+        extra["mt6899.dtsi"] += (
+            '\n&soc { sub { compatible = "syscon"; '
+            f'reg = <{0x1163A000 + 0x1000} 4096>; status = "okay"; }}; }};\n')
+        self.assertRejected(extra=extra)
+
     def test_mutante_extra_voto_escondido(self):
         extra = dict(EXTRA)
         extra["mt6899-scpsys.dtsi"] += (

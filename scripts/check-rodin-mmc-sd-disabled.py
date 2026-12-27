@@ -19,34 +19,53 @@ import re
 import sys
 
 # label: (reg, irq, host-index, flags obrigatorias, flags proibidas)
+UHS = {"cap-sd-highspeed", "sd-uhs-sdr12", "sd-uhs-sdr25",
+       "sd-uhs-sdr50", "sd-uhs-sdr104", "sd-uhs-ddr50"}
+# label: (reg, 2a janela, irq, host-index, flags, proibidas)
 HOSTS = {
-    "mmc1": ("0x11240000", "705", "1",
-             {"no-mmc", "no-sdio"}, {"no-sd", "non-removable", "cap-sdio-irq"}),
-    "mmc2": ("0x11242000", "706", "2",
-             {"no-mmc", "no-sd", "non-removable", "cap-sdio-irq"},
+    "mmc1": ("0x11240000", "0x11ec0000", "705", "1",
+             UHS | {"no-mmc", "no-sdio"},
+             {"no-sd", "non-removable", "cap-sdio-irq"}),
+    "mmc2": ("0x11242000", "0x11e60000", "706", "2",
+             UHS | {"no-mmc", "no-sd", "non-removable", "cap-sdio-irq"},
              {"no-sdio"}),
 }
 PROVIDERS = ("clocks", "clock-names", "resets", "pinctrl-0", "pinctrl-names",
              "vmmc-supply", "vqmmc-supply", "cd-gpios", "wp-gpios",
-             "eint-gpios", "mmc-pwrseq", "power-domains")
+             "eint-gpios", "mmc-pwrseq", "power-domains",
+             "power-domain-names", "dmas", "dma-names", "iommus",
+             "interrupts-extended")
 
 
 class Fail(Exception):
     pass
 
 
-def node_block(text, label):
-    """Bloco `label: mmc@... { ... };` ou override `&label { ... };`."""
-    m = re.search(r"(?:^|\n)\s*(?:%s\s*:\s*mmc@\w+|&%s)\s*\{" % (label, label),
-                  text)
-    if not m:
+def node_blocks(text, label):
+    """TODOS os blocos `label: mmc@...`/`&label` (2o override okay
+    apos o disabled vencia no DT e passava: furo noite-0453/04)."""
+    out = []
+    for m in re.finditer(
+            r"(?:^|\n)\s*(?:%s\s*:\s*mmc@\w+|&%s)\s*\{" % (label, label),
+            text):
+        depth, i = 0, text.index("{", m.start())
+        for j in range(i, len(text)):
+            depth += {"{": 1, "}": -1}.get(text[j], 0)
+            if depth == 0:
+                out.append(text[i:j + 1])
+                break
+        else:
+            raise Fail(f"no {label} sem fechar")
+    if not out:
         raise Fail(f"no {label} ausente")
-    depth, i = 0, text.index("{", m.start())
-    for j in range(i, len(text)):
-        depth += {"{": 1, "}": -1}.get(text[j], 0)
-        if depth == 0:
-            return text[i:j + 1]
-    raise Fail(f"no {label} sem fechar")
+    return out
+
+
+def node_block(text, label):
+    blocks = node_blocks(text, label)
+    if len(blocks) != 1:
+        raise Fail(f"{label}: {len(blocks)} blocos != 1 (override extra)")
+    return blocks[0]
 
 
 def check(root):
@@ -57,30 +76,39 @@ def check(root):
         if "NAO-FLASHABLE" not in text and src == "storage":
             raise Fail("storage sem selo NAO-FLASHABLE")
         for label in HOSTS:
-            blk = node_block(text, label)
-            st = re.findall(r'status\s*=\s*"([^"]*)"', blk)
-            if st != ["disabled"]:
-                raise Fail(f"{src} {label} status={st} != [disabled]")
-            for prop in PROVIDERS:
-                if re.search(r"(?m)^\s*%s\s*=" % re.escape(prop), blk):
-                    raise Fail(f"{src} {label}: provider parcial {prop} "
-                               "sem prova (half-probe proibido)")
-    for label, (reg, irq, idx, need, ban) in HOSTS.items():
+            for blk in node_blocks(text, label):
+                st = re.findall(r'status\s*=\s*"([^"]*)"', blk)
+                if st != ["disabled"]:
+                    raise Fail(f"{src} {label} status={st} != [disabled]")
+                for prop in PROVIDERS:
+                    if re.search(r"(?m)^\s*%s\s*=" % re.escape(prop), blk):
+                        raise Fail(f"{src} {label}: provider parcial {prop} "
+                                   "sem prova (half-probe proibido)")
+            node_block(text, label)  # exatamente 1 bloco por arquivo
+    for label, (reg, reg2, irq, idx, need, ban) in HOSTS.items():
         blk = node_block(storage, label)
         for pin in (f'compatible = "mediatek,mt6899-mmc"',
-                    f"reg = <0 {reg} ", f"GIC_SPI {irq} ",
+                    f"reg = <0 {reg} 0 0x1000>", f"<0 {reg2} 0 0x1000>",
+                    f"interrupts = <GIC_SPI {irq} IRQ_TYPE_LEVEL_HIGH>",
                     f"host-index = <{idx}>", "bus-width = <4>",
                     "max-frequency = <200000000>"):
             if pin not in blk:
                 raise Fail(f"{label}: pin ausente {pin!r}")
+        if label == "mmc1" and "ocr-voltage = <0x00070000>" not in blk:
+            raise Fail("mmc1: ocr-voltage pin ausente/alterado")
+        if label == "mmc2" and "ocr-voltage" in blk:
+            raise Fail("mmc2: ocr-voltage nao descrito no vendor")
         flags = set(re.findall(r"(?m)^\s*([a-z][a-z0-9-]*)\s*;", blk))
         if not need <= flags:
             raise Fail(f"{label}: flags {sorted(need - flags)} ausentes")
         if flags & ban:
             raise Fail(f"{label}: flags proibidas {sorted(flags & ban)} "
                        "(SD x SDIO trocado)")
-    if len(re.findall(r'compatible = "mediatek,mt6899-mmc"', storage)) != 2:
+    compat = r'compatible\s*=\s*"mediatek,mt6899-mmc"'
+    if len(re.findall(compat, storage)) != 2:
         raise Fail("storage: esperado exatamente 2 hosts mt6899-mmc")
+    if re.findall(compat, rodin):
+        raise Fail("rodin: host mmc redefinido fora do storage")
     defc = (root / "arch/arm64/configs/rodin_defconfig").read_text()
     for sym in ("CONFIG_MMC=y", "CONFIG_MMC_BLOCK=y", "CONFIG_MMC_MTK=y",
                 "# CONFIG_PWRSEQ_EMMC is not set"):

@@ -7,6 +7,10 @@ and every clock node stays disabled (NAO-FLASHABLE).
 """
 import pathlib
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -129,6 +133,59 @@ class TestApmixedsysMt6899(unittest.TestCase):
         self.assertIn("HWV_CG_9_CLR", hwv)
         self.assertLess(hwv.index("regmap_read_poll_timeout"),
                         hwv.index("HWV_CG_9_CLR"))
+
+    def test_neg_prepare_unprepare_mutants_fail_provider_gate(self):
+        # noite-0453/01: these passed rates+provider+this file
+        # before the exact ops/reg-sequence pin in
+        # check-rodin-clocks-provider.py (mini-build gate).
+        rel = "drivers/clk/mediatek/clk-mt6899-apmixedsys.c"
+        needed = [rel, "drivers/clk/mediatek/clk-mt6899.c",
+                  "include/dt-bindings/clock/mt6899-clk.h",
+                  "include/dt-bindings/clock/mt6899-mmsys-clk.h",
+                  "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi",
+                  "arch/arm64/configs/rodin_defconfig",
+                  "Documentation/devicetree/bindings/clock/"
+                  "mediatek,mt6899-clock.yaml"]
+        muts = [
+            (".unprepare = mt6899_hwv_pll_unprepare,",
+             ".unprepare = mt6899_pll_unprepare,"),
+            ("writel(BIT(pll->data->pll_en_bit), "
+             "pll->base_addr + PLL_EN_SET);",
+             "writel(BIT(pll->data->pll_en_bit), "
+             "pll->base_addr + PLL_EN_CLR);"),
+            ("\twritel(BIT(pll->data->pll_en_bit), "
+             "pll->base_addr + PLL_EN_CLR);\n}\n\n"
+             "static const struct clk_ops mt6899_pll_ops",
+             "\twritel(BIT(pll->data->pll_en_bit), "
+             "pll->base_addr + PLL_EN_SET);\n}\n\n"
+             "static const struct clk_ops mt6899_pll_ops"),
+            ("if (regmap_read(hwv->hwv_regmap, HWV_CG_9_DONE, &val))"
+             "\n\t\treturn 0;",
+             "if (regmap_read(hwv->hwv_regmap, HWV_CG_9_DONE, &val))"
+             "\n\t\treturn 1;"),
+            ("val & BIT(pll->data->pll_en_bit),\n\t\t\t\t 10, 10000);",
+             "!(val & BIT(pll->data->pll_en_bit)),"
+             "\n\t\t\t\t 10, 10000);"),
+            (".prepare = mt6899_pll_prepare,",
+             ".prepare = mt6899_hwv_pll_prepare,"),
+        ]
+        checker = ROOT / "scripts/check-rodin-clocks-provider.py"
+        for old_s, new_s in muts:
+            with tempfile.TemporaryDirectory() as td:
+                tmp = pathlib.Path(td)
+                for r in needed:
+                    dst = tmp / r
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(ROOT / r, dst)
+                drv = tmp / rel
+                txt = drv.read_text()
+                self.assertIn(old_s, txt)
+                drv.write_text(txt.replace(old_s, new_s, 1))
+                r = subprocess.run(
+                    [sys.executable, str(checker), str(tmp)],
+                    capture_output=True, text=True)
+                self.assertNotEqual(r.returncode, 0,
+                                    old_s + "\n" + r.stdout)
 
     def test_dts_reg_window_covers_driver_offsets(self):
         node = DTS.split("apmixedsys_clk:")[1].split("};")[0]

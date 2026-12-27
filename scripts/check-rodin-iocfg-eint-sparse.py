@@ -37,6 +37,30 @@ per-instance pin counts).  This gate now also pins, cross-file:
   * debounce_time[] == vendor steps exactly (not just sorted);
   * MT6899_EINT_REG_* offsets == vendor map exactly, unique,
     0x40-aligned and inside the 0x1000 instance window.
+
+Extension noite-0442 lane02: the tables above are parsed
+textually, so the compiled data could differ from the parsed
+data and every checker still passed -- MT6899_EINT_PIN swapping
+.instance/.index, struct mt6899_eint_instance swapping
+pins/max_index, or the vendor IOCFG table parked under #if 0
+with a count-preserving window swap compiled instead (all
+rc=0 before).  The three headers are now also checked as the
+compiler sees them, like check-mt6899-pin-fields.py already
+does for the field ranges: only allowlisted preprocessor
+directives (no #if/#undef can hide or redefine a table), the
+EINT_PIN macro expansion and the three struct layouts pinned
+exactly, and each table defined exactly once with its exact
+array-size specifier.
+
+Extension noite-0512 lane03: this gate never read the EINT C
+file, and the only may_unmask check elsewhere is the substring
+"return -EPERM;" anywhere in it, so may_unmask returning 0
+for every pin except touch GPIO9 (keeping that token) --
+unmasking 151 present pins -- passed every host gate, as did
+narrowing the lookup gap faixa or shifting the bitmap rank.
+The six sparse lookup/slot/unmask bodies are now pinned exact
+(comment-free, whitespace-normalised): total/gap bounds,
+bitmap word/bit, rank mask, slot bound and the -EPERM gate.
 """
 import argparse
 import collections
@@ -50,6 +74,7 @@ PINCTRL_H = "drivers/pinctrl/mediatek/pinctrl-mt6899.h"
 EINT_H = "drivers/pinctrl/mediatek/mtk-eint-mt6899.h"
 GPIO_EINT_DTSI = "arch/arm64/boot/dts/mediatek/mt6899-gpio-eint.dtsi"
 PINMUX_DTSI = "arch/arm64/boot/dts/mediatek/mt6899-pinmux.dtsi"
+EINT_C = "drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 PINFUNC_H = "include/dt-bindings/pinctrl/mt6899-pinfunc.h"
 
@@ -136,6 +161,76 @@ def reg_names(node):
     return re.findall(r'"([^"]+)"', m.group(1)) if m else None
 
 
+def normalize(text):
+    return " ".join(text.replace("\\\n", " ").split())
+
+
+# Header shape as the compiler sees it: (guard, includes,
+# {struct: exact normalized body}, {table: exact size spec}).
+HEADER_SHAPES = {
+    IOCFG_H: ("__PINCTRL_MT6899_IOCFG_H", ('"pinctrl-mt6899.h"',), {},
+              {"mt6899_pin_iocfg_base": "MT6899_NPINS",
+               "mt6899_iocfg_pin_count": "MT6899_NBASES"}),
+    PINCTRL_H: ("__PINCTRL_MT6899_H", (), {
+        "mt6899_pinctrl_base":
+            "struct mt6899_pinctrl_base { const char *name; "
+            "unsigned int addr; };"},
+        {"mt6899_pinctrl_bases": "MT6899_NBASES"}),
+    EINT_H: ("__MTK_EINT_MT6899_H", ("<linux/types.h>",), {
+        "mt6899_eint_instance":
+            "struct mt6899_eint_instance { const char *name; "
+            "u32 base; u16 pins; u8 max_index; };",
+        "mt6899_eint_pin":
+            "struct mt6899_eint_pin { u16 id; u8 instance; "
+            "u8 index; bool debounce; };"},
+        {"mt6899_eint_instances": "", "mt6899_eint_pins": "",
+         "mt6899_eint_debounce_time": "",
+         "mt6899_eint_id_bitmap": "MT6899_EINT_BITMAP_WORDS"}),
+}
+EINT_PIN_MACRO = (
+    "#define MT6899_EINT_PIN(_id, _inst, _idx, _deb) "
+    "{ .id = (_id), .instance = (_inst), .index = (_idx), "
+    ".debounce = (_deb) }")
+
+
+def check_header_shape(rel, text):
+    """Pin directives/macro/structs/single table definitions."""
+    guard, includes, structs, tables = HEADER_SHAPES[rel]
+    code = strip_comments(text)
+    seen = [n for n in re.findall(r"^\s*#define\s+(\w+)", code, re.M)]
+    dup = [n for n, c in collections.Counter(seen).items() if c > 1]
+    if dup:
+        return f"{rel}: macro redefined: {sorted(dup)}"
+    for line in code.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("#"):
+            continue
+        norm = normalize(stripped)
+        if norm in (f"#ifndef {guard}", f"#define {guard}",
+                    "#endif") or \
+                any(norm == f"#include {inc}" for inc in includes) or \
+                re.fullmatch(r"#define MT6899_\w+(\([^)]*\))?( .*)?",
+                             norm):
+            continue
+        return f"{rel}: directive not allowed: {stripped}"
+    if rel == EINT_H:
+        m = re.search(r"#define MT6899_EINT_PIN\(.*?\}\s*$", code,
+                      re.S | re.M)
+        if not m or normalize(m.group(0)) != EINT_PIN_MACRO:
+            return f"{rel}: MT6899_EINT_PIN macro drifted"
+    for name, want in structs.items():
+        m = re.search(rf"struct {name} \{{.*?\}};", code, re.S)
+        if not m or normalize(m.group(0)) != want:
+            return f"{rel}: struct {name} drifted"
+    for name, spec in tables.items():
+        found = re.findall(rf"\b{name}\s*\[([^\]]*)\]\s*=\s*\{{",
+                           code)
+        if found != [spec]:
+            return (f"{rel}: {name} defined {len(found)}x with "
+                    f"size {found}, want exactly [{spec}]")
+    return None
+
+
 def check_windows(label, entries, node):
     """Header (name, addr) list == DTS reg/reg-names, in order."""
     if node is None:
@@ -155,6 +250,59 @@ def check_windows(label, entries, node):
     return None
 
 
+# Exact sparse C bodies (normalised): the faixas a table-only
+# gate cannot see.  Any drift needs the same proof as a flip.
+EINT_C_BODIES = {
+    "mtk_eint_mt6899_lookup(u16":
+        "{ unsigned int i; if (id >= MT6899_EINT_TOTAL_PINS) "
+        "return NULL; if (id >= MT6899_EINT_GAP_FIRST && "
+        "id <= MT6899_EINT_GAP_LAST) return NULL; "
+        "for (i = 0; i < ARRAY_SIZE(mt6899_eint_pins); i++) "
+        "if (mt6899_eint_pins[i].id == id) "
+        "return &mt6899_eint_pins[i]; return NULL; }",
+    "mtk_eint_mt6899_id_present":
+        "{ if (id >= MT6899_EINT_TOTAL_PINS) return false; "
+        "return !!(mt6899_eint_id_bitmap[id / 64] & "
+        "(1ULL << (id % 64))); }",
+    "mtk_eint_mt6899_id_to_slot":
+        "{ unsigned int word, slot = 0; "
+        "if (!mtk_eint_mt6899_id_present(id)) return -ENODEV; "
+        "for (word = 0; word < id / 64; word++) "
+        "slot += hweight64(mt6899_eint_id_bitmap[word]); "
+        "slot += hweight64(mt6899_eint_id_bitmap[id / 64] & "
+        "((1ULL << (id % 64)) - 1)); return slot; }",
+    "mtk_eint_mt6899_slot_to_id":
+        "{ if (slot >= MT6899_EINT_ENABLED_PINS) "
+        "return -ENODEV; return mt6899_eint_pins[slot].id; }",
+    "mtk_eint_mt6899_lookup_by_slot":
+        "{ if (slot >= MT6899_EINT_ENABLED_PINS) return NULL; "
+        "return &mt6899_eint_pins[slot]; }",
+    "mtk_eint_mt6899_may_unmask":
+        "{ if (!mtk_eint_mt6899_id_present(id)) "
+        "return -ENODEV; return -EPERM; }",
+}
+
+
+def check_eint_c_bodies(text):
+    code = strip_comments(text)
+    for sig, want in EINT_C_BODIES.items():
+        i = code.find(sig)
+        j = code.find("{", i) if i >= 0 else -1
+        if j < 0:
+            return f"EINT C: {sig} not found"
+        depth = 0
+        for k in range(j, len(code)):
+            depth += (code[k] == "{") - (code[k] == "}")
+            if depth == 0:
+                body = " ".join(code[j:k + 1].split())
+                break
+        else:
+            return f"EINT C: {sig} body unterminated"
+        if body != want:
+            return f"EINT C: {sig} faixa/gate drift: {body}"
+    return None
+
+
 def check(root):
     try:
         iocfg = (root / IOCFG_H).read_text()
@@ -162,10 +310,18 @@ def check(root):
         eint_h = (root / EINT_H).read_text()
         gpio_eint = (root / GPIO_EINT_DTSI).read_text()
         pinmux = (root / PINMUX_DTSI).read_text()
+        eint_c = (root / EINT_C).read_text()
         dtsi = (root / DTSI).read_text()
         pinfunc = (root / PINFUNC_H).read_text()
     except OSError as e:
         return f"missing input: {e}"
+
+    # --- Header shape: parsed tables == compiled tables.
+    for rel, text in ((IOCFG_H, iocfg), (PINCTRL_H, pinctrl_h),
+                      (EINT_H, eint_h)):
+        err = check_header_shape(rel, text)
+        if err:
+            return err
 
     # --- IOCFG side: dense 0..234, windows 1..15, vendor counts.
     try:
@@ -301,6 +457,9 @@ def check(root):
     if len(set(regs.values())) != len(regs) or any(
             v % 0x40 or v >= WINDOW_SIZE for v in regs.values()):
         return "EINT REG offsets not unique/0x40-aligned/in-window"
+    err = check_eint_c_bodies(eint_c)
+    if err:
+        return err
 
     # --- DTS nodes: all disabled, none okay, no IRQ consumer.
     for name, text, want in (("gpio-eint", gpio_eint, 2),
@@ -369,7 +528,7 @@ def check(root):
           f"{len(pins)} pinmux pins claimed once, all disabled, "
           f"16 IOCFG + 5 EINT windows cross-checked, "
           f"{len(regs)} EINT regs + {len(debounce) - 1} debounce "
-          f"steps pinned")
+          f"steps pinned, header shapes pinned")
     return None
 
 

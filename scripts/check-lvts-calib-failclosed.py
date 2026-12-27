@@ -23,6 +23,11 @@ REQUIRED = [
     "!proof->provider_proven",
     "if (!any_nonzero || !any_not_ones)",       # per-cell presence
     "proof->num_ranges != MT6899_LVTS_CALIB_NUM_WORDS",
+    # Sentinel-inclusive range (min==0 OR max==all-ones) is
+    # rejected: either half alone admits a missing/saturated
+    # word; && would only catch the vacuous full-u32 range.
+    "proof->ranges[i].min == 0U ||",
+    "proof->ranges[i].max == 0xffffffffU",
     "words[i] < proof->ranges[i].min",
     "words[i] > proof->ranges[i].max",
     "return -ERANGE;",

@@ -156,6 +156,18 @@ class TestLvts(unittest.TestCase):
         self.assertTrue(mut("binding", "const: disabled",
                             "const: okay"))
 
+    def test_negativo_log_gate_sem_arg_ou_fora_de_ordem(self):
+        # Regressao: formato tinha provider-gate=%d sem o arg
+        # provider_gate (8 conversoes, 7 args = UB varargs) e o
+        # checker passava. Remover/trocar tem que reprovar.
+        self.assertTrue(mut("c", "calib_gate, provider_gate);",
+                            "calib_gate);"))
+        self.assertTrue(mut("c", "calib_gate, provider_gate);",
+                            "provider_gate, calib_gate);"))
+        self.assertTrue(mut("c", " provider-gate=%d", ""))
+        self.assertTrue(mut("c", "calib_gate, provider_gate);",
+                            "calib_gate, provider_gate, 0);"))
+
     def test_negativo_sem_presence_gate(self):
         self.assertTrue(mut("h", "mt6899_lvts_efuse_presence_gate",
                             "mt6899_lvts_efuse_presence_gatX"))

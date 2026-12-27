@@ -14,7 +14,11 @@ checker creditado em termica-lvts/checker (lane 05/20):
   - --dts: 1 no lvts disabled, canais 0..28, zero cooling.
   - build compile-only: mt6899-lvts.o em OBJECTS do mini-build,
     gate.h copiado no overlay e guardas pos-Image (sem probe no
-    System.map, sem .ko); simbolo segue off, compilar != habilitar.
+    System.map, sem .ko); simbolo segue off, compilar != habilitar;
+  - log de recusa do probe: formato dev_err com calib-gate e
+    provider-gate, nº de conversoes == nº de argumentos e os
+    dois ultimos argumentos nessa ordem (placeholder sem arg =
+    leitura varargs indefinida e gate logado como lixo).
 Uso: check-lvts-mt6899.py --staging DIR [--dts FILE]
 Exit: 0 PASS estrutural, 1 bloqueado, 2 ilegivel.
 """
@@ -86,6 +90,35 @@ def check_texts(text, dts_raw=None):
             errors.append(f"ACESSO_PROIBIDO:{tok}")
     if "of_property_present" not in code:
         warnings.append("PROBE_SEM_INSPECAO_DT")
+    # Log de recusa: cada gate calculado tem que ser o argumento
+    # do seu placeholder. Sem paridade formato/args o dev_err le
+    # varargs alem do passado (UB) e o provider-gate vira lixo,
+    # escondendo justamente a recusa que o log existe p/ nomear.
+    log = re.search(r'dev_err\(dev,\s*"([^"]*)"\s*,(.*?)\);',
+                    strip_c_comments(text["c"]), re.S)
+    if not log or "calib-gate=%d" not in log.group(1) \
+            or "provider-gate=%d" not in log.group(1):
+        errors.append("LOG_GATE_AUSENTE")
+    else:
+        conv = len(re.findall(r"%(?!%)", log.group(1)))
+        args, depth, cur = [], 0, ""
+        for ch in log.group(2):
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+            if ch == "," and depth == 0:
+                args.append(cur.strip())
+                cur = ""
+            else:
+                cur += ch
+        if cur.strip():
+            args.append(cur.strip())
+        if conv != len(args):
+            errors.append(
+                f"LOG_FMT_ARGS_DIVERGENTE:{conv}!={len(args)}")
+        elif args[-2:] != ["calib_gate", "provider_gate"]:
+            errors.append(f"LOG_GATE_ARGS_ORDEM:{args[-2:]}")
     if "config MTK_MT6899_LVTS_THERMAL" not in text["kconfig"]:
         errors.append("KCONFIG_SIMBOLO_AUSENTE")
     if re.search(r"^\s*default\s+[ym]\b", text["kconfig"], re.M):

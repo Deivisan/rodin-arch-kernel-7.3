@@ -98,6 +98,21 @@ class UsbBindings(unittest.TestCase):
                             'status = "okay";')
         self.assertTrue(any("example" in e for e in errs), errs)
 
+    def test_child_pattern_mismatch_fails(self):
+        # noite-0453/05: ^xhci@ / ^usb[23]-phy@ matched no real
+        # child (xhci0@, usb2-phy0@, usb3-phy0@); reverting the
+        # fixed patterns must fail, not pass green.
+        rel = f"{chk.B}/usb/mediatek,mt6899-mtu3.yaml"
+        errs = self.mutated(rel, '"^xhci0@[0-9a-f]+$"',
+                            '"^xhci@[0-9a-f]+$"')
+        self.assertTrue(any("patternProperties" in e
+                            for e in errs), errs)
+        rel = f"{chk.B}/phy/mediatek,mt6899-xsphy.yaml"
+        errs = self.mutated(rel, '"^usb[23]-phy0@[0-9a-f]+$"',
+                            '"^usb[23]-phy@[0-9a-f]+$"')
+        self.assertTrue(any("patternProperties" in e
+                            for e in errs), errs)
+
     def test_missing_schema_fails(self):
         texts = load_texts()
         del texts[f"{chk.B}/phy/mediatek,mt6899-xsphy.yaml"]

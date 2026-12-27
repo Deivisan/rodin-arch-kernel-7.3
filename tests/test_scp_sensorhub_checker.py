@@ -258,6 +258,27 @@ class ScpSensorhubChecker(unittest.TestCase):
         self.mutate(FRAG, "# CONFIG_QMC6308 is not set\n", "")
         self.assert_rejected("must pin off")
 
+    # -- noite-0453/07: sensors.dtsi inventory (rc=0 antes) ------
+    def test_sensors_flip_okay_rejected(self):
+        self.mutate(SENSORS, 'status = "disabled"',
+                    'status = "okay"', 3)
+        self.assert_rejected("sensors i2c11: status")
+
+    def test_invented_ap_accel_node_rejected(self):
+        self.append(SENSORS, '\n&i2c11 { accel@6a { compatible = '
+                             '"st,lsm6dsvq"; reg = <0x6a>; '
+                             'status = "okay"; }; };\n')
+        self.assert_rejected("compatible inventory")
+
+    def test_rodin_led_irtx_override_okay_rejected(self):
+        self.append(RODIN, '\n&aw21024_led { status = "okay"; };\n'
+                           '&irtx_pwm { status = "okay"; };\n')
+        self.assert_rejected("rodin &aw21024_led")
+
+    def test_rodin_sensors_skeleton_enable_rejected(self):
+        self.append(FRAG_DRV, "CONFIG_RODIN_MT6899_SENSORS=y\n")
+        self.assert_rejected("CONFIG_RODIN_MT6899_SENSORS=y")
+
 
 if __name__ == "__main__":
     unittest.main()

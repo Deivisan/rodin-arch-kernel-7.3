@@ -82,13 +82,17 @@ FLIP_SYMBOLS = ["MTK_SCP", "MTK_SCP_MT6899", "REMOTEPROC",
                 "IIO_ST_LSM6DSX_SPI", "IIO_ST_LSM6DSX_I3C",
                 "QMC6308", "TSL2772", "IIO_ST_MAGN_3AXIS",
                 "IIO_CROS_EC_SENSORS", "IIO_CROS_EC_SENSORS_CORE",
-                "IIO_CROS_EC_LIGHT_PROX", "IIO_CROS_EC_BARO"]
+                "IIO_CROS_EC_LIGHT_PROX", "IIO_CROS_EC_BARO",
+                # Skeleton IIO rodin: pin-off no FRAG/defconfig mas
+                # fora da lista, =y noutro fragmento passava (0453/07).
+                "RODIN_MT6899_SENSORS"]
 PINNED_OFF = [("REMOTEPROC", FRAG), ("REMOTEPROC_CDEV", FRAG),
               ("MTK_SCP_MT6899", FRAG), ("IIO", FRAG),
               ("IIO_BUFFER", FRAG), ("IIO_KFIFO_BUF", FRAG),
               ("IIO_ST_LSM6DSX", FRAG), ("IIO_ST_LSM6DSX_I2C", FRAG),
               ("IIO_ST_LSM6DSX_SPI", FRAG), ("IIO_ST_LSM6DSX_I3C", FRAG),
               ("QMC6308", FRAG), ("TSL2772", FRAG),
+              ("RODIN_MT6899_SENSORS", FRAG),
               ("MTK_SCP", FRAG_DRV), ("MTK_SCP_MT6899", FRAG_DRV)]
 BANNED = re.compile(
     r"\b(?:__raw_\w+|writel\w*|readl\w*|writeq\w*|readq\w*|"
@@ -155,6 +159,24 @@ def top_props(body):
                     props.append(m.group(1))
                 cur = ""
     return props
+
+
+def top_status(body):
+    """status values at depth 0 only (children excluded)."""
+    vals, depth, cur = [], 0, ""
+    for ch in body:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif depth == 0:
+            cur += ch
+            if ch == ";":
+                m = re.match(r'\s*status\s*=\s*"([^"]*)"', cur)
+                if m:
+                    vals.append(m.group(1))
+                cur = ""
+    return vals
 
 
 def check_node(body, label, errors):
@@ -253,6 +275,53 @@ def main():
                           "pinctrl port")
     if re.search(r"\bpinctrl-\d+\s*=", sensors):
         errors.append("sensors: pinctrl wiring before pinctrl port")
+
+    # --- sensors.dtsi inventory (0453/07 furo provado rc=0): so
+    # pin mirror era checado; flip i2c11/led/irtx p/ okay, no AP
+    # accel/gyro/light/prox inventado sob i2c11 e override no
+    # rodin.dts passavam. Sensores reais estao atras do SCP: o
+    # inventario AP e exatamente estes 3 nos, todos disabled
+    # (bindings ja sao status const disabled; gate e este).
+    allowed = {"mediatek,mt6989-i2c": 1, "awinic,aw21024_led": 1,
+               "mediatek,irtx-pwm": 1}
+    got = {}
+    for comp in re.findall(r'compatible\s*=\s*"([^"]+)"', sensors):
+        got[comp] = got.get(comp, 0) + 1
+    if got != allowed:
+        errors.append(f"sensors: compatible inventory {got}, "
+                      f"want exactly {allowed} (no AP sensor node "
+                      "before SCP/sensorhub port)")
+    if re.search(r"&\w+\s*\{", sensors):
+        errors.append("sensors: &label override in fragment is "
+                      "a flip shape")
+    for label, header in (
+            ("i2c11", r"\bi2c11\s*:\s*i2c@11281000\s*\{"),
+            ("aw21024_led", r"\baw21024_led\s*:\s*led@30\s*\{"),
+            ("irtx_pwm", r"\birtx_pwm\s*:\s*irtx-pwm\s*\{")):
+        found = blocks(sensors, header)
+        if len(found) != 1:
+            errors.append(f"sensors {label}: {len(found)} nodes, "
+                          "want exactly 1")
+            continue
+        b = found[0]
+        if top_status(b) != ["disabled"]:
+            errors.append(f"sensors {label}: status "
+                          f"{top_status(b)}, want exactly "
+                          '["disabled"]')
+        if "/delete-" in b:
+            errors.append(f"sensors {label}: /delete-* is a flip")
+        for prop in top_props(b):
+            if prop in PROVIDERS or prop.startswith("pinctrl-"):
+                errors.append(f"sensors {label}: provider prop "
+                              f"{prop} before provider port")
+    # rodin.dts: override destes labels so pode re-fixar disabled.
+    for label in ("i2c11", "aw21024_led", "irtx_pwm"):
+        for b in blocks(rodin, rf"&{label}\s*\{{"):
+            if top_status(b) != ["disabled"] or \
+                    [x for x in top_props(b) if x != "status"] or \
+                    "{" in b:
+                errors.append(f"rodin &{label}: override may "
+                              "only pin status disabled")
 
     # --- rodin.dts: include once; redundant disabled mirror for
     # both nodes is mandatory (dtsi header promises it; lane1919

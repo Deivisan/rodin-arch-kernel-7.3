@@ -134,7 +134,7 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d calib-gate=%d provider-gate=%d); refusing to probe (fail-closed, no thermal sensor)\n",
 		dt.has_nvmem_cells, dt.has_clocks, dt.has_resets,
 		dt.has_power_domains, efuse_count, efuse_gate,
-		calib_gate);
+		calib_gate, provider_gate);
 
 	if (calib_gate)
 		return -ENODEV;

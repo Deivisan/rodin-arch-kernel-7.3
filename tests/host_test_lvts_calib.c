@@ -214,6 +214,33 @@ int main(void)
 	ranges[7].max = 0xffffffffU;
 	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
 	      -EINVAL, "faixa-vacua-full-u32");
+	/*
+	 * Sentinel-inclusive ranges: either bound alone reaching
+	 * 0 / all-ones admits a missing/saturated word (and a
+	 * near-vacuous range proves nothing), even when the
+	 * current word is live and the cell stays present via
+	 * its other words.  All four passed before this gate.
+	 */
+	reset_synthetic();
+	ranges[7].min = 0U;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -EINVAL, "faixa-inclui-zero-sentinela");
+	reset_synthetic();
+	ranges[7].max = 0xffffffffU;
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -EINVAL, "faixa-inclui-ones-sentinela");
+	reset_synthetic();
+	ranges[0].min = 0U;
+	ranges[0].max = 0xfffffffeU;	/* near-vacuous */
+	words[0] = 0U;	/* sentinel word, 13-word cell live */
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -EINVAL, "word-zero-sentinela-celula-viva");
+	reset_synthetic();
+	ranges[0].min = 1U;
+	ranges[0].max = 0xffffffffU;	/* near-vacuous */
+	words[0] = 0xffffffffU;	/* saturated word, cell live */
+	CHECK(mt6899_lvts_calib_validate_proof(lens, words, &proof) ==
+	      -EINVAL, "word-ones-sentinela-celula-viva");
 
 	/*
 	 * Out-of-range coefficient: -ERANGE at every position,

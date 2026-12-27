@@ -76,6 +76,52 @@ class TestRegenDrift(unittest.TestCase):
         self.assertTrue(any("CONFIG_DRM_PANTHOR" in f
                             for f in findings), findings)
 
+    # PINNED_OFF de check-rodin-defconfig-regen.py: REQUIRED_PINS
+    # do regen tem de exigir os mesmos 10 =n (noite-0512/08).
+    PINNED_OFF = (
+        "CONFIG_RODIN_MT6899_GPU",
+        "CONFIG_INPUT_RODIN_FINGERPRINT",
+        "CONFIG_RODIN_CONNSYS_NMEA",
+        "CONFIG_SND_SOC_AW882XX_AMP_RODIN",
+        "CONFIG_SND_SOC_MT6899_MT6363_RODIN",
+        "CONFIG_SND_SOC_MT6368_CODEC_RODIN",
+        "CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899",
+        "CONFIG_RODIN_MT6899_SENSORS",
+        "CONFIG_RODIN_MT6899_USB",
+        "CONFIG_SCSI_UFS_MT6899_GATE",
+    )
+
+    def test_pinned_off_required_e_presente(self):
+        text = (CFG / "rodin_defconfig").read_text()
+        for sym in self.PINNED_OFF:
+            with self.subTest(sym=sym):
+                self.assertEqual(
+                    self.regen.REQUIRED_PINS.get(sym), "n")
+                self.assertIn(f"\n# {sym} is not set\n", text)
+
+    def test_delecao_consistente_pinned_off_pega(self):
+        for sym in self.PINNED_OFF:
+            with self.subTest(sym=sym):
+                def mutate(cfg, sym=sym):
+                    names = ["rodin_defconfig", "seed-off.config"]
+                    names += sorted(
+                        p.name for p in cfg.glob("rodin-73-*.config"))
+                    for name in names:
+                        p = cfg / name
+                        p.write_text("".join(
+                            line for line in
+                            p.read_text().splitlines(keepends=True)
+                            if sym not in line))
+                    entries = self.regen.parse(
+                        (cfg / "rodin_defconfig").read_text(),
+                        "rodin_defconfig", [])
+                    (cfg / "seed-off.config").write_text(
+                        self.regen.render_seed(entries))
+                findings = self.audit_mutant(mutate)
+                self.assertTrue(
+                    any(sym in f and "pin fail-closed" in f
+                        for f in findings), findings)
+
     def test_allowlist_fora_do_canon_pega(self):
         def mutate(cfg):
             with open(cfg / "rodin-73-usb.config", "a") as fh:

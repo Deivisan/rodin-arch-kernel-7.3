@@ -1,5 +1,4 @@
 # Orfaos CI conhecidos (noite-0112 lane10, base 6b5e294): FAIL/hang/arg-obrigatorio/pin-velho ao rodar direto; plugar so apos correcao, removendo a linha (ratchet). test_swarm_* = papel, fora.
-checker scripts/check-rodin-doubleclaim-clocks.py
 checker scripts/check-rodin-hw-ccf-voter.sh
 checker scripts/check-rodin-mt6368-irq.py
 checker scripts/check-rodin-opp-cpufreq-disabled.sh
@@ -26,7 +25,6 @@ test tests/test_check_rodin_mt6368_irq.py
 test tests/test_check_rodin_patches_series.py
 test tests/test_check_rodin_reserved_memory.py
 test tests/test_defconfig_fragments.py
-test tests/test_defconfig_orphans_lane21.py
 test tests/test_defconfig_seed_espelho_lane1923.py
 test tests/test_eint_mt6899.py
 test tests/test_gates28_metodologia.py

@@ -229,7 +229,7 @@ fprint = code.get("mt6899-fingerprint.dtsi", "")
 disabled(fprint, r"xiaomi_fingerprint: xiaomi-fingerprint@0",
          "B xiaomi_fingerprint fragment")
 disabled(fprint, r"goodix_fp: fingerprint", "B goodix_fp fragment")
-disabled(fprint, r"spi2: spi2@11012800", "B spi2 fragment")
+disabled(fprint, r"spi2: spi@11012800", "B spi2 fragment")
 for label in ("xiaomi_fingerprint", "spi2"):
     disabled(rodin, rf"&{label}", f"B rodin override &{label}")
 

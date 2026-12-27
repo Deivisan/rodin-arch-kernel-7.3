@@ -66,6 +66,61 @@ class TestCiOrfaos(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("obsoleta", r.stderr)
 
+    def test_mutante_referencia_quebrada_workflow_fail(self):
+        # workflow chamando script inexistente nao passa silencioso
+        tmp = self.fixture("")
+        (tmp / ".github/workflows/ci-teste.yml").write_text(
+            "run: python3 scripts/check-ok.py\n"
+            "run: python3 scripts/check-apagado.py\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("referencia quebrada", r.stderr)
+        self.assertIn("check-apagado.py", r.stderr)
+
+    def test_mutante_explicito_ausente_run_lane_fail(self):
+        tmp = self.fixture("")
+        (tmp / "scripts/ci/run-lane-tests.sh").write_text(
+            "explicitos=(tests/test_sumiu.py)\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("test_sumiu.py", r.stderr)
+
+    def test_mutante_teste_em_scripts_orfao_fail(self):
+        # scripts/test_*.py fora dos explicitos era invisivel
+        tmp = self.fixture("")
+        (tmp / "scripts/test_novo_orfao.py").write_text("pass\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("scripts/test_novo_orfao.py", r.stderr)
+
+    def test_mutante_teste_sh_orfao_fail(self):
+        # tests/test_*.sh era invisivel (lane01 morto, removido)
+        tmp = self.fixture("")
+        (tmp / "tests/test_novo_orfao.sh").write_text("true\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("tests/test_novo_orfao.sh", r.stderr)
+
+    def test_teste_scripts_via_script_referenciado_pass(self):
+        # mini-build.sh -> scripts/test-check-*.py conta executado
+        tmp = self.fixture("")
+        (tmp / "scripts/test-check-x.py").write_text("pass\n")
+        (tmp / "scripts/ci/mini.sh").write_text(
+            "python3 scripts/test-check-x.py\n")
+        (tmp / ".github/workflows/ci-teste.yml").write_text(
+            "run: python3 scripts/check-ok.py\n"
+            "run: bash scripts/ci/mini.sh\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_baseline_duplicada_fail(self):
+        tmp = self.fixture("checker scripts/check-x.py\n"
+                           "checker scripts/check-x.py\n")
+        (tmp / "scripts/check-x.py").write_text("print('x')\n")
+        r = run(tmp)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("duplicada/malformada", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

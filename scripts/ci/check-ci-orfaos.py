@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
 """Ratchet de orfaos CI (rodin MT6899, NAO-FLASHABLE, HW=0).
 
-Orfao = checker (scripts/check*.py|sh, scripts/ci/check*.py) nao
+Orfao = checker (scripts/check*.py|sh, scripts/ci/check*.py|sh) nao
 referenciado transitivamente pelos workflows e nao exercitado por
-nenhum teste executado no CI, ou teste (tests/test_*.py, fora do
-papel test_swarm_*) nao executado (run-lane-tests explicitos/globs
-+ python3 direto em workflow; glob de sintaxe nao conta).
+nenhum teste executado no CI, ou teste (tests/test_*.py|sh,
+scripts/test[-_]*.py, scripts/ci/test_*.py, fora do papel
+test_swarm_*) nao executado (run-lane-tests explicitos/globs +
+python3/bash direto em workflow ou script transitivamente
+referenciado; glob de sintaxe nao conta).
+
+Referencia quebrada tambem reprova: workflow/script transitivo
+apontando para scripts/... inexistente, ou teste explicito/direto
+ausente, nao passa mais silencioso (antes o queue pulava o
+inexistente e o orfao sumia do placar).
 
 Baseline scripts/ci/ci-orfaos-baseline.txt lista os orfaos
 conhecidos (FAIL/hang/pin velho, nao plugaveis sem correcao).
-FAIL se: orfao novo fora da baseline (mutante), ou entrada da
+FAIL se: orfao novo fora da baseline (mutante), entrada da
 baseline que deixou de ser orfa/inexistente (ratchet so encolhe:
-plugou, remove a linha). Enforcement apenas, zero celula.
+plugou, remove a linha), linha duplicada/malformada na baseline,
+ou referencia quebrada. Enforcement apenas, zero celula.
 """
 import argparse
 import glob
@@ -42,20 +50,27 @@ def orphans(root):
     if not wf:
         raise SystemExit("FAIL: nenhum workflow em .github/workflows/")
     wf_text = [read(root, f) for f in wf]
-    # scripts referenciados transitivamente a partir dos workflows
+    # scripts referenciados transitivamente a partir dos workflows;
+    # referenciado-mas-inexistente e FAIL, nunca skip silencioso
     queue = []
     for t in wf_text:
         queue += re.findall(r"scripts/[A-Za-z0-9_./-]+\.(?:py|sh)",
                             code_only(t))
     referenced = set()
+    broken = set()
     while queue:
         p = queue.pop()
-        if p in referenced or not os.path.isfile(os.path.join(root, p)):
+        if p in referenced or p in broken:
+            continue
+        if not os.path.isfile(os.path.join(root, p)):
+            broken.add(p)
             continue
         referenced.add(p)
         queue += re.findall(r"scripts/[A-Za-z0-9_./-]+\.(?:py|sh)",
                              code_only(read(root, p)))
-    # testes executados: explicitos+globs do run-lane + direto no workflow
+    # testes executados: explicitos+globs do run-lane + direto no
+    # workflow + teste em scripts/ chamado por script referenciado
+    # (ex.: mini-build.sh -> scripts/test-check-series-*.py)
     executed = set()
     lane = os.path.join(root, "scripts/ci/run-lane-tests.sh")
     if os.path.isfile(lane):
@@ -63,29 +78,40 @@ def orphans(root):
         m = re.search(r"explicitos=\((.*?)\)", txt, re.S)
         if m:
             executed |= set(re.findall(
-                r"(?:tests|scripts(?:/ci)?)/test_[A-Za-z0-9_.-]+\.py",
+                r"(?:tests|scripts(?:/ci)?)/test[-_][A-Za-z0-9_.-]+\.py",
                 m.group(1)))
     for pat in ("tests/test_73_real_*.py", "tests/test_rodin_audio_*.py"):
         executed |= {os.path.relpath(p, root)
                      for p in glob.glob(os.path.join(root, pat))}
     for t in wf_text:
-        executed |= set(re.findall(r"python3 (tests/test_[A-Za-z0-9_.-]+\.py)", t))
+        executed |= set(re.findall(
+            r"(?:python3|bash) ((?:tests|scripts(?:/ci)?)/"
+            r"test[-_][A-Za-z0-9_.-]+\.(?:py|sh))", t))
+    executed |= {p for p in referenced
+                 if re.search(r"/test[-_][^/]+\.py$", p)}
+    broken |= {t for t in executed
+               if not os.path.isfile(os.path.join(root, t))}
     exec_text = [code_only(read(root, t)) for t in sorted(executed)
                  if os.path.isfile(os.path.join(root, t))]
     cand = []
     for pat in ("scripts/check*.py", "scripts/check*.sh",
-                "scripts/ci/check*.py"):
+                "scripts/ci/check*.py", "scripts/ci/check*.sh"):
         cand += [os.path.relpath(p, root)
                  for p in glob.glob(os.path.join(root, pat))]
     orphan_checkers = sorted(
         c for c in cand if c not in referenced
         and not any(os.path.basename(c) in t for t in exec_text))
-    tests = [os.path.relpath(p, root)
-             for p in glob.glob(os.path.join(root, "tests/test_*.py"))]
+    tests = []
+    for pat in ("tests/test_*.py", "tests/test_*.sh",
+                "scripts/test_*.py", "scripts/test-*.py",
+                "scripts/ci/test_*.py"):
+        tests += [os.path.relpath(p, root)
+                  for p in glob.glob(os.path.join(root, pat))]
     orphan_tests = sorted(
         t for t in tests if t not in executed
         and not os.path.basename(t).startswith("test_swarm_"))
-    return orphan_checkers, orphan_tests, len(cand), len(tests)
+    return (orphan_checkers, orphan_tests, len(cand), len(tests),
+            sorted(broken))
 
 
 def main():
@@ -93,30 +119,43 @@ def main():
     ap.add_argument("--root", default=".")
     ap.add_argument("--print-orphans", action="store_true")
     args = ap.parse_args()
-    oc, ot, n_check, n_test = orphans(args.root)
+    oc, ot, n_check, n_test, broken = orphans(args.root)
     current = {f"checker {c}" for c in oc} | {f"test {t}" for t in ot}
     if args.print_orphans:
         print("\n".join(sorted(current)))
-        return 0
+        for b in broken:
+            print(f"broken {b}")
+        return 1 if broken else 0
     base_path = os.path.join(args.root, "scripts/ci/ci-orfaos-baseline.txt")
     if not os.path.isfile(base_path):
         print("FAIL: baseline ausente scripts/ci/ci-orfaos-baseline.txt",
               file=sys.stderr)
         return 1
-    baseline = {ln.strip() for ln in read(
+    lines = [ln.strip() for ln in read(
         args.root, "scripts/ci/ci-orfaos-baseline.txt").splitlines()
-        if ln.strip() and not ln.strip().startswith("#")}
+        if ln.strip() and not ln.strip().startswith("#")]
+    baseline = set(lines)
+    bad = sorted({ln for ln in lines if lines.count(ln) > 1}
+                 | {ln for ln in lines
+                    if not re.fullmatch(
+                        r"(checker|test) (scripts|tests)/\S+", ln)})
     new = sorted(current - baseline)
     stale = sorted(baseline - current)
+    for b in broken:
+        print(f"FAIL referencia quebrada (inexistente): {b}",
+              file=sys.stderr)
+    for b in bad:
+        print(f"FAIL baseline duplicada/malformada: {b}",
+              file=sys.stderr)
     for n in new:
         print(f"FAIL orfao novo fora da baseline: {n}", file=sys.stderr)
     for s in stale:
         print(f"FAIL baseline obsoleta (remover linha): {s}", file=sys.stderr)
-    if new or stale:
+    if broken or bad or new or stale:
         return 1
     print(f"OK orfaos CI ratchet: checkers={n_check} testes={n_test} "
           f"orfaos_conhecidos={len(current)} "
-          f"(checker={len(oc)} test={len(ot)}) novos=0")
+          f"(checker={len(oc)} test={len(ot)}) novos=0 quebradas=0")
     return 0
 
 

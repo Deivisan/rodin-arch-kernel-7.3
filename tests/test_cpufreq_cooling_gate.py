@@ -142,5 +142,28 @@ class CoolingGate(unittest.TestCase):
         self.assert_fails("CONFIG_CPU_THERMAL=m must be off")
 
 
+    def test_board_reopens_zone_by_path(self):
+        # Zonas nao tem label: reabrir por path no board DTS faz
+        # merge sobre o disabled do SoC e passava nos 3 checkers
+        # termicos (so leem mt6899.dtsi / overrides de label).
+        self.append(f"{DTS}/mt6899-rodin.dts",
+                    "\n/ { thermal-zones { soc-max {"
+                    " status = \"okay\"; polling-delay = <1000>;"
+                    " thermal-governor = \"step_wise\"; }; }; };\n")
+        self.assert_fails("thermal-zones re-opened outside")
+
+    def test_board_delete_property_zone_status(self):
+        self.append(f"{DTS}/mt6899-rodin.dts",
+                    "\n/ { thermal-zones { soc-max {"
+                    " /delete-property/ status; }; }; };\n")
+        self.assert_fails("thermal-zones re-opened outside")
+
+    def test_second_thermal_zones_block_in_soc(self):
+        self.append(f"{DTS}/mt6899.dtsi",
+                    "\n/ { thermal-zones { soc-max {"
+                    " status = \"okay\"; }; }; };\n")
+        self.assert_fails("thermal-zones must occur exactly once")
+
+
 if __name__ == "__main__":
     unittest.main()

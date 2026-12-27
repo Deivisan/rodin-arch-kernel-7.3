@@ -13,7 +13,7 @@ Rules, all must hold or exit 1:
   1. Exactly one definition each, no duplicate/alias node:
        xiaomi_fingerprint: xiaomi-fingerprint@0 ("xiaomi,xiaomi-fp")
        goodix_fp:          fingerprint         ("mediatek,goodix-fp")
-       spi2:               spi2@11012800       ("mediatek,mt6899-spi")
+       spi2:               spi@11012800       ("mediatek,mt6899-spi")
      Any other node whose label/name/compatible looks like a
      fingerprint sensor (incl. a child under spi2, or a second
      spi@11012800) is a duplicate and fails.  spi2 has no children:
@@ -77,7 +77,7 @@ DEFAULT_DTS = (
 REQUIRED = [
     ("xiaomi_fingerprint", "xiaomi-fingerprint@0", "xiaomi,xiaomi-fp"),
     ("goodix_fp", "fingerprint", "mediatek,goodix-fp"),
-    ("spi2", "spi2@11012800", "mediatek,mt6899-spi"),
+    ("spi2", "spi@11012800", "mediatek,mt6899-spi"),
 ]
 UART0_LABEL, UART0_NAME = "uart0", "serial@11001000"
 

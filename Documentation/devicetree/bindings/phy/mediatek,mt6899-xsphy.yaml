@@ -58,7 +58,7 @@ properties:
       - okay
 
 patternProperties:
-  "^usb[23]-phy@[0-9a-f]+$":
+  "^usb[23]-phy0@[0-9a-f]+$":
     type: object
     description: |
       PHY port child (u2port0/u3port0). No compatible is

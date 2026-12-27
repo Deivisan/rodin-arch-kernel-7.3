@@ -18,7 +18,11 @@ lados (binding/DT/driver) passava verde. Este checker amarra os tres:
     disabled em pio/pinmux/gpio filho, sem mediatek,eint e sem
     consumidor pinctrl-0 (fora de comentario) em mt6899*.dts*;
   - driver header: mt6899_pinctrl_bases[] nome/addr identicos,
-    MT6899_NPINS 235, MT6899_NBASES 16.
+    MT6899_NPINS 235, MT6899_NBASES 16;
+  - binding EINT (mediatek,mt6983-eint.yaml, noite-0453/03):
+    status const disabled + required (antes livre/ausente =
+    enabled por omissao, sem driver p/ o sysirq), unevaluated
+    false -- mesmo gate fail-closed do pio.
 Exit 0=PASS, 1=FAIL, 2=uso/IO.
 """
 import argparse, pathlib, re, sys
@@ -26,6 +30,7 @@ import argparse, pathlib, re, sys
 import yaml
 
 BIND = "Documentation/devicetree/bindings/pinctrl/mediatek,mt6899-pinctrl.yaml"
+EINT_BIND = "Documentation/devicetree/bindings/pinctrl/mediatek,mt6983-eint.yaml"
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 PINMUX = "arch/arm64/boot/dts/mediatek/mt6899-pinmux.dtsi"
 GPIOE = "arch/arm64/boot/dts/mediatek/mt6899-gpio-eint.dtsi"
@@ -40,7 +45,7 @@ def strip_comments(t):
 def check_root(root):
     root = pathlib.Path(root)
     errs = []
-    for rel in (BIND, DTSI, PINMUX, GPIOE, HDR):
+    for rel in (BIND, EINT_BIND, DTSI, PINMUX, GPIOE, HDR):
         if not (root / rel).is_file():
             errs.append(f"ausente: {rel}")
     if errs:
@@ -84,6 +89,18 @@ def check_root(root):
         errs.append("binding: exemplo nao espelha reg 2-cell/#address-cells do DT")
     if "mediatek,eint" in props:
         errs.append("binding: mediatek,eint presente (EINT nao portado)")
+    # EINT binding: mesmo gate fail-closed do pio. Sem status em
+    # properties/required (furo noite-0453/03), o schema aceitava
+    # status="okay" -- e ate ausencia de status, que o DT trata
+    # como enabled -- num bloco sem driver que roteie o sysirq.
+    edoc = yaml.safe_load((root / EINT_BIND).read_text())
+    eprops = edoc.get("properties") or {}
+    if edoc.get("unevaluatedProperties") is not False:
+        errs.append("eint binding: unevaluatedProperties != false")
+    if (eprops.get("status") or {}).get("const") != "disabled":
+        errs.append("eint binding: status nao e const disabled (fail-closed)")
+    if "status" not in set(edoc.get("required") or []):
+        errs.append("eint binding: required sem status")
 
     dtsi = strip_comments((root / DTSI).read_text())
     m = re.search(r"pio:\s*pinctrl@10005000\s*\{(.*?)\n\t\t\};", dtsi, re.S)
@@ -150,7 +167,7 @@ def main():
         print(f"FAIL {e}")
     if errs:
         return 1
-    print("PASS pinctrl binding==DT==driver (16 reg/nomes, 235 pins, disabled, sem eint/pinctrl-0)")
+    print("PASS pinctrl+eint binding==DT==driver (16 reg/nomes, 235 pins, pio+eint disabled, sem eint/pinctrl-0)")
     return 0
 
 

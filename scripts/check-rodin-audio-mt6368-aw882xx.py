@@ -31,6 +31,95 @@ FORBIDDEN_DTSI = [
 SYMBOLS = ["SND_SOC_MT6368_CODEC_RODIN", "SND_SOC_AW882XX_AMP_RODIN"]
 
 
+# Exact DTSI shape: substring checks alone accepted a third node
+# born okay (no status, or status="okay" without spaces), a
+# reg=<...> without spaces, and arming properties (interrupts,
+# *-gpios, pinctrl-*, dmas, power-domains) on the disabled nodes.
+# Parse the structure instead: root with exactly the two known
+# children, each with exactly compatible + status="disabled".
+EXPECTED_NODES = {
+    "rodin_mt6368_codec": ("audio-codec-mt6368",
+                           "mediatek,mt6368-codec-rodin"),
+    "aw882xx_amp": ("audio-amplifier-aw882xx", "awinic,aw882xx-rodin"),
+}
+
+
+def _split_body(body):
+    """(props dict, [(header, child_body)]) at depth 0, or None."""
+    props, children, depth, in_str, start = {}, [], 0, False, 0
+    i = 0
+    while i < len(body):
+        c = body[i]
+        if c == '"':
+            in_str = not in_str
+        elif not in_str and c == "{":
+            if depth == 0:
+                header, cstart = body[start:i].strip(), i + 1
+            depth += 1
+        elif not in_str and c == "}":
+            depth -= 1
+            if depth < 0:
+                return None
+            if depth == 0:
+                children.append((header, body[cstart:i]))
+                start = i + 1
+        elif not in_str and c == ";" and depth == 0:
+            stmt, start = body[start:i].strip(), i + 1
+            if stmt:
+                name, eq, value = stmt.partition("=")
+                name = name.strip()
+                if not eq or name in props:
+                    return None
+                props[name] = re.sub(r"\s+", " ", value.strip())
+        i += 1
+    if depth or in_str or body[start:].strip().strip(";"):
+        return None
+    return props, children
+
+
+def check_dtsi_shape(body):
+    """Return an error string, or None for the exact disabled shape."""
+    roots = _split_body(body)
+    if roots is None:
+        return "dtsi: estrutura nao parseavel (fail-closed)"
+    props, children = roots
+    if props or len(children) != 1 or children[0][0] != "/":
+        return "dtsi: esperado exatamente um no raiz / sem props"
+    inner = _split_body(children[0][1])
+    if inner is None:
+        return "dtsi: raiz nao parseavel (fail-closed)"
+    props, children = inner
+    if props or len(children) != len(EXPECTED_NODES):
+        return (f"dtsi: esperado exatamente {len(EXPECTED_NODES)} "
+                f"nos filhos sem props na raiz, got {len(children)}")
+    seen = set()
+    for header, child_body in children:
+        m = re.fullmatch(r"([A-Za-z0-9_]+)\s*:\s*([A-Za-z0-9_,.@+-]+)",
+                         header)
+        if not m or m.group(1) not in EXPECTED_NODES \
+                or m.group(1) in seen:
+            return f"dtsi: no filho inesperado/duplicado {header!r}"
+        seen.add(m.group(1))
+        want_name, want_compat = EXPECTED_NODES[m.group(1)]
+        if m.group(2) != want_name:
+            return f"dtsi: {m.group(1)} nome {m.group(2)!r} != {want_name!r}"
+        parsed = _split_body(child_body)
+        if parsed is None:
+            return f"dtsi: {m.group(1)} nao parseavel (fail-closed)"
+        cprops, cchildren = parsed
+        if cchildren:
+            return f"dtsi: {m.group(1)} com no filho (dai-link?)"
+        want = {"compatible": f'"{want_compat}"',
+                "status": '"disabled"'}
+        if cprops != want:
+            return (f"dtsi: {m.group(1)} props {cprops} != {want} "
+                    "(sem reg/supply/clock/irq/gpio/pinctrl/dma/"
+                    "power-domain nem status implicito/okay)")
+    if seen != set(EXPECTED_NODES):
+        return f"dtsi: nos {sorted(seen)} != {sorted(EXPECTED_NODES)}"
+    return None
+
+
 def fail(msg):
     print(f"FAIL: {msg}", file=sys.stderr)
     return 1
@@ -73,14 +162,15 @@ def main():
 
     dtsi = read(DTSI)
     body = re.sub(r"/\*.*?\*/", "", dtsi, flags=re.S)
-    if body.count('status = "disabled"') != 2:
-        return fail("dtsi: esperado exatamente 2 nos disabled")
+    body = re.sub(r"//[^\n]*", "", body)
+    err = check_dtsi_shape(body)
+    if err:
+        return fail(err)
+    # Belt and braces: arming tokens anywhere, any spacing.
+    squashed = re.sub(r"\s+", "", body)
     for bad in FORBIDDEN_DTSI:
-        if bad in body:
+        if bad in body or re.sub(r"\s+", "", bad) in squashed:
             return fail(f"dtsi: proibido {bad}")
-    for compat in ("mediatek,mt6368-codec-rodin", "awinic,aw882xx-rodin"):
-        if compat not in body:
-            return fail(f"dtsi: sem compatible {compat}")
 
     kconfig = read(f"{SOC}/Kconfig")
     for sym in SYMBOLS:

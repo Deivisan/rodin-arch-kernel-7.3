@@ -41,6 +41,12 @@
  *    copied.  Nothing here may power a rail (mt6368 precedent).
  *  - vbuck1/2/4-sshub omitted: vendor mt6899.dts deletes them.
  *  - isink_load has no min/max in vendor; none invented.
+ *  - Node names vio075/vrf09/vrfio18 renamed to the upstream
+ *    mediatek,mt6363-regulator pattern names vio0p75/vrf0p9/
+ *    vrf-io18 (noite-0512/09, ratchet dt-validate: gap 4->1);
+ *    labels, regulator-compatible/name and values unchanged.
+ *    isink-load has no upstream descriptor and stays the sole
+ *    baseline gap; nothing renamed into existence.
  *
  * Deliberately omitted, fail-closed (no driver ported to 7.3;
  * describing them would fake providers): mtk-spmi-pmic-debug,
@@ -316,7 +322,7 @@
 				regulator-allowed-modes = <0 2>;
 				regulator-allow-set-load;
 			};
-			mt6363_vrfio18: vrfio18 {
+			mt6363_vrfio18: vrf-io18 {
 				regulator-compatible = "VRFIO18";
 				regulator-name = "mt6363_vrfio18";
 				regulator-min-microvolt = <600000>;
@@ -325,7 +331,7 @@
 				regulator-allowed-modes = <0 2>;
 				regulator-allow-set-load;
 			};
-			mt6363_vio075: vio075 {
+			mt6363_vio075: vio0p75 {
 				regulator-compatible = "VIO075";
 				regulator-name = "mt6363_vio075";
 				regulator-min-microvolt = <600000>;
@@ -378,7 +384,7 @@
 				regulator-allowed-modes = <0 2>;
 				regulator-allow-set-load;
 			};
-			mt6363_vrf09: vrf09 {
+			mt6363_vrf09: vrf0p9 {
 				regulator-compatible = "VRF09";
 				regulator-name = "mt6363_vrf09";
 				regulator-min-microvolt = <900000>;

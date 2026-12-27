@@ -19,10 +19,10 @@ Fail-closed, sem skip silencioso:
     existe na contagem exata e esta status="disabled";
   - regulators: conjunto regulator-compatible mt6363 (36) e
     mt6368 (23) exato, sem regulator-always-on/boot-on e sem
-    *-supply; os 4 nomes de no mt6363 que o pattern upstream
-    mediatek,mt6363-regulator.yaml (v7.3) nao casa ficam
-    pinados como gap conhecido (vrfio18/vio075/vrf09/
-    isink-load vs vrf-io18/vio0p75/vrf0p9/ausente): gap maior
+    *-supply; o unico nome de no mt6363 que o pattern upstream
+    mediatek,mt6363-regulator.yaml (v7.3) nao casa fica
+    pinado como gap conhecido (isink-load, sem descritor
+    upstream; vio0p75/vrf0p9/vrf-io18 ja canonicos): gap maior
     ou menor reprova, p/ a correcao ser consciente;
   - fixed-clock (3 nos, relogio do console) NAO pode ganhar
     status="disabled": e o unico provider do cluster vivo.
@@ -77,7 +77,7 @@ MT6368_RAILS = {
     "VMCH_EINT_LOW",
 }
 # nomes de no mt6363 fora dos patternProperties upstream v7.3
-MT6363_UPSTREAM_GAP = {"vrfio18", "vio075", "vrf09", "isink-load"}
+MT6363_UPSTREAM_GAP = {"isink-load"}  # noite-0512/09: 4->1
 UPSTREAM_PATTERNS = [
     r"^v(buck[1-7]|s[1-3])$", r"^va(12-1|12-2|15)$",
     r"^v(aux|m|rf-io|tref)18$", r"^v(cn13|cn15|emc)$",

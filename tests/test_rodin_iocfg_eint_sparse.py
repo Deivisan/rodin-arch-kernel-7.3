@@ -23,13 +23,14 @@ CHECKER = pathlib.Path(__file__).resolve().parent.parent / \
 FILES = [
     "drivers/pinctrl/mediatek/pinctrl-mt6899-iocfg.h",
     "drivers/pinctrl/mediatek/pinctrl-mt6899.h",
+    "drivers/pinctrl/mediatek/mtk-eint-mt6899.c",
     "drivers/pinctrl/mediatek/mtk-eint-mt6899.h",
     "arch/arm64/boot/dts/mediatek/mt6899-gpio-eint.dtsi",
     "arch/arm64/boot/dts/mediatek/mt6899-pinmux.dtsi",
     "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
     "include/dt-bindings/pinctrl/mt6899-pinfunc.h",
 ]
-IOCFG, PINCTRL_H, EINT_H, GPIO_EINT, PINMUX, DTSI, _PINFUNC = FILES
+IOCFG, PINCTRL_H, EINT_C, EINT_H, GPIO_EINT, PINMUX, DTSI, _PINFUNC = FILES
 
 
 def run(root):
@@ -226,6 +227,103 @@ class SparseGate(unittest.TestCase):
                          "#define MT6899_EINT_TOUCH_ID\t\t9",
                          "#define MT6899_EINT_TOUCH_ID\t\t10",
                          "TOUCH_ID")
+
+    # --- noite-0442 lane02: textual parse != compiled data.
+    # Each mutant below passed the gate (rc=0) before the
+    # header-shape pin; the tables read back identical while
+    # the compiler would build different data.
+    def test_eint_pin_macro_swap_fails(self):
+        self.assertFails(
+            EINT_H, ".instance = (_inst), .index = (_idx)",
+            ".instance = (_idx), .index = (_inst)",
+            "MT6899_EINT_PIN macro drifted")
+
+    def test_eint_instance_struct_swap_fails(self):
+        self.assertFails(EINT_H, "\tu16 pins;\n\tu8 max_index;",
+                         "\tu8 max_index;\n\tu16 pins;",
+                         "struct mt6899_eint_instance drifted")
+
+    def test_pinctrl_base_struct_swap_fails(self):
+        self.assertFails(
+            PINCTRL_H,
+            "\tconst char *name;\t/* DT reg-names entry, verbatim */\n"
+            "\tunsigned int addr;",
+            "\tunsigned int addr;\n\tconst char *name;",
+            "struct mt6899_pinctrl_base drifted")
+
+    def test_if0_shadow_iocfg_table_fails(self):
+        # Vendor table parked under #if 0 (still parsed first),
+        # compiled copy swaps pin0/pin4 windows (counts kept).
+        tmp = self.staging()
+        p = tmp / IOCFG
+        t = p.read_text()
+        i = t.index("static const unsigned char "
+                    "mt6899_pin_iocfg_base")
+        j = t.index("};", i) + 2
+        shadow = t[i:j].replace("\t14, 14, 14, 14,  6,",
+                                "\t6, 14, 14, 14,  14,", 1)
+        p.write_text(t[:i] + "#if 0\n" + t[i:j] + "\n#endif\n" +
+                     shadow + t[j:])
+        r = run(tmp)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("directive not allowed", r.stderr)
+
+    def test_undef_redefine_npins_fails(self):
+        self.assertFails(
+            PINCTRL_H, "#define MT6899_NBASES",
+            "#undef MT6899_NPINS\n#define MT6899_NPINS 235\n"
+            "#define MT6899_NBASES",
+            "macro redefined")
+
+    def test_duplicate_iocfg_table_fails(self):
+        tmp = self.staging()
+        p = tmp / IOCFG
+        t = p.read_text()
+        i = t.index("static const unsigned char "
+                    "mt6899_pin_iocfg_base")
+        j = t.index("};", i) + 2
+        p.write_text(t[:j] + "\n" + t[i:j] + t[j:])
+        r = run(tmp)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("defined 2x", r.stderr)
+
+    # --- noite-0512 lane03: sparse C faixas/gate.  Each passed
+    # every host gate before (may_unmask was substring-only).
+    def test_may_unmask_open_fails(self):
+        # "return -EPERM;" survives verbatim: substring gate
+        # in check-rodin-gic-eint.py still passes this mutant.
+        self.assertFails(
+            EINT_C,
+            "if (!mtk_eint_mt6899_id_present(id))\n"
+            "\t\treturn -ENODEV;\n\treturn -EPERM;",
+            "if (!mtk_eint_mt6899_id_present(id))\n"
+            "\t\treturn -ENODEV;\n"
+            "\tif (id != MT6899_EINT_TOUCH_ID)\n"
+            "\t\treturn 0;\n\treturn -EPERM;",
+            "may_unmask")
+
+    def test_lookup_gap_faixa_narrowed_fails(self):
+        self.assertFails(
+            EINT_C,
+            "if (id >= MT6899_EINT_GAP_FIRST && "
+            "id <= MT6899_EINT_GAP_LAST)\n\t\treturn NULL;",
+            "if (id >= MT6899_EINT_GAP_FIRST && "
+            "id < MT6899_EINT_GAP_LAST)\n\t\treturn NULL;",
+            "lookup(u16")
+
+    def test_bitmap_bit_shift_fails(self):
+        self.assertFails(
+            EINT_C, "(1ULL << (id % 64))",
+            "(1ULL << (id % 63))", "id_present")
+
+    def test_slot_bound_open_fails(self):
+        self.assertFails(
+            EINT_C,
+            "if (slot >= MT6899_EINT_ENABLED_PINS)\n"
+            "\t\treturn -ENODEV;",
+            "if (slot > MT6899_EINT_ENABLED_PINS)\n"
+            "\t\treturn -ENODEV;",
+            "slot_to_id")
 
 
 if __name__ == "__main__":

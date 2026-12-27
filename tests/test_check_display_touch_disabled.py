@@ -154,6 +154,43 @@ class CheckerTest(unittest.TestCase):
                         f'}}; }};\n')
                 self.assert_rejected(f"implicit okay {compat}")
 
+    def test_implicit_okay_drm_touch_ic_rejected(self):
+        # DRM core/bridge/connector e touch IC de vendor fora da
+        # lista antiga (chipone/raydium/sitronix/hid-over-i2c) sem
+        # status = okay implicito: escapavam da regra 3 e da
+        # contagem sole-okay (provado na base 2cc9dd8, lane08 0442).
+        # Nenhum no real da arvore casa os termos novos.
+        for name, compat in (
+                ("drm@14000000", "mediatek,mt6899-drm"),
+                ("bridge@0", "mediatek,mt6899-drm-bridge"),
+                ("connector@0", "hdmi-connector"),
+                ("crtc@0", "mediatek,mt6899-crtc"),
+                ("lvds@0", "mediatek,mt6899-lvds"),
+                ("screen@0", "vendor,screen-x"),
+                ("oled@0", "vendor,oled-x"),
+                ("ts@0", "chipone,icn8318"),
+                ("ts@0", "raydium,rm692e5"),
+                ("ts@0", "sitronix,st7123"),
+                ("ts@0", "hid-over-i2c"),
+                ("digitizer@0", "wacom,w9013")):
+            with self.subTest(compat=compat):
+                self.setUp()
+                self.mutate_rodin(
+                    lambda t, name=name, compat=compat:
+                    t + f'\n/ {{ soc {{ {name} {{ compatible = '
+                        f'"{compat}"; }}; }}; }};\n')
+                self.assert_rejected(f"implicit okay {compat}")
+
+    def test_disabled_drm_node_passes(self):
+        # Controle positivo: termo novo nao e proibicao absoluta;
+        # descricao disabled continua permitida (sem flip).
+        self.mutate_rodin(
+            lambda t: t + '\n/ { soc { drm@14000000 { compatible = '
+                          '"mediatek,mt6899-drm"; status = '
+                          '"disabled"; }; }; };\n')
+        r = run_checker(self.rodin)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_second_okay_uart1_rejected(self):
         self.mutate_rodin(lambda t: t + '\n&uart1 { status = "okay"; };\n')
         self.assert_rejected("second okay")

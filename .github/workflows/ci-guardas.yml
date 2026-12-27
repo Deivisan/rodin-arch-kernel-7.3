@@ -85,6 +85,7 @@ jobs:
           # ganhos baratos: checkers orfaos plugados (apagar = FAIL)
           test -s scripts/check-lvts-mt6899.py && python3 scripts/check-lvts-mt6899.py --staging . --dts arch/arm64/boot/dts/mediatek/mt6899.dtsi
           test -s scripts/check_fingerprint_disabled.py && python3 scripts/check_fingerprint_disabled.py
+          test -s tests/test_dt_binding_spi2_nodename.py && python3 tests/test_dt_binding_spi2_nodename.py
           test -s scripts/check_xiaomi_spi_tee_gate.py && python3 scripts/check_xiaomi_spi_tee_gate.py
           cc -std=c11 -Wall -Wextra -Werror -D__KERNEL__ -I tests/lvts-stub-include -I drivers/thermal -o /tmp/host_test_lvts_efuse tests/host_test_lvts_efuse_gate.c && /tmp/host_test_lvts_efuse
           cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_fp tests/host_test_rodin_fingerprint_gate.c && /tmp/host_test_fp
@@ -153,6 +154,9 @@ jobs:
           test -s scripts/check-rodin-disp-dsc-mt6899-failclosed.py && python3 scripts/check-rodin-disp-dsc-mt6899-failclosed.py
           test -s scripts/check-rodin-pinmux-iocfg-eint-cross.py && python3 scripts/check-rodin-pinmux-iocfg-eint-cross.py
           test -s scripts/check-rodin-touch-dual.py && python3 scripts/check-rodin-touch-dual.py
+          # colheita-0416 lane04: orfao da baseline que PASSA direto
+          # (5 testes, <1s em d739d3a); plugado aqui e fora da baseline.
+          test -s tests/test_defconfig_orphans_lane21.py && python3 tests/test_defconfig_orphans_lane21.py
           test -s scripts/ci/check-ci-orfaos.py && python3 scripts/ci/check-ci-orfaos.py
           test -s scripts/ci/ci-orfaos-baseline.txt
       - name: shell + python sintaxe (sem gerar pyc na arvore)

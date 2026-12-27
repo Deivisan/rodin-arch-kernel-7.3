@@ -81,6 +81,17 @@ properties:
       matrix have no EINT and must not be referenced by
       consumers.
 
+  status:
+    const: disabled
+    description: |
+      Fail-closed on MT6899 (rodin): no EINT platform driver
+      routes the sysirq yet (data validation only, sparse
+      152-slot matrix), so the node must not flip to "okay"
+      -- or drop status, which defaults to enabled -- before
+      that driver plus hardware proof land. Same gate as
+      mediatek,mt6899-pinctrl.yaml; flipping requires
+      changing this binding in that same commit.
+
 required:
   - compatible
   - reg
@@ -89,6 +100,7 @@ required:
   - mediatek,instance-num
   - mediatek,total-pin-number
   - mediatek,pins
+  - status
 
 unevaluatedProperties: false
 

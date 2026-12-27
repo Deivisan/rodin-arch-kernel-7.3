@@ -37,6 +37,20 @@ class LvtsCalibFailClosed(unittest.TestCase):
         self.assertNotEqual(mutant, self.text)
         self.assertNotEqual(run_checker(mutant).returncode, 0)
 
+    def test_mutant_sentinel_range_gate_weakened_fails(self):
+        # && instead of || reopens sentinel-inclusive and
+        # near-vacuous ranges; shrinking the ones bound
+        # drops the saturated-word half of the gate.
+        for old, new in (
+                ("proof->ranges[i].min == 0U ||",
+                 "proof->ranges[i].min == 0U &&"),
+                ("proof->ranges[i].max == 0xffffffffU",
+                 "proof->ranges[i].max == 0xfffffffeU")):
+            mutant = self.text.replace(old, new)
+            self.assertNotEqual(mutant, self.text, old)
+            self.assertNotEqual(run_checker(mutant).returncode,
+                                0, old)
+
     def test_mutant_enable_success_path_fails(self):
         mutant = self.text.replace(
             "\tif (ret)\n\t\treturn ret;\n\treturn -ENODEV;\n}\n\n/*\n"

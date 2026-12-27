@@ -26,8 +26,9 @@
  * word lies inside a caller-supplied proven range table.
  * Absence of any of that proof is an error, never a
  * default: unknown fallback is not "inactive", a missing
- * range table is not "any value", and a vacuous full
- * u32 range proves nothing.
+ * range table is not "any value", and a range reaching
+ * a sentinel (0 or all-ones) proves nothing: it would
+ * admit a missing/saturated word as a coefficient.
  *
  * Even a structurally proven set does not enable anything:
  * the enable gate and coefficient extraction always return
@@ -99,7 +100,7 @@ struct mt6899_lvts_calib_proof {
  *           extract a coefficient or report a temperature.
  * -EINVAL:  NULL input, a cell length other than the exact
  *           described length (short/long/redistributed),
- *           an inverted range, or a vacuous full-u32 range.
+ *           an inverted or sentinel-inclusive range.
  * -ENODATA: proof missing -- fallback state unknown or
  *           active, provider unproven, a cell all-zero or
  *           all-ones, or no complete range table.
@@ -159,7 +160,7 @@ mt6899_lvts_calib_validate_proof(
 	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
 		if (proof->ranges[i].min > proof->ranges[i].max)
 			return -EINVAL;
-		if (proof->ranges[i].min == 0U &&
+		if (proof->ranges[i].min == 0U ||
 		    proof->ranges[i].max == 0xffffffffU)
 			return -EINVAL;
 		if (words[i] < proof->ranges[i].min ||

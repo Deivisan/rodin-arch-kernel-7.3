@@ -78,7 +78,7 @@ BUSES = {
     "i2c11": ("i2c@11281000", "mediatek,mt6989-i2c", "575", 1, None),
     "spi1": ("spi@11011800", "mediatek,mt6899-spi", "753", 1, None),
     "spi3": ("spi@11013800", "mediatek,mt6899-spi", "755", 2, None),
-    "spi2": ("spi2@11012800", "mediatek,mt6899-spi", "754", 1, None),
+    "spi2": ("spi@11012800", "mediatek,mt6899-spi", "754", 1, None),
 }
 # Vendor SPI pad facts pinned per bus: (reset-bit, tickdly0) or
 # None where vendor values are not modelled (spi3: do not invent).

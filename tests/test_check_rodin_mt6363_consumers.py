@@ -60,11 +60,23 @@ class Mt6363ConsumersTest(unittest.TestCase):
         self.assertIn("supplies-wired=0", r.stdout)
         # &mt6363 + &mt6375 + &mt6375_chg + &mt6375_gauge na placa
         self.assertIn("overrides=4", r.stdout)
-        self.assertIn("BLOCKER: rail node vio075", r.stdout)
+        # noite-0512/09: vio0p75/vrf0p9/vrf-io18 canonicos;
+        # blocker restante e so o isink-load sem descritor
+        self.assertIn("BLOCKER: isink-load", r.stdout)
+        self.assertNotIn("rail node vio075", r.stdout)
 
     def test_strict_upstream_fails_vendor_shape(self):
-        self.assert_rejected("FAIL: rail node vrf09",
+        self.assert_rejected("FAIL: isink-load",
                              "--strict-upstream")
+
+    def test_vendor_nodename_revertido_falha(self):
+        # mutante noite-0512/09: voltar vio0p75->vio075 reabre o
+        # gap dt-validate e tem que aparecer como BLOCKER
+        p = self.root / FRAG
+        p.write_text(p.read_text().replace(
+            "mt6363_vio075: vio0p75 {", "mt6363_vio075: vio075 {"))
+        r = self.run_checker()
+        self.assertIn("BLOCKER: rail node vio075", r.stdout)
 
     def test_ufs_supply_wiring_rejected(self):
         self.append(BOARD, "\n&ufshci { vcc-supply = <&mt6363_vemc>; };\n")

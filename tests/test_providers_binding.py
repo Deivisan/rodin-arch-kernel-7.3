@@ -110,6 +110,20 @@ class ProvidersBindingTest(unittest.TestCase):
                     'regulator-compatible = "VBUCK9";')
         self.assertEqual(self.run_checker(), 1)
 
+    def test_nodename_vendor_revertido_falha(self):
+        # mutante noite-0512/09: gap upstream 4->1 (so isink-load);
+        # reverter qualquer rename canonico reabre o gap e falha
+        for canonico, vendor in (("vio0p75", "vio075"),
+                                 ("vrf0p9", "vrf09"),
+                                 ("vrf-io18", "vrfio18")):
+            with self.subTest(canonico=canonico):
+                path = self.dts / "mt6899-mt6363.dtsi"
+                orig = path.read_text()
+                self.mutate(path, f": {canonico} {{",
+                            f": {vendor} {{")
+                self.assertEqual(self.run_checker(), 1)
+                path.write_text(orig)
+
     def test_fixed_clock_disabled_falha(self):
         self.mutate(self.dts / "mt6899.dtsi",
                     'compatible = "fixed-clock";\n'

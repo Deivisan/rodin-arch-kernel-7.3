@@ -8,7 +8,7 @@ spec = importlib.util.spec_from_file_location(
 chk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(chk)
 
-FILES = [chk.BIND, chk.DTSI, chk.PINMUX, chk.GPIOE, chk.HDR]
+FILES = [chk.BIND, chk.EINT_BIND, chk.DTSI, chk.PINMUX, chk.GPIOE, chk.HDR]
 DTS_EXTRA = ["arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"]
 
 
@@ -44,6 +44,10 @@ class PinctrlBindingDt(unittest.TestCase):
             # binding: const reg, status livre
             (chk.BIND, "0x11b30000", "0x11b31000"),
             (chk.BIND, "const: disabled", "enum: [disabled, okay]"),
+            # binding EINT: status livre ou fora do required
+            (chk.EINT_BIND, "const: disabled", "enum: [disabled, okay]"),
+            (chk.EINT_BIND, "  - mediatek,pins\n  - status\n",
+             "  - mediatek,pins\n"),
             # driver: base e npins
             (chk.HDR, '{ "iocfg_rt1",\t0x11b30000 }', '{ "iocfg_rt1",\t0x11b31000 }'),
             (chk.HDR, "#define MT6899_NPINS\t\t235", "#define MT6899_NPINS\t\t234"),

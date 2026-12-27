@@ -28,7 +28,17 @@ check therefore requires, all at once:
   clocks reference to a voter, a /delete-*/ touching a guarded
   label, or a second node carrying a voter compatible (labelled or
   not -- an unlabelled duplicate syscon evades label checks) in
-  any of them fails. Not scanning them fails closed as well: the
+  any of them fails;
+* the voter MMIO windows themselves are pinned by address, not
+  just by label/compatible: DT merges nodes by path, so reopening
+  ``syscon@10320000`` by name (``&soc { syscon@10320000 { status =
+  "okay"; }; };``, or /delete-property/ status there) flips the
+  voter without touching any label, and a generic ``syscon`` node
+  over the same (or a sub-) window is a second enabled mapping of
+  the vote registers. The unit address and the hex base address
+  may therefore appear only in the single definition, and no reg
+  tuple in any scanned file may overlap a voter window except
+  that definition's own. Not scanning them fails closed as well: the
   three files above are not the whole include graph, so a flip
   hiding in e.g. mt6899-scpsys.dtsi must not pass unseen.
 
@@ -137,6 +147,39 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
             errors.append(f"{label}: compatible {compat!r} occurrences "
                           f"{[(name, n) for name, n in hits if n]}, "
                           "want exactly 1 in mt6899-hw-ccf-voter.dtsi")
+        # Path-merge / duplicate-window evasion: pin the address.
+        for token in (f"@{addr:x}", f"0x{addr:x}"):
+            hits = [(name, len(re.findall(re.escape(token) + r"\b",
+                                           text, flags=re.I)))
+                    for name, text in sites]
+            if hits[0][1] != 1 or any(n for _name, n in hits[1:]):
+                errors.append(
+                    f"{label}: address token {token} occurrences "
+                    f"{[(name, n) for name, n in hits if n]}, want "
+                    "exactly 1 in mt6899-hw-ccf-voter.dtsi; reopening "
+                    "or duplicating the voter window by path/address "
+                    "evades label checks")
+        # No other reg tuple may overlap the voter window (a
+        # sub-window syscon votes through the same registers).
+        # soc uses 2 address + 2 size cells; a lone 2-cell reg is
+        # read as 1+1 so a sub-window there cannot hide either.
+        for name, text in sites:
+            for m in re.finditer(r"(?<![\w,-])reg\s*=\s*<([^>]*)>;", text):
+                cells = [int(c, 0) for c in
+                         re.findall(r"0x[0-9a-fA-F]+|\d+", m.group(1))]
+                tuples = [((cells[i] << 32) | cells[i + 1],
+                           (cells[i + 2] << 32) | cells[i + 3])
+                          for i in range(0, len(cells) - 3, 4)]
+                if len(cells) == 2:
+                    tuples.append((cells[0], cells[1]))
+                for base, length in tuples:
+                    if (base < addr + size and addr < base + length
+                            and not (name == sites[0][0]
+                                     and (base, length) == (addr, size))):
+                        errors.append(
+                            f"{label}: reg <{base:#x} +{length:#x}> in "
+                            f"{name} overlaps voter window "
+                            f"{addr:#x}+{size:#x}")
 
     # Every voter property anywhere must be an allowlisted vote.
     seen_votes = set()

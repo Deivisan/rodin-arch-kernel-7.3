@@ -67,6 +67,15 @@ class MmcSdGuardTest(unittest.TestCase):
             # mini-build volta a nao compilar/provar o objeto
             (MINI, "\tdrivers/mmc/host/mtk-sd.o\n", ""),
             (MINI, "check-rodin-mmc-sd-disabled.py", "check-removido.py"),
+            # noite-0453/04: 2o override okay apos disabled (vencia no DT)
+            (RODIN, '&mmc1 {\n\tstatus = "disabled";\n};',
+             '&mmc1 {\n\tstatus = "disabled";\n};\n&mmc1 {\n\tstatus = "okay";\n};'),
+            (STORAGE, '\t\t\tno-mmc;\n\t\t\tno-sdio;',
+             '\t\t\tdmas = <&dma 1>;\n\t\t\tno-mmc;\n\t\t\tno-sdio;'),
+            (STORAGE, '\t\t\tocr-voltage = <0x00070000>;\n', ''),
+            (STORAGE, '\t\t\tsd-uhs-sdr104;\n', ''),
+            (STORAGE, '<0 0x11ec0000 0 0x1000>', '<0 0x0 0 0x1000>'),
+            (STORAGE, 'GIC_SPI 705 IRQ_TYPE_LEVEL_HIGH', 'GIC_SPI 705 1'),
         ]
         for caso in casos:
             with self.subTest(caso=caso[1][:40]):

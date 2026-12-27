@@ -29,7 +29,11 @@ limpo (drift por delecao). REQUIRED_PINS exige no defconfig (seed
 segue byte-exato) PANTHOR=m (Mali-G720 Valhall CSF; =m, nunca =y
 com o no DTS disabled), PANFROST/MALI_DISPLAY/IOMMU_SUPPORT/
 MTK_IOMMU desligados (Panfrost e JM, geracao errada; Mali tem MMU
-propria, no vendor sem iommus). A allowlist fragmento-only tambem
+propria, no vendor sem iommus). REQUIRED_PINS tambem exige =n os
+10 PINNED_OFF de check-rodin-defconfig-regen.py (fingerprint,
+connsys, audio MT6363/MT6368/AW882XX, DSC, sensores, USB, gate
+UFS e GPU): antes so o mini-build os exigia, e delecao consistente
+deles passava neste regen/ci-guardas. A allowlist fragmento-only tambem
 e exata por arquivo: afirmacao fora do fragmento canonico, ou
 sumida dele, e FAIL -- nao e passe livre p/ qualquer fragmento.
 
@@ -67,6 +71,8 @@ ALLOW_FRAGMENT_ONLY = {
         "n", frozenset({"rodin-73-modem-ccci-skeleton.config"})),
 }
 # GPU Mali-G720 (no DTS disabled, HW=0): pin obrigatorio no defconfig.
+# Os 10 PINNED_OFF (=n) espelham check-rodin-defconfig-regen.py:
+# mesma lista, para delecao consistente nao passar so aqui.
 REQUIRED_PINS = {
     "CONFIG_DRM_PANTHOR": "m",
     "CONFIG_DRM_PANFROST": "n",
@@ -75,6 +81,15 @@ REQUIRED_PINS = {
     "CONFIG_MTK_IOMMU": "n",
     "CONFIG_DRM_LIMA": "n",
     "CONFIG_RODIN_MT6899_GPU": "n",
+    "CONFIG_INPUT_RODIN_FINGERPRINT": "n",
+    "CONFIG_RODIN_CONNSYS_NMEA": "n",
+    "CONFIG_SND_SOC_AW882XX_AMP_RODIN": "n",
+    "CONFIG_SND_SOC_MT6899_MT6363_RODIN": "n",
+    "CONFIG_SND_SOC_MT6368_CODEC_RODIN": "n",
+    "CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899": "n",
+    "CONFIG_RODIN_MT6899_SENSORS": "n",
+    "CONFIG_RODIN_MT6899_USB": "n",
+    "CONFIG_SCSI_UFS_MT6899_GATE": "n",
 }
 SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
@@ -127,7 +142,7 @@ def audit(root):
             findings.append(
                 f"pin fail-closed ausente/divergente: {sym}="
                 f"{defc.get(sym)!r} no {DEFCONFIG}, esperado ={want} "
-                f"(GPU disabled; delecao consistente nao passa)")
+                f"(pin fail-closed; delecao consistente nao passa)")
 
     on_disk = (cfg / SEED).read_text()
     if on_disk != generated:
@@ -232,6 +247,29 @@ def self_test(root):
         entries = parse((cfg / DEFCONFIG).read_text(), DEFCONFIG, [])
         (cfg / SEED).write_text(render_seed(entries))
 
+    def pinned_off_deletado(cfg):
+        # Delecao consistente dos PINNED_OFF (menos GPU, ja coberta
+        # acima) de defconfig+seed+fragmentos, seed regerado: so o
+        # REQUIRED_PINS pega (antes passava neste regen).
+        syms = ("CONFIG_INPUT_RODIN_FINGERPRINT",
+                "CONFIG_RODIN_CONNSYS_NMEA",
+                "CONFIG_SND_SOC_AW882XX_AMP_RODIN",
+                "CONFIG_SND_SOC_MT6899_MT6363_RODIN",
+                "CONFIG_SND_SOC_MT6368_CODEC_RODIN",
+                "CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899",
+                "CONFIG_RODIN_MT6899_SENSORS",
+                "CONFIG_RODIN_MT6899_USB",
+                "CONFIG_SCSI_UFS_MT6899_GATE")
+        names = [DEFCONFIG, SEED] + sorted(
+            p.name for p in cfg.glob("rodin-73-*.config"))
+        for name in names:
+            p = cfg / name
+            p.write_text("".join(
+                line for line in p.read_text().splitlines(keepends=True)
+                if not any(sym in line for sym in syms)))
+        entries = parse((cfg / DEFCONFIG).read_text(), DEFCONFIG, [])
+        (cfg / SEED).write_text(render_seed(entries))
+
     def panfrost_ligado(cfg):
         for name in (DEFCONFIG, "rodin-73-display-touch.config"):
             p = cfg / name
@@ -258,6 +296,8 @@ def self_test(root):
     mutant("mutante-defconfig-sem-regen", defconfig_sem_regen)
     mutant("mutante-defconfig-duplicado", dup_defconfig)
     mutant("mutante-gpu-pin-deletado-consistente", gpu_pin_deletado)
+    mutant("mutante-pinned-off-deletado-consistente",
+           pinned_off_deletado)
     mutant("mutante-panfrost-ligado", panfrost_ligado)
     mutant("mutante-allowlist-fragmento-errado",
            allowlist_fragmento_errado)

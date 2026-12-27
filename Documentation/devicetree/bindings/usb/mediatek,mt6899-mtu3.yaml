@@ -87,7 +87,7 @@ properties:
       - okay
 
 patternProperties:
-  "^xhci@[0-9a-f]+$":
+  "^xhci0@[0-9a-f]+$":
     type: object
     description:
       mtk-xhci host child, validated by mediatek,mtk-xhci.yaml.
