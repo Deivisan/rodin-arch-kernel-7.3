@@ -35,6 +35,10 @@ path + Deivison's explicit OK; eSE additionally is never a target):
      of_device_is_available(), and /delete-property/ status
      re-enables by absence, so both fail closed. (Checking
      only rodin.dts / only "okay" left other .dtsi open.)
+     Path merges (/soc/i2c@11f00000/nxp@28 { status="okay"; })
+     and &{/soc/...} phandle-path overrides repeat neither
+     label nor compatible, so 7b pins the unit-address node
+     census and bans those references outright.
   8. Vendor values do not drift silently: i2c3/spi3 reg+IRQ,
      i2c3 clock-frequency, eSE nxp,nfcc endpoint and
      spi-max-frequency are exact; NFC pin claims are exactly
@@ -224,6 +228,23 @@ for label in ("i2c3", "nfc_nxp", "spi3", "ese_p61", "pio"):
                 bad.append(n)
     check(not bad, f"every &{label} override disabled, no ok/okay/"
                    f"delete-property status (found={bad})")
+
+# 7b. no path-merge / phandle-path re-enable (see invariant 7):
+# unit-address node census is exact tree-wide (spi@11013800 = the
+# i2c-spi definition + the NFC eSE-child merge, nothing else).
+for unit, want in (("nxp@28", 1), ("p61@0", 1),
+                   ("i2c@11f00000", 1), ("spi@11013800", 2)):
+    got = len(re.findall(rf"\b{re.escape(unit)}\s*\{{", allcode))
+    check(got == want,
+          f"no path-merge redefinition of {unit} "
+          f"(found={got} want={want})")
+pathrefs = [n for n, txt in code.items()
+            if re.search(r"&\{[^}]*\b(?:nxp@28|p61@0|"
+                         r"i2c@11f00000|spi@11013800)\b", txt)
+            or re.search(r"/delete-node/\s*&?(?:nfc_nxp|ese_p61|"
+                         r"i2c3|spi3)\b", txt)]
+check(not pathrefs, "no &{/soc/...} phandle-path override / "
+                    f"delete-node on NFC chain (found={pathrefs})")
 
 # 8. vendor values exact; NFC pin claims exact, GPIO36/145 unclaimed
 for needle, where, msg in (
