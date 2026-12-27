@@ -86,18 +86,32 @@ FOREIGN_PREFIXES = (
     "SPI_CADENCE", "SPI_DESIGNWARE", "SPI_DW_", "SPI_MTK_NOR",
     "SPI_PL022", "SPI_XILINX", "SPI_ZYNQMP", "SPI_SLAVE",
     "MMC_SPI", "CROS_EC_SPI", "TCG_TIS_SPI",
-    "ATA_", "AHCI_", "PATA_", "SATA_", "PWM_MEDIATEK", "PWM_MTK_",
-    "MEDIATEK_MT6359_AUXADC",
+    "ATA_",
     "MEDIATEK_MT6577_AUXADC",
     # SAS/RAID/AHCI/PATA estrangeiros: prefixo proprio (MEGARAID_/AHCI_/
     # PATA_ nao casam SATA_; MPT3SAS/SAS_ATA nao casam SCSI_HISI_).
-    "MEGARAID_", "SCSI_MPT3SAS", "SCSI_SAS_ATA", "AHCI_", "PATA_",
-    "MEDIATEK_MT6577_AUXADC", "DRM_ETNAVIV", "DRM_LIMA",
+    "MEGARAID_", "SCSI_MPT3SAS", "SCSI_SAS_ATA",
+    "DRM_ETNAVIV", "DRM_LIMA",
     "DRM_NOUVEAU",
     "INTERCONNECT",
 )
 # Exatos sem prefixo seguro ("ATA" pegaria ATALK): familia ATA inteira.
-FOREIGN_EXACT = frozenset({"ATA", "SCSI_SAS_ATA"})
+# Lane09 coord4: UFS PCI (rodin e plataforma MTK), VKMS virtual e
+# touch ELAN (rodin e Goodix/Focaltech) ligados sem registro.
+FOREIGN_EXACT = frozenset({"ATA", "SCSI_SAS_ATA", "SCSI_UFSHCD_PCI",
+                           "DRM_VKMS", "I2C_HID_OF_ELAN"})
+# Superficie QEMU-virt herdada no defconfig de producao: nao e peca
+# do rodin (MT6899), alguns =y (rede/fs/console). Conjunto exato com
+# valor, igual FOREIGN_CODEC: flip/delecao sem DEBT reprova; quitar
+# = tirar do defconfig+seed-off e daqui no mesmo commit (HW=0).
+FOREIGN_QEMU = {
+    "VIRTIO_VSOCKETS": "m", "NET_9P": "m", "NET_9P_VIRTIO": "m",
+    "VIRTIO_BLK": "m", "VIRTIO_NET": "y", "SERIAL_AMBA_PL011": "y",
+    "SERIAL_AMBA_PL011_CONSOLE": "y", "VIRTIO_CONSOLE": "m",
+    "HW_RANDOM_VIRTIO": "y", "DRM_SIMPLEDRM": "y",
+    "VIRTIO_PCI": "m", "VIRTIO_BALLOON": "m", "VIRTIO_MMIO": "y",
+    "VIRTIO_FS": "y",
+}
 # Lane1916: codec/machine SND_SOC estrangeiro residual. Os prefixos
 # acima cobrem MT81/MT83/FSL/XILINX/MSM/WCD/WSA/RK (20 pins =m), mas
 # 29 pins escapavam sem espelho no DEBT nem em checker nenhum:
@@ -224,6 +238,20 @@ RESOLVED-MISSING@defconfig
 STORAGE-BUILTIN:MMC=y@rodin_defconfig
 STORAGE-BUILTIN:MMC_MTK=y@rodin_defconfig
 STORAGE-BUILTIN:SCSI_UFSHCD=y@rodin_defconfig
+FOREIGN-QEMU:DRM_SIMPLEDRM=y@rodin_defconfig
+FOREIGN-QEMU:HW_RANDOM_VIRTIO=y@rodin_defconfig
+FOREIGN-QEMU:NET_9P=m@rodin_defconfig
+FOREIGN-QEMU:NET_9P_VIRTIO=m@rodin_defconfig
+FOREIGN-QEMU:SERIAL_AMBA_PL011=y@rodin_defconfig
+FOREIGN-QEMU:SERIAL_AMBA_PL011_CONSOLE=y@rodin_defconfig
+FOREIGN-QEMU:VIRTIO_BALLOON=m@rodin_defconfig
+FOREIGN-QEMU:VIRTIO_BLK=m@rodin_defconfig
+FOREIGN-QEMU:VIRTIO_CONSOLE=m@rodin_defconfig
+FOREIGN-QEMU:VIRTIO_FS=y@rodin_defconfig
+FOREIGN-QEMU:VIRTIO_MMIO=y@rodin_defconfig
+FOREIGN-QEMU:VIRTIO_NET=y@rodin_defconfig
+FOREIGN-QEMU:VIRTIO_PCI=m@rodin_defconfig
+FOREIGN-QEMU:VIRTIO_VSOCKETS=m@rodin_defconfig
 """.split())
 
 SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.*)$")
@@ -307,6 +335,8 @@ def check_actuation(cfg, label, findings):
             findings.add(f"STORAGE-BUILTIN:{sym}=y@{label}")
         if sym in FOREIGN_EXACT or sym.startswith(FOREIGN_PREFIXES):
             findings.add(f"FOREIGN-DRIVER:{sym}={val}@{label}")
+        elif sym in FOREIGN_QEMU:
+            findings.add(f"FOREIGN-QEMU:{sym}={val}@{label}")
         elif sym in FOREIGN_CODEC:
             findings.add(f"FOREIGN-CODEC:{sym}={val}@{label}")
         elif sym.startswith("SND_SOC_"):

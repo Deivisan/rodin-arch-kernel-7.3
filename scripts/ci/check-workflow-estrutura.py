@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+# check-workflow-estrutura.py -- furos estruturais de workflow que os
+# grep ancorados do ci-guardas nao viam (coord4-1109 lane06).
+# NAO-FLASHABLE, HW=0. Fail-closed: qualquer violacao = rc 1 nomeando
+# arquivo:linha. Somente stdlib (o job mini nao instala PyYAML).
+#
+# Furos fechados (todos validos em YAML/Actions e verdes nos grep
+# atuais, que so ancoram a forma canonica top-level):
+# 1. cancel: concurrency em nivel de JOB (indent 4) com
+#    cancel-in-progress: true (indent 6) -- a contagem antiga so via
+#    '^  cancel-in-progress:' e o group top-level continuava ok; o
+#    job da main voltava a ser cancelado pelo push seguinte.
+# 2. permissions: override em nivel de job em flow com escopo nao-
+#    contents (permissions: {actions: write}; contents:write em flow
+#    o ban antigo ja pegava), ou com espaco antes dos dois pontos
+#    (permissions : write-all / actions : write) -- os bans plain
+#    exigem 'chave:' colado e valor fora de flow.
+# 3. shell: dentro do run block, 'exit 0' solto no inicio encerra o
+#    step verde pulando o resto (ban antigo so pegava apos ||);
+#    'set +o errexit/pipefail' desfaz o pipefail (ban so pegava
+#    'set [+]e'); funcao-sombra (bash() { return 0; }) neutraliza a
+#    linha ancorada do shard/checker sem tocar nela; trap ERR com
+#    exit 0, exec, alias, hash -p e PATH/BASH_ENV= desviam o
+#    interpretador sem chave env/shell.
+# 4. shard: invocacao extra de run-lane-tests.sh no outro shard
+#    (a contagem antiga so exigia 1x a linha certa; 2/2 extra no
+#    testes-a passava e estourava o timeout de 4min do shard).
+# 5. matrix/strategy exotico: anchor/alias/merge-key (<<: *a),
+#    chave explicita (? strategy) e tag YAML (!!str strategy:)
+#    importam strategy/permissions/concurrency sem a chave plain
+#    aparecer; nenhum workflow atual usa anchor/alias/merge/tag,
+#    entao banir a forma inteira nao quebra nada.
+#
+# Uso: python3 scripts/ci/check-workflow-estrutura.py [--root DIR]
+# Sem --root, usa a raiz do repo (dois niveis acima deste script) se
+# ela tiver .github/workflows, senao o diretorio atual.
+import pathlib
+import re
+import sys
+
+ESPERADOS = [
+    "ci-apply-check.yml", "ci-build.yml", "ci-dtbs.yml",
+    "ci-guardas.yml", "ci-testes-a.yml", "ci-testes-b.yml",
+    "kernel-modal.yml", "qemu-smoke.yml",
+]
+SHARD_CERTO = {"ci-testes-a.yml": "1/2", "ci-testes-b.yml": "2/2"}
+
+# --- linhas estruturais (fora de run block) ---
+# concurrency/permissions so top-level (indent 0), 1x cada; qualquer
+# outra ocorrencia (job/step, citada, espaco antes dos ':') reprova.
+RE_TOPO = re.compile(r"""^(concurrency|permissions):\s*$""")
+RE_CHAVE_TOPO = re.compile(
+    r"""^(\s*)-?\s*["']?(concurrency|permissions)["']?\s*:""")
+RE_FLOW_CHAVE = re.compile(
+    r"""[{,]\s*["']?(concurrency|permissions|strategy|matrix|shell|"""
+    r"""defaults|env|continue-on-error)["']?\s*:""")
+# valor write em qualquer forma estrutural (plain/citado/flow/espaco)
+RE_WRITE = re.compile(
+    r"""(?:^|[{,])\s*["']?[a-z][a-z-]*["']?\s*:\s*["']?write(-all)?["']?"""
+    r"""\s*(?:[,}]|#.*)?$""")
+RE_WRITE_ALL = re.compile(r""":\s*["']?write-all["']?\s*(?:[,}]|#.*)?$""")
+# YAML exotico: merge-key, anchor/alias como valor, chave explicita, tag
+RE_EXOTICO = re.compile(
+    r"""(?:^\s*<<\s*:|:\s*[&*][A-Za-z0-9_-]+\s*(?:#.*)?$|"""
+    r"""^\s*\?\s+\S|^\s*-?\s*!![a-z]+\s)""")
+# flow mapping como valor (exceto expressao ${{ }} do Actions)
+RE_FLOW_VALOR = re.compile(r""":\s+\{(?!\{)""")
+
+# --- conteudo de run block (shell) ---
+RE_EXIT0 = re.compile(
+    r"""(?:^|[;|&]|\|\||&&)\s*exit(?:\s+0)?\s*(?:;|#|$)""")
+RE_SET_MAIS = re.compile(r"""(?:^|[;|&])\s*set\s+\+[a-z]""")
+RE_FUNCAO = re.compile(
+    r"""^\s*(?:function\s+)?[A-Za-z_][A-Za-z0-9_-]*\s*\(\s*\)\s*\{""")
+RE_TRAP_ERR = re.compile(r"""\btrap\b[^#\n]*\bERR\b""")
+RE_EXEC = re.compile(r"""^\s*exec\s+\S""")
+RE_ALIAS_HASH = re.compile(r"""^\s*(?:alias\s|hash\s+-p\b)""")
+RE_DESVIO_ENV = re.compile(
+    r"""(?:^|[;|&])\s*(?:export\s+)?(?:PATH|BASH_ENV|ENV|ZDOTDIR)=""")
+RE_SHARD = re.compile(r"""bash\s+scripts/ci/run-lane-tests\.sh\s+(\S+)""")
+
+
+def linhas_run(texto):
+    """Devolve (estruturais, run) como listas de (nlinha, linha).
+
+    Run block = literal apos 'run: |' (ou >): linhas seguintes com
+    indent maior que o da chave run, ou vazias. O resto e estrutural.
+    """
+    estruturais, run = [], []
+    indent_run = None
+    for n, linha in enumerate(texto.splitlines(), 1):
+        if indent_run is not None:
+            if not linha.strip():
+                run.append((n, linha))
+                continue
+            indent = len(linha) - len(linha.lstrip(" "))
+            if indent > indent_run:
+                run.append((n, linha))
+                continue
+            indent_run = None
+        m = re.match(r"^(\s*)-?\s*run:\s*[|>][+-]?\s*(?:#.*)?$", linha)
+        if m:
+            indent_run = len(m.group(1))
+        estruturais.append((n, linha))
+    return estruturais, run
+
+
+def checa_workflow(nome, texto):
+    erros = []
+
+    def fail(n, msg):
+        erros.append(f"{nome}:{n}: {msg}")
+
+    estruturais, run = linhas_run(texto)
+    topo = {"concurrency": 0, "permissions": 0}
+    for n, linha in estruturais:
+        if linha.lstrip().startswith("#"):
+            continue
+        m = RE_TOPO.match(linha)
+        if m:
+            topo[m.group(1)] += 1
+            continue
+        m = RE_CHAVE_TOPO.match(linha)
+        if m:
+            fail(n, f"{m.group(2)} fora do top-level canonico "
+                    f"(override de job/step): {linha.strip()}")
+        if RE_FLOW_CHAVE.search(linha):
+            fail(n, f"chave sensivel em flow mapping: {linha.strip()}")
+        if RE_WRITE.search(linha) or RE_WRITE_ALL.search(linha):
+            fail(n, f"permissao write estrutural: {linha.strip()}")
+        if RE_EXOTICO.search(linha):
+            fail(n, f"YAML exotico (anchor/alias/merge/tag/chave "
+                    f"explicita): {linha.strip()}")
+        if RE_FLOW_VALOR.search(linha):
+            fail(n, f"flow mapping como valor: {linha.strip()}")
+    for chave, qtd in topo.items():
+        if qtd != 1:
+            fail(0, f"{chave} top-level x{qtd} (esperado 1)")
+
+    invocacoes_shard = []
+    for n, linha in run:
+        if linha.lstrip().startswith("#"):
+            continue
+        if RE_EXIT0.search(linha):
+            fail(n, f"exit 0/solto no run block (pula o resto verde): "
+                    f"{linha.strip()}")
+        if RE_SET_MAIS.search(linha):
+            fail(n, f"set +x desfaz fail-closed: {linha.strip()}")
+        if RE_FUNCAO.search(linha):
+            fail(n, f"funcao-sombra no run block: {linha.strip()}")
+        if RE_TRAP_ERR.search(linha):
+            fail(n, f"trap ERR no run block: {linha.strip()}")
+        if RE_EXEC.search(linha):
+            fail(n, f"exec no run block: {linha.strip()}")
+        if RE_ALIAS_HASH.search(linha):
+            fail(n, f"alias/hash -p no run block: {linha.strip()}")
+        if RE_DESVIO_ENV.search(linha):
+            fail(n, f"PATH/BASH_ENV/ENV= no run block: {linha.strip()}")
+        for m in RE_SHARD.finditer(linha):
+            invocacoes_shard.append((n, m.group(1)))
+
+    certo = SHARD_CERTO.get(nome)
+    if certo is not None:
+        if invocacoes_shard != [(invocacoes_shard[0][0], certo)] \
+                if invocacoes_shard else True:
+            fail(0, f"shard invocacoes={invocacoes_shard} "
+                    f"(esperado 1x {certo})")
+    elif invocacoes_shard:
+        fail(invocacoes_shard[0][0],
+             f"run-lane-tests fora dos shards: {invocacoes_shard}")
+    return erros
+
+
+def main(argv):
+    root = None
+    if "--root" in argv:
+        root = pathlib.Path(argv[argv.index("--root") + 1])
+    else:
+        aqui = pathlib.Path(__file__).resolve()
+        for cand in (aqui.parents[2], pathlib.Path.cwd()):
+            if (cand / ".github" / "workflows").is_dir():
+                root = cand
+                break
+        if root is None:
+            root = pathlib.Path.cwd()
+    wf_dir = root / ".github" / "workflows"
+    erros = []
+    for nome in ESPERADOS:
+        arq = wf_dir / nome
+        if not arq.is_file() or arq.stat().st_size == 0:
+            erros.append(f"{nome}: ausente ou vazio em {wf_dir}")
+            continue
+        erros += checa_workflow(nome, arq.read_text(errors="strict"))
+    if erros:
+        for e in erros:
+            print(f"FAIL estrutura workflow: {e}", file=sys.stderr)
+        return 1
+    print(f"estrutura workflows OK: {len(ESPERADOS)} workflows sem "
+          f"override job-level/flow/exotico, shell sem exit0/set+/sombra, "
+          f"shards 1/2+2/2 unicos (NAO-FLASHABLE, HW=0)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

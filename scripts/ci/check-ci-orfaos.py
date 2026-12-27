@@ -57,6 +57,12 @@ Exercitado por teste = basename como token com fronteira
 (xcheck-x.py.bak, check-x.py.orig) NAO exercita check-x.py;
 antes `basename in texto` mascarava o orfao e ainda forcava
 remover a linha da baseline como "obsoleta".
+
+Mencao shell/YAML tambem nao executa (caca fail-open 04):
+echo/printf/: citando o comando, name: de step, corpo de
+heredoc, funcao shell nunca chamada e branch morta
+`if ! true`/`while false` nao contam; arquivo nao-UTF8 e
+FAIL nomeado (errors="ignore" remontava o nome do checker).
 """
 import argparse
 import glob
@@ -101,6 +107,75 @@ def exercised(checker, exec_text):
     return any(pat.search(t) for t in exec_text)
 
 
+def strip_yaml_if_false(text):
+    """Step/job com `if: false` nunca roda: remove a linha e o
+    bloco irmao (run:/uses:/steps: no mesmo nivel, corpo mais
+    indentado) ate o proximo item menos indentado."""
+    lines = text.splitlines()
+    out, i = [], 0
+    pat = re.compile(r"^(\s*)(-\s+)?if:\s*['\"]?(?:false|"
+                     r"\$\{\{\s*false\s*\}\})['\"]?\s*$")
+    while i < len(lines):
+        m = pat.match(lines[i])
+        if not m:
+            out.append(lines[i]); i += 1; continue
+        indent = len(m.group(1)) + (2 if m.group(2) else 0)
+        i += 1
+        while i < len(lines):
+            ln = lines[i]
+            if not ln.strip():
+                i += 1; continue
+            ind = len(ln) - len(ln.lstrip())
+            if ind > indent or (ind == indent
+                                 and not ln.lstrip().startswith("- ")):
+                i += 1; continue
+            break
+    return "\n".join(out)
+
+
+def strip_dead_functions(text):
+    """Funcao shell definida e nunca chamada: corpo e string
+    morta (`morto() { python3 scripts/check-x.py; }`)."""
+    pat = re.compile(r"(?m)^[ \t]*(?:function[ \t]+)?"
+                     r"([A-Za-z_][A-Za-z0-9_]*)[ \t]*\(\)[ \t]*\{.*?\}",
+                     re.S)
+    for m in list(pat.finditer(text)):
+        resto = text[:m.start()] + text[m.end():]
+        if not re.search(r"(?m)(?:^|[;&|]|\bthen\b|\bdo\b)\s*"
+                         + re.escape(m.group(1)) + r"\b", resto):
+            text = resto
+    return text
+
+
+def strip_dead_py(text):
+    """Branch morta Python: bloco sob `if False:`/`while False:`/
+    `if 0:`/`if not True:` nunca executa (else: seguinte e vivo
+    e fica)."""
+    lines = text.splitlines()
+    out, i = [], 0
+    pat = re.compile(r"^(\s*)(?:if|while)\s+(?:False|0|not\s+True)"
+                     r"\s*:\s*(.*)$")
+    while i < len(lines):
+        m = pat.match(lines[i])
+        if not m:
+            out.append(lines[i]); i += 1; continue
+        indent = len(m.group(1)); i += 1
+        if m.group(2).strip():
+            continue
+        while i < len(lines) and (not lines[i].strip()
+                or len(lines[i]) - len(lines[i].lstrip()) > indent):
+            i += 1
+    return "\n".join(out)
+
+
+def sem_strings(ln):
+    """Apaga literais entre aspas: EXEC_API dentro de string
+    ("subprocess.run(['scripts/check-x.py'])") e string morta,
+    nao chamada."""
+    return re.sub(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"",
+                  "''", ln)
+
+
 def strip_dead(text):
     """Remove branch morta shell: if false/0 ... fi, false && cmd,
     true || cmd. Execucao dentro dela nunca roda no CI.
@@ -115,6 +190,12 @@ def strip_dead(text):
                   text, flags=re.S)
     text = re.sub(r"\bfalse\s*&&[^\n;|]*", "", text)
     text = re.sub(r"\btrue\s*\|\|[^\n;|]*", "", text)
+    text = re.sub(r"\bwhile\s+(?:false|0)\s*;\s*do\b.*?\bdone\b",
+                  "", text, flags=re.S)
+    text = re.sub(r"\buntil\s+true\s*;\s*do\b.*?\bdone\b",
+                  "", text, flags=re.S)
+    text = strip_yaml_if_false(text)
+    text = strip_dead_functions(text)
     return text
 
 
@@ -151,9 +232,9 @@ def logical_lines(text):
 def exec_refs(rel, text):
     """Scripts realmente executados por um workflow/.sh/.py.
     Mencao (test -s, echo, read(), string morta) nao entra."""
-    text = strip_dead(code_only(text))
     out = set()
     if rel.endswith(".py"):
+        text = strip_dead(code_only(text))
         consts = {}
         for ln in logical_lines(text):
             for m in re.finditer(REF, ln):
@@ -204,7 +285,7 @@ def test_exercised(basename, text):
     estar em caminho que o teste executa (chamada de exec, argumento
     de chamada em teste com API de exec, ou const reusada em
     chamada). String morta nao exercita."""
-    text = code_only(text)
+    text = strip_dead_py(code_only(text))
     # mencao em print/assert/raise/len/repr nao exercita (residual
     # F4 noite-0842): basename como argumento de exibicao/assercao
     # e string morta, mesmo com API de exec em outro lugar do teste.
@@ -223,18 +304,31 @@ def test_exercised(basename, text):
             continue
         if not re.search(r"[\"'][^\"']*" + re.escape(basename), ln):
             continue
-        if EXEC_API.search(ln):
+        if EXEC_API.search(sem_strings(ln)):
             return True
         am = re.match(r"\s*(?:self\.)?([A-Za-z_][A-Za-z0-9_]*)\s*=", ln)
         if am:
             consts.add(am.group(1))
         elif "(" in ln or ln.rstrip().endswith((",", ")", "\\")):
-            if EXEC_API.search(text) and not nao_exec.match(ln):
+            # argumento de chamada so exercita se a chamada e de
+            # execucao (run/exec/check/roda/...): registra("check-x.py")
+            # e string morta mesmo com subprocess em outro lugar.
+            if EXEC_API.search(sem_strings(text)) \
+                    and not nao_exec.match(ln) \
+                    and re.search(r"(?i)\b\w*(?:run|exec|check|load|"
+                                  r"spawn|invoke|call|roda|exercita|"
+                                  r"dispara|main)\w*\s*\(", ln):
                 return True
     for name in consts:
         for ln in logical_lines(text):
             if re.search(rf"\b{name}\b", ln) and "(" in ln \
                     and not nao_exec.match(ln) \
+                    and (EXEC_API.search(sem_strings(ln))
+                         or re.search(r"=\s*[\[(]", ln)
+                         or re.search(r"(?i)\b\w*(?:run|exec|check|"
+                                      r"load|spawn|invoke|call|roda|"
+                                      r"exercita|dispara|main)\w*\s*\(",
+                                      ln)) \
                     and not re.match(rf"\s*(?:self\.)?{name}\s*=", ln):
                 return True
     return False
@@ -261,7 +355,7 @@ def orphans(root):
         queue += sorted(exec_refs(f, t))
         for m in re.finditer(
                 r"\btest\s+-[sf]\s+[\"']?(?:\$\{?[A-Za-z_]+\}?/)?("
-                + REF + r")", strip_dead(code_only(t))):
+                + REF + r")", shell_code(t)):
             if not os.path.isfile(os.path.join(root, m.group(1))):
                 broken.add(m.group(1))
     referenced = set()
@@ -367,10 +461,22 @@ def orphans(root):
         and not os.path.basename(t).startswith("test_swarm_"))
     hosts = [os.path.relpath(p, root) for p in glob.glob(
         os.path.join(root, "tests/host_test_*.c"))]
-    orphan_hosts = sorted(
-        h for h in hosts
-        if not any(os.path.basename(h) in t
-                   for t in exec_text + wf_code))
+    # host: basename como token em codigo vivo; echo/printf/
+    # print/assert, branch morta e substring .bak nao exercitam
+    # (antes `echo host_test_x.c` no workflow mascarava o orfao).
+    host_text = [strip_dead(t) for t in wf_code] + [
+        strip_dead_py(code_only(t)) for t in exec_text]
+    nao_host = re.compile(
+        r"^\s*(?:echo\b|printf\b|print\s*\(|assert\b|raise\b)")
+
+    def host_ref(h):
+        pat = re.compile(r"(?<![A-Za-z0-9_.-])"
+                         + re.escape(os.path.basename(h))
+                         + r"(?![A-Za-z0-9_.-])")
+        return any(pat.search(ln) for t in host_text
+                   for ln in t.splitlines() if not nao_host.match(ln))
+
+    orphan_hosts = sorted(h for h in hosts if not host_ref(h))
     return (orphan_checkers, orphan_tests, len(cand), len(tests),
             sorted(broken), orphan_hosts, len(hosts), lab_papel)
 

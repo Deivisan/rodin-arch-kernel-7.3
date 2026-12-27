@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# test_check_workflow_estrutura.py -- mutantes do checker estrutural
+# de workflows (coord4-1109 lane06). NAO-FLASHABLE, HW=0.
+# Cada mutante e um furo que os grep ancorados do ci-guardas nao
+# viam; o checker TEM que reprovar nomeando o arquivo. A base
+# sintetica e os 8 workflows reais (quando presentes) TEM que passar.
+import importlib.util
+import pathlib
+import unittest
+
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location(
+    "check_workflow_estrutura",
+    RAIZ / "scripts" / "ci" / "check-workflow-estrutura.py")
+chk = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(chk)
+
+BASE = """name: ci-testes-a
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-testes-a-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  testes-a:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: shard
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          test -s scripts/ci/run-lane-tests.sh
+          bash scripts/ci/run-lane-tests.sh 1/2
+"""
+
+
+def mutante(texto):
+    return chk.checa_workflow("ci-testes-a.yml", texto)
+
+
+class TestEstruturaWorkflows(unittest.TestCase):
+    def test_base_sintetica_passa(self):
+        self.assertEqual(mutante(BASE), [])
+
+    def test_workflows_reais_passam(self):
+        wf = RAIZ / ".github" / "workflows"
+        self.assertTrue(wf.is_dir(), "sem .github/workflows na arvore")
+        for nome in chk.ESPERADOS:
+            texto = (wf / nome).read_text(errors="strict")
+            self.assertEqual(chk.checa_workflow(nome, texto), [], nome)
+
+    def test_cancel_job_level_reprova(self):
+        m = BASE.replace(
+            "    timeout-minutes: 5\n",
+            "    timeout-minutes: 5\n"
+            "    concurrency:\n"
+            "      group: testes-a-job\n"
+            "      cancel-in-progress: true\n")
+        self.assertTrue(mutante(m), "concurrency de job passou")
+
+    def test_permissions_flow_write_reprova(self):
+        m = BASE.replace(
+            "    timeout-minutes: 5\n",
+            "    timeout-minutes: 5\n"
+            "    permissions: {contents: write}\n")
+        self.assertTrue(mutante(m), "permissions flow write passou")
+
+    def test_permissions_espaco_write_all_reprova(self):
+        m = BASE.replace(
+            "    timeout-minutes: 5\n",
+            "    timeout-minutes: 5\n"
+            "    permissions : write-all\n")
+        self.assertTrue(mutante(m), "permissions : write-all passou")
+
+    def test_exit0_solto_reprova(self):
+        m = BASE.replace("          set -euo pipefail\n",
+                         "          set -euo pipefail\n          exit 0\n")
+        self.assertTrue(mutante(m), "exit 0 solto passou")
+
+    def test_set_mais_o_reprova(self):
+        m = BASE.replace("          set -euo pipefail\n",
+                         "          set -euo pipefail\n"
+                         "          set +o errexit\n")
+        self.assertTrue(mutante(m), "set +o errexit passou")
+
+    def test_funcao_sombra_reprova(self):
+        m = BASE.replace(
+            "          test -s scripts/ci/run-lane-tests.sh\n",
+            "          bash() { return 0; }\n"
+            "          test -s scripts/ci/run-lane-tests.sh\n")
+        self.assertTrue(mutante(m), "bash() sombra passou")
+
+    def test_shard_extra_reprova(self):
+        m = BASE + "          bash scripts/ci/run-lane-tests.sh 2/2\n"
+        self.assertTrue(mutante(m), "shard 2/2 extra no a passou")
+
+    def test_merge_anchor_strategy_reprova(self):
+        m = BASE.replace(
+            "    timeout-minutes: 5\n",
+            "    timeout-minutes: 5\n    <<: *ancora\n")
+        self.assertTrue(mutante(m), "merge-key passou")
+
+    def test_tag_yaml_strategy_reprova(self):
+        m = BASE.replace(
+            "    timeout-minutes: 5\n",
+            "    timeout-minutes: 5\n"
+            "    !!str strategy:\n"
+            "      matrix:\n"
+            "        x: [1]\n")
+        self.assertTrue(mutante(m), "tag !!str strategy passou")
+
+    def test_trap_err_e_path_reprovam(self):
+        m = BASE.replace("          set -euo pipefail\n",
+                         "          set -euo pipefail\n"
+                         "          trap 'exit 0' ERR\n")
+        self.assertTrue(mutante(m), "trap ERR passou")
+        m = BASE.replace("          set -euo pipefail\n",
+                         "          set -euo pipefail\n"
+                         "          PATH=/tmp/fake:$PATH\n")
+        self.assertTrue(mutante(m), "PATH= passou")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

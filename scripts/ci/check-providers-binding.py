@@ -24,6 +24,14 @@ Fail-closed, sem skip silencioso:
     pinado como gap conhecido (isink-load, sem descritor
     upstream; vio0p75/vrf0p9/vrf-io18 ja canonicos): gap maior
     ou menor reprova, p/ a correcao ser consciente;
+  - pareamento por rail mt6363: no<->regulator-compatible<->
+    regulator-name e modes/ramp/allow-set-load vendor exatos
+    (conjunto so nao pega swap VBUCK7<->VRF09/VRFIO18, buck
+    contra LDO divergentes em modes/ramp/allow-set-load);
+  - override &spmi/&mt6363 em qualquer arquivo alvo: status
+    presente tem que ser "disabled" e /delete-*/ reprova
+    (parse_dts nao cria no p/ "&label {", entao flip/delete
+    via override era invisivel p/ o NODE_COUNT da definicao);
   - fixed-clock (3 nos, relogio do console) NAO pode ganhar
     status="disabled": e o unico provider do cluster vivo.
 """
@@ -85,6 +93,36 @@ UPSTREAM_PATTERNS = [
     r"^vsram-(apu|cpub|cpum|cpul|digrf|mdfe|modem)$",
     r"^vufs(12|18)$",
 ]
+# Pareamento no -> regulator-compatible onde upper(no) nao basta
+# (nomes canonicos upstream contra compatible vendor verbatim).
+MT6363_NODE_COMPAT = {
+    "vrf0p9": "VRF09", "vrf-io18": "VRFIO18",
+    "vio0p75": "VIO075", "va12-1": "VA12_1", "va12-2": "VA12_2",
+    "isink-load": "isink_load",
+}
+# regulator-enable-ramp-delay vendor != 180 (isink: sem ramp).
+MT6363_RAMP = {
+    "VBUCK2": 200, "VBUCK3": 200, "VBUCK4": 200, "VBUCK5": 200,
+    "VBUCK6": 300, "VBUCK7": 300, "VEMC": 680, "VUFS18": 680,
+    "VIO18": 680, "VTREF18": 240, "VAUX18": 240, "VM18": 280,
+    "VUFS12": 280, "VIO075": 3000,
+}
+# Rails com regulator-allow-set-load no vendor (buck/vsram/
+# vio075/isink nao tem; inventar/remover reprova).
+MT6363_ALLOW_LOAD = {
+    "VS2", "VS1", "VS3", "VEMC", "VCN13", "VTREF18", "VAUX18",
+    "VCN15", "VUFS18", "VIO18", "VM18", "VA15", "VRF18",
+    "VRFIO18", "VUFS12", "VA12_1", "VA12_2", "VRF12", "VRF13",
+    "VRF09",
+}
+
+
+def mt6363_compat_of(node_name):
+    if node_name in MT6363_NODE_COMPAT:
+        return MT6363_NODE_COMPAT[node_name]
+    if node_name.startswith("vsram-"):
+        return "VSRAM_" + node_name[6:].upper()
+    return node_name.upper()
 
 
 def _const_enum(node, vals):
@@ -193,8 +231,10 @@ def check_dts(dts_dir, problems):
         problems.append(f"dts-dir sem mt6899*.dtsi: {root}")
         return []
     nodes = []
+    texts = {}
     for f in files:
-        for node in parse_dts(f.read_text(errors="strict")):
+        texts[f.name] = f.read_text(errors="strict")
+        for node in parse_dts(texts[f.name]):
             node["file"] = f.name
             nodes.append(node)
 
@@ -257,6 +297,77 @@ def check_dts(dts_dir, problems):
             f"gap upstream mt6363-regulator {sorted(gap)} != "
             f"pinado {sorted(MT6363_UPSTREAM_GAP)} "
             f"(corrigir nome/gap e consciente, nao silencioso)")
+
+    # Pareamento/shape por rail: conjunto+gap nao pegam swap
+    # entre rails divergentes (ex. VBUCK7 buck <0 1 2>/300 sem
+    # allow-set-load contra VRF09/VRFIO18 LDO <0 2>/180 com).
+    for n in nodes:
+        if n["file"] != "mt6899-mt6363.dtsi" \
+                or "regulator-compatible" not in n["props"]:
+            continue
+        compat = re.search(
+            r'"([^"]+)"',
+            n["props"]["regulator-compatible"]).group(1)
+        want_compat = mt6363_compat_of(n["name"])
+        if compat != want_compat:
+            problems.append(
+                f"mt6363 {n['name']}: regulator-compatible "
+                f"{compat!r} != {want_compat!r} (swap de rail?)")
+        want_name = f'"mt6363_{compat.lower()}"'
+        if n["props"].get("regulator-name") != want_name:
+            problems.append(
+                f"mt6363 {n['name']}: regulator-name "
+                f"{n['props'].get('regulator-name')!r} != "
+                f"{want_name} (nome de outro rail?)")
+        if compat == "isink_load":
+            want_modes = want_ramp = None
+        elif re.match(r"^(VBUCK[1-7]|VS[1-3])$", compat):
+            want_modes, want_ramp = "<0 1 2>", \
+                f"<{MT6363_RAMP.get(compat, 180)}>"
+        else:
+            want_modes, want_ramp = "<0 2>", \
+                f"<{MT6363_RAMP.get(compat, 180)}>"
+        if n["props"].get("regulator-allowed-modes") != want_modes:
+            problems.append(
+                f"mt6363 {n['name']} ({compat}): allowed-modes "
+                f"{n['props'].get('regulator-allowed-modes')!r} "
+                f"!= {want_modes!r}")
+        if n["props"].get("regulator-enable-ramp-delay") \
+                != want_ramp:
+            problems.append(
+                f"mt6363 {n['name']} ({compat}): ramp-delay "
+                f"{n['props'].get('regulator-enable-ramp-delay')!r}"
+                f" != {want_ramp!r}")
+        if ("regulator-allow-set-load" in n["props"]) \
+                != (compat in MT6363_ALLOW_LOAD):
+            problems.append(
+                f"mt6363 {n['name']} ({compat}): allow-set-load "
+                f"{'presente' if 'regulator-allow-set-load' in n['props'] else 'ausente'}"
+                f" != vendor")
+
+    # Override &spmi/&mt6363: parse_dts ignora "&label {", logo
+    # flip/delete via override nao aparecia no NODE_COUNT.
+    for fname, text in sorted(texts.items()):
+        code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        for m in re.finditer(r"&(spmi|mt6363)\s*\{", code):
+            depth, i = 1, m.end()
+            while i < len(code) and depth:
+                depth += {"{": 1, "}": -1}.get(code[i], 0)
+                i += 1
+            body = code[m.end():i - 1] if depth == 0 else ""
+            if not body or re.search(
+                    r"/delete-(?:node|property)/", body):
+                problems.append(
+                    f"{fname}: &{m.group(1)} override com "
+                    f"/delete-*/ ou corpo ilegivel (apagaria o "
+                    f"status disabled pinado, HW=0)")
+            for status in re.findall(
+                    r'status\s*=\s*"([^"]+)"', body):
+                if status != "disabled":
+                    problems.append(
+                        f"{fname}: &{m.group(1)} override com "
+                        f"status={status!r} (disabled-only, "
+                        f"flip via override proibido)")
     return nodes
 
 

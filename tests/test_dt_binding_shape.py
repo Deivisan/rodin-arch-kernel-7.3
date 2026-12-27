@@ -145,6 +145,54 @@ class DtBindingShapeTest(unittest.TestCase):
                               "test/b.yaml": syscon("b")})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_mutante_chave_yaml_duplicada_falha(self):
+        # residuo real mt6368/mt6685: status 2x em properties.
+        mut = STRONG.replace(
+            "  reg: {maxItems: 1}\n",
+            "  reg: {maxItems: 1}\n  status: {const: disabled}\n"
+            "  status: {const: okay}\n")
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("chave YAML duplicada", r.stderr)
+
+    def test_mutante_required_duplicado_falha(self):
+        mut = STRONG.replace("required: [compatible, reg]",
+                             "required: [compatible, reg, reg]")
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("required duplicado", r.stderr)
+
+    def test_mutante_required_string_falha(self):
+        mut = STRONG.replace("required: [compatible, reg]",
+                             "required: compatible")
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("required nao e lista", r.stderr)
+
+    def test_mutante_example_compatible_alheio_falha(self):
+        mut = STRONG.replace('compatible = "test,strong";',
+                             'compatible = "test,outro";')
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("example compatible fora do schema", r.stderr)
+
+    def test_mutante_unevaluated_anulado_falha(self):
+        mut = STRONG.replace(
+            "unevaluatedProperties: false",
+            "unevaluatedProperties: false\nadditionalProperties: true")
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("contraditorio", r.stderr)
+
+    def test_mutante_pattern_aberto_falha(self):
+        mut = STRONG.replace(
+            "unevaluatedProperties: false",
+            'patternProperties: {"^.*$": true}\n'
+            "unevaluatedProperties: false")
+        r = self.run_checker({"test/strong.yaml": mut})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("patternProperties aberto", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,10 @@
+# Compatibles cobertos por schema upstream na arvore pinada fase B
+# (PIN v7.3.11 5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f em
+# scripts/ci/mini-build.sh; conferido via gh api gregkh/linux@PIN).
+# Nao duplicar YAML local: colide no overlay. Fechamento forte:
+# unevaluatedProperties:false no topo, ou additionalProperties:false
+# no topo + unevaluatedProperties:false nos filhos patternProperties.
+# compatible	caminho-upstream-bindings	fechamento
+gpio-keys	input/gpio-keys.yaml	additionalProperties:false+unevaluatedProperties:false
+mediatek,mt6363-regulator	regulator/mediatek,mt6363-regulator.yaml	additionalProperties:false+unevaluatedProperties:false
+mediatek,mt6577-uart	serial/mediatek,uart.yaml	unevaluatedProperties:false

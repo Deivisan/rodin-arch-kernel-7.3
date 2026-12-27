@@ -19,6 +19,13 @@ O que este gate prova, fail-closed, sobre os YAML versionados:
     additionalProperties:false SOMENTE com excecao nomeada e nao
     vencida em dt-binding-exceptions.txt; aberto/ausente = FAIL;
     excecao obsoleta (binding ja forte ou inexistente) = FAIL;
+  - sem duplicado/contraditorio: chave YAML repetida em qualquer
+    nivel (safe_load apaga a 1a em silencio), required repetido/
+    nao-lista/nao-string, enum de compatible com valor repetido,
+    example reivindicando compatible fora do schema ou status
+    okay em qualquer aspas, unevaluatedProperties:false anulado
+    por additionalProperties aberto ou patternProperties "^.*$"
+    (fechamento forte disfarcado = aberto);
   - inventario de $ref (nao resolvidos na fase A) e cobertura
     compatibles schema x DTS, publicados p/ nao inflar o verde.
 """
@@ -31,6 +38,27 @@ import sys
 import yaml
 
 CORE_SCHEMA = "http://devicetree.org/meta-schemas/core.yaml#"
+
+
+class UniqueKeyLoader(yaml.SafeLoader):
+    """SafeLoader que reprova chave duplicada: com safe_load a 1a
+    definicao some sem aviso (mt6368/mt6685 tinham status 2x)."""
+
+
+def _construct_mapping(loader, node, deep=False):
+    seen = set()
+    for key_node, _ in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in seen:
+            raise yaml.YAMLError(
+                f"chave YAML duplicada: {key!r} "
+                f"(linha {key_node.start_mark.line + 1})")
+        seen.add(key)
+    return yaml.SafeLoader.construct_mapping(loader, node, deep=deep)
+
+
+UniqueKeyLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_mapping)
 
 
 def load_list(path):
@@ -127,17 +155,44 @@ def check_binding(rel, data, exceptions):
         issues.append("sem maintainers")
     if not data.get("title"):
         issues.append("sem title")
-    if not data.get("required"):
+    req = data.get("required")
+    if not req:
         issues.append("sem required")
-    elif "compatible" not in data["required"]:
-        # required so com reg etc. deixa no sem compatible passar no
-        # schema: o binding nao reivindica no nenhum (fail-open).
-        issues.append("required sem compatible")
+    elif not isinstance(req, list) or \
+            not all(isinstance(r, str) for r in req):
+        # required: "compatible" (string) passava no `in` abaixo.
+        issues.append(f"required nao e lista de strings: {req!r}")
+    else:
+        dup = sorted({r for r in req if req.count(r) > 1})
+        if dup:
+            issues.append(f"required duplicado: {dup}")
+        if "compatible" not in req:
+            # required so com reg etc. deixa no sem compatible passar
+            # no schema: o binding nao reivindica no nenhum (fail-open).
+            issues.append("required sem compatible")
     comp = (data.get("properties") or {}).get("compatible") or {}
     vals = []
     collect_compatibles(comp, vals)
     if not vals:
         issues.append("compatible sem const/enum")
+    # enum repetido dentro do mesmo enum e duplicado real; primario
+    # repetido entre ramos oneOf (com/sem fallback syscon) e forma
+    # legitima e fica fora daqui.
+    def enum_dups(node):
+        found = []
+        if isinstance(node, dict):
+            enum = node.get("enum")
+            if isinstance(enum, list):
+                found += sorted({str(v) for v in enum
+                                 if enum.count(v) > 1})
+            for v in node.values():
+                found += enum_dups(v)
+        elif isinstance(node, list):
+            for v in node:
+                found += enum_dups(v)
+        return found
+    for v in enum_dups(comp):
+        issues.append(f"compatible enum duplicado: {v!r}")
     ex = data.get("examples")
     if not ex:
         issues.append("sem examples")
@@ -151,12 +206,31 @@ def check_binding(rel, data, exceptions):
             txt = yaml.safe_dump(ex)
         if "compatible" not in txt:
             issues.append("example sem compatible")
-        if re.search(r'status\s*=\s*"(?:okay|ok)"', txt) or \
+        else:
+            ex_compats = re.findall(
+                r'compatible\s*=\s*"([^"]+)"', txt)
+            if ex_compats and vals and \
+                    not set(ex_compats) & set(vals):
+                issues.append(
+                    f"example compatible fora do schema: "
+                    f"{ex_compats} (schema: {sorted(set(vals))})")
+        if re.search(r'status\s*=\s*["\'](?:okay|ok)["\']', txt) or \
                 re.search(r"status:\s*(?:okay|ok)\b", txt):
             issues.append("example com status okay")
     uneval = data.get("unevaluatedProperties")
     addl = data.get("additionalProperties")
     if uneval is False:
+        if addl is not None and addl is not False:
+            # additionalProperties avalia todo o resto: unevaluated
+            # nunca dispara, fechamento forte vira aberto.
+            issues.append(
+                f"contraditorio: unevaluatedProperties:false anulado "
+                f"por additionalProperties={addl!r}")
+        for pat in (data.get("patternProperties") or {}):
+            if pat in ("^.*$", ".*", "^.+$"):
+                issues.append(
+                    f"contraditorio: patternProperties aberto {pat!r} "
+                    f"com unevaluatedProperties:false")
         if rel in exceptions:
             issues.append("excecao obsoleta: ja unevaluatedProperties:false")
     elif addl is False and uneval is not True:
@@ -219,7 +293,8 @@ def main(argv=None):
     all_refs = []
     for rel in actual:
         try:
-            data = yaml.safe_load((root / rel).read_text())
+            data = yaml.load((root / rel).read_text(),
+                             Loader=UniqueKeyLoader)
         except Exception as e:  # parse quebrado = FAIL nomeado
             problems.append(f"{rel}: parse YAML: {e}")
             continue

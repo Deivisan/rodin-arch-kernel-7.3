@@ -1,9 +1,9 @@
 # Defconfig completo rodin 7.3 — NAO-FLASHABLE, HW=0
 
 `arch/arm64/configs/rodin_defconfig` deixou de ser o fragmento mínimo de
-54 linhas da lane CI e virou defconfig completo canônico: **1462 linhas,
-1338 símbolos**, gerado por `savedefconfig` a partir de seed vendor-real
-e provado por round-trip no deivihome. Sem flash/reboot/UFS, sem prova
+54 linhas da lane CI e virou defconfig seed completo: **2229 linhas,
+2031 símbolos** (medido; não é savedefconfig canônico — pins fail-closed
+das lanes entraram depois do round-trip original). Sem flash/reboot/UFS, sem prova
 de hardware — número do placar não move por isto.
 
 ## Como foi gerado (reprodutível)
@@ -50,10 +50,13 @@ diff out/.config out2/.config               # identico
 ## Números medidos
 
 - Seed deduplicado: 2602 símbolos; pedidos `CONFIG_*=`: 2443.
-- `.config` resolvido: **2589 `=y`, 908 `=m`**.
-- `savedefconfig`: 1451 linhas (+11 de cabeçalho/explícito = 1462).
-  sha256 do savedefconfig puro:
-  `0fdd284eb901dd7e76c1ace8aa9ac76f9703118cdf730f82b4feda4f926bed71`.
+- Allowlist do resolvido atual: **1468 `=y`, 143 `=m`** (snapshot;
+  o resolvido histórico do round-trip original era maior e divergiu
+  das baselines — regen pendente na árvore pinada, e o gate
+  `scripts/check-rodin-defconfig-baselines.py` reprova até lá).
+- `savedefconfig` histórico do round-trip original: 1451 linhas; não
+  descreve o arquivo atual (seed com pins), sha omitido p/ não virar
+  claim falso.
 - Round-trip: `.config` idêntico byte a byte.
 - Objetos do CI mini-build compilam com esta config no deivihome:
   `8250_mtk.o`, `mtk_wdt.o`, `ufs-mediatek.o`, `phy-mtk-xsphy.o`
@@ -92,7 +95,7 @@ ficou em `dropped.txt` no diretório de build do deivihome. Categorias:
   clock/pinctrl/display/modem/câmera/áudio seguem sem port upstream;
   a config liga a infraestrutura Mediatek que existe e deixa o resto
   fora em vez de inventar símbolo.
-- 908 módulos: herdado de GKI+arm64 defconfig. Enxugar módulo a módulo
+- Módulos do seed: herdado de GKI+arm64 defconfig. Enxugar módulo a módulo
   é trabalho de bring-up com prova, não de chute nesta lane.
 - Quando clk/pinctrl mt6899 entrarem na árvore pinada do CI, os
   símbolos deles entram aqui pelo mesmo processo seed→olddefconfig→

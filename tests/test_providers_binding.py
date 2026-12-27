@@ -124,6 +124,60 @@ class ProvidersBindingTest(unittest.TestCase):
                 self.assertEqual(self.run_checker(), 1)
                 path.write_text(orig)
 
+    def test_swap_compatible_vbuck7_vrf09_falha(self):
+        # conjunto+gap identicos; so o pareamento no<->compatible
+        # pega buck VBUCK7 trocado com LDO VRF09 (e VRFIO18 idem)
+        path = self.dts / "mt6899-mt6363.dtsi"
+        text = path.read_text()
+        text = text.replace('regulator-compatible = "VBUCK7";',
+                            'regulator-compatible = "SWAP";', 1)
+        text = text.replace('regulator-compatible = "VRF09";',
+                            'regulator-compatible = "VBUCK7";', 1)
+        text = text.replace('regulator-compatible = "SWAP";',
+                            'regulator-compatible = "VRF09";', 1)
+        path.write_text(text)
+        self.assertEqual(self.run_checker(), 1)
+
+    def test_swap_modes_ramp_vbuck7_vrfio18_falha(self):
+        # modes/ramp divergentes buck<->LDO sem tocar conjunto
+        path = self.dts / "mt6899-mt6363.dtsi"
+        text = path.read_text()
+        anchor = 'regulator-name = "mt6363_vbuck7";'
+        head, tail = text.split(anchor, 1)
+        tail = tail.replace(
+            "regulator-enable-ramp-delay = <300>;",
+            "regulator-enable-ramp-delay = <180>;", 1)
+        tail = tail.replace("regulator-allowed-modes = <0 1 2>;",
+                            "regulator-allowed-modes = <0 2>;", 1)
+        path.write_text(head + anchor + tail)
+        self.assertEqual(self.run_checker(), 1)
+
+    def test_regulator_name_duplicado_falha(self):
+        self.mutate(self.dts / "mt6899-mt6363.dtsi",
+                    'regulator-name = "mt6363_vrfio18";',
+                    'regulator-name = "mt6363_vrf09";')
+        self.assertEqual(self.run_checker(), 1)
+
+    def test_override_spmi_okay_falha(self):
+        # "&spmi {" nao vira no no parse_dts: flip via override
+        # appended era invisivel p/ este gate
+        path = self.dts / "mt6899.dtsi"
+        path.write_text(path.read_text()
+                        + '\n&spmi {\n\tstatus = "okay";\n};\n')
+        self.assertEqual(self.run_checker(), 1)
+
+    def test_override_spmi_delete_status_falha(self):
+        path = self.dts / "mt6899.dtsi"
+        path.write_text(path.read_text()
+                        + "\n&spmi {\n\t/delete-property/ status;\n};\n")
+        self.assertEqual(self.run_checker(), 1)
+
+    def test_override_mt6363_okay_falha(self):
+        path = self.dts / "mt6899-mt6363.dtsi"
+        path.write_text(path.read_text()
+                        + '\n&mt6363 {\n\tstatus = "okay";\n};\n')
+        self.assertEqual(self.run_checker(), 1)
+
     def test_fixed_clock_disabled_falha(self):
         self.mutate(self.dts / "mt6899.dtsi",
                     'compatible = "fixed-clock";\n'

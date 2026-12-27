@@ -10,7 +10,7 @@
 #
 # Invariantes (cada uma fecha um bypass demonstrado nas lanes
 # 1761/1812/1824):
-#   - pin explicito off dos 77 simbolos nos 3 espelhos
+#   - pin explicito off dos 82 simbolos nos 3 espelhos
 #     (rodin_defconfig, seed-off.config, rodin-73-connsys.config),
 #     linha ancorada exata: pin dentro de comentario maior, com
 #     trailing ou espaco inicial NAO conta (anti-substring);
@@ -41,6 +41,8 @@ VENDORS = [
     "WLAN_VENDOR_MEDIATEK", "WLAN_VENDOR_RALINK",
     "WLAN_VENDOR_REALTEK", "WLAN_VENDOR_RSI", "WLAN_VENDOR_ST",
     "WLAN_VENDOR_TI", "WLAN_VENDOR_ZYDAS", "WLAN_VENDOR_QUANTENNA",
+    "WLAN_VENDOR_MICROCHIP", "WLAN_VENDOR_MORSEMICRO",
+    "WLAN_VENDOR_NXP", "WLAN_VENDOR_PURELIFI", "WLAN_VENDOR_SILABS",
 ]
 # Drivers filhos: sem pin, default/select os liga junto com o vendor.
 # MT76/MT79 sao MediaTek PCIe/USB, estrangeiros ao consys MT6899.

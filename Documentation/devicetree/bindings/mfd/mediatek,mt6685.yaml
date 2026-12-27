@@ -37,9 +37,6 @@ properties:
   compatible:
     const: mediatek,mt6685
 
-  status:
-    const: disabled
-
   reg:
     maxItems: 1
     description: SPMI <USID SPMI_USID> pair, rodin <0x9 0>.
@@ -71,7 +68,6 @@ required:
   - reg
   - interrupt-controller
   - "#interrupt-cells"
-  - status
 
 unevaluatedProperties: false
 

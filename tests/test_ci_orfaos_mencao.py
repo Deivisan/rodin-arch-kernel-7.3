@@ -116,6 +116,58 @@ def main():
             f"name-step: mascarado passou rc={r.returncode} {r.stdout}"
         assert "checker scripts/check-mutante-echo.py" in r.stderr, \
             f"name-step: checker nao reprovado: {r.stderr}"
+    # coord4-1109 lane07: if False Python, string com EXEC_API,
+    # chamada no-op, step if:false, while false, funcao morta e
+    # host via echo sao string morta -- orfao reprova.
+    for rotulo, wf_extra, teste_extra in (
+            ("if-false-py", "",
+             'import subprocess\nif False:\n'
+             '    subprocess.run(["python3",'
+             ' "scripts/check-mutante-echo.py"], check=True)\n'),
+            ("string-execapi", "",
+             'import subprocess\n'
+             'MORTO = "subprocess.run('
+             "['scripts/check-mutante-echo.py'])\"\n"
+             'subprocess.run(["true"])\n'),
+            ("noop-call", "",
+             'import subprocess\ndef registra(x):\n    pass\n'
+             'registra("check-mutante-echo.py")\n'
+             'subprocess.run(["true"])\n'),
+            ("while-false", "          while false; do python3 "
+             "scripts/check-mutante-echo.py; done\n", None),
+            ("funcao-morta", "          morto() { python3 "
+             "scripts/check-mutante-echo.py; }\n", None)):
+        wf = ("name: mutante\non: [push]\njobs:\n  x:\n"
+              "    runs-on: ubuntu-latest\n    steps:\n      - run: |\n"
+              + wf_extra
+              + "          python3 tests/test_mutante_vivo.py\n")
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            monta(base, wf)
+            if teste_extra is not None:
+                (base / "tests/test_mutante_vivo.py").write_text(
+                    teste_extra)
+            r = roda(base)
+            assert r.returncode == 1, \
+                f"{rotulo}: mascarado passou rc={r.returncode}"
+            assert "checker scripts/check-mutante-echo.py" \
+                in r.stderr, f"{rotulo}: nao reprovado: {r.stderr}"
+    with tempfile.TemporaryDirectory() as td:
+        base = Path(td)
+        monta(base,
+              "name: mutante\non: [push]\njobs:\n  x:\n"
+              "    runs-on: ubuntu-latest\n    steps:\n"
+              "      - run: |\n"
+              "          echo host_test_mutante.c\n"
+              "          python3 tests/test_mutante_vivo.py\n"
+              "          python3 scripts/check-mutante-echo.py\n")
+        (base / "tests/host_test_mutante.c").write_text(
+            "int main(void) { return 1; }\n")
+        r = roda(base)
+        assert r.returncode == 1, \
+            f"host-echo: mascarado passou rc={r.returncode}"
+        assert "host tests/host_test_mutante.c" in r.stderr, \
+            f"host-echo: nao reprovado: {r.stderr}"
     workflow_vivo = (
         "name: vivo\non: [push]\njobs:\n  x:\n"
         "    runs-on: ubuntu-latest\n    steps:\n      - run: |\n"

@@ -36,15 +36,49 @@ jobs:
         timeout-minutes: 3 # job 5 = 3 guardas + 1 sintaxe + checkout
         run: |
           set -euo pipefail
+          # caca-1109-10 shell-rc: if-grep confunde erro do grep
+          # (rc>=2: dir ilegivel, regex quebrada) com sem-match
+          # (rc=1): os dois caem no else e a guarda passa verde sem
+          # ter procurado nada. ban separa 0=achou (FAIL do
+          # chamador), 1=limpo, >=2=FAIL aqui. ban_filtro idem p/
+          # produtor filtrado: com pipefail o erro do produtor
+          # virava sem-match no grep -q final.
+          ban() {
+            local rc=0
+            "$@" || { rc=$?; }
+            case "$rc" in
+              0) return 0 ;;
+              1) return 1 ;;
+              *) echo "FAIL: guarda nao executou (rc=$rc): $*" >&2; exit 1 ;;
+            esac
+          }
+          ban_filtro() {
+            local pat="$1" filtro="$2"; shift 2
+            local rc=0 hits kept
+            hits=$(grep -rnE "$pat" "$@") || { rc=$?; }
+            case "$rc" in
+              0) ;;
+              1) return 1 ;;
+              *) echo "FAIL: guarda nao executou (grep rc=$rc): $pat" >&2; exit 1 ;;
+            esac
+            rc=0
+            kept=$(printf '%s\n' "$hits" | grep -vE "$filtro") || { rc=$?; }
+            case "$rc" in
+              0) printf '%s\n' "$kept"; return 0 ;;
+              1) return 1 ;;
+              *) echo "FAIL: filtro da guarda nao executou (grep rc=$rc)" >&2; exit 1 ;;
+            esac
+          }
           # caca-1050 lane01: NUNCA `test -s X && python3 X` numa
           # linha so: sob set -e o test nao-final do && e isento e
           # checker ausente/vazio era pulado em silencio (verde).
           # test em linha propria mata o step (fail-closed).
           # higiene: bytecode trackeado = FAIL (11 .pyc na main;
           # .gitignore sozinho nao destrackeia)
-          if git ls-files '*.pyc' '*__pycache__*' | grep -q .; then
+          pyc=$(git ls-files '*.pyc' '*__pycache__*')
+          if [ -n "$pyc" ]; then
             echo "FAIL: __pycache__/*.pyc trackeado:" >&2
-            git ls-files '*.pyc' '*__pycache__*' >&2; exit 1
+            printf '%s\n' "$pyc" >&2; exit 1
           fi
           # higiene rodada2: artefato/binario/segredo trackeado,
           # .gitignore completo, manifesto duplicado sem drift
@@ -54,10 +88,10 @@ jobs:
           python3 tests/test_higiene_repo.py
           grep -q "NAO-FLASHABLE" README.md
           grep -q "NAO-FLASHABLE" AGENTS.md
-          if grep -rnE '\|\|[[:space:]]*true|continue-on-error:[[:space:]]*true|pull_request[_]target|contents:[[:space:]]*write' .github/workflows/; then
+          if ban grep -rnE '\|\|[[:space:]]*true|continue-on-error:[[:space:]]*true|pull_request[_]target|contents:[[:space:]]*write' .github/workflows/; then
             echo "FAIL: workflow fail-open" >&2; exit 1
           fi
-          if grep -rnE '[-]kernel /dev/null' .github/workflows/; then
+          if ban grep -rnE '[-]kernel /dev/null' .github/workflows/; then
             echo "FAIL: smoke falso" >&2; exit 1
           fi
           # mascaramentos que o padrao original nao pegava (bracket trick
@@ -65,7 +99,7 @@ jobs:
           # noite-0650 lane04 F5: || tru[e]/printf/return 0 e set [+]e
           # em scripts/*.sh da raiz e em scripts/ci escapavam (escopo
           # so workflows + 3 .sh nomeados; padrao sem tru[e]/printf).
-          if grep -rnE '[|][|][[:space:]]*(/bin/)?(true|:|echo|printf|exit[[:space:]]+0|return[[:space:]]+0)([[:space:];|&)]|$)|set[[:space:]]+[+]e|if:[[:space:]]*always[(][)]' .github/workflows/ scripts/ci/ scripts/*.sh; then
+          if ban grep -rnE '[|][|][[:space:]]*(/bin/)?(true|:|echo|printf|exit[[:space:]]+0|return[[:space:]]+0)([[:space:];|&)]|$)|set[[:space:]]+[+]e|if:[[:space:]]*always[(][)]' .github/workflows/ scripts/ci/ scripts/*.sh; then
             echo "FAIL: mascaramento de rc" >&2; exit 1
           fi
           # noite-0842 F5 residual: barra-barra seguido de comando
@@ -73,7 +107,7 @@ jobs:
           # ao true e nao estava na lista de nomes acima. Em
           # workflow o uso legitimo e so bloco de falha, teste em
           # if, saida nao-zero ou expressao needs; resto reprova.
-          if grep -rnE '[|][|]' .github/workflows/ | grep -vE '[|][|][[:space:]]*(\{|\[|(exit|return)[[:space:]]+[1-9]|false([[:space:];]|$)|needs[.])|:[0-9]+:[[:space:]]*#' | grep -q .; then
+          if ban_filtro '[|][|]' '[|][|][[:space:]]*(\{|\[|(exit|return)[[:space:]]+[1-9]|false([[:space:];]|$)|needs[.])|:[0-9]+:[[:space:]]*#' .github/workflows/; then
             echo "FAIL: barra-barra mascara rc em workflow" >&2; exit 1
           fi
           # caca2-05: pin/permissoes/timeout/pipefail nao eram enforced:
@@ -85,10 +119,10 @@ jobs:
           # noite-0650 lane04 F5: espaco antes do ':' e YAML valido
           # (continue-on-err[o]r : true passava); [[:space:]]* dos
           # dois lados do ':' fecha sem casar com a propria linha.
-          if grep -rnE 'use[s]:[[:space:]]*[^[:space:]@]+@' .github/workflows/ | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' | grep -q .; then
+          if ban_filtro 'use[s]:[[:space:]]*[^[:space:]@]+@' '@[0-9a-f]{40}([[:space:]]|$)' .github/workflows/; then
             echo "FAIL: action sem pin SHA40" >&2; exit 1
           fi
-          if grep -rnE 'permission[s]:[[:space:]]*write-al[l]|^[[:space:]]+[a-z-]+:[[:space:]]*write[[:space:]]*$|continue-on-err[o]r[[:space:]]*:[[:space:]]*[^[:space:][]|alway[s][[:space:]]*[(]|run[s]-on:.*[-]latest' .github/workflows/; then
+          if ban grep -rnE 'permission[s]:[[:space:]]*write-al[l]|^[[:space:]]+[a-z-]+:[[:space:]]*write[[:space:]]*$|continue-on-err[o]r[[:space:]]*:[[:space:]]*[^[:space:][]|alway[s][[:space:]]*[(]|run[s]-on:.*[-]latest' .github/workflows/; then
             echo "FAIL: permissao/mascaramento/runner flutuante" >&2; exit 1
           fi
           for wf in .github/workflows/*.yml; do
@@ -116,7 +150,7 @@ jobs:
           # /bin/true e return 0 escapavam do barra-barra true.
           # kernel-modal e dispatch-only (Modal pausado): fora da
           # imposicao de trigger/if, dentro das demais proibicoes.
-          if grep -rnE '^[[:space:]]+["'\'']?paths(-ignore)?["'\'']?[[:space:]]*:|^[[:space:]]+["'\'']?(types|branches-ignore|tags(-ignore)?)["'\'']?[[:space:]]*:|["'\'']continue-on-err[o]r["'\''][[:space:]]*:|continue-on-err[o]r[[:space:]]+:|[|][|][[:space:]]*(/bin/true|return[[:space:]]+0)' .github/workflows/; then
+          if ban grep -rnE '^[[:space:]]+["'\'']?paths(-ignore)?["'\'']?[[:space:]]*:|^[[:space:]]+["'\'']?(types|branches-ignore|tags(-ignore)?)["'\'']?[[:space:]]*:|["'\'']continue-on-err[o]r["'\''][[:space:]]*:|continue-on-err[o]r[[:space:]]+:|[|][|][[:space:]]*(/bin/true|return[[:space:]]+0)' .github/workflows/; then
             echo "FAIL: trigger estreitado ou mascaramento citado" >&2; exit 1
           fi
           for wf in .github/workflows/*.yml; do
@@ -128,7 +162,7 @@ jobs:
             if [ "$branches" != "1" ]; then
               echo "FAIL: $wf linhas branches=$branches (esperado 1: so push main)" >&2; exit 1
             fi
-            if grep -qE '^[[:space:]]+["'\'']?i[f]["'\'']?[[:space:]]*:' "$wf"; then
+            if ban grep -qE '^[[:space:]]+["'\'']?i[f]["'\'']?[[:space:]]*:' "$wf"; then
               echo "FAIL: $wf com if em job/step de gate (pula verde)" >&2; exit 1
             fi
           done
@@ -147,15 +181,16 @@ jobs:
           if [ "$nwf" != "8" ]; then
             echo "FAIL: workflows .yml=$nwf (esperado 8; novo workflow exige atualizar o conjunto)" >&2; exit 1
           fi
-          if ls .github/workflows/*.yaml >/dev/null 2>&1; then
-            echo "FAIL: workflow .yaml fora dos loops de guarda *.yml" >&2; exit 1
-          fi
+          for y in .github/workflows/*.yaml; do
+            [ -e "$y" ] || { continue; }
+            echo "FAIL: workflow .yaml fora dos loops de guarda *.yml: $y" >&2; exit 1
+          done
           na=$(grep -c 'run-lane-tests.sh 1/2' .github/workflows/ci-testes-a.yml)
           nb=$(grep -c 'run-lane-tests.sh 2/2' .github/workflows/ci-testes-b.yml)
           if [ "$na" != "1" ] || [ "$nb" != "1" ]; then
             echo "FAIL: shards testes-a 1/2 x$na, testes-b 2/2 x$nb (esperado 1 e 1)" >&2; exit 1
           fi
-          if grep -rnE '^[[:space:]]+(matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])[[:space:]]*:' .github/workflows/; then
+          if ban grep -rnE '^[[:space:]]+(matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])[[:space:]]*:' .github/workflows/; then
             echo "FAIL: matrix/strategy/environment/repository/ref em workflow de gate" >&2; exit 1
           fi
           for wf in .github/workflows/*.yml; do
@@ -194,10 +229,10 @@ jobs:
           if [ "$na" != "1" ] || [ "$nb" != "1" ]; then
             echo "FAIL: shard executavel testes-a 1/2 x$na, testes-b 2/2 x$nb (comentario nao conta)" >&2; exit 1
           fi
-          if grep -rnE '["'\''](matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])["'\''][[:space:]]*:|[{,][[:space:]]*(matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])[[:space:]]*:' .github/workflows/; then
+          if ban grep -rnE '["'\''](matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])["'\''][[:space:]]*:|[{,][[:space:]]*(matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])[[:space:]]*:' .github/workflows/; then
             echo "FAIL: matrix/strategy/environment/repository/ref citado ou flow" >&2; exit 1
           fi
-          if grep -rnE '["'\''][^"'\'']*[\\](u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2})[^"'\'']*["'\''][[:space:]]*:' .github/workflows/; then
+          if ban grep -rnE '["'\''][^"'\'']*[\\](u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2})[^"'\'']*["'\''][[:space:]]*:' .github/workflows/; then
             echo "FAIL: chave citada com escape unicode/hex em workflow" >&2; exit 1
           fi
           # caca-1050-03: execucao/inventario nao enforcados.
@@ -217,16 +252,16 @@ jobs:
           # o gate verde. (7) chave top-level duplicada (segundo
           # on/permissions/jobs) e if/default do modal fora do
           # padrao passavam (modal e isento do ban de if).
-          if grep -rnE '^[[:space:]]*-?[[:space:]]*["'\'']?(shel[l]|working-director[y]|default[s]|containe[r]|service[s]|sparse-checkou[t]|submodule[s]|ssh-ke[y]|clea[n]|toke[n])["'\'']?[[:space:]]*:|[{,][[:space:]]*["'\'']?(shel[l]|working-director[y]|default[s]|containe[r]|service[s]|sparse-checkou[t]|submodule[s]|ssh-ke[y]|clea[n]|toke[n])["'\'']?[[:space:]]*:' .github/workflows/; then
+          if ban grep -rnE '^[[:space:]]*-?[[:space:]]*["'\'']?(shel[l]|working-director[y]|default[s]|containe[r]|service[s]|sparse-checkou[t]|submodule[s]|ssh-ke[y]|clea[n]|toke[n])["'\'']?[[:space:]]*:|[{,][[:space:]]*["'\'']?(shel[l]|working-director[y]|default[s]|containe[r]|service[s]|sparse-checkou[t]|submodule[s]|ssh-ke[y]|clea[n]|toke[n])["'\'']?[[:space:]]*:' .github/workflows/; then
             echo "FAIL: chave que desvia execucao/checkout em workflow" >&2; exit 1
           fi
-          if grep -rnE '^[[:space:]]*-?[[:space:]]*["'\'']?en[v]["'\'']?[[:space:]]*:|[{,][[:space:]]*["'\'']?en[v]["'\'']?[[:space:]]*:' .github/workflows/ | grep -v '/kernel-modal.yml:' | grep -q .; then
+          if ban_filtro '^[[:space:]]*-?[[:space:]]*["'\'']?en[v]["'\'']?[[:space:]]*:|[{,][[:space:]]*["'\'']?en[v]["'\'']?[[:space:]]*:' '/kernel-modal[.]yml:' .github/workflows/; then
             echo "FAIL: env fora do kernel-modal (desvia interpretador)" >&2; exit 1
           fi
-          if grep -rnE ':[[:space:]]*["'\'']writ[e]["'\'']' .github/workflows/; then
+          if ban grep -rnE ':[[:space:]]*["'\'']writ[e]["'\'']' .github/workflows/; then
             echo "FAIL: permissao write com valor citado" >&2; exit 1
           fi
-          if grep -rnE 'persist-credential[s][[:space:]]*:' .github/workflows/ | grep -vE 'persist-credential[s]: false$' | grep -q .; then
+          if ban_filtro 'persist-credential[s][[:space:]]*:' 'persist-credential[s]: false$' .github/workflows/; then
             echo "FAIL: persist-credential diferente de false" >&2; exit 1
           fi
           for wf in .github/workflows/*.yml; do
@@ -290,18 +325,27 @@ jobs:
           # (checker dedicado, fail-closed, sem enfraquecer gate)
           test -s scripts/ci/check-workflow-permissoes.py
           python3 scripts/ci/check-workflow-permissoes.py
+          # coord4-1109 lane06: estrutura workflow (override job-level
+          # concurrency/permissions, flow/espaco, exit0/set+/sombra no
+          # run, shard extra, anchor/merge/tag) -- grep ancorado nao via
+          test -s scripts/ci/check-workflow-estrutura.py
+          python3 scripts/ci/check-workflow-estrutura.py
+          test -s tests/test_check_workflow_estrutura.py
+          python3 tests/test_check_workflow_estrutura.py
           # caca5-08: artefato/binario trackeado (dobrado aqui:
           # workflow novo reprovaria na guarda 05 sem pin SHA)
           test -s scripts/ci/check-artefatos-trackeados.py
           python3 scripts/ci/test_check_artefatos_trackeados.py
           python3 scripts/ci/check-artefatos-trackeados.py
+          test -s tests/test_73_real_ci_guardas_grep_rc.py
+          python3 tests/test_73_real_ci_guardas_grep_rc.py
           test -s scripts/ci/mini-build.sh
           python3 scripts/check-rodin-watchdog-rtc-suspend.py
           test -s scripts/check-rodin-led-estrangeiro-disabled.py
           python3 scripts/check-rodin-led-estrangeiro-disabled.py
           # pin de toolchain: runner flutuante ou clang/lld sem versao
           # reintroduz o build4 (CFI/SCS) de forma nao-reprodutivel.
-          if grep -rnE 'ubuntu[-]latest|apt-get install.*[[:space:]](clang|lld|llvm)([[:space:]]|$)' .github/workflows/; then
+          if ban grep -rnE 'ubuntu[-]latest|apt-get install.*[[:space:]](clang|lld|llvm)([[:space:]]|$)' .github/workflows/; then
             echo "FAIL: runner/toolchain nao pinado" >&2; exit 1
           fi
           grep -q 'clang-18 lld-18 llvm-18' .github/workflows/ci-build.yml
