@@ -431,6 +431,8 @@ jobs:
           python3 scripts/check-rodin-clk-mux-parents.py --self-test
           test -s scripts/check-rodin-clk-rate-table.py
           python3 scripts/check-rodin-clk-rate-table.py .
+          test -s tests/test_check_rodin_clk_rate_table.py
+          python3 tests/test_check_rodin_clk_rate_table.py
           test -s scripts/check-rodin-doc-cells.py
           python3 scripts/check-rodin-doc-cells.py
           test -s scripts/check-rodin-i2c-spi-bindings.py
@@ -650,6 +652,10 @@ jobs:
           # reposicao-1542 lane04: censo subnos mt6363 (anti-orfao)
           python3 scripts/check-rodin-mt6363-subnodes.py --self-test
           python3 scripts/check-rodin-mt6363-subnodes.py
+          test -s scripts/check-rodin-mt6363-regulator-ranges.py
+          python3 scripts/check-rodin-mt6363-regulator-ranges.py
+          test -s tests/test_check_rodin_mt6363_regulator_ranges.py
+          python3 tests/test_check_rodin_mt6363_regulator_ranges.py
           # reposicao-1412 lane04: gate pcie mt6991 disabled (anti-orfao)
           python3 scripts/check-rodin-pcie-disabled.py
           python3 tests/test_check_rodin_pcie_disabled.py

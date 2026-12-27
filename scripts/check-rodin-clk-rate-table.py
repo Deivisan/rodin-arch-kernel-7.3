@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Gate tabela de rates clk MT6899: ordem/duplicidade/parent.
+
+Fail-closed, NAO-FLASHABLE, HW=0/190. Complemento aos gates
+existentes, que sao cegos a ordem da tabela de fatores:
+check-rodin-clk-parents.py e -clk-rates.py comparam top_divs[]
+como conjunto/dict (reordenar ou duplicar (pai,div) com nome
+novo passa), e -clk-mux-rates.py mede o envelope selecionavel
+sem ver rate exato duplicado dentro do mesmo mux.
+
+Invariantes aqui, e so aqui:
+ 1. top_divs[] agrupado por pai, na ordem clk26m, mainpll,
+    univpll, ulposc, com div estritamente crescente por pai
+    (rate decrescente na leitura da tabela; a ordem do array
+    nao e encoding de HW -- id/pai/mult/div sao explicitos e
+    os muxes referenciam por nome -- logo ordenar e seguro e
+    torna duplicata/fora-de-ordem visivel em review);
+ 2. sem duplicata de id, nome ou (pai,div) em top_divs[];
+ 3. todo pai de fator existe: raiz fixed-clock do mt6899.dtsi
+    (clk26m/clk13m/ulposc) ou PLL da tabela apmixedsys
+    (apmixed_hwv_plls[] + apmixed_plls[]); pai orfao reprova;
+ 4. todo pai de mux (axi/peri_faxi/uart/spi0_b) e um fator de
+    top_divs[], sem duplicata dentro do mux;
+ 5. rate exato duplicado dentro do mesmo mux (fatores sobre
+    raiz fixa, Fraction exata) so o pinado: axi_parents tem
+    tck_26m_mx9_ck e osc_d20, ambos 26 MHz (indices 0/1,
+    encoding vendor -- nao reordenar mux). Duplicata nova,
+    ou sumir a pinada, reprova;
+ 6. tabelas PLL apmixedsys combinadas: 11 entradas, sem
+    duplicata de id/nome/reg/pll_en_bit entre HW-voter e
+    PLL_SETCLR, e fmin < fmax das macros MT6899_PLL_F*.
+
+Uso: check-rodin-clk-rate-table.py [raiz]  (com ou sem path-final/)
+Exit 0 = PASS.
+"""
+import re
+import sys
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
+PF = ROOT / "path-final" if (ROOT / "path-final").is_dir() else ROOT
+TOP = PF / "drivers/clk/mediatek/clk-mt6899.c"
+APM = PF / "drivers/clk/mediatek/clk-mt6899-apmixedsys.c"
+SOC = PF / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+
+PARENT_ORDER = ["clk26m", "mainpll", "univpll", "ulposc"]
+MUX_ARRAYS = ["axi_parents", "peri_faxi_parents", "uart_parents",
+              "spi0_b_parents"]
+# unico rate exato duplicado pinado: array -> (rate Hz, nomes)
+PINNED_DUP = {"axi_parents": (Fraction(26_000_000),
+                              {"tck_26m_mx9_ck", "osc_d20"})}
+errors = []
+
+
+def check(cond, msg):
+    if not cond:
+        errors.append(msg)
+
+
+def read(path):
+    if not path.is_file():
+        errors.append(f"arquivo ausente: {path}")
+        return ""
+    return path.read_text(errors="replace")
+
+
+def audit(top, apm, soc):
+    """Audita os 3 textos; devolve lista de erros (vazia = PASS)."""
+    errors.clear()
+
+    # --- raizes fixed-clock do DTS ---
+    roots = {}
+    for name, freq in re.findall(
+            r'(\w+):\s*\w+\s*\{\s*compatible = "fixed-clock";'
+            r'[^}]*clock-frequency = <(\d+)>;', soc):
+        check(name not in roots, f"fixed-clock duplicado: {name}")
+        roots[name] = int(freq)
+    check(set(roots) == {"clk26m", "clk13m", "ulposc"},
+          f"raizes fixed-clock {sorted(roots)} != clk26m/clk13m/ulposc")
+    check(roots.get("clk26m") == 26_000_000
+          and roots.get("ulposc") == 520_000_000,
+          f"rates das raizes {roots} != clk26m 26M/ulposc 520M")
+
+    # --- tabela PLL apmixedsys (HW-voter + PLL_SETCLR) ---
+    plls = []  # (id, nome, reg, en_bit)
+    for blk in re.findall(r'apmixed_hwv_plls\[\] = \{(.*?)\n\};', apm, re.S):
+        for cid, name, reg, bit in re.findall(
+                r'\.id = (\w+),\s*\.name = "([^"]+)",\s*\.reg = (\w+),'
+                r'.*?\.pll_en_bit = (\d+)', blk, re.S):
+            plls.append((cid, name, reg, int(bit)))
+    for cid, name, reg, bit in re.findall(
+            r'PLL_SETCLR_MT6899\((\w+), "([^"]+)", (\w+), (\d+)', apm):
+        plls.append((cid, name, reg, int(bit)))
+    check(len(plls) == 11, f"PLLs apmixedsys {len(plls)} != 11")
+    for idx, label in ((0, "id"), (1, "nome"), (2, "reg"), (3, "pll_en_bit")):
+        vals = [p[idx] for p in plls]
+        check(len(set(vals)) == len(vals),
+              f"PLL {label} duplicado entre tabelas: {vals}")
+    fmin = re.search(r'#define MT6899_PLL_FMIN\s+\((\d+)UL \* MHZ\)', apm)
+    fmax = re.search(r'#define MT6899_PLL_FMAX\s+\((\d+)UL \* MHZ\)', apm)
+    check(bool(fmin and fmax) and int(fmin.group(1)) < int(fmax.group(1)),
+          "MT6899_PLL_FMIN/FMAX ausente ou fmin >= fmax")
+    pll_names = {p[1] for p in plls}
+    check({"mainpll", "univpll"} <= pll_names,
+          f"mainpll/univpll fora da tabela PLL: {sorted(pll_names)}")
+
+    # --- top_divs[] em ordem de tabela ---
+    factors = [(cid, name, parent, int(mult), int(div))
+               for cid, name, parent, mult, div in re.findall(
+                   r'FACTOR\((\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)',
+                   top)]
+    check(len(factors) == 17, f"top_divs {len(factors)} fatores != 17")
+    for idx, label in ((0, "id"), (1, "nome")):
+        vals = [f[idx] for f in factors]
+        check(len(set(vals)) == len(vals),
+              f"top_divs {label} duplicado: {vals}")
+    pairs = [(f[2], f[4]) for f in factors]
+    check(len(set(pairs)) == len(pairs),
+          f"top_divs (pai,div) duplicado (rate duplicado): {pairs}")
+    for cid, name, parent, mult, div in factors:
+        check(mult >= 1 and div >= 1, f"{name}: mult/div invalido {mult}/{div}")
+        check(parent in roots or parent in pll_names,
+              f"{name}: pai orfao {parent!r} (nem raiz fixa nem PLL)")
+    # agrupamento + ordem de pais + div crescente por pai
+    seen_parents = []
+    for f in factors:
+        if not seen_parents or seen_parents[-1] != f[2]:
+            check(f[2] not in seen_parents,
+                  f"top_divs: pai {f[2]} nao contiguo (volta em {f[1]})")
+            seen_parents.append(f[2])
+    check(seen_parents == PARENT_ORDER,
+          f"top_divs ordem de pais {seen_parents} != {PARENT_ORDER}")
+    for parent in PARENT_ORDER:
+        divs = [f[4] for f in factors if f[2] == parent]
+        check(divs == sorted(divs) and len(set(divs)) == len(divs),
+              f"top_divs {parent}: divs fora de ordem {divs} "
+              f"(esperado crescente {sorted(divs)})")
+    by_name = {f[1]: f for f in factors}
+
+    # --- muxes: pai existe, sem dup, rate exato dup so o pinado ---
+    for arr in MUX_ARRAYS:
+        m = re.search(arr + r'\[\] = \{(.*?)\};', top, re.S)
+        check(m is not None, f"array de pais ausente: {arr}")
+        if not m:
+            continue
+        parents = re.findall(r'"([^"]+)"', m.group(1))
+        check(len(set(parents)) == len(parents),
+              f"{arr}: pai duplicado {parents}")
+        for p in parents:
+            check(p in by_name, f"{arr}: pai {p!r} fora de top_divs")
+        exact = {}
+        for p in parents:
+            f = by_name.get(p)
+            if f and f[2] in roots:
+                rate = Fraction(roots[f[2]] * f[3], f[4])
+                exact.setdefault(rate, set()).add(p)
+        dups = {r: n for r, n in exact.items() if len(n) > 1}
+        pinned = PINNED_DUP.get(arr)
+        if pinned:
+            check(dups == {pinned[0]: pinned[1]},
+                  f"{arr}: rate exato duplicado {dups} != pinado "
+                  f"{pinned[0]} Hz {sorted(pinned[1])}")
+        else:
+            check(not dups,
+                  f"{arr}: rate exato duplicado nao pinado {dups}")
+    return list(errors)
+
+
+def main():
+    top, apm, soc = read(TOP), read(APM), read(SOC)
+    if not errors:
+        audit(top, apm, soc)
+    return report()
+
+
+def report():
+    if errors:
+        for e in errors:
+            print(f"FAIL: {e}")
+        return 1
+    print("PASS: tabela de rates clk (ordem/duplicidade/parent) "
+          "17 fatores, 4 muxes, 11 PLLs, dup pinado axi 26MHz")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
