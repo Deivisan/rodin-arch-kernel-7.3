@@ -405,6 +405,8 @@ jobs:
           python3 scripts/check-ufs-mt6899-gate.py .
           test -s scripts/check-rodin-bindings-clk-pinctrl-power.py
           python3 scripts/check-rodin-bindings-clk-pinctrl-power.py .
+          test -s scripts/check-rodin-clk-assigned-rates.py
+          python3 scripts/check-rodin-clk-assigned-rates.py .
           test -s scripts/check-rodin-doc-cells.py
           python3 scripts/check-rodin-doc-cells.py
           test -s scripts/check-rodin-i2c-spi-bindings.py

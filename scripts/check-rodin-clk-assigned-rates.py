@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Gate clk pais/divisores/rates MT6899: assigned-clock-* e baud.
+
+NAO-FLASHABLE, HW=0. Complemento a check-rodin-clk-parents.py
+(fatores/muxes topckgen), check-rodin-clk-rates.py (aritmetica
+fator/PLL) e check-rodin-clk-mux-rates.py (envelope dos muxes):
+nenhum dos tres olha o lado do CONSUMIDOR no DTS. Um
+assigned-clock-parents/rates futuro reparentaria um mux para um
+divisor de PLL (rate nao medido) ou pediria rate nao divisivel
+pela cadeia pai/divisor sem tocar em nenhum daqueles gates.
+
+Invariantes fail-closed (comentarios removidos antes de medir):
+ 1. zero assigned-clocks/assigned-clock-parents/
+    assigned-clock-rates em mt6899.dtsi, mt6899-clocks.dtsi e
+    mt6899-rodin.dts -- rate/pai so muda em lane com prova de
+    divisor, nunca por assigned-* silencioso;
+ 2. raizes fixed-clock exatas clk26m=26M, clk13m=13M,
+    ulposc=520M, com divisores inteiros entre raizes
+    (clk26m/clk13m=2, ulposc/clk26m=20);
+ 3. timer clock-frequency=13M == clk26m/2 exato;
+ 4. uart0..3: pai do baud e &clk26m direto (26M exatos), nunca
+    uart_sel/topckgen (divisor de univpll nao medido); sao os
+    unicos 4 usos de &clk26m no dtsi e &clk13m/&ulposc nao sao
+    pai de ninguem no dtsi (raiz orfa pinada, nao esquecida);
+ 5. console 921600 (bootargs+stdout-path) sobre o pai de 26M:
+    razao exata 8125/288, divisor inteiro mais proximo 28 com
+    erro <1%, e divisor 16x entre 1 e 2 (sem divisor inteiro
+    16x -- fato aritmetico, nao afirmacao de HW).
+
+Uso: check-rodin-clk-assigned-rates.py [raiz] (com/sem path-final/)
+Exit 0 = PASS.
+"""
+import re
+import sys
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
+PF = ROOT / "path-final" if (ROOT / "path-final").is_dir() else ROOT
+DTS = PF / "arch/arm64/boot/dts/mediatek"
+FILES = ("mt6899.dtsi", "mt6899-clocks.dtsi", "mt6899-rodin.dts")
+fails = []
+
+
+def check(cond, msg):
+    print(("ok  " if cond else "FAIL") + " " + msg)
+    if not cond:
+        fails.append(msg)
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+texts = {}
+for name in FILES:
+    path = DTS / name
+    if not path.is_file():
+        check(False, f"{name} ausente em {DTS}")
+        texts[name] = ""
+    else:
+        texts[name] = strip_comments(path.read_text())
+dtsi, rodin = texts["mt6899.dtsi"], texts["mt6899-rodin.dts"]
+
+# 1: nenhum assigned-clock-* (pai/rate forcado pelo consumidor)
+for name in FILES:
+    hits = re.findall(r"assigned-clock[\w-]*", texts[name])
+    check(not hits, f"{name}: zero assigned-clock-* ({hits})")
+
+# 2: raizes e divisores entre raizes
+roots = {}
+for label in ("clk26m", "clk13m", "ulposc"):
+    m = re.search(rf"\b{label}:\s*{label}\s*\{{(.*?)\}};", dtsi, re.S)
+    f = re.search(r"clock-frequency\s*=\s*<(\d+)>", m.group(1)) if m else None
+    roots[label] = int(f.group(1)) if f else None
+check(roots == {"clk26m": 26_000_000, "clk13m": 13_000_000,
+                "ulposc": 520_000_000},
+      f"raizes fixed-clock exatas ({roots})")
+if all(roots.values()):
+    check(roots["clk26m"] == 2 * roots["clk13m"],
+          "clk26m/clk13m = divisor 2 exato")
+    check(roots["ulposc"] == 20 * roots["clk26m"],
+          "ulposc/clk26m = divisor 20 exato")
+
+# 3: timer = clk26m/2
+m = re.search(r"\btimer\s*\{(.*?)\};", dtsi, re.S)
+f = re.search(r"clock-frequency\s*=\s*<(\d+)>", m.group(1)) if m else None
+check(f is not None and int(f.group(1)) * 2 == roots["clk26m"],
+      f"timer clock-frequency = clk26m/2 ({f.group(1) if f else None})")
+
+# 4: baud das UARTs sobre clk26m direto; raizes orfas pinadas
+for i in range(4):
+    m = re.search(rf"\buart{i}:\s*serial@\w+\s*\{{(.*?)\}};", dtsi, re.S)
+    body = m.group(1) if m else ""
+    check(re.search(r"clocks\s*=\s*<&clk26m>;", body) is not None
+          and 'clock-names = "baud";' in body
+          and "topckgen" not in body,
+          f"uart{i}: baud pai=&clk26m direto, sem uart_sel/topckgen")
+check(dtsi.count("&clk26m") == 4,
+      f"&clk26m so nos 4 baud ({dtsi.count('&clk26m')})")
+check("&clk13m" not in dtsi and "&ulposc" not in dtsi,
+      "clk13m/ulposc nao sao pai no dtsi (orfas pinadas)")
+
+# 5: console 921600 sobre 26M -- aritmetica exata do divisor
+check("console=ttyS0,921600n8" in rodin
+      and 'stdout-path = "serial0:921600n8";' in rodin,
+      "console/stdout 921600 pinados no rodin.dts")
+if roots["clk26m"]:
+    ratio = Fraction(roots["clk26m"], 921600)
+    check(ratio == Fraction(8125, 288),
+          f"26M/921600 = {ratio} exato")
+    err = abs(Fraction(roots["clk26m"], 28) - 921600) / 921600
+    check(err < Fraction(1, 100),
+          f"divisor inteiro 28: erro {float(err) * 100:.3f}% < 1%")
+    over = Fraction(roots["clk26m"], 16 * 921600)
+    check(1 < over < 2,
+          f"divisor 16x = {over} entre 1 e 2 (sem inteiro 16x)")
+
+print("PASS" if not fails else f"FAIL {len(fails)}")
+sys.exit(1 if fails else 0)
