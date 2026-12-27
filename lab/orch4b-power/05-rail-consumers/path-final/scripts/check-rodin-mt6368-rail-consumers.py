@@ -43,6 +43,18 @@ DECISIONS = ("keep-disabled-no-consumer", "board-constraint-only",
              "vendor-always-on-dropped")
 
 
+def blocks(text):
+    """(label, body, start, end) for label:/&label { ... }; brace-matched."""
+    out = []
+    for m in re.finditer(r"(?:&|\b)([a-z][a-z0-9_]*)\s*(?::\s*[\w@.,+-]+\s*)?\{", text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        out.append((m.group(1), text[m.end():i - 1], m.start(), i))
+    return out
+
+
 def strip_comments(text):
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"//[^\n]*", "", text)
@@ -71,18 +83,34 @@ def main(argv):
     refs = set()
     always_on = {}   # rail -> file (nearest preceding label in its block)
     for name, text in clean.items():
-        for prop, rail in re.findall(r"([a-z0-9_-]*-supply)\s*=\s*<&([a-z0-9_]+)>", text):
-            if rail.startswith("mt6368_"):
+        blks = blocks(text)
+        for m in re.finditer(r"([a-z0-9_-]*-supply)\s*=\s*([^;]*);", text):
+            prop = m.group(1)
+            for rail in re.findall(r"&([a-z0-9_]+)", m.group(2)):
+                if not rail.startswith("mt6368_"):
+                    continue
+                # Real consumer only: enclosing node is not the rail
+                # itself (self-supply) and is not status=disabled
+                # (shape/panel nodes wire supplies while disabled).
+                enc = [b for b in blks if b[2] < m.start() < b[3]]
+                inner = max(enc, key=lambda b: b[2]) if enc else None
+                if inner and inner[0] == rail:
+                    fails.append(f"{name}: {rail} self-supply is not "
+                                 "a consumer")
+                    continue
+                if inner and re.search(
+                        r'\bstatus\s*=\s*"disabled"\s*;', inner[1]):
+                    continue
                 consumers.setdefault(rail, []).append((name, prop))
         refs |= {r for r in re.findall(r"&([a-z0-9_]+)", text)
                  if r.startswith("mt6368")}
         # attribute always-on/boot-on to enclosing &rail/label block
         for m in re.finditer(r"(?:&|\b)(mt6368_[a-z0-9_]+)\s*(?::\s*[a-z0-9-]+\s*)?\{(.*?)\};",
                              text, flags=re.S):
-            if re.search(r"regulator-(always|boot)-on\s*;", m.group(2)):
+            if re.search(r"regulator-(always|boot)-on\b[^;]*;", m.group(2)):
                 always_on[m.group(1)] = name
         # any stray always-on not attributed above still fails closed
-        stray = len(re.findall(r"regulator-(always|boot)-on\s*;", text))
+        stray = len(re.findall(r"regulator-(always|boot)-on\b[^;]*;", text))
         if stray and not any(f == name for f in always_on.values()):
             fails.append(f"{name}: unattributed regulator-always/boot-on")
 
@@ -111,7 +139,8 @@ def main(argv):
         if rail in consumers:
             continue
         token = decided.get(rail, "")
-        if not (token in DECISIONS or token.startswith("future-consumer:")):
+        if not (token in DECISIONS or re.fullmatch(
+                r"future-consumer:[a-z0-9][a-z0-9_-]*", token or "")):
             fails.append(f"{rail}: no consumer and no registered decision "
                          f"(got {token!r})")
 
@@ -119,6 +148,17 @@ def main(argv):
     for node in ("spmi", "mt6368"):
         if not re.search(rf"&{node}\s*\{{\s*status\s*=\s*\"disabled\"\s*;", rodin):
             fails.append(f"&{node} not explicitly disabled in mt6899-rodin.dts")
+    # A later override anywhere re-enabling &spmi/&mt6368 (any
+    # spacing, or /delete-property/ status) merges over the
+    # disabled node: presence of "disabled" is not enough.
+    for name, text in clean.items():
+        for label, body, _s, _e in blocks(text):
+            if label in ("spmi", "mt6368") and (
+                    re.search(r'\bstatus\s*=\s*"okay"\s*;', body)
+                    or "/delete-property/" in body
+                    or "/delete-node/" in body):
+                fails.append(f"{name}: &{label} re-enabled by override "
+                             "(status okay/delete-property)")
 
     n_cons = sum(1 for r in EXPECTED if r in consumers)
     print(f"rails={len(defined)} consumers={n_cons} "
