@@ -32,8 +32,15 @@ DTS="$ROOT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 JOBS="${JOBS:-$(nproc)}"
 # fail-closed: JOBS invalido e FAIL, nao clamp silencioso (abc/0/-1 passavam)
 case "$JOBS" in ''|*[!0-9]*) echo "FAIL JOBS nao-inteiro: '$JOBS'" >&2; exit 1;; esac
-if [ "$JOBS" -lt 1 ] || [ "$JOBS" -gt 12 ]; then
-	echo "FAIL JOBS fora de 1..12: $JOBS (teto deivihome/CI, nunca -j16+)" >&2; exit 1
+# Teto padrão 12 (deivihome/CI GitHub); runner Modal 64 declara
+# JOBS_TETO=64 explicitamente. Teto inválido/>128 = FAIL, sem clamp.
+JOBS_TETO="${JOBS_TETO:-12}"
+case "$JOBS_TETO" in ''|*[!0-9]*) echo "FAIL JOBS_TETO nao-inteiro: '$JOBS_TETO'" >&2; exit 1;; esac
+if [ "$JOBS_TETO" -lt 1 ] || [ "$JOBS_TETO" -gt 128 ]; then
+	echo "FAIL JOBS_TETO fora de 1..128: $JOBS_TETO" >&2; exit 1
+fi
+if [ "$JOBS" -lt 1 ] || [ "$JOBS" -gt "$JOBS_TETO" ]; then
+	echo "FAIL JOBS fora de 1..$JOBS_TETO: $JOBS" >&2; exit 1
 fi
 # TREE/OUT sao scratch destrutivo (checkout -f/clean abaixo): nunca ROOT/HOME//.
 for d in "$TREE" "$OUT"; do
@@ -782,6 +789,11 @@ rm -f "$OUT/.config" "$OUT/System.map" \
 	"$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
 MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64 "LLVM=${LLVM_SUFFIX:-1}"
 	CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}")
+# CCACHE=1 (runner Modal, Volume persistente): mesmo clang, cache de objeto.
+if [ "${CCACHE:-0}" = 1 ]; then
+	command -v ccache >/dev/null || { echo "FAIL preflight: ccache ausente" >&2; exit 1; }
+	MAKE+=("CC=ccache clang$LLVM_SUFFIX")
+fi
 
 "${MAKE[@]}" rodin_defconfig
 
