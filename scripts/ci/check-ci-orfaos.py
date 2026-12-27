@@ -304,6 +304,11 @@ def orphans(root):
     def wf_exec(c):
         # execucao direta em workflow de checker fora de scripts/
         # (exec_refs so conhece scripts/...); mencao nao conta.
+        # scripts/ fica fora: exec_refs ja trata branch morta/
+        # comentario/echo, e regex crua aqui mascararia o mutante
+        # `if false; then python3 scripts/check-...` (caca3b fix).
+        if c.startswith("scripts" + os.sep):
+            return False
         return any(re.search(
             r"(?:python3?|bash|sh)\s+[\"']?"
             r"(?:\$\{?[A-Za-z_]+\}?/)?" + re.escape(c) + r"\b", t)
