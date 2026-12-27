@@ -146,10 +146,10 @@ class TestBindingRestantes(unittest.TestCase):
         linhas = f["exceptions"].read_text().splitlines()
         f["exceptions"].write_text("\n".join(
             ln for ln in linhas
-            if not ln.startswith("clock/mediatek,mt6899-mmsys-clock.yaml")) + "\n")
+            if not ln.startswith("display/mediatek,mt6899-disp-pipeline.yaml")) + "\n")  # noite-0842/07: mmsys saiu das excecoes; mutante mira excecao restante
         rc, out = self.roda_cruzado(f)
         self.assertEqual(rc, 1, out)
-        self.assertIn("cruzado exceptions: schema:clock/mediatek,mt6899-mmsys-clock.yaml",
+        self.assertIn("cruzado exceptions: schema:display/mediatek,mt6899-disp-pipeline.yaml",
                       out)
 
     def test_mutante_baseline_resolvida_sem_apagar_lista_falha(self):
