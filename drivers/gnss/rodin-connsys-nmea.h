@@ -30,6 +30,7 @@
 
 #ifdef __KERNEL__
 #include <linux/errno.h>
+#include <linux/bits.h>
 #include <linux/types.h>
 #else
 #include <errno.h>

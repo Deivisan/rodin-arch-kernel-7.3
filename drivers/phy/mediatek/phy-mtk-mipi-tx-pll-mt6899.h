@@ -15,6 +15,7 @@
 #ifndef _PHY_MTK_MIPI_TX_PLL_MT6899_H_
 #define _PHY_MTK_MIPI_TX_PLL_MT6899_H_
 
+#include <linux/bits.h>
 #include <linux/types.h>
 
 #define MT6899_MIPITX_LANE_CON		0x0004U
