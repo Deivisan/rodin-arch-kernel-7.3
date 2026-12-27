@@ -17,8 +17,10 @@ trava a AUSENCIA documentada:
   - nenhum no awinic,aw86927 no DTS (okay sem provider I2C e
     regulator provados reprova; disabled tambem, ate o gate
     ser levantado com fonte vendor + OK do Deivison);
-  - binding-gate local com status const disabled registrado em
-    dt-binding-expected.txt.
+  - nenhum binding-gate local reivindicando awinic,aw86927: o
+    compatible ja e do binding upstream e duplicar o schema gera
+    Duplicate compatible no dt-mk-schema; a ausencia e travada
+    aqui, sem schema local nem warning mascarado na allowlist.
 Usage: check-rodin-haptics-vibrator.py [--root <repo-root>]
 """
 import argparse
@@ -35,8 +37,8 @@ FILES = {
     "fragment": "arch/arm64/configs/rodin-73-input-haptics.config",
     "dtsi": "arch/arm64/boot/dts/mediatek/mt6899-input-haptics.dtsi",
     "dts": "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
-    "binding": BINDING,
     "expected": "scripts/ci/dt-binding-expected.txt",
+    "warnings": "scripts/ci/dt-binding-warnings-allowed.txt",
     "allowlist": "scripts/ci/resolved-config-allowlist.txt",
 }
 ARMING = re.compile(
@@ -102,18 +104,17 @@ def main():
             return fail(f"vibrator MT6368 inventado em {key} "
                         f"(binding mt6368 nao tem filho vibrator)")
 
-    binding = text["binding"]
-    for needle in ("const: awinic,aw86927", "const: disabled",
-                   "unevaluatedProperties: false"):
-        if needle not in binding:
-            return fail(f"binding-gate sem {needle!r}")
-    if "okay" in binding:
-        return fail("binding-gate menciona okay (gate e disabled)")
-    if re.search(r"^  (reg|[a-z0-9-]+-supply):", binding, re.M):
-        return fail("binding-gate define reg/supply sem fonte vendor")
+    if (root / BINDING).exists():
+        return fail("binding-gate local aw86927 recriado: compatible "
+                    "ja descrito upstream, duplicar gera Duplicate "
+                    "compatible (gate e ausencia no DTS, nao schema)")
     rel = BINDING.split("bindings/", 1)[1]
-    if text["expected"].splitlines().count(rel) != 1:
-        return fail(f"{rel} fora de dt-binding-expected.txt")
+    if rel in text["expected"].splitlines():
+        return fail(f"{rel} em dt-binding-expected.txt sem schema "
+                    f"local (dedupe aw86927)")
+    if "aw86927" in text["warnings"]:
+        return fail("warning Duplicate aw86927 na allowlist: corrigir "
+                    "schema duplicado, nao mascarar na allowlist")
 
     print("haptics-vibrator OK: AW86927/PWM_VIBRA/PWM_BEEPER off "
           "pinados, gpio-keys+pwm-vibrator disabled sem provider "

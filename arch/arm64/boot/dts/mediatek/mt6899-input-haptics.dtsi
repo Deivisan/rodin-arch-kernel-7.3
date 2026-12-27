@@ -24,8 +24,10 @@
  * record of I2C bus/address, regulator supply or reset GPIO,
  * and the mediatek,mt6368 binding describes no vibrator child.
  * Adding either node -- even disabled with a guessed reg -- would
- * invent hardware.  The absence is documented in
- * Documentation/devicetree/bindings/input/awinic,aw86927-rodin-gate.yaml.
+ * invent hardware.  The absence is gated by
+ * scripts/check-rodin-haptics-vibrator.py; there is no local
+ * awinic,aw86927 schema because upstream already describes that
+ * compatible and a local copy would duplicate it.
  *
  * No gpios, pwms, interrupts or bus address is described here on
  * purpose: the vendor key GPIOs (volume/power) and the vibrator

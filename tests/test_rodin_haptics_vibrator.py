@@ -4,7 +4,8 @@ NAO-FLASHABLE. O checker tem que estar chamado no mini-build
 (antes do fetch) e reprovar mutacao: flip okay, status removido,
 no AW86927 okay sem provider I2C/regulator, no AW86927 disabled
 (gate de ausencia), pwms inventado, driver religado, pin apagado,
-fragmento divergente, allowlist religada e binding liberado.
+fragmento divergente, allowlist religada, binding-gate
+duplicado recriado e warning mascarado na allowlist.
 """
 import pathlib
 import subprocess
@@ -21,9 +22,8 @@ FILES = (
     "arch/arm64/configs/rodin-73-input-haptics.config",
     "arch/arm64/boot/dts/mediatek/mt6899-input-haptics.dtsi",
     "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
-    "Documentation/devicetree/bindings/input/"
-    "awinic,aw86927-rodin-gate.yaml",
     "scripts/ci/dt-binding-expected.txt",
+    "scripts/ci/dt-binding-warnings-allowed.txt",
     "scripts/ci/resolved-config-allowlist.txt",
 )
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899-input-haptics.dtsi"
@@ -31,6 +31,8 @@ DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 SEED = "arch/arm64/configs/seed-off.config"
 FRAGMENT = "arch/arm64/configs/rodin-73-input-haptics.config"
 ALLOWLIST = "scripts/ci/resolved-config-allowlist.txt"
+EXPECTED = "scripts/ci/dt-binding-expected.txt"
+WARNINGS = "scripts/ci/dt-binding-warnings-allowed.txt"
 BINDING = ("Documentation/devicetree/bindings/input/"
            "awinic,aw86927-rodin-gate.yaml")
 
@@ -116,14 +118,22 @@ class TestHapticsVibrator(unittest.TestCase):
                 "# CONFIG_INPUT_AW86927 is not set",
                 "CONFIG_INPUT_AW86927=m")},
             {ALLOWLIST: lambda t: t + "CONFIG_INPUT_AW86927=m\n"},
-            {BINDING: lambda t: t.replace(
-                "const: disabled", "const: okay")},
-            {BINDING: lambda t: t.replace(
-                "  status:", "  reg:\n    maxItems: 1\n\n  status:")},
+            {EXPECTED: lambda t: t +
+                "input/awinic,aw86927-rodin-gate.yaml\n"},
+            {WARNINGS: lambda t: t + 'Warning: Duplicate '
+                'compatible "awinic,aw86927" found in schemas '
+                'matching "$id":\n'},
         ]
         for i, mut in enumerate(cases):
             self.assertNotEqual(
                 run(self.fixture(mut)).returncode, 0, i)
+
+    def test_binding_gate_recriado_reprova(self):
+        root = self.fixture()
+        path = root / BINDING
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("compatible:\n  const: awinic,aw86927\n")
+        self.assertNotEqual(run(root).returncode, 0)
 
 
 if __name__ == "__main__":

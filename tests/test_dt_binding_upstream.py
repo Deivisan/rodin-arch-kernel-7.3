@@ -129,7 +129,7 @@ class MutantesRequirements(unittest.TestCase):
 
     def test_arvore_real_conjunto_e_baseline(self):
         rels = up.expected_bindings(ROOT)
-        self.assertEqual(len(rels), 81)  # noite-0650: 75+aw86927+gce+scp-mailbox+scp-rpmsg+dvfsrc+geniezone
+        self.assertEqual(len(rels), 80)  # dedupe aw86927: 81-1 gate local duplicado (compatible upstream)
         for name in ("dt-binding-baseline.txt",
                      "dt-binding-warnings-allowed.txt"):
             text = (ROOT / "scripts/ci" / name).read_text()
