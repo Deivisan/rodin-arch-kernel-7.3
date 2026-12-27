@@ -121,6 +121,38 @@ class Mt6363Disabled(unittest.TestCase):
             "regulator-min-microvolt = <0>;"))
         self.assertEqual(r.returncode, 1)
 
+    def test_vbuck_vrf_ramp_modes_load_drift_fails(self):
+        # Mutantes que escapavam rc=0: providers pina o conjunto
+        # de regulator-compatible e este checker pinava
+        # min/max, mas ramp/modes/allow-set-load nao tinham valor
+        # pinado por rail. Mutacao escopada apos o label.
+        def mut(label, old, new):
+            head, tail = self.text.split(label, 1)
+            self.assertIn(old, tail)
+            return head + label + tail.replace(old, new, 1)
+
+        cases = [
+            ("mt6363_vbuck1:", "regulator-enable-ramp-delay = <180>;",
+             "regulator-enable-ramp-delay = <300>;", "mt6363_vbuck1"),
+            ("mt6363_vbuck2:", "regulator-allowed-modes = <0 1 2>;",
+             "regulator-allowed-modes = <0 2>;", "mt6363_vbuck2"),
+            ("mt6363_vbuck1:", "regulator-allowed-modes = <0 1 2>;",
+             "regulator-allowed-modes = <0 1 2>;\n\t\t\t\t"
+             "regulator-allow-set-load;", "mt6363_vbuck1"),
+            ("mt6363_vrf12:", "\t\t\t\tregulator-allow-set-load;\n",
+             "", "mt6363_vrf12"),
+            ("mt6363_vrf09:", "regulator-enable-ramp-delay = <180>;",
+             "regulator-enable-ramp-delay = <680>;", "mt6363_vrf09"),
+            ("mt6363_vrf18:", "regulator-allowed-modes = <0 2>;",
+             "regulator-allowed-modes = <0 1 2>;", "mt6363_vrf18"),
+        ]
+        for label, old, new, rail in cases:
+            with self.subTest(rail=rail, old=old):
+                r = run(mut(label, old, new))
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn(rail, r.stdout)
+                self.assertIn("ramp/modes/load", r.stdout)
+
     def test_comment_mentions_ignored(self):
         r = run(self.text + "\n/* regulator-always-on "
                             'status = "okay"; vcc-supply = '

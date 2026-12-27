@@ -35,6 +35,9 @@ properties:
   compatible:
     const: mediatek,mt6368
 
+  status:
+    const: disabled
+
   reg:
     maxItems: 1
     description: SPMI <USID SPMI_USID> pair, rodin <0x5 0>.
@@ -86,6 +89,7 @@ properties:
 
 required:
   - compatible
+  - status
   - reg
   - interrupts
   - interrupt-controller

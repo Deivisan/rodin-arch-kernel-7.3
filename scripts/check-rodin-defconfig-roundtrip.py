@@ -197,10 +197,10 @@ DEBUG-ACT:IKCONFIG_PROC=y@rodin_defconfig
 DEBUG-ACT:IKHEADERS=m@rodin_defconfig
 DEBUG-ACT:KPROBES=y@rodin_defconfig
 EMPTY-FRAGMENT@rodin-73-hw-ccf-voter.config
+FRAG-ONLY-UNCLASSIFIED:WLAN=n@rodin-73-connsys.config
 FOREIGN-DRIVER:DRM_MEDIATEK=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_DEVAPC=m@rodin_defconfig
 FOREIGN-DRIVER:MTK_DEVAPC=m@rodin-73-emi-mpu.config
-HEADER-CONTRADICTION@rodin_defconfig
 LOCAL-IN-DEFCONFIG:ARM_MEDIATEK_CPUFREQ_HW=m@rodin_defconfig
 LOCAL-IN-DEFCONFIG:DRM_MEDIATEK_DSI_MT6899=n@rodin_defconfig
 LOCAL-IN-DEFCONFIG:LEDS_AW21024=m@rodin_defconfig
@@ -361,14 +361,23 @@ def audit(root, resolved_path):
         findings.add(f"NO-NAO-FLASHABLE@{DEFCONFIG}")
     # Cabecalho contraditorio / contagem velha = round-trip nao provado
     # para ESTE arquivo (a prova antiga era de outro conteudo).
-    if "savedefconfig canonico" in text and \
+    if re.search(r"(?<!NAO e )savedefconfig canonico", text) and \
             "NAO e savedefconfig canonico" in text:
         findings.add(f"HEADER-CONTRADICTION@{DEFCONFIG}")
-    m = re.search(r"savedefconfig canonico, (\d+) linhas", text)
+    m = re.search(r"(?:savedefconfig canonico|seed), (\d+) linhas", text)
     if m and int(m.group(1)) != len(text.splitlines()):
         findings.add(f"HEADER-LINECOUNT:claim={m.group(1)}"
                      f",actual={len(text.splitlines())}@{DEFCONFIG}")
     defc, _ = parse(text, DEFCONFIG, findings)
+    # Claim (N =y, N =m) do header: contagem velha = FAIL (antes
+    # so a de linhas era conferida; 999 =y passava em silencio).
+    ym = re.search(r"\((\d+) =y, (\d+) =m\)", text)
+    if ym:
+        ay = sum(v == "y" for v in defc.values())
+        am = sum(v == "m" for v in defc.values())
+        if (int(ym.group(1)), int(ym.group(2))) != (ay, am):
+            findings.add(f"HEADER-YM:claim={ym.group(1)}y/{ym.group(2)}m"
+                         f",actual={ay}y/{am}m@{DEFCONFIG}")
     check_actuation(defc, DEFCONFIG, findings)
     check_scalars(defc, DEFCONFIG, findings)
     for sym in sorted(LOCAL_ONLY & set(defc)):

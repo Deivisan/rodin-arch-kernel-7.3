@@ -423,6 +423,10 @@ jobs:
           test -s scripts/regen-rodin-defconfig.py
           python3 scripts/regen-rodin-defconfig.py
           python3 scripts/regen-rodin-defconfig.py --self-test
+          # ci-header-defconfig-1109: roundtrip era orfao no guardas
+          # (so o teste rodava nos shards); bare = findings==DEBT.
+          test -s scripts/check-rodin-defconfig-roundtrip.py
+          python3 scripts/check-rodin-defconfig-roundtrip.py
           test -s scripts/check-patch-series.py
           python3 scripts/check-patch-series.py patches/rodin
           test -s tests/test_patch_series_gate.py

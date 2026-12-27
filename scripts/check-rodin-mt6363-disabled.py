@@ -58,6 +58,48 @@ EXPECTED = {
     'mt6363_vrf09': ('vrf0p9', 'VRF09', '900000', '1810000'),
     'mt6363_isink_load': ('isink-load', 'isink_load', None, None),
 }
+# label: (ramp-delay-us, allowed-modes, allow-set-load); vendor
+# verbatim. Sem isto, trocar ramp/modes ou ligar/desligar
+# allow-set-load de VBUCK/VRF passava rc=0 nos dois checkers
+# (providers pina so o conjunto de regulator-compatible).
+RAMP_MODES_LOAD = {
+    'mt6363_vs2': ('180', '0 1 2', True),
+    'mt6363_vbuck1': ('180', '0 1 2', False),
+    'mt6363_vbuck2': ('200', '0 1 2', False),
+    'mt6363_vbuck3': ('200', '0 1 2', False),
+    'mt6363_vbuck4': ('200', '0 1 2', False),
+    'mt6363_vbuck5': ('200', '0 1 2', False),
+    'mt6363_vbuck6': ('300', '0 1 2', False),
+    'mt6363_vbuck7': ('300', '0 1 2', False),
+    'mt6363_vs1': ('180', '0 1 2', True),
+    'mt6363_vs3': ('180', '0 1 2', True),
+    'mt6363_vsram_digrf': ('180', '0 2', False),
+    'mt6363_vsram_mdfe': ('180', '0 2', False),
+    'mt6363_vsram_modem': ('180', '0 2', False),
+    'mt6363_vsram_cpub': ('180', '0 2', False),
+    'mt6363_vsram_cpum': ('180', '0 2', False),
+    'mt6363_vsram_cpul': ('180', '0 2', False),
+    'mt6363_vsram_apu': ('180', '0 2', False),
+    'mt6363_vemc': ('680', '0 2', True),
+    'mt6363_vcn13': ('180', '0 2', True),
+    'mt6363_vtref18': ('240', '0 2', True),
+    'mt6363_vaux18': ('240', '0 2', True),
+    'mt6363_vcn15': ('180', '0 2', True),
+    'mt6363_vufs18': ('680', '0 2', True),
+    'mt6363_vio18': ('680', '0 2', True),
+    'mt6363_vm18': ('280', '0 2', True),
+    'mt6363_va15': ('180', '0 2', True),
+    'mt6363_vrf18': ('180', '0 2', True),
+    'mt6363_vrfio18': ('180', '0 2', True),
+    'mt6363_vio075': ('3000', '0 2', False),
+    'mt6363_vufs12': ('280', '0 2', True),
+    'mt6363_va12_1': ('180', '0 2', True),
+    'mt6363_va12_2': ('180', '0 2', True),
+    'mt6363_vrf12': ('180', '0 2', True),
+    'mt6363_vrf13': ('180', '0 2', True),
+    'mt6363_vrf09': ('180', '0 2', True),
+    'mt6363_isink_load': (None, None, False),
+}
 CONSUMER_RAILS = {"mt6363_vsram_apu", "mt6363_vbuck2",
                   "mt6363_vufs18", "mt6363_vemc", "mt6363_vio18"}
 
@@ -154,6 +196,12 @@ def main():
                          - props)
         if missing:
             fails.append(f"{lbl}: missing properties {missing}")
+        got_rml = (g(r"regulator-enable-ramp-delay = <(\d+)>"),
+                   g(r"regulator-allowed-modes = <([\d ]+)>"),
+                   "regulator-allow-set-load" in props)
+        if got_rml != RAMP_MODES_LOAD.get(lbl):
+            fails.append(f"{lbl}: ramp/modes/load {got_rml} != "
+                         f"vendor {RAMP_MODES_LOAD.get(lbl)}")
     if set(found) != set(EXPECTED):
         fails.append(f"rail set differs: missing="
                      f"{sorted(set(EXPECTED) - set(found))} extra="

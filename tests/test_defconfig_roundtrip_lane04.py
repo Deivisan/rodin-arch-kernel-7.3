@@ -178,6 +178,15 @@ class TestNegativos(unittest.TestCase):
         self.assertIn("HEADER-CONTRADICTION@rodin_defconfig", got)
         self.assertTrue(any(f.startswith("HEADER-LINECOUNT")
                             for f in got))
+        # Claim =y/=m mentiroso: antes passava (so linhas conferidas).
+        mut = "# contagem atual: (999 =y, 87 =m)\n" + CLEAN_DEFCONFIG
+        got = self.audit_mut(mut)
+        self.assertTrue(any(f.startswith("HEADER-YM:claim=999y/87m")
+                            for f in got), got)
+        # So o "NAO e ... canonico" nao e contradicao (substring).
+        mut = "# NAO e savedefconfig canonico: e seed\n" + CLEAN_DEFCONFIG
+        self.assertNotIn("HEADER-CONTRADICTION@rodin_defconfig",
+                         self.audit_mut(mut))
 
     def test_resolvido_drop_e_default_perigoso(self):
         # Seed pede ARCH_MEDIATEK=y, resolvido descartou: FAIL.
@@ -201,7 +210,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (2260, 2049, 510, 87, 1436))  # noite-0753 suspend pin
+                         (2260, 2046, 510, 87, 1433))  # parse real 400c4f4
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"

@@ -55,7 +55,6 @@ properties:
       - const: hs
 
   phys:
-    minItems: 1
     maxItems: 1
 
   phy-names:

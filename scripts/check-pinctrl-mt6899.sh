@@ -65,13 +65,13 @@ n=$(grep -c '^static int mt6899_pinctrl_probe(struct platform_device \*pdev)$' "
 [ "$n" = "1" ] || fail "probe defined $n times, want 1"
 # Every return in probe is a refusal or a checked-helper result.
 bad=$(printf '%s\n' "$probe_body" | grep -E '^[[:space:]]*return[[:space:]]' \
-	| grep -Ev 'return -(ENODEV|EINVAL);$|return ret;$' || true)
+	| grep -Ev 'return -(ENODEV|EINVAL);$|return ret;$' || test $? -eq 1)
 [ -z "$bad" ] || fail "probe return not fail-closed: $bad"
 printf '%s\n' "$probe_body" | grep -q 'goto' \
 	&& fail "probe goto escapes return pinning"
 # ret may only come from the three DT-validation helpers.
 bad=$(printf '%s\n' "$probe_body" | grep -E '^[[:space:]]*ret[[:space:]]*=' \
-	| grep -Ev 'ret = mt6899_pinctrl_check_(base|gpio_ranges|pinmux_groups)\(' || true)
+	| grep -Ev 'ret = mt6899_pinctrl_check_(base|gpio_ranges|pinmux_groups)\(' || test $? -eq 1)
 [ -z "$bad" ] || fail "probe ret assigned outside DT helpers: $bad"
 # Terminal statement of probe is the -ENODEV refusal, after the
 # pinmux-group validation (order matters: validate, then refuse).

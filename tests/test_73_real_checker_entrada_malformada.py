@@ -65,6 +65,8 @@ class MalformadaTest(unittest.TestCase):
         with open(cfg / "rodin_defconfig", "a") as fh:
             for i in range(frags):
                 fh.write(f"CONFIG_RODIN_FRAG_{i}=y\n")
+        (cfg / "rodin-73-connsys.config").write_text(
+            "# CONFIG_WLAN is not set\n")
         (cfg / "rodin-73-modem-ccci-skeleton.config").write_text(
             "# CONFIG_MTK_CCCI_MT6899 is not set\n")
         (cfg / "rodin-73-display-touch.config").write_text(

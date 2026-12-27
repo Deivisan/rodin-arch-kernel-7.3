@@ -453,10 +453,10 @@ done
 if [ "${#latent_c[@]}" -ne 22 ]; then
 	echo "FAIL latente: esperado 22 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
 fi
-if [ "${#latent_all[@]}" -ne 40 ]; then
-	echo "FAIL latente: esperado 40 fontes .c+.h, veio ${#latent_all[@]}" >&2; exit 1
+if [ "${#latent_all[@]}" -ne 41 ]; then
+	echo "FAIL latente: esperado 41 fontes .c+.h, veio ${#latent_all[@]}" >&2; exit 1
 fi
-echo "latentes OK: 21 simbolos desligados, 22 fontes .c (40 .c+.h) com fragmento/obj-"
+echo "latentes OK: 21 simbolos desligados, 22 fontes .c (41 .c+.h) com fragmento/obj-"
 # Fingerprint Goodix SPI2+TEE fail-closed tambem no job que compila
 # a Image (antes so o job mini/DTB rodava): xiaomi/goodix/spi2
 # disabled, zero enroll/TEE, CONFIG_TEE/OPTEE desarmados.
@@ -1588,8 +1588,8 @@ checkpatch_files=(
 	"$ROOT/drivers/mfd/mt6375-rodin.c"
 	"$ROOT/drivers/mfd/mt6375-rodin.h"
 )
-if [ "${#checkpatch_files[@]}" -ne 59 ]; then
-	echo "FAIL checkpatch: esperado 59 arquivos (19 nomeados + 40 latentes .c+.h), veio ${#checkpatch_files[@]}" >&2; exit 1
+if [ "${#checkpatch_files[@]}" -ne 60 ]; then
+	echo "FAIL checkpatch: esperado 60 arquivos (19 nomeados + 41 latentes .c+.h), veio ${#checkpatch_files[@]}" >&2; exit 1
 fi
 unicos="$(printf '%s\n' "${checkpatch_files[@]}" | sort -u | wc -l)"
 if [ "$unicos" -ne "${#checkpatch_files[@]}" ]; then
