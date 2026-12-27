@@ -133,3 +133,4 @@ a85c2b650448facad12b11760008d5f3df22bb35df2646dcf647d817ae69a18a  0114-arm64-dts
 12db8f06de930f67f1fc3be2ba60a934fdeca8b98d2a251e2a2fa0cb8037874e  0133-net-wireless-mediatek-add-MT6899-wifi-bt-skeleton.patch
 8a5d21239207d2daadf28c73701c64abb139e608643daa4ebdfa68b29d97bb30  0134-misc-mediatek-ccci-add-MT6899-modem-skeleton.patch
 0b11a69c0110fa0ccff319ede3fe991787e0528b6d4060bf2bd4f7bd7334fa49  0135-misc-mediatek-ccci-guardas-probe-janelas-mt6899.patch
+ef373eec9cfb0f93b6fdc966c0ae0dd2aea1f4530d5b2bdc9504aa25332674c1  0136-net-wireless-mediatek-mt6899-wifi-bt-firmware-wmt-guard.patch

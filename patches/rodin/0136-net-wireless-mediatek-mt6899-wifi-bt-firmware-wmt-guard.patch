@@ -24,26 +24,27 @@ sem CONFIG ligado. NAO-FLASHABLE, HW=0, authorizes=False.
 
 Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
 ---
- drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c | 31 +++++++++++++++++++++
- 1 file changed, 31 insertions(+)
+ drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c | 35 ++++++++++++++++++++++++++++++++++-
+ 1 file changed, 34 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c b/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c
 --- a/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c
 +++ b/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c
-@@ -107,15 +107,46 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
+@@ -103,13 +103,46 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
+ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
  {
  	const struct mtk_wifi_bt_data *data;
- 	struct device_node *np;
++	struct device_node *np;
 +	struct device_node *consys;
 +	const char *fw = NULL;
  	unsigned int i;
- 	u32 val;
  
  	data = of_device_get_match_data(&pdev->dev);
  	if (!data || !mtk_wifi_bt_mt6899_data_valid(data))
  		return -EINVAL;
- 	np = pdev->dev.of_node;
- 	if (!np)
+-	if (!pdev->dev.of_node)
++	np = pdev->dev.of_node;
++	if (!np)
  		return -ENODEV;
 +	/*
 +	 * Fail-closed firmware/WMT guard: name exactly what is
@@ -52,27 +53,27 @@ diff --git a/drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c b
 +	 * before any registration or firmware load (none exist).
 +	 */
 +	if (!of_device_is_available(np)) {
-+		dev_err(&pdev->dev, "%s: node disabled, refusing\n",
-+			data->kind);
-+		return -ENODEV;
++	dev_err(&pdev->dev, "%s: node disabled, refusing\n",
++		data->kind);
++	return -ENODEV;
 +	}
 +	consys = of_find_compatible_node(NULL, NULL,
 +					 "mediatek,mt6899-consys");
 +	if (!consys || !of_device_is_available(consys)) {
-+		dev_err(&pdev->dev,
-+			"%s: WMT/conninfra provider "
-+			"mediatek,mt6899-consys absent/disabled\n",
-+			data->kind);
-+		of_node_put(consys);
-+		return -EPROBE_DEFER;
++	dev_err(&pdev->dev,
++		"%s: WMT/conninfra provider "
++		"mediatek,mt6899-consys absent/disabled\n",
++		data->kind);
++	of_node_put(consys);
++	return -EPROBE_DEFER;
 +	}
 +	of_node_put(consys);
 +	if (of_property_read_string(np, "firmware-name", &fw) ||
 +	    !fw || !*fw) {
-+		dev_err(&pdev->dev,
-+			"%s: firmware-name absent, no firmware "
-+			"blob declared, deferring\n", data->kind);
-+		return -EPROBE_DEFER;
++	dev_err(&pdev->dev,
++		"%s: firmware-name absent, no firmware "
++		"blob declared, deferring\n", data->kind);
++	return -EPROBE_DEFER;
 +	}
  
  	for (i = 0; i < data->num_regs; i++) {

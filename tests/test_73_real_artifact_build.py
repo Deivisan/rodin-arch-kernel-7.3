@@ -113,7 +113,8 @@ class ArtifactBuildCase(unittest.TestCase):
     def test_mutante_hash_adulterado(self):
         def m(d):
             txt = (d / "SHA256SUMS").read_text()
-            (d / "SHA256SUMS").write_text("0" + txt[1:])
+            (d / "SHA256SUMS").write_text(
+                ("1" if txt[0] == "0" else "0") + txt[1:])
         self.assert_reprova(self.mutant(m), "SHA256SUMS")
 
     def test_mutante_magic_dtb_errado(self):

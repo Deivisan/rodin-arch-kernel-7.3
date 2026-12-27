@@ -92,6 +92,9 @@ class TestClkPinctrlImage(unittest.TestCase):
                 "drivers/nfc": 'menu "x"\n\nendmenu\n',
                 "drivers/power/supply": 'menu "x"\n\nendmenu\n',
                 "drivers/ufs/host": 'menu "x"\n\nendmenu\n',
+                "drivers/net": 'menu "x"\n\nendmenu\n',
+                "drivers/net/wireless": 'menu "x"\n\nendmenu\n',
+                "drivers/net/wireless/mediatek": 'menu "x"\n\nendmenu\n',
             }
             for rel, kcfg in fixtures.items():
                 (tree / rel).mkdir(parents=True, exist_ok=True)
