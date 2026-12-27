@@ -28,7 +28,12 @@ FRAG = "arch/arm64/configs/rodin-73-scp-sensorhub.config"
 FRAG_DRV = "arch/arm64/configs/rodin-73-scp-driver.config"
 FRAG_POWER = "arch/arm64/configs/rodin-73-power-fonte-unica.config"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
-FILES = [DTSI, SENSORS, RODIN, C, H, KCONFIG, MAKEFILE]
+IIO_C = "drivers/iio/sensors/rodin-mt6899-sensors.c"
+IIO_KCONFIG = "drivers/iio/sensors/Kconfig.fragment"
+IIO_MAKEFILE = "drivers/iio/sensors/Makefile.fragment"
+FAILCLOSED_H = "include/rodin/failclosed_probe.h"
+FILES = [DTSI, SENSORS, RODIN, C, H, KCONFIG, MAKEFILE,
+         IIO_C, IIO_KCONFIG, IIO_MAKEFILE, FAILCLOSED_H]
 
 
 class ScpSensorhubChecker(unittest.TestCase):
@@ -240,6 +245,39 @@ class ScpSensorhubChecker(unittest.TestCase):
                     "sda-gpio-id = <160>;\n"
                     "\t\t\treset-gpios = <&pio 3 0>;")
         self.assert_rejected("reset-gpios wiring")
+
+    # -- caca8/04: esqueleto IIO orfao fora do checker --------
+    # Cada mutacao abaixo retornava rc=0 na base (provado).
+    def test_rodin_sensors_config_enable_rejected(self):
+        self.append(DEFCONFIG, "CONFIG_RODIN_MT6899_SENSORS=y\n"
+                               "CONFIG_QMC6308=y\n"
+                               "CONFIG_TSL2772=m\n")
+        self.assert_rejected("CONFIG_RODIN_MT6899_SENSORS=y")
+
+    def test_rodin_sensors_unpin_rejected(self):
+        self.mutate(FRAG, "# CONFIG_RODIN_MT6899_SENSORS is "
+                          "not set\n", "")
+        self.assert_rejected("must pin off")
+
+    def test_orphan_sensor_node_rejected(self):
+        self.append(SENSORS, '\n/ { sensors { compatible = '
+                    '"mediatek,mt6899-rodin-sensors"; '
+                    'wakeup-source; status = "okay"; }; };\n')
+        self.assert_rejected("no AP orfao")
+
+    def test_iio_skeleton_writel_rejected(self):
+        self.append(IIO_C, "\nstatic void x(void)"
+                           "{ writel(1, 0); }\n")
+        self.assert_rejected("banned call")
+
+    def test_sensors_decide_return_zero_rejected(self):
+        # 1a ocorrencia de return -ENODEV e a dos sensores.
+        self.mutate(FAILCLOSED_H, "return -ENODEV;", "return 0;")
+        self.assert_rejected("sensors decide")
+
+    def test_iio_kconfig_without_iio_dep_rejected(self):
+        self.mutate(IIO_KCONFIG, "\tdepends on IIO\n", "")
+        self.assert_rejected("depends on IIO")
 
     def test_provider_in_comment_passes(self):
         # Commented-out wiring is not wiring: must not false-fail.
