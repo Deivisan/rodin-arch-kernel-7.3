@@ -34,18 +34,26 @@ def read(root, rel):
 
 
 def code_only(text):
-    """Remove docstrings e linhas de comentario: mencao em prosa
-    (ex.: check-scp-mt6899.sh na docstring do teste do sucessor)
-    nao e execucao nem referencia de CI."""
+    """Remove docstrings e comentarios (linha inteira e inline):
+    mencao em prosa (ex.: check-scp-mt6899.sh na docstring do
+    teste do sucessor, ou '# scripts/check-x.py' no fim de uma
+    linha de workflow/Python) nao e execucao nem referencia de
+    CI. Fail-closed: '#' em string pode esconder referencia real
+    na mesma linha e gerar orfao visivel, nunca mascara um."""
     text = re.sub(r'"""(?:.|\n)*?"""', "", text)
     text = re.sub(r"'''(?:.|\n)*?'''", "", text)
-    return "\n".join(ln for ln in text.splitlines()
+    return "\n".join(re.sub(r"\s#.*$", "", ln)
+                     for ln in text.splitlines()
                      if not ln.strip().startswith("#"))
 
 
 def orphans(root):
-    wf = sorted(glob.glob(os.path.join(root,
-                                       ".github/workflows/ci-*.yml")))
+    # todos os workflows, nao so ci-*: kernel-modal.yml e
+    # qemu-smoke.yml tambem executam/referenciam scripts e uma
+    # referencia quebrada neles nao pode passar silenciosa
+    wf = sorted(glob.glob(os.path.join(root, ".github/workflows/*.yml"))
+                + glob.glob(os.path.join(root,
+                                         ".github/workflows/*.yaml")))
     wf = [os.path.relpath(p, root) for p in wf]
     if not wf:
         raise SystemExit("FAIL: nenhum workflow em .github/workflows/")

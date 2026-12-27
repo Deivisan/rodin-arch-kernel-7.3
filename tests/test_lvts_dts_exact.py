@@ -12,6 +12,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve()
@@ -87,6 +88,62 @@ class TestLvtsDtsExact(unittest.TestCase):
         self.assertTrue(CHK.check_driver(
             DRIVER.replace(".cooling_allowed = false",
                            ".cooling_allowed = true", 1)))
+
+    def test_negativo_override_e_status_duplicado(self):
+        # &lvts fora do no habilita sem tocar o corpo conferido.
+        self.assertTrue(CHK.check_dts(
+            DTS + '\n&lvts {\n\tstatus = "okay";'
+                  '\n\tclocks = <&topckgen 1>;\n};\n'))
+        self.assertTrue(CHK.check_dts(
+            DTS + "\n&lvts { /delete-property/ status; };\n"))
+        node = DTS.split("lvts: thermal-sensor@10315000", 1)
+        bad = node[0] + "lvts: thermal-sensor@10315000" + \
+            node[1].replace('status = "disabled";',
+                            'status = "disabled";\n'
+                            '\t\t\tstatus = "okay";', 1)
+        self.assertTrue(CHK.check_dts(bad))
+
+    def test_negativo_gate_retorno_sucesso_disfarcado(self):
+        for expr in ("(0)", "0x0", "!1"):
+            bad = GATE.replace("return -ENODEV;",
+                               f"return {expr};", 1)
+            self.assertNotEqual(bad, GATE)
+            self.assertTrue(CHK.check_gate(bad), expr)
+        # "/*" em string nao abre comentario p/ esconder sucesso.
+        bad = GATE.replace(
+            "return -ENODEV;",
+            'const char *a = "/*"; return 0;'
+            ' const char *b = "*/"; return -ENODEV;', 1)
+        self.assertTrue(CHK.check_gate(bad))
+
+    def test_negativo_driver_gate_true_extra(self):
+        self.assertTrue(CHK.check_driver(
+            DRIVER + "\nstruct s {int hw_validated;} y ="
+                     " { .hw_validated = true };\n"))
+
+    def test_negativo_cli_rc1(self):
+        # CLI negativo de verdade (antes so ilegivel rc=2):
+        # mutante em arquivo tem que sair rc=1, nao so em memoria.
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            dts, gate = td / "x.dtsi", td / "gate.h"
+            gate.write_text(GATE)
+            dts.write_text(DTS + '\n&lvts { status = "okay"; };\n')
+            r = subprocess.run(
+                [sys.executable, "-B", str(CHECKER),
+                 "--dts", str(dts), "--gate", str(gate)],
+                capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("DTS_LVTS_OVERRIDE", r.stdout)
+            dts.write_text(DTS)
+            gate.write_text(GATE.replace("return -ENODEV;",
+                                         "return (0);", 1))
+            r = subprocess.run(
+                [sys.executable, "-B", str(CHECKER),
+                 "--dts", str(dts), "--gate", str(gate)],
+                capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("GATE_RETORNO_NAO_RECUSA", r.stdout)
 
     def test_negativo_ilegivel_exit2(self):
         r = subprocess.run(

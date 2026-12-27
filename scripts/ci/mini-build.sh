@@ -349,7 +349,7 @@ python3 "$ROOT/scripts/check-rodin-defconfig-power.py" "$DEFCONFIG"
 # estrangeiro descrito, media/V4L2/ISP off (fail-closed).
 # USB/extcon: checker nao-orfao (lane1896); pins EXTCON_* off, DTS disabled.
 
-# Latentes: 9 fontes / 8 simbolos fora do overlay (cp/OBJECTS/inject
+# Latentes: 21 fontes / 20 simbolos fora do overlay (cp/OBJECTS/inject
 # so clk/pinctrl). Sem esta guarda a fonte apodrece/apaga, o fragmento
 # ganha default y/m ou o defconfig liga o simbolo e o CI fica verde
 # sem compilar nada (fail-open por omissao). clk-mt6899-mmsys NAO e
@@ -364,6 +364,18 @@ LATENT=(
 	"MTK_SCP_MT6899|drivers/remoteproc/Kconfig.mt6899-scp|drivers/remoteproc/Makefile.mt6899-scp|drivers/remoteproc/mtk_scp_mt6899.c,drivers/remoteproc/mtk_scp_mt6899.h"
 	"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|drivers/nfc/Makefile.mt6899-nfc|drivers/nfc/nfc-mt6899-rodin.c"
 	"MTK_MT6899_LVTS_THERMAL|drivers/thermal/Kconfig.mt6899-lvts|drivers/thermal/Makefile.mt6899-lvts|drivers/thermal/mt6899-lvts.c,drivers/thermal/mt6899-lvts.h"
+	"RODIN_CONNSYS_NMEA|drivers/gnss/Kconfig.rodin-connsys-nmea|drivers/gnss/Makefile.rodin-connsys-nmea|drivers/gnss/rodin-connsys-nmea.c,drivers/gnss/rodin-connsys-nmea.h"
+	"DRM_MEDIATEK_DISP_DSC_MT6899|drivers/gpu/drm/mediatek/Kconfig.mt6899-disp-dsc|drivers/gpu/drm/mediatek/Makefile.mt6899-disp-dsc|drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.c,drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.h"
+	"RODIN_MT6899_GPU|drivers/gpu/rodin-mt6899-gpu/Kconfig|drivers/gpu/rodin-mt6899-gpu/Makefile|drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.c,drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h"
+	"RODIN_MT6899_SENSORS|drivers/iio/sensors/Kconfig.fragment|drivers/iio/sensors/Makefile.fragment|drivers/iio/sensors/rodin-mt6899-sensors.c"
+	"INPUT_RODIN_FINGERPRINT|drivers/input/Kconfig.rodin-fingerprint|drivers/input/Makefile.rodin-fingerprint|drivers/input/rodin-fingerprint.c,drivers/input/rodin-fingerprint-gate.h"
+	"TOUCHSCREEN_GOODIX_GT9916R|drivers/input/touchscreen/Kconfig.gt9916r|drivers/input/touchscreen/Makefile.gt9916r|drivers/input/touchscreen/goodix-gt9916r.c,drivers/input/touchscreen/goodix-gt9916r.h"
+	"VIDEO_MT6899_RODIN_CAMERA|drivers/media/platform/mediatek/mt6899-rodin-camera/Kconfig|drivers/media/platform/mediatek/mt6899-rodin-camera/Makefile|drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera.c,drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera_policy.h"
+	"MTK_CCCI_MT6899|drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci|drivers/misc/mediatek/ccci/Makefile.mt6899-ccci|drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c,drivers/misc/mediatek/ccci/mtk-ccci-mt6899.h"
+	"MTK_WIFI_BT_MT6899|drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig|drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile|drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c,drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h"
+	"CHARGER_MT6363_RODIN|drivers/power/supply/Kconfig.mt6363-charger-rodin|drivers/power/supply/Makefile.mt6363-charger-rodin|drivers/power/supply/mt6363-charger-rodin.c,drivers/power/supply/mt6363-charger-gate.h"
+	"SCSI_UFS_MT6899_GATE|drivers/ufs/host/Kconfig.ufs-mt6899|drivers/ufs/host/Makefile.ufs-mt6899|drivers/ufs/host/ufs-mt6899.c,drivers/ufs/host/ufs-mt6899-gate.h"
+	"RODIN_MT6899_USB|drivers/usb/host/Kconfig.fragment|drivers/usb/host/Makefile.fragment|drivers/usb/host/rodin-mt6899-usb.c"
 )
 latent_c=()
 for entry in "${LATENT[@]}"; do
@@ -388,6 +400,15 @@ for entry in "${LATENT[@]}"; do
 	if [ -z "$objs" ]; then
 		echo "FAIL latente: $mkfrag sem obj-\$(CONFIG_$sym)" >&2; exit 1
 	fi
+	# Objeto composto (camera): obj- aponta p/ .o sem .c proprio;
+	# as partes vem de "<obj>-y :=". Sem resolver, a guarda reprova
+	# fonte legitima e o inject descartava a parte em silencio.
+	for obj in $objs; do
+		parts="$(sed -n "s|^${obj%.o}-\(y\|objs\)[[:space:]]*:*=[[:space:]]*||p" "$ROOT/$mkfrag")"
+		if [ -n "$parts" ]; then
+			objs="${objs//$obj/$parts}"
+		fi
+	done
 	nobj=0
 	for obj in $objs; do
 		test -s "$ROOT/$(dirname "$mkfrag")/${obj%.o}.c" || { echo "FAIL latente: $obj sem fonte em $(dirname "$mkfrag")" >&2; exit 1; }
@@ -412,10 +433,10 @@ for entry in "${LATENT[@]}"; do
 		echo "FAIL latente: $sym tem $nobj objetos p/ $nc fontes .c" >&2; exit 1
 	fi
 done
-if [ "${#latent_c[@]}" -ne 9 ]; then
-	echo "FAIL latente: esperado 9 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
+if [ "${#latent_c[@]}" -ne 21 ]; then
+	echo "FAIL latente: esperado 21 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
 fi
-echo "latentes OK: 8 simbolos desligados, 9 fontes com fragmento/obj-"
+echo "latentes OK: 20 simbolos desligados, 21 fontes com fragmento/obj-"
 # Fingerprint Goodix SPI2+TEE fail-closed tambem no job que compila
 # a Image (antes so o job mini/DTB rodava): xiaomi/goodix/spi2
 # disabled, zero enroll/TEE, CONFIG_TEE/OPTEE desarmados.
@@ -773,21 +794,22 @@ python3 "$ROOT/scripts/ci/inject_mt6899_overlay.py" "$ROOT" "$TREE"
 # Fail-closed anti-regressao (CI 0d7e6b9): todo obj- do fragmento clk
 # tem que ter o .c copiado no overlay, senao make morre "No rule to
 # make target" so depois de ~15 min de build.
-for obj in $(sed -n 's/^obj-[^ ]* += //p' "$ROOT/drivers/clk/mediatek/Makefile.mt6899"); do
-	test -s "$TREE/drivers/clk/mediatek/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
-done
-for obj in $(sed -n 's/^obj-[^ ]* += //p' "$ROOT/drivers/gpu/drm/mediatek/Makefile.mt6899-dsi"); do
-	test -s "$TREE/drivers/gpu/drm/mediatek/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
-done
-for obj in $(sed -n 's/^obj-[^ ]* += //p' "$ROOT/drivers/phy/mediatek/Makefile.mt6899-mipi-dphy"); do
-	test -s "$TREE/drivers/phy/mediatek/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
+# Fragmento vazio/renomeado nao pode passar vacuo: contagem >= 1
+# por fragmento (antes 0 iteracoes = PASS, fail-open).
+for spec in "drivers/clk/mediatek/Makefile.mt6899:drivers/clk/mediatek" \
+	"drivers/gpu/drm/mediatek/Makefile.mt6899-dsi:drivers/gpu/drm/mediatek" \
+	"drivers/phy/mediatek/Makefile.mt6899-mipi-dphy:drivers/phy/mediatek" \
+	"drivers/remoteproc/Makefile.mt6899-scp:drivers/remoteproc"; do
+	mkfrag="${spec%%:*}"; dir="${spec#*:}"; nobj_overlay=0
+	for obj in $(sed -n 's/^obj-[^[:space:]]*[[:space:]]*+=[[:space:]]*//p' "$ROOT/$mkfrag"); do
+		test -s "$TREE/$dir/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
+		nobj_overlay=$((nobj_overlay + 1))
+	done
+	[ "$nobj_overlay" -ge 1 ] || { echo "FAIL overlay: $mkfrag sem obj- (guarda vacua)" >&2; exit 1; }
 done
 # PHY MIPI D-PHY fail-closed: simbolo OFF pinado no defconfig (a
 # guarda de simbolos abaixo reprova =y/=m), nos DTS disabled.
 grep -qxF "# CONFIG_PHY_MTK_MIPI_DPHY_MT6899 is not set" "$DEFCONFIG" || { echo "FAIL defconfig: PHY_MTK_MIPI_DPHY_MT6899 tem que ficar OFF (NAO-FLASHABLE)" >&2; exit 1; }
-for obj in $(sed -n 's/^obj-[^ ]* += //p' "$ROOT/drivers/remoteproc/Makefile.mt6899-scp"); do
-	test -s "$TREE/drivers/remoteproc/${obj%.o}.c" || { echo "FAIL overlay: $obj sem fonte copiada" >&2; exit 1; }
-done
 MK="$TREE/arch/arm64/boot/dts/mediatek/Makefile"
 grep -qxF 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb' "$MK" ||
 	echo 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb' >>"$MK"
@@ -1264,6 +1286,9 @@ perl "$TREE/scripts/checkpatch.pl" --no-tree --strict -f \
 	"$ROOT/drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c" \
 	"$ROOT/drivers/leds/leds-aw21024.c" \
 	"$ROOT/drivers/thermal/mt6899-lvts.c" \
-	"$ROOT/drivers/remoteproc/mtk_scp_mt6899.c"
+	"$ROOT/drivers/remoteproc/mtk_scp_mt6899.c" \
+	"$ROOT/drivers/cpufreq/mediatek-cpufreq-hw.c" \
+	"$ROOT/drivers/mfd/mt6363-rodin.c" \
+	"$ROOT/drivers/mfd/mt6375-rodin.c"
 echo "checkpatch OK: mt6899*.dts* + drivers MT6899 + latentes"
 echo "MINI_BUILD_OK NAO-FLASHABLE HW=0"

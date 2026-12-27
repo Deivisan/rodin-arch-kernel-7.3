@@ -14,7 +14,7 @@ maintainers:
 
 description: |
   xsphy USB PHY described in mt6899-usb.dtsi (u3phy, with
-  usb2-phy0/usb3-phy0 port children carrying no compatible
+  usb-phy port children carrying no compatible
   of their own). NAO-FLASHABLE, HW=0: every node is
   status = "disabled" and no clock, supply or power-domain
   reference is described, because those providers are not
@@ -58,7 +58,7 @@ properties:
       - okay
 
 patternProperties:
-  "^usb[23]-phy0@[0-9a-f]+$":
+  "^usb-phy@[0-9a-f]+$":
     type: object
     description: |
       PHY port child (u2port0/u3port0). No compatible is
@@ -118,7 +118,7 @@ examples:
         #address-cells = <2>;
         #size-cells = <2>;
 
-        usb-phy0@11c93000 {
+        xs-phy@11c93000 {
             compatible = "mediatek,xsphy";
             reg = <0 0x11c93000 0 0x200>;
             #address-cells = <2>;
@@ -126,13 +126,13 @@ examples:
             ranges;
             status = "disabled";
 
-            usb2-phy0@11c90000 {
+            usb-phy@11c90000 {
                 reg = <0 0x11c90000 0 0x400>;
                 #phy-cells = <1>;
                 status = "disabled";
             };
 
-            usb3-phy0@11c93400 {
+            usb-phy@11c93400 {
                 reg = <0 0x11c93400 0 0x500>;
                 #phy-cells = <1>;
                 status = "disabled";

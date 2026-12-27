@@ -32,8 +32,8 @@
 🐧 Linux 7.3   placar em re-auditoria (ver abaixo, sem número inflado)
 📱 Hardware    ░░░░░░░░░░   0,00%  (0/190 — nada provado no aparelho)
 🌿 Branch      só main
-📌 base        088b456 (fix CI regen/defconfig)
-🟠 CI          em correção — testes-b vermelho, demais rodando neste HEAD
+📌 base        main (sem SHA pinado aqui: apodrece a cada push)
+🟠 CI          ver Actions no HEAD atual; verde só com run success completo no mesmo SHA
 🏷️ Tags        marco-7.3-895d88a · lts-7.3-c05b172
 ```
 
@@ -49,8 +49,8 @@ re-auditoria fechar célula a célula com prova executada no mesmo HEAD,
 | LTS | `c05b172`, CI verde 16m01s, tag `lts-7.3-c05b172` |
 | Build PC | Image + DTB + QEMU até `Run /init` provados no PC de casa |
 | Série de patches | 129 patches integrados, apply-check no CI |
-| Bindings | dt_binding_check no CI (fase B), ratchet de compatibles |
-| CI atual | 6 workflows paralelos fail-closed + `kernel-modal`; HEAD em correção, verde só com run `success` completo no mesmo SHA |
+| Bindings | 75 arquivos `.yaml` em `Documentation/devicetree/bindings/` (contados na árvore da main em 27/12/2026), dt_binding_check no `ci-dtbs`, ratchet de compatibles |
+| CI atual | 8 workflows: 6 `ci-*` paralelos fail-closed + `kernel-modal` (pausado) + `qemu-smoke`; verde só com run `success` completo no mesmo SHA |
 
 ## 🏃 Runner Modal (pausado)
 
@@ -88,7 +88,7 @@ Repo privado com self-hosted não consome minutos do GitHub.
 ## 🚀 Build (offline, sem flash)
 
 ```bash
-bash scripts/mini-build.sh
+bash scripts/ci/mini-build.sh
 bash scripts/build-rodin-dtb.sh
 bash scripts/qemu-smoke-rodin.sh --self-test
 ```

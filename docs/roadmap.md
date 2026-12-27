@@ -1,8 +1,8 @@
 # Roadmap Linux 7.3 rodin (MT6899) — até 100%
 
-Estado 2026-12-26: **28,42% offline (54/190 células), HW 0/190, NAO-FLASHABLE.**
+Estado 2026-12-27: **pin 54/190 células na main; auditado estrito 37/190 = 19,47% (ver README, placar em re-auditoria, nenhuma % nova afirmada), HW 0/190, NAO-FLASHABLE.**
 Placar só sobe com prova (compilação/QEMU/HW), nunca com markdown/checker de papel.
-Cada célula nova provada = +0,53%. Faltam 136 células.
+Cada célula nova provada = +0,53% sobre 190. Faltam 136 células para o pin (54) e 153 para o estrito (37).
 
 ## Como uma célula ganha crédito (anti-inflação)
 - Crédito exige artefato verificável na main: objeto compilado, DTB via dtc,

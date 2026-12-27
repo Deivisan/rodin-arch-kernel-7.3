@@ -24,9 +24,9 @@ class UnitAddress(unittest.TestCase):
         self.assertIn("apu_top_3: apu-top-3@1c000000 {", read("mt6899-apu.dtsi"))
         self.assertNotIn("apu-top-3@190f0000 {", read("mt6899-apu.dtsi"))
         usb = read("mt6899-usb.dtsi")
-        self.assertIn("u3phy: usb-phy0@11c93000", usb)
-        self.assertIn("u3port0: usb3-phy0@11c93400", usb)
-        self.assertIn("u2port0: usb2-phy0@11c90000", usb)
+        self.assertIn("u3phy: xs-phy@11c93000", usb)
+        self.assertIn("u3port0: usb-phy@11c93400", usb)
+        self.assertIn("u2port0: usb-phy@11c90000", usb)
 
     def test_no_reg_nodes_nested_not_simple_bus(self):
         self.assertIn("\tconnfem: connfem {", read("mt6899-connsys.dtsi"))

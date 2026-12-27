@@ -33,6 +33,7 @@ jobs:
         with:
           persist-credentials: false
       - name: guardas fail-closed
+        timeout-minutes: 3 # job 5 = 3 guardas + 1 sintaxe + checkout
         run: |
           set -euo pipefail
           # higiene: bytecode trackeado = FAIL (11 .pyc na main;
@@ -41,6 +42,12 @@ jobs:
             echo "FAIL: __pycache__/*.pyc trackeado:" >&2
             git ls-files '*.pyc' '*__pycache__*' >&2; exit 1
           fi
+          # higiene rodada2: artefato/binario/segredo trackeado,
+          # .gitignore completo, manifesto duplicado sem drift
+          test -s scripts/ci/check-higiene-repo.py
+          python3 scripts/ci/check-higiene-repo.py
+          test -s tests/test_higiene_repo.py
+          python3 tests/test_higiene_repo.py
           grep -q "NAO-FLASHABLE" README.md
           grep -q "NAO-FLASHABLE" AGENTS.md
           if grep -rnE '\|\|[[:space:]]*true|continue-on-error:[[:space:]]*true|pull_request[_]target|contents:[[:space:]]*write' .github/workflows/; then
@@ -54,6 +61,33 @@ jobs:
           if grep -rnE '[|][|][[:space:]]*(:|echo|exit[[:space:]]+0)|set[[:space:]]+[+]e|if:[[:space:]]*always[(][)]' .github/workflows/ scripts/ci/ scripts/qemu-smoke-rodin.sh scripts/build-rodin-dtb.sh scripts/make-initramfs-min.sh; then
             echo "FAIL: mascaramento de rc" >&2; exit 1
           fi
+          # caca2-05: pin/permissoes/timeout/pipefail nao eram enforced:
+          # uses@tag-movel, sem permissions/timeout (default 360min)/
+          # concurrency, write-all e outros *:write, continue-on-error
+          # com expressao, always entre chaves, runner *-latest nao-
+          # ubuntu e run sem pipefail (false|tee rc=0 no bash -e
+          # padrao) passavam verdes. Bracket trick p/ nao casar consigo.
+          if grep -rnE 'use[s]:[[:space:]]*[^[:space:]@]+@' .github/workflows/ | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' | grep -q .; then
+            echo "FAIL: action sem pin SHA40" >&2; exit 1
+          fi
+          if grep -rnE 'permission[s]:[[:space:]]*write-al[l]|^[[:space:]]+[a-z-]+:[[:space:]]*write[[:space:]]*$|continue-on-err[o]r:[[:space:]]+[^[]|alway[s][[:space:]]*[(]|run[s]-on:.*[-]latest' .github/workflows/; then
+            echo "FAIL: permissao/mascaramento/runner flutuante" >&2; exit 1
+          fi
+          for wf in .github/workflows/*.yml; do
+            grep -q '^permission[s]:' "$wf" || { echo "FAIL: $wf sem permissions" >&2; exit 1; }
+            grep -q '^  contents: read$' "$wf" || { echo "FAIL: $wf sem contents read" >&2; exit 1; }
+            grep -q '^concurrenc[y]:' "$wf" || { echo "FAIL: $wf sem concurrency" >&2; exit 1; }
+            jobs=$(awk '/^    run[s]-on:/{n++} END{print n+0}' "$wf")
+            tmos=$(awk '/^    timeout-minute[s]:/{n++} END{print n+0}' "$wf")
+            if [ "$jobs" -lt 1 ] || [ "$jobs" != "$tmos" ]; then
+              echo "FAIL: $wf jobs=$jobs timeouts-de-job=$tmos" >&2; exit 1
+            fi
+            runs=$(awk '/^        run:/{n++} END{print n+0}' "$wf")
+            sets=$(awk '/set -euo pipefai[l]/{n++} END{print n+0}' "$wf")
+            if [ "$runs" != "$sets" ]; then
+              echo "FAIL: $wf run-blocks=$runs set-pipefail=$sets" >&2; exit 1
+            fi
+          done
           test -s scripts/ci/mini-build.sh
           python3 scripts/check-rodin-watchdog-rtc-suspend.py
           test -s scripts/check-rodin-led-estrangeiro-disabled.py
@@ -101,6 +135,8 @@ jobs:
           test -s scripts/ci/apply-check-series.sh
           test -s tests/test_apply_check_series.py
           test -s scripts/check-rodin-providers-disabled.py && python3 scripts/check-rodin-providers-disabled.py
+          test -s scripts/check-rodin-dts-integrity.py && python3 scripts/check-rodin-dts-integrity.py
+          test -s scripts/check-mt6899-dtsi-includes.py && python3 scripts/check-mt6899-dtsi-includes.py
           test -s scripts/check-rodin-nfc-driver.py && python3 scripts/check-rodin-nfc-driver.py
           test -s tests/test_rodin_nfc_driver.py
           # C-GPS gps-connsys:driver parser NMEA puro (nao-flashable)
@@ -131,6 +167,8 @@ jobs:
           # (PASS sem arg/com arg fixo na arvore 8244830; apagar=FAIL).
           # Fora: dtb/bundle/stdin-dependentes e FAIL reais (ver lane).
           test -s scripts/check-defconfig-fonte-unica.py && python3 scripts/check-defconfig-fonte-unica.py
+          test -s scripts/check-rodin-defconfig-caca2.py && python3 scripts/check-rodin-defconfig-caca2.py
+          python3 scripts/check-rodin-defconfig-caca2.py --self-test
           test -s scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py && python3 scripts/regen-rodin-defconfig.py --self-test
           test -s scripts/check-patch-series.py && python3 scripts/check-patch-series.py patches/rodin
           test -s scripts/check-rodin-dsi-0121-retarget.py && python3 scripts/check-rodin-dsi-0121-retarget.py
@@ -166,6 +204,7 @@ jobs:
           test -s scripts/ci/check-ci-orfaos.py && python3 scripts/ci/check-ci-orfaos.py
           test -s scripts/ci/ci-orfaos-baseline.txt
       - name: shell + python sintaxe (sem gerar pyc na arvore)
+        timeout-minutes: 1 # parse de ~533 arquivos: segundos, nao min
         run: |
           set -euo pipefail
           if [ -d scripts ]; then

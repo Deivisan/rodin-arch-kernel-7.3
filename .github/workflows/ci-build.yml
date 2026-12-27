@@ -28,7 +28,7 @@ jobs:
     # Prova real (defconfig/objetos/dtb/Image) que o ci-guardas nao faz.
     # Timeout a medir no 1o run; 5min do ci-guardas nao cobre Image.
     runs-on: ubuntu-24.04 # pinado (ver ci-guardas)
-    timeout-minutes: 35 # 30 de build (step) + 5 reservados p/ artifact
+    timeout-minutes: 38 # 30 build + 5 artifact + checkout/folga
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

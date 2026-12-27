@@ -23,10 +23,10 @@ import re
 import sys
 from pathlib import Path
 
-INCLUDE_RE = re.compile(r'^\s*#include\s+"([^"]+)"', re.M)
+INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 LABEL_RE = re.compile(
     r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*[A-Za-z0-9_@.,+\-]+\s*\{", re.M)
-OKAY_RE = re.compile(r'status\s*=\s*"okay"\s*;')
+OKAY_RE = re.compile(r'status\s*=\s*"(?:okay|ok)"\s*;')
 BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 
@@ -64,6 +64,9 @@ def main(argv):
         if name in texts:
             continue
         text = strip_comments(path.read_text())
+        if "/include/" in text:
+            errors.append(f"{name}: /include/ bypass "
+                          f"(fail-closed, unused today)")
         texts[name] = text
         for inc in INCLUDE_RE.findall(text):
             if "/" in inc:
@@ -78,6 +81,9 @@ def main(argv):
             errors.append(f"duplicate include: {name} included {n}x")
 
     on_disk = {p.name for p in dtsdir.glob("*.dtsi")}
+    for name in sorted(p.name for p in dtsdir.glob("*.dtso")):
+        errors.append(f"overlay .dtso not audited: {name} "
+                      f"(fail-closed)")
     for name in sorted(on_disk - set(texts)):
         errors.append(f"orphan fragment never included: {name}")
     for name in sorted(set(texts) - on_disk - {entry.name}):

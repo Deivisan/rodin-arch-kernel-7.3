@@ -119,6 +119,18 @@ class UsbBindings(unittest.TestCase):
         errs = chk.validate(texts)
         self.assertTrue(any("missing schema" in e for e in errs), errs)
 
+    def test_xsphy_nodename_fora_do_pattern_fails(self):
+        # Regressao caca2/08: usb2-phy0@ nao casa pattern
+        # local nem upstream; disabled mascarava.
+        rel = f"{chk.B}/phy/mediatek,mt6899-xsphy.yaml"
+        errs = self.mutated(rel, "usb-phy@11c90000",
+                            "usb2-phy0@11c90000")
+        self.assertTrue(any("nodename" in e or "child" in e
+                            for e in errs), errs)
+        errs = self.mutated(chk.USB_DTSI, "usb-phy@11c93400",
+                            "usb3-phy0@11c93400")
+        self.assertTrue(any("nodename" in e for e in errs), errs)
+
 
 if __name__ == "__main__":
     unittest.main()

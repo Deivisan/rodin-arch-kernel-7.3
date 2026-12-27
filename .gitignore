@@ -1,5 +1,37 @@
+# NAO-FLASHABLE, HW=0. Saida de build nunca trackeada.
+.kernel-out/
 out/
 *.dtb
+*.dtbo
 *.pre.dts
+*.o
+*.ko
+*.a
+*.so
+*.elf
+*.img
+*.cpio.gz
+vmlinux
+Image
+System.map
+/.config
+# python
 __pycache__/
 *.pyc
+.pytest_cache/
+.venv/
+# resto de patch/editor/SO
+*.rej
+*.orig
+*.swp
+*~
+.DS_Store
+# segredo nunca em repo publico
+.env
+.env.*
+*.pem
+*.key
+*.p12
+# log solto nao; fixture de qemu sim (ja trackeada, excecao explicita)
+*.log
+!lab/swarm/*/fixtures/good.log

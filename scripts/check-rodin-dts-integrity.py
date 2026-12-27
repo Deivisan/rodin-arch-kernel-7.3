@@ -297,19 +297,30 @@ def effective_status(node):
     return None  # implicit okay
 
 
-STRUCTURAL_PATHS = {"/", "/soc", "/cpus", "/psci", "/timer", "/odm",
-                    "/chosen", "/memory@40000000", "/reserved-memory"}
-STRUCTURAL_COMPAT = {"fixed-clock", "arm,psci-1.0", "arm,gic-v3",
-                     "arm,armv8-timer", "simple-bus"}
-
-
 def is_structural(node):
-    """Nodes DT semantics enable by design: root/soc/cpus/psci/gic/
-    timer/fixed clocks.  Everything else needs explicit status."""
-    if node.path() in STRUCTURAL_PATHS or node.path().startswith("/cpus/"):
-        return True
+    """Nodes DT semantics enable by design, exact path+compatible
+    only (lane07 caca2): a simple-bus/fixed-clock compatible on any
+    other node, or mixed with a device compatible, is an implicit
+    flip, not structural."""
     compat = {t.strip('"') for t in node.props.get("compatible", [])}
-    return bool(compat & STRUCTURAL_COMPAT)
+    path = node.path()
+    if path == "/":
+        return compat <= {"xiaomi,rodin", "mediatek,mt6899"}
+    if path in ("/soc", "/odm"):
+        return compat == {"simple-bus"} and "reg" not in node.props
+    if path.startswith("/cpus/cpu@"):
+        return compat == {"arm,armv8"}
+    return (path, frozenset(compat)) in {
+        ("/cpus/idle-states",
+         frozenset({"mediatek,mt6899-idle-states"})),
+        ("/psci", frozenset({"arm,psci-1.0"})),
+        ("/timer", frozenset({"arm,armv8-timer"})),
+        ("/interrupt-controller@c400000",
+         frozenset({"arm,gic-v3"})),
+        ("/clk26m", frozenset({"fixed-clock"})),
+        ("/clk13m", frozenset({"fixed-clock"})),
+        ("/ulposc", frozenset({"fixed-clock"})),
+    }
 
 
 def check(dts_dir, verbose=False):

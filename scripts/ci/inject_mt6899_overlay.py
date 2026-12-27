@@ -69,8 +69,13 @@ def inject_kconfig_before_endmenu(root, tree, frag_rel, target_rel, symbol):
 
 
 def inject_makefile(root, tree, frag_rel, target_rel):
+    # Alem de obj-: parte de objeto composto ("<obj>-y :=") tambem
+    # tem que viajar, senao o .o composto linka vazio em silencio
+    # (camera: rodin-mt6899-camera-y := rodin_camera.o).
+    import re
     lines = [ln for ln in (root / frag_rel).read_text().splitlines()
-             if ln.startswith("obj-")]
+             if ln.startswith("obj-")
+             or re.match(r"[A-Za-z0-9_-]+-(y|objs)\s*[:+]?=", ln)]
     if not lines:
         sys.exit(f"FAIL Makefile: {frag_rel} sem linha obj-")
     if len(lines) != len(set(lines)):

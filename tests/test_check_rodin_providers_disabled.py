@@ -124,6 +124,54 @@ class ProvidersDisabled(unittest.TestCase):
                            '&uart1 {\n\tstatus = "okay";'),
             "status flip")
 
+    # lane07 caca2: bypasses que o gate antigo nao via
+    def test_spaced_include_shape(self):
+        self.assertFails(
+            lambda d: edit(d, "mt6899-rodin.dts",
+                           '#include "mt6899.dtsi"',
+                           '#include "mt6899.dtsi"\n# include '
+                           '"mt6899-rodin-display-ports-shape.dts"'),
+            "shape fixture")
+
+    def test_slash_include_bypass(self):
+        self.assertFails(
+            lambda d: edit(d, "mt6899-rodin.dts", "&uart0 {",
+                           '/include/ "mt6899-rodin-panel-o10-'
+                           'shape.dts"\n&uart0 {'),
+            "/include/ bypass")
+
+    def test_implicit_compatible_non_provider(self):
+        self.assertFails(
+            lambda d: edit(d, "mt6899-rodin.dts", "&uart0 {",
+                           "fake: fake@dead0000 {\n"
+                           '\tcompatible = "mediatek,fake";\n'
+                           "\treg = <0 0xdead0000 0 0x100>;\n"
+                           "};\n\n&uart0 {"),
+            "implicit okay")
+
+    def test_simple_bus_smuggling(self):
+        self.assertFails(
+            lambda d: edit(d, "mt6899-rodin.dts", "&uart0 {",
+                           "fake: fake@dead0000 {\n"
+                           '\tcompatible = "simple-bus", '
+                           '"mediatek,fake";\n'
+                           "\treg = <0 0xdead0000 0 0x100>;\n"
+                           "};\n\n&uart0 {"),
+            "implicit okay")
+
+    def test_armed_prop_on_disabled(self):
+        self.assertFails(
+            lambda d: edit(d, "mt6899-rodin.dts", "&uart1 {",
+                           "&uart1 {\n\twakeup-source;"),
+            "armed prop")
+
+    def test_overlay_other_name(self):
+        def mutate(d):
+            (d / "rodin-overlay.dtso").write_text(
+                "/dts-v1/;\n/plugin/;\n&uart1 {\n"
+                '\tstatus = "okay";\n};\n')
+        self.assertFails(mutate, "status flip")
+
     def test_surface_deletion_not_green(self):
         def mutate(d):
             (d / "mt6899-clocks.dtsi").unlink()

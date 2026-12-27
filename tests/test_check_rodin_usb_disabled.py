@@ -133,7 +133,7 @@ class UsbDisabled(unittest.TestCase):
 
     def test_unit_address_drift_fails(self):
         self.assertFails(run(dtsi=self.dtsi.replace(
-            "usb-phy0@11c93000", "usb-phy0@11c90000")), "unit-address")
+            "xs-phy@11c93000", "xs-phy@11c90000")), "unit-address")
 
     def test_superspeed_claim_fails(self):
         self.assertFails(run(dtsi=self.dtsi.replace(

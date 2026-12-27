@@ -1,4 +1,9 @@
-# Série real 0001–0126 — rodin (MT6899) sobre Linux 7.3.11
+# Série real 0001–0129 — rodin (MT6899) sobre Linux 7.3.11
+
+> Atualização 2026-12-27: a série atual tem **129 patches**
+> (0001–0129; arquivo `series` com 129 linhas, conferido na main).
+> O texto de proveniência abaixo descreve a importação original
+> até 0122 e os hashes pinados daquela época — não é a contagem atual.
 
 **NAO-FLASHABLE.** Zero flash/reboot/UFS/GPT. Nenhum flip de
 `status="okay"` sem gate do bloco + OK explícito do Deivison,
@@ -19,8 +24,8 @@ Importado em 2026-12-26 (lane 7.3 real A) da fonte no deivihome
 | + 0113–0118 (tttt enable gradual PROPOSTO) | `c5573e09d77f6fdc387ba5bb6071538d125330d4` |
 | + 0119–0122 regenerados (B7 display PROPOSTO) | `396f12256d180d55f50ec09083c63428e405be1f` |
 
-Total: 122 commits sobre o 7.3.11. A série completa
-0001–0122 está nesta pasta (arquivo `series`, hashes em
+Total na importação original: 122 commits sobre o 7.3.11. A série
+0001–0122 daquela importação está nesta pasta (arquivo `series`, hashes em
 `SHA256SUMS`): 0001–0104 importados em 2026-12-26 de
 `docs/linux-7.3-stage16/patches` do arch-linux-rodin
 (commit `d7bfa98e7e28de8fa5e48845b00285229a423dcb`),

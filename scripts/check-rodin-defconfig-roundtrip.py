@@ -70,6 +70,9 @@ STORAGE_BUILTIN = frozenset(
 # (audio MT81xx/MT8365, HDMI, VCODEC) sao exatamente a familia do
 # playback que derrubou o aparelho. Prefixo = familia inteira.
 FOREIGN_PREFIXES = (
+    # Caca2: familias que escapavam (12 pins ligados medidos).
+    "XILINX_", "ALTERA_", "SERIAL_XILINX", "SERIAL_FSL_",
+    "SERIAL_SPRD", "FPGA_MGR_ALTERA",
     "SND_SOC_MT81", "SND_SOC_MT83", "SND_SOC_FSL_", "SND_SOC_XILINX_",
     "SND_SOC_MSM", "SND_SOC_WCD", "SND_SOC_WSA", "SND_SOC_RK", "SOUNDWIRE",
     "VIDEO_MEDIATEK_", "DRM_MEDIATEK", "MTK_ADSP_", "MTK_CMDQ",

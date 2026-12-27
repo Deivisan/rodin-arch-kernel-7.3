@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment for drivers/ufs/host/Makefile -- skeleton only, HW=0.
+# Nothing builds while CONFIG_SCSI_UFS_MT6899_GATE is off.
+obj-$(CONFIG_SCSI_UFS_MT6899_GATE) += ufs-mt6899.o

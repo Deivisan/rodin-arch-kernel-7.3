@@ -53,7 +53,7 @@ jobs:
     # + mutantes + cobertura (gate rapido; upstream e o dtbs-upstream).
     # NAO-FLASHABLE, HW=0: valida descricao, nao habilita no.
     runs-on: ubuntu-24.04 # pinado, igual aos demais jobs
-    timeout-minutes: 10
+    timeout-minutes: 14 # steps 8+5 + checkout: soma nao pode > job
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -87,7 +87,7 @@ jobs:
     # rc mascarado: o script roda checkers direto, exige stamps e
     # compara violacoes com baseline ratchet. NAO-FLASHABLE, HW=0.
     runs-on: ubuntu-24.04 # pinado, igual aos demais jobs
-    timeout-minutes: 30
+    timeout-minutes: 33 # steps 25+5 + checkout/folga
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

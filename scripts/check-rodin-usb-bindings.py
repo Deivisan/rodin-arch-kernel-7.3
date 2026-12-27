@@ -69,8 +69,8 @@ CHILD_PATTERNS = {
         "^xhci0@[0-9a-f]+$": ["xhci0@11200000"]},
     f"{B}/usb/mediatek,mt6899-xhci.yaml": {},
     f"{B}/phy/mediatek,mt6899-xsphy.yaml": {
-        "^usb[23]-phy0@[0-9a-f]+$": ["usb2-phy0@11c90000",
-                                     "usb3-phy0@11c93400"]},
+        "^usb-phy@[0-9a-f]+$": ["usb-phy@11c90000",
+                                     "usb-phy@11c93400"]},
 }
 
 # label -> (dtsi, compatible string, reg pairs, gic_spis, exact props)
@@ -222,6 +222,22 @@ def check_schema(rel, text, errs):
     for compat in want_compat:
         if compat not in ex:
             errs.append(f"{rel}: example missing compatible {compat}")
+    if rel.endswith("mt6899-xsphy.yaml"):
+        # Nodename upstream: pai xs-phy@, filhos usb-phy@.
+        # usb2-phy0@/usb3-phy0@/usb-phy0@ nao casavam nem o
+        # pattern local antigo; disabled mascarava no
+        # dt-validate. Exemplo fora do pattern = FAIL aqui.
+        pats = list((doc.get("patternProperties") or {}).keys())
+        for child in ("usb-phy@11c90000", "usb-phy@11c93400"):
+            if not any(re.fullmatch(p, child) for p in pats):
+                errs.append(f"{rel}: patternProperties {pats} "
+                            f"nao casa filho {child}")
+            if child not in ex:
+                errs.append(f"{rel}: example missing child {child}")
+        for bad in ("usb2-phy0@", "usb3-phy0@", "usb-phy0@"):
+            if bad in ex:
+                errs.append(f"{rel}: example nodename {bad} "
+                            "diverge do upstream xsphy")
     if "NAO-FLASHABLE" not in str(doc.get("description", "")):
         errs.append(f"{rel}: description must state NAO-FLASHABLE")
 
@@ -277,6 +293,11 @@ def validate(texts):
             errs.append(f"{rel}: status okay present (fail-closed)")
         if "dwc3" in body.lower():
             errs.append(f"{rel}: DWC3 claimed; rodin USB is MTU3")
+        for bad in ("usb2-phy0@", "usb3-phy0@", "usb-phy0@"):
+            if bad in body:
+                errs.append(f"{rel}: nodename {bad} fora do "
+                            "pattern xsphy upstream (xs-phy@/"
+                            "usb-phy@)")
     for label, spec in NODES.items():
         if spec[0] in texts:
             check_node(label, spec, texts[spec[0]], errs)

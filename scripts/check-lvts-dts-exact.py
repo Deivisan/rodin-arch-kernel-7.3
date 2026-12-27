@@ -37,8 +37,36 @@ FORBIDDEN_DRIVER = (
 
 
 def strip_c_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove comentarios sem apagar codigo entre aspas falsas:
+    "/*" dentro de string nao abre comentario (senao return 0
+    entre duas strings some do checker mas compila)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+        elif text[i] in "\"'":
+            q, j = text[i], i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == q:
+                    j += 1
+                    break
+                if text[j] == "\n" and q == "'":
+                    break
+                j += 1
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def check_dts(dts_raw):
@@ -51,8 +79,19 @@ def check_dts(dts_raw):
     if not node:
         return errors + ["DTS_NO_LVTS_NAO_ENCONTRADO"]
     body = node.group(1)
-    if 'status = "disabled"' not in body:
-        errors.append("DTS_LVTS_NAO_DISABLED")
+    # Exatamente um status, disabled: um segundo status="okay"
+    # no no (ou lista) nao pode passar atras do disabled.
+    statuses = re.findall(r'(?<![\w-])status\s*=\s*"([^"]*)"', body)
+    if statuses != ["disabled"] or len(
+            re.findall(r"(?<![\w-])status\s*=", body)) != 1 \
+            or "/delete-" in body:
+        errors.append(f"DTS_LVTS_STATUS!=[disabled]:{statuses}")
+    # Override &lvts { status="okay"; clocks=...; } fora do no
+    # habilita sem tocar o corpo conferido. So refs de canal
+    # thermal-sensors = <&lvts N> sao legitimas.
+    refs = re.sub(r"thermal-sensors\s*=\s*<&lvts\s+\d+>", "", dts)
+    if "&lvts" in refs:
+        errors.append("DTS_LVTS_OVERRIDE")
     if "#thermal-sensor-cells = <1>" not in body:
         errors.append("DTS_CELLS!=1")
     regs = re.findall(r"<0\s+(0x[0-9a-fA-F]+)\s+0\s+0x1000>", body)
@@ -87,8 +126,13 @@ def check_gate(gate_raw):
         errors.append("GATE_CHANNELS!=29")
     if "mt6899_lvts_identity_gate" not in code:
         errors.append("GATE_AUSENTE")
-    if re.search(r"return\s+0\s*;", code):
-        errors.append("GATE_TEM_SUCESSO")
+    # Fail-closed: todo return do gate e recusa nomeada.
+    # return (0)/0x0/!1/variavel = sucesso disfarcado.
+    returns = [r.strip() for r in
+               re.findall(r"\breturn\s+([^;]+);", code)]
+    if not returns or "-ENODEV" not in returns or any(
+            r not in ("-EINVAL", "-ENODEV") for r in returns):
+        errors.append(f"GATE_RETORNO_NAO_RECUSA:{returns}")
     for tok in FORBIDDEN_DRIVER:
         if tok in code:
             errors.append(f"GATE_ACESSO_PROIBIDO:{tok}")
@@ -103,7 +147,12 @@ def check_driver(driver_raw):
             errors.append(f"DRIVER_ACESSO_PROIBIDO:{tok}")
     for gate in ("hw_validated", "calibration_described",
                  "providers_described", "cooling_allowed"):
-        if not re.search(rf"\.{gate}\s*=\s*false", code):
+        # false presente nao basta: um segundo .gate = true
+        # (designated initializer duplicado, ultimo vence) ou
+        # ->gate = true depois reabriria o gate em silencio.
+        if not re.search(rf"\.{gate}\s*=\s*false", code) \
+                or re.search(rf"\b{gate}\s*=\s*(?:true|1)\b",
+                             code):
             errors.append(f"DRIVER_GATE_NAO_FALSE:{gate}")
     return errors
 
