@@ -118,6 +118,9 @@ class TestTouchExtDisabled(unittest.TestCase):
  dispsys_config_clk: syscon@14000000 { status = "disabled"; };
  dispsys1_config_clk: syscon@14200000 { status = "disabled"; };
  ovlsys_config_clk: syscon@14400000 { status = "disabled"; };
+ disp_dsc_wrap0: disp1-dsc-wrap0@14206000 { status = "disabled"; };
+ smi_disp_common: smi-disp-comm@1e801000 { status = "disabled"; };
+ disp_iommu: iommu@1e816000 { status = "disabled"; };
  mipi_tx_config0: mipi-tx-config0@11e90000 { status = "disabled"; };
  mipi_tx_config1: mipi-tx-config0@11ea0000 { status = "disabled"; };
  goodix_touch: touch@0 { status = "disabled"; };
