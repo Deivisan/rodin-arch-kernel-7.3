@@ -23,7 +23,8 @@ Gates (docs/roadmap.md):
   G0 inventario   AGENTS/roadmap NAO-FLASHABLE + HW 0/190, compatible
                   xiaomi,rodin + mediatek,mt6899, defconfig presente
   G1 DT           exatamente 1 status="okay" em todo o DT (dts/ inteiro
-                  + *.dtso em arch/; uart0 do board), resto disabled,
+                  + *.dts/*.dtsi/*.dtso em arch/; uart0 do board),
+                  resto disabled,
                   sem /delete-*, sem status em lista de strings;
                   no com compatible e sem status proprio reprova
                   (ausencia = habilitado em DT), salvo allowlist
@@ -103,13 +104,16 @@ LABEL_RE = re.compile(r"&([A-Za-z0-9_]+)\s*\{([^{}]*)\}\s*;")
 #    boot, nao periferico: nenhum driver de HW flipa por eles. Entrada
 #    obsoleta (no sumiu/ganhou status) tambem reprova, p/ allowlist nao
 #    virar esconderijo de no futuro com o mesmo caminho.
-# 2) piso ratchet de disabled: 386 no DTS real de 991ab3a (contagem
-#    pos-strip de comentarios, como o G1 conta; bruto sao 389). Remover
-#    qualquer disabled (inclusive override &label sem compatible e no
-#    sem compatible: opp/termica/reserved-memory) derruba do piso e
-#    reprova. DTS que ganha disabled sobe a contagem livre; baixar o
-#    piso exige lane consciente editando esta constante.
-DISABLED_FLOOR = 386
+# 2) piso ratchet de disabled: 402 no DTS real de ed17143 (contagem
+#    pos-strip de comentarios, como o G1 conta). Remover qualquer
+#    disabled (inclusive override &label sem compatible e no sem
+#    compatible: opp/termica/reserved-memory) derruba do piso e
+#    reprova. Re-baseline 386 (991ab3a) -> 402: o DTS cresceu sem o
+#    piso subir e a folga de 16 reabria o F2 (remover ate 16 disabled
+#    de nos sem compatible passava rc=0; provado em mutante). DTS que
+#    ganha disabled exige subir o piso na mesma lane consciente;
+#    baixar o piso idem, editando esta constante.
+DISABLED_FLOOR = 402
 _SOC_DTSI = f"{DTS_DIR}/mt6899.dtsi"
 STATUS_ABSENT_ALLOWLIST = frozenset({
     (BOARD_DTS, "/", "xiaomi,rodin"),
@@ -303,11 +307,13 @@ def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
         errors.append("G0: defconfig vazio")
 
     # G1 -- DT: um unico okay (uart0), resto disabled. Scan cobre o
-    # dts/ inteiro (nao so mediatek/) e qualquer overlay *.dtso em
-    # arch/: overlay ou DTS fora de mediatek/ com okay e enable igual.
+    # dts/ inteiro (nao so mediatek/) e qualquer *.dts/*.dtsi/*.dtso
+    # em arch/ (F1 residual: .dts em arch/ fora de boot/dts/ escapava;
+    # lab/ fica fora de proposito -- fixtures fail-* intencionais).
     dts_files = sorted(
         set(tree.glob("G1", DTS_ROOT, ("*.dts", "*.dtsi", "*.dtso")))
-        | set(tree.glob("G1", "arch", ("*.dtso",), required=False)))
+        | set(tree.glob("G1", "arch", ("*.dts", "*.dtsi", "*.dtso"),
+                        required=False)))
     okay_where: list[str] = []
     allowlist_seen: set = set()
     for path in dts_files:
