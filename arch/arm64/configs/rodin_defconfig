@@ -971,6 +971,8 @@ CONFIG_KEYBOARD_GPIO_POLLED=m
 # scripts/check-rodin-input-ext-disabled.py (mini-build). HW=0.
 # CONFIG_KEYBOARD_CROS_EC is not set
 # CONFIG_KEYBOARD_MTK_PMIC is not set
+# CONFIG_KEYBOARD_MTK is not set
+# CONFIG_KEYBOARD_MATRIX is not set
 # CONFIG_MOUSE_PS2 is not set
 # CONFIG_MOUSE_ELAN_I2C is not set
 # CONFIG_INPUT_JOYSTICK is not set

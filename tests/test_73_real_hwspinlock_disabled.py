@@ -95,6 +95,28 @@ class HwspinlockDisabled(unittest.TestCase):
                           '"CONFIG_HWSPINLOCK":', '"CONFIG_HWSPINLOCK_X":')
         self.assertNotEqual(run(tmp).returncode, 0)
 
+    def test_neg_deny_comentado(self):
+        # substring antiga passava: chave comentada nao e DENY real
+        tmp = self.mutate("scripts/ci/check_resolved_config.py",
+                          '    "CONFIG_HWSPINLOCK":',
+                          '    # "CONFIG_HWSPINLOCK":')
+        r = run(tmp)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("chave real do DENY", r.stderr)
+
+    def test_neg_pin_fragmento_removido(self):
+        tmp = self.mutate(
+            "arch/arm64/configs/rodin-73-hwspinlock.config",
+            "# CONFIG_HWSPINLOCK is not set\n", "")
+        r = run(tmp)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("rodin-73-hwspinlock.config", r.stderr)
+
+    def test_neg_fragmento_apagado(self):
+        tmp = self.copy()
+        (tmp / "arch/arm64/configs/rodin-73-hwspinlock.config").unlink()
+        self.assertNotEqual(run(tmp).returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

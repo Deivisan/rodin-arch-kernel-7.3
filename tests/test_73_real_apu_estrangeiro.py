@@ -149,6 +149,63 @@ class TestApuEstrangeiro(unittest.TestCase):
         self.assert_mutant_fails(
             mut, "CONFIG_RPMSG: not pinned off in rodin-73-apu.config")
 
+    # Lane reposicao-1742/03: furos provados rc=0 no checker da main
+    # (override fora do escopo proibido, status duplicado/filho,
+    # segundo override, override no .dtsi, =y apos pin no fragmento).
+    def test_mutante_power_no_override_da_placa_falha(self):
+        def mut(dts, cfg):
+            p = dts / "mt6899-rodin.dts"
+            p.write_text(p.read_text().replace(
+                '&mdla {\n\tstatus = "disabled";',
+                '&mdla {\n\tpower-domains = <&pd 0>;\n'
+                '\tfirmware-name = "apu.bin";\n\tstatus = "disabled";', 1))
+        self.assert_mutant_fails(mut, "forbidden property")
+
+    def test_mutante_status_duplicado_no_fragmento_falha(self):
+        def mut(dts, cfg):
+            p = dts / "mt6899-apu-root.dtsi"
+            p.write_text(p.read_text().replace(
+                'mdla: node@0 {\n\t\tstatus = "disabled";',
+                'mdla: node@0 {\n\t\tstatus = "disabled";\n'
+                '\t\tstatus = "okay";', 1))
+        self.assert_mutant_fails(mut, "mdla: status='okay'")
+
+    def test_mutante_status_duplicado_no_override_falha(self):
+        def mut(dts, cfg):
+            p = dts / "mt6899-rodin.dts"
+            p.write_text(p.read_text().replace(
+                '&mvpu {\n\tstatus = "disabled";',
+                '&mvpu {\n\tstatus = "disabled";\n\tstatus = "okay";', 1))
+        self.assert_mutant_fails(mut, "&mvpu: override status='okay'")
+
+    def test_mutante_filho_okay_no_apusys_rv_falha(self):
+        def mut(dts, cfg):
+            p = dts / "mt6899-apu.dtsi"
+            p.write_text(p.read_text().replace(
+                'apusys_rv: node@0 {\n\t\tstatus = "disabled";',
+                'apusys_rv: node@0 {\n\t\tstatus = "disabled";\n'
+                '\t\tchannel@0 { status = "okay"; };', 1))
+        self.assert_mutant_fails(mut, "apusys_rv: status='okay'")
+
+    def test_mutante_segundo_override_okay_falha(self):
+        def mut(dts, cfg):
+            p = dts / "mt6899-rodin.dts"
+            p.write_text(p.read_text() + '&mdla {\n\tstatus = "okay";\n};\n')
+        self.assert_mutant_fails(mut, "&mdla: override status='okay'")
+
+    def test_mutante_override_okay_no_dtsi_falha(self):
+        def mut(dts, cfg):
+            (dts / "mt6899.dtsi").write_text(
+                '&mdla {\n\tstatus = "okay";\n};\n')
+        self.assert_mutant_fails(mut, "&mdla: override status='okay'")
+
+    def test_mutante_config_ligado_apos_pin_no_fragmento_falha(self):
+        def mut(dts, cfg):
+            p = cfg / "rodin-73-apu.config"
+            p.write_text(p.read_text() + "CONFIG_MTK_APUSYS_SUPPORT=y\n")
+        self.assert_mutant_fails(
+            mut, "CONFIG_MTK_APUSYS_SUPPORT enabled in rodin-73-apu.config")
+
     def test_mutante_orfao_reaparece_falha(self):
         def mut(dts, cfg):
             (dts / "mt6899-apu-iommu-power.dtsi").write_text("/* orfao */\n")

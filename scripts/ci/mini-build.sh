@@ -668,6 +668,11 @@ python3 "$ROOT/scripts/check-rodin-vt-vkms.py" --root "$ROOT"
 python3 "$ROOT/scripts/check-rodin-input-ext-disabled.py" --root "$ROOT"
 # Vibrator/haptics: AW86927/PWM off pinados, ausencia de no sem provider (HW=0).
 python3 "$ROOT/scripts/check-rodin-haptics-vibrator.py" --root "$ROOT"
+# Keypad/kpd matriz off + serial UART AP exato (reposicao-1742 05/06, HW=0).
+test -s "$ROOT/scripts/check-rodin-keypad-kpd.py"
+python3 "$ROOT/scripts/check-rodin-keypad-kpd.py"
+test -s "$ROOT/scripts/check-rodin-serial-uart-ap.py"
+python3 "$ROOT/scripts/check-rodin-serial-uart-ap.py" --root "$ROOT"
 # Ethernet/PHY estrangeiros off (default y invisivel nao volta).
 python3 "$ROOT/scripts/check-rodin-ethernet-ext-disabled.py" --root "$ROOT"
 # MFD estrangeiro: pins explicitos no defconfig + espelho nos
@@ -1122,6 +1127,13 @@ if grep -qxE 'CONFIG_XILINX_INTC=[ym]' "$OUT/.config"; then
 	echo "FAIL defconfig: CONFIG_XILINX_INTC ligado sem no xlnx no MT6899" >&2
 	fail=1
 fi
+# Sysirq/cirq MTK sem no no DTS (reposicao-1742/07): o arm,gic-v3 e
+# o unico controlador; select/default invisivel nao liga roteador
+# orfao. Hoje fora do resolved-config-allowlist (off resolvido).
+if grep -qxE 'CONFIG_MTK_(SYSIRQ|CIRQ)=[ym]' "$OUT/.config"; then
+	echo "FAIL defconfig: CONFIG_MTK_SYSIRQ/CIRQ ligado sem no sysirq/cirq no MT6899" >&2
+	fail=1
+fi
 # Devfreq estrangeiro: provider/event de outro SoC nao nasce no
 # .config por select/default/COMPILE_TEST sem pin (texto nao ve).
 for sym in CONFIG_ARM_EXYNOS_BUS_DEVFREQ CONFIG_ARM_HISI_UNCORE_DEVFREQ \
@@ -1496,7 +1508,10 @@ printf '%s\n' "$DECOMP" | python3 "$ROOT/scripts/ci/check-rodin-input-haptics.py
 # manteria okays=1 e o CI verde com provider nao medido descrito.
 # Grep no DTB descompilado (comentarios da fonte nao casam): zero
 # celula/provider efuse e zero rail always/boot-on (vefuse incl.).
-if grep -qE 'nvmem-cells|nvmem-cell-names|mediatek,devinfo|efuse@|lvts_e_data|regulator-always-on|regulator-boot-on' <<<"$DECOMP"; then
+# Idem no otp@ com compatible mediatek,mt6899-efuse e
+# #nvmem-cell-cells (reposicao-1742/08): passava no padrao antigo.
+# nvmem-cell cobre cells/cell-names/#nvmem-cell-cells de uma vez.
+if grep -qE 'nvmem-cell|mediatek,devinfo|mediatek,[a-z0-9-]*efuse|efuse@|otp@|lvts_e_data|regulator-always-on|regulator-boot-on' <<<"$DECOMP"; then
 	echo "FAIL dtc: efuse/nvmem/always-on no DTB (fail-closed, HW=0)" >&2
 	exit 1
 fi

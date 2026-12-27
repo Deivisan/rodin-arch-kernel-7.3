@@ -10,7 +10,10 @@ mt6899-rodin.dts (one flipped fragment must not arm the board).
 No consumer/power phandle may appear either: iommus=,
 mediatek,apusys-power, *-supply, power-domains and firmware-name
 all point at providers that do not exist in this tree yet; adding
-one half-probes or defers against a half-powered APU.  The orphan
+one half-probes or defers against a half-powered APU, whether it
+lands in a fragment or in a &label override.  Duplicate/second
+status or override blocks and a config fragment that re-enables a
+pinned symbol after its pin are likewise rejected.  The orphan
 mt6899-apu-iommu-power.dtsi (duplicate apu_iommu0/1) must not come
 back, and the apusys/remoteproc config symbols must stay off.
 
@@ -73,9 +76,29 @@ def block(text, header_re):
     return None
 
 
+def blocks(text, header_re):
+    """Bodies of every node matching header_re, brace-balanced."""
+    out = []
+    for m in re.finditer(header_re, text):
+        i = text.index("{", m.start())
+        depth = 0
+        for j in range(i, len(text)):
+            depth += (text[j] == "{") - (text[j] == "}")
+            if depth == 0:
+                out.append(text[i + 1:j])
+                break
+    return out
+
+
 def status_of(body):
-    m = re.search(r'\bstatus\s*=\s*"([^"]*)"', body or "")
-    return m.group(1) if m else None
+    # Every status in the block must be disabled: a duplicate
+    # status = "okay" after the disabled one (dtc keeps the last)
+    # or an armed child channel must not hide behind the first.
+    vals = re.findall(r'\bstatus\s*=\s*"([^"]*)"', body or "")
+    if not vals:
+        return None
+    bad = [v for v in vals if v != "disabled"]
+    return bad[0] if bad else "disabled"
 
 
 def check(root):
@@ -102,19 +125,28 @@ def check(root):
         elif status_of(body) != "disabled":
             errs.append(f"{label}: status={status_of(body)!r} in {frag}, "
                         "want disabled")
-        # redundant board override, also disabled
-        over = block(texts["mt6899-rodin.dts"], rf"&{label}\s*\{{")
-        if over is None:
+        # Redundant board override, also disabled.  Every override
+        # block counts (a second &label block re-arms the node),
+        # in mt6899-rodin.dts and in mt6899.dtsi alike.
+        overs = blocks(texts["mt6899-rodin.dts"], rf"&{label}\s*\{{")
+        if not overs:
             errs.append(f"&{label}: no override in mt6899-rodin.dts")
-        elif status_of(over) != "disabled":
-            errs.append(f"&{label}: override status={status_of(over)!r}, "
-                        "want disabled")
+        for over in overs + blocks(texts["mt6899.dtsi"],
+                                   rf"&{label}\s*\{{"):
+            if status_of(over) != "disabled":
+                errs.append(f"&{label}: override "
+                            f"status={status_of(over)!r}, want disabled")
 
-    # no power/consumer phandle in the APU fragments or IOMMU blocks
+    # No power/consumer phandle in the APU fragments, IOMMU blocks
+    # or any &label override (board/SoC): arming via the override
+    # is the same half-probe as arming in the fragment.
     scope = texts["mt6899-apu.dtsi"] + texts["mt6899-apu-root.dtsi"]
     for label in ("apu_iommu0", "apu_iommu1"):
         scope += block(texts["mt6899-iommu-smi.dtsi"],
                        rf"\b{label}\s*:\s*[\w@.-]+\s*\{{") or ""
+    for label in NODES:
+        for name in ("mt6899-rodin.dts", "mt6899.dtsi"):
+            scope += "".join(blocks(texts[name], rf"&{label}\s*\{{"))
     for pat in FORBIDDEN:
         if re.search(pat, scope):
             errs.append(f"forbidden property matching {pat!r} in APU scope")
@@ -135,6 +167,11 @@ def check(root):
     for sym in CONFIG_OFF:
         if not re.search(rf"^# {sym} is not set$", ftext, flags=re.M):
             errs.append(f"{sym}: not pinned off in rodin-73-apu.config")
+        # A pin followed by =y/=m in the same fragment re-enables
+        # the symbol (last assignment wins); pin presence is not
+        # enough, mirroring the defconfig check below.
+        if re.search(rf"^{sym}=[ym]", ftext, flags=re.M):
+            errs.append(f"{sym} enabled in rodin-73-apu.config")
     dtext = (root / "arch/arm64/configs/rodin_defconfig").read_text()
     for sym in CONFIG_OFF:
         if re.search(rf"^{sym}=[ym]", dtext, flags=re.M):

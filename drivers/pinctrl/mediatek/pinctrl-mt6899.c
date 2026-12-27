@@ -389,10 +389,10 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
  * merge two bias fields once a consumer lands.
  */
 static int mt6899_sparse_bit_alias(struct platform_device *pdev,
-					const struct mt6899_pin_field_range *const *tables,
-					const char *const *names,
-					unsigned int f, unsigned int r,
-					const struct mt6899_pin_field_range *rg)
+				   const struct mt6899_pin_field_range *const *tables,
+				   const char *const *names,
+				   unsigned int f, unsigned int r,
+				   const struct mt6899_pin_field_range *rg)
 {
 	unsigned int f2, r2;
 
@@ -652,8 +652,8 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 						rg->x_bits);
 					return -EINVAL;
 				}
-				ret = mt6899_sparse_bit_alias(
-					pdev, tables, names, f, r, rg);
+				ret = mt6899_sparse_bit_alias(pdev, tables,
+							      names, f, r, rg);
 				if (ret)
 					return ret;
 			}

@@ -61,6 +61,57 @@ def main():
     check("interrupt-parent = <&gic>;" in dtsi, "gic: interrupt-parent raiz ausente")
     check("0x0c440000" in dtsi, "gic: redistribuidor ausente")
 
+    # Node-scoped (reposicao-1742/07): substring solta aceitava reg
+    # driftado, PPI de manutencao trocada ou status no GIC, desde que
+    # as strings existissem em outro no. Extrai o bloco do GIC por
+    # chaves e cobra a forma exata vendor, sem ITS/sysirq/cirq: o
+    # GICv3 e o unico controlador de IRQ do rodin (HW=0/190).
+    def node_block(txt, start):
+        i = txt.find(start)
+        j = txt.find("{", i) if i >= 0 else -1
+        if j < 0:
+            return ""
+        depth = 0
+        for k in range(j, len(txt)):
+            if txt[k] == "{":
+                depth += 1
+            elif txt[k] == "}":
+                depth -= 1
+                if depth == 0:
+                    return txt[j:k + 1]
+        return ""
+
+    gic = node_block(dtsi, "gic: interrupt-controller@c400000")
+    check(bool(gic), "gic: bloco do no nao extraido")
+    for needle, msg in [
+        ('compatible = "arm,gic-v3";', "gic: compatible fora do no"),
+        ("#interrupt-cells = <3>;", "gic: #interrupt-cells fora do no"),
+        ("#address-cells = <2>;", "gic: #address-cells != 2 no no"),
+        ("#size-cells = <2>;", "gic: #size-cells != 2 no no"),
+        ("#redistributor-regions = <1>;",
+         "gic: #redistributor-regions != 1"),
+        ("interrupt-controller;", "gic: sem interrupt-controller; no no"),
+    ]:
+        check(needle in gic, msg)
+    check(re.search(r"reg\s*=\s*<0 0x0c400000 0 0x40000>\s*,"
+                    r"\s*<0 0x0c440000 0 0x200000>;", gic),
+          "gic: reg != dist 0x0c400000/0x40000 + redist 0x0c440000/0x200000")
+    check(re.search(r"interrupts\s*=\s*<GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;",
+                    gic),
+          "gic: interrupts != PPI 9 LEVEL_HIGH (manutencao)")
+    check("status" not in gic,
+          "gic: status presente (disabled mata toda IRQ; okay e drift)")
+    check("msi" not in gic, "gic: msi-* sem no ITS provado")
+    # Raiz: o interrupt-parent tem que estar no no /, nao so existir
+    # em algum consumidor (timer tambem aponta p/ &gic).
+    ri, ai = dtsi.find("\n/ {"), dtsi.find("aliases {")
+    root_seg = dtsi[ri:ai] if 0 <= ri < ai else ""
+    check("interrupt-parent = <&gic>;" in root_seg,
+          "raiz: interrupt-parent != <&gic> no no /")
+    check("#address-cells = <2>;" in root_seg
+          and "#size-cells = <2>;" in root_seg,
+          "raiz: #address/#size-cells != 2/2 no no /")
+
     # pio anuncia interrupt-controller mas segue disabled e SEM
     # mediatek,eint: ligar um sem o outro finge roteamento.
     check("pio: pinctrl@10005000" in dtsi, "pio: no ausente")
@@ -73,6 +124,19 @@ def main():
               f"{f.name}: consumidor interrupt-parent=&pio/&eint orfao")
         check(not re.search(r"interrupts-extended\s*=[^;]*<&(pio|eint)>", txt),
               f"{f.name}: consumidor interrupts-extended &pio/&eint orfao")
+        # ITS/sysirq/cirq: nenhum no, label ou consumidor sem driver
+        # e prova de roteamento (ARM_GIC_V3_ITS=y compilado nao
+        # autoriza no ITS; sysirq/cirq nao tem no no MT6899).
+        for bad in ("arm,gic-v3-its", "msi-controller",
+                    "mediatek,mt6577-sysirq", "mediatek,mt6795-cirq",
+                    "mediatek,mt8173-cirq"):
+            check(bad not in txt,
+                  f"{f.name}: {bad} presente sem prova (ITS/sysirq/cirq)")
+        check(not re.search(r"(?m)^\s*(its|sysirq|cirq)\s*:", txt),
+              f"{f.name}: label its/sysirq/cirq orfao")
+        check(not re.search(
+            r"interrupt-parent\s*=\s*<&(its|sysirq|cirq)>", txt),
+            f"{f.name}: consumidor interrupt-parent=&its/&sysirq/&cirq")
 
     # EINT: disabled, SPI 910, 5 instancias, 256 pinos, tabela 152.
     check("eint: apirq@11ce0000" in eint_dtsi, "eint: no ausente")
@@ -118,6 +182,8 @@ def main():
           "defconfig: EINT_MTK direto seria descartado (dep ausente)")
     check(not re.search(r"^CONFIG_ARM_GIC_V3=", defconfig, re.M),
           "defconfig: ARM_GIC_V3 e promptless (select ARM64), nao pinar")
+    check(not re.search(r"^CONFIG_MTK_(SYSIRQ|CIRQ)=[ym]$", defconfig, re.M),
+          "defconfig: MTK_SYSIRQ/CIRQ ligado sem no sysirq/cirq no DTS")
 
     # Validator com chamador + gate de unmask intacto.
     check("late_initcall(mt6899_eint_validate_init);" in eint_c,
@@ -133,6 +199,8 @@ def main():
          "mini-build nao compila mtk-eint-mt6899.o"),
         ("mtk_eint_mt6899_validate",
          "mini-build nao confere simbolo do validator no Image"),
+        ("CONFIG_MTK_(SYSIRQ|CIRQ)=[ym]",
+         "mini-build sem negativo resolvido MTK_SYSIRQ/CIRQ"),
     ]:
         check(needle in mini, msg)
 

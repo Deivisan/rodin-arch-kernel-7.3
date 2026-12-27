@@ -8,6 +8,7 @@ passava nos dois, e nenhum deles era chamado pelo mini-build/CI.
 Este teste roda no CI (tests/test_73_real_*.py) e exige FAIL.
 """
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -65,6 +66,28 @@ class TestNvmemExt(unittest.TestCase):
         text = MINI_BUILD.read_text()
         self.assertIn("check-rodin-defconfig-power.py", text)
         self.assertIn("check_defconfig_perigoso.py", text)
+
+    def test_dtb_otp_mt6899_efuse_casa_no_grep(self):
+        # reposicao-1742/08: no otp@ com compatible
+        # mediatek,mt6899-efuse + #nvmem-cell-cells passava no grep
+        # antigo (so efuse@/mediatek,devinfo/nvmem-cells): provider
+        # descrito sem status = implicitamente okay, HW=0.
+        text = MINI_BUILD.read_text()
+        m = re.search(r"grep -qE '([^']*lvts_e_data[^']*)'", text)
+        self.assertIsNotNone(m)
+        pat = m.group(1)
+        mutantes = (
+            'otp@11f10000 { compatible = "mediatek,mt6899-efuse"; '
+            "#nvmem-cell-cells = <0x01>; };",
+            'compatible = "mediatek,mt6899-efuse";',
+            "#nvmem-cell-cells = <0x01>;",
+            "otp@11f10000 {",
+            "efuse@11f10000 {",
+        )
+        for mut in mutantes:
+            self.assertRegex(mut, pat, mut)
+        limpo = 'chosen { bootargs = "console=tty0"; };'
+        self.assertNotRegex(limpo, pat)
 
 
 if __name__ == "__main__":

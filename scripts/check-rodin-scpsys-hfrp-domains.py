@@ -75,6 +75,13 @@ FAIL se:
     okay escapavam (override por path ja era tratado). Base
     desconhecida ou path p/ filho power-domain@ = FAIL, e label
     de filho power-domain usado como provider = FAIL.
+  - filho via override (reposicao-1742/02): &scpsys/&hfrpsys em
+    outro .dts adicionando power-domain@ID novo (HWV/hole) ou
+    trocando o reg de filho direct escapava: o conjunto de
+    filhos so era lido da definicao no scpsys.dtsi e o override
+    so tinha status/clocks/delete checados. Filho em override
+    so pode reafirmar ID direct-ctl ja exposto, com reg == unit
+    (status ja e varrido no corpo inteiro); resto = FAIL.
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -344,6 +351,19 @@ def enclosing_node_start(clean, pos):
                 return None
             stack.pop()
     return stack[-1] if stack else None
+
+
+def own_props(body):
+    """Props do nivel do no, sem blocos filhos aninhados."""
+    out, depth = [], 0
+    for ch in body:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif depth == 0:
+            out.append(ch)
+    return "".join(out)
 
 
 def check(root):
@@ -649,6 +669,31 @@ def check(root):
                               "(double-count com suspend)")
             errors += clock_wiring_errors(
                 f"{path.name}: override &{label}", body)
+            # filho via override: merge de DT adiciona/troca filho
+            # fora da definicao pinada; so reafirmar direct-ctl
+            for cm in re.finditer(
+                    r"power-domain@([0-9a-fA-F]+)\s*\{", body):
+                cid = int(cm.group(1), 16)
+                cbody = balanced_body(body, cm.end() - 1)
+                if cbody is None:
+                    errors.append(
+                        f"{path.name}: override &{label} filho "
+                        f"power-domain@{cid:x} sem fechar chaves "
+                        "(fail-closed)")
+                    continue
+                if cid not in expect_children[label]:
+                    errors.append(
+                        f"{path.name}: override &{label} adiciona "
+                        f"filho power-domain@{cid:x} fora do "
+                        "direct-ctl exposto (HWV/hole/inventado "
+                        "via merge, fail-closed)")
+                regs = re.findall(r"\breg\s*=\s*<\s*(\d+)\s*>",
+                                  own_props(cbody))
+                if regs and regs != [str(cid)]:
+                    errors.append(
+                        f"{path.name}: override &{label} filho "
+                        f"power-domain@{cid:x} reg {regs} != "
+                        f"[{cid}] (troca de ID via merge)")
         for label in (amap[x] for x in re.findall(
                 rf"/delete-(?:node|property)/\s*&?({alias_re})\b",
                 clean)):

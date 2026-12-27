@@ -13,17 +13,21 @@
 # estrangeiro =y entrava sem nenhum checker reprovar.
 #
 # Regras (arquivo ausente/vazio = FAIL, nunca skip):
-#  1. rodin_defconfig + seed-off.config: pin OFF explicito unico
+#  1. rodin_defconfig + seed-off.config + rodin-73-hwspinlock.config
+#     (canon do cabecalho do fragmento): pin OFF explicito unico
 #     de CONFIG_HWSPINLOCK; zero =y/=m dele ou de CONFIG_HWSPINLOCK_*
 #     (provider estrangeiro) em qualquer config de arch/arm64/configs.
 #  2. DTS mt6899*.dts/.dtsi: zero hwlocks=/#hwlock-cells/hwspinlock
 #     fora de comentario (sem provider/consumidor inventado).
 #  3. resolved-config-allowlist.txt sem CONFIG_HWSPINLOCK e
-#     check_resolved_config.py com CONFIG_HWSPINLOCK no DENY
+#     check_resolved_config.py com CONFIG_HWSPINLOCK como chave real
+#     do dict DENY (parse AST: chave comentada ou citada em string/
+#     comentario NAO conta -- substring passava com o DENY desligado)
 #     (select futuro que religar o core reprova no resolvido).
 # Ligar exige provider MT6899 medido (binding+driver+faixa de ids)
 # + flip deliberado aqui, no DTS e no DENY. Uso: [--root <repo>]
 import argparse
+import ast
 import re
 import sys
 from pathlib import Path
@@ -48,7 +52,8 @@ def main():
         return p.read_text(errors="strict")
 
     for rel in ("arch/arm64/configs/rodin_defconfig",
-                "arch/arm64/configs/seed-off.config"):
+                "arch/arm64/configs/seed-off.config",
+                "arch/arm64/configs/rodin-73-hwspinlock.config"):
         text = read(rel)
         pins = len(re.findall(r"^# CONFIG_HWSPINLOCK is not set$",
                               text, flags=re.M))
@@ -85,9 +90,26 @@ def main():
     if re.search(r"^CONFIG_HWSPINLOCK\w*=", allow, flags=re.M):
         fails.append("allowlist resolvida ainda lista HWSPINLOCK")
     resolved = read("scripts/ci/check_resolved_config.py")
-    if '"CONFIG_HWSPINLOCK":' not in resolved:
+    deny_keys = None
+    try:
+        tree = ast.parse(resolved)
+    except SyntaxError:
+        tree = None
+    if tree is not None:
+        for node in tree.body:
+            if (isinstance(node, ast.Assign)
+                    and any(isinstance(t, ast.Name) and t.id == "DENY"
+                            for t in node.targets)
+                    and isinstance(node.value, ast.Dict)):
+                deny_keys = {k.value for k in node.value.keys
+                             if isinstance(k, ast.Constant)
+                             and isinstance(k.value, str)}
+    if deny_keys is None:
+        fails.append("check_resolved_config.py sem dict DENY "
+                     "parseavel (AST)")
+    elif "CONFIG_HWSPINLOCK" not in deny_keys:
         fails.append("check_resolved_config.py sem CONFIG_HWSPINLOCK "
-                     "no DENY")
+                     "como chave real do DENY (comentario nao conta)")
 
     if fails:
         print("FAIL hwspinlock-disabled:", file=sys.stderr)
