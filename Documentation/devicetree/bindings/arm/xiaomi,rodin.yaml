@@ -57,13 +57,10 @@ properties:
       device_type:
         const: memory
       reg:
-        minItems: 4
-        maxItems: 4
-        items:
-          - const: 0
-          - const: 1073741824
-          - const: 0
-          - const: 1073741824
+        # One entry; exact placeholder <0 0x40000000 0 0x40000000>
+        # is pinned by scripts/check-rodin-memory-failclosed.py
+        # (dtschema reg items are entries, not cells).
+        maxItems: 1
     required:
       - device_type
       - reg
