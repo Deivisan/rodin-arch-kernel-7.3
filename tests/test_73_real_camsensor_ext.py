@@ -60,7 +60,11 @@ class ForeignSensorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             for rel in ("arch/arm64/boot/dts/mediatek",
-                        "arch/arm64/configs"):
+                        "arch/arm64/configs",
+                        # backlog-2309 lane09: census de drivers exige
+                        # o skeleton na fixture (ausente = fail-closed)
+                        "drivers/media/platform/mediatek/"
+                        "mt6899-rodin-camera"):
                 shutil.copytree(ROOT / rel, root / rel)
             clean = subprocess.run(
                 [sys.executable, str(CHECKER), str(root)],

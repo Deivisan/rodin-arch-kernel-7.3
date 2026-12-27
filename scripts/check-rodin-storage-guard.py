@@ -80,7 +80,7 @@ def parse_dts(text, src):
         s = line.strip()
         if s.startswith("#") and not re.match(
                 r"#(include|define|ifndef|endif)\b", s) and not re.match(
-                r"#[\w-]+\s*=", s):  # propriedade DT (#clock-cells etc)
+                r"#[\w,-]+\s*=", s):  # propriedade DT (#clock-cells etc)
             raise Fail(f"{src}: diretivo nao auditado: {s}")
     text = re.sub(r"(?m)^\s*#(include|define|ifndef|endif)\b.*$", "", text)
     nodes, stack = [], []

@@ -57,7 +57,13 @@ properties:
       device_type:
         const: memory
       reg:
-        const: [0, 1073741824, 0, 1073741824]
+        minItems: 4
+        maxItems: 4
+        items:
+          - const: 0
+          - const: 1073741824
+          - const: 0
+          - const: 1073741824
     required:
       - device_type
       - reg

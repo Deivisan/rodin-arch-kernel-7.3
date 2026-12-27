@@ -36,6 +36,12 @@ properties:
   entry-method:
     const: arm,psci
 
+  system-vcore:
+    $ref: "#/$defs/state-system-vcore"
+
+  s2idle:
+    $ref: "#/$defs/state-s2idle"
+
 patternProperties:
   "^cpuoff-[lmb]$":
     $ref: "#/$defs/state-cpuoff"
@@ -43,10 +49,6 @@ patternProperties:
     $ref: "#/$defs/state-clusteroff"
   "^mcusysoff-[lmb]$":
     $ref: "#/$defs/state-mcusysoff"
-  "^system-vcore$":
-    $ref: "#/$defs/state-system-vcore"
-  "^s2idle$":
-    $ref: "#/$defs/state-s2idle"
 
 $defs:
   state-common:

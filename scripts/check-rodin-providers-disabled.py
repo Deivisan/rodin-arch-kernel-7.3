@@ -96,7 +96,7 @@ class Node:
         kinds = []
         for prop in self.props:
             name = prop.split("=")[0].strip()
-            if re.fullmatch(r"#[\w-]+-cells", name) \
+            if re.fullmatch(r"#[\w,-]+-cells", name) \
                     and name not in BUS_CELLS:
                 kinds.append(name)
             elif name in ("gpio-controller", "interrupt-controller",
