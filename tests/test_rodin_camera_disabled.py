@@ -333,6 +333,16 @@ class CameraDisabled(unittest.TestCase):
                      + "\n/* devm_ioremap */\n")
         self.assert_reject(root)
 
+    def test_neg_rodin_camera_obj_flip_defconfig(self):
+        self.assert_reject(self.mutate(DEFCONFIG, lambda s: s.replace(
+            "# CONFIG_VIDEO_MT6899_RODIN_CAMERA is not set",
+            "CONFIG_VIDEO_MT6899_RODIN_CAMERA=y", 1)))
+
+    def test_neg_rodin_camera_obj_pin_removed_fragment(self):
+        self.assert_reject(self.mutate(FRAG, lambda s: s.replace(
+            "# CONFIG_VIDEO_MT6899_RODIN_CAMERA is not set\n",
+            "", 1)))
+
 
 if __name__ == "__main__":
     unittest.main()

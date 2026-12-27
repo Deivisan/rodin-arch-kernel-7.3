@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/sound/rodin,mt6368-aw882xx.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Rodin MT6368 codec and AW882xx amplifier (disabled skeleton)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Fail-closed placeholders for the MT6368 codec block and the
+  AW882xx-class smart-PA on the POCO X7 Pro (rodin, MT6899).
+  HW is not validated (HW=0, NAO-FLASHABLE) and the DL0/FS19xx
+  playback path is blocked pending named re-authorisation, so
+  status is constrained to "disabled" and no dai-link, supply,
+  clock or reg property is defined yet.  The AW882xx I2C
+  bus/address and the MT6368 codec register map are unconfirmed
+  on rodin and must not be invented to satisfy this schema.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6368-codec-rodin
+      - awinic,aw882xx-rodin
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    audio-codec-mt6368 {
+        compatible = "mediatek,mt6368-codec-rodin";
+        status = "disabled";
+    };
+
+    audio-amplifier-aw882xx {
+        compatible = "awinic,aw882xx-rodin";
+        status = "disabled";
+    };
+...

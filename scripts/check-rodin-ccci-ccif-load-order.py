@@ -26,6 +26,16 @@
 #  - phandle &ccifdriver fora da definicao e do override
 #    disabled (consumidor forcaria probe/ordem implicita)
 #  - driver registrando "mediatek,ccci_ccif" em .c escaneado
+#    (incl. drivers/misc/mediatek: era o ponto cego -- o
+#    skeleton real mora la, registrava os 3 compatibles em
+#    ordem invertida mddriver<ccif<dpmaif com
+#    MODULE_DEVICE_TABLE/modalias de autoload e o checker
+#    PASSava sem nunca ver o arquivo)
+#  - unica excecao: o skeleton canonico
+#    drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c, e so se
+#    of_match estiver na ordem canonica com .data de stage,
+#    probe retornar -ENODEV e nao houver
+#    MODULE_DEVICE_TABLE/MODULE_ALIAS (autoload)
 #  - ccifdriver/mddriver/dpmaif nao-disabled no dtsi/rodin.dts
 # Usage: check-rodin-ccci-ccif-load-order.py [tree-root]
 # Exit 0 = PASS, 1 = FAIL com motivos.
@@ -47,6 +57,35 @@ SOFTDEP = re.compile(
     r"(softdep|MODULE_SOFTDEP|MODULE_ALIAS)[^\n]*ccci[_-]ccif|"
     r"ccci[_-]ccif[^\n]*(softdep|MODULE_SOFTDEP|MODULE_ALIAS)")
 DRIVER_COMPAT = re.compile(r'"mediatek,ccci_ccif"')
+SKELETON = "drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c"
+CANON_COMPAT = ("mediatek,ccci_ccif", "mediatek,mddriver",
+                "mediatek,dpmaif")
+CANON_STAGE = ("MTK_CCCI_STAGE_CCIF", "MTK_CCCI_STAGE_MDDRIVER",
+               "MTK_CCCI_STAGE_DPMAIF")
+AUTOLOAD = re.compile(r"MODULE_(?:DEVICE_TABLE|ALIAS)\b")
+
+
+def _skeleton_errs(rel, code):
+    """Skeleton so passa canonico e fail-closed; senao erros."""
+    errs = []
+    got = re.findall(r'\.compatible\s*=\s*"([^"]+)"', code)
+    if tuple(got) != CANON_COMPAT:
+        errs.append(f"{rel}: of_match {got} fora da ordem "
+                    "canonica " + "<".join(LOAD_ORDER))
+    stages = re.findall(r"\.data\s*=\s*\(void \*\)"
+                        r"(MTK_CCCI_STAGE_\w+)", code)
+    if tuple(stages) != CANON_STAGE:
+        errs.append(f"{rel}: .data de stage {stages} != "
+                    f"{list(CANON_STAGE)}")
+    if AUTOLOAD.search(code):
+        errs.append(f"{rel}: MODULE_DEVICE_TABLE/ALIAS = "
+                    "modalias de autoload fura ordem/disabled")
+    if not re.search(r"probe[^{]*\{(?:[^{}]|\{[^{}]*\})*"
+                     r"return\s+-ENODEV\s*;", code, flags=re.S):
+        errs.append(f"{rel}: probe sem -ENODEV (bind possivel)")
+    if re.search(r"return\s+0\s*;", code):
+        errs.append(f"{rel}: return 0 presente (bind possivel)")
+    return errs
 
 
 def _strip_comments(text):
@@ -102,14 +141,21 @@ def check_texts(txt):
             errs.append(f"{rel}: softdep/alias ccci_ccif "
                         "furaria ordem canonica " +
                         "<".join(LOAD_ORDER))
-        if rel.endswith(".c") and DRIVER_COMPAT.search(code):
+        if rel == SKELETON:
+            errs.extend(_skeleton_errs(rel, code))
+        elif rel.endswith(".c") and DRIVER_COMPAT.search(code):
             errs.append(f"{rel}: driver mediatek,ccci_ccif "
                         "registrado sem clocks/power medidos")
+        if rel.endswith(".c") and AUTOLOAD.search(code) and \
+                DRIVER_COMPAT.search(code) and rel != SKELETON:
+            errs.append(f"{rel}: modalias de autoload ccci_ccif "
+                        "furaria ordem canonica")
     return errs
 
 
 SCAN_DIRS = ("arch/arm64/boot/dts/mediatek", "arch/arm64/configs",
-             "drivers/soc/mediatek", "drivers/net", "scripts",
+             "drivers/soc/mediatek", "drivers/misc/mediatek",
+             "drivers/net", "scripts",
              "tests", "etc", "rootfs", "initramfs")
 SCAN_SUFFIXES = (".dtsi", ".dts", ".config", ".conf", ".list",
                  ".c", ".py", ".sh")

@@ -53,8 +53,10 @@ properties:
       driver is ported to 7.3 and no rail was measured, so a
       DTS-only flip to "okay" must fail dtbs_check, HW=0.
 
-patternProperties:
-  "^regulators@[0-9a-f]+$":
+  # Filho unico e obrigatorio, unit-address vendor fixo: o driver
+  # (mt6363-rodin) recusa sem ele, com duplicado ou outro filho;
+  # pattern opcional deixava PMIC sem regulators passar no binding.
+  "regulators@30":
     type: object
     $ref: /schemas/regulator/mediatek,mt6363-regulator.yaml#
 
@@ -67,6 +69,7 @@ required:
   - "#interrupt-cells"
   - "#address-cells"
   - "#size-cells"
+  - "regulators@30"
 
 additionalProperties: false
 

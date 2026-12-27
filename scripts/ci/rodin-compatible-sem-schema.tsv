@@ -1,32 +1,20 @@
-# Ratchet compatibles sem schema rodin (base backlog-2309 62 bindings, HW0 NAO-FLASHABLE)
-# cobertura-minima-casados: 90
+# Ratchet compatibles sem schema rodin (noite-0012 lane04: 72 bindings, HW0 NAO-FLASHABLE)
+# cobertura-minima-casados: 107
 # Novo sem-schema = FAIL; cobrir/remover exige apagar a linha (ratchet so sobe).
+# Restantes sao upstream/generico: schema vem da arvore upstream
+# pinada na fase B; duplicar localmente colidiria no overlay.
 # compatible	categoria	subsistema
-mediatek,apu_mem_code	rodin-novo	apu
-mediatek,apu_mem_data	rodin-novo	apu
-mediatek,apusys_hw_logger	rodin-novo	apu
-mediatek,mdla-rv	rodin-novo	apu
-mediatek,mt6899-apusys_rv	rodin-novo	apu
-mediatek,mt6899-mvpu	rodin-novo	apu
-mt6899,apu_top_3	rodin-novo	apu
 shared-dma-pool	generico	board
 ti,bq28z610	upstream	charger-battery
 simple-bus	generico	fingerprint
 gpio-keys	generico	input-haptics
 pwm-vibrator	generico	input-haptics
 mediatek,mt6991-pcie	upstream	pcie
-mediatek,mt6991-pcie-phy	rodin-novo	pcie
-mediatek,pcie-eint-wake	rodin-novo	pcie
 mediatek,mt6363-regulator	upstream	pmic-mt6363
-mediatek,mt6899-emi-nemicfg-ao	rodin-novo	scpsys
-mediatek,mt6899-emi-semicfg-ao	rodin-novo	scpsys
-mediatek,mt6899-infra-ifrbus-ao	rodin-novo	scpsys
-mediatek,mt6899-vlpcfg	rodin-novo	scpsys
 arm,armv8	upstream	soc/cpu
 arm,armv8-timer	upstream	soc/cpu
 arm,gic-v3	upstream	soc/cpu
 arm,psci-1.0	upstream	soc/cpu
 fixed-clock	generico	soc/cpu
 mediatek,mt6577-uart	upstream	soc/cpu
-mediatek,mt6685-rtc	rodin-novo	soc/cpu
 mediatek,mt6985-uart-dma	upstream	soc/cpu

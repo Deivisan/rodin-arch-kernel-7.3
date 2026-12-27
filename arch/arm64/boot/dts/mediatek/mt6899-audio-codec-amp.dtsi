@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Rodin MT6368 codec + AW882xx amp, disabled by construction.
+ *
+ * HW=0, NAO-FLASHABLE, zero playback: no dai-link, no DL0/FS19xx
+ * routing, no supply/clock/reset phandle is wired here, so no
+ * single status flip can power the codec or the amp.  The MT6368
+ * sub-PMIC itself stays the disabled second-pmic@5 in mt6899.dtsi
+ * (vaud18 rail included); the AW882xx I2C bus/address on rodin
+ * are unconfirmed, hence no reg and no parent bus are invented.
+ * Enabling either node requires, in one reviewed change: vendor
+ * facts (bus/address/register map), a binding, dai-links and
+ * Deivison's named re-authorisation of the DL0 path.
+ */
+
+/ {
+	mt6368_codec: audio-codec-mt6368 {
+		compatible = "mediatek,mt6368-codec-rodin";
+		status = "disabled";
+	};
+
+	aw882xx_amp: audio-amplifier-aw882xx {
+		compatible = "awinic,aw882xx-rodin";
+		status = "disabled";
+	};
+};

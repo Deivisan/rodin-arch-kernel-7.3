@@ -247,6 +247,17 @@ class ScpSensorhubChecker(unittest.TestCase):
                            "clocks = <&x>; }; */\n")
         self.assertEqual(self.run_checker().returncode, 0)
 
+    def test_sensor_flip_qmc_tsl_lsm_iface_rejected(self):
+        for sym in ("QMC6308", "TSL2772", "IIO_ST_LSM6DSX_I2C",
+                    "IIO_ST_LSM6DSX_SPI", "IIO_ST_LSM6DSX_I3C"):
+            self.append(FRAG, f"CONFIG_{sym}=y\n")
+            self.assert_rejected("flip")
+            self.mutate(FRAG, f"CONFIG_{sym}=y\n", "")
+
+    def test_sensor_pin_removed_rejected(self):
+        self.mutate(FRAG, "# CONFIG_QMC6308 is not set\n", "")
+        self.assert_rejected("must pin off")
+
 
 if __name__ == "__main__":
     unittest.main()

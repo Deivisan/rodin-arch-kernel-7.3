@@ -163,6 +163,25 @@ class TestClkParents(unittest.TestCase):
         r = self.mutated(REL_B, "      - const: tvdpll\n", "")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
+    def test_neg_cfg0_offset_drift(self):
+        # trio coerente +4/+8 passava: so o valor absoluto pega
+        r = self.mutated(REL_C, "#define CLK_CFG_0\t\t0x0010",
+                         "#define CLK_CFG_0\t\t0x0020")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_cfg_update_offset_drift(self):
+        r = self.mutated(REL_C, "#define CLK_CFG_UPDATE\t\t0x0004",
+                         "#define CLK_CFG_UPDATE\t\t0x0008")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_factor_duplicado(self):
+        # conjunto de fatores nao via duplicata exata
+        r = self.mutated(
+            REL_C, 'FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),',
+            'FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),\n'
+            '\tFACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

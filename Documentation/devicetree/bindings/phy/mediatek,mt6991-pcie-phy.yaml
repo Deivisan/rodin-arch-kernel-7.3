@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/phy/mediatek,mt6991-pcie-phy.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6991 PCIe PHY (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  PCIe PHYs phy@16900000/phy@16930000 (mt6899-pcie.dtsi);
+  host mediatek,mt6991-pcie is upstream, this PHY variant
+  has no upstream schema in the pinned tree.
+  NAO-FLASHABLE, HW=0: node described disabled in the rodin
+  DTS, no driver binds this compatible, status is pinned
+  const disabled so a DTS-only flip to okay fails check.
+  Only properties already in the DTS are defined; vendor
+  clocks/power-domains/supplies are deliberately omitted
+  until ported and measured. Enabling needs the driver,
+  measured contract and Deivison's explicit OK.
+
+properties:
+  compatible:
+    const: mediatek,mt6991-pcie-phy
+
+  reg:
+    minItems: 2
+    maxItems: 2
+
+  reg-names:
+    items:
+      - const: sif
+      - const: ckm
+
+  "#phy-cells":
+    const: 0
+
+  num-lanes:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    enum: [1, 2]
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - #phy-cells
+  - num-lanes
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        phy@16900000 {
+            compatible = "mediatek,mt6991-pcie-phy";
+            #phy-cells = <0>;
+            reg = <0 0x16900000 0 0x10000>, <0 0x16920000 0 0x10000>;
+            reg-names = "sif", "ckm";
+            num-lanes = <1>;
+            status = "disabled";
+        };
+    };

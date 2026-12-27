@@ -60,6 +60,17 @@ class LvtsCalibFailClosed(unittest.TestCase):
         self.assertNotEqual(mutant, self.text)
         self.assertNotEqual(run_checker(mutant).returncode, 0)
 
+    def test_mutant_offset_table_reintroduced_fails(self):
+        mutant = self.text + (
+            "\nstatic const unsigned int cell_offsets[9] = "
+            "{0U, 0U, 15U, 16U, 19U, 24U, 25U, 26U, 28U};\n")
+        self.assertNotEqual(run_checker(mutant).returncode, 0)
+
+    def test_mutant_cumulative_offset_removed_fails(self):
+        mutant = self.text.replace("first += count;", "/*x*/")
+        self.assertNotEqual(mutant, self.text)
+        self.assertNotEqual(run_checker(mutant).returncode, 0)
+
     def test_mutant_default_coefficient_fails(self):
         mutant = self.text + "\n#define DEFAULT_COEF 0\n"
         self.assertNotEqual(run_checker(mutant).returncode, 0)

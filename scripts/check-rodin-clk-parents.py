@@ -118,6 +118,32 @@ check(not re.search(r"520000000|26000000|192000000|clk_hw_register_fixed|"
                     r"\.rate\s*=|CLK_FIXED", code),
       "nenhum rate literal/fixed-clock inventado no codigo")
 check(all(b > 0 and a == 1 for *_, a, b in factors), "mult=1 div>0 em todos")
+# Conjunto nao ve duplicata: FACTOR repetido registra o mesmo
+# id/nome duas vezes (2o registro sobrescreve/falha no provider).
+_factor_list = re.findall(
+    r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)',
+    code)
+check(len(_factor_list) == 17
+      and len({f[0] for f in _factor_list}) == 17
+      and len({f[1] for f in _factor_list}) == 17,
+      f"17 FACTOR sem duplicata de id/nome ({len(_factor_list)})")
+# Valores absolutos dos regs de mux/update: as tuplas so pinam os
+# NOMES das macros; CLK_CFG_0 0x10->0x20 (trio coerente +4/+8)
+# passava em parents/rates/unittest e mudava o pai selecionado
+# em HW. Pin exato vendor + sem #define duplicado (ultimo vence).
+EXPECTED_CFG_DEFS = {
+    "CLK_CFG_UPDATE": 0x0004, "CLK_CFG_0": 0x0010,
+    "CLK_CFG_0_SET": 0x0014, "CLK_CFG_0_CLR": 0x0018,
+    "CLK_CFG_6": 0x0070, "CLK_CFG_6_SET": 0x0074,
+    "CLK_CFG_6_CLR": 0x0078, "HWV_CG_3_SET": 0x0018,
+    "HWV_CG_3_CLR": 0x001c, "HWV_CG_3_DONE": 0x1c0c,
+    "CKSTA_REG": 0x0230,
+}
+_cfg_defs = re.findall(r"#define (CLK_CFG\w+|HWV_CG_3\w+|CKSTA_REG)\s+"
+                       r"(0x[0-9a-fA-F]+)\b", code)
+check(len(_cfg_defs) == len(EXPECTED_CFG_DEFS)
+      and {k: int(v, 16) for k, v in _cfg_defs} == EXPECTED_CFG_DEFS,
+      f"defines CLK_CFG/HWV_CG_3/CKSTA exatos sem duplicata ({_cfg_defs})")
 
 # --- ids do header: exatos, unicos, dentro de NR_CLK, spi27 hole ---
 ids = {k: int(v) for k, v in re.findall(r"#define (CLK_TOP_\w+)\s+(\d+)", hdr)}

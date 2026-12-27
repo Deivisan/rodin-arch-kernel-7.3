@@ -78,12 +78,17 @@ FLIP_SYMBOLS = ["MTK_SCP", "MTK_SCP_MT6899", "REMOTEPROC",
                 "REMOTEPROC_CDEV", "MTK_TINYSYS_IPI", "MTK_SCP_IPI",
                 "HF_MANAGER", "MTK_SENSORHUB", "SENSORHUB",
                 "IIO", "IIO_BUFFER", "IIO_KFIFO_BUF",
-                "IIO_ST_LSM6DSX", "IIO_ST_MAGN_3AXIS",
+                "IIO_ST_LSM6DSX", "IIO_ST_LSM6DSX_I2C",
+                "IIO_ST_LSM6DSX_SPI", "IIO_ST_LSM6DSX_I3C",
+                "QMC6308", "TSL2772", "IIO_ST_MAGN_3AXIS",
                 "IIO_CROS_EC_SENSORS", "IIO_CROS_EC_SENSORS_CORE",
                 "IIO_CROS_EC_LIGHT_PROX", "IIO_CROS_EC_BARO"]
 PINNED_OFF = [("REMOTEPROC", FRAG), ("REMOTEPROC_CDEV", FRAG),
               ("MTK_SCP_MT6899", FRAG), ("IIO", FRAG),
               ("IIO_BUFFER", FRAG), ("IIO_KFIFO_BUF", FRAG),
+              ("IIO_ST_LSM6DSX", FRAG), ("IIO_ST_LSM6DSX_I2C", FRAG),
+              ("IIO_ST_LSM6DSX_SPI", FRAG), ("IIO_ST_LSM6DSX_I3C", FRAG),
+              ("QMC6308", FRAG), ("TSL2772", FRAG),
               ("MTK_SCP", FRAG_DRV), ("MTK_SCP_MT6899", FRAG_DRV)]
 BANNED = re.compile(
     r"\b(?:__raw_\w+|writel\w*|readl\w*|writeq\w*|readq\w*|"

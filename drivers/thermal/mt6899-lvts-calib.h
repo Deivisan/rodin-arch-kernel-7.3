@@ -59,11 +59,13 @@ mt6899_lvts_calib_cell_lengths[MT6899_LVTS_CALIB_NUM_CELLS] = {
 	52U, 8U, 4U, 12U, 20U, 4U, 4U, 8U, 4U,
 };
 
-/* Word offset of each cell in the concatenated 29 words. */
-static const unsigned int
-mt6899_lvts_calib_cell_offsets[MT6899_LVTS_CALIB_NUM_CELLS] = {
-	0U, 13U, 15U, 16U, 19U, 24U, 25U, 26U, 28U,
-};
+/*
+ * No separate word-offset table: offsets are derived below
+ * by accumulating the exact cell lengths, so the length and
+ * offset views of the layout cannot drift apart (a drifted
+ * offset silently assigns coefficient words to the wrong
+ * cell's presence check).
+ */
 
 /*
  * Proven valid range for one opaque calibration word.
@@ -125,21 +127,30 @@ mt6899_lvts_calib_validate_proof(
 		return -ENODATA;
 
 	/* Each cell must individually carry data. */
-	for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS; cell++) {
-		unsigned int first = mt6899_lvts_calib_cell_offsets[cell];
-		unsigned int count =
-			mt6899_lvts_calib_cell_lengths[cell] / 4U;
-		bool any_nonzero = false;
-		bool any_not_ones = false;
+	{
+		unsigned int first = 0;
 
-		for (i = 0; i < count; i++) {
-			any_nonzero = any_nonzero ||
-				words[first + i] != 0U;
-			any_not_ones = any_not_ones ||
-				words[first + i] != 0xffffffffU;
+		for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS;
+		     cell++) {
+			unsigned int count =
+				mt6899_lvts_calib_cell_lengths[cell] / 4U;
+			bool any_nonzero = false;
+			bool any_not_ones = false;
+
+			for (i = 0; i < count; i++) {
+				any_nonzero = any_nonzero ||
+					words[first + i] != 0U;
+				any_not_ones = any_not_ones ||
+					words[first + i] != 0xffffffffU;
+			}
+			if (!any_nonzero || !any_not_ones)
+				return -ENODATA;
+			first += count;
 		}
-		if (!any_nonzero || !any_not_ones)
-			return -ENODATA;
+		/* Lengths must tile exactly the 29 words / 116 B. */
+		if (first != MT6899_LVTS_CALIB_NUM_WORDS ||
+		    first * 4U != MT6899_LVTS_CALIB_TOTAL_BYTES)
+			return -EINVAL;
 	}
 
 	if (!proof->ranges ||

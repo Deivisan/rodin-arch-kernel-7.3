@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/soc/mediatek,pcie-eint-wake.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek PCIe EINT wake node (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  PCIe external-interrupt wake placeholder (pcie-eint,
+  mt6899-pcie.dtsi); no interrupt/GPIO is described, so
+  none is defined here.
+  NAO-FLASHABLE, HW=0: node described disabled in the rodin
+  DTS, no driver binds this compatible, status is pinned
+  const disabled so a DTS-only flip to okay fails check.
+  Only properties already in the DTS are defined; vendor
+  clocks/power-domains/supplies are deliberately omitted
+  until ported and measured. Enabling needs the driver,
+  measured contract and Deivison's explicit OK.
+
+properties:
+  compatible:
+    const: mediatek,pcie-eint-wake
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    pcie-eint {
+        compatible = "mediatek,pcie-eint-wake";
+        status = "disabled";
+    };

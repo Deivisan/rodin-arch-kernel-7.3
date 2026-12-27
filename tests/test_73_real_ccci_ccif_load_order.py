@@ -108,6 +108,48 @@ class TestCcifLoadOrder(unittest.TestCase):
             "# " + CCIF + " nunca carregado no 6.6\n"
         self.assertEqual(chk.check_texts(txt), [])
 
+    SKEL = "drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c"
+
+    def _skel(self, ordem, extra=""):
+        comp = {"ccif": "mediatek," + CCIF,
+                "md": "mediatek,mddriver",
+                "dp": "mediatek,dpmaif"}
+        stage = {"ccif": "MTK_CCCI_STAGE_CCIF",
+                 "md": "MTK_CCCI_STAGE_MDDRIVER",
+                 "dp": "MTK_CCCI_STAGE_DPMAIF"}
+        linhas = ['{ .compatible = "%s", .data = (void *)%s },'
+                  % (comp[k], stage[k]) for k in ordem]
+        return "\n".join(linhas) + extra + \
+            "\nstatic int probe(void){ return -ENODEV; }\n"
+
+    def test_collect_enxerga_skeleton_misc(self):
+        # Ponto cego original: drivers/misc/mediatek fora do
+        # scan e o skeleton real invisivel p/ o checker.
+        self.assertIn(self.SKEL, chk.collect(ROOT))
+
+    def test_skeleton_canonico_passa(self):
+        txt = fixture()
+        txt[self.SKEL] = self._skel(("ccif", "md", "dp"))
+        self.assertEqual(chk.check_texts(txt), [])
+
+    def test_mutacao_skeleton_ordem_invertida(self):
+        txt = fixture()
+        txt[self.SKEL] = self._skel(("md", "ccif", "dp"))
+        self.assertTrue(chk.check_texts(txt))
+
+    def test_mutacao_skeleton_device_table_autoload(self):
+        txt = fixture()
+        txt[self.SKEL] = self._skel(
+            ("ccif", "md", "dp"),
+            "\nMODULE_" + "DEVICE_TABLE(of, m);")
+        self.assertTrue(chk.check_texts(txt))
+
+    def test_mutacao_driver_misc_nao_skeleton(self):
+        txt = fixture()
+        txt["drivers/misc/mediatek/ccci/evil.c"] = \
+            '{ .compatible = "mediatek,' + CCIF + '" },\n'
+        self.assertTrue(chk.check_texts(txt))
+
     def test_sem_skip_neste_arquivo(self):
         src = pathlib.Path(__file__).read_text()
         for token in ("skip" + "If", "skip" + "Unless",

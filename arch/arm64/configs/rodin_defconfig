@@ -8,7 +8,7 @@
 # MTK_LVTS_THERMAL/NVMEM fechados fail-closed. NAO-FLASHABLE, HW=0.
 # Seed: regerar olddefconfig->savedefconfig na arvore pinada.
 # rodin / POCO X7 Pro (MT6899) - Linux 7.3.11 - NAO-FLASHABLE
-# Defconfig COMPLETO (savedefconfig canonico, 2224 linhas), nao fragmento:
+# Defconfig COMPLETO (savedefconfig canonico, 2225 linhas), nao fragmento:
 # seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (2218 linhas)
 #        + rodin.config vendor (2218 linhas) + fragmento rodin real,
 # resolvido com olddefconfig no deivihome e reduzido com savedefconfig.
@@ -76,6 +76,7 @@ CONFIG_EINT_MTK_MT6899=y
 # CONFIG_XILINX_VCU is not set
 # CONFIG_VIDEO_MTK_CAMSYS is not set
 # CONFIG_MTK_SENINF is not set
+# CONFIG_VIDEO_MT6899_RODIN_CAMERA is not set
 # CONFIG_VIDEO_IMX219 is not set
 # CONFIG_VIDEO_IMX412 is not set
 # CONFIG_VIDEO_OV5640 is not set

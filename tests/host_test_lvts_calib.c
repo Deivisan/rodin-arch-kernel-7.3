@@ -20,6 +20,20 @@ static int failures;
 	} \
 } while (0)
 
+/*
+ * Independent layout oracle (docs/real/lvts39-evidencia-vendor.md):
+ * deliberately NOT read from the header under test, so a drifted
+ * length/offset in the header fails here instead of being
+ * mirrored into the vectors.
+ */
+static const uint32_t expected_lengths[MT6899_LVTS_CALIB_NUM_CELLS] = {
+	52U, 8U, 4U, 12U, 20U, 4U, 4U, 8U, 4U,
+};
+static const unsigned int
+expected_offsets[MT6899_LVTS_CALIB_NUM_CELLS] = {
+	0U, 13U, 15U, 16U, 19U, 24U, 25U, 26U, 28U,
+};
+
 static uint32_t lens[MT6899_LVTS_CALIB_NUM_CELLS];
 static uint32_t words[MT6899_LVTS_CALIB_NUM_WORDS];
 static struct mt6899_lvts_calib_range
@@ -30,7 +44,7 @@ static void reset_synthetic(void)
 {
 	unsigned int i;
 
-	memcpy(lens, mt6899_lvts_calib_cell_lengths, sizeof(lens));
+	memcpy(lens, expected_lengths, sizeof(lens));
 	for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
 		words[i] = 100U + i;	/* synthetic */
 		ranges[i].min = 10U;	/* synthetic */
@@ -47,6 +61,24 @@ int main(void)
 {
 	unsigned int cell, i;
 	uint32_t out;
+
+	/* Header layout must match the independent oracle. */
+	{
+		unsigned int first = 0;
+
+		for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS;
+		     cell++) {
+			CHECK(mt6899_lvts_calib_cell_lengths[cell] ==
+			      expected_lengths[cell],
+			      "comprimento-vs-oraculo");
+			CHECK(first == expected_offsets[cell],
+			      "offset-cumulativo-vs-oraculo");
+			first += expected_lengths[cell] / 4U;
+		}
+		CHECK(first == MT6899_LVTS_CALIB_NUM_WORDS &&
+		      first * 4U == MT6899_LVTS_CALIB_TOTAL_BYTES,
+		      "layout-fecha-29-words-116B");
+	}
 
 	/* Structurally proven synthetic set: validation only. */
 	reset_synthetic();
@@ -127,9 +159,8 @@ int main(void)
 	 * all-ones, each cell in turn.
 	 */
 	for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS; cell++) {
-		unsigned int first = mt6899_lvts_calib_cell_offsets[cell];
-		unsigned int count =
-			mt6899_lvts_calib_cell_lengths[cell] / 4U;
+		unsigned int first = expected_offsets[cell];
+		unsigned int count = expected_lengths[cell] / 4U;
 
 		reset_synthetic();
 		for (i = 0; i < count; i++)

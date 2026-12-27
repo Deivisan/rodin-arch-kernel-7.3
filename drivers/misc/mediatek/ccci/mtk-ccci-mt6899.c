@@ -37,25 +37,54 @@ static const struct mtk_ccci_window mt6899_ccci_windows[] = {
 	[MT6899_CCCI_DPMAIF] = { "dpmaif", 0x10014000, 0 },
 };
 
+static_assert(MTK_CCCI_STAGE_CCIF < MTK_CCCI_STAGE_MDDRIVER &&
+	      MTK_CCCI_STAGE_MDDRIVER < MTK_CCCI_STAGE_DPMAIF,
+	      "CCCI stage order must stay ccif < mddriver < dpmaif");
+
+static const char *const mtk_ccci_stage_names[MTK_CCCI_NR_STAGES] = {
+	[MTK_CCCI_STAGE_CCIF] = "ccci_ccif",
+	[MTK_CCCI_STAGE_MDDRIVER] = "mddriver",
+	[MTK_CCCI_STAGE_DPMAIF] = "dpmaif",
+};
+
 static int mtk_ccci_mt6899_probe(struct platform_device *pdev)
 {
+	enum mtk_ccci_stage stage =
+		(enum mtk_ccci_stage)(uintptr_t)
+		of_device_get_match_data(&pdev->dev);
+
 	/*
-	 * Skeleton only: never bind, never touch hardware.
-	 * -ENODEV (not -EPROBE_DEFER) so a hand-flipped DTS
-	 * fails loudly instead of retrying forever.
+	 * Skeleton only: never bind, never touch hardware, in
+	 * canonical stage order or any other.  -ENODEV (not
+	 * -EPROBE_DEFER) so a hand-flipped DTS fails loudly
+	 * instead of retrying forever, and a consumer stage
+	 * (mddriver/dpmaif) can never run ahead of the CCIF
+	 * HIF the way the unbound ccifdriver broke HS1 on 6.6.
 	 */
 	dev_warn(&pdev->dev,
-		 "CCCI skeleton: modem disabled on rodin 7.3 (HW=0), refusing to bind\n");
+		 "CCCI skeleton stage %s: modem disabled on rodin "
+		 "7.3 (HW=0), refusing to bind\n",
+		 stage < MTK_CCCI_NR_STAGES ?
+			 mtk_ccci_stage_names[stage] : "unknown");
 	return -ENODEV;
 }
 
+/*
+ * Canonical order, first entry first: ccci_ccif (HIF),
+ * mddriver (MD sequencer), dpmaif (data path).  No
+ * MODULE_DEVICE_TABLE on purpose: a modalias would let
+ * udev autoload this driver past the disabled DTS nodes
+ * and the canonical order.  Built-in only (Kconfig bool).
+ */
 static const struct of_device_id mtk_ccci_mt6899_of_match[] = {
-	{ .compatible = "mediatek,mddriver" },
-	{ .compatible = "mediatek,ccci_ccif" },
-	{ .compatible = "mediatek,dpmaif" },
+	{ .compatible = "mediatek,ccci_ccif",
+	  .data = (void *)MTK_CCCI_STAGE_CCIF },
+	{ .compatible = "mediatek,mddriver",
+	  .data = (void *)MTK_CCCI_STAGE_MDDRIVER },
+	{ .compatible = "mediatek,dpmaif",
+	  .data = (void *)MTK_CCCI_STAGE_DPMAIF },
 	{ }
 };
-MODULE_DEVICE_TABLE(of, mtk_ccci_mt6899_of_match);
 
 static struct platform_driver mtk_ccci_mt6899_driver = {
 	.probe = mtk_ccci_mt6899_probe,

@@ -47,6 +47,11 @@ typedef uint32_t u32;
  * parcial do DTS enquanto o provider nao existe.
  */
 struct mt6363_rodin_contract {
+	u32 reg_cells; /* celulas exatas de reg (binding: 2) */
+	u32 irq_cells; /* celulas exatas de interrupts (binding: 3) */
+	u32 child_count; /* filhos totais do no (binding: so regulators) */
+	u32 regulators_child_count; /* duplicado 18+18 nao pode somar 36 */
+	u32 regulators_reg_cells; /* celulas exatas do reg do filho (1) */
 	u32 usid;
 	u32 reg_second_cell;
 	u32 irq_usid;
@@ -70,6 +75,10 @@ static inline int
 mt6363_rodin_validate(const struct mt6363_rodin_contract *c)
 {
 	if (!c)
+		return -MT6363_RODIN_EINVAL;
+	if (c->reg_cells != 2U || c->irq_cells != 3U ||
+	    c->child_count != 1U || c->regulators_child_count != 1U ||
+	    c->regulators_reg_cells != 1U)
 		return -MT6363_RODIN_EINVAL;
 	if (c->usid != MT6363_RODIN_USID ||
 	    c->reg_second_cell != MT6363_RODIN_REG_SECOND_CELL ||

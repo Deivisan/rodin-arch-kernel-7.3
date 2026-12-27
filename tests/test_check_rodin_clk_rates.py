@@ -96,6 +96,40 @@ class TestClkRates(unittest.TestCase):
                          "clock-output-names =")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
+    def test_neg_mainpll_pd_reg_trocado(self):
+        # pd = pos-divisor: ler o CON1 do univpll muda o rate
+        r = self.mutated(REL[1], ".pd_reg = MAINPLL_CON1,",
+                         ".pd_reg = UNIVPLL_CON1,")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_mainpll_pcw_reg_trocado(self):
+        r = self.mutated(REL[1], ".pcw_reg = MAINPLL_CON1,",
+                         ".pcw_reg = UNIVPLL_CON1,")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_mainpll_en_bit_colide_univ(self):
+        r = self.mutated(REL[1], ".pll_en_bit = 8,", ".pll_en_bit = 3,")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_apll1_pcw_reg_con1(self):
+        r = self.mutated(
+            REL[1],
+            "APLL1_CON1, APLL1_TUNER_CON0, AP_PLL_CON3, 0, APLL1_CON2, 32",
+            "APLL1_CON1, APLL1_TUNER_CON0, AP_PLL_CON3, 0, APLL1_CON1, 32")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_mainpll_con0_define_drift(self):
+        r = self.mutated(REL[1], "#define MAINPLL_CON0\t\t0x350",
+                         "#define MAINPLL_CON0\t\t0x308")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_factor_duplicado(self):
+        r = self.mutated(
+            REL[0], 'FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),',
+            'FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),\n'
+            '\tFACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
     def test_neg_set_rate_stub(self):
         r = self.mutated(REL[1], ".set_rate = mtk_pll_set_rate,",
                          ".set_rate = NULL,")

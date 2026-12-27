@@ -398,6 +398,18 @@
 				};
 			};
 		};
+		/* Display DSC wrap -- disabled, params O10 nao medidos.
+		 * Vendor (0120/DT vivo HH97): reg 0x14206000, SPI 481,
+		 * clock dispsys1 21.  Sem driver ate esta lane; probe do
+		 * esqueleto recusa (NAO-FLASHABLE).  Flip bloqueado ate
+		 * params DSC medidos + 0120/0122 + OK do Deivison. */
+		disp_dsc_wrap0: disp1-dsc-wrap0@14206000 {
+			compatible = "mediatek,mt6899-disp-dsc";
+			reg = <0 0x14206000 0 0x1000>;
+			interrupts = <GIC_SPI 481 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&dispsys1_config_clk 21>;
+			status = "disabled";
+		};
 	};
 };
 
@@ -671,6 +683,7 @@
 
 #include "mt6899-pinmux.dtsi"
 #include "mt6899-touch-focaltech.dtsi"
+#include "mt6899-audio-codec-amp.dtsi"
 
 /* USB explicitly off -- redundant with mt6899-usb.dtsi on purpose
  * (MTU3 + mtk-xhci + xsphy, NOT DWC3), so no board edit can

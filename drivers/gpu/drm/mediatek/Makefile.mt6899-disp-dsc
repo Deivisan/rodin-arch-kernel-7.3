@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment for drivers/gpu/drm/mediatek/Makefile, kept separate so
+# this lane owns its files outright.  NAO-FLASHABLE skeleton only.
+obj-$(CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899) += mtk_disp_dsc_mt6899.o

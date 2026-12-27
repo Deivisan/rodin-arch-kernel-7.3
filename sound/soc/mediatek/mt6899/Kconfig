@@ -11,3 +11,26 @@ config SND_SOC_MT6899_MT6363_RODIN
 	  data path not implemented) and registers nothing.
 	  Say N unless auditing this skeleton; it provides no
 	  usable audio device.
+
+config SND_SOC_MT6368_CODEC_RODIN
+	tristate "Rodin MT6368 codec skeleton (disabled)"
+	depends on OF
+	depends on ARM64 || COMPILE_TEST
+	default n
+	help
+	  Fail-closed skeleton only.  Probe always fails with
+	  -ENODEV (incomplete facts) or -ENOSYS (complete facts,
+	  data path not implemented) and registers nothing.
+	  Say N unless auditing this skeleton; it provides no
+	  usable audio device and zero playback.
+
+config SND_SOC_AW882XX_AMP_RODIN
+	tristate "Rodin AW882xx amp skeleton (disabled)"
+	depends on OF && I2C
+	depends on ARM64 || COMPILE_TEST
+	default n
+	help
+	  Fail-closed skeleton only, DL0/FS19xx path blocked.
+	  Probe always fails with -ENODEV or -ENOSYS, performs
+	  no I2C transfer and registers nothing.  Say N unless
+	  auditing this skeleton; zero playback.

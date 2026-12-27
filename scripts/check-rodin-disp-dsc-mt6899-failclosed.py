@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Fail-closed checker: MT6899 disp-dsc skeleton (rodin 7.3).
+
+NAO-FLASHABLE.  Validates the real source texts, never a manifest:
+DTS node disabled with the exact vendor contract, driver probe
+refusing without touching hardware, Kconfig default-n, defconfig
+fragment pinning the symbol off.  With --patch, the post-image is
+reconstructed in memory (context lines must match the base tree
+exactly) so a staging lane can prove its patch before integration;
+nothing is applied to disk and no repo code is executed.
+"""
+import argparse
+import pathlib
+import re
+import sys
+
+DRV = "drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.c"
+HDR = "drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.h"
+KCFG = "drivers/gpu/drm/mediatek/Kconfig.mt6899-disp-dsc"
+MK = "drivers/gpu/drm/mediatek/Makefile.mt6899-disp-dsc"
+DTS = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+FRAG = "arch/arm64/configs/rodin-73-display-touch.config"
+DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
+FILES = [DRV, HDR, KCFG, MK, DTS, FRAG, DEFCONFIG]
+
+FORBIDDEN_DRIVER = [
+    "clk_prepare_enable", "clk_enable", "devm_ioremap", "ioremap(",
+    "request_irq", "devm_request_irq", "writel", "writew", "writeb",
+    "regmap_write", "phy_power_on", "pm_runtime_get",
+]
+
+
+def apply_patch(base, patch_text):
+    """Return post-image dict; raise ValueError on context mismatch."""
+    texts = dict(base)
+    lines = patch_text.splitlines()
+    i = 0
+    while i < len(lines):
+        if not lines[i].startswith("diff --git "):
+            i += 1
+            continue
+        m = re.match(r"diff --git a/(\S+) b/(\S+)", lines[i])
+        if not m or m.group(1) != m.group(2):
+            raise ValueError(f"bad diff header: {lines[i]}")
+        path = m.group(1)
+        i += 1
+        new_file = False
+        while i < len(lines) and not lines[i].startswith("@@ "):
+            if lines[i].startswith("new file"):
+                new_file = True
+            i += 1
+        src = [] if new_file else texts.get(path, "").splitlines()
+        out, pos = [], 0
+        while i < len(lines) and lines[i].startswith("@@ "):
+            hm = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@",
+                          lines[i])
+            if not hm:
+                raise ValueError(f"bad hunk header: {lines[i]}")
+            start = int(hm.group(1))
+            old_n = int(hm.group(2) or 1)
+            new_n = int(hm.group(4) or 1)
+            keep = (start - 1) if old_n else start
+            if keep < pos:
+                raise ValueError(f"{path}: overlapping hunks")
+            out.extend(src[pos:keep])
+            pos = keep
+            i += 1
+            seen_old = seen_new = 0
+            while i < len(lines) and lines[i][:1] in " +-":
+                tag, body = lines[i][0], lines[i][1:]
+                if tag in " -":
+                    if pos >= len(src) or src[pos] != body:
+                        raise ValueError(
+                            f"{path}: context mismatch at base line "
+                            f"{pos + 1}: {body!r}")
+                    pos += 1
+                    seen_old += 1
+                if tag in " +":
+                    out.append(body)
+                    seen_new += 1
+                i += 1
+            if seen_old != old_n or seen_new != new_n:
+                raise ValueError(
+                    f"{path}: hunk counts {seen_old}/{seen_new} "
+                    f"!= header {old_n}/{new_n}")
+        out.extend(src[pos:])
+        texts[path] = "\n".join(out) + "\n"
+    return texts
+
+
+def validate(texts):
+    """Return list of violations (empty == pass)."""
+    err = []
+
+    def need(cond, msg):
+        if not cond:
+            err.append(msg)
+
+    for f in FILES:
+        need(bool(texts.get(f)), f"missing {f}")
+    if err:
+        return err
+    drv, hdr, kcfg, mk = texts[DRV], texts[HDR], texts[KCFG], texts[MK]
+    dts, frag, defc = texts[DTS], texts[FRAG], texts[DEFCONFIG]
+
+    # DTS: exactly one DSC node, disabled, exact vendor contract.
+    need(dts.count('compatible = "mediatek,mt6899-disp-dsc"') == 1,
+         "DTS must have exactly one mt6899-disp-dsc compatible")
+    node = re.search(
+        r"disp_dsc_wrap0: disp1-dsc-wrap0@14206000 \{(.*?)\n\t\t\};",
+        dts, re.S)
+    need(node is not None, "DTS disp_dsc_wrap0 node not found")
+    if node:
+        body = node.group(1)
+        for pin in ['reg = <0 0x14206000 0 0x1000>;',
+                    'interrupts = <GIC_SPI 481 IRQ_TYPE_LEVEL_HIGH>;',
+                    'clocks = <&dispsys1_config_clk 21>;',
+                    'status = "disabled";']:
+            need(pin in body, f"DTS DSC node missing {pin}")
+        need('"okay"' not in body, "DTS DSC node must stay disabled")
+
+    # Driver: refuses, never touches hardware.
+    need('.compatible = "mediatek,mt6899-disp-dsc"' in drv,
+         "driver compatible missing")
+    need(drv.count("return -ENODEV;") >= 3,
+         "probe must refuse with -ENODEV on every path")
+    need(".measured = false" in drv,
+         "DSC params must ship unmeasured")
+    need("mtk_disp_dsc_mt6899_params_valid(params)" in drv,
+         "probe must gate on params_valid")
+    need("mtk_disp_dsc_mt6899_contract_valid(" in drv,
+         "probe must gate on contract_valid")
+    for bad in FORBIDDEN_DRIVER:
+        need(bad not in drv, f"driver must not call {bad}")
+    need("NAO-FLASHABLE" in drv and "NAO-FLASHABLE" in hdr,
+         "NAO-FLASHABLE marker missing")
+
+    # Header gates: exact contract + unmeasured tuple refused.
+    for pin in ["MT6899_DISP_DSC_REG_BASE\t0x14206000",
+                "MT6899_DISP_DSC_REG_SIZE\t0x1000",
+                "MT6899_DISP_DSC_IRQ_SPI\t\t481",
+                "if (!p || !p->measured)"]:
+        need(pin in hdr, f"header missing {pin!r}")
+
+    # Kconfig/Makefile/defconfig: default-n, pinned off.
+    need("config DRM_MEDIATEK_DISP_DSC_MT6899" in kcfg,
+         "Kconfig symbol missing")
+    need(not re.search(r"^\s*default\s+y", kcfg, re.M),
+         "Kconfig must not default y")
+    need("obj-$(CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899) += "
+         "mtk_disp_dsc_mt6899.o" in mk, "Makefile fragment wrong")
+    need("# CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899 is not set" in frag,
+         "display fragment must pin symbol not set")
+    need(not re.search(r"^CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899=[ym]",
+                       frag + defc, re.M),
+         "symbol must not be enabled in fragment/defconfig")
+    return err
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--patch")
+    args = ap.parse_args()
+    root = pathlib.Path(args.repo)
+    base = {}
+    for f in FILES:
+        p = root / f
+        base[f] = p.read_text(errors="ignore") if p.exists() else ""
+    texts = base
+    if args.patch:
+        try:
+            texts = apply_patch(
+                base, pathlib.Path(args.patch).read_text())
+        except ValueError as e:
+            print(f"FAIL patch: {e}")
+            return 1
+    errors = validate(texts)
+    for e in errors:
+        print(f"FAIL {e}")
+    if errors:
+        return 1
+    print("PASS disp-dsc mt6899 fail-closed (disabled, probe refuses, "
+          "params unmeasured, NAO-FLASHABLE)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

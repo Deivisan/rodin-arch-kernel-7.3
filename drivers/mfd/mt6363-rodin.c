@@ -66,6 +66,10 @@ static int mt6363_probe(struct spmi_device *sdev)
 		return dev_err_probe(dev, -ENODEV,
 				     "MT6363 sem DT nao e o contrato rodin, recusando\n");
 
+	contract.reg_cells =
+		of_property_count_u32_elems(dev->of_node, "reg");
+	contract.irq_cells =
+		of_property_count_u32_elems(dev->of_node, "interrupts");
 	if (!of_property_read_u32_array(dev->of_node, "reg", cells, 2)) {
 		contract.usid = cells[0];
 		contract.reg_second_cell = cells[1];
@@ -80,10 +84,14 @@ static int mt6363_probe(struct spmi_device *sdev)
 	for_each_child_of_node(dev->of_node, child) {
 		struct device_node *rail;
 
+		contract.child_count++;
 		if (!of_device_is_compatible(child,
 					     "mediatek,mt6363-regulator"))
 			continue;
 		contract.has_regulators_child = true;
+		contract.regulators_child_count++;
+		contract.regulators_reg_cells =
+			of_property_count_u32_elems(child, "reg");
 		if (!of_property_read_u32(child, "reg", cells))
 			contract.regulators_reg = cells[0];
 		for_each_child_of_node(child, rail)

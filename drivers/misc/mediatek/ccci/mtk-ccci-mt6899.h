@@ -19,6 +19,23 @@ struct mtk_ccci_window {
 	resource_size_t size;	/* 0 = unknown, not invented */
 };
 
+/*
+ * Canonical load/probe order (fail-closed, HW=0): the CCIF HIF
+ * must come up before the MD sequencer, and the DPMAIF data
+ * path last -- the 6.6 HS1 failure was exactly ccifdriver
+ * unbound while consumers expected it.  Consumers probing
+ * before their predecessor is ready must never start the MD;
+ * in this skeleton every stage refuses with -ENODEV.
+ * Cross-checked by scripts/check-rodin-ccci-ccif-load-order.py
+ * and scripts/check-rodin-modem-ccci-skeleton.py.
+ */
+enum mtk_ccci_stage {
+	MTK_CCCI_STAGE_CCIF = 0,
+	MTK_CCCI_STAGE_MDDRIVER = 1,
+	MTK_CCCI_STAGE_DPMAIF = 2,
+	MTK_CCCI_NR_STAGES,
+};
+
 enum mtk_ccci_window_id {
 	MT6899_CCCI_MDDRIVER,
 	MT6899_CCCI_CCIF_AP,

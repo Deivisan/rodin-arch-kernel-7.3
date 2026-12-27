@@ -5,7 +5,7 @@
 # -ENODEV and the DTS nodes / reserved-memory pools are disabled.
 
 config MTK_CCCI_MT6899
-	tristate "MediaTek MT6899 CCCI modem skeleton (-ENODEV)"
+	bool "MediaTek MT6899 CCCI modem skeleton (-ENODEV)"
 	depends on ARCH_MEDIATEK || COMPILE_TEST
 	depends on OF
 	help
@@ -13,6 +13,11 @@ config MTK_CCCI_MT6899
 	  (mddriver / ccci_ccif / dpmaif).  Probe always refuses
 	  to bind with -ENODEV: no modem boot, no IPC, no
 	  firmware/NVRAM access, no clock/power/IRQ handling.
+
+	  Bool, not tristate, on purpose: a module plus the OF
+	  modalias would be an autoload surface past the disabled
+	  DTS nodes and the canonical ccif < mddriver < dpmaif
+	  order.  There is also no MODULE_DEVICE_TABLE.
 
 	  This does not provide telephony or data.  Kept off in
 	  arch/arm64/configs/rodin-73-modem-ccci-skeleton.config;

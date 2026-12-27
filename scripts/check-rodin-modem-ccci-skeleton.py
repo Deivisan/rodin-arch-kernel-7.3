@@ -20,10 +20,14 @@ Asserts, all fail-closed:
    while every dynamic side is disabled (the dpmaif pools'
    alloc-range covers mkp and pmsg by vendor design).
  - driver: probe returns -ENODEV, of_match is exactly the 3
-   pinned compatibles, and no boot/IPC/firmware/hardware
+   pinned compatibles in canonical ccif < mddriver < dpmaif
+   order with matching stage .data, no MODULE_DEVICE_TABLE/
+   MODULE_ALIAS autoload surface, and no boot/IPC/firmware/
+   hardware
    token appears (ioremap, IRQ, clock, regulator, mailbox,
    rpmsg, request_firmware, DO_START, ...).
- - config: Kconfig tristate with no default y/m; fragment
+ - config: Kconfig bool (never tristate/module) with no
+   default y/m; fragment
    pins exactly "# CONFIG_MTK_CCCI_MT6899 is not set".
 """
 import re
@@ -197,17 +201,35 @@ def audit_texts(texts):
     if re.search(r"return\s+0\s*;", drv):
         err.append("driver: return 0 presente (bind possivel)")
     got_compat = re.findall(r'\.compatible\s*=\s*"([^"]+)"', drv)
-    want = [c for c, _ in MODEM_NODES.values()]
-    if sorted(got_compat) != sorted(want):
-        err.append(f"driver: of_match {got_compat} != {want}")
+    # Canonical order, not just the set: ccif HIF first, MD
+    # sequencer second, dpmaif data path last (6.6 HS1 class).
+    want = ["mediatek,ccci_ccif", "mediatek,mddriver",
+            "mediatek,dpmaif"]
+    if got_compat != want:
+        err.append(f"driver: of_match {got_compat} != canonico "
+                   f"{want} (ccif<mddriver<dpmaif)")
+    stages = re.findall(r"\.data\s*=\s*\(void \*\)"
+                        r"(MTK_CCCI_STAGE_\w+)", drv)
+    want_stages = ["MTK_CCCI_STAGE_CCIF",
+                   "MTK_CCCI_STAGE_MDDRIVER",
+                   "MTK_CCCI_STAGE_DPMAIF"]
+    if stages != want_stages:
+        err.append(f"driver: stage .data {stages} != "
+                   f"{want_stages}")
+    if re.search(r"MODULE_(?:DEVICE_TABLE|ALIAS)\b", drv):
+        err.append("driver: MODULE_DEVICE_TABLE/ALIAS = "
+                   "modalias de autoload proibido")
     for tok in FORBIDDEN_DRIVER:
         if tok in drv:
             err.append(f"driver: token proibido {tok!r}")
 
     # --- config: default off + fragment pin exato ---
-    if not re.search(r"config MTK_CCCI_MT6899\s*\n\s*tristate",
+    if not re.search(r"config MTK_CCCI_MT6899\s*\n\s*bool\b",
                      texts["kconfig"]):
-        err.append("kconfig: MTK_CCCI_MT6899 tristate ausente")
+        err.append("kconfig: MTK_CCCI_MT6899 bool ausente")
+    if re.search(r"^\s*tristate\b", texts["kconfig"], flags=re.M):
+        err.append("kconfig: tristate proibido (modulo = "
+                   "superficie de autoload)")
     if re.search(r"^\s*default\s+[ym]\b", texts["kconfig"], flags=re.M):
         err.append("kconfig: default y/m proibido")
     frag = [ln.strip() for ln in texts["fragment"].splitlines()

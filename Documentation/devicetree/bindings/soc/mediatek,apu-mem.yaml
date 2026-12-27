@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/soc/mediatek,apu-mem.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek APU memory windows (fail-closed, rodin)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  APU code/data memory windows (mtk-apu-mem-{code,data},
+  mt6899-apu-root.dtsi).
+  NAO-FLASHABLE, HW=0: node described disabled in the rodin
+  DTS, no driver binds this compatible, status is pinned
+  const disabled so a DTS-only flip to okay fails check.
+  Only properties already in the DTS are defined; vendor
+  clocks/power-domains/supplies are deliberately omitted
+  until ported and measured. Enabling needs the driver,
+  measured contract and Deivison's explicit OK.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,apu_mem_code
+      - mediatek,apu_mem_data
+
+  "#address-cells":
+    const: 2
+
+  "#size-cells":
+    const: 2
+
+  type:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    enum: [1, 2]
+    description: Vendor window type (1 code, 2 data) as described.
+
+  mask:
+    $ref: /schemas/types.yaml#/definitions/uint64
+    description: Vendor address mask as described, inert while disabled.
+
+  dma-ranges: true
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - type
+  - mask
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    mtk-apu-mem-code {
+        compatible = "mediatek,apu_mem_code";
+        #address-cells = <2>;
+        #size-cells = <2>;
+        type = <1>;
+        mask = /bits/ 64 <0x00000003ffffffff>;
+        dma-ranges = <0x0 0x0 0x0 0x0 0x1 0x0>;
+        status = "disabled";
+    };

@@ -22,8 +22,11 @@ REQUIRED = [
     "words[i] > proof->ranges[i].max",
     "return -ERANGE;",
     "return -ENODATA;",
+    "first += count;",          # offsets derived from lengths
+    "first != MT6899_LVTS_CALIB_NUM_WORDS",
 ]
 FORBIDDEN = [
+    "cell_offsets",             # redundant table can drift
     "280000", "14437",          # vendor temperature term: not proven here
     "DEFAULT_COEF", "default_coef", "fallback_coef",
 ]

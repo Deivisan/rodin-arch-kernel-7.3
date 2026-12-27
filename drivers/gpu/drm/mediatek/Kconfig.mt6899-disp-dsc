@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment to be sourced from drivers/gpu/drm/mediatek/Kconfig when
+# the rodin 7.3 tree is assembled.  Kept as its own file so this
+# lane never edits a file another lane owns.
+#
+# Default n and the DTS node disabled: building this skeleton must
+# never be enough to touch the panel.  Flip only with O10 DSC
+# parameters measured, series 0120/0122 ported and proven on the
+# deivihome build, and Deivison authorising hardware work.
+# NAO-FLASHABLE.
+
+config DRM_MEDIATEK_DISP_DSC_MT6899
+	tristate "MediaTek MT6899 display DSC wrap (rodin skeleton, NAO-FLASHABLE)"
+	depends on DRM_MEDIATEK && OF
+	help
+	  Skeleton for the MT6899 (POCO X7 Pro / rodin) display DSC
+	  wrap at 0x14206000.  Probe validates the vendor resource
+	  contract (reg, IRQ 481, dispsys1 clock) and refuses to
+	  drive hardware while the O10 DSC slice parameters are
+	  unmeasured and the 0120/0122 pipeline is not ported.
+
+	  Say N unless you are porting that pipeline.  The DTS node
+	  stays status="disabled" regardless of this symbol.

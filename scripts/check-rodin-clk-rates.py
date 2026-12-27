@@ -21,7 +21,11 @@ a aritmetica de rates do provider real, que aquele gate nao cobre:
      upstream, fora desta arvore); pcw inteiro p/ [fmin,fmax]
      sobre 26 MHz cabe nos 8 bits, passo fracionario exato, e
      o pos-divisor pd (2 bits em pd_shift, /1../4) alarga o
-     piso de saida p/ fmin/(4*div) e forca pd=0 no 192m.
+     piso de saida p/ fmin/(4*div) e forca pd=0 no 192m;
+  7. tuplas PLL exatas (id/nome/reg/flags/pd_reg/pcw_reg/
+     en_bit) + valores dos #define de reg: pd e o pos-divisor
+     e pcw define o rate, mas pd_reg/pcw_reg/en_bit trocados
+     (ex. mainpll lendo UNIVPLL_CON1) passavam sem pin.
 
 Uso: check-rodin-clk-rates.py [raiz]  (raiz com ou sem path-final/)
 Exit 0 = PASS.
@@ -203,6 +207,98 @@ for par in ("mainpll", "univpll"):
         lo_out = math.ceil(FMIN / (4 * div))
         check(0 < lo_out <= FMAX // div,
               f"{name}: saida com pd em [{lo_out}, {FMAX // div}] Hz")
+
+# --- 7: tuplas PLL exatas, regs e en_bit (pd=pos-divisor) ---
+# Oraculo vendor verbatim da tabela atual; sem ele, trocar
+# pd_reg/pcw_reg/en_bit ou o valor de um *_CON0 mantinha
+# fmin/fmax/pcwbits e passava (mutantes noite-0012/05).
+EXPECTED_APM_DEFS = {
+    "AP_PLL_CON3": 0x00c, "APLL1_TUNER_CON0": 0x040,
+    "APLL2_TUNER_CON0": 0x044, "APLL1_CON0": 0x328,
+    "APLL1_CON1": 0x32c, "APLL1_CON2": 0x330, "APLL2_CON0": 0x33c,
+    "APLL2_CON1": 0x340, "APLL2_CON2": 0x344, "MSDCPLL_CON0": 0x360,
+    "MSDCPLL_CON1": 0x364, "EMIPLL_CON0": 0x3b0, "EMIPLL_CON1": 0x3b4,
+    "EMIPLL2_CON0": 0x3c0, "EMIPLL2_CON1": 0x3c4,
+    "ADSPPLL_CON0": 0x380, "ADSPPLL_CON1": 0x384,
+    "TVDPLL_CON0": 0x248, "TVDPLL_CON1": 0x24c,
+    "UNIVPLL_CON0": 0x308, "UNIVPLL_CON1": 0x30c,
+    "MAINPLL_CON0": 0x350, "MAINPLL_CON1": 0x354,
+    "IMGPLL_CON0": 0x370, "IMGPLL_CON1": 0x374,
+    "MMPLL_CON0": 0x3a0, "MMPLL_CON1": 0x3a4,
+    "HWV_CG_9_SET": 0x0048, "HWV_CG_9_CLR": 0x004c,
+    "HWV_CG_9_DONE": 0x1c24, "PLL_EN": 0x914,
+    "PLL_EN_SET": 0x918, "PLL_EN_CLR": 0x91c,
+}
+_apm_defs = re.findall(
+    r"#define ((?:AP_PLL|APLL\d|MSDCPLL|EMIPLL2?|ADSPPLL|TVDPLL|"
+    r"UNIVPLL|MAINPLL|IMGPLL|MMPLL|HWV_CG_9|PLL_EN)\w*)\s+"
+    r"(0x[0-9a-fA-F]+)\b", apm)
+check(len(_apm_defs) == len(EXPECTED_APM_DEFS)
+      and {k: int(v, 16) for k, v in _apm_defs} == EXPECTED_APM_DEFS,
+      "defines de reg apmixedsys exatos sem duplicata "
+      f"({len(_apm_defs)}/{len(EXPECTED_APM_DEFS)})")
+# (id, nome, reg, flags, pd_reg, pcw_reg, en_bit) HW-voter CG_9
+EXPECTED_HWv = [
+    ("CLK_APMIXED_MAINPLL", "mainpll", "MAINPLL_CON0", "PLL_AO",
+     "MAINPLL_CON1", "MAINPLL_CON1", 8),
+    ("CLK_APMIXED_UNIVPLL", "univpll", "UNIVPLL_CON0", "0",
+     "UNIVPLL_CON1", "UNIVPLL_CON1", 3),
+    ("CLK_APMIXED_MMPLL", "mmpll", "MMPLL_CON0", "0",
+     "MMPLL_CON1", "MMPLL_CON1", 7),
+    ("CLK_APMIXED_IMGPLL", "imgpll", "IMGPLL_CON0", "0",
+     "IMGPLL_CON1", "IMGPLL_CON1", 10),
+    ("CLK_APMIXED_TVDPLL", "tvdpll", "TVDPLL_CON0", "0",
+     "TVDPLL_CON1", "TVDPLL_CON1", 4),
+]
+_hwv_tuples = [(i, n, r, f, pd, pcw, int(en)) for i, n, r, f, pd, pcw, en
+               in re.findall(
+                   r"\.id = (CLK_APMIXED_\w+),\s*\.name = \"(\w+)\",\s*"
+                   r"\.reg = (\w+),\s*\.flags = (\w+),.*?\.pd_reg = (\w+),"
+                   r".*?\.pcw_reg = (\w+),.*?\.pll_en_bit = (\d+),",
+                   apm, re.S)]
+check(_hwv_tuples == EXPECTED_HWv,
+      f"tuplas HW-voter exatas reg/pd/pcw/en_bit ({_hwv_tuples})")
+# (id, nome, reg, en_bit, flags, pd_reg, tuner, tuner_en_reg,
+#  tuner_en_bit, pcw_reg, pcwbits) PLL_SETCLR (en em PLL_EN)
+EXPECTED_SETCLR = [
+    ("CLK_APMIXED_APLL2", "apll2", "APLL2_CON0", 0, "0",
+     "APLL2_CON1", "APLL2_TUNER_CON0", "AP_PLL_CON3", 5,
+     "APLL2_CON2", 32),
+    ("CLK_APMIXED_APLL1", "apll1", "APLL1_CON0", 1, "0",
+     "APLL1_CON1", "APLL1_TUNER_CON0", "AP_PLL_CON3", 0,
+     "APLL1_CON2", 32),
+    ("CLK_APMIXED_EMIPLL2", "emipll2", "EMIPLL2_CON0", 2, "PLL_AO",
+     "EMIPLL2_CON1", "0", "0", 0, "EMIPLL2_CON1", 22),
+    ("CLK_APMIXED_MSDCPLL", "msdcpll", "MSDCPLL_CON0", 5, "0",
+     "MSDCPLL_CON1", "0", "0", 0, "MSDCPLL_CON1", 22),
+    ("CLK_APMIXED_EMIPLL", "emipll", "EMIPLL_CON0", 9, "PLL_AO",
+     "EMIPLL_CON1", "0", "0", 0, "EMIPLL_CON1", 22),
+    ("CLK_APMIXED_ADSPPLL", "adsppll", "ADSPPLL_CON0", 14, "0",
+     "ADSPPLL_CON1", "0", "0", 0, "ADSPPLL_CON1", 22),
+]
+_setclr_tuples = [(i, n, r, int(en), f, pd, t, ter, int(teb), pcw,
+                   int(bits))
+                  for i, n, r, en, f, pd, t, ter, teb, pcw, bits
+                  in re.findall(
+                      r"PLL_SETCLR_MT6899\((CLK_APMIXED_\w+), \"(\w+)\","
+                      r"\s*(\w+), (\d+),\s*(\w+),\s*(\w+), (\w+), (\w+),"
+                      r" (\d+), (\w+), (\d+)\)", apm)]
+check(_setclr_tuples == EXPECTED_SETCLR,
+      f"tuplas PLL_SETCLR exatas reg/pd/pcw/en_bit ({_setclr_tuples})")
+# en_bit so colide dentro do grupo (CG_9 vs PLL_EN sao regs
+# distintos); reg/pd/pcw de PLLs distintos nao se sobrepoem.
+for _label, _rows, _en_idx in (("HW-voter CG_9", _hwv_tuples, 6),
+                               ("setclr PLL_EN", _setclr_tuples, 3)):
+    _ens = [r[_en_idx] for r in _rows]
+    check(len(set(_ens)) == len(_ens)
+          and all(0 <= e < 32 for e in _ens),
+          f"{_label}: en_bit unicos em [0,32) ({_ens})")
+_factor_list = re.findall(
+    r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)',
+    top)
+check(len(_factor_list) == 17
+      and len({f[1] for f in _factor_list}) == 17,
+      f"17 FACTOR sem duplicata de nome ({len(_factor_list)})")
 
 print(f"\n{'FAIL' if fails else 'PASS'}: {len(fails)} falhas")
 sys.exit(1 if fails else 0)
