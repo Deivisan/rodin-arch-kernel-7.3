@@ -21,8 +21,11 @@ Passes only if, in arch/arm64/boot/dts/mediatek/ (comments stripped):
     <0x900> is GPIO9 mux0 and would double-claim the touch IRQ
     while every macro-scanning checker sees nothing (lane
     noite-0829/03, mutant passed claims/conflitos-v2/cross/sparse);
-  - no pinconf property (bias-*, drive-strength, slew-rate,
-    input-schmitt-enable, output-low/high) in any fragment: no
+  - no pinconf property (the full generic set: bias-*,
+    drive-strength[-ua]/open-drain/open-source/push-pull,
+    slew-rate, input-enable/disable/schmitt-*/debounce,
+    output-enable/disable/low/high/impedance-ohms, power-source,
+    low-power-*, mediatek,pull-*-adv) in any fragment: no
     vendor electrical value is recorded, so any of them -- in
     whichever fragment, not only mt6899-pinmux.dtsi -- invents
     bias/drive behaviour;
@@ -54,10 +57,25 @@ EXCLUSIVE = {
 }
 FORBIDDEN_FUNC_PREFIXES = ("ANT_SEL", "MSDC1")
 # Pinconf with no vendor record in this tree (see pinmux header):
-# forbidden in every fragment, not only mt6899-pinmux.dtsi.
+# forbidden in every fragment, not only mt6899-pinmux.dtsi.  The
+# list is the whole generic pinconf set (pinconf-generic.yaml)
+# plus the MediaTek vendor pull properties: naming only
+# bias-*/drive-strength/input-schmitt-enable let input-enable,
+# input-schmitt-disable, drive-open-drain, drive-strength-ua
+# (the \b after "strength" never matched "-ua" before "="),
+# output-enable and mediatek,pull-up-adv pass this checker
+# silently -- only the disabled pio probe would have refused
+# them, and it never runs.  Any value is invented here, valid
+# enum or not, so presence alone fails.
 PINCONF_RE = re.compile(
-    r"\b(bias-[a-z-]+|drive-strength|slew-rate|"
-    r"input-schmitt-enable|output-low|output-high)\b\s*(?:=|;)")
+    r"\b(bias-[a-z-]+|drive-strength(?:-ua)?|drive-open-drain|"
+    r"drive-open-source|drive-push-pull|slew-rate|"
+    r"input-enable|input-disable|input-schmitt-enable|"
+    r"input-schmitt-disable|input-debounce|output-enable|"
+    r"output-disable|output-low|output-high|"
+    r"output-impedance-ohms|power-source|low-power-enable|"
+    r"low-power-disable|mediatek,pull-up-adv|"
+    r"mediatek,pull-down-adv)\b\s*(?:=|;)")
 
 
 def strip_comments(text):

@@ -102,6 +102,35 @@ class PinmuxClaimsTest(unittest.TestCase):
             "\t};\n};\n"))
         self.assertNotEqual(self.run_checker().returncode, 0)
 
+    def test_generic_pinconf_outside_old_list_fails(self):
+        # Generic pinconf the old PINCONF_RE never named (and
+        # drive-strength-ua, whose "-ua" defeated the \b after
+        # "strength"): each passed the checker silently, valid
+        # value or not; only the disabled pio probe refused it.
+        for prop in ("input-enable;", "input-disable;",
+                     "input-schmitt-disable;",
+                     "input-debounce = <999>;",
+                     "drive-open-drain;", "drive-open-source;",
+                     "drive-push-pull;",
+                     "drive-strength-ua = <999999>;",
+                     "output-enable;", "output-disable;",
+                     "output-impedance-ohms = <999>;",
+                     "power-source = <999>;",
+                     "low-power-enable;", "low-power-disable;",
+                     "mediatek,pull-up-adv = <999>;",
+                     "mediatek,pull-down-adv = <999>;"):
+            with self.subTest(prop=prop):
+                touch = self.tmp / MEDIATEK / "mt6899-touch-goodix.dtsi"
+                orig = touch.read_text()
+                touch.write_text(orig + (
+                    "\n&pio {\n\tmutant_pins: mutant-pins {\n"
+                    f"\t\t{prop}\n\t}};\n}};\n"))
+                try:
+                    self.assertNotEqual(
+                        self.run_checker().returncode, 0, prop)
+                finally:
+                    touch.write_text(orig)
+
     def test_raw_cell_in_pinmux_fails(self):
         self.mutate_pinmux("PINMUX_GPIO9__FUNC_GPIO9", "0x900")
         self.assertNotEqual(self.run_checker().returncode, 0)
