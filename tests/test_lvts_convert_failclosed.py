@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = ROOT / "drivers/thermal/mt6899-lvts-convert.h"
 CALIB = ROOT / "drivers/thermal/mt6899-lvts-calib.h"
+GATE = ROOT / "drivers/thermal/mt6899-lvts-gate.h"
 HOST = ROOT / "tests/host_test_lvts_convert.c"
 
 
@@ -27,6 +28,7 @@ def build_and_run(convert_text: str) -> subprocess.CompletedProcess:
         tmp = Path(tmp)
         (tmp / "mt6899-lvts-convert.h").write_text(convert_text)
         shutil.copy(CALIB, tmp / "mt6899-lvts-calib.h")
+        shutil.copy(GATE, tmp / "mt6899-lvts-gate.h")
         exe = tmp / "host_test_lvts_convert"
         build = subprocess.run(
             [cc, "-std=gnu11", "-Wall", "-Wextra", "-Werror",
@@ -127,6 +129,26 @@ class LvtsConvertFailClosed(unittest.TestCase):
             "\tret = mt6899_lvts_convert_raw_to_mc(coef, raw, "
             "&scratch);\n\tif (ret)\n\t\treturn ret;\n"
             "\t*out_mc = scratch;\n\treturn 0;")
+
+    def test_mutant_channel_bound_dropped_fails(self):
+        self.mutant_fails(
+            "if (channel >= MT6899_LVTS_GATE_NUM_CHANNELS)",
+            "if (0)")
+
+    def test_mutant_single_coef_alias_accepted_fails(self):
+        self.mutant_fails(
+            "num_coefs != MT6899_LVTS_GATE_NUM_CHANNELS",
+            "num_coefs == 0")
+
+    def test_mutant_other_channel_coef_unchecked_fails(self):
+        self.mutant_fails(
+            "for (i = 0; i < MT6899_LVTS_GATE_NUM_CHANNELS; i++)",
+            "for (i = channel; i <= channel; i++)")
+
+    def test_mutant_identity_gate_skipped_fails(self):
+        self.mutant_fails(
+            "ret = mt6899_lvts_identity_gate(gate);",
+            "ret = -ENODEV;")
 
 
 if __name__ == "__main__":

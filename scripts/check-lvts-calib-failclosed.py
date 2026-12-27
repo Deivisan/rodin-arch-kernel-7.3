@@ -29,6 +29,15 @@ REQUIRED = [
     "return -ENODATA;",
     "first += count;",          # offsets derived from lengths
     "first != MT6899_LVTS_CALIB_NUM_WORDS",
+    # Per-cell extraction gate: cell bound, strict in-cell
+    # word bound (== count is the next cell, an alias), flat
+    # index derived from the exact lengths, delegation to
+    # the flat gate (which owns proof + -ENODEV).
+    "cell >= MT6899_LVTS_CALIB_NUM_CELLS",
+    "word_in_cell >=",
+    "first += mt6899_lvts_calib_cell_lengths[i] / 4U;",
+    "first + word_in_cell",
+    "mt6899_lvts_calib_coefficient(lengths, words, proof,",
 ]
 FORBIDDEN = [
     "cell_offsets",             # redundant table can drift
@@ -52,6 +61,8 @@ ALLOWED_RETURNS = {
         {"-EINVAL", "-ENODATA", "-ERANGE", "0"},
     "mt6899_lvts_calib_enable_gate": {"ret", "-ENODEV"},
     "mt6899_lvts_calib_coefficient": {"-EINVAL", "ret", "-ENODEV"},
+    # Delegates to the flat gate; no success/-ENODEV of its own.
+    "mt6899_lvts_calib_cell_coefficient": {"-EINVAL", "ret"},
 }
 # Probe wiring: the gate must be consulted, not an orphan header.
 DRIVER_REQUIRED = [
@@ -109,6 +120,12 @@ def check(text: str, driver_text: str | None = None) -> list[str]:
             if returns.count("0") != 1 or not returns or \
                     returns[-1] != "0":
                 errors.append("validate success return not final/unique")
+        elif fn == "mt6899_lvts_calib_cell_coefficient":
+            # No refusal of its own: it must delegate to the
+            # flat gate, never decide success/-ENODEV itself.
+            if "mt6899_lvts_calib_coefficient(lengths, words, proof," \
+                    not in body:
+                errors.append(f"no flat-gate delegation in {fn}")
         elif "return -ENODEV;" not in body:
             errors.append(f"no -ENODEV refusal in {fn}")
     # No hardcoded proven-range instance may sneak in.

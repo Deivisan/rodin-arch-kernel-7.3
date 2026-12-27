@@ -212,4 +212,43 @@ mt6899_lvts_calib_coefficient(
 	return -ENODEV;
 }
 
+/*
+ * Per-cell coefficient extraction gate: the flat index gate
+ * above cannot tell which cell a word belongs to, so a
+ * caller walking cells could silently read the first word
+ * of the next cell as this cell's coefficient (the same
+ * aliasing the channel gate rejects for sensors).  Here
+ * cell must be 0..8 and word_in_cell must lie strictly
+ * inside that cell's exact length: word_in_cell equal to
+ * the cell's word count is the next cell's first word and
+ * is -EINVAL, never wrapped, clamped or aliased.  The flat
+ * index is derived by accumulating the exact lengths (no
+ * offset table to drift), then the flat gate decides:
+ * proof failure propagates, structural proof is still
+ * -ENODEV, and *out is left untouched in every case.
+ */
+static inline int
+mt6899_lvts_calib_cell_coefficient(
+		const mt6899_lvts_calib_u32 *lengths,
+		const mt6899_lvts_calib_u32 *words,
+		const struct mt6899_lvts_calib_proof *proof,
+		unsigned int cell, unsigned int word_in_cell,
+		mt6899_lvts_calib_u32 *out)
+{
+	unsigned int first = 0;
+	unsigned int i;
+	int ret;
+
+	if (!out || cell >= MT6899_LVTS_CALIB_NUM_CELLS)
+		return -EINVAL;
+	if (word_in_cell >=
+	    mt6899_lvts_calib_cell_lengths[cell] / 4U)
+		return -EINVAL;
+	for (i = 0; i < cell; i++)
+		first += mt6899_lvts_calib_cell_lengths[i] / 4U;
+	ret = mt6899_lvts_calib_coefficient(lengths, words, proof,
+					    first + word_in_cell, out);
+	return ret;
+}
+
 #endif /* MT6899_LVTS_CALIB_H */

@@ -136,6 +136,24 @@ class CheckerTest(unittest.TestCase):
                         f'}}; }}; }};\n')
                 self.assert_rejected(f"implicit okay {compat}")
 
+    def test_implicit_okay_backlight_framebuffer_rejected(self):
+        # Sem no/binding de backlight medido no rodin e FB off:
+        # backlight/framebuffer/lcd/brightness sem status e okay
+        # implicito e nao pode escapar da regra 3 (lane09 0312).
+        for name, compat in (
+                ("backlight", "pwm-backlight"),
+                ("backlight", "gpio-backlight"),
+                ("framebuffer@0", "simple-framebuffer"),
+                ("lcd@0", "vendor,lcd-x"),
+                ("brightness", "vendor,brightness-ctrl")):
+            with self.subTest(compat=compat):
+                self.setUp()
+                self.mutate_rodin(
+                    lambda t, name=name, compat=compat:
+                    t + f'\n/ {{ {name} {{ compatible = "{compat}"; '
+                        f'}}; }};\n')
+                self.assert_rejected(f"implicit okay {compat}")
+
     def test_second_okay_uart1_rejected(self):
         self.mutate_rodin(lambda t: t + '\n&uart1 { status = "okay"; };\n')
         self.assert_rejected("second okay")

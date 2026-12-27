@@ -16,6 +16,12 @@ Este gate FAIL (exit 1) se:
      que o defconfig nao tem (fonte paralela). Simbolo so-no-defconfig
      e contado, nao falha (medido: CONFIG_MTK_WIFI_BT_MT6899=n).
   5. idempotencia estrutural parse->serializa->parse->serializa quebra.
+  6. simbolo so-no-fragmento fora da allowlist fragment-only = drift
+     FAIL; allowlist (FOCALTECH_TOUCH bogus, CCCI skeleton, espelho
+     de regen-rodin-defconfig.py) exige =n no fragmento e AUSENTE do
+     defconfig/seed (dobrar derruba modem/display checkers).
+  7. pins off PINNED_OFF =n no defconfig E em fragmento; ausente/=y/=m
+     FAIL (GPU skeleton era o unico obj- rodin sem pin, 0142/09).
 
 REGEN real (olddefconfig->savedefconfig) NAO e provado aqui: exige
 Makefile/Kconfig/scripts/kconfig da arvore pinada 7.3.11, ausentes
@@ -33,6 +39,25 @@ import tempfile
 CFG = "arch/arm64/configs"
 SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
+
+# Pins off nas duas fontes (noite-0242/03 sobre 4ef2fd6, HW=0). CCCI
+# NAO entra: canon fragment-only (ver FRAGMENT_ONLY_OFF).
+PINNED_OFF = (
+    "CONFIG_RODIN_MT6899_GPU",
+    "CONFIG_INPUT_RODIN_FINGERPRINT",
+    "CONFIG_RODIN_CONNSYS_NMEA",
+    "CONFIG_SND_SOC_AW882XX_AMP_RODIN",
+    "CONFIG_SND_SOC_MT6899_MT6363_RODIN",
+    "CONFIG_SND_SOC_MT6368_CODEC_RODIN",
+    "CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899",
+    "CONFIG_RODIN_MT6899_SENSORS",
+    "CONFIG_RODIN_MT6899_USB",
+    "CONFIG_SCSI_UFS_MT6899_GATE",
+)
+FRAGMENT_ONLY_OFF = (
+    "CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH",
+    "CONFIG_MTK_CCCI_MT6899",
+)
 
 
 def parse(text, label, findings):
@@ -106,6 +131,27 @@ def audit(root):
             frag_owner.setdefault(sym, (frag.name, val))
             if sym not in defc:
                 only_frag.append(f"{sym}@{frag.name}")
+                if sym not in FRAGMENT_ONLY_OFF or val != "n":
+                    findings.append(
+                        f"drift {frag.name}: {sym}={val} so-no-fragmento "
+                        f"fora da allowlist fragment-only-off")
+    for sym in PINNED_OFF:
+        if defc.get(sym) != "n":
+            findings.append(f"pin-off {sym}: rodin_defconfig="
+                            f"{defc.get(sym, 'AUSENTE')} (esperado n, HW=0)")
+        if frag_owner.get(sym, (None, None))[1] != "n":
+            findings.append(f"pin-off {sym}: fragmento="
+                            f"{frag_owner.get(sym, (None, 'AUSENTE'))[1]} "
+                            f"(esperado n em fragmento, HW=0)")
+    for sym in FRAGMENT_ONLY_OFF:
+        if sym in defc or sym in seed:
+            findings.append(f"fragment-only {sym}: presente no "
+                            f"defconfig/seed (indevido; canon so no "
+                            f"fragmento =n, HW=0)")
+        if frag_owner.get(sym, (None, None))[1] != "n":
+            findings.append(f"fragment-only {sym}: fragmento="
+                            f"{frag_owner.get(sym, (None, 'AUSENTE'))[1]} "
+                            f"(esperado n, HW=0)")
     stats = {"defconfig_syms": len(defc),
              "y": sum(v == "y" for v in defc.values()),
              "m": sum(v == "m" for v in defc.values()),
@@ -164,7 +210,59 @@ def self_test(root):
     mutant("mutante-seed-off-simbolo-paralelo", seed_only)
     mutant("mutante-segundo-defconfig", second_defconfig)
     mutant("mutante-fragmento-divergente", frag_diverge)
+    def sem_pin_gpu(cfg):
+        p = cfg / "rodin_defconfig"
+        p.write_text(p.read_text().replace(
+            "# CONFIG_RODIN_MT6899_GPU is not set\n", "", 1))
+        s = cfg / "seed-off.config"
+        s.write_text(s.read_text().replace(
+            "# CONFIG_RODIN_MT6899_GPU is not set\n", "", 1))
+
+    def gpu_fragmento_m(cfg):
+        p = cfg / "rodin-73-gpu-panthor.config"
+        p.write_text(p.read_text().replace(
+            "# CONFIG_RODIN_MT6899_GPU is not set",
+            "CONFIG_RODIN_MT6899_GPU=m", 1))
+
+    def mirror_removido(cfg):
+        p = cfg / "rodin_defconfig"
+        p.write_text(p.read_text().replace(
+            "# CONFIG_SND_SOC_AW882XX_AMP_RODIN is not set\n", "", 1))
+        s = cfg / "seed-off.config"
+        s.write_text(s.read_text().replace(
+            "# CONFIG_SND_SOC_AW882XX_AMP_RODIN is not set\n", "", 1))
+
+    def ccci_no_defconfig(cfg):
+        with open(cfg / "rodin_defconfig", "a") as fh:
+            fh.write("# CONFIG_MTK_CCCI_MT6899 is not set\n")
+
     mutant("mutante-defconfig-duplicado", dup_defconfig)
+    mutant("mutante-sem-pin-gpu", sem_pin_gpu)
+    mutant("mutante-gpu-fragmento-m", gpu_fragmento_m)
+    mutant("mutante-mirror-removido", mirror_removido)
+    mutant("mutante-ccci-no-defconfig", ccci_no_defconfig)
+
+    def sem_pin_sensores(cfg):
+        for name in ("rodin_defconfig", "seed-off.config"):
+            p = cfg / name
+            p.write_text(p.read_text().replace(
+                "# CONFIG_RODIN_MT6899_SENSORS is not set\n", "", 1))
+
+    def usb_fragmento_m(cfg):
+        p = cfg / "rodin-73-usb.config"
+        p.write_text(p.read_text().replace(
+            "# CONFIG_RODIN_MT6899_USB is not set",
+            "CONFIG_RODIN_MT6899_USB=m", 1))
+
+    def ufs_gate_fragmento_removido(cfg):
+        p = cfg / "rodin-73-objetos-orfaos.config"
+        p.write_text(p.read_text().replace(
+            "# CONFIG_SCSI_UFS_MT6899_GATE is not set\n", "", 1))
+
+    mutant("mutante-sem-pin-sensores", sem_pin_sensores)
+    mutant("mutante-usb-fragmento-m", usb_fragmento_m)
+    mutant("mutante-ufs-gate-sem-fragmento",
+           ufs_gate_fragmento_removido)
     ok = True
     for name, failed_as_expected, detail in cases:
         ok &= failed_as_expected

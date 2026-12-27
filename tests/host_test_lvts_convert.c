@@ -179,6 +179,106 @@ int main(void)
 		      -EINVAL, "provider-out-null");
 	}
 
+
+	/*
+	 * Channel provider: identity, channel bound and an
+	 * exact 29-entry coefficient table are required
+	 * before calibration/conversion, and even then the
+	 * answer is -ENODEV with *out untouched.
+	 */
+	{
+		static const uint32_t lens[MT6899_LVTS_CALIB_NUM_CELLS] = {
+			52U, 8U, 4U, 12U, 20U, 4U, 4U, 8U, 4U,
+		};
+		uint32_t words[MT6899_LVTS_CALIB_NUM_WORDS];
+		struct mt6899_lvts_calib_range
+			ranges[MT6899_LVTS_CALIB_NUM_WORDS];
+		struct mt6899_lvts_calib_proof proof;
+		struct mt6899_lvts_convert_coef
+			coefs[MT6899_LVTS_GATE_NUM_CHANNELS];
+		struct mt6899_lvts_gate_data gate = {
+			.compatible = "mediatek,mt6899-lvts",
+			.num_reg_windows = 4,
+			.num_channels = 29,
+			.hw_validated = false,
+			.calibration_described = false,
+			.providers_described = false,
+			.cooling_allowed = false,
+		};
+		unsigned int i;
+
+		for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
+			words[i] = 100U + i;
+			ranges[i].min = 10U;
+			ranges[i].max = 1000U;
+		}
+		for (i = 0; i < MT6899_LVTS_GATE_NUM_CHANNELS; i++)
+			coefs[i] = a;
+		proof.fallback_known = true;
+		proof.fallback_active = false;
+		proof.provider_proven = true;
+		proof.ranges = ranges;
+		proof.num_ranges = MT6899_LVTS_CALIB_NUM_WORDS;
+
+#define CHAN(ch, tbl, n, rawv) \
+	mt6899_lvts_provider_channel_raw_to_mc(&gate, ch, lens, \
+		words, &proof, tbl, n, rawv, &out)
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 6667) == -ENODEV &&
+		      out == SENTINEL, "canal0-disabled");
+		out = SENTINEL;
+		CHECK(CHAN(28, coefs, 29, 6667) == -ENODEV &&
+		      out == SENTINEL, "canal28-disabled");
+		out = SENTINEL;
+		CHECK(CHAN(29, coefs, 29, 6667) == -EINVAL &&
+		      out == SENTINEL, "canal29-alias");
+		out = SENTINEL;
+		CHECK(CHAN(0xffffffffU, coefs, 29, 6667) == -EINVAL &&
+		      out == SENTINEL, "canal-max-alias");
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 1, 6667) == -ENODATA &&
+		      out == SENTINEL, "coef-unico-alias-todos");
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 28, 6667) == -ENODATA &&
+		      out == SENTINEL, "tabela-28");
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 30, 6667) == -ENODATA &&
+		      out == SENTINEL, "tabela-30");
+		out = SENTINEL;
+		CHECK(CHAN(0, NULL, 29, 6667) == -ENODATA &&
+		      out == SENTINEL, "tabela-null");
+		coefs[17].slope_den = 0;
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
+		      out == SENTINEL, "coef-outro-canal-lixo");
+		coefs[17] = a;
+		coefs[28].raw_min = 0;
+		coefs[28].raw_max = 0xffffffffU;
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
+		      out == SENTINEL, "coef-outro-canal-vacuo");
+		coefs[28] = a;
+		gate.compatible = "mediatek,mt6999-lvts";
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
+		      out == SENTINEL, "identidade-errada");
+		gate.compatible = "mediatek,mt6899-lvts";
+		gate.hw_validated = true;
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
+		      out == SENTINEL, "claim-hw-validado");
+		gate.hw_validated = false;
+		out = SENTINEL;
+		CHECK(mt6899_lvts_provider_channel_raw_to_mc(
+			      NULL, 0, lens, words, &proof,
+			      coefs, 29, 6667, &out) == -EINVAL &&
+		      out == SENTINEL, "gate-null");
+		out = SENTINEL;
+		CHECK(CHAN(0, coefs, 29, 65536) == -ERANGE &&
+		      out == SENTINEL, "canal-raw-fora");
+#undef CHAN
+	}
+
 	if (failures) {
 		printf("LVTS-CONVERT HOST FAIL %d/%d\n",
 		       failures, checks);

@@ -22,7 +22,15 @@ check therefore requires, all at once:
   one override whose whole body is status="disabled" -- an "okay",
   a missing/duplicated override, an extra property or a
   /delete-property/ there re-enables blind voting past the dtsi
-  checks above, so all of those fail. Missing board text fails.
+  checks above, so all of those fail. Missing board text fails;
+* every other *.dts/*.dtsi/*.dtso in arch/arm64/boot/dts/mediatek/
+  is scanned too: a voter property, a &voter/&consumer override, a
+  clocks reference to a voter, a /delete-*/ touching a guarded
+  label, or a second node carrying a voter compatible (labelled or
+  not -- an unlabelled duplicate syscon evades label checks) in
+  any of them fails. Not scanning them fails closed as well: the
+  three files above are not the whole include graph, so a flip
+  hiding in e.g. mt6899-scpsys.dtsi must not pass unseen.
 
 Any "okay"/unknown status on a voter or consumer fails: enabling
 needs measured fenc/RCS vote proof plus Deivison OK, neither of
@@ -81,14 +89,20 @@ def prop(body, name):
     return m.group(1).strip() if m else None
 
 
-def check(voter_text, clocks_text, board_text=None):
+def check(voter_text, clocks_text, board_text=None, extra_texts=None):
     errors = []
     if board_text is None:
         errors.append("board mt6899-rodin.dts not checked; "
                       "&label override could re-enable voter/consumer")
         board_text = ""
+    if extra_texts is None:
+        errors.append("extra dts/dtsi not checked; a voter flip could "
+                      "hide outside the three named files")
+        extra_texts = {}
     voter_text, clocks_text = strip_comments(voter_text), strip_comments(clocks_text)
     board_text = strip_comments(board_text)
+    extra = {name: strip_comments(text)
+             for name, text in sorted(extra_texts.items())}
     both = voter_text + "\n" + clocks_text
     everywhere = both + "\n" + board_text
     found = {}
@@ -112,6 +126,17 @@ def check(voter_text, clocks_text, board_text=None):
         props = set(re.findall(r"(?m)^\s*([#\w,-]+)\s*(?:=|;)", body))
         if props - {"compatible", "reg", "status"}:
             errors.append(f"{label}: extra properties {sorted(props - {'compatible','reg','status'})}")
+        # A second node with this compatible -- unlabelled, or under
+        # another label, in any scanned file -- is a second syscon
+        # over the same voter window that label checks cannot see.
+        sites = [("mt6899-hw-ccf-voter.dtsi", voter_text),
+                 ("mt6899-clocks.dtsi", clocks_text),
+                 ("mt6899-rodin.dts", board_text)] + list(extra.items())
+        hits = [(name, text.count(f'"{compat}"')) for name, text in sites]
+        if hits[0][1] != 1 or any(n for _name, n in hits[1:]):
+            errors.append(f"{label}: compatible {compat!r} occurrences "
+                          f"{[(name, n) for name, n in hits if n]}, "
+                          "want exactly 1 in mt6899-hw-ccf-voter.dtsi")
 
     # Every voter property anywhere must be an allowlisted vote.
     seen_votes = set()
@@ -160,16 +185,48 @@ def check(voter_text, clocks_text, board_text=None):
         if re.search(r"/delete-(?:property|node)/[^;]*\b" + label + r"\b",
                      everywhere):
             errors.append(f"/delete-* touching {label}; status must stay explicit")
+
+    # Every other dts/dtsi/dtso beside the three named files: none
+    # may vote, override a guarded label, clock-reference a voter,
+    # or delete guarded state. Consumer labels may still be defined
+    # or clock-referenced there (standalone shape files do that);
+    # only voter semantics are pinned.
+    for name, text in extra.items():
+        for p in VOTER_PROPS:
+            if re.search(re.escape(p) + r"\s*=", text):
+                errors.append(f"{name}: voter property {p} outside allowlist site")
+        for label in GUARDED:
+            if re.search(r"&" + label + r"\s*\{", text):
+                errors.append(f"{name}: &{label} override; board file is the only site")
+            if re.search(r"/delete-(?:property|node)/[^;]*\b" + label + r"\b",
+                         text):
+                errors.append(f"{name}: /delete-* touching {label}")
+        for label in VOTERS:
+            if re.search(r"(?:^|[^\w-])(?:clocks|assigned-clocks)\s*=[^;]*<&"
+                         + label + r"\b", text):
+                errors.append(f"{name}: {label} referenced as a clock; "
+                              "voter is not a provider")
     return errors
 
 
 def main(argv):
     root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent
-    voter = root / "arch/arm64/boot/dts/mediatek/mt6899-hw-ccf-voter.dtsi"
-    clocks = root / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
-    board = root / "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+    dts_dir = root / "arch/arm64/boot/dts/mediatek"
+    voter = dts_dir / "mt6899-hw-ccf-voter.dtsi"
+    clocks = dts_dir / "mt6899-clocks.dtsi"
+    board = dts_dir / "mt6899-rodin.dts"
     try:
-        errors = check(voter.read_text(), clocks.read_text(), board.read_text())
+        extra = {}
+        for pattern in ("*.dts", "*.dtsi", "*.dtso"):
+            for path in sorted(dts_dir.glob(pattern)):
+                if path not in (voter, clocks, board):
+                    extra[path.name] = path.read_text()
+        if not extra:
+            print("FAIL hw_ccf voter: no extra dts/dtsi found beside "
+                  "the three named files; scan would be blind")
+            return 1
+        errors = check(voter.read_text(), clocks.read_text(),
+                       board.read_text(), extra)
     except (OSError, ValueError) as exc:
         print(f"FAIL hw_ccf voter: {exc}")
         return 1
@@ -178,7 +235,8 @@ def main(argv):
             print(f"FAIL hw_ccf voter: {e}")
         return 1
     print("PASS hw_ccf voter fail-closed (2 voters, 3 votes, "
-          "5 board re-disables, all disabled)")
+          f"5 board re-disables, {len(extra)} extra dts scanned, "
+          "all disabled)")
     return 0
 
 

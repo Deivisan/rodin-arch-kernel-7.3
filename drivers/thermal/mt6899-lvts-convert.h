@@ -34,6 +34,7 @@
 #define MT6899_LVTS_CONVERT_H
 
 #include "mt6899-lvts-calib.h"
+#include "mt6899-lvts-gate.h"
 
 #ifdef __KERNEL__
 typedef s32 mt6899_lvts_s32;
@@ -143,6 +144,72 @@ mt6899_lvts_provider_raw_to_mc(
 	if (ret)
 		return ret;
 	return -ENODEV;
+}
+
+/*
+ * Channel provider: identity + per-channel coefficients.
+ *
+ * The single-coefficient provider above cannot tell which
+ * of the 29 described thermal-zone channels (0..28) a raw
+ * reading belongs to, so a future caller could alias
+ * channel 29+ onto a real sensor or reuse one channel's
+ * coefficients for every zone.  This entry point closes
+ * that before any calibration/conversion check:
+ *   -EINVAL: NULL out, identity gate failure (wrong
+ *            compatible/reg-window/channel count, or a
+ *            claim that HW/calibration/providers/cooling
+ *            are already proven), channel >= 29, or any
+ *            of the 29 coefficient sets malformed
+ *            (zero slope/denominator, inverted or vacuous
+ *            raw domain) -- a table with one good entry
+ *            and 28 garbage entries proves nothing.
+ *   -ENODATA: no coefficient table, or a table whose size
+ *            is not exactly 29 (one shared set aliased to
+ *            all channels is missing proof, not a default).
+ *   otherwise calibration-proof and raw errors propagate
+ *   from mt6899_lvts_provider_raw_to_mc(), and a fully
+ *   well-formed request still returns -ENODEV with *out_mc
+ *   untouched.  There is no success path.
+ */
+static inline int
+mt6899_lvts_provider_channel_raw_to_mc(
+		const struct mt6899_lvts_gate_data *gate,
+		unsigned int channel,
+		const mt6899_lvts_calib_u32 *lengths,
+		const mt6899_lvts_calib_u32 *words,
+		const struct mt6899_lvts_calib_proof *proof,
+		const struct mt6899_lvts_convert_coef *coefs,
+		unsigned int num_coefs,
+		mt6899_lvts_calib_u32 raw, mt6899_lvts_s32 *out_mc)
+{
+	unsigned int i;
+	int ret;
+
+	if (!out_mc)
+		return -EINVAL;
+	ret = mt6899_lvts_identity_gate(gate);
+	if (ret == -EINVAL)
+		return -EINVAL;
+	if (ret != -ENODEV)
+		return -ENODEV;
+	if (channel >= MT6899_LVTS_GATE_NUM_CHANNELS)
+		return -EINVAL;
+	if (!coefs || num_coefs != MT6899_LVTS_GATE_NUM_CHANNELS)
+		return -ENODATA;
+	for (i = 0; i < MT6899_LVTS_GATE_NUM_CHANNELS; i++) {
+		if (coefs[i].slope_den == 0U ||
+		    coefs[i].slope_num == 0)
+			return -EINVAL;
+		if (coefs[i].raw_min > coefs[i].raw_max)
+			return -EINVAL;
+		if (coefs[i].raw_min == 0U &&
+		    coefs[i].raw_max == 0xffffffffU)
+			return -EINVAL;
+	}
+	return mt6899_lvts_provider_raw_to_mc(lengths, words,
+					      proof,
+					      &coefs[channel],
+					      raw, out_mc);
 }
 
 #endif /* MT6899_LVTS_CONVERT_H */

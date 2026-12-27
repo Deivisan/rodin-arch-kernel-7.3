@@ -36,6 +36,7 @@
 
 #include "mt6899-lvts.h"
 #include "mt6899-lvts-calib.h"
+#include "mt6899-lvts-convert.h"
 
 static int mt6899_lvts_probe(struct platform_device *pdev)
 {
@@ -44,6 +45,8 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 	const char *efuse_names[MT6899_LVTS_NUM_EFUSE_CELLS] = { NULL };
 	int efuse_count, efuse_gate;
 	int calib_gate;
+	int provider_gate;
+	mt6899_lvts_s32 scratch = 0;
 	int i;
 	struct mt6899_lvts_dt_presence dt = {
 		.has_nvmem_cells =
@@ -95,13 +98,47 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 	 */
 	calib_gate = mt6899_lvts_calib_enable_gate(NULL, NULL, NULL);
 
+	/*
+	 * Channel provider gate, wired into probe (the convert
+	 * header was an orphan no caller consulted).  No
+	 * coefficient table, calibration proof or raw reading
+	 * exists, so this must refuse; even a future exact
+	 * 29-entry table with proven calibration still hits
+	 * -ENODEV inside the provider and delivers nothing.
+	 */
+	{
+		const struct mt6899_lvts_gate_data gate = {
+			.compatible = data ? data->compatible : NULL,
+			.num_reg_windows =
+				data ? data->num_reg_windows : 0,
+			.num_channels = data ? data->num_channels : 0,
+			.hw_validated =
+				data ? data->hw_validated : false,
+			.calibration_described =
+				data ? data->calibration_described :
+				       false,
+			.providers_described =
+				data ? data->providers_described :
+				       false,
+			.cooling_allowed =
+				data ? data->cooling_allowed : false,
+		};
+
+		provider_gate =
+			mt6899_lvts_provider_channel_raw_to_mc(data ? &gate : NULL, 0,
+							       NULL, NULL, NULL, NULL,
+							       0, 0, &scratch);
+	}
+
 	dev_err(dev,
-		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d calib-gate=%d); refusing to probe (fail-closed, no thermal sensor)\n",
+		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d calib-gate=%d provider-gate=%d); refusing to probe (fail-closed, no thermal sensor)\n",
 		dt.has_nvmem_cells, dt.has_clocks, dt.has_resets,
 		dt.has_power_domains, efuse_count, efuse_gate,
 		calib_gate);
 
 	if (calib_gate)
+		return -ENODEV;
+	if (provider_gate)
 		return -ENODEV;
 	return mt6899_lvts_probe_guard(data, &dt);
 }

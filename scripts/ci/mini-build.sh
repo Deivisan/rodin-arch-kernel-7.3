@@ -753,7 +753,8 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/thermal/mt6899-lvts.c \
 	drivers/thermal/mt6899-lvts.h \
 	drivers/thermal/mt6899-lvts-gate.h \
-	drivers/thermal/mt6899-lvts-calib.h; do
+	drivers/thermal/mt6899-lvts-calib.h \
+	drivers/thermal/mt6899-lvts-convert.h; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done

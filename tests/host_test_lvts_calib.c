@@ -247,6 +247,68 @@ int main(void)
 					    &out) == -ERANGE &&
 	      out == 0xdeadbeefU, "extracao-fora-da-faixa");
 
+	/*
+	 * Per-cell extraction gate: last in-cell word of every
+	 * cell still refuses -ENODEV (out intact); the word
+	 * right after it is the next cell's first word and is
+	 * -EINVAL, never an alias of this cell.  Bounds use the
+	 * independent oracle lengths, not the header's.
+	 */
+	for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS; cell++) {
+		unsigned int count = expected_lengths[cell] / 4U;
+
+		reset_synthetic();
+		out = 0xdeadbeefU;
+		CHECK(mt6899_lvts_calib_cell_coefficient(
+			      lens, words, &proof, cell, count - 1U,
+			      &out) == -ENODEV &&
+		      out == 0xdeadbeefU,
+		      "celula-ultima-word-enodev");
+		reset_synthetic();
+		out = 0xdeadbeefU;
+		CHECK(mt6899_lvts_calib_cell_coefficient(
+			      lens, words, &proof, cell, count,
+			      &out) == -EINVAL &&
+		      out == 0xdeadbeefU,
+		      "celula-word-seguinte-eh-outra-celula");
+	}
+	reset_synthetic();
+	out = 0xdeadbeefU;
+	CHECK(mt6899_lvts_calib_cell_coefficient(
+		      lens, words, &proof,
+		      MT6899_LVTS_CALIB_NUM_CELLS, 0U, &out) ==
+	      -EINVAL && out == 0xdeadbeefU, "celula-indice-fora");
+	CHECK(mt6899_lvts_calib_cell_coefficient(
+		      lens, words, &proof, 1000U, 0U, &out) ==
+	      -EINVAL && out == 0xdeadbeefU, "celula-indice-enorme");
+	CHECK(mt6899_lvts_calib_cell_coefficient(
+		      lens, words, &proof, 0U, 0U, NULL) == -EINVAL,
+	      "celula-out-null");
+	/* Proof failure propagates through the per-cell gate. */
+	reset_synthetic();
+	proof.fallback_known = false;
+	out = 0xdeadbeefU;
+	CHECK(mt6899_lvts_calib_cell_coefficient(
+		      lens, words, &proof, 8U, 0U, &out) ==
+	      -ENODATA && out == 0xdeadbeefU,
+	      "celula-fallback-desconhecido");
+	reset_synthetic();
+	words[expected_offsets[2]] = ranges[expected_offsets[2]].max + 1U;
+	out = 0xdeadbeefU;
+	CHECK(mt6899_lvts_calib_cell_coefficient(
+		      lens, words, &proof, 2U, 0U, &out) ==
+	      -ERANGE && out == 0xdeadbeefU,
+	      "celula-fora-da-faixa");
+	/* Cell bound is decided before proof, like flat index. */
+	reset_synthetic();
+	proof.fallback_known = false;
+	out = 0xdeadbeefU;
+	CHECK(mt6899_lvts_calib_cell_coefficient(
+		      lens, words, &proof,
+		      MT6899_LVTS_CALIB_NUM_CELLS, 0U, &out) ==
+	      -EINVAL && out == 0xdeadbeefU,
+	      "celula-bound-antes-da-prova");
+
 	if (failures) {
 		printf("LVTS-CALIB HOST FAIL %d/%d\n", failures, checks);
 		return 1;

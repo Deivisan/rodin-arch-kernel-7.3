@@ -44,12 +44,12 @@ def append(name, text):
 
 
 # 1. Base real 5579580 + lotes 2112/4lanes passa limpa (sem DEBT);
-# pin 2040/54: noite-0400 lane09 +1 RODIN_MT6899_GPU=n no
-# defconfig e +1 fragmento rodin-73-gpu-panthor.config;
-# era 2039/53 (lote 0042/noite-0212).
+# pin 2043/54: 2040/54 noite-0400 (GPU + fragmento
+# gpu-panthor) +3 skeletons SENSORS/USB/UFS_GATE
+# (noite-0312/08); era 2039/53 (lote 0042/noite-0212).
 findings, stats = gate.audit(BASE)
 check("base-5579580-pass", not findings, f"findings={findings}")
-check("base-contagens", stats["defconfig_syms"] == 2040
+check("base-contagens", stats["defconfig_syms"] == 2043
       and stats["fragments"] == 54, str(stats))
 
 # 2. Idempotencia explicita: 2a passagem diff vazio.

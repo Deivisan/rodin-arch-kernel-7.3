@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Gate NOVO isolado: envelope de rates selecionaveis dos 11 muxes
+topckgen MT6899 (axi/peri_faxi/uart/spi0..7_b_sel), NAO-FLASHABLE HW=0.
+
+Nao toca check-rodin-clk-parents.py (ordem/reg/shift) nem
+check-rodin-clk-rates.py (aritmetica dos fatores/PLLs): aqui so o
+que nenhum dos dois nomeia -- o rate que cada indice de mux pode
+selecionar, derivado de pais (top_divs) + raizes fixed-clock
+(clk26m/ulposc) + intervalo [fmin,fmax] dos PLLs apmixedsys.
+Rate de pai PLL e intervalo, nunca rate medido.
+
+Invariantes fail-closed:
+ 1. exatamente os 11 muxes nomeados, cada um com array de pais;
+ 2. indice 0 de todo mux = tck_26m_mx9_ck (26 MHz exatos) --
+    fato de encoding da tabela, nao afirmacao de reset HW;
+ 3. todo pai e um fator top_divs (nunca PLL/raiz direto) e o pai
+    do fator esta em {clk26m, ulposc, mainpll, univpll};
+ 4. todo mux tem >=1 pai de rate exato (derivado de raiz fixa),
+    com contagem exata por mux (fallback conhecido offline);
+ 5. sem pai duplicado dentro do mux; slots: len(pais) <= 2^width,
+    com axi_sel 6/8 (indices 6,7 invalidos) e os demais cheios;
+ 6. envelope [min,max] selecionavel exato por tipo de mux
+    (Fraction, sem float): axi/peri [26M, 3800/14 M],
+    uart/spi [26M, 3800/12 M].
+
+Uso: check-rodin-clk-mux-rates.py [raiz]  (com ou sem path-final/)
+Exit 0 = PASS.
+"""
+import re
+import sys
+from fractions import Fraction
+from pathlib import Path
+
+# mux -> (array de pais, width, nº de pais de rate exato, envelope MHz)
+EXPECTED = {
+    "axi_sel": ("axi_parents", 3, 4, (Fraction(26), Fraction(1900, 7))),
+    "peri_faxi_sel": ("peri_faxi_parents", 3, 2,
+                      (Fraction(26), Fraction(1900, 7))),
+    "uart_sel": ("uart_parents", 2, 1, (Fraction(26), Fraction(950, 3))),
+}
+for _i in range(8):
+    EXPECTED[f"spi{_i}_b_sel"] = ("spi0_b_parents", 3, 1,
+                                  (Fraction(26), Fraction(950, 3)))
+ROOTS = {"clk26m", "ulposc"}
+PLLS = {"mainpll", "univpll"}
+
+
+def check_texts(top, apm, soc):
+    """(0, msg) PASS ou (1, msg) FAIL; puro p/ mutantes em memoria."""
+    def fail(msg):
+        return 1, msg
+
+    m = re.search(r"#define MT6899_PLL_FMIN\s+\((\d+)UL \* MHZ\)", apm)
+    n = re.search(r"#define MT6899_PLL_FMAX\s+\((\d+)UL \* MHZ\)", apm)
+    if not m or not n:
+        return fail("fmin/fmax apmixedsys nao encontrados")
+    fmin, fmax = Fraction(int(m.group(1))), Fraction(int(n.group(1)))
+    if (fmin, fmax) != (1500, 3800):
+        return fail(f"fmin/fmax {fmin}/{fmax} != 1500/3800 MHz")
+
+    roots = {}
+    for label in sorted(ROOTS):
+        r = re.search(rf"\b{label}: {label} \{{.*?clock-frequency = <(\d+)>;",
+                      soc, re.S)
+        if not r:
+            return fail(f"raiz fixed-clock {label} ausente")
+        roots[label] = Fraction(int(r.group(1)), 10**6)
+    if roots != {"clk26m": 26, "ulposc": 520}:
+        return fail(f"rates das raizes {roots} != clk26m=26/ulposc=520 MHz")
+
+    factors = {name: (par, int(mult), int(div)) for _id, name, par, mult, div
+               in re.findall(r'FACTOR\((CLK_TOP_\w+), "(\w+)", "(\w+)", '
+                             r"(\d+), (\d+)\)", top)}
+    if len(factors) != 17:
+        return fail(f"top_divs: {len(factors)} fatores != 17")
+
+    def rate(name):
+        """(lo, hi, exato) em MHz de um pai de mux."""
+        if name not in factors:
+            return None
+        par, mult, div = factors[name]
+        if par in roots:
+            v = roots[par] * mult / div
+            return v, v, True
+        if par in PLLS:
+            return fmin * mult / div, fmax * mult / div, False
+        return None
+
+    arrays = {a: re.findall(r'"(\w+)"', body) for a, body in re.findall(
+        r"static const char \* const (\w+_parents)\[\] = \{(.*?)\};",
+        top, re.S)}
+    muxes = {}
+    for name, arr in re.findall(
+            r'MUX_(?:CLR_SET_UPD|GATE_HWV_FENC_CLR_SET_UPD)\(\s*'
+            r'CLK_TOP_\w+,\s*"(\w+)",\s*(\w+_parents),', top):
+        if name in muxes:
+            return fail(f"mux duplicado {name}")
+        muxes[name] = arr
+    if set(muxes) != set(EXPECTED):
+        return fail(f"muxes {sorted(muxes)} != {sorted(EXPECTED)}")
+
+    for name, (arr, width, n_exact, env) in EXPECTED.items():
+        if muxes[name] != arr or arr not in arrays:
+            return fail(f"{name}: array {muxes[name]} != {arr}")
+        parents = arrays[arr]
+        if len(parents) != len(set(parents)):
+            return fail(f"{name}: pai duplicado em {parents}")
+        if len(parents) > 2**width:
+            return fail(f"{name}: {len(parents)} pais > 2^{width} slots")
+        if name != "axi_sel" and len(parents) != 2**width:
+            return fail(f"{name}: {len(parents)} pais, esperado "
+                        f"{2**width} (slots cheios; so axi e 6/8)")
+        if name == "axi_sel" and len(parents) != 6:
+            return fail(f"axi_sel: {len(parents)} pais != 6 (indices 6,7 "
+                        "devem seguir invalidos)")
+        rates = []
+        for p in parents:
+            r = rate(p)
+            if r is None:
+                return fail(f"{name}: pai {p} nao e fator top_divs sobre "
+                            "raiz fixa/mainpll/univpll (PLL direto?)")
+            rates.append(r)
+        exact = [r for r in rates if r[2]]
+        if len(exact) != n_exact:
+            return fail(f"{name}: {len(exact)} pais de rate exato != "
+                        f"{n_exact} (fallback offline)")
+        got = (min(r[0] for r in rates), max(r[1] for r in rates))
+        if got != env:
+            return fail(f"{name}: envelope selecionavel {got} MHz != {env}")
+        if not parents or parents[0] != "tck_26m_mx9_ck":
+            return fail(f"{name}: indice 0 = {parents[:1]} != "
+                        "tck_26m_mx9_ck (26 MHz exatos)")
+    return 0, ("PASS mux-rates: 11 muxes, indice0=26MHz exato, "
+               "envelopes axi/peri [26,1900/7] uart/spi [26,950/3] MHz")
+
+
+def main(argv):
+    root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve(
+        ).parent.parent
+    pf = root / "path-final" if (root / "path-final").is_dir() else root
+    try:
+        top = (pf / "drivers/clk/mediatek/clk-mt6899.c").read_text()
+        apm = (pf / "drivers/clk/mediatek/"
+               "clk-mt6899-apmixedsys.c").read_text()
+        soc = (pf / "arch/arm64/boot/dts/mediatek/mt6899.dtsi").read_text()
+    except OSError as e:
+        print(f"FAIL leitura: {e}")
+        return 1
+    rc, msg = check_texts(top, apm, soc)
+    print(msg)
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

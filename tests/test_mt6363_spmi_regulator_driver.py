@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MT6363 SPMI/regulator skeleton + ops contract: checker PASS,
 mutants FAIL, host-compiled gates (probe/rail-uV/set_voltage
-window/mode/set_load/ramp) fail-closed. HW=0."""
+window/mode/set_load/ramp/irq-spec) fail-closed. HW=0."""
 import pathlib
 import shutil
 import subprocess
@@ -18,6 +18,7 @@ NEEDED = [
     "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi",
     "arch/arm64/configs/rodin_defconfig",
     "scripts/ci/mini-build.sh", "scripts/ci/inject_mt6899_overlay.py",
+    "Documentation/devicetree/bindings/mfd/mediatek,mt6363.yaml",
 ]
 
 HOST_C = r"""
@@ -97,6 +98,14 @@ int main(void) {
       assert(mt6363_rodin_rail_ramp_delay_us(35, &d) == -95 && d == 0);
       assert(mt6363_rodin_rail_ramp_delay_us(36, &d) == -22);
     }
+    /* irq spec gate: so <4 0 4> de 3 celulas, dominio provado */
+    assert(mt6363_rodin_irq_spec_gate(3, 4, 0, 4, true, true) == 0);
+    assert(mt6363_rodin_irq_spec_gate(3, 4, 0, 4, false, true) == -19);
+    assert(mt6363_rodin_irq_spec_gate(3, 4, 0, 4, true, false) == -95);
+    assert(mt6363_rodin_irq_spec_gate(2, 4, 0, 4, true, true) == -22);
+    assert(mt6363_rodin_irq_spec_gate(3, 5, 0, 4, true, true) == -22);
+    assert(mt6363_rodin_irq_spec_gate(3, 4, 1, 4, true, true) == -22);
+    assert(mt6363_rodin_irq_spec_gate(3, 4, 0, 1, true, true) == -22);
     puts("host gate OK");
     return 0;
 }
@@ -174,6 +183,25 @@ class Mt6363SpmiRegulatorDriver(unittest.TestCase):
             "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi",
             "regulator-max-microvolt = <3500000>;",
             "regulator-max-microvolt = <3000000>;")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_irq_binding_cells_fails(self):
+        r = self.mutant(
+            "Documentation/devicetree/bindings/mfd/mediatek,mt6363.yaml",
+            '"#interrupt-cells":\n    const: 3',
+            '"#interrupt-cells":\n    const: 2')
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_irq_dts_spec_fails(self):
+        r = self.mutant(
+            "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi",
+            "interrupts = <4 0 4>;", "interrupts = <4 1 4>;")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutant_irq_header_flags_fails(self):
+        r = self.mutant("drivers/mfd/mt6363-rodin.h",
+                        "#define MT6363_RODIN_IRQ_FLAGS\t\t4U",
+                        "#define MT6363_RODIN_IRQ_FLAGS\t\t1U")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_host_gate_logic(self):

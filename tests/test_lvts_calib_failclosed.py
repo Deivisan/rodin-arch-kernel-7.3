@@ -123,11 +123,11 @@ class LvtsCalibFailClosed(unittest.TestCase):
             # Coefficient leaks the raw word at the last index.
             self.text.replace(
                 "\tif (ret)\n\t\treturn ret;\n\treturn -ENODEV;"
-                "\n}\n\n#endif",
+                "\n}\n\n/*\n * Per-cell coefficient",
                 "\tif (ret)\n\t\treturn ret;\n"
                 "\tif (index == 28U)\n"
                 "\t\treturn (int)words[index];\n"
-                "\treturn -ENODEV;\n}\n\n#endif"),
+                "\treturn -ENODEV;\n}\n\n/*\n * Per-cell coefficient"),
             # Enable succeeds only for a magic first word.
             self.text.replace(
                 "\tif (ret)\n\t\treturn ret;\n\treturn -ENODEV;"
@@ -157,6 +157,35 @@ class LvtsCalibFailClosed(unittest.TestCase):
             mutant = self.text + "\n" + spelling + "\n"
             self.assertNotEqual(run_checker(mutant).returncode, 0,
                                 spelling)
+
+    def test_mutant_cell_word_bound_removed_fails(self):
+        # Without the strict in-cell bound, word_in_cell ==
+        # count aliases the next cell's first word.
+        mutant = self.text.replace(
+            "word_in_cell >=\n"
+            "\t    mt6899_lvts_calib_cell_lengths[cell] / 4U", "0")
+        self.assertNotEqual(mutant, self.text)
+        self.assertNotEqual(run_checker(mutant).returncode, 0)
+
+    def test_mutant_cell_word_bound_off_by_one_fails(self):
+        mutant = self.text.replace(
+            "word_in_cell >=", "word_in_cell >")
+        self.assertNotEqual(mutant, self.text)
+        self.assertNotEqual(run_checker(mutant).returncode, 0)
+
+    def test_mutant_cell_gate_success_path_fails(self):
+        mutant = self.text.replace(
+            "first + word_in_cell, out);\n\treturn ret;",
+            "first + word_in_cell, out);\n\treturn 0;")
+        self.assertNotEqual(mutant, self.text)
+        self.assertNotEqual(run_checker(mutant).returncode, 0)
+
+    def test_mutant_cell_gate_delegation_removed_fails(self):
+        mutant = self.text.replace(
+            "ret = mt6899_lvts_calib_coefficient(lengths, words, proof,",
+            "ret = -ENODEV; /*")
+        self.assertNotEqual(mutant, self.text)
+        self.assertNotEqual(run_checker(mutant).returncode, 0)
 
     def test_driver_with_calib_gate_compiles(self):
         cc = shutil.which("cc")

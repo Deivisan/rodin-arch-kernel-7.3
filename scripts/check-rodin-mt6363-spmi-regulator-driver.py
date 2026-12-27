@@ -21,6 +21,9 @@ skeleton added with it (drivers/mfd/mt6363-rodin.{c,h}):
      MFD_MT6363_RODIN off (never =y/=m);
   4. mini-build copies .c/.h, compiles the .o and runs this
      checker; overlay injector wires both fragments.
+  5. IRQ spec gate: binding #interrupt-cells const 3 ==
+     DTS #interrupt-cells/interrupts <4 0 4> == header
+     constants, gate fail-closed (EINVAL/ENODEV/EOPNOTSUPP).
 HW=0, NAO-FLASHABLE: nothing here enables a rail.
 """
 import argparse
@@ -57,6 +60,8 @@ def check(root):
     defcfg = read(root, "arch/arm64/configs/rodin_defconfig", fails)
     mini = read(root, "scripts/ci/mini-build.sh", fails)
     inject = read(root, "scripts/ci/inject_mt6899_overlay.py", fails)
+    binding = read(root, "Documentation/devicetree/bindings/mfd/"
+                   "mediatek,mt6363.yaml", fails)
     if fails:
         return fails
 
@@ -111,6 +116,29 @@ def check(root):
     if "# CONFIG_MFD_MT6363_RODIN is not set" not in defcfg:
         fails.append("defconfig off-pin MFD_MT6363_RODIN missing")
 
+    # IRQ spec gate: binding/DTS/header tem que concordar no
+    # <4 0 4> de 3 celulas; drift em qualquer um reprova.
+    if not re.search(r'"#interrupt-cells":\s*\n\s*const: 3\b', binding):
+        fails.append("binding #interrupt-cells const 3 missing")
+    if "interrupt-controller;" not in dts or \
+            "#interrupt-cells = <3>;" not in dts:
+        fails.append("DTS interrupt-controller/#interrupt-cells drift")
+    irq = re.search(r"interrupts = <(\d+) (\d+) (\d+)>;", dts)
+    if not irq or tuple(map(int, irq.groups())) != (4, 0, 4):
+        fails.append("DTS interrupts != <4 0 4>")
+    for const, val in [("MT6363_RODIN_IRQ_CELLS", "3U"),
+                       ("MT6363_RODIN_IRQ_PERIPHERAL", "0U"),
+                       ("MT6363_RODIN_IRQ_FLAGS", "4U")]:
+        if not re.search(rf"#define {const}\s+{val}\b", hdr):
+            fails.append(f"header {const} != {val}")
+    gate = re.search(r"mt6363_rodin_irq_spec_gate\(.*?^}",
+                     strip_comments(hdr), re.M | re.S)
+    if not gate or "-MT6363_RODIN_EINVAL" not in gate.group(0) or \
+            "-MT6363_RODIN_ENODEV" not in gate.group(0) or \
+            "-MT6363_RODIN_EOPNOTSUPP" not in gate.group(0):
+        fails.append("irq_spec_gate missing/not fail-closed")
+    if "irq_domain_add" in strip_comments(hdr):
+        fails.append("irq_domain_add in header (domain not proven)")
     for needle, where in [
             ("drivers/mfd/mt6363-rodin.c", mini),
             ("drivers/mfd/mt6363-rodin.h", mini),
@@ -135,7 +163,7 @@ def main():
         return 1
     print("verify OK: mt6363 SPMI/regulator skeleton fail-closed, "
           "36 rails (range/ramp/modes/load) == DTS, probe -ENODEV, "
-          "symbol off, CI wired")
+          "irq spec <4 0 4>/3 cells gate, symbol off, CI wired")
     return 0
 
 

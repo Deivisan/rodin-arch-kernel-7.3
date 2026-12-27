@@ -22,7 +22,7 @@ Rules, all must hold or exit 1:
      (including the DT alias "ok") fails.
   3. Any other node whose label/name/compatible looks like
      display/touch/MIPI/DSI/panel/focaltech/disp-pipeline/
-     backlight and carries a status must be "disabled"; such a
+     backlight/lcd/brightness and carries a status must be "disabled"; such a
      device node (with compatible) and no status at all also
      fails, since absence of status is implicit "okay" in DT.
      Framebuffer/videolfb/fbdev nodes are forbidden outright,
@@ -75,8 +75,8 @@ UART0_LABEL, UART0_NAME = "uart0", "serial@11001000"
 SCOPE_RE = re.compile(r"(?i)dsi|panel|mipi|touch|focaltech|disp|"
                       r"ovlsys|mmsys|mutex|ovl|dsc|"
                       r"atmel|maxtouch|ili\d|elan|himax|edt|goodix|"
-                      r"synaptics|novatek|backlight|framebuffer|"
-                      r"videolfb|fbdev")
+                      r"synaptics|novatek|backlight|framebuffer|lcd|"
+                      r"videolfb|fbdev|brightness")
 # LK framebuffer: sem reg vendor, proibido em qualquer status.
 FB_FORBIDDEN_RE = re.compile(r"(?i)framebuffer|videolfb|fbdev")
 # No de dispositivo display/touch: sem status = "okay" implicito

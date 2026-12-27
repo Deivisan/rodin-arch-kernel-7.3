@@ -32,6 +32,7 @@ typedef int32_t s32;
 #define MT6363_RODIN_REG_SECOND_CELL	0U
 #define MT6363_RODIN_IRQ_PERIPHERAL	0U
 #define MT6363_RODIN_IRQ_FLAGS		4U /* LEVEL_HIGH, dominio 3 celulas */
+#define MT6363_RODIN_IRQ_CELLS		3U
 #define MT6363_RODIN_REGULATORS_REG	0x30U
 #define MT6363_RODIN_RAIL_COUNT		36U
 
@@ -105,6 +106,34 @@ mt6363_rodin_validate(const struct mt6363_rodin_contract *c)
 static inline int mt6363_rodin_probe_gate(void)
 {
 	return -MT6363_RODIN_ENODEV;
+}
+
+/*
+ * Gate de spec IRQ (degrau pos-regulator-ops): o binding declara
+ * interrupt-controller/#interrupt-cells=<3> e o DTS pinna
+ * interrupts=<4 0 4>, mas nenhum filho (regulator/auxadc/charger)
+ * pode pedir IRQ ainda -- dominio nao medido em HW e celula
+ * peripheral nao verificada (binding).  So a spec exatamente
+ * pinnada passa do formato; peripheral/flags diferentes sao
+ * -EINVAL (nunca inventar faixa de peripheral), sem parent
+ * provado -ENODEV, sem dominio provado -EOPNOTSUPP.  Inalcancavel
+ * hoje: probe segue -ENODEV incondicional.
+ */
+static inline int
+mt6363_rodin_irq_spec_gate(u32 cells, u32 usid, u32 peripheral,
+			   u32 flags, bool parent_probed,
+			   bool domain_proven)
+{
+	if (cells != MT6363_RODIN_IRQ_CELLS ||
+	    usid != MT6363_RODIN_USID ||
+	    peripheral != MT6363_RODIN_IRQ_PERIPHERAL ||
+	    flags != MT6363_RODIN_IRQ_FLAGS)
+		return -MT6363_RODIN_EINVAL;
+	if (!parent_probed)
+		return -MT6363_RODIN_ENODEV;
+	if (!domain_proven)
+		return -MT6363_RODIN_EOPNOTSUPP;
+	return 0;
 }
 
 struct mt6363_rodin_rail {
