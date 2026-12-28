@@ -16,8 +16,8 @@ spec.loader.exec_module(mod)
 
 LIMPO = [
     ".gitignore", "README.md", "AGENTS.md",
-    "docs/assets/banner-rodin-73.webp",
-    "docs/assets/bringup-mt6899.webp",
+    "docs/assets/banner-rodin-73.png",
+    "docs/assets/bringup-mt6899.png",
     "arch/arm64/configs/rodin_defconfig",
     "lab/swarm/w1-73-qemu/fixtures/good.log",
     "patches/rodin/SHA256SUMS", "scripts/manifesto-sha256.txt",
