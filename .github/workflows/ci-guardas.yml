@@ -155,9 +155,27 @@ jobs:
           # /bin/true e return 0 escapavam do barra-barra true.
           # kernel-modal e dispatch-only (Modal pausado): fora da
           # imposicao de trigger/if, dentro das demais proibicoes.
-          if ban grep -rnE '^[[:space:]]+["'\'']?paths(-ignore)?["'\'']?[[:space:]]*:|^[[:space:]]+["'\'']?(types|branches-ignore|tags(-ignore)?)["'\'']?[[:space:]]*:|["'\'']continue-on-err[o]r["'\''][[:space:]]*:|continue-on-err[o]r[[:space:]]+:|[|][|][[:space:]]*(/bin/true|return[[:space:]]+0)' .github/workflows/; then
+          # CI dois niveis (27/12/2026): paths: permitido SO nos
+          # pesados (ci-build/qemu-smoke/ci-dtbs), sempre com '**'
+          # primeiro (desconhecido roda tudo) e workflow_dispatch
+          # presente p/ forcar 7/7 em marco. paths-ignore proibido
+          # em todos; paths: em leve proibido.
+          if ban grep -rnE '^[[:space:]]+["'\'']?paths-ignore["'\'']?[[:space:]]*:|^[[:space:]]+["'\'']?(types|branches-ignore|tags(-ignore)?)["'\'']?[[:space:]]*:|["'\'']continue-on-err[o]r["'\''][[:space:]]*:|continue-on-err[o]r[[:space:]]+:|[|][|][[:space:]]*(/bin/true|return[[:space:]]+0)' .github/workflows/; then
             echo "FAIL: trigger estreitado ou mascaramento citado" >&2; exit 1
           fi
+          for wf in .github/workflows/*.yml; do
+            case "$wf" in
+              */ci-build.yml|*/qemu-smoke.yml|*/ci-dtbs.yml)
+                grep -q "^      - '\*\*'$" "$wf" || { echo "FAIL: $wf paths sem '**' fail-closed" >&2; exit 1; }
+                grep -q '^  workflow_dispatch:$' "$wf" || { echo "FAIL: $wf sem workflow_dispatch" >&2; exit 1; }
+                ;;
+              *)
+                if ban grep -qE '^[[:space:]]+["'\'']?paths["'\'']?[[:space:]]*:' "$wf"; then
+                  echo "FAIL: $wf leve com paths (so pesado filtra)" >&2; exit 1
+                fi
+                ;;
+            esac
+          done
           for wf in .github/workflows/*.yml; do
             [ "$wf" = ".github/workflows/kernel-modal.yml" ] && continue
             grep -q '^  push:$' "$wf" || { echo "FAIL: $wf sem push" >&2; exit 1; }

@@ -14,8 +14,10 @@ Fontes consolidadas: os workflows em
 
 ## Os 7 workflows de CI
 
-São **7 workflows de gate**. Todos disparam em `push` para a `main`,
-em `pull_request` e por `workflow_dispatch` manual; todos rodam em
+São **7 workflows de gate**, em dois níveis (decisão de 27/12/2026).
+Todos disparam por `workflow_dispatch` manual; em `push` para a
+`main` e `pull_request`, os leves sempre e os pesados conforme o
+caminho tocado (seção seguinte); todos rodam em
 `ubuntu-24.04` pinado, com permissão somente de leitura
 (`contents: read`) e grupo de concorrência próprio por workflow e
 ref. Na `main`, um run em andamento **nunca é cancelado** por push
@@ -32,7 +34,7 @@ publicam prova fora do log. Os artefatos de prova ficam retidos por
 
 | # | Workflow | Jobs (timeout) | O que o verde prova | O que **não** prova |
 |---|---|---|---|---|
-| 1 | [`ci-guardas.yml`](../.github/workflows/ci-guardas.yml) | `mini` (5 min) | Higiene e estrutura fail-closed: nada de bytecode, binário ou segredo versionado; os 8 workflows íntegros (permissões exatas, actions pinadas por SHA, timeouts, `pipefail`, triggers sem estreitamento, nenhum `if` que pule gate, inventário de jobs/passos, runner pinado, shards 1/2 e 2/2 presentes); checkers plugados executando de verdade (anti-órfão, com ratchet); coerência `disabled`/`okay` da árvore; sintaxe shell e Python de tudo | Não compila a `Image` nem roda a suíte completa de testes |
+| 1 | [`ci-guardas.yml`](../.github/workflows/ci-guardas.yml) | `mini` (5 min) | Higiene e estrutura fail-closed: nada de bytecode, binário ou segredo versionado; os 8 workflows íntegros (permissões exatas, actions pinadas por SHA, timeouts, `pipefail`, triggers sem estreitamento além do filtro aprovado dos pesados, nenhum `if` que pule gate, inventário de jobs/passos, runner pinado, shards 1/2 e 2/2 presentes); checkers plugados executando de verdade (anti-órfão, com ratchet); coerência `disabled`/`okay` da árvore; sintaxe shell e Python de tudo | Não compila a `Image` nem roda a suíte completa de testes |
 | 2 | [`ci-testes-a.yml`](../.github/workflows/ci-testes-a.yml) | `testes-a` (7 min) | Metade 1/2 dos testes reais via `scripts/ci/run-lane-tests.sh 1/2`, com `dtc`/`fdtdump` e cross-gcc instalados e conferidos antes — sem isso, teste que depende deles seria pulado em silêncio e o shard ficaria verde sem provar nada | Sozinho, só metade da lista; a cobertura inteira é a união dos dois shards |
 | 3 | [`ci-testes-b.yml`](../.github/workflows/ci-testes-b.yml) | `testes-b` (7 min) | Metade 2/2 da mesma lista (`run-lane-tests.sh 2/2`), nas mesmas condições do shard A. A união dos dois cobre a lista única inteira (glob + explícitos, deduplicada); teste explícito ausente reprova **os dois** shards | Idem: só metade da lista |
 | 4 | [`ci-apply-check.yml`](../.github/workflows/ci-apply-check.yml) | `apply-check` (12 min) | A série `patches/rodin/` é íntegra e aplicável sobre a base pinada: numeração, `Signed-off-by`, escopo e SHA exigidos; cabeçalho/diffstat de cada patch igual ao diff real; aplicação completa da série; e mapa patch→subsistema fechado nas 21 células de patch (boot-dt, clocks, pinctrl, iommu-smi, display, gpu, touch, audio, modem-ccci, wifi-bt, gps-connsys, camera, sensores, termica-lvts, charger, usb, ufs, suspend, opp-cpufreq, nfc, fingerprint) | Não compila o kernel: o mini-build usa overlay de arquivos, não aplica a série (ver [BUILD.md](BUILD.md)) |
@@ -46,6 +48,25 @@ próprios, e o build longo não segura as guardas nem o apply-check.
 Branch sem PR não roda CI até abrir PR ou disparar
 `workflow_dispatch` — `push` só dispara na `main`, para não duplicar
 run de branch que já dispara via PR no mesmo commit.
+
+## Dois níveis: leve sempre, pesado por caminho, 7/7 em marco
+
+Push que só toca documentação/templates (`docs/**`, `*.md` da raiz,
+`.github/ISSUE_TEMPLATE/**`, template de PR, `CODEOWNERS`) roda só o
+nível leve: `ci-guardas`, `ci-testes-a`, `ci-testes-b` e
+`ci-apply-check`. Push que toca qualquer outra coisa — kernel, DTS,
+defconfig, driver, `patches/`, scripts de build, testes, workflows
+ou caminho novo/desconhecido — roda também os pesados `ci-dtbs`,
+`ci-build` e `qemu-smoke`: o filtro deles é `'**'` primeiro com
+negações só de docs/templates, então o desconhecido roda tudo
+(fail-closed) e push misto docs+kernel roda tudo. O `ci-dtbs` entrou
+no nível pesado porque prova DTS/bindings (minutos de dtc/schema) e
+docs não mudam DTS; quem muda DTS cai no `'**'` e ele roda.
+
+Marco, checkpoint e release continuam exigindo **7/7 verde no mesmo
+SHA, sem exceção**: se o commit do marco só tocou docs, dispare os
+pesados na mão com `workflow_dispatch` naquele SHA antes de declarar
+o marco. Verde só do nível leve nunca credita célula nem fecha marco.
 
 ## `kernel-modal`: manual (`workflow_dispatch`), fora do gate
 

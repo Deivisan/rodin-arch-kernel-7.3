@@ -47,7 +47,12 @@ honesto: número só sobe com prova, e o que não foi provado é dito como tal.
 3. Rode localmente o que der: build pela [receita](docs/BUILD.md),
    checkers/testes da área e `dtc` se tocou DTS.
 4. Abra o PR preenchendo o template, incluindo limites do que não foi
-   provado. CI precisa fechar verde no SHA final.
+   provado. CI precisa fechar verde no SHA final: PR só de
+   docs/templates roda o nível leve (guardas, testes, apply-check);
+   qualquer toque em kernel/DTS/defconfig/driver/patches/scripts/
+   testes/workflows — ou caminho novo — roda os 7 workflows.
+   Marco/release exige 7/7 no mesmo SHA, forçando os pesados via
+   `workflow_dispatch` se preciso (ver docs/CI-E-RELEASE.md).
 5. Revisão do mantenedor; merge só com CI verde e prova conferida.
 
 ## O que não entra

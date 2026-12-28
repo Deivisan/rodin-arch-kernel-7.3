@@ -9,3 +9,4 @@
 - Travas duras: zero flash/reboot/UFS/GPT/DL0-FS19xx/enroll sem OK explícito do Deivison; tudo disabled até provider+prova; placar só sobe com prova.
 - Status: tabela + número de agentes, palavras pensadas, sem spam.
 - Signed-off-by: Deivinho (Muse) <deivinho@muse.ai>
+- CI dois níveis (27/12/2026): push só docs/templates roda leves (guardas/testes-a/testes-b/apply-check); kernel/DTS/defconfig/driver/patches/scripts/testes/workflows/caminho desconhecido roda os 7 (filtro `'**'` fail-closed nos pesados ci-dtbs/ci-build/qemu-smoke). Marco/checkpoint/release exige 7/7 no mesmo SHA sem exceção — forçar pesados via `workflow_dispatch` se o commit for só docs. Detalhe: docs/CI-E-RELEASE.md.
