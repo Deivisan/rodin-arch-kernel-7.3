@@ -33,8 +33,8 @@
 🐧 Linux 7.3.11  offline 85,26% @04c4667 (162/190 @04c4667, teto 88,95% @04c4667)
 📱 Hardware      ░░░░░░░░░░  0/190 HW=0 (nada provado no aparelho)
 🌿 Branch        só main, consolidada
-📌 Checkpoint    04c4667 — CI 7/7 verde no mesmo SHA
-🏷️ Release       checkpoint-2026-12-27 (Image + DTB + System.map + SHA256SUMS)
+📌 Checkpoint    7ad134b — CI 7/7 verde nesse SHA (placar auditado @04c4667)
+🏷️ Release       checkpoint-2026-12-28 (Image + DTB + System.map + SHA256SUMS)
 ```
 
 **Placar real offline auditado: 85,26% @04c4667** — 162/190 @04c4667
@@ -45,8 +45,8 @@ Hardware segue **0/190 HW=0**, separado do offline: compilar e linkar
 não é funcionar no aparelho.
 
 📦 **Release do checkpoint:**
-[checkpoint-2026-12-27](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-27)
-— Image, DTB `mt6899-rodin`, System.map e SHA256SUMS do build verde.
+[checkpoint-2026-12-28](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-28)
+— Image, DTB `mt6899-rodin`, System.map e SHA256SUMS do build verde `7ad134b`. O placar permanece @04c4667, sem re-auditoria nova.
 **Não recomendado flashar** (NAO-FLASHABLE).
 
 | Número | Rótulo | SHA / estado |

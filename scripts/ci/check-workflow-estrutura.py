@@ -164,6 +164,54 @@ def linhas_run(texto):
     return estruturais, run
 
 
+# Exact files, including the deliberately hidden .config. The v4 uploader
+# excludes hidden files by default; if-no-files-found only fails when all
+# files are absent, not when a required member is silently omitted.
+BUILD_UPLOAD_EXACT = [
+    "      - name: artifact Image+DTB+System.map+sha (prova fora do log)",
+    "        timeout-minutes: 5",
+    "        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+    "        with:",
+    "          name: rodin-mini-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}",
+    "          if-no-files-found: error",
+    "          include-hidden-files: true",
+    "          retention-days: 14",
+    "          path: |",
+    "            .kernel-out/arch/arm64/boot/Image",
+    "            .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb",
+    "            .kernel-out/.config",
+    "            .kernel-out/System.map",
+    "            .kernel-out/SHA256SUMS",
+]
+
+
+def checa_build_upload(estruturais):
+    """Return a reason if the build artifact upload diverges from exact cohort.
+
+    Structural lines only, exact canonical form, no conditions/wildcards
+    or duplicate inputs. Hidden-file permission confined to this step.
+    """
+    limpas = [(n, re.sub(r"\s+#.*$", "", ln).rstrip()) for n, ln in estruturais
+              if ln.strip() and not ln.lstrip().startswith("#")]
+    uploads = [i for i, (_, ln) in enumerate(limpas)
+               if "actions/upload-artifact@" in ln]
+    hidden = [i for i, (_, ln) in enumerate(limpas)
+              if re.match(r"^\s*[\"']?include-hidden-files[\"']?\s*:", ln)]
+    if len(uploads) != 1 or len(hidden) != 1:
+        return "upload-artifact/include-hidden-files devem aparecer exatamente 1x"
+    idx = uploads[0]
+    start = idx
+    while start >= 0 and not re.match(r"^      - ", limpas[start][1]):
+        start -= 1
+    if start < 0:
+        return "step upload do build ausente"
+    # This is the final step; never allow alternate upload/block/if inputs.
+    got = [ln for _, ln in limpas[start:]]
+    if got != BUILD_UPLOAD_EXACT:
+        return "step upload build fora da whitelist exata (inclui .config)"
+    return None
+
+
 def checa_workflow(nome, texto):
     erros = []
 
@@ -171,6 +219,10 @@ def checa_workflow(nome, texto):
         erros.append(f"{nome}:{n}: {msg}")
 
     estruturais, run = linhas_run(texto)
+    if nome == "ci-build.yml":
+        erro_upload = checa_build_upload(estruturais)
+        if erro_upload:
+            fail(0, erro_upload)
     blocos = blocos_paths(estruturais)
     if nome in PESADOS:
         if len(blocos) != 2:

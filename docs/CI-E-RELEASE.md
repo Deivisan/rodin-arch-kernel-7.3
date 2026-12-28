@@ -109,22 +109,22 @@ Um marco (checkpoint, placar, release) só está provado quando os
   `ci-apply-check`, `ci-dtbs`, `ci-build`, `qemu-smoke`) precisam
   aparecer concluídos com sucesso e com o mesmo `headSha`.
 
-## Checkpoint 27/12/2026 (release)
+## Checkpoint 28/12/2026 (prerelease)
 
-O marco fechado em 27/12/2026 está publicado como release:
+O checkpoint de 28/12 substitui o anterior, cujo link deixou de existir:
 
-- **Tag:** `checkpoint-2026-12-27` — "Checkpoint 27/12/2026"
-  ([página da release](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-27))
-- **Commit provado:** `04c4667`, com CI 7/7 verde nesse mesmo SHA
+- **Tag:** `checkpoint-2026-12-28` — "Checkpoint 28/12/2026"
+  ([página da release](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-28))
+- **Commit provado:** `7ad134be1c96dd5ccc881e504f52166e573fc92f`, com CI 7/7 verde nesse mesmo SHA
 - **Placar na época:** offline auditado de **85,26% @04c4667 (162/190 @04c4667)**;
   hardware **0%** — **NAO-FLASHABLE, não flashar**
 - **Arquivos da release:**
 
   | Arquivo | O que é |
   |---|---|
-  | `Image-7.3-rodin-04c4667` | `Image` arm64 compilada no checkpoint |
+  | `Image-7.3-rodin-7ad134b` | `Image` arm64 compilada no checkpoint |
   | `mt6899-rodin.dtb` | DTB do rodin/MT6899 do mesmo build |
-  | `System.map-7.3-rodin-04c4667` | Mapa de símbolos correspondente |
+  | `System.map-7.3-rodin-7ad134b` | Mapa de símbolos correspondente |
   | `SHA256SUMS` | Hashes SHA-256 para conferir os arquivos baixados |
 
 A release é um **registro auditável do estado offline**, não um
@@ -132,9 +132,20 @@ pacote de instalação: não é `boot.img`, não é flashável e não deve
 ser gravada no aparelho. Quem baixar deve conferir os hashes contra
 o `SHA256SUMS` antes de qualquer análise — e parar na análise.
 
-Atenção ao escopo do número: 85,26% @04c4667 e o 7/7 valem para o SHA
-`04c4667`. Commits posteriores na `main` não herdam automaticamente
-nem o placar nem a prova; cada novo marco exige re-auditoria e 7/7
+O ZIP do ci-build 52209857094 @7ad134b omitiu `.config` apesar de
+constar no manifesto (upload-artifact v4 ignora arquivo oculto por padrão).
+O checker oficial falha no ZIP extraído. O Image do mesmo run contém
+IKCONFIG, recuperável offline com o SHA exatamente igual ao manifesto;
+isso não altera a ausência no transporte. A correção no workflow limita
+`include-hidden-files: true` à lista exata de cinco arquivos, sem
+publicar chaves ou o outdir inteiro. A nova entrega ainda requer CI do
+novo SHA para provar o transporte. O release público tem três arquivos
+e o próprio manifesto, não um pacote de módulos, initramfs ou rollback.
+
+Atenção ao escopo do número: 85,26% @04c4667 permanece o último placar
+célula-a-célula auditado, com o 7/7 de `04c4667`; o CI 7/7 de
+`7ad134b` tem prova própria, mas não re-credita a matriz sozinho. Commits posteriores na `main`
+não herdam automaticamente nem o placar nem a prova; cada novo marco exige re-auditoria e 7/7
 verdes no seu próprio SHA, pela regra da seção anterior. Para
 reproduzir o build localmente, siga o [BUILD.md](BUILD.md): clonar só
 este repositório compila do começo ao fim (a primeira compilação
