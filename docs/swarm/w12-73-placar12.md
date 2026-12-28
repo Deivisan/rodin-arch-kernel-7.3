@@ -1,5 +1,7 @@
 # w12-73-placar12 — auditoria anti-inflação do placar 7.3 (NAO-FLASHABLE)
 
+> ⚠️ SUPERSEDED 27/12/2026: placar atual 85,26% (162/190) @04c4667, teto 88,95%, HW 0/190 NAO-FLASHABLE — ver docs/GATES-E-PLACAR.md
+
 Kernel 7.3 **NAO-FLASHABLE**, prova HW = **0/190**, `authorizes=false`,
 zero flash/reboot/UFS/GPT/DL0. Placar pinado intacto: **28,42% offline
 = 54/190 células**. Esta lane não traz prova nova, não concede crédito

@@ -73,7 +73,7 @@ def main() -> None:
     ap.add_argument("--preset", type=int, default=64, choices=sorted(PRESETS), help="vCPU alvo")
     ap.add_argument("--repo", default="Deivisan/rodin-arch-kernel-7.3")
     ap.add_argument("--timeout-min", type=int, default=30)
-    ap.add_argument("--teto-usd", type=float, default=25.0, help="teto local < crédito US$30")
+    ap.add_argument("--teto-usd", type=float, default=25.0, help="teto local configurado")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
@@ -82,7 +82,7 @@ def main() -> None:
           f"{PRESETS[a.preset][1]} GiB | US$ {custo_hora(a.preset):.3f}/h | "
           f"teto {a.timeout_min} min = US$ {est:.3f} | acumulado US$ {gasto_acumulado():.3f}")
     if gasto_acumulado() + est > a.teto_usd:
-        sys.exit(f"BLOQUEADO: estimativa estoura teto local US$ {a.teto_usd} (crédito US$30)")
+        sys.exit(f"BLOQUEADO: estimativa estoura teto local US$ {a.teto_usd} (teto local configurado)")
     if a.dry_run:
         print("dry-run: nada lançado, nada gasto.")
         return

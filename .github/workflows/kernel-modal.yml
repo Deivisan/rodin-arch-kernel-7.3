@@ -1,7 +1,7 @@
 name: kernel-modal
 # Build kernel 7.3 no runner Modal 64 vCPU (Arch x64, cross ARM64).
 # NAO-FLASHABLE, HW=0. Efêmero: sandbox sobe, roda 1 job e desliga;
-# custo só do tempo ligado, dentro do crédito US$30 (trava local US$25).
+# custo só do tempo ligado, dentro do teto local configurado.
 # Requer secrets MODAL_TOKEN_ID/MODAL_TOKEN_SECRET e RUNNER_ADMIN_TOKEN
 # (fine-grained, Administration RW só neste repo) p/ lançar o runner.
 # lancar_runner=false usa runner já registrado (teste manual).
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - name: Lançar sandbox Modal 64 vCPU (Arch x64, trava US$25)
+      - name: Lançar sandbox Modal 64 vCPU (Arch x64, teto local)
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}

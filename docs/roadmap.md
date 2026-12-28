@@ -1,6 +1,6 @@
 # Roadmap Linux 7.3 rodin (MT6899) — até 100%
 
-Estado 2026-12-27: **85,26% offline (162/190 células), HW 0/190, NAO-FLASHABLE** (placar real offline auditado @04c4667, CI 7/7 no mesmo SHA, teto offline 169/190 @04c4667 — ver README e [GATES-E-PLACAR.md](GATES-E-PLACAR.md)).
+Estado 2026-12-27: **85,26% @04c4667 offline (162/190 @04c4667 células), HW 0/190, NAO-FLASHABLE** (placar real offline auditado @04c4667, CI 7/7 no mesmo SHA, teto offline 169/190 @04c4667 — ver README e [GATES-E-PLACAR.md](GATES-E-PLACAR.md)).
 Placar só sobe com prova (compilação/QEMU/HW), nunca com markdown/checker de papel.
 Cada célula nova provada = +0,53% sobre 190. Faltam 28 células para 190/190 @04c4667.
 
@@ -54,7 +54,7 @@ regride reabre no mesmo commit que detectar a regressão.
 8. **Conectividade**: connsys WiFi/BT providers, modem CCCI (HS1), NFC/eSE, fingerprint/TEE.
 9. **Áudio/sensores/térmica**: AFE sem DL0, SCP/sensorhub, LVTS calibração + cooling real.
 10. **Storage**: UFS/MMC disabled até prova; zero escrita sem OK.
-11. **Placar**: decompor as 190 células, reauditar as 54, crédito só com prova nova.
+11. **Placar**: decompor as 190 células, reauditar as 162 @04c4667, crédito só com prova nova.
 
 Ordem é dependência, não fila rígida: lacuna sem provider da anterior pode
 avançar em modo fail-closed (disabled + checker), mas não ganha crédito de

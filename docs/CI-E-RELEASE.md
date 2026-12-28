@@ -47,18 +47,19 @@ Branch sem PR não roda CI até abrir PR ou disparar
 `workflow_dispatch` — `push` só dispara na `main`, para não duplicar
 run de branch que já dispara via PR no mesmo commit.
 
-## `kernel-modal`: pausado, fora do gate
+## `kernel-modal`: manual (`workflow_dispatch`), fora do gate
 
 Existe um oitavo workflow,
 [`kernel-modal.yml`](../.github/workflows/kernel-modal.yml), de build
-em runner externo. Ele está **pausado**: é somente
-`workflow_dispatch` manual, não dispara em `push` nem em PR, e
+em runner externo. Ele é **manual**: somente
+`workflow_dispatch`, não dispara em `push` nem em PR, não está
+pausado/desabilitado no GitHub Actions, e
 **não faz parte dos 7 workflows de gate**. Por ora, a prova oficial é
 só o GitHub CI da tabela acima.
 
 Consequência prática: verde ou vermelho do `kernel-modal` não fecha
 nem quebra marco nenhum, e nenhum resultado dele substitui um dos 7.
-Se um dia ele voltar a ser usado, isso precisa ser registrado aqui
+Se um dia ele passar a ser usado como prova, isso precisa ser registrado aqui
 antes de qualquer número passar a depender dele.
 
 ## Marco só fecha com 7/7 no mesmo SHA

@@ -1,5 +1,7 @@
 # ok09-73-placar — decomposição do ledger 54/190 (7.3, NAO-FLASHABLE)
 
+> ⚠️ SUPERSEDED 27/12/2026: placar atual 85,26% (162/190) @04c4667, teto 88,95%, HW 0/190 NAO-FLASHABLE — ver docs/GATES-E-PLACAR.md
+
 Kernel 7.3 **NAO-FLASHABLE**, HW **0/190**, zero flash/reboot/UFS/GPT/DL0,
 G5 `blocked`. Placar pinado: **54/190 = 28,42% offline**. Esta lane não
 traz prova integrada nova, não concede crédito (crédito novo **0**) e não

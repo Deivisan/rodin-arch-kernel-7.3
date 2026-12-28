@@ -1,5 +1,7 @@
 # w3-73-placar3 — ledger de deltas do placar 7.3 (NAO-FLASHABLE)
 
+> ⚠️ SUPERSEDED 27/12/2026: placar atual 85,26% (162/190) @04c4667, teto 88,95%, HW 0/190 NAO-FLASHABLE — ver docs/GATES-E-PLACAR.md
+
 Lane de placar do kernel 7.3 (rodin / MT6899). **NAO-FLASHABLE**: zero
 flash/reboot/UFS/GPT/DL0, G5 `blocked`; sem OK explícito do Deivison
 nada muda. Esta lane não executa hardware nem autoriza flash.
