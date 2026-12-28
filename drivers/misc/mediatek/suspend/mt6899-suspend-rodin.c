@@ -84,9 +84,7 @@ static const struct platform_suspend_ops mt6899_suspend_ops __maybe_unused = {
 
 static int mt6899_suspend_probe(struct platform_device *pdev)
 {
-	dev_err(&pdev->dev,
-		"mt6899 suspend skeleton: %zu vendor idle params known, "
-		"no measured SPM/SCP/wakeup path; refusing to bind\n",
+	dev_err(&pdev->dev, "mt6899 suspend: %zu params, no SPM/SCP/wakeup; refusing to bind\n",
 		ARRAY_SIZE(mt6899_idle_params));
 	return -EOPNOTSUPP;
 }
