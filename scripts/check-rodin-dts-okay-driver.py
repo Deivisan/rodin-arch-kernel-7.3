@@ -169,6 +169,10 @@ def parse(text, errors, where):
             if lab in labels and labels[lab] is not node:
                 errors.append(f"{where}: label duplicado {lab} "
                               f"({labels[lab].path} e {node.path})")
+                # Nao sobrescrever: &lab continua resolvendo p/
+                # a 1a definicao (como o dtc, que reprova a 2a);
+                # sobrescrever mascarava qual no o phandle usa.
+                continue
             labels[lab] = node
 
     # Tokeniza por { } ; mantendo strings intactas.

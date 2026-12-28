@@ -24,10 +24,12 @@ o gate e cada gate retorna -ENODEV sem caminho de sucesso
 (exigir 'return -ENODEV' no .c do NFC era falso-positivo: o
 probe ja delegava ao gate).  API proibida e procurada no
 codigo sem comentarios e sem literais string: nome de
-propriedade DT na lista de wiring (ven-gpios, irq-gpios...)
-e prosa sobre GPIO nao sao chamada de API; identificador
-gpio*/i2c_transfer/etc no codigo continua FAIL, nos .c e
-nos dois gate headers.
+propriedade DT na lista de wiring (ven-gpios, irq-gpios...),
+prosa sobre GPIO e identificador de wiring (gpios_described,
+mt6899_nfc_gpios_props) nao sao chamada de API; token de API
+real (gpio_*/gpiod_*/devm_gpiod_*/GPIO_*/GPIOD_*/linux/gpio*)
+e i2c_transfer/etc no codigo continua FAIL, nos .c e nos
+dois gate headers.
 """
 import pathlib
 import re
@@ -51,7 +53,7 @@ FILES = (
 # driver deixou de ser recusa inerte e virou bring-up sem prova.
 FORBIDDEN = (
     "i2c_transfer", "i2c_smbus", "spi_sync", "spi_write", "spi_read",
-    "gpio", "request_irq", "request_threaded_irq", "regulator_",
+    "request_irq", "request_threaded_irq", "regulator_",
     "clk_get", "clk_prepare", "request_firmware", "nfc_register",
     "nci_register", "input_register", "misc_register", "tee_",
     "optee", "enroll", "match_template", "wakeup_source",
@@ -76,6 +78,17 @@ def _code(src):
     src = re.sub(r'"(?:\\.|[^"\\])*"'
                  r"|'(?:\\.|[^'\\])*'", '""', src)
     return src
+
+
+# API GPIO real, nao substring: 'gpio' solto casava wiring
+# legitimo (gpios_described, *_gpios_props, strings *-gpios ja
+# removidas por _code). Token gpio_*/gpiod_*/devm_gpiod_* (com
+# ou sem chamada: atribuicao de ponteiro tambem), tipo
+# gpio_desc/gpio_chip (cobertos por gpio_*), macro GPIO_*/
+# GPIOD_* e include linux/gpio* continuam FAIL.
+GPIO_API = re.compile(
+    r"\b(?:devm_)?gpiod?_\w+|\bgpio\b|\bgpiod\b"
+    r"|\bGPIO_\w+|\bGPIOD_\w+|linux/gpio")
 
 
 def _need(errors, text, needle, where):
@@ -107,6 +120,10 @@ def validate_texts(t):
         for bad in FORBIDDEN:
             if bad in code:
                 errors.append(f"{name}: API proibida {bad!r} no esqueleto")
+        hit = GPIO_API.search(code)
+        if hit:
+            errors.append(f"{name}: API proibida {hit.group(0)!r} "
+                          f"(gpio) no esqueleto")
     _need(errors, nfc, '"qcom,nq-nci"', "nfc")
     if ("nxp,p61" in _strip_comments(nfc)
             or "nxp,p61" in _strip_comments(nfc_gate)):

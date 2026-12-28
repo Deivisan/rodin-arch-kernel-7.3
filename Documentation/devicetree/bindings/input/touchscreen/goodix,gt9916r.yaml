@@ -88,6 +88,8 @@ properties:
     $ref: /schemas/types.yaml#/definitions/uint32-array
     minItems: 12
     maxItems: 12
+    description: Vendor 12-cell touch expert tuning array, inert
+      while disabled.
 
   # Inert second-source set already on the shared rodin node,
   # enumerated exactly: a wildcard would also allow armed
@@ -112,6 +114,8 @@ properties:
       - const: 0
       - const: 121999
       - const: 271199
+    description: Vendor display bounds <0 0 121999 271199> in
+      super-resolution units, inert while disabled.
 
   focaltech,touch-range-array:
     $ref: /schemas/types.yaml#/definitions/uint32-array
@@ -121,6 +125,8 @@ properties:
       - const: 10
       - const: 15
       - const: 20
+    description: Vendor touch range steps <1 5 10 15 20>, inert
+      while disabled.
 
   focaltech,touch-def-array:
     $ref: /schemas/types.yaml#/definitions/uint32-array
@@ -129,11 +135,15 @@ properties:
       - const: 3
       - const: 3
       - const: 3
+    description: Vendor touch default array <3 3 3 3>, inert while
+      disabled.
 
   focaltech,touch-expert-array:
     $ref: /schemas/types.yaml#/definitions/uint32-array
     minItems: 12
     maxItems: 12
+    description: Vendor 12-cell touch expert tuning array, inert
+      while disabled.
 
   focaltech,support-fod:
     enum: [0, 1]

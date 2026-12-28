@@ -119,13 +119,25 @@ class TestNfcFpObjetos(unittest.TestCase):
                 "return 0;")})))
 
     def test_09d_gpio_api_no_codigo(self):
-        # gpio em string de propriedade/comentario passa no
-        # baseline; identificador de API no codigo nao.
+        # gpio em string de propriedade/comentario e wiring
+        # (gpios_described/*_gpios_props) passa no baseline;
+        # token de API real no codigo nao, com ou sem chamada,
+        # nos .c e nos gate headers.
         for rel in ("drivers/nfc/nfc-mt6899-rodin.c",
-                    "drivers/input/rodin-fingerprint.c"):
-            self.assertBad(mut(lambda t, r=rel: t.update({
-                r: t[r] + "\nstatic int z(void) "
-                          "{ return gpio_request(1, 0); }\n"})))
+                    "drivers/nfc/nfc-mt6899-rodin-gate.h",
+                    "drivers/input/rodin-fingerprint.c",
+                    "drivers/input/rodin-fingerprint-gate.h"):
+            for snippet in (
+                    "\nstatic int z(void) "
+                    "{ return gpio_request(1, 0); }\n",
+                    "\nstatic int z(void) "
+                    "{ return PTR_ERR(devm_gpiod_get(0, 0, 0)); }\n",
+                    "\nstatic void *z = gpiod_set_value;\n",
+                    "\nstatic struct gpio_desc *z;\n",
+                    "\n#include <linux/gpio/consumer.h>\n",
+                    "\nstatic int z = GPIO_ACTIVE_LOW;\n"):
+                self.assertBad(mut(lambda t, r=rel, s=snippet:
+                                   t.update({r: t[r] + s})))
 
     def test_09e_gate_nfc_fora_do_cp(self):
         self.assertBad(mut(lambda t: t.update({

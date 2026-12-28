@@ -23,7 +23,14 @@ def load():
 class OkayDriver(unittest.TestCase):
     def run_mut(self, mutate):
         files, evidence = load()
+        before = (dict(files), dict(evidence))
         mutate(files, evidence)
+        # Mutante no-op (needle que apodreceu vs DTS real) nao
+        # prova nada: era o caso do label duplicado, cuja
+        # string do stub ganhou regulator-name e o replace
+        # virou identidade em silencio.
+        self.assertNotEqual((files, evidence), before,
+                            "mutante no-op: needle nao casa o DTS real")
         return mod.check_texts(files, evidence)[0]
 
     def assertFails(self, mutate, needle):
@@ -75,8 +82,10 @@ class OkayDriver(unittest.TestCase):
         def mut(files, _ev):
             name = "mt6899-rodin-panel-o10-shape.dts"
             files[name] = files[name].replace(
-                "mt6368_vibr: regulator-vibr { };",
-                "pio: regulator-vibr { };", 1)
+                'mt6368_vibr: regulator-vibr '
+                '{ regulator-name = "mt6368_vibr"; };',
+                'pio: regulator-vibr '
+                '{ regulator-name = "mt6368_vibr"; };', 1)
         self.assertFails(mut, "label duplicado pio")
 
     def test_shape_stub_com_compatible(self):

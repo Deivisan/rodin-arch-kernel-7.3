@@ -27,7 +27,8 @@ properties:
     const: xiaomi,xiaomi-fp
 
   reg:
-    const: 0
+    items:
+      - const: 0
     description: Vendor reg on the odm simple-bus; no other
       unit address is described for this sensor.
 
