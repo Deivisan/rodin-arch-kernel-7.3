@@ -7,8 +7,15 @@ estar aqui e vice-versa: fragmento fora do registro e orfao
 (sem dono/checker conhecido) e reprova em
 `scripts/check-rodin-defconfig-caca2.py`. Fragmento sem simbolo
 so com marca comment-only e motivo no proprio arquivo.
-Pin duplicado entre fragmentos: baseline 172 simbolos (medido na main, 60 fragmentos)
-concordantes medidos na rodada2; duplicar pin novo reprova.
+Pin duplicado entre fragmentos: baseline 184 simbolos (medido em
+1c08693, 64 fragmentos) concordantes; duplicar pin novo reprova.
+Os 10 ultimos (SOUND/SND/SND_SOC + 3 SND_SOC_*_RODIN e WATCHDOG/
+MEDIATEK_WATCHDOG/WATCHDOG_NOWAYOUT/WATCHDOG_HANDLE_BOOT_ENABLED,
+todos off e iguais ao defconfig/seed) sao exigidos nos fragmentos
+audio-machine-gate/watchdog-mt6899 pelos checkers donos
+(check-rodin-audio-machine-gate.py PINS,
+check-rodin-watchdog-rtc-suspend.py WATCHDOG_PINS): deduplicar
+quebraria o gate dono, por isso baseline exata com esta prova.
 
 - rodin-73-alsa-ext.config
 - rodin-73-apmixedsys.config
@@ -71,3 +78,6 @@ concordantes medidos na rodada2; duplicar pin novo reprova.
 - rodin-73-devfreq-dvfsrc.config
 - rodin-73-emi-mpu.config
 - rodin-73-tee-genzone.config
+- rodin-73-audio-machine-gate.config
+- rodin-73-gps-gate.config
+- rodin-73-watchdog-mt6899.config

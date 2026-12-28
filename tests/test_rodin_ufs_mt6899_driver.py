@@ -67,17 +67,17 @@ class UfsMt6899DriverTest(unittest.TestCase):
                     "\tselect SCSI_UFSHCD\n\tdefault n")
 
     def test_probe_return_zero_fails(self):
-        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate();",
+        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate_ctx(&ctx);",
                     "return 0;")
 
     def test_mmio_write_fails(self):
-        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate();",
-                    "writel(1, NULL);\n\treturn ufs_mt6899_probe_gate();")
+        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate_ctx(&ctx);",
+                    "writel(1, NULL);\n\treturn ufs_mt6899_probe_gate_ctx(&ctx);")
 
     def test_host_alloc_fails(self):
-        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate();",
+        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate_ctx(&ctx);",
                     "scsi_host_alloc(NULL, 0);\n"
-                    "\treturn ufs_mt6899_probe_gate();")
+                    "\treturn ufs_mt6899_probe_gate_ctx(&ctx);")
     def test_missing_makefile_fails(self):
         texts = dict(self.texts)
         texts[checker.MK] = ""
@@ -115,8 +115,8 @@ class UfsMt6899DriverTest(unittest.TestCase):
                     "#define UFS_MT6899_WRITE_ENABLED 1")
 
     def test_probe_dead_gate_paren_zero_fails(self):
-        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate();",
-                    "if (0) return ufs_mt6899_probe_gate();\n"
+        self.mutant(checker.DRV, "return ufs_mt6899_probe_gate_ctx(&ctx);",
+                    "if (0) return ufs_mt6899_probe_gate_ctx(&ctx);\n"
                     "\treturn (0);")
 
     def test_kconfig_dup_default_y_first_fails(self):

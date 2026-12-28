@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Teste executavel lane25: normal PASS, mutantes FAIL (stdin).
-(a) power_on return 0 (sucesso fake); (b) writel tuning sem fonte.
+(a) power_on return 0 (sucesso fake); (b) writel tuning sem
+fonte; (c) ret=0 antes do return ret (allowlist furava).
 Exit 0 se normal=0 e mutantes=1; senao 1. Imprime exit codes.
 """
 import subprocess
@@ -29,6 +30,9 @@ def main():
         "a-power_on-return0": text.replace(
             "static int mt6899_xsphy_power_on(struct phy *phy)\n{\n\t(void)phy;\n\treturn -ENODEV;",
             "static int mt6899_xsphy_power_on(struct phy *phy)\n{\n\t(void)phy;\n\treturn 0;"),
+        "c-ret-zero": text.replace(
+            "\treturn ret;\n}",
+            "\tret = 0;\n\treturn ret;\n}"),
         "b-writel-tuning": text.replace(
             "\t(void)phy;\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off",
             "\t(void)phy;\n\twritel(0xdead, NULL);\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off"),

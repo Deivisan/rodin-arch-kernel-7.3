@@ -57,13 +57,28 @@ class ProbeGateTest(unittest.TestCase):
         self.assertTrue(self.checker.audit(mutant))
 
     def test_mutant_clocks_check_removed_fails(self):
+        # Gate virou snapshot/diag: a checagem de clocks e a
+        # atribuicao snap.clocks_present (ancora velha do if
+        # direto nao existe mais e o mutante era no-op).
         mutant = self.src.replace(
-            '\tif (!of_property_present(dev->of_node, "clocks") ||\n'
-            '\t    !of_property_present(dev->of_node, '
-            '"power-domains"))\n\t\treturn -ENODEV;\n',
+            '\tsnap.clocks_present =\n'
+            '\t\tof_property_present(dev->of_node, "clocks");\n',
             "", 1)
         self.assertNotEqual(mutant, self.src)
-        self.assertTrue(self.checker.audit(mutant))
+        errors = self.checker.audit(mutant)
+        self.assertTrue(any("clocks" in e for e in errors),
+                        errors)
+
+    def test_mutant_power_domains_check_removed_fails(self):
+        mutant = self.src.replace(
+            '\tsnap.power_domains_present =\n'
+            '\t\tof_property_present(dev->of_node, '
+            '"power-domains");\n',
+            "", 1)
+        self.assertNotEqual(mutant, self.src)
+        errors = self.checker.audit(mutant)
+        self.assertTrue(
+            any("power-domains" in e for e in errors), errors)
 
     def test_mutant_return_paren_zero_after_gate_fails(self):
         # caca-1253: gate intacto + return (0) condicional
@@ -86,9 +101,18 @@ class ProbeGateTest(unittest.TestCase):
         self.assertTrue(self.checker.audit(mutant))
 
     def test_base_without_gate_fails(self):
-        # Antes (main sem gate/checker): audit reprova.
-        base = self.src.split("/*\n * Provider gate")[0]
-        self.assertTrue(self.checker.audit(base))
+        # Antes (main sem gate/checker): audit reprova.  O
+        # comentario do gate mudou p/ Identity/resource/
+        # provider; a ancora velha devolvia a fonte inteira
+        # (audit [] = mutante no-op verde).
+        base = self.src.split(
+            "/*\n * Identity/resource/provider gate")[0]
+        self.assertNotEqual(base, self.src)
+        self.assertNotIn("mtk_ccci_gate_providers", base)
+        errors = self.checker.audit(base)
+        self.assertTrue(
+            any("gate" in e or "probe" in e for e in errors),
+            errors)
 
 
 if __name__ == "__main__":

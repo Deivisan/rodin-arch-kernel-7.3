@@ -71,10 +71,18 @@ def main():
     for tok in FORBIDDEN:
         if re.search(rf"\b{tok}\b", code):
             errs.append(f"proibido {tok!r} (MMIO/tuning sem fonte/gate fechado)")
+    # Sequencia exata (lane28): conjunto permitido deixava
+    # "ret = 0; return ret;" passar (ret na allowlist) e
+    # trocar um -ENODEV por -EPROBE_DEFER sem reprovar.
     rets = returns_of(code)
-    allowed = {"-ENODEV", "-EPROBE_DEFER", "ret"}
-    if not rets or any(r not in allowed for r in rets):
-        errs.append(f"returns fora do fail-closed: {rets}")
+    want = ["-ENODEV", "-EPROBE_DEFER", "-ENODEV",
+            "-ENODEV", "-ENODEV", "-ENODEV", "ret"]
+    if rets != want:
+        errs.append(f"returns fora do fail-closed: {rets} "
+                    f"!= sequencia exata {want}")
+    if len(re.findall(r"\bret\b", code)) != 5:
+        errs.append("ret fora da forma exata (decl + decide + "
+                    "log + return; ret=0 bindaria)")
     for fn in ("mt6899_xsphy_init", "mt6899_xsphy_power_on",
                "mt6899_xsphy_power_off"):
         body = body_of(code, fn)
