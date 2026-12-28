@@ -48,16 +48,20 @@ properties:
 
   interrupts:
     description: GIC_SPI 707 and 716-723, level high (vendor).
+    minItems: 9
+    maxItems: 9
+    uniqueItems: true
     items:
-      - items: [ { const: 0 }, { const: 707 }, { const: 4 } ]
-      - items: [ { const: 0 }, { const: 716 }, { const: 4 } ]
-      - items: [ { const: 0 }, { const: 717 }, { const: 4 } ]
-      - items: [ { const: 0 }, { const: 718 }, { const: 4 } ]
-      - items: [ { const: 0 }, { const: 719 }, { const: 4 } ]
-      - items: [ { const: 0 }, { const: 720 }, { const: 4 } ]
-      - items: [ { const: 0 }, { const: 721 }, { const: 4 } ]
-      - items: [ { const: 0 }, { const: 722 }, { const: 4 } ]
-      - items: [ { const: 0 }, { const: 723 }, { const: 4 } ]
+      oneOf:
+        - items: [ { const: 0 }, { const: 707 }, { const: 4 } ]
+        - items: [ { const: 0 }, { const: 716 }, { const: 4 } ]
+        - items: [ { const: 0 }, { const: 717 }, { const: 4 } ]
+        - items: [ { const: 0 }, { const: 718 }, { const: 4 } ]
+        - items: [ { const: 0 }, { const: 719 }, { const: 4 } ]
+        - items: [ { const: 0 }, { const: 720 }, { const: 4 } ]
+        - items: [ { const: 0 }, { const: 721 }, { const: 4 } ]
+        - items: [ { const: 0 }, { const: 722 }, { const: 4 } ]
+        - items: [ { const: 0 }, { const: 723 }, { const: 4 } ]
 
   phys:
     maxItems: 1

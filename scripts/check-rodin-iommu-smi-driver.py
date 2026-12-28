@@ -147,14 +147,12 @@ def check(files):
     for wire in MINI_WIRES:
         if mini.count(wire) != 1:
             fails.append(f"mini-build wire != 1x: {wire[:60]}")
-    if ('if [ "${#latent_c[@]}" -ne 20 ]; then' not in mini
-            or 'if [ "${#latent_all[@]}" -ne 37 ]; then' not in mini
-            or 'if [ "${#checkpatch_files[@]}" -ne 61 ]; then'
-            not in mini
-            or "esperado 61 arquivos (24 nomeados + 37 latentes"
-            not in mini):
-        fails.append("mini-build latent census != 20 .c/37 .c+.h "
-                     "(checkpatch 61=24+37)")
+    if ("latent_esperado_c=25" not in mini
+            or "latent_esperado_all=50" not in mini
+            or "checkpatch_esperado=74" not in mini
+            or "24 nomeados + 50 latentes" not in mini):
+        fails.append("mini-build latent census != 25 .c/50 .c+.h "
+                     "(checkpatch 74=24+50)")
     inject = files["scripts/ci/inject_mt6899_overlay.py"]
     for wire in INJECT_WIRES:
         if inject.count(wire) != 1:

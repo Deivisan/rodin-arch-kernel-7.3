@@ -135,11 +135,11 @@ class IommuSmiDriverGate(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn(".probe", r.stderr)
 
-    def test_latent_census_37_61_drift_fails(self):
-        for old, new in (('"${#latent_all[@]}" -ne 37',
-                          '"${#latent_all[@]}" -ne 36'),
-                         ('"${#checkpatch_files[@]}" -ne 61',
-                          '"${#checkpatch_files[@]}" -ne 60')):
+    def test_latent_census_50_74_drift_fails(self):
+        for old, new in (("latent_esperado_all=50",
+                          "latent_esperado_all=49"),
+                         ("checkpatch_esperado=74",
+                          "checkpatch_esperado=73")):
             r = self.mutated(FILES[4], old, new)
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("latent census", r.stderr)

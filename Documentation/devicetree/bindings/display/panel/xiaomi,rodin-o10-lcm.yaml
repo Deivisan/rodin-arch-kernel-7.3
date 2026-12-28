@@ -20,10 +20,10 @@ description: |
 
 properties:
   compatible:
-    enum:
-      - o10_42_02_0a_dsc_vdo,lcm
-      - o10_36_02_0b_dsc_vdo,lcm
-    maxItems: 1
+    items:
+      - enum:
+          - o10_42_02_0a_dsc_vdo,lcm
+          - o10_36_02_0b_dsc_vdo,lcm
 
   reg:
     maxItems: 1

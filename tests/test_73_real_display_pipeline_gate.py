@@ -81,8 +81,11 @@ class TestDisplayPipelineGate(unittest.TestCase):
                 self.assertNotEqual(self.mod.check_texts(t), [],
                                     f"mutante vivo: {name}")
 
-    @unittest.skipUnless(shutil.which("cc"), "sem cc no host")
     def test_host_gate_logic(self):
+        # Sem skip silencioso: cc ausente reprova (fail-closed),
+        # nao passa verde sem provar a logica do gate no host.
+        self.assertIsNotNone(shutil.which("cc"),
+                             "cc ausente no host (sem skip)")
         src = r"""
 #include <assert.h>
 #include <errno.h>

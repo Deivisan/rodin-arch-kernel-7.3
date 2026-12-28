@@ -131,7 +131,7 @@ class CameraSeqGate(unittest.TestCase):
 
     def test_mutant_binding_port_unbounded(self):
         self.assert_killed(self.mutate(
-            BINDING, "            maximum: 5\n", ""))
+            BINDING, "            enum: [0, 1, 2, 3, 4, 5]\n", ""))
 
 
 if __name__ == "__main__":

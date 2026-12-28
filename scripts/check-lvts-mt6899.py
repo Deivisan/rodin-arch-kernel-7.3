@@ -103,7 +103,10 @@ def check_texts(text, dts_raw=None):
     log = re.search(r'dev_err\(dev,\s*"([^"]*)"\s*,(.*?)\);',
                     strip_c_comments(text["c"]), re.S)
     if not log or "calib-gate=%d" not in log.group(1) \
-            or "provider-gate=%d" not in log.group(1):
+            or "provider-gate=%d" not in log.group(1) \
+            or "arm-gate=%d" not in log.group(1) \
+            or "trip-armed=%d" not in log.group(1) \
+            or "cooling-armed=%d" not in log.group(1):
         errors.append("LOG_GATE_AUSENTE")
     else:
         conv = len(re.findall(r"%(?!%)", log.group(1)))
@@ -123,8 +126,10 @@ def check_texts(text, dts_raw=None):
         if conv != len(args):
             errors.append(
                 f"LOG_FMT_ARGS_DIVERGENTE:{conv}!={len(args)}")
-        elif args[-2:] != ["calib_gate", "provider_gate"]:
-            errors.append(f"LOG_GATE_ARGS_ORDEM:{args[-2:]}")
+        elif args[-5:] != ["calib_gate", "provider_gate",
+                           "arm_gate", "arm_state.trip_armed",
+                           "arm_state.cooling_armed"]:
+            errors.append(f"LOG_GATE_ARGS_ORDEM:{args[-5:]}")
     if "config MTK_MT6899_LVTS_THERMAL" not in text["kconfig"]:
         errors.append("KCONFIG_SIMBOLO_AUSENTE")
     if re.search(r"^\s*default\s+[ym]\b", text["kconfig"], re.M):

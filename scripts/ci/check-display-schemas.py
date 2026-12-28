@@ -19,8 +19,16 @@ ALREADY_COVERED = {"mediatek,mt6899-mali","arm,mali-valhall-csf",
  "xiaomi,rodin-o10-36-02-0b","focaltech,ft3683g"}
 
 def compatibles_of(schema):
+    # Forma do meta-schema: compatible items: [- const/- enum];
+    # const/enum solto com maxItems mistura escalar/array.
     c = schema["properties"]["compatible"]
-    return {c["const"]} if "const" in c else set(c["enum"])
+    if "const" in c: return {c["const"]}
+    if "enum" in c: return set(c["enum"])
+    vals=set()
+    for item in c.get("items",[]):
+        if "const" in item: vals.add(item["const"])
+        vals.update(item.get("enum",[]))
+    return vals
 
 def validate(schema, node):
     errs=[]
@@ -35,6 +43,12 @@ def validate(schema, node):
         if not isinstance(spec,dict): continue
         if "const" in spec and v!=spec["const"]: errs.append(f"{k} != const {spec['const']!r}")
         if "enum" in spec and v not in spec["enum"]: errs.append(f"{k} not in enum")
+        if k=="compatible" and isinstance(spec.get("items"),list):
+            allowed=set()
+            for item in spec["items"]:
+                if "const" in item: allowed.add(item["const"])
+                allowed.update(item.get("enum",[]))
+            if v not in allowed: errs.append(f"compatible {v!r} fora de {sorted(allowed)}")
         if isinstance(v,list):
             if "maxItems" in spec and len(v)>spec["maxItems"]: errs.append(f"{k} > maxItems")
             if "minItems" in spec and len(v)<spec["minItems"]: errs.append(f"{k} < minItems")
@@ -68,7 +82,7 @@ def main():
         for r in s["required"]:
             spec=s["properties"][r]
             if not isinstance(spec,dict): spec={}
-            node[r]=spec.get("const", (spec.get("enum") or ["x"])[0] if "enum" in spec else [1]*spec.get("minItems",1))
+            node[r]=(sorted(compatibles_of(s))[0] if r=="compatible" else spec.get("const", (spec.get("enum") or ["x"])[0] if "enum" in spec else [1]*spec.get("minItems",1)))
             if r=="reg" and not isinstance(node[r],list): node[r]=[node[r]] if isinstance(spec,dict) and "maxItems" in spec else node[r]
         # reg const 0 (touch) fica escalar; demais lista
         base_errs=validate(s,node)

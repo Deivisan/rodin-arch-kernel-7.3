@@ -40,10 +40,10 @@ allOf:
 
 properties:
   compatible:
-    enum:
-      - xiaomi,rodin-o10-42-02-0a
-      - xiaomi,rodin-o10-36-02-0b
-    maxItems: 1
+    items:
+      - enum:
+          - xiaomi,rodin-o10-42-02-0a
+          - xiaomi,rodin-o10-36-02-0b
 
   reg:
     maxItems: 1

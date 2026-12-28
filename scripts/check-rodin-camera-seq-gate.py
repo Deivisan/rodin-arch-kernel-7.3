@@ -84,7 +84,7 @@ def main(argv):
         return fail("sensor model name must stay NULL")
     if not re.search(r"status:\s*\n\s*const:\s*disabled", binding):
         return fail("binding status must stay const disabled")
-    if "maximum: 5" not in binding:
+    if "enum: [0, 1, 2, 3, 4, 5]" not in binding:
         return fail("binding port reg must stay bounded to 6 CSI")
     if re.search(r"const:\s*okay|default:\s*okay", binding):
         return fail("binding must not allow status okay")

@@ -173,10 +173,22 @@ def check(texts):
 
     # --- binding: so contrato existente, sem IRQ/reset exigidos ---
     for needle in ("const: focaltech,ft3683g", "const: 0",
-                   "maximum: 15000000", "const: disabled",
-                   '"^goodix,.*$": true'):
+                   "maximum: 15000000", "const: disabled"):
         if needle not in b:
             err.append(f"binding sem {needle!r}")
+    # Second-source goodix,* enumerado exato (lote B): wildcard
+    # "^goodix,.*$": true admitia goodix,*-gpio/supply armados
+    # sem provider; conjunto fechado e' o contrato fail-closed.
+    if '"^goodix,.*$"' in b or "patternProperties" in b:
+        err.append("binding com wildcard goodix,* (enumerar)")
+    for prop in ("goodix,iovdd-name:", "goodix,irq-flags:",
+                 "goodix,panel-max-x:", "goodix,panel-max-y:",
+                 "goodix,super-resolution-factor:",
+                 "goodix,panel-max-w:", "goodix,panel-max-p:",
+                 "goodix,firmware-name:", "goodix,config-name:",
+                 "goodix,touch-expert-array:"):
+        if prop not in b:
+            err.append(f"binding sem {prop} enumerado")
     if ("additionalProperties: false" not in b
             and "unevaluatedProperties: false" not in b):
         err.append("binding sem additional/unevaluatedProperties: false")

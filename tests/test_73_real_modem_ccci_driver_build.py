@@ -55,12 +55,14 @@ REQUIRED = {
         'grep -qxF "# CONFIG_MTK_CCCI_MT6899 is not set" '
         '"$OUT/.config"',
         '-name "mtk-ccci-mt6899.ko"',
-        'if [ "${#latent_c[@]}" -ne 20 ]; then',
-        'if [ "${#latent_all[@]}" -ne 37 ]; then',
-        'if [ "${#checkpatch_files[@]}" -ne 61 ]; then',
-        'esperado 61 arquivos (24 nomeados + 37 latentes .c+.h)',
-        'echo "latentes OK: 19 simbolos desligados, 20 fontes .c '
-        '(37 .c+.h)',
+        'latent_esperado_c=25',
+        'latent_esperado_all=50',
+        'checkpatch_esperado=74 # medido arvore pos-loteB: '
+        '24 nomeados + 50 latentes .c+.h',
+        '# Latentes: 25 fontes / 23 simbolos',
+        'echo "latentes OK: ${#LATENT[@]} simbolos desligados, '
+        '${#latent_c[@]} fontes .c (${#latent_all[@]} .c+.h) '
+        'com fragmento/obj-"',
     ),
     INJECT: (
         '"drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci"',

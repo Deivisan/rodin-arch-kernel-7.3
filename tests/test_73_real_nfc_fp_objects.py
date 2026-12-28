@@ -156,11 +156,11 @@ class TestNfcFpObjetos(unittest.TestCase):
                 '"INPUT_RODIN_FINGERPRINT|drivers/input/',
                 '"INPUT_RODIN_FINGERPRINT_X|drivers/input/')})))
 
-    def test_12b_latentes_37_checkpatch_61(self):
-        for old, new in (('"${#latent_all[@]}" -ne 37',
-                          '"${#latent_all[@]}" -ne 36'),
-                         ('"${#checkpatch_files[@]}" -ne 61',
-                          '"${#checkpatch_files[@]}" -ne 60')):
+    def test_12b_latentes_50_checkpatch_74(self):
+        for old, new in (("latent_esperado_all=50",
+                          "latent_esperado_all=49"),
+                         ("checkpatch_esperado=74",
+                          "checkpatch_esperado=73")):
             self.assertBad(mut(lambda t, o=old, n=new: t.update({
                 "scripts/ci/mini-build.sh":
                 t["scripts/ci/mini-build.sh"].replace(o, n)})))

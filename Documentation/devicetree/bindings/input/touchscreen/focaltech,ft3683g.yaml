@@ -124,26 +124,32 @@ properties:
   goodix,irq-flags:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 2
+    description: Vendor value as described, inert while disabled.
 
   goodix,panel-max-x:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 121999
+    description: Vendor value as described, inert while disabled.
 
   goodix,panel-max-y:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 271199
+    description: Vendor value as described, inert while disabled.
 
   goodix,super-resolution-factor:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 100
+    description: Vendor value as described, inert while disabled.
 
   goodix,panel-max-w:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 255
+    description: Vendor value as described, inert while disabled.
 
   goodix,panel-max-p:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 4096
+    description: Vendor value as described, inert while disabled.
 
   goodix,firmware-name:
     const: goodix_firmware_rodin

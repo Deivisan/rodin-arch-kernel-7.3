@@ -32,11 +32,11 @@ description: |
 
 properties:
   compatible:
-    enum:
-      - mediatek,mt6899-disp-mutex
-      - mediatek,mt6899-disp-ovl
-      - mediatek,mt6899-disp-dsc
-    maxItems: 1
+    items:
+      - enum:
+          - mediatek,mt6899-disp-mutex
+          - mediatek,mt6899-disp-ovl
+          - mediatek,mt6899-disp-dsc
 
   reg:
     minItems: 1

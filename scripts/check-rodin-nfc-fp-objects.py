@@ -164,10 +164,10 @@ def validate_texts(t):
         'drivers/input/Makefile.rodin-fingerprint|'
         'drivers/input/rodin-fingerprint.c,'
         'drivers/input/rodin-fingerprint-gate.h"',
-        '"${#latent_c[@]}" -ne 20',
-        '"${#latent_all[@]}" -ne 37',
-        '"${#checkpatch_files[@]}" -ne 61',
-        "esperado 61 arquivos (24 nomeados + 37 latentes .c+.h)",
+        "latent_esperado_c=25",
+        "latent_esperado_all=50",
+        "checkpatch_esperado=74 # medido arvore pos-loteB: "
+        "24 nomeados + 50 latentes .c+.h",
         # overlay: fontes copiadas p/ a pinada
         "drivers/nfc/nfc-mt6899-rodin.c",
         # cp exato (tab+barra): o latente sozinho nao pode

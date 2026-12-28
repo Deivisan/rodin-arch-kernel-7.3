@@ -11,7 +11,7 @@ Prova, sem compilar kernel nem tocar HW:
     nao-autorizado e trata gate aberto como -EINVAL, antes de
     adquirir clock/PHY; recusa final segue -ENODEV;
  4. bindings display fortes: unevaluatedProperties: false,
-    status const disabled, compatible maxItems 1, filhos
+    status const disabled, compatible items const/enum, filhos
     panel1@0/panel2@1/panel@0 do DSI constrangidos (nada de
     `type: object` pelado), pareamento compatible/reg do LCM,
     display-timings/backlight proibidos.
@@ -178,8 +178,13 @@ def check_texts(texts):
         if re.search(r"status:\s*\n\s*(const: okay|enum:\s*\n\s*- okay)",
                      y):
             errs.append(f"{key} admite status okay")
-        if "maxItems: 1" not in y:
-            errs.append(f"{key} sem maxItems: 1 (compatible solto)")
+        # compatible solto na forma do meta-schema: items com
+        # um unico const/enum (const/enum+maxItems mistura
+        # escalar/array e reprova no dt-doc-validate).
+        if not re.search(r"^  compatible:\n    items:\n"
+                         r"      - (const|enum):", y, re.M):
+            errs.append(f"{key} compatible fora da forma "
+                        "items const/enum (solto/invalido)")
     dsi = texts["dsi_yaml"]
     # Filho pelado = a forma fraca antiga; exige const disabled
     # dentro de cada filho panel.

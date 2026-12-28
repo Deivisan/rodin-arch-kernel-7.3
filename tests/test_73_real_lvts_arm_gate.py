@@ -23,7 +23,7 @@ CHECKER = ROOT / "scripts/check-rodin-lvts-arm-gate.py"
 def build_and_run(header_text):
     cc = shutil.which("cc")
     if not cc:
-        raise unittest.SkipTest("cc ausente")
+        raise AssertionError("cc ausente (sem skip silencioso)")
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         (tmp / "mt6899-lvts-arm.h").write_text(header_text)
@@ -58,8 +58,7 @@ class LvtsArmGate(unittest.TestCase):
 
     def test_kernel_stub_syntax_compiles(self):
         cc = shutil.which("cc")
-        if not cc:
-            self.skipTest("cc ausente")
+        self.assertIsNotNone(cc, "cc ausente (sem skip)")
         with tempfile.TemporaryDirectory() as tmp:
             tu = pathlib.Path(tmp) / "tu.c"
             tu.write_text('#include "mt6899-lvts-arm.h"\n'

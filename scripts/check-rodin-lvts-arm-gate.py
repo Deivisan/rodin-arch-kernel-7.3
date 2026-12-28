@@ -102,14 +102,20 @@ def main(argv=None):
         problems.append("binding status nao fixado disabled")
     props = binding.split("properties:", 1)[-1] \
         .split("required:", 1)[0]
-    for bad in ("clocks:", "resets:", "power-domains:",
-                "nvmem-cells:", "cooling-maps:"):
-        # propertyNames denylist may name them; a definition
-        # at property indentation (2 spaces) may not.
-        if re.search(rf"^  {re.escape(bad)}", props, re.M):
-            problems.append(f"binding define {bad} sem prova")
-    if "propertyNames:" not in binding:
-        problems.append("binding sem propertyNames denylist")
+    # Denylist na forma do meta-schema: prop false explicita
+    # (propertyNames nao e keyword de topo do binding).
+    # Definir sem ser false = descrever provider sem prova.
+    for bad in ("clocks", "clock-names", "resets",
+                "reset-names", "power-domains", "nvmem-cells",
+                "nvmem-cell-names", "cooling-maps",
+                '"#cooling-cells"'):
+        if not re.search(rf"^  {re.escape(bad)}: false$",
+                         props, re.M):
+            problems.append(f"binding sem {bad}: false "
+                            "(denylist fail-closed)")
+    if "propertyNames:" in binding:
+        problems.append("binding com propertyNames "
+                        "(invalido no meta-schema)")
 
     exceptions = read(EXCEPTIONS)
     if "mt6899-lvts" in exceptions:

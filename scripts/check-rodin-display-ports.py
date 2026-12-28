@@ -214,8 +214,10 @@ def check_texts(bind, shape, p119, p120, p121):
             if f"{port} {{" not in block:
                 return 1, f"{label} sem {port}"
 
-    enum = re.search(r"compatible:\n    enum:\n((?:      - .+\n)+)",
-                     bind_code)
+    # Forma do meta-schema: compatible items: [- enum: [...]]
+    # (enum solto + maxItems mistura escalar/array).
+    enum = re.search(r"compatible:\n    items:\n      - enum:\n"
+                     r"((?:          - .+\n)+)", bind_code)
     got_enum = re.findall(r"- (\S+)", enum.group(1)) if enum else []
     if got_enum != COMPATS:
         return 1, f"binding enum {got_enum} != {COMPATS}"
@@ -228,7 +230,7 @@ def check_texts(bind, shape, p119, p120, p121):
                    "mediatek,larb", "iommus", "power-domains",
                    '"^port@[0-9]+$"', "remote-endpoint",
                    "ports: false", "power-domains: false",
-                   "- disabled"):
+                   "const: disabled"):
         if needle not in bind_code:
             return 1, f"binding sem {needle!r}"
     return 0, ("display-ports: mutex/ovl/dsc binding+shape, "

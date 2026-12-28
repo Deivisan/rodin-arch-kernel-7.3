@@ -28,8 +28,8 @@ description: |
 
 properties:
   compatible:
-    const: mediatek,mt6899-dsi
-    maxItems: 1
+    items:
+      - const: mediatek,mt6899-dsi
 
   reg:
     maxItems: 1
@@ -110,8 +110,8 @@ properties:
       silently inherited by a future pipeline port.
     properties:
       compatible:
-        const: o10_42_02_0a_dsc_vdo,lcm
-        maxItems: 1
+        items:
+          - const: o10_42_02_0a_dsc_vdo,lcm
       reg:
         const: 0
       gate-ic:
@@ -150,8 +150,8 @@ properties:
       silently inherited by a future pipeline port.
     properties:
       compatible:
-        const: o10_36_02_0b_dsc_vdo,lcm
-        maxItems: 1
+        items:
+          - const: o10_36_02_0b_dsc_vdo,lcm
       reg:
         const: 1
       gate-ic:
@@ -189,10 +189,10 @@ properties:
       and backlight stay forbidden until measured.
     properties:
       compatible:
-        enum:
-          - xiaomi,rodin-o10-42-02-0a
-          - xiaomi,rodin-o10-36-02-0b
-        maxItems: 1
+        items:
+          - enum:
+              - xiaomi,rodin-o10-42-02-0a
+              - xiaomi,rodin-o10-36-02-0b
       reg:
         maxItems: 1
       reset-gpios:

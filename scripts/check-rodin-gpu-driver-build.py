@@ -131,14 +131,22 @@ def check(texts):
             '-name "rodin_mt6899_gpu.ko"',
             "check-rodin-gpu-driver-build.py",
             "check-rodin-gpu-mali-disabled.py",
-            '"${#latent_c[@]}" -ne 20',
-            '"${#latent_all[@]}" -ne 37',
-            '"${#checkpatch_files[@]}" -ne 61',
-            "esperado 61 arquivos (24 nomeados + 37 latentes .c+.h)",
-            "latentes OK: 19 simbolos desligados, 20 fontes .c "
-            "(37 .c+.h)"):
+            "latent_esperado_c=25",
+            "latent_esperado_all=50",
+            "checkpatch_esperado=74 # medido arvore pos-loteB: "
+            "24 nomeados + 50 latentes .c+.h",
+            "# Latentes: 25 fontes / 23 simbolos",
+            'echo "latentes OK: ${#LATENT[@]} simbolos '
+            'desligados, ${#latent_c[@]} fontes .c '
+            '(${#latent_all[@]} .c+.h) com fragmento/obj-"'):
         if needle not in mini:
             bad.append(f"mini-build: sem {needle}")
+    lat = re.search(r"LATENT=\(\n(.*?)\n\)", mini, re.S)
+    nlat = len(re.findall(r'^\t"', lat.group(1), re.M)) \
+        if lat else -1
+    if nlat != 23:
+        bad.append(f"mini-build: LATENT {nlat} simbolos != 23 "
+                   "(remedido pos-loteB)")
     if re.search(r"CONFIG_DRM_PANFROST=[ym]", mini + inj):
         bad.append("Panfrost ligado: geracao errada (JM != CSF)")
     return bad

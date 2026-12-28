@@ -46,23 +46,60 @@ properties:
   compatible:
     const: mediatek,mt6899-lvts
 
+  # Exact set, meta-schema form: a per-entry items list is
+  # only valid for a single entry (cell.yaml), and a const
+  # must be a scalar, so each entry is pinned by oneOf +
+  # uniqueItems + exact count.  Order in the DTS is pinned
+  # by the LVTS checkers; a shifted window/IRQ fails here.
   reg:
     minItems: 4
     maxItems: 4
+    uniqueItems: true
     items:
-      - const: [0, 0x10315000, 0, 0x1000]
-      - const: [0, 0x10316000, 0, 0x1000]
-      - const: [0, 0x19004000, 0, 0x1000]
-      - const: [0, 0x13ff0000, 0, 0x1000]
+      oneOf:
+        - items:
+            - const: 0
+            - const: 0x10315000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x10316000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x19004000
+            - const: 0
+            - const: 0x1000
+        - items:
+            - const: 0
+            - const: 0x13ff0000
+            - const: 0
+            - const: 0x1000
 
   interrupts:
     minItems: 4
     maxItems: 4
+    uniqueItems: true
     items:
-      - const: [0, 892, 4]
-      - const: [0, 893, 4]
-      - const: [0, 290, 4]
-      - const: [0, 656, 4]
+      oneOf:
+        - items:
+            - const: 0
+            - const: 892
+            - const: 4
+        - items:
+            - const: 0
+            - const: 893
+            - const: 4
+        - items:
+            - const: 0
+            - const: 290
+            - const: 4
+        - items:
+            - const: 0
+            - const: 656
+            - const: 4
 
   "#thermal-sensor-cells":
     const: 1
@@ -70,23 +107,22 @@ properties:
   status:
     const: disabled
 
-# Explicit denylist on top of unevaluatedProperties: even if a
-# future allOf/$ref composition evaluated one of these, copying
-# provider/calibration/cooling properties in stays rejected
-# until a reviewed binding change describes them with vendor
-# source.  No trip or cooling may be armed from DTS alone.
-propertyNames:
-  not:
-    enum:
-      - clocks
-      - clock-names
-      - resets
-      - reset-names
-      - power-domains
-      - nvmem-cells
-      - nvmem-cell-names
-      - cooling-maps
-      - "#cooling-cells"
+  # Explicit denylist on top of unevaluatedProperties:
+  # provider/calibration/cooling properties are false, not
+  # merely absent, so copying them in stays a schema error
+  # until a reviewed binding change describes them with
+  # vendor source.  No trip or cooling may be armed from
+  # DTS alone.  (propertyNames is not a meta-schema keyword
+  # at binding top level; false properties are the form.)
+  clocks: false
+  clock-names: false
+  resets: false
+  reset-names: false
+  power-domains: false
+  nvmem-cells: false
+  nvmem-cell-names: false
+  cooling-maps: false
+  "#cooling-cells": false
 
 required:
   - compatible
