@@ -1,0 +1,45 @@
+name: Bug / regressão
+description: Algo quebrou ou regrediu (build, CI, DTS, checker, doc)
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Kernel **NAO-FLASHABLE** — não grave nada no aparelho para reproduzir.
+        Reprodução é offline (build/CI/QEMU) até haver OK explícito do mantenedor.
+  - type: input
+    id: sha
+    attributes:
+      label: SHA / checkpoint
+      description: Commit da main onde o problema aparece
+      placeholder: "ex.: 04c4667"
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Esperado vs. obtido
+      description: O que deveria acontecer e o que aconteceu, com a saída do comando
+    validations:
+      required: true
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Como reproduzir
+      description: Comandos exatos (receita em docs/BUILD.md), toolchain e sistema
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - build/toolchain
+        - CI/workflows
+        - DTS/device-tree
+        - driver/subsistema
+        - documentação
+        - outro
+    validations:
+      required: true

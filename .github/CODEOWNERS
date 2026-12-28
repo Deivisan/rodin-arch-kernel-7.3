@@ -1,0 +1,3 @@
+# Revisão do mantenedor em tudo: kernel NAO-FLASHABLE, main única,
+# placar só sobe com prova e CI verde no mesmo SHA.
+* @Deivisan

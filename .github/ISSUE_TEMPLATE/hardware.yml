@@ -1,0 +1,37 @@
+name: Hardware / bringup
+description: Evidência ou bloqueio de hardware (coleta, provider, nó disabled)
+title: "[hw] "
+labels: ["hardware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **NAO-FLASHABLE.** Zero flash/reboot/escrita em UFS/GPT e zero
+        playback DL0/FS19xx sem OK explícito do mantenedor nomeando a ação.
+        Coleta é read-only; nó sem provider provado fica `disabled`.
+  - type: input
+    id: subsistema
+    attributes:
+      label: Subsistema / nó DT
+      placeholder: "ex.: touch Goodix, modem CCCI, charger"
+    validations:
+      required: true
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Evidência (coleta read-only)
+      description: Log/coleta com origem e data, sem IP pessoal, MAC, chave ou dado privado
+    validations:
+      required: true
+  - type: textarea
+    id: bloqueio
+    attributes:
+      label: Bloqueio / provider que falta
+      description: O que impede ligar com segurança hoje
+    validations:
+      required: true
+  - type: textarea
+    id: proximo
+    attributes:
+      label: Próximo passo seguro
+      description: Passo offline ou read-only; passo que toca o aparelho exige OK nomeado

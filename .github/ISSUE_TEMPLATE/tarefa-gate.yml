@@ -1,0 +1,49 @@
+name: Tarefa / gate
+description: Trabalho planejado, gate a fechar ou célula do placar a provar
+title: "[gate] "
+labels: ["gate"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Número só sobe com prova: apply-check, testes com caso negativo,
+        build linkando Image+DTB, QEMU e CI verde no mesmo SHA.
+        Compile-only não é funcionamento no aparelho.
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: O que fica pronto quando esta issue fecha
+    validations:
+      required: true
+  - type: textarea
+    id: criterio
+    attributes:
+      label: Critério de pronto (prova)
+      description: Comando/checker/CI que prova, incluindo teste negativo quando couber
+    validations:
+      required: true
+  - type: textarea
+    id: dependencias
+    attributes:
+      label: Dependências / providers
+      description: O que precisa existir antes (clock, pinctrl, regulator, binding...)
+  - type: dropdown
+    id: subsistema
+    attributes:
+      label: Subsistema
+      options:
+        - boot/DT
+        - clocks/power
+        - display/touch
+        - GPU
+        - USB/UFS
+        - wifi/bt/modem
+        - áudio
+        - câmera
+        - sensores/térmica
+        - fingerprint/NFC
+        - CI/docs
+        - outro
+    validations:
+      required: true

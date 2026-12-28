@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Receita de build
+    url: https://github.com/Deivisan/rodin-arch-kernel-7.3/blob/main/docs/BUILD.md
+    about: Como compilar clonando só este repositório
+  - name: Roadmap e subsistemas
+    url: https://github.com/Deivisan/rodin-arch-kernel-7.3/blob/main/docs/roadmap.md
+    about: Próximas fases e mapa por subsistema antes de abrir issue
