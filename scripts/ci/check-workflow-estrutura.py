@@ -46,6 +46,58 @@ ESPERADOS = [
     "kernel-modal.yml", "qemu-smoke.yml",
 ]
 SHARD_CERTO = {"ci-testes-a.yml": "1/2", "ci-testes-b.yml": "2/2"}
+# 6. CI dois niveis (27/12/2026): o grep inline do ci-guardas so
+# exigia '**' presente nos pesados; acrescentar exclusao
+# ('!drivers/**') mantendo '**' estreitava o filtro em silencio e
+# o pesado pulava sem check vermelho. Whitelist EXATA: pesado tem
+# exatamente 2 blocos paths (push+pull_request), cada um igual a
+# lista abaixo, na ordem; leve/kernel-modal tem zero; paths-ignore
+# e paths em flow reprovam em qualquer um.
+PESADOS = {"ci-build.yml", "ci-dtbs.yml", "qemu-smoke.yml"}
+PATHS_PESADO = [
+    "**", "!docs/**", "!*.md", "!.github/ISSUE_TEMPLATE/**",
+    "!.github/PULL_REQUEST_TEMPLATE.md", "!.github/CODEOWNERS",
+]
+RE_PATHS = re.compile(r"""^(\s*)["']?(paths|paths-ignore)["']?\s*:(.*)$""")
+RE_ITEM_PATHS = re.compile(r"""^(\s*)-\s+["']([^"']*)["']\s*(?:#.*)?$""")
+
+
+def blocos_paths(estruturais):
+    """[(nlinha, [itens])] de cada bloco paths/paths-ignore.
+
+    Item fora da forma canonica (sem aspas, flow, indent errado)
+    entra como marcador '<forma-invalida:...>' p/ nunca igualar a
+    whitelist. Bloco termina na primeira linha estrutural que nao
+    e item/comentario/vazia com indent maior que o do paths.
+    """
+    blocos = []
+    atual = None  # [nlinha, indent_paths, itens]
+    for n, linha in estruturais:
+        if not linha.strip() or linha.lstrip().startswith("#"):
+            continue
+        indent = len(linha) - len(linha.lstrip(" "))
+        if atual is not None and indent > atual[1]:
+            m = RE_ITEM_PATHS.match(linha)
+            if m and len(m.group(1)) == atual[1] + 2:
+                atual[2].append(m.group(2))
+            else:
+                atual[2].append(f"<forma-invalida:{linha.strip()}>")
+            continue
+        if atual is not None:
+            blocos.append((atual[0], atual[2]))
+            atual = None
+        m = RE_PATHS.match(linha)
+        if m:
+            resto = m.group(3).strip()
+            itens = []
+            if m.group(2) == "paths-ignore":
+                itens.append("<paths-ignore>")
+            if resto:
+                itens.append(f"<flow:{resto}>")
+            atual = [n, len(m.group(1)), itens]
+    if atual is not None:
+        blocos.append((atual[0], atual[2]))
+    return blocos
 
 # --- linhas estruturais (fora de run block) ---
 # concurrency/permissions so top-level (indent 0), 1x cada; qualquer
@@ -119,6 +171,18 @@ def checa_workflow(nome, texto):
         erros.append(f"{nome}:{n}: {msg}")
 
     estruturais, run = linhas_run(texto)
+    blocos = blocos_paths(estruturais)
+    if nome in PESADOS:
+        if len(blocos) != 2:
+            fail(0, f"pesado com {len(blocos)} bloco(s) paths "
+                    f"(esperado 2: push+pull_request)")
+        for n_bloco, itens in blocos:
+            if itens != PATHS_PESADO:
+                fail(n_bloco, f"paths fora da whitelist exata do "
+                              f"pesado: {itens} != {PATHS_PESADO}")
+    elif blocos:
+        fail(blocos[0][0], f"leve com paths/paths-ignore "
+                           f"(so pesado filtra): {blocos[0][1]}")
     topo = {"concurrency": 0, "permissions": 0}
     for n, linha in estruturais:
         if linha.lstrip().startswith("#"):

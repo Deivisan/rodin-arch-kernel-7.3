@@ -159,7 +159,13 @@ jobs:
           # pesados (ci-build/qemu-smoke/ci-dtbs), sempre com '**'
           # primeiro (desconhecido roda tudo) e workflow_dispatch
           # presente p/ forcar 7/7 em marco. paths-ignore proibido
-          # em todos; paths: em leve proibido.
+          # em todos; paths: em leve proibido. O grep abaixo e so
+          # defesa em profundidade: a whitelist EXATA dos dois
+          # blocos paths de cada pesado (estreitar mantendo '**'
+          # reprova) e imposta por
+          # scripts/ci/check-workflow-estrutura.py, rodado neste
+          # mesmo job, com mutantes em
+          # tests/test_check_workflow_estrutura.py.
           if ban grep -rnE '^[[:space:]]+["'\'']?paths-ignore["'\'']?[[:space:]]*:|^[[:space:]]+["'\'']?(types|branches-ignore|tags(-ignore)?)["'\'']?[[:space:]]*:|["'\'']continue-on-err[o]r["'\''][[:space:]]*:|continue-on-err[o]r[[:space:]]+:|[|][|][[:space:]]*(/bin/true|return[[:space:]]+0)' .github/workflows/; then
             echo "FAIL: trigger estreitado ou mascaramento citado" >&2; exit 1
           fi

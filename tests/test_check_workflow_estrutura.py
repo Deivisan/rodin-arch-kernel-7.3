@@ -154,5 +154,74 @@ class TestEstruturaWorkflows(unittest.TestCase):
         self.assertTrue(mutante(m), "PATH= passou")
 
 
+PATHS_PESADO = """    paths:
+      - '**'
+      - '!docs/**'
+      - '!*.md'
+      - '!.github/ISSUE_TEMPLATE/**'
+      - '!.github/PULL_REQUEST_TEMPLATE.md'
+      - '!.github/CODEOWNERS'
+"""
+
+BASE_PESADO = BASE.replace(
+    "name: ci-testes-a", "name: ci-build").replace(
+    "group: ci-testes-a-", "group: ci-build-").replace(
+    "  push:\n    branches: [main]\n  pull_request:\n",
+    "  push:\n    branches: [main]\n" + PATHS_PESADO +
+    "  pull_request:\n" + PATHS_PESADO).replace(
+    "          bash scripts/ci/run-lane-tests.sh 1/2\n",
+    "          bash scripts/ci/mini-build.sh\n")
+
+
+def mutante_pesado(texto):
+    return chk.checa_workflow("ci-build.yml", texto)
+
+
+class TestPathsDoisNiveis(unittest.TestCase):
+    # CI dois niveis: pesado so filtra docs/templates, whitelist
+    # EXATA nos dois blocos (push+PR). Estreitar mantendo '**'
+    # (ex.: '!drivers/**') pulava o pesado em silencio.
+    def test_pesado_canonico_passa(self):
+        self.assertEqual(mutante_pesado(BASE_PESADO), [])
+
+    def test_estreitar_mantendo_glob_reprova(self):
+        m = BASE_PESADO.replace(
+            "      - '!docs/**'\n",
+            "      - '!docs/**'\n      - '!drivers/**'\n", 1)
+        self.assertTrue(mutante_pesado(m),
+                        "exclusao extra mantendo '**' passou")
+
+    def test_trocar_exclusao_reprova(self):
+        m = BASE_PESADO.replace("'!docs/**'", "'!docs/**'\n      - '!scripts/**'", 1)
+        self.assertTrue(mutante_pesado(m), "exclusao scripts passou")
+        m = BASE_PESADO.replace("'!*.md'", "'!*.md'\n      - '!*.py'", 1)
+        self.assertTrue(mutante_pesado(m), "exclusao *.py passou")
+
+    def test_remover_exclusao_ou_reordenar_reprova(self):
+        m = BASE_PESADO.replace("      - '!*.md'\n", "", 1)
+        self.assertTrue(mutante_pesado(m), "remover exclusao passou")
+        m = BASE_PESADO.replace(
+            "      - '**'\n      - '!docs/**'\n",
+            "      - '!docs/**'\n      - '**'\n", 1)
+        self.assertTrue(mutante_pesado(m), "reordenar '**' passou")
+
+    def test_so_um_bloco_paths_reprova(self):
+        m = BASE_PESADO.replace(PATHS_PESADO, "", 1)
+        self.assertTrue(mutante_pesado(m), "pesado com 1 bloco passou")
+        m = BASE_PESADO.replace(PATHS_PESADO, "")
+        self.assertTrue(mutante_pesado(m), "pesado sem paths passou")
+
+    def test_paths_flow_e_paths_ignore_reprovam(self):
+        m = BASE_PESADO.replace(PATHS_PESADO, "    paths: ['**']\n", 1)
+        self.assertTrue(mutante_pesado(m), "paths flow passou")
+        m = BASE_PESADO.replace("    paths:", "    paths-ignore:", 1)
+        self.assertTrue(mutante_pesado(m), "paths-ignore passou")
+
+    def test_leve_com_paths_reprova(self):
+        m = BASE.replace("  pull_request:\n",
+                         "  pull_request:\n" + PATHS_PESADO)
+        self.assertTrue(mutante(m), "leve com paths passou")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
