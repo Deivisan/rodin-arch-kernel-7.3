@@ -20,8 +20,10 @@ FILES = [
     "arch/arm64/configs/rodin-73-connsys.config",
     "arch/arm64/configs/rodin_defconfig",
     "arch/arm64/configs/seed-off.config",
+    "scripts/ci/mini-build.sh",
+    "scripts/ci/inject_mt6899_overlay.py",
 ]
-ESPELHOS = FILES[3:]  # fragmento connsys + defconfig + seed
+ESPELHOS = FILES[3:6]  # fragmento connsys + defconfig + seed
 GNSS_PINS = ("# CONFIG_GNSS is not set",
              "# CONFIG_GNSS_MTK_SERIAL is not set")
 
@@ -51,7 +53,7 @@ def _checker():
 ROOT = _root()
 CHK = _checker()
 GOOD = {rel: (ROOT / rel).read_text() for rel in FILES}
-DTSI, RODIN, DRIVER, FRAG, DEFCONFIG, SEED = FILES
+DTSI, RODIN, DRIVER, FRAG, DEFCONFIG, SEED, MINI, INJECT = FILES
 
 
 def mut(rel, old, new):
@@ -184,6 +186,92 @@ class TestGpsConnsys(unittest.TestCase):
         txt = dict(GOOD)
         txt[FRAG] = GOOD[FRAG] + "\nCONFIG_GNSSX=y\n"
         self.assertEqual(CHK.check_texts(txt), [])
+
+
+    # --- lanes-2105/03: build compile-only nao volta a latente ---
+    def test_build_objeto_removido(self):
+        for obj in ("drivers/misc/mediatek/connectivity/"
+                    "mtk-connsys-mt6899.o",
+                    "drivers/gnss/rodin-connsys-nmea.o"):
+            with self.subTest(obj=obj):
+                self.assertTrue(mut(MINI, "\t" + obj + "\n", ""))
+
+    def test_build_objeto_duplicado(self):
+        obj = "\tdrivers/gnss/rodin-connsys-nmea.o\n"
+        self.assertTrue(mut(MINI, obj, obj + obj))
+
+    def test_build_cp_removido(self):
+        for src in ("for f in drivers/misc/mediatek/connectivity/"
+                    "mtk-connsys-mt6899.c \\\n",
+                    "for f in drivers/gnss/rodin-connsys-nmea.c \\\n"):
+            with self.subTest(src=src):
+                self.assertTrue(mut(MINI, src, ""))
+
+    def test_build_inject_removido(self):
+        for needle in ('"MTK_CONNSYS_MT6899"',
+                       '"RODIN_CONNSYS_NMEA"',
+                       "obj-y += connectivity/",
+                       "obj-y += gnss/"):
+            with self.subTest(needle=needle):
+                txt = dict(GOOD)
+                txt[INJECT] = GOOD[INJECT].replace(needle, "X")
+                self.assertTrue(CHK.check_texts(txt))
+
+    def test_build_pin_flipado(self):
+        for sym in ("MTK_CONNSYS_MT6899", "RODIN_CONNSYS_NMEA"):
+            with self.subTest(sym=sym):
+                self.assertTrue(mut(
+                    DEFCONFIG, f"# CONFIG_{sym} is not set",
+                    f"CONFIG_{sym}=m"))
+
+    def test_build_negativo_so_em_comentario(self):
+        # guarda removida mas needles preservados em comentario
+        # nao provam negativo pos-Image: tem que reprovar
+        import re as _re
+        txt = dict(GOOD)
+        mini = _re.sub(
+            r"for sym in mtk_connsys_mt6899_probe "
+            r"rodin_nmea_parse \\\n\t\t"
+            r"rodin_connsys_ownership_check; do\n"
+            r"(?:.*\n)*?done\n", "", GOOD[MINI], count=1)
+        mini = _re.sub(
+            r"for ko in mtk-connsys-mt6899\.ko "
+            r"rodin-connsys-nmea\.ko; do\n(?:.*\n)*?done\n",
+            "", mini, count=1)
+        assert mini != GOOD[MINI]
+        txt[MINI] = mini + ("# mtk_connsys_mt6899_probe "
+                            "rodin_nmea_parse "
+                            "mtk-connsys-mt6899.ko "
+                            "rodin-connsys-nmea.ko\n")
+        self.assertTrue(CHK.check_texts(txt))
+
+    def test_build_negativo_removido(self):
+        for needle in ("mtk_connsys_mt6899_probe",
+                       "rodin_nmea_parse",
+                       "rodin_connsys_ownership_check",
+                       "mtk-connsys-mt6899.ko",
+                       "rodin-connsys-nmea.ko"):
+            with self.subTest(needle=needle):
+                txt = dict(GOOD)
+                txt[MINI] = GOOD[MINI].replace(needle, "X")
+                self.assertTrue(CHK.check_texts(txt))
+
+    def test_build_latent_reintroduzido(self):
+        for sym in ("MTK_CONNSYS_MT6899", "RODIN_CONNSYS_NMEA"):
+            with self.subTest(sym=sym):
+                txt = dict(GOOD)
+                txt[MINI] = GOOD[MINI] + f'\t"{sym}|x|y|z.c"\n'
+                self.assertTrue(CHK.check_texts(txt))
+
+    def test_build_strict_e_assert_removidos(self):
+        for needle in ("# CONFIG_MTK_CONNSYS_MT6899 is not set",
+                       "# CONFIG_RODIN_CONNSYS_NMEA is not set",
+                       'test -s "$OUT/$obj"',
+                       'readelf -h "$OUT/$obj"'):
+            with self.subTest(needle=needle):
+                txt = dict(GOOD)
+                txt[MINI] = GOOD[MINI].replace(needle, "X")
+                self.assertTrue(CHK.check_texts(txt))
 
 
 if __name__ == "__main__":

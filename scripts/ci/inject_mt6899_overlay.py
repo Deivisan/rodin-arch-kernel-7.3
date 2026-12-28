@@ -430,6 +430,26 @@ def main(argv):
         mtk_mk.write_text(mtk_mk.read_text().rstrip()
                           + "\nobj-y += ccci/\n")
     print("overlay clk/pinctrl/ccci-skeleton MT6899 OK")
+    # Suspend skeleton compile-only: sem injetar, o simbolo nao
+    # existe na pinada, o pin not-set passa por ausencia e o .c
+    # nunca compila. Injetar nao liga nada: simbolo off, no DTS
+    # disabled (binding const), probe -EOPNOTSUPP, HW=0. Pai
+    # mediatek/ ja criado acima p/ o CCCI.
+    inject_kconfig_before_endmenu(
+        root, tree,
+        "drivers/misc/mediatek/suspend/Kconfig.mt6899-suspend",
+        "drivers/misc/mediatek/Kconfig",
+        "MTK_MT6899_SUSPEND_RODIN")
+    susp_mk = tree / "drivers/misc/mediatek/suspend/Makefile"
+    if not susp_mk.is_file() or \
+            "obj-$(CONFIG_MTK_MT6899_SUSPEND_RODIN)" \
+            not in susp_mk.read_text():
+        sys.exit("FAIL Makefile: suspend/Makefile sem obj- "
+                 "suspend (overlay nao copiou o fragmento)")
+    if "obj-y += suspend/" not in mtk_mk.read_text().splitlines():
+        mtk_mk.write_text(mtk_mk.read_text().rstrip()
+                          + "\nobj-y += suspend/\n")
+    print("overlay suspend-skeleton MT6899 OK (off, compile-only)")
     # Audio afe/codec/amp compile-only: descida em sound/ com
     # SOUND off; simbolos seguem off, zero playback (HW=0).
     inject_audio_compile_only(tree)
@@ -502,6 +522,47 @@ def main(argv):
         if line not in mk.read_text().splitlines():
             mk.write_text(mk.read_text().rstrip() + "\n" + line + "\n")
     print("overlay wifi-bt skeleton MT6899 OK (off, compile-only)")
+    # GPS/connsys compile-only (lanes-2105/03): sem injetar, os
+    # simbolos nao existem na pinada, os pins not-set do
+    # defconfig passam por ausencia e os .c nunca compilam
+    # (so LATENT). connectivity/ usa o pai mediatek/ do CCCI
+    # (ensure acima); gnss/ existe upstream mas a descida e
+    # obj-$(CONFIG_GNSS) com GNSS off, entao obj-y so desce e
+    # quem decide e o obj-$(CONFIG_RODIN_CONNSYS_NMEA).
+    # Injetar nao liga nada: simbolos off, consys disabled,
+    # probe -EOPNOTSUPP, parser puro. HW=0, NAO-FLASHABLE.
+    ensure_mediatek_misc_parent(tree)
+    inject_kconfig_before_endmenu(
+        root, tree,
+        "drivers/misc/mediatek/connectivity/Kconfig.mt6899-connsys",
+        "drivers/misc/mediatek/Kconfig", "MTK_CONNSYS_MT6899")
+    conn_mk = tree / "drivers/misc/mediatek/connectivity/Makefile"
+    if not conn_mk.is_file() or \
+            "obj-$(CONFIG_MTK_CONNSYS_MT6899)" \
+            not in conn_mk.read_text():
+        sys.exit("FAIL Makefile: connectivity/Makefile sem obj- "
+                 "connsys (overlay nao copiou o fragmento)")
+    mtk_mk = tree / "drivers/misc/mediatek/Makefile"
+    if "obj-y += connectivity/" not in \
+            mtk_mk.read_text().splitlines():
+        mtk_mk.write_text(mtk_mk.read_text().rstrip()
+                          + "\nobj-y += connectivity/\n")
+    inject_kconfig(root, tree,
+                   "drivers/gnss/Kconfig.rodin-connsys-nmea",
+                   "drivers/gnss/Kconfig", "RODIN_CONNSYS_NMEA",
+                   terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/gnss/Makefile.rodin-connsys-nmea",
+                    "drivers/gnss/Makefile")
+    drv_mk = tree / "drivers/Makefile"
+    if not drv_mk.is_file():
+        sys.exit("FAIL gps-connsys: drivers/Makefile ausente "
+                 "na pinada")
+    if "obj-y += gnss/" not in drv_mk.read_text().splitlines():
+        drv_mk.write_text(drv_mk.read_text().rstrip()
+                          + "\nobj-y += gnss/\n")
+    print("overlay gps-connsys compile-only MT6899 OK "
+          "(off, compile-only)")
     # Camera skeleton compile-only (lane18, ver funcao acima).
     inject_camera_compile_only(root, tree)
     print("overlay camera skeleton MT6899 OK (off, compile-only)")

@@ -36,7 +36,7 @@ Cortes deliberados sobre o seed:
 - `CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"` (o `-rodin-dev1`
   vendor e o KSU/SUSFS do rodin.config não entram).
 
-Resolução na maquina de build local (`muse-builds/73-defconfig-full/`, worktree limpa
+Resolução na maquina de build local (diretório de build não versionado, worktree limpa
 da árvore 7.3 pinada, `O=` fora da árvore, LLVM=1, nice 10):
 
 ```sh

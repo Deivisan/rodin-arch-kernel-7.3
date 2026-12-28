@@ -19,7 +19,15 @@ subsistemas ele exige, fail-closed:
   5. compatible/defconfig/teste sao distintos entre subsistemas
      (sem double-count de celula);
   6. o workflow do CI invoca este checker e o teste dele: checker
-     orfao de CI nao prova celula nenhuma.
+     orfao de CI nao prova celula nenhuma;
+  7. subsistema com entrada em EXTRA_REFS (sensores): o doc referencia
+     driver/binding/DT/fragmento/checker canonicos, cada arquivo
+     existe nao-vazio na arvore E contem a ancora semantica verbatim
+     (compatible/pin/simbolo) -- ref renomeada, apagada ou esvaziada
+     reprova (fail-closed), nao so a string no doc;
+  8. nesses docs, TODA referencia entre crases com cara de caminho
+     (prefixo conhecido da arvore) tem de existir na arvore: ref
+     pendurada citada na prosa tambem reprova.
 
 Qualquer ausencia/divergencia = FAIL com rc=1. Nada aqui autoriza
 flash/reboot/UFS: NAO-FLASHABLE, HW=0.
@@ -82,6 +90,38 @@ EXPECTED = {
                     "tests/test_check_fingerprint_disabled.py"),
 }
 
+
+# Refs reais alem das 3 canonicas (label, caminho, ancora verbatim no
+# arquivo). Ancora delimitada (aspas/fim-de-linha/atribuicao): rename
+# de token (ex.: compatible -v2) nao passa como substring da ancora
+# antiga. Sensores primeiro: era template de 13 linhas validando so
+# compatible/defconfig/teste, sem provar driver/binding/DT/checker.
+# Outro subsistema entra aqui com as refs dele + doc completo; sem
+# entrada, vale so a regra 1-6 (nao fingir cobertura que nao existe).
+EXTRA_REFS = {
+    "sensores": (
+        ("driver", "drivers/iio/sensors/rodin-mt6899-sensors.c",
+         '"mediatek,mt6899-rodin-sensors"'),
+        ("driver-scp", "drivers/remoteproc/mtk_scp_mt6899.c",
+         '"mediatek,mt6899-scp"'),
+        ("binding",
+         "Documentation/devicetree/bindings/iio/mediatek,mt6899-sensorhub.yaml",
+         "const: mediatek,mt6899-sensorhub\n"),
+        ("dt", "arch/arm64/boot/dts/mediatek/mt6899-scp-sensorhub.dtsi",
+         'compatible = "mediatek,mt6899-sensorhub"'),
+        ("dt-sensores", "arch/arm64/boot/dts/mediatek/mt6899-sensors.dtsi",
+         '"awinic,aw21024_led"'),
+        ("fragmento", "arch/arm64/configs/rodin-73-scp-sensorhub.config",
+         "# CONFIG_RODIN_MT6899_SENSORS is not set\n"),
+        ("checker", "scripts/check-rodin-scp-sensorhub.py",
+         'DTSI = "arch/arm64/boot/dts/mediatek/mt6899-scp-sensorhub.dtsi"'),
+    ),
+}
+# Prefixos que, entre crases num doc com EXTRA_REFS, sao caminho da
+# arvore e nao prosa/simbolo: tem de existir (regra 8).
+PATH_PREFIXES = ("arch/", "drivers/", "Documentation/", "scripts/",
+                 "tests/", "docs/", "patches/", "include/")
+
 PLACEHOLDER = re.compile(r"\b(TODO|TBD|FIXME|XXX|placeholder)\b", re.I)
 
 
@@ -118,6 +158,16 @@ def main():
         values = [v[idx] for v in EXPECTED.values()]
         if len(set(values)) != len(values):
             errors.append(f"{label} repetido entre subsistemas (double-count)")
+
+    for name, refs in EXTRA_REFS.items():
+        if name not in EXPECTED:
+            errors.append(f"EXTRA_REFS p/ subsistema desconhecido: {name}")
+        labels = [r[0] for r in refs]
+        paths = [r[1] for r in refs]
+        if len(set(labels)) != len(labels) or len(set(paths)) != len(paths):
+            errors.append(f"{name}: EXTRA_REFS com label/caminho repetido")
+        if len(refs) < 5:
+            errors.append(f"{name}: EXTRA_REFS raso ({len(refs)} refs, min 5)")
 
     # CI wiring: checker orfao nao conta. Pos-split ci-* (4bef822):
     # checker roda no ci-guardas; o teste dele entra pela lista
@@ -190,6 +240,29 @@ def main():
             body = read_text(test_path)
             if len(body.strip()) < 200 or not re.search(r"def test|assert", body):
                 errors.append(f"{name}: teste {test_rel} vazio/sem assert")
+        for label, rel, anchor in EXTRA_REFS.get(name, ()):
+            if f"{label}: `{rel}`" not in text:
+                errors.append(f"{name}: doc nao referencia {label}: `{rel}`")
+                continue
+            ref_path = root / rel
+            if not ref_path.is_file():
+                errors.append(f"{name}: {label} ausente {rel} (ref quebrada)")
+                continue
+            try:
+                body = read_text(ref_path)
+            except (OSError, UnicodeDecodeError) as exc:
+                errors.append(f"{name}: {label} ilegivel {rel}: {exc}")
+                continue
+            if len(body.strip()) < 50:
+                errors.append(f"{name}: {label} vazio/curto demais {rel}")
+            elif anchor not in body:
+                errors.append(f"{name}: {label} {rel} sem ancora {anchor!r} "
+                              "(ref divergiu da arvore)")
+        if name in EXTRA_REFS:
+            for ref in sorted(set(re.findall(r"`([^`\n]+)`", text))):
+                if ref.startswith(PATH_PREFIXES) and " " not in ref:
+                    if not (root / ref).is_file():
+                        errors.append(f"{name}: ref pendurada no doc: {ref}")
         if len(errors) == before:
             passed += 1
             print(f"PASS doc {name}: {compatible} | {cfg_line} | {test_rel}")

@@ -119,6 +119,16 @@ RE_EXOTICO = re.compile(
     r"""^\s*\?\s+\S|^\s*-?\s*!![a-z]+\s)""")
 # flow mapping como valor (exceto expressao ${{ }} do Actions)
 RE_FLOW_VALOR = re.compile(r""":\s+\{(?!\{)""")
+# 7. escape hex em string double-quoted estrutural: "\U00000069f"
+#    decodifica p/ a chave 'if' no YAML (idem \U..70aths->paths,
+#    \U..63ontinue-on-error, valor "\U..77rite"->write). O ban do
+#    ci-guardas so cobria \uXXXX e \xXX (minusculos); \UXXXXXXXX
+#    (maiusculo, 8 digitos) escapava dele e de todas as regex daqui,
+#    que so veem a forma literal. Nenhuma linha estrutural legitima
+#    usa escape hex (run block, onde os grep da guarda vivem, e
+#    excluido), entao banir a forma inteira nao quebra nada.
+RE_ESCAPE_HEX = re.compile(r"""\\(?:U[0-9a-fA-F]{8}|u[0-9a-fA-F]{4}|"""
+                           r"""x[0-9a-fA-F]{2})""")
 
 # --- conteudo de run block (shell) ---
 RE_EXIT0 = re.compile(
@@ -204,6 +214,9 @@ def checa_workflow(nome, texto):
                     f"explicita): {linha.strip()}")
         if RE_FLOW_VALOR.search(linha):
             fail(n, f"flow mapping como valor: {linha.strip()}")
+        if RE_ESCAPE_HEX.search(linha):
+            fail(n, f"escape hex em linha estrutural (chave/valor "
+                    f"decodificado invisivel as regex): {linha.strip()}")
     for chave, qtd in topo.items():
         if qtd != 1:
             fail(0, f"{chave} top-level x{qtd} (esperado 1)")

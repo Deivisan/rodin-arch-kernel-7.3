@@ -28,7 +28,12 @@
 #     fragmento connsys) e nenhum CONFIG_GNSS(_*) =[ym] neles
 #     (generico: GNSS_UBX_SERIAL e futuros tambem caem);
 #   - combo_name declara GPS e o probe segue recusando (-EOPNOTSUPP),
-#     sem request_firmware/ioremap/regulator/clk prepare-enable.
+#     sem request_firmware/ioremap/regulator/clk prepare-enable;
+#   - build compile-only (lanes-2105/03): os dois .o em OBJECTS
+#     do mini-build exatamente 1x, cp das fontes, inject dos
+#     simbolos/descidas, pins not-set no defconfig e negativo
+#     System.map/.ko pos-Image -- sem isto gps-connsys:build
+#     volta a latente (fonte conferida, nada compilado).
 # Qualquer flip/descricao nova de GPS sem provider/firmware medidos
 # quebra aqui antes de virar credito de placar.
 #
@@ -46,6 +51,17 @@ DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 SEED = "arch/arm64/configs/seed-off.config"
 ESPELHOS = (FRAG, DEFCONFIG, SEED)
 GNSS_PINS = ("GNSS", "GNSS_MTK_SERIAL")
+MINI = "scripts/ci/mini-build.sh"
+INJECT = "scripts/ci/inject_mt6899_overlay.py"
+BUILD_OBJS = ("drivers/misc/mediatek/connectivity/"
+              "mtk-connsys-mt6899.o",
+              "drivers/gnss/rodin-connsys-nmea.o")
+# linha exata do loop de cp (LATENT tambem cita os .c, entao
+# substring simples seria vacua p/ provar a copia)
+BUILD_SRCS = ("for f in drivers/misc/mediatek/connectivity/"
+              "mtk-connsys-mt6899.c \\\n",
+              "for f in drivers/gnss/rodin-connsys-nmea.c \\\n")
+BUILD_SYMS = ("MTK_CONNSYS_MT6899", "RODIN_CONNSYS_NMEA")
 # Familia ancorada: GNSS e GNSS_*; GNSSX (outro simbolo) nao casa.
 GNSS_ON = re.compile(r"^CONFIG_GNSS(?:_[A-Z0-9_]+)?=[ym](?:\s|$)", re.M)
 GPS_RO = 0x0A0000
@@ -56,8 +72,8 @@ BANNED_CALLS = ("request_firmware(", "ioremap(", "regulator_enable(",
 def check_texts(txt):
     """txt: {rel: conteudo} -> lista de erros (vazia = PASS)."""
     errs = [f"missing file {rel}"
-            for rel in (DTSI, RODIN, DRIVER_C) + ESPELHOS
-            if rel not in txt]
+            for rel in (DTSI, RODIN, DRIVER_C, MINI, INJECT)
+            + ESPELHOS if rel not in txt]
     if errs:
         return errs
     dtsi, rodin, c_src, frag = txt[DTSI], txt[RODIN], txt[DRIVER_C], txt[FRAG]
@@ -143,6 +159,63 @@ def check_texts(txt):
         for m in GNSS_ON.finditer(txt[rel]):
             errs.append(f"GNSS estrangeiro habilitado em {rel}: "
                         f"{m.group(0).strip()}")
+    # Build compile-only: objeto fora de OBJECTS/cp/inject ou
+    # sem negativo pos-Image = celula build volta a parcial.
+    mini, inject = txt[MINI], txt[INJECT]
+    for obj in BUILD_OBJS:
+        if mini.count("\t" + obj + "\n") != 1:
+            errs.append(f"mini-build: {obj} ausente/duplicado "
+                        "em OBJECTS (build latente)")
+    for src in BUILD_SRCS:
+        if src not in mini:
+            errs.append(f"mini-build: overlay nao copia {src}")
+    for sym in BUILD_SYMS:
+        pin = f"# CONFIG_{sym} is not set"
+        if txt[DEFCONFIG].splitlines().count(pin) != 1 or \
+                re.search(rf"^CONFIG_{sym}=[ym]",
+                          txt[DEFCONFIG], re.M):
+            errs.append(f"defconfig: {pin} exatamente 1x "
+                        "(compile-only, simbolo off)")
+        if f'"{sym}"' not in inject:
+            errs.append(f"inject: simbolo {sym} nao injetado")
+    for line in ("obj-y += connectivity/", "obj-y += gnss/"):
+        if line not in inject:
+            errs.append(f"inject: descida compile-only "
+                        f"ausente: {line}")
+    # Guarda ancorada em codigo executavel: needle so em
+    # comentario/echo nao prova negativo pos-Image nenhum.
+    code = "\n".join(ln for ln in mini.splitlines()
+                      if not ln.lstrip().startswith("#"))
+    for pat, nome in (
+            (r"for sym in mtk_connsys_mt6899_probe "
+             r"rodin_nmea_parse\b", "loop System.map gps"),
+            (r"rodin_nmea_parse \\\n\s+rodin_connsys_ownership_check; do",
+             "loop ownership gps"),
+            (r'grep -q " \$sym\\\$" "\$OUT/System\.map"',
+             "grep System.map gps"),
+            (r"for ko in mtk-connsys-mt6899\.ko "
+             r"rodin-connsys-nmea\.ko\b", "loop .ko gps"),
+            (r'find "\$OUT" -name "\$ko"', "find .ko gps")):
+        if not re.search(pat, code):
+            errs.append(f"mini-build: negativo pos-Image "
+                        f"ausente/fora de codigo: {nome}")
+    # Fora da LATENT + fail-closed estrito + assert do objeto:
+    # voltar p/ LATENT, perder o grep not-set exato do .config
+    # ou o test -s/readelf do loop OBJECTS reabre o fail-open
+    # (pin por ausencia / objeto nao conferido) sem quebrar
+    # nenhum needle acima.
+    for sym in BUILD_SYMS:
+        if f'"{sym}|' in mini:
+            errs.append(f"mini-build: {sym} voltou p/ LATENT "
+                        "(compile-only nao e latente)")
+        if f"# CONFIG_{sym} is not set" not in mini:
+            errs.append(f"mini-build: strict not-set de {sym} "
+                        "ausente (simbolo off nao fail-closed)")
+    for needle in ('test -s "$OUT/$obj"',
+                   'readelf -h "$OUT/$obj"'):
+        if needle not in mini:
+            errs.append(f"mini-build: assert de objeto "
+                        f"ausente: {needle}")
     if "return -EOPNOTSUPP;" not in c_src:
         errs.append("probe sem recusa -EOPNOTSUPP")
     for call in BANNED_CALLS:
@@ -155,15 +228,16 @@ def main(argv):
     root = pathlib.Path(argv[1]) if len(argv) > 1 else \
         pathlib.Path(__file__).resolve().parents[1]
     txt = {rel: (root / rel).read_text()
-           for rel in (DTSI, RODIN, DRIVER_C) + ESPELHOS
-           if (root / rel).is_file()}
+           for rel in (DTSI, RODIN, DRIVER_C, MINI, INJECT)
+           + ESPELHOS if (root / rel).is_file()}
     errs = check_texts(txt)
     if errs:
         print("FAIL gps-connsys: " + "; ".join(errs))
         return 1
     print("PASS gps-connsys ro-gps-emi=0xa0000 dtsi==C soma-ro fecha "
           "sem no gps consys disabled combo off gnss-estrangeiro off "
-          "3-espelhos probe recusa HW=0")
+          "3-espelhos probe recusa build compile-only "
+          "2-objetos HW=0")
     return 0
 
 

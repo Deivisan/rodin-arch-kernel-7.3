@@ -1,6 +1,6 @@
 # orch3-01 DSI host retry estreito — staging local, sem push
 
-Base leitura só: `~/workspace/kernel/73-consolidado-local/repo` @
+Base leitura só: checkout local consolidado @
 `cce2bc1c282fd886c2bdbe0701851c9f04279640`. Escopo: só
 dsi/display/patch0121 (+ PHY DPHY que o 0121 referencia).
 **NAO-FLASHABLE, HW=0, tudo `status="disabled"`, zero escrita.**

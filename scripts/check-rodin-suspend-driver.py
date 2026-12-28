@@ -15,8 +15,19 @@ Fails (exit 1) if any of these regress:
     PM_USERSPACE_AUTOSLEEP/PM_WAKELOCKS/CPU_IDLE_GOV_MENU/
     CPU_IDLE_GOV_TEO/CPU_IDLE_THERMAL/IDLE_INJECT (suspend- and
     cpuidle-adjacent actuation stays off until a measured port);
-  * a mediatek,mt6899-suspend node appears in mt6899.dtsi (probe
-    must stay unbindable until the flip conditions in the .c);
+  * the mediatek,mt6899-suspend node in mt6899.dtsi is missing,
+    duplicated, gains a property, or stops being exactly
+    status = "disabled" (probe must stay unbindable until the
+    flip conditions in the .c);
+  * the power/mediatek,mt6899-suspend.yaml binding (compatible
+    + status const disabled, required exactly
+    [compatible, status], unevaluatedProperties false) or
+    its dt-binding-expected.txt entry disappears;
+  * the mini-build compile-only wiring (checker call, source
+    copy, OBJECTS entry, exact probe symbol, post-Image
+    System.map/.ko guard, checkpatch entry) or the overlay
+    inject of the Kconfig/Makefile fragments disappears, so
+    the .c stops compiling while CI stays green;
   * any idle-state in mt6899.dtsi stops being status = "disabled"
     (in particular a flip to "okay"), or the vendor psci params in
     the DTS and in the skeleton table diverge.
@@ -36,6 +47,30 @@ M_REL = "drivers/misc/mediatek/suspend/Makefile.mt6899-suspend"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FRAGMENT = "arch/arm64/configs/rodin-73-power-failclosed.config"
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+BINDING = ("Documentation/devicetree/bindings/power/"
+           "mediatek,mt6899-suspend.yaml")
+EXPECTED = "scripts/ci/dt-binding-expected.txt"
+MINI_BUILD = "scripts/ci/mini-build.sh"
+INJECT = "scripts/ci/inject_mt6899_overlay.py"
+RUN_LANE = "scripts/ci/run-lane-tests.sh"
+WIRING = {
+    BINDING: ["const: mediatek,mt6899-suspend",
+              "const: disabled",
+              "unevaluatedProperties: false"],
+    EXPECTED: ["power/mediatek,mt6899-suspend.yaml"],
+    MINI_BUILD: [
+        'check-rodin-suspend-driver.py" --root "$ROOT"',
+        "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c",
+        "\tdrivers/misc/mediatek/suspend/"
+        "mt6899-suspend-rodin.o\n",
+        "mt6899_suspend_probe$",
+        "mt6899-suspend-rodin.ko",
+        "# CONFIG_MTK_MT6899_SUSPEND_RODIN is not set"],
+    INJECT: ["Kconfig.mt6899-suspend",
+             "MTK_MT6899_SUSPEND_RODIN",
+             '"obj-y += suspend/" not in'],
+    RUN_LANE: ["tests/test_rodin_suspend_driver.py tests/test_rodin_termica_doc_cells.py tests/test_rodin_charger_doc_cells.py"],
+}
 OFF_SYMBOLS = ["SUSPEND", "PM_SLEEP", "CPU_IDLE", "ARM_PSCI_CPUIDLE",
                "MTK_MT6899_SUSPEND_RODIN", "HIBERNATION",
                "PM_USERSPACE_AUTOSLEEP", "PM_WAKELOCKS",
@@ -120,8 +155,20 @@ def main():
 
     dtsi = read(root, overlay, DTSI, errors)
     if dtsi:
-        if '"mediatek,mt6899-suspend"' in dtsi:
-            errors.append(f"{DTSI}: mediatek,mt6899-suspend node present "
+        nodes = re.findall(
+            r"suspend\s*\{\s*compatible = "
+            r'"mediatek,mt6899-suspend";\s*'
+            r'status = "disabled";\s*\};', dtsi)
+        # Segundo no okay ao lado do disabled passava: contar o
+        # compatible inteiro, nao so o padrao disabled exato.
+        if dtsi.count('"mediatek,mt6899-suspend"') != 1:
+            errors.append(f"{DTSI}: mediatek,mt6899-suspend "
+                          "compatible count != 1 (duplicate/okay "
+                          "node evades the disabled pin, HW=0)")
+        if len(nodes) != 1:
+            errors.append(f"{DTSI}: expected exactly 1 disabled "
+                          "mediatek,mt6899-suspend node with no "
+                          f"extra property, found {len(nodes)} "
                           "(probe must stay unbindable, HW=0)")
         block = re.search(r"idle-states\s*\{(.*?)\n\t\t\};", dtsi, re.S)
         if not block:
@@ -145,12 +192,33 @@ def main():
             if seen != EXPECTED_PARAMS:
                 errors.append(f"{DTSI}: idle params {seen} != expected")
 
+    for rel, needles in WIRING.items():
+        text = read(root, overlay, rel, errors)
+        for needle in needles:
+            if needle not in text:
+                errors.append(f"{rel}: wiring pin missing: {needle!r}")
+        if rel == BINDING and text:
+            # required exato: sem status no required, no sem
+            # status passaria no dtbs_check apesar do const
+            items, inside = [], False
+            for ln in text.splitlines():
+                if re.match(r"required:\s*$", ln):
+                    inside = True; continue
+                if inside:
+                    m = re.match(r"\s+-\s+(\S+)\s*$", ln)
+                    if m: items.append(m.group(1)); continue
+                    if ln.strip(): break
+            if items != ["compatible", "status"]:
+                errors.append(f"{BINDING}: required {items} != "
+                              "['compatible', 'status'] (exact)")
+
     if errors:
         for e in errors:
             print(f"FAIL: {e}")
         return 1
     print("PASS: rodin suspend skeleton fail-closed "
-          "(probe -EOPNOTSUPP, configs off, idle-states disabled)")
+          "(probe -EOPNOTSUPP, configs off, node+binding "
+          "disabled, compile-only object wired)")
     return 0
 
 

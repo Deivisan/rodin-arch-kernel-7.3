@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/power/mediatek,mt6899-suspend.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6899 (rodin) system-suspend skeleton node, fail-closed
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Rodin-local pin for the mediatek,mt6899-suspend node in
+  mt6899.dtsi (NAO-FLASHABLE, HW=0). This is the compatible the
+  fail-closed skeleton in drivers/misc/mediatek/suspend/
+  mt6899-suspend-rodin.c matches; its probe always refuses with
+  -EOPNOTSUPP, no platform suspend ops are registered and no
+  cpuidle driver exists. SPM/SCP power sequencing and wakeup
+  sources (EINT/RTC/modem) are unported and unmeasured, every
+  idle-state in mt6899.dtsi is status = "disabled" and
+  CONFIG_SUSPEND/CONFIG_CPU_IDLE stay off, so status is const
+  "disabled" here: flipping the DTS node to "okay" fails
+  dtbs_check until this binding is relaxed in the same change
+  that carries the hardware measurement and the explicit OK
+  (fail-closed, same pattern as mediatek,mt6899-idle-states).
+  No reg/interrupts/clocks are described: no measured SPM
+  window or wakeup routing exists in this tree yet, and
+  inventing one would fake hardware knowledge, so
+  unevaluatedProperties forbids adding any property before
+  extending this binding. System suspend is not cpuidle:
+  idle-states live under mediatek,mt6899-idle-states, and this
+  node must not be credited as a working suspend path.
+
+properties:
+  compatible:
+    const: mediatek,mt6899-suspend
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    suspend {
+        compatible = "mediatek,mt6899-suspend";
+        status = "disabled";
+    };

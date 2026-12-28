@@ -10,7 +10,7 @@ pedir revisão.
 
 Dispatch falava em **277** arquivos staging. Medição em
 2026-12-26T00:43:12-03:00 (America/Bahia) de todos os
-`~/workspace/kernel/73-w1-*-staging/tree/`, excluindo esta lane e
+diretórios de staging locais das lanes w1 (fora do repo), excluindo esta lane e
 `__pycache__`/`*.pyc`: **1.103 arquivos em 49 lanes — 38 prontas**
 (lab+docs+tests presentes), **9 incompletas, 2 vazias, 0 colisões de
 destino** (nenhum path relativo repetido entre lanes, ou seja, importar

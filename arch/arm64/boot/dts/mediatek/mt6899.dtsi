@@ -281,6 +281,21 @@
 		method = "smc";
 	};
 
+	/*
+	 * FAIL-CLOSED (HW=0, NAO-FLASHABLE): esqueleto de suspend
+	 * (drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c),
+	 * probe recusa -EOPNOTSUPP, sem suspend ops/cpuidle/PSCI
+	 * CPU_SUSPEND. Binding power/mediatek,mt6899-suspend.yaml
+	 * fixa status const "disabled": flip p/ okay reprova no
+	 * dtbs_check ate medicao SPM/SCP/wakeup + OK do Deivison.
+	 * Sem reg/irq/clocks: nenhuma janela SPM medida nesta
+	 * arvore; inventar seria fingir conhecimento de HW.
+	 */
+	suspend {
+		compatible = "mediatek,mt6899-suspend";
+		status = "disabled";
+	};
+
 	/* Vendor: distributor 0x0c400000/0x40000, redistributor 0x0c440000/0x200000. */
 	gic: interrupt-controller@c400000 {
 		compatible = "arm,gic-v3";

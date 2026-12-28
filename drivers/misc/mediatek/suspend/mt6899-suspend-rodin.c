@@ -14,9 +14,11 @@
  * This skeleton therefore refuses to do anything: probe() returns
  * -EOPNOTSUPP, the platform suspend ops are never registered (no
  * suspend_set_ops()), no cpuidle driver is registered, and no PSCI
- * CPU_SUSPEND is ever issued.  There is intentionally no DTS node
- * for "mediatek,mt6899-suspend", so probe() cannot even bind today;
- * if a node appears, probe() still refuses.
+ * CPU_SUSPEND is ever issued.  The "mediatek,mt6899-suspend" DTS
+ * node in mt6899.dtsi is status = "disabled" (binding
+ * power/mediatek,mt6899-suspend.yaml pins that const), so
+ * probe() cannot bind today; if the node is ever enabled,
+ * probe() still refuses until the flip conditions below.
  *
  * Flip conditions (all of them, together): SPM/SPM-fw and SCP power
  * sequencing ported and measured, wakeup sources (EINT/RTC/modem)

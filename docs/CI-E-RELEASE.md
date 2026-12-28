@@ -23,8 +23,10 @@ caminho tocado (seção seguinte); todos rodam em
 ref. Na `main`, um run em andamento **nunca é cancelado** por push
 novo: o GitHub mantém um pendente por grupo e pushes agrupados
 colapsam no pendente mais novo — ou seja, nem todo commit
-intermediário ganha prova própria, e isso é esperado. Em PR e
-dispatch, runs substituídos são cancelados normalmente.
+intermediário ganha prova própria, e isso é esperado. Em PR e em
+dispatch fora da `main`, runs substituídos são cancelados;
+dispatch na `main` segue a regra da `main` (não cancela,
+enfileira).
 
 Todos são **fail-closed**: nenhum código de retorno é mascarado, não
 há passo incondicional que transforme falha em verde, e artefato
@@ -51,10 +53,12 @@ run de branch que já dispara via PR no mesmo commit.
 
 ## Dois níveis: leve sempre, pesado por caminho, 7/7 em marco
 
-Push que só toca documentação/templates (`docs/**`, `*.md` da raiz,
-`.github/ISSUE_TEMPLATE/**`, template de PR, `CODEOWNERS`) roda só o
-nível leve: `ci-guardas`, `ci-testes-a`, `ci-testes-b` e
-`ci-apply-check`. Push que toca qualquer outra coisa — kernel, DTS,
+Push ou PR que só toca documentação/templates (`docs/**`, `*.md` da
+raiz, `.github/ISSUE_TEMPLATE/**`, `.github/PULL_REQUEST_TEMPLATE.md`,
+`.github/CODEOWNERS`) roda só o nível leve: `ci-guardas`,
+`ci-testes-a`, `ci-testes-b` e `ci-apply-check`
+(`workflow_dispatch` ignora o filtro de caminho: pesado disparado
+na mão roda mesmo em SHA só-docs). Push/PR que toca qualquer outra coisa — kernel, DTS,
 defconfig, driver, `patches/`, scripts de build, testes, workflows
 ou caminho novo/desconhecido — roda também os pesados `ci-dtbs`,
 `ci-build` e `qemu-smoke`: o filtro deles é `'**'` primeiro com
@@ -109,22 +113,25 @@ Um marco (checkpoint, placar, release) só está provado quando os
   `ci-apply-check`, `ci-dtbs`, `ci-build`, `qemu-smoke`) precisam
   aparecer concluídos com sucesso e com o mesmo `headSha`.
 
-## Checkpoint 27/12/2026 (release)
+## Checkpoint 28/12/2026 (release)
 
-O marco fechado em 27/12/2026 está publicado como release:
+O marco fechado em 28/12/2026 está publicado como release
+(prerelease). A release/tag `checkpoint-2026-12-27` não existe mais
+(substituída pela de 28/12; links antigos para ela dão 404):
 
-- **Tag:** `checkpoint-2026-12-27` — "Checkpoint 27/12/2026"
-  ([página da release](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-27))
-- **Commit provado:** `04c4667`, com CI 7/7 verde nesse mesmo SHA
-- **Placar na época:** offline auditado de **85,26% @04c4667 (162/190 @04c4667)**;
-  hardware **0%** — **NAO-FLASHABLE, não flashar**
+- **Tag:** `checkpoint-2026-12-28` — "Checkpoint 28/12/2026"
+  ([página da release](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-28))
+- **Commit provado:** `7ad134b`, com CI 7/7 verde nesse mesmo SHA
+- **Placar:** offline auditado de **85,26% @04c4667 (162/190 @04c4667)**,
+  com transferência @7ad134b pendente de re-auditoria registrada;
+  hardware **0/190** (`HW=0`) — **NAO-FLASHABLE, não flashar**
 - **Arquivos da release:**
 
   | Arquivo | O que é |
   |---|---|
-  | `Image-7.3-rodin-04c4667` | `Image` arm64 compilada no checkpoint |
+  | `Image-7.3-rodin-7ad134b` | `Image` arm64 compilada no checkpoint |
   | `mt6899-rodin.dtb` | DTB do rodin/MT6899 do mesmo build |
-  | `System.map-7.3-rodin-04c4667` | Mapa de símbolos correspondente |
+  | `System.map-7.3-rodin-7ad134b` | Mapa de símbolos correspondente |
   | `SHA256SUMS` | Hashes SHA-256 para conferir os arquivos baixados |
 
 A release é um **registro auditável do estado offline**, não um
@@ -132,10 +139,12 @@ pacote de instalação: não é `boot.img`, não é flashável e não deve
 ser gravada no aparelho. Quem baixar deve conferir os hashes contra
 o `SHA256SUMS` antes de qualquer análise — e parar na análise.
 
-Atenção ao escopo do número: 85,26% @04c4667 e o 7/7 valem para o SHA
-`04c4667`. Commits posteriores na `main` não herdam automaticamente
-nem o placar nem a prova; cada novo marco exige re-auditoria e 7/7
-verdes no seu próprio SHA, pela regra da seção anterior. Para
+Atenção ao escopo do número: o placar 85,26% @04c4667 vale para o
+SHA `04c4667`; o 7/7 já foi repetido em `7ad134b`, mas a
+transferência do placar exige re-auditoria registrada. Commits
+posteriores na `main` não herdam automaticamente nem o placar nem a
+prova; cada novo marco exige re-auditoria e 7/7 verdes no seu
+próprio SHA, pela regra da seção anterior. Para
 reproduzir o build localmente, siga o [BUILD.md](BUILD.md): clonar só
 este repositório compila do começo ao fim (a primeira compilação
 baixa a árvore upstream pinada), e o resultado continua sendo prova

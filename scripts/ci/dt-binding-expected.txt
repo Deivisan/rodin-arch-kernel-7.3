@@ -51,6 +51,7 @@ phy/mediatek,mt6991-pcie-phy.yaml
 pinctrl/mediatek,mt6899-pinctrl.yaml
 pinctrl/mediatek,mt6983-eint.yaml
 power/mediatek,mt6899-power-controller.yaml
+power/mediatek,mt6899-suspend.yaml
 power/supply/mediatek,mt6363-charger.yaml
 power/supply/mediatek,mt6375-chg.yaml
 power/supply/mediatek,mt6375-gauge.yaml

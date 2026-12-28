@@ -79,7 +79,7 @@ python3 -m unittest discover -s tests -p 'test_swarm_w1_73_qemu.py' -v
 - `fixtures/good.log` é sintético: prova o checker, não prova boot real.
   Boot real exige `Image` 7.3 + initramfs com `/init` emitindo a
   sentinela, e `qemu-system-aarch64` instalado na máquina de build
-  (ausente na VM do Deivinho em 2026-12-26; rodar na maquina de build local).
+  (ausente no ambiente de orquestração em 2026-12-26; rodar na maquina de build local).
 - QEMU `virt` não valida DTS/drivers do rodin (display, UFS, modem,
   áudio): é smoke de kernel genérico + initramfs, nada além disso.
 - Sem push a partir deste staging; integração é decisão do orquestrador.

@@ -261,7 +261,7 @@ jobs:
           if ban grep -rnE '["'\''](matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])["'\''][[:space:]]*:|[{,][[:space:]]*(matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])[[:space:]]*:' .github/workflows/; then
             echo "FAIL: matrix/strategy/environment/repository/ref citado ou flow" >&2; exit 1
           fi
-          if ban grep -rnE '["'\''][^"'\'']*[\\](u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2})[^"'\'']*["'\''][[:space:]]*:' .github/workflows/; then
+          if ban grep -rnE '["'\''][^"'\'']*[\\](U[0-9a-fA-F]{8}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2})[^"'\'']*["'\''][[:space:]]*:' .github/workflows/; then
             echo "FAIL: chave citada com escape unicode/hex em workflow" >&2; exit 1
           fi
           # caca-1050-03: execucao/inventario nao enforcados.
@@ -465,6 +465,8 @@ jobs:
           python3 tests/test_check_rodin_clk_rate_table.py
           test -s scripts/check-rodin-doc-cells.py
           python3 scripts/check-rodin-doc-cells.py
+          test -s scripts/ci/check-rodin-termica-doc.py
+          python3 scripts/ci/check-rodin-termica-doc.py
           test -s scripts/check-rodin-i2c-spi-bindings.py
           python3 scripts/check-rodin-i2c-spi-bindings.py
           test -s scripts/ci/apply-check-series.sh

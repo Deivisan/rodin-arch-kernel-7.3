@@ -19,7 +19,7 @@ Zero nos gated encontrados = fail-closed (exit 2), scan quebrado nao passa.
 Nao autoriza nada: sem flip, sem flash/reboot/UFS. HW 0/190 NAO-FLASHABLE.
 Uso: check-dsi-retarget-disabled-gate.py [arquivo.dts ...]
      sem args: varre arch/arm64/boot/dts/mediatek/{mt6899,*-rodin}*.{dts,dtsi}
-     do repo em ~/workspace/kernel/rodin-arch-kernel-7.3 (ou $RODIN_REPO).
+     do checkout local do repo ($RODIN_REPO ou diretório atual).
 Exit 0 PASS, 1 violacao, 2 ilegivel/sem nos gated.
 """
 import os

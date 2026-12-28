@@ -12,13 +12,18 @@ Fontes consolidadas: [README](../README.md),
 [metodologia 7.3](metodologia-73.md), [roadmap](roadmap.md) e
 [régua única de toque](regua-toque-unica.md).
 
-## Números auditados (checkpoint 27/12/2026)
+## Números auditados (auditoria @04c4667; checkpoint vigente 28/12/2026)
 
 | Número | Rótulo | SHA / estado |
 |---|---|---|
 | 162/190 @04c4667 = **85,26% @04c4667** | **placar real offline auditado** (162 provada / 24 parcial / 4 não) | @04c4667, CI 7/7 verde no mesmo SHA |
 | 169/190 @04c4667 = **88,95% @04c4667** | teto rotulado offline sem hardware | @04c4667 |
 | hardware **0/190** | **NAO-FLASHABLE** — nada provado no aparelho | estado atual |
+
+Checkpoint vigente: `7ad134b` (28/12/2026), CI 7/7 verde no mesmo
+SHA, release `checkpoint-2026-12-28` (prerelease). Os números
+acima seguem rotulados @04c4667 até a re-auditoria de transferência
+ser registrada; a tag `checkpoint-2026-12-27` não existe mais.
 
 - O placar de 85,26% @04c4667 veio de re-auditoria célula a célula sobre o SHA
   `04c4667`, com os 7 workflows de CI verdes **no mesmo commit**
@@ -161,8 +166,8 @@ mas não ganha crédito de funcional nem flip antes do provider:
 
 ## Definição de 100%
 
-190/190 @04c4667 células com prova, hardware provado subsistema a subsistema,
+190/190 células com prova e hardware provado (hoje HW=0) subsistema a subsistema,
 gates G0–G4 fechados e G5 autorizado pelo Deivison. Até lá, o estado
-honesto é o deste documento: **85,26% @04c4667 offline auditado @04c4667
+honesto é o deste documento: **85,26% @04c4667 offline auditado
 (162/190 @04c4667, CI 7/7 no mesmo SHA), teto offline 88,95% @04c4667 (169/190 @04c4667),
 hardware 0/190, NAO-FLASHABLE.**

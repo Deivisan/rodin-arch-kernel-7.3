@@ -34,5 +34,5 @@ make O=<out> ARCH=arm64 LLVM=1 -j12 Image mediatek/mt6899-rodin.dtb
 - Prova offline de compilação/link apenas: nenhum boot (QEMU ou HW) nesta lane.
 - Drivers mt6899 (clk/pinctrl) das lanes swarm ainda não linkados nesta árvore;
   a série 0001–0112 é a base, as lanes reais entram na consolidação.
-- Artefatos ficam na maquina de build local (`muse-builds-nvme/73-image-0001-0112/`),
+- Artefatos ficam na maquina de build local (diretório de build não versionado),
   não versionados. NAO-FLASHABLE até gates G1–G5 + OK explícito.

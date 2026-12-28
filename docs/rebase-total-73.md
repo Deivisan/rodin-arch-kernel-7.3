@@ -22,11 +22,11 @@ Repo `Deivisan/rodin-arch-kernel-7.3`: **11.143 arquivos, 100% papel**.
   sintéticas (opp11, qemu3), nenhum DTS real do mt6899/rodin.
 - A série real de patches **não está neste repo**: base 7.3.11, série
   0105–0112 (HEAD `48245b351f5a`), enable gradual 0113–0118, display
-  0119–0122 BLOCKED — vive fora daqui (repo privado/local build machine). Antes do
+  0119–0122 BLOCKED — vive fora daqui (árvore local de build). Antes do
   rebase, confirmar localização e hash exatos na fonte; não reconstruir de
   memória.
 - Staging local preservado: 584 diretórios `*73*staging*` em
-  `~/workspace/kernel/` (lanes w1–w17). Lanes papel pausadas em 2026-12-26:
+  diretório local de staging (lanes w1–w17). Lanes papel pausadas em 2026-12-26:
   xattr17/acl17 concluídas em staging **não consolidadas**; fallocate17,
   mmap17, sendfile17, copyrange17, statx17, getdents17 interrompidas.
   Nada disso entra na árvore real como código.

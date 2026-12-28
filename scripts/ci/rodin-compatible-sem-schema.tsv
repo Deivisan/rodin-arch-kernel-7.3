@@ -1,5 +1,5 @@
 # Ratchet compatibles sem schema rodin (lane4-1156: 13 fechados via upstream pinado, HW0 NAO-FLASHABLE)
-# cobertura-minima-casados: 125
+# cobertura-minima-casados: 126
 # Novo sem-schema = FAIL; cobrir/remover exige apagar a linha (ratchet so sobe).
 # Restantes sao upstream/generico: schema vem da arvore upstream
 # pinada na fase B; duplicar localmente colidiria no overlay.

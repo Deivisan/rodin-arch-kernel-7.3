@@ -9,7 +9,9 @@ divergente no doc, teste referenciado ausente e checker orfao de CI
 devem reprovar com rc != 0. Sem isso, doc viraria papel inutil.
 """
 
+import importlib.util
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -45,12 +47,16 @@ class TestRodinDocCells(unittest.TestCase):
         for src in (ROOT / "arch/arm64/boot/dts/mediatek").iterdir():
             if src.suffix in (".dts", ".dtsi"):
                 shutil.copy2(src, root / "arch/arm64/boot/dts/mediatek" / src.name)
-        # So os testes referenciados pelos docs (nao a suite inteira).
+        # So os arquivos referenciados pelos docs (nao a suite
+        # inteira): teste canonico + refs EXTRA_REFS (driver/binding/
+        # dt/fragmento/checker) citadas como "- label: `caminho`".
         for doc in (root / "docs/subsystems").glob("*.md"):
-            for line in doc.read_text().splitlines():
-                if line.startswith("- teste: `tests/"):
-                    rel = line.split("`")[1]
-                    shutil.copy2(ROOT / rel, root / rel)
+            refs = set(re.findall(r"`([^`\n]+)`", doc.read_text()))
+            for rel in refs:
+                if "/" in rel and " " not in rel and (ROOT / rel).is_file():
+                    dst = root / rel
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(ROOT / rel, dst)
         return root
 
     def test_checker_passes_on_real_tree(self):
@@ -110,6 +116,60 @@ class TestRodinDocCells(unittest.TestCase):
             result = run_checker(root)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("checker orfao", result.stderr)
+
+    def test_sensores_missing_driver_ref_fails(self):
+        # Mutante RED: ref real some da arvore -> doc nao prova celula.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_fixture(tmp)
+            (root / "drivers/iio/sensors/rodin-mt6899-sensors.c").unlink()
+            result = run_checker(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("sensores: driver ausente", result.stderr)
+
+    def test_sensores_broken_ref_in_doc_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_fixture(tmp)
+            doc = root / "docs/subsystems/sensores.md"
+            doc.write_text(doc.read_text().replace(
+                "scripts/check-rodin-scp-sensorhub.py",
+                "scripts/check-rodin-scp-sensorhub-sumiu.py"))
+            result = run_checker(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("sensores:", result.stderr)
+
+    def test_sensores_binding_anchor_drift_fails(self):
+        # Arquivo existe mas ancora sumiu: existencia so nao basta.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_fixture(tmp)
+            binding = (root / "Documentation/devicetree/bindings/iio"
+                       / "mediatek,mt6899-sensorhub.yaml")
+            binding.write_text(binding.read_text().replace(
+                "const: mediatek,mt6899-sensorhub",
+                "const: mediatek,mt0000-outro"))
+            result = run_checker(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("sensores: binding", result.stderr)
+
+    def test_sensores_all_extra_ref_anchors_fail_when_swapped(self):
+        # Todas as 7 ancoras EXTRA_REFS, nao so binding: trocar a
+        # ancora no artefato (arquivo presente) tem de reprovar.
+        spec = importlib.util.spec_from_file_location(
+            "check_rodin_doc_cells", CHECKER)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        refs = module.EXTRA_REFS["sensores"]
+        self.assertEqual(len(refs), 7)
+        for label, rel, anchor in refs:
+            with self.subTest(label=label), \
+                    tempfile.TemporaryDirectory() as tmp:
+                root = self.make_fixture(tmp)
+                ref = root / rel
+                body = ref.read_text()
+                self.assertIn(anchor, body)
+                ref.write_text(body.replace(anchor, "ANCORA-TROCADA"))
+                result = run_checker(root)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"sensores: {label}", result.stderr)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0
 # MT6899 rodin suspend skeleton -- Linux 7.3, NAO-FLASHABLE, HW=0.
-# Fragment to be sourced from drivers/misc/mediatek/suspend/Kconfig
-# when the real suspend port lands.  Default off and NOT enabled in
+# Fragment injected by scripts/ci/inject_mt6899_overlay.py into
+# drivers/misc/mediatek/Kconfig for the mini-build compile-only
+# object only.  Default off and NOT enabled in
 # rodin_defconfig: probe() refuses to bind (-EOPNOTSUPP), no suspend
 # ops are registered and no cpuidle driver exists, because SPM/SCP
 # sequencing and wakeup sources are unported and unmeasured and every

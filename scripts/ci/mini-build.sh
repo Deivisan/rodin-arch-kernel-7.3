@@ -363,8 +363,9 @@ python3 "$ROOT/scripts/check-rodin-defconfig-power.py" "$DEFCONFIG"
 # estrangeiro descrito, media/V4L2/ISP off (fail-closed).
 # USB/extcon: checker nao-orfao (lane1896); pins EXTCON_* off, DTS disabled.
 
-# Latentes: 22 fontes / 21 simbolos fora do overlay (cp/OBJECTS/inject
-# so clk/pinctrl). Sem esta guarda a fonte apodrece/apaga, o fragmento
+# Latentes: 20 fontes / 19 simbolos fora do overlay (cp/OBJECTS/inject
+# so clk/pinctrl; gps-connsys saiu da lista na lane03: compile-only
+# com cp/inject/OBJECTS/negativo, fontes nomeadas no checkpatch). Sem esta guarda a fonte apodrece/apaga, o fragmento
 # ganha default y/m ou o defconfig liga o simbolo e o CI fica verde
 # sem compilar nada (fail-open por omissao). clk-mt6899-mmsys NAO e
 # latente: ja esta em cp/OBJECTS/System.map/.ko/checkpatch acima.
@@ -373,13 +374,11 @@ LATENT=(
 	"DRM_MEDIATEK_DSI_MT6899|drivers/gpu/drm/mediatek/Kconfig.mt6899-dsi|drivers/gpu/drm/mediatek/Makefile.mt6899-dsi|drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c,drivers/gpu/drm/mediatek/mtk_dsi_mt6899.h"
 	"TOUCHSCREEN_FOCALTECH_FT3683G|drivers/input/touchscreen/Kconfig.ft3683g|drivers/input/touchscreen/Makefile.ft3683g|drivers/input/touchscreen/focaltech-ft3683g.c,drivers/input/touchscreen/focaltech-ft3683g.h"
 	"LEDS_AW21024|drivers/leds/Kconfig.aw21024|drivers/leds/Makefile.aw21024|drivers/leds/leds-aw21024.c"
-	"MTK_CONNSYS_MT6899|drivers/misc/mediatek/connectivity/Kconfig.mt6899-connsys|drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys|drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c,drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h"
 	"PHY_MTK_MIPI_DPHY_MT6899|drivers/phy/mediatek/Kconfig.mt6899-mipi-dphy|drivers/phy/mediatek/Makefile.mt6899-mipi-dphy|drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.h,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.h"
 	"MTK_SCP_MT6899|drivers/remoteproc/Kconfig.mt6899-scp|drivers/remoteproc/Makefile.mt6899-scp|drivers/remoteproc/mtk_scp_mt6899.c,drivers/remoteproc/mtk_scp_mt6899.h"
 	"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|drivers/nfc/Makefile.mt6899-nfc|drivers/nfc/nfc-mt6899-rodin.c,drivers/nfc/nfc-mt6899-rodin-gate.h"
 	"MTK_MT6899_LVTS_THERMAL|drivers/thermal/Kconfig.mt6899-lvts|drivers/thermal/Makefile.mt6899-lvts|drivers/thermal/mt6899-lvts.c,drivers/thermal/mt6899-lvts.h"
 	"MTK_MT6899_IOMMU_SMI|drivers/iommu/Kconfig.mt6899-iommu-smi|drivers/iommu/Makefile.mt6899-iommu-smi|drivers/iommu/mtk-iommu-smi-mt6899.c,drivers/iommu/mtk-iommu-smi-mt6899.h"
-	"RODIN_CONNSYS_NMEA|drivers/gnss/Kconfig.rodin-connsys-nmea|drivers/gnss/Makefile.rodin-connsys-nmea|drivers/gnss/rodin-connsys-nmea.c,drivers/gnss/rodin-connsys-nmea.h"
 	"DRM_MEDIATEK_DISP_DSC_MT6899|drivers/gpu/drm/mediatek/Kconfig.mt6899-disp-dsc|drivers/gpu/drm/mediatek/Makefile.mt6899-disp-dsc|drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.c,drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.h"
 	"RODIN_MT6899_GPU|drivers/gpu/rodin-mt6899-gpu/Kconfig|drivers/gpu/rodin-mt6899-gpu/Makefile|drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.c,drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h"
 	"RODIN_MT6899_SENSORS|drivers/iio/sensors/Kconfig.fragment|drivers/iio/sensors/Makefile.fragment|drivers/iio/sensors/rodin-mt6899-sensors.c"
@@ -453,13 +452,13 @@ for entry in "${LATENT[@]}"; do
 		echo "FAIL latente: $sym tem $nobj objetos p/ $nc fontes .c" >&2; exit 1
 	fi
 done
-if [ "${#latent_c[@]}" -ne 22 ]; then
-	echo "FAIL latente: esperado 22 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
+if [ "${#latent_c[@]}" -ne 20 ]; then
+	echo "FAIL latente: esperado 20 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
 fi
-if [ "${#latent_all[@]}" -ne 41 ]; then
-	echo "FAIL latente: esperado 41 fontes .c+.h, veio ${#latent_all[@]}" >&2; exit 1
+if [ "${#latent_all[@]}" -ne 37 ]; then
+	echo "FAIL latente: esperado 37 fontes .c+.h, veio ${#latent_all[@]}" >&2; exit 1
 fi
-echo "latentes OK: 21 simbolos desligados, 22 fontes .c (41 .c+.h) com fragmento/obj-"
+echo "latentes OK: 19 simbolos desligados, 20 fontes .c (37 .c+.h) com fragmento/obj-"
 # Fingerprint Goodix SPI2+TEE fail-closed tambem no job que compila
 # a Image (antes so o job mini/DTB rodava): xiaomi/goodix/spi2
 # disabled, zero enroll/TEE, CONFIG_TEE/OPTEE desarmados.
@@ -469,6 +468,9 @@ python3 "$ROOT/scripts/check_fingerprint_disabled.py" "$DTS"
 # Fail-closed aqui, antes do fetch: cadeia spmi/mfd/rtc disabled,
 # zero wakeup-source/wakealarm, RTC/SPMI/MFD_MT6685 off. HW=0.
 python3 "$ROOT/scripts/check-rodin-watchdog-rtc-suspend.py" --root "$ROOT"
+# Suspend binding+build: no disabled casado com binding proprio e
+# objeto compile-only abaixo; checker orfao nao gateia (HW=0).
+python3 "$ROOT/scripts/check-rodin-suspend-driver.py" --root "$ROOT"
 # USB MTU3+mtk-xhci+xsphy/tphy disabled, DWC3/DWC2 off (lane1756:
 # checker existia mas ninguem chamava -- flip/mirror passava no CI).
 python3 "$ROOT/scripts/check-rodin-usb-disabled.py"
@@ -923,6 +925,17 @@ done
 test -s "$ROOT/drivers/misc/mediatek/ccci/Makefile.mt6899-ccci"
 cp "$ROOT/drivers/misc/mediatek/ccci/Makefile.mt6899-ccci" \
 	"$TREE/drivers/misc/mediatek/ccci/Makefile"
+# Suspend skeleton compile-only: fonte + fragmento Makefile como
+# Makefile do subdir suspend/ (inexistente na pinada); simbolo
+# off, no disabled, probe -EOPNOTSUPP. So o objeto abaixo,
+# nunca linka nem vira .ko (conferido pos-Image). HW=0.
+mkdir -p "$TREE/drivers/misc/mediatek/suspend"
+test -s "$ROOT/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
+cp "$ROOT/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c" \
+	"$TREE/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
+test -s "$ROOT/drivers/misc/mediatek/suspend/Makefile.mt6899-suspend"
+cp "$ROOT/drivers/misc/mediatek/suspend/Makefile.mt6899-suspend" \
+	"$TREE/drivers/misc/mediatek/suspend/Makefile"
 # UFS+USB skeletons compile-only (lane05 noite-1035): fontes
 # copiadas p/ o objeto avulso compilar com simbolo off; sem cp
 # + inject + OBJECTS os .c nunca compilavam e o pin not-set do
@@ -955,6 +968,31 @@ mkdir -p "$TREE/drivers/net/wireless/mediatek/mt6899-wifi-bt"
 for f in drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c \
 	drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h \
 	drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+# GPS/connsys compile-only (lanes-2105/03): fontes copiadas p/
+# os objetos avulsos compilarem com MTK_CONNSYS_MT6899 e
+# RODIN_CONNSYS_NMEA off (pins not-set no defconfig); sem cp +
+# inject + OBJECTS os .c so ficavam na lista LATENT (fonte/
+# fragmento conferidos, nada compilado) e gps-connsys:build
+# era parcial pelo criterio estrito. connectivity/ nao existe
+# na pinada (fragmento vira Makefile do subdir, idem ccci/);
+# gnss/ existe upstream, Makefile/Kconfig sao do inject.
+# Nos consys disabled, probe -EOPNOTSUPP, parser puro sem
+# UART/firmware/power. Compilar != habilitar, HW=0.
+mkdir -p "$TREE/drivers/misc/mediatek/connectivity"
+for f in drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c \
+	drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+test -s "$ROOT/drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys"
+cp "$ROOT/drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys" \
+	"$TREE/drivers/misc/mediatek/connectivity/Makefile"
+mkdir -p "$TREE/drivers/gnss"
+for f in drivers/gnss/rodin-connsys-nmea.c \
+	drivers/gnss/rodin-connsys-nmea.h; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done
@@ -1217,6 +1255,26 @@ grep -qxF "# CONFIG_MTK_CCCI_MT6899 is not set" "$OUT/.config" || {
 	exit 1
 }
 echo "ccci OK: MTK_CCCI_MT6899 not-set exato, pai mediatek ligado"
+# Suspend skeleton estrito (idem CCCI): simbolo injetado tem que
+# resolver not-set exato no .config; ausencia = inject/pai
+# quebrou e o pin do defconfig passou por ausencia. HW=0.
+grep -qxF "# CONFIG_MTK_MT6899_SUSPEND_RODIN is not set" "$OUT/.config" || {
+	echo "FAIL suspend: MTK_MT6899_SUSPEND_RODIN nao resolveu not-set exato" >&2
+	exit 1
+}
+echo "suspend OK: MTK_MT6899_SUSPEND_RODIN not-set exato, pai mediatek ligado"
+# GPS/connsys compile-only estrito (idem CCCI/GPU): simbolos
+# injetados tem que resolver not-set exato no .config; ausencia
+# = inject quebrou e os pins do defconfig voltam a passar por
+# ausencia, com os objetos abaixo sem regra. HW=0.
+for sym in "# CONFIG_MTK_CONNSYS_MT6899 is not set" \
+	"# CONFIG_RODIN_CONNSYS_NMEA is not set"; do
+	grep -qxF "$sym" "$OUT/.config" || {
+		echo "FAIL gps-connsys: $sym ausente do .config (overlay/defconfig divergiu)" >&2
+		exit 1
+	}
+done
+echo "gps-connsys OK: MTK_CONNSYS_MT6899/RODIN_CONNSYS_NMEA not-set exatos"
 # Thermal/LVTS fail-closed estrito: o pin generico acima aceita
 # ausencia como off, o que mascarava simbolo inexistente (overlay
 # sem thermal). Aqui ausencia e FAIL: THERMAL_OF/STEP_WISE tem que
@@ -1380,6 +1438,10 @@ OBJECTS=(
 	# compila com CONFIG_MTK_CCCI_MT6899 off (pin so no fragmento
 	# skeleton, fora do defconfig); nao entra no Image nem .ko.
 	drivers/misc/mediatek/ccci/mtk-ccci-mt6899.o
+	# Suspend skeleton compile-only: alvo .o explicito compila com
+	# CONFIG_MTK_MT6899_SUSPEND_RODIN off (pin not-set); nao entra
+	# no Image nem vira .ko. No disabled, probe -EOPNOTSUPP, HW=0.
+	drivers/misc/mediatek/suspend/mt6899-suspend-rodin.o
 	# Camera skeleton compile-only (lane18): alvo .o explicito
 	# compila com CONFIG_VIDEO_MT6899_RODIN_CAMERA off (assert
 	# not-set acima); nao entra no Image nem vira .ko. Compilar
@@ -1414,6 +1476,14 @@ OBJECTS=(
 	# com CONFIG_MTK_WIFI_BT_MT6899/CFG80211/BT off; nao entra
 	# no Image nem vira .ko. Nos disabled, guard recusa bind.
 	drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.o
+	# GPS/connsys compile-only (lanes-2105/03): alvos .o
+	# explicitos compilam com MTK_CONNSYS_MT6899/
+	# RODIN_CONNSYS_NMEA off (not-set exatos acima); nao
+	# entram no Image nem viram .ko (conferido pos-Image).
+	# Sem listar, so LATENT conferia fonte/fragmento e
+	# gps-connsys:build nao tinha objeto .c compilado.
+	drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.o
+	drivers/gnss/rodin-connsys-nmea.o
 	# Audio afe/codec/amp: compile-only, SOUND/SND/SND_SOC e
 	# simbolos off, nos disabled; sem listar, as fontes nunca
 	# compilam e o CI verde nao prova audio:build (HW=0).
@@ -1450,7 +1520,9 @@ OBJECTS=(
 # silencio (CI verde sem compilar display = fail-open). Assert
 # estatico antes do make; pos-Image confere fora do System.map.
 for obj in drivers/gpu/drm/mediatek/mtk_dsi_mt6899.o \
-	drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.o; do
+	drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.o \
+	drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.o \
+	drivers/gnss/rodin-connsys-nmea.o; do
 	case " ${OBJECTS[*]} " in
 	*" $obj "*) ;;
 	*) echo "FAIL OBJECTS: $obj fora da lista (lane11)" >&2; exit 1 ;;
@@ -1474,6 +1546,16 @@ if ! "llvm-nm$LLVM_SUFFIX" "$UFS_OBJ" | \
 	exit 1
 fi
 echo "objeto UFS OK: ufs_mt6899_probe exato (compile-only, fora da Image)"
+# Suspend skeleton compile-only: simbolo EXATO do probe no objeto
+# (nao substring de outro driver); fora da Image, HW=0.
+SUSPEND_OBJ="$OUT/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.o"
+test -s "$SUSPEND_OBJ"
+if ! "llvm-nm$LLVM_SUFFIX" "$SUSPEND_OBJ" | \
+	grep -Eq '^[0-9a-f]+ [tT] mt6899_suspend_probe$'; then
+	echo "FAIL objeto suspend: mt6899_suspend_probe exato ausente de $SUSPEND_OBJ" >&2
+	exit 1
+fi
+echo "objeto suspend OK: mt6899_suspend_probe exato (compile-only, fora da Image)"
 
 "${MAKE[@]}" -j"$JOBS" mediatek/mt6899-rodin.dtb
 DTB="$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
@@ -1593,6 +1675,16 @@ if find "$OUT" -name "mtk-ccci-mt6899.ko" -print -quit | grep -q .; then
 	exit 1
 fi
 fi
+# Suspend compile-only: objeto nao pode linkar no Image nem
+# virar .ko com o simbolo off (compilar != habilitar suspend).
+if grep -q " mt6899_suspend_probe\$" "$OUT/System.map"; then
+	echo "FAIL Image: suspend skeleton linkado com simbolo off (fail-open)" >&2
+	exit 1
+fi
+if find "$OUT" -name "mt6899-suspend-rodin.ko" -print -quit | grep -q .; then
+	echo "FAIL Image: mt6899-suspend-rodin.ko existe com simbolo off (fail-open)" >&2
+	exit 1
+fi
 # UFS/USB skeletons compile-only: objeto compilado nao pode
 # linkar no Image nem virar .ko com simbolo off (lane05).
 for sym in ufs_mt6899_probe rodin_usb_probe mt6899_xsphy_probe; do
@@ -1644,6 +1736,22 @@ if find "$OUT" -name "mtk-iommu-smi-mt6899.ko" -print -quit | grep -q .; then
 	echo "FAIL Image: mtk-iommu-smi-mt6899.ko existe com simbolo off (fail-open)" >&2
 	exit 1
 fi
+# GPS/connsys compile-only: objetos compilados nao podem
+# linkar no Image nem virar .ko com os simbolos off
+# (compilar != habilitar combo/GPS, HW=0).
+for sym in mtk_connsys_mt6899_probe rodin_nmea_parse \
+		rodin_connsys_ownership_check; do
+	if grep -q " $sym\$" "$OUT/System.map"; then
+		echo "FAIL Image: gps-connsys $sym linkado com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
+for ko in mtk-connsys-mt6899.ko rodin-connsys-nmea.ko; do
+	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
 for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko clk-mt6899-mmsys.ko pinctrl-mt6899.ko mtk_dsi_mt6899.ko mtk-eint-mt6899.ko mtk-sd.ko; do
 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
 		echo "FAIL Image: $ko existe, driver tinha que ser built-in" >&2
@@ -1668,7 +1776,7 @@ echo "checkpatch DTS OK: $ran arquivos"
 # comando (set -e derrubava o mini-build apos Image OK, sem MINI_BUILD_OK).
 # Array dispensa continuacao; contagem exata e ratchet fail-closed:
 # arquivo novo/removido exige atualizar o numero conscientemente.
-# Sem duplicata: 10 nomeados ja estavam em latent_c (connsys/focal/
+# Sem duplicata: 9 nomeados ja estavam em latent_c (focal/
 # dsi/phy/aw21024/lvts/scp/charger/sensors) -- ratchet
 # 46 contava 36 unicos e 15 headers latentes escapavam do --strict.
 # latent_all (.c+.h) + nomeados nao-latentes + headers dos nomeados
@@ -1682,6 +1790,10 @@ checkpatch_files=(
 	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
 	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.h"
 	"${latent_all[@]}"
+	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c"
+	"$ROOT/drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.h"
+	"$ROOT/drivers/gnss/rodin-connsys-nmea.c"
+	"$ROOT/drivers/gnss/rodin-connsys-nmea.h"
 	"$ROOT/sound/soc/mediatek/mt6899/mt6899-afe.c"
 	"$ROOT/sound/soc/mediatek/mt6899/mt6899-afe.h"
 	"$ROOT/sound/soc/mediatek/mt6899/rodin-mt6368-codec.c"
@@ -1694,9 +1806,10 @@ checkpatch_files=(
 	"$ROOT/drivers/mfd/mt6363-rodin.h"
 	"$ROOT/drivers/mfd/mt6375-rodin.c"
 	"$ROOT/drivers/mfd/mt6375-rodin.h"
+	"$ROOT/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
 )
-if [ "${#checkpatch_files[@]}" -ne 60 ]; then
-	echo "FAIL checkpatch: esperado 60 arquivos (19 nomeados + 41 latentes .c+.h), veio ${#checkpatch_files[@]}" >&2; exit 1
+if [ "${#checkpatch_files[@]}" -ne 61 ]; then
+	echo "FAIL checkpatch: esperado 61 arquivos (24 nomeados + 37 latentes .c+.h), veio ${#checkpatch_files[@]}" >&2; exit 1
 fi
 unicos="$(printf '%s\n' "${checkpatch_files[@]}" | sort -u | wc -l)"
 if [ "$unicos" -ne "${#checkpatch_files[@]}" ]; then

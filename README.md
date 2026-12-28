@@ -13,7 +13,7 @@
   <img alt="status" src="https://img.shields.io/badge/status-NAO--FLASHABLE-red?style=for-the-badge">
   <img alt="kernel" src="https://img.shields.io/badge/kernel-Linux%207.3.11-00ff88?style=for-the-badge&logo=linux&logoColor=black">
   <img alt="arch" src="https://img.shields.io/badge/Arch%20Linux-ARM-36e0ff?style=for-the-badge&logo=archlinux&logoColor=black">
-  <img alt="checkpoint" src="https://img.shields.io/badge/checkpoint-27%2F12%2F2026-a06bff?style=for-the-badge">
+  <img alt="checkpoint" src="https://img.shields.io/badge/checkpoint-28%2F12%2F2026-a06bff?style=for-the-badge">
   <img alt="CI 7/7 @04c4667" src="https://img.shields.io/badge/CI-7%2F7%20%4004c4667-00ff88?style=for-the-badge">
   <img alt="hw" src="https://img.shields.io/badge/hardware-0%2F190-orange?style=for-the-badge">
 </p>
@@ -27,31 +27,35 @@
 
 ---
 
-## 📊 Status atual — checkpoint 27/12/2026
+## 📊 Status atual — checkpoint 28/12/2026
 
 ```
 🐧 Linux 7.3.11  offline 85,26% @04c4667 (162/190 @04c4667, teto 88,95% @04c4667)
 📱 Hardware      ░░░░░░░░░░  0/190 HW=0 (nada provado no aparelho)
 🌿 Branch        só main, consolidada
-📌 Checkpoint    04c4667 — CI 7/7 verde no mesmo SHA
-🏷️ Release       checkpoint-2026-12-27 (Image + DTB + System.map + SHA256SUMS)
+📌 Checkpoint    7ad134b — CI 7/7 verde no mesmo SHA
+🏷️ Release       checkpoint-2026-12-28 (prerelease; Image + DTB + System.map + SHA256SUMS)
 ```
 
 **Placar real offline auditado: 85,26% @04c4667** — 162/190 @04c4667
 (162 provada / 24 parcial / 4 não), teto rotulado 88,95% @04c4667
 (169/190 @04c4667). Re-auditoria célula a célula sobre SHA com CI 7/7
-verde no mesmo commit; delta posterior foi só de docs/assets/CI e o placar segue rotulado @04c4667 até haver CI 7/7 em HEAD novo + re-auditoria.
+verde no mesmo commit. Já há CI 7/7 também em `7ad134b`
+(checkpoint 28/12/2026, release `checkpoint-2026-12-28`); o delta
+`04c4667...7ad134b` tocou também sanitização em DTS/defconfig, então
+o placar segue rotulado @04c4667 até a re-auditoria de transferência
+ser registrada — número não transfere por presunção.
 Hardware segue **0/190 HW=0**, separado do offline: compilar e linkar
 não é funcionar no aparelho.
 
 📦 **Release do checkpoint:**
-[checkpoint-2026-12-27](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-27)
+[checkpoint-2026-12-28](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-28)
 — Image, DTB `mt6899-rodin`, System.map e SHA256SUMS do build verde.
 **Não recomendado flashar** (NAO-FLASHABLE).
 
 | Número | Rótulo | SHA / estado |
 |---|---|---|
-| 162/190 @04c4667 = 85,26% @04c4667 | **placar real offline auditado atual** | CI 7/7 verde no mesmo SHA |
+| 162/190 @04c4667 = 85,26% @04c4667 | **placar real offline auditado @04c4667** (transferência @7ad134b pendente de re-auditoria) | CI 7/7 verde no mesmo SHA |
 | 169/190 @04c4667 = 88,95% @04c4667 | teto rotulado offline sem hardware | idem |
 | 137/190 stale = 72,11% stale | stale — superado pela re-auditoria | não usar como atual |
 | 156/190 refutado = 82,11% refutado | **refutado** em re-auditoria | não usar |
@@ -59,20 +63,21 @@ não é funcionar no aparelho.
 
 | Prova | Resultado |
 |---|---|
-| Checkpoint | `04c4667`, CI 7/7 success no mesmo SHA (guardas, testes-a, testes-b, dtbs, apply-check, qemu-smoke, build) |
+| Checkpoint | `7ad134b` (28/12/2026), CI 7/7 success no mesmo SHA (guardas, testes-a, testes-b, dtbs, apply-check, qemu-smoke, build); placar auditado @04c4667 (27/12/2026) |
 | QEMU | Image boota na machine `virt` até `Run /init` |
 | Marco | `895d88a`, CI verde completo 20m39s (26/12), tag `marco-7.3-895d88a` |
 | LTS | `c05b172`, CI verde 16m01s, tag `lts-7.3-c05b172` |
 | Série de patches | 143 arquivos em `patches/rodin/`, apply-check no CI |
-| CI | 7 workflows de CI fail-closed + `kernel-modal` (pausado) |
+| CI | 7 workflows de CI fail-closed + `kernel-modal` (manual, uso pausado; não desabilitado) |
 
-## 🏃 Runner Modal (pausado)
+## 🏃 Runner Modal (manual, uso pausado)
 
 Runner self-hosted efêmero do GitHub Actions em sandbox Arch Linux x64
 (cross `aarch64-linux-gnu-`, `-j64`, ccache em Volume persistente) foi
 **provado**: build verde em 7m41s, sandbox desliga sozinho ao fim do
-job. **Uso pausado por decisão do Deivison** — o caminho atual é só
-GitHub CI; não disparar sem liberação.
+job. **Uso pausado por decisão do Deivison** — o workflow não está
+desabilitado no GitHub Actions, só não é disparado; o caminho atual
+é só GitHub CI.
 
 ## 🧩 O que tem aqui
 

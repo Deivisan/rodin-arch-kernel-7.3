@@ -1,7 +1,7 @@
 # orch3-04 — FocalTech FT3683G dual-source: desenho da discriminação chip-id
 
 **NAO-FLASHABLE, local, sem push.** Base somente leitura:
-`~/workspace/kernel/73-consolidado-local/repo` (HEAD `cce2bc1`).
+checkout local consolidado somente leitura (HEAD `cce2bc1`).
 Escrita só neste staging. Zero flash/reboot/UFS/commit/push, zero
 `status = "okay"`, zero registrador inventado.
 

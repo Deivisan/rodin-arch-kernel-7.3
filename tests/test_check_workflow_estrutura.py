@@ -223,5 +223,75 @@ class TestPathsDoisNiveis(unittest.TestCase):
         self.assertTrue(mutante(m), "leve com paths passou")
 
 
+
+# --- escape \UXXXXXXXX (revisao 28/12): chave/valor double-quoted
+# com escape hex de 8 digitos decodifica no YAML ("if", "paths",
+# "write") invisivel as regex literais; checker tem que reprovar
+# em linha estrutural e aceitar dentro de run block.
+class TestEscapeU(unittest.TestCase):
+    def test_bases_passam(self):
+        self.assertEqual(chk.checa_workflow("ci-testes-a.yml", BASE), [])
+        self.assertEqual(
+            chk.checa_workflow("ci-build.yml", BASE_PESADO), [])
+
+    def test_escape_no_run_block_nao_reprova(self):
+        # os grep da propria guarda vivem no run block com \\u/\\x;
+        # banir la quebraria o ci-guardas legitimo
+        m = BASE.replace(
+            "          test -s scripts/ci/run-lane-tests.sh\n",
+            "          grep -E '\\\\u[0-9a-f]{4}' /dev/null || true\n"
+            "          test -s scripts/ci/run-lane-tests.sh\n")
+        # '|| true' e problema de outra guarda; aqui so o escape
+        m = m.replace(" || true", " || exit 1")
+        self.assertEqual(chk.checa_workflow("ci-testes-a.yml", m), [])
+
+    def test_leve_paths_escapado_reprova(self):
+        m = BASE.replace(
+            "  pull_request:\n",
+            '  pull_request:\n    "\\U00000070aths":\n'
+            "      - 'docs/**'\n")
+        self.assertTrue(chk.checa_workflow("ci-testes-a.yml", m),
+                        "paths escapado em leve passou (leve so "
+                        "rodaria em docs/**)")
+
+    def test_if_false_escapado_reprova(self):
+        m = BASE.replace(
+            "    runs-on: ubuntu-24.04\n",
+            '    runs-on: ubuntu-24.04\n    "\\U00000069f": false\n')
+        self.assertTrue(chk.checa_workflow("ci-testes-a.yml", m),
+                        "if:false escapado passou (job pulado verde)")
+
+    def test_continue_on_error_escapado_reprova(self):
+        m = BASE.replace(
+            "        timeout-minutes: 4\n",
+            '        timeout-minutes: 4\n'
+            '        "\\U00000063ontinue-on-error": true\n')
+        self.assertTrue(chk.checa_workflow("ci-testes-a.yml", m),
+                        "continue-on-error escapado passou")
+
+    def test_pesado_types_escapado_reprova(self):
+        m = BASE_PESADO.replace(
+            "  pull_request:\n",
+            '  pull_request:\n    "\\U00000074ypes": [closed]\n')
+        self.assertTrue(chk.checa_workflow("ci-build.yml", m),
+                        "types:[closed] escapado no pesado passou "
+                        "(PR aberto/sync nao dispara)")
+
+    def test_pr_branches_escapado_reprova(self):
+        m = BASE.replace(
+            "  pull_request:\n",
+            '  pull_request:\n'
+            '    "\\U00000062ranches": [nunca-existe]\n')
+        self.assertTrue(chk.checa_workflow("ci-testes-a.yml", m),
+                        "branches escapado no PR passou")
+
+    def test_valor_write_escapado_reprova(self):
+        m = BASE.replace(
+            "  contents: read\n",
+            '  contents: read\n  actions: "\\U00000077rite"\n')
+        self.assertTrue(chk.checa_workflow("ci-testes-a.yml", m),
+                        "actions: write escapado passou")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

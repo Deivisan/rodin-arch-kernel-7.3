@@ -71,6 +71,10 @@ jobs:
           test -s tests/test_check_spmi_status_providers.py
           python3 scripts/ci/check-spmi-status-providers.py
           python3 -m unittest tests.test_check_spmi_status_providers
+          test -s scripts/ci/check-rodin-clocks-binding.py
+          test -s tests/test_rodin_clocks_binding.py
+          python3 scripts/ci/check-rodin-clocks-binding.py
+          python3 -m unittest tests.test_rodin_clocks_binding
           sudo apt-get update -qq
           sudo apt-get install -y -qq device-tree-compiler cpp >/dev/null
           bash scripts/build-rodin-dtb.sh

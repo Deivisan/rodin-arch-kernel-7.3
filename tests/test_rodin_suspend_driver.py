@@ -9,7 +9,9 @@ s2idle status okay, probe refusal removed, suspend_set_ops added,
 Kconfig default y, and the suspend/cpuidle-adjacent pins
 (HIBERNATION/PM_USERSPACE_AUTOSLEEP/CPU_IDLE_GOV_MENU/IDLE_INJECT
 enabled, MTK_MT6899_SUSPEND_RODIN pin dropped, .valid accepting,
-mediatek,mt6899-suspend DTS node added).  No hardware, no build:
+mediatek,mt6899-suspend DTS node flipped okay or dropped,
+binding status const relaxed, mini-build OBJECTS entry
+dropped).  No hardware, no build:
 NAO-FLASHABLE, HW=0.
 Run: python3 tests/test_rodin_suspend_driver.py
 """
@@ -62,7 +64,37 @@ def make_tree(base: Path) -> Path:
         for label, name, val in PARAMS)
     dtsi = base / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
     dtsi.parent.mkdir(parents=True, exist_ok=True)
-    dtsi.write_text("\t\tidle-states {\n" + states + "\t\t};\n")
+    node = ('\tsuspend {\n\t\tcompatible = "'
+            'mediatek,mt6899-suspend";\n'
+            '\t\tstatus = "disabled";\n\t};\n')
+    dtsi.write_text(node + "\t\tidle-states {\n" + states
+                    + "\t\t};\n")
+    wiring = {
+        "Documentation/devicetree/bindings/power/"
+        "mediatek,mt6899-suspend.yaml":
+            "const: mediatek,mt6899-suspend\nconst: disabled\n"
+            "required:\n  - compatible\n  - status\n"
+            "unevaluatedProperties: false\n",
+        "scripts/ci/dt-binding-expected.txt":
+            "power/mediatek,mt6899-suspend.yaml\n",
+        "scripts/ci/mini-build.sh":
+            'check-rodin-suspend-driver.py" --root "$ROOT"\n'
+            "drivers/misc/mediatek/suspend/"
+            "mt6899-suspend-rodin.c\n"
+            "\tdrivers/misc/mediatek/suspend/"
+            "mt6899-suspend-rodin.o\n"
+            "mt6899_suspend_probe$\nmt6899-suspend-rodin.ko\n"
+            "# CONFIG_MTK_MT6899_SUSPEND_RODIN is not set\n",
+        "scripts/ci/inject_mt6899_overlay.py":
+            "Kconfig.mt6899-suspend\nMTK_MT6899_SUSPEND_RODIN\n"
+            '"obj-y += suspend/" not in\n',
+        "scripts/ci/run-lane-tests.sh":
+            "tests/test_rodin_suspend_driver.py tests/test_rodin_termica_doc_cells.py tests/test_rodin_charger_doc_cells.py\n",
+    }
+    for rel, text in wiring.items():
+        dst = base / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(text)
     return base
 
 
@@ -134,6 +166,21 @@ def main() -> int:
              '\ttristate "MediaTek MT6899 rodin suspend skeleton (fail-closed)"',
              '\ttristate "MediaTek MT6899 rodin suspend skeleton (fail-closed)"\n'
              "\tdefault y"),
+            ("node-dropped", "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+             'compatible = "mediatek,mt6899-suspend";',
+             'compatible = "mediatek,mt6899-suspend-x";'),
+            ("binding-relaxed",
+             "Documentation/devicetree/bindings/power/"
+             "mediatek,mt6899-suspend.yaml",
+             "const: disabled", "enum: [disabled, okay]"),
+            ("binding-required-dropped",
+             "Documentation/devicetree/bindings/power/"
+             "mediatek,mt6899-suspend.yaml",
+             "required:\n  - compatible\n  - status\n",
+             "required:\n  - compatible\n"),
+            ("objects-dropped", "scripts/ci/mini-build.sh",
+             "drivers/misc/mediatek/suspend/"
+             "mt6899-suspend-rodin.o\n", ""),
             ("param-drift", "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
              "arm,psci-suspend-param = <0x020180ff>;",
              "arm,psci-suspend-param = <0x02018000>;"),

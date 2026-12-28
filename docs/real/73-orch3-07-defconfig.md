@@ -2,7 +2,7 @@
 
 Local, sem push. Base consolidada `cce2bc1`, branch
 `orch3-07-defconfig-local`, staging
-`~/workspace/kernel/orch73/orch3-lanes2/07-defconfig/`.
+diretório local de staging (fora do repo).
 
 ## Conflito resolvido
 
