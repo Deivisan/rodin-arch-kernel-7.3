@@ -23,20 +23,23 @@ concurrency:
 jobs:
   testes-a:
     runs-on: ubuntu-24.04 # pinado: runner flutuante muda toolchain sem aviso
-    timeout-minutes: 5 # metade da lista; o job mini inteiro cabia em 5
+    timeout-minutes: 7 # step 6 + checkout; apt lento ja estourou 4 (run 52192038363)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: testes lanes reais shard 1/2
-        timeout-minutes: 4 # job 5: step + checkout, soma < job
+        timeout-minutes: 6 # job 7: step + checkout, soma < job; sucesso anterior 2m35s
         run: |
           set -euo pipefail
           # storage_disabled_sh exige dtc/fdtdump; qemu_initramfs_min
           # positivo exige cross-gcc (skipUnless = SKIP silencioso
           # sem ele, shard verde sem provar initramfs). caca2-05.
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq device-tree-compiler gcc-aarch64-linux-gnu >/dev/null
+          echo "[$(date -u +%H:%M:%S)] apt-get update inicio"
+          sudo apt-get update -qq -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
+          echo "[$(date -u +%H:%M:%S)] apt-get install inicio"
+          sudo apt-get install -y -qq -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 device-tree-compiler gcc-aarch64-linux-gnu >/dev/null
+          echo "[$(date -u +%H:%M:%S)] apt-get fim"
           for ferramenta in dtc fdtdump aarch64-linux-gnu-gcc; do
             command -v "$ferramenta" >/dev/null || { echo "FAIL: ferramenta ausente no shard: $ferramenta" >&2; exit 1; }
           done
