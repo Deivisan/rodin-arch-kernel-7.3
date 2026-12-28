@@ -32,7 +32,12 @@ Todos são **fail-closed**: nenhum código de retorno é mascarado, não
 há passo incondicional que transforme falha em verde, e artefato
 ausente reprova o run (`if-no-files-found: error`) nos workflows que
 publicam prova fora do log. Os artefatos de prova ficam retidos por
-14 dias e carregam SHA, run e tentativa no nome.
+14 dias e carregam SHA, run e tentativa no nome. No `ci-build`, o
+upload usa `include-hidden-files: true` restrito à lista exata de
+cinco arquivos: o `upload-artifact` v4 exclui arquivo oculto por
+padrão e omitiria o `.config` em silêncio (`if-no-files-found: error`
+só reprova se **todos** faltarem); o checker de estrutura pinou o
+step inteiro em whitelist exata para essa permissão não vazar.
 
 | # | Workflow | Jobs (timeout) | O que o verde prova | O que **não** prova |
 |---|---|---|---|---|

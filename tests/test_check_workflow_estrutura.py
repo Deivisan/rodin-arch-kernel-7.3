@@ -171,7 +171,7 @@ BASE_PESADO = BASE.replace(
     "  push:\n    branches: [main]\n" + PATHS_PESADO +
     "  pull_request:\n" + PATHS_PESADO).replace(
     "          bash scripts/ci/run-lane-tests.sh 1/2\n",
-    "          bash scripts/ci/mini-build.sh\n")
+    "          bash scripts/ci/mini-build.sh\n") + "\n".join(chk.BUILD_UPLOAD_EXACT) + "\n"
 
 
 def mutante_pesado(texto):
@@ -184,6 +184,26 @@ class TestPathsDoisNiveis(unittest.TestCase):
     # (ex.: '!drivers/**') pulava o pesado em silencio.
     def test_pesado_canonico_passa(self):
         self.assertEqual(mutante_pesado(BASE_PESADO), [])
+
+    def test_hidden_config_required_in_exact_upload(self):
+        canon = BASE_PESADO
+        self.assertEqual(mutante_pesado(canon), [])
+        for mutant in (
+            canon.replace("          include-hidden-files: true\n", ""),
+            canon.replace("include-hidden-files: true", "include-hidden-files: false"),
+            canon.replace("include-hidden-files: true", "include-hidden-files: ${{ true }}"),
+            canon.replace("            .kernel-out/.config\n", ""),
+            canon.replace("            .kernel-out/.config", "            .kernel-out/**"),
+            canon.replace("          include-hidden-files: true\n",
+                          "          include-hidden-files: true\n          include-hidden-files: false\n"),
+            canon.replace("          include-hidden-files: true\n", "")
+                 .replace("        with:\n          persist-credentials:",
+                          "        with:\n          include-hidden-files: true\n          persist-credentials:"),
+            canon.replace("        timeout-minutes: 5\n        uses: actions/upload-artifact",
+                          "        if: false\n        timeout-minutes: 5\n        uses: actions/upload-artifact"),
+        ):
+            with self.subTest(mutant=mutant[-550:]):
+                self.assertTrue(mutante_pesado(mutant))
 
     def test_estreitar_mantendo_glob_reprova(self):
         m = BASE_PESADO.replace(

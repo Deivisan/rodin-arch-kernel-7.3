@@ -137,6 +137,9 @@ jobs:
         with:
           name: rodin-mini-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
+          # .config is hidden: v4 otherwise silently excludes the file.
+          # Keep the explicit allowlist below; never upload the outdir wholesale.
+          include-hidden-files: true
           retention-days: 14
           path: |
             .kernel-out/arch/arm64/boot/Image
