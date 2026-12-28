@@ -50,7 +50,7 @@ LLVM pinado por major **18** no CI.
 sudo apt-get install -y \
   gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler \
   bc flex bison libssl-dev libelf-dev qemu-system-arm binutils \
-  git python3 perl
+  make git python3 perl
 ```
 
 **Arch Linux (pacman)** — equivalente para a distro alvo:
@@ -59,7 +59,7 @@ sudo apt-get install -y \
 sudo pacman -S --needed \
   aarch64-linux-gnu-gcc clang lld llvm dtc \
   bc flex bison openssl libelf qemu-system-aarch64 binutils \
-  git python perl
+  make git python perl
 ```
 
 No Arch o clang do sistema pode ser mais novo que o 18 do CI; nesse
@@ -67,8 +67,11 @@ caso rode sem `LLVM_SUFFIX`/`EXPECTED_LLVM_MAJOR` (o script aceita o
 clang do PATH) — o resultado pode divergir do CI, que é a referência.
 
 O preflight do `mini-build.sh` exige no PATH: `git`, `python3`,
-`perl`, `dtc`, `fdtget`, `readelf`, `clang`, `ld.lld`,
-`llvm-objcopy`, `llvm-ar`, `llvm-nm`. `ccache` é opcional (só com
+`perl`, `dtc`, `fdtget`, `readelf`, `clang$LLVM_SUFFIX`,
+`ld.lld$LLVM_SUFFIX`, `llvm-objcopy$LLVM_SUFFIX`,
+`llvm-ar$LLVM_SUFFIX`, `llvm-nm$LLVM_SUFFIX` (sem sufixo no Arch;
+`-18` no Debian/Ubuntu), além do `make` usado pelo build.
+`ccache` é opcional (só com
 `USE_CCACHE` ligado). `pahole` não é exigido.
 
 Validação de bindings DT (só o job `ci-dtbs`, não a Image) usa
@@ -79,12 +82,24 @@ nasce `disabled`, só `uart0` está `okay`.
 
 ## Receita
 
+Debian/Ubuntu (clang/lld 18 pinados, como no CI):
+
 ```bash
 git clone https://github.com/Deivisan/rodin-arch-kernel-7.3
 cd rodin-arch-kernel-7.3
 
-# instalar a toolchain (apt ou pacman, acima), depois:
+# instalar a toolchain apt (acima), depois:
 LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=4 bash scripts/ci/mini-build.sh
+```
+
+Arch Linux (clang do sistema, sem sufixo):
+
+```bash
+git clone https://github.com/Deivisan/rodin-arch-kernel-7.3
+cd rodin-arch-kernel-7.3
+
+# instalar a toolchain pacman (acima), depois:
+JOBS=4 bash scripts/ci/mini-build.sh
 ```
 
 Saída em `.kernel-out/`:
@@ -93,8 +108,10 @@ Saída em `.kernel-out/`:
 - `arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb`
 - `System.map` e `.config`
 
-É exatamente o que o workflow `ci-build` executa — provado verde no
-checkpoint de 27/12/2026, junto dos outros 6 workflows de CI
+O comando Debian/Ubuntu acima é o mesmo `mini-build.sh` que o
+workflow `ci-build` executa em ubuntu-24.04 (o workflow ainda roda
+o smoke QEMU da Image e confere os artefatos) — provado verde no
+checkpoint de 27/12/2026 @04c4667, junto dos outros 6 workflows de CI
 (guardas, testes-a, testes-b, dtbs, apply-check e qemu-smoke, que
 boota a Image na machine `virt` até `Run /init`).
 
@@ -109,14 +126,22 @@ bash scripts/qemu-smoke-rodin.sh --self-test
 
 Depois do primeiro fetch, `.kernel-tree/` já contém a árvore pinada e
 os builds seguintes não precisam de rede. Para uma máquina sem rede
-desde o início, copie um espelho da árvore upstream e aponte o
-script para ele:
+desde o início, copie um espelho bare da árvore upstream e aponte
+só o `KERNEL_URL` para ele (o script faz fetch do espelho para o
+scratch `.kernel-tree/`):
 
 ```bash
-KERNEL_TREE=/caminho/para/espelho-linux \
+# Debian/Ubuntu; no Arch, sem LLVM_SUFFIX/EXPECTED_LLVM_MAJOR
 KERNEL_URL=/caminho/para/espelho-linux.git \
-bash scripts/ci/mini-build.sh
+LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=4 bash scripts/ci/mini-build.sh
 ```
+
+> [!WARNING]
+> **Nunca aponte `KERNEL_TREE` para o seu espelho nem para um
+> checkout seu.** `KERNEL_TREE` é scratch destrutivo: o script roda
+> `git checkout -f` + `git clean -fdx` nele a cada build, o que
+> apaga alterações e arquivos não rastreados. O espelho entra só
+> como fonte de fetch via `KERNEL_URL=/caminho/para/espelho.git`.
 
 O espelho precisa conter o commit pinado
 `5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f` (v7.3.11).

@@ -36,14 +36,14 @@ class RoadmapChecker(unittest.TestCase):
 
     def test_placar_inflado(self):
         rc, out = self.run_checker(lambda r: self.edit(
-            r, "docs/roadmap.md", "28,42% offline (54/190",
-            "50,00% offline (54/190"))
+            r, "docs/roadmap.md", "85,26% offline (162/190",
+            "50,00% offline (162/190"))
         self.assertEqual(rc, 1, out)
         self.assertIn('FAIL roadmap', out)
 
     def test_faltam_errado(self):
         rc, out = self.run_checker(lambda r: self.edit(
-            r, "docs/roadmap.md", "Faltam 136 células", "Faltam 10 células"))
+            r, "docs/roadmap.md", "Faltam 28 células", "Faltam 10 células"))
         self.assertEqual(rc, 1, out)
         self.assertIn('FAIL roadmap', out)
 
@@ -86,7 +86,7 @@ class RoadmapChecker(unittest.TestCase):
 
     def test_agents_dessincronizado(self):
         rc, out = self.run_checker(lambda r: self.edit(
-            r, "AGENTS.md", "placar 54/190", "placar 90/190"))
+            r, "AGENTS.md", "placar 162/190", "placar 90/190"))
         self.assertEqual(rc, 1, out)
         self.assertIn('FAIL roadmap', out)
 

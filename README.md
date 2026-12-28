@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner-rodin-73.png" alt="rodin-arch-kernel-7.3 — Linux 7.3.11 · Arch Linux ARM · POCO X7 Pro · offline 85,26% @04c4667 · CI 7/7 · NAO-FLASHABLE" width="100%">
+  <img src="docs/assets/banner-rodin-73.png" alt="rodin-arch-kernel-7.3 — Linux 7.3.11 · Arch Linux ARM · POCO X7 Pro · offline 85,26% @04c4667 · CI 7/7 @04c4667 · NAO-FLASHABLE" width="100%">
 </p>
 
 <h1 align="center">rodin-arch-kernel-7.3</h1>
@@ -14,7 +14,7 @@
   <img alt="kernel" src="https://img.shields.io/badge/kernel-Linux%207.3.11-00ff88?style=for-the-badge&logo=linux&logoColor=black">
   <img alt="arch" src="https://img.shields.io/badge/Arch%20Linux-ARM-36e0ff?style=for-the-badge&logo=archlinux&logoColor=black">
   <img alt="checkpoint" src="https://img.shields.io/badge/checkpoint-27%2F12%2F2026-a06bff?style=for-the-badge">
-  <img alt="ci" src="https://img.shields.io/badge/CI-7%2F7%20verde-00ff88?style=for-the-badge">
+  <img alt="CI 7/7 @04c4667" src="https://img.shields.io/badge/CI-7%2F7%20%4004c4667-00ff88?style=for-the-badge">
   <img alt="hw" src="https://img.shields.io/badge/hardware-0%2F190-orange?style=for-the-badge">
 </p>
 
@@ -40,7 +40,7 @@
 **Placar real offline auditado: 85,26% @04c4667** — 162/190 @04c4667
 (162 provada / 24 parcial / 4 não), teto rotulado 88,95% @04c4667
 (169/190 @04c4667). Re-auditoria célula a célula sobre SHA com CI 7/7
-verde no mesmo commit; delta posterior transferiu o placar sem perda.
+verde no mesmo commit; delta posterior foi só de docs/assets/CI e o placar segue rotulado @04c4667 até haver CI 7/7 em HEAD novo + re-auditoria.
 Hardware segue **0/190 HW=0**, separado do offline: compilar e linkar
 não é funcionar no aparelho.
 
@@ -77,11 +77,11 @@ GitHub CI; não disparar sem liberação.
 ## 🧩 O que tem aqui
 
 <p align="center">
-  <img src="docs/assets/bringup-mt6899.png" alt="MT6899 bring-up fail-closed: só uart0 okay, resto disabled · offline 85,26% @04c4667 · CI 7/7 · NAO-FLASHABLE" width="100%">
+  <img src="docs/assets/bringup-mt6899.png" alt="MT6899 bring-up fail-closed: só uart0 okay, resto disabled · offline 85,26% @04c4667 · CI 7/7 @04c4667 · NAO-FLASHABLE" width="100%">
 </p>
 
 - **DTS real do MT6899/rodin** — clocks, pinctrl, IOMMU/SMI, USB (MTU3,
-  não DWC3), display, touch, GPU Mali-G720 (Panthor, nunca Panfrost),
+  não DWC3), display, touch, GPU Mali-G720 (identidade G615xG720 a confirmar, issue #17; Panthor, nunca Panfrost),
   modem CCCI, connsys, câmera, áudio, thermal LVTS, charger, NFC,
   fingerprint, PCIe, APU, SCP/sensorhub — **tudo `disabled`**,
   valores vendor-verbatim, só `uart0` `okay`.
@@ -115,11 +115,16 @@ Clonar **só este repo** compila do começo ao fim: o script baixa a
 overlay rodin. Receita completa, dependências apt e pacman e caminho
 offline em **[docs/BUILD.md](docs/BUILD.md)**.
 
+Debian/Ubuntu (clang/lld 18 pinados):
+
 ```bash
 git clone https://github.com/Deivisan/rodin-arch-kernel-7.3
 cd rodin-arch-kernel-7.3
 LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=4 bash scripts/ci/mini-build.sh
 ```
+
+No Arch Linux o comando é sem `LLVM_SUFFIX`/`EXPECTED_LLVM_MAJOR`
+(clang do sistema) — ver [docs/BUILD.md](docs/BUILD.md).
 
 Saída: `Image` + `mt6899-rodin.dtb` + `System.map`. Não gera
 `boot.img` nem pacote de flash.

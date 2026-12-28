@@ -21,7 +21,7 @@ Cada célula nova provada = +0,53% sobre 190. Faltam 28 células para 190/190 @0
 - Revisão/integração na main única a cada ~30 min, espaçada entre orquestradores.
 - Vigia a cada 5 min: agente >2 min sem sinal cutucar, >10 min matar exec amplo e respawn estreito.
 - A cada 1 h: colher erros/infos e melhorar a metodologia (este arquivo + AGENTS.md).
-- Build pesado só no deivihome (NVMe, -j12, nice 10, 1 por vez). Nunca na VM.
+- Build pesado só na máquina local de build (NVMe, -j12, nice 10, 1 por vez). Nunca na VM.
 - Sem branch remota nova: local/staging → integração → push main única.
 - Status sempre com tabela + número de agentes. Sem spam no chat.
 
@@ -40,7 +40,7 @@ regride reabre no mesmo commit que detectar a regressão.
 
 ## Lacunas por subsistema (ordem de dependência)
 1. **Base/build**: series 0001–0127 sem duplicado, defconfig fonte única round-trip,
-   CI clang/lld fail-closed verde, build único main HEAD Image+DTB no deivihome,
+   CI clang/lld fail-closed verde, build único main HEAD Image+DTB na máquina local de build,
    QEMU initramfs até `Run /init` reprodutível.
 2. **Clocks**: clk-mt6899 completo (241 ids), apmixedsys PLL + HW-voter, pais/divisores.
 3. **Pinctrl/EINT**: probe real, tabela esparsa 152 pins, conflitos GPIO143/144/145,

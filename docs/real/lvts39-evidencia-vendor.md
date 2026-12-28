@@ -10,8 +10,8 @@ zero cooling-maps. Não há proteção térmica ativa neste estado.
 
 | Fonte | SHA-256 | O que prova |
 |---|---|---|
-| `arch-linux-rodin/docs/arch1-lvts-thermal-audit.md` | `127d7929a5b0725a62f2bfb02425bd4749193067897a99b3d4848b9eaceca929` | vendor `soc_temp_lvts.c` (pinado `26f64bc5…`), 9 células/29 words, provider `mediatek,devinfo`, fallback default, 29 zonas, zero cooling-maps |
-| `arch-linux-rodin/docs/arch1-lvts-shape-and-math.md` | `eaf98efbfcbb695439ad55421be0b959a272561b4325cb154079d084eeb11160` | comprimentos exatos por célula, defeito de redistribuição, overflow `280000*count_r/14437` |
+| auditoria vendor interna (fonte não pública) — thermal-audit | `127d7929a5b0725a62f2bfb02425bd4749193067897a99b3d4848b9eaceca929` | vendor `soc_temp_lvts.c` (pinado `26f64bc5…`), 9 células/29 words, provider `mediatek,devinfo`, fallback default, 29 zonas, zero cooling-maps |
+| auditoria vendor interna (fonte não pública) — shape-and-math | `eaf98efbfcbb695439ad55421be0b959a272561b4325cb154079d084eeb11160` | comprimentos exatos por célula, defeito de redistribuição, overflow `280000*count_r/14437` |
 | `rodin-arch-kernel-6.6/drivers/thermal/mediatek/lvts_thermal.c` | `9431e012f1c379d15c23b61e1f1e317d7b1830499dbaf17ba82ec275994a8e30` | upstream LVTS (outros SoCs, sem match MT6899): lê células nvmem por nome e concatena; não é o driver vendor MT6899 |
 | staging lane08 `22-ci-fix/wt/arch/arm64/boot/dts/mediatek/mt6899.dtsi` | `2eb626925ff215dcc71b7a16398e252c6f9459477dd4da8a2b289b58eebe825d` | nó LVTS disabled, 29 zonas canais 0..28, trip 119000 mC/hist. 2000/polling 0, zero cooling |
 | staging lane08 `drivers/thermal/mt6899-lvts.c` | `1180d6d2264443603177039f330d8e8a6b28b8af6ec5299335f59a20d918da24` | esqueleto fail-closed `-ENODEV` |
@@ -65,7 +65,7 @@ zero cooling-maps. Não há proteção térmica ativa neste estado.
   (positivos inertes + negativos de flip/cooling/prova).
 - `lab/lvts39-calib/lvts39_calib_shape.{h,c}` + `host_test_lvts39.c` +
   `Makefile` — validador de forma/fallback e oráculo
-  aritmético, sem acesso a HW; objeto buildado no deivihome
+  aritmético, sem acesso a HW; objeto buildado na máquina local de build
   (`-j12`, `nice -n 10`, `flock`).
 - Staging estrutural continua sendo o da lane 08
   (`22-ci-fix/wt`); esta lane não duplica nem altera driver,
