@@ -167,9 +167,21 @@ def check_texts(text, dts_raw=None):
     if "mt6899_lvts_efuse_presence_gate" not in text["h"] \
             or "mt6899_lvts_efuse_presence_gate(" not in text["c"]:
         errors.append("EFUSE_PRESENCE_GATE_AUSENTE")
-    for prop in ("clocks:", "resets:", "nvmem-cells:",
-                 "power-domains:", "cooling"):
-        if re.search(rf"^\s+{re.escape(prop)}", binding, re.M):
+    # Entradas de properties: comentario YAML (  # ...) nao e
+    # prop; "prop: false" e denylist explicita (meta-schema),
+    # nao prop provada -- o parser antigo lia os dois como
+    # properties e reprovava o binding correto.
+    props_blk0 = re.search(
+        r"^properties:\n(.*?)^(?:propertyNames|required):",
+        binding, re.M | re.S)
+    entries = re.findall(
+        r'^  (?=\S)(?!# )"?([^"\n:]+)"?:[ \t]*(\S.*)?$',
+        props_blk0.group(1), re.M) if props_blk0 else []
+    for prop, val in entries:
+        if val == "false":
+            continue
+        if prop in ("clocks", "resets", "nvmem-cells",
+                    "power-domains") or prop.startswith("cooling"):
             errors.append(f"BINDING_PROP_NAO_PROVADA:{prop}")
     # Calibracao nao entra pela porta dos fundos: a lista acima
     # e denylist e nao via nvmem-cell-names nem mediatek,*;
@@ -192,15 +204,16 @@ def check_texts(text, dts_raw=None):
     # de binding revisada com fonte vendor, nunca edicao muda.
     allowed = {"compatible", "reg", "interrupts",
                "#thermal-sensor-cells", "status"}
-    props_blk = re.search(
-        r"^properties:\n(.*?)^(?:propertyNames|required):",
-                          binding, re.M | re.S)
-    props = set(re.findall(r'^  (?=\S)"?([^"\n:]+)"?:',
-                           props_blk.group(1), re.M)) \
-        if props_blk else set()
-    if props != allowed:
+    props = {n for n, v in entries if v != "false"}
+    denied = {n for n, v in entries if v == "false"}
+    denied_exact = {"clocks", "clock-names", "resets",
+                    "reset-names", "power-domains", "nvmem-cells",
+                    "nvmem-cell-names", "cooling-maps",
+                    "#cooling-cells"}
+    if props != allowed or denied != denied_exact:
         errors.append(
-            f"BINDING_PROPERTIES_FORA_ALLOWLIST:{sorted(props)}")
+            f"BINDING_PROPERTIES_FORA_ALLOWLIST:{sorted(props)}"
+            f" denylist={sorted(denied)}")
     req_blk = re.search(r"^required:\n(.*?)^unevaluatedProperties:",
                         binding, re.M | re.S)
     req = set(re.findall(r'^  - "?([^"\n]+)"?$',

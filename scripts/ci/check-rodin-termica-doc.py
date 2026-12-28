@@ -143,14 +143,25 @@ def check_texts(text):
         errors.append("BINDING_UNEVALUATED_NAO_EXATO")
     allowed = {"compatible", "reg", "interrupts",
                "#thermal-sensor-cells", "status"}
+    # Comentario YAML (  # ...) nao e prop e "prop: false" e
+    # denylist meta-schema, nao prop provada (parser antigo
+    # lia os dois como properties e reprovava o binding).
     props_blk = re.search(
         r"^properties:\n(.*?)^(?:propertyNames|required):",
                           binding, re.M | re.S)
-    props = set(re.findall(r'^  (?=\S)"?([^"\n:]+)"?:',
-                           props_blk.group(1), re.M)) \
-        if props_blk else set()
-    if props != allowed:
-        errors.append(f"BINDING_PROPERTIES_FORA_ALLOWLIST:{sorted(props)}")
+    entries = re.findall(
+        r'^  (?=\S)(?!# )"?([^"\n:]+)"?:[ \t]*(\S.*)?$',
+        props_blk.group(1), re.M) if props_blk else []
+    props = {n for n, v in entries if v != "false"}
+    denied = {n for n, v in entries if v == "false"}
+    denied_exact = {"clocks", "clock-names", "resets",
+                    "reset-names", "power-domains", "nvmem-cells",
+                    "nvmem-cell-names", "cooling-maps",
+                    "#cooling-cells"}
+    if props != allowed or denied != denied_exact:
+        errors.append(
+            f"BINDING_PROPERTIES_FORA_ALLOWLIST:{sorted(props)}"
+            f" denylist={sorted(denied)}")
     if binding.count("minItems: 4") != 2 \
             or binding.count("maxItems: 4") != 2:
         errors.append("BINDING_REG_IRQ_NAO_4")

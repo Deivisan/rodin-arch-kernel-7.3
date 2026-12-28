@@ -64,9 +64,9 @@ class Lane12(unittest.TestCase):
         self.assertIn("PASS", out)
         self.assertIn("perigosos_on=0", out)
 
-    def test_61_fragmentos_e_espelhos(self):
+    def test_64_fragmentos_e_espelhos(self):
         frags = sorted(CONFIGS.glob("rodin-73-*.config"))
-        self.assertEqual(len(frags), 61)
+        self.assertEqual(len(frags), 64)
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
         espelhos = 0
@@ -93,7 +93,7 @@ class Lane12(unittest.TestCase):
         # Contagem fechada no HEAD noite-0650: 2044 simbolos (lote noite-0753: +MTK_MT6899_SUSPEND_RODIN).
         d, dup = parse(DEFCONFIG)
         self.assertEqual(dup, [])
-        self.assertEqual(len(d), 2073)  # +2 pins keypad reposicao-1742/05
+        self.assertEqual(len(d), 2076)  # +3 pins lote B (GPS_GATE/BATTERY_DIAG/WDT_RODIN)
 
     def test_mutacao_cada_divergencia_falha(self):
         for sym, (val, _names) in RECONCILIADO.items():

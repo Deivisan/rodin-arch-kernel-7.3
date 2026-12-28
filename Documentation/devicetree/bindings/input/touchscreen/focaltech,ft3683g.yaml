@@ -62,6 +62,7 @@ properties:
     description: Vendor value as described, inert while disabled.
 
   focaltech,display-coords:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
     items:
       - const: 0
       - const: 0
@@ -69,6 +70,7 @@ properties:
       - const: 271199
 
   focaltech,touch-range-array:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
     items:
       - const: 1
       - const: 5
@@ -77,6 +79,7 @@ properties:
       - const: 20
 
   focaltech,touch-def-array:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
     items:
       - const: 3
       - const: 3
@@ -84,6 +87,7 @@ properties:
       - const: 3
 
   focaltech,touch-expert-array:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
     minItems: 12
     maxItems: 12
 
@@ -158,6 +162,7 @@ properties:
     const: goodix_cfg_group_rodin
 
   goodix,touch-expert-array:
+    $ref: /schemas/types.yaml#/definitions/uint32-array
     minItems: 12
     maxItems: 12
 

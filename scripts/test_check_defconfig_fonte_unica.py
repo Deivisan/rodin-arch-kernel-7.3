@@ -48,8 +48,8 @@ def append(name, text):
 # fragmento ufs-mt6899); era 2040/54 noite-0400.
 findings, stats = gate.audit(BASE)
 check("base-5579580-pass", not findings, f"findings={findings}")
-check("base-contagens", stats["defconfig_syms"] == 2073
-      and stats["fragments"] == 61, str(stats))
+check("base-contagens", stats["defconfig_syms"] == 2076
+      and stats["fragments"] == 64, str(stats))
 
 # 2. Idempotencia explicita: 2a passagem diff vazio.
 text = (BASE / CFG / "rodin_defconfig").read_text()
@@ -118,7 +118,7 @@ base_files = files_dict()
 fd, st = gate.audit(BASE, _files=base_files)
 check("lane45-inventario-orfaos-avaliados",
       not fd and st["orfaos_avaliados"]
-      and len(st["inventario"]) == 61
+      and len(st["inventario"]) == 64
       and all(n >= 0 for _, n, _ in st["inventario"]),
       f"findings={fd}")
 

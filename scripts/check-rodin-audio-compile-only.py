@@ -108,8 +108,9 @@ def check_texts(texts):
         need(mini, ko, ".ko fora da guarda pos-Image")
     need(mini, 'echo "FAIL Image: $ko existe com simbolo off"',
          "sem guarda .ko pos-Image")
-    # checkpatch --strict nas 3 fontes.
-    for rel in SRCS:
+    # checkpatch --strict nas fontes E headers (mutante que
+    # tirava o .h da machine do checkpatch passava verde).
+    for rel in SRCS + HDRS:
         need(mini, f'"$ROOT/{rel}"', "fonte fora do checkpatch")
     # Inject: descida compile-only fail-closed com SOUND off.
     # Forma real pinada v7.3.11: Kbuild raiz obj-y += sound/

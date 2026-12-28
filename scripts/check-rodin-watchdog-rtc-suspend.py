@@ -22,6 +22,14 @@ DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 BOARD = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FRAGMENT = "arch/arm64/configs/rodin-73-power-failclosed.config"
+# Fragmento watchdog MT6899 (issue #42): este checker e o dono;
+# sem esta citacao em codigo ele era orfao no inventario lane45.
+WATCHDOG_FRAGMENT = \
+    "arch/arm64/configs/rodin-73-watchdog-mt6899.config"
+WATCHDOG_PINS = ("WATCHDOG", "MEDIATEK_WATCHDOG",
+                 "WATCHDOG_NOWAYOUT",
+                 "WATCHDOG_HANDLE_BOOT_ENABLED",
+                 "WDT_MT6899_RODIN")
 CONFIGS_DIR = "arch/arm64/configs"
 DTS_DIR = "arch/arm64/boot/dts/mediatek"
 
@@ -637,7 +645,8 @@ def check_config(root, rel, errors, hard_off=True):
             seen[m.group(1)] = "n"
     if not hard_off:
         return
-    for sym in (HARD_OFF if hard_off else ()):
+    for sym in (HARD_OFF if hard_off is True
+                else hard_off or ()):
         if seen.get(sym) != "n":
             errors.append(f"{rel}: CONFIG_{sym} nao esta explicitamente "
                           f"off (visto: {seen.get(sym, 'ausente')})")
@@ -661,6 +670,8 @@ def check(root):
     check_dts(root, errors)
     check_config(root, DEFCONFIG, errors)
     check_config(root, FRAGMENT, errors)
+    check_config(root, WATCHDOG_FRAGMENT, errors,
+                 hard_off=WATCHDOG_PINS)
     # Todo fragmento mergeavel (merge_config.sh sobre o defconfig) e
     # varrido: RTC externo entraria por rodin-73-i2c-spi.config, que
     # a varredura antiga (defconfig+power) nao enxergava. Fragmento

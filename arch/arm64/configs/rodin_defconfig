@@ -8,7 +8,7 @@
 # MTK_LVTS_THERMAL/NVMEM fechados fail-closed. NAO-FLASHABLE, HW=0.
 # Seed: regerar olddefconfig->savedefconfig na arvore pinada.
 # rodin / POCO X7 Pro (MT6899) - Linux 7.3.11 - NAO-FLASHABLE
-# Defconfig COMPLETO (seed, 2295 linhas), nao fragmento:
+# Defconfig COMPLETO (seed, 2298 linhas), nao fragmento:
 # seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (2218 linhas)
 #        + rodin.config vendor (2218 linhas) + fragmento rodin real,
 # resolvido com olddefconfig na maquina de build local e reduzido com savedefconfig.
