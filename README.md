@@ -98,6 +98,16 @@ GitHub CI; não disparar sem liberação.
 4. Placar só com prova executada + re-auditoria; staging não credita.
 5. Hardware só conta medido no aparelho, com OK nomeado.
 
+## 📚 Documentação
+
+Índice mestre hiperlinkado em **[docs/README.md](docs/README.md)**:
+[arquitetura](docs/ARQUITETURA.md) ·
+[gates e placar](docs/GATES-E-PLACAR.md) ·
+[CI e release](docs/CI-E-RELEASE.md) ·
+[subsistemas](docs/subsystems/README.md) ·
+[como contribuir](CONTRIBUTING.md) ·
+[glossário](docs/GLOSSARIO.md).
+
 ## 🚀 Build (offline, sem flash)
 
 Clonar **só este repo** compila do começo ao fim: o script baixa a

@@ -35,7 +35,7 @@ zero cooling-maps. Não há proteção térmica ativa neste estado.
   `fallback_active: false` explícito.
 - Termo vendor `280000 * count_r / 14437` (count_r 16 bits)
   estoura u32 a partir de `count_r=15340`; o oráculo em
-  `lab/lvts39_calib_shape.h` promove a u64. Não é conversão
+  `lab/lvts39-calib/lvts39_calib_shape.h` promove a u64. Não é conversão
   de temperatura nem coeficiente aplicado.
 - Ainda sem prova: valores/validade das células na unidade,
   vínculo do provider, prontidão SPM/firmware, IRQ/proteção,
@@ -63,7 +63,7 @@ zero cooling-maps. Não há proteção térmica ativa neste estado.
   `flashable: false`.
 - `tests/test_lvts39_calib_cooling.py` — 22 testes
   (positivos inertes + negativos de flip/cooling/prova).
-- `lab/lvts39_calib_shape.{h,c}` + `host_test_lvts39.c` +
+- `lab/lvts39-calib/lvts39_calib_shape.{h,c}` + `host_test_lvts39.c` +
   `Makefile` — validador de forma/fallback e oráculo
   aritmético, sem acesso a HW; objeto buildado no deivihome
   (`-j12`, `nice -n 10`, `flock`).

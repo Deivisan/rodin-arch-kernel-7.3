@@ -13,7 +13,7 @@ NAO-FLASHABLE, HW=0. Sem flash/reboot/UFS. Branch
   watchdog 0x1c00b000 disabled; valores do DTB vendor via blueprint
   24/12). `memory`/reserved-memory do LK nao medidos: omitidos, nao
   boota aparelho.
-- `scripts/ci/mini-build.sh` + `.github/workflows/mini-build.yml` —
+- `scripts/ci/mini-build.sh` + `.github/workflows/ci-build.yml` —
   CI fail-closed: `permissions: contents: read`, checkout/cache
   pinados por SHA, `persist-credentials: false`, nenhum mascaramento
   de rc. O qemu-smoke falso (`-kernel /dev/null`) foi removido.
