@@ -90,8 +90,12 @@ def _load(name, text, errs):
 
 
 PHANDLE_REF = "/schemas/types.yaml#/definitions/phandle"
+# clocks/clock-names entram como false explicito (forma nova
+# do binding): nenhum no declara clock pai, declarar seria
+# inventar dependencia nao medida (fail-closed, nao omissao).
 CLOCK_PROPS = {"compatible", "reg", "#clock-cells", "status",
-               "clock-output-names", "mediatek,hardware-voter"}
+               "clocks", "clock-names", "clock-output-names",
+               "mediatek,hardware-voter"}
 MMSYS_PROPS = {"compatible", "reg", "#clock-cells", "status",
                "mediatek,mm-hw-ccf"}
 
@@ -171,6 +175,13 @@ def _check_clock(text, errs):
     if consts != APM_NAMES or "minItems" in names \
             or "maxItems" in names:
         errs.append(f"{CLOCK}: clock-output-names != 11 exatos")
+    # Presenca nao basta: clocks/clock-names com outro valor
+    # (ex. maxItems, ou chave duplicada vencendo no parser)
+    # liberaria clock pai inventado. Valor exato false.
+    for prop in ("clocks", "clock-names"):
+        if props.get(prop) is not False:
+            errs.append(f"{CLOCK}: {prop} != false explicito "
+                        f"({props.get(prop)!r})")
     _check_props_exact(CLOCK, doc, props, CLOCK_PROPS, errs)
     if doc.get("allOf") != CLOCK_ALLOF:
         errs.append(f"{CLOCK}: allOf != oraculo exato (3 regras: "

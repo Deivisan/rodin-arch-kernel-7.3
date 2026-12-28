@@ -51,7 +51,10 @@ não é funcionar no aparelho.
 📦 **Release do checkpoint:**
 [checkpoint-2026-12-28](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-28)
 — Image, DTB `mt6899-rodin`, System.map e SHA256SUMS do build verde.
-**Não recomendado flashar** (NAO-FLASHABLE).
+**Não recomendado flashar** (NAO-FLASHABLE). A release/tag
+`checkpoint-2026-12-27` não existe mais (substituída pela de
+28/12; links antigos para ela dão 404) — a vigente é só a
+`checkpoint-2026-12-28` acima.
 
 | Número | Rótulo | SHA / estado |
 |---|---|---|
@@ -70,10 +73,11 @@ não é funcionar no aparelho.
 | Série de patches | 143 arquivos em `patches/rodin/`, apply-check no CI |
 | CI | 7 workflows de CI fail-closed + `kernel-modal` (manual, uso pausado; não desabilitado) |
 
-## 🏃 Runner Modal (manual, uso pausado)
+## 🏃 Runner Modal (pausado)
 
-Runner self-hosted efêmero do GitHub Actions em sandbox Arch Linux x64
-(cross `aarch64-linux-gnu-`, `-j64`, ccache em Volume persistente) foi
+Runner self-hosted efêmero manual do GitHub Actions em sandbox
+Arch Linux x64 (cross `aarch64-linux-gnu-`, `-j64`, ccache em
+Volume persistente) foi
 **provado**: build verde em 7m41s, sandbox desliga sozinho ao fim do
 job. **Uso pausado por decisão do Deivison** — o workflow não está
 desabilitado no GitHub Actions, só não é disparado; o caminho atual

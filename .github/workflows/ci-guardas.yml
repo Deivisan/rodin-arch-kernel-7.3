@@ -467,6 +467,8 @@ jobs:
           python3 scripts/check-rodin-doc-cells.py
           test -s scripts/ci/check-rodin-termica-doc.py
           python3 scripts/ci/check-rodin-termica-doc.py
+          test -s scripts/ci/check-rodin-charger-doc.py
+          python3 scripts/ci/check-rodin-charger-doc.py
           test -s scripts/check-rodin-i2c-spi-bindings.py
           python3 scripts/check-rodin-i2c-spi-bindings.py
           test -s scripts/ci/apply-check-series.sh
