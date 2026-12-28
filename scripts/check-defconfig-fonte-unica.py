@@ -100,8 +100,6 @@ ORFAOS_ALLOWLIST = {
         "espelho ALSA externo; tests/test_rodin_audio_ext_disabled.py",
     "rodin-73-apmixedsys.config":
         "espelho PLL apmixedsys; tests/test_apmixedsys_mt6899.py",
-    "rodin-73-charger-onda5.config":
-        "espelho charger onda5 fail-closed; so docs/fragmentos",
     "rodin-73-cpufreq-cooling.config":
         "espelho cpufreq/cooling; tests/test_cpufreq_cooling_gate.py",
     "rodin-73-fingerprint.config":

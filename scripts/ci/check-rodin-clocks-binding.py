@@ -70,14 +70,26 @@ def check_binding(text):
                     % text.count("          not:\n"))
     if "additionalProperties: true" in text:
         errs.append("additionalProperties: true abre o schema")
-    # compatible/reg/clock-output-names com teto (e piso).
-    if not re.search(r"mediatek,mt6899-pericfg_ao\n(?:    #.*\n)*    maxItems: 1\n",
-                     text):
-        errs.append("compatible sem maxItems: 1 (fallback livre)")
-    if "reg:\n    minItems: 1\n    maxItems: 1" not in text:
-        errs.append("reg sem minItems/maxItems: 1")
-    if "minItems: 11\n    maxItems: 11" not in text:
-        errs.append("clock-output-names sem minItems/maxItems: 11")
+    # compatible: enum exato dos 4 (exatamente um, sem fallback;
+    # maxItems/minItems/items junto de enum reprova no
+    # meta-schema e abriria fallback). reg: entrada unica.
+    # clock-output-names: items com 11 consts fixa o tamanho.
+    m = re.search(r"^  compatible:\n((?:    .*\n|      - .*\n)+)",
+                  text, re.M)
+    comp = re.findall(r"^      - (\S+)$", m.group(1), re.M) \
+        if m else []
+    if comp != COMPATS or not m or "    enum:\n" not in m.group(1) \
+            or re.search(r"^    (maxItems|minItems|items):",
+                         m.group(1), re.M):
+        errs.append(f"compatible enum={comp} != {COMPATS} exato "
+                    "(fallback livre ou forma invalida)")
+    if "reg:\n    maxItems: 1\n" not in text \
+            or "reg:\n    minItems:" in text:
+        errs.append("reg sem maxItems: 1 unico (meta-schema)")
+    if re.search(r"clock-output-names:\n(?:.*\n)*?    "
+                 r"(minItems|maxItems):", text):
+        errs.append("clock-output-names com min/maxItems "
+                    "redundante (meta-schema reprova)")
     got = re.findall(r"^      - const: (\w+)$", text, re.M)
     if got != OUTPUTS:
         errs.append(f"clock-output-names consts={got} != {OUTPUTS}")

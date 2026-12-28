@@ -55,12 +55,12 @@ REQUIRED = {
         'grep -qxF "# CONFIG_MTK_CCCI_MT6899 is not set" '
         '"$OUT/.config"',
         '-name "mtk-ccci-mt6899.ko"',
-        'if [ "${#latent_c[@]}" -ne 22 ]; then',
-        'if [ "${#latent_all[@]}" -ne 41 ]; then',
-        'if [ "${#checkpatch_files[@]}" -ne 60 ]; then',
-        'esperado 60 arquivos (19 nomeados + 41 latentes .c+.h)',
-        'echo "latentes OK: 21 simbolos desligados, 22 fontes .c '
-        '(41 .c+.h)',
+        'if [ "${#latent_c[@]}" -ne 20 ]; then',
+        'if [ "${#latent_all[@]}" -ne 37 ]; then',
+        'if [ "${#checkpatch_files[@]}" -ne 61 ]; then',
+        'esperado 61 arquivos (24 nomeados + 37 latentes .c+.h)',
+        'echo "latentes OK: 19 simbolos desligados, 20 fontes .c '
+        '(37 .c+.h)',
     ),
     INJECT: (
         '"drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci"',
@@ -81,6 +81,11 @@ def check_texts(texts):
         for needle in needles:
             if needle not in texts[rel]:
                 err.append(f"{rel}: ausente {needle!r}")
+    # ensure do pai mediatek: 2 chamadas exatas (ccci + gps);
+    # presenca nao basta, remover uma nao pode passar
+    if texts[INJECT].count(
+            "\n    ensure_mediatek_misc_parent(tree)\n") != 2:
+        err.append("inject: ensure_mediatek_misc_parent != 2x")
     # simbolo so no fragmento skeleton: fora do defconfig, nunca on
     if "MTK_CCCI_MT6899" in texts[DEFCONFIG]:
         err.append("defconfig: MTK_CCCI_MT6899 presente (flip/pin)")

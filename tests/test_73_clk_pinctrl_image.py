@@ -97,6 +97,7 @@ class TestClkPinctrlImage(unittest.TestCase):
                 "drivers/net/wireless/mediatek": 'menu "x"\n\nendmenu\n',
                 "drivers/media/platform/mediatek": 'menu "x"\n\nendmenu\n',
                 "drivers/media/platform/mediatek/mt6899-rodin-camera": 'menu "x"\n\nendmenu\n',
+                "drivers/gnss": 'menu "x"\n\nendmenu\n',
             }
             for rel, kcfg in fixtures.items():
                 (tree / rel).mkdir(parents=True, exist_ok=True)
@@ -124,6 +125,24 @@ class TestClkPinctrlImage(unittest.TestCase):
             ccci.mkdir(parents=True, exist_ok=True)
             (ccci / "Makefile").write_text(
                 "obj-$(CONFIG_MTK_CCCI_MT6899) += mtk-ccci-mt6899.o\n")
+            # Suspend idem CCCI: o mini-build copia o fragmento
+            # como suspend/Makefile antes do injetor; a fixture
+            # espelha essa copia (sem ela o injetor reprova
+            # fail-closed, ci-testes-b 0dcb26f).
+            susp = tree / "drivers/misc/mediatek/suspend"
+            susp.mkdir(parents=True, exist_ok=True)
+            (susp / "Makefile").write_text(
+                "obj-$(CONFIG_MTK_MT6899_SUSPEND_RODIN) "
+                "+= mt6899-suspend-rodin.o\n")
+            # GPS/connsys idem: mini-build copia o fragmento como
+            # connectivity/Makefile; gnss/ e drivers/Makefile
+            # existem na pinada (fixture espelha os tres).
+            conn = tree / "drivers/misc/mediatek/connectivity"
+            conn.mkdir(parents=True, exist_ok=True)
+            (conn / "Makefile").write_text(
+                "obj-$(CONFIG_MTK_CONNSYS_MT6899) "
+                "+= mtk-connsys-mt6899.o\n")
+            (tree / "drivers" / "Makefile").write_text("# base\n")
             cmd = [sys.executable,
                    str(ROOT / "scripts/ci/inject_mt6899_overlay.py"),
                    str(ROOT), td]

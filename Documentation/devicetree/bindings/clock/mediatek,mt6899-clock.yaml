@@ -25,13 +25,13 @@ properties:
       - mediatek,mt6899-infra_infracfg_ao_reg
       - mediatek,mt6899-apmixedsys
       - mediatek,mt6899-pericfg_ao
-    # Sem fallback: um segundo compatible (ex. "syscon")
-    # faria outro driver reivindicar o no por fora deste
-    # schema. Exatamente um dos quatro acima.
-    maxItems: 1
+    # Sem fallback: enum sozinho ja exige exatamente um dos
+    # quatro acima; um segundo compatible (ex. "syscon") faria
+    # outro driver reivindicar o no por fora deste schema.
+    # (maxItems junto de enum mistura scalar/array: o
+    # meta-schema reprova, ci-dtbs 0dcb26f.)
 
   reg:
-    minItems: 1
     maxItems: 1
 
   # Nenhum dos quatro nos reais (mt6899-clocks.dtsi) declara
@@ -61,9 +61,9 @@ properties:
       - const: mmpll
       - const: imgpll
       - const: tvdpll
-    # Lista truncada/esticada desloca os ids CLK_APMIXED_*.
-    minItems: 11
-    maxItems: 11
+    # A lista items com 11 consts ja fixa o tamanho exato
+    # (min/maxItems redundantes reprovam no meta-schema);
+    # truncar/esticar desloca os ids CLK_APMIXED_*.
     description:
       apmixedsys PLL output names in CLK_APMIXED_* id order
       (mt6899-clk.h ids 0..10). Only valid for

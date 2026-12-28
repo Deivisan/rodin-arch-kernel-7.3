@@ -131,12 +131,12 @@ def check(texts):
             '-name "rodin_mt6899_gpu.ko"',
             "check-rodin-gpu-driver-build.py",
             "check-rodin-gpu-mali-disabled.py",
-            '"${#latent_c[@]}" -ne 22',
-            '"${#latent_all[@]}" -ne 41',
-            '"${#checkpatch_files[@]}" -ne 60',
-            "esperado 60 arquivos (19 nomeados + 41 latentes .c+.h)",
-            "latentes OK: 21 simbolos desligados, 22 fontes .c "
-            "(41 .c+.h)"):
+            '"${#latent_c[@]}" -ne 20',
+            '"${#latent_all[@]}" -ne 37',
+            '"${#checkpatch_files[@]}" -ne 61',
+            "esperado 61 arquivos (24 nomeados + 37 latentes .c+.h)",
+            "latentes OK: 19 simbolos desligados, 20 fontes .c "
+            "(37 .c+.h)"):
         if needle not in mini:
             bad.append(f"mini-build: sem {needle}")
     if re.search(r"CONFIG_DRM_PANFROST=[ym]", mini + inj):

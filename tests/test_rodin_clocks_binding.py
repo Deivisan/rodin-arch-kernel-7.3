@@ -47,10 +47,12 @@ class ClocksBinding(unittest.TestCase):
                 "unevaluatedProperties: true"),
             "status okay": orig.replace("const: disabled",
                                         "const: okay"),
-            "fallback livre": orig.replace("    maxItems: 1\n\n  reg:",
-                                           "\n  reg:"),
+            "fallback livre": orig.replace(
+                "      - mediatek,mt6899-pericfg_ao\n",
+                "      - mediatek,mt6899-pericfg_ao\n"
+                "      - syscon\n"),
             "outputs truncaveis": orig.replace(
-                "    minItems: 11\n    maxItems: 11\n", ""),
+                "      - const: tvdpll\n", ""),
             "exemplo sem pericfg": orig.replace(
                 'compatible = "mediatek,mt6899-pericfg_ao"',
                 'compatible = "mediatek,mt6899-topckgen"'),
