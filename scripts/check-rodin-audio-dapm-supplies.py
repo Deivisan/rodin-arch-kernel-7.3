@@ -18,6 +18,14 @@ snd_soc_register de armar a rota.  Idem no DTS: audio-routing e
 banido pelo routing-graph, mas widget/dapm nao eram tokens.
 
 Segundo eixo, supplies/clocks DTS<->driver (assimetria pinada):
+  * os 3 skeletons inspecionam dai-link/audio-routing so p/
+    recusar (has_dai_link/has_audio_routing, existencia via
+    device_property_present, nunca aquisicao/registro/rota);
+  * 'dapm' so aparece como recusa: RODIN_AUDIO_OP_DAPM_POWER
+    (gate que nunca sucede) + rotulo dapm=%d no dev_warn dos
+    codec/machine, e enum/case no header compartilhado --
+    contagens exatas por arquivo, residuo dapm (widget/rota/
+    controle reais) reprova;
   * codec MT6368 inspeciona vaud18-supply, NAO clocks
     (rodin-mt6368-codec.c:38);
   * machine MT6363 inspeciona clocks, NAO supply nenhum
@@ -47,23 +55,43 @@ from pathlib import Path
 
 SOC = "sound/soc/mediatek/mt6899"
 DRIVERS = {
-    f"{SOC}/rodin-mt6368-codec.c": (["reg", "vaud18-supply"],
-                                    "mediatek,afe-provider"),
-    f"{SOC}/rodin-aw882xx-amp.c": (["reg", "vbat-supply"],
-                                   "mediatek,codec-provider"),
-    f"{SOC}/rodin-mt6899-mt6363.c": (["reg", "clocks"],
-                                     "mediatek,audio-provider"),
+    f"{SOC}/rodin-mt6368-codec.c": (
+        ["reg", "vaud18-supply", "dai-link", "audio-routing"],
+        "mediatek,afe-provider"),
+    f"{SOC}/rodin-aw882xx-amp.c": (
+        ["reg", "vbat-supply", "dai-link", "audio-routing"],
+        "mediatek,codec-provider"),
+    f"{SOC}/rodin-mt6899-mt6363.c": (
+        ["reg", "clocks", "dai-link", "audio-routing"],
+        "mediatek,audio-provider"),
 }
 AFE = f"{SOC}/mt6899-afe.c"
 HEADERS = [f"{SOC}/rodin-mt6368-aw882xx.h",
            f"{SOC}/rodin-mt6899-mt6363.h", f"{SOC}/mt6899-afe.h"]
 DTS_MAIN = "mt6899.dtsi"
 DTS_MT6363 = "mt6899-mt6363.dtsi"
-# Superficie DAPM/mixer/componente: zero nos skeletons hoje.
+# Superficie DAPM/mixer/componente real: zero nos skeletons.
 # snd_soc_ cobre register/component/dai de uma vez (fail-closed).
-DAPM_TOKENS = ("dapm", "kcontrol", "component_driver",
+# 'dapm' nu NAO e token: a recusa nomeada (gate OP_DAPM_POWER +
+# rotulo no warn) e inspecao/recusa, nao widget/rota. Ela e
+# pinada por contagem exata por arquivo (ALLOWED_DAPM); qualquer
+# outro 'dapm' (case-insensitive) no residuo reprova -- widget,
+# rota, controle ou variavel de estado DAPM nao escapam.
+DAPM_TOKENS = ("kcontrol", "component_driver",
                "snd_soc_", "SND_SOC_", "widget", ".controls",
-               "mixer")
+               "mixer", "dapm_widget", "dapm_route", ".dapm")
+ALLOWED_DAPM = {
+    f"{SOC}/rodin-mt6368-codec.c":
+        {"RODIN_AUDIO_OP_DAPM_POWER": 1, "dapm=%d": 1},
+    f"{SOC}/rodin-aw882xx-amp.c": {},
+    f"{SOC}/rodin-mt6899-mt6363.c":
+        {"RODIN_AUDIO_OP_DAPM_POWER": 1, "dapm=%d": 1},
+    f"{SOC}/mt6899-afe.c": {},
+    f"{SOC}/rodin-mt6368-aw882xx.h":
+        {"RODIN_AUDIO_OP_DAPM_POWER": 2},  # enum + case do gate
+    f"{SOC}/rodin-mt6899-mt6363.h": {},
+    f"{SOC}/mt6899-afe.h": {},
+}
 DTS_TOKENS = ("dapm", "widget", "audio-routing")
 
 
@@ -88,7 +116,10 @@ def check_texts(texts, dts):
     clean = {rel: strip_comments(texts[rel]) for rel in want}
     dclean = {n: strip_comments(t) for n, t in dts.items()}
 
-    # 1. Zero superficie DAPM/widget/kcontrol/componente no driver.
+    # 1. Zero superficie DAPM/widget/kcontrol/componente real.
+    #    So a recusa nomeada (contagem exata) pode citar dapm;
+    #    removida ela, residuo dapm qualquer reprova. Sumir a
+    #    recusa tambem reprova (gate nao pode sair em silencio).
     for rel, text in clean.items():
         for tok in DAPM_TOKENS:
             if tok in text:
@@ -96,6 +127,18 @@ def check_texts(texts, dts):
                     f"{rel}: superficie DAPM/mixer proibida {tok!r} "
                     "(skeleton so inspeciona e recusa, HW=0; widget/"
                     "rota pronta e meio caminho p/ playback)")
+        resid = text
+        for tok, want_n in ALLOWED_DAPM.get(rel, {}).items():
+            if text.count(tok) != want_n:
+                fails.append(
+                    f"{rel}: recusa DAPM {tok!r} x{text.count(tok)} "
+                    f"!= {want_n} (inspecao/recusa pinada, HW=0)")
+            resid = resid.replace(tok, " ")
+        if "dapm" in resid.lower():
+            fails.append(
+                f"{rel}: 'dapm' fora da recusa nomeada "
+                "(widget/rota/controle/estado DAPM proibidos, "
+                "skeleton so inspeciona e recusa, HW=0)")
 
     # 2. Fatos supply/clock exatos por driver (assimetria pinada).
     for rel, (props, provider) in DRIVERS.items():
@@ -177,13 +220,21 @@ def _fixtures():
         body = "".join(
             f'\tfacts.x = device_property_present(dev, "{p}");\n'
             for p in props)
+        refusal = ""
+        if rel.endswith(("rodin-mt6368-codec.c",
+                         "rodin-mt6899-mt6363.c")):
+            refusal = ('\tgate(RODIN_AUDIO_OP_DAPM_POWER, &facts);'
+                       '\n\tdev_warn(dev, "dapm=%d\\n", ret);\n')
         texts[rel] = (f'/* skeleton */\nprovider = of_parse_phandle'
-                      f'(n, "{provider}", 0);\n{body}')
+                      f'(n, "{provider}", 0);\n{body}{refusal}')
     texts[AFE] = "".join(
         f'\t.has = of_property_present(dev->of_node, "{p}"),\n'
         for p in ("clocks", "power-domains", "dmas", "pinctrl-0"))
     for rel in HEADERS:
         texts[rel] = "/* fail-closed policy, sem sucesso */\n"
+    texts[f"{SOC}/rodin-mt6368-aw882xx.h"] += (
+        "enum { RODIN_AUDIO_OP_DAPM_POWER };\n"
+        "case RODIN_AUDIO_OP_DAPM_POWER: return -EOPNOTSUPP;\n")
     dts = {
         DTS_MAIN: ('mt6368_vaud18: vaud18 {\n'
                    '\tregulator-compatible = "VAUD18";\n'
@@ -240,6 +291,22 @@ def self_test():
         "mt6899-rodin.dts",
         d["mt6899-rodin.dts"] + '&sound { audio-routing = "Spk", '
         '"VAUD18"; };\n'))
+    mut("rota-dapm-codec", lambda t, d: t.__setitem__(
+        codec, t[codec] + "static const struct snd_soc_dapm_route "
+        "r[] = {};\n"))
+    mut("dapm-estado-solto", lambda t, d: t.__setitem__(
+        codec, t[codec] + "static int dapm_ready;\n"))
+    mut("recusa-dapm-removida", lambda t, d: t.__setitem__(
+        codec, t[codec].replace("RODIN_AUDIO_OP_DAPM_POWER",
+                                "RODIN_AUDIO_OP_PLAYBACK")))
+    mut("dai-link-inspecao-removida", lambda t, d: t.__setitem__(
+        codec, t[codec].replace(
+            '\tfacts.x = device_property_present(dev, "dai-link");\n',
+            "")))
+    mut("audio-routing-inspecao-removida", lambda t, d: t.__setitem__(
+        machine, t[machine].replace(
+            '\tfacts.x = device_property_present(dev, '
+            '"audio-routing");\n', "")))
     mut("arquivo-ausente", lambda t, d: t.__setitem__(codec, ""))
 
     bad = 0
@@ -273,7 +340,8 @@ def main(argv=None):
         print(f"FAIL: {f}", file=sys.stderr)
     if fails:
         return 1
-    print("OK: audio DAPM/widgets zero, supplies/clocks exatos, "
+    print("OK: audio DAPM so recusa nomeada, widgets/rotas zero, "
+          "supplies/clocks/dai-link/audio-routing exatos, "
           "vaud18 MT6368 sem consumidor (HW=0, NAO-FLASHABLE)")
     return 0
 

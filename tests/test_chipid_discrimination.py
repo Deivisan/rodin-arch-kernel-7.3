@@ -118,9 +118,28 @@ class BaseInvariants(unittest.TestCase):
         cls.dtsi_g = strip_comments(cls.raw["dtsi_goodix"])
 
     def test_only_focal_compatible_never_xiaomi(self):
+        # Match table so focal: xiaomi,touch-spi (compartilhado,
+        # pode ser Goodix) nunca e reivindicado p/ bind. A unica
+        # mencao permitida e a rejeicao explicita no probe:
+        # rodin_touch_claim_check(FT3683G, shared, goodix, focal)
+        # reprova shared+vendor e shared-only (ver dual.h).
         self.assertEqual(compatibles_claimed(self.c), ["focaltech,ft3683g"])
-        self.assertNotIn("xiaomi,touch-spi", self.c)
+        self.assertNotRegex(
+            self.c, r'\.compatible\s*=\s*"xiaomi,touch-spi"')
         self.assertNotIn("xiaomi,touch-spi", strip_comments(self.raw["h"]))
+        flat = re.sub(r"\s+", " ", self.c)
+        claim = ('rodin_touch_claim_check(RODIN_TOUCH_FOCALTECH_FT3683G, '
+                 'of_device_is_compatible(np, "xiaomi,touch-spi"), '
+                 'of_device_is_compatible(np, "goodix,gt9916r"), '
+                 'of_device_is_compatible(np, "focaltech,ft3683g"))')
+        self.assertEqual(flat.count(claim), 1, claim)
+        self.assertEqual(flat.count('"xiaomi,touch-spi"'), 1)
+        # Rejeicao antes de validar board/hardware qualquer.
+        probe = flat[flat.index("ft3683g_probe"):]
+        self.assertLess(probe.index("rodin_touch_claim_check"),
+                        probe.index("ft3683g_validate_board"))
+        self.assertIn("if (ret) return ret;",
+                      probe[probe.index("rodin_touch_claim_check"):])
 
     def test_probe_fail_closed_enodev_no_success_path(self):
         self.assertIn("return -ENODEV;", self.c)

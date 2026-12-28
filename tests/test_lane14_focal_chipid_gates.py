@@ -77,12 +77,44 @@ class DriverGates(unittest.TestCase):
         self.assertNotIn("return 0", probe)
 
     def test_strict_dt_malformed_is_einval(self):
-        for prop in ("focaltech,max-touch-number",
-                     "focaltech,super-resolution-factors",
-                     "focaltech,display-coords",
-                     "focaltech,support-fod"):
-            flat = re.sub(r"\s+", " ", CODE)
-            self.assertIn(f'of_property_present(np, "{prop}")', flat, prop)
+        # Nao e presenca (of_property_present): cada prop passa
+        # por helper estrito -- existe, le, comprimento exato e
+        # valor exato; ausente/malformada/divergente = -EINVAL,
+        # nunca default silencioso.
+        flat = re.sub(r"\s+", " ", CODE)
+        helper = flat[flat.index("static int ft3683g_check_u32"):]
+        helper = helper[:helper.index("static int ft3683g_check_array")]
+        for needle in ("of_find_property(dev->of_node, prop, NULL)",
+                       "of_property_read_u32(dev->of_node, prop, &val)",
+                       "rodin_touch_u32_exact(pr->length, val, expected)",
+                       "return -EINVAL;"):
+            self.assertIn(needle, helper, needle)
+        arr = flat[flat.index("static int ft3683g_check_array"):]
+        arr = arr[:arr.index("static int ft3683g_validate_board")]
+        for needle in ("of_find_property(dev->of_node, prop, NULL)",
+                       "pr->length != (int)(count * sizeof(u32))",
+                       "of_property_read_u32_array(dev->of_node, prop, "
+                       "vals, count)",
+                       "return -EINVAL;"):
+            self.assertIn(needle, arr, needle)
+        for call in ('ft3683g_check_u32(dev, "reg", 0)',
+                     'ft3683g_check_u32(dev, '
+                     '"focaltech,max-touch-number", '
+                     'FT3683G_MAX_TOUCH_POINTS)',
+                     'ft3683g_check_u32(dev, '
+                     '"focaltech,super-resolution-factors", '
+                     'FT3683G_SUPER_RESOLUTION)',
+                     'ft3683g_check_array(dev, '
+                     '"focaltech,display-coords", coords, '
+                     'ARRAY_SIZE(coords))'):
+            self.assertIn(call, flat, call)
+        # support-fod: leitura estrita inline (comprimento+faixa).
+        for needle in ('of_find_property(dev->of_node, '
+                       '"focaltech,support-fod", NULL)',
+                       'of_property_read_u32(dev->of_node, '
+                       '"focaltech,support-fod", &val)',
+                       "pr->length != (int)sizeof(u32) || val > 1"):
+            self.assertIn(needle, flat, needle)
         self.assertGreaterEqual(CODE.count("return -EINVAL;"), 8)
 
     def test_no_register_no_hw_api(self):

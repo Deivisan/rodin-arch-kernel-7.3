@@ -32,7 +32,22 @@ class DapmSuppliesTest(unittest.TestCase):
         texts[codec] += ('static const struct snd_soc_dapm_widget '
                          'w[] = { SND_SOC_DAPM_OUTPUT("Speaker") };\n')
         self.assertTrue(MOD.check_texts(texts, dts))
+    def test_rota_e_dapm_solto_falham(self):
+        texts, dts = MOD._fixtures()
+        codec = f"{MOD.SOC}/rodin-mt6368-codec.c"
+        for extra in ("static const struct snd_soc_dapm_route r[];\n",
+                      "static int dapm_ready;\n"):
+            mut = dict(texts)
+            mut[codec] = texts[codec] + extra
+            self.assertTrue(MOD.check_texts(mut, dts), extra)
 
+    def test_inspecao_dai_link_removida_falha(self):
+        texts, dts = MOD._fixtures()
+        amp = f"{MOD.SOC}/rodin-aw882xx-amp.c"
+        texts[amp] = texts[amp].replace(
+            '\tfacts.x = device_property_present(dev, "dai-link");\n',
+            "")
+        self.assertTrue(MOD.check_texts(texts, dts))
 
 if __name__ == "__main__":
     sys.exit(unittest.main())

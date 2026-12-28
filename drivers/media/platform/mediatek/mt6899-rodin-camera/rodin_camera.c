@@ -60,8 +60,19 @@ static void rodin_camera_sensor_state(struct device_node *node,
 		*present = true;
 		{
 			struct device_node *sensor;
+			struct of_endpoint ep;
 
-			sensor = of_graph_get_remote_node(endpoint);
+			/*
+			 * of_graph_get_remote_node() takes the local
+			 * node plus port/endpoint ids (3 args), not
+			 * the endpoint node.  Parse this endpoint's
+			 * ids first; unparseable = unknown sensor,
+			 * stays disabled (fail-closed).
+			 */
+			sensor = of_graph_parse_endpoint(endpoint, &ep) ?
+				NULL :
+				of_graph_get_remote_node(node, ep.port,
+							 ep.id);
 			if (sensor) {
 				if (of_device_is_available(sensor))
 					*enabled = true;
