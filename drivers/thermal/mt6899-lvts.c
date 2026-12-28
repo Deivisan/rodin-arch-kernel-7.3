@@ -37,6 +37,7 @@
 #include "mt6899-lvts.h"
 #include "mt6899-lvts-calib.h"
 #include "mt6899-lvts-convert.h"
+#include "mt6899-lvts-arm.h"
 
 static int mt6899_lvts_probe(struct platform_device *pdev)
 {
@@ -46,6 +47,8 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 	int efuse_count, efuse_gate;
 	int calib_gate;
 	int provider_gate;
+	int arm_gate;
+	struct mt6899_lvts_arm_state arm_state = { true, true };
 	mt6899_lvts_s32 scratch = 0;
 	int i;
 	struct mt6899_lvts_dt_presence dt = {
@@ -130,11 +133,32 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 							       0, 0, &scratch);
 	}
 
+	/*
+	 * Arming gate: without proven calibration there is no
+	 * thermal protection from this sensor, so no trip and
+	 * no cooling may be armed.  The gate must refuse with
+	 * -EOPNOTSUPP and force the state disarmed; a claimed
+	 * calibration would still refuse (no HW proof).
+	 */
+	{
+		const struct mt6899_lvts_arm_request arm_req = {
+			.calibration_proven = calib_gate == 0,
+			.hw_validated = data ? data->hw_validated : false,
+			.cooling_requested = false,
+			.channel = 0,
+			.trip_mc = 119000,
+			.hysteresis_mc = 2000,
+		};
+
+		arm_gate = mt6899_lvts_arm_gate(&arm_req, &arm_state);
+	}
+
 	dev_err(dev,
-		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d calib-gate=%d provider-gate=%d); refusing to probe (fail-closed, no thermal sensor)\n",
+		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d calib-gate=%d provider-gate=%d arm-gate=%d trip-armed=%d cooling-armed=%d); refusing to probe (fail-closed, no thermal sensor)\n",
 		dt.has_nvmem_cells, dt.has_clocks, dt.has_resets,
 		dt.has_power_domains, efuse_count, efuse_gate,
-		calib_gate, provider_gate);
+		calib_gate, provider_gate, arm_gate,
+		arm_state.trip_armed, arm_state.cooling_armed);
 
 	/*
 	 * Every gate computed above must refuse probe, efuse
@@ -148,6 +172,9 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
 	if (calib_gate)
 		return -ENODEV;
 	if (provider_gate)
+		return -ENODEV;
+	if (arm_gate || arm_state.trip_armed ||
+	    arm_state.cooling_armed)
 		return -ENODEV;
 	return mt6899_lvts_probe_guard(data, &dt);
 }

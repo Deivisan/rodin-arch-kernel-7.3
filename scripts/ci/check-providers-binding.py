@@ -250,6 +250,24 @@ def check_dts(dts_dir, problems):
                     f"status={n['props'].get('status')!r} "
                     f"(disabled-only)")
 
+    # L9 G2: parse_dts e por linha (header "nome {" sozinho, prop
+    # terminada na linha): no provider extra one-line ou em arquivo
+    # fora do glob mt6899*.dtsi+rodin.dts era invisivel e o
+    # NODE_COUNT seguia exato. Censo cru sobre TODOS *.dts* do dir:
+    # ocorrencias de compatible="X" (1a string) == pin, sempre.
+    raw_files = sorted(root.glob("*.dts")) + sorted(root.glob("*.dtsi"))
+    for compat, want in sorted({**NODE_COUNT,
+                                "fixed-clock": 3}.items()):
+        pat = re.compile(r'(?<![-\w])compatible\s*=\s*"'
+                         + re.escape(compat) + r'"')
+        got = sum(len(pat.findall(re.sub(
+            r"/\*.*?\*/", "", f.read_text(errors="strict"),
+            flags=re.S))) for f in raw_files)
+        if got != want:
+            problems.append(
+                f"{compat}: censo cru {got} ocorrencias em *.dts* "
+                f"!= pin {want} (no extra one-line/fora do glob?)")
+
     fixed = [n for n in nodes if first_compatible(n) == "fixed-clock"]
     if len(fixed) != 3:
         problems.append(f"fixed-clock: {len(fixed)} nos, esperado 3")

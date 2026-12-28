@@ -55,4 +55,32 @@ struct mt6899_scp_data {
 
 extern const struct mt6899_scp_data mt6899_scp_data;
 
+/* Pure shape gate (host-testable): exact audited reg windows only.
+ * A flipped node pointing elsewhere, extra/missing windows, or any
+ * unaudited wiring (firmware-name/memory-region/mboxes/clocks/
+ * power-domains/resets) is -EINVAL; shape alone never authorises
+ * firmware load -- probe still refuses -ENODEV (contract unported). */
+#define MT6899_SCP_EINVAL 22
+struct mt6899_scp_shape {
+	unsigned int num_regs;
+	unsigned long long base[3];
+	unsigned long long size[3];
+	unsigned int num_irqs;
+	unsigned int unaudited_props;
+};
+static inline int mt6899_scp_shape_gate(const struct mt6899_scp_shape *s)
+{
+	if (!s || s->unaudited_props || s->num_regs != 3U ||
+	    s->num_irqs != MT6899_SCP_NUM_IRQS)
+		return -MT6899_SCP_EINVAL;
+	if (s->base[0] != MT6899_SCP_SRAM_BASE ||
+	    s->size[0] != MT6899_SCP_SRAM_SIZE ||
+	    s->base[1] != MT6899_SCP_CFG_BASE ||
+	    s->size[1] != MT6899_SCP_REG_SIZE ||
+	    s->base[2] != MT6899_SCP_CLK_BASE ||
+	    s->size[2] != MT6899_SCP_REG_SIZE)
+		return -MT6899_SCP_EINVAL;
+	return 0;
+}
+
 #endif /* __MTK_SCP_MT6899_H */

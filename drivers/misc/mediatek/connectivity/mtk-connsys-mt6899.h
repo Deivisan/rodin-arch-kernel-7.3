@@ -115,4 +115,7 @@ extern const struct mtk_connsys_soc_data mtk_connsys_mt6899_data;
 
 bool mtk_connsys_mt6899_emi_valid(const struct mtk_connsys_emi_layout *emi);
 
+/* Pure validation, no HW access: tables, EMI, IRQs, FEM ids. */
+bool mtk_connsys_mt6899_data_valid(const struct mtk_connsys_soc_data *data);
+
 #endif /* __MTK_CONNSYS_MT6899_H */

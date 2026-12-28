@@ -1,0 +1,14 @@
+# Fragmento p/ integrar em drivers/iio/sensors/Kconfig
+# (lane 04-sensores rodada2). default n: camada fail-closed,
+# probe -ENODEV, ativacao -EPERM, leitura -EOPNOTSUPP.
+config RODIN_MT6899_SENSORHUB
+	tristate "Rodin MT6899 sensorhub layer (fail-closed)"
+	depends on OF
+	depends on IIO
+	default n
+	help
+	  Camada atras do SCP (LSM6DSVQ/QMC6308/TSL2522) sem
+	  transporte tinysys-IPI nem contrato hf portados.
+	  Probe sempre -ENODEV; no DTS disabled. HW=0,
+	  NAO-FLASHABLE. Ligar exige SCP/IPI/hf medidos e
+	  OK explicito do Deivison p/ trabalho em hardware.

@@ -8,31 +8,63 @@
  *   - map MMIO or touch any register,
  *   - allocate/register a SCSI/UFS host,
  *   - issue, queue or translate any command,
+ *   - acquire or enable any clock, PHY, reset or supply,
  *   - expose any write/format/erase path.
  * Probe exists only so the compatible string is claimed in-tree and
- * auditable; it always returns -ENODEV via the gate. The claimed
+ * auditable; it always fails via the gate. Before failing it does
+ * a read-only DT audit (property presence/shape only, nothing is
+ * acquired or enabled) and logs the missing-requirements mask
+ * from ufs-mt6899-gate.h, so the enablement blockers -- disabled
+ * node, undescribed clocks/resets, unported PHY/clock/reset/
+ * supply providers -- are visible in one number. The claimed
  * string must be the ufshci node's own compatible
  * (mediatek,mt6899-ufshci, as in mt6899-storage.dtsi, the binding
  * and patches/rodin/0015): claiming a look-alike string that no
  * node carries left the node unclaimed by this skeleton, so only
  * the real ufs-mediatek driver could ever bind it. The node stays
  * status = "disabled", so this probe still never runs on
- * hardware. Enabling real
- * hardware requires a separate, explicitly reviewed change that
- * removes the gate -- it cannot happen by flipping a flag here
- * (see ufs-mt6899-gate.h, which #errors if the locks are flipped).
+ * hardware. Enabling real hardware requires a separate,
+ * explicitly reviewed change that removes the gate -- it cannot
+ * happen by flipping a flag here (see ufs-mt6899-gate.h, which
+ * #errors if the locks are flipped), nor by describing every
+ * provider in DT: a complete context still returns -ENODEV.
  */
 #include <linux/module.h>
 #include <linux/platform_device.h>
 #include <linux/of.h>
+#include <linux/string.h>
 
 #include "ufs-mt6899-gate.h"
 
 static int ufs_mt6899_probe(struct platform_device *pdev)
 {
+	struct device_node *node = pdev->dev.of_node;
+	const char *phy_name = NULL;
+	/*
+	 * Providers are not ported to 7.3, so every *_validated
+	 * flag stays false by construction; DT presence alone
+	 * never counts as a validated provider.
+	 */
+	struct ufs_mt6899_probe_ctx ctx = { };
+
+	if (node) {
+		ctx.node_available = of_device_is_available(node);
+		ctx.reg_cells =
+			of_property_count_u32_elems(node, "reg");
+		ctx.irq_cells =
+			of_property_count_u32_elems(node, "interrupts");
+		ctx.has_phys = of_property_present(node, "phys");
+		ctx.phy_name_ok =
+			!of_property_read_string(node, "phy-names",
+						 &phy_name) &&
+			phy_name && !strcmp(phy_name, "ufsphy");
+		ctx.has_clocks = of_property_present(node, "clocks");
+		ctx.has_resets = of_property_present(node, "resets");
+	}
 	dev_info(&pdev->dev,
-		 "ufs-mt6899: fail-closed skeleton, device disabled (HW=0)\n");
-	return ufs_mt6899_probe_gate(); /* always -ENODEV */
+		 "ufs-mt6899: fail-closed skeleton, device disabled (HW=0), missing=0x%x\n",
+		 ufs_mt6899_validate_probe_ctx(&ctx));
+	return ufs_mt6899_probe_gate_ctx(&ctx);
 }
 
 static const struct of_device_id ufs_mt6899_of_match[] = {

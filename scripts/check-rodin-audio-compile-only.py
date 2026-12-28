@@ -30,16 +30,18 @@ SRCS = (
     "sound/soc/mediatek/mt6899/mt6899-afe.c",
     "sound/soc/mediatek/mt6899/rodin-mt6368-codec.c",
     "sound/soc/mediatek/mt6899/rodin-aw882xx-amp.c",
+    "sound/soc/mediatek/mt6899/rodin-mt6899-mt6363.c",
 )
 HDRS = (
     "sound/soc/mediatek/mt6899/mt6899-afe.h",
     "sound/soc/mediatek/mt6899/rodin-mt6368-aw882xx.h",
+    "sound/soc/mediatek/mt6899/rodin-mt6899-mt6363.h",
 )
 OBJS = tuple(s[:-2] + ".o" for s in SRCS)
 PROBES = ("mt6899_afe_probe", "rodin_mt6368_codec_probe",
           "rodin_aw882xx_amp_probe")
 KOS = ("mt6899-afe.ko", "rodin-mt6368-codec.ko",
-       "rodin-aw882xx-amp.ko")
+       "rodin-aw882xx-amp.ko", "rodin-mt6899-mt6363.ko")
 SYMS = ("SND_SOC_MT6899_AFE", "SND_SOC_MT6368_CODEC_RODIN",
         "SND_SOC_AW882XX_AMP_RODIN")
 # Machine MT6363: fora do compile-only de proposito (nem copia
@@ -87,27 +89,12 @@ def check_texts(texts):
         need(mini, rel + ("; do" if rel.endswith("Makefile")
                           else " \\"),
              "fonte fora do overlay cp")
-    # MT6363 machine fora desta lane: nem copia nem compila.
-    # Unica mencao legitima no mini-build: checkpatch --strict
-    # (noite-1109-c3, o .c escapava do estilo; checkpatch le,
-    # nao compila/linka).  Entrada exigida 1x (ratchet, como
-    # os SRCS) e qualquer 2a ocorrencia (.c/.h) = wiring.
-    for ext in ("c", "h"):
-        need(mini, '"$ROOT/sound/soc/mediatek/mt6899/'
-                   f'rodin-mt6899-mt6363.{ext}"',
-             "machine fora do checkpatch")
-        if texts[mini].count(f"rodin-mt6899-mt6363.{ext}") > 1:
-            fails.append(f"mini-build: rodin-mt6899-mt6363.{ext} "
-                         "wired sem lane propria (fora do "
-                         "escopo 03; so checkpatch)")
-    # .o da machine em OBJECTS e wildcard do subdir ligam/
-    # copiam a machine sem o literal .c (verde no HEAD).
-    if "rodin-mt6899-mt6363.o" in texts[mini]:
-        fails.append("mini-build: rodin-mt6899-mt6363.o wired "
-                     "sem lane propria (fora do escopo 03)")
+    # MT6363 machine wirada compile-only (B2-01): cp+OBJECTS+
+    # guarda .ko exigidos pelos loops SRCS/HDRS/OBJS/KOS acima;
+    # wildcard do subdir segue banido (copiaria sem literal).
     if re.search(r"mt6899/[\x22']?\*\.[co]\b", texts[mini]):
         fails.append("mini-build: wildcard mt6899/*.c|o copia "
-                     "machine sem lane propria")
+                     "machine sem literal (fail-open)")
     # Objetos explicitos compile-only (simbolo off, single-target).
     for obj in OBJS:
         need(mini, "\t" + obj + "\n", "objeto fora de OBJECTS")
@@ -273,7 +260,7 @@ def main(argv=None):
             print(f"FAIL audio-compile-only: {fail}",
                   file=sys.stderr)
         return 1
-    print("audio-compile-only OK: afe/codec/amp wirados "
+    print("audio-compile-only OK: afe/codec/amp/machine wirados "
           "compile-only, SOUND/SND/SND_SOC off, HW=0")
     return 0
 

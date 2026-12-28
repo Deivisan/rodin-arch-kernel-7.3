@@ -36,12 +36,18 @@ static int rodin_aw882xx_amp_probe(struct i2c_client *client)
 	of_node_put(provider);
 	facts.has_reg = device_property_present(dev, "reg");
 	facts.has_supply = device_property_present(dev, "vbat-supply");
+	facts.has_dai_link = device_property_present(dev, "dai-link");
+	facts.has_audio_routing =
+		device_property_present(dev, "audio-routing");
 
-	ret = rodin_audio_part_decision(&facts);
+	ret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, &facts);
 	dev_warn(dev,
-		 "AW882xx amp disabled (enabled=%d provider=%d reg=%d supply=%d): %d\n",
+		 "AW882xx amp disabled (enabled=%d provider=%d reg=%d "
+		 "supply=%d dai=%d playback=%d amp=%d): %d\n",
 		 facts.node_enabled, facts.has_provider,
-		 facts.has_reg, facts.has_supply, ret);
+		 facts.has_reg, facts.has_supply, facts.has_dai_link,
+		 rodin_audio_gate(RODIN_AUDIO_OP_PLAYBACK, &facts),
+		 rodin_audio_gate(RODIN_AUDIO_OP_AMP_ENABLE, &facts), ret);
 	return ret;
 }
 

@@ -18,6 +18,8 @@ description: |
   dtbs_check instead of silently waking a bus whose clock rate
   was never measured. Enabling requires the provider driver,
   measured rates and Deivison's explicit OK, in that order.
+  Consumed ids are declared in mt6899-imp-iic-wrap-clk.h
+  (main clock: c/s/w = 1, n = 3); no other id is valid.
   clocks/resets/power-domains are not described in the tree and
   are deliberately not defined: unevaluatedProperties stays
   false so vendor properties cannot be copied in silently.

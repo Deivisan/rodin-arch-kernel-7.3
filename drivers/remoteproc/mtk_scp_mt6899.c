@@ -22,7 +22,9 @@
  * data into mtk_scp.c as mt6899_of_data.
  */
 
+#include <linux/array_size.h>
 #include <linux/err.h>
+#include <linux/ioport.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
 #include <linux/of.h>
@@ -59,6 +61,30 @@ static int mt6899_scp_validate(struct device *dev,
 	    data->fw_dram_size != MT6899_SCP_FW_DRAM_SIZE)
 		return -EINVAL;
 
+	{
+		struct platform_device *pdev = to_platform_device(dev);
+		struct mt6899_scp_shape shape = { };
+		static const char * const unaudited[] = {
+			"firmware-name", "memory-region", "mboxes",
+			"clocks", "power-domains", "resets",
+		};
+		unsigned int i;
+		shape.num_regs = platform_resource_count(pdev, IORESOURCE_MEM);
+		for (i = 0; i < 3U && i < shape.num_regs; i++) {
+			struct resource *r = platform_get_resource(pdev,
+							IORESOURCE_MEM, i);
+			if (!r)
+				return -EINVAL;
+			shape.base[i] = r->start;
+			shape.size[i] = resource_size(r);
+		}
+		shape.num_irqs = platform_irq_count(pdev);
+		for (i = 0; i < ARRAY_SIZE(unaudited); i++)
+			if (device_property_present(dev, unaudited[i]))
+				shape.unaudited_props++;
+		if (mt6899_scp_shape_gate(&shape))
+			return -EINVAL;
+	}
 	num_irqs = platform_irq_count(to_platform_device(dev));
 	if (num_irqs != (int)data->num_irqs)
 		return -EINVAL;

@@ -23,6 +23,7 @@ properties:
     enum:
       - o10_42_02_0a_dsc_vdo,lcm
       - o10_36_02_0b_dsc_vdo,lcm
+    maxItems: 1
 
   reg:
     maxItems: 1
@@ -30,6 +31,10 @@ properties:
   gate-ic:
     $ref: /schemas/types.yaml#/definitions/uint32
     const: 4831
+
+  display-timings: false
+
+  backlight: false
 
   status:
     const: disabled
@@ -54,6 +59,28 @@ required:
   - reg
   - gate-ic
   - status
+
+# compatible/reg are a measured pair, never crossed:
+# panel1@0 is the 42_02_0a candidate, panel2@1 the 36_02_0b.
+allOf:
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: o10_42_02_0a_dsc_vdo,lcm
+    then:
+      properties:
+        reg:
+          const: 0
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: o10_36_02_0b_dsc_vdo,lcm
+    then:
+      properties:
+        reg:
+          const: 1
 
 unevaluatedProperties: false
 

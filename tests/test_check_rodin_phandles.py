@@ -208,5 +208,55 @@ class PhandlesTest(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("conflicting #reset-cells", out)
 
+    # --- L7: phys/dmas/interrupt-parent + interrupts arity ---
+    def test_phys_dmas_dangling_and_arity(self):
+        base = ("/ { phy: p@1 { #phy-cells = <1>; status = \"disabled\"; }; "
+                "dma: d@2 { #dma-cells = <1>; status = \"disabled\"; }; "
+                "cons: dev@3 { %s status = \"disabled\"; }; };")
+        rc, out = self.run_tree({"board.dts": base % "phys = <&phy 0>; dmas = <&dma 0>;"})
+        self.assertEqual(rc, 0, out)
+        for prop in ("phys = <&ghost>;", "dmas = <&ghost 0>;",
+                     "phys = <&phy>;", "dmas = <&dma 0 1>;",
+                     "phys = <&dma 0>;", "dmas = <&phy 0>;"):
+            with self.subTest(prop=prop):
+                rc, out = self.run_tree({"board.dts": base % prop})
+                self.assertEqual(rc, 1, out)
+
+    def test_interrupt_parent_provider_and_irq_arity(self):
+        base = ("/ { interrupt-parent = <&gic>; "
+                "gic: intc@1 { interrupt-controller; "
+                "#interrupt-cells = <3>; }; "
+                "cons: dev@2 { interrupts = <%s>; "
+                "status = \"disabled\"; }; };")
+        rc, out = self.run_tree({"board.dts": base % "0 1 4"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("interrupts checked: 1", out)
+        # mutant: specifier arity != #interrupt-cells must fail
+        rc, out = self.run_tree({"board.dts": base % "0 1"})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("IRQ-CELLS-ARITY", out)
+        # mutant: provider label removed -> dangling must fail
+        rc, out = self.run_tree({"board.dts": (base % "0 1 4").replace(
+            "gic: intc@1", "intc@1")})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("DANGLING", out)
+        # cells without interrupt-controller is not a provider
+        rc, out = self.run_tree({"board.dts": (base % "0 1 4").replace(
+            "interrupt-controller; ", "")})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("NOT-A-PROVIDER", out)
+
+    def test_explicit_interrupt_parent_overrides_inherited(self):
+        text = ("/ { interrupt-parent = <&gic>; "
+                "gic: intc@1 { interrupt-controller; "
+                "#interrupt-cells = <3>; }; "
+                "pmic: m@2 { interrupt-controller; "
+                "#interrupt-cells = <2>; status = \"disabled\"; }; "
+                "rtc: r@3 { interrupt-parent = <&pmic>; "
+                "interrupts = <9 0>; status = \"disabled\"; }; };")
+        rc, out = self.run_tree({"board.dts": text})
+        self.assertEqual(rc, 0, out)
+
+
 if __name__ == "__main__":
     unittest.main()

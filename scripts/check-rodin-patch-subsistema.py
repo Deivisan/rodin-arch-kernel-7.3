@@ -42,6 +42,21 @@ NAO-FLASHABLE, HW=0. Nada aqui autoriza flash/reboot/UFS.
 Uso:
   python3 scripts/check-rodin-patch-subsistema.py [--root DIR]
           [--gate sub1,sub2,...] [--series patches/rodin/series]
+          [--primarios-4]
+
+--primarios-4 (lane 09, rodada2): registro primario explicito de
+wifi-bt/camera/nfc/fingerprint (REGISTRO_PRIMARIO_4 abaixo, sem
+manifesto JSON: valida a fonte real series+texto do patch). Cada
+registro nomeia o patch primario da serie e o esqueleto disabled
+que ele entrega, sem duplicar codigo de driver. Fail-closed:
+patch fora da series, classificacao primaria != subsistema ou
+esqueleto nao entregue pelo patch (sem '+++ b/<path>') => FAIL
+nomeando o subsistema e rc=1. Remover qualquer um dos 4 da series
+quebra o gate (mutantes em tests/test_rodin_patch_primario_4.py).
+Contagens reais em 7ad134b:
+serie 136, wifi-bt n=2 (0133+0136), camera/nfc/fingerprint n=1
+(0130/0131/0132). Nao credita celula: placar so com integrar+CI+
+re-auditoria.
 """
 import argparse
 import pathlib
@@ -80,6 +95,21 @@ RULES = [
     ("clocks", r"\bclk\b|clock|topckgen|apmixedsys|vlp_cksys|ulposc|\bpll\b|clocks"),
     ("pinctrl", r"pinctrl|pinfunc|\bgpio\b|\beint\b"),
 ]
+# (subsistema, patch primario na serie, esqueleto disabled entregue)
+REGISTRO_PRIMARIO_4 = [
+    ("wifi-bt",
+     "0133-net-wireless-mediatek-add-MT6899-wifi-bt-skeleton.patch",
+     "drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c"),
+    ("camera",
+     "0130-arm64-dts-mt6899-rodin-add-disabled-camera-seninf-camisp.patch",
+     "arch/arm64/boot/dts/mediatek/mt6899-camera.dtsi"),
+    ("nfc",
+     "0131-nfc-mt6899-rodin-fail-closed-skeleton-disabled.patch",
+     "drivers/nfc/nfc-mt6899-rodin.c"),
+    ("fingerprint",
+     "0132-input-fingerprint-rodin-disabled-only-gate.patch",
+     "drivers/input/rodin-fingerprint.c"),
+]
 BOOT = r"defconfig|configs|reserved|gic|uart|serial|pstore|ramoops|cgroup|tickless|\bdts\b"
 
 
@@ -111,7 +141,7 @@ def mapear(root, series_rel):
     erros = []
     series_path = root / series_rel
     if not series_path.is_file():
-        return Counter(), Counter(), 0, [f"series ausente: {series_rel}"]
+        return Counter(), Counter(), 0, [f"series ausente: {series_rel}"], {}
     names = [l.strip() for l in series_path.read_text(errors="strict").splitlines()
              if l.strip() and not l.startswith("#")]
     if not names:
@@ -120,6 +150,7 @@ def mapear(root, series_rel):
     if dup:
         erros.append(f"series com duplicados: {','.join(sorted(dup))}")
     primarios, qualquer = Counter(), Counter()
+    detalhe = {}
     for name in names:
         p = series_path.parent / name
         if not p.is_file() or p.stat().st_size == 0:
@@ -130,18 +161,45 @@ def mapear(root, series_rel):
             erros.append(f"patch sem Subject: {name}")
             continue
         subs = classify(name, subject)
+        detalhe[name] = (subject, subs,
+                         p.read_text(errors="strict"))
         if subs:
             primarios[subs[0]] += 1
             qualquer.update(subs)
         else:
             primarios["sem-subsistema"] += 1
-    return primarios, qualquer, len(names), erros
+    return primarios, qualquer, len(names), erros, detalhe
 
+
+def checar_primarios_4(detalhe):
+    """Valida o registro primario dos 4 contra series+patch real."""
+    erros = []
+    for sub, patch, esqueleto in REGISTRO_PRIMARIO_4:
+        if patch not in detalhe:
+            erros.append(f"{sub} patch fora da series: {patch} "
+                         f"sem-registro-primario")
+            continue
+        subject, subs, texto = detalhe[patch]
+        antes = len(erros)
+        if not subs or subs[0] != sub:
+            erros.append(f"{sub} patch {patch} primario="
+                         f"{subs[0] if subs else 'sem-subsistema'}")
+        if f"+++ b/{esqueleto}" not in texto:
+            erros.append(f"{sub} esqueleto nao entregue por "
+                         f"{patch}: {esqueleto}")
+        if "disabled" not in texto.lower():
+            erros.append(f"{sub} patch {patch} sem marca disabled")
+        if len(erros) == antes:
+            print(f"PASS patch-primario {sub} {patch} "
+                  f"esqueleto={esqueleto} estado=disabled")
+    return erros
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
     ap.add_argument("--series", default="patches/rodin/series")
+    ap.add_argument("--primarios-4", action="store_true",
+                    help="valida registro primario wifi-bt/camera/nfc/fingerprint")
     ap.add_argument("--gate", default="",
                     help="lista separada por virgula; vazio = os 21")
     args = ap.parse_args(argv)
@@ -151,7 +209,7 @@ def main(argv=None):
         print(f"FAIL patch gate subsistema-desconhecido: "
               f"{','.join(desconhecidos)}", file=sys.stderr)
         return 1
-    primarios, qualquer, total, erros = mapear(pathlib.Path(args.root),
+    primarios, qualquer, total, erros, detalhe = mapear(pathlib.Path(args.root),
                                                args.series)
     if erros:
         for e in erros:
@@ -167,6 +225,12 @@ def main(argv=None):
         else:
             print(f"FAIL patch {sub} n=0 sem-patch-primario "
                   f"(qualquer-posicao={qualquer.get(sub, 0)}) nao-promovido")
+    if args.primarios_4:
+        erros4 = checar_primarios_4(detalhe)
+        for e in erros4:
+            print(f"FAIL patch-primario {e}")
+        if erros4:
+            return 1
     faltam = [g for g in gate if primarios.get(g, 0) < 1]
     if faltam:
         print(f"FAIL patch gate sem-patch-primario: {','.join(faltam)}")

@@ -1,28 +1,36 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
- * MT6899 (rodin) NFC identity gate -- fail-closed, host-testable.
+ * MT6899 (rodin) NFC identity/resource gate -- fail-closed,
+ * host-testable.  Issue #40.
  *
- * NAO-FLASHABLE, HW=0.  Mirrors rodin-fingerprint-gate.h: the NFC
- * skeleton previously refused probe unconditionally, so DT drift
- * (wrong address, wiring suddenly described, a claim of HW
- * validation) was indistinguishable from the honest disabled
- * node.  This gate makes drift -EINVAL and the exact vendor
- * identity -ENODEV.  There is deliberately no return 0: the NFCC
- * at i2c3 0x28 (vendor compatible in mt6899-nfc.dtsi) is
- * unidentified, and the eSE is never a bind target.
+ * NAO-FLASHABLE, HW=0.  The NFCC at i2c3 0x28 (vendor compatible
+ * in mt6899-nfc.dtsi) is unidentified: vendor enumeration as
+ * 3-0028 does not name the chip, the transport beyond that I2C
+ * enumeration is unconfirmed, and no VEN/IRQ/clock/supply wiring
+ * is described in 7.3.  The eSE on spi3 is a secure element,
+ * never a bind or bring-up target, and nothing here may promise
+ * payment, card emulation or RF activity.
+ *
+ * This gate therefore has NO success path.  The exact disabled
+ * identity (vendor compatible, addr 0x28, I2C transport claim,
+ * no described resources, no HW/payment/RF claim) is -ENODEV;
+ * every drift is -EINVAL with a reason bit in the drift mask, so
+ * a future wiring/status/transport edit cannot masquerade as the
+ * honest unidentified-chip refusal.  Adding a success path needs,
+ * together: chip identification from a declared source, described
+ * and provider-backed VEN/IRQ/clock/supply resources, a measured
+ * power-off path, a real NCI transport, the eSE boundary kept
+ * outside this driver, and Deivison's explicit OK naming the
+ * hardware step.
  *
  * The compatible literal deliberately does NOT live in this
- * header: check-rodin-nfc-ese.py raw-scans every drivers/
- * file and allows that literal only in the .c, the sole
- * latent binder, and the eSE literal in no drivers/ file
- * at all.  The includer defines RODIN_NFC_COMPAT before
- * including this header (the .c for the driver, the host
- * test for itself), so bind table and gate share the one
- * literal in the .c and cannot diverge.  No define, no
- * compile: fail-closed.
- * Adding a success path needs chip identification, described
- * VEN/IRQ/clock/supply providers, a real NCI transport and
- * Deivison's explicit OK naming the hardware step.
+ * header: check-rodin-nfc-ese.py raw-scans every drivers/ file
+ * and allows that literal only in the .c, the sole latent
+ * binder, and the eSE literal in no drivers/ file at all.  The
+ * includer defines RODIN_NFC_COMPAT before including this header
+ * (the .c for the driver, the host test for itself), so bind
+ * table and gate share the one literal in the .c and cannot
+ * diverge.  No define, no compile: fail-closed.
  */
 #ifndef NFC_MT6899_RODIN_GATE_H
 #define NFC_MT6899_RODIN_GATE_H
@@ -42,25 +50,110 @@
 #endif
 #define RODIN_NFC_I2C_ADDR 0x28U
 
+/* Transport is a claim, not a fact: only the vendor I2C
+ * enumeration is declared; SPI/UART claims are drift until a
+ * declared source confirms them.
+ */
+enum rodin_nfc_transport {
+	RODIN_NFC_TRANSPORT_UNKNOWN = 0,
+	RODIN_NFC_TRANSPORT_I2C,
+	RODIN_NFC_TRANSPORT_SPI,
+	RODIN_NFC_TRANSPORT_UART,
+};
+
+/* Drift reasons; mask == 0 is the exact disabled identity and
+ * still refuses with -ENODEV, never success.
+ */
+enum rodin_nfc_drift {
+	RODIN_NFC_DRIFT_NULL		= 1U << 0,
+	RODIN_NFC_DRIFT_COMPAT		= 1U << 1,
+	RODIN_NFC_DRIFT_ADDR		= 1U << 2,
+	RODIN_NFC_DRIFT_TRANSPORT	= 1U << 3,
+	RODIN_NFC_DRIFT_STATUS_OKAY	= 1U << 4,
+	RODIN_NFC_DRIFT_HW_CLAIM	= 1U << 5,
+	RODIN_NFC_DRIFT_ESE		= 1U << 6,
+	RODIN_NFC_DRIFT_WIRING		= 1U << 7,
+	RODIN_NFC_DRIFT_IRQ		= 1U << 8,
+	RODIN_NFC_DRIFT_GPIO		= 1U << 9,
+	RODIN_NFC_DRIFT_CLOCK		= 1U << 10,
+	RODIN_NFC_DRIFT_SUPPLY		= 1U << 11,
+	RODIN_NFC_DRIFT_PINCTRL		= 1U << 12,
+	RODIN_NFC_DRIFT_FIRMWARE	= 1U << 13,
+	RODIN_NFC_DRIFT_PAYMENT		= 1U << 14,
+	RODIN_NFC_DRIFT_RF		= 1U << 15,
+};
+
 struct rodin_nfc_gate_data {
 	const char *compatible;
 	unsigned int i2c_addr;
+	enum rodin_nfc_transport transport;
+	/* Node described as available: enabling the DTS node is
+	 * drift, not a step towards a working driver.
+	 */
+	bool status_okay;
 	bool hw_validated;
+	/* eSE described on/through this node: the secure element
+	 * stays outside this driver, always.
+	 */
 	bool secure_element_described;
+	/* Catch-all for wiring props outside the categories below. */
 	bool wiring_described;
+	bool irq_described;
+	bool gpios_described;
+	bool clock_described;
+	bool supply_described;
+	bool pinctrl_described;
+	bool firmware_described;
+	/* Claims no offline skeleton may make. */
+	bool payment_claimed;
+	bool rf_requested;
 };
+
+static inline unsigned int
+rodin_nfc_drift_mask(const struct rodin_nfc_gate_data *data)
+{
+	unsigned int mask = 0U;
+
+	if (!data)
+		return RODIN_NFC_DRIFT_NULL;
+	if (!data->compatible ||
+	    strcmp(data->compatible, RODIN_NFC_COMPAT))
+		mask |= RODIN_NFC_DRIFT_COMPAT;
+	if (data->i2c_addr != RODIN_NFC_I2C_ADDR)
+		mask |= RODIN_NFC_DRIFT_ADDR;
+	if (data->transport != RODIN_NFC_TRANSPORT_I2C)
+		mask |= RODIN_NFC_DRIFT_TRANSPORT;
+	if (data->status_okay)
+		mask |= RODIN_NFC_DRIFT_STATUS_OKAY;
+	if (data->hw_validated)
+		mask |= RODIN_NFC_DRIFT_HW_CLAIM;
+	if (data->secure_element_described)
+		mask |= RODIN_NFC_DRIFT_ESE;
+	if (data->wiring_described)
+		mask |= RODIN_NFC_DRIFT_WIRING;
+	if (data->irq_described)
+		mask |= RODIN_NFC_DRIFT_IRQ;
+	if (data->gpios_described)
+		mask |= RODIN_NFC_DRIFT_GPIO;
+	if (data->clock_described)
+		mask |= RODIN_NFC_DRIFT_CLOCK;
+	if (data->supply_described)
+		mask |= RODIN_NFC_DRIFT_SUPPLY;
+	if (data->pinctrl_described)
+		mask |= RODIN_NFC_DRIFT_PINCTRL;
+	if (data->firmware_described)
+		mask |= RODIN_NFC_DRIFT_FIRMWARE;
+	if (data->payment_claimed)
+		mask |= RODIN_NFC_DRIFT_PAYMENT;
+	if (data->rf_requested)
+		mask |= RODIN_NFC_DRIFT_RF;
+	return mask;
+}
 
 static inline int
 rodin_nfc_identity_gate(const struct rodin_nfc_gate_data *data)
 {
-	if (!data || !data->compatible)
-		return -EINVAL;
-	if (data->hw_validated || data->secure_element_described ||
-	    data->wiring_described)
-		return -EINVAL;
-	if (strcmp(data->compatible, RODIN_NFC_COMPAT))
-		return -EINVAL;
-	if (data->i2c_addr != RODIN_NFC_I2C_ADDR)
+	if (rodin_nfc_drift_mask(data))
 		return -EINVAL;
 
 	/* Identity exact, chip still unidentified: refuse. */

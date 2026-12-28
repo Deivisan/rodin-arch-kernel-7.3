@@ -114,8 +114,9 @@ def main():
 
     c = read(root, overlay, C_REL, errors)
     if c:
-        if c.count("return -EOPNOTSUPP;") < 2:
-            errors.append(f"{C_REL}: probe AND enter must refuse -EOPNOTSUPP")
+        if c.count("return -EOPNOTSUPP;") < 4:
+            errors.append(f"{C_REL}: probe, begin, prepare AND enter "
+                          "must refuse -EOPNOTSUPP")
         if not re.search(r"mt6899_suspend_valid\(suspend_state_t state\)\s*"
                          r"\{\s*return 0;\s*\}", c):
             errors.append(f"{C_REL}: .valid must reject every state "

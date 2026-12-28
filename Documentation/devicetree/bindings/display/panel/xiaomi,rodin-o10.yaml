@@ -43,6 +43,7 @@ properties:
     enum:
       - xiaomi,rodin-o10-42-02-0a
       - xiaomi,rodin-o10-36-02-0b
+    maxItems: 1
 
   reg:
     maxItems: 1

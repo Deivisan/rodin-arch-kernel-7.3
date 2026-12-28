@@ -40,9 +40,9 @@ def build_tree(base: Path) -> Path:
         "| G5 flash | OK do Deivison | BLOQUEADO |\n")
     labels = "".join(f'&{lb} {{\n\tstatus = "disabled";\n}};\n'
                      for lb in BOARD_LABELS)
-    # 374 filler + 22 labels + 6 opp = 402 = DISABLED_FLOOR (ratchet F2).
+    # 380 filler + 22 labels + 6 opp = 408 = DISABLED_FLOOR (ratchet F2/L1).
     filler = "".join(f'\tn{i} {{\n\t\tstatus = "disabled";\n\t}};\n'
-                     for i in range(374))
+                     for i in range(380))
     put(f"{DTS}/mt6899-rodin.dts",
         "/* NAO-FLASHABLE: gates G0-G5 abertos. */\n/dts-v1/;\n/ {\n"
         '\tcompatible = "xiaomi,rodin", "mediatek,mt6899";\n'
@@ -321,7 +321,7 @@ class GatesG0G5Test(unittest.TestCase):
         self.mutate(f"{DTS}/mt6899-rodin.dts",
                     '\tn0 {\n\t\tstatus = "disabled";\n\t};\n',
                     '\tn0 {\n\t};\n')
-        self.assertFails("disabled=401")
+        self.assertFails("disabled=407")
 
     def test_allowlist_status_ausente_obsoleta_reprova(self):
         self.mutate(f"{DTS}/mt6899.dtsi",
@@ -331,7 +331,7 @@ class GatesG0G5Test(unittest.TestCase):
 
     def test_infra_allowlist_sem_status_passa(self):
         # Fixture ja contem os 19 nos da allowlist; arvore valida e o
-        # piso fecha exato (402), sem folga p/ remocao silenciosa.
+        # piso fecha exato (408), sem folga p/ remocao silenciosa.
         report, errors = self.check()
         self.assertEqual(errors, [])
         self.assertEqual(report["counts"]["disabled"],

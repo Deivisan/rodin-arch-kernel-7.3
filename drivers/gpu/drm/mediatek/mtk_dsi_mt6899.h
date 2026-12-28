@@ -26,6 +26,7 @@
 #ifndef _MTK_DSI_MT6899_H_
 #define _MTK_DSI_MT6899_H_
 
+#include <linux/errno.h>
 #include <linux/types.h>
 
 /* Vendor mt6899_dsi_driver_data register offsets (bytes). */
@@ -170,6 +171,106 @@ mtk_dsi_mt6899_panels_valid(const struct mtk_dsi_mt6899_panel_desc *p,
 			return false;
 	}
 	return seen[0] && seen[1];
+}
+
+/*
+ * Display pipeline gate (coord4 rodada2, lane03-display).
+ *
+ * The panel geometry 1220x2712 is the live .166 reference shape
+ * (already recorded in mtk_disp_dsc_mt6899.h); it is a geometry
+ * fact only -- timings, DSC slices and init sequence remain
+ * unmeasured in 7.3 and are NOT invented here.  A pipeline may
+ * only be considered complete when every stage of the DDP path
+ * (mutex -> ovl -> dsc -> dsi -> panel) is described, measured
+ * and enabled AND hardware work was explicitly authorised.
+ * Today none of that holds: every node is status="disabled",
+ * no stage is measured and there is no authorisation, so the
+ * gate refuses with -EPERM and probe() treats a passing gate
+ * as a bug (-EINVAL).  Unknown stage bits or an enabled stage
+ * that was never described/measured are -EINVAL, never ignored.
+ *
+ * modeset/backlight/power below refuse with -EPERM by
+ * construction: they take no path to hardware at all, whatever
+ * state the caller fabricates.  Replacing them requires a real
+ * DRM bridge/panel driver plus the gate above passing on
+ * measured data -- not a flag flip in this header.
+ * NAO-FLASHABLE, HW=0.
+ */
+#define RODIN_DISP_PANEL_WIDTH		1220
+#define RODIN_DISP_PANEL_HEIGHT		2712
+
+#define RODIN_DISP_STAGE_MUTEX		(1U << 0)
+#define RODIN_DISP_STAGE_OVL		(1U << 1)
+#define RODIN_DISP_STAGE_DSC		(1U << 2)
+#define RODIN_DISP_STAGE_DSI		(1U << 3)
+#define RODIN_DISP_STAGE_PANEL		(1U << 4)
+#define RODIN_DISP_STAGE_ALL						\
+	(RODIN_DISP_STAGE_MUTEX | RODIN_DISP_STAGE_OVL |		\
+	 RODIN_DISP_STAGE_DSC | RODIN_DISP_STAGE_DSI |			\
+	 RODIN_DISP_STAGE_PANEL)
+
+struct rodin_disp_pipeline_state {
+	u32 stages_described;
+	u32 stages_measured;
+	u32 stages_enabled;
+	u32 panel_width;
+	u32 panel_height;
+	bool hw_authorized;
+};
+
+static inline int
+rodin_disp_pipeline_gate(const struct rodin_disp_pipeline_state *s)
+{
+	if (!s)
+		return -EINVAL;
+	if ((s->stages_described | s->stages_measured |
+	     s->stages_enabled) & ~RODIN_DISP_STAGE_ALL)
+		return -EINVAL;
+	/* Enabled without described+measured is a mutated state. */
+	if (s->stages_enabled & ~s->stages_described)
+		return -EINVAL;
+	if (s->stages_enabled & ~s->stages_measured)
+		return -EINVAL;
+	if (s->panel_width != RODIN_DISP_PANEL_WIDTH ||
+	    s->panel_height != RODIN_DISP_PANEL_HEIGHT)
+		return -EPERM;
+	if (s->stages_described != RODIN_DISP_STAGE_ALL ||
+	    s->stages_measured != RODIN_DISP_STAGE_ALL ||
+	    s->stages_enabled != RODIN_DISP_STAGE_ALL ||
+	    !s->hw_authorized)
+		return -EPERM;
+	return 0;
+}
+
+/* -EPERM by construction: no modeset path exists in 7.3 yet. */
+static inline int
+rodin_disp_modeset(const struct rodin_disp_pipeline_state *s,
+		   u32 width, u32 height)
+{
+	(void)s;
+	(void)width;
+	(void)height;
+	return -EPERM;
+}
+
+/* -EPERM by construction: no backlight rail/PWM is proven. */
+static inline int
+rodin_disp_backlight_set(const struct rodin_disp_pipeline_state *s,
+			 u32 level)
+{
+	(void)s;
+	(void)level;
+	return -EPERM;
+}
+
+/* -EPERM by construction: no panel power sequencing exists. */
+static inline int
+rodin_disp_power_set(const struct rodin_disp_pipeline_state *s,
+		     bool on)
+{
+	(void)s;
+	(void)on;
+	return -EPERM;
 }
 
 #endif /* _MTK_DSI_MT6899_H_ */

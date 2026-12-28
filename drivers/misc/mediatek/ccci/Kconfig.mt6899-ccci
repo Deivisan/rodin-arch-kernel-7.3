@@ -10,9 +10,13 @@ config MTK_CCCI_MT6899
 	depends on OF
 	help
 	  Fail-closed skeleton for the integrated MT6899 modem
-	  (mddriver / ccci_ccif / dpmaif).  Probe always refuses
-	  to bind with -ENODEV: no modem boot, no IPC, no
-	  firmware/NVRAM access, no clock/power/IRQ handling.
+	  (mddriver / ccci_ccif / dpmaif).  Probe runs the
+	  diagnostic identity/resource/provider gate over DT
+	  descriptors and always refuses to bind with -ENODEV:
+	  boot, reset and CCCI write are -EPERM by construction,
+	  with no IPC, firmware/NVRAM access or clock/power/IRQ
+	  handling.  The bounded md_state parser is diagnostic
+	  classification only (md_state=0, read fail ~1/s).
 
 	  Bool, not tristate, on purpose: a module plus the OF
 	  modalias would be an autoload surface past the disabled

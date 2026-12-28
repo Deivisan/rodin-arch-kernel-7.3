@@ -16,7 +16,11 @@ description: |
   PHY cannot be powered or probed while the UFS host stays
   disabled. The compatible matches patches/rodin/0014+0015
   (phy-mtk-ufs); disabled status plus the off UFS defconfig
-  symbols are the gate, not identity alone.
+  symbols are the gate, not identity alone. reg is an exact
+  const matching mt6899-storage.dtsi, and provider properties
+  are explicitly false: no clocks, resets or power-domains may
+  be described on the disabled PHY until the authorised
+  enablement step rewrites this binding with the host gate.
 
 properties:
   compatible:
@@ -24,7 +28,12 @@ properties:
 
   reg:
     description: ufsphy@112a0000, 0x10000 bytes (vendor mt6899.dts).
-    maxItems: 1
+    items:
+      - items:
+          - const: 0
+          - const: 0x112a0000
+          - const: 0
+          - const: 0x10000
 
   "#phy-cells":
     const: 0
@@ -36,6 +45,13 @@ properties:
 
   status:
     const: disabled
+
+  clocks: false
+  clock-names: false
+  resets: false
+  reset-names: false
+  power-domains: false
+  bootmode: false
 
 required:
   - compatible

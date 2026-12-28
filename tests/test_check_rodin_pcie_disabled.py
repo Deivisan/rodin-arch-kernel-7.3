@@ -45,6 +45,8 @@ MUTANTS = [
     ("pcie2 inventado",
      PCIE + '\npcie2: pcie@16970000 {\n\tcompatible = '
      '"mediatek,mt6991-pcie";\n\tstatus = "disabled";\n};\n', RODIN, SOC),
+    ("host sem fallback mt8196-pcie (binding upstream exige)",
+     PCIE.replace(', "mediatek,mt8196-pcie"', "", 1), RODIN, SOC),
     ("num-lanes phy0 trocado",
      PCIE.replace("num-lanes = <1>;", "num-lanes = <2>;"), RODIN, SOC),
     ("override &pcie0 no board",

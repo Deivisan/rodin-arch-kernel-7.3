@@ -14,6 +14,11 @@ description: |
   syscons. No MT6899 ufscfg clock/reset driver exists in 7.3 yet,
   so both nodes are NAO-FLASHABLE / HW=0 with status const
   "disabled"; nothing may gate or ungate UFS clocks through them.
+  reg is tied to the compatible by allOf/if-then exact consts
+  matching mt6899-storage.dtsi, so swapping the two syscon
+  addresses is a schema error, and consumer/provider plumbing
+  (clocks, resets, #reset-cells) is explicitly false until a
+  ported ufscfg driver is authorised together with the host.
 
 properties:
   compatible:
@@ -34,11 +39,48 @@ properties:
   status:
     const: disabled
 
+  clocks: false
+  clock-names: false
+  resets: false
+  reset-names: false
+  "#reset-cells": false
+  power-domains: false
+
 required:
   - compatible
   - reg
   - "#clock-cells"
   - status
+
+allOf:
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-ufscfg_ao
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x112b8000
+                - const: 0
+                - const: 0x1000
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,mt6899-ufscfg_pdn
+    then:
+      properties:
+        reg:
+          items:
+            - items:
+                - const: 0
+                - const: 0x112bb000
+                - const: 0
+                - const: 0x1000
 
 unevaluatedProperties: false
 

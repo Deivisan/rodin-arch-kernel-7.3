@@ -342,6 +342,16 @@ python3 "$ROOT/scripts/check-rodin-audio-afe-disabled.py" --root "$ROOT"
 # Audio compile-only: afe/codec/amp wirados no overlay/OBJECTS/
 # checkpatch com SOUND off; flip/remocao = FAIL antes do fetch.
 python3 "$ROOT/scripts/check-rodin-audio-compile-only.py" --root "$ROOT"
+# Wiring lote B: checkers novos nao podem ser orfaos (teste via
+# glob/explicitos nao gateia o mini-build). CLI conferida na
+# fonte: usb/camera/bateria/gps positional, resto --root.
+python3 "$ROOT/scripts/check-rodin-audio-machine-gate.py" --root "$ROOT"
+python3 "$ROOT/scripts/check-rodin-usb-mtu3-gate.py" "$ROOT"
+python3 "$ROOT/scripts/check-rodin-sensorhub-gate.py" --root "$ROOT"
+python3 "$ROOT/scripts/check-rodin-camera-seq-gate.py" "$ROOT"
+python3 "$ROOT/scripts/check-rodin-bateria-et7480.py" "$ROOT"
+python3 "$ROOT/scripts/check-rodin-lvts-arm-gate.py" --root "$ROOT"
+python3 "$ROOT/scripts/check-rodin-gps-gate.py" "$ROOT"
 # USB MTU3/xsphy disabled + PHY/Type-C estrangeiro off (lane1881).
 # IOMMU/SMMU estrangeiro + core residual fora:
 # pins off x3 espelhos, censo fechado, wiring anti-orfao.
@@ -363,7 +373,7 @@ python3 "$ROOT/scripts/check-rodin-defconfig-power.py" "$DEFCONFIG"
 # estrangeiro descrito, media/V4L2/ISP off (fail-closed).
 # USB/extcon: checker nao-orfao (lane1896); pins EXTCON_* off, DTS disabled.
 
-# Latentes: 20 fontes / 19 simbolos fora do overlay (cp/OBJECTS/inject
+# Latentes: 25 fontes / 23 simbolos fora do overlay (cp/OBJECTS/inject
 # so clk/pinctrl; gps-connsys saiu da lista na lane03: compile-only
 # com cp/inject/OBJECTS/negativo, fontes nomeadas no checkpatch). Sem esta guarda a fonte apodrece/apaga, o fragmento
 # ganha default y/m ou o defconfig liga o simbolo e o CI fica verde
@@ -372,24 +382,28 @@ python3 "$ROOT/scripts/check-rodin-defconfig-power.py" "$DEFCONFIG"
 # Formato: SIMBOLO|Kconfig.frag|Makefile.frag|fonte.c[,fonte.h...]
 LATENT=(
 	"DRM_MEDIATEK_DSI_MT6899|drivers/gpu/drm/mediatek/Kconfig.mt6899-dsi|drivers/gpu/drm/mediatek/Makefile.mt6899-dsi|drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c,drivers/gpu/drm/mediatek/mtk_dsi_mt6899.h"
-	"TOUCHSCREEN_FOCALTECH_FT3683G|drivers/input/touchscreen/Kconfig.ft3683g|drivers/input/touchscreen/Makefile.ft3683g|drivers/input/touchscreen/focaltech-ft3683g.c,drivers/input/touchscreen/focaltech-ft3683g.h"
+	"TOUCHSCREEN_FOCALTECH_FT3683G|drivers/input/touchscreen/Kconfig.ft3683g|drivers/input/touchscreen/Makefile.ft3683g|drivers/input/touchscreen/focaltech-ft3683g.c,drivers/input/touchscreen/focaltech-ft3683g.h,drivers/input/touchscreen/rodin-touch-dual.h"
 	"LEDS_AW21024|drivers/leds/Kconfig.aw21024|drivers/leds/Makefile.aw21024|drivers/leds/leds-aw21024.c"
 	"PHY_MTK_MIPI_DPHY_MT6899|drivers/phy/mediatek/Kconfig.mt6899-mipi-dphy|drivers/phy/mediatek/Makefile.mt6899-mipi-dphy|drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.h,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c,drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.h"
 	"MTK_SCP_MT6899|drivers/remoteproc/Kconfig.mt6899-scp|drivers/remoteproc/Makefile.mt6899-scp|drivers/remoteproc/mtk_scp_mt6899.c,drivers/remoteproc/mtk_scp_mt6899.h"
 	"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|drivers/nfc/Makefile.mt6899-nfc|drivers/nfc/nfc-mt6899-rodin.c,drivers/nfc/nfc-mt6899-rodin-gate.h"
-	"MTK_MT6899_LVTS_THERMAL|drivers/thermal/Kconfig.mt6899-lvts|drivers/thermal/Makefile.mt6899-lvts|drivers/thermal/mt6899-lvts.c,drivers/thermal/mt6899-lvts.h"
+	"MTK_MT6899_LVTS_THERMAL|drivers/thermal/Kconfig.mt6899-lvts|drivers/thermal/Makefile.mt6899-lvts|drivers/thermal/mt6899-lvts.c,drivers/thermal/mt6899-lvts.h,drivers/thermal/mt6899-lvts-arm.h"
 	"MTK_MT6899_IOMMU_SMI|drivers/iommu/Kconfig.mt6899-iommu-smi|drivers/iommu/Makefile.mt6899-iommu-smi|drivers/iommu/mtk-iommu-smi-mt6899.c,drivers/iommu/mtk-iommu-smi-mt6899.h"
 	"DRM_MEDIATEK_DISP_DSC_MT6899|drivers/gpu/drm/mediatek/Kconfig.mt6899-disp-dsc|drivers/gpu/drm/mediatek/Makefile.mt6899-disp-dsc|drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.c,drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.h"
 	"RODIN_MT6899_GPU|drivers/gpu/rodin-mt6899-gpu/Kconfig|drivers/gpu/rodin-mt6899-gpu/Makefile|drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.c,drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h"
 	"RODIN_MT6899_SENSORS|drivers/iio/sensors/Kconfig.fragment|drivers/iio/sensors/Makefile.fragment|drivers/iio/sensors/rodin-mt6899-sensors.c"
 	"INPUT_RODIN_FINGERPRINT|drivers/input/Kconfig.rodin-fingerprint|drivers/input/Makefile.rodin-fingerprint|drivers/input/rodin-fingerprint.c,drivers/input/rodin-fingerprint-gate.h"
 	"TOUCHSCREEN_GOODIX_GT9916R|drivers/input/touchscreen/Kconfig.gt9916r|drivers/input/touchscreen/Makefile.gt9916r|drivers/input/touchscreen/goodix-gt9916r.c,drivers/input/touchscreen/goodix-gt9916r.h"
-	"VIDEO_MT6899_RODIN_CAMERA|drivers/media/platform/mediatek/mt6899-rodin-camera/Kconfig|drivers/media/platform/mediatek/mt6899-rodin-camera/Makefile|drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera.c,drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera_policy.h"
+	"VIDEO_MT6899_RODIN_CAMERA|drivers/media/platform/mediatek/mt6899-rodin-camera/Kconfig|drivers/media/platform/mediatek/mt6899-rodin-camera/Makefile|drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera.c,drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera_policy.h,drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera_seq_gate.h"
 	"MTK_CCCI_MT6899|drivers/misc/mediatek/ccci/Kconfig.mt6899-ccci|drivers/misc/mediatek/ccci/Makefile.mt6899-ccci|drivers/misc/mediatek/ccci/mtk-ccci-mt6899.c,drivers/misc/mediatek/ccci/mtk-ccci-mt6899.h"
 	"MTK_WIFI_BT_MT6899|drivers/net/wireless/mediatek/mt6899-wifi-bt/Kconfig|drivers/net/wireless/mediatek/mt6899-wifi-bt/Makefile|drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c,drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.h"
 	"CHARGER_MT6363_RODIN|drivers/power/supply/Kconfig.mt6363-charger-rodin|drivers/power/supply/Makefile.mt6363-charger-rodin|drivers/power/supply/mt6363-charger-rodin.c,drivers/power/supply/mt6363-charger-gate.h"
 	"SCSI_UFS_MT6899_GATE|drivers/ufs/host/Kconfig.ufs-mt6899|drivers/ufs/host/Makefile.ufs-mt6899|drivers/ufs/host/ufs-mt6899.c,drivers/ufs/host/ufs-mt6899-gate.h"
-	"RODIN_MT6899_USB|drivers/usb/host/Kconfig|drivers/usb/host/Makefile|drivers/usb/host/rodin-mt6899-usb.c"
+	"RODIN_MT6899_USB|drivers/usb/host/Kconfig|drivers/usb/host/Makefile|drivers/usb/host/rodin-mt6899-usb.c,include/rodin/usb_mtu3_gate.h"
+	"WDT_MT6899_RODIN|drivers/watchdog/Kconfig.mt6899-wdt|drivers/watchdog/Makefile.mt6899-wdt|drivers/watchdog/mtk-wdt-mt6899-rodin.c,drivers/watchdog/mtk-wdt-mt6899-rodin-gate.h"
+	"RODIN_MT6899_SENSORHUB|drivers/iio/sensors/Kconfig.sensorhub|drivers/iio/sensors/Makefile.sensorhub|drivers/iio/sensors/rodin-sensorhub.c,drivers/iio/sensors/rodin-sensorhub-gate.h"
+	"BATTERY_RODIN_DIAG|drivers/power/supply/Kconfig.rodin-battery-diag|drivers/power/supply/Makefile.rodin-battery-diag|drivers/power/supply/rodin-battery-diag.c,drivers/power/supply/rodin-battery-gate.h"
+	"RODIN_GPS_GATE|drivers/gnss/Kconfig.rodin-gps-gate|drivers/gnss/Makefile.rodin-gps-gate|drivers/gnss/rodin-gps-gate.c,drivers/gnss/rodin-gps-driver.c,drivers/gnss/rodin-gps-gate.h"
 )
 latent_c=()
 latent_all=() # .c+.h: header latente tambem passa no checkpatch
@@ -452,13 +466,17 @@ for entry in "${LATENT[@]}"; do
 		echo "FAIL latente: $sym tem $nobj objetos p/ $nc fontes .c" >&2; exit 1
 	fi
 done
-if [ "${#latent_c[@]}" -ne 20 ]; then
-	echo "FAIL latente: esperado 20 fontes .c, veio ${#latent_c[@]}" >&2; exit 1
+# Contadores medidos na arvore pos-loteB (lane19, nunca soma de
+# delta declarado: colisoes ja provadas coord4 V5/V6).
+latent_esperado_c=25 # medido arvore pos-loteB (lane19)
+latent_esperado_all=50 # medido arvore pos-loteB (lane19)
+if [ "${#latent_c[@]}" -ne "$latent_esperado_c" ]; then
+	echo "FAIL latente: esperado $latent_esperado_c fontes .c, veio ${#latent_c[@]}" >&2; exit 1
 fi
-if [ "${#latent_all[@]}" -ne 37 ]; then
-	echo "FAIL latente: esperado 37 fontes .c+.h, veio ${#latent_all[@]}" >&2; exit 1
+if [ "${#latent_all[@]}" -ne "$latent_esperado_all" ]; then
+	echo "FAIL latente: esperado $latent_esperado_all fontes .c+.h, veio ${#latent_all[@]}" >&2; exit 1
 fi
-echo "latentes OK: 19 simbolos desligados, 20 fontes .c (37 .c+.h) com fragmento/obj-"
+echo "latentes OK: ${#LATENT[@]} simbolos desligados, ${#latent_c[@]} fontes .c (${#latent_all[@]} .c+.h) com fragmento/obj-"
 # Fingerprint Goodix SPI2+TEE fail-closed tambem no job que compila
 # a Image (antes so o job mini/DTB rodava): xiaomi/goodix/spi2
 # disabled, zero enroll/TEE, CONFIG_TEE/OPTEE desarmados.
@@ -847,6 +865,7 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	include/dt-bindings/clock/mt6899-mmsys-clk.h \
 	drivers/input/touchscreen/focaltech-ft3683g.c \
 	drivers/input/touchscreen/focaltech-ft3683g.h \
+	drivers/input/touchscreen/rodin-touch-dual.h \
 	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c \
 	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.h \
 	drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.c \
@@ -860,6 +879,7 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	drivers/thermal/mt6899-lvts-gate.h \
 	drivers/thermal/mt6899-lvts-calib.h \
 	drivers/thermal/mt6899-lvts-convert.h \
+	drivers/thermal/mt6899-lvts-arm.h \
 	drivers/nfc/nfc-mt6899-rodin.c \
 	drivers/nfc/nfc-mt6899-rodin-gate.h \
 	drivers/input/rodin-fingerprint.c \
@@ -874,7 +894,11 @@ done
 # simbolo off; failclosed_probe.h e o header local dos sensores.
 for f in drivers/power/supply/mt6363-charger-rodin.c \
 	drivers/power/supply/mt6363-charger-gate.h \
+	drivers/power/supply/rodin-battery-diag.c \
+	drivers/power/supply/rodin-battery-gate.h \
 	drivers/iio/sensors/rodin-mt6899-sensors.c \
+	drivers/iio/sensors/rodin-sensorhub.c \
+	drivers/iio/sensors/rodin-sensorhub-gate.h \
 	include/rodin/failclosed_probe.h; do
 	test -s "$ROOT/$f"
 	mkdir -p "$TREE/$(dirname "$f")"
@@ -900,12 +924,14 @@ done
 # Audio compile-only (noite-0621/03): fontes copiadas p/ o
 # single-target .o com SOUND/SND/SND_SOC off e nos disabled;
 # probe recusa -ENODEV/-EOPNOTSUPP, zero playback/DL0/FS19xx.
-# MT6363 machine nao entra (lane propria).  A descida em
+# MT6363 machine entra compile-only (B2-01, simbolo off).  A descida em
 # sound/ e do inject abaixo (fail-closed, marcador unico).
 mkdir -p "$TREE/sound/soc/mediatek/mt6899"
 for f in sound/soc/mediatek/mt6899/mt6899-afe.c \
 	sound/soc/mediatek/mt6899/rodin-mt6368-codec.c \
 	sound/soc/mediatek/mt6899/rodin-aw882xx-amp.c \
+	sound/soc/mediatek/mt6899/rodin-mt6899-mt6363.c \
+	sound/soc/mediatek/mt6899/rodin-mt6899-mt6363.h \
 	sound/soc/mediatek/mt6899/mt6899-afe.h \
 	sound/soc/mediatek/mt6899/rodin-mt6368-aw882xx.h \
 	sound/soc/mediatek/mt6899/Makefile; do
@@ -944,6 +970,7 @@ cp "$ROOT/drivers/misc/mediatek/suspend/Makefile.mt6899-suspend" \
 for f in drivers/ufs/host/ufs-mt6899.c \
 	drivers/ufs/host/ufs-mt6899-gate.h \
 	include/rodin/usb_role_gate.h \
+	include/rodin/usb_mtu3_gate.h \
 	drivers/usb/host/rodin-mt6899-usb.c \
 	drivers/phy/mediatek/phy-mtk-xsphy-mt6899.c; do
 	test -s "$ROOT/$f"
@@ -956,6 +983,7 @@ done
 mkdir -p "$TREE/drivers/media/platform/mediatek/mt6899-rodin-camera"
 for f in drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera.c \
 	drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera_policy.h \
+	drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera_seq_gate.h \
 	drivers/media/platform/mediatek/mt6899-rodin-camera/Makefile; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
@@ -992,8 +1020,21 @@ cp "$ROOT/drivers/misc/mediatek/connectivity/Makefile.mt6899-connsys" \
 	"$TREE/drivers/misc/mediatek/connectivity/Makefile"
 mkdir -p "$TREE/drivers/gnss"
 for f in drivers/gnss/rodin-connsys-nmea.c \
-	drivers/gnss/rodin-connsys-nmea.h; do
+	drivers/gnss/rodin-connsys-nmea.h \
+	drivers/gnss/rodin-gps-gate.c \
+	drivers/gnss/rodin-gps-driver.c \
+	drivers/gnss/rodin-gps-gate.h; do
 	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+# WDT MT6899 skeleton compile-only (B1-05): fonte+gate copiados
+# p/ o objeto avulso compilar com WDT_MT6899_RODIN off (pin
+# not-set); descida watchdog/ ja provada pelo mtk_wdt.o. No
+# disabled, probe recusa, zero kick/nowayout. HW=0.
+for f in drivers/watchdog/mtk-wdt-mt6899-rodin.c \
+	drivers/watchdog/mtk-wdt-mt6899-rodin-gate.h; do
+	test -s "$ROOT/$f"
+	mkdir -p "$TREE/$(dirname "$f")"
 	cp "$ROOT/$f" "$TREE/$f"
 done
 # Kconfig/Makefile: injeta os fragmentos MT6899 na arvore pinada.
@@ -1275,6 +1316,21 @@ for sym in "# CONFIG_MTK_CONNSYS_MT6899 is not set" \
 	}
 done
 echo "gps-connsys OK: MTK_CONNSYS_MT6899/RODIN_CONNSYS_NMEA not-set exatos"
+# Wiring lote B estrito (idem NFC/GPU): simbolos injetados tem
+# que resolver not-set exato; ausencia = inject quebrou e o
+# pin do defconfig passou por ausencia. Bateria rota
+# compile-only off (nunca =m: sem excecao LATENT/allowlist).
+# Sensorhub (depends IIO off) e machine audio (SND_SOC off)
+# sao invisiveis no .config: ausencia e o esperado, sem assert.
+for sym in "# CONFIG_WDT_MT6899_RODIN is not set" \
+	"# CONFIG_BATTERY_RODIN_DIAG is not set" \
+	"# CONFIG_RODIN_GPS_GATE is not set"; do
+	grep -qxF "$sym" "$OUT/.config" || {
+		echo "FAIL wiring-B: $sym ausente do .config (overlay/defconfig divergiu)" >&2
+		exit 1
+	}
+done
+echo "wiring-B OK: WDT_MT6899_RODIN/BATTERY_RODIN_DIAG/RODIN_GPS_GATE not-set exatos"
 # Thermal/LVTS fail-closed estrito: o pin generico acima aceita
 # ausencia como off, o que mascarava simbolo inexistente (overlay
 # sem thermal). Aqui ausencia e FAIL: THERMAL_OF/STEP_WISE tem que
@@ -1377,6 +1433,8 @@ echo "hwmon OK: zero *HWMON*/SENSORS_* no .config resolvido"
 OBJECTS=(
 	drivers/tty/serial/8250/8250_mtk.o
 	drivers/watchdog/mtk_wdt.o
+	# WDT rodin compile-only (B1-05): simbolo off, no disabled.
+	drivers/watchdog/mtk-wdt-mt6899-rodin.o
 	# ufs-mediatek.o fora: SCSI_UFS_MEDIATEK off (PM off, fail-closed);
 	# objeto upstream nem compila sem PM (dev_pm_info). Volta com PM.
 	drivers/phy/mediatek/phy-mtk-xsphy.o
@@ -1466,6 +1524,9 @@ OBJECTS=(
 	drivers/power/supply/bq27xxx_battery.o
 	drivers/power/supply/bq27xxx_battery_i2c.o
 	drivers/iio/sensors/rodin-mt6899-sensors.o
+	# Sensorhub+bateria diag compile-only (B2-04/B2-06 off).
+	drivers/iio/sensors/rodin-sensorhub.o
+	drivers/power/supply/rodin-battery-diag.o
 	# NFC/fingerprint: compile-only, simbolos off e nos DTS
 	# disabled, probe -ENODEV (precedente DSI/SCP/LVTS). Sem
 	# listar, nenhum dos dois objetos nunca compila na pinada
@@ -1484,12 +1545,17 @@ OBJECTS=(
 	# gps-connsys:build nao tinha objeto .c compilado.
 	drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.o
 	drivers/gnss/rodin-connsys-nmea.o
+	# GPS gate compile-only (B2-08): RODIN_GPS_GATE off.
+	drivers/gnss/rodin-gps-gate.o
+	drivers/gnss/rodin-gps-driver.o
 	# Audio afe/codec/amp: compile-only, SOUND/SND/SND_SOC e
 	# simbolos off, nos disabled; sem listar, as fontes nunca
 	# compilam e o CI verde nao prova audio:build (HW=0).
 	sound/soc/mediatek/mt6899/mt6899-afe.o
 	sound/soc/mediatek/mt6899/rodin-mt6368-codec.o
 	sound/soc/mediatek/mt6899/rodin-aw882xx-amp.o
+	# Machine MT6363 compile-only (B2-01): simbolo off.
+	sound/soc/mediatek/mt6899/rodin-mt6899-mt6363.o
 	drivers/pinctrl/mediatek/mtk-eint-mt6899.o
 	# I2C_MT65XX=m so resolvia no Kconfig, objeto nunca compilava:
 	# CI verde nao provava o driver do barramento na pinada 7.3.
@@ -1644,7 +1710,8 @@ for probe in mt6899_scp_probe mt6363_charger_probe \
 	fi
 done
 for ko in mtk_scp_mt6899.ko mt6363-charger-rodin.ko \
-		rodin-mt6899-sensors.ko mt6363-rodin.ko mt6375-rodin.ko; do
+		rodin-mt6899-sensors.ko mt6363-rodin.ko mt6375-rodin.ko \
+		rodin-sensorhub.ko rodin-battery-diag.ko; do
 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
 		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
 		exit 1
@@ -1710,7 +1777,7 @@ for sym in mt6899_afe_probe rodin_mt6368_codec_probe \
 	fi
 done
 for ko in mt6899-afe.ko rodin-mt6368-codec.ko \
-		rodin-aw882xx-amp.ko; do
+		rodin-aw882xx-amp.ko rodin-mt6899-mt6363.ko; do
 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
 		echo "FAIL Image: $ko existe com simbolo off" >&2
 		exit 1
@@ -1747,6 +1814,15 @@ for sym in mtk_connsys_mt6899_probe rodin_nmea_parse \
 	fi
 done
 for ko in mtk-connsys-mt6899.ko rodin-connsys-nmea.ko; do
+	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
+# WDT/GPS gate compile-only (B1-05/B2-08): probe static, a
+# guarda e o .ko ausente (System.map nao prova static).
+for ko in mtk-wdt-mt6899-rodin.ko rodin-gps-gate.ko \
+		rodin-gps-driver.ko; do
 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
 		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
 		exit 1
@@ -1808,8 +1884,9 @@ checkpatch_files=(
 	"$ROOT/drivers/mfd/mt6375-rodin.h"
 	"$ROOT/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
 )
-if [ "${#checkpatch_files[@]}" -ne 61 ]; then
-	echo "FAIL checkpatch: esperado 61 arquivos (24 nomeados + 37 latentes .c+.h), veio ${#checkpatch_files[@]}" >&2; exit 1
+checkpatch_esperado=74 # medido arvore pos-loteB: 24 nomeados + 50 latentes .c+.h
+if [ "${#checkpatch_files[@]}" -ne "$checkpatch_esperado" ]; then
+	echo "FAIL checkpatch: esperado $checkpatch_esperado arquivos, veio ${#checkpatch_files[@]}" >&2; exit 1
 fi
 unicos="$(printf '%s\n' "${checkpatch_files[@]}" | sort -u | wc -l)"
 if [ "$unicos" -ne "${#checkpatch_files[@]}" ]; then

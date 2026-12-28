@@ -46,6 +46,7 @@
 	};
 	hfrpsys: power-controller {
 		#power-domain-cells = <1>;
+		status = "disabled";
 	};
 	disp_iommu: iommu {
 		#iommu-cells = <1>;
@@ -59,13 +60,14 @@
 	dsiphy0: phy {
 		#phy-cells = <0>;
 		#clock-cells = <0>;
+		status = "disabled";
 	};
 	pio: pinctrl {
 		#gpio-cells = <2>;
 		gpio-controller;
 	};
-	mt6368_vio28: regulator-vio28 { };
-	mt6368_vibr: regulator-vibr { };
+	mt6368_vio28: regulator-vio28 { regulator-name = "mt6368_vio28"; };
+	mt6368_vibr: regulator-vibr { regulator-name = "mt6368_vibr"; };
 
 	/* 0120 verbatim; mutex is sync-only, no ports. */
 	disp1_mutex0: disp1-mutex0@14201000 {

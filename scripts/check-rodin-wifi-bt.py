@@ -150,17 +150,25 @@ def check(tree: Path):
                  "obj-y += mt6899-wifi-bt/"):
         if line not in inject:
             errs.append(f"inject: descida compile-only ausente: {line}")
-    # Guard firmware/WMT (0136) em ordem, antes das guardas de
-    # IRQ/EMI; 3x return -EPROBE_DEFER = 2 guard + 1 IRQ
-    # (lanes-1149). Nenhum blob (.bin/.fw) declarado no codigo.
+    # Guard firmware (0136, issue #38): descricao validada
+    # primeiro (reg/IRQ/EMI), depois a recusa de firmware.
+    # Sem firmware auditado nao defer: ausente ou presente
+    # (blob vendor nao auditado) recusa -EOPNOTSUPP via
+    # goto refuse; consys ausente/disabled recusa -ENODEV.
+    # 1x return -EPROBE_DEFER = so o IRQ controller nao pronto.
+    # Nenhum blob (.bin/.fw) declarado no codigo.
     guard = ["of_device_is_available(np)",
              '"mediatek,mt6899-consys"',
              'of_property_read_string(np, "firmware-name"']
     pos = [c.find(tok) for tok in guard]
     if any(p < 0 for p in pos) or pos != sorted(pos) or \
-            c.count("return -EPROBE_DEFER;") != 3 or \
-            pos[-1] > c.find("of_irq_count(np)"):
-        errs.append("guard firmware/WMT ausente/fora de ordem")
+            c.count("return -EPROBE_DEFER;") != 1 or \
+            pos[-1] < c.find("of_irq_count(np)") or \
+            "no audited firmware" not in c or \
+            "unaudited vendor firmware-name" not in c or \
+            "unaudited wiring" not in c or \
+            "goto refuse;" not in c or "deferring" in c:
+        errs.append("guard firmware ausente/fora de ordem")
     if re.search(r'"[^"]*\.(bin|fw)"', c):
         errs.append("firmware blob declarado no driver")
     for sym in ("CFG80211", "BT", "MTK_COMBO", "WLAN_VENDOR_MEDIATEK"):

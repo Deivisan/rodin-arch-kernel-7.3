@@ -39,6 +39,8 @@ for f in scripts/ci/check-providers-binding.py \
 	scripts/ci/check-display-schemas.py \
 	scripts/ci/check-plataforma-schemas.py \
 	scripts/ci/check-rodin-compatible-ratchet.py \
+	scripts/check-rodin-compatibles-cruzamento.py \
+	tests/test_check_rodin_compatibles_cruzamento.py \
 	scripts/ci/rodin-compatible-sem-schema.tsv \
 	scripts/ci/rodin-compatible-upstream-schema.tsv; do
 	test -s "$f" || { echo "FAIL dt-binding fase B: ausente $f" >&2; exit 1; }
@@ -47,7 +49,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest \
 	tests.test_providers_binding \
 	tests.test_conectividade_schemas \
 	tests.test_plataforma_schemas \
-	tests.test_rodin_compatible_ratchet -v
+	tests.test_rodin_compatible_ratchet \
+	tests.test_check_rodin_compatibles_cruzamento -v
 python3 -B scripts/ci/check-providers-binding.py \
 	--bindings-dir Documentation/devicetree/bindings \
 	--dts-dir arch/arm64/boot/dts/mediatek
@@ -58,4 +61,5 @@ python3 -B scripts/ci/check-display-schemas.py
 python3 -B scripts/ci/check-plataforma-schemas.py
 python3 -B scripts/ci/check-rodin-compatible-ratchet.py \
 	2>&1 | tee .dtbs-out/ratchet-compatibles.log
+python3 -B scripts/check-rodin-compatibles-cruzamento.py
 echo "dt-binding fase A+B clusters OK (mutantes vermelhos + forma + ratchet)"

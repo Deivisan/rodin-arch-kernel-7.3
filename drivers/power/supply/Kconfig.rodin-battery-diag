@@ -1,0 +1,20 @@
+# Fragmento p/ colar em drivers/power/supply/Kconfig quando a
+# arvore real pousar (mesmo padrao dos fragmentos vizinhos).
+# Nasce desligado: nenhum defconfig liga este simbolo.
+config BATTERY_RODIN_DIAG
+	tristate "rodin battery/fuel-gauge + ET7480 diag (fail-closed)"
+	depends on POWER_SUPPLY && OF
+	default n
+	help
+	  Esqueleto fail-closed de bateria/fuel-gauge do POCO
+	  X7 Pro (rodin/MT6899), Linux 7.3 NAO-FLASHABLE, HW=0.
+	  Diagnostico .166: "can't find et7480 charger" e fuel
+	  gauge sem battery psy.  O probe recusa com -ENODEV
+	  (ET7480/psy ausentes) e escrita de corrente/tensao/
+	  charge-enable e -EPERM por construcao.  Nao registra
+	  power_supply, nao toca barramento, nao carrega.
+	  Reusa o compatible existente mediatek,mt6375-gauge;
+	  nenhum compatible ET7480 e inventado.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called rodin-battery-diag.

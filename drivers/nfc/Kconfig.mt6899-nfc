@@ -12,12 +12,17 @@ config NFC_MT6899_RODIN
 	help
 	  Skeleton i2c driver for the unidentified NFCC at i2c3 0x28
 	  (vendor compatible "qcom,nq-nci") on the POCO X7 Pro
-	  (rodin).  Probe always fails with -ENODEV: no I2C
-	  transaction, GPIO, IRQ, clock, regulator, firmware,
-	  polling, card emulation or secure-element access.
+	  (rodin).  Probe always refuses: -ENODEV for the exact
+	  disabled identity, -EINVAL for any drift (node enabled,
+	  SPI/UART transport claim, or IRQ/GPIO/clock/supply/
+	  pinctrl/firmware/eSE resources described).  No I2C/SPI/
+	  UART transaction, GPIO, IRQ, clock, regulator, firmware,
+	  polling, card emulation, RF or secure-element access.
 
-	  This does not provide NFC.  The eSE (nxp,p61) is never
-	  bound.  A real driver needs chip identification plus
-	  described VEN/IRQ/clock/supply providers first.
+	  This does not provide NFC and promises no payment.  The
+	  eSE (nxp,p61) is never bound and nothing of it is exposed.
+	  A real driver needs chip identification from a declared
+	  source plus described VEN/IRQ/clock/supply providers and
+	  a measured power-off path first.
 
 	  If unsure, say N.

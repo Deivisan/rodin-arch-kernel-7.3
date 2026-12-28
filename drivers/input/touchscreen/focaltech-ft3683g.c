@@ -32,89 +32,150 @@
 #include <linux/spi/spi.h>
 
 #include "focaltech-ft3683g.h"
+#include "rodin-touch-dual.h"
+
+/* Exact vendor scalar: absent, extra cells or drift all refuse.
+ * Absence is not a default to invent: the vendor node describes
+ * every property checked here (mt6899-touch-focaltech.dtsi).
+ */
+static int ft3683g_check_u32(struct device *dev, const char *prop,
+			     u32 expected)
+{
+	struct property *pr = of_find_property(dev->of_node, prop, NULL);
+	u32 val;
+
+	if (!pr || of_property_read_u32(dev->of_node, prop, &val) ||
+	    !rodin_touch_u32_exact(pr->length, val, expected)) {
+		dev_err(dev, "%s missing/malformed/drifted\n", prop);
+		return -EINVAL;
+	}
+	return 0;
+}
+
+static int ft3683g_check_array(struct device *dev, const char *prop,
+			       const u32 *expected, unsigned int count)
+{
+	struct property *pr = of_find_property(dev->of_node, prop, NULL);
+	u32 vals[12];
+	unsigned int i;
+
+	if (!pr || count > ARRAY_SIZE(vals) ||
+	    pr->length != (int)(count * sizeof(u32)) ||
+	    of_property_read_u32_array(dev->of_node, prop, vals, count))
+		return -EINVAL;
+	for (i = 0; i < count; i++) {
+		if (expected && vals[i] != expected[i])
+			return -EINVAL;
+	}
+	return 0;
+}
 
 static int ft3683g_validate_board(struct device *dev,
 				  struct ft3683g_board_data *board)
 {
-	struct device_node *np = dev->of_node;
-	u32 coords[4];
+	static const u32 coords[] = { 0, 0, FT3683G_COORD_MAX_X,
+				      FT3683G_COORD_MAX_Y };
+	static const u32 range[] = { 1, 5, 10, 15, 20 };
+	static const u32 def[] = { 3, 3, 3, 3 };
+	struct property *pr;
+	const char *name;
 	u32 val;
 	int ret;
 
+	ret = ft3683g_check_u32(dev, "reg", 0);
+	if (ret)
+		return ret;
+	/* iovdd name only: no regulator is acquired here. */
+	pr = of_find_property(dev->of_node, "focaltech,iovdd-name", NULL);
+	if (!pr ||
+	    of_property_read_string(dev->of_node, "focaltech,iovdd-name",
+				    &name) ||
+	    !rodin_touch_string_exact(pr->length, name, "iovdd_focal"))
+		return -EINVAL;
+
 	board->max_touch_points = FT3683G_MAX_TOUCH_POINTS;
-	ret = of_property_read_u32(np, "focaltech,max-touch-number", &val);
-	if (ret && of_property_present(np, "focaltech,max-touch-number"))
-		return -EINVAL;
-	if (!ret) {
-		if (!val || val > FT3683G_MAX_TOUCH_POINTS)
-			return -EINVAL;
-		board->max_touch_points = val;
-	}
-
+	ret = ft3683g_check_u32(dev, "focaltech,max-touch-number",
+				FT3683G_MAX_TOUCH_POINTS);
+	if (ret)
+		return ret;
 	board->super_resolution = FT3683G_SUPER_RESOLUTION;
-	ret = of_property_read_u32(np, "focaltech,super-resolution-factors",
-				   &val);
-	if (ret && of_property_present(np,
-				       "focaltech,super-resolution-factors"))
-		return -EINVAL;
-	if (!ret && val != FT3683G_SUPER_RESOLUTION)
-		return -EINVAL;
-
+	ret = ft3683g_check_u32(dev, "focaltech,super-resolution-factors",
+				FT3683G_SUPER_RESOLUTION);
+	if (ret)
+		return ret;
 	board->coord_max_x = FT3683G_COORD_MAX_X;
 	board->coord_max_y = FT3683G_COORD_MAX_Y;
-	ret = of_property_read_u32_array(np, "focaltech,display-coords",
-					 coords, ARRAY_SIZE(coords));
-	if (ret && of_property_present(np, "focaltech,display-coords"))
-		return -EINVAL;
-	if (!ret) {
-		if (coords[0] || coords[1] ||
-		    coords[2] != FT3683G_COORD_MAX_X ||
-		    coords[3] != FT3683G_COORD_MAX_Y)
-			return -EINVAL;
-	}
+	ret = ft3683g_check_array(dev, "focaltech,display-coords",
+				  coords, ARRAY_SIZE(coords));
+	if (ret)
+		return ret;
+	ret = ft3683g_check_array(dev, "focaltech,touch-range-array",
+				  range, ARRAY_SIZE(range));
+	if (ret)
+		return ret;
+	ret = ft3683g_check_array(dev, "focaltech,touch-def-array",
+				  def, ARRAY_SIZE(def));
+	if (ret)
+		return ret;
+	/* Expert tuning values are not asserted: shape only, 12 cells. */
+	ret = ft3683g_check_array(dev, "focaltech,touch-expert-array",
+				  NULL, 12);
+	if (ret)
+		return ret;
 
-	board->support_fod = false;
-	ret = of_property_read_u32(np, "focaltech,support-fod", &val);
-	if (ret && of_property_present(np, "focaltech,support-fod"))
+	pr = of_find_property(dev->of_node, "focaltech,support-fod", NULL);
+	if (!pr ||
+	    of_property_read_u32(dev->of_node, "focaltech,support-fod",
+				 &val) ||
+	    pr->length != (int)sizeof(u32) || val > 1)
 		return -EINVAL;
-	if (!ret) {
-		if (val > 1)
-			return -EINVAL;
-		board->support_fod = !!val;
-	}
+	board->support_fod = !!val;
 	if (board->support_fod) {
 		/* FOD geometry must match the vendor panel area;
 		 * it stays inert: nothing here arms FOD.
 		 */
-		if (of_property_read_u32(np, "focaltech,fod-lx", &val) ||
-		    val != FT3683G_FOD_LX ||
-		    of_property_read_u32(np, "focaltech,fod-ly", &val) ||
-		    val != FT3683G_FOD_LY ||
-		    of_property_read_u32(np, "focaltech,fod-x-size", &val) ||
-		    val != FT3683G_FOD_SIZE ||
-		    of_property_read_u32(np, "focaltech,fod-y-size", &val) ||
-		    val != FT3683G_FOD_SIZE)
+		if (ft3683g_check_u32(dev, "focaltech,fod-lx",
+				      FT3683G_FOD_LX) ||
+		    ft3683g_check_u32(dev, "focaltech,fod-ly",
+				      FT3683G_FOD_LY) ||
+		    ft3683g_check_u32(dev, "focaltech,fod-x-size",
+				      FT3683G_FOD_SIZE) ||
+		    ft3683g_check_u32(dev, "focaltech,fod-y-size",
+				      FT3683G_FOD_SIZE))
 			return -EINVAL;
+	} else if (of_property_present(dev->of_node, "focaltech,fod-lx") ||
+		   of_property_present(dev->of_node, "focaltech,fod-ly") ||
+		   of_property_present(dev->of_node,
+				       "focaltech,fod-x-size") ||
+		   of_property_present(dev->of_node,
+				       "focaltech,fod-y-size")) {
+		/* Geometry without FOD is contradictory drift. */
+		return -EINVAL;
 	}
-
 	return 0;
 }
 
 static int ft3683g_probe(struct spi_device *spi)
 {
+	struct device_node *np = spi->dev.of_node;
 	struct ft3683g_board_data board;
+	struct ft3683g_storm_guard guard;
+	struct rodin_touch_gates gates = { };
+	enum rodin_touch_vendor vendor;
 	int ret;
 
 	/*
-	 * Dual-source gate: only the FocalTech-specific compatible
-	 * may probe.  The shared "xiaomi,touch-spi" node (Goodix
-	 * GT9916R on other units) and any manual/modalias bind
-	 * without that compatible are refused before anything else.
-	 * There is deliberately no spi_device_id table below.
+	 * Dual-source gate, enforced not just documented: only the
+	 * FocalTech compatible alone may proceed.  Shared-only is
+	 * not ours, shared+vendor or both vendors is drift.  There
+	 * is deliberately no spi_device_id table below.
 	 */
-	if (!of_device_is_compatible(spi->dev.of_node,
-				     "focaltech,ft3683g"))
-		return -ENODEV;
+	ret = rodin_touch_claim_check(RODIN_TOUCH_FOCALTECH_FT3683G,
+		of_device_is_compatible(np, "xiaomi,touch-spi"),
+		of_device_is_compatible(np, "goodix,gt9916r"),
+		of_device_is_compatible(np, "focaltech,ft3683g"));
+	if (ret)
+		return ret;
 
 	if (!spi->max_speed_hz || spi->max_speed_hz > FT3683G_SPI_MAX_HZ)
 		return -EINVAL;
@@ -124,15 +185,23 @@ static int ft3683g_probe(struct spi_device *spi)
 		return ret;
 
 	/*
-	 * Board contract is sane, but the controller protocol is
-	 * not ported yet.  Refuse instead of issuing a guessed SPI
-	 * transaction at a part that may be the Goodix second
-	 * source, and instead of registering an IRQ on the GPIO9
-	 * line that storms on 6.6 hardware.
+	 * Arbitration with honest gates: no chip-ID read exists
+	 * (id_match stays false -- DT presence never proves the
+	 * fitted part), protocol unported, providers undescribed,
+	 * storm guard initialised but not wired to any IRQ.  The
+	 * decide() contract therefore refuses; nothing below may
+	 * turn this into a guessed SPI transaction at a part that
+	 * may be the Goodix second source.
 	 */
+	ft3683g_storm_guard_init(&guard);
+	gates.dt_enabled = of_device_is_available(np);
+	ret = rodin_touch_decide(&gates, &vendor);
 	dev_warn(&spi->dev,
-		 "FT3683G protocol not ported yet (%u points, fod=%d); refusing probe\n",
-		 board.max_touch_points, board.support_fod);
+		 "FT3683G protocol not ported yet (%u points, fod=%d, storm latch after %u episodes); refusing probe\n",
+		 board.max_touch_points, board.support_fod,
+		 FT3683G_STORM_EPISODES_MAX);
+	if (ret)
+		return ret;
 	return -ENODEV;
 }
 

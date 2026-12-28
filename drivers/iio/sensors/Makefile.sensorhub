@@ -1,0 +1,4 @@
+# Fragmento p/ injetar em drivers/iio/Makefile (nao existe
+# drivers/iio/sensors/Makefile upstream; lane 04-sensores
+# rodada2, mesmo padrao do Makefile.fragment do esqueleto).
+obj-$(CONFIG_RODIN_MT6899_SENSORHUB) += sensors/rodin-sensorhub.o

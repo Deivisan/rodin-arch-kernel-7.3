@@ -5,7 +5,10 @@
  * NAO-FLASHABLE, HW=0.  Vendor source (local build machine, kleaf-166-v2):
  * kernel_device_modules-6.6/.../mediatek/mt6991.dts (pcie0/pcie1/
  * pciephy0/pciephy1 base nodes -- MT6899 reuses the MT6991 PCIe IP,
- * compatible is mediatek,mt6991-pcie{,-phy} verbatim) and rodin.dts
+ * compatible is mediatek,mt6991-pcie{,-phy} verbatim; the host
+ * fallback mediatek,mt8196-pcie is not vendor text, it is the
+ * items [mt6991, mt8196] form the upstream binding
+ * pci/mediatek-pcie-gen3.yaml requires, gate G1) and rodin.dts
  * (board override: pcie0 okay + max-link-speed=<3>, pcie1 disabled,
  * pciephy0 okay, pciephy1 disabled; pinmux GPIO143/144/145 for
  * pcie0 PERSTN/CLKREQN, GPIO2/3/4 for pcie1).
@@ -38,7 +41,7 @@
 
 pcie0: pcie@16910000 {
 	device_type = "pci";
-	compatible = "mediatek,mt6991-pcie";
+	compatible = "mediatek,mt6991-pcie", "mediatek,mt8196-pcie";
 	reg = <0 0x16910000 0 0x4000>;
 	reg-names = "pcie-mac";
 	#address-cells = <3>;
@@ -90,7 +93,7 @@ pcie0: pcie@16910000 {
 
 pcie1: pcie@16940000 {
 	device_type = "pci";
-	compatible = "mediatek,mt6991-pcie";
+	compatible = "mediatek,mt6991-pcie", "mediatek,mt8196-pcie";
 	reg = <0 0x16940000 0 0x4000>;
 	reg-names = "pcie-mac";
 	#address-cells = <3>;

@@ -47,13 +47,25 @@ for lock in ("UFS_MT6899_WRITE_ENABLED", "UFS_MT6899_DEVICE_ENABLED"):
 
 check("probe-gate-enodev", "ufs_mt6899_probe_gate" in gate
       and re.search(r"ufs_mt6899_probe_gate\(void\)\s*\{\s*return -ENODEV;", gate) is not None)
-check("driver-probe-uses-gate", "return ufs_mt6899_probe_gate();" in drv)
+check("driver-probe-uses-gate",
+      "return ufs_mt6899_probe_gate_ctx(&ctx);" in drv)
+# Context gate: incomplete DT/providers -EINVAL, complete still
+# -ENODEV; no context may succeed while HW=0 (issue #39).
+check("probe-ctx-gate",
+      "return ufs_mt6899_validate_probe_ctx(ctx) ? -EINVAL : -ENODEV;"
+      in gate)
+check("probe-ctx-validation-bits",
+      all(f"UFS_MT6899_MISSING_{bit}" in gate for bit in
+          ("NODE_AVAILABLE", "REG", "IRQS", "PHYS", "PHY_NAME",
+           "CLOCKS", "RESETS", "PHY_PROVIDER", "CLOCK_PROVIDER",
+           "RESET_PROVIDER", "SUPPLY_PROVIDER")))
 check("driver-probe-no-success-return",
       re.search(r"ufs_mt6899_probe\(.*?^\}", drv, re.S | re.M) is not None
       and "return 0" not in drv)
 check("gate-rejects-mutating-ops",
       all(f"UFS_MT6899_OP_{op}" in gate for op in
-          ("WRITE", "FORMAT", "ERASE", "DISCARD", "FLUSH"))
+          ("WRITE", "FORMAT", "ERASE", "DISCARD", "FLUSH",
+           "POWER_MODE", "LINK_START", "PROVISION"))
       and "return -EPERM;" in gate)
 # Checks escopados ao bloco ufshci (storage.dtsi tem outros nos/reg
 # e "okay" citado em comentario de cabecalho).

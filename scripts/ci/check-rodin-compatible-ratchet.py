@@ -23,6 +23,33 @@ FECHAMENTOS_FORTES = {"unevaluatedProperties:false",
                       "additionalProperties:false",
                       "additionalProperties:false+unevaluatedProperties:false"}
 COMPAT_RE = re.compile(r'(?<![-\w])compatible\s*=\s*"([^"]+)"')
+COMPAT_ALL_RE = re.compile(r'(?<![-\w])compatible\s*=\s*([^;]+);')
+# L9 G1: o censo de 1a posicao em mt6899*.dtsi+rodin.dts nao via
+# (a) fallback em 2a+ posicao (o kernel casa qualquer posicao) nem
+# (b) arquivo fora do glob (rodin-*.dtsi, mt6899-*.dts shape/novo).
+# Pin exato medido no HEAD 7ad134b: 6 fallbacks genericos no DTB
+# alvo + 3 compatibles so nos *-shape.dts. Conjunto exato: novo
+# fora dele = FAIL; pin que some = FAIL (atualizar consciente).
+PINNED_EXTRA = {
+    "arm,mali-valhall-csf", "mediatek,mt6589-wdt", "mediatek,mtu3",
+    "mediatek,xsphy", "simple-mfd", "syscon",
+    "mediatek,mt6899-disp-mutex", "mediatek,mt6899-disp-ovl",
+    "xiaomi,rodin-o10-42-02-0a", "mediatek,mt8196-pcie",
+}
+
+
+def dts_all_positions(root):
+    dts = root / "arch/arm64/boot/dts/mediatek"
+    files = sorted(dts.glob("*.dts")) + sorted(dts.glob("*.dtsi"))
+    if not files:
+        raise SystemExit(f"FAIL ratchet: nenhum DTS/DTSI em {dts}")
+    found = set()
+    for f in files:
+        code = re.sub(r"/\*.*?\*/", "",
+                      f.read_text(errors="strict"), flags=re.S)
+        for m in COMPAT_ALL_RE.finditer(code):
+            found.update(re.findall(r'"([^"]+)"', m.group(1)))
+    return found
 
 
 def dts_first(root):
@@ -134,6 +161,14 @@ def main(argv=None):
     upstream, up_problems = load_upstream(up)
     problems += up_problems
     first, covered_local = dts_first(root), schema_compats(root)
+    extra = dts_all_positions(root) - first
+    for c in sorted(extra - PINNED_EXTRA):
+        problems.append(
+            f"compatible fora do censo 1a-posicao (fallback 2a+ ou "
+            f"arquivo fora do glob) sem pin: {c} (schema, baseline "
+            f"ou pin L9 consciente)")
+    # Sem FAIL de pin obsoleto: fixtures sinteticas dos testes do
+    # ratchet nao tem os 9; pin e allowlist exata, nao censo.
     for c in sorted(set(upstream) & covered_local):
         problems.append(f"upstream duplicado local (colide no overlay): {c}")
     for c in sorted(set(upstream) & set(rows)):

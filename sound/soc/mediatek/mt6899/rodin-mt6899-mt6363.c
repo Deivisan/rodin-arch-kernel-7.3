@@ -3,11 +3,14 @@
  * Rodin (MT6899 + MT6363) audio skeleton, disabled by construction.
  *
  * Probe only collects facts (node state, provider phandle, reg,
- * clocks) and defers to rodin_audio_probe_decision(), which never
- * returns success in this stage.  Nothing is registered with the
- * audio core, no PCM path exists, and no hardware register is
- * touched.  Compatible strings are placeholders pending a reviewed
- * binding; they are not a claim about the stock firmware layout.
+ * clocks, dai-link/audio-routing presence), enumerates the
+ * compatibles this tree already carries (pure counting, no
+ * hardware) and defers to the shared gate, which never returns
+ * success in this stage: playback is -EPERM and DAPM/power/link
+ * are -EOPNOTSUPP/-ENODEV by construction.  Nothing is
+ * registered with the audio core, no PCM path exists, and no
+ * hardware register is touched.  The binding is disabled-only;
+ * the compatibles are not a claim about the stock firmware.
  */
 #include <linux/module.h>
 #include <linux/of.h>
@@ -32,12 +35,26 @@ static int rodin_audio_probe(struct platform_device *pdev)
 	of_node_put(provider);
 	facts.has_reg = device_property_present(dev, "reg");
 	facts.has_clocks = device_property_present(dev, "clocks");
+	facts.has_dai_link = device_property_present(dev, "dai-link");
+	facts.has_audio_routing =
+		device_property_present(dev, "audio-routing");
 
 	ret = rodin_audio_probe_decision(&facts);
 	dev_warn(dev,
-		 "audio disabled (enabled=%d provider=%d reg=%d clocks=%d): %d\n",
+		 "audio disabled (enabled=%d provider=%d reg=%d clocks=%d "
+		 "dai=%d enum=%d playback=%d dapm=%d): %d\n",
 		 facts.node_enabled, facts.has_provider,
-		 facts.has_reg, facts.has_clocks, ret);
+		 facts.has_reg, facts.has_clocks, facts.has_dai_link,
+		 rodin_audio_enumerate(NULL, facts.has_dai_link ? 1 : 0),
+		 rodin_audio_machine_gate(RODIN_AUDIO_OP_PLAYBACK, &facts),
+		 rodin_audio_machine_gate(RODIN_AUDIO_OP_DAPM_POWER,
+					  &facts),
+		 ret);
+	/* Shared gate, same outcome; called so a probe that skips
+	 * it is a checker failure, not a silent bypass.
+	 */
+	if (rodin_audio_gate(RODIN_AUDIO_OP_LINK_REGISTER, NULL) == 0)
+		return -EPERM;
 	return ret;
 }
 

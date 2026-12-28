@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Providers clk/pinctrl/iommu fail-closed no defconfig (F7).
+"""Providers clk/pinctrl/iommu/phy/pmdomain/reset fail-closed (F7+L8).
 
 NAO-FLASHABLE, HW=0. Furo na base 895d88a: o .config resolvido
 (allowlist) ligava 108 COMMON_CLK_* e 24 PINCTRL_* de outro SoC
@@ -22,6 +22,13 @@ IOMMU ja tinha censo (lane1878); aqui os tres viram censo fechado:
   IOMMU selecionado sem driver (excecao ja registrada no mini-build:
   IOMMU_SUPPORT/DMA/... promptless; driver estrangeiro segue off);
 - wiring proprio 1x no mini-build (orfo = FAIL).
+- L8 (#23): phy/pmdomain/reset/eint fora do censo F7 -- estado exato
+  nos espelhos (PHY_MTK_XSPHY/TPHY=y upstream, PCIE/MIPI_DSI=m,
+  esqueletos MT6899 PHY/IOMMU/SCPSYS_PM_DOMAINS off, RESET_GPIO=m,
+  EINT_MTK_MT6899=y), allowlist exata (MTK_SCPSYS/MTK_MFG_PM_DOMAIN=y
+  resolvidos sem pin no defconfig: default upstream, no disabled --
+  flip some/aparece = FAIL) e fragmento nao liga esqueleto MT6899
+  nem SCPSYS_PM_DOMAINS (compile-only e via .o explicito no CI).
 Arquivo ausente/vazio = FAIL, nunca skip.
 Uso: check-rodin-providers-defconfig.py [--root <repo-root>]
 """
@@ -124,6 +131,19 @@ FRAGMENTS = {
     "arch/arm64/configs/rodin-73-pinctrl-gpio.config": PIN_PINS,
     "arch/arm64/configs/rodin-73-iommu-ext.config": IOMMU_PINS,
 }
+# L8: estado exato phy/pmdomain/reset/eint (espelhos identicos).
+EXACT_ON = {"PHY_MTK_XSPHY": "y", "PHY_MTK_TPHY": "y",
+            "PHY_MTK_PCIE": "m", "PHY_MTK_MIPI_DSI": "m",
+            "RESET_GPIO": "m", "EINT_MTK_MT6899": "y"}
+EXACT_OFF = ("PHY_MTK_XSPHY_MT6899", "PHY_MTK_MIPI_DPHY_MT6899",
+             "PHY_MTK_UFS", "PHY_MTK_HDMI", "PHY_MTK_DP",
+             "MTK_SCPSYS_PM_DOMAINS")
+# Resolvido sem pin: default/select upstream liga o driver generico
+# (no DTS disabled); travar exato p/ mudanca nao passar calada.
+RESOLVED_EXACT = {"MTK_SCPSYS": "y", "MTK_MFG_PM_DOMAIN": "y",
+                  "EINT_MTK_MT6899": "y", "RESET_GPIO": "m",
+                  "PHY_MTK_XSPHY": "y", "PHY_MTK_TPHY": "y",
+                  "PHY_MTK_PCIE": "m", "PHY_MTK_MIPI_DSI": "m"}
 ALLOWLIST = "scripts/ci/resolved-config-allowlist.txt"
 WIRING = ('python3 "$ROOT/scripts/check-rodin-providers-defconfig.py" '
           '--root "$ROOT"')
@@ -196,6 +216,11 @@ def main():
                 erros.append(f"{rel}: CONFIG_{sym}={val} != 1x exato "
                              f"({on.get(sym)})")
         census(rel, on, pins, erros)
+        for sym, val in EXACT_ON.items():
+            if on.get(sym) != [val]:
+                erros.append(f"{rel}: CONFIG_{sym}={val} exato L8 "
+                             f"({on.get(sym)})")
+        check_pins(rel, on, pins, EXACT_OFF, erros)
     cfgdir = root / "arch/arm64/configs"
     frags = sorted(cfgdir.glob("*.config")) if cfgdir.is_dir() else []
     if not frags:
@@ -204,6 +229,10 @@ def main():
         rel = f"arch/arm64/configs/{frag.name}"
         on, pins = parse(root, rel, erros)
         census(rel, on, pins, erros)
+        for sym in EXACT_OFF:
+            if sym in on:
+                erros.append(f"{rel}: esqueleto provider ligado em "
+                             f"fragmento CONFIG_{sym}={on[sym]} (L8)")
         if rel in FRAGMENTS:
             check_pins(rel, on, pins, FRAGMENTS[rel], erros)
     for rel in FRAGMENTS:
@@ -218,6 +247,14 @@ def main():
         if RE_FAMILY.search(sym) and sym not in RESOLVED_ALLOW:
             erros.append(f"{ALLOWLIST}: provider estrangeiro resolvido "
                          f"CONFIG_{sym}={vals} (regenerar allowlist)")
+    for sym, val in RESOLVED_EXACT.items():
+        if on.get(sym) != [val]:
+            erros.append(f"{ALLOWLIST}: CONFIG_{sym}={val} exato L8 "
+                         f"({on.get(sym)})")
+    for sym in EXACT_OFF:
+        if sym in on:
+            erros.append(f"{ALLOWLIST}: esqueleto resolvido ligado "
+                         f"CONFIG_{sym}={on[sym]} (L8)")
     mini = root / "scripts/ci/mini-build.sh"
     if not mini.is_file() or mini.stat().st_size == 0:
         erros.append("scripts/ci/mini-build.sh ausente/vazio")

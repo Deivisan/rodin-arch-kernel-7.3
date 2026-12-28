@@ -216,7 +216,12 @@ def check_texts(txt):
         if needle not in mini:
             errs.append(f"mini-build: assert de objeto "
                         f"ausente: {needle}")
-    if "return -EOPNOTSUPP;" not in c_src:
+    if c_src.count("return -EOPNOTSUPP;") != 3:
+        errs.append("recusas -EOPNOTSUPP != 3 (validate_dt x2 "
+                    "+ probe x1)")
+    probe = c_src.split("mtk_connsys_mt6899_probe(struct", 1)[-1] \
+        .split("mtk_connsys_mt6899_of_match", 1)[0]
+    if "return -EOPNOTSUPP;" not in probe:
         errs.append("probe sem recusa -EOPNOTSUPP")
     for call in BANNED_CALLS:
         if call in c_src:

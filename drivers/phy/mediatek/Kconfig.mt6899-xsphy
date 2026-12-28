@@ -5,11 +5,16 @@
 
 config PHY_MTK_XSPHY_MT6899
 	tristate "MediaTek MT6899 xsphy USB PHY (rodin, fail-closed)"
-	depends on OF
+	depends on OF && !PHY_MTK_XSPHY
 	select GENERIC_PHY
 	help
-	  Esqueleto fail-closed da xsphy/tphy do MT6899 (rodin).
-	  Probe exige clocks/clock-names/power-domains do binding
+	  Esqueleto fail-closed da xsphy/tphy do MT6899 (rodin),
+	  etapa 1 da cadeia xsphy -> mtu3 -> mtk-xhci. Mutuamente
+	  exclusivo com o driver upstream PHY_MTK_XSPHY (que
+	  reivindica o fallback mediatek,xsphy): ligar este exige
+	  desligar aquele, nunca os dois disputando o no.
+	  Probe exige clocks/clock-names/power-domains/
+	  vusb33-supply do binding
 	  mediatek,mt6899-xsphy e, sem tuning com fonte no repo,
 	  retorna -ENODEV/-EPROBE_DEFER antes de qualquer MMIO.
 	  power_on nunca finge sucesso.

@@ -89,7 +89,8 @@ def check_texts(texts):
     if "mediatek,mt6899-ufshci" not in kcfg:
         fails.append("cross-check: Kconfig help must name the "
                      "claimed compatible mediatek,mt6899-ufshci")
-    for want in ("return ufs_mt6899_probe_gate();",
+    for want in ("return ufs_mt6899_probe_gate_ctx(&ctx);",
+                 "ufs_mt6899_validate_probe_ctx(&ctx)",
                  "module_platform_driver(ufs_mt6899_driver)",
                  "MODULE_DEVICE_TABLE(of, ufs_mt6899_of_match)",
                  'MODULE_LICENSE("GPL")'):
@@ -103,19 +104,36 @@ def check_texts(texts):
         fails.append("gate: want #error on both lock flips")
     if "return -ENODEV;" not in gate or "return -EPERM;" not in gate:
         fails.append("gate: probe/read -ENODEV and mutating -EPERM")
+    # Probe-context validation (#39): every requirement bit and
+    # the complete-context-still-refuses rule stay pinned, so
+    # dropping a provider check is a checker failure, not a
+    # quieter gate. Validation is diagnostic; it never succeeds.
+    for bit in ("NODE_AVAILABLE", "REG", "IRQS", "PHYS",
+                "PHY_NAME", "CLOCKS", "RESETS", "PHY_PROVIDER",
+                "CLOCK_PROVIDER", "RESET_PROVIDER",
+                "SUPPLY_PROVIDER"):
+        if f"UFS_MT6899_MISSING_{bit}" not in gate:
+            fails.append(f"gate: missing-requirement bit {bit} "
+                         "dropped from probe validation")
+    for op in ("POWER_MODE", "LINK_START", "PROVISION"):
+        if f"case UFS_MT6899_OP_{op}:" not in gate:
+            fails.append(f"gate: op {op} must stay -EPERM")
     # Exact preprocessor/return surface (noite-1109-c3 lane07):
     # substring pins alone let "#define ENODEV 0" turn the gate
     # return into success, "#undef"+redefine flip a lock after
     # its #error, and "if (0) return gate(); return (0);" evade
     # the "return 0" ban. No macro may hide a forbidden token.
     for name, text, want_defs, want_rets in (
-            (DRV, drv, [], ["return ufs_mt6899_probe_gate();"]),
+            (DRV, drv, [],
+             ["return ufs_mt6899_probe_gate_ctx(&ctx);"]),
             (GATE, gate,
              ["#define _UFS_MT6899_GATE_H",
               "#define UFS_MT6899_WRITE_ENABLED 0",
               "#define UFS_MT6899_DEVICE_ENABLED 0"],
-             ["return -ENODEV;", "return -ENODEV;",
-              "return -EPERM;"])):
+             ["return -ENODEV;", "return missing;",
+              "return -ENODEV;", "return -EPERM;",
+              "return ufs_mt6899_validate_probe_ctx(ctx) "
+              "? -EINVAL : -ENODEV;"])):
         defs = [ln.strip() for ln in text.splitlines()
                 if re.match(r"\s*#\s*(define|undef)\b", ln)]
         if defs != want_defs:
@@ -163,9 +181,10 @@ def check_texts(texts):
         fails.append("Kconfig: select/imply/def_* forbidden "
                      "(must not pull SCSI_UFSHCD or any stack)")
     # Every pin in the fragment, not just the gate: flipping
-    # MEDIATEK/BSG/PHY here merges over the defconfig off pins.
+    # MEDIATEK/BSG/PHY/BLK_DEV_SD here merges over the defconfig
+    # off pins (same OFF set check-rodin-ufs-binding.py pins).
     for sym in ("CONFIG_SCSI_UFS_MEDIATEK", "CONFIG_SCSI_UFS_BSG",
-                "CONFIG_PHY_MTK_UFS",
+                "CONFIG_PHY_MTK_UFS", "CONFIG_BLK_DEV_SD",
                 "CONFIG_SCSI_UFS_MT6899_GATE"):
         if cfg.count(f"# {sym} is not set") != 1:
             fails.append(f"config fragment: {sym} must stay "

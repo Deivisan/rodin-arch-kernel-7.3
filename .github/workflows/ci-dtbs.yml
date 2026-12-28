@@ -4,7 +4,7 @@ name: ci-dtbs
 # kernel-mini: nao precisa de clang/lld/QEMU nem compilar Image).
 # Jobs: dtb-real (DTS rodin compila em DTB com dtc/cpp do runner +
 # checker i2c-spi existente), dtbs-check (dt-binding fase A:
-# forma/conjunto/excecoes dos 73 bindings + mutantes + cobertura) e
+# forma/conjunto/excecoes dos 83 bindings + mutantes + cobertura) e
 # dtbs-upstream (fase B: dt_binding_check/dtbs_check upstream na
 # arvore pinada, escopo rodin, dtschema pinado com hash, baseline
 # ratchet + mutantes; scripts/ci/DT-BINDING-FASE-B.md).
@@ -79,7 +79,7 @@ jobs:
           sudo apt-get install -y -qq device-tree-compiler cpp >/dev/null
           bash scripts/build-rodin-dtb.sh
   dtbs-check:
-    # dt-binding fase A pos-LTS: forma/conjunto/excecoes dos 73 bindings
+    # dt-binding fase A pos-LTS: forma/conjunto/excecoes dos 83 bindings
     # + mutantes + cobertura (gate rapido; upstream e o dtbs-upstream).
     # NAO-FLASHABLE, HW=0: valida descricao, nao habilita no.
     runs-on: ubuntu-24.04 # pinado, igual aos demais jobs
@@ -112,7 +112,7 @@ jobs:
   dtbs-upstream:
     # dt-binding fase B: overlay Documentation/bindings na arvore
     # pinada (mesmo PIN do mini-build), dtschema+yamllint pinados
-    # com hash em venv, dt_binding_check DT_SCHEMA_FILES=73 +
+    # com hash em venv, dt_binding_check DT_SCHEMA_FILES=83 +
     # CHECK_DTBS=y so mt6899-rodin.dtb. Makefile upstream mascara
     # rc mascarado: o script roda checkers direto, exige stamps e
     # compara violacoes com baseline ratchet. NAO-FLASHABLE, HW=0.

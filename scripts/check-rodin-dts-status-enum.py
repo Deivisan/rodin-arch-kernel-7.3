@@ -37,7 +37,10 @@ Este checker fecha a camada de fonte, sem depender de dtc:
      Backslash-newline (splice do cpp) tambem: sta\<newline>tus
      = "okay" some do regex D1 mas o dtc ve status = "okay"
      (censo na main: 0 splices, proibir nao gera falso positivo).
-  Pisos anti-stub: >=380 status disabled, >=60 bindings.
+  Piso ratchet exato: >=408 status disabled (405 HEAD 7ad134b +1 suspend lote A +2 stubs L4;
+  folga = remocao silenciosa de status, L1 coord3), >=60 bindings.
+  D1 e recursivo e cobre .dtso; o unico okay tem que ser o bloco
+  &uart0 do board (swap uart0-off/outro-okay reprova nesta camada).
 
 Usage: check-rodin-dts-status-enum.py [--root DIR]
 Exit 0 = PASS, 1 = FAIL.
@@ -92,13 +95,30 @@ def strip_comments(text):
 
 def check_dts(root, min_disabled, errors):
     dts_dir = root / DTS_DIR
-    files = sorted(dts_dir.glob("*.dts")) + sorted(dts_dir.glob("*.dtsi"))
+    files = sorted(p for pat in ("*.dts", "*.dtsi", "*.dtso")
+                   for p in dts_dir.rglob(pat))
     if not files:
         errors.append(f"D1 nenhum DTS/DTSI em {DTS_DIR} (fail-closed)")
         return 0, 0
     disabled = okay = 0
+    board_code = ""
     for path in files:
         code = strip_comments(path.read_text(errors="strict"))
+        if path.name == BOARD:
+            board_code = code
+        for m in re.finditer(r'#\s*include\s*"([^"]+)"', code):
+            # L9 G1/G2: include quoted com caminho (../, sub/) sai
+            # do dir varrido por todos os checkers de fonte, mas o
+            # cpp/dtc resolve relativo ao arquivo: flip/no inteiro
+            # escondido fora do censo. So basename .dtsi existente
+            # no conjunto varrido (medido: 32 includes assim).
+            inc = m.group(1)
+            if not re.fullmatch(r"[\w.-]+\.dtsi", inc) or \
+                    inc not in {q.name for q in files}:
+                errors.append(
+                    f"D2 {path.name}: #include \"{inc}\" fora do "
+                    "conjunto varrido (so basename .dtsi existente "
+                    "em mediatek/; caminho escapa do censo)")
         for m in re.finditer(r'#\s*include\s*<([^>]+)>', code):
             if not m.group(1).startswith("dt-bindings/"):
                 errors.append(
@@ -142,6 +162,11 @@ def check_dts(root, min_disabled, errors):
                 errors.append(
                     f"D1 {path.name}: status={m.group(1)!r} fora de "
                     "{disabled, okay} (\"ok\" legado tambem habilita)")
+    if not re.search(r'&uart0\s*\{\s*status\s*=\s*"okay"\s*;\s*\}',
+                     board_code):
+        errors.append(
+            "D1 unico okay nao e &uart0 { status = \"okay\"; } no "
+            "board (swap uart0-off/outro-okay = flip silencioso)")
     if okay != 1:
         errors.append(
             f"D1 exatamente 1 status=\"okay\" (&uart0) exigido, "
@@ -257,7 +282,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=(
         Path(__file__).resolve().parent.parent))
-    ap.add_argument("--min-disabled", type=int, default=380)
+    ap.add_argument("--min-disabled", type=int, default=408)
     ap.add_argument("--min-bindings", type=int, default=60)
     args = ap.parse_args(argv)
     errors = []

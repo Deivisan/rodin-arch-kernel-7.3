@@ -19,11 +19,14 @@ from pathlib import Path
 LABELS = {"pcie0", "pcie1", "pciephy0", "pciephy1",
           "pcie_intc0", "pcie_intc1", "pcie_eint"}
 DISABLED = ["pcie0", "pcie1", "pciephy0", "pciephy1", "pcie_eint"]
+# Host: fallback mt8196-pcie obrigatorio no binding upstream
+# pci/mediatek-pcie-gen3.yaml (items [mt6991, mt8196]), gate G1.
 COMPAT = {
-    "pcie0": "mediatek,mt6991-pcie", "pcie1": "mediatek,mt6991-pcie",
-    "pciephy0": "mediatek,mt6991-pcie-phy",
-    "pciephy1": "mediatek,mt6991-pcie-phy",
-    "pcie_eint": "mediatek,pcie-eint-wake",
+    "pcie0": ["mediatek,mt6991-pcie", "mediatek,mt8196-pcie"],
+    "pcie1": ["mediatek,mt6991-pcie", "mediatek,mt8196-pcie"],
+    "pciephy0": ["mediatek,mt6991-pcie-phy"],
+    "pciephy1": ["mediatek,mt6991-pcie-phy"],
+    "pcie_eint": ["mediatek,pcie-eint-wake"],
 }
 # reg = <0 base 0 size> (2 celulas de endereco/tamanho, soc)
 REG = {
@@ -133,7 +136,7 @@ def check_text(pcie, rodin=None, soc=None):
         blk = blocks.get(label) or ""
         if strings(blk, "status") != ["disabled"]:
             errs.append(f"{label}: status != disabled")
-        if strings(blk, "compatible") != [COMPAT[label]]:
+        if strings(blk, "compatible") != COMPAT[label]:
             errs.append(f"{label}: compatible != {COMPAT[label]}")
     for label, want in REG.items():
         pairs = reg_pairs(blocks.get(label) or "")

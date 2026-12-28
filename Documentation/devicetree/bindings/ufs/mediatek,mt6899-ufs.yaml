@@ -24,6 +24,14 @@ description: |
   ported to 7.3, and adding
   them is a separate, explicitly authorised step. Relaxing the
   status const requires that step plus hardware authorisation.
+  reg and interrupts are exact consts, not ranges: a shifted
+  address or IRQ describes different hardware and must fail
+  validation, matching mt6899-storage.dtsi cell for cell.
+  Provider properties are explicitly false (not merely absent
+  under unevaluatedProperties), so describing clocks, resets,
+  power-domains or vendor tuning on the disabled node -- probe
+  preparation by DT -- is a schema error until the authorised
+  step rewrites this binding together with the gate.
 
 properties:
   compatible:
@@ -31,12 +39,25 @@ properties:
 
   reg:
     description: ufshci@112b0000, 0x2a00 bytes (vendor mt6899.dts).
-    maxItems: 1
+    items:
+      - items:
+          - const: 0
+          - const: 0x112b0000
+          - const: 0
+          - const: 0x2a00
 
   interrupts:
     description: GIC_SPI 707 and 716-723, level high (vendor).
-    minItems: 9
-    maxItems: 9
+    items:
+      - items: [ { const: 0 }, { const: 707 }, { const: 4 } ]
+      - items: [ { const: 0 }, { const: 716 }, { const: 4 } ]
+      - items: [ { const: 0 }, { const: 717 }, { const: 4 } ]
+      - items: [ { const: 0 }, { const: 718 }, { const: 4 } ]
+      - items: [ { const: 0 }, { const: 719 }, { const: 4 } ]
+      - items: [ { const: 0 }, { const: 720 }, { const: 4 } ]
+      - items: [ { const: 0 }, { const: 721 }, { const: 4 } ]
+      - items: [ { const: 0 }, { const: 722 }, { const: 4 } ]
+      - items: [ { const: 0 }, { const: 723 }, { const: 4 } ]
 
   phys:
     maxItems: 1
@@ -46,6 +67,15 @@ properties:
 
   status:
     const: disabled
+
+  clocks: false
+  clock-names: false
+  resets: false
+  reset-names: false
+  power-domains: false
+  bootmode: false
+  freq-table-hz: false
+  clk-scale-up-vcore-min: false
 
 required:
   - compatible

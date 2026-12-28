@@ -75,6 +75,11 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 		.provider_available = parent && parent->of_node &&
 			of_device_is_available(parent->of_node),
 		/* So vira 1 com limites provados em HW + OK nomeado. */
+		.has_unaudited_props = dev->of_node &&
+			(of_property_present(dev->of_node, "reg") ||
+			 of_property_present(dev->of_node, "interrupts") ||
+			 of_property_present(dev->of_node, "vin-supply") ||
+			 of_property_present(dev->of_node, "vbus-supply")),
 		.limits_validated = 0,
 	};
 	int ret = mt6363_charger_gate(&in);

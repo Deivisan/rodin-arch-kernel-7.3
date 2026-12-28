@@ -48,6 +48,10 @@ properties:
         properties:
           reg:
             maxItems: 1
+            maximum: 5
+            description: CSI receiver index; mt6899-camera.dtsi
+              describes six seninf-csi receivers (0-5), a seventh
+              port would invent a receiver.
 
           endpoint:
             type: object
@@ -67,6 +71,7 @@ properties:
               link-frequencies:
                 description: CSI-2 link frequencies in Hz.
                 minItems: 1
+                uniqueItems: true
                 items:
                   minimum: 1
 

@@ -15,6 +15,10 @@
  * or, worse, probe half-powered). reg/interrupts/compatible are
  * vendor values verbatim (IRQ specifiers converted to upstream
  * 3-cell GIC form, dropping vendor's 4th ppi-partition cell).
+ * Dependency order: xsphy (u3phy) -> MTU3 (ssusb) -> mtk-xhci
+ * (xhci0 child) -> proven implementation; see
+ * include/rodin/usb_mtu3_gate.h. Flipping a later stage while
+ * an earlier one stays disabled must not probe.
  * Do not flip to "okay" without those providers + build proof.
  * Enforced fail-closed by scripts/check-rodin-usb-disabled.py
  * (rejects DWC3, any "okay", and invented provider refs).

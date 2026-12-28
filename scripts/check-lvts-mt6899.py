@@ -187,7 +187,8 @@ def check_texts(text, dts_raw=None):
     # de binding revisada com fonte vendor, nunca edicao muda.
     allowed = {"compatible", "reg", "interrupts",
                "#thermal-sensor-cells", "status"}
-    props_blk = re.search(r"^properties:\n(.*?)^required:",
+    props_blk = re.search(
+        r"^properties:\n(.*?)^(?:propertyNames|required):",
                           binding, re.M | re.S)
     props = set(re.findall(r'^  (?=\S)"?([^"\n:]+)"?:',
                            props_blk.group(1), re.M)) \

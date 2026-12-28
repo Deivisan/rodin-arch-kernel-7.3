@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 rodin watchdog fail-closed skeleton -- Linux 7.3,
+# NAO-FLASHABLE, HW=0.  Fragment appended to
+# drivers/watchdog/Makefile by scripts/ci/inject_mt6899_overlay.py.
+# Nothing builds while CONFIG_WDT_MT6899_RODIN is off; the
+# mini-build compile-checks the object as an explicit target
+# with the symbol off (compiling is not enabling).
+
+obj-$(CONFIG_WDT_MT6899_RODIN) += mtk-wdt-mt6899-rodin.o

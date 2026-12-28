@@ -10,10 +10,11 @@ config CHARGER_MT6363_RODIN
 	depends on POWER_SUPPLY && OF
 	help
 	  Esqueleto fail-closed do charger MT6363 do POCO X7 Pro
-	  (rodin/MT6899), Linux 7.3 NAO-FLASHABLE, HW=0.  Nao ha
-	  no DTS nem binding p/ mediatek,mt6363-charger (o binding
-	  MFD mediatek,mt6363.yaml so admite regulators@30,
-	  additionalProperties: false) e o simbolo nasce pinado
+	  (rodin/MT6899), Linux 7.3 NAO-FLASHABLE, HW=0.  Ha binding
+	  disabled-only p/ mediatek,mt6363-charger, mas nao ha no
+	  DTS: o binding MFD so admite regulators@30 + adc
+	  (unevaluatedProperties: false), logo charger nao entra
+	  como filho sem revisao dos dois. O simbolo nasce pinado
 	  off no rodin_defconfig/seed-off/power-failclosed.  Se
 	  um dia ligar p/ compilar, o probe segue recusando:
 	  sem provider -ENODEV, sem limites de carga validados

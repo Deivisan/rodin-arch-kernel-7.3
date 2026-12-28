@@ -12,13 +12,20 @@ maintainers:
 description: |
   NXP NFC controller as wired on the MT6899 (POCO X7 Pro,
   rodin) vendor board fragment, I2C address 0x28 on i2c3.
-  NAO-FLASHABLE, HW=0: described disabled in mt6899-nfc.dtsi,
-  the chip model is NOT identified (do not conclude
-  PN7150/SN220/SN100/ST21) and no 7.3 driver binds this
-  compatible.  Only compatible/reg/status are defined;
-  interrupt and VEN/CLKREQ GPIOs, supplies and firmware
-  properties are deliberately not defined until the chip
-  is identified and a validated power-off path exists.
+  NAO-FLASHABLE, HW=0: described disabled in mt6899-nfc.dtsi
+  and the chip model is NOT identified (do not conclude
+  PN7150/SN220/SN100/ST21).  The only 7.3 binder is the latent
+  fail-closed skeleton drivers/nfc/nfc-mt6899-rodin.c, whose
+  probe always refuses (-ENODEV exact identity, -EINVAL on
+  drift) and which CONFIG_NFC_MT6899_RODIN keeps off; it
+  provides no NFC, RF, card emulation or payment function.
+  Only compatible/reg/status are defined; interrupt, VEN/
+  CLKREQ and other GPIOs, clocks, supplies, pinctrl, firmware
+  and secure-element properties are deliberately not defined
+  (unevaluatedProperties: false rejects them) until the chip
+  is identified from a declared source and a validated
+  power-off path exists.  The eSE is a separate node/binding
+  (nxp,p61), never described through this node.
 
 properties:
   compatible:

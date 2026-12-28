@@ -2,5 +2,6 @@
 # Fragmento injetado em drivers/gpu/Makefile pelo mini-build
 # (scripts/ci/inject_mt6899_overlay.py). Simbolo OFF no defconfig:
 # a linha so existe p/ o alvo .o explicito compilar o skeleton
-# rodin_mt6899_gpu (compile-only, no DTS disabled, probe recusa).
+# rodin_mt6899_gpu (compile-only, no DTS disabled, probe recusa:
+# identidade G615 x G720 nao confirmada, issue #17).
 obj-$(CONFIG_RODIN_MT6899_GPU) += rodin-mt6899-gpu/

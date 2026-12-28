@@ -2,11 +2,20 @@
 /*
  * Esqueleto connsys Wi-Fi/BT do rodin (POCO X7 Pro, MT6899) - kernel 7.3.
  *
- * NAO-FLASHABLE / HW0: objeto compile-only. O probe e fail-closed
- * (-ENODEV) de proposito: nao toca MMIO, nao pede firmware, nao liga
- * clock/regulator/reset, nao registra cfg80211 nem HCI. Ligar qualquer
- * uma dessas coisas exige oraculo de hardware (DT/regmap do 6.6 validado)
- * e OK nomeado do Deivison; nada aqui autoriza flash nem flip de celula.
+ * NAO-FLASHABLE / HW0: objeto compile-only, ainda sem Kconfig/
+ * Makefile/inject (orfao de proposito ate o caminho real existir;
+ * os esqueletos vivos sao mtk-connsys-mt6899.c e
+ * mtk-wifi-bt-mt6899.c).  O probe e fail-closed (-ENODEV): nao
+ * toca MMIO, nao pede firmware, nao liga clock/regulator/reset,
+ * nao registra cfg80211 nem HCI.  Ligar qualquer uma dessas
+ * coisas exige oraculo de hardware (DT/regmap do 6.6 validado),
+ * firmware auditado e OK nomeado do Deivison; nada aqui autoriza
+ * flash nem flip de celula.
+ *
+ * O compatible e so o proprio (xiaomi,rodin-connsys-wifi-bt), que
+ * nenhum no do DTS descreve: reivindicar o compatible do consys
+ * seria double-claim com mtk-connsys-mt6899, e a grafia antiga
+ * com "connsys" nao casava no nenhum.
  */
 #include <linux/errno.h>
 #include <linux/mod_devicetable.h>
@@ -29,29 +38,27 @@ static const struct rodin_conn_data rodin_conn_data = {
 
 static int rodin_connsys_probe(struct platform_device *pdev)
 {
-	if (!pdev)
-		return -EINVAL;
+	const struct rodin_conn_data *data;
 
-	dev_info(&pdev->dev,
-		 "rodin-connsys-wifi-bt: NAO-FLASHABLE HW0 skeleton, probe fail-closed\n");
+	data = of_device_get_match_data(&pdev->dev);
+	if (!data || !pdev->dev.of_node ||
+	    data->functions != (RODIN_CONN_WIFI | RODIN_CONN_BT))
+		return -ENODEV;
+
+	dev_err(&pdev->dev,
+		"rodin-connsys-wifi-bt: NAO-FLASHABLE HW0 skeleton, no audited firmware/provider, refusing to bind\n");
 	return -ENODEV;
 }
 
-static void rodin_connsys_remove(struct platform_device *pdev)
-{
-	(void)pdev;
-}
-
 static const struct of_device_id rodin_connsys_of_match[] = {
-	{ .compatible = "mediatek,mt6899-connsys", .data = &rodin_conn_data },
-	{ .compatible = "xiaomi,rodin-connsys-wifi-bt", .data = &rodin_conn_data },
+	{ .compatible = "xiaomi,rodin-connsys-wifi-bt",
+	  .data = &rodin_conn_data },
 	{ /* sentinel */ }
 };
 MODULE_DEVICE_TABLE(of, rodin_connsys_of_match);
 
 static struct platform_driver rodin_connsys_driver = {
 	.probe = rodin_connsys_probe,
-	.remove = rodin_connsys_remove,
 	.driver = {
 		.name = "rodin-connsys-wifi-bt",
 		.of_match_table = rodin_connsys_of_match,

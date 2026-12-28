@@ -51,8 +51,11 @@ def dts_errors(pcie, board):
             errs.append("pcie%d/pciephy%d ausente" % (idx, idx))
             continue
         blk, pblk = m.group(1), phy.group(1)
-        if blk.count('compatible = "mediatek,mt6991-pcie";') != 1:
-            errs.append("pcie%d compatible != mediatek,mt6991-pcie" % idx)
+        # Fallback mt8196-pcie: items exigido pelo binding upstream
+        # pci/mediatek-pcie-gen3.yaml (gate G1), host segue disabled.
+        if blk.count('compatible = "mediatek,mt6991-pcie", '
+                     '"mediatek,mt8196-pcie";') != 1:
+            errs.append("pcie%d compatible != mt6991+mt8196-pcie" % idx)
         if _cells(blk, "linux,pci-domain") != [idx]:
             errs.append("pcie%d linux,pci-domain != <%d>" % (idx, idx))
         if _cells(blk, "bus-range") != [0, 0xFF]:

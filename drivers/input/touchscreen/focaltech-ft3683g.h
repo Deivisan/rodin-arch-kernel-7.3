@@ -2,6 +2,12 @@
 #ifndef _FOCALTECH_FT3683G_H
 #define _FOCALTECH_FT3683G_H
 
+#ifdef __KERNEL__
+#include <linux/types.h>
+#else
+#include <stdbool.h>
+#endif
+
 /*
  * FocalTech FT3683G (vendor "focal3683g") on rodin / MT6899.
  *
@@ -43,13 +49,100 @@
  * disable the IRQ after 16 consecutive invalid frames or 64
  * invalid frames within 1 s, rearm with backoff, and latch off
  * after 5 episodes with no valid frame in between.  A valid
- * frame resets the consecutive counter.  PASS on hardware
+ * frame resets the consecutive/episode counters; the 1 s
+ * window keeps counting invalid frames until it expires, so
+ * a mixed valid/invalid storm cannot dodge the rate trip.
+ * Thresholds are this contract's
+ * own (the Goodix guard trips at 8 consecutive); the shared
+ * discipline is bounded backoff + permanent latch.  The pure
+ * guard below makes the contract executable offline; it is NOT
+ * wired to a live IRQ.  PASS on hardware
  * stays: IRQ delta <= 5 in 60 s at rest plus a real touch.
  */
 #define FT3683G_STORM_CONSECUTIVE_MAX	16
 #define FT3683G_STORM_WINDOW_MAX	64
 #define FT3683G_STORM_WINDOW_MS		1000
 #define FT3683G_STORM_EPISODES_MAX	5
+
+#define FT3683G_STORM_BACKOFF_MIN_MS	100U
+#define FT3683G_STORM_BACKOFF_MAX_MS	5000U
+
+enum ft3683g_storm_action {
+	FT3683G_STORM_KEEP = 0,
+	FT3683G_STORM_MASK_BACKOFF,
+	FT3683G_STORM_LATCH_OFF,
+};
+
+struct ft3683g_storm_guard {
+	unsigned int consecutive_invalid;
+	unsigned int window_invalid;
+	unsigned int window_start_ms;
+	unsigned int episodes;
+	unsigned int backoff_ms;
+	bool window_open;
+	bool latched_off;
+};
+
+static inline void ft3683g_storm_guard_init(struct ft3683g_storm_guard *g)
+{
+	if (!g)
+		return;
+	g->consecutive_invalid = 0;
+	g->window_invalid = 0;
+	g->window_start_ms = 0;
+	g->episodes = 0;
+	g->backoff_ms = FT3683G_STORM_BACKOFF_MIN_MS;
+	g->window_open = false;
+	g->latched_off = false;
+}
+
+/*
+ * Feed one frame outcome at @now_ms (monotonic, caller-owned
+ * clock; a backwards step restarts the window rather than
+ * extending it).  Same caller contract as the Goodix guard:
+ * honour the returned action exactly, latch is permanent
+ * until reprobe, NULL state/backoff latches.
+ */
+static inline enum ft3683g_storm_action
+ft3683g_storm_guard_feed(struct ft3683g_storm_guard *g, bool frame_valid,
+			 unsigned int now_ms, unsigned int *backoff_ms)
+{
+	if (!g || !backoff_ms)
+		return FT3683G_STORM_LATCH_OFF;
+	*backoff_ms = 0;
+	if (g->latched_off)
+		return FT3683G_STORM_LATCH_OFF;
+	if (frame_valid) {
+		g->consecutive_invalid = 0;
+		g->episodes = 0;
+		g->backoff_ms = FT3683G_STORM_BACKOFF_MIN_MS;
+		return FT3683G_STORM_KEEP;
+	}
+	if (!g->window_open || now_ms < g->window_start_ms ||
+	    now_ms - g->window_start_ms >= FT3683G_STORM_WINDOW_MS) {
+		g->window_open = true;
+		g->window_start_ms = now_ms;
+		g->window_invalid = 0;
+	}
+	g->window_invalid++;
+	if (++g->consecutive_invalid < FT3683G_STORM_CONSECUTIVE_MAX &&
+	    g->window_invalid < FT3683G_STORM_WINDOW_MAX)
+		return FT3683G_STORM_KEEP;
+	g->consecutive_invalid = 0;
+	g->window_invalid = 0;
+	g->window_open = false;
+	if (++g->episodes >= FT3683G_STORM_EPISODES_MAX) {
+		g->latched_off = true;
+		return FT3683G_STORM_LATCH_OFF;
+	}
+	*backoff_ms = g->backoff_ms;
+	if (g->backoff_ms < FT3683G_STORM_BACKOFF_MAX_MS) {
+		g->backoff_ms *= 2U;
+		if (g->backoff_ms > FT3683G_STORM_BACKOFF_MAX_MS)
+			g->backoff_ms = FT3683G_STORM_BACKOFF_MAX_MS;
+	}
+	return FT3683G_STORM_MASK_BACKOFF;
+}
 
 struct ft3683g_board_data {
 	unsigned int max_touch_points;

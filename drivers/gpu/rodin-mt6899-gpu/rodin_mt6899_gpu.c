@@ -10,33 +10,53 @@
  *   - no firmware loading;
  *   - no DRM device allocation or registration.
  *
- * The real Mali-G720 (CSF) driver is Panthor, matched on the
- * mediatek,mt6899-mali / arm,mali-valhall-csf node, which stays
- * disabled and carries none of its providers yet.  This skeleton
- * deliberately does not bind that compatible: it exists so the
- * provider guard below is exercised and checked offline, and it is
- * the skeleton -- not Panthor -- that refuses when a provider is
- * missing.  Probe only checks whether the four provider phandles
- * required by the binding (power-domains, clocks,
- * operating-points-v2, iommus) resolve, names every missing one
- * with dev_err and defers (-EPROBE_DEFER) before any registration
- * could happen.  Hardware state is therefore untouched; this
- * skeleton is not flashable evidence for the GPU.
+ * Identity (issue #17) is unconfirmed: reports diverge between G615
+ * and G720 and no GPU ID register has been read on hardware in the
+ * 7.3 tree (HW=0, NAO-FLASHABLE), so this file claims neither model.
+ * Only the family/path is settled: Mali Valhall CSF is driven by
+ * Panthor, never by the JM-generation driver.  The real Panthor
+ * device node stays disabled and carries none of its providers yet.
+ * This skeleton deliberately does not bind that node: it exists so
+ * the identity/provider guards below are exercised and checked
+ * offline, and it is the skeleton -- not Panthor -- that refuses
+ * while identity is unconfirmed or a provider is missing.
+ *
+ * Probe only validates the described node (reg cells and interrupt
+ * count against the binding, without mapping anything) and checks
+ * whether the provider phandles required by the binding
+ * (power-domains, clocks, operating-points-v2, iommus, mali-supply)
+ * resolve, naming every problem with dev_err before the gate
+ * refuses.  Unwind is trivial and total: the only reference ever
+ * taken is the provider node reference inside the resolve helper,
+ * released on every path before it returns; nothing is acquired,
+ * enabled or held across the gate, so nothing can leak and no
+ * hardware can be powered by accident.  This skeleton is not
+ * flashable evidence for the GPU.
  */
 #include <linux/errno.h>
 #include <linux/module.h>
 #include <linux/of.h>
+#include <linux/of_irq.h>
 #include <linux/platform_device.h>
+#include <linux/types.h>
 
 #include "rodin_mt6899_gpu.h"
+
+/* Binding reg: one range, 2 address + 2 size cells (mt6899-gpu.dtsi). */
+#define RODIN_GPU_REG_CELLS	4
+#define RODIN_GPU_REG_BASE	0x13000000U
+#define RODIN_GPU_REG_SIZE	0x480000U
+/* Binding interrupts: JOB, MMU, GPU, EVENT, PWR, GPUEB_MBOX1. */
+#define RODIN_GPU_IRQ_COUNT	6
 
 /*
  * Dependency handles are plain presence flags in the skeleton.  A
  * future real driver replaces them with actual provider/clk/OPP/
- * IOMMU lookups; until then nothing is acquired, so nothing can
- * leak and no hardware can be powered by accident.  Resolving a
- * phandle here only proves the provider node exists in the tree;
- * it does not power, clock or map anything.
+ * IOMMU/supply lookups; until then nothing is acquired, so nothing
+ * can leak.  Resolving a phandle here only proves the provider node
+ * exists in the tree; it does not power, clock or map anything.
+ * The node reference is put before returning on both paths: that
+ * put is the complete unwind of this skeleton.
  */
 struct rodin_mt6899_gpu {
 	struct rodin_mt6899_gpu_deps deps;
@@ -54,24 +74,64 @@ static bool rodin_mt6899_gpu_provider_resolves(struct device_node *np,
 	return true;
 }
 
+/*
+ * Validate reg against the binding by reading the DT cells only.
+ * This is a description check, not a resource claim: no mapping,
+ * no request, no register access.  A node describing another range
+ * is the wrong node and must refuse, not probe a guessed GPU.
+ */
+static bool rodin_mt6899_gpu_reg_valid(struct device_node *np)
+{
+	u32 cells[RODIN_GPU_REG_CELLS];
+
+	if (of_property_read_u32_array(np, "reg", cells,
+				       RODIN_GPU_REG_CELLS))
+		return false;
+	return !cells[0] && cells[1] == RODIN_GPU_REG_BASE &&
+		!cells[2] && cells[3] == RODIN_GPU_REG_SIZE;
+}
+
 static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 {
 	struct device_node *np = pdev->dev.of_node;
-	struct rodin_mt6899_gpu gpu = { { 0, 0, 0, 0 } };
+	struct rodin_mt6899_gpu gpu = { { 0 } };
 
 	/* A disabled node registers nothing, not even a deferral. */
 	if (!np || !of_device_is_available(np))
 		return -ENODEV;
 
+	/*
+	 * Identity stays unconfirmed by construction: there is no
+	 * DT property, module parameter or code path in this
+	 * skeleton that sets it.  Confirming G615 x G720 (issue
+	 * #17) requires primary evidence plus a code change; until
+	 * then the gate refuses with -EOPNOTSUPP even if every
+	 * provider below were present.
+	 */
+	gpu.deps.identity_confirmed = 0;
+	gpu.deps.reg_valid = rodin_mt6899_gpu_reg_valid(np);
+	gpu.deps.irq_valid = of_irq_count(np) == RODIN_GPU_IRQ_COUNT;
 	gpu.deps.power_domain_present =
 		rodin_mt6899_gpu_provider_resolves(np, "power-domains");
 	gpu.deps.clk_present =
 		rodin_mt6899_gpu_provider_resolves(np, "clocks");
 	gpu.deps.opp_table_present =
-		rodin_mt6899_gpu_provider_resolves(np, "operating-points-v2");
+		rodin_mt6899_gpu_provider_resolves(np,
+						   "operating-points-v2");
 	gpu.deps.iommu_present =
 		rodin_mt6899_gpu_provider_resolves(np, "iommus");
+	gpu.deps.supply_present =
+		rodin_mt6899_gpu_provider_resolves(np, "mali-supply");
 
+	if (!gpu.deps.identity_confirmed)
+		dev_err(&pdev->dev,
+			"identity unconfirmed (G615 x G720, #17), refusing\n");
+	if (!gpu.deps.reg_valid)
+		dev_err(&pdev->dev,
+			"reg does not match binding range, refusing\n");
+	if (!gpu.deps.irq_valid)
+		dev_err(&pdev->dev,
+			"interrupt count does not match binding, refusing\n");
 	if (!gpu.deps.power_domain_present)
 		dev_err(&pdev->dev,
 			"missing provider: power-domains, deferring\n");
@@ -84,14 +144,18 @@ static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 	if (!gpu.deps.iommu_present)
 		dev_err(&pdev->dev,
 			"missing provider: iommus, deferring\n");
+	if (!gpu.deps.supply_present)
+		dev_err(&pdev->dev,
+			"missing provider: mali-supply, deferring\n");
 
 	/*
 	 * Guard first, registration never (yet): the gate runs before
 	 * any DRM allocation/registration, MMIO mapping or clock
 	 * enable could be added below it, and it never succeeds in
-	 * this skeleton.  Do not fake presence above: claiming a
-	 * provider we did not resolve would break the fail-closed
-	 * invariant.
+	 * this skeleton.  Do not fake presence above: claiming an
+	 * identity or a provider we did not prove would break the
+	 * fail-closed invariant.  Nothing was acquired above, so
+	 * returning the gate verdict is the complete unwind.
 	 */
 	return rodin_mt6899_gpu_probe_gate(&gpu.deps);
 }
@@ -111,5 +175,5 @@ static struct platform_driver rodin_mt6899_gpu_driver = {
 };
 module_platform_driver(rodin_mt6899_gpu_driver);
 
-MODULE_DESCRIPTION("Rodin MT6899 Mali GPU skeleton (fail-closed, no MMIO)");
+MODULE_DESCRIPTION("Rodin MT6899 Mali skeleton (fail-closed, no MMIO)");
 MODULE_LICENSE("GPL");

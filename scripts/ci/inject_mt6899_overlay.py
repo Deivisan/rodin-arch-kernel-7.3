@@ -563,6 +563,45 @@ def main(argv):
                           + "\nobj-y += gnss/\n")
     print("overlay gps-connsys compile-only MT6899 OK "
           "(off, compile-only)")
+    # Wiring lote B compile-only (B1-05 wdt, B2-04 sensorhub,
+    # B2-06 bateria off, B2-08 gps gate): sem injetar, os
+    # simbolos nao existem na pinada, pins not-set passam por
+    # ausencia e os .c nunca compilam. Append EOF
+    # (terminator=None: Kconfig pai fecha em endif/endmenu e
+    # esconderia o simbolo com o core off). Injetar nao liga
+    # nada: simbolos off, nos disabled, probe recusa. HW=0.
+    inject_kconfig(root, tree,
+                   "drivers/watchdog/Kconfig.mt6899-wdt",
+                   "drivers/watchdog/Kconfig",
+                   "WDT_MT6899_RODIN", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/watchdog/Makefile.mt6899-wdt",
+                    "drivers/watchdog/Makefile")
+    inject_kconfig(root, tree,
+                   "drivers/iio/sensors/Kconfig.sensorhub",
+                   "drivers/iio/Kconfig",
+                   "RODIN_MT6899_SENSORHUB", terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/iio/sensors/Makefile.sensorhub",
+                    "drivers/iio/Makefile")
+    inject_kconfig(
+        root, tree,
+        "drivers/power/supply/Kconfig.rodin-battery-diag",
+        "drivers/power/supply/Kconfig",
+        "BATTERY_RODIN_DIAG", terminator=None)
+    inject_makefile(
+        root, tree,
+        "drivers/power/supply/Makefile.rodin-battery-diag",
+        "drivers/power/supply/Makefile")
+    inject_kconfig(root, tree,
+                   "drivers/gnss/Kconfig.rodin-gps-gate",
+                   "drivers/gnss/Kconfig", "RODIN_GPS_GATE",
+                   terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/gnss/Makefile.rodin-gps-gate",
+                    "drivers/gnss/Makefile")
+    print("overlay wiring lote B wdt/sensorhub/bateria/gps "
+          "OK (off, compile-only)")
     # Camera skeleton compile-only (lane18, ver funcao acima).
     inject_camera_compile_only(root, tree)
     print("overlay camera skeleton MT6899 OK (off, compile-only)")

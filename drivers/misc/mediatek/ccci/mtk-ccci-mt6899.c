@@ -21,6 +21,7 @@
  */
 
 #include <linux/err.h>
+#include <linux/ioport.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/of.h>
@@ -59,27 +60,92 @@ static const char *const mtk_ccci_stage_names[MTK_CCCI_NR_STAGES] = {
 	[MTK_CCCI_STAGE_DPMAIF] = "dpmaif",
 };
 
+/* Existing compatibles only (binding mediatek,mt6899-ccci.yaml);
+ * the diag gate checks identity against these, invents none. */
+/* Indexed by enum mtk_ccci_stage (ccif, mddriver, dpmaif). */
+static const char *const mtk_ccci_stage_compat[MTK_CCCI_NR_STAGES] = {
+	"mediatek,ccci_ccif", "mediatek,mddriver", "mediatek,dpmaif",
+};
+
 /*
- * Provider gate, checked before anything else in probe():
- * a disabled node, or a node without the clock/power
- * providers a real CCIF port would need, refuses to bind
- * with -ENODEV before any MMIO mapping, IRQ request or
- * doorbell could exist.  The disabled-only binding
- * (mediatek,mt6899-ccci.yaml) deliberately has no clocks or
- * power-domains property, so this gate always refuses
- * today; providers alone never arm the modem either, hence
- * the unconditional final -ENODEV.  A real port replaces
- * that return only together with measured providers, the
- * LK reserved-memory map and explicit OK from Deivison.
+ * The only modem ops that exist: boot, reset and CCCI write
+ * are -EPERM by construction (see the header).  There is no
+ * other entry point to arm, and nothing calls these to touch
+ * hardware; the table pins the refusal surface for the
+ * checker instead of leaving it implicit.
+ */
+static const struct mtk_ccci_diag_ops mtk_ccci_mt6899_diag_ops
+	__maybe_unused = {
+	.boot = mtk_ccci_diag_boot,
+	.reset = mtk_ccci_diag_reset,
+	.write = mtk_ccci_diag_write,
+};
+
+/*
+ * Identity/resource/provider gate, checked before anything
+ * else in probe(): the snapshot is filled from DT/platform
+ * descriptors only (no mapping, no IRQ request, no provider
+ * enable), then mtk_ccci_diag_gate() compares stage identity
+ * (existing compatible), pinned reg/IRQ/sram resources and
+ * clock/power-domain provider presence.  A disabled node,
+ * a mismatched resource (dpmaif size is unknown, so it can
+ * never complete identity today) or the deliberately absent
+ * providers in the disabled-only binding
+ * (mediatek,mt6899-ccci.yaml) all refuse -ENODEV; even a
+ * fully pinned snapshot only reaches DIAG_ONLY_OK and the
+ * unconditional final -ENODEV below still refuses to bind.
  * Order guarded by
- * scripts/check-rodin-modem-ccci-probe-gate.py.
+ * scripts/check-rodin-modem-ccci-probe-gate.py and
+ * scripts/check-rodin-modem-ccci-diag-gate.py.
  */
 static int mtk_ccci_gate_providers(struct device *dev)
 {
-	if (!of_device_is_available(dev->of_node))
+	struct platform_device *pdev = to_platform_device(dev);
+	enum mtk_ccci_stage stage =
+		(enum mtk_ccci_stage)(uintptr_t)
+		of_device_get_match_data(dev);
+	struct mtk_ccci_diag_snapshot snap = { };
+	int cells;
+	u32 i;
+
+	snap.stage = (int)stage;
+	snap.available = of_device_is_available(dev->of_node);
+	snap.compat_ok = (unsigned int)stage < MTK_CCCI_NR_STAGES &&
+		of_device_is_compatible(dev->of_node,
+					mtk_ccci_stage_compat[stage]);
+	snap.clocks_present =
+		of_property_present(dev->of_node, "clocks");
+	snap.power_domains_present =
+		of_property_present(dev->of_node, "power-domains");
+	snap.num_res = (u32)pdev->num_resources;
+	for (i = 0; i < snap.num_res && i < MTK_CCCI_DIAG_MAX_RES;
+	     i++) {
+		struct resource *res = &pdev->resource[i];
+
+		snap.res[i].is_mem =
+			!!(res->flags & IORESOURCE_MEM);
+		snap.res[i].start = res->start;
+		snap.res[i].size = resource_size(res);
+	}
+	/* interrupts = <GIC_SPI spi type> cells; descriptor
+	 * read only, the SPI numbers are inventory identity. */
+	cells = of_property_count_u32_elems(dev->of_node,
+					    "interrupts");
+	snap.num_irqs = cells > 0 ? (u32)cells / 3U : 0;
+	if (snap.num_irqs >= 1)
+		of_property_read_u32_index(dev->of_node, "interrupts",
+					   1, &snap.irq[0]);
+	if (snap.num_irqs >= 2)
+		of_property_read_u32_index(dev->of_node, "interrupts",
+					   4, &snap.irq[1]);
+	snap.sram_present =
+		of_property_read_u32(dev->of_node,
+				     "mediatek,sram-size",
+				     &snap.sram_size) == 0;
+
+	if (!snap.available)
 		return -ENODEV;
-	if (!of_property_present(dev->of_node, "clocks") ||
-	    !of_property_present(dev->of_node, "power-domains"))
+	if (mtk_ccci_diag_gate(&snap) != MTK_CCCI_DIAG_ONLY_OK)
 		return -ENODEV;
 	return -ENODEV;
 }

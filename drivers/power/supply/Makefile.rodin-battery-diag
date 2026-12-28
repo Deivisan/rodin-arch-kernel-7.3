@@ -1,0 +1,2 @@
+# Fragmento p/ colar em drivers/power/supply/Makefile.
+obj-$(CONFIG_BATTERY_RODIN_DIAG)	+= rodin-battery-diag.o

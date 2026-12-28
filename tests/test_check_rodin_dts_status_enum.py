@@ -91,12 +91,16 @@ BINDINGS = {
 }
 
 
-def build(root, board=BOARD, gpu=GPU, usb=USB, bindings=None):
+def build(root, board=BOARD, gpu=GPU, usb=USB, bindings=None, extra=None):
     dts = root / "arch/arm64/boot/dts/mediatek"
     dts.mkdir(parents=True)
     (dts / "mt6899-rodin.dts").write_text(board)
     (dts / "mt6899-gpu.dtsi").write_text(gpu)
     (dts / "mt6899-usb.dtsi").write_text(usb)
+    for rel, text in (extra or {}).items():
+        path = dts / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
     base = root / "Documentation/devicetree/bindings"
     for rel, text in (bindings or BINDINGS).items():
         path = base / rel
@@ -152,6 +156,16 @@ def main():
                          'status = "disabled", "okay";'))
     case("status-booleano", False,
          gpu=GPU.replace('status = "disabled";', 'status;'))
+    # L1 coord3: swap/subdir/dtso furavam esta camada isolada.
+    case("swap-uart0-off-gpu-okay", False,
+         board=BOARD.replace('&uart0 { status = "okay"',
+                             '&uart0 { status = "disabled"').replace(
+                             '&gpu { status = "disabled"',
+                             '&gpu { status = "okay"'))
+    case("okay-subdir-dtsi", False,
+         extra={"sub/evil.dtsi": 'evil { status = "okay"; };\n'})
+    case("okay-dtso", False,
+         extra={"evil.dtso": '/plugin/;\n&gpu { status = "okay"; };\n'})
     case("sem-okay-uart0", False,
          board=BOARD.replace('&uart0 { status = "okay"; };', ''))
     # Binding: enum novo/ampliado, gate removido, exemplo okay.

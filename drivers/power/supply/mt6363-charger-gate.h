@@ -32,6 +32,7 @@ struct mt6363_charger_gate_in {
 	int has_provider;	/* parent MFD com drvdata/regmap */
 	int provider_compatible_ok; /* pai compatible mediatek,mt6363 */
 	int provider_available;	/* pai status != "disabled" */
+	int has_unaudited_props; /* reg/interrupts/supply nao provados */
 	int limits_validated;	/* limites de carga provados em HW */
 };
 
@@ -39,6 +40,8 @@ struct mt6363_charger_gate_in {
 static inline int mt6363_charger_gate(const struct mt6363_charger_gate_in *in)
 {
 	if (!in || !in->node_available)
+		return -MT6363_ENODEV;
+	if (in->has_unaudited_props)
 		return -MT6363_ENODEV;
 	if (!in->has_provider)
 		return -MT6363_ENODEV;

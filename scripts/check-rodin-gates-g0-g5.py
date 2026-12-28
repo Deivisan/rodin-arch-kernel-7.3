@@ -111,7 +111,10 @@ LABEL_RE = re.compile(r"&([A-Za-z0-9_]+)\s*\{([^{}]*)\}\s*;")
 #    boot, nao periferico: nenhum driver de HW flipa por eles. Entrada
 #    obsoleta (no sumiu/ganhou status) tambem reprova, p/ allowlist nao
 #    virar esconderijo de no futuro com o mesmo caminho.
-# 2) piso ratchet de disabled: 402 no DTS real de ed17143 (contagem
+# 2) piso ratchet de disabled: 405 no DTS real de 7ad134b (contagem
+#    L1 coord3: censo subiu 402->405 sem o piso subir; folga de 3 =
+#    remocao silenciosa de ate 3 status sem compatible. Re-baseline
+#    402 -> 405 exato. Historico: 402 no DTS real de ed17143 (contagem
 #    pos-strip de comentarios, como o G1 conta). Remover qualquer
 #    disabled (inclusive override &label sem compatible e no sem
 #    compatible: opp/termica/reserved-memory) derruba do piso e
@@ -120,7 +123,7 @@ LABEL_RE = re.compile(r"&([A-Za-z0-9_]+)\s*\{([^{}]*)\}\s*;")
 #    de nos sem compatible passava rc=0; provado em mutante). DTS que
 #    ganha disabled exige subir o piso na mesma lane consciente;
 #    baixar o piso idem, editando esta constante.
-DISABLED_FLOOR = 402
+DISABLED_FLOOR = 408
 _SOC_DTSI = f"{DTS_DIR}/mt6899.dtsi"
 STATUS_ABSENT_ALLOWLIST = frozenset({
     (BOARD_DTS, "/", "xiaomi,rodin"),

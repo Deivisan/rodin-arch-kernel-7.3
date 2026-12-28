@@ -29,6 +29,7 @@ description: |
 properties:
   compatible:
     const: mediatek,mt6899-dsi
+    maxItems: 1
 
   reg:
     maxItems: 1
@@ -100,12 +101,156 @@ properties:
 
   panel1@0:
     type: object
+    description: |
+      Vendor O10 DSC LCM candidate, mirroring
+      panel/xiaomi,rodin-o10-lcm.yaml exactly (compatible/reg
+      pairing and gate-ic are measured facts, not options).
+      Disabled-only: an "okay" child or any extra property
+      (timings, supplies, backlight) is rejected here, not
+      silently inherited by a future pipeline port.
+    properties:
+      compatible:
+        const: o10_42_02_0a_dsc_vdo,lcm
+        maxItems: 1
+      reg:
+        const: 0
+      gate-ic:
+        const: 4831
+      status:
+        const: disabled
+      port:
+        type: object
+        properties:
+          endpoint:
+            type: object
+            properties:
+              remote-endpoint:
+                $ref: /schemas/types.yaml#/definitions/phandle
+            required:
+              - remote-endpoint
+            additionalProperties: false
+        required:
+          - endpoint
+        additionalProperties: false
+    required:
+      - compatible
+      - reg
+      - gate-ic
+      - status
+    unevaluatedProperties: false
 
   panel2@1:
     type: object
+    description: |
+      Vendor O10 DSC LCM candidate, mirroring
+      panel/xiaomi,rodin-o10-lcm.yaml exactly (compatible/reg
+      pairing and gate-ic are measured facts, not options).
+      Disabled-only: an "okay" child or any extra property
+      (timings, supplies, backlight) is rejected here, not
+      silently inherited by a future pipeline port.
+    properties:
+      compatible:
+        const: o10_36_02_0b_dsc_vdo,lcm
+        maxItems: 1
+      reg:
+        const: 1
+      gate-ic:
+        const: 4831
+      status:
+        const: disabled
+      port:
+        type: object
+        properties:
+          endpoint:
+            type: object
+            properties:
+              remote-endpoint:
+                $ref: /schemas/types.yaml#/definitions/phandle
+            required:
+              - remote-endpoint
+            additionalProperties: false
+        required:
+          - endpoint
+        additionalProperties: false
+    required:
+      - compatible
+      - reg
+      - gate-ic
+      - status
+    unevaluatedProperties: false
 
   panel@0:
     type: object
+    description: |
+      Proposed xiaomi,rodin-o10 shape (series panel@0),
+      mirroring panel/xiaomi,rodin-o10.yaml: reset GPIO41,
+      enable GPIO64, dvdd GPIO72, vio18/vibr30 supplies and
+      the single input port. Disabled-only; display-timings
+      and backlight stay forbidden until measured.
+    properties:
+      compatible:
+        enum:
+          - xiaomi,rodin-o10-42-02-0a
+          - xiaomi,rodin-o10-36-02-0b
+        maxItems: 1
+      reg:
+        maxItems: 1
+      reset-gpios:
+        maxItems: 1
+      enable-gpios:
+        maxItems: 1
+      dvdd-gpios:
+        maxItems: 1
+      vio18-supply:
+        description: MT6368 vio28, as in xiaomi,rodin-o10.yaml.
+      vibr30-supply:
+        description: MT6368 vibr, as in xiaomi,rodin-o10.yaml.
+      display-timings: false
+      backlight: false
+      status:
+        const: disabled
+      ports:
+        type: object
+        properties:
+          "#address-cells":
+            const: 1
+          "#size-cells":
+            const: 0
+          port@0:
+            type: object
+            properties:
+              reg:
+                maxItems: 1
+              endpoint:
+                type: object
+                properties:
+                  remote-endpoint:
+                    $ref: /schemas/types.yaml#/definitions/phandle
+                required:
+                  - remote-endpoint
+                additionalProperties: false
+            required:
+              - reg
+              - endpoint
+            additionalProperties: false
+        patternProperties:
+          "^port@[1-9][0-9]*$": false
+        required:
+          - "#address-cells"
+          - "#size-cells"
+          - port@0
+        additionalProperties: false
+    required:
+      - compatible
+      - reg
+      - reset-gpios
+      - enable-gpios
+      - dvdd-gpios
+      - vio18-supply
+      - vibr30-supply
+      - ports
+      - status
+    unevaluatedProperties: false
 
 required:
   - compatible

@@ -19,6 +19,12 @@ description: |
   reference is described, because those providers are not
   ported to 7.3 yet.
 
+  Dependency order (include/rodin/usb_mtu3_gate.h): xsphy
+  providers first, then the parent MTU3/ssusb node, then this
+  mtk-xhci host, then a proven implementation. Flipping only
+  this child while ssusb/xsphy stay disabled is not probeable
+  and is rejected by the DTS checker (5/5 disabled).
+
   Fail-closed gate, enforced by this schema itself: status
   "okay" requires every provider property below, and status
   "disabled" forbids all of them. Flipping the node is one

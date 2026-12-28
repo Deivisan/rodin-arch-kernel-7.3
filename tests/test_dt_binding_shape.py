@@ -2,6 +2,7 @@
 nomeando o binding. Fixture autoral minima (sem arvore kernel)."""
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -195,6 +196,38 @@ class DtBindingShapeTest(unittest.TestCase):
         r = self.run_checker({"test/strong.yaml": mut})
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("patternProperties aberto", r.stderr)
+
+
+class ContagemBindingsTest(unittest.TestCase):
+    """Anti-drift #27: contagem de bindings citada no workflow/docs
+    tem que igualar dt-binding-expected.txt (73 citado vs 80 reais
+    fazia a cobertura parecer menor que a validada). Secao
+    historica da fase B fica fora: numero de epoca nao e estado."""
+
+    def test_contagem_citada_iguala_expected(self):
+        expected = ROOT / "scripts/ci/dt-binding-expected.txt"
+        n = sum(1 for ln in expected.read_text().splitlines()
+                if ln.strip() and not ln.strip().startswith("#"))
+        self.assertGreater(n, 0)
+        fase_b = (ROOT / "scripts/ci/DT-BINDING-FASE-B.md").read_text()
+        fase_b = fase_b.split("## Integracao fase B")[0]
+        fontes = {
+            ".github/workflows/ci-dtbs.yml":
+                (ROOT / ".github/workflows/ci-dtbs.yml").read_text(),
+            "scripts/ci/DT-BINDING-FASE-B.md": fase_b,
+            "docs/CI-E-RELEASE.md":
+                (ROOT / "docs/CI-E-RELEASE.md").read_text(),
+        }
+        padroes = [r"(?:dos|os) (\d+) bindings",
+                   r"DT_SCHEMA_FILES=<?(\d+)",
+                   r"nos (\d+):"]
+        for rel, texto in fontes.items():
+            citados = [int(m) for pat in padroes
+                       for m in re.findall(pat, texto)]
+            self.assertTrue(citados, f"{rel}: nenhuma contagem citada")
+            self.assertEqual(
+                sorted(set(citados)), [n],
+                f"{rel}: cita {sorted(set(citados))}, expected tem {n}")
 
 
 if __name__ == "__main__":

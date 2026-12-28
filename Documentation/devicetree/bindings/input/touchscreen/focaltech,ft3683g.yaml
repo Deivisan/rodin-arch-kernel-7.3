@@ -43,8 +43,10 @@ properties:
     description: SPI chip-select; CS0 is the only rodin touch CS.
 
   spi-max-frequency:
+    $ref: /schemas/types.yaml#/definitions/uint32
     maximum: 15000000
-    description: Vendor rodin ceiling, 15 MHz.
+    description: Vendor rodin ceiling, 15 MHz, required so an
+      absent ceiling would leave the SPI rate to guesswork.
 
   focaltech,iovdd-name:
     const: iovdd_focal
@@ -113,14 +115,52 @@ properties:
     description: Fail-closed until providers, chip-id and the
       IRQ-storm root-cause are proven and Deivison approves.
 
-patternProperties:
-  # Inert second-source set already on the shared rodin node;
-  # allowed so Option-B application does not need to delete it.
-  "^goodix,.*$": true
+  # Inert second-source set already on the shared rodin node,
+  # enumerated exactly: a wildcard would also allow armed
+  # goodix,*-gpio / supply properties no provider backs yet.
+  goodix,iovdd-name:
+    const: iovdd
 
+  goodix,irq-flags:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 2
+
+  goodix,panel-max-x:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 121999
+
+  goodix,panel-max-y:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 271199
+
+  goodix,super-resolution-factor:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 100
+
+  goodix,panel-max-w:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 255
+
+  goodix,panel-max-p:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 4096
+
+  goodix,firmware-name:
+    const: goodix_firmware_rodin
+
+  goodix,config-name:
+    const: goodix_cfg_group_rodin
+
+  goodix,touch-expert-array:
+    minItems: 12
+    maxItems: 12
+
+# Absent status means enabled in DT: required, const disabled.
 required:
   - compatible
   - reg
+  - spi-max-frequency
+  - status
 
 unevaluatedProperties: false
 

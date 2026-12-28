@@ -452,6 +452,10 @@ jobs:
           python3 scripts/check-rodin-clk-index-bounds.py
           test -s tests/test_check_rodin_clk_index_bounds.py
           python3 tests/test_check_rodin_clk_index_bounds.py
+          test -s scripts/check-rodin-clk-orphan-ids.py
+          python3 scripts/check-rodin-clk-orphan-ids.py
+          test -s tests/test_check_rodin_clk_orphan_ids.py
+          python3 tests/test_check_rodin_clk_orphan_ids.py
           test -s scripts/check-mt6899-hwv-cg9-pll.py
           python3 scripts/check-mt6899-hwv-cg9-pll.py .
           test -s tests/test_mt6899_hwv_cg9_pll.py
@@ -751,6 +755,17 @@ jobs:
           python3 scripts/check-rodin-keypad-kpd.py
           test -s scripts/check-rodin-serial-uart-ap.py
           python3 scripts/check-rodin-serial-uart-ap.py
+          # coord3-r2 v7 gates: L4 guard (teste so sintetico, checker
+          # precisa rodar na arvore real) + L5 checker direto (teste
+          # test_73_real_iommu_smi_coerencia ja roda pelo glob do
+          # run-lane-tests/ci-testes-a-b; nao duplicar em explicitos).
+          test -s scripts/check-rodin-power-reset-phy.py
+          python3 scripts/check-rodin-power-reset-phy.py
+          test -s tests/test_check_rodin_power_reset_phy.py
+          python3 tests/test_check_rodin_power_reset_phy.py
+          test -s scripts/check-rodin-iommu-smi-coerencia.py
+          python3 scripts/check-rodin-iommu-smi-coerencia.py --root .
+          test -s tests/test_73_real_iommu_smi_coerencia.py
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py

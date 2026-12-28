@@ -54,6 +54,11 @@ struct rodin_fingerprint_gate_data {
 	 */
 	bool reg_described;
 	unsigned int reg;
+	/* Both vendor compatibles on one node, or a fallback list
+	 * smuggling the other identity: drift, never a choice.
+	 * Zero-initialised callers keep their old verdict.
+	 */
+	bool ambiguous_compatible;
 };
 
 static inline int
@@ -62,7 +67,7 @@ rodin_fingerprint_identity_gate(const struct rodin_fingerprint_gate_data *data)
 	if (!data || !data->compatible)
 		return -EINVAL;
 	if (data->hw_validated || data->secure_channel_described ||
-	    data->wiring_described)
+	    data->wiring_described || data->ambiguous_compatible)
 		return -EINVAL;
 	if (!strcmp(data->compatible, RODIN_FP_COMPAT_XIAOMI)) {
 		if (data->spi_max_frequency_hz !=

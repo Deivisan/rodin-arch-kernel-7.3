@@ -64,6 +64,7 @@ def main():
     for tok in ("NAO-FLASHABLE", "HW=0", "mediatek,xsphy",
                 "mt6899_xsphy_probe_decide", "of_device_is_available",
                 '"clocks"', '"clock-names"', '"power-domains"',
+                '"vusb33-supply"',
                 "module_platform_driver(mt6899_xsphy_driver)"):
         if tok not in raw:
             errs.append(f"sem {tok!r}")
@@ -86,12 +87,21 @@ def main():
     # textual decide < probe garante validacao primeiro.
     if code.find("mt6899_xsphy_probe_decide") > code.find("mt6899_xsphy_probe("):
         errs.append("decide depois do probe")
+    # Fallback mediatek,xsphy e do upstream PHY_MTK_XSPHY=y;
+    # esqueleto so reivindica o especifico (sem disputa).
+    if '"mediatek,xsphy"' in code:
+        errs.append("fallback mediatek,xsphy no esqueleto "
+                    "(disputa com upstream)")
+    if code.count('"mediatek,mt6899-xsphy"') != 1:
+        errs.append("compatible especifico xsphy != x1")
     kc = root / "drivers/phy/mediatek/Kconfig.mt6899-xsphy"
     mk = root / "drivers/phy/mediatek/Makefile.mt6899-xsphy"
     if kc.is_file():
         k = kc.read_text()
         if "config PHY_MTK_XSPHY_MT6899" not in k:
             errs.append("Kconfig sem simbolo exato")
+        if "depends on OF && !PHY_MTK_XSPHY" not in k:
+            errs.append("Kconfig sem exclusao do upstream xsphy")
         if re.search(r"^\s*default\s+[ym]\b", k, re.M):
             errs.append("Kconfig default y/m (flip)")
     else:

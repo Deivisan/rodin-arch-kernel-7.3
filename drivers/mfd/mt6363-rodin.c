@@ -177,6 +177,9 @@ static int mt6363_probe(struct spmi_device *sdev)
 		if (!of_device_is_compatible(child,
 					     "mediatek,mt6363-regulator"))
 			continue;
+		{ const char *st = NULL;
+		  of_property_read_string(child, "status", &st);
+		  contract.regulators_disabled = st && !strcmp(st, "disabled"); }
 		contract.has_regulators_child = true;
 		contract.regulators_child_count++;
 		if (contract.regulators_child_count == 1U)

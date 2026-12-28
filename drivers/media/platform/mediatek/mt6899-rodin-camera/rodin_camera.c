@@ -26,6 +26,8 @@
 
 #include "rodin_camera_policy.h"
 
+#define RODIN_CAMERA_COMPAT "mediatek,mt6899-rodin-camera"
+
 /*
  * Shape of the future device state.  Never allocated while probe is
  * fail-closed; kept so reviewers can see where V4L2/media state will
@@ -36,19 +38,54 @@ struct rodin_camera {
 	struct media_device mdev;
 };
 
-static bool rodin_camera_has_sensor(struct device_node *node)
+/*
+ * Sensor graph shape only, nothing acquired: a remote endpoint
+ * must exist AND its sensor node must be enabled.  An endpoint
+ * pointing at a disabled sensor, or a port with no remote at
+ * all, is a broken graph, not a pipeline.
+ */
+static void rodin_camera_sensor_state(struct device_node *node,
+				      bool *present, bool *enabled)
 {
-	struct device_node *endpoint, *remote;
+	struct device_node *endpoint;
 
+	*present = false;
+	*enabled = false;
 	for_each_endpoint_of_node(node, endpoint) {
+		struct device_node *remote;
+
 		remote = of_graph_get_remote_endpoint(endpoint);
-		if (remote) {
-			of_node_put(remote);
+		if (!remote)
+			continue;
+		*present = true;
+		{
+			struct device_node *sensor;
+
+			sensor = of_graph_get_remote_node(endpoint);
+			if (sensor) {
+				if (of_device_is_available(sensor))
+					*enabled = true;
+				of_node_put(sensor);
+			}
+		}
+		of_node_put(remote);
+		if (*enabled) {
 			of_node_put(endpoint);
-			return true;
+			return;
 		}
 	}
-	return false;
+}
+
+/* Provider described means non-empty and cell-shaped: an empty
+ * "phys;" / "clocks;" property arms nothing and proves nothing.
+ */
+static bool rodin_camera_prop_described(struct device_node *node,
+					const char *name)
+{
+	struct property *prop = of_find_property(node, name, NULL);
+
+	return prop && prop->length > 0 &&
+	       !(prop->length % (int)sizeof(u32));
 }
 
 static bool rodin_camera_name_is_supply(const char *name)
@@ -56,7 +93,8 @@ static bool rodin_camera_name_is_supply(const char *name)
 	size_t len = strlen(name);
 	size_t suffix_len = sizeof("-supply") - 1;
 
-	return len >= suffix_len &&
+	/* A bare "-supply" has no rail name: not a supply. */
+	return len > suffix_len &&
 	       !strcmp(name + len - suffix_len, "-supply");
 }
 
@@ -65,34 +103,72 @@ static bool rodin_camera_has_supply(struct device_node *node)
 	struct property *prop;
 
 	for_each_property_of_node(node, prop) {
-		if (rodin_camera_name_is_supply(prop->name))
+		if (rodin_camera_name_is_supply(prop->name) &&
+		    prop->length > 0 &&
+		    !(prop->length % (int)sizeof(u32)))
 			return true;
 	}
 	return false;
 }
 
 /*
+ * Arming properties the binding does not describe yet.  Their
+ * presence is drift to refuse as -EINVAL (extend the binding
+ * with documented facts first), never a path to MMIO.
+ */
+static const char * const rodin_camera_arming_props[] = {
+	"reg",
+	"interrupts",
+	"interrupt-parent",
+	"resets",
+	"reset-names",
+	"iommus",
+	"power-domains",
+	"dmas",
+	"pinctrl-0",
+	"wakeup-source",
+};
+
+/*
  * Guard fail-closed, before any V4L2/media registration or MMIO:
- * without a sensor remote-endpoint, a CSI-2 PHY ("phys"), clocks
- * and supplies described, probe refuses naming every missing
- * provider instead of registering a ghost media graph.  Even with
- * all of them present the ISP itself is undescribed, so the policy
- * below still refuses with -ENODEV.
+ * without an enabled sensor remote-endpoint, a CSI-2 PHY
+ * ("phys"), clocks and supplies described, probe refuses naming
+ * every missing provider instead of registering a ghost media
+ * graph.  Even with all of them present the ISP itself is
+ * undescribed, so the policy gate still refuses with -ENODEV.
  */
 static int rodin_camera_probe(struct platform_device *pdev)
 {
 	struct device_node *node = pdev->dev.of_node;
-	unsigned int missing = 0;
+	struct rodin_camera_gate_data data = { };
+	unsigned int missing;
+	unsigned int i;
 
-	if (!node || !rodin_camera_has_sensor(node))
-		missing |= RODIN_CAMERA_MISSING_SENSOR;
-	if (!node || !of_property_present(node, "phys"))
-		missing |= RODIN_CAMERA_MISSING_PHY;
-	if (!node || !of_property_present(node, "clocks"))
-		missing |= RODIN_CAMERA_MISSING_CLOCKS;
-	if (!node || !rodin_camera_has_supply(node))
-		missing |= RODIN_CAMERA_MISSING_SUPPLIES;
-	if (missing) {
+	/* Manual/modalias bind without the one compatible: refuse. */
+	if (!node ||
+	    !of_device_is_compatible(node, RODIN_CAMERA_COMPAT))
+		return -ENODEV;
+
+	for (i = 0; i < ARRAY_SIZE(rodin_camera_arming_props); i++) {
+		if (of_property_present(node,
+					rodin_camera_arming_props[i])) {
+			dev_err(&pdev->dev,
+				"refusing probe: %s described but ISP not in binding (fail-closed)\n",
+				rodin_camera_arming_props[i]);
+			return -EINVAL;
+		}
+	}
+
+	data.node_enabled = of_device_is_available(node);
+	rodin_camera_sensor_state(node, &data.sensor_remote_present,
+				  &data.sensor_remote_enabled);
+	data.phy_described = rodin_camera_prop_described(node, "phys");
+	data.clocks_described =
+		rodin_camera_prop_described(node, "clocks");
+	data.supplies_described = rodin_camera_has_supply(node);
+	/* isp_described stays false: no reg/IRQ/reset/IOMMU above. */
+	missing = rodin_camera_missing_mask(&data);
+	if (missing & ~RODIN_CAMERA_MISSING_ISP) {
 		dev_err(&pdev->dev,
 			"refusing probe, missing provider(s):%s%s%s%s\n",
 			missing & RODIN_CAMERA_MISSING_SENSOR ?
@@ -107,7 +183,7 @@ static int rodin_camera_probe(struct platform_device *pdev)
 	}
 	dev_warn(&pdev->dev,
 		 "disabled fail-closed: ISP not described, refusing probe\n");
-	return rodin_camera_probe_result(of_device_is_available(node));
+	return rodin_camera_gate(&data);
 }
 
 static void rodin_camera_remove(struct platform_device *pdev)
@@ -116,7 +192,7 @@ static void rodin_camera_remove(struct platform_device *pdev)
 }
 
 static const struct of_device_id rodin_camera_of_match[] = {
-	{ .compatible = "mediatek,mt6899-rodin-camera" },
+	{ .compatible = RODIN_CAMERA_COMPAT },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, rodin_camera_of_match);

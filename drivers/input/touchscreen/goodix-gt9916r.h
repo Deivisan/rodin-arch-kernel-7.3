@@ -70,6 +70,8 @@ struct gt9916r_storm_guard {
 
 static inline void gt9916r_storm_guard_init(struct gt9916r_storm_guard *g)
 {
+	if (!g)
+		return;
 	g->consecutive_invalid = 0;
 	g->episodes = 0;
 	g->backoff_ms = GT9916R_STORM_BACKOFF_MIN_MS;
@@ -94,6 +96,11 @@ static inline enum gt9916r_storm_action
 gt9916r_storm_guard_feed(struct gt9916r_storm_guard *g, bool header_valid,
 			 unsigned int *backoff_ms)
 {
+	/* No guard state / nowhere to report backoff: latch.
+	 * A caller that cannot honour masking must not keep IRQ.
+	 */
+	if (!g || !backoff_ms)
+		return GT9916R_STORM_LATCH_OFF;
 	*backoff_ms = 0;
 	if (g->latched_off)
 		return GT9916R_STORM_LATCH_OFF;

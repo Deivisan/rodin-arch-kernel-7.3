@@ -4,9 +4,15 @@
 # probe retorna -ENODEV, no DTS disabled. HW=0, NAO-FLASHABLE.
 config RODIN_MT6899_USB
 	tristate "Rodin MT6899 USB skeleton (fail-closed)"
-	depends on OF
+	depends on OF && USB_MTU3 && USB_XHCI_MTK && PHY_MTK_XSPHY_MT6899 && !USB_DWC3
 	default n
 	help
 	  Esqueleto USB (MTU3/mtk-xhci/xsphy, nao DWC3) sem clk/phy
 	  e sem acesso a hardware. Probe sempre -ENODEV; DTS
 	  disabled. HW=0, NAO-FLASHABLE.
+
+	  A ordem de dependencia e explicita no depends: xsphy
+	  (PHY_MTK_XSPHY_MT6899) antes do selo do controller, com
+	  MTU3/mtk-xhci upstream presentes e DWC3 proibido. Sem
+	  isso o simbolo nem pode ser ligado; default segue n e o
+	  fragmento/defconfig mantem o pin not-set.

@@ -57,6 +57,10 @@ def check(repo):
     if src.count(GATE_CALL) != 1:
         errs.append("probe: gate role/VBUS exato x1 ausente "
                     "(provider assumido ou gate removido)")
+    if "#include <rodin/usb_mtu3_gate.h>" not in src:
+        errs.append("probe: sem include usb_mtu3_gate.h (ordem)")
+    if src.count("rodin_usb_mtu3_decide(enabled, false, present)") != 1:
+        errs.append("probe: decide ordenado xsphy->mtu3->xhci != x1")
     if "#include <rodin/usb_role_gate.h>" not in src:
         errs.append("probe: sem include usb_role_gate.h")
     if returns_of(code) != ["ret"]:
@@ -138,8 +142,9 @@ def check_obj(obj):
         if s not in sym.stdout:
             errs.append(f"obj: sem simbolo exato {s}")
     undef = sorted(set(re.findall(r"UND\s+(\w+)", sym.stdout)))
-    if undef != ["dev_info"]:
-        errs.append(f"obj: undefined {undef} != [dev_info]")
+    if undef != ["dev_info", "of_property_present"]:
+        errs.append(f"obj: undefined {undef} != "
+                    "[dev_info, of_property_present]")
     return errs
 
 

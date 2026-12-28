@@ -18,10 +18,16 @@ description: |
   power-domains references are deliberately omitted rather
   than pointing at providers with no driver.
 
+  Dependency order (include/rodin/usb_mtu3_gate.h): xsphy
+  providers first, then this MTU3 node, then its mtk-xhci
+  child, then a proven implementation. An "okay" here without
+  the xsphy stage proven is still not probeable.
+
   Fail-closed gate, enforced by this schema itself: status
-  "okay" requires every provider property below, and status
-  "disabled" forbids all of them (a half-wired node must not
-  validate). Flipping the node is one reviewed change carrying
+  "okay" requires every provider property below (including
+  vbus-supply and usb-role-switch, matching the PREREQS of
+  scripts/check-rodin-usb-disabled.py), and status "disabled"
+  forbids all of them (a half-wired node must not validate). Flipping the node is one reviewed change carrying
   binding, providers and hardware proof together, never a
   DTS-only edit. Only the properties already described in
   mt6899-usb.dtsi are defined; vendor properties are not
@@ -81,6 +87,16 @@ properties:
   power-domains:
     minItems: 1
 
+  vbus-supply:
+    description:
+      VBUS regulator for OTG/host role. Required before any
+      "okay" (dr_mode is otg); absent while disabled.
+
+  usb-role-switch:
+    description:
+      Type-C/extcon role switch deciding host vs device.
+      Required before any "okay"; absent while disabled.
+
   status:
     enum:
       - disabled
@@ -118,6 +134,8 @@ allOf:
         - phys
         - phy-names
         - power-domains
+        - vbus-supply
+        - usb-role-switch
   - if:
       properties:
         status:
@@ -132,6 +150,8 @@ allOf:
           - required: [phys]
           - required: [phy-names]
           - required: [power-domains]
+          - required: [vbus-supply]
+          - required: [usb-role-switch]
 
 unevaluatedProperties: false
 

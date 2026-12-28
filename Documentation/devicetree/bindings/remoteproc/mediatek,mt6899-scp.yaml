@@ -12,7 +12,9 @@ maintainers:
 description: |
   Sensor control processor on the MT6899 (POCO X7 Pro,
   rodin).  NAO-FLASHABLE, HW=0: described disabled in
-  mt6899-scp-sensorhub.dtsi, no driver binds this compatible,
+  mt6899-scp-sensorhub.dtsi; mtk_scp_mt6899.c binds this
+  compatible only to validate the exact shape and refuse
+  probe with -ENODEV (zero ioremap/firmware/IPI/reset),
   and nothing here may load SCP firmware, send IPI or reset
   the SCP.  Only the three audited reg ranges, seven
   interrupts and the vendor core/mbox counts already in the
@@ -26,8 +28,10 @@ properties:
     const: mediatek,mt6899-scp
 
   reg:
-    minItems: 3
-    maxItems: 3
+    items:
+      - items: [{const: 0}, {const: 0x1c400000}, {const: 0}, {const: 0x340000}]
+      - items: [{const: 0}, {const: 0x1cb24000}, {const: 0}, {const: 0x1000}]
+      - items: [{const: 0}, {const: 0x1cb21000}, {const: 0}, {const: 0x1000}]
 
   reg-names:
     items:

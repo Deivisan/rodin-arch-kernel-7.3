@@ -43,24 +43,39 @@
 #include <linux/spi/spi.h>
 
 #include "goodix-gt9916r.h"
+#include "rodin-touch-dual.h"
 
 static int gt9916r_check_u32(struct device *dev, const char *prop,
 			     u32 expected)
 {
+	struct property *pr = of_find_property(dev->of_node, prop, NULL);
 	u32 val;
-	int ret;
 
-	ret = of_property_read_u32(dev->of_node, prop, &val);
-	if (ret) {
-		/* Absent is a contract violation too: the vendor
-		 * node describes every property checked here, and
-		 * guessing a geometry would be fail-open.
-		 */
-		dev_err(dev, "missing %s\n", prop);
+	/* Absent is a contract violation too, and so are extra
+	 * cells: the vendor node describes every property checked
+	 * here exactly once, as one cell (mt6899-touch-goodix.dtsi).
+	 * Guessing a geometry would be fail-open.
+	 */
+	if (!pr || of_property_read_u32(dev->of_node, prop, &val) ||
+	    !rodin_touch_u32_exact(pr->length, val, expected)) {
+		dev_err(dev, "%s missing/malformed/drifted\n", prop);
 		return -EINVAL;
 	}
-	if (val != expected) {
-		dev_err(dev, "%s=%u, expected %u\n", prop, val, expected);
+	return 0;
+}
+
+/* Exact vendor string: a second string or a renamed firmware
+ * image is drift.  Names only: nothing is requested or loaded.
+ */
+static int gt9916r_check_string(struct device *dev, const char *prop,
+				const char *expected)
+{
+	struct property *pr = of_find_property(dev->of_node, prop, NULL);
+	const char *name;
+
+	if (!pr || of_property_read_string(dev->of_node, prop, &name) ||
+	    !rodin_touch_string_exact(pr->length, name, expected)) {
+		dev_err(dev, "%s missing/malformed/drifted\n", prop);
 		return -EINVAL;
 	}
 	return 0;
@@ -68,9 +83,15 @@ static int gt9916r_check_u32(struct device *dev, const char *prop,
 
 static int gt9916r_validate_board(struct device *dev)
 {
-	const char *name;
+	struct property *pr;
 	int ret;
 
+	ret = gt9916r_check_u32(dev, "reg", 0);
+	if (ret)
+		return ret;
+	ret = gt9916r_check_string(dev, "goodix,iovdd-name", "iovdd");
+	if (ret)
+		return ret;
 	ret = gt9916r_check_u32(dev, "goodix,panel-max-x",
 				GT9916R_PANEL_MAX_X);
 	if (ret)
@@ -95,31 +116,42 @@ static int gt9916r_validate_board(struct device *dev)
 				GT9916R_IRQ_FLAGS);
 	if (ret)
 		return ret;
-
-	/* Names only: no firmware is requested or loaded here. */
-	if (of_property_read_string(dev->of_node, "goodix,firmware-name",
-				    &name) ||
-	    of_property_read_string(dev->of_node, "goodix,config-name",
-				    &name))
+	ret = gt9916r_check_string(dev, "goodix,firmware-name",
+				   "goodix_firmware_rodin");
+	if (ret)
+		return ret;
+	ret = gt9916r_check_string(dev, "goodix,config-name",
+				   "goodix_cfg_group_rodin");
+	if (ret)
+		return ret;
+	/* Expert tuning values are not asserted: shape only, 12 cells. */
+	pr = of_find_property(dev->of_node, "goodix,touch-expert-array",
+			      NULL);
+	if (!pr || pr->length != (int)(12 * sizeof(u32)))
 		return -EINVAL;
-
 	return 0;
 }
 
 static int gt9916r_probe(struct spi_device *spi)
 {
+	struct device_node *np = spi->dev.of_node;
 	struct gt9916r_storm_guard guard;
+	struct rodin_touch_gates gates = { };
+	enum rodin_touch_vendor vendor;
 	int ret;
 
 	/*
-	 * Dual-source gate: only the Goodix-specific compatible
-	 * may probe.  The shared "xiaomi,touch-spi" node (FT3683G
-	 * on other units) and any manual/modalias bind without
-	 * that compatible are refused before anything else.
-	 * There is deliberately no spi_device_id table below.
+	 * Dual-source gate, enforced not just documented: only the
+	 * Goodix compatible alone may proceed.  Shared-only is not
+	 * ours, shared+vendor or both vendors is drift.  There is
+	 * deliberately no spi_device_id table below.
 	 */
-	if (!of_device_is_compatible(spi->dev.of_node, "goodix,gt9916r"))
-		return -ENODEV;
+	ret = rodin_touch_claim_check(RODIN_TOUCH_GOODIX_GT9916R,
+		of_device_is_compatible(np, "xiaomi,touch-spi"),
+		of_device_is_compatible(np, "goodix,gt9916r"),
+		of_device_is_compatible(np, "focaltech,ft3683g"));
+	if (ret)
+		return ret;
 
 	if (!spi->max_speed_hz || spi->max_speed_hz > GT9916R_SPI_MAX_HZ)
 		return -EINVAL;
@@ -129,19 +161,22 @@ static int gt9916r_probe(struct spi_device *spi)
 		return ret;
 
 	/*
-	 * Board contract is sane, but the controller protocol is
-	 * not ported yet.  Initialise the storm guard so its
-	 * fail-closed defaults are the state any future handler
-	 * starts from, then refuse instead of issuing a guessed
-	 * SPI transaction or registering an IRQ on the GPIO9
-	 * line that storms on 6.6.166 hardware.
+	 * Arbitration with honest gates: no chip-ID read exists
+	 * (id_match stays false -- DT presence never proves the
+	 * fitted part), protocol unported, providers undescribed,
+	 * storm guard initialised but not wired to the GPIO9 IRQ
+	 * that storms on 6.6.166 hardware.  decide() refuses.
 	 */
 	gt9916r_storm_guard_init(&guard);
+	gates.dt_enabled = of_device_is_available(np);
+	ret = rodin_touch_decide(&gates, &vendor);
 	dev_warn(&spi->dev,
 		 "GT9916R protocol not ported yet (storm guard armed: limit=%u, backoff=%u..%u ms, latch after %u episodes); refusing probe\n",
 		 GT9916R_STORM_INVALID_LIMIT, guard.backoff_ms,
 		 GT9916R_STORM_BACKOFF_MAX_MS,
 		 GT9916R_STORM_MAX_EPISODES);
+	if (ret)
+		return ret;
 	return -ENODEV;
 }
 

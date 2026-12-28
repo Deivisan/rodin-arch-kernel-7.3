@@ -159,3 +159,40 @@ Zero flash, reboot, escrita em UFS ou flip de simbolo/status
 sem OK explicito do Deivison. Estado fail-closed tambem e
 artefato: desligado e documentado vale mais que ligado e
 inventado. NAO-FLASHABLE, HW=0.
+
+## Sem calibracao = sem protecao termica
+
+LVTS sem calibracao provada nao protege nada: nao ha leitura,
+nao ha trip valido e nao ha cooling armado. As 29 zonas
+descritas (canais 0..28, trip vendor 119000 mC, histerese
+2000 mC, polling 0, zero cooling-maps) sao descricao inerte
+com o no `disabled`, nao protecao em funcionamento.
+
+- Gate de armamento: `drivers/thermal/mt6899-lvts-arm.h`
+  (`mt6899_lvts_arm_gate`): sem calibracao provada retorna
+  `-EOPNOTSUPP` e forca `trip_armed=false` /
+  `cooling_armed=false`; mesmo com calibracao/HW alegados
+  recusa, porque mapa de registradores, layout de
+  coeficientes e leitura em HW nao sao provados. Canal
+  >= 29 ou histerese negativa: `-EINVAL`. Sem caminho de
+  sucesso e sem funcao de avaliar trip (avaliar exige
+  temperatura real, que nao existe).
+- Probe consulta o gate e continua recusando com `-ENODEV`,
+  sem registrar zona termica nem cooling device.
+- Conversao saturante pura (`mt6899_lvts_convert_sat_mc`,
+  coeficientes sinteticos so em teste host, nenhum provado):
+  resultado exato limitado a `[min_mc, max_mc]` do chamador
+  com flag `saturated` obrigatoria; raw fora do dominio
+  provado e `-ERANGE` com saidas intactas, nunca saturado
+  ate parecer plausivel.
+- Binding `mediatek,mt6899-lvts`: `unevaluatedProperties:
+  false` (forma forte, sem entrada em
+  `scripts/ci/dt-binding-exceptions.txt`), `status` fixado
+  `disabled`, reg/interrupts fixados nos valores descritos
+  e `propertyNames` negando clocks/resets/power-domains/
+  nvmem/cooling ate mudanca revisada com fonte vendor.
+- Checker: `scripts/check-rodin-lvts-arm-gate.py`; testes:
+  `tests/test_73_real_lvts_arm_gate.py` +
+  `tests/host_test_lvts_arm.c` (mutantes obrigados a falhar).
+
+Nenhuma celula creditada por esta lane; HW continua 0.

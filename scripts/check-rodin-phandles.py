@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Lane 05-phandles: audit clocks/power-domains/iommus/resets/supplies.
+"""Lane 05-phandles (+L7): audit clocks/power-domains/iommus/resets/
+phys/dmas/interrupt-parent/supplies.
 
 Reachable-tree audit only: expand quoted #include from the entry .dts,
 strip comments (so phandles mentioned in prose do not count), then check
@@ -9,7 +10,12 @@ every in-scope property reference:
   FAIL  NOT-A-PROVIDER: consumer wired to a node that does not declare
         the matching provider property (#clock-cells for clocks,
         #reset-cells for resets, #power-domain-cells, #iommu-cells,
+        #phy-cells for phys, #dma-cells for dmas,
+        interrupt-controller + #interrupt-cells for interrupt-parent,
         regulator-* for *-supply) -- sem provider, nao ligar
+  FAIL  interrupts specifier arity != effective interrupt-parent
+        #interrupt-cells (explicit or inherited interrupt-parent;
+        interrupt-parent itself takes 0 arguments)
   FAIL  CELLS-ARITY: argument count after &label != provider #*-cells
         (a *-supply phandle takes 0 arguments)
   FAIL  &label override of a label never defined in the reachable tree
@@ -30,8 +36,8 @@ from collections import Counter
 from pathlib import Path
 
 IN_SCOPE = re.compile(
-    r"^(clocks|assigned-clocks|power-domains|iommus|resets|"
-    r"[A-Za-z0-9_,+-]+-supply|supply)$"
+    r"^(clocks|assigned-clocks|power-domains|iommus|resets|phys|dmas|"
+    r"interrupt-parent|[A-Za-z0-9_,+-]+-supply|supply)$"
 )
 INCLUDE_RE = re.compile(r'^\s*#include\s*(?:"([^"]+)"|<([^>]+)>)')
 LABEL_RE = r"[A-Za-z_][A-Za-z0-9_]*"
@@ -39,9 +45,10 @@ REF_RE = re.compile(r"&(" + LABEL_RE + r")\b")
 PROVIDER_CELLS = {
     "clocks": "#clock-cells", "assigned-clocks": "#clock-cells",
     "power-domains": "#power-domain-cells", "iommus": "#iommu-cells",
-    "resets": "#reset-cells",
+    "resets": "#reset-cells", "phys": "#phy-cells",
+    "dmas": "#dma-cells",
 }
-CELLS_PROPS = frozenset(PROVIDER_CELLS.values())
+CELLS_PROPS = frozenset(PROVIDER_CELLS.values()) | {"#interrupt-cells"}
 STATUS_RE = re.compile(r'^status\s*=\s*"([^"]*)"\s*$')
 NODE_RE = re.compile(
     r"^(?:(" + LABEL_RE + r")\s*:\s*)?(&" + LABEL_RE + r"|/|[^\s{};]+)\s*$"
@@ -145,6 +152,7 @@ def parse(lines):
     """
     labels, final_status, refs, errors = {}, {}, [], []
     provider_props, overrides = {}, {}  # label -> {cells, regulator}
+    irq_parent, irq_specs = {}, []  # fid -> label; (frame, groups, loc)
     stack, fid = [], 0
     # Flatten to a char stream tagged with (path, lineno) per line.
     stmt, stmt_loc = [], None
@@ -196,10 +204,24 @@ def parse(lines):
                 else:
                     final_status[f"#{frame.fid}"] = sm.group(1)
                 return
+            if text == "interrupt-controller" and frame.label:
+                info = provider_props.setdefault(
+                    frame.label, {"cells": {}, "regulator": False})
+                info["irq_controller"] = True
+                return
             pm = re.match(r"^([^\s=]+)\s*=(.*)$", text)
             if not pm:
                 return
             prop, value = pm.group(1), pm.group(2).strip()
+            if prop == "interrupt-parent":
+                m = REF_RE.search(value)
+                if m:
+                    irq_parent[frame.fid] = m.group(1)
+            elif prop == "interrupts":
+                groups = [len(g.split()) for g in
+                          re.findall(r"<([^<>]*)>", value)]
+                if groups:
+                    irq_specs.append((frame, groups, loc))
             if frame.label and (prop in CELLS_PROPS or
                                 prop.startswith("regulator-") or
                                 (prop == "compatible" and
@@ -275,7 +297,8 @@ def parse(lines):
             errors.append(
                 f"override of undefined label &{label} "
                 f"({loc[0].name}:{loc[1]})")
-    return labels, final_status, refs, errors, provider_props
+    return (labels, final_status, refs, errors, provider_props,
+            irq_parent, irq_specs)
 
 
 def effective(frame, labels, final_status):
@@ -291,7 +314,8 @@ def effective(frame, labels, final_status):
 def audit(entry: Path):
     seen = []
     lines = strip_comments(list(expand(entry, seen=seen)))
-    labels, final_status, refs, errors, provider_props = parse(lines)
+    (labels, final_status, refs, errors, provider_props,
+     irq_parent, irq_specs) = parse(lines)
     counts, kinds = Counter(), Counter()
     for ref in refs:
         counts[ref["prop"]] += 1
@@ -308,7 +332,22 @@ def audit(entry: Path):
         info = provider_props.get(ref["provider"],
                                   {"cells": {}, "regulator": False})
         required = PROVIDER_CELLS.get(ref["prop"])
-        if required is not None:
+        if ref["prop"] == "interrupt-parent":
+            cells = info["cells"].get("#interrupt-cells")
+            if cells is None or not info.get("irq_controller"):
+                errors.append(
+                    f"NOT-A-PROVIDER {loc} {cname} interrupt-parent -> "
+                    f"&{ref['provider']} lacks interrupt-controller/"
+                    f"#interrupt-cells ({provider.path.name}:"
+                    f"{provider.lineno}); sem provider, nao ligar")
+                kinds["not-a-provider"] += 1
+            elif ref["args"] not in (None, 0):
+                errors.append(
+                    f"CELLS-ARITY {loc} {cname} interrupt-parent -> "
+                    f"&{ref['provider']} takes 0 args, "
+                    f"got {ref['args']}")
+                kinds["cells-arity"] += 1
+        elif required is not None:
             cells = info["cells"].get(required)
             if cells is None:
                 errors.append(
@@ -347,12 +386,39 @@ def audit(entry: Path):
                 f"ENABLED->DISABLED {loc} {cname} {ref['prop']} -> "
                 f"&{ref['provider']} ({provider.path.name}:"
                 f"{provider.lineno})")
+    # interrupts arity vs effective (explicit/inherited) parent.
+    irq_checked = 0
+    for frame, groups, loc in irq_specs:
+        chain = [frame] + list(reversed(frame.ancestors))
+        if frame.override and frame.label in labels:
+            base = labels[frame.label]
+            chain += [base] + list(reversed(base.ancestors))
+        parent = next((irq_parent[f.fid] for f in chain
+                       if f.fid in irq_parent), None)
+        if parent is None or parent not in labels:
+            continue  # dangling parent already FAILs as a ref
+        cells = provider_props.get(parent, {}).get(
+            "cells", {}).get("#interrupt-cells")
+        if cells is None:
+            continue  # NOT-A-PROVIDER already FAILs as a ref
+        irq_checked += 1
+        bad = [n for n in groups if n != cells]
+        if bad:
+            errors.append(
+                f"IRQ-CELLS-ARITY {loc[0].name}:{loc[1]} "
+                f"{frame.label or frame.name} interrupts specifier(s) "
+                f"{bad} != &{parent} #interrupt-cells <{cells}>")
+            kinds["irq-cells-arity"] += 1
+    counts["interrupts-checked"] = irq_checked
     inventory = {}
     refcount = Counter(r["provider"] for r in refs)
     for kind, cells_prop in (("clock", "#clock-cells"),
                              ("reset", "#reset-cells"),
                              ("power-domain", "#power-domain-cells"),
-                             ("iommu", "#iommu-cells")):
+                             ("iommu", "#iommu-cells"),
+                             ("phy", "#phy-cells"),
+                             ("dma", "#dma-cells"),
+                             ("interrupt", "#interrupt-cells")):
         inventory[kind] = sorted(
             (label, effective(labels[label], labels, final_status),
              refcount.get(label, 0))
@@ -385,14 +451,16 @@ def main(argv=None):
     print(f"entry={args.entry.name} reachable_files={len(reachable)} "
           f"labels={len(labels)} in_scope_refs={len(refs)}")
     for prop in ("clocks", "assigned-clocks", "power-domains", "iommus",
-                 "resets"):
+                 "resets", "phys", "dmas", "interrupt-parent"):
         print(f"  {prop} refs: {counts.get(prop, 0)}")
+    print(f"  interrupts checked: {counts.get('interrupts-checked', 0)}")
     supplies = sum(v for k, v in counts.items() if k.endswith("supply"))
     print(f"  *-supply refs: {supplies}")
     for kind in sorted(kinds):
         print(f"  consumer->provider {kind}: {kinds[kind]}")
     print(f"  unreachable_siblings: {unreachable or 'none'}")
-    for kind in ("clock", "reset", "power-domain", "iommu", "regulator"):
+    for kind in ("clock", "reset", "power-domain", "iommu", "phy",
+                 "dma", "interrupt", "regulator"):
         provs = inventory[kind]
         orphan = sum(1 for _, _, n in provs if n == 0)
         line = (f"  {kind} providers: {len(provs)} "

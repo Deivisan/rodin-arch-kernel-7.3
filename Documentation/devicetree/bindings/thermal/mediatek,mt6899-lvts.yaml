@@ -49,16 +49,44 @@ properties:
   reg:
     minItems: 4
     maxItems: 4
+    items:
+      - const: [0, 0x10315000, 0, 0x1000]
+      - const: [0, 0x10316000, 0, 0x1000]
+      - const: [0, 0x19004000, 0, 0x1000]
+      - const: [0, 0x13ff0000, 0, 0x1000]
 
   interrupts:
     minItems: 4
     maxItems: 4
+    items:
+      - const: [0, 892, 4]
+      - const: [0, 893, 4]
+      - const: [0, 290, 4]
+      - const: [0, 656, 4]
 
   "#thermal-sensor-cells":
     const: 1
 
   status:
     const: disabled
+
+# Explicit denylist on top of unevaluatedProperties: even if a
+# future allOf/$ref composition evaluated one of these, copying
+# provider/calibration/cooling properties in stays rejected
+# until a reviewed binding change describes them with vendor
+# source.  No trip or cooling may be armed from DTS alone.
+propertyNames:
+  not:
+    enum:
+      - clocks
+      - clock-names
+      - resets
+      - reset-names
+      - power-domains
+      - nvmem-cells
+      - nvmem-cell-names
+      - cooling-maps
+      - "#cooling-cells"
 
 required:
   - compatible

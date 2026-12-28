@@ -15,7 +15,10 @@ description: |
   for topckgen (clk-mt6899.c) and apmixedsys
   (clk-mt6899-apmixedsys.c); infra_infracfg_ao_reg and
   pericfg_ao are vendor nodes with no 7.3 driver yet and
-  must stay disabled. No vlp_cksys compatible is accepted
+  must stay disabled. The only pericfg_ao id consumed in
+  tree is CLK_PERAOP_DMA_B_I2C (38, mt6899-pericfg-clk.h);
+  infra_infracfg_ao_reg has no consumed id and none is
+  declared. No vlp_cksys compatible is accepted
   until its DTS node, driver and object land together.
 
 properties:

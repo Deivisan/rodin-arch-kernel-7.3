@@ -67,6 +67,16 @@ int main(void)
 	assert(rodin_fingerprint_identity_gate(&d) == -EINVAL);
 	d = placeholder; d.wiring_described = true;
 	assert(rodin_fingerprint_identity_gate(&d) == -EINVAL);
+	/* Both compatibles on one node: identity drift. */
+	d = xiaomi; d.ambiguous_compatible = true;
+	assert(rodin_fingerprint_identity_gate(&d) == -EINVAL);
+	/* Described reg must be the vendor reg 0. */
+	d = xiaomi; d.reg_described = true; d.reg = 0;
+	assert(rodin_fingerprint_identity_gate(&d) == -ENODEV);
+	d.reg = 1;
+	assert(rodin_fingerprint_identity_gate(&d) == -EINVAL);
+	d = placeholder; d.reg_described = true; d.reg = 0;
+	assert(rodin_fingerprint_identity_gate(&d) == -EINVAL);
 
 	puts("host_test_rodin_fingerprint_gate: PASS");
 	return 0;

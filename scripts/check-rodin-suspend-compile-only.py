@@ -26,7 +26,8 @@ It requires:
   * probe materialises -95 (-EOPNOTSUPP) in the assembly, the
     compatible and refusing-to-bind strings are present, and no
     "okay" flip string is;
-  * source pins: probe AND enter return -EOPNOTSUPP, no actuation
+  * source pins: probe, begin, prepare AND enter return
+    -EOPNOTSUPP, no actuation
     token in code (comments may name them).
 
 This is NOT suspend/cpuidle working and NOT a kernel build: it is
@@ -63,8 +64,9 @@ CFLAGS = ["-pipe", "-O2", "-Wall", "-Wextra", "-Werror",
 def check_source(text, inc, cc="cc"):
     """Return (errors, externs). Compiles text via compiler stdin."""
     errors = []
-    if text.count("return -EOPNOTSUPP;") < 2:
-        errors.append("probe AND enter must return -EOPNOTSUPP")
+    if text.count("return -EOPNOTSUPP;") < 4:
+        errors.append("probe, begin, prepare AND enter must "
+                      "return -EOPNOTSUPP")
     code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     code = re.sub(r"//[^\n]*", "", code)
     for bad in FORBIDDEN:

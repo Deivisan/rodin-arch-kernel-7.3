@@ -103,6 +103,19 @@ bool mtk_wifi_bt_mt6899_data_valid(const struct mtk_wifi_bt_data *data)
 }
 EXPORT_SYMBOL_GPL(mtk_wifi_bt_mt6899_data_valid);
 
+/*
+ * Provider wiring this skeleton cannot validate (firmware-name is
+ * handled separately below, with its own log).  The source dtsi
+ * describes none of it, but a live DTB can drift via overlay or
+ * bootloader patch: refuse by name instead of ignoring it and
+ * reporting the node as validated.
+ */
+static const char * const mt6899_wifi_bt_unaudited_props[] = {
+	"clocks", "clock-names", "resets", "reset-names",
+	"power-domains", "pinctrl-names", "pinctrl-0",
+	"memory-region", "dmas", "dma-names",
+};
+
 static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 {
 	const struct mtk_wifi_bt_data *data;
@@ -119,10 +132,10 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 	if (!np)
 		return -ENODEV;
 	/*
-	 * Fail-closed firmware/WMT guard: name exactly what is
-	 * missing instead of assuming connsys power sequencing
-	 * or a firmware blob this tree does not carry.  Runs
-	 * before any registration or firmware load (none exist).
+	 * Fail-closed guards, in order: node available, consys
+	 * provider available, DT description exact, then the
+	 * wiring/firmware refusal at the end.  Nothing here
+	 * registers anything or loads firmware (none exist).
 	 */
 	if (!of_device_is_available(np)) {
 		dev_err(&pdev->dev, "%s: node disabled, refusing\n",
@@ -132,19 +145,19 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 	consys = of_find_compatible_node(NULL, NULL,
 					 "mediatek,mt6899-consys");
 	if (!consys || !of_device_is_available(consys)) {
+		/*
+		 * Not -EPROBE_DEFER: the provider is disabled by
+		 * design, not merely late.  Deferring would leave
+		 * the probe pending forever waiting for a power
+		 * path this tree does not carry.
+		 */
 		dev_err(&pdev->dev,
-			"%s: consys provider absent/disabled\n",
+			"%s: consys provider absent/disabled, refusing\n",
 			data->kind);
 		of_node_put(consys);
-		return -EPROBE_DEFER;
+		return -ENODEV;
 	}
 	of_node_put(consys);
-	if (of_property_read_string(np, "firmware-name", &fw) ||
-	    !fw || !*fw) {
-		dev_err(&pdev->dev,
-			"%s: firmware-name absent, deferring\n", data->kind);
-		return -EPROBE_DEFER;
-	}
 
 	for (i = 0; i < data->num_regs; i++) {
 		struct resource *res = platform_get_resource(pdev,
@@ -153,11 +166,18 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 		if (!res || !res->name ||
 		    strcmp(res->name, data->regs[i].name) ||
 		    res->start != data->regs[i].base ||
-		    resource_size(res) != data->regs[i].size)
+		    resource_size(res) != data->regs[i].size) {
+			dev_err(&pdev->dev,
+				"%s: reg %u (%s) mismatch, refusing\n",
+				data->kind, i, data->regs[i].name);
 			return -EINVAL;
+		}
 	}
-	if (platform_get_resource(pdev, IORESOURCE_MEM, data->num_regs))
+	if (platform_get_resource(pdev, IORESOURCE_MEM, data->num_regs)) {
+		dev_err(&pdev->dev, "%s: extra reg window, refusing\n",
+			data->kind);
 		return -EINVAL;	/* extra window: description drifted */
+	}
 
 	/*
 	 * The DTB at boot can drift from the source dtsi (overlay or
@@ -167,19 +187,29 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 	 * skeleton never requests the IRQ.  A not-yet-ready interrupt
 	 * controller defers instead of failing or, worse, passing.
 	 */
-	if (of_irq_count(np) != ARRAY_SIZE(data->irqs))
+	if (of_irq_count(np) != ARRAY_SIZE(data->irqs)) {
+		dev_err(&pdev->dev, "%s: IRQ count mismatch, refusing\n",
+			data->kind);
 		return -EINVAL;
+	}
 	for (i = 0; i < ARRAY_SIZE(data->irqs); i++) {
 		struct irq_data *irq_data;
 		int virq = of_irq_get(np, i);
 
 		if (virq == -EPROBE_DEFER)
 			return -EPROBE_DEFER;
-		if (virq < 0)
+		if (virq < 0) {
+			dev_err(&pdev->dev,
+				"%s: IRQ %u unmappable (%d), refusing\n",
+				data->kind, i, virq);
 			return -EINVAL;
+		}
 		irq_data = irq_get_irq_data(virq);
 		if (!irq_data ||
 		    irqd_to_hwirq(irq_data) != data->irqs[i] + 32) {
+			dev_err(&pdev->dev,
+				"%s: IRQ %u is not SPI %u, refusing\n",
+				data->kind, i, data->irqs[i]);
 			irq_dispose_mapping(virq);
 			return -EINVAL;
 		}
@@ -208,12 +238,47 @@ static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
 		   of_property_present(np, "emi-size") ||
 		   of_property_present(np, "emi-alignment") ||
 		   of_property_present(np, "emi-max-addr")) {
+		dev_err(&pdev->dev,
+			"%s: bt node claims an EMI window, refusing\n",
+			data->kind);
 		return -EINVAL;
 	}
 
+	/*
+	 * Description validated above.  What remains is exactly
+	 * what this tree does not have:
+	 * an audited provider path and audited firmware.  Wiring
+	 * present in the live DTB is refused by name, and the
+	 * firmware guard refuses both ways with -EOPNOTSUPP --
+	 * absent firmware-name is not a reason to defer (nothing
+	 * will ever arrive to satisfy it), and a present one
+	 * names an unaudited vendor blob that is logged here and
+	 * never loaded.
+	 */
+	for (i = 0; i < ARRAY_SIZE(mt6899_wifi_bt_unaudited_props); i++) {
+		if (of_property_present(np,
+					mt6899_wifi_bt_unaudited_props[i])) {
+			dev_err(&pdev->dev,
+				"%s: unaudited wiring: %s present, refusing to bind\n",
+				data->kind,
+				mt6899_wifi_bt_unaudited_props[i]);
+			goto refuse;
+		}
+	}
+	if (of_property_read_string(np, "firmware-name", &fw) ||
+	    !fw || !*fw) {
+		dev_err(&pdev->dev,
+			"%s: DT validated (%u reg windows, SPI %u/%u), no audited firmware in this tree, refusing to bind\n",
+			data->kind, data->num_regs,
+			data->irqs[0], data->irqs[1]);
+		goto refuse;
+	}
 	dev_err(&pdev->dev,
-		"%s: DT validated (%u reg windows, SPI %u/%u), connsys power/clock/firmware not ported, refusing to bind\n",
-		data->kind, data->num_regs, data->irqs[0], data->irqs[1]);
+		"%s: DT validated (%u reg windows, SPI %u/%u), unaudited vendor firmware-name \"%s\" refused, never loaded\n",
+		data->kind, data->num_regs, data->irqs[0],
+		data->irqs[1], fw);
+
+refuse:
 	return -EOPNOTSUPP;
 }
 

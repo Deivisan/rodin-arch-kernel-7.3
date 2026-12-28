@@ -67,6 +67,7 @@ struct mt6363_rodin_contract {
 	bool has_boot_on;
 	bool has_supply_wired; /* qualquer *-supply na subarvore */
 	bool regulators_name_ok; /* filho chama-se regulators@30 */
+	bool regulators_disabled; /* filho regulators@30 status disabled */
 	bool auxadc_ok; /* adc: nome/#io-channel-cells=1/status disabled */
 	bool irq_shape_ok; /* interrupt-controller + #cells 3/1/0 */
 	u32 rail_mismatch_count; /* rails != tabela vendor abaixo */
@@ -106,7 +107,8 @@ mt6363_rodin_validate(const struct mt6363_rodin_contract *c)
 	 * DTS (ex.: vemc max acima do vendor) passava no contrato
 	 * e so o checker externo -- ausente desta arvore -- via.
 	 */
-	if (!c->regulators_name_ok || !c->auxadc_ok || !c->irq_shape_ok ||
+	if (!c->regulators_name_ok || !c->regulators_disabled ||
+	    !c->auxadc_ok || !c->irq_shape_ok ||
 	    c->rail_mismatch_count)
 		return -MT6363_RODIN_EINVAL;
 	return 0;

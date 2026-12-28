@@ -1,12 +1,18 @@
 # SPDX-License-Identifier: GPL-2.0
 config RODIN_MT6899_GPU
 	tristate "Rodin MT6899 Mali GPU skeleton (fail-closed)"
-	depends on OF
+	depends on OF && !DRM_PANFROST
 	default n
 	help
-	  Skeleton only: probe refuses to bind (-ENODEV without
-	  provider/clk/regulator, -EOPNOTSUPP otherwise) and performs
-	  no MMIO, clock, regulator or power sequencing.
+	  Skeleton only: probe refuses to bind while the exact Mali
+	  model is unconfirmed (reports diverge between G615 and
+	  G720, issue #17; no GPU ID register read on hardware) and
+	  while any provider (power-domain, clock, OPP table, IOMMU,
+	  mali-supply) is missing.  It performs no MMIO, clock,
+	  regulator or power sequencing and claims neither model.
+	  The Valhall CSF path is Panthor; this symbol must never be
+	  combined with the JM-generation driver, hence the
+	  !DRM_PANFROST dependency above.
 
 	  Say N unless auditing the skeleton.  Enabling this does not
 	  provide a working GPU.

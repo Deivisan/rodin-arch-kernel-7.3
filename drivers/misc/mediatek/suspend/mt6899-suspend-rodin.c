@@ -65,11 +65,32 @@ static const struct mt6899_idle_state_param mt6899_idle_params[] = {
 /*
  * Suspend ops exist only so the eventual port has a typed home.
  * They are never registered: .valid rejects every state and
- * .enter refuses, so even a stray registration could not suspend.
+ * .begin/.prepare/.enter all refuse, so even a stray registration
+ * aborts at the earliest gate, before devices are suspended.
+ *
+ * Resume policy is fail-closed by absence: no .wake/.finish/.end/
+ * .recover/.prepare_late/.suspend_again callback exists, because
+ * there is no measured resume path to run -- a partial resume
+ * callback would fake one.  Likewise no wakeup source is ever
+ * registered or armed here (no wakeup-source, EINT/RTC/modem
+ * wakeup routing is proven), so nothing can wake a suspend that
+ * must never happen.  scripts/check-rodin-suspend-resume-policy.py
+ * pins this exact ops field set and the absence of wakeup /
+ * pm-notifier / cpuidle-registration actuation in this file.
  */
 static int mt6899_suspend_valid(suspend_state_t state)
 {
 	return 0;
+}
+
+static int mt6899_suspend_begin(suspend_state_t state)
+{
+	return -EOPNOTSUPP;
+}
+
+static int mt6899_suspend_prepare(void)
+{
+	return -EOPNOTSUPP;
 }
 
 static int mt6899_suspend_enter(suspend_state_t state)
@@ -79,6 +100,8 @@ static int mt6899_suspend_enter(suspend_state_t state)
 
 static const struct platform_suspend_ops mt6899_suspend_ops __maybe_unused = {
 	.valid = mt6899_suspend_valid,
+	.begin = mt6899_suspend_begin,
+	.prepare = mt6899_suspend_prepare,
 	.enter = mt6899_suspend_enter,
 };
 

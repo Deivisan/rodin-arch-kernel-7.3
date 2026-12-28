@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 connsys GPS gate -- Linux 7.3 rodin, NAO-FLASHABLE.
+# Fragment to be included from drivers/gnss/Makefile when the
+# connsys combo port lands.  Nothing builds while
+# CONFIG_RODIN_GPS_GATE is off (see
+# arch/arm64/configs/rodin-73-gps-gate.config).  The host harness
+# in tests/ is never built into the kernel image.
+
+obj-$(CONFIG_RODIN_GPS_GATE) += rodin-gps-gate.o rodin-gps-driver.o

@@ -24,10 +24,12 @@
  */
 #ifdef __KERNEL__
 #include <linux/errno.h>
+#include <linux/string.h>
 #include <linux/types.h>
 #else
 #include <errno.h>
 #include <stdbool.h>
+#include <string.h>
 #ifndef EPROBE_DEFER
 #define EPROBE_DEFER 517 /* kernel value, offline harness */
 #endif
@@ -57,10 +59,10 @@ static inline int rodin_touch_decide(const struct rodin_touch_gates *g,
 	*out = RODIN_TOUCH_NONE;
 	if (!g->dt_enabled || !g->protocol_ported)
 		return -ENODEV;
+	if (g->storm_latched)
+		return -EIO; /* latched: never retryable defer */
 	if (!g->providers_ready || !g->storm_guard_armed)
 		return -EPROBE_DEFER;
-	if (g->storm_latched)
-		return -EIO;
 	if (g->goodix_id_match && g->focaltech_id_match)
 		return -EIO; /* ambiguous dual match: refuse both */
 	if (g->goodix_id_match) {
@@ -72,5 +74,63 @@ static inline int rodin_touch_decide(const struct rodin_touch_gates *g,
 		return 0;
 	}
 	return -ENODEV; /* unknown part: never guess */
+}
+
+/*
+ * Compatible-list claim check, run by BOTH probe paths before
+ * any board validation.  The fitted part is a chip-ID question,
+ * so DT may assert at most the one vendor compatible of the
+ * driver being probed, alone: shared+vendor, both vendors, or
+ * the other vendor alone are identity drift (-EINVAL), while
+ * shared-only / no touch compatible is simply not this driver
+ * (-ENODEV).  Exactly the claimed compatible alone returns 0 --
+ * and even then rodin_touch_decide() above still refuses until
+ * protocol, providers, storm guard and chip-ID all exist.
+ */
+static inline int rodin_touch_claim_check(enum rodin_touch_vendor claimed,
+					  bool shared_compat,
+					  bool goodix_compat,
+					  bool focaltech_compat)
+{
+	if (claimed != RODIN_TOUCH_GOODIX_GT9916R &&
+	    claimed != RODIN_TOUCH_FOCALTECH_FT3683G)
+		return -EINVAL;
+	if (goodix_compat && focaltech_compat)
+		return -EINVAL; /* both vendors: ambiguous node */
+	if (claimed == RODIN_TOUCH_GOODIX_GT9916R) {
+		if (focaltech_compat)
+			return -EINVAL;
+		if (!goodix_compat)
+			return -ENODEV; /* shared-only: not ours */
+	} else {
+		if (goodix_compat)
+			return -EINVAL;
+		if (!focaltech_compat)
+			return -ENODEV;
+	}
+	if (shared_compat)
+		return -EINVAL; /* shared+vendor: pick one identity */
+	return 0;
+}
+
+/*
+ * Exact DT scalar/string shape: a present property with extra
+ * cells (or a second string) is drift, never a value to
+ * normalise by reading only the first cell.  @len is the raw
+ * property length in bytes, @val the already-read first cell.
+ */
+static inline bool rodin_touch_u32_exact(int len, unsigned int val,
+					 unsigned int expected)
+{
+	return len == 4 && val == expected;
+}
+
+static inline bool rodin_touch_string_exact(int len, const char *val,
+					    const char *expected)
+{
+	if (!val || !expected)
+		return false;
+	return len == (int)strlen(expected) + 1 &&
+	       !strcmp(val, expected);
 }
 #endif

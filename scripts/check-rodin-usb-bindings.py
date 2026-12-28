@@ -32,12 +32,13 @@ SCHEMAS = {
         {"compatible", "reg", "reg-names", "interrupts",
          "#address-cells", "#size-cells", "ranges", "dr_mode",
          "maximum-speed", "clocks", "clock-names", "phys",
-         "phy-names", "power-domains", "status"},
+         "phy-names", "power-domains", "vbus-supply",
+         "usb-role-switch", "status"},
         {"compatible", "reg", "reg-names", "interrupts",
          "#address-cells", "#size-cells", "ranges", "dr_mode",
          "maximum-speed", "status"},
         {"clocks", "clock-names", "phys", "phy-names",
-         "power-domains"}),
+         "power-domains", "vbus-supply", "usb-role-switch"}),
     f"{B}/usb/mediatek,mt6899-xhci.yaml": (
         ["mediatek,mtk-xhci"],
         {"compatible", "reg", "reg-names", "interrupts", "clocks",
@@ -50,10 +51,11 @@ SCHEMAS = {
         ["mediatek,mt6899-xsphy", "mediatek,xsphy"],
         {"compatible", "reg", "#address-cells", "#size-cells",
          "ranges", "clocks", "clock-names", "power-domains",
-         "status"},
+         "vusb33-supply", "status"},
         {"compatible", "reg", "#address-cells", "#size-cells",
          "ranges", "status"},
-        {"clocks", "clock-names", "power-domains"}),
+        {"clocks", "clock-names", "power-domains",
+         "vusb33-supply"}),
 }
 
 # schema rel -> {patternProperties pattern: child node names in

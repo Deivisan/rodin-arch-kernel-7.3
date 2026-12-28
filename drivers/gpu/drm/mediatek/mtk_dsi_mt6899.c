@@ -77,6 +77,9 @@ static_assert(MT6899_DSI_REG_VM_CMD_DATA30 - MT6899_DSI_REG_VM_CMD_DATA0 == 0x30
 	      MT6899_DSI_REG_VM_CMD_DATA30 + 4 <= MT6899_DSI_REG_SIZE);
 static_assert(MT6899_DSI_REG_BASE == 0x1420a000 &&
 	      MT6899_DSI_REG_SIZE == 0x1000);
+static_assert(RODIN_DISP_PANEL_WIDTH == 1220 &&
+	      RODIN_DISP_PANEL_HEIGHT == 2712);
+static_assert(RODIN_DISP_STAGE_ALL == 0x1f);
 
 struct mtk_dsi_mt6899 {
 	struct device *dev;
@@ -199,6 +202,41 @@ static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 	ret = mtk_dsi_mt6899_check_panels(dev);
 	if (ret)
 		return ret;
+
+	/*
+	 * Pipeline gate (lane03-display): only DSI+panel are even
+	 * described here, nothing is measured or enabled and HW
+	 * work is not authorised, so the gate must refuse -EPERM
+	 * and modeset/backlight/power must refuse -EPERM by
+	 * construction.  A passing gate today is a bug, not a
+	 * licence: fail probe instead of trusting it.  Read-only
+	 * resource validation below still runs so missing clock/
+	 * PHY providers are named; the final refusal is -ENODEV.
+	 */
+	{
+		const struct rodin_disp_pipeline_state pipe = {
+			.stages_described = RODIN_DISP_STAGE_DSI |
+					    RODIN_DISP_STAGE_PANEL,
+			.stages_measured = 0,
+			.stages_enabled = 0,
+			.panel_width = RODIN_DISP_PANEL_WIDTH,
+			.panel_height = RODIN_DISP_PANEL_HEIGHT,
+			.hw_authorized = false,
+		};
+
+		ret = rodin_disp_pipeline_gate(&pipe);
+		if (ret != -EPERM ||
+		    rodin_disp_modeset(&pipe, RODIN_DISP_PANEL_WIDTH,
+				       RODIN_DISP_PANEL_HEIGHT) != -EPERM ||
+		    rodin_disp_backlight_set(&pipe, 0) != -EPERM ||
+		    rodin_disp_power_set(&pipe, false) != -EPERM) {
+			dev_err(dev,
+				"display pipeline gate open unmeasured, refusing (NAO-FLASHABLE)\n");
+			return -EINVAL;
+		}
+		dev_err(dev,
+			"display pipeline gate closed (-EPERM): unmeasured, disabled, no HW OK\n");
+	}
 
 	/*
 	 * Vendor clock/phy contract: "engine", "digital", "hs" and

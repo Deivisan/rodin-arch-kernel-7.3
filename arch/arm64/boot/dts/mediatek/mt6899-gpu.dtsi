@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: (GPL-2.0 OR MIT)
 /*
- * MediaTek MT6899 Mali-G720 GPU -- Linux 7.3 bring-up, DISABLED.
+ * MediaTek MT6899 Mali Valhall CSF GPU -- 7.3 bring-up, DISABLED.
+ *
+ * Exact model UNCONFIRMED (G615 x G720 reports diverge, issue
+ * #17; no GPU ID register read, HW=0): neither model is claimed
+ * here and the compatible stays generic.  Valhall CSF means the
+ * Panthor path, never the JM-generation driver.
  *
  * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot, slot
  * switch or UFS write is authorised by this file.
@@ -22,7 +27,8 @@
  * arm,mali-valhall-csf binding requiring clocks/mali-supply for this
  * compatible is a known blocker to resolve before any "okay".
  *
- * Flip to "okay" only with Panthor mt6899 data proven, GPUEB/gpufreq
+ * Flip to "okay" only with the model identity proven by primary
+ * evidence, Panthor mt6899 data proven, GPUEB/gpufreq
  * path ported and measured, and explicit authorisation.
  */
 

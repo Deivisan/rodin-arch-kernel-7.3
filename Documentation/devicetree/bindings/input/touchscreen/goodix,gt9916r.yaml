@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+# orphan-justification: in-tree binding with deliberately no DTS
+# node yet, mirroring focaltech,ft3683g.yaml.  The rodin touch is
+# dual-source on one spi1 CS0 child (Goodix GT9916R or FocalTech
+# FT3683G per unit); the default node keeps the shared
+# "xiaomi,touch-spi" compatible, disabled, and asserting
+# "goodix,gt9916r" before chip identification would claim the
+# fitted chip on units that may carry the FocalTech part.  The
+# driver (drivers/input/touchscreen/goodix-gt9916r.c) only matches
+# this compatible, so the binding is kept for it and for a future
+# chip-id-confirmed node; it is not a leftover staging file.  Do
+# not add a second CS0 node for it.  interrupts / reset-gpios are
+# deliberately NOT described yet: no provider is proven in the
+# 7.3 tree and the INT line storms on 6.6 hardware.
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/input/touchscreen/goodix,gt9916r.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Goodix GT9916R SPI touchscreen (rodin, fail-closed skeleton)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  SPI touchscreen controller, first source on the rodin spi1 CS0
+  child shared with a FocalTech FT3683G.  This compatible must
+  only be asserted for a unit confirmed to carry the GT9916R, or
+  by a future arbiter after chip identification; the default
+  rodin node keeps the shared "xiaomi,touch-spi" compatible,
+  disabled.  Firmware/config names are described, never loaded
+  by the skeleton.
+
+properties:
+  compatible:
+    const: goodix,gt9916r
+
+  reg:
+    const: 0
+    description: SPI chip-select; CS0 is the only rodin touch CS.
+
+  spi-max-frequency:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 15000000
+    description: Vendor rodin ceiling, 15 MHz, required so an
+      absent ceiling would leave the SPI rate to guesswork.
+
+  goodix,iovdd-name:
+    const: iovdd
+
+  goodix,irq-flags:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 2
+    description: Vendor value as described, inert while disabled.
+
+  goodix,panel-max-x:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 121999
+
+  goodix,panel-max-y:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 271199
+
+  goodix,super-resolution-factor:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 100
+
+  goodix,panel-max-w:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 255
+
+  goodix,panel-max-p:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 4096
+
+  goodix,firmware-name:
+    const: goodix_firmware_rodin
+
+  goodix,config-name:
+    const: goodix_cfg_group_rodin
+
+  goodix,touch-expert-array:
+    minItems: 12
+    maxItems: 12
+
+  # Inert second-source set already on the shared rodin node,
+  # enumerated exactly: a wildcard would also allow armed
+  # focaltech,*-gpio / supply properties no provider backs yet.
+  focaltech,iovdd-name:
+    const: iovdd_focal
+
+  focaltech,max-touch-number:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 10
+
+  focaltech,super-resolution-factors:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 100
+
+  focaltech,display-coords:
+    items:
+      - const: 0
+      - const: 0
+      - const: 121999
+      - const: 271199
+
+  focaltech,touch-range-array:
+    items:
+      - const: 1
+      - const: 5
+      - const: 10
+      - const: 15
+      - const: 20
+
+  focaltech,touch-def-array:
+    items:
+      - const: 3
+      - const: 3
+      - const: 3
+      - const: 3
+
+  focaltech,touch-expert-array:
+    minItems: 12
+    maxItems: 12
+
+  focaltech,support-fod:
+    enum: [0, 1]
+
+  focaltech,fod-lx:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 505
+
+  focaltech,fod-ly:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 2339
+
+  focaltech,fod-x-size:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 210
+
+  focaltech,fod-y-size:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    const: 210
+
+  status:
+    const: disabled
+    description: Fail-closed until providers, chip-id and the
+      IRQ-storm root-cause are proven and Deivison approves.
+
+# Absent status means enabled in DT: required, const disabled.
+required:
+  - compatible
+  - reg
+  - spi-max-frequency
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    spi {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        touchscreen@0 {
+            compatible = "goodix,gt9916r";
+            reg = <0>;
+            spi-max-frequency = <15000000>;
+            status = "disabled";
+        };
+    };

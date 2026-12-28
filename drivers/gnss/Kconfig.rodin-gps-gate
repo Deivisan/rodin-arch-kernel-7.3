@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 connsys GPS gate -- Linux 7.3 rodin, NAO-FLASHABLE.
+# Fragment to be sourced from drivers/gnss/Kconfig when the connsys
+# combo port lands.  Default off, no default y/m.  This is the
+# fail-closed actuation gate plus the bounded internal
+# start/stop/assistance message parser for the GPS function of the
+# combo: no DT node, no compatible, no transport, no firmware and
+# no power/clock ownership (the combo driver is the single owner).
+# The symbol deliberately lives outside the CONFIG_GNSS* family so
+# the GNSS/GNSS_MTK_SERIAL pins keep meaning "no serial GNSS".
+
+config RODIN_GPS_GATE
+	tristate "MediaTek MT6899 connsys GPS gate (fail-closed, offline)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	help
+	  Fail-closed gate called first by the rodin GPS probe and a
+	  strictly bounded parser for internal start/stop/assistance
+	  request messages.  Start, stop and assistance are denied
+	  with -EPERM by construction until hardware, combo owner,
+	  firmware, transport and an enabled node are all measured.
+	  GPS stays inside the disabled consys node until then.
+
+	  If unsure, say N.

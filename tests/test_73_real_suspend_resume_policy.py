@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Mutant tests for scripts/check-rodin-suspend-resume-policy.py.
+
+The resume/wakeup side of the MT6899 suspend skeleton was not
+pinned before: a .wake callback plus wakeup_source_register()
+passed check-rodin-suspend-driver.py.  Builds a synthetic tree
+(skeleton copied from this repo, minimal config/DTSI pins),
+proves the policy checker passes on it, then proves each mutant
+is rejected.  No hardware, no build: NAO-FLASHABLE, HW=0.
+Run: python3 -m unittest tests.test_73_real_suspend_resume_policy
+(or via scripts/ci/run-lane-tests.sh glob test_73_real_*).
+"""
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHECKER = ROOT / "scripts/check-rodin-suspend-resume-policy.py"
+C_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
+
+
+def make_tree(base: Path) -> Path:
+    dst = base / C_REL
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / C_REL, dst)
+    for rel in ["arch/arm64/configs/rodin_defconfig",
+                "arch/arm64/configs/rodin-73-power-failclosed.config"]:
+        p = base / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("# CONFIG_PM_AUTOSLEEP is not set\n"
+                     "# CONFIG_CPU_PM is not set\n")
+    dtsi = base / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+    dtsi.parent.mkdir(parents=True, exist_ok=True)
+    dtsi.write_text(
+        '\t\tidle-states {\n'
+        '\t\t\ts2idle: s2idle {\n'
+        '\t\t\t\tstatus = "disabled";\n'
+        "\t\t\t\tarm,psci-suspend-param = <0x020180ff>;\n"
+        "\t\t\t};\n\t\t};\n")
+    return base
+
+
+def run_checker(root: Path) -> int:
+    return subprocess.run(
+        [sys.executable, str(CHECKER), "--root", str(root)],
+        capture_output=True, text=True).returncode
+
+
+def mutate(root: Path, rel: str, old: str, new: str):
+    p = root / rel
+    text = p.read_text()
+    assert old in text, f"mutant anchor missing in {rel}: {old!r}"
+    p.write_text(text.replace(old, new, 1))
+
+
+MUTANTS = [
+    ("wake-callback", C_REL,
+     "\t.enter = mt6899_suspend_enter,",
+     "\t.enter = mt6899_suspend_enter,\n"
+     "\t.wake = mt6899_suspend_valid,"),
+    ("recover-callback", C_REL,
+     "\t.enter = mt6899_suspend_enter,",
+     "\t.enter = mt6899_suspend_enter,\n"
+     "\t.recover = mt6899_suspend_valid,"),
+    ("begin-accepts", C_REL,
+     "mt6899_suspend_begin(suspend_state_t state)\n{\n"
+     "\treturn -EOPNOTSUPP;",
+     "mt6899_suspend_begin(suspend_state_t state)\n{\n"
+     "\treturn 0;"),
+    ("prepare-accepts", C_REL,
+     "mt6899_suspend_prepare(void)\n{\n\treturn -EOPNOTSUPP;",
+     "mt6899_suspend_prepare(void)\n{\n\treturn 0;"),
+    ("begin-dropped", C_REL,
+     "\t.begin = mt6899_suspend_begin,\n", ""),
+    ("wakeup-source-register", C_REL,
+     "module_platform_driver(mt6899_suspend_driver);",
+     "static void *ws = wakeup_source_register(0, \"x\");\n"
+     "module_platform_driver(mt6899_suspend_driver);"),
+    ("device-init-wakeup", C_REL,
+     "module_platform_driver(mt6899_suspend_driver);",
+     "static int f(void) { return device_init_wakeup(0, 1); }\n"
+     "module_platform_driver(mt6899_suspend_driver);"),
+    ("enable-irq-wake", C_REL,
+     "module_platform_driver(mt6899_suspend_driver);",
+     "static int f(void) { return enable_irq_wake(1); }\n"
+     "module_platform_driver(mt6899_suspend_driver);"),
+    ("pm-stay-awake", C_REL,
+     "module_platform_driver(mt6899_suspend_driver);",
+     "static void f(void) { pm_stay_awake(0); }\n"
+     "module_platform_driver(mt6899_suspend_driver);"),
+    ("pm-notifier", C_REL,
+     "module_platform_driver(mt6899_suspend_driver);",
+     "static int f(void) { return register_pm_notifier(0); }\n"
+     "module_platform_driver(mt6899_suspend_driver);"),
+    ("cpuidle-register-driver", C_REL,
+     "module_platform_driver(mt6899_suspend_driver);",
+     "static int f(void) { return cpuidle_register_driver(0); }\n"
+     "module_platform_driver(mt6899_suspend_driver);"),
+    ("autosleep-y", "arch/arm64/configs/rodin_defconfig",
+     "# CONFIG_PM_AUTOSLEEP is not set", "CONFIG_PM_AUTOSLEEP=y"),
+    ("cpu-pm-y",
+     "arch/arm64/configs/rodin-73-power-failclosed.config",
+     "# CONFIG_CPU_PM is not set", "CONFIG_CPU_PM=y"),
+    ("idle-wakeup-source",
+     "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+     '\t\t\t\tstatus = "disabled";',
+     '\t\t\t\tstatus = "disabled";\n\t\t\t\twakeup-source;'),
+]
+
+
+class SuspendResumePolicyTest(unittest.TestCase):
+    def test_clean_tree_passes_and_mutants_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            clean = make_tree(base / "clean")
+            self.assertEqual(run_checker(clean), 0,
+                             "clean tree must pass (exit 0)")
+            for name, rel, old, new in MUTANTS:
+                with self.subTest(mutant=name):
+                    tree = make_tree(base / name)
+                    mutate(tree, rel, old, new)
+                    self.assertNotEqual(
+                        run_checker(tree), 0,
+                        f"mutant {name} not rejected")
+
+
+if __name__ == "__main__":
+    unittest.main()

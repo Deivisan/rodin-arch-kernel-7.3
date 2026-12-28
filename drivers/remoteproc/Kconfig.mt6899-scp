@@ -5,6 +5,7 @@ config MTK_SCP_MT6899
 	depends on ARCH_MEDIATEK || COMPILE_TEST
 	depends on OF
 	depends on REMOTEPROC
+	depends on m
 	help
 	  Vendor-measured MT6899 SCP data (7 IRQs, 5 mailboxes,
 	  1 core/twohart, sram/dram carveouts).  Probe refuses

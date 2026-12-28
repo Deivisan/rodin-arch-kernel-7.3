@@ -1,17 +1,28 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Fragment for drivers/ufs/host/Kconfig -- skeleton only, HW=0.
 # Compile-only wiring: COMPILE_TEST lets CI build the object on
-# any arch; it does not enable the device (probe is -ENODEV and
-# the gate header #errors if the locks are flipped).
+# any arch; it does not enable the device (probe always fails
+# via the gate and the gate header #errors if the locks are
+# flipped). No select/imply: this symbol must never pull the
+# UFS/SCSI/PHY stack in as a side effect of an audit build.
 config SCSI_UFS_MT6899_GATE
 	tristate "UFS MT6899 fail-closed skeleton (disabled, no I/O)"
 	depends on OF || COMPILE_TEST
 	default n
 	help
 	  Claims the mediatek,mt6899-ufshci compatible for audit purposes
-	  only. Probe always returns -ENODEV; there is no MMIO, no SCSI
-	  host and no write/format/erase path. This is not a working
-	  UFS driver and must not be used to access storage hardware.
-	  The rodin config fragment keeps this explicitly not set;
-	  only the compile-only mini-build turns it on as a module
-	  to prove the object builds. If unsure, say N.
+	  only. Probe does a read-only DT audit (node availability,
+	  reg/IRQ shape, phys/phy-names, clocks/resets presence) and
+	  logs the missing-requirements mask, then always fails:
+	  -EINVAL while any DT/provider requirement is unmet (today:
+	  disabled node, no clocks/resets described, PHY/clock/reset/
+	  supply providers unported) and -ENODEV even for a complete
+	  context, because the gate lock is shut. Nothing is acquired
+	  or enabled; there is no MMIO, no SCSI host and no write/
+	  format/erase/discard/flush/link/power/provisioning path.
+	  This is not a working UFS driver and must not be used to
+	  access storage hardware. The rodin config fragment keeps
+	  this explicitly not set, alongside SCSI_UFS_MEDIATEK,
+	  SCSI_UFS_BSG, PHY_MTK_UFS and BLK_DEV_SD; only the
+	  compile-only mini-build turns it on as a module to prove
+	  the object builds. If unsure, say N.

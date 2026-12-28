@@ -22,6 +22,7 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#include <linux/string.h>
 
 #include "rodin-fingerprint-gate.h"
 
@@ -59,7 +60,36 @@ static const char * const rodin_fp_wiring_props[] = {
 	"dmas",
 	"iommus",
 	"wakeup-source",
+	"interrupt-names",
+	"clock-names",
+	"pinctrl-names",
+	"vufs18-supply",
+	"xiaomi,gpio_irq",
 };
+
+/*
+ * Suffix shapes of wiring, so the explicit list above cannot be
+ * bypassed by a provider property it forgot to name (a second
+ * supply, pinctrl-1..5, a vendor *-gpio).  Presence only.
+ */
+static bool rodin_fp_name_is_wiring(const char *name)
+{
+	static const char * const suffixes[] = {
+		"-supply", "-gpios", "-gpio",
+	};
+	size_t len = strlen(name);
+	unsigned int i;
+
+	if (!strncmp(name, "pinctrl-", sizeof("pinctrl-") - 1))
+		return true;
+	for (i = 0; i < ARRAY_SIZE(suffixes); i++) {
+		size_t slen = strlen(suffixes[i]);
+
+		if (len > slen && !strcmp(name + len - slen, suffixes[i]))
+			return true;
+	}
+	return false;
+}
 
 /*
  * Read one vendor u32 exactly.  Absent keeps the match-data
@@ -95,6 +125,11 @@ static int rodin_fingerprint_probe(struct platform_device *pdev)
 	if (!match)
 		return -EINVAL;
 	data = *match;
+	data.ambiguous_compatible =
+		of_device_is_compatible(dev->of_node,
+					RODIN_FP_COMPAT_XIAOMI) &&
+		of_device_is_compatible(dev->of_node,
+					RODIN_FP_COMPAT_PLACEHOLDER);
 
 	/*
 	 * Read back the exact vendor values when present so drift
@@ -124,10 +159,47 @@ static int rodin_fingerprint_probe(struct platform_device *pdev)
 		data.reg = value;
 	}
 
+	/*
+	 * Presence is part of identity, not a default to invent:
+	 * the xiaomi node must describe reg + all three vendor
+	 * values (its binding requires them), and the placeholder
+	 * must describe none of them -- not even as zero, which
+	 * the value-only gate cannot tell from absence.  Re-read
+	 * presence directly; values were judged above.
+	 */
+	{
+		bool any = of_property_present(dev->of_node, "reg") ||
+			   of_property_present(dev->of_node,
+					       "spi-max-frequency") ||
+			   of_property_present(dev->of_node,
+					       "netlink-event") ||
+			   of_property_present(dev->of_node,
+					       "power-type");
+		bool all = of_property_present(dev->of_node, "reg") &&
+			   of_property_present(dev->of_node,
+					       "spi-max-frequency") &&
+			   of_property_present(dev->of_node,
+					       "netlink-event") &&
+			   of_property_present(dev->of_node,
+					       "power-type");
+
+		if (!strcmp(data.compatible, RODIN_FP_COMPAT_XIAOMI) ?
+		    !all : any)
+			return -EINVAL;
+	}
+
 	for (i = 0; i < ARRAY_SIZE(rodin_fp_wiring_props); i++) {
 		if (of_property_present(dev->of_node,
 					rodin_fp_wiring_props[i]))
 			data.wiring_described = true;
+	}
+	{
+		struct property *prop;
+
+		for_each_property_of_node(dev->of_node, prop) {
+			if (rodin_fp_name_is_wiring(prop->name))
+				data.wiring_described = true;
+		}
 	}
 
 	dev_err(dev,

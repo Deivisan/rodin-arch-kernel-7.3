@@ -143,7 +143,8 @@ def check_texts(text):
         errors.append("BINDING_UNEVALUATED_NAO_EXATO")
     allowed = {"compatible", "reg", "interrupts",
                "#thermal-sensor-cells", "status"}
-    props_blk = re.search(r"^properties:\n(.*?)^required:",
+    props_blk = re.search(
+        r"^properties:\n(.*?)^(?:propertyNames|required):",
                           binding, re.M | re.S)
     props = set(re.findall(r'^  (?=\S)"?([^"\n:]+)"?:',
                            props_blk.group(1), re.M)) \

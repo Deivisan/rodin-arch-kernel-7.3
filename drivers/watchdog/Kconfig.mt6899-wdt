@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-2.0
+# MT6899 rodin watchdog fail-closed skeleton -- Linux 7.3,
+# NAO-FLASHABLE, HW=0, issue #42.  Fragment injected at EOF of
+# drivers/watchdog/Kconfig by scripts/ci/inject_mt6899_overlay.py
+# (terminator=None): inside the upstream "if WATCHDOG" the symbol
+# would be invisible while CONFIG_WATCHDOG is off and the
+# not-set pin would drop silently.  No select of WATCHDOG: the
+# skeleton registers no watchdog device, so the core stays off.
+# Default off and latent; enabling this symbol alone still
+# provides no watchdog function (probe always refuses).
+
+config WDT_MT6899_RODIN
+	tristate "MediaTek MT6899 rodin watchdog fail-closed skeleton"
+	depends on OF || COMPILE_TEST
+	default n
+	help
+	  Skeleton platform driver claiming only the
+	  mediatek,mt6899-wdt compatible (watchdog@1c00b000,
+	  status = "disabled") on the POCO X7 Pro (rodin).
+	  Probe always fails: -ENODEV for the exact disabled
+	  identity, -EINVAL on DT drift.  No MMIO, register
+	  write, clock, IRQ, watchdog device, arm, pet, stop,
+	  timeout/pretimeout/nowayout or reset path exists.
+
+	  This does not provide a watchdog and never arms one:
+	  clocks/IRQ/timeout are undescribed, the bootloader
+	  handoff is unknown and nowayout is undecided.  A real
+	  driver needs those from a primary source plus a
+	  recorded nowayout decision first.
+
+	  If unsure, say N.

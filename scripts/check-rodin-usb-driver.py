@@ -29,7 +29,7 @@ FORBIDDEN = [
     "ioremap", "readl", "writel", "usb_add_hcd", "usb_create_hcd",
     "xhci_plat_probe", "mtu3_probe", "platform_get_resource",
     "devm_", "request_irq", "dma_alloc", "reset_control_deassert",
-    "dwc3", "DWC3", "return 0;",
+    "return 0;",
 ]
 
 
@@ -68,6 +68,9 @@ def check_src(text, label):
     errs = []
     for tok in ("NAO-FLASHABLE", "HW=0", "mediatek,mt6899-rodin-usb",
                 "rodin_usb_probe_decide(enabled, false, false)",
+                "#include <rodin/usb_mtu3_gate.h>",
+                "rodin_usb_mtu3_decide(enabled, false, present)",
+                "defined(CONFIG_USB_DWC3)",
                 "module_platform_driver(rodin_usb_driver)",
                 'MODULE_LICENSE("GPL")'):
         if tok not in text:
@@ -85,6 +88,12 @@ def check_src(text, label):
         errs.append(f"{label}: macro/token-paste proibido")
     if code.count(".probe = rodin_usb_probe") != 1:
         errs.append(f"{label}: .probe != rodin_usb_probe x1")
+    # Anti-DWC3: so o #error de compilacao pode citar DWC3;
+    # compatible DWC no match table = controller estrangeiro.
+    if re.search(r'\.compatible\s*=\s*"[^"]*dwc', code, re.I):
+        errs.append(f"{label}: compatible DWC (rodin e MTU3)")
+    if code.count("CONFIG_USB_DWC3") != 2:
+        errs.append(f"{label}: guarda anti-DWC3 != x2 (y+module)")
     if code.count("mediatek,mt6899-rodin-usb") != 1:
         errs.append(f"{label}: compatible rodin-usb != x1")
     return errs
@@ -128,8 +137,11 @@ def check_kconfig(text):
         errs.append("Kconfig: select/imply proibido (religa alheio)")
     if not re.search(r"(?m)^\ttristate\b", text):
         errs.append("Kconfig: tristate ausente")
-    if not re.search(r"(?m)^\tdepends on OF\s*$", text):
-        errs.append("Kconfig: depends on OF ausente")
+    # Ordem xsphy->mtu3/xhci explicita + anti-DWC3 no depends.
+    if not re.search(r"(?m)^\tdepends on OF && USB_MTU3 && "
+                     r"USB_XHCI_MTK && PHY_MTK_XSPHY_MT6899 && "
+                     r"!USB_DWC3\s*$", text):
+        errs.append("Kconfig: depends ordem/anti-DWC3 ausente")
     return errs
 
 
@@ -243,7 +255,7 @@ def main():
                     errs.append(f"objeto sem simbolo {s}")
             undef = sorted(set(re.findall(
                 r"UND\s+(\w+)", syms)))
-            if undef != ["dev_info"]:
+            if undef != ["dev_info", "of_property_present"]:
                 errs.append(f"undefined {undef} != [dev_info] "
                             "(API de HW vazou)")
             strp = subprocess.run(

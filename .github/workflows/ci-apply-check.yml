@@ -60,7 +60,21 @@ jobs:
           set -euo pipefail
           test -s scripts/check-rodin-patch-subsistema.py
           python3 scripts/check-rodin-patch-subsistema.py \
-            --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,modem-ccci,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint
+            --primarios-4 --gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,modem-ccci,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint
+          # mutacao lane09: remover qualquer registro primario dos 4
+          # (0130 camera, 0131 nfc, 0132 fingerprint, 0133 wifi-bt)
+          # da series TEM que falhar em --primarios-4
+          mut4="$(mktemp -d)"
+          mkdir -p "$mut4/patches"
+          cp -r patches/rodin "$mut4/patches/rodin"
+          for n in 0130 0131 0132 0133; do
+            grep -v "^$n-" patches/rodin/series > "$mut4/patches/rodin/series"
+            if python3 scripts/check-rodin-patch-subsistema.py --root "$mut4" --primarios-4 --gate wifi-bt,camera,nfc,fingerprint; then
+              echo "FAIL: mutacao sem patch primario $n passou (checker no-op)" >&2
+              exit 1
+            fi
+            echo "PASS mutacao patch primario $n removido reprovou como esperado"
+          done
           # mutacao P5: sem o unico patch primario de charger (0084
           # fuel-gauge), o checker TEM que falhar nomeando charger
           mut="$(mktemp -d)"

@@ -21,9 +21,13 @@ description: |
   reference is described, because those providers are not
   ported to 7.3 yet.
 
+  This PHY is stage 1 of the USB dependency chain
+  (include/rodin/usb_mtu3_gate.h): xsphy, then MTU3, then
+  mtk-xhci, then a proven implementation.
+
   Fail-closed gate, enforced by this schema itself: status
-  "okay" requires every provider property below, and status
-  "disabled" forbids all of them. Flipping the node is one
+  "okay" requires every provider property below (including
+  vusb33-supply), and status "disabled" forbids all of them. Flipping the node is one
   reviewed change carrying binding, providers and hardware
   proof together, never a DTS-only edit. Vendor properties
   are not ported and unevaluatedProperties stays false so
@@ -61,6 +65,12 @@ properties:
 
   power-domains:
     minItems: 1
+
+  vusb33-supply:
+    description:
+      3.3V USB PHY supply (vusb33). Required before any
+      "okay"; absent while disabled. No tuning properties
+      are accepted (see clocks).
 
   status:
     enum:
@@ -107,6 +117,7 @@ allOf:
         - clocks
         - clock-names
         - power-domains
+        - vusb33-supply
   - if:
       properties:
         status:
@@ -119,6 +130,7 @@ allOf:
           - required: [clocks]
           - required: [clock-names]
           - required: [power-domains]
+          - required: [vusb33-supply]
 
 unevaluatedProperties: false
 

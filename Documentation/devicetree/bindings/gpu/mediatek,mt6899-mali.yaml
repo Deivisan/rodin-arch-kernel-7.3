@@ -4,15 +4,19 @@
 $id: http://devicetree.org/schemas/gpu/mediatek,mt6899-mali.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: MediaTek MT6899 Mali-G720 GPU
+title: MediaTek MT6899 Mali Valhall CSF GPU (model unconfirmed)
 
 maintainers:
   - Deivinho (Muse) <deivinho@muse.ai>
 
 description: |
-  Mali-G720 (CSF) GPU in the MT6899, described disabled in
-  mt6899-gpu.dtsi (NAO-FLASHABLE, HW=0).  CSF parts are driven
-  by Panthor (arm,mali-valhall-csf), never Panfrost.  Vendor
+  Mali Valhall CSF GPU in the MT6899, described disabled in
+  mt6899-gpu.dtsi (NAO-FLASHABLE, HW=0).  The exact model is
+  unconfirmed: reports diverge between G615 and G720 (issue
+  #17) and no GPU ID register has been read on hardware, so
+  this binding claims neither model and the compatible stays
+  the generic SoC one below.  CSF parts are driven by Panthor
+  (arm,mali-valhall-csf), never Panfrost.  Vendor
   clock, voltage and
   power go through ged -> gpufreq_wrapper -> ghpm/GPUEB firmware and
   none of those providers is ported to 7.3, so no clocks, supply,

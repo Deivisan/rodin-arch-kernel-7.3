@@ -36,12 +36,18 @@ static int rodin_mt6368_codec_probe(struct platform_device *pdev)
 	of_node_put(provider);
 	facts.has_reg = device_property_present(dev, "reg");
 	facts.has_supply = device_property_present(dev, "vaud18-supply");
+	facts.has_dai_link = device_property_present(dev, "dai-link");
+	facts.has_audio_routing =
+		device_property_present(dev, "audio-routing");
 
-	ret = rodin_audio_part_decision(&facts);
+	ret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, &facts);
 	dev_warn(dev,
-		 "MT6368 codec disabled (enabled=%d provider=%d reg=%d supply=%d): %d\n",
+		 "MT6368 codec disabled (enabled=%d provider=%d reg=%d "
+		 "supply=%d dai=%d playback=%d dapm=%d): %d\n",
 		 facts.node_enabled, facts.has_provider,
-		 facts.has_reg, facts.has_supply, ret);
+		 facts.has_reg, facts.has_supply, facts.has_dai_link,
+		 rodin_audio_gate(RODIN_AUDIO_OP_PLAYBACK, &facts),
+		 rodin_audio_gate(RODIN_AUDIO_OP_DAPM_POWER, &facts), ret);
 	return ret;
 }
 

@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: (GPL-2.0 OR MIT)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/sound/mediatek,mt6899-mt6363-audio-rodin.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Rodin MT6899/MT6363 audio machine (disabled skeleton)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Fail-closed placeholder for the MT6899/MT6363 audio machine
+  on the POCO X7 Pro (rodin). HW is not validated (HW=0,
+  NAO-FLASHABLE) and the DL0/FS19xx playback path is blocked
+  pending named re-authorisation, so status is constrained to
+  "disabled" and no link, routing, clock, DMA, power-domain or
+  supply property is defined yet: any property that would arm
+  a playback/capture path is rejected by
+  unevaluatedProperties: false. The provider, register window
+  and clock facts are unconfirmed on rodin and must not be
+  invented to satisfy this schema. Enabling this node is a new,
+  reviewed binding change with proven providers, a proven
+  register map and HW validation, never a status flip.
+
+properties:
+  compatible:
+    enum:
+      - mediatek,mt6899-mt6363-audio-rodin
+      - mediatek,mt6363-codec-rodin
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    audio-machine {
+        compatible = "mediatek,mt6899-mt6363-audio-rodin";
+        status = "disabled";
+    };
+...

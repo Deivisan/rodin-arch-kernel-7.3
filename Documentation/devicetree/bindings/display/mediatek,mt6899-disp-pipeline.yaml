@@ -36,6 +36,7 @@ properties:
       - mediatek,mt6899-disp-mutex
       - mediatek,mt6899-disp-ovl
       - mediatek,mt6899-disp-dsc
+    maxItems: 1
 
   reg:
     minItems: 1
@@ -105,9 +106,12 @@ properties:
       - "#size-cells"
     additionalProperties: false
 
+  display-timings: false
+
+  backlight: false
+
   status:
-    enum:
-      - disabled
+    const: disabled
     description: |
       Fail-closed: only "disabled" is described until a
       driver, clock/power providers and the B7 gate exist.

@@ -21,6 +21,7 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#include <linux/string.h>
 #include <linux/types.h>
 
 #include "mtk-connsys-mt6899.h"
@@ -120,6 +121,70 @@ bool mtk_connsys_mt6899_emi_valid(const struct mtk_connsys_emi_layout *emi)
 }
 EXPORT_SYMBOL_GPL(mtk_connsys_mt6899_emi_valid);
 
+bool mtk_connsys_mt6899_data_valid(const struct mtk_connsys_soc_data *data)
+{
+	unsigned int i, j;
+	unsigned int irqs[4];
+
+	if (!data || !data->combo_name || !data->regs ||
+	    data->num_regs != MT6899_CONNSYS_REG_COUNT ||
+	    !data->fem_ids || !data->num_fem_ids)
+		return false;
+	if (!mtk_connsys_mt6899_emi_valid(&data->emi))
+		return false;
+	for (i = 0; i < data->num_regs; i++) {
+		const struct mtk_connsys_reg_window *r = &data->regs[i];
+
+		if (!r->name || !r->base || !r->size)
+			return false;
+		if (r->base + r->size < r->base)	/* overflow */
+			return false;
+		for (j = i + 1; j < data->num_regs; j++)
+			if (data->regs[j].name &&
+			    !strcmp(data->regs[j].name, r->name))
+				return false;
+	}
+	/* wifi and bt carry two SPIs each; all four distinct. */
+	irqs[0] = data->wifi_irqs[0];
+	irqs[1] = data->wifi_irqs[1];
+	irqs[2] = data->bt_irqs[0];
+	irqs[3] = data->bt_irqs[1];
+	for (i = 0; i < ARRAY_SIZE(irqs); i++) {
+		if (!irqs[i])
+			return false;
+		for (j = i + 1; j < ARRAY_SIZE(irqs); j++)
+			if (irqs[j] == irqs[i])
+				return false;
+	}
+	for (i = 0; i < data->num_fem_ids; i++) {
+		if (!data->fem_ids[i].name)
+			return false;
+		for (j = i + 1; j < data->num_fem_ids; j++)
+			if (data->fem_ids[j].name &&
+			    !strcmp(data->fem_ids[j].name,
+				    data->fem_ids[i].name))
+				return false;
+	}
+	return true;
+}
+EXPORT_SYMBOL_GPL(mtk_connsys_mt6899_data_valid);
+
+/*
+ * Provider wiring this skeleton cannot validate.  The source dtsi
+ * describes none of it (check-rodin-connsys-disabled.py), but a
+ * live DTB can drift via overlay/bootloader patch: a clocks,
+ * power-domains or firmware-name property appearing there means
+ * someone wired a provider or an unaudited vendor firmware this
+ * tree does not carry.  Refuse by name instead of ignoring it;
+ * in particular a firmware-name is never loaded here.
+ */
+static const char * const mt6899_connsys_unaudited_props[] = {
+	"firmware-name", "clocks", "clock-names", "resets",
+	"reset-names", "power-domains", "pinctrl-names", "pinctrl-0",
+	"memory-region", "dmas", "dma-names", "interrupts",
+	"interrupt-names",
+};
+
 /* DT property -> driver-data EMI field, all of them. */
 struct mtk_connsys_emi_prop {
 	const char *prop;
@@ -157,18 +222,54 @@ static int mtk_connsys_mt6899_validate_dt(struct platform_device *pdev,
 
 	if (!np)
 		return -ENODEV;
-	if (data->num_regs != MT6899_CONNSYS_REG_COUNT)
+	if (!mtk_connsys_mt6899_data_valid(data)) {
+		dev_err(dev, "driver data table invalid, refusing\n");
 		return -EINVAL;
-	if (!mtk_connsys_mt6899_emi_valid(&data->emi))
-		return -EINVAL;
+	}
+
+	for (i = 0; i < ARRAY_SIZE(mt6899_connsys_unaudited_props); i++) {
+		if (of_property_present(np,
+					mt6899_connsys_unaudited_props[i])) {
+			dev_err(dev,
+				"unaudited wiring: %s present, no audited provider/firmware in this tree, refusing\n",
+				mt6899_connsys_unaudited_props[i]);
+			return -EOPNOTSUPP;
+		}
+	}
+
+	/*
+	 * Children (wifi, connfem) stay disabled with the combo: an
+	 * available child under a refused parent would be populated
+	 * half-powered by whoever flips it, so refuse here too.
+	 * for_each_child_of_node() drops the reference on iteration;
+	 * the early exit must drop it explicitly.
+	 */
+	{
+		struct device_node *child;
+
+		for_each_child_of_node(np, child) {
+			if (of_device_is_available(child)) {
+				dev_err(dev,
+					"child %pOF available while consys is fail-closed, refusing\n",
+					child);
+				of_node_put(child);
+				return -EOPNOTSUPP;
+			}
+		}
+	}
 
 	/* Every vendor reg window must be described, in order. */
 	for (i = 0; i < data->num_regs; i++) {
 		struct resource *res = platform_get_resource(pdev,
 							    IORESOURCE_MEM, i);
 
-		if (!res)
+		if (!res || !res->name ||
+		    strcmp(res->name, data->regs[i].name)) {
+			dev_err(dev, "reg %u name mismatch: DT %s data %s\n",
+				i, res && res->name ? res->name : "(none)",
+				data->regs[i].name);
 			return -EINVAL;
+		}
 		if (res->start != data->regs[i].base ||
 		    resource_size(res) != data->regs[i].size) {
 			dev_err(dev, "reg %u (%s) mismatch: DT %#llx+%#llx data %#llx+%#llx\n",
@@ -182,8 +283,11 @@ static int mtk_connsys_mt6899_validate_dt(struct platform_device *pdev,
 	}
 
 	/* A 26th window is not vendor data; refuse to guess at it. */
-	if (platform_get_resource(pdev, IORESOURCE_MEM, data->num_regs))
+	if (platform_get_resource(pdev, IORESOURCE_MEM, data->num_regs)) {
+		dev_err(dev, "extra reg window beyond %u vendor windows\n",
+			data->num_regs);
 		return -EINVAL;
+	}
 
 	for (i = 0; i < ARRAY_SIZE(mt6899_emi_props); i++) {
 		u32 val, expect;
@@ -208,8 +312,12 @@ static int mtk_connsys_mt6899_validate_dt(struct platform_device *pdev,
 		u32 emi_addr;
 
 		ret = of_property_read_u32(np, "emi-addr", &emi_addr);
-		if (ret || emi_addr)
+		if (ret || emi_addr) {
+			dev_err(dev,
+				"emi-addr %#x is not the vendor placeholder 0\n",
+				ret ? 0 : emi_addr);
 			return -EINVAL;
+		}
 	}
 
 	return 0;

@@ -6,6 +6,10 @@
 typedef int suspend_state_t;
 struct platform_suspend_ops {
 	int (*valid)(suspend_state_t state);
+	int (*begin)(suspend_state_t state);
+	int (*prepare)(void);
 	int (*enter)(suspend_state_t state);
+	/* No wake/finish/end/recover fields: resume callbacks must
+	 * not compile here until a measured resume path exists. */
 };
 #endif

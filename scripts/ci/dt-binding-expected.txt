@@ -22,6 +22,7 @@ i2c/mediatek,mt6989-i2c.yaml
 iio/mediatek,mt6899-sensorhub.yaml
 input/mediatek,goodix-fp.yaml
 input/touchscreen/focaltech,ft3683g.yaml
+input/touchscreen/goodix,gt9916r.yaml
 input/touchscreen/xiaomi,touch-spi.yaml
 input/xiaomi,xiaomi-fp.yaml
 iommu/mediatek,mt6899-iommu.yaml
@@ -74,6 +75,7 @@ soc/mediatek,mt6899-mvpu.yaml
 soc/mediatek,mt6899-scpsys-syscon.yaml
 soc/mediatek,pcie-eint-wake.yaml
 sound/mediatek,mt6899-audio.yaml
+sound/mediatek,mt6899-mt6363-audio-rodin.yaml
 sound/rodin,mt6368-aw882xx.yaml
 spi/mediatek,mt6899-spi.yaml
 spmi/mediatek,mt6899-spmi.yaml

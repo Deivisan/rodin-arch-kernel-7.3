@@ -5,7 +5,10 @@
  *
  * Binding (Documentation/devicetree/bindings/phy/
  * mediatek,mt6899-xsphy.yaml): status="okay" exige clocks,
- * clock-names e power-domains; status="disabled" proibe os tres.
+ * clock-names, power-domains e vusb33-supply; status="disabled"
+ * proibe os quatro. E a etapa 1 da cadeia USB (xsphy -> mtu3
+ * -> mtk-xhci -> impl, include/rodin/usb_mtu3_gate.h): sem ela
+ * provada, controller nenhum sonda.
  * DTS (arch/arm64/boot/dts/mediatek/mt6899-usb.dtsi): u3phy
  * mediatek,mt6899-xsphy disabled, sem provider, filhos u2port0/u3port0
  * disabled. Controller MTU3/xHCI e lane 24; Type-C e lane 26.
@@ -33,11 +36,13 @@
  */
 static int mt6899_xsphy_probe_decide(bool available, bool has_clocks,
 				     bool has_ref_clock,
-				     bool has_power_domains)
+				     bool has_power_domains,
+				     bool has_vusb33)
 {
 	if (!available)
 		return -ENODEV;
-	if (!has_clocks || !has_ref_clock || !has_power_domains)
+	if (!has_clocks || !has_ref_clock || !has_power_domains ||
+	    !has_vusb33)
 		return -EPROBE_DEFER;
 	/* Providers presentes nao bastam: sem tuning com fonte. */
 	return -ENODEV;
@@ -79,15 +84,19 @@ static int mt6899_xsphy_probe(struct platform_device *pdev)
 					of_property_match_string(np,
 						"clock-names", "ref") >= 0,
 					of_property_present(np,
-							    "power-domains"));
+							    "power-domains"),
+				of_property_present(np, "vusb33-supply"));
 	dev_info(&pdev->dev,
 		 "xsphy fail-closed NAO-FLASHABLE HW=0: ret=%d\n", ret);
 	return ret;
 }
 
 static const struct of_device_id mt6899_xsphy_of_match[] = {
+	/* So o especifico: o fallback mediatek,xsphy e do driver
+	 * upstream (PHY_MTK_XSPHY=y); dois drivers no mesmo
+	 * fallback ligariam por ordem de registro, nao por prova.
+	 */
 	{ .compatible = "mediatek,mt6899-xsphy" },
-	{ .compatible = "mediatek,xsphy" },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, mt6899_xsphy_of_match);
