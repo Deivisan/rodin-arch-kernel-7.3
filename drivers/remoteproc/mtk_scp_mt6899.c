@@ -70,7 +70,8 @@ static int mt6899_scp_validate(struct device *dev,
 		};
 		unsigned int i;
 		/* 7.3 has no resource-count helper: count MEM windows
-		 * through the declared platform_get_resource() API. */
+		 * through the declared platform_get_resource() API.
+		 */
 		while (platform_get_resource(pdev, IORESOURCE_MEM,
 					     shape.num_regs))
 			shape.num_regs++;

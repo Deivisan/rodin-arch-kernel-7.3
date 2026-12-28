@@ -41,8 +41,7 @@ static int rodin_audio_probe(struct platform_device *pdev)
 
 	ret = rodin_audio_probe_decision(&facts);
 	dev_warn(dev,
-		 "audio disabled (enabled=%d provider=%d reg=%d clocks=%d "
-		 "dai=%d enum=%d playback=%d dapm=%d): %d\n",
+		 "audio off en=%d prov=%d reg=%d clk=%d dai=%d enum=%d pb=%d dapm=%d: %d\n",
 		 facts.node_enabled, facts.has_provider,
 		 facts.has_reg, facts.has_clocks, facts.has_dai_link,
 		 rodin_audio_enumerate(NULL, facts.has_dai_link ? 1 : 0),

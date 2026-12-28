@@ -167,12 +167,18 @@ class MutantesRequirements(unittest.TestCase):
 
     def test_arvore_real_conjunto_e_baseline(self):
         rels = up.expected_bindings(ROOT)
-        # 81 = 80 pos-dedupe aw86927/syscon (27/12) + 1 binding novo
-        # legitimo do lote A (28/12, 0dcb26fb0):
-        # power/mediatek,mt6899-suspend.yaml, que entrou no expected
-        # no mesmo commit; o pin numerico ficou defasado em 80.
+        # 83 medido na arvore (disco == expected, sem duplicado):
+        # 81 pos-lote A (80 pos-dedupe aw86927/syscon 27/12 + 1
+        # power/mediatek,mt6899-suspend.yaml do lote A 0dcb26fb0)
+        # + 2 legitimos do lote B (d71ceafc0, entraram no expected
+        # no mesmo commit; o pin ficou defasado em 81):
+        # input/touchscreen/goodix,gt9916r.yaml e
+        # sound/mediatek,mt6899-mt6363-audio-rodin.yaml.
         # expected_bindings ja exige lista == disco, sem duplicado.
-        self.assertEqual(len(rels), 81)
+        self.assertEqual(len(rels), 83)
+        for name in ("input/touchscreen/goodix,gt9916r.yaml",
+                     "sound/mediatek,mt6899-mt6363-audio-rodin.yaml"):
+            self.assertIn(name, rels)
         for name in ("dt-binding-baseline.txt",
                      "dt-binding-warnings-allowed.txt"):
             text = (ROOT / "scripts/ci" / name).read_text()

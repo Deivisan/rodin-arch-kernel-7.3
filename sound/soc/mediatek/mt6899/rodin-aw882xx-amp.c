@@ -42,8 +42,7 @@ static int rodin_aw882xx_amp_probe(struct i2c_client *client)
 
 	ret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, &facts);
 	dev_warn(dev,
-		 "AW882xx amp disabled (enabled=%d provider=%d reg=%d "
-		 "supply=%d dai=%d playback=%d amp=%d): %d\n",
+		 "AW882xx amp off en=%d prov=%d reg=%d sup=%d dai=%d pb=%d amp=%d: %d\n",
 		 facts.node_enabled, facts.has_provider,
 		 facts.has_reg, facts.has_supply, facts.has_dai_link,
 		 rodin_audio_gate(RODIN_AUDIO_OP_PLAYBACK, &facts),

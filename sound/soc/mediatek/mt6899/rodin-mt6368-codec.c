@@ -42,8 +42,7 @@ static int rodin_mt6368_codec_probe(struct platform_device *pdev)
 
 	ret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, &facts);
 	dev_warn(dev,
-		 "MT6368 codec disabled (enabled=%d provider=%d reg=%d "
-		 "supply=%d dai=%d playback=%d dapm=%d): %d\n",
+		 "MT6368 codec off en=%d prov=%d reg=%d sup=%d dai=%d pb=%d dapm=%d: %d\n",
 		 facts.node_enabled, facts.has_provider,
 		 facts.has_reg, facts.has_supply, facts.has_dai_link,
 		 rodin_audio_gate(RODIN_AUDIO_OP_PLAYBACK, &facts),

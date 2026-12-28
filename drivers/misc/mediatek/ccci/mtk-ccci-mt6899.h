@@ -109,7 +109,8 @@ enum mtk_ccci_diag_verdict {
 	MTK_CCCI_DIAG_REFUSE_RESOURCES,
 	MTK_CCCI_DIAG_REFUSE_PROVIDERS,
 	/* Identity+resources+providers pinned; still not a
-	 * bind permission: probe() refuses -ENODEV regardless. */
+	 * bind permission: probe() refuses -ENODEV regardless.
+	 */
 	MTK_CCCI_DIAG_ONLY_OK,
 };
 
@@ -154,12 +155,14 @@ mtk_ccci_diag_gate(const struct mtk_ccci_diag_snapshot *s)
 		break;
 	default:
 		/* DPMAIF window size is unknown (0, not invented),
-		 * so its identity can never be complete today. */
+		 * so its identity can never be complete today.
+		 */
 		return MTK_CCCI_DIAG_REFUSE_RESOURCES;
 	}
 
 	/* The disabled-only binding has neither property, so
-	 * this is where every real node stops today. */
+	 * this is where every real node stops today.
+	 */
 	if (!s->clocks_present || !s->power_domains_present)
 		return MTK_CCCI_DIAG_REFUSE_PROVIDERS;
 	return MTK_CCCI_DIAG_ONLY_OK;

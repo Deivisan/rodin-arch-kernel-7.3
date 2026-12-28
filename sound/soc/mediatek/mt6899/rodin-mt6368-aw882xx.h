@@ -24,6 +24,7 @@
 #define RODIN_MT6368_AW882XX_H
 
 #ifdef __KERNEL__
+#include <linux/array_size.h>
 #include <linux/errno.h>
 #include <linux/types.h>
 #else
@@ -87,8 +88,11 @@ static const struct rodin_audio_enum_entry rodin_audio_enum_table[] = {
 	  "mediatek,mt6363-codec-rodin", false, false },
 };
 
-#define RODIN_AUDIO_ENUM_COUNT \
-	(sizeof(rodin_audio_enum_table) / sizeof(rodin_audio_enum_table[0]))
+#ifndef ARRAY_SIZE
+#define ARRAY_SIZE(arr) (sizeof(arr) / sizeof((arr)[0]))
+#endif
+
+#define RODIN_AUDIO_ENUM_COUNT ARRAY_SIZE(rodin_audio_enum_table)
 
 static inline const struct rodin_audio_enum_entry *
 rodin_audio_enum_entry(unsigned int index)

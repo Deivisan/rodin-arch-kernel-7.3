@@ -57,7 +57,8 @@ enum rodin_sensorhub_type {
 
 /* Teto de sanidade do parser, nao datasheet: unidade e escala
  * reais so existem com o contrato hf medido. Fora disto e frame
- * corrompido/hostil, nao amostra. */
+ * corrompido/hostil, nao amostra.
+ */
 #define RODIN_SENSORHUB_VALUE_ABS_MAX	(1 << 20)
 #define RODIN_SENSORHUB_ALS_MAX		(1 << 24)
 #define RODIN_SENSORHUB_RATE_HZ_MAX	1000U
@@ -90,7 +91,8 @@ rodin_sensorhub_axes_for(enum rodin_sensorhub_type type)
 }
 
 /* Mascara de canais pedida no probe: vazia ou com bit fora dos
- * tipos conhecidos e erro de descricao, nao pedido parcial. */
+ * tipos conhecidos e erro de descricao, nao pedido parcial.
+ */
 static inline int rodin_sensorhub_gate_channels(u32 mask)
 {
 	if (!mask || (mask & ~RODIN_SENSORHUB_CHAN_VALID))

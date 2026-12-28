@@ -36,7 +36,7 @@ static int rodin_usb_probe(struct platform_device *pdev)
 	int stage_ret;
 	int ret;
 
-	/* Providers reais descritos no no (presenca, nao uso):
+	/* Providers reais descritos no DT (presenca, nao uso):
 	 * nenhum clk/phy/regulator e obtido ou ligado aqui.
 	 */
 	if (of_property_present(np, "clocks") &&
@@ -63,8 +63,7 @@ static int rodin_usb_probe(struct platform_device *pdev)
 				    false, false);
 
 	dev_info(&pdev->dev,
-		 "usb fail-closed: enabled=%d stage=%d missing=0x%x "
-		 "stage_ret=%d clk=0 phy=0 vbus=0 role=0 ret=%d\n",
+		 "usb fail-closed: en=%d stage=%d miss=0x%x sret=%d ret=%d\n",
 		 enabled, rodin_usb_stage_of(enabled, false, present),
 		 rodin_usb_missing_of(enabled, false, present),
 		 stage_ret, ret);

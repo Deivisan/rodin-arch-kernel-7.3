@@ -59,7 +59,8 @@ extern const struct mt6899_scp_data mt6899_scp_data;
  * A flipped node pointing elsewhere, extra/missing windows, or any
  * unaudited wiring (firmware-name/memory-region/mboxes/clocks/
  * power-domains/resets) is -EINVAL; shape alone never authorises
- * firmware load -- probe still refuses -ENODEV (contract unported). */
+ * firmware load -- probe still refuses -ENODEV (contract unported).
+ */
 #define MT6899_SCP_EINVAL 22
 struct mt6899_scp_shape {
 	unsigned int num_regs;

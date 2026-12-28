@@ -221,10 +221,29 @@ def main():
         flips.append("binding:unevaluatedProperties")
     if "const: mediatek,mt6899-lvts" not in binding:
         errors.append("BINDING_COMPATIBLE_DIVERGENTE")
-    for prop in ("clocks:", "resets:", "nvmem-cells:",
-                 "power-domains:", "cooling"):
-        if re.search(rf"^\s+{re.escape(prop)}", binding, re.M):
-            flips.append(f"binding:{prop}")
+    # Denylist meta-schema: "prop: false" PROIBE a prop (binding
+    # fechado, fase B); so valor != false abre provider/cooling
+    # sem calibracao/cooler provados. Parser antigo lia a
+    # denylist como abertura e reprovava o positivo real.
+    # Espelha denied_exact de check-lvts-mt6899.py: denylist
+    # exata exigida, remocao/abertura/duplicata = flip.
+    denied_exact = {"clocks", "clock-names", "resets",
+                    "reset-names", "power-domains", "nvmem-cells",
+                    "nvmem-cell-names", "cooling-maps",
+                    "#cooling-cells"}
+    denied = set()
+    for name, value in re.findall(
+            r'^\s+"?(#[\w-]+|[\w-]+)"?\s*:\s*(\S*)\s*$',
+            binding, re.M):
+        if name not in denied_exact and "cooling" not in name:
+            continue
+        if value == "false" and name in denied_exact:
+            denied.add(name)
+        else:
+            flips.append(f"binding:{name}:")
+    if denied != denied_exact:
+        flips.append("binding:denylist:"
+                     + ",".join(sorted(denied_exact - denied)))
 
     # --- DTS: 29 zonas inertes, trip vendor, zero cooling -------
     zones = None

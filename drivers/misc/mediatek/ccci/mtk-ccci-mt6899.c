@@ -61,7 +61,8 @@ static const char *const mtk_ccci_stage_names[MTK_CCCI_NR_STAGES] = {
 };
 
 /* Existing compatibles only (binding mediatek,mt6899-ccci.yaml);
- * the diag gate checks identity against these, invents none. */
+ * the diag gate checks identity against these, invents none.
+ */
 /* Indexed by enum mtk_ccci_stage (ccif, mddriver, dpmaif). */
 static const char *const mtk_ccci_stage_compat[MTK_CCCI_NR_STAGES] = {
 	"mediatek,ccci_ccif", "mediatek,mddriver", "mediatek,dpmaif",
@@ -128,7 +129,8 @@ static int mtk_ccci_gate_providers(struct device *dev)
 		snap.res[i].size = resource_size(res);
 	}
 	/* interrupts = <GIC_SPI spi type> cells; descriptor
-	 * read only, the SPI numbers are inventory identity. */
+	 * read only, the SPI numbers are inventory identity.
+	 */
 	cells = of_property_count_u32_elems(dev->of_node,
 					    "interrupts");
 	snap.num_irqs = cells > 0 ? (u32)cells / 3U : 0;

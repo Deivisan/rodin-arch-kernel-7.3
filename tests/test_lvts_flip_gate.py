@@ -209,6 +209,24 @@ class LvtsFlipGate(unittest.TestCase):
         rc, out = run(staging=dst, dts_text=fixture())
         self.assert_blocked(rc, out, "FLIP_SEM_")
 
+    def test_neg_binding_denylist_aberta_ou_removida(self):
+        # "prop: false" e denylist (positivo); abrir a prop ou
+        # remover a denylist sem prova = flip, segue rejeitado.
+        rel = ("Documentation/devicetree/bindings/thermal"
+               "/mediatek,mt6899-lvts.yaml")
+        for old, new in (
+                ("  clocks: false",
+                 "  clocks:\n    maxItems: 1"),
+                ("  cooling-maps: false",
+                 "  cooling-maps:\n    maxItems: 1"),
+                ("  nvmem-cells: false\n", ""),
+                ("  clocks: false",
+                 "  clocks: false\n  clocks:\n"
+                 "    maxItems: 1")):
+            dst = self.mutate(rel, old, new)
+            rc, out = run(staging=dst, dts_text=fixture())
+            self.assert_blocked(rc, out, "FLIP_SEM_")
+
     def test_neg_escrita_hw_e_cooling_no_driver(self):
         for bad, needle in (
                 ("writel(0, NULL);", "ACESSO_PROIBIDO:writel"),
