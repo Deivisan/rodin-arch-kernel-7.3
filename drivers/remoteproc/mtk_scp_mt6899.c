@@ -69,7 +69,11 @@ static int mt6899_scp_validate(struct device *dev,
 			"clocks", "power-domains", "resets",
 		};
 		unsigned int i;
-		shape.num_regs = platform_resource_count(pdev, IORESOURCE_MEM);
+		/* 7.3 has no resource-count helper: count MEM windows
+		 * through the declared platform_get_resource() API. */
+		while (platform_get_resource(pdev, IORESOURCE_MEM,
+					     shape.num_regs))
+			shape.num_regs++;
 		for (i = 0; i < 3U && i < shape.num_regs; i++) {
 			struct resource *r = platform_get_resource(pdev,
 							IORESOURCE_MEM, i);

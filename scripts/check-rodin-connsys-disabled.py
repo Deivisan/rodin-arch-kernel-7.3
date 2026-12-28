@@ -320,6 +320,21 @@ def u32(block, prop):
     return int(m.group(1), 0) if m else None
 
 
+def probe_body(c_src):
+    m = re.search(r"_probe\(struct platform_device \*\w+\)\s*\{", c_src)
+    if not m:
+        return None
+    depth = 0
+    for i in range(m.end() - 1, len(c_src)):
+        if c_src[i] == "{":
+            depth += 1
+        elif c_src[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return c_src[m.end() - 1:i + 1]
+    return None
+
+
 def probe_returns_ok(c_src, allow_ret=True):
     # noite-1109-c3 lane09: presenca de "return -EOPNOTSUPP" nao
     # basta -- early "return 0;" ou "ret = 0; return ret;" antes
@@ -328,18 +343,7 @@ def probe_returns_ok(c_src, allow_ret=True):
     # "if (ret)" do validate_dt) e o ultimo -EOPNOTSUPP. O helper
     # validate_dt tem return 0 legitimo fora do probe: por isso o
     # escopo e o corpo do probe, nao o arquivo (cf. modem-ccci).
-    m = re.search(r"_probe\(struct platform_device \*\w+\)\s*\{", c_src)
-    if not m:
-        return False
-    depth, body = 0, None
-    for i in range(m.end() - 1, len(c_src)):
-        if c_src[i] == "{":
-            depth += 1
-        elif c_src[i] == "}":
-            depth -= 1
-            if depth == 0:
-                body = c_src[m.end() - 1:i + 1]
-                break
+    body = probe_body(c_src)
     if body is None:
         return False
     rets = [r.strip() for r in re.findall(r"return\s+([^;]+);", body)]
@@ -609,7 +613,9 @@ def check(root):
 
     if not flips:
         # Fail-closed state: probe must still refuse and touch nothing.
-        if "return -EOPNOTSUPP" not in c_src:
+        # Probe-scoped: validate_dt tambem retorna -EOPNOTSUPP, entao
+        # presenca no arquivo nao prova recusa do probe (lane34).
+        if not probe_returns_ok(c_src):
             errors.append("probe no longer refuses with -EOPNOTSUPP "
                           "while nodes/config stay disabled")
         if not probe_returns_ok(c_src):
@@ -639,8 +645,11 @@ def check(root):
         "real EMI carveout (memory-region or emi-addr != 0)":
             wiring["memory-region on consys"]
             or wiring["nonzero consys emi-addr"],
+        # So o corpo do probe conta: validate_dt recusar nao e bind,
+        # e probe que retorna 0 com validate recusando e bind real.
         "probe beyond validate-and-refuse":
-            "return -EOPNOTSUPP" not in c_src,
+            probe_body(c_src) is not None
+            and not probe_returns_ok(c_src),
     }
     missing = [name for name, ok in providers.items() if not ok]
     if missing:

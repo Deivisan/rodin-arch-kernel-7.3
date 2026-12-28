@@ -169,7 +169,13 @@ class ConnsysDisabledChecker(unittest.TestCase):
         self.mutate(SCPSYS,
                     '\tstatus = "disabled";\n\n\tpower-domain@0 {',
                     '\tstatus = "okay";\n\n\tpower-domain@0 {')
-        self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
+        self.mutate(C_SRC,
+                    "refusing to bind\\n\",\n\t\tdata->combo_name, "
+                    "data->num_regs, data->emi.emi_size / 1024);\n"
+                    "\treturn -EOPNOTSUPP;",
+                    "refusing to bind\\n\",\n\t\tdata->combo_name, "
+                    "data->num_regs, data->emi.emi_size / 1024);\n"
+                    "\treturn 0;")
         r = self.run_checker()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
@@ -203,17 +209,29 @@ class ConnsysDisabledChecker(unittest.TestCase):
         self.assert_rejected("FEM")
 
     def test_probe_refusal_removed_rejected(self):
-        self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
+        self.mutate(C_SRC,
+                    "refusing to bind\\n\",\n\t\tdata->combo_name, "
+                    "data->num_regs, data->emi.emi_size / 1024);\n"
+                    "\treturn -EOPNOTSUPP;",
+                    "refusing to bind\\n\",\n\t\tdata->combo_name, "
+                    "data->num_regs, data->emi.emi_size / 1024);\n"
+                    "\treturn 0;")
         self.assert_rejected("-EOPNOTSUPP")
 
     # noite-1109-c3 lane09: recusa presente mas inalcancavel
     def test_probe_early_return_0_rejected(self):
-        self.mutate(C_SRC, "\treturn -EOPNOTSUPP;",
+        self.mutate(C_SRC,
+                    "data->emi.emi_size / 1024);\n"
+                    "\treturn -EOPNOTSUPP;",
+                    "data->emi.emi_size / 1024);\n"
                     "\treturn 0;\n\treturn -EOPNOTSUPP;")
         self.assert_rejected("probe returns")
 
     def test_probe_ret_0_rejected(self):
-        self.mutate(C_SRC, "\treturn -EOPNOTSUPP;",
+        self.mutate(C_SRC,
+                    "data->emi.emi_size / 1024);\n"
+                    "\treturn -EOPNOTSUPP;",
+                    "data->emi.emi_size / 1024);\n"
                     "\tret = 0;\n\treturn ret;\n"
                     "\treturn -EOPNOTSUPP;")
         self.assert_rejected("probe returns")
@@ -312,7 +330,13 @@ class ConnsysDisabledChecker(unittest.TestCase):
         self.mutate(SCPSYS,
                     '\tstatus = "disabled";\n\n\tpower-domain@0 {',
                     '\tstatus = "okay";\n\n\tpower-domain@0 {')
-        self.mutate(C_SRC, "return -EOPNOTSUPP;", "return 0;")
+        self.mutate(C_SRC,
+                    "refusing to bind\\n\",\n\t\tdata->combo_name, "
+                    "data->num_regs, data->emi.emi_size / 1024);\n"
+                    "\treturn -EOPNOTSUPP;",
+                    "refusing to bind\\n\",\n\t\tdata->combo_name, "
+                    "data->num_regs, data->emi.emi_size / 1024);\n"
+                    "\treturn 0;")
         r = self.run_checker()
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("power-domains (scpsys CONN) on consys",

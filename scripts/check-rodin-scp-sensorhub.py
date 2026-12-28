@@ -481,25 +481,32 @@ def main():
     # -ENODEV. So essa chamada exata, 1x, e permitida; qualquer
     # outra platform_get_resource* (byname, 2a chamada, indice
     # fora do loop auditado) continua banned call.
+    # platform_resource_count nao existe no 7.3 (ci-build 529ef39):
+    # a contagem auditada e o while sobre platform_get_resource.
     audited = re.findall(
         r"struct resource \*r = platform_get_resource\(pdev,\s*"
         r"IORESOURCE_MEM, i\);", c)
-    for needle in ("shape.num_regs = platform_resource_count"
-                   "(pdev, IORESOURCE_MEM);",
+    counted = re.findall(
+        r"while \(platform_get_resource\(pdev, IORESOURCE_MEM,\s*"
+        r"shape\.num_regs\)\)\s*shape\.num_regs\+\+;", c)
+    if "platform_resource_count" in c:
+        errors.append("c: platform_resource_count nao existe no 7.3")
+    for needle in ("shape.num_regs++;",
                    "shape.base[i] = r->start;",
                    "shape.size[i] = resource_size(r);",
                    "if (mt6899_scp_shape_gate(&shape))"):
         if c.count(needle) != 1:
             errors.append(f"c: auditoria shape sem {needle!r} "
                           "exatamente 1x (lote B)")
-    if len(audited) != 1:
+    if len(audited) != 1 or len(counted) != 1:
         errors.append(f"c: platform_get_resource auditado "
-                      f"{len(audited)}x, want exatamente 1x")
+                      f"{len(audited)}+{len(counted)}x, want 1+1x")
     for rel, text in ((C, c), (H, h)):
         for m in BANNED.finditer(text):
             if rel == C and m.group(0).startswith(
                     "platform_get_resource") and len(audited) == 1 \
-                    and text.count("platform_get_resource") == 1:
+                    and len(counted) == 1 \
+                    and text.count("platform_get_resource") == 2:
                 continue
             errors.append(f"{rel}: banned call {m.group(0)} "
                           "in fail-closed driver data")
