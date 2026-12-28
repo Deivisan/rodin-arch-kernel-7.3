@@ -106,8 +106,10 @@ def check_texts(bind, shape, p0018, p0067, p0121, lane50):
 
     # --- Binding: enum exact, dvdd+ports described,
     # fail-closed status/required/unevaluated.
-    enum = re.search(r"compatible:\n    enum:\n"
-                     r"((?:      - .+\n)+)", bind)
+    # Forma meta-schema (lote B): compatible items: [- enum: [...]]
+    # (enum solto mistura escalar/array, igual display-ports).
+    enum = re.search(r"compatible:\n    items:\n      - enum:\n"
+                     r"((?:          - .+\n)+)", bind)
     got_enum = re.findall(r"- (\S+)", enum.group(1)) \
         if enum else []
     if got_enum != COMPATS:

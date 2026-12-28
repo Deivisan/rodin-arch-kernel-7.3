@@ -18,7 +18,10 @@ prova, fail-closed, e a coerencia do que e local:
   2. Toda referencia depends/select/imply (e o "if" de
      default/prompt/tipo) nos Kconfigs locais resolve para simbolo
      definido localmente ou para UPSTREAM_REFS, conjunto exato
-     medido das 23 referencias upstream atuais. Referencia nova
+     medido das 28 referencias upstream atuais (lote B: +
+     DRM_PANFROST/PHY_MTK_XSPHY/USB_DWC3 como exclusao !X e
+     USB_MTU3/USB_XHCI_MTK positivos; Panthor nunca Panfrost,
+     o !DRM_PANFROST do skeleton GPU e intencional). Referencia nova
      fora do conjunto (typo de upstream ou simbolo local
      renomeado) = FAIL; entrada obsoleta do conjunto (nao mais
      referenciada ou agora definida localmente) = FAIL para limpar
@@ -59,15 +62,20 @@ LOCAL_NS = re.compile(r"MT6899|RODIN|MT6363|MT6375|AW21024|"
 UPSTREAM_REFS = frozenset({
     "ARCH_MEDIATEK", "ARM64", "COMMON_CLK_MEDIATEK",
     "COMMON_CLK_MEDIATEK_FHCTL", "COMPILE_TEST", "DRM_MEDIATEK",
-    "GENERIC_PHY", "GENERIC_PHY_MIPI_DPHY", "I2C", "IIO",
-    "LEDS_CLASS", "MEDIA_PLATFORM_SUPPORT", "NFC", "OF",
-    "POWER_SUPPLY", "REGMAP_I2C", "REGMAP_MMIO", "REMOTEPROC",
-    "SND_SOC", "SPI", "SPMI", "THERMAL_OF", "VIDEO_DEV",
+    "DRM_PANFROST", "GENERIC_PHY", "GENERIC_PHY_MIPI_DPHY",
+    "I2C", "IIO", "LEDS_CLASS", "MEDIA_PLATFORM_SUPPORT", "NFC",
+    "OF", "PHY_MTK_XSPHY", "POWER_SUPPLY", "REGMAP_I2C",
+    "REGMAP_MMIO", "REMOTEPROC", "SND_SOC", "SPI", "SPMI",
+    "THERMAL_OF", "USB_DWC3", "USB_MTU3", "USB_XHCI_MTK",
+    "VIDEO_DEV",
 })
 # Definidos localmente sem pin no defconfig em 134af0a (item 3).
 ABSENT_BASELINE = frozenset({
     "MTK_CCCI_MT6899", "RODIN_CAMERA",
     "RODIN_CONNSYS_WIFI_BT", "RODIN_GNSS",
+    # lote B: default n + depends IIO (IIO off no defconfig);
+    # sem pin consciente, sensorhub-gate reprova qualquer =y/m.
+    "RODIN_MT6899_SENSORHUB",
 })
 # Pisos anti-truncamento (real: 30/35/2070/602), nao pin de contagem.
 MIN_KCONFIG_FILES = 20

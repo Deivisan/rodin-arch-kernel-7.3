@@ -54,8 +54,10 @@ check("driver-probe-uses-gate",
 check("probe-ctx-gate",
       "return ufs_mt6899_validate_probe_ctx(ctx) ? -EINVAL : -ENODEV;"
       in gate)
+# \b: token com sufixo (OP_POWER_MODEX) nao prova o op/bit exato.
 check("probe-ctx-validation-bits",
-      all(f"UFS_MT6899_MISSING_{bit}" in gate for bit in
+      all(re.search(rf"\bUFS_MT6899_MISSING_{bit}\b", gate)
+          for bit in
           ("NODE_AVAILABLE", "REG", "IRQS", "PHYS", "PHY_NAME",
            "CLOCKS", "RESETS", "PHY_PROVIDER", "CLOCK_PROVIDER",
            "RESET_PROVIDER", "SUPPLY_PROVIDER")))
@@ -63,7 +65,7 @@ check("driver-probe-no-success-return",
       re.search(r"ufs_mt6899_probe\(.*?^\}", drv, re.S | re.M) is not None
       and "return 0" not in drv)
 check("gate-rejects-mutating-ops",
-      all(f"UFS_MT6899_OP_{op}" in gate for op in
+      all(re.search(rf"\bUFS_MT6899_OP_{op}\b", gate) for op in
           ("WRITE", "FORMAT", "ERASE", "DISCARD", "FLUSH",
            "POWER_MODE", "LINK_START", "PROVISION"))
       and "return -EPERM;" in gate)

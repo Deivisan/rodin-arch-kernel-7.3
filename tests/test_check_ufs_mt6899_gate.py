@@ -28,17 +28,35 @@ GATE_H = """\
 #error device proibido
 #endif
 enum { UFS_MT6899_OP_WRITE, UFS_MT6899_OP_FORMAT, UFS_MT6899_OP_ERASE,
-       UFS_MT6899_OP_DISCARD, UFS_MT6899_OP_FLUSH };
+       UFS_MT6899_OP_DISCARD, UFS_MT6899_OP_FLUSH,
+       UFS_MT6899_OP_POWER_MODE, UFS_MT6899_OP_LINK_START,
+       UFS_MT6899_OP_PROVISION };
+enum { UFS_MT6899_MISSING_NODE_AVAILABLE = 1U << 0,
+       UFS_MT6899_MISSING_REG = 1U << 1,
+       UFS_MT6899_MISSING_IRQS = 1U << 2,
+       UFS_MT6899_MISSING_PHYS = 1U << 3,
+       UFS_MT6899_MISSING_PHY_NAME = 1U << 4,
+       UFS_MT6899_MISSING_CLOCKS = 1U << 5,
+       UFS_MT6899_MISSING_RESETS = 1U << 6,
+       UFS_MT6899_MISSING_PHY_PROVIDER = 1U << 7,
+       UFS_MT6899_MISSING_CLOCK_PROVIDER = 1U << 8,
+       UFS_MT6899_MISSING_RESET_PROVIDER = 1U << 9,
+       UFS_MT6899_MISSING_SUPPLY_PROVIDER = 1U << 10 };
 static inline int ufs_mt6899_op_gate(int op) { return -EPERM; }
 static inline int ufs_mt6899_probe_gate(void)
 {
 \treturn -ENODEV;
 }
+static inline int ufs_mt6899_probe_gate_ctx(const void *ctx)
+{
+\treturn ufs_mt6899_validate_probe_ctx(ctx) ? -EINVAL : -ENODEV;
+}
 """
 DRV_C = """\
 static int ufs_mt6899_probe(void *pdev)
 {
-\treturn ufs_mt6899_probe_gate();
+\tstruct ufs_mt6899_probe_ctx ctx = { };
+\treturn ufs_mt6899_probe_gate_ctx(&ctx);
 }
 """
 DTSI = """\
@@ -96,8 +114,8 @@ class UfsGate(unittest.TestCase):
 
     def test_token_writel_fail(self):
         r = self.mutated("drivers/ufs/host/ufs-mt6899.c",
-                         "return ufs_mt6899_probe_gate();",
-                         "writel(1, 0); return ufs_mt6899_probe_gate();")
+                         "return ufs_mt6899_probe_gate_ctx(&ctx);",
+                         "writel(1, 0); return ufs_mt6899_probe_gate_ctx(&ctx);")
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_status_okay_fail(self):

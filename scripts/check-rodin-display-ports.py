@@ -17,8 +17,10 @@ trocar os destinos de dois remote-endpoint preservava o
 multiset de strings com o grafo nao-reciproco, e needle
 EXACT/binding so em comentario contava. Agora o shape e
 conferido sem comentarios, toda atribuicao de status tem
-que ser "disabled" (exatamente 5, sem delete-property/
-delete-node), cada endpoint e extraido com brace-match e
+que ser "disabled" (exatamente 7: os 5 do pipeline mais os
+stubs hfrpsys/dsiphy0 do lote B, cada um provado no proprio
+bloco, sem delete-property/delete-node), cada endpoint e
+extraido com brace-match e
 o remote-endpoint dele tem que ser o par reciproco, e as
 needles do binding rodam sem comentarios YAML.
 """
@@ -119,6 +121,57 @@ def endpoint_body(shape, label):
     return 1, shape[matches[0].end():i - 1] if not depth else None
 
 
+# Nos com status proprio no shape (lote B): 5 do pipeline +
+# stubs hfrpsys (power-controller) e dsiphy0 (phy), que
+# ganharam status="disabled" explicito. Cada um e provado no
+# proprio bloco (status direto, nao de filho aninhado):
+# trocar/remover o disabled de qualquer um, ou somar um 8o
+# status em qualquer lugar, reprova.
+STATUS_NODES = [
+    ("hfrpsys", r"hfrpsys:\s*power-controller\s*\{"),
+    ("dsiphy0", r"dsiphy0:\s*phy\s*\{"),
+    ("disp1_mutex0", r"disp1_mutex0:\s*disp1-mutex0@14201000\s*\{"),
+    ("disp_ovl0_2l", r"disp_ovl0_2l:\s*disp-ovl0-2l@14402000\s*\{"),
+    ("disp_dsc_wrap0",
+     r"disp_dsc_wrap0:\s*disp1-dsc-wrap0@14206000\s*\{"),
+    ("dsi0", r"dsi0:\s*dsi@1420a000\s*\{"),
+    ("panel@0", r"panel@0\s*\{"),
+]
+
+
+def brace_body(shape, header_re):
+    """Corpo brace-matched do unico no que casa header_re.
+
+    Return (count, body): count != 1 ou body None = fail-closed.
+    """
+    matches = list(re.finditer(header_re, shape))
+    if len(matches) != 1:
+        return len(matches), None
+    depth, i = 1, matches[0].end()
+    while i < len(shape) and depth:
+        depth += {"{": 1, "}": -1}.get(shape[i], 0)
+        i += 1
+    return 1, shape[matches[0].end():i - 1] if not depth else None
+
+
+def direct_statuses(body):
+    """Valores de status no nivel direto do bloco (filho nao conta).
+
+    panel@0 e filho de dsi0: o status dele nao pode mascarar
+    a ausencia/flip do status direto do dsi0, e vice-versa.
+    """
+    out, depth = [], 0
+    for m in re.finditer(r'[{}]|\bstatus\s*=\s*"([^"]*)"\s*;', body):
+        tok = m.group(0)
+        if tok == "{":
+            depth += 1
+        elif tok == "}":
+            depth -= 1
+        elif depth == 0:
+            out.append(m.group(1))
+    return out
+
+
 def node_block(shape, label):
     """Return text from 'label:' to the next top node label."""
     m = re.search(rf"\b{label}:\s", shape)
@@ -175,13 +228,27 @@ def check_texts(bind, shape, p119, p120, p121):
     # Flip: "ok" e alias de enabled e /delete-property/ status
     # apaga o disabled (sem status = enabled por padrao); a
     # ultima atribuicao vence no DT, entao TODA atribuicao de
-    # status no shape tem que ser "disabled", exatamente 5.
+    # status no shape tem que ser "disabled", exatamente 7
+    # (5 pipeline + stubs hfrpsys/dsiphy0), e cada no nomeado
+    # tem que carregar o seu no nivel direto do proprio bloco:
+    # contagem global sozinha deixaria um no sem status (=
+    # enabled por padrao) mascarado por status extra alheio.
     if "/delete-property/" in shape or "/delete-node/" in shape:
         return 1, "flip detectado (/delete-property/ ou /delete-node/)"
     statuses = re.findall(r'\bstatus\s*=\s*"([^"]*)"\s*;', shape)
-    if statuses != ["disabled"] * 5:
-        return 1, f"shape: status {statuses} != 5x disabled " \
-                  "(mutex/ovl/dsc/dsi/panel, sem ok/okay/override)"
+    if statuses != ["disabled"] * len(STATUS_NODES):
+        return 1, f"shape: status {statuses} != " \
+                  f"{len(STATUS_NODES)}x disabled " \
+                  "(hfrpsys/dsiphy0/mutex/ovl/dsc/dsi/panel, " \
+                  "sem ok/okay/override)"
+    for name, header in STATUS_NODES:
+        count, body = brace_body(shape, header)
+        if count != 1 or body is None:
+            return 1, f"no {name} ausente/duplicado/desbalanceado"
+        direct = direct_statuses(body)
+        if direct != ["disabled"]:
+            return 1, f"no {name}: status direto {direct} != " \
+                      "['disabled'] (sem status = enabled)"
     if re.search(r'\bstatus\s*=\s*"(?:ok|okay)"', bind):
         return 1, "flip detectado (status ok/okay no binding)"
     if 'status = "disabled"' not in bind_code:
@@ -235,7 +302,8 @@ def check_texts(bind, shape, p119, p120, p121):
             return 1, f"binding sem {needle!r}"
     return 0, ("display-ports: mutex/ovl/dsc binding+shape, "
                "grafo ovl->dsc->dsi->panel reciproco, "
-               "5 disabled, zero reg/IRQ/clock inventado")
+               "7 disabled (5 pipeline + hfrpsys/dsiphy0), "
+               "zero reg/IRQ/clock inventado")
 
 
 def main():

@@ -475,8 +475,32 @@ def main():
         errors.append("c: probe must refuse with -ENODEV")
     if probe and re.search(r"return\s+0\s*;", probe[0]):
         errors.append("c: probe returning 0 is a flip")
+    # Lote B: auditoria read-only de shape no validate() le
+    # base/size via platform_get_resource (sem ioremap: segue
+    # banido) e o shape_gate confere os 3 regs exatos antes do
+    # -ENODEV. So essa chamada exata, 1x, e permitida; qualquer
+    # outra platform_get_resource* (byname, 2a chamada, indice
+    # fora do loop auditado) continua banned call.
+    audited = re.findall(
+        r"struct resource \*r = platform_get_resource\(pdev,\s*"
+        r"IORESOURCE_MEM, i\);", c)
+    for needle in ("shape.num_regs = platform_resource_count"
+                   "(pdev, IORESOURCE_MEM);",
+                   "shape.base[i] = r->start;",
+                   "shape.size[i] = resource_size(r);",
+                   "if (mt6899_scp_shape_gate(&shape))"):
+        if c.count(needle) != 1:
+            errors.append(f"c: auditoria shape sem {needle!r} "
+                          "exatamente 1x (lote B)")
+    if len(audited) != 1:
+        errors.append(f"c: platform_get_resource auditado "
+                      f"{len(audited)}x, want exatamente 1x")
     for rel, text in ((C, c), (H, h)):
         for m in BANNED.finditer(text):
+            if rel == C and m.group(0).startswith(
+                    "platform_get_resource") and len(audited) == 1 \
+                    and text.count("platform_get_resource") == 1:
+                continue
             errors.append(f"{rel}: banned call {m.group(0)} "
                           "in fail-closed driver data")
 

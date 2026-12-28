@@ -196,9 +196,12 @@ class CheckerTest(unittest.TestCase):
 
     def test_always_on_in_shape_stub_rejected(self):
         # Even with proof + enabled series consumer: shape never rides in.
-        self.mutate(self.shape_path(), "mt6368_vio28: regulator-vio28 { };",
+        self.mutate(self.shape_path(),
+                    'mt6368_vio28: regulator-vio28'
+                    ' { regulator-name = "mt6368_vio28"; };',
                     "mt6368_vio28: regulator-vio28"
-                    " { regulator-always-on; };")
+                    ' { regulator-name = "mt6368_vio28";'
+                    " regulator-always-on; };")
         self.append_rodin("\nbar { x-supply = <&mt6368_vio28>; };\n")
         self.append_doc("\nalways-on-proof: mt6368_vio28 medido no "
                         "vendor com osciloscopio\n")
