@@ -9,7 +9,7 @@
 `status="okay"` sem gate do bloco + OK explícito do Deivison,
 1 bloco por boot de teste. HW provado nesta série: **0**.
 
-Importado em 2026-12-26 (lane 7.3 real A) da fonte no deivihome
+Importado em 2026-12-26 (lane 7.3 real A) da fonte na maquina de build local
 (ponte `bloco-mmmm-73-consolidacao`, `bloco-tttt-73-enable`,
 `bloco-mmmm2-73-enable2`), hashes conferidos contra os
 `SHA256SUMS` de origem (18/18 OK antes da regeneração 0119+).
@@ -27,14 +27,14 @@ Importado em 2026-12-26 (lane 7.3 real A) da fonte no deivihome
 Total na importação original: 122 commits sobre o 7.3.11. A série
 0001–0122 daquela importação está nesta pasta (arquivo `series`, hashes em
 `SHA256SUMS`): 0001–0104 importados em 2026-12-26 de
-`docs/linux-7.3-stage16/patches` do arch-linux-rodin
+`docs/linux-7.3-stage16/patches` da fonte interna nao publica
 (commit `d7bfa98e7e28de8fa5e48845b00285229a423dcb`),
 104/104 SHA256 conferidos contra o `SHA256SUMS` de origem
 antes da cópia, todos com `diff --git` (format-patch real);
 a cover letter 0000 ficou fora. Aplicação: `git am` na ordem
 do `series` sobre o 7.3.11 pinado acima.
 
-Árvore 7.3.11 localizada no deivihome em
+Árvore 7.3.11 localizada na maquina de build local em
 `muse-builds/linux-7.3` (Makefile VERSION=7 PATCHLEVEL=3
 SUBLEVEL=11, remote kernel.org stable, HEAD de trabalho com
 7 commits mt6899 sobre `5e357b17c`) e a cadeia completa nas
@@ -76,7 +76,7 @@ clock hs). SHA256 originais: 0119 `83d76ed1…`, 0120
 `e625c03d…`, 0121 `ed7d116e…`, 0122 `af084af3…` (completos
 no recibo mmmm2); os regenerados estão em `SHA256SUMS`.
 
-Gates medidos nesta lane (deivihome, flock build-lock,
+Gates medidos nesta lane (local build machine, flock build-lock,
 `nice -n 10 -j12`, sem compilar na VM):
 - `git am`/apply da cadeia até 0122: PASS (122 commits).
 - checkpatch --strict 0119–0122: 0 errors/0 warnings/0 checks.
@@ -105,7 +105,7 @@ fix oscillation (era 0126, "Apply after 0124"); 0126 pci (era
 0127 (header `mt6899-pm-domains.h` + IDs no binding da serie) +
 0128 (registro SCPSYS/HFRPSYS, antigo 0127 renumerado), format-patch
 real, `git am` 0001-0128 PASS sobre 7.3.11 pinado e
-`mtk-pm-domains.o` compila (deivihome, nice10 -j12). Series/SHA256SUMS
+`mtk-pm-domains.o` compila (local build machine, nice10 -j12). Series/SHA256SUMS
 = 128. Divida registrada: o header in-tree (lane 09) usa binding
 `mediatek,mt6899-power.h`, a serie usa `mt6899-power.h` (0064);
 reconciliar nome e lane propria. NAO-FLASHABLE HW=0.

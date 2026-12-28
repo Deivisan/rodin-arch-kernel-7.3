@@ -6,7 +6,7 @@
 # Default n and both DTS instances disabled: building this
 # skeleton must never be enough to power the panel PHY.  Flip
 # only with series 0121 + MT6989 PLL sequence ported, proven on
-# the deivihome build, and Deivison authorising hardware work.
+# the local build, and Deivison authorising hardware work.
 # NAO-FLASHABLE.
 
 config PHY_MTK_MIPI_DPHY_MT6899

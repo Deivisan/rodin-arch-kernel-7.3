@@ -5,12 +5,12 @@
  * NAO-FLASHABLE: every node below is status = "disabled".  This file
  * authorises no flash, reboot, slot switch or UFS write, and no node
  * here may be flipped to "okay" until its clock/reset/regulator/
- * pinctrl providers are ported to 7.3 and measured on a deivihome
+ * pinctrl providers are ported to 7.3 and measured on a local build machine
  * build first.  UFS is the rodin boot storage: describing it disabled
  * is deliberate, so an early 7.3 boot cannot touch it at all.
  *
  * Addresses, interrupts and board caps were read from the vendor
- * source on deivihome (kleaf-166-v2):
+ * source on the local build machine (kleaf-166-v2):
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
  *     ufscfg_ao_clk syscon@112b8000, ufscfg_pdn_clk syscon@112bb000
  *     mmc1 mmc@11240000 (+0x11ec0000) GIC_SPI 705

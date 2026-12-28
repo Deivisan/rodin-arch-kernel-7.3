@@ -1,5 +1,7 @@
 # w15-73-namespaces15 — desenho de namespaces offline
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 NAO-FLASHABLE, HW=0, `authorizes=false`, G0–G5 nenhum cumprido,
 placar 54/190 intacto. Presenca de namespaces no 7.3/rodin nao
 conferida (`null`), nenhum namespace nem container criado/alegado.

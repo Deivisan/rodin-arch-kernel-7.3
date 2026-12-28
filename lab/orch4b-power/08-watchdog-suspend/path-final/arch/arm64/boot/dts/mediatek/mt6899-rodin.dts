@@ -14,14 +14,14 @@
  * watchdog and the spmi/mt6685_mfd/mt6685_rtc chain stay
  * explicitly disabled below; every other SoC block is simply not
  * described yet.  Do not flip any of them to "okay" without its driver
- * ported and measured on the deivihome build first.
+ * ported and measured on the local build first.
  * OF_EARLYCON_DECLARE).  uart1-uart3, apdma and pericfg_ao_clk stay
  * explicitly disabled below; storage (mmc1, mmc2, ufsphy, ufshci and
  * the ufscfg syscons, mt6899-storage.dtsi) is described but likewise
  * explicitly disabled -- UFS is the boot storage and 7.3 must not
  * touch it.  Every other SoC block is simply not described yet.  Do
  * not flip any of them to "okay" without its driver ported and
- * measured on the deivihome build first.
+ * measured on the local build first.
  *
  * Memory: vendor mt6899.dts ships memory@40000000 = 1 GiB as a
  * placeholder the bootloader patches with the real size (12 GiB on
@@ -199,7 +199,7 @@
  * facts (compatible/reg/gate-ic/endpoint graph) are described.
  *
  * Flip to "okay" is BLOCKED until 0119-0122 land with drivers
- * proven on the deivihome build and Deivison explicitly
+ * proven on the local build and Deivison explicitly
  * authorises hardware work.  NAO-FLASHABLE.
  */
 / {

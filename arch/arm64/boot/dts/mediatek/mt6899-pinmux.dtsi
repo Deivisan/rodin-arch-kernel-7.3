@@ -14,7 +14,7 @@
  * this tree (include/dt-bindings/pinctrl/mt6899-pinfunc.h, lane
  * swarm/73-real-pinctrl-pinfunc).  Board assignments are only the
  * ones corroborated by earlier lanes reading the vendor DTS on the
- * deivihome, or the sole mux option the pinfunc table offers for a
+ * local build machine, or the sole mux option the pinfunc table offers for a
  * bus already described (disabled) by another lane:
  *
  *   spi1 touch      GPIO50-53  (lane 73-real-touch-goodix)
@@ -58,7 +58,7 @@
  * described, i2c3/nfc/pcie0 all stay disabled and no group has
  * a pinctrl-0 consumer, so nothing muxes them today.  Settling
  * this needs the vendor rodin.dts/cust fragments re-read on the
- * deivihome, not a guess in either header.  Likewise the ANTSEL
+ * local build machine, not a guess in either header.  Likewise the ANTSEL
  * pin set is unresolved: mt6899-connsys.dtsi omits ANTSEL
  * groups "(GPIO13/14, 173-186)", while the pinfunc table gives
  * GPIO11-14 ANT_SEL18-21 (the spi2 fingerprint pins above) and

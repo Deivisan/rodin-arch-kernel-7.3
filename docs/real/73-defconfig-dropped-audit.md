@@ -1,7 +1,7 @@
 # Auditoria dos símbolos vendor caídos do defconfig 7.3 — NAO-FLASHABLE, HW=0
 
 Fonte: `dropped-vendor.txt` (82 linhas) e `dropped.txt` (1051) da lane
-defconfig-full no deivihome, conferidos contra o `.config` resolvido
+defconfig-full na maquina de build local, conferidos contra o `.config` resolvido
 7.3.11 e contra a fonte vendor 6.6 (kleaf-166-v2). Correção de
 contagem: `CONFIG_NFC=y` consta na lista, mas resolveu como
 `CONFIG_NFC=m` — não caiu, só rebaixou. São **81 símbolos realmente
@@ -45,7 +45,7 @@ ausentes** + 1 rebaixado. `CONFIG_I2C_CHARDEV=y` sobreviveu.
   pinada do CI, pelo processo seed→olddefconfig→savedefconfig.
 - Nó DT segue `disabled`: flip só com pinctrl/clocks do i2c11 +
   reset GPIO3 portados e medidos, com OK do Deivison.
-- Prova offline no deivihome: `leds-aw21024.o` compilado na árvore
+- Prova offline na maquina de build local: `leds-aw21024.o` compilado na árvore
   7.3.11 pinada (`ARCH=arm64 LLVM=1 -j4 nice 10`, `CONFIG_LEDS_AW21024=m`
   via Kconfig temporário, árvore restaurada limpa depois), `.o` de
   9.416 bytes, `checkpatch.pl --strict` 0 erros/0 warnings/0 checks,

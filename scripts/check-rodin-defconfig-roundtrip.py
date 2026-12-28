@@ -29,7 +29,7 @@ registro = FAIL. --strict ignora DEBT (gate de consolidacao: so passa
 com zero findings). Nao ha flag de bypass nem allowlist generica:
 quitar divida = corrigir defconfig/fragmento + remover a linha de
 DEBT no mesmo commit, com regen olddefconfig->savedefconfig no
-deivihome (nunca editar savedefconfig na mao).
+local build machine (nunca editar savedefconfig na mao).
 
 Uso:
   check-rodin-defconfig-roundtrip.py --root <repo> [--resolved .config]

@@ -32,7 +32,7 @@
   {
    "id": "G1_pin_versao_e_hash_binario",
    "status": "open",
-   "trava": "sem pin+hash, binario nativo nao entra na VM/deivihome"
+   "trava": "sem pin+hash, binario nativo nao entra na VM/local build machine"
   },
   {
    "id": "G2_auditoria_supply_chain_npm_cargo",

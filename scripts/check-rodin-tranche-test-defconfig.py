@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0
 """Tranche TEST/EPF rodin 7.3 (413): quitar DEBT TEST sem orfar pais.
 
-NAO-FLASHABLE, HW=0, 54/190. Base @2cab468: DEBT TEST=18
+NAO-FLASHABLE, HW=0, 85,26% @04c4667 (162/190 @04c4667). Base @2cab468: DEBT TEST=18
 (17 =m + UAPI_HEADER_TEST=y); remoto 349: 17 (IIO_FORMAT ja off
 explicito la, aqui entra como guarda). Pais: folhas *_KUNIT_TEST
 dependem KUNIT; REGMAP_KUNIT/KUNIT_TEST dependem KUNIT;

@@ -7,7 +7,7 @@ fail-closed, que o artefato que o build diz ter produzido e o artefato
 que vai ser consumido (QEMU smoke, registro de prova, handoff):
 
   R1  rc do build explicito e == 0. Sem --build-rc nao certifica:
-      wrapper que captura BUILD_RC e segue adiante (deivihome) nao
+      wrapper que captura BUILD_RC e segue adiante (local build machine) nao
       pode transformar build falho em Image "certificado" stale.
   R2  Image regular (symlink recusado), nao-vazio, magic arm64
       (ARM\\x64 no offset 56), image_size do header coerente com o
@@ -24,7 +24,7 @@ que vai ser consumido (QEMU smoke, registro de prova, handoff):
   R5  Nenhum .ko dos tres drivers sob --out-dir (incl. .ko.zst/.xz);
       erro de varredura e FAIL, nunca skip. modules.builtin so e
       exigido com --require-modules-builtin (presenca/conteudo apos
-      `make Image` ainda nao provados no deivihome: sem a flag ele
+      `make Image` ainda nao provados na maquina de build local: sem a flag ele
       nao arma falso-FAIL; com a flag, ausente/incompleto = FAIL).
   R6  SHA256 dos tres artefatos sempre calculado e emitido. Ancora
       opcional mas fail-closed quando dada: --expect-*-sha256,

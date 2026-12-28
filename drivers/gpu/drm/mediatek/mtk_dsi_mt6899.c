@@ -18,7 +18,7 @@
  * contract (see mtk_dsi_mt6899.h).  What is deliberately absent:
  * modeset, bridge attach, DCS command path, IRQ handling and
  * panel sequencing -- all of that lands with 0120/0122, measured
- * on the deivihome build first.
+ * on the local build first.
  */
 
 #include <linux/build_bug.h>

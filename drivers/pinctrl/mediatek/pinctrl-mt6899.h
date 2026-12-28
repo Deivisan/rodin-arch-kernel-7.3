@@ -7,7 +7,7 @@
  * to "okay"; that needs the vendor pin/function table ported, the EINT
  * block described, and explicit OK from Deivison.
  *
- * Every value below was read from the vendor source on deivihome
+ * Every value below was read from the vendor source on the local build machine
  * (kleaf-166-v2, kernel_device_modules-6.6/.../mediatek/mt6899.dts,
  * pio node) and cross-checked against the rodin 7.3 DTS lane
  * (swarm/73-real-pinctrl).  No value is copied from another SoC.

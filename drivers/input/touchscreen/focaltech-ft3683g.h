@@ -6,7 +6,7 @@
  * FocalTech FT3683G (vendor "focal3683g") on rodin / MT6899.
  *
  * Board facts are vendor-verbatim from the rodin DTS lane
- * (mt6899-touch-focaltech.dtsi, read on deivihome from
+ * (mt6899-touch-focaltech.dtsi, read on the local build machine from
  * xiaomi_rodin_mt6899_touch.dtsi): the FT3683G is the SECOND
  * source on the same spi1 child as the Goodix GT9916R -- same
  * CS0, same 15 MHz, IRQ GPIO9, reset GPIO134, avdd GPIO73,

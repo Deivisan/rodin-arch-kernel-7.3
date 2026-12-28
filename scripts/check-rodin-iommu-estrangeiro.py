@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Fail-closed: nenhum IOMMU/SMMU estrangeiro nem core IOMMU residual
-# no rodin (MT6899). NAO-FLASHABLE, HW=0, 54/190.
+# no rodin (MT6899). NAO-FLASHABLE, HW=0, 85,26% @04c4667 (162/190 @04c4667).
 #
 # Superset lane1878 sobre 1823 (ARM_SMMU/V3/PMU + drivers estrangeiros,
 # nunca integrado) e da parte config da 1774 (MTK_IOMMU sem driver

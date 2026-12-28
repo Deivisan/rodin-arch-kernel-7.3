@@ -46,8 +46,8 @@ focal3683g + mipi-dphy + aw21024 + ci-defconfig).
 
 Edição manual no defconfig, sem re-prova de round-trip
 `olddefconfig→savedefconfig` nesta VM (árvore pinada vive no
-deivihome/CI): as duas linhas `is not set` são estáveis no
+local build machine/CI): as duas linhas `is not set` são estáveis no
 `olddefconfig` e verificadas pelo mini-build; ao consolidar, regerar
-seed→olddefconfig→savedefconfig no deivihome e atualizar
+seed→olddefconfig→savedefconfig na maquina de build local e atualizar
 contagens/sha em `73-defconfig-full.md`. HW=0, DTS segue disabled,
 nada aqui autoriza flash/probe.

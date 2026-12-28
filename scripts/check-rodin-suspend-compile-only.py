@@ -10,7 +10,7 @@ lab/rodin-suspend-compile-only/include with the host compiler,
 compile-only: `-pipe -c -o /dev/null` (full object stage, output
 discarded) plus `-pipe -S -o -` for symbol/string audit. No link,
 never executed, no temp files (read-only sandbox safe), no
-deivihome/Modal/PC.
+local build machine/Modal/PC.
 
 It requires:
   * compilation succeeds with -Wall -Wextra -Werror

@@ -7,7 +7,7 @@ LIMITE DECLARADO: isto NAO e o regen Kconfig real
 (13044 arquivos na base) + flex/bison, indisponiveis nesta lane
 (so arquivos baixados via gh API, sem clone/build pesado). O header
 do proprio defconfig diz o mesmo: seed, regerar na arvore pinada
-(deivihome) antes de consolidar. Este gate prova o que e provavel
+(local build machine) antes de consolidar. Este gate prova o que e provavel
 sem a arvore e que o regen pressupoe:
 
   1. rodin_defconfig sem simbolo duplicado (mesmo valor ou nao),

@@ -1,5 +1,7 @@
 # w14-73-systemd14 — systemd Arch desenho (BLOCKED)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 **NAO-FLASHABLE, HW=0, `authorizes=false`, placar 54/190.** Desenho
 offline de units systemd para o Arch no rodin/MT6899, kernel 7.3:
 units desenhadas sem enable alegado, `rodin-profile`/setpriv apenas

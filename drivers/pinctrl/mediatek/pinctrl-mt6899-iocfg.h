@@ -9,7 +9,7 @@
  * Vendor verbatim, not invented: extracted from
  * kernel_device_modules-6.6 drivers/pinctrl/mediatek/
  * pinctrl-mt6899.c (sha256 33801af5a370cfcca04e193ad0474e
- * 97266a874efc4aa8f2a83b4e5224714a94) on deivihome.
+ * 97266a874efc4aa8f2a83b4e5224714a94) on the local build machine.
  * In that file PIN_FIELD_BASE(s_pin, e_pin, i_base, ...)
  * carries the register-window index in i_base.  The ies,
  * smt and drv ranges each cover all 235 pins and agree

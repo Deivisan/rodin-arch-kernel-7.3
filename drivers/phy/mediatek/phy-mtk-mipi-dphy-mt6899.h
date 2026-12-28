@@ -3,7 +3,7 @@
  * MediaTek MT6899 MIPI TX D-PHY -- rodin (POCO X7 Pro) Linux 7.3.
  *
  * NAO-FLASHABLE skeleton.  Vendor facts below were read on
- * 2026-12-26 from the kleaf-166-v2 vendor tree on the deivihome:
+ * 2026-12-26 from the kleaf-166-v2 vendor tree on the local build machine:
  *  - mt6899.dts: mipi_tx_config0@11e90000 and
  *    mipi_tx_config1@11ea0000 (the second node name repeats
  *    "config0" in vendor, kept verbatim in the DTS fragment),
@@ -22,7 +22,7 @@
  *
  * Upstream drivers/phy/mediatek has phy-mtk-mipi-dsi{,-mt8173,
  * -mt8183,-mt8196}.c but no MT6899/mipi-tx entry (checked in the
- * 7.3 tree on the deivihome, 2026-12-26), and the vendor driver
+ * 7.3 tree on the local build machine, 2026-12-26), and the vendor driver
  * is an 8731-line DRM-side clk_hw+phy hybrid.  This skeleton
  * therefore records the contract faithfully and refuses to
  * power the PHY until the MT6989 PLL sequence, the dispsys

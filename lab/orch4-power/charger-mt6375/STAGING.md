@@ -67,10 +67,10 @@ recusa incondicional, Kconfig `default y`, config `=y`, DTS
 Worktree: `git status` limpo, HEAD `e2325e3` (não editada).
 
 Não provado: compilação do objeto contra árvore kernel real.
-Sonda estreita read-only no deivihome (`muse-builds/73-*`) não
+Sonda estreita read-only na maquina de build local (`muse-builds/73-*`) não
 localizou árvore kernel completa pronta; não varri além disso.
 Passo de integração: colar fragmentos Kconfig/Makefile na
-árvore real, `make -j2` (nice 10, deivihome) só
+árvore real, `make -j2` (nice 10, local build machine) só
 `drivers/power/supply/charger-mt6375.o` com
 `CONFIG_CHARGER_MT6375=m` em build descartável — config de
 produção segue not-set e DTS segue disabled.

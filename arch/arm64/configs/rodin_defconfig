@@ -11,7 +11,7 @@
 # Defconfig COMPLETO (seed, 2295 linhas), nao fragmento:
 # seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (2218 linhas)
 #        + rodin.config vendor (2218 linhas) + fragmento rodin real,
-# resolvido com olddefconfig no deivihome e reduzido com savedefconfig.
+# resolvido com olddefconfig na maquina de build local e reduzido com savedefconfig.
 # Round-trip historico do seed original (olddefconfig -> .config
 # identico entao); contagem atual: (516 =y, 87 =m). So ARCH_MEDIATEK.
 # Arch userspace, nao Android: binder/KASAN/UBSAN/debug-info desligados.
@@ -24,7 +24,7 @@
 # reguladores/MFD estrangeiros, CMA, DWC2/3, GOODIX legado, chardev/
 # spidev/UIO/VFIO). Gauge BQ27XXX=m+_I2C=m (fragmento charger-battery).
 # E seed, nao saida canonica: regerar olddefconfig->
-# savedefconfig na arvore pinada (deivihome) antes de consolidar e
+# savedefconfig na arvore pinada (local build machine) antes de consolidar e
 # atualizar contagens/sha. Checker: scripts/check-rodin-defconfig-power.py
 # CONFIG_MEDIATEK_WATCHDOG is not set
 # clk/pinctrl MT6899 built-in (=y, nunca =m): provider de clock e
@@ -33,7 +33,7 @@
 # fora do Image. Simbolos locais: Kconfig/Makefile sao injetados pelo
 # overlay do scripts/ci/mini-build.sh na arvore pinada 7.3.11 antes do
 # rodin_defconfig. NAO e saida de savedefconfig: ao consolidar, regerar
-# seed(+estes =y)->olddefconfig->savedefconfig com overlay no deivihome
+# seed(+estes =y)->olddefconfig->savedefconfig com overlay na maquina de build local
 # e atualizar contagens/sha em docs/real/73-defconfig-full.md.
 # COMMON_CLK_MEDIATEK e promptless: vem do select, nunca linha direta.
 CONFIG_COMMON_CLK_MT6899=y
@@ -63,7 +63,7 @@ CONFIG_EINT_MTK_MT6899=y
 # fragmento rodin-73-camera.config; sensores genericos do seed
 # (IMX219/412, OV5640/45, S5KJN1, CSI2RX, MAX96712) nao sao as
 # pecas do rodin e saem. Checker: check-rodin-camera-disabled.py.
-# Regerar olddefconfig->savedefconfig no deivihome ao consolidar.
+# Regerar olddefconfig->savedefconfig na maquina de build local ao consolidar.
 # CONFIG_MEDIA_SUPPORT is not set
 # CONFIG_MEDIA_CAMERA_SUPPORT is not set
 # CONFIG_VIDEO_DEV is not set

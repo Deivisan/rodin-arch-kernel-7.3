@@ -2,7 +2,7 @@
 # Defconfig COMPLETO (savedefconfig canonico, 1451 linhas), nao fragmento:
 # seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (794 linhas)
 #        + rodin.config vendor (93 linhas) + fragmento rodin real,
-# resolvido com olddefconfig no deivihome e reduzido com savedefconfig.
+# resolvido com olddefconfig na maquina de build local e reduzido com savedefconfig.
 # Round-trip provado: este arquivo -> olddefconfig -> .config identico
 # (2589 =y, 908 =m). So ARCH_MEDIATEK entre os SoCs arm64.
 # Arch userspace, nao Android: binder/KASAN/UBSAN/debug-info desligados.
@@ -15,7 +15,7 @@
 # reguladores/MFD estrangeiros, CMA, DWC2/3, GOODIX legado, chardev/
 # spidev/UIO/VFIO). Gauge BQ27XXX=m+_I2C=m (fragmento charger-battery).
 # NAO e savedefconfig canonico: e seed; regerar olddefconfig->
-# savedefconfig na arvore pinada (deivihome) antes de consolidar e
+# savedefconfig na arvore pinada (local build machine) antes de consolidar e
 # atualizar contagens/sha. Checker: scripts/check-rodin-defconfig-power.py
 CONFIG_MEDIATEK_WATCHDOG=y
 # clk/pinctrl MT6899 built-in (=y, nunca =m): provider de clock e
@@ -24,7 +24,7 @@ CONFIG_MEDIATEK_WATCHDOG=y
 # fora do Image. Simbolos locais: Kconfig/Makefile sao injetados pelo
 # overlay do scripts/ci/mini-build.sh na arvore pinada 7.3.11 antes do
 # rodin_defconfig. NAO e saida de savedefconfig: ao consolidar, regerar
-# seed(+estes =y)->olddefconfig->savedefconfig com overlay no deivihome
+# seed(+estes =y)->olddefconfig->savedefconfig com overlay na maquina de build local
 # e atualizar contagens/sha em docs/real/73-defconfig-full.md.
 # COMMON_CLK_MEDIATEK e promptless: vem do select, nunca linha direta.
 CONFIG_COMMON_CLK_MT6899=y

@@ -9,7 +9,7 @@
  * labels, both status = "disabled".  This fragment only adds the
  * power devices on those buses; it does not redefine the buses.
  *
- * Vendor facts (arch-linux-rodin docs/power-arch1.md,
+ * Vendor facts (fonte-interna-nao-publica docs/power-arch1.md,
  * docs/arch1-gauge.md, lab/rodin_gauge_ro.c, stage14 patch 0084,
  * vendor rodin.dts / xiaomi_mt6899_common.dts):
  *  - MT6375 charger MFD at 0x34 on i2c5 (0x11f01000, I2C, not
@@ -39,7 +39,7 @@
  *
  * ALL nodes status = "disabled".  Do not flip any of them (or
  * the parent buses) to "okay" without the I2C bus HW-validated,
- * a deivihome build proof and Deivison's explicit OK.
+ * a local build proof and Deivison's explicit OK.
  */
 
 &i2c5 {

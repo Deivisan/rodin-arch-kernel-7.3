@@ -9,7 +9,7 @@ tinha CONFIG_MAILBOX=y + CONFIG_MTK_CMDQ=m (divida FOREIGN-DRIVER
 do roundtrip) e o canon power afirmava "nos disabled" sem no.
 
 Ate clock provider + match mediatek,mt6899-gce + threads provados,
-build no deivihome e OK do Deivison, e FAIL:
+build na maquina de build local e OK do Deivison, e FAIL:
   * no gce/gce_m ausente, duplicado, reg/IRQ/#mbox-cells divergente
     do vendor (0039), status != disabled (okay sem clocks e o caso
     nomeado; okay com clocks tambem, provider nao provado), ou

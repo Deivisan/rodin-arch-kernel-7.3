@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Fail-closed: nenhum hwmon/sensor/fan estrangeiro nem residual
-# default/select no rodin (MT6899). NAO-FLASHABLE, HW=0, 54/190.
+# default/select no rodin (MT6899). NAO-FLASHABLE, HW=0, 85,26% @04c4667 (162/190 @04c4667).
 #
 # Superset lane1898 sobre a 1820 (nunca integrada; ela so guardava
 # HWMON/THERMAL_HWMON/SENSORS_* no mini-build). Furos NOVOS aqui:

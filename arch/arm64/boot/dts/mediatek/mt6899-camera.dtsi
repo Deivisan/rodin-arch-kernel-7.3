@@ -13,7 +13,7 @@
  * with no driver (would defer forever or probe half-powered).
  *
  * reg/interrupts/compatible are vendor values verbatim from
- * kernel_device_modules-6.6 mt6899.dts (deivihome rodin-build),
+ * kernel_device_modules-6.6 mt6899.dts (local build machine rodin-build),
  * IRQ specifiers converted to upstream 3-cell GIC form, dropping
  * vendor's 4th ppi-partition cell:
  *   seninf_top  seninf-top@1a300000  SPI 400-404
@@ -38,7 +38,7 @@
  * so there is no proven camera state to regress from.
  *
  * Do not flip any node to "okay" without its driver ported, its
- * clock/power providers in tree, and a deivihome build proof.
+ * clock/power providers in tree, and a local build proof.
  */
 
 / {

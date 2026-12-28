@@ -6,7 +6,7 @@ dtc/fdtget are absent on this VM, so the checker is exercised
 against faithful fakes generated from the same node map: fake dtc
 prints the decompiled DTS, fake fdtget answers -l/status from the
 map.  Disagreement tests tamper with one fake only.  On a host
-with real dtc/fdtget (deivihome) the same checker runs on the
+with real dtc/fdtget (local build machine) the same checker runs on the
 real DTB via build-rodin-dtb.sh.
 
 Negative centrepiece: flipping ANY node to "okay" -- including a

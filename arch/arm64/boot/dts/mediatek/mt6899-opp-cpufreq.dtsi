@@ -2,7 +2,7 @@
 /*
  * MediaTek MT6899 CPU OPP / cpufreq -- Linux 7.3 (rodin), NAO-FLASHABLE.
  *
- * Honest finding, read from the vendor source on deivihome
+ * Honest finding, read from the vendor source on the local build machine
  * (kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts):
  * the vendor CPU nodes carry NO operating-points-v2 table and NO
  * opp-hz/opp-microvolt anywhere for CPUs.  Frequency/voltage scaling

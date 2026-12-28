@@ -6,7 +6,7 @@ NAO-FLASHABLE, HW=0. Staging only; repo consolidado untouched
 ## Verdict: do NOT write a new SPMI/regulator driver
 
 The premise "no driver" holds only for the sparse consolidado
-repo. The real 7.3 tree on deivihome
+repo. The real 7.3 tree on the local build machine
 (`muse-builds/dd-stage9/final-wt`, O=`build-7.3-shared`) already
 has upstream `drivers/regulator/mt6363-regulator.c` (905 lines,
 Collabora), `CONFIG_REGULATOR_MT6363=y`, built
@@ -78,7 +78,7 @@ binding + SPMI IRQ domain.
 - tests: 16/16 PASS
 - binding yaml: parses PASS (dtbs_check not run: no schema
   harness in staging; run in real tree at integration)
-- guard `.o` on deivihome NVMe `~/.cache/73-mt6363-lane04/`
+- guard `.o` on the local build machine NVMe `~/.cache/73-mt6363-lane04/`
   (sha256 5e9f22c3...c0c9 matches staging): `CC [M]` PASS,
   aarch64 ELF relocatable 145024 B; undefined symbols only
   `__spmi_driver_register`, `driver_unregister`, `_dev_err`
@@ -86,7 +86,7 @@ binding + SPMI IRQ domain.
 - `.ko`/modpost FAIL: `Module.symvers` missing under the shared
   O= (`~/.cache/rodin-build-7.3/`), unrelated to this code;
   `.o` was the ask. Do not rebuild shared O= from this lane.
-- Not touched: `mt6363-reference-intake` on deivihome is the
+- Not touched: `mt6363-reference-intake` on the local build machine is the
   6.6 vendor auxadc reference lane, different scope.
 
 ## Next lane (gated, in order)
@@ -95,7 +95,7 @@ binding + SPMI IRQ domain.
 2. Reshape consolidado DTS to upstream binding (compatible +
    verified `reg`, renames, drop isink or upstream it, input
    supplies), still disabled, dtc + dtbs_check in real tree.
-3. SPMI IRQ domain + USID-4 master measurement on deivihome.
+3. SPMI IRQ domain + USID-4 master measurement on the local build machine.
 4. Only then, consumers disabled + Deivison's explicit OK
    before any enable/always-on/supply wiring (UFS vemc is boot
    storage — last, never first).

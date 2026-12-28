@@ -12,7 +12,7 @@
  * it.  There is no goodix/xiaomi fingerprint driver, no TEE/mitee
  * path and no biometric userspace in the 7.3 tree yet.
  *
- * Vendor source read on deivihome (rodin-build, kernel 6.6):
+ * Vendor source read on the local build machine (rodin-build, kernel 6.6):
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/
  *     xiaomi_rodin_mt6899_fingerprint.dtsi
  *     mt6899.dts  (odm, goodix_fp, spi2)

@@ -1,5 +1,7 @@
 # 05-placar — ledger 190 células do placar 7.3 (NAO-FLASHABLE)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 > **Lane09 reauditoria (2026-12-26, HEAD `2cab468`):** 21/22 provas antigas
 > re-rodadas rc=0; `clocks/test` **revogado** (`test_clk_mt6899` rc=1,
 > mux 3≠4). +15 células com prova nova rc=0. Líquido **36 decompostas /

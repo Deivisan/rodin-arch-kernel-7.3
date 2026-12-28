@@ -3,7 +3,7 @@
  * Lane 39 LVTS MT6899: forma vendor da calibracao, fail-closed.
  *
  * NAO-FLASHABLE, HW=0. Somente a FORMA documentada no repo
- * (arch-linux-rodin docs/arch1-lvts-shape-and-math.md): 9
+ * (fonte-interna-nao-publica docs/arch1-lvts-shape-and-math.md): 9
  * celulas lvts_e_data1..9, comprimentos exatos por celula,
  * 116 bytes / 29 words, provider mediatek,devinfo. Nenhum
  * valor de eFuse, registrador, formula de temperatura ou

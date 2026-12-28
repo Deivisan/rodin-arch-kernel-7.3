@@ -5,7 +5,7 @@ Nada aqui foi aplicado a worktree, sem push/merge/flash/reboot/UFS/DL0.
 Base local: `orch4-power` e2325e3, scpsys/hfrpsys `disabled`,
 `mt6899-pm-domains.h` com bp_cfg vazio (comentario L22-26).
 
-## Fontes reais (deivihome, leitura via ssh-tailnet)
+## Fontes reais (local build machine, leitura via ssh-tailnet)
 
 | arquivo | sha256 |
 |---|---|
@@ -87,5 +87,5 @@ Vendor rev (source-lock.xml): kernel_device_modules-6.6
 1. Enum BUS_PROT_BLOCK_EMI_NEMI/SEMI + soc_data.bus_prot_blocks
    {INFRA,VLP,EMI_NEMI,EMI_SEMI} (ordem = access-controllers).
 2. Colar bp-cfg-proposal.inc por dominio, syscons do fragmento,
-   manter disabled; compilar na arvore 7.3 real (deivihome -j12).
+   manter disabled; compilar na arvore 7.3 real (local build machine -j12).
 3. Gate no CI da lane; flip okay so com prova HW (HW=0 hoje).

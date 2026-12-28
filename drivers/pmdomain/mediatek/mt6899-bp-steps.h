@@ -8,7 +8,7 @@
  * ported with primary-source proof (see below).
  *
  * Vendor fact (drivers/soc/mediatek/mtk-scpsys-mt6899.c,
- * kernel_device_modules-6.6, read on deivihome 2026-12-26 and
+ * kernel_device_modules-6.6, read on the local build machine 2026-12-26 and
  * recorded in mt6899-pm-domains.h): the vendor bp_table carries 62
  * bus-protection steps over the 32 domains (7 SPM + 25 HFRP) using
  * four regmaps: infra-ifrbus-ao, emi-nemicfg-ao, emi-semicfg-ao and

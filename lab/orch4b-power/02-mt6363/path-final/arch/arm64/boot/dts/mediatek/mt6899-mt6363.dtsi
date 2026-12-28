@@ -11,7 +11,7 @@
  * wire supplies against real labels instead of dangling phandles.
  * It wires NO supply itself.
  *
- * Vendor source (deivihome, kleaf-166-v2, read-only):
+ * Vendor source (local build machine, kleaf-166-v2, read-only):
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/
  *     mt6363.dtsi  (489 lines, sha256 44313212ceb7f54a...)
  *     mt6899.dts:18339 includes it; :18343-18399 adds
@@ -54,7 +54,7 @@
  *    <&mt6363_vemc>; MMC2 (cust_mt6899_msdc.dtsi:47):
  *    vqmmc-supply = <&mt6363_vio18>.  UFS is boot storage.
  * Wiring any of those is a separate lane, only with the SPMI +
- * regulator drivers ported, measured on deivihome, consumers
+ * regulator drivers ported, measured on the local build machine, consumers
  * still disabled and Deivison's explicit OK.
  *
  * Include AFTER mt6899.dtsi (defines &spmi, itself disabled).

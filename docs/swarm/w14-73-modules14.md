@@ -1,5 +1,7 @@
 # w14-73-modules14 (7.3, offline HW=0, NAO-FLASHABLE) — desenho de módulos
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 Owns: `lab/swarm/w14-73-modules14/**`, `docs/swarm/w14-73-modules14.md`,
 `tests/test_swarm_w14_73_modules14.py`. Zero HW/flash/reboot/fastboot/
 UFS-write/merge-main/force-push/build/carga de módulo. `executar=false`,

@@ -145,7 +145,7 @@ class GatesTest(unittest.TestCase):
             self.assertFails(
                 lambda m, b=bad: m["gates"]["G0"].update(tree_clean=b))
         self.assertFails(lambda m: m["gates"]["G0"].update(
-            source_tree="arch-linux-rodin"))
+            source_tree="outra-arvore"))
 
     # --- G1 -------------------------------------------------------------
     def test_g1_rc_nonzero_bool_string(self):

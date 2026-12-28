@@ -5,7 +5,7 @@
  * slot switch or UFS write is authorised by this file.
  *
  * Vendor values verbatim from kernel_device_modules-6.6
- * arch/arm64/boot/dts/mediatek/mt6899.dts on deivihome:
+ * arch/arm64/boot/dts/mediatek/mt6899.dts on the local build machine:
  *   gpio: gpio@10005000 (mediatek,gpio), right before pio;
  *   nested under &pio below (same base as pio reg[0] "gpio":
  *   sibling nodes drew dtc unique_unit_address).  Label,
@@ -32,7 +32,7 @@
  *    driver does, so nothing may route an external interrupt
  *    through eint; consumers (touch GPIO9 INT storm included)
  *    stay undescribed until the EINT driver is ported and
- *    measured on the deivihome build.
+ *    measured on the local build.
  *  - mediatek,pins has 152 entries: pins 0-130 and 235-255.
  *    Pins 131-234 have no EINT in vendor and must not gain one
  *    here. Tuple form is vendor <pin instance eint-num flag>.

@@ -4,7 +4,7 @@
  * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot,
  * slot switch or UFS write is authorised by this file.
  *
- * Vendor source read on deivihome (kleaf-166-v2):
+ * Vendor source read on the local build machine (kleaf-166-v2):
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/
  *     xiaomi_rodin_mt6899_touch.dtsi  (&spi1 xiaomi_touch@0, gt9916r)
  *     mt6899.dts:15057                (spi1: spi1@11011800)
@@ -45,7 +45,7 @@
  * here -- two source definitions merge silently in dtc and the
  * later one wins property by property.
  * Do not flip anything here to "okay" without the pinctrl/clock/
- * regulator providers ported, a deivihome build proof, the IRQ
+ * regulator providers ported, a local build proof, the IRQ
  * storm root-caused and Deivison's explicit OK.
  */
 

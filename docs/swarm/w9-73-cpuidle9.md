@@ -1,5 +1,7 @@
 # w9-73-cpuidle9 — estados idle PSCI (7.3 rodin/MT6899)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 **NAO-FLASHABLE, HW=0, offline, placar 54/190.** Nenhum estado idle
 executado ou alegado, `rtcwake` proibido, `authorizes=false`/
 `executar=false`/`flashable=false` invariantes. Teto é pedir revisão

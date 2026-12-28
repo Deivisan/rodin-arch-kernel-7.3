@@ -1,7 +1,7 @@
 /* PROPOSTO, NAO APLICADO, NAO-FLASHABLE. Constraints de placa dos rails
  * com tensao vendor conhecida, espelhando vio28/vibr ja existentes.
  * NAO liga rail: sem status, sem always-on/boot-on, PMIC segue disabled.
- * Aplicar so junto do port do driver mt6368 + medicao no deivihome. */
+ * Aplicar so junto do port do driver mt6368 + medicao na maquina de build local. */
 &mt6368_vtp {		/* touch iovdd 1.8 V (vendor rodin) */
 	regulator-min-microvolt = <1800000>;
 	regulator-max-microvolt = <1800000>;

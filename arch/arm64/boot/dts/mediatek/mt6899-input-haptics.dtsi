@@ -37,7 +37,7 @@
  * properties, and do not flip either node to "okay", until the
  * vendor record is extracted, the pio/eint (keys) or PWM/I2C +
  * regulator (haptics) provider is ported and measured on the
- * deivihome build, and Deivison explicitly authorises it.
+ * local build, and Deivison explicitly authorises it.
  *
  * Hall sensor (flip cover): deliberately NO node and NO child of
  * gpio-keys here. Upstream mechanism would be a gpio-keys child

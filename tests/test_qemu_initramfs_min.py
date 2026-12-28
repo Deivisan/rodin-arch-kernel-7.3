@@ -1,7 +1,7 @@
 """Testes do scripts/make-initramfs-min.sh (lane QEMU 7.3, NAO-FLASHABLE).
 
 Negativos sempre (fail-closed). Positivo C só com cross gcc aarch64
-presente (deivihome/CI): constrói 2x, exige sha idêntico
+presente (local build machine/CI): constrói 2x, exige sha idêntico
 (determinístico) e confere as entradas do cpio newc (init executável,
 dev/console c 5:1). Positivo busybox usa ELF AArch64 estático sintético
 (só empacotamento, nunca execução) ou BUSYBOX_ARM64 real se apontado:

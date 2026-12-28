@@ -2,7 +2,7 @@
 /*
  * MT6899 (rodin) PCIe host controllers + PHYs -- Linux 7.3, DISABLED.
  *
- * NAO-FLASHABLE, HW=0.  Vendor source (deivihome, kleaf-166-v2):
+ * NAO-FLASHABLE, HW=0.  Vendor source (local build machine, kleaf-166-v2):
  * kernel_device_modules-6.6/.../mediatek/mt6991.dts (pcie0/pcie1/
  * pciephy0/pciephy1 base nodes -- MT6899 reuses the MT6991 PCIe IP,
  * compatible is mediatek,mt6991-pcie{,-phy} verbatim) and rodin.dts
@@ -33,7 +33,7 @@
  *    scripts/check-rodin-pinmux-claims.py guards this.
  * phys/interrupt-map are kept: they only reference nodes in this
  * fragment.  Flip to "okay" only with host+phy drivers ported,
- * providers measured on the deivihome build, and Deivison's OK.
+ * providers measured on the local build, and Deivison's OK.
  */
 
 pcie0: pcie@16910000 {
@@ -75,7 +75,7 @@ pcie0: pcie@16910000 {
 	 * MT6899 EINT gap 131-234 (mediatek,pins has no entry for
 	 * it), so IRQ145 cannot route as described; do not add
 	 * interrupts/interrupt-parent until the vendor rodin/cust
-	 * fragments are re-read on deivihome.  Guarded by
+	 * fragments are re-read on the local build machine.  Guarded by
 	 * scripts/check_rodin_interrupts.py rule 10.  Nested under
 	 * pcie0 (no reg: as a simple-bus
 	 * child it drew dtc simple_bus_reg); label/compatible/status

@@ -52,7 +52,7 @@ Rules, all must hold or exit 1:
      the vendor &pio IRQ145 claim cannot route on MT6899 as
      described; pcie-eint stays exactly once, disabled, with no
      interrupts/interrupt-parent until vendor fragments are
-     re-read on deivihome and the contradiction is resolved.
+     re-read on the local build machine and the contradiction is resolved.
  11. Malformed shape: an interrupts value must be a comma list
      of <...> groups only (a string, empty value or missing
      comma is malformed, not silently zero specifiers).

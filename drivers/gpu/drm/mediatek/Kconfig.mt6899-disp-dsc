@@ -6,7 +6,7 @@
 # Default n and the DTS node disabled: building this skeleton must
 # never be enough to touch the panel.  Flip only with O10 DSC
 # parameters measured, series 0120/0122 ported and proven on the
-# deivihome build, and Deivison authorising hardware work.
+# local build, and Deivison authorising hardware work.
 # NAO-FLASHABLE.
 
 config DRM_MEDIATEK_DISP_DSC_MT6899

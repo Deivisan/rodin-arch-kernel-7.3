@@ -3,7 +3,7 @@
 
 Uso: check-rodin-ulposc.py [raiz-do-staging]
 Raiz contem path-final/{drivers,include,arch}. Exit 0 = PASS.
-Prova vendor (kernel_device_modules-6.6, deivihome leitura):
+Prova vendor (kernel_device_modules-6.6, local build machine leitura):
 mt6899.dts:1724-1728 ulposc fixed-clock 520000000 sem
 clock-output-names; clk-mt6899.c:569-580 osc_d4/d8/d20
 pai "ulposc" div 4/8/20; mt6899-clk.h:176/181/184/186 ids.

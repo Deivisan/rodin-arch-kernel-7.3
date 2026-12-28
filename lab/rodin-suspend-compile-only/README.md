@@ -8,7 +8,7 @@ recria. O delta e so a prova compile-only que faltava la (sem
 build): stubs minimos em `include/linux/` + checker que compila o
 esqueleto com o compilador host (`-pipe -c -o /dev/null` +
 `-pipe -S -o -`, sem link, sem executar, sem temp, sem
-deivihome/Modal/PC).
+local build machine/Modal/PC).
 
 `scripts/check-rodin-suspend-compile-only.py` exige: compila com
 `-Wall -Wextra -Werror`, simbolos externos subset de {dev_err,

@@ -61,7 +61,7 @@ Sem push/branch remota/merge/flash/reboot/UFS/DL0/rtcwake nesta lane.
   `MEDIATEK_WATCHDOG=y`: integrar exige atualizar teste/CI junto, senão
   CI quebra (esperado, não contornar religando o driver).
 - Não é prova de compilação: sem `olddefconfig/savedefconfig` na árvore
-  pinada (deivihome) — símbolos promptless (`PM_SLEEP`, guards de
+  pinada (local build machine) — símbolos promptless (`PM_SLEEP`, guards de
   símbolos inexistentes) podem cair no resolve; conferir `.config`
   resolvido e re-rodar o checker contra ele. `dtc` ausente nesta VM:
   DTB não compilado aqui.

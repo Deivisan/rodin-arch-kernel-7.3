@@ -4,7 +4,7 @@
 
 NAO-FLASHABLE. Isto NAO e codigo de kernel e NAO contem registrador,
 valor de chip-id, modo SPI ou timing real: a fonte vendor
-(focaltech_touch_rodin / focal3683g no deivihome) nao foi portada
+(focaltech_touch_rodin / focal3683g na maquina de build local) nao foi portada
 para a arvore 7.3, entao qualquer numero aqui seria inventado e
 poderia cutucar o Goodix GT9916R populado nas outras unidades.
 
@@ -51,7 +51,7 @@ class VendorChipIdDescriptor:
 
     Nao existe instancia valida hoje: reg/expected/mask/read_len e a
     sequencia de power/reset so podem ser preenchidos copiando a
-    fonte vendor no deivihome, com proveniencia. Os testes usam um
+    fonte vendor na maquina de build local, com proveniencia. Os testes usam um
     descritor sintetico rotulado, que nao descreve hardware nenhum.
     """
     reg: int
@@ -60,7 +60,7 @@ class VendorChipIdDescriptor:
     read_len: int
     byte_order: str             # "big"/"little", da fonte vendor
     power_steps: tuple          # sequencia vendor (strings abstratas)
-    source_path: str            # arquivo vendor no deivihome
+    source_path: str            # arquivo vendor na maquina de build local
     source_line: int            # linha do registrador/valor
     source_sha256: str          # sha256 do arquivo vendor lido
     safe_on_goodix: bool        # vendor prova que a leitura nao

@@ -10,7 +10,7 @@ GCE mboxes) are not in tree.  On 6.6 HW the 3 imgsensors had no
 pipeline at all -- the only /dev/video0 was mml-m2m (mem2mem, not
 capture) -- so there is no proven camera state to enable.
 
-Therefore, until a driver lane lands with providers + deivihome
+Therefore, until a driver lane lands with providers + local build machine
 build proof + explicit OK from Deivison, ALL of these are FAIL:
   * any of the 9 camera nodes missing, renamed, duplicated, or
     with own status != exactly one "disabled" (a flip to "okay"

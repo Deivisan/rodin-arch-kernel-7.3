@@ -26,7 +26,7 @@
 # (sensors, pwm-ch=<0>) + exatamente 1 bloco &irtx_pwm disabled
 # no board, sem /delete-property/ nem /delete-node/ nele.
 # Ligar qualquer coisa exige no descrito+disabled antes, driver
-# portado e medido no deivihome e OK explicito do Deivison.
+# portado e medido na maquina de build local e OK explicito do Deivison.
 #
 # Endurecimento noite-0932 lane02 (bypasses provados rc=0 antes):
 # provedor mediatek,mt6899-pwm/pwm-controller/#pwm-cells sem status

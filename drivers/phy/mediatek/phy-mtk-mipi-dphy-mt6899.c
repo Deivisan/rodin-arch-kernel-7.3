@@ -203,7 +203,7 @@ static int mt6899_mipi_tx_probe(struct platform_device *pdev)
 	 * Contract checks out, but registering a phy/clk provider
 	 * now would let the DSI host attempt modeset against an
 	 * unprogrammed PLL.  Refuse until 0121 + the MT6989 PLL
-	 * sequence land measured on the deivihome build.
+	 * sequence land measured on the local build.
 	 */
 	dev_err(dev,
 		"MT6899 MIPI TX D-PHY skeleton: 0121/PLL not ported, refusing to drive hardware (NAO-FLASHABLE)\n");

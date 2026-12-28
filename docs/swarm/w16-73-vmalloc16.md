@@ -1,5 +1,7 @@
 # w16-73-vmalloc16 — vmalloc: desenho de presença, nenhuma área alegada
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 Kernel 7.3 rodin (MT6899), base `4a2a9ed`, placar **54/190**.
 Veredito: **BLOCKED** · **NAO-FLASHABLE** · HW=0 · `authorizes=false`.
 Sem flash, sem push, sem leitura de hardware nesta lane.

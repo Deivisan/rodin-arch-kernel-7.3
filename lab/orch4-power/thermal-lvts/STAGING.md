@@ -59,7 +59,7 @@ doc→`docs/`.
 - `py_compile` checker+teste OK; delta sem IP/caminho-home/segredo
   (grep só casou variável `token`); sem .pyc no staging;
   `git status` da worktree vazio, HEAD `e2325e3` intacto.
-- Vendor deivihome: 2 consultas RO estreitas via ssh-tailnet não
+- Vendor local build machine: 2 consultas RO estreitas via ssh-tailnet não
   localizaram a árvore vendor no caminho esperado; auditoria não
   dependeu disso (fonte primária local + binding upstream citado
   na doc). Nenhuma escrita remota.

@@ -16,7 +16,7 @@
  * disabled -- UFS is the boot storage and 7.3 must not touch it.
  * Every other SoC block is simply not described yet.  Do not flip any
  * of them to "okay" without its driver ported and measured on the
- * deivihome build first.  Watchdog/RTC/suspend gate:
+ * local build first.  Watchdog/RTC/suspend gate:
  * scripts/check-rodin-watchdog-rtc-suspend.py (fail-closed, HW=0).
  *
  * Memory: vendor mt6899.dts ships memory@40000000 = 1 GiB as a
@@ -357,7 +357,7 @@
  *
  * Flip to "okay" is BLOCKED until the mmsys gate table and
  * 0120/0122 land with drivers
- * proven on the deivihome build and Deivison explicitly
+ * proven on the local build and Deivison explicitly
  * authorises hardware work.  NAO-FLASHABLE.
  */
 / {

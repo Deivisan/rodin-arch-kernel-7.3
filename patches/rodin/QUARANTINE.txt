@@ -1,3 +1,3 @@
 # Nenhum patch em quarentena: 0127/0128 pmdomain entraram na series
 # (lane 23: git am 0001-0128 provado sobre 7.3.11 pinado +
-# mtk-pm-domains.o compila no deivihome). NAO-FLASHABLE HW=0.
+# mtk-pm-domains.o compila na maquina de build local). NAO-FLASHABLE HW=0.

@@ -7,11 +7,11 @@
  * reboot, slot switch, UFS write, an I2C/SPI transaction, or any
  * interaction with the eSE.
  *
- * Topology read from the vendor source on deivihome (kleaf-166-v2):
+ * Topology read from the vendor source on the local build machine (kleaf-166-v2):
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/
  *     cust_mt6899_nfc_nxp.dtsi   (NFCC + eSE board wiring)
  *     mt6899.dts                 (i2c3 / spi3 SoC nodes)
- * Cross-checked against docs/arch1-nfc-route.md in arch-linux-rodin:
+ * Cross-checked against docs/arch1-nfc-route.md in an internal non-public source:
  * NFCC enumerated as 3-0028 (nq-nci) on the 6.6 Arch boot, chip
  * model NOT identified (do not conclude PN7150/SN220/SN100/ST21),
  * eSE spi3.0 absent in that snapshot, rail/clock state unproven.

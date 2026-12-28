@@ -59,7 +59,7 @@ Ran 17 tests in 0.936s  OK
 DTS sem status + vin-supply, def_bool, host sob -DNDEBUG).
 Linhas C ≤80 colunas.
 
-### Compilação objeto no deivihome (1 build leve, restaurado)
+### Compilação objeto na maquina de build local (1 build leve, restaurado)
 
 Árvore real Linux 7.3.11 (`73-defconfig-full/tree` @ `14c97f2db`),
 worktree isolada descartável em `/tmp` (detached), fragmentos

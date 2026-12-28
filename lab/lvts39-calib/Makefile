@@ -1,6 +1,6 @@
 # Lane 39 LVTS: objeto + host test de bancada. HW=0,
 # NAO-FLASHABLE, sem acesso a hardware/eFuse/cooling.
-# Build autorizado: deivihome, -j12, nice -n 10, flock.
+# Build autorizado: local build machine, -j12, nice -n 10, flock.
 CC ?= cc
 CFLAGS ?= -O2 -Wall -Wextra -Werror -std=c11
 

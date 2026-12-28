@@ -1,6 +1,6 @@
 # QEMU smoke 7.3 — Image+DTB local (2026-12-26)
 
-NAO-FLASHABLE, HW=0. Smoke em emulador no deivihome (QEMU 11.2.0,
+NAO-FLASHABLE, HW=0. Smoke em emulador na maquina de build local (QEMU 11.2.0,
 machine `virt`, cortex-a57, 1 GiB, timeout 45 s). Sem push.
 
 Artefatos provados (build série 0001–0112, HEAD `67a7944aefe7`):

@@ -91,7 +91,7 @@ cada negativa = base válida + 1 defeito, geradas com delta0 pelo
 
 ## Gate real (fechado)
 
-Inventário real de uma imagem gerada no deivihome, revisão do preset
+Inventário real de uma imagem gerada na maquina de build local, revisão do preset
 mkinitcpio real, prova de boot com rollback em um bloco e OK explícito
 do Deivison. Nada aqui autoriza gerar imagem para flash, instalar
 pacote, flash, reboot ou escrita em UFS.

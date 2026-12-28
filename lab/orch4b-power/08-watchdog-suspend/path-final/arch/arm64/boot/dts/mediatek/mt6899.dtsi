@@ -6,7 +6,7 @@
  * switch or UFS write is authorised by this file.
  *
  * Every address, interrupt and capacity below was read from the vendor
- * source on deivihome (kleaf-166-v2):
+ * source on the local build machine (kleaf-166-v2):
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/rodin.dts
  * Only the blocks needed for an early UART console are described.

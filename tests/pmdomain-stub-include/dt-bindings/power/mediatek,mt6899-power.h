@@ -4,7 +4,7 @@
  *
  * MT6899 power domain IDs, verbatim from the vendor header
  * (kernel_device_modules-6.6/include/dt-bindings/power/mt6899-power.h,
- * read on deivihome 2026-12-26).  Two controllers share the ID space
+ * read on the local build machine 2026-12-26).  Two controllers share the ID space
  * shape but not the numbering: SPM (scpsys) domains are 0..6 and HFRP
  * (hfrpsys) domains are 0..24, so an ID is only meaningful together
  * with the power-controller node it is referenced through.

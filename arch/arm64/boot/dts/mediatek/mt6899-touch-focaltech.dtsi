@@ -4,7 +4,7 @@
  * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot,
  * slot switch or UFS write is authorised by this file.
  *
- * Vendor source read on deivihome (rodin-build,
+ * Vendor source read on the local build machine (rodin-build,
  * kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/):
  *   xiaomi_rodin_mt6899_touch.dtsi  (&spi1 xiaomi_touch@0)
  * rodin touch is dual-source on ONE SPI child: the same
@@ -48,7 +48,7 @@
  *    are proven and Deivison approves.
  *
  * Do not flip anything here to "okay" without the pinctrl/clock/
- * regulator providers ported, a focal3683g driver, a deivihome
+ * regulator providers ported, a focal3683g driver, a local build machine
  * build proof, the IRQ storm root-caused and Deivison's OK.
  */
 

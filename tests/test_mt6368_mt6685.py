@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Testes lane 46: fixture sintetica rotulada (23 rails gerados
 pelo nome; prova real = run.sh sobre mt6899.dtsi local + dtc
-deivihome). Negativos fail-closed: okay, always-on, supply,
+local build machine). Negativos fail-closed: okay, always-on, supply,
 cells=2, regulators@ inventado, interrupts mt6685 inventado,
 RTC alongado, enum combinado, rail faltando, fonte com okay.
 """

@@ -97,7 +97,7 @@ b848e5860d729df03abbd78d9010a446dffccf23036f9535dbfb605b9e622991  patches/0001-r
 
 1. **Regen obrigatória antes de consolidar**: defconfig corrigido é
    seed, não savedefconfig canônico. Rodar `olddefconfig`→
-   `savedefconfig` na árvore 7.3 pinada (deivihome) e conferir o
+   `savedefconfig` na árvore 7.3 pinada (local build machine) e conferir o
    `.config` resolvido: explícitos `is not set` de default-n serão
    omitidos pelo savedefconfig (ok se o resolvido mantém off —
    checker deve rodar também sobre o `.config` resolvido, onde

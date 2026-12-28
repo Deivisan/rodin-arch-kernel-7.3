@@ -44,7 +44,7 @@ Ausente/uso inválido rc2. Checker nunca abre /dev/watchdog, /dev/rtc,
 linhas DT status-disabled/override/comentário, zero remoção DT).
 
 ## Gaps
-Sem olddefconfig/dtc nesta VM (prova de compilação = deivihome);
+Sem olddefconfig/dtc nesta VM (prova de compilação = local build machine);
 conflito com power-config (mantinha WDT/SUSPEND=y) e com
 test_73_real_ci_defconfig/watchdog9 (exigem MEDIATEK_WATCHDOG=y) —
 decisão/atualização na integração, nunca religar p/ passar CI.

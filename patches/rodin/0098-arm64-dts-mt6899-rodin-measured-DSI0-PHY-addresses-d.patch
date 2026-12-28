@@ -24,7 +24,7 @@ index e93e53204..43a393861 100644
 -	dsi0: dsi {
 +	/*
 +	 * DSI0 0x1420a000 + MIPI PHY 0x11e90000 measured from the
-+	 * vendor DTB (arch-linux-rodin diagnostico-ram-rodin-sinal).
++	 * vendor DTB (fonte-interna-nao-publica diagnostico-ram-rodin-sinal).
 +	 * Window sizes, IRQs, clocks and the disp/ovl map are NOT
 +	 * extracted yet: 0x1000 below is a placeholder window, nodes
 +	 * stay disabled and no driver registers mt6899-dsi.

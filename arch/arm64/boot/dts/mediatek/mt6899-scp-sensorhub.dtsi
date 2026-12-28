@@ -5,8 +5,8 @@
  * slot switch, UFS write, firmware load or IPI is authorised here.
  *
  * Measured vendor facts (stage16 patches 0038/0039/0097 in
- * arch-linux-rodin, audited from vendor mt6899.dts /
- * xiaomi_mt6899_common.dts on deivihome):
+ * fonte-interna-nao-publica, audited from vendor mt6899.dts /
+ * xiaomi_mt6899_common.dts on the local build machine):
  *  - scp@1c400000, vendor compatible "mediatek,scp", 25 reg ranges
  *    (tcm/cfg/clk/cfg core0-1/bus tracker/llc/cfg_sec/mbox0-4
  *    base+set+clr+init/cfg ap), 7 IRQs GIC_SPI 835-841

@@ -10,7 +10,7 @@ esses simbolos (check-rodin-camera-disabled.py, HARD_OFF) nao e
 chamado pelo mini-build -- flip =y num fragmento passava o CI.
 
 Ate driver+providers (clocks/power HWV/IOMMU-SMI/VPU firmware) com
-prova de build no deivihome e OK do Deivison, e FAIL:
+prova de build na maquina de build local e OK do Deivison, e FAIL:
   * VIDEO_MEDIATEK_VCODEC/VPU/JPEG/MDP3 ou MEDIA_SUPPORT =y/=m em
     rodin_defconfig ou qualquer arch/arm64/configs/*.config;
   * pin explicito "is not set" ausente no defconfig ou no fragmento

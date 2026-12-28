@@ -205,5 +205,5 @@ def check(texts):
     return {"ok": not err, "errors": err, "main": MAIN,
             "spi1_children": kids, "shape_compatible": _compat(s),
             "authorizes_flip": False, "hw": 0,
-            "state": "NAO-FLASHABLE", "placar": "intacto 54/190",
+            "state": "NAO-FLASHABLE", "placar": "85,26% @04c4667 (162/190 @04c4667)",
             "touch_driver_main": "rejeitada rc=1 (sem node no default)"}

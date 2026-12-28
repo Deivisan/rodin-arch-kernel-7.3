@@ -1,5 +1,7 @@
 # Rebase total 7.3 — preparação (árvore real)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 Data: 2026-12-26. Estado: **NAO-FLASHABLE, HW=0, placar offline 54/190 (28,42%)**.
 Ordem vigente: sem novos spawns, lanes de papel pausadas, preparar a migração
 para a árvore real do kernel. Nenhum flash/reboot/UFS-write sem OK explícito
@@ -20,7 +22,7 @@ Repo `Deivisan/rodin-arch-kernel-7.3`: **11.143 arquivos, 100% papel**.
   sintéticas (opp11, qemu3), nenhum DTS real do mt6899/rodin.
 - A série real de patches **não está neste repo**: base 7.3.11, série
   0105–0112 (HEAD `48245b351f5a`), enable gradual 0113–0118, display
-  0119–0122 BLOCKED — vive fora daqui (repo privado/deivihome). Antes do
+  0119–0122 BLOCKED — vive fora daqui (repo privado/local build machine). Antes do
   rebase, confirmar localização e hash exatos na fonte; não reconstruir de
   memória.
 - Staging local preservado: 584 diretórios `*73*staging*` em
@@ -92,7 +94,7 @@ fechado (44 fixes DT são pré-condição, não enfeite).
 
 - [ ] Localizar e pinar a série 0105–0122 e a árvore 7.3.11 (hash exato).
 - [ ] Fonte vendor mt6899 acessível (DTS + pinfunc) para citação primária.
-- [ ] Build pesado só no deivihome: 1 por vez, `-j12` ocioso / `-j10` em
+- [ ] Build pesado só na maquina de build local: 1 por vez, `-j12` ocioso / `-j10` em
       uso, `nice -n 10`, nunca 16; VM não compila kernel.
 - [ ] Decisão do Deivison: submodule upstream vs import pinado no repo.
 - [ ] Gates G0–G5 nenhum cumprido hoje; flash continua proibido.

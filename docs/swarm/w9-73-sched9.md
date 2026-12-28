@@ -1,5 +1,7 @@
 # w9-73-sched9 (7.3, offline HW=0, NAO-FLASHABLE) — EAS/energy model MT6899
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 Owns: `lab/swarm/w9-73-sched9/**`, `docs/swarm/w9-73-sched9.md`,
 `tests/test_swarm_w9_73_sched9.py`. Staging sem push/flash/reboot/UFS.
 Invariantes: `flashable=false`, `executar=false`, `authorizes=false`,

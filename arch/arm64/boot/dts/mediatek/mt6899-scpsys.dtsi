@@ -13,7 +13,7 @@
  * topckgen/camsys clock providers are ported and measured.  No
  * flash, reboot, slot switch or UFS write is authorised here.
  *
- * Vendor facts (mt6899.dts, kernel_device_modules-6.6, deivihome):
+ * Vendor facts (mt6899.dts, kernel_device_modules-6.6, local build machine):
  *  - scpsys: power-controller@1c001000, reg 0x1c001000/0x1000,
  *    clocks peri_audio/adsp_ao from topckgen (omitted: no driver).
  *    Bus-prot regmaps infra-ifrbus-ao / emi-nemicfg-ao /

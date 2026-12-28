@@ -22,7 +22,7 @@
 #      Simbolo novo ligado, removido ou com valor trocado (y<->m)
 #      = FAIL ate o snapshot ser regenerado e revisado em diff.
 #      Sem snapshot = FAIL (nunca warn-only/fail-open); gerar uma
-#      vez com RODIN_ALLOWLIST_BOOTSTRAP=1 no deivihome/CI, revisar
+#      vez com RODIN_ALLOWLIST_BOOTSTRAP=1 na maquina de build local/CI, revisar
 #      o arquivo gerado e commitar. Capacidades promptless que
 #      variam com toolchain/arch (HAVE_/CC_HAS_/...) ficam fora do
 #      snapshot: sao capability, nao driver/atuacao.

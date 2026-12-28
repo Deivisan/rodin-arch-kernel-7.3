@@ -6,7 +6,7 @@
  * enables the modem: no DO_START, no NVRAM/slot access, no flash,
  * reboot or UFS write is authorised by this file.
  *
- * Addresses/IRQs from the live 6.6 DT inventory (arch-linux-rodin
+ * Addresses/IRQs from the live 6.6 DT inventory (fonte-interna-nao-publica
  * docs/swarm/09-linux73-0119-09d-modem-slbc-ccci.md and
  * 22-66-modem-emi.md, recibo TTT), not invented:
  *  - ccifdriver@10209000 mediatek,ccci_ccif, AP 0x10209000 +

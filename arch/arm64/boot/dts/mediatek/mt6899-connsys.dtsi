@@ -9,7 +9,7 @@
  * switch, UFS write or firmware load.
  *
  * All addresses, interrupts and EMI sizes are vendor values read on
- * deivihome from:
+ * local build machine from:
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
  *     consys@18000000 (25 reg windows), bt@18800000, wifi@18000000,
  *     connfem

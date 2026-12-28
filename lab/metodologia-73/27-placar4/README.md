@@ -1,5 +1,7 @@
 # Lane 27 — placar4 (NAO-FLASHABLE)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 54/190 = 28,42% offline, HW 0/190. Decompostas 38→43, unattributed 16→11, checker/test 42/42. Placar nao sobe. Prova: `python3 lab/metodologia-73/27-placar4/check_placar4.py --repo .` e `python3 -m unittest tests.test_placar4_metodologia`.
 
 ---

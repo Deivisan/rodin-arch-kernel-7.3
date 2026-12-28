@@ -23,7 +23,7 @@
  * What lands next, in order: vendor register/chip-ID port,
  * storm-guarded IRQ handler (contract in the header), input
  * device reporting, then -- only with pinctrl/clock/regulator
- * providers, a deivihome build proof, the GPIO9 storm
+ * providers, a local build proof, the GPIO9 storm
  * root-caused and Deivison's OK -- a node flip to "okay".
  */
 

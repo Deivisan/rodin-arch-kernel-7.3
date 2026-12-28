@@ -1,7 +1,7 @@
 # STAGING orch4 gauge-chargepump — NAO-FLASHABLE, HW=0, authorizes=false
 
 Base auditada (leitura, não editada, git status limpo): orch4-power @ e2325e3.
-Vendor (leitura ssh-tailnet deivihome): arch-linux-rodin @ a4e7c317.
+Vendor (leitura ssh-tailnet local build machine): fonte-interna-nao-publica @ a4e7c317.
 Sem push/merge/flash/reboot/UFS/DL0/carga. Zero escrita/atuação: checker e
 testes só leem texto; mutações de teste só em tempdir.
 
@@ -30,4 +30,4 @@ checker.py,driver-data.json,test_gauge_chargepump.py,STAGING.md,fixtures/}
 ## Próximo passo proposto (não aplicado, aguarda orquestrador)
 Remover/rebaixar CONFIG_CHARGER_BQ25980 no rodin_defconfig e alinhar
 BQ27XXX=m+_I2C=m; re-rodar checker até PASS. Enable de nó/bus continua
-proibido sem HW validado + build deivihome + OK explícito do Deivison.
+proibido sem HW validado + build local build machine + OK explícito do Deivison.

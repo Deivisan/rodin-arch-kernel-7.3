@@ -3,7 +3,7 @@
 Artefatos sinteticos: Image arm64 minimo (magic+header+banner),
 System.map com os simbolos clk/pinctrl e .config resolvido. Cada
 negativo prova fail-closed: rc!=0, sem IMAGE_CERT_OK, sem cert-out.
-Prova de build real e do mini-build/deivihome; aqui e o contrato.
+Prova de build real e do mini-build/local build machine; aqui e o contrato.
 """
 import hashlib
 import json

@@ -7,9 +7,9 @@
  * driver, firmware loader, rpmsg transport, power (apu_top_3) or
  * APU IOMMU provider is ported to 7.3 yet; enabling any node would
  * probe half-powered / load no firmware.  Flip only with driver +
- * firmware + power measured on deivihome and Deivison OK.
+ * firmware + power measured on the local build machine and Deivison OK.
  *
- * Source (vendor, deivihome rodin-build):
+ * Source (vendor, local build machine rodin-build):
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
  *   apusys-rv@190e1000, apusys-hw-logger@19024000, apu-top-3@190f0000 (renamed below),
  *   root apusys-apummu / mtk-apu-mem-{data,code} / mdla / mvpu.

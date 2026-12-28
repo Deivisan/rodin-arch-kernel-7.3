@@ -21,7 +21,7 @@
  * Removal condition: DTS matches
  * Documentation/devicetree/bindings/regulator/
  * mediatek,mt6363-regulator.yaml, spmi bus + IRQ domain measured
- * on deivihome, consumers still disabled, Deivison's explicit OK.
+ * on the local build machine, consumers still disabled, Deivison's explicit OK.
  */
 #include <linux/errno.h>
 #include <linux/mod_devicetable.h>

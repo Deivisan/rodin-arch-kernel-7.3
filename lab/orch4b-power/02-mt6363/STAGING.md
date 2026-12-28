@@ -11,7 +11,7 @@ MT6363 não é sub-PMIC: vendor `main_pmic: pmic@4` (SPMI slave
 inteiro, então APU (`mt6363_vsram_apu`/`mt6363_vbuck2`),
 fingerprint (`mt6363_vufs18`) e UFS/MMC (`mt6363_vemc`/
 `mt6363_vio18`) só citavam rails em comentário. Fonte vendor
-lida no deivihome (kleaf-166-v2, somente leitura):
+lida na maquina de build local (kleaf-166-v2, somente leitura):
 `mt6363.dtsi` 489 linhas sha256 `44313212ceb7f54a...`,
 `mt6899.dts:18339` include, `:18343-18399` 14 always-on,
 `:18419-18421` deleta 3 `*_sshub` (39-3=36 rails),
@@ -50,7 +50,7 @@ sshub/wakeup-source, zero supply pendurado/ligado, `&spmi` e
   **10/10 OK** (positivo árvore real; negativos okay/sem
   status/always-on/reg/rail renomeado/tensão/supply pendurado/
   supply ligado; comentário ignorado).
-- dtc deivihome (DTC 1.8.1, `/tmp` limpo depois; VM sem dtc):
+- dtc local build machine (DTC 1.8.1, `/tmp` limpo depois; VM sem dtc):
   wrapper stub `&spmi` disabled + fragmento → rc=0, DTB
   5607 B, fdtget status=`disabled`, 36 rails. Warnings só do
   stub (unit-address/interrupt-parent; padrão idem MT6368).

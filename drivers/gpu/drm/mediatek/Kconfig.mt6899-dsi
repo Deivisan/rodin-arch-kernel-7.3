@@ -5,7 +5,7 @@
 #
 # Default n and the DTS node disabled: building this skeleton must
 # never be enough to touch the panel.  Flip only with series
-# 0119-0122 ported, proven on the deivihome build, and Deivison
+# 0119-0122 ported, proven on the local build, and Deivison
 # authorising hardware work.  NAO-FLASHABLE.
 
 config DRM_MEDIATEK_DSI_MT6899

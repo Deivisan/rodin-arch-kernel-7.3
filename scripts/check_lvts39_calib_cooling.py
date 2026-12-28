@@ -3,7 +3,7 @@
 """Lane 39: gate anti-flip LVTS MT6899 (calibracao + cooling).
 
 NAO-FLASHABLE, HW=0. Delta sobre a lane 08 estrutural: a forma
-vendor da calibracao ja documentada no repo (arch-linux-rodin
+vendor da calibracao ja documentada no repo (fonte-interna-nao-publica
 docs/arch1-lvts-{thermal-audit,shape-and-math}.md) e exigida
 EXATA numa eventual prova -- 9 celulas lvts_e_data1..9 do
 provider mediatek,devinfo (efuse@11f10000), comprimentos

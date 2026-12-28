@@ -2,7 +2,7 @@
 # Defconfig COMPLETO (savedefconfig canonico, 1451 linhas), nao fragmento:
 # seed = arm64 defconfig 7.3.11 + gki_defconfig vendor 6.6 (794 linhas)
 #        + rodin.config vendor (93 linhas) + fragmento rodin real,
-# resolvido com olddefconfig no deivihome e reduzido com savedefconfig.
+# resolvido com olddefconfig na maquina de build local e reduzido com savedefconfig.
 # Round-trip provado: este arquivo -> olddefconfig -> .config identico
 # (2589 =y, 908 =m). So ARCH_MEDIATEK entre os SoCs arm64.
 # Arch userspace, nao Android: binder/KASAN/UBSAN/debug-info desligados.
@@ -17,7 +17,7 @@
 # fora do Image. Simbolos locais: Kconfig/Makefile sao injetados pelo
 # overlay do scripts/ci/mini-build.sh na arvore pinada 7.3.11 antes do
 # rodin_defconfig. NAO e saida de savedefconfig: ao consolidar, regerar
-# seed(+estes =y)->olddefconfig->savedefconfig com overlay no deivihome
+# seed(+estes =y)->olddefconfig->savedefconfig com overlay na maquina de build local
 # e atualizar contagens/sha em docs/real/73-defconfig-full.md.
 # COMMON_CLK_MEDIATEK e promptless: vem do select, nunca linha direta.
 CONFIG_COMMON_CLK_MT6899=y

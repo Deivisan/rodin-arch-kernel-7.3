@@ -3,7 +3,7 @@
  * MT6899 IOMMU/SMI -- Linux 7.3 bring-up, ALL disabled.
  * NAO-FLASHABLE: offline dtc validation only.
  * Regs/IRQs from vendor mt6899.dts via stage16 patch 0035
- * (arch-linux-rodin docs/linux-7.3-stage16). Clocks, power
+ * (fonte-interna-nao-publica docs/linux-7.3-stage16). Clocks, power
  * domains, smi-supply and larb ports omitted until providers
  * exist in 7.3; no driver data registered for these compatibles.
  * Provider data only: each LARB carries #mediatek,larb-cells=<1>

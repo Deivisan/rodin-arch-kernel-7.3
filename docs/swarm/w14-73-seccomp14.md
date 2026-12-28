@@ -1,5 +1,7 @@
 # w14-73-seccomp14 — seccomp: presença null, filtro desenhado, nenhum aplicado (kernel 7.3 rodin)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 **NAO-FLASHABLE, HW=0, `authorizes=false`, placar 54/190.** G0–G5:
 **nenhum cumprido**. Sem push/flash/reboot/UFS nesta lane. Eixo:
 desenho de seccomp — presença de `CONFIG_SECCOMP` /

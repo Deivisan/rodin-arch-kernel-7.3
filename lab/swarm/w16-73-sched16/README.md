@@ -1,5 +1,7 @@
 # w16-73-sched16 — scheduler core desenho: presença null, sem latência alegada
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 NAO-FLASHABLE, `NO_GO_SCHED16`, `prova_hw=0`, `authorizes=false`
 (e `authorizes_flash/probe/write=false`), placar 54/190 delta 0.
 Eixo novo, sem duplicar w9-73-sched9 (EAS/energy-model/capacidade/

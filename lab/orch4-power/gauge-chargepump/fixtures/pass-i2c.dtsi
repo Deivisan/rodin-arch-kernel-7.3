@@ -7,7 +7,7 @@
  * Fragment to include from mt6899.dtsi (lane swarm/73-real-dts),
  * inside the same tree; it assumes &pericfg_ao_clk from there.
  * Every reg/interrupt/clock value is vendor-measured, carried from
- * the audited stage14/16 series in arch-linux-rodin
+ * the audited stage14/16 series in an internal non-public source
  * (docs/linux-7.3-stage16/patches/0078 + 0088, vendor mt6899.dts
  * i2c0:15162 i2c5:15227 i2c6:15241 i2c10:15295, mt6899-clk.h
  * CLK_PERAOP_DMA_B_I2C=38, imp_iic_wrap syscons mt6899.dts:1795,
@@ -26,7 +26,7 @@
  *    spi-mt65xx has no proven mt6899 compat data in 7.3, so no
  *    clocks/pinctrl references are invented here.
  * Do not flip any node to "okay" without its clock/pinctrl
- * providers ported, a deivihome build proof and Deivison's OK.
+ * providers ported, a local build proof and Deivison's OK.
  */
 
 / {

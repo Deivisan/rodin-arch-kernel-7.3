@@ -41,10 +41,10 @@ flash/reboot/UFS/DL0/carga. Busca estreita timeout 30, teste 60.
 ## Limites honestos / proximo passo
 
 - Nao e prova de compilacao: fragmento nao passou por
-  merge_config/olddefconfig na arvore 7.3 pinada (deivihome).
+  merge_config/olddefconfig na arvore 7.3 pinada (local build machine).
   Simbolos promptless/select e depends de `MTK_LVTS_THERMAL`
   (HWMON) precisam conferir no `.config` resolvido; simbolos
   local-only/vendor sao guard, nao driver.
 - Aplicar = merge + olddefconfig + savedefconfig + round-trip no
-  deivihome, depois re-rodar este checker contra o novo defconfig;
+  local build machine, depois re-rodar este checker contra o novo defconfig;
   nunca editar savedefconfig na mao. HW segue 0, placar nao move.

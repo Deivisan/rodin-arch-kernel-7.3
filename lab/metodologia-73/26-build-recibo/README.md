@@ -9,7 +9,7 @@ Nao e prova de build do HEAD f043fc2 inteiro nem de hardware.
 
 # Lane 26 — build main pós-fix defconfig órfãos (NAO-FLASHABLE, HW=0)
 
-2026-12-26 05:52–06:08 -03, deivihome, sem push/flash/reboot/UFS.
+2026-12-26 05:52–06:08 -03, local build machine, sem push/flash/reboot/UFS.
 Base: main `033dbd7edde751f859f78e81b0baade08a707764` (ls-remote início
 e fim iguais; fix lane21 NÃO estava na main) + patch lane21 aplicado
 em worktree isolada (`/tmp/metodologia-lanes-26-build-fix/repo`) +
@@ -28,7 +28,7 @@ espera de mini-build alheio + flock nos 2 locks (canônico + 73).
   `Run /init` 0,621 s, `RODIN_INITRAMFS_OK`, power down 0,663 s.
   Prova Image+userspace na virt; não prova DTB rodin nem HW.
 
-## Artefatos (deivihome `/dev/shm/metodologia-lanes-26-build-fix/artifacts/`)
+## Artefatos (local build machine `/dev/shm/metodologia-lanes-26-build-fix/artifacts/`)
 
 - `Image` 34.175.488 B sha256
   `7bcc9ad34c4ff19c0a920f93a2eb159971920553d40b48d45f67d10d2a734a82`
@@ -76,5 +76,5 @@ Compilação cheia = v2 (212 s) + retomada; não é build limpo de 126 s.
 Nenhum scratch alheio apagado.
 
 Scripts: `remote-prep.sh`, `emenda-lvts.py`, `remote-build.sh` neste
-staging. Logs/RESULT no deivihome em
+staging. Logs/RESULT na maquina de build local em
 `/dev/shm/metodologia-lanes-26-build-fix/` (volátil) + cópias SSD acima.

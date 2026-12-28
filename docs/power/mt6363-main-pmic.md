@@ -12,7 +12,7 @@ MT6363 **não é sub-PMIC**: no vendor é `main_pmic: pmic@4`
 O que faltava era o PMIC principal inteiro — por isso APU,
 fingerprint e UFS/MMC só citavam os rails em comentário.
 
-## Fonte vendor (deivihome, somente leitura, kleaf-166-v2)
+## Fonte vendor (local build machine, somente leitura, kleaf-166-v2)
 
 `kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/`:
 
@@ -83,7 +83,7 @@ outras lanes. Nenhum supply ligado nesse passo.
   (1 positivo com árvore real; negativos: okay, sem status,
   always-on, reg errado, rail consumidor renomeado, tensão
   drift, supply pendurado, supply ligado; comentário ignorado).
-- dtc no deivihome (leve, `/tmp`, limpo depois): DTC 1.8.1,
+- dtc na maquina de build local (leve, `/tmp`, limpo depois): DTC 1.8.1,
   wrapper mínimo com stub `&spmi` disabled + fragmento →
   rc=0, DTB 5607 B, `fdtget` status=`disabled`,
   compatible=`mediatek,mt6363`, 36 nós em `regulators`.

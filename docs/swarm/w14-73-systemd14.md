@@ -1,5 +1,7 @@
 # w14-73-systemd14 — systemd Arch: units em desenho, rodin-profile/setpriv (referência 6.6), sem enable/boot alegado (BLOCKED)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 **NAO-FLASHABLE, HW=0, verdict BLOCKED, `authorizes=false`, placar
 54/190, zero unit instalada, zero enable, zero boot alegado.** Owns
 `lab/swarm/w14-73-systemd14/**`, este doc,

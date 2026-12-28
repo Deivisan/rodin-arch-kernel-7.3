@@ -72,7 +72,7 @@ PM_GENERIC_DOMAINS MTK_SCPSYS_PM_DOMAINS` — os dois ultimos so no
 fragmento scpsys, ou seja **o defconfig nao tem power-domain
 provider mt6899** apesar do DTS scpsys. Fragmento corrigido torna
 todos explicitos. Nota: simbolo promptless/select pode cair no
-olddefconfig; conferir no `.config` resolvido do deivihome, nao so
+olddefconfig; conferir no `.config` resolvido da maquina de build local, nao so
 no fragmento (mesma regra do `MEDIATEK_WATCHDOG` no cabecalho).
 
 ## Conflitos fragmento x defconfig (25, todos os fragmentos)
@@ -97,4 +97,4 @@ typec/watchdog estrangeiros fora, scpsys dentro. Simbolos vendor/
 local-only (MT6375/MT6685/MT6368/BQ25985/SC858X,
 ARM_MEDIATEK_CPUFREQ_HW) como guard `is not set`/caveat CI, nunca
 =y inventado. Aplicacao real = merge_config + olddefconfig +
-savedefconfig no deivihome + round-trip, fora desta lane.
+savedefconfig na maquina de build local + round-trip, fora desta lane.

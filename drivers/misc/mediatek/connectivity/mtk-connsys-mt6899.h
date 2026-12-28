@@ -15,7 +15,7 @@
  * powering the CONN domain or loading combo firmware.
  *
  * Every address, size and id below is a vendor value already extracted
- * into mt6899-connsys.dtsi from, on deivihome:
+ * into mt6899-connsys.dtsi from, on the local build machine:
  *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
  *     consys@18000000 (25 reg windows, EMI layout), wifi@18000000,
  *     bt@18800000

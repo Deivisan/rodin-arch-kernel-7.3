@@ -1,5 +1,7 @@
 # w15-73-compaction15 — compaction: desenho, presenca null, sem compactacao alegada (7.3)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 Lane `w15-73-compaction15`, kernel 7.3 rodin, base `1f7476c`, placar 54/190.
 **NAO-FLASHABLE, HW=0, `authorizes=false`, `executar=false`,
 `compactacao_alegada=false`.** Travas: zero flash/reboot/escrita UFS/rodin,

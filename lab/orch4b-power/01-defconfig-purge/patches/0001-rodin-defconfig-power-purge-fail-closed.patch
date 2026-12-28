@@ -194,7 +194,7 @@ index 85becde..f3f5e0c 100644
 +# reguladores/MFD estrangeiros, CMA, DWC2/3, GOODIX legado, chardev/
 +# spidev/UIO/VFIO). Gauge BQ27XXX=m+_I2C=m (fragmento charger-battery).
 +# NAO e savedefconfig canonico: e seed; regerar olddefconfig->
-+# savedefconfig na arvore pinada (deivihome) antes de consolidar e
++# savedefconfig na arvore pinada (local build machine) antes de consolidar e
 +# atualizar contagens/sha. Checker: scripts/check-rodin-defconfig-power.py
  CONFIG_MEDIATEK_WATCHDOG=y
  # clk/pinctrl MT6899 built-in (=y, nunca =m): provider de clock e

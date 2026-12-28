@@ -1,6 +1,6 @@
 # Build Image+DTB — série completa 0001–0112 (NAO-FLASHABLE)
 
-Build real no deivihome, 2026-12-26 03:52–03:55 -03. HW=0, sem flash/reboot/UFS/merge.
+Build real na maquina de build local, 2026-12-26 03:52–03:55 -03. HW=0, sem flash/reboot/UFS/merge.
 
 ## Fonte
 
@@ -34,5 +34,5 @@ make O=<out> ARCH=arm64 LLVM=1 -j12 Image mediatek/mt6899-rodin.dtb
 - Prova offline de compilação/link apenas: nenhum boot (QEMU ou HW) nesta lane.
 - Drivers mt6899 (clk/pinctrl) das lanes swarm ainda não linkados nesta árvore;
   a série 0001–0112 é a base, as lanes reais entram na consolidação.
-- Artefatos ficam no deivihome (`muse-builds-nvme/73-image-0001-0112/`),
+- Artefatos ficam na maquina de build local (`muse-builds-nvme/73-image-0001-0112/`),
   não versionados. NAO-FLASHABLE até gates G1–G5 + OK explícito.

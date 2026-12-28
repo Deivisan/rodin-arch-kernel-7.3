@@ -1,5 +1,7 @@
 # w3-73-placar3 — ledger de deltas do placar 7.3
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 NAO-FLASHABLE. Baseline pinada offline 54/190 = 28,42%, HW 0/190,
 0 deltas registrados (esta lane não traz prova nova).
 

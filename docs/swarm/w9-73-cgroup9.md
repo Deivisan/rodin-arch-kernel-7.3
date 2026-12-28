@@ -1,5 +1,7 @@
 # w9-73-cgroup9 — cgroup v2: controllers, delegação systemd, limites, pressão vs zram (BLOCKED)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 **NAO-FLASHABLE, HW=0, verdict BLOCKED, `authorizes=false`, placar
 54/190, zero escrita em cgroupfs, zero limite aplicado.** Owns
 `lab/swarm/w9-73-cgroup9/**`, este doc, `tests/test_swarm_w9_73_cgroup9.py`.

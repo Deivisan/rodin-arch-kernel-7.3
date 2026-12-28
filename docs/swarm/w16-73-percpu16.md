@@ -1,5 +1,7 @@
 # w16-73-percpu16 (7.3, offline HW=0, NAO-FLASHABLE) — percpu presenca null
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 Owns: `lab/swarm/w16-73-percpu16/**`, `docs/swarm/w16-73-percpu16.md`,
 `tests/test_swarm_w16_73_percpu16.py`. Staging sem push/flash/reboot/UFS.
 Invariantes: `flashable=false`, `executar=false`, `authorizes=false`,

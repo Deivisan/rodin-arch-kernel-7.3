@@ -75,6 +75,6 @@ calibração efuse, qualquer trip/cooler real, zonas de placa
 (tboard/consys/PMIC), `ENERGY_MODEL=y` vazio (intocado, outra lane),
 round-trip Kconfig do fragmento (símbolos podem cair em
 olddefconfig se depends não fecharem na árvore pinada — conferir
-no deivihome antes de integrar), cpuhvfs 4 reg × 3 reg-names
+na maquina de build local antes de integrar), cpuhvfs 4 reg × 3 reg-names
 (vendor, mantido verbatim). Destravar = medir em HW com OK +
 atualizar `PROVEN_COOLERS`/checker/teste no mesmo commit.

@@ -4,7 +4,7 @@
  * Linux 7.3 bring-up.  NAO-FLASHABLE: offline dtc validation only.
  * No flash, reboot, slot switch or UFS write.
  *
- * Honest scope, read from vendor source on deivihome (kleaf-166-v2,
+ * Honest scope, read from vendor source on the local build machine (kleaf-166-v2,
  * kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/):
  * rodin-sensor-common.dtsi + mt6899.dts.
  *

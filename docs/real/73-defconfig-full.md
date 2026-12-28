@@ -13,7 +13,7 @@ Seed, nesta ordem (última ocorrência vence, dedup por símbolo):
 1. `arch/arm64/configs/defconfig` da árvore Linux 7.3.11 (1979 linhas) —
    base upstream completa.
 2. `gki_defconfig` vendor 6.6 (794 linhas, `kernel-6.6/arch/arm64/configs/`
-   no rodin-build do deivihome) — a base que o vendor realmente usa
+   no rodin-build da maquina de build local) — a base que o vendor realmente usa
    (`build.config`: `DEFCONFIG_OVERLAYS="rodin.config"` sobre GKI).
 3. `rodin.config` vendor (93 linhas,
    `kernel_device_modules-6.6/kernel/configs/`) — overlay do aparelho.
@@ -36,7 +36,7 @@ Cortes deliberados sobre o seed:
 - `CONFIG_LOCALVERSION="-rodin-7.3-nao-flashable"` (o `-rodin-dev1`
   vendor e o KSU/SUSFS do rodin.config não entram).
 
-Resolução no deivihome (`muse-builds/73-defconfig-full/`, worktree limpa
+Resolução na maquina de build local (`muse-builds/73-defconfig-full/`, worktree limpa
 da árvore 7.3 pinada, `O=` fora da árvore, LLVM=1, nice 10):
 
 ```sh
@@ -58,7 +58,7 @@ diff out/.config out2/.config               # identico
   descreve o arquivo atual (seed com pins), sha omitido p/ não virar
   claim falso.
 - Round-trip: `.config` idêntico byte a byte.
-- Objetos do CI mini-build compilam com esta config no deivihome:
+- Objetos do CI mini-build compilam com esta config na maquina de build local:
   `8250_mtk.o`, `mtk_wdt.o`, `ufs-mediatek.o`, `phy-mtk-xsphy.o`
   (rc=0, `-j4` nice 10). O CI continua fail-closed: todo símbolo do
   defconfig tem que sobreviver ao Kconfig vanilla 7.3.11 — por isso
@@ -70,7 +70,7 @@ diff out/.config out2/.config               # identico
 ## O que caiu do seed (1051 símbolos) — e por quê
 
 Descartado/alterado pelo Kconfig 7.3.11, sem silêncio: a lista completa
-ficou em `dropped.txt` no diretório de build do deivihome. Categorias:
+ficou em `dropped.txt` no diretório de build da maquina de build local. Categorias:
 
 - **Outros SoCs**: drivers QCOM/Samsung/Apple/Rockchip/etc. do defconfig
   arm64 genérico (depends de `ARCH_*` desligado) — maior fatia.

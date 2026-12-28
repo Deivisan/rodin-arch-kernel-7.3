@@ -76,5 +76,5 @@ Contagem: future-consumer=5, vendor-always-on-dropped=21,
 keep-disabled-no-consumer=10. O checker exige token exato por rail
 (doc drift reprova), zero supply ligado, zero always/boot-on, zero
 label pendurado e fragmento disabled. Ligar qualquer um dos 5
-futuros exige: driver SPMI+regulator portado e medido no deivihome,
+futuros exige: driver SPMI+regulator portado e medido na maquina de build local,
 consumidor ainda disabled na ligacao, OK explicito do Deivison.

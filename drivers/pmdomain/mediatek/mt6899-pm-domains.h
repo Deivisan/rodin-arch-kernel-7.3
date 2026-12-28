@@ -9,7 +9,7 @@
  * Source of every offset/bit below: vendor driver
  * drivers/soc/mediatek/mtk-scpsys-mt6899.c and vendor DTS
  * arch/arm64/boot/dts/mediatek/mt6899.dts (kernel_device_modules-6.6,
- * read on deivihome 2026-12-26).  Nothing was invented; what could
+ * read on the local build machine 2026-12-26).  Nothing was invented; what could
  * not be mapped onto the upstream generic driver is listed as a
  * blocker instead of being approximated silently:
  *

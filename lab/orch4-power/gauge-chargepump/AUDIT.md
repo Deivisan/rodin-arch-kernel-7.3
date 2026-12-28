@@ -2,7 +2,7 @@
 
 NAO-FLASHABLE · HW=0 · authorizes=false · veredito NO_GO_ACTUATION.
 Worktree auditada (leitura): orch4-power @ e2325e3. Nada editado nela.
-Vendor lido via ssh-tailnet (deivihome, leitura): arch-linux-rodin
+Vendor lido via ssh-tailnet (local build machine, leitura): fonte-interna-nao-publica
 @ a4e7c317, docs/power-arch1.md, docs/arch1-gauge.md, lab/rodin_gauge_ro.c.
 
 ## Estado 7.3 (medido)

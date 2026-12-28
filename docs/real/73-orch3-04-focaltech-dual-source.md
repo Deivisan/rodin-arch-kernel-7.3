@@ -94,7 +94,7 @@ todos fail-closed, **zero transação SPI antes do gate 5 passar**:
 Toda falha após o power-up roda power-down (try/finally no modelo;
 no kernel futuro: caminho de erro único com unwind na ordem inversa).
 
-## O que falta da fonte vendor (deivihome) — checklist de extração
+## O que falta da fonte vendor (local build machine) — checklist de extração
 
 Nada disto pode ser chutado; cada item com arquivo+linha+sha256:
 
@@ -111,7 +111,7 @@ Nada disto pode ser chutado; cada item com arquivo+linha+sha256:
 
 Enquanto qualquer item faltar: nó `disabled`, probe `-ENODEV`,
 config `=m`, NAO-FLASHABLE. Enable exige ainda providers
-pinctrl/clock/regulator na árvore, build proof no deivihome,
+pinctrl/clock/regulator na árvore, build proof na maquina de build local,
 root-cause da storm GPIO9, critério PASS (delta IRQ ≤5 em 60 s em
 repouso + toque real) e OK explícito do Deivison.
 

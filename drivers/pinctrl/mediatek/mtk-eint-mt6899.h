@@ -7,7 +7,7 @@
  * NAO-FLASHABLE: data + validation only. Nothing here maps a
  * register, requests the sysirq or routes an interrupt.
  *
- * Sources, read 2026-12-26 on deivihome:
+ * Sources, read 2026-12-26 on the local build machine:
  *  - vendor DTS node apirq@11ce0000, compatible
  *    "mediatek,mt6983-eint", 5 reg windows eint-e/s/w/n/c,
  *    GIC_SPI 910, mediatek,instance-num = <5>,

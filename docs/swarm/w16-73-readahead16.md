@@ -1,5 +1,7 @@
 # w16-73-readahead16 — readahead: desenho, presenca null, sem janela alegada (7.3)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 Lane `w16-73-readahead16`, kernel 7.3 rodin, base `c4193a4`, placar 54/190.
 **NAO-FLASHABLE, HW=0, `authorizes=false`, `executar=false`,
 `janela_alegada=false`.** Travas: zero flash/reboot/escrita

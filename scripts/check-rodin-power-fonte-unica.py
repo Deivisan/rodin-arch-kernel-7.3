@@ -38,7 +38,7 @@ Modos:
       exatamente os desvios do defconfig: faltar = FAIL, sobrar
       (redundante ou nao-power) = FAIL. E o caminho de migracao:
       aplicar seed, regerar olddefconfig->savedefconfig na arvore
-      pinada (deivihome), apagar seed+fragmentos power e voltar
+      pinada (local build machine), apagar seed+fragmentos power e voltar
       ao modo auditoria. Nunca editar savedefconfig na mao.
 Exit 0 PASS, 1 FAIL, 2 uso/IO. Sem build, sem flash, so leitura.
 """

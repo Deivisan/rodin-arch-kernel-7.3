@@ -35,7 +35,7 @@ DTS="$ROOT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 JOBS="${JOBS:-$(nproc)}"
 # fail-closed: JOBS invalido e FAIL, nao clamp silencioso (abc/0/-1 passavam)
 case "$JOBS" in ''|*[!0-9]*) echo "FAIL JOBS nao-inteiro: '$JOBS'" >&2; exit 1;; esac
-# Teto padrão 12 (deivihome/CI GitHub); runner Modal 64 declara
+# Teto padrão 12 (local build machine/CI GitHub); runner Modal 64 declara
 # JOBS_TETO=64 explicitamente. Teto inválido/>128 = FAIL, sem clamp.
 JOBS_TETO="${JOBS_TETO:-12}"
 case "$JOBS_TETO" in ''|*[!0-9]*) echo "FAIL JOBS_TETO nao-inteiro: '$JOBS_TETO'" >&2; exit 1;; esac
@@ -1285,7 +1285,7 @@ echo ".config OK: nenhum RTC_*/ACPI_TAD ligado (HW=0)"
 # defconfig; ausente que liga por default/select era invisivel.
 # check_resolved_config.py aplica deny + pin + allowlist snapshot
 # sobre o .config inteiro, fail-closed (sem snapshot = FAIL).
-# Bootstrap (1x, deivihome/CI): RODIN_ALLOWLIST_BOOTSTRAP=1 gera o
+# Bootstrap (1x, local build machine/CI): RODIN_ALLOWLIST_BOOTSTRAP=1 gera o
 # snapshot em $OUT p/ revisao e commit; deny/pin valem mesmo assim.
 RODIN_ALLOWLIST_BOOTSTRAP="${RODIN_ALLOWLIST_BOOTSTRAP:-0}"
 case "$RODIN_ALLOWLIST_BOOTSTRAP" in 0|1) ;;

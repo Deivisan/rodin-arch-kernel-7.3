@@ -1,5 +1,7 @@
 # w14-73-dmverity14 — dm-verity / fs-verity (desenho)
 
+> **Registro histórico (superseded):** o placar citado neste arquivo, 54/190 stale, é da época da lane; o vigente é **85,26% @04c4667 (162/190 @04c4667)**, teto 88,95% @04c4667, HW=0 — ver `docs/GATES-E-PLACAR.md`.
+
 Kernel 7.3 rodin · **NAO-FLASHABLE** · HW=0 · `authorizes=false` ·
 sem flash/push. Placar de referência: 54/190 (main `b8fd726`); esta lane
 não move placar — é desenho offline, sem prova de hardware.

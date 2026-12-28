@@ -4,14 +4,14 @@
  *
  * NAO-FLASHABLE: the dsi@1420a000 node stays status="disabled" until
  * the mutex/ovl/dsc pipeline (0120) and display gate (0122) land
- * with drivers proven on the deivihome build and Deivison
+ * with drivers proven on the local build and Deivison
  * authorises hardware work.  Disp syscons (0119) are described
  * disabled and the dsi0 clocks/phys retarget (0121) is in the DTS;
  * neither enables anything by itself.
  *
  * Register offsets below are vendor facts, not guesses: read from
  * mt6899_dsi_driver_data in the vendor mediatek_v2/mtk_dsi.c
- * (kernel_device_modules-6.6, kleaf-166-v2 tree on the deivihome,
+ * (kernel_device_modules-6.6, kleaf-166-v2 tree on the local build machine,
  * 2026-12-26).  The vendor block is 0x1000 bytes at 0x1420a000,
  * GIC_SPI 488, clocks "engine"/"digital"/"hs", phys "dphy",
  * cpu-num = <2> (vendor mt6899.dts dsi0 node).
