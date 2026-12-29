@@ -78,8 +78,10 @@ enum mtk_ccci_window_id {
 #define MTK_CCCI_DIAG_CCIF_IRQ_AP	878U
 #define MTK_CCCI_DIAG_CCIF_IRQ_MD	879U
 #define MTK_CCCI_DIAG_MAX_RES		2U
-/* Present-but-malformed interrupts: exceeds every stage's
- * exact IRQ count, so the gate refuses it as resources. */
+/*
+ * Present-but-malformed interrupts: exceeds every stage's
+ * exact IRQ count, so the gate refuses it as resources.
+ */
 #define MTK_CCCI_DIAG_IRQS_MALFORMED	(MTK_CCCI_DIAG_MAX_RES + 1U)
 
 struct mtk_ccci_diag_res {
