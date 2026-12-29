@@ -77,9 +77,13 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 		/*
 		 * Binding nao define reg/interrupts/supplies/limites:
 		 * qualquer um presente e nao auditado. Cobrir tambem os
-		 * aliases padrao (interrupts-extended, vbat/vsys-supply,
-		 * constant-charge-* / input-current-limit), senao um no
-		 * com esses nomes passava com has_unaudited_props=0.
+		 * aliases padrao (interrupts-extended, vbat/vsys-supply)
+		 * e TODA a lista canonica de limites/policy de
+		 * FORBIDDEN_CHARGE_PROPS (check-rodin-charger-doc.py:
+		 * monitored-battery, precharge/charge-term/trickle,
+		 * design-*, restart/system-minimum), senao um no com
+		 * esses nomes passava com has_unaudited_props=0 mesmo
+		 * sem passar pelo dtbs_check do binding.
 		 */
 		.has_unaudited_props = dev->of_node &&
 			(of_property_present(dev->of_node, "reg") ||
@@ -95,7 +99,27 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 			 of_property_present(dev->of_node,
 					     "constant-charge-voltage-max-microvolt") ||
 			 of_property_present(dev->of_node,
-					     "input-current-limit-microamp")),
+					     "input-current-limit-microamp") ||
+			 of_property_present(dev->of_node,
+					     "monitored-battery") ||
+			 of_property_present(dev->of_node,
+					     "precharge-current-microamp") ||
+			 of_property_present(dev->of_node,
+					     "charge-term-current-microamp") ||
+			 of_property_present(dev->of_node,
+					     "voltage-min-design-microvolt") ||
+			 of_property_present(dev->of_node,
+					     "voltage-max-design-microvolt") ||
+			 of_property_present(dev->of_node,
+					     "charge-full-design-microamp-hours") ||
+			 of_property_present(dev->of_node,
+					     "energy-full-design-microwatt-hours") ||
+			 of_property_present(dev->of_node,
+					     "trickle-charge-current-microamp") ||
+			 of_property_present(dev->of_node,
+					     "charge-restart-voltage-microvolt") ||
+			 of_property_present(dev->of_node,
+					     "system-minimum-voltage-microvolt")),
 		/* So vira 1 com limites provados em HW + OK nomeado. */
 		.limits_validated = 0,
 	};

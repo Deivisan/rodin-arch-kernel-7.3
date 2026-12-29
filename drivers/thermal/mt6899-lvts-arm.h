@@ -20,8 +20,13 @@
  *
  * Arming contract (mt6899_lvts_arm_gate):
  *   -EINVAL:     NULL request/state, channel >= 29 (the
- *                described zones are 0..28), or negative
- *                hysteresis.
+ *                described zones are 0..28), negative
+ *                hysteresis, a non-positive trip, or
+ *                hysteresis >= trip (the clear point,
+ *                trip - hysteresis, would be at or below
+ *                0 mC: a latched trip that cannot clear
+ *                above freezing, not the described
+ *                119000/2000 mC zones).
  *   -EOPNOTSUPP: everything else, in particular when
  *                calibration is not proven.  Even a caller
  *                claiming proven calibration + HW validation
@@ -103,6 +108,14 @@ mt6899_lvts_arm_gate(const struct mt6899_lvts_arm_request *req,
 	if (req->channel >= MT6899_LVTS_ARM_NUM_CHANNELS)
 		return -EINVAL;
 	if (req->hysteresis_mc < 0)
+		return -EINVAL;
+	/*
+	 * Compare, never subtract: no overflow at s32 extremes.
+	 * hysteresis == trip - 1 is the last well-formed pair
+	 * (clear point 1 mC); it still ends at -EOPNOTSUPP.
+	 */
+	if (req->trip_mc <= 0 ||
+	    req->hysteresis_mc >= req->trip_mc)
 		return -EINVAL;
 	if (!req->calibration_proven)
 		return -EOPNOTSUPP;

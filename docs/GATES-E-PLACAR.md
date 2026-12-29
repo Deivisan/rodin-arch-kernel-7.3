@@ -18,6 +18,7 @@ Fontes consolidadas: [README](../README.md),
 |---|---|---|
 | 162/190 @04c4667 = **85,26% @04c4667** | **placar real offline auditado** (162 provada / 24 parcial / 4 não) | @04c4667, CI 7/7 verde no mesmo SHA |
 | 166/190 @04c4667 = **87,37% @04c4667** | teto defensável offline sem hardware (169/190 @04c4667 = 88,95% @04c4667 **não ratificado**: 3 células doc do lote A falham a regra 2) | @04c4667 |
+| 166/190 @fd71307 = **87,37%** | **placar real offline auditado** (reauditoria nao-autor 29/12/2026: clocks:binding, suspend:binding, suspend:build, gps-connsys:build PASS executados na D8; build=compile-only fail-closed, HW 0) | @fd71307, CI 8/8 + kernel-d8 run 52636540475 success |
 | hardware **0/190** | **NAO-FLASHABLE** — nada provado no aparelho | estado atual |
 
 Checkpoint vigente: `7ad134b` (28/12/2026), CI 7/7 verde no mesmo

@@ -11,8 +11,13 @@ pela cadeia pai/divisor sem tocar em nenhum daqueles gates.
 
 Invariantes fail-closed (comentarios removidos antes de medir):
  1. zero assigned-clocks/assigned-clock-parents/
-    assigned-clock-rates em mt6899.dtsi, mt6899-clocks.dtsi e
-    mt6899-rodin.dts -- rate/pai so muda em lane com prova de
+    assigned-clock-rates em mt6899.dtsi, mt6899-clocks.dtsi,
+    mt6899-rodin.dts e em todo .dts/.dtsi da closure transitiva
+    de #include "..." a partir deles (34 arquivos em fd71307:
+    um assigned-* num consumidor incluido, ex.
+    mt6899-opp-cpufreq.dtsi, nao pode passar fora da lista);
+    include local ausente ou fora do diretorio DTS = FAIL
+    (fail-closed) -- rate/pai so muda em lane com prova de
     divisor, nunca por assigned-* silencioso;
  2. raizes fixed-clock exatas clk26m=26M, clk13m=13M,
     ulposc=520M, com divisores inteiros entre raizes
@@ -63,8 +68,30 @@ for name in FILES:
         texts[name] = strip_comments(path.read_text())
 dtsi, rodin = texts["mt6899.dtsi"], texts["mt6899-rodin.dts"]
 
+# 1a: closure transitiva dos #include "..." locais. Sem isto o
+# gate so via 3 arquivos e um assigned-clock-parents/rates em
+# qualquer consumidor incluido pelo rodin.dts/mt6899.dtsi
+# reparentaria/forcaria rate sem tocar neste checker.
+queue = list(FILES)
+while queue:
+    for inc in re.findall(r'#include\s+"([^"]+\.dtsi?)"',
+                          texts[queue.pop()]):
+        if inc in texts:
+            continue
+        rel = Path(inc)
+        path = DTS / rel
+        if rel.is_absolute() or ".." in rel.parts or not path.is_file():
+            check(False, f"include local nao resolvido: {inc}")
+            texts[inc] = ""
+            continue
+        texts[inc] = strip_comments(path.read_text())
+        queue.append(inc)
+check(len(texts) > len(FILES),
+      f"closure de includes expandiu alem dos {len(FILES)} base "
+      f"({len(texts)} arquivos)")
+
 # 1: nenhum assigned-clock-* (pai/rate forcado pelo consumidor)
-for name in FILES:
+for name in sorted(texts):
     hits = re.findall(r"assigned-clock[\w-]*", texts[name])
     check(not hits, f"{name}: zero assigned-clock-* ({hits})")
 

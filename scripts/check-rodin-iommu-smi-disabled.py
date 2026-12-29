@@ -210,7 +210,16 @@ def main():
                               raw_texts[name]):
             if inc in texts:
                 stack.append(inc)
-            elif inc.startswith("mt6899"):
+            elif inc.endswith((".dts", ".dtsi")) and \
+                    (dts_dir / inc).is_file():
+                # B6: reachable include under ANY name joins the
+                # census; the mt6899* glob alone let a consumer
+                # phandle hide in e.g. rodin-evil.dtsi (rc=0).
+                raw_texts[inc] = strip_comments(
+                    (dts_dir / inc).read_text(errors="strict"))
+                texts[inc] = mask_strings(raw_texts[inc])
+                stack.append(inc)
+            elif inc.endswith((".dts", ".dtsi")):
                 fails.append(f"{name}: includes missing {inc}")
     if SHAPE in reachable:
         fails.append(f"{SHAPE}: staging shape became reachable "
@@ -281,6 +290,17 @@ def main():
     # stub defs are decoys outside the 42-node census.
     for name in sorted(texts):
         text = texts[name]
+        # B6: &label census misses path references; a board
+        # override &{/soc/iommu@1e816000}{status="okay"} or a
+        # consumer foo=<&{/soc/smi-larb0@1440c000} 0> armed the
+        # provider with rc=0.  Any path ref naming an IOMMU/SMI
+        # node fails, in every censused file (shape included).
+        for m in re.finditer(r"&\{\s*([^}]*)\}", text):
+            if re.search(r"iommu|smi-(?:larb|disp|mdp|sysram)",
+                         m.group(1)):
+                fails.append(f"{name}: IOMMU/SMI path reference "
+                             f"&{{{m.group(1).strip()}}} bypasses "
+                             f"the &label census")
         for pat in FORBIDDEN:
             got = len(re.findall(pat, text))
             want = SHAPE_FORBIDDEN[pat] if name == SHAPE else 0

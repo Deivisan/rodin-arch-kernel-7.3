@@ -53,6 +53,11 @@ NODE_NAMES = {
 # Propriedades que armam/atiravam HW: proibidas nos nos acima.
 ARMING_PROPS = ("timeout-sec", "pretimeout-sec", "nowayout",
                 "wakeup-source", "wakealarm", "regulator-always-on")
+# OF: status "ok" habilita igual a "okay" (of_device_is_available
+# aceita os dois). Barrar so "okay" deixava um 2o override
+# &watchdog { status = "ok"; } na board/fragmento passar com
+# 0 erros e habilitar o no na arvore efetiva (HW=0).
+STATUS_ENABLED = r'status\s*=\s*"(?:okay|ok)"'
 # Simbolos explicitamente "is not set" no defconfig E no fragmento
 # (fragmento mergeado por ultimo e a rede de seguranca: se a base
 # regredir, ele re-desliga; ausencia nele = FAIL).
@@ -319,8 +324,9 @@ def check_dts(root, errors):
         if over is None or not re.search(
                 r'status\s*=\s*"disabled"\s*;', over):
             errors.append(f"{BOARD}: override &{label} disabled ausente")
-        elif re.search(r'status\s*=\s*"okay"', over):
-            errors.append(f"{BOARD}: &{label} status=\"okay\" proibido")
+        elif re.search(STATUS_ENABLED, over):
+            errors.append(f"{BOARD}: &{label} status=\"okay/ok\" "
+                          "proibido")
         for prop in ARMING_PROPS:
             if re.search(rf"(?<![\w-]){re.escape(prop)}(?![\w-])", body):
                 errors.append(f"{DTSI}: '{label}' com '{prop}' "
@@ -526,8 +532,8 @@ def check_dts(root, errors):
             for body in (node_bodies(text, rf"&\s*{label}\s*\{{")
                          + path_override_bodies(
                              text, NODE_NAMES[label])):
-                if re.search(r'status\s*=\s*"okay"', body):
-                    errors.append(f"{rel}: &{label} status=\"okay\" "
+                if re.search(STATUS_ENABLED, body):
+                    errors.append(f"{rel}: &{label} status=\"okay/ok\" "
                                   "proibido (override duplicado ou "
                                   "fragmento incluido, HW=0)")
                 # Lane04-1826: /delete-property/ status num override
@@ -554,11 +560,11 @@ def check_dts(root, errors):
             for body in node_bodies(
                     text, rf"(?<![\w-]){re.escape(NODE_NAMES[label])}"
                           rf"\s*\{{"):
-                if re.search(r'status\s*=\s*"okay"', body):
+                if re.search(STATUS_ENABLED, body):
                     errors.append(
-                        f"{rel}: {NODE_NAMES[label]} status=\"okay\" "
-                        "proibido (redefinicao por path funde no no "
-                        f"&{label}, HW=0)")
+                        f"{rel}: {NODE_NAMES[label]} "
+                        "status=\"okay/ok\" proibido (redefinicao "
+                        f"por path funde no no &{label}, HW=0)")
                 if re.search(r"/delete-(?:node|property)/", body):
                     errors.append(
                         f"{rel}: {NODE_NAMES[label]} com "

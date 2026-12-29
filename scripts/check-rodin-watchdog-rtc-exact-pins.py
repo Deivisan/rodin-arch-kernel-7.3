@@ -11,6 +11,15 @@ filhos fg-init/fg-soc/ext-32k) e comparada por valor exato, com
 allowlist fechada: prop extra, valor alargado ou pai de IRQ trocado
 = FAIL. Nao toca HW, nao arma nada.
 
+Lane B7: o pin era so da definicao no .dtsi. Override posterior
+(&mt6685_rtc { base = <0x0>; };, &ext_32k { bits = <7 1>; }; na
+board/fragmento, ou um 2o no rtc implicito-okay) fundia na arvore
+efetiva sem tocar a definicao: o suspend so barra status=okay/
+delete/prop armadora no override, e base/bits/reg nao sao nenhuma
+delas. Agora override RTC so pode ser exatamente
+{ status = "disabled"; } (sem filho), a definicao rtc e unica no
+.dtsi e nenhum outro .dts/.dtsi do mediatek define no rtc.
+
 Uso: check-rodin-watchdog-rtc-exact-pins.py [--root DIR | --dtsi FILE|-]
 Exit 0=PASS, 1=FAIL, 2=uso/IO.
 """
@@ -37,6 +46,7 @@ RTC_PROPS = {
     "#size-cells": [1],
     "status": ["disabled"],
 }
+RTC_OVERRIDE_LABELS = ("mt6685_rtc", "fg_init", "fg_soc", "ext_32k")
 RTC_CHILDREN = {
     "fg-init@0": {"reg": [0, 0x1], "status": ["disabled"]},
     "fg-soc@1": {"reg": [1, 0x1], "status": ["disabled"]},
@@ -213,6 +223,59 @@ def check_props(label, body, want, errors):
                     f"{want.get(key)!r} (exact-pin, HW=0)")
 
 
+def node_bodies(text, pattern):
+    """Corpos de todos os nos que casam pattern (pattern termina em
+    '{'): override duplicado conta, nao so o 1o."""
+    bodies = []
+    for m in re.finditer(pattern, text):
+        depth, in_str, j = 0, False, m.end() - 1
+        start = j
+        while j < len(text):
+            c = text[j]
+            if in_str:
+                if c == "\\":
+                    j += 1
+                elif c == '"':
+                    in_str = False
+            elif c == '"':
+                in_str = True
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    bodies.append(text[start + 1:j])
+                    break
+            j += 1
+    return bodies
+
+
+def check_rtc_overrides(text, errors, where):
+    """Override RTC (label ou path) = exatamente status disabled.
+
+    Qualquer outra prop (base/bits/reg/interrupts/clocks/...),
+    filho aninhado ou /delete-*/ reescreve o pin da definicao na
+    arvore efetiva mantendo o no disabled: drift silencioso que
+    viraria HW errado num flip futuro aprovado (HW=0)."""
+    pats = [(label, rf"&\s*{label}\s*\{{")
+            for label in RTC_OVERRIDE_LABELS]
+    pats.append(("rtc-path",
+                 r"&\s*\{(?:/[^\s{}]+)*/rtc\s*\}\s*\{"))
+    for label, pat in pats:
+        for body in node_bodies(text, pat):
+            if "{" in body:
+                errors.append(f"{where}: &{label} com filho "
+                              "aninhado (redefinicao fora do pin "
+                              "RTC, HW=0)")
+                continue
+            got = parse_props(own_props_text(body))
+            if got != {"status": ["disabled"]}:
+                errors.append(f"{where}: &{label} override "
+                              f"{got!r} != pin "
+                              "{'status': ['disabled']} "
+                              "(exact-pin RTC, HW=0)")
+
+
 def check_text(text):
     errors = []
     text = strip_comments(text)
@@ -232,6 +295,14 @@ def check_text(text):
         if kids != list(RTC_CHILDREN):
             errors.append(f"mt6685_rtc: filhos {kids} != pin "
                           f"{list(RTC_CHILDREN)} (HW=0)")
+    # Lane B7: definicao rtc unica (2o rtc/rtc@ implicito-okay ou
+    # redefinicao por path fundia sem tocar o no pinado) e nenhum
+    # override RTC reescrevendo o pin neste arquivo.
+    defs = re.findall(r"(?<![\w-])rtc(?:@[\w-]+)?\s*\{", text)
+    if len(defs) != 1:
+        errors.append(f"mt6685_rtc: {len(defs)} definicoes rtc "
+                      "no .dtsi, esperado 1 (exact-pin RTC, HW=0)")
+    check_rtc_overrides(text, errors, DTSI)
     return errors
 
 
@@ -251,6 +322,25 @@ def main(argv=None):
         print(f"ERRO IO: {exc}", file=sys.stderr)
         return 2
     errors = check_text(text)
+    if not args.dtsi:
+        # Lane B7: board/fragmentos incluidos tambem fundem na
+        # arvore efetiva; override RTC neles segue o mesmo pin e
+        # definicao rtc fora do .dtsi e no novo sem pin.
+        dts_dir = pathlib.Path(args.root) / pathlib.Path(DTSI).parent
+        for path in sorted(dts_dir.glob("*.dts")) + \
+                sorted(dts_dir.glob("*.dtsi")):
+            if path.name == pathlib.Path(DTSI).name:
+                continue
+            try:
+                other = strip_comments(path.read_text())
+            except OSError as exc:
+                errors.append(f"{path.name}: leitura falhou {exc}")
+                continue
+            check_rtc_overrides(other, errors, path.name)
+            if re.search(r"(?<![\w-])rtc(?:@[\w-]+)?\s*\{", other):
+                errors.append(f"{path.name}: definicao rtc fora "
+                              "do mt6899.dtsi (no RTC sem pin, "
+                              "HW=0)")
     if errors:
         print("FAIL watchdog/rtc exact-pins (NAO-FLASHABLE, HW=0):")
         for err in errors:

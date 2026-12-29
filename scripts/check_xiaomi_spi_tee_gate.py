@@ -18,9 +18,11 @@ Rules, all must hold or exit 1:
      missing/drift/contradiction fails.  Pins alone are
      substrings: keeping them while flipping the verdict in
      prose must not promote the cell.
-  2. No blob/firmware file anywhere: any *.ko (incl. compressed
-     .ko.xz/.gz/.zst/.lz4 -- a renamed/compressed vendor module
-     is still a blob; this source tree ships zero .ko), any
+  2. No blob/firmware file anywhere: any *.ko/*.o/*.a/*.so/*.ta/
+     *.elf (incl. compressed .xz/.gz/.zst/.lz4 -- a renamed/
+     compressed vendor module, or a prebuilt object/archive/TEE
+     applet linked via obj-y, is still a blob; this source tree
+     ships zero of any of them), any
      *xiaomi_spi_tee*, and fingerprint/goodix/xiaomi-fp
      firmware (*.bin/*.fw).  Renaming the blob does not arm it.
   3. No vendor module source: fp[-_](driver|netlink|platform)
@@ -88,7 +90,8 @@ PINS = ["xiaomi_spi_tee", "xiaomi,xiaomi-fp", "8000000",
         "netlink-event = <29>", 'status = "disabled"',
         "NAO-FLASHABLE", "NO ENROLL", "HW=0"]
 BLOB_RE = re.compile(
-    r"(?i)(xiaomi[_-]spi[_-]tee|\.ko(\.(xz|gz|zst|lz4))?$|"
+    r"(?i)(xiaomi[_-]spi[_-]tee|"
+    r"\.(ko|o|a|so|ta|elf)(\.\d+)?(\.(xz|gz|zst|lz4))?$|"
     r"(fingerprint|goodix|xiaomi[-_]fp|fp[-_]tee|tee[-_]fp)"
     r".*\.(bin|fw)$|"
     r"goodix_firmware.*\.bin$|goodix_cfg.*\.bin$)")

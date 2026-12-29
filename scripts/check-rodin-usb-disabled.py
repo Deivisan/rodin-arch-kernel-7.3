@@ -275,8 +275,13 @@ def parse_config(text):
             sym, val = m.group(1), None
         # Onda2/3: era DWC_SYM (inexistente) -- duplicata fora de
         # CONFIG caia em NameError em vez de FAIL nomeado.
+        # SERIAL/EXTCON fora de CONFIG (ex. SERIAL_CH341,
+        # EXTCON_GPIO) escapavam: =y depois off (last-wins)
+        # passava verde sem duplicate nomeado.
         if sym in out and (sym in CONFIG or sym == "CONFIG_USB"
                            or FOREIGN_SYM.fullmatch(sym)
+                           or SERIAL_SYM.fullmatch(sym)
+                           or EXTCON_SYM.fullmatch(sym)
                            or TYPEC_SYM.fullmatch(sym)
                            or GADGET_SYM.fullmatch(sym)
                            or ROLE_PHY_SYM.fullmatch(sym)):

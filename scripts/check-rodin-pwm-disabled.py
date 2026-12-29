@@ -38,6 +38,17 @@
 # Agora: corpo do irtx exato (4 props, 1x cada), provedor proibido,
 # seed-off espelho integral e fragmentos sem PWM/backlight ligado.
 #
+# Endurecimento B9 (bypasses provados rc=0 @fd71307): a contagem
+# 1+1 era por LABEL (irtx_pwm), entao um 2o no irtx-pwm com outro
+# label + compatible "mediatek,irtx-pwm" + status okay, um merge
+# na raiz (/ { irtx-pwm { status = "okay"; }; };), uma referencia
+# por caminho &{/irtx-pwm} { status = "okay"; } e ate
+# /delete-property/ &{/irtx-pwm} status (sem status = enabled por
+# default OF) ligavam o provedor PWM sem este gate ver. Agora o
+# no irtx-pwm e o compatible irtx-pwm contam exatamente 1x no
+# total (qualquer label/posicao na lista) e referencia por
+# caminho ao irtx-pwm e proibida.
+#
 # Uso: check-rodin-pwm-disabled.py [--root <repo-root>]
 # Arquivo ausente/vazio e FAIL, nunca skip.
 import argparse
@@ -143,7 +154,7 @@ def check_dts(root, errs):
     if not files:
         errs.append(f"dts: nenhum mt6899*.dts(i) em {DTS_DIR}")
         return
-    defs = board = 0
+    defs = board = irtx_nodes = irtx_compats = 0
     for f in files:
         raw = f.read_text(errors="strict")
         if not raw.strip():
@@ -158,8 +169,18 @@ def check_dts(root, errs):
         # compatible e lista: TODAS as strings, nao so a 1a --
         # fallback "vendor,foo", "mediatek,mt6899-pwm" (sem
         # #pwm-cells) bindava no provedor sem ser visto (lane03).
+        # No irtx-pwm por NOME, nao so pelo label irtx_pwm: 2o no
+        # com outro label ou merge na raiz reabre/liga o provedor.
+        irtx_nodes += len(re.findall(
+            r"(?<![\w-])irtx-pwm(@[\w]+)?\s*\{", text))
+        if re.search(r"&\{[^}]*\birtx-pwm\b[^}]*\}", text):
+            errs.append(f"dts: {f.name} referencia por caminho "
+                        f"&{{...irtx-pwm...}} (flip/delete de status "
+                        f"sem passar pelo &irtx_pwm)")
         for comp in re.finditer(r"compatible\s*=\s*([^;]+);", text):
             for s in re.findall(r'"([^"]*)"', comp.group(1)):
+                if "irtx-pwm" in s:
+                    irtx_compats += 1
                 if re.search(r"pwm-backlight|pwm-leds|backlight", s):
                     errs.append(f"dts: {f.name} compatible "
                                 f"backlight/pwm-leds: {s}")
@@ -191,6 +212,12 @@ def check_dts(root, errs):
         errs.append(f"dts: irtx_pwm definido {defs}x (esperado 1)")
     if board != 1:
         errs.append(f"dts: &irtx_pwm no board {board}x (esperado 1)")
+    if irtx_nodes != 1:
+        errs.append(f"dts: no irtx-pwm {irtx_nodes}x (esperado 1; "
+                    f"2o no/merge na raiz liga o provedor)")
+    if irtx_compats != 1:
+        errs.append(f"dts: compatible irtx-pwm {irtx_compats}x "
+                    f"(esperado 1)")
 
 
 def main():

@@ -80,7 +80,8 @@ enum mtk_ccci_window_id {
 /* Full <type spi trigger> triplet is identity, not just
  * the SPI number: GIC_SPI (0), IRQ_TYPE_LEVEL_HIGH (4),
  * as in mt6899-modem.dtsi.  A PPI/edge rewrite keeping
- * 878/879 must refuse, not inherit a future provider. */
+ * 878/879 must refuse, not inherit a future provider.
+ */
 #define MTK_CCCI_DIAG_IRQ_GIC_SPI	0U
 #define MTK_CCCI_DIAG_IRQ_LEVEL_HIGH	4U
 #define MTK_CCCI_DIAG_MAX_RES		2U

@@ -23,7 +23,7 @@ import pathlib
 import re
 import sys
 
-TOTAL, PROVADO_MAX, TETO_MAX = 190, 162, 166  # 169 nao ratificado (regra 2)
+TOTAL, PROVADO_MAX, TETO_MAX = 190, 166, 166  # reauditoria nao-autor fd71307: clocks:binding suspend:binding suspend:build gps-connsys:build PASS  # 169 nao ratificado (regra 2)
 EXPECTED = ["ci-apply-check", "ci-build", "ci-dtbs", "ci-guardas",
             "ci-testes-a", "ci-testes-b", "qemu-smoke"]
 _SHA40 = re.compile(r"^[0-9a-f]{40}$")

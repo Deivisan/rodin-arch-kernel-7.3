@@ -167,6 +167,16 @@ static inline u32 rodin_sensorhub_get_le32(const u8 *p)
 		((u32)p[3] << 24);
 }
 
+/* s32 LE sem cast u32->s32 implementation-defined p/ valores
+ * negativos (frame hostil pode trazer qualquer padrao de bits).
+ */
+static inline s32 rodin_sensorhub_get_le32s(const u8 *p)
+{
+	u32 u = rodin_sensorhub_get_le32(p);
+
+	return u <= 0x7fffffffU ? (s32)u : -1 - (s32)(~u);
+}
+
 /*
  * Parser de frame de amostra com limites duros. Sem cast
  * desalinhado (montagem byte a byte LE), sem escrita parcial:
@@ -196,6 +206,11 @@ rodin_sensorhub_parse_sample(const u8 *buf, size_t len, s64 prev_ts_ns,
 
 	lo = rodin_sensorhub_get_le32(buf + 4);
 	hi = rodin_sensorhub_get_le32(buf + 8);
+	/* Bit de sinal do ts: rejeitar antes do cast u64->s64
+	 * (implementation-defined); ts valido e < 2^63.
+	 */
+	if (hi & 0x80000000U)
+		return -ERANGE;
 	tmp.ts_ns = (s64)(((u64)hi << 32) | lo);
 	if (tmp.ts_ns <= 0 || tmp.ts_ns <= prev_ts_ns)
 		return -ERANGE;
@@ -203,7 +218,7 @@ rodin_sensorhub_parse_sample(const u8 *buf, size_t len, s64 prev_ts_ns,
 	tmp.type = buf[0];
 	tmp.axes = (u8)axes;
 	for (i = 0; i < axes; i++) {
-		s32 v = (s32)rodin_sensorhub_get_le32(buf +
+		s32 v = rodin_sensorhub_get_le32s(buf +
 					      RODIN_SENSORHUB_HDR_LEN +
 					      i * 4U);
 

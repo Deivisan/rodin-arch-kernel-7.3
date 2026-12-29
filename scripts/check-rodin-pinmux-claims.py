@@ -44,6 +44,9 @@ Passes only if, in arch/arm64/boot/dts/mediatek/ (comments stripped):
     vendor electrical value is recorded, so any of them -- in
     whichever fragment, not only mt6899-pinmux.dtsi -- invents
     bias/drive behaviour;
+  - comment markers inside string literals do not strip code:
+    &pio { a = "/*"; status = "okay"; b = "*/"; } (or a = "//"
+    on the status line) is a real flip, not a comment (lane B5);
   - &pio / pio node is status = "disabled" in mt6899.dtsi,
     mt6899-pinmux.dtsi and mt6899-rodin.dts, and never "okay".
 Unresolved textual claims found in comments are printed as WARN and
@@ -94,9 +97,35 @@ PINCONF_RE = re.compile(
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"),
-                  text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    # String-aware: a /* or // inside a string literal is data,
+    # not a comment.  The regex strip removed everything between
+    # a = "/*" and b = "*/" -- including a real status = "okay",
+    # gpio-hog or pinctrl-N between them -- so the flip passed
+    # while dtc, which lexes strings first, would apply it.
+    # Newlines inside block comments are preserved (line numbers
+    # in later scans stay put); an unterminated string ends at
+    # the newline, as in dtc, so following lines stay scanned.
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] == '"':
+            j = i + 1
+            while j < n and text[j] not in '"\n':
+                j += 2 if text[j] == "\\" else 1
+            j = min(j + (j < n and text[j] == '"'), n)
+            out.append(text[i:j])
+            i = j
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            out.append("\n" * text.count("\n", i, end))
+            i = end
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def main():

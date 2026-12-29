@@ -21,8 +21,8 @@
  * offline, and it is the skeleton -- not Panthor -- that refuses
  * while identity is unconfirmed or a provider is missing.
  *
- * Probe only validates the described node (reg cells and interrupt
- * count against the binding, without mapping anything) and checks
+ * Probe only validates the described node (reg cells and the exact
+ * interrupt spec against the binding, without mapping anything) and checks
  * whether the provider phandles required by the binding
  * (power-domains, clocks, operating-points-v2, iommus, mali-supply)
  * resolve, naming every problem with dev_err before the gate
@@ -48,6 +48,8 @@
 #define RODIN_GPU_REG_SIZE	0x480000U
 /* Binding interrupts: JOB, MMU, GPU, EVENT, PWR, GPUEB_MBOX1. */
 #define RODIN_GPU_IRQ_COUNT	6
+/* Each binding interrupt is a 3-cell GIC spec: <GIC_SPI spi level>. */
+#define RODIN_GPU_IRQ_CELLS	(RODIN_GPU_IRQ_COUNT * 3)
 
 /*
  * Dependency handles are plain presence flags in the skeleton.  A
@@ -107,6 +109,40 @@ static bool rodin_mt6899_gpu_reg_valid(struct device_node *np)
 		!cells[2] && cells[3] == RODIN_GPU_REG_SIZE;
 }
 
+/*
+ * Validate the interrupt spec exactly, not just its count: six
+ * interrupts with wrong, duplicated or reordered SPIs (or a
+ * different trigger type) describe another wiring and must
+ * refuse.  Expected cells are the binding order JOB, MMU, GPU,
+ * EVENT, PWR, GPUEB_MBOX1 as <GIC_SPI spi IRQ_TYPE_LEVEL_HIGH>
+ * (GIC_SPI is 0, IRQ_TYPE_LEVEL_HIGH is 4); any other parent
+ * encoding refuses rather than being guessed at.
+ */
+static bool rodin_mt6899_gpu_irq_valid(struct device_node *np)
+{
+	static const u32 expected[RODIN_GPU_IRQ_CELLS] = {
+		0, 648, 4, 0, 647, 4, 0, 646, 4,
+		0, 649, 4, 0, 650, 4, 0, 654, 4,
+	};
+	u32 cells[RODIN_GPU_IRQ_CELLS];
+	int len;
+	int i;
+
+	if (of_irq_count(np) != RODIN_GPU_IRQ_COUNT)
+		return false;
+	if (!of_get_property(np, "interrupts", &len) ||
+	    len != (int)sizeof(cells))
+		return false;
+	if (of_property_read_u32_array(np, "interrupts", cells,
+				       RODIN_GPU_IRQ_CELLS))
+		return false;
+	for (i = 0; i < RODIN_GPU_IRQ_CELLS; i++) {
+		if (cells[i] != expected[i])
+			return false;
+	}
+	return true;
+}
+
 static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 {
 	struct device_node *np = pdev->dev.of_node;
@@ -135,7 +171,7 @@ static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 	 */
 	gpu.deps.identity_confirmed = 0;
 	gpu.deps.reg_valid = rodin_mt6899_gpu_reg_valid(np);
-	gpu.deps.irq_valid = of_irq_count(np) == RODIN_GPU_IRQ_COUNT;
+	gpu.deps.irq_valid = rodin_mt6899_gpu_irq_valid(np);
 	gpu.deps.power_domain_present =
 		rodin_mt6899_gpu_provider_resolves(np, "power-domains");
 	gpu.deps.clk_present =
@@ -156,7 +192,7 @@ static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 			"reg does not match binding range, refusing\n");
 	if (!gpu.deps.irq_valid)
 		dev_err(&pdev->dev,
-			"interrupt count does not match binding, refusing\n");
+			"interrupt spec does not match binding, refusing\n");
 	if (!gpu.deps.power_domain_present)
 		dev_err(&pdev->dev,
 			"missing provider: power-domains, deferring\n");

@@ -51,8 +51,8 @@ check("mutante teto 169 nao ratificado reprova (defensavel=166)",
       reprova(lambda m: m.update(teto=169)))
 check("mutante teto 167 acima do defensavel reprova",
       reprova(lambda m: m.update(teto=167)))
-check("mutante provado 163 (>162) reprova",
-      reprova(lambda m: m.update(provado=163)))
+check("mutante provado 167 (>166) reprova",
+      reprova(lambda m: m.update(provado=167)))
 check("mutante celula hw sem prova reprova (HW=0)",
       reprova(lambda m: m["celulas"][0].update(tipo="hw")))
 check("mutante hw=1 reprova", reprova(lambda m: m.update(hw=1)))

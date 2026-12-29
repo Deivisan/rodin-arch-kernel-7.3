@@ -116,6 +116,22 @@ int main(void)
 		CHECK(!st.trip_armed && !st.cooling_armed);
 		req.channel = 28; req.hysteresis_mc = -1;
 		CHECK(mt6899_lvts_arm_gate(&req, &st) == -EINVAL);
+		/* Non-positive trip / hysteresis >= trip: clear
+		 * point at/below 0 mC, malformed, state cleared. */
+		req.hysteresis_mc = 2000; req.trip_mc = 0;
+		st.trip_armed = true; st.cooling_armed = true;
+		CHECK(mt6899_lvts_arm_gate(&req, &st) == -EINVAL);
+		CHECK(!st.trip_armed && !st.cooling_armed);
+		req.trip_mc = -119000;
+		CHECK(mt6899_lvts_arm_gate(&req, &st) == -EINVAL);
+		req.trip_mc = 119000; req.hysteresis_mc = 119000;
+		CHECK(mt6899_lvts_arm_gate(&req, &st) == -EINVAL);
+		req.hysteresis_mc = 119001;
+		CHECK(mt6899_lvts_arm_gate(&req, &st) == -EINVAL);
+		/* Boundary hysteresis == trip - 1 is well-formed:
+		 * still refused, as -EOPNOTSUPP not -EINVAL. */
+		req.hysteresis_mc = 118999;
+		CHECK(mt6899_lvts_arm_gate(&req, &st) == -EOPNOTSUPP);
 		CHECK(mt6899_lvts_arm_gate(NULL, &st) == -EINVAL);
 		CHECK(mt6899_lvts_arm_gate(&req, NULL) == -EINVAL);
 	}

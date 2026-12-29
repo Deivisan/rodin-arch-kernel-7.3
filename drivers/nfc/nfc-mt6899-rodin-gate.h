@@ -209,6 +209,33 @@ rodin_nfc_prop_drift_mask(const char *name)
 		mask |= RODIN_NFC_DRIFT_WIRING;
 	if (!strcmp(name, "firmware-name"))
 		mask |= RODIN_NFC_DRIFT_FIRMWARE;
+	/* Wiring families the finite .c lists miss entirely
+	 * (clock-frequency, power-domain-names, dma-channels,
+	 * iommus, operating-points-v2, nfcee-/uicc- eSE
+	 * routes, thermal-sensors) or only name exactly
+	 * (power-domains, dmas, resets, wakeup-source,
+	 * current-speed): classify by family here so the
+	 * generic sweep cannot report the exact disabled
+	 * identity for a node describing real wiring.
+	 */
+	if (rodin_nfc_name_has_prefix(name, "clock-"))
+		mask |= RODIN_NFC_DRIFT_CLOCK;
+	if (rodin_nfc_name_has_prefix(name, "power-domain"))
+		mask |= RODIN_NFC_DRIFT_SUPPLY;
+	if (rodin_nfc_name_has_prefix(name, "nfcee") ||
+	    rodin_nfc_name_has_prefix(name, "uicc"))
+		mask |= RODIN_NFC_DRIFT_ESE;
+	if (rodin_nfc_name_has_prefix(name, "dma-") ||
+	    !strcmp(name, "dmas") ||
+	    rodin_nfc_name_has_prefix(name, "iommu") ||
+	    rodin_nfc_name_has_prefix(name, "operating-points") ||
+	    rodin_nfc_name_has_prefix(name, "opp-") ||
+	    rodin_nfc_name_has_prefix(name, "thermal-") ||
+	    !strcmp(name, "resets") ||
+	    !strcmp(name, "reset-names") ||
+	    rodin_nfc_name_has_prefix(name, "wakeup") ||
+	    !strcmp(name, "current-speed"))
+		mask |= RODIN_NFC_DRIFT_WIRING;
 	return mask;
 }
 

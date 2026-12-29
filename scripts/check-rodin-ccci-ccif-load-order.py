@@ -24,7 +24,18 @@
 #  - softdep/MODULE_SOFTDEP/MODULE_ALIAS envolvendo ccci_ccif
 #    (autoload por modalias furaria a ordem e o disabled)
 #  - phandle &ccifdriver fora da definicao e do override
-#    disabled (consumidor forcaria probe/ordem implicita)
+#    disabled (consumidor forcaria probe/ordem implicita);
+#    idem &mddriver/&dpmaif e os pools &dpmaif_resv_*_mem:
+#    so &ccifdriver era vigiado fora do rodin.dts, entao um
+#    &dpmaif/&mddriver { status="okay"; clocks/memory-region }
+#    num fragmento incluido DEPOIS do pin disabled do
+#    rodin.dts (pinmux/scp/touch-focaltech, ou connsys/pcie/
+#    scpsys apos o modem.dtsi no mt6899.dtsi) vencia o merge
+#    do dtc com PASS em todos os checkers modem (disabled/
+#    skeleton/diag so leem modem.dtsi+rodin.dts) -- medido
+#    PASS neste checker antes do fecho. Idem 2o override
+#    &label okay no rodin.dts (so o 1o era lido) e status
+#    duplicado no corpo do dtsi (okay apos disabled).
 #  - driver registrando "mediatek,ccci_ccif" em .c escaneado
 #    (incl. drivers/misc/mediatek: era o ponto cego -- o
 #    skeleton real mora la, registrava os 3 compatibles em
@@ -108,7 +119,9 @@ def check_texts(txt):
             if rel not in txt]
     if errs:
         return errs
-    # 1. nos disabled no dtsi e re-pinados no rodin.dts
+    # 1. nos disabled no dtsi e re-pinados no rodin.dts:
+    # status exato unico e TODOS os overrides (um 2o okay
+    # vence o merge do dtc atras do 1o disabled).
     dtsi = _strip_comments(txt[DTSI])
     rodin = _strip_comments(txt[RODIN])
     for label in NODES:
@@ -116,24 +129,35 @@ def check_texts(txt):
                       rf"\{{(.*?)\n\}};", dtsi, re.S)
         if not m:
             errs.append(f"no {label} ausente no dtsi")
-        elif 'status = "disabled";' not in m.group(1):
-            errs.append(f"{label}: nao disabled no dtsi")
-        m = re.search(rf"&{label}\s*\{{([^}}]*)\}}", rodin)
-        if not m or 'status = "disabled";' not in m.group(1):
+        elif re.findall(r'status\s*=\s*"([^"]*)"\s*;',
+                        m.group(1)) != ["disabled"]:
+            errs.append(f"{label}: status dtsi != [disabled]")
+        overs = re.findall(rf"&{label}\s*\{{([^}}]*)\}}", rodin)
+        if not overs:
             errs.append(f"&{label} override disabled ausente")
-        elif 'status = "okay"' in m.group(1):
-            errs.append(f"&{label} override okay em rodin.dts")
-    # 2. phandle consumidor de &ccifdriver fora do override
+        for over in overs:
+            if re.findall(r'status\s*=\s*"([^"]*)"\s*;',
+                          over) != ["disabled"]:
+                errs.append(f"&{label} override rodin.dts "
+                            "status != [disabled]")
+    # 2. phandle/override de qualquer no modem ou pool fora
+    # do override disabled do rodin.dts: fragmento incluido
+    # depois do pin venceria o merge (okay/clocks/mem-region)
+    # sem nenhum checker modem ler o arquivo.
     for rel, text in txt.items():
         if rel == DTSI or not rel.endswith((".dts", ".dtsi")):
             continue
         code = _strip_comments(text)
-        for m in re.finditer(r"&ccifdriver\b([^{;]*)", code):
-            tail = m.group(1).strip()
-            if rel == RODIN and tail == "":
-                continue  # o proprio override disabled
-            errs.append(f"{rel}: phandle &ccifdriver consumidor "
-                        "forca ordem de probe sem provider")
+        for label in NODES + ("dpmaif_resv_cache_mem",
+                              "dpmaif_resv_nocache_mem"):
+            for m in re.finditer(rf"&{label}\b([^{{;]*)", code):
+                tail = m.group(1).strip()
+                if rel == RODIN and tail == "" \
+                        and label in NODES:
+                    continue  # o proprio override disabled
+                errs.append(f"{rel}: phandle &{label} fora do "
+                            "pin disabled forca probe/ordem "
+                            "sem provider medido")
     # 3. superficies de carga / config / driver
     for rel, text in txt.items():
         code = _strip_comments(text)
