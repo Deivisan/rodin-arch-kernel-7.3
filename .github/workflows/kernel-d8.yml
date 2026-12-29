@@ -82,7 +82,7 @@ jobs:
           # Prova ccache decidivel por run: -z zera SO os
           # contadores (nao apaga entradas do cache quente nem
           # unifica namespaces manual/workflow); o -s no step
-          # if:always() abaixo le entao so hits/misses DESTE run,
+          # final (!cancelled) le entao so hits/misses DESTE run,
           # mesmo se o mini-build falhar. Sem -z, o -s era
           # cumulativo e indistinguivel do uso manual na D8.
           echo "== ccache -z antes do mini-build (contadores zerados, cache intacto) =="
@@ -111,7 +111,7 @@ jobs:
             .kernel-out/System.map
             .kernel-out/SHA256SUMS
       - name: ccache stats do run (prova mesmo com build falho)
-        if: always()
+        if: ${{ !cancelled() }}
         timeout-minutes: 2
         run: |
           set -euo pipefail

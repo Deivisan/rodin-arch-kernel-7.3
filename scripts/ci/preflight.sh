@@ -89,8 +89,8 @@ for f in "${PRESENT[@]}"; do
 	case "$f" in
 	*.sh|.githooks/*)
 		n=$((n + 1))
-		bash -n "$f" 2>&1 | sed "s|^|  |" || true
-		bash -n "$f" 2>/dev/null || fail "bash -n: $f" ;;
+		bash -n "$f" 2>&1 | sed "s|^|  |"
+		[ "${PIPESTATUS[0]}" = 0 ] || fail "bash -n: $f" ;;
 	*.py)
 		n=$((n + 1))
 		python3 -c 'import sys; compile(open(sys.argv[1],encoding="utf-8").read(), sys.argv[1], "exec")' "$f" \
