@@ -108,7 +108,7 @@ As alterações mais recentes foram preparadas para tornar a alça de redimensio
 
 | Área | Situação |
 |---|---|
-| 🔋 Autonomia e repouso profundo do processador | **Prioridade máxima.** O aparelho consegue ficar praticamente sem tarefas ativas, mas o firmware rejeita estados de energia mais profundos. |
+| 🔋 Autonomia e repouso profundo do processador | **Prioridade máxima.** O primeiro teste físico de recuperação do repouso profundo nos três grupos de núcleos passou (veja abaixo). Ainda falta persistência, temperatura e autonomia reais. |
 | 🌡️ Proteção térmica confiável | Ainda precisamos comprovar o controle de calor e a resposta de proteção, não apenas mostrar temperaturas na tela. |
 | 📶 Telefonia e dados móveis | Chamadas, SMS e dados via SIM não estão validados como funcionais de ponta a ponta. |
 | 📷 Câmeras | A integração dos sensores e do processador de imagem continua pendente; ainda não há uma câmera funcional comprovada. |
@@ -131,11 +131,27 @@ Em uma coleta passiva na unidade de bancada, com o sistema praticamente ocioso, 
 
 O resultado é uma condição que pode contribuir para calor e menor autonomia até quando a tela está apagada. Em um momento, os sensores reportaram aproximadamente **65 °C no SoC e 42 °C na bateria**, com menos de 1% de uso de CPU. São leituras do aparelho, não uma medição independente ou uma previsão de duração da bateria.
 
-O foco atual é descobrir por que a inicialização do sistema não satisfaz as condições do firmware para entrar nesses estados, identificar o caminho correto de controle térmico e separar frequências solicitadas de frequências realmente medidas. Reduzir apenas a carga gráfica ou limitar o processador não é o objetivo final.
+### 🟢 Atualização da madrugada — primeiro repouso profundo comprovado!
+
+Encontramos uma dependência de gerenciamento de energia que faltava no Arch e testamos uma correção experimental, sem trocar o kernel e sem reiniciar o aparelho. Em duas janelas naturais de aproximadamente cinco segundos no mesmo boot, o resultado mudou:
+
+| Grupo de núcleos | Entradas profundas antes | Entradas profundas depois |
+|---|---:|---:|
+| Pequenos (4) | 0 | 924 |
+| Médios (3) | 0 | 585 |
+| Grande (1) | 0 | 438 |
+| **Total** | **0** | **1.947** |
+
+As rejeições caíram de **1.110 para 84 (92,4% a menos)**. O núcleo grande permaneceu aproximadamente 3,96 dos cinco segundos em repouso profundo. O sistema continuou acessível.
+
+> [!NOTE]
+> Esse é um marco de funcionamento físico no kernel 6.6.166, mas ainda é um teste curto, com um módulo experimental ativado apenas nessa sessão. Falta confirmar a persistência após reiniciar, a estabilidade, a proteção térmica e se a redução de consumo aumenta a autonomia real. Não estamos prometendo 92,4% de economia de bateria; essa porcentagem se refere somente às rejeições de idle.
+
+Seguimos com energia como prioridade: consolidar o caminho de inicialização, comprovar a proteção térmica e medir o consumo em condições equivalentes. Reduzir apenas a carga gráfica ou limitar o processador não é o objetivo final.
 
 ## 🧭 Próximos marcos
 
-1. **Resolver a energia e o idle:** investigar as recusas da firmware, melhorar medições confiáveis e demonstrar proteção térmica e repouso reais.
+1. **Consolidar a energia e o idle:** validar a persistência do primeiro repouso profundo comprovado, melhorar as medições e demonstrar proteção térmica e autonomia reais.
 2. **Consolidar a experiência móvel:** teclado, dock, janelas em T/quad, gestos e tela de bloqueio.
 3. **Completar os subsistemas de hardware:** áudio, telefonia, sensores, GPU, câmeras e carregamento, com testes seguros.
 4. **Avançar no kernel 7.3.11:** portar e verificar cada subsistema de maneira independente, sem herdar mecanicamente as provas do kernel .166.
