@@ -67,11 +67,11 @@ class TestHostccPreflight(unittest.TestCase):
                 self.assertNotEqual(r.returncode, 0,
                                     f"aceitou fora da matriz: {env}")
 
-    @unittest.skipUnless(shutil.which("gcc") and shutil.which("g++")
-                         and (shutil.which("ld.bfd")
-                              or shutil.which("ld")),
-                         "gcc/g++/ld.bfd ausentes neste runner")
     def test_prova_real_link_executavel_e_shared(self):
+        # fail-closed (skip-silencioso reprova): toolchain ausente = FAIL
+        self.assertTrue(shutil.which("gcc") and shutil.which("g++")
+                        and (shutil.which("ld.bfd") or shutil.which("ld")),
+                        "gcc/g++/ld.bfd ausentes neste runner")
         r = roda({}, matriz_only=False)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("executavel + -shared/crtbeginS", r.stdout)

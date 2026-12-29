@@ -10,10 +10,10 @@ Este checker roda no ci-guardas e reprova qualquer elo quebrado:
 
 1. hook existe, e executavel, shebang bash, executa preflight.sh
    em posicao de comando (echo/comentario nao conta), sem
-   mascara (|| true / exit 0 incondicional antes) e bypass so
+   mascara (pipe-true / exit 0 incondicional antes) e bypass so
    explicito (PREFLIGHT_SKIP=1, default 0);
 2. preflight.sh existe e executa check-ci-orfaos.py em posicao
-   de comando, fora de branch morta, sem || true;
+   de comando, fora de branch morta, sem pipe-true;
 3. ci-guardas.yml cobra o hook (test -x .githooks/pre-push),
    executa check-ci-orfaos.py e executa este checker (remover o
    passo do workflow reprova aqui e no ratchet de orfaos).
