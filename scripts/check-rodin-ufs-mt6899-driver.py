@@ -115,6 +115,20 @@ def check_texts(texts):
         if f"UFS_MT6899_MISSING_{bit}" not in gate:
             fails.append(f"gate: missing-requirement bit {bit} "
                          "dropped from probe validation")
+    # Exact binding values (gate) + read-only DT decode (driver):
+    # counts-only validation let a wrong-window/foreign-SPI node
+    # read as complete. Comments are stripped above, so prose
+    # naming the values cannot satisfy these pins.
+    for tok in ("reg_addr != 0x112b0000", "reg_size != 0x2a00",
+                "707, 716, 717, 718, 719, 720, 721, 722, 723",
+                "clock_names != 13"):
+        if tok not in gate:
+            fails.append(f"gate: exact-value pin {tok!r} dropped")
+    for tok in ('of_property_read_u32_array(node, "reg"',
+                'of_property_read_u32_array(node, "interrupts"',
+                'of_property_count_strings(node, "clock-names")'):
+        if tok not in drv:
+            fails.append(f"driver: exact-value decode {tok!r} dropped")
     for op in ("POWER_MODE", "LINK_START", "PROVISION"):
         if f"case UFS_MT6899_OP_{op}:" not in gate:
             fails.append(f"gate: op {op} must stay -EPERM")

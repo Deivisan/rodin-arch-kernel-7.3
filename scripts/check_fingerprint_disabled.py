@@ -90,7 +90,9 @@ SCOPE_RE = re.compile(
     # disabled.  Touch compatibles (goodix,gt*/berlin) do not match.
     r"|(?:egis|egistec|silead),|goodix,gf\d"
     r"|,[a-z0-9_-]*[-_]fp(?:[-_][a-z0-9_-]*)?(?:\s|$)"
-    r"|,fp(?:[-_][a-z0-9_-]*)?(?:\s|$)")
+    r"|,fp(?:[-_][a-z0-9_-]*)?(?:\s|$)"
+    # Vendor spi_tee: underscore derrota \btee\b do FORBIDDEN.
+    r"|spi[_-]tee")
 FORBIDDEN = [
     ("enroll", re.compile(r"(?i)enrol")),
     ("DL0", re.compile(r"(?i)\bdl0\b")),
@@ -160,8 +162,13 @@ SKELETON_FILES = {
         "obj-$(CONFIG_INPUT_RODIN_FINGERPRINT)",
     ],
 }
+# Filename sozinho e evidencia: xiaomi_spi_tee.c vazio hoje e o
+# driver vendor amanha, sem token p/ DRIVER_RE ver.
+DRIVER_FILENAME_RE = re.compile(
+    r"(?i)spi[_-]tee|xiaomi[-_]fp|goodix[-_]fp|mitee|egistec|silead")
 SKELETON_FORBIDDEN_RE = re.compile(
-    r"(?i)enrol|mitee|optee|biometric|request_irq|devm_request"
+    r"(?i)enrol|mitee|optee|biometric|spi[_-]tee|request_irq"
+    r"|devm_request"
     # Barramento do sensor (spi2, 8 MHz) + ABI vendor netlink-event
     # 29: qualquer API SPI/netlink no skeleton arma a transferencia
     # mesmo recusando probe depois; nao so sync/write/read.
@@ -182,6 +189,9 @@ CONFIG_RE = re.compile(
     # legal, as does TOUCHSCREEN_GOODIX_BERLIN_SPI (touch).
     r"TEE(_[A-Z0-9]+)*|OPTEE(_[A-Z0-9]+)*|ARM_FFA_TRANSPORT|"
     r"MITEE(_[A-Z0-9]+)*|[A-Z0-9]+_FP(_[A-Z0-9]+)*|"
+    # CONFIG_XIAOMI_SPI_TEE: TEE nao e o 1o segmento. So o
+    # segmento SPI_TEE: NETFILTER_XT_TARGET_TEE segue legal.
+    r"([A-Z0-9]+_)?SPI_TEE(_[A-Z0-9]+)*|"
     r"FP_(?!GA)[A-Z0-9_]+|GOODIX_GF[A-Z0-9_]*|"
     r"EGIS[A-Z0-9_]*|SILEAD[A-Z0-9_]*)=[ym]$")
 # Exact symbols only (substring traps stay legal, see docstring).
@@ -620,6 +630,11 @@ def check_driver_config(dts_path):
                 errors.append(f"{f}: unreadable, fail closed: {exc}")
                 continue
             rel = f.relative_to(root).as_posix()
+            if rel not in SKELETON_FILES and \
+                    DRIVER_FILENAME_RE.search(rel):
+                errors.append(
+                    f"{rel}: fingerprint/TEE driver filename "
+                    "before TEE lane, fail closed")
             if rel in SKELETON_FILES:
                 seen_skeleton.add(rel)
                 for marker in SKELETON_FILES[rel]:

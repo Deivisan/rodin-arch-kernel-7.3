@@ -33,6 +33,7 @@
 #include <linux/platform_device.h>
 #include <linux/of.h>
 #include <linux/string.h>
+#include <linux/types.h>
 
 #include "ufs-mt6899-gate.h"
 
@@ -40,6 +41,9 @@ static int ufs_mt6899_probe(struct platform_device *pdev)
 {
 	struct device_node *node = pdev->dev.of_node;
 	const char *phy_name = NULL;
+	u32 reg[4] = { };
+	u32 irqs[27] = { };
+	unsigned int i;
 	/*
 	 * Providers are not ported to 7.3, so every *_validated
 	 * flag stays false by construction; DT presence alone
@@ -53,6 +57,27 @@ static int ufs_mt6899_probe(struct platform_device *pdev)
 			of_property_count_u32_elems(node, "reg");
 		ctx.irq_cells =
 			of_property_count_u32_elems(node, "interrupts");
+		/*
+		 * Decode the exact values the gate demands, still
+		 * read-only DT: a nonzero high reg cell or an IRQ
+		 * triplet that is not <0 spi 4> (GIC_SPI, level
+		 * high) leaves the 0 sentinel, which never matches
+		 * the binding. Nothing is mapped or acquired.
+		 */
+		if (!of_property_read_u32_array(node, "reg", reg, 4) &&
+		    !reg[0] && !reg[2]) {
+			ctx.reg_addr = reg[1];
+			ctx.reg_size = reg[3];
+		}
+		if (!of_property_read_u32_array(node, "interrupts",
+						irqs, 27)) {
+			for (i = 0; i < 9; i++) {
+				if (!irqs[3 * i] && irqs[3 * i + 2] == 4)
+					ctx.irq_spis[i] = irqs[3 * i + 1];
+			}
+		}
+		ctx.clock_names =
+			of_property_count_strings(node, "clock-names");
 		ctx.has_phys = of_property_present(node, "phys");
 		ctx.phy_name_ok =
 			!of_property_read_string(node, "phy-names",

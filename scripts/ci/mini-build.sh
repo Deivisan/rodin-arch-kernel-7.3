@@ -74,6 +74,17 @@ fi
 for tool in git python3 perl dtc fdtget readelf gcc g++ "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX" "llvm-objcopy$LLVM_SUFFIX" "llvm-ar$LLVM_SUFFIX" "llvm-nm$LLVM_SUFFIX"; do
 	command -v "$tool" >/dev/null || { echo "FAIL preflight: $tool ausente" >&2; exit 1; }
 done
+# Prova link host ANTES do build: gcc/g++ + -fuse-ld=bfd tem que
+# linkar e rodar (regressao ff917a2: collect2 sem ld no fixdep).
+host_tmp="$(mktemp -d)"; trap 'rm -rf "$host_tmp"' EXIT
+printf '#include <stdio.h>\nint main(void){puts("hostcc-ok");return 0;}\n' >"$host_tmp/h.c"
+gcc -O2 -Wall -Werror -fuse-ld=bfd "$host_tmp/h.c" -o "$host_tmp/h" || { echo "FAIL preflight: gcc host nao linka com -fuse-ld=bfd" >&2; exit 1; }
+[ "$("$host_tmp/h")" = "hostcc-ok" ] || { echo "FAIL preflight: binario host gcc nao roda" >&2; exit 1; }
+printf '#include <cstdio>\nint main(){std::puts("hostcxx-ok");return 0;}\n' >"$host_tmp/h.cpp"
+g++ -O2 -Wall -Werror -fuse-ld=bfd "$host_tmp/h.cpp" -o "$host_tmp/hpp" || { echo "FAIL preflight: g++ host nao linka com -fuse-ld=bfd" >&2; exit 1; }
+[ "$("$host_tmp/hpp")" = "hostcxx-ok" ] || { echo "FAIL preflight: binario host g++ nao roda" >&2; exit 1; }
+rm -rf "$host_tmp"; trap - EXIT
+echo "preflight HOSTCC gcc/g++ -fuse-ld=bfd OK"
 if [ -n "$EXPECTED_LLVM_MAJOR" ]; then
 	for tool in "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX"; do
 		ver="$("$tool" --version | head -n 1)"
@@ -364,6 +375,9 @@ python3 "$ROOT/scripts/check-rodin-connsys-disabled.py" "$ROOT"
 # Wifi-bt: primario/guard/objeto/pins (lane19); checker era orfao
 # do mini-build, so o connsys rodava. Fail-closed, HW=0.
 python3 "$ROOT/scripts/check-rodin-wifi-bt.py" "$ROOT"
+# Gate contrato modem-ccci/wifi-bt: flip/credito sem prova
+# D8+HW verificavel reprova (CCCI/CCIF sem HW fail-closed).
+python3 "$ROOT/scripts/check-rodin-modem-wifi-credit-gate.py" "$ROOT"
 # USB disabled + serial/ACM estrangeiros off (checker orfao nao gateia).
 # Watchdog estrangeiro/RTC/suspend: checker era orfao (mini-build e CI
 # nao chamavam; teste nao casava test_73_real_*). Fail-closed, HW=0.
@@ -1092,8 +1106,14 @@ rm -f "$OUT/.config" "$OUT/System.map" \
 # Host tools com gcc/g++ do sistema: LLVM=-18 derivaria
 # HOSTCXX=clang++-18, que o preflight nao garante no runner.
 # Alvo segue clang/LLVM (CFI/SCS); isto nao e fallback GCC.
+# HOSTLDFLAGS=-fuse-ld=bfd e obrigatorio com HOSTCC=gcc: com
+# LLVM=-18 o Makefile pinado injeta -fuse-ld=lld (sem sufixo) em
+# KBUILD_HOSTLDFLAGS se nenhum -fuse-ld= vier de fora; o gcc
+# hosted so tem ld.lld-18 e o collect2 morre "cannot find 'ld'"
+# no fixdep (ci-build/qemu-smoke ff917a2). Host usa ld GNU (bfd);
+# alvo segue clang/ld.lld-18 (LD do LLVM, intocado).
 MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64 "LLVM=${LLVM_SUFFIX:-1}"
-	HOSTCC=gcc HOSTCXX=g++
+	HOSTCC=gcc HOSTCXX=g++ HOSTLDFLAGS=-fuse-ld=bfd
 	CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}")
 # CCACHE=1 (runner Modal, Volume persistente): mesmo clang, cache de objeto.
 if [ "${CCACHE:-0}" = 1 ]; then

@@ -61,6 +61,22 @@ check("probe-ctx-validation-bits",
           ("NODE_AVAILABLE", "REG", "IRQS", "PHYS", "PHY_NAME",
            "CLOCKS", "RESETS", "PHY_PROVIDER", "CLOCK_PROVIDER",
            "RESET_PROVIDER", "SUPPLY_PROVIDER")))
+# Exact binding values in the gate, not just cell counts: a node
+# at the PHY window / foreign SPIs / short clock-names must read
+# as missing. Patterns are code-shaped so prose cannot satisfy.
+check("gate-reg-exact",
+      re.search(r"reg_addr\s*!=\s*0x112b0000", gate) is not None
+      and re.search(r"reg_size\s*!=\s*0x2a00", gate) is not None)
+check("gate-spi-exact-set",
+      re.search(r"707,\s*716,\s*717,\s*718,\s*719,\s*720,"
+                r"\s*721,\s*722,\s*723", gate) is not None)
+check("gate-clock-names-13",
+      re.search(r"clock_names\s*!=\s*13", gate) is not None)
+check("driver-decodes-exact-values",
+      all(tok in drv for tok in
+          ('of_property_read_u32_array(node, "reg"',
+           'of_property_read_u32_array(node, "interrupts"',
+           'of_property_count_strings(node, "clock-names")')))
 check("driver-probe-no-success-return",
       re.search(r"ufs_mt6899_probe\(.*?^\}", drv, re.S | re.M) is not None
       and "return 0" not in drv)

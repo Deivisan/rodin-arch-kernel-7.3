@@ -66,7 +66,7 @@ jobs:
           # de apt nao e pinada: o arquivo some do archive em update de
           # seguranca e quebraria o CI sem mudanca no repo. O major e
           # conferido de novo no mini-build.sh (EXPECTED_LLVM_MAJOR).
-          sudo apt-get install -y -qq gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler bc flex bison libssl-dev libelf-dev qemu-system-arm binutils >/dev/null
+          sudo apt-get install -y -qq gcc g++ gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler bc flex bison libssl-dev libelf-dev qemu-system-arm binutils >/dev/null
           LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=4 bash scripts/ci/mini-build.sh
           # smoke real da Image recem-compilada (machine virt, sem DTB rodin:
           # prova boot da Image, NAO prova console/GIC MT6899 nem HW)

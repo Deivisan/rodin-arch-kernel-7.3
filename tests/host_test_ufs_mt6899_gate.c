@@ -34,6 +34,10 @@ static const struct ufs_mt6899_probe_ctx complete = {
 	.clock_validated = true,
 	.reset_validated = true,
 	.supply_validated = true,
+	.reg_addr = 0x112b0000U,
+	.reg_size = 0x2a00U,
+	.irq_spis = { 707, 716, 717, 718, 719, 720, 721, 722, 723 },
+	.clock_names = 13,
 };
 
 int main(void)
@@ -88,6 +92,36 @@ int main(void)
 	ctx = complete; ctx.irq_cells = 28;
 	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
 	       UFS_MT6899_MISSING_IRQS);
+	/* Exact values, not just shape: wrong window/size/SPI/clocks. */
+	ctx = complete; ctx.reg_addr = 0x112a0000U; /* PHY window */
+	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
+	       UFS_MT6899_MISSING_REG);
+	ctx = complete; ctx.reg_size = 0x1000U;
+	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
+	       UFS_MT6899_MISSING_REG);
+	ctx = complete; ctx.reg_addr = 0; /* undecodable sentinel */
+	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
+	       UFS_MT6899_MISSING_REG);
+	ctx = complete; ctx.irq_spis[0] = 708; /* foreign SPI */
+	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
+	       UFS_MT6899_MISSING_IRQS);
+	ctx = complete; ctx.irq_spis[8] = 716; /* dup, 723 starved */
+	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
+	       UFS_MT6899_MISSING_IRQS);
+	ctx = complete; ctx.irq_spis[4] = 0; /* bad triplet sentinel */
+	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
+	       UFS_MT6899_MISSING_IRQS);
+	/* Same set, shuffled order: still exact, gate still shut. */
+	ctx = complete;
+	ctx.irq_spis[0] = 723; ctx.irq_spis[8] = 707;
+	assert(ufs_mt6899_validate_probe_ctx(&ctx) == 0);
+	assert(ufs_mt6899_probe_gate_ctx(&ctx) == -ENODEV);
+	ctx = complete; ctx.clock_names = 12;
+	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
+	       UFS_MT6899_MISSING_CLOCKS);
+	ctx = complete; ctx.clock_names = -22; /* property absent */
+	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
+	       UFS_MT6899_MISSING_CLOCKS);
 	ctx = complete; ctx.has_phys = false;
 	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==
 	       UFS_MT6899_MISSING_PHYS);
@@ -120,7 +154,13 @@ int main(void)
 	 */
 	memset(&ctx, 0, sizeof(ctx));
 	ctx.reg_cells = 4;
+	ctx.reg_addr = 0x112b0000U;
+	ctx.reg_size = 0x2a00U;
 	ctx.irq_cells = 27;
+	ctx.irq_spis[0] = 707;
+	for (int i = 0; i < 8; i++)
+		ctx.irq_spis[1 + i] = 716 + i;
+	ctx.clock_names = -22; /* no clock-names in DTS today */
 	ctx.has_phys = true;
 	ctx.phy_name_ok = true;
 	assert(ufs_mt6899_validate_probe_ctx(&ctx) ==

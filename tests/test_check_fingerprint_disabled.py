@@ -289,6 +289,33 @@ class CheckerTest(unittest.TestCase):
                 cfg.write_text(cfg.read_text() + sym + "\n")
                 self.assert_rejected(sym)
 
+    def test_xiaomi_spi_tee_rejected(self):
+        # Vendor xiaomi_spi_tee liga por spi_device_id sem
+        # compatible e CONFIG_XIAOMI_SPI_TEE esconde TEE atras de
+        # prefixo: ambos passavam no checker (HW=0, sem enroll).
+        drv = self.tmp / "drivers" / "input" / "spi.c"
+        drv.write_text('static const struct spi_device_id ids[] = '
+                       '{ { "xiaomi_spi_tee", 0 }, { } };\n')
+        self.assert_rejected("xiaomi_spi_tee spi_device_id driver")
+        self.setUp()
+        (self.tmp / "drivers" / "input"
+         / "xiaomi_spi_tee.c").write_text("")
+        self.assert_rejected("empty xiaomi_spi_tee.c filename")
+        for sym in ("CONFIG_XIAOMI_SPI_TEE=y", "CONFIG_SPI_TEE=m",
+                    "CONFIG_XIAOMI_SPI_TEE_DRV=y"):
+            with self.subTest(sym=sym):
+                self.setUp()
+                cfg = (self.tmp / "arch" / "arm64" / "configs"
+                       / "rodin_defconfig")
+                cfg.write_text(cfg.read_text() + sym + "\n")
+                self.assert_rejected(sym)
+        self.setUp()
+        self.append_rodin(
+            '\n/ {\n\txiaomi_spi_tee: xiaomi_spi_tee@0 {\n'
+            '\t\tcompatible = "xiaomi,spi_tee";\n\t\treg = <0>;\n'
+            '\t\tstatus = "disabled";\n\t};\n};\n')
+        self.assert_rejected("disabled xiaomi_spi_tee DT node")
+
     def test_skeleton_mutations_rejected(self):
         # D-FP: allowlist estreita -- skeleton adulterado/ausente ou
         # simbolo ligado = FAIL (fail-closed, HW0).

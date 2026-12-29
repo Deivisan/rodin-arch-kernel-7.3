@@ -41,6 +41,14 @@ class UfsMt6899DriverTest(unittest.TestCase):
         self.mutant(checker.GATE, "#define UFS_MT6899_DEVICE_ENABLED 0",
                     "#define UFS_MT6899_DEVICE_ENABLED 1")
 
+    def test_reg_addr_phy_window_fails(self):
+        self.mutant(checker.GATE, "reg_addr != 0x112b0000",
+                    "reg_addr != 0x112a0000")
+
+    def test_clock_names_short_fails(self):
+        self.mutant(checker.GATE, "clock_names != 13",
+                    "clock_names != 12")
+
     def test_obj_y_fails(self):
         self.mutant(checker.MK, "obj-$(CONFIG_SCSI_UFS_MT6899_GATE)",
                     "obj-y")

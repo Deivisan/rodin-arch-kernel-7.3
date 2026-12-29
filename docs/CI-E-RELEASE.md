@@ -51,7 +51,7 @@ Branch sem PR não roda CI até abrir PR ou disparar
 `workflow_dispatch` — `push` só dispara na `main`, para não duplicar
 run de branch que já dispara via PR no mesmo commit.
 
-## Dois níveis: leve sempre, pesado por caminho, 7/7 em marco
+## Dois níveis: leve sempre, pesado por caminho, prova D8 em marco
 
 Push ou PR que só toca documentação/templates (`docs/**`, `*.md` da
 raiz, `.github/ISSUE_TEMPLATE/**`, `.github/PULL_REQUEST_TEMPLATE.md`,
@@ -67,10 +67,14 @@ negações só de docs/templates, então o desconhecido roda tudo
 no nível pesado porque prova DTS/bindings (minutos de dtc/schema) e
 docs não mudam DTS; quem muda DTS cai no `'**'` e ele roda.
 
-Marco, checkpoint e release continuam exigindo **7/7 verde no mesmo
-SHA, sem exceção**: se o commit do marco só tocou docs, dispare os
-pesados na mão com `workflow_dispatch` naquele SHA antes de declarar
-o marco. Verde só do nível leve nunca credita célula nem fecha marco.
+Marco, checkpoint, release e avanço do placar (%) exigem **prova
+executada na D8 no mesmo SHA** + re-auditoria célula a célula (seção
+seguinte). **CI hosted completo não trava** o avanço da %: os 7
+workflows hosted rodam como confirmação assíncrona; se um hosted
+divergir (vermelho no mesmo SHA), a célula creditada volta a
+parcial/não até a divergência ser resolvida — placar que não
+reproduz desce. Verde só do nível leve, sem prova D8 cobrindo a
+célula, nunca credita célula nem fecha marco.
 
 ## `kernel-modal`: manual (`workflow_dispatch`), fora do gate
 
@@ -87,31 +91,35 @@ nem quebra marco nenhum, e nenhum resultado dele substitui um dos 7.
 Se um dia ele passar a ser usado como prova, isso precisa ser registrado aqui
 antes de qualquer número passar a depender dele.
 
-## Marco só fecha com 7/7 no mesmo SHA
+## Marco fecha com prova executada na D8 no mesmo SHA
 
-Um marco (checkpoint, placar, release) só está provado quando os
-**7 workflows estão verdes no mesmo commit** — mesmo SHA, na `main`.
+Um marco (checkpoint, placar, release) está provado quando a
+**prova executada na D8** cobre as células creditadas **no mesmo
+SHA** da `main`, com log e hashes registrados, e a re-auditoria
+célula a célula confirma o número. A prova D8 é o equivalente
+executado dos gates: mini-build (`Image`+DTB), dtbs/`dtc`, suíte de
+testes/checkers e QEMU smoke, conforme a célula — rodados na D8
+(runner self-hosted `deivibuild-d8`, só `workflow_dispatch`/push na
+`main`, nunca PR de fork; ver
+[self-hosted x fork](self-hosted-fork-seguranca.md)) ou, sem runner,
+pelo mesmo comando registrado em log no SHA auditado.
 
-- Não some verdes de SHAs diferentes: guardas verdes num commit e
-  build verde no seguinte não provam nenhum dos dois estados por
-  inteiro.
-- Run pendente, cancelado, pulado ou ainda na fila **não é verde**.
-  Com pushes agrupados, o pendente colapsa no commit mais novo: o
-  marco é o SHA que efetivamente rodou os 7, não o que você pretendia.
-- Re-run vale para o mesmo SHA (por exemplo, falha de infraestrutura
-  do runner). Push de correção gera SHA novo e exige 7/7 de novo,
-  do zero.
-- Confira o SHA de cada run antes de declarar o marco, não só a cor
-  na lista. Pela linha de comando:
-
-  ```bash
-  gh run list --branch main --limit 30
-  gh run view <id-do-run> --log-failed
-  ```
-
-  Na lista, os 7 nomes (`ci-guardas`, `ci-testes-a`, `ci-testes-b`,
-  `ci-apply-check`, `ci-dtbs`, `ci-build`, `qemu-smoke`) precisam
-  aparecer concluídos com sucesso e com o mesmo `headSha`.
+- Não some provas de SHAs diferentes: mini-build num commit e QEMU
+  no seguinte não provam nenhum dos dois estados por inteiro.
+- Prova pendente, cancelada, pulada ou só citada em documento
+  **não é verde**. O marco é o SHA que efetivamente rodou a prova
+  na D8, não o que você pretendia.
+- Re-run vale para o mesmo SHA (por exemplo, falha de
+  infraestrutura). Push de correção gera SHA novo e exige prova D8
+  nova naquele SHA, do zero.
+- **CI hosted completo não trava** o avanço da %: os 7 workflows
+  hosted (`ci-guardas`, `ci-testes-a`, `ci-testes-b`,
+  `ci-apply-check`, `ci-dtbs`, `ci-build`, `qemu-smoke`) seguem
+  rodando como confirmação assíncrona. Hosted vermelho no mesmo SHA
+  é divergência: rebaixa a célula até resolver, nunca é ignorado.
+- Hardware segue **0/190** (`HW=0`, NAO-FLASHABLE): prova D8 é
+  offline e não credita hardware. Checker desta regra:
+  `python3 scripts/check-rodin-guardrail-d8.py` (fail-closed).
 
 ## Checkpoint 28/12/2026 (release)
 
@@ -143,8 +151,10 @@ Atenção ao escopo do número: o placar 85,26% @04c4667 vale para o
 SHA `04c4667`; o 7/7 já foi repetido em `7ad134b`, mas a
 transferência do placar exige re-auditoria registrada. Commits
 posteriores na `main` não herdam automaticamente nem o placar nem a
-prova; cada novo marco exige re-auditoria e 7/7 verdes no seu
-próprio SHA, pela regra da seção anterior. Para
+prova; cada novo marco exige re-auditoria e prova executada na D8
+no seu próprio SHA, pela regra da seção anterior — CI hosted
+completo não trava esse avanço, mas divergência hosted no mesmo
+SHA rebaixa a célula. Para
 reproduzir o build localmente, siga o [BUILD.md](BUILD.md): clonar só
 este repositório compila do começo ao fim (a primeira compilação
 baixa a árvore upstream pinada), e o resultado continua sendo prova

@@ -60,6 +60,15 @@ enum ufs_mt6899_op {
  * *_validated flags mean a ported, measured provider driver
  * exists for that resource; today every provider is unported,
  * so the skeleton always leaves them false.
+ *
+ * Counts alone are not enough: a well-formed node pointing at
+ * the wrong window (e.g. the PHY at 0x112a0000) or carrying
+ * foreign SPIs would read as "complete". reg_addr/reg_size,
+ * irq_spis and clock_names therefore carry the decoded values
+ * and validation demands the binding's exact ones: reg
+ * 0x112b0000/0x2a00, SPI set {707, 716..723} each exactly once
+ * (any order), and the 13 vendor clock-names (patch 0014).
+ * Undecodable cells stay 0 in the context and never match.
  */
 struct ufs_mt6899_probe_ctx {
 	bool node_available;
@@ -73,6 +82,10 @@ struct ufs_mt6899_probe_ctx {
 	bool clock_validated;
 	bool reset_validated;
 	bool supply_validated;
+	unsigned int reg_addr;
+	unsigned int reg_size;
+	unsigned int irq_spis[9];
+	int clock_names;
 };
 
 enum ufs_mt6899_missing {
@@ -100,22 +113,42 @@ static inline int ufs_mt6899_probe_gate(void)
 static inline unsigned int
 ufs_mt6899_validate_probe_ctx(const struct ufs_mt6899_probe_ctx *ctx)
 {
+	static const unsigned int want_spis[9] = {
+		707, 716, 717, 718, 719, 720, 721, 722, 723,
+	};
 	unsigned int missing = 0;
+	unsigned int i, j;
+	bool spis_ok;
 
 	if (!ctx) {
 		missing = UFS_MT6899_MISSING_ALL;
 	} else {
 		if (!ctx->node_available)
 			missing |= UFS_MT6899_MISSING_NODE_AVAILABLE;
-		if (ctx->reg_cells != 4)
+		if (ctx->reg_cells != 4 ||
+		    ctx->reg_addr != 0x112b0000U ||
+		    ctx->reg_size != 0x2a00U)
 			missing |= UFS_MT6899_MISSING_REG;
-		if (ctx->irq_cells != 27)
+		/* Each wanted SPI exactly once: a duplicate starves
+		 * another value, a foreign/zero SPI matches nothing. */
+		spis_ok = ctx->irq_cells == 27;
+		for (i = 0; i < 9; i++) {
+			unsigned int seen = 0;
+
+			for (j = 0; j < 9; j++) {
+				if (ctx->irq_spis[j] == want_spis[i])
+					seen++;
+			}
+			if (seen != 1)
+				spis_ok = false;
+		}
+		if (!spis_ok)
 			missing |= UFS_MT6899_MISSING_IRQS;
 		if (!ctx->has_phys)
 			missing |= UFS_MT6899_MISSING_PHYS;
 		if (!ctx->phy_name_ok)
 			missing |= UFS_MT6899_MISSING_PHY_NAME;
-		if (!ctx->has_clocks)
+		if (!ctx->has_clocks || ctx->clock_names != 13)
 			missing |= UFS_MT6899_MISSING_CLOCKS;
 		if (!ctx->has_resets)
 			missing |= UFS_MT6899_MISSING_RESETS;

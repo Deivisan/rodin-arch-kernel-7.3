@@ -127,4 +127,23 @@ class Negativos(unittest.TestCase):
         h = ("/* NAO-FLASHABLE goodix_id_match && g->focaltech_id_match "
              "storm_latched !g->dt_enabled -EPROBE_DEFER RODIN_TOUCH_NONE */\n")
         self.assertTrue(self.check(h=h))
+    def test_include_focaltech_ausente_fails(self):
+        # Lane8: fragmento no disco sem #include no board = orfao,
+        # focaltech,* fora do DTB com checker verde.
+        r = ('#include "mt6899-i2c-spi.dtsi"\n'
+             '#include "mt6899-touch-goodix.dtsi"\n')
+        self.assertTrue(touch_dual.include_fails(r))
+        self.assertTrue(touch_dual.include_fails(
+            r + '/* #include "mt6899-touch-focaltech.dtsi" */\n'))
+    def test_include_touch_ordem_e_duplicado_fails(self):
+        ok = ('#include "mt6899-i2c-spi.dtsi"\n'
+              '#include "mt6899-touch-goodix.dtsi"\n'
+              '#include "mt6899-touch-focaltech.dtsi"\n')
+        self.assertEqual(touch_dual.include_fails(ok), [])
+        invertido = ('#include "mt6899-i2c-spi.dtsi"\n'
+                     '#include "mt6899-touch-focaltech.dtsi"\n'
+                     '#include "mt6899-touch-goodix.dtsi"\n')
+        self.assertTrue(touch_dual.include_fails(invertido))
+        self.assertTrue(touch_dual.include_fails(
+            ok + '#include "mt6899-touch-focaltech.dtsi"\n'))
 if __name__=="__main__": unittest.main(verbosity=2)

@@ -465,6 +465,10 @@ jobs:
           python3 scripts/check-rodin-connsys-disabled.py
           test -s scripts/check-rodin-wifi-bt.py
           python3 scripts/check-rodin-wifi-bt.py
+          test -s scripts/check-rodin-modem-wifi-credit-gate.py
+          python3 scripts/check-rodin-modem-wifi-credit-gate.py
+          test -s tests/test_modem_wifi_credit_gate.py
+          python3 tests/test_modem_wifi_credit_gate.py
           test -s tests/test_wifi_bt.py
           python3 tests/test_wifi_bt.py
           test -s tests/test_check_slot_psci_prevoo.py

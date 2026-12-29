@@ -82,9 +82,17 @@ int main(void)
 	}
 
 	/* UFS: complete context still locked, no op succeeds. */
+	/* Designated: positional init would silently shift when
+	 * the exact-value fields were appended to the context. */
 	struct ufs_mt6899_probe_ctx complete = {
-		true, 4, 27, true, true, true, true,
-		true, true, true, true,
+		.node_available = true, .reg_cells = 4, .irq_cells = 27,
+		.has_phys = true, .phy_name_ok = true, .has_clocks = true,
+		.has_resets = true, .phy_validated = true,
+		.clock_validated = true, .reset_validated = true,
+		.supply_validated = true, .reg_addr = 0x112b0000U,
+		.reg_size = 0x2a00U,
+		.irq_spis = { 707, 716, 717, 718, 719, 720, 721, 722, 723 },
+		.clock_names = 13,
 	};
 	struct ufs_mt6899_probe_ctx empty;
 

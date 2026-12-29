@@ -42,6 +42,8 @@ enum { UFS_MT6899_MISSING_NODE_AVAILABLE = 1U << 0,
        UFS_MT6899_MISSING_CLOCK_PROVIDER = 1U << 8,
        UFS_MT6899_MISSING_RESET_PROVIDER = 1U << 9,
        UFS_MT6899_MISSING_SUPPLY_PROVIDER = 1U << 10 };
+static const unsigned int spis[] = { 707, 716, 717, 718, 719, 720, 721, 722, 723 };
+static int exact(void) { return reg_addr != 0x112b0000 || reg_size != 0x2a00 || clock_names != 13; }
 static inline int ufs_mt6899_op_gate(int op) { return -EPERM; }
 static inline int ufs_mt6899_probe_gate(void)
 {
@@ -56,6 +58,9 @@ DRV_C = """\
 static int ufs_mt6899_probe(void *pdev)
 {
 \tstruct ufs_mt6899_probe_ctx ctx = { };
+\tof_property_read_u32_array(node, "reg", reg, 4);
+\tof_property_read_u32_array(node, "interrupts", irqs, 27);
+\tof_property_count_strings(node, "clock-names");
 \treturn ufs_mt6899_probe_gate_ctx(&ctx);
 }
 """
@@ -135,6 +140,22 @@ class UfsGate(unittest.TestCase):
         r = self.run_tree(files)
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
+
+    def test_reg_addr_phy_window_fail(self):
+        r = self.mutated("drivers/ufs/host/ufs-mt6899-gate.h",
+                         "reg_addr != 0x112b0000",
+                         "reg_addr != 0x112a0000")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_spi_foreign_fail(self):
+        r = self.mutated("drivers/ufs/host/ufs-mt6899-gate.h",
+                         "721, 722, 723", "721, 722, 724")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_clock_names_12_fail(self):
+        r = self.mutated("drivers/ufs/host/ufs-mt6899-gate.h",
+                         "clock_names != 13", "clock_names != 12")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
 
     def test_arvore_real_pass(self):
         r = subprocess.run([sys.executable, str(CHECKER), str(ROOT)],

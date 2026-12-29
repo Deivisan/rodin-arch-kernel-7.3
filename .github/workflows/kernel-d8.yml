@@ -69,7 +69,7 @@ jobs:
           # atribuicao equivale a linha de comando do make e vence
           # o default clang-18 (sem override no Makefile pinado).
           export HOSTCC=gcc HOSTCXX=g++
-          export MAKEFLAGS="HOSTCC=gcc HOSTCXX=g++${MAKEFLAGS:+ $MAKEFLAGS}"
+          export MAKEFLAGS="HOSTCC=gcc HOSTCXX=g++ HOSTLDFLAGS=-fuse-ld=bfd${MAKEFLAGS:+ $MAKEFLAGS}"
           # Namespace proprio 7.3/D8, teto 2G: nunca cache 6.6
           # (rodin-ci-cache/rodin_ci-cache) nem deivibuild-ccache.
           export CCACHE_DIR="$HOME/.cache/ccache-rodin-7.3-d8-v1"

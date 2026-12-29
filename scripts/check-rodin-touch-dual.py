@@ -123,6 +123,26 @@ def arming_fails(g, f, r):
             out.append(f"rodin &{label} existe x{len(bodies)} sem provider armado: {bad}")
     return out
 
+def include_fails(r):
+    # Lane8 (rebase ff917a2): ler o fragmento focaltech direto do
+    # disco nao prova que ele entra no DTB. Sem o #include no board
+    # o conjunto focaltech,* some em silencio e o checker passava
+    # verde (fragmento orfao). Ordem importa no dtc: i2c-spi define
+    # &spi1, goodix define &goodix_touch, focaltech so completa o
+    # mesmo no. Include em comentario nao conta.
+    incs = re.findall(r'(?m)^[ \t]*#[ \t]*include[ \t]+"([^"]+)"',
+                      strip_comments(r))
+    want = ["mt6899-i2c-spi.dtsi", "mt6899-touch-goodix.dtsi",
+            "mt6899-touch-focaltech.dtsi"]
+    out = [f"include touch {n} x{incs.count(n)} != 1 "
+           f"(orfao/duplicado fail-closed)"
+           for n in want if incs.count(n) != 1]
+    if not out and [incs.index(n) for n in want] != sorted(
+            incs.index(n) for n in want):
+        out.append("ordem include touch != i2c-spi < goodix < "
+                   "focaltech (label indefinido no dtc)")
+    return out
+
 
 def main():
     try:
@@ -140,6 +160,7 @@ def main():
         print(f"FAIL ilegivel (fail-closed): {e}")
         return 1
     fails += arming_fails(g, f, r)
+    fails += include_fails(r)
     for msg in fails:
         print(f"FAIL {msg}")
     print(f"RESULT {'FAIL '+str(len(fails)) if fails else 'PASS'}")

@@ -29,7 +29,12 @@ ser registrada; a tag `checkpoint-2026-12-27` não existe mais.
   `04c4667`, com os 7 workflows de CI verdes **no mesmo commit**
   (guardas, testes-a, testes-b, dtbs, apply-check, qemu-smoke e build).
   Número e prova apontam para o mesmo SHA: é isso que torna o placar
-  auditável por terceiros.
+  auditável por terceiros. Daqui em diante a prova que move a % é a
+  **prova executada na D8 no mesmo SHA** + re-auditoria; **CI hosted
+  completo não trava** o avanço da % (confirmação assíncrona;
+  divergência hosted no mesmo SHA rebaixa a célula). Hardware segue
+  0/190. Regra completa: [CI e release](CI-E-RELEASE.md); checker
+  `scripts/check-rodin-guardrail-d8.py`.
 - O teto defensável é 87,37% @04c4667 (166/190 @04c4667); 88,95% @04c4667 (169/190 @04c4667) **não foi ratificado** (3 células doc do lote A falham a regra 2: markdown não credita célula). É o limite do que o trabalho
   offline pode creditar sem hardware. Acima dele, só prova no aparelho
   move o número — e hardware segue 0/190, contado à parte.
@@ -73,8 +78,11 @@ Regras do método:
    re-pina célula tocada. **Dúvida = suspensa**: campo desconhecido,
    cobertura incerta ou prova ambígua rebaixam, nunca promovem.
 5. **Quem integra atualiza o placar no mesmo commit que traz a prova**,
-   com o número conferido pelos checkers do repo. Staging, worktree e
-   branch local não creditam: só a `main` única conta.
+   com o número conferido pelos checkers do repo. A prova é executada
+   na D8 no mesmo SHA auditado; CI hosted completo não trava a %,
+   mas hosted vermelho no mesmo SHA rebaixa a célula creditada.
+   Staging, worktree e branch local não creditam: só a `main` única
+   conta.
 
 ## Régua anti-inflação
 
