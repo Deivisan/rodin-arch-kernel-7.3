@@ -40,7 +40,7 @@
 ```
 
 **Placar real offline auditado: 85,26% @04c4667** — 162/190 @04c4667
-(162 provada / 24 parcial / 4 não), teto defensável 87,37% @04c4667 (166/190); 88,95% @04c4667
+(162 provada / 24 parcial / 4 não), teto defensável 87,37% @04c4667 (166/190 @04c4667); 88,95% @04c4667
 (169/190 @04c4667) **não ratificado**. Re-auditoria célula a célula sobre SHA com CI 7/7
 verde no mesmo commit. Já há CI 7/7 também em `7ad134b`
 (checkpoint 28/12/2026, release `checkpoint-2026-12-28`); o delta
@@ -61,7 +61,7 @@ não é funcionar no aparelho.
 | Número | Rótulo | SHA / estado |
 |---|---|---|
 | 162/190 @04c4667 = 85,26% @04c4667 | **placar real offline auditado @04c4667** (transferência @7ad134b pendente de re-auditoria) | CI 7/7 verde no mesmo SHA |
-| 166/190 @04c4667 = 87,37% @04c4667 | teto defensável offline sem hardware (169/190 = 88,95% não ratificado) | idem |
+| 166/190 @04c4667 = 87,37% @04c4667 | teto defensável offline sem hardware (169/190 @04c4667 = 88,95% @04c4667 não ratificado) | idem |
 | 137/190 stale = 72,11% stale | stale — superado pela re-auditoria | não usar como atual |
 | 156/190 refutado = 82,11% refutado | **refutado** em re-auditoria | não usar |
 | hardware 0/190 HW=0 | **NAO-FLASHABLE** — nada provado no aparelho | estado atual |
