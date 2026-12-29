@@ -39,9 +39,21 @@ chk("connsys 3rd claimant reg 0x10005000/0xa7c + iocfg 0x11b50000, disabled",
 # overlap arithmetic: gpio/pio identical; connsys subset
 chk("overlap arithmetic: connsys [0x10005000,+0xa7c) subset of gpio/pio [0x10005000,+0x1000)",
     0x10005000 + 0xa7c <= 0x10005000 + 0x1000)
-# no driver binds mediatek,gpio in the narrow driver dirs present in base
-hits = [str(p) for d in ("drivers/clk/mediatek", "drivers/pinctrl/mediatek")
-        for p in (B / d).glob("*.c") if '"mediatek,gpio"' in p.read_text()]
+# no driver binds mediatek,gpio in the narrow driver dirs present in base.
+# Sole allowed occurrence: the negated child guard in pinctrl-mt6899.c
+# (ff917a2), which refuses any compatible child that is not the single
+# disabled vendor record -- the opposite of binding it.  Strip exactly
+# that one conjunct; an inverted guard, a dead string or a real binding
+# entry anywhere else still hits.
+gpio_guard = re.compile(r'!of_device_is_compatible\(child,\s*"mediatek,gpio"\)')
+hits = []
+for d in ("drivers/clk/mediatek", "drivers/pinctrl/mediatek"):
+    for p in (B / d).glob("*.c"):
+        txt = p.read_text()
+        if p.name == "pinctrl-mt6899.c":
+            txt = gpio_guard.sub("", txt, count=1)
+        if '"mediatek,gpio"' in txt:
+            hits.append(str(p))
 chk(f"no mediatek,gpio driver in clk/pinctrl dirs (hits={hits})", not hits)
 chk("pinctrl probe: no ioremap/request_mem, terminal -ENODEV",
     "ioremap(" not in pin and "request_mem" not in pin and "return -ENODEV;" in pin)
