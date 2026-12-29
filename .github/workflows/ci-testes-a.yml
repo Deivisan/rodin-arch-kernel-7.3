@@ -35,10 +35,14 @@ jobs:
           # storage_disabled_sh exige dtc/fdtdump; qemu_initramfs_min
           # positivo exige cross-gcc (skipUnless = SKIP silencioso
           # sem ele, shard verde sem provar initramfs). caca2-05.
+          # libc6-dev-arm64-cross explicito: gcc-aarch64-linux-gnu
+          # so o Recommends, e --no-install-recommends o derrubava
+          # (sem bits/wordsize.h o /init -static nao compila; no
+          # qemu-smoke ele vinha pelo Recommends). B10.
           echo "[$(date -u +%H:%M:%S)] apt-get update inicio"
           sudo apt-get update -qq -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
           echo "[$(date -u +%H:%M:%S)] apt-get install inicio"
-          sudo apt-get install -y -qq --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 device-tree-compiler gcc-aarch64-linux-gnu >/dev/null
+          sudo apt-get install -y -qq --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 device-tree-compiler gcc-aarch64-linux-gnu libc6-dev-arm64-cross >/dev/null
           echo "[$(date -u +%H:%M:%S)] apt-get fim"
           for ferramenta in dtc fdtdump aarch64-linux-gnu-gcc; do
             command -v "$ferramenta" >/dev/null || { echo "FAIL: ferramenta ausente no shard: $ferramenta" >&2; exit 1; }

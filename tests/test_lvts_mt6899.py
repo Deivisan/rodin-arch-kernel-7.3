@@ -160,13 +160,17 @@ class TestLvts(unittest.TestCase):
         # Regressao: formato tinha provider-gate=%d sem o arg
         # provider_gate (8 conversoes, 7 args = UB varargs) e o
         # checker passava. Remover/trocar tem que reprovar.
-        self.assertTrue(mut("c", "calib_gate, provider_gate);",
-                            "calib_gate);"))
-        self.assertTrue(mut("c", "calib_gate, provider_gate);",
-                            "provider_gate, calib_gate);"))
+        # Forma real atual: log ganhou arm-gate/trip-armed/
+        # cooling-armed apos provider_gate (11 conversoes/args),
+        # entao a ancora e a tripla calib/provider/arm, unica
+        # no driver. B10.
+        ancora = "calib_gate, provider_gate, arm_gate,"
+        self.assertEqual(GOOD["c"].count(ancora), 1)
+        self.assertTrue(mut("c", ancora, "calib_gate, arm_gate,"))
+        self.assertTrue(mut(
+            "c", ancora, "provider_gate, calib_gate, arm_gate,"))
         self.assertTrue(mut("c", " provider-gate=%d", ""))
-        self.assertTrue(mut("c", "calib_gate, provider_gate);",
-                            "calib_gate, provider_gate, 0);"))
+        self.assertTrue(mut("c", ancora, ancora + " 0,"))
 
     def test_negativo_binding_calibracao_porta_dos_fundos(self):
         # Denylist antiga nao via nvmem-cell-names nem
