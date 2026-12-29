@@ -29,6 +29,10 @@ MUTANTES = [
     Entrada("100644", "docs/notas.txt", 4096, head=b"\xd0\x0d\xfe\xed\x00\x00"),
     Entrada("100755", "scripts/ci/ferramenta", 4096),          # exec sem ext
     Entrada("100755", "scripts/ci/run.sh", 4096, head=b"\x7fELF\x02\x01"),
+    # Hook allowlistado so passa com shebang; ELF/outro hook nao.
+    Entrada("100755", ".githooks/pre-push", 488, head=b"echo oi\n"),
+    Entrada("100755", ".githooks/pre-push", 488, head=b"\x7fELF\x02\x01"),
+    Entrada("100755", ".githooks/pre-commit", 488, head=b"#!/bin/bash\n"),
     Entrada("120000", "link-fora", alvo_symlink="../../etc/passwd"),
     Entrada("120000", "link-abs", alvo_symlink="/etc/passwd"),
     Entrada("120000", "link-sem-alvo", alvo_symlink=None),
@@ -48,6 +52,8 @@ POSITIVOS = [
     Entrada("100755", "scripts/ci/check-higiene-repo.py", 5092,
             head=b"#!/usr/bin/env"),
     Entrada("100755", "scripts/ci/mini-build.sh", 85_361, head=b"#!/bin/bash\n"),
+    # Hook real do HEAD ea75d97: 488 B, #!/bin/bash, nome exato.
+    Entrada("100755", ".githooks/pre-push", 488, head=b"#!/bin/bash\n"),
     Entrada("100644", "lab/x/fixtures/neg-secret-ref.json", 100),
     Entrada("100644", "lab/x/fixtures/fail-credentials-verified-sem-g2.json", 100),
     Entrada("100644", "lab/x/fixtures/fail-token-execucao.json", 100),
@@ -79,7 +85,13 @@ def test_cli_repo_sintetico():
         git("init", "-q")
         with open(os.path.join(td, "ok.md"), "w") as fh:
             fh.write("ok\n")
-        git("add", "ok.md")
+        # Hook executavel sem extensao, com shebang: tem que passar.
+        os.mkdir(os.path.join(td, ".githooks"))
+        hook = os.path.join(td, ".githooks", "pre-push")
+        with open(hook, "w") as fh:
+            fh.write("#!/bin/bash\nexit 0\n")
+        os.chmod(hook, 0o755)
+        git("add", "ok.md", ".githooks/pre-push")
         checker = os.path.join(_AQUI, "check-artefatos-trackeados.py")
         limpo = subprocess.run([sys.executable, checker], cwd=td,
                                capture_output=True, text=True)

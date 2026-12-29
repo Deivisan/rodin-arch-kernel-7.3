@@ -94,6 +94,13 @@ jobs:
           python3 scripts/ci/check-patches-sanitizados.py
           test -s tests/test_patches_sanitizados.py
           python3 tests/test_patches_sanitizados.py
+          # JSON local estrito: NaN/Infinity/surrogate solto/BOM
+          # passam no json.loads e quebram parser estrito (26 runs
+          # mortos por JSON ilegivel); reprova cedo arquivo:linha
+          test -s scripts/ci/check-json-local-estrito.py
+          python3 scripts/ci/check-json-local-estrito.py
+          test -s tests/test_check_json_local_estrito.py
+          python3 tests/test_check_json_local_estrito.py
           # higiene workflows estrutural: permissions exatas, timeout
           # com valor, pin consistente, persist-credentials, secrets
           # confinado (adjacente aos bans inline caca2-05/caca3b-10)
@@ -396,6 +403,13 @@ jobs:
           python3 scripts/ci/check-self-hosted-fork.py
           test -s tests/test_check_self_hosted_fork.py
           python3 tests/test_check_self_hosted_fork.py
+          # fail-fast/dedup: pesado (build/qemu/D8) so se a
+          # guarda leve passar; mutante sem needs/com mascara
+          # ou guarda self-hosted reprova aqui e na guarda
+          test -s scripts/ci/check-failfast-guarda.py
+          python3 scripts/ci/check-failfast-guarda.py
+          test -s tests/test_check_failfast_guarda.py
+          python3 tests/test_check_failfast_guarda.py
           # caca5-08: artefato/binario trackeado (dobrado aqui:
           # workflow novo reprovaria na guarda 05 sem pin SHA)
           test -s scripts/ci/check-artefatos-trackeados.py
@@ -591,6 +605,10 @@ jobs:
           # Fora: dtb/bundle/stdin-dependentes e FAIL reais (ver lane).
           test -s scripts/check-defconfig-fonte-unica.py
           python3 scripts/check-defconfig-fonte-unica.py
+          test -s scripts/ci/check-rodin-defconfig-pins.py
+          python3 scripts/ci/check-rodin-defconfig-pins.py --check
+          test -s tests/test_rodin_defconfig_pins.py
+          python3 tests/test_rodin_defconfig_pins.py
           test -s scripts/check-rodin-defconfig-caca2.py
           python3 scripts/check-rodin-defconfig-caca2.py
           python3 scripts/check-rodin-defconfig-caca2.py --self-test
@@ -877,10 +895,32 @@ jobs:
           python3 scripts/check-rodin-guardrail-d8.py .
           test -s tests/test_check_rodin_guardrail_d8.py
           python3 tests/test_check_rodin_guardrail_d8.py
+          # metodologia2 lane5: gate anti-stale Rodin-Base
+          # (<=30 commits/48h, apply sequencial); teste offline
+          # com mutantes stale 31 commits/49h. HW=0.
+          test -s scripts/ci/check-rodin-base-stale.py
+          python3 scripts/ci/test_check_rodin_base_stale.py
+          # metodologia2 lane2: manifesto unico de pins defconfig
+          test -s data/rodin-defconfig-pins.json
+          test -s scripts/ci/check-rodin-defconfig-pins.py
+          python3 scripts/ci/check-rodin-defconfig-pins.py --check
+          python3 tests/test_rodin_defconfig_pins.py
+          # metodologia2 lane4: pusher unico (lock FF, sem force)
+          test -s scripts/ci/pusher-unico.py
+          python3 tests/test_73_real_pusher_unico.py
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py
           test -s scripts/ci/ci-orfaos-baseline.txt
+          # lane3 metodologia2: ci-guardas cobra o hook local
+          # (apagar/sem +x/echo no pre-push ou orfaos fora do
+          # preflight passava verde); checker valida a cadeia.
+          test -x .githooks/pre-push
+          bash -n .githooks/pre-push
+          test -s scripts/ci/check-hook-pre-push.py
+          python3 scripts/ci/check-hook-pre-push.py
+          test -s tests/test_check_hook_pre_push.py
+          python3 tests/test_check_hook_pre_push.py
       - name: shell + python sintaxe (sem gerar pyc na arvore)
         timeout-minutes: 1 # parse de ~533 arquivos: segundos, nao min
         run: |

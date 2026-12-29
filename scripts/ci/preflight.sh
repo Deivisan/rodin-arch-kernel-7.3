@@ -3,7 +3,8 @@
 #
 # Objetivo: derrubar antes do push os erros que hoje so aparecem no CI
 # (sintaxe shell/python, pin de defconfig divergente, checker orfao,
-# estilo strict, serie de patches inconsistente), em segundos, sem
+# estilo strict, serie de patches inconsistente, HOSTCC que nao linka
+# -shared/crtbeginS), em segundos, sem
 # rede e sem build de kernel. Fail-closed: base desconhecida, arquivo
 # alterado ausente ou checker presente que falha = exit 1, nunca skip
 # silencioso. Nao substitui o CI nem o apply-check completo
@@ -14,7 +15,8 @@
 #   PREFLIGHT_BASE=origin/main bash scripts/ci/preflight.sh
 #   bash scripts/ci/preflight.sh --files arq1 arq2   # fixture/teste
 # Instalacao do hook: git config core.hooksPath .githooks
-# Overrides: PREFLIGHT_ROOT (raiz da arvore), PREFLIGHT_BASE.
+# Overrides: PREFLIGHT_ROOT (raiz da arvore), PREFLIGHT_BASE,
+# PREFLIGHT_HOSTCC=1 forca a prova HOSTCC (passo 6) em qualquer lote.
 set -uo pipefail
 
 ROOT="${PREFLIGHT_ROOT:-}"
@@ -263,6 +265,68 @@ PYEOF
 	ok "serie consistente (apply completo: scripts/ci/apply-check-series.sh)"
 else
 	fail "patches/rodin ausente"
+fi
+
+# --- 6. HOSTCC unico pre-push ----------------------------------------
+# Mesma prova que mini-build.sh (hosted+D8) e kernel-d8.yml rodam
+# inline no CI: gcc/g++ + -fuse-ld=bfd linkando executavel E -shared
+# (crtbeginS), fail-closed e nomeado. Aqui ela roda ANTES do push,
+# mas so quando o lote toca CI/toolchain/defconfig (ou forcada):
+# lote de docs nao pode ser barrado por maquina local sem g++/binutils.
+# Skip e sempre declarado, nunca silencioso.
+step "hostcc gcc/g++ -fuse-ld=bfd (executavel + -shared/crtbeginS)"
+hostcc_dispara=0
+[ "${PREFLIGHT_HOSTCC:-0}" = 1 ] && hostcc_dispara=1
+for f in "${PRESENT[@]}"; do
+	case "$f" in
+	.github/workflows/*|scripts/ci/*|.githooks/*|arch/arm64/configs/*|*defconfig*)
+		hostcc_dispara=1 ;;
+	esac
+done
+if [ "$hostcc_dispara" = 0 ]; then
+	ok "hostcc nao disparado (lote sem CI/toolchain; PREFLIGHT_HOSTCC=1 forca)"
+else
+	hostcc_falhou=0
+	for tool in gcc g++; do
+		command -v "$tool" >/dev/null || {
+			fail "hostcc: $tool ausente (lote toca CI/toolchain)"
+			hostcc_falhou=1
+		}
+	done
+	if [ "$hostcc_falhou" = 0 ] &&
+	   ! command -v ld.bfd >/dev/null && ! command -v ld >/dev/null; then
+		fail "hostcc: ld.bfd/ld ausente p/ HOSTLDFLAGS=-fuse-ld=bfd (HOSTCC=gcc); instale binutils"
+		hostcc_falhou=1
+	fi
+	if [ "$hostcc_falhou" = 0 ]; then
+		for crt in "$(gcc -print-file-name=crtbeginS.o)" \
+			   "$(g++ -print-file-name=crtbeginS.o)"; do
+			[ -f "$crt" ] || {
+				fail "hostcc: crtbeginS.o ausente: $crt (gcc/g++ host nao linka -shared)"
+				hostcc_falhou=1
+			}
+		done
+	fi
+	if [ "$hostcc_falhou" = 0 ]; then
+		host_tmp="$(mktemp -d)"
+		printf '#include <stdio.h>\nint main(void){puts("hostcc-ok");return 0;}\n' >"$host_tmp/h.c"
+		printf '#include <cstdio>\nint main(){std::puts("hostcxx-ok");return 0;}\n' >"$host_tmp/h.cpp"
+		gcc -O2 -Wall -Werror -fuse-ld=bfd "$host_tmp/h.c" -o "$host_tmp/h" 2>/dev/null &&
+			[ "$("$host_tmp/h")" = "hostcc-ok" ] ||
+			{ fail "hostcc: gcc host nao linka/roda executavel com -fuse-ld=bfd"; hostcc_falhou=1; }
+		gcc -O2 -Wall -Werror -fPIC -shared -fuse-ld=bfd "$host_tmp/h.c" -o "$host_tmp/libh.so" 2>/dev/null &&
+			test -s "$host_tmp/libh.so" ||
+			{ fail "hostcc: gcc host nao linka -shared com -fuse-ld=bfd (crtbeginS)"; hostcc_falhou=1; }
+		g++ -O2 -Wall -Werror -fuse-ld=bfd "$host_tmp/h.cpp" -o "$host_tmp/hpp" 2>/dev/null &&
+			[ "$("$host_tmp/hpp")" = "hostcxx-ok" ] ||
+			{ fail "hostcc: g++ host nao linka/roda executavel com -fuse-ld=bfd"; hostcc_falhou=1; }
+		g++ -O2 -Wall -Werror -fPIC -shared -fuse-ld=bfd "$host_tmp/h.cpp" -o "$host_tmp/libhpp.so" 2>/dev/null &&
+			test -s "$host_tmp/libhpp.so" ||
+			{ fail "hostcc: g++ host nao linka -shared com -fuse-ld=bfd (crtbeginS)"; hostcc_falhou=1; }
+		rm -rf "$host_tmp"
+	fi
+	[ "$hostcc_falhou" = 0 ] &&
+		ok "hostcc gcc/g++ -fuse-ld=bfd executavel + -shared/crtbeginS"
 fi
 
 echo "== preflight: FAILS=$FAILS"

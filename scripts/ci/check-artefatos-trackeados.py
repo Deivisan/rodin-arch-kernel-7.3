@@ -38,6 +38,13 @@ EXT_PROIBIDAS = {
 BASENAME_PROIBIDOS = {"vmlinux", "image", "bzimage", "zimage"}
 EXT_EXEC_OK = {".sh", ".py", ".pl", ".rb", ".bash", ".zsh"}
 
+# Executavel sem extensao so nestes paths exatos E com shebang:
+# hook do git exige nome exato (pre-push, sem .sh) p/ o
+# core.hooksPath=.githooks funcionar. Allowlist relaxa so a
+# extensao; magic/tamanho/credencial seguem valendo, e sem
+# shebang reprova (binario renomeado nao passa por aqui).
+EXEC_SEM_EXT_OK = {".githooks/pre-push"}
+
 # Magic de binario mesmo renomeado p/ .txt/.sh (primeiros bytes).
 MAGICS = (
     (b"\x7fELF", "ELF"),
@@ -98,7 +105,10 @@ def violacoes(entradas: list[Entrada]) -> list[str]:
                     erros.append(f"{p}: symlink escapa da raiz do repo")
         elif e.modo in ("100644", "100755"):
             if e.modo == "100755" and ext not in EXT_EXEC_OK:
-                erros.append(f"{p}: executavel trackeado nao-script ({ext or 'sem ext'})")
+                if p not in EXEC_SEM_EXT_OK:
+                    erros.append(f"{p}: executavel trackeado nao-script ({ext or 'sem ext'})")
+                elif not e.head.startswith(b"#!"):
+                    erros.append(f"{p}: hook executavel sem shebang (fail-closed)")
             for magic, nome in MAGICS:
                 if e.head.startswith(magic):
                     erros.append(f"{p}: conteudo binario {nome} trackeado")

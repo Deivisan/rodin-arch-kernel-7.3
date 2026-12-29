@@ -48,9 +48,53 @@ concurrency:
   # (ref de PR/dispatch != refs/heads/main, logo cancel = true).
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
+  guarda:
+    # Fail-fast/dedup (metodologia2 29/12): 1 causa barata (pin/
+    # estrutura/orfao/permissao) nao amplifica p/ runs pesados
+    # vermelhos apos 30-40min; o pesado so sai se esta guarda
+    # leve passar (needs), guarda vermelha = pesado skipped e
+    # 1 vermelho nomeado em minutos. Subconjunto identico dos
+    # checkers stdlib do ci-guardas (monolito segue rodando e
+    # creditando; nada enfraquecido, sem mascara). Inline de
+    # proposito: job reutilizavel e reprovado pela trava
+    # self-hosted/fork e workflow_run rodaria no contexto da
+    # main. Hosted sempre, inclusive no kernel-d8: a guarda
+    # nunca ocupa nem alcanca o runner self-hosted; sem
+    # secrets, sem sudo/apt, checkout pinado sem credencial.
+    # check-failfast-guarda.py trava esta forma.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: guarda leve fail-fast (pin/estrutura/orfao/fork)
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          test -s scripts/ci/check-higiene-repo.py
+          python3 scripts/ci/check-higiene-repo.py
+          test -s scripts/ci/check-patches-sanitizados.py
+          python3 scripts/ci/check-patches-sanitizados.py
+          test -s scripts/check-rodin-ci-workflows.py
+          python3 scripts/check-rodin-ci-workflows.py
+          test -s scripts/ci/check-workflow-permissoes.py
+          python3 scripts/ci/check-workflow-permissoes.py
+          test -s scripts/ci/check-workflow-estrutura.py
+          python3 scripts/ci/check-workflow-estrutura.py
+          test -s scripts/ci/check-self-hosted-fork.py
+          python3 scripts/ci/check-self-hosted-fork.py
+          test -s scripts/ci/check-artefatos-trackeados.py
+          python3 scripts/ci/check-artefatos-trackeados.py
+          test -s scripts/ci/check-ci-orfaos.py
+          python3 scripts/ci/check-ci-orfaos.py
+          test -s scripts/ci/check-failfast-guarda.py
+          python3 scripts/ci/check-failfast-guarda.py
   kernel-mini:
     # Prova real (defconfig/objetos/dtb/Image) que o ci-guardas nao faz.
     # Timeout a medir no 1o run; 5min do ci-guardas nao cobre Image.
+    needs:
+      - guarda
     runs-on: ubuntu-24.04 # pinado (ver ci-guardas)
     timeout-minutes: 38 # 30 build + 5 artifact + checkout/folga
     steps:

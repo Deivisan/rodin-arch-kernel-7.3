@@ -45,6 +45,48 @@ concurrency:
   group: qemu-smoke-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
+  guarda:
+    # Fail-fast/dedup (metodologia2 29/12): 1 causa barata (pin/
+    # estrutura/orfao/permissao) nao amplifica p/ runs pesados
+    # vermelhos apos 30-40min; o pesado so sai se esta guarda
+    # leve passar (needs), guarda vermelha = pesado skipped e
+    # 1 vermelho nomeado em minutos. Subconjunto identico dos
+    # checkers stdlib do ci-guardas (monolito segue rodando e
+    # creditando; nada enfraquecido, sem mascara). Inline de
+    # proposito: job reutilizavel e reprovado pela trava
+    # self-hosted/fork e workflow_run rodaria no contexto da
+    # main. Hosted sempre, inclusive no kernel-d8: a guarda
+    # nunca ocupa nem alcanca o runner self-hosted; sem
+    # secrets, sem sudo/apt, checkout pinado sem credencial.
+    # check-failfast-guarda.py trava esta forma.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: guarda leve fail-fast (pin/estrutura/orfao/fork)
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          test -s scripts/ci/check-higiene-repo.py
+          python3 scripts/ci/check-higiene-repo.py
+          test -s scripts/ci/check-patches-sanitizados.py
+          python3 scripts/ci/check-patches-sanitizados.py
+          test -s scripts/check-rodin-ci-workflows.py
+          python3 scripts/check-rodin-ci-workflows.py
+          test -s scripts/ci/check-workflow-permissoes.py
+          python3 scripts/ci/check-workflow-permissoes.py
+          test -s scripts/ci/check-workflow-estrutura.py
+          python3 scripts/ci/check-workflow-estrutura.py
+          test -s scripts/ci/check-self-hosted-fork.py
+          python3 scripts/ci/check-self-hosted-fork.py
+          test -s scripts/ci/check-artefatos-trackeados.py
+          python3 scripts/ci/check-artefatos-trackeados.py
+          test -s scripts/ci/check-ci-orfaos.py
+          python3 scripts/ci/check-ci-orfaos.py
+          test -s scripts/ci/check-failfast-guarda.py
+          python3 scripts/ci/check-failfast-guarda.py
   self-test:
     # Negativos do script, rapido: reprova antes de gastar o build.
     # Verde aqui sozinho NAO e prova de boot (quem prova e o job qemu).
@@ -79,7 +121,9 @@ jobs:
     # serial desta rodada: Linux version 7.3, Run /init depois dela,
     # RODIN_INITRAMFS_OK depois do Run /init, zero Kernel panic e
     # rc=0 do QEMU (timeout/hang = FAIL, teto de 60s do script).
-    needs: self-test
+    needs:
+      - self-test
+      - guarda
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
