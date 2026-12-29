@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Credito de celula do placar 7.3 rodin: fail-closed (NAO-FLASHABLE, HW=0).
 
-Placar honesto @04c4667: provado 162/190, teto offline 169/190, HW 0/190.
+Placar honesto @04c4667: provado 162/190, teto defensavel 166/190
+(169/190 nao ratificado: 3 celulas doc do lote A falham a regra 2), HW 0/190.
 Celula creditada exige TODOS: artefato real na main (arquivo nao-vazio sob
 --root), sha == main_sha exato de 40 hex (curto/prefixo/vazio reprova),
-CI 7/7 completed/success no MESMO sha, reauditoria nomeada. Teto (169)
+CI 7/7 completed/success no MESMO sha, reauditoria nomeada. Teto (166)
 nunca e provado: provado > PROVADO_MAX reprova ate reauditoria subir a
 constante no mesmo commit da prova. Celula tipo hw reprova enquanto HW=0
 (sem prova de hardware, nenhum credito HW). So stdlib.
@@ -19,7 +20,7 @@ import pathlib
 import re
 import sys
 
-TOTAL, PROVADO_MAX, TETO_MAX = 190, 162, 169
+TOTAL, PROVADO_MAX, TETO_MAX = 190, 162, 166  # 169 nao ratificado (regra 2)
 EXPECTED = ["ci-apply-check", "ci-build", "ci-dtbs", "ci-guardas",
             "ci-testes-a", "ci-testes-b", "qemu-smoke"]
 _SHA40 = re.compile(r"^[0-9a-f]{40}$")

@@ -1,6 +1,6 @@
 # Roadmap Linux 7.3 rodin (MT6899) — até 100%
 
-Estado 2026-12-27: **85,26% offline (162/190 células), HW 0/190, NAO-FLASHABLE @04c4667** (placar real offline auditado @04c4667, CI 7/7 no mesmo SHA, teto offline 169/190 @04c4667 — ver README e [GATES-E-PLACAR.md](GATES-E-PLACAR.md)).
+Estado 2026-12-27: **85,26% offline (162/190 células), HW 0/190, NAO-FLASHABLE @04c4667** (placar real offline auditado @04c4667, CI 7/7 no mesmo SHA, teto defensável 166/190 @04c4667 (87,37% @04c4667; 169/190 não ratificado) — ver README e [GATES-E-PLACAR.md](GATES-E-PLACAR.md)).
 Placar só sobe com prova (compilação/QEMU/HW), nunca com markdown/checker de papel.
 Cada célula nova provada = +0,53% sobre 190. Faltam 28 células para 190/190 @04c4667.
 

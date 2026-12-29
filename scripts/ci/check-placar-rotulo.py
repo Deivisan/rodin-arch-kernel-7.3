@@ -15,7 +15,8 @@ ocorrencia mais proxima -- um rotulo nao cobre dois numeros):
   placar  = N/190 (0<=N<=190) | percentual decimal (NN,NN% / NN.NN%)
             | percentual inteiro em linha com palavra de placar
               (placar|offline|auditad|provad|celula)
-  rotulo  = refutado/a | stale | nao-oficial (com/sem acento, com
+  rotulo  = refutado/a | stale | nao ratificado (169/88,95: teto
+            defensavel e 166/87,37) | nao-oficial (com/sem acento, com
             hifen ou espaco) | @<sha 7-40 hex> | pin | estrito |
             HW=0 | a propria ocorrencia 0/190 (hardware)
 
@@ -42,7 +43,8 @@ RE_PCT_INT = re.compile(r"\b\d{1,3}\s*%")
 RE_PALAVRA_PLACAR = re.compile(
     r"placar|offline|auditad|provad|c[ée]lula", re.I)
 RE_ROTULO = re.compile(
-    r"refutad[oa]|\bstale\b|n[ãa]o[-\s]oficial|@[0-9a-f]{7,40}\b"
+    r"refutad[oa]|\bstale\b|n[ãa]o\s+(?:foi\s+)?ratificad[oa]"
+    r"|n[ãa]o[-\s]oficial|@[0-9a-f]{7,40}\b"
     r"|\bpin(?:ned)?\b|\bestrito\b|HW\s*=\s*0\b", re.I)
 
 

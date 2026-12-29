@@ -17,7 +17,7 @@ Fontes consolidadas: [README](../README.md),
 | Número | Rótulo | SHA / estado |
 |---|---|---|
 | 162/190 @04c4667 = **85,26% @04c4667** | **placar real offline auditado** (162 provada / 24 parcial / 4 não) | @04c4667, CI 7/7 verde no mesmo SHA |
-| 166/190 @04c4667 = **87,37% @04c4667** | teto defensável offline sem hardware (169/190 = 88,95% **não ratificado**: 3 células doc do lote A falham a regra 2) | @04c4667 |
+| 166/190 @04c4667 = **87,37% @04c4667** | teto defensável offline sem hardware (169/190 @04c4667 = 88,95% @04c4667 **não ratificado**: 3 células doc do lote A falham a regra 2) | @04c4667 |
 | hardware **0/190** | **NAO-FLASHABLE** — nada provado no aparelho | estado atual |
 
 Checkpoint vigente: `7ad134b` (28/12/2026), CI 7/7 verde no mesmo
@@ -30,7 +30,7 @@ ser registrada; a tag `checkpoint-2026-12-27` não existe mais.
   (guardas, testes-a, testes-b, dtbs, apply-check, qemu-smoke e build).
   Número e prova apontam para o mesmo SHA: é isso que torna o placar
   auditável por terceiros.
-- O teto defensável é 87,37% @04c4667 (166/190 @04c4667); 88,95% (169/190) **não foi ratificado** (3 células doc do lote A falham a regra 2: markdown não credita célula). É o limite do que o trabalho
+- O teto defensável é 87,37% @04c4667 (166/190 @04c4667); 88,95% @04c4667 (169/190 @04c4667) **não foi ratificado** (3 células doc do lote A falham a regra 2: markdown não credita célula). É o limite do que o trabalho
   offline pode creditar sem hardware. Acima dele, só prova no aparelho
   move o número — e hardware segue 0/190, contado à parte.
 - Números antigos que ainda aparecem em documentos históricos estão
@@ -159,7 +159,7 @@ mas não ganha crédito de funcional nem flip antes do provider:
    medido, sem habilitar OPP antes da prova térmica.
 5. **Placar rumo ao teto offline**: reauditar células a cada delta pela
    régua de toque, creditar só com prova nova na `main` e aproximar os
-   85,26% @04c4667 do teto rotulado de 88,95% @04c4667 sem inflar.
+   85,26% @04c4667 do teto defensável de 87,37% @04c4667 (166/190 @04c4667; 169/190 não ratificado) sem inflar.
 6. **G5 — hardware, só então**: com G0–G4 fechados e OK explícito do
    Deivison nomeando cada ação, provar HW subsistema a subsistema e
    mover o 0/190 com medição no aparelho. Até lá: **NAO-FLASHABLE**.
@@ -169,5 +169,5 @@ mas não ganha crédito de funcional nem flip antes do provider:
 190/190 células com prova e hardware provado (hoje HW=0) subsistema a subsistema,
 gates G0–G4 fechados e G5 autorizado pelo Deivison. Até lá, o estado
 honesto é o deste documento: **85,26% @04c4667 offline auditado
-(162/190 @04c4667, CI 7/7 no mesmo SHA), teto offline 88,95% @04c4667 (169/190 @04c4667),
+(162/190 @04c4667, CI 7/7 no mesmo SHA), teto defensável 87,37% @04c4667 (166/190 @04c4667; 169/190 não ratificado),
 hardware 0/190, NAO-FLASHABLE.**

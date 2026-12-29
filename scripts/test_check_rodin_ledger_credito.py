@@ -16,7 +16,7 @@ ROOT = os.path.dirname(_aqui)  # raiz da main
 SHA = "06681ae43ee9e0d5f7c74994568aa6e05cb9d9d8"
 ART = "scripts/check-rodin-ledger-credito.py"  # artefato real na main
 
-base = {"provado": 1, "teto": 169, "hw": 0, "main_sha": SHA,
+base = {"provado": 1, "teto": 166, "hw": 0, "main_sha": SHA,
         "celulas": [{"celula": "ledger:credito", "tipo": "offline",
                      "artefato": ART, "sha": SHA,
                      "reauditoria": "vigia-0405 lane10"}],
@@ -43,6 +43,10 @@ check("base 1 celula artefato+CI7/7 mesmo SHA+reauditoria valida",
 # mutantes: cada um DEVE reprovar
 check("mutante teto 169 como provado reprova",
       reprova(lambda m: m.update(provado=169)))
+check("mutante teto 169 nao ratificado reprova (defensavel=166)",
+      reprova(lambda m: m.update(teto=169)))
+check("mutante teto 167 acima do defensavel reprova",
+      reprova(lambda m: m.update(teto=167)))
 check("mutante provado 163 (>162) reprova",
       reprova(lambda m: m.update(provado=163)))
 check("mutante celula hw sem prova reprova (HW=0)",

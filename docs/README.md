@@ -79,7 +79,7 @@ sobre o SHA com CI 7/7 verde no mesmo commit:
 | Número | Rótulo |
 |---|---|
 | **162/190 @04c4667 = 85,26% @04c4667** @04c4667 | placar real offline auditado (162 provada / 24 parcial / 4 não) |
-| 169/190 @04c4667 = 88,95% @04c4667 | teto rotulado offline sem hardware |
+| 166/190 @04c4667 = 87,37% @04c4667 | teto defensável offline sem hardware (169/190 @04c4667 = 88,95% @04c4667 não ratificado: 3 células doc do lote A falham a regra 2) |
 | **hardware 0/190** | **NAO-FLASHABLE** — nada provado no aparelho |
 
 O placar offline e o de hardware são separados: compilar e linkar

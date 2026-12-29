@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
-"""Gate de identidade do 3o SEM-NOME (parcial C) do teto 162->169.
+"""Gate de identidade do 3o SEM-NOME (parcial C) do teto rotulado
+162->169 (169 nao ratificado; teto defensavel 166, regra 2).
 
 Invariante: a celula #7 do teto, "SEM-NOME parcial C" (3a das 3 parciais
 sem nome da reauditoria vigia-0327/lane3), nao tem cell_id: e 1 das 24
@@ -101,7 +102,8 @@ def check_data(data, readme=None):
                             f"credito_c={credito} (esperado <={162 + credito}/"
                             f"{24 - credito}/4)")
     print(f"PASS sem-nome-c: slot={SLOT!r} credito={credito} "
-          f"provado=162/190 teto=169/190 hw=0")
+          f"provado=162/190 teto_defensavel=166/190 "
+          f"teto_rotulado_nao_ratificado=169/190 hw=0")
     return 0
 
 

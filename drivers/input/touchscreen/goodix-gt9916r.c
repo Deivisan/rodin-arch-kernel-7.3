@@ -129,6 +129,31 @@ static int gt9916r_validate_board(struct device *dev)
 			      NULL);
 	if (!pr || pr->length != (int)(12 * sizeof(u32)))
 		return -EINVAL;
+	/*
+	 * Report contract sanity (issue #12): the described maxima
+	 * must form a valid active contact at the far corner and
+	 * scale to the logical panel maxima (1219 x 2711).  This
+	 * only validates the constants against each other; no
+	 * report is read and probe still refuses below.
+	 */
+	{
+		const struct gt9916r_contact corner = {
+			.x = GT9916R_PANEL_MAX_X,
+			.y = GT9916R_PANEL_MAX_Y,
+			.w = GT9916R_PANEL_MAX_W,
+			.p = GT9916R_PANEL_MAX_P,
+			.active = true,
+		};
+		unsigned int logical_x, logical_y;
+
+		if (!gt9916r_contact_logical(&corner, &logical_x,
+					     &logical_y) ||
+		    logical_x != GT9916R_PANEL_MAX_X /
+				 GT9916R_SUPER_RES_FACTOR ||
+		    logical_y != GT9916R_PANEL_MAX_Y /
+				 GT9916R_SUPER_RES_FACTOR)
+			return -EINVAL;
+	}
 	return 0;
 }
 

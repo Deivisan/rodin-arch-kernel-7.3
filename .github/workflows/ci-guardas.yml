@@ -723,7 +723,8 @@ jobs:
           test -s scripts/placar_pin_estrito_ledger.json
           python3 scripts/test_reauditoria_checker.py
           # vigia-0405 lane10: credito de celula exige artefato na main
-          # + CI 7/7 mesmo SHA exato + reauditoria; teto 169 != provado.
+          # + CI 7/7 mesmo SHA exato + reauditoria; teto defensavel 166
+          # (169 nao ratificado, regra 2) != provado.
           test -s scripts/check-rodin-ledger-credito.py
           python3 scripts/test_check_rodin_ledger_credito.py
           test -s scripts/check-rodin-sem-nome-c-identidade.py
@@ -811,6 +812,13 @@ jobs:
           python3 scripts/check-rodin-audio-mt6368-aw882xx.py --root .
           test -s scripts/check-rodin-audio-routing-graph.py
           python3 scripts/check-rodin-audio-routing-graph.py --root .
+          # lane5 orfaos wiring: host_test_rodin_audio_clock_arith.c
+          # entrou em f741b47 sem wiring e quebrava check-ci-orfaos
+          # (rc=1 orfao novo); compila+roda fail-fast, 47 checks,
+          # playback=-EPERM enable=-EOPNOTSUPP, zero celula/HW.
+          test -s tests/host_test_rodin_audio_clock_arith.c
+          cc -std=c11 -Wall -Wextra -Werror -I sound/soc/mediatek/mt6899 -o /tmp/host_test_rodin_audio_clock_arith tests/host_test_rodin_audio_clock_arith.c
+          /tmp/host_test_rodin_audio_clock_arith
           test -s scripts/check-rodin-i2c-mt6363-bus.py
           python3 scripts/check-rodin-i2c-mt6363-bus.py arch/arm64/boot/dts/mediatek
           test -s scripts/check-rodin-spi-touch-geometry.py
