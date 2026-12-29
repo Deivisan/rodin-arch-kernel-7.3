@@ -6,8 +6,9 @@ ci-guardas) nao cobria, medidos na main 094fde9 (12340 blobs):
   - .gitignore tinha 5 linhas/40 bytes: sem .kernel-out/ (saida real
     do ci-build), sem *.o/*.ko/*.img/*.dtbo/*.cpio.gz, sem .env/*.pem/
     *.key (repo publico), sem *.rej/*.orig/*~/.DS_Store.
-  - binario novo entrava sem revisao: so 2 .png legitimos existem
-    (docs/assets/); qualquer outro binario = FAIL, e allowlist
+  - binario novo entrava sem revisao: so os assets de
+    docs/assets/ listados em ALLOW_BINARIO sao legitimos;
+    qualquer outro binario = FAIL, e allowlist
     obsoleta (arquivo sumiu) = FAIL (ratchet, nao cresce em silencio).
   - manifesto duplicado identico em 2 lugares (patches/rodin/
     SHA256SUMS == scripts/manifesto-sha256.txt, 16527 B): se um
@@ -41,6 +42,10 @@ BINARIO = re.compile(r"\.(webp|png|jpe?g|gif|zip|tar|tgz|gz|xz|zst|7z|bin|fw)$",
 ALLOW_BINARIO = {
     "docs/assets/banner-rodin-73.png",
     "docs/assets/bringup-mt6899.png",
+    "docs/assets/status-port-20261229/conceito-energia.jpg",
+    "docs/assets/status-port-20261229/conceito-rodin.jpg",
+    "docs/assets/status-port-20261229/rodin-real-20261226.png",
+    "docs/assets/status-port-20261229/rodin-real-20261229.png",
 }
 GITIGNORE_OBRIGATORIO = [
     ".kernel-out/", "out/", "*.dtb", "*.dtbo", "*.pre.dts",
