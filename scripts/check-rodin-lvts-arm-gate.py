@@ -11,6 +11,17 @@ registered, the binding stays closed
 provider/cooling properties -- so it needs no entry in
 dt-binding-exceptions.txt), and the subsystem doc keeps
 its three ledger references.  Any flip fails by name.
+
+Anti-decoy: required/forbidden tokens are matched on code
+with block/line comments and string literals stripped, so
+a token parked in a comment or string neither satisfies a
+requirement nor hides one.  Every assignment/mutation of
+trip_armed/cooling_armed anywhere in the arm header, the
+driver or the sibling LVTS headers must be exactly
+"= false" (no-space "=true", "= 1", "= !false", "|=",
+designated initialisers and helpers outside arm_gate all
+fail), and every return in arm_gate must be exactly
+-EINVAL or -EOPNOTSUPP ("return (0);" fails).
 """
 import argparse
 import pathlib
@@ -25,8 +36,63 @@ DOC = "docs/subsystems/termica-lvts.md"
 EXCEPTIONS = "scripts/ci/dt-binding-exceptions.txt"
 
 
-def strip_comments(text):
-    return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+def strip_code(text, strings=True):
+    """Strip /* */, // and (optionally) string/char literals.
+
+    Single pass, so a comment marker inside a string and a
+    quote inside a comment are both handled.  Stripped
+    literals become "" / '' so surrounding syntax stays.
+    """
+    out, i, n = [], 0, len(text)
+    while i < n:
+        two = text[i:i + 2]
+        if two == "/*":
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif two == "//":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text[i] in "\"'":
+            quote, j = text[i], i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == quote or text[j] == "\n":
+                    break
+                j += 1
+            if strings:
+                out.append(quote * 2)
+            else:
+                out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+ARMED_RE = re.compile(
+    r"\b(trip_armed|cooling_armed)\s*"
+    r"(\+\+|--|\+=|-=|\|=|&=|\^=|<<=|>>=|=(?!=))"
+    r"\s*([^;,}]*)")
+
+
+def check_armed(code, where, problems):
+    """Only 'field = false' may touch trip/cooling state."""
+    seen_false = set()
+    for field, op, rhs in ARMED_RE.findall(code):
+        if op == "=" and rhs.strip() == "false":
+            seen_false.add(field)
+        else:
+            problems.append(
+                f"{where}: {field} armado/mutado sem "
+                f"calibracao provada ({op} {rhs.strip()})")
+    if re.search(r"\b(memset|memcpy)\s*\(", code):
+        problems.append(f"{where}: memset/memcpy pode armar "
+                        "estado sem atribuicao nomeada")
+    return seen_false
 
 
 def main(argv=None):
@@ -45,7 +111,7 @@ def main(argv=None):
         return p.read_text()
 
     arm = read(ARM)
-    arm_code = strip_comments(arm)
+    arm_code = strip_code(arm)
     # Arming function slice: no success, no arming, EOPNOTSUPP.
     m = re.search(r"mt6899_lvts_arm_gate\(.*?\n\}\n", arm_code,
                   flags=re.S)
@@ -53,15 +119,17 @@ def main(argv=None):
         problems.append("arm_gate nao encontrada")
     else:
         body = m.group(0)
-        if "return -EOPNOTSUPP;" not in body:
+        returns = [r.strip() for r in
+                   re.findall(r"\breturn\b([^;]*);", body)]
+        if "-EOPNOTSUPP" not in returns:
             problems.append("arm_gate sem -EOPNOTSUPP")
-        if re.search(r"return\s+0\s*;", body):
-            problems.append("arm_gate com return 0 (sucesso)")
-        if "trip_armed = true" in body or \
-                "cooling_armed = true" in body:
-            problems.append("arm_gate arma trip/cooling")
-        if "state->trip_armed = false;" not in body or \
-                "state->cooling_armed = false;" not in body:
+        for ret in returns:
+            if ret not in ("-EINVAL", "-EOPNOTSUPP"):
+                problems.append(
+                    f"arm_gate return nao-recusa: {ret!r} "
+                    "(sem calibracao = sem sucesso)")
+        forced = check_armed(body, "arm_gate", problems)
+        if forced != {"trip_armed", "cooling_armed"}:
             problems.append("arm_gate nao forca estado desarmado")
         if "req->channel >= MT6899_LVTS_ARM_NUM_CHANNELS" \
                 not in body:
@@ -78,8 +146,29 @@ def main(argv=None):
                 "devm_thermal"):
         if bad in arm_code:
             problems.append(f"registro termico no arm header: {bad}")
+    # Helper/macro fora de arm_gate tambem arma: varrer o
+    # header inteiro e os headers LVTS irmaos (se presentes;
+    # ausencia deles e cobrada por outros checkers).
+    check_armed(arm_code, ARM, problems)
+    for rel in ("drivers/thermal/mt6899-lvts.h",
+                "drivers/thermal/mt6899-lvts-calib.h",
+                "drivers/thermal/mt6899-lvts-convert.h",
+                "drivers/thermal/mt6899-lvts-gate.h"):
+        sibling = root / rel
+        if not sibling.is_file():
+            continue
+        code = strip_code(sibling.read_text())
+        check_armed(code, rel, problems)
+        for bad in ("thermal_zone_device_register",
+                    "thermal_cooling_device_register",
+                    "devm_thermal"):
+            if bad in code:
+                problems.append(f"registro termico em {rel}: {bad}")
 
-    driver = strip_comments(read(DRIVER))
+    driver_text = read(DRIVER)
+    driver = strip_code(driver_text, strings=False)
+    driver_code = strip_code(driver_text)
+    check_armed(driver_code, DRIVER, problems)
     if '#include "mt6899-lvts-arm.h"' not in driver:
         problems.append("probe nao inclui mt6899-lvts-arm.h")
     if "mt6899_lvts_arm_gate(" not in driver:
@@ -88,9 +177,11 @@ def main(argv=None):
         problems.append("probe sem recusa -ENODEV")
     for bad in ("thermal_zone_device_register",
                 "thermal_cooling_device_register",
-                "devm_thermal", "status = \"okay\""):
-        if bad in driver:
+                "devm_thermal"):
+        if bad in driver_code:
             problems.append(f"driver arma/registra: {bad}")
+    if 'status = "okay"' in driver:
+        problems.append('driver arma/registra: status = "okay"')
 
     binding = read(BINDING)
     if "unevaluatedProperties: false" not in binding:
@@ -134,7 +225,7 @@ def main(argv=None):
         problems.append("doc sem NAO-FLASHABLE/HW=0")
 
     if problems:
-        for p in problems:
+        for p in dict.fromkeys(problems):
             print(f"FAIL {p}", file=sys.stderr)
         return 1
     print("lvts-arm-gate: OK (sem calibracao = -EOPNOTSUPP, "

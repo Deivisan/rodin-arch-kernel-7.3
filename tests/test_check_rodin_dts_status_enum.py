@@ -26,6 +26,10 @@ BOARD = """\
 &u3phy { status = "disabled"; };
 """
 GPU = """\
+uart0: serial@11001000 {
+\tcompatible = "mediatek,mt6577-uart";
+\tstatus = "disabled";
+};
 gpu: gpu@13000000 {
 	compatible = "mediatek,mt6899-mali";
 	status = "disabled";
@@ -166,6 +170,39 @@ def main():
          extra={"sub/evil.dtsi": 'evil { status = "okay"; };\n'})
     case("okay-dtso", False,
          extra={"evil.dtso": '/plugin/;\n&gpu { status = "okay"; };\n'})
+    # D3/D4 lane10: decoy cpp/string/comentario e last-wins.
+    case("macro-paste-flip", False,
+         board=BOARD + '#define S(x) sta##tus = x;\n'
+                       '&gpu { S("okay") };\n')
+    case("define-novo", False,
+         board=BOARD + '#define RODIN_FLIP 1\n')
+    case("if0-uart0-decoy", False,
+         board=BOARD.replace('&uart0 { status = "okay"; };',
+                             '#if 0\n&uart0 { status = "okay"; };'
+                             '\n#endif'))
+    case("ifdef-uart0-decoy", False,
+         board=BOARD.replace('&uart0 { status = "okay"; };',
+                             '#ifdef RODIN_UART0\n'
+                             '&uart0 { status = "okay"; };\n#endif'))
+    case("uart0-override-posterior", False,
+         board=BOARD + '&uart0 { status = "disabled"; };\n')
+    case("uart0-path-override", False,
+         board=BOARD + '&{/soc/serial@11001000} '
+                       '{ status = "disabled"; };\n')
+    case("serial0-redefinicao", False,
+         board=BOARD + '/soc { serial@11001000 '
+                       '{ status = "disabled"; }; };\n')
+    case("comentario-sem-fechar", False,
+         board=BOARD + '/* nunca fecha &gpu { status = "okay"; };\n')
+    case("string-e-comentario-decoy-passa", True,
+         board=BOARD + '/ { note = "status = \\"okay\\"; '
+                       '&gpu { status = \\"okay\\"; };"; };\n'
+                       '/* &gpu { status = "okay"; }; */\n'
+                       '// status = "okay";\n')
+    case("define-pinada-passa", True,
+         extra={"mt6899-pin.dtsi":
+                '#ifndef GIC_SPI\n#define GIC_SPI 0\n#endif\n'
+                '#define IRQ_TYPE_LEVEL_HIGH 4\n'})
     case("sem-okay-uart0", False,
          board=BOARD.replace('&uart0 { status = "okay"; };', ''))
     # Binding: enum novo/ampliado, gate removido, exemplo okay.

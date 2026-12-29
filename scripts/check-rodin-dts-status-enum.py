@@ -37,6 +37,26 @@ Este checker fecha a camada de fonte, sem depender de dtc:
      Backslash-newline (splice do cpp) tambem: sta\<newline>tus
      = "okay" some do regex D1 mas o dtc ve status = "okay"
      (censo na main: 0 splices, proibir nao gera falso positivo).
+  D3 anti-decoy de pre-processador (lane10 produtividade-1941):
+     o cpp roda antes do dtc, mas este checker lia o texto cru.
+     Provado em 5ba6784: "#define S(x) sta##tus = x;" + S("okay")
+     num no disabled passava (flip invisivel ao regex D1),
+     "#if 0 &uart0 { status=\"okay\"; } #endif" passava como o
+     unico okay (console morto no DTB) e status dentro de string
+     literal reprovava (decoy falso). Agora: lexer apaga
+     comentarios e substitui cada string por placeholder (so o
+     valor real de status/#include e resolvido), comentario ou
+     string sem fechar = FAIL, "##" proibido e diretiva cpp so
+     na allowlist exata medida na arvore (include, os 3 defines
+     numericos GIC_SPI/GIC_PPI/IRQ_TYPE_LEVEL_HIGH e o par
+     #ifndef/#endif deles); #if/#ifdef/#undef/#define novo = FAIL.
+  D4 o okay tem que ser o FINAL: exatamente um override
+     &uart0 { ... } em todos os arquivos (o do board, okay) e
+     no maximo uma definicao serial@11001000 { (existencia
+     e do piso de censo + checker de DTB). Override
+     posterior &uart0 { status=\"disabled\"; } (direto, via
+     include tardio ou &{/soc/serial@11001000}) passava com
+     okay=1 no censo mas last-wins desligava o console.
   Piso ratchet exato: >=408 status disabled (405 HEAD 7ad134b +1 suspend lote A +2 stubs L4;
   folga = remocao silenciosa de status, L1 coord3), >=60 bindings.
   D1 e recursivo e cobre .dtso; o unico okay tem que ser o bloco
@@ -70,27 +90,96 @@ PINNED_ENUM_OKAY = {
 ALLOWED = {"disabled", "okay"}
 
 
-def strip_comments(text):
-    """Remove /* */ e // preservando strings (status em comentario
-    nao conta; // dentro de string nao abre comentario)."""
-    out, i, n = [], 0, len(text)
+PINNED_DEFINES = {"GIC_SPI": "0", "GIC_PPI": "1",
+                  "IRQ_TYPE_LEVEL_HIGH": "4"}
+PINNED_IFNDEF = {"GIC_SPI", "IRQ_TYPE_LEVEL_HIGH"}
+STRING_RE = re.compile(r'"@S(\d+)@"')
+
+
+def lex(text, fname, errors):
+    """Apaga comentarios e troca cada string por "@S<idx>@".
+
+    Devolve (codigo, strings). Status/include dentro de comentario
+    ou de string literal (decoy) some do censo; o valor real e
+    resolvido pelo indice. Comentario/string sem fechar e FAIL:
+    o cpp reprova, entao o checker nao pode aprovar o truncado.
+    """
+    out, strings, i, n = [], [], 0, len(text)
     while i < n:
         if text.startswith("/*", i):
             j = text.find("*/", i + 2)
-            i = n if j < 0 else j + 2
+            if j < 0:
+                errors.append(f"D3 {fname}: comentario /* sem fechar "
+                              "(cpp reprova; truncado nao passa)")
+                j = n - 2
+            seg = text[i:j + 2]
+            out.append("".join("\n" if c == "\n" else " "
+                               for c in seg))
+            i = j + 2
         elif text.startswith("//", i):
             j = text.find("\n", i)
-            i = n if j < 0 else j
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
         elif text[i] == '"':
             j = i + 1
-            while j < n and text[j] != '"':
+            while j < n and text[j] not in '"\n':
                 j += 2 if text[j] == "\\" else 1
-            out.append(text[i:j + 1])
-            i = j + 1
+            if j >= n or text[j] != '"':
+                errors.append(f"D3 {fname}: string sem fechar "
+                              "(cpp reprova; truncado nao passa)")
+                strings.append(text[i + 1:j])
+                out.append('"@S%d@"' % (len(strings) - 1))
+                i = j
+            else:
+                strings.append(text[i + 1:j])
+                out.append('"@S%d@"' % (len(strings) - 1))
+                i = j + 1
         else:
             out.append(text[i])
             i += 1
-    return "".join(out)
+    return "".join(out), strings
+
+
+def resolve(code, strings):
+    """Expande placeholders de volta (so p/ mensagem de erro)."""
+    return STRING_RE.sub(
+        lambda m: '"%s"' % strings[int(m.group(1))], code)
+
+
+def check_directives(code, fname, errors):
+    """D3: so a allowlist cpp medida na arvore; resto e decoy."""
+    if "##" in code:
+        errors.append(f"D3 {fname}: token-paste ## proibido "
+                      "(sta##tus esconde o flip do regex D1)")
+    for line in code.splitlines():
+        m = re.match(r"\s*#\s*([A-Za-z_]\w*)(.*)$", line)
+        # Propriedade DTS (#address-cells, #mediatek,larb-cells)
+        # nao e diretiva: nome colado em -/,/. e propriedade.
+        if not m or m.group(2)[:1] in ("-", ",", "."):
+            continue
+        if m.group(1) == "include":
+            continue
+        name, rest = m.group(1), m.group(2).strip()
+        if name == "define":
+            dm = re.fullmatch(r"(\w+)\s+(\S+)", rest)
+            if not dm or PINNED_DEFINES.get(dm.group(1)) != dm.group(2):
+                errors.append(
+                    f"D3 {fname}: #define {rest!r} fora da allowlist "
+                    f"{sorted(PINNED_DEFINES)} (macro nova pode "
+                    "gerar/renomear status apos o censo)")
+        elif name == "ifndef":
+            if rest not in PINNED_IFNDEF:
+                errors.append(f"D3 {fname}: #ifndef {rest!r} fora "
+                              "da allowlist (guarda cpp = decoy)")
+        elif name == "endif":
+            if rest:
+                errors.append(f"D3 {fname}: #endif {rest!r} com "
+                              "resto (guarda cpp = decoy)")
+        else:
+            errors.append(f"D3 {fname}: diretiva #{name} proibida "
+                          "(#if 0 esconde o unico okay do DTB; "
+                          "cpp decide, censo nao ve)")
 
 
 def check_dts(root, min_disabled, errors):
@@ -101,18 +190,31 @@ def check_dts(root, min_disabled, errors):
         errors.append(f"D1 nenhum DTS/DTSI em {DTS_DIR} (fail-closed)")
         return 0, 0
     disabled = okay = 0
-    board_code = ""
+    board_code, board_strings = "", []
+    uart0_overrides = serial0_defs = 0
     for path in files:
-        code = strip_comments(path.read_text(errors="strict"))
+        code, strings = lex(path.read_text(errors="strict"),
+                            path.name, errors)
+        check_directives(code, path.name, errors)
+        uart0_overrides += len(re.findall(
+            r"&\s*uart0\s*\{", code))
+        serial0_defs += len(re.findall(
+            r"(?<![\w-])serial@11001000\s*\{", code))
+        if re.search(r"&\s*\{[^}]*serial@11001000", code):
+            errors.append(
+                f"D4 {path.name}: override por path "
+                "&{...serial@11001000} proibido (last-wins "
+                "desliga o uart0 fora do censo &uart0)")
         if path.name == BOARD:
-            board_code = code
-        for m in re.finditer(r'#\s*include\s*"([^"]+)"', code):
+            board_code, board_strings = code, strings
+        for m in re.finditer(
+                r'#\s*include\s*"@S(\d+)@"', code):
             # L9 G1/G2: include quoted com caminho (../, sub/) sai
             # do dir varrido por todos os checkers de fonte, mas o
             # cpp/dtc resolve relativo ao arquivo: flip/no inteiro
             # escondido fora do censo. So basename .dtsi existente
             # no conjunto varrido (medido: 32 includes assim).
-            inc = m.group(1)
+            inc = strings[int(m.group(1))]
             if not re.fullmatch(r"[\w.-]+\.dtsi", inc) or \
                     inc not in {q.name for q in files}:
                 errors.append(
@@ -144,15 +246,17 @@ def check_dts(root, min_disabled, errors):
                 f"{len(assigns)} atribuicoes (status booleano/sem =)")
         for raw in assigns:
             val = raw.strip()
-            m = re.fullmatch(r'"([^"]*)"', val)
+            m = re.fullmatch(r'"@S(\d+)@"', val)
             if not m:
                 errors.append(
-                    f"D1 {path.name}: status = {val!r} nao e string "
+                    f"D1 {path.name}: status = "
+                    f"{resolve(val, strings)!r} nao e string "
                     "simples (macro/multi-string/celula = flip oculto)")
                 continue
-            if m.group(1) == "disabled":
+            sval = strings[int(m.group(1))]
+            if sval == "disabled":
                 disabled += 1
-            elif m.group(1) == "okay":
+            elif sval == "okay":
                 okay += 1
                 if path.name != BOARD:
                     errors.append(
@@ -160,10 +264,22 @@ def check_dts(root, min_disabled, errors):
                         f"&uart0 em {BOARD} (flip so-DTS proibido)")
             else:
                 errors.append(
-                    f"D1 {path.name}: status={m.group(1)!r} fora de "
+                    f"D1 {path.name}: status={sval!r} fora de "
                     "{disabled, okay} (\"ok\" legado tambem habilita)")
-    if not re.search(r'&uart0\s*\{\s*status\s*=\s*"okay"\s*;\s*\}',
-                     board_code):
+    if uart0_overrides != 1:
+        errors.append(
+            f"D4 exatamente 1 override &uart0 exigido, achados "
+            f"{uart0_overrides} (override posterior last-wins "
+            "desliga o console com okay=1 no censo)")
+    if serial0_defs > 1:
+        errors.append(
+            f"D4 no maximo 1 definicao serial@11001000, "
+            f"achadas {serial0_defs} (redefinicao mescla e pode "
+            "desligar o uart0 fora do pin &uart0)")
+    bm = re.search(
+        r'&uart0\s*\{\s*status\s*=\s*"@S(\d+)@"\s*;\s*\}',
+        board_code)
+    if not bm or board_strings[int(bm.group(1))] != "okay":
         errors.append(
             "D1 unico okay nao e &uart0 { status = \"okay\"; } no "
             "board (swap uart0-off/outro-okay = flip silencioso)")

@@ -122,7 +122,7 @@ class RatchetTest(unittest.TestCase):
         self.assertEqual(cats.count("rodin-novo"), 0)
         ups = [ln for ln in UPSTREAM.read_text().splitlines()
                if ln and not ln.startswith("#")]
-        self.assertEqual(len(ups), 13)
+        self.assertEqual(len(ups), 12)  # mt6985-uart-dma virou binding local (manifesto39)
 
 
 if __name__ == "__main__":

@@ -31,6 +31,13 @@ Fails (exit 1) if any of these regress:
   * any idle-state in mt6899.dtsi stops being status = "disabled"
     (in particular a flip to "okay"), or the vendor psci params in
     the DTS and in the skeleton table diverge.
+  * decoys: the not-set pins, the disabled node/idle-states and
+    the binding consts only count as exact live lines/nodes --
+    a pin quoted inside another comment, an indented pin, a
+    node/status inside a DTS /* */ or // comment, or a binding
+    const inside a YAML comment must not satisfy the checker
+    (dtc/kconfig/dtbs_check ignore those, so crediting them
+    would pass while the real pin/node is absent or flipped).
 
 Usage: check-rodin-suspend-driver.py [--root DIR] [--overlay DIR]
 Overlay files shadow root files (staging lanes check unmerged files
@@ -100,12 +107,56 @@ def read(root, overlay, rel, errors):
     return ""
 
 
+def strip_dts_comments(text):
+    """Blank /* */ and // comments (strings kept, newlines kept).
+
+    A commented-out suspend node or idle status is invisible to
+    dtc, so it must be invisible here too; an unterminated block
+    comment blanks the rest and the node check then fails.
+    """
+    out, i, state = [], 0, None  # None | "line" | "block" | "str"
+    while i < len(text):
+        c, nxt = text[i], text[i + 1:i + 2]
+        if state == "str":
+            out.append(c)
+            if c == "\\" and nxt:
+                out.append(nxt); i += 2; continue
+            if c == '"':
+                state = None
+            i += 1; continue
+        if state == "line":
+            out.append("\n" if c == "\n" else " ")
+            if c == "\n":
+                state = None
+            i += 1; continue
+        if state == "block":
+            if c == "*" and nxt == "/":
+                out.append("  "); i += 2; state = None; continue
+            out.append("\n" if c == "\n" else " "); i += 1; continue
+        if c == "/" and nxt == "*":
+            out.append("  "); i += 2; state = "block"; continue
+        if c == "/" and nxt == "/":
+            out.append("  "); i += 2; state = "line"; continue
+        if c == '"':
+            state = "str"
+        out.append(c); i += 1
+    return "".join(out)
+
+
 def check_config_off(text, rel, errors, required):
+    lines = text.splitlines()
     for sym in OFF_SYMBOLS:
-        if re.search(rf"^CONFIG_{sym}=[ym]\b", text, re.M):
-            errors.append(f"{rel}: CONFIG_{sym} enabled (must stay off)")
-        if sym in required and f"# CONFIG_{sym} is not set" not in text:
-            errors.append(f"{rel}: '# CONFIG_{sym} is not set' pin missing")
+        # Any assignment (y/m/n/...) next to the pin is ambiguous
+        # under merge last-wins; the exact pin must be the only word.
+        if any(re.match(rf"CONFIG_{sym}\s*=", ln) for ln in lines):
+            errors.append(f"{rel}: CONFIG_{sym} assigned "
+                          "(must stay off, exact not-set pin only)")
+        pins = sum(1 for ln in lines
+                   if ln.rstrip() == f"# CONFIG_{sym} is not set")
+        if sym in required and pins != 1:
+            errors.append(f"{rel}: exact '# CONFIG_{sym} is not set' "
+                          f"pin count {pins} != 1 (pin quoted in a "
+                          "comment or indented is a decoy, HW=0)")
 
 
 def main():
@@ -181,6 +232,7 @@ def main():
 
     dtsi = read(root, overlay, DTSI, errors)
     if dtsi:
+        dtsi = strip_dts_comments(dtsi)
         nodes = re.findall(
             r"suspend\s*\{\s*compatible = "
             r'"mediatek,mt6899-suspend";\s*'
@@ -207,8 +259,11 @@ def main():
                 r"(\w+):\s*([a-z0-9-]+)\s*\{(.*?)\};", body, re.S)
             seen = {}
             for _label, name, inner in states:
-                if 'status = "disabled"' not in inner:
-                    errors.append(f"{DTSI}: idle-state {name} not disabled")
+                statuses = re.findall(
+                    r'status\s*=\s*"([^"]*)"\s*;', inner)
+                if statuses != ["disabled"]:
+                    errors.append(f"{DTSI}: idle-state {name} status "
+                                  f"{statuses} != ['disabled'] exact")
                 pm = re.search(r"arm,psci-suspend-param = <(0x[0-9a-fA-F]+)>",
                                inner)
                 if not pm:
@@ -224,10 +279,28 @@ def main():
             if needle not in text:
                 errors.append(f"{rel}: wiring pin missing: {needle!r}")
         if rel == BINDING and text:
+            # Anchored live lines only: "# const: disabled" plus a
+            # real "const: okay" satisfied the substring needles.
+            for pat, label in (
+                    (r"^\s*const:\s*mediatek,mt6899-suspend"
+                     r"\s*(?:#.*)?$", "const compatible"),
+                    (r"^\s*const:\s*disabled\s*(?:#.*)?$",
+                     "const disabled"),
+                    (r"^unevaluatedProperties:\s*false"
+                     r"\s*(?:#.*)?$", "unevaluatedProperties")):
+                if len(re.findall(pat, text, re.M)) != 1:
+                    errors.append(f"{BINDING}: anchored {label} "
+                                  "line count != 1 (YAML comment "
+                                  "decoy does not count, HW=0)")
             # required exato: sem status no required, no sem
             # status passaria no dtbs_check apesar do const
+            ylines = [ln for ln in text.splitlines()
+                      if not ln.lstrip().startswith("#")]
+            if sum(1 for ln in ylines
+                   if re.match(r"required:\s*$", ln)) != 1:
+                errors.append(f"{BINDING}: required block count != 1")
             items, inside = [], False
-            for ln in text.splitlines():
+            for ln in ylines:
                 if re.match(r"required:\s*$", ln):
                     inside = True; continue
                 if inside:

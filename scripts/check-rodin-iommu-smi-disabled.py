@@ -48,6 +48,26 @@ properties per line, so the body is now split on ";" and every
 segment must be one allowlisted property, exactly once, with no
 child node and no /delete-* directive.  A later status flip must
 not find clocks/power already wired in the fragment either.
+Produtividade-1941 lane7 (base 5ba6784): the FORBIDDEN/&label
+census above only scanned the fragment, mt6899.dtsi and
+mt6899-rodin.dts, so an invented consumer phandle staged in any
+other included fragment (measured: iommus=<&mdp_iommu 3> plus
+mediatek,larb=<&smi_larb11 0> appended to mt6899-camera.dtsi,
+and &disp_iommu{status="okay"} appended to mt6899-usb.dtsi)
+passed rc=0 while every provider stayed disabled on paper.
+Now the census covers every mt6899*.dts/.dtsi: reachable files
+(#include graph from mt6899-rodin.dts, 34 on base) must carry
+zero iommus=/mediatek,larb=/mediatek,smi-supply= and zero
+&label refs outside the board overrides; unreachable files
+must carry none either, except the pinned display-ports shape
+staging file, whose stub disp_iommu/smi_larb0/smi_larb1 nodes
+(no reg, no status) are decoys that never count toward the 42
+disabled census and whose invented specifier IDs are pinned
+exactly -- growing them, including the shape, or adding it to
+Makefile.rodin fails.  String literals are masked (same
+length, status strings preserved) before every census, so a
+phandle/override quoted inside a string neither satisfies the
+disabled charge nor triggers it; comments likewise.
 Usage: $0 [--root <repo-root>]
 """
 import argparse
@@ -106,11 +126,38 @@ ALLOWED_PROPS = {"compatible", "reg", "interrupts", "#iommu-cells",
                  "mediatek,common-id", "mediatek,larb-id", "status"}
 FORBIDDEN = [r"\biommus\s*=", r"mediatek,larbs?\s*=",
              r"mediatek,smi-supply\s*="]
+# Unreachable staging shape: stub providers + invented specifier
+# IDs, pinned exactly.  Any growth needs a reviewed re-pin; the
+# stubs never count toward the 42-node disabled census.
+SHAPE = "mt6899-rodin-display-ports-shape.dts"
+SHAPE_DEFS = {"disp_iommu": 1, "smi_larb0": 1, "smi_larb1": 1}
+SHAPE_REFS = {"disp_iommu": 2, "smi_larb0": 1, "smi_larb1": 1}
+SHAPE_FORBIDDEN = {r"\biommus\s*=": 1, r"mediatek,larbs?\s*=": 1,
+                   r"mediatek,smi-supply\s*=": 0}
 
 
 def strip_comments(text):
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"//[^\n]*", "", text)
+
+
+def mask_strings(text):
+    """Blank string contents, same length (offsets preserved).
+
+    status="disabled"/"okay" survive so the disabled charge is
+    still readable; every other quoted phandle/override/node is
+    a decoy and must neither satisfy nor trigger a census.
+    """
+    def repl(m):
+        inner = m.group(0)[1:-1]
+        if inner in ("disabled", "okay"):
+            return m.group(0)
+        return '"' + " " * len(inner) + '"'
+    return re.sub(r'"(?:\\.|[^"\\])*"', repl, text)
+
+
+def clean(text):
+    return mask_strings(strip_comments(text))
 
 
 def main():
@@ -126,15 +173,50 @@ def main():
             return ""
         return p.read_text(errors="strict")
 
-    frag = strip_comments(read(f"{DTS}/mt6899-iommu-smi.dtsi"))
-    rodin = strip_comments(read(f"{DTS}/mt6899-rodin.dts"))
-    soc = strip_comments(read(f"{DTS}/mt6899.dtsi"))
+    frag_raw = strip_comments(read(f"{DTS}/mt6899-iommu-smi.dtsi"))
+    frag = mask_strings(frag_raw)
+    rodin = clean(read(f"{DTS}/mt6899-rodin.dts"))
+    soc = clean(read(f"{DTS}/mt6899.dtsi"))
     defconfig = read("arch/arm64/configs/rodin_defconfig")
+    makefile = read(f"{DTS}/Makefile.rodin")
+    dts_dir = root / DTS
+    dts_files = sorted(dts_dir.glob("mt6899*.dts")) + \
+        sorted(dts_dir.glob("mt6899*.dtsi")) if dts_dir.is_dir() else []
+    texts, raw_texts = {}, {}
+    for f in dts_files:
+        if not f.stat().st_size:
+            fails.append(f"missing/empty: {DTS}/{f.name}")
+        raw_texts[f.name] = strip_comments(f.read_text(errors="strict"))
+        texts[f.name] = mask_strings(raw_texts[f.name])
+    if "mt6899-rodin.dts" not in texts or \
+            "mt6899-iommu-smi.dtsi" not in texts:
+        fails.append("board/fragment DTS missing from census dir")
     if fails:
         print("\n".join("FAIL " + f for f in fails), file=sys.stderr)
         return 1
-    if '#include "mt6899-iommu-smi.dtsi"' not in soc:
+    if '#include "mt6899-iommu-smi.dtsi"' not in raw_texts["mt6899.dtsi"]:
         fails.append("mt6899.dtsi no longer includes iommu-smi fragment")
+    # Reachable = #include graph from the board .dts.  Only
+    # reachable files can arm the board; unreachable ones are
+    # charged separately below so an orphan cannot stage a
+    # consumer phandle for a later one-line include.
+    reachable, stack = set(), ["mt6899-rodin.dts"]
+    while stack:
+        name = stack.pop()
+        if name in reachable:
+            continue
+        reachable.add(name)
+        for inc in re.findall(r'(?m)^\s*#include\s*"([^"]+)"',
+                              raw_texts[name]):
+            if inc in texts:
+                stack.append(inc)
+            elif inc.startswith("mt6899"):
+                fails.append(f"{name}: includes missing {inc}")
+    if SHAPE in reachable:
+        fails.append(f"{SHAPE}: staging shape became reachable "
+                     f"(stub providers + invented IDs)")
+    if SHAPE in makefile or "shape" in makefile:
+        fails.append("Makefile.rodin: staging shape in build")
 
     seen = {}
     for m in re.finditer(r"(\w+):\s*([\w@.-]+)\s*\{(.*?)\n\t\t\};",
@@ -142,7 +224,7 @@ def main():
         label, name, body = m.groups()
         if label in seen:
             fails.append(f"duplicate label in fragment: {label}")
-        seen[label] = (name, body)
+        seen[label] = (name, body, frag_raw[m.span(3)[0]:m.span(3)[1]])
     if set(seen) != set(NODES):
         fails.append(f"fragment census drift: missing="
                      f"{sorted(set(NODES) - set(seen))} extra="
@@ -150,10 +232,10 @@ def main():
     for label, (name, compat, reg) in NODES.items():
         if label not in seen:
             continue
-        got_name, body = seen[label]
+        got_name, body, raw_body = seen[label]
         if got_name != name:
             fails.append(f"{label}: node name {got_name} != {name}")
-        if f'compatible = "{compat}";' not in body:
+        if f'compatible = "{compat}";' not in raw_body:
             fails.append(f"{label}: compatible drift (want {compat})")
         if not re.search(rf"reg = <0x0 {reg:#x} 0x0 0x1000>;", body):
             fails.append(f"{label}: reg drift (want {reg:#x}/0x1000)")
@@ -191,27 +273,39 @@ def main():
                          f"status=disabled, no provider properties "
                          f"(found {len(ov)})")
 
-    for name, text in (("mt6899-iommu-smi.dtsi", frag),
-                       ("mt6899-rodin.dts", rodin),
-                       ("mt6899.dtsi", soc)):
+    # Lane7: census EVERY mt6899 DTS, not just the three files
+    # above.  Reachable consumer fragments (camera/gpu/usb/...)
+    # are where an invented iommus=/mediatek,larb= would land;
+    # unreachable files may not stage one either.  Sole pinned
+    # exception: the display-ports shape (see SHAPE_*), whose
+    # stub defs are decoys outside the 42-node census.
+    for name in sorted(texts):
+        text = texts[name]
         for pat in FORBIDDEN:
-            if re.search(pat, text):
-                fails.append(f"{name}: forbidden consumer phandle /{pat}/")
-
-    # G2: census every &label reference, not just enumerated
-    # property names.  The only legal reference is each label's own
-    # board override in mt6899-rodin.dts; a consumer/provider
-    # phandle under any other property, in any included file, is
-    # an extra reference and fails closed.
-    for name, text, want in (("mt6899-iommu-smi.dtsi", frag, 0),
-                             ("mt6899-rodin.dts", rodin, 1),
-                             ("mt6899.dtsi", soc, 0)):
+            got = len(re.findall(pat, text))
+            want = SHAPE_FORBIDDEN[pat] if name == SHAPE else 0
+            if got != want:
+                fails.append(f"{name}: forbidden consumer phandle "
+                             f"/{pat}/ x{got}, want {want}")
         for label in NODES:
             got = len(re.findall(rf"&{label}\b", text))
+            if name == "mt6899-rodin.dts":
+                want = 1
+            elif name == SHAPE:
+                want = SHAPE_REFS.get(label, 0)
+            else:
+                want = 0
             if got != want:
                 fails.append(f"{name}: &{label} referenced {got}x, "
                              f"want {want} (consumer/provider phandle "
                              f"before providers+proof+OK)")
+            defs = len(re.findall(rf"(?m)^\s*{label}\s*:", text))
+            want_defs = 1 if name == "mt6899-iommu-smi.dtsi" else \
+                SHAPE_DEFS.get(label, 0) if name == SHAPE else 0
+            if defs != want_defs:
+                fails.append(f"{name}: {label}: defined {defs}x, "
+                             f"want {want_defs} (decoy/redefinition "
+                             f"outside the fragment census)")
 
     if defconfig.count("# CONFIG_MTK_IOMMU is not set") != 1 or \
             re.search(r"^CONFIG_MTK_IOMMU=[ym]$", defconfig, re.M):
@@ -225,7 +319,9 @@ def main():
         print("\n".join("FAIL " + f for f in fails), file=sys.stderr)
         return 1
     print(f"iommu-smi OK: {len(NODES)} nodes disabled x2 "
-          f"(fragment+board), zero iommus/larb phandles, "
+          f"(fragment+board), zero iommus/larb phandles in "
+          f"{len(reachable)} reachable DTS "
+          f"({len(texts)} censused, shape pinned unreachable), "
           f"board overrides status-only (no power-domains/clocks/"
           f"resets/supply provider wiring), zero extra &label refs, "
           f"MTK_IOMMU off NAO-FLASHABLE")

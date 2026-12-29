@@ -361,6 +361,69 @@ class ConnsysDisabledChecker(unittest.TestCase):
                     "obj-y += mtk-connsys-mt6899.o")
         self.assert_rejected("builds outside")
 
+    # -- produtividade-1941/lane3: no inventado/provider/build parcial --
+    def append(self, rel, text):
+        p = self.tmp / rel
+        p.write_text(p.read_text() + text)
+
+    def test_invented_gps_node_in_rodin_rejected(self):
+        # GPS vive no combo: no gps@ okay em rodin.dts era invisivel
+        # p/ os dois checkers (PASS rc=0 demonstrado).
+        self.append(RODIN, '\n&soc {\n\tgps: gps@18810000 {\n'
+                    '\t\tcompatible = "mediatek,mt6899-gps";\n'
+                    '\t\tstatus = "okay";\n\t};\n};\n')
+        self.assert_rejected("invented gps/gnss node")
+
+    def test_invented_gnss_sibling_in_dtsi_rejected(self):
+        self.append(DTSI, '\ngnss: gnss@18810000 {\n'
+                    '\tcompatible = "mediatek,mt6899-gnss";\n'
+                    '\tstatus = "okay";\n};\n')
+        self.assert_rejected("invented gps/gnss node")
+
+    def test_invented_gps_node_in_soc_dtsi_rejected(self):
+        self.mutate(SOC_DTSI, '#include "mt6899-connsys.dtsi"',
+                    '#include "mt6899-connsys.dtsi"\n'
+                    '\tgps: gps@18810000 { status = "okay"; };')
+        self.assert_rejected("invented gps/gnss node")
+
+    def test_delete_node_of_pinned_label_rejected(self):
+        self.append(RODIN, "\n/delete-node/ &wifi;\n")
+        self.assert_rejected("/delete-node/")
+
+    def test_scpsys_provider_armed_alone_rejected(self):
+        # Provider ligado sozinho = armamento parcial: flip sem o
+        # conjunto completo de providers/firmware.
+        self.mutate(SCPSYS,
+                    '\tstatus = "disabled";\n\n\tpower-domain@0 {',
+                    '\tstatus = "okay";\n\n\tpower-domain@0 {')
+        self.assert_rejected("provider armed alone")
+
+    def test_gnss_foreign_in_other_fragment_rejected(self):
+        # Fora dos 3 espelhos do checker gps: familia GNSS_* em
+        # qualquer config e flip.
+        self.append(FRAG_PWR, "\nCONFIG_GNSS_UBX_SERIAL=m\n")
+        self.assert_rejected("CONFIG_GNSS_UBX_SERIAL enabled")
+
+    def test_rodin_gps_skeletons_enabled_rejected(self):
+        # Cada simbolo isolado tambem reprova (mutantes na prova da
+        # lane); aqui os tres juntos no fragmento connsys.
+        self.append(FRAG, "\nCONFIG_RODIN_GPS_GATE=y\n"
+                    "CONFIG_RODIN_GNSS=y\n"
+                    "CONFIG_RODIN_CONNSYS_NMEA=y\n")
+        self.assert_rejected("CONFIG_RODIN_GPS_GATE enabled")
+
+    def test_duplicate_emi_property_rejected(self):
+        # Checker lia a 1a, DTS merging fica com a ultima.
+        self.mutate(DTSI, "ro-gps-emi-size = <0x0a0000>;",
+                    "ro-gps-emi-size = <0x0a0000>;\n"
+                    "\tro-gps-emi-size = <0>;")
+        self.assert_rejected("duplicate property decoy")
+
+    def test_swapped_compatible_rejected(self):
+        self.mutate(DTSI, 'compatible = "mediatek,wifi";',
+                    'compatible = "mediatek,mt7921";')
+        self.assert_rejected("compatible")
+
     # -- probe hardening pinned in source --------------------------------
     def test_probe_validates_full_emi_and_extra_reg(self):
         c = (ROOT / C_SRC).read_text()

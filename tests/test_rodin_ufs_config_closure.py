@@ -21,6 +21,7 @@ def fixture(root, allow_extra="", frag_drop=None):
     ci.mkdir(parents=True)
     off = "".join(f"# CONFIG_{s} is not set\n" for s in OFF7)
     (cfg / "rodin_defconfig").write_text(off)
+    (cfg / "seed-off.config").write_text(off)
     frag = off.replace(f"# CONFIG_{frag_drop} is not set\n", "") \
         if frag_drop else off
     (cfg / "rodin-73-ufs-mt6899.config").write_text(frag)
@@ -49,6 +50,85 @@ class UfsConfigClosure(unittest.TestCase):
     def test_fragmento_sem_cdns_reprova(self):
         with tempfile.TemporaryDirectory() as d:
             fixture(pathlib.Path(d), frag_drop="SCSI_UFS_CDNS_PLATFORM")
+            self.assertEqual(run(d), 1)
+
+    def test_decoy_pin_exotico_reprova(self):
+        # Pin \f-joined: splitlines creditava, kconfig nao casa.
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            fixture(root)
+            cfg = root / "arch/arm64/configs/rodin_defconfig"
+            cfg.write_text(cfg.read_text().replace(
+                "# CONFIG_SCSI_UFS_MEDIATEK is not set\n",
+                "# CONFIG_SCSI_UFS_MEDIATEK is not set\x0c"
+                "# CONFIG_X is not set\n"))
+            self.assertEqual(run(d), 1)
+
+    def test_decoy_espaco_antes_do_pin_reprova(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            fixture(root)
+            cfg = root / "arch/arm64/configs/rodin_defconfig"
+            cfg.write_text(cfg.read_text().replace(
+                "# CONFIG_SCSI_UFS_MEDIATEK is not set\n",
+                " # CONFIG_SCSI_UFS_MEDIATEK is not set\n"))
+            self.assertEqual(run(d), 1)
+
+    def test_decoy_flip_espaco_igual_reprova(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            fixture(root)
+            cfg = root / "arch/arm64/configs/rodin_defconfig"
+            cfg.write_text(cfg.read_text() +
+                           "CONFIG_SCSI_UFS_MEDIATEK =y\n")
+            self.assertEqual(run(d), 1)
+
+    def test_decoy_eq_n_literal_reprova(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            fixture(root)
+            cfg = root / "arch/arm64/configs/rodin_defconfig"
+            cfg.write_text(cfg.read_text().replace(
+                "# CONFIG_SCSI_UFS_MEDIATEK is not set\n",
+                "CONFIG_SCSI_UFS_MEDIATEK=n\n"))
+            self.assertEqual(run(d), 1)
+
+    def test_flip_outro_fragmento_reprova(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            fixture(root)
+            (root / "arch/arm64/configs"
+             / "rodin-73-touch-dual.config").write_text(
+                "CONFIG_SCSI_UFS_MEDIATEK=y\n")
+            self.assertEqual(run(d), 1)
+
+    def test_flip_seed_off_reprova(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            fixture(root)
+            seed = root / "arch/arm64/configs/seed-off.config"
+            seed.write_text(seed.read_text().replace(
+                "# CONFIG_SCSI_UFS_MEDIATEK is not set\n",
+                "CONFIG_SCSI_UFS_MEDIATEK=y\n"))
+            self.assertEqual(run(d), 1)
+
+    def test_fonte_desconhecida_reprova(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            fixture(root)
+            (root / "arch/arm64/configs/extra.config").write_text(
+                "CONFIG_SCSI_UFS_MEDIATEK=y\n")
+            self.assertEqual(run(d), 1)
+
+    def test_decoy_pin_crlf_reprova(self):
+        # read_text traduziria CRLF e creditaria pin invisivel.
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            fixture(root)
+            cfg = root / "arch/arm64/configs/rodin_defconfig"
+            cfg.write_bytes(cfg.read_bytes().replace(
+                b"# CONFIG_SCSI_UFS_MEDIATEK is not set\n",
+                b"# CONFIG_SCSI_UFS_MEDIATEK is not set\r\n"))
             self.assertEqual(run(d), 1)
 
     def test_sg_ligado_reprova(self):

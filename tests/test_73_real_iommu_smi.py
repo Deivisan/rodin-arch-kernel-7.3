@@ -13,10 +13,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECK = ROOT / "scripts/check-rodin-iommu-smi-disabled.py"
-FILES = ["arch/arm64/boot/dts/mediatek/mt6899-iommu-smi.dtsi",
-         "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
-         "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+DTS = "arch/arm64/boot/dts/mediatek"
+FILES = [f"{DTS}/mt6899-iommu-smi.dtsi",
+         f"{DTS}/mt6899-rodin.dts",
+         f"{DTS}/mt6899.dtsi",
          "arch/arm64/configs/rodin_defconfig"]
+CAMERA = f"{DTS}/mt6899-camera.dtsi"
+GPU = f"{DTS}/mt6899-gpu.dtsi"
+USB = f"{DTS}/mt6899-usb.dtsi"
+SHAPE = f"{DTS}/mt6899-rodin-display-ports-shape.dts"
 
 
 def run(root):
@@ -25,16 +30,31 @@ def run(root):
 
 
 class IommuSmiGate(unittest.TestCase):
-    def mutated(self, rel, old, new):
+    def _copy_tree(self):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
-        for f in FILES:
-            (tmp / f).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / f, tmp / f)
+        # Lane7: checker censuses every mt6899 DTS + Makefile.
+        for f in sorted((ROOT / DTS).glob("mt6899*.dts*")):
+            (tmp / DTS).mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, tmp / DTS / f.name)
+        shutil.copy(ROOT / DTS / "Makefile.rodin",
+                    tmp / DTS / "Makefile.rodin")
+        (tmp / FILES[3]).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / FILES[3], tmp / FILES[3])
+        return tmp
+
+    def mutated(self, rel, old, new):
+        tmp = self._copy_tree()
         p = tmp / rel
         text = p.read_text()
         self.assertIn(old, text)
         p.write_text(text.replace(old, new, 1))
+        return run(tmp)
+
+    def appended(self, rel, extra):
+        tmp = self._copy_tree()
+        with open(tmp / rel, "a") as fh:
+            fh.write(extra)
         return run(tmp)
 
     def test_tree_passes(self):
@@ -43,6 +63,8 @@ class IommuSmiGate(unittest.TestCase):
         self.assertIn("42 nodes disabled x2", r.stdout)
         self.assertIn("board overrides status-only", r.stdout)
         self.assertIn("zero extra &label refs", r.stdout)
+        self.assertIn("reachable DTS", r.stdout)
+        self.assertIn("shape pinned unreachable", r.stdout)
 
     def test_fragment_flip_fails(self):
         r = self.mutated(FILES[0], 'status = "disabled";',
@@ -129,6 +151,64 @@ class IommuSmiGate(unittest.TestCase):
                          "\t\t\tstatus = \"disabled\";")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("duplicate properties", r.stderr)
+
+
+    # Lane7 (produtividade-1941, base 5ba6784): consumer phandle
+    # invented in an included fragment outside the old 3-file
+    # census passed rc=0.  Every reachable DTS is now charged.
+    def test_iommus_in_camera_fragment_fails(self):
+        r = self.appended(CAMERA, "\nfoo { iommus = <&mdp_iommu 3>; };\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("mt6899-camera.dtsi: forbidden consumer", r.stderr)
+
+    def test_larb_in_gpu_fragment_fails(self):
+        r = self.appended(GPU, "\nfoo { mediatek,larb = <&smi_larb11 0>; };\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("mt6899-gpu.dtsi: forbidden consumer", r.stderr)
+
+    def test_flip_in_late_fragment_fails(self):
+        r = self.appended(USB, '\n&disp_iommu { status = "okay"; };\n')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("&disp_iommu referenced 1x, want 0", r.stderr)
+
+    def test_decoy_label_definition_fails(self):
+        r = self.appended(CAMERA, '\ndisp_iommu: iommu { status = "disabled"; };\n')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("disp_iommu: defined 1x, want 0", r.stderr)
+
+    # Anti-decoy: quoted/commented phandle is not a phandle, and
+    # a quoted override does not satisfy the disabled charge.
+    def test_comment_and_string_decoys_pass(self):
+        r = self.appended(CAMERA, "\n/* iommus = <&mdp_iommu 3>; */\n"
+                                  'foo { bar = "mediatek,larb = <&smi_larb0 0>"; };\n')
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_string_decoy_override_fails(self):
+        r = self.mutated(FILES[1],
+                         '&disp_iommu {\n\tstatus = "disabled";\n};',
+                         'foo { bar = "&disp_iommu { status = \\"disabled\\"; };"; };')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("board override must be exactly", r.stderr)
+
+    # Shape staging file: pinned IDs, unreachable, not in build.
+    def test_shape_growth_fails(self):
+        r = self.mutated(SHAPE, "mediatek,larb = <&smi_larb0 1>, <&smi_larb1 32>;",
+                         "mediatek,larb = <&smi_larb0 1>, <&smi_larb1 32>, <&smi_larb2 0>;")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_shape_included_fails(self):
+        r = self.appended(FILES[1],
+                          '\n#include "mt6899-rodin-display-ports-shape.dts"\n')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("staging shape became reachable", r.stderr)
+
+    def test_orphan_staging_phandle_fails(self):
+        tmp = self._copy_tree()
+        (tmp / DTS / "mt6899-orfao.dtsi").write_text(
+            "foo { iommus = <&disp_iommu 9>; };\n")
+        r = run(tmp)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("mt6899-orfao.dtsi: forbidden consumer", r.stderr)
 
 
 if __name__ == "__main__":

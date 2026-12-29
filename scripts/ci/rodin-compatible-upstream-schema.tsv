@@ -14,7 +14,6 @@ arm,gic-v3	interrupt-controller/arm,gic-v3.yaml	additionalProperties:false
 arm,psci-1.0	arm/psci.yaml	additionalProperties:false
 fixed-clock	clock/fixed-clock.yaml	additionalProperties:false
 mediatek,mt6363-auxadc	iio/adc/mediatek,mt6359-auxadc.yaml	additionalProperties:false
-mediatek,mt6985-uart-dma	dma/mediatek,uart-dma.yaml	additionalProperties:false
 mediatek,mt6991-pcie	pci/mediatek-pcie-gen3.yaml	unevaluatedProperties:false
 pwm-vibrator	input/pwm-vibrator.yaml	additionalProperties:false
 ti,bq28z610	power/supply/bq27xxx.yaml	additionalProperties:false

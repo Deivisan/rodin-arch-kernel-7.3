@@ -147,6 +147,41 @@ class LvtsArmGate(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0,
                                 result.stdout + result.stderr)
 
+    def test_checker_mutant_cooling_true_no_space_fails(self):
+        # Decoy: manter o "= false" exigido e armar depois,
+        # sem espacos (escapava do literal "cooling_armed = true").
+        self.checker_mutant_fails(
+            "drivers/thermal/mt6899-lvts-arm.h",
+            "state->cooling_armed = false;",
+            "state->cooling_armed = false;\n"
+            "\t\tstate->cooling_armed=true;")
+
+    def test_checker_mutant_return_paren_zero_fails(self):
+        # Decoy: "return (0);" escapava de r"return\\s+0\\s*;".
+        self.checker_mutant_fails(
+            "drivers/thermal/mt6899-lvts-arm.h",
+            "\treturn -EOPNOTSUPP;\n}\n",
+            "\treturn (0);\n}\n")
+
+    def test_checker_mutant_comment_decoy_forced_false_fails(self):
+        # Decoy: "= false" so no comentario de linha, armando
+        # de verdade na linha seguinte.
+        self.checker_mutant_fails(
+            "drivers/thermal/mt6899-lvts-arm.h",
+            "state->cooling_armed = false;",
+            "// state->cooling_armed = false;\n"
+            "\t\tstate->cooling_armed = 1;")
+
+    def test_checker_mutant_helper_outside_gate_fails(self):
+        # Decoy: helper fora de arm_gate armando cooling.
+        self.checker_mutant_fails(
+            "drivers/thermal/mt6899-lvts-arm.h",
+            "#endif /* MT6899_LVTS_ARM_H */",
+            "static inline void arm_it("
+            "struct mt6899_lvts_arm_state *s)"
+            " { s->cooling_armed = true; }\n"
+            "#endif /* MT6899_LVTS_ARM_H */")
+
     def test_checker_mutant_binding_opened_fails(self):
         self.checker_mutant_fails(
             "Documentation/devicetree/bindings/thermal/"

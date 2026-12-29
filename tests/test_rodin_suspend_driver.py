@@ -11,8 +11,11 @@ Kconfig default y, and the suspend/cpuidle-adjacent pins
 enabled, MTK_MT6899_SUSPEND_RODIN pin dropped, .valid accepting,
 mediatek,mt6899-suspend DTS node flipped okay or dropped,
 binding status const relaxed, mini-build OBJECTS entry
-dropped).  No hardware, no build:
-NAO-FLASHABLE, HW=0.
+dropped, and comment/indent decoys: not-set pin quoted in
+another comment or indented, duplicate CONFIG_SUSPEND=n
+assignment, suspend node or s2idle status inside a DTS
+comment, binding const disabled inside a YAML comment).
+No hardware, no build: NAO-FLASHABLE, HW=0.
 Run: python3 tests/test_rodin_suspend_driver.py
 """
 import shutil
@@ -193,6 +196,36 @@ def main() -> int:
             ("param-drift", "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
              "arm,psci-suspend-param = <0x020180ff>;",
              "arm,psci-suspend-param = <0x02018000>;"),
+            ("config-pin-comment-decoy",
+             "arch/arm64/configs/rodin_defconfig",
+             "# CONFIG_SUSPEND is not set",
+             "# nota: # CONFIG_SUSPEND is not set (decoy)"),
+            ("config-pin-indent-decoy",
+             "arch/arm64/configs/rodin-73-power-failclosed.config",
+             "# CONFIG_SUSPEND is not set",
+             " # CONFIG_SUSPEND is not set"),
+            ("config-duplicate-assign",
+             "arch/arm64/configs/rodin_defconfig",
+             "# CONFIG_SUSPEND is not set",
+             "# CONFIG_SUSPEND is not set\nCONFIG_SUSPEND=n"),
+            ("dts-node-commented",
+             "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+             '\tsuspend {\n\t\tcompatible = '
+             '"mediatek,mt6899-suspend";\n'
+             '\t\tstatus = "disabled";\n\t};\n',
+             '\t/* suspend {\n\t\tcompatible = '
+             '"mediatek,mt6899-suspend";\n'
+             '\t\tstatus = "disabled";\n\t}; */\n'),
+            ("idle-status-commented",
+             "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+             's2idle: s2idle {\n\t\t\t\tstatus = "disabled";',
+             's2idle: s2idle {\n\t\t\t\t'
+             '/* status = "disabled"; */'),
+            ("binding-const-comment-decoy",
+             "Documentation/devicetree/bindings/power/"
+             "mediatek,mt6899-suspend.yaml",
+             "const: disabled\n",
+             "# const: disabled\nconst: okay\n"),
         ]
         for name, rel, old, new in mutants:
             tree = make_tree(base / name)

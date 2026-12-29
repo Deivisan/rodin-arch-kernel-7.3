@@ -93,7 +93,9 @@ FLIP_SYMBOLS = ["MTK_SCP", "MTK_SCP_MT6899", "REMOTEPROC",
                 "IIO_CROS_EC_LIGHT_PROX", "IIO_CROS_EC_BARO",
                 # Skeleton IIO rodin: pin-off no FRAG/defconfig mas
                 # fora da lista, =y noutro fragmento passava (0453/07).
-                "RODIN_MT6899_SENSORS"]
+                # Camada sensorhub idem (lane4-1941: =y no FRAG
+                # passava aqui, so o gate checker pegava).
+                "RODIN_MT6899_SENSORS", "RODIN_MT6899_SENSORHUB"]
 PINNED_OFF = [("REMOTEPROC", FRAG), ("REMOTEPROC_CDEV", FRAG),
               ("MTK_SCP_MT6899", FRAG), ("IIO", FRAG),
               ("IIO_BUFFER", FRAG), ("IIO_KFIFO_BUF", FRAG),
@@ -136,58 +138,129 @@ def strip_comments(text):
     return "".join(out)
 
 
+def strip_strings(text):
+    """Empty every string/char literal, keeping the quotes.
+
+    Decoy tokens inside "..." (e.g. (void)"return -ENODEV;")
+    must not count as code: substring needles and return scans
+    run on this, never on the raw body (produtividade-1941
+    lane4: probe/decide/IIO-call decoys all passed rc=0)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] in "\"'":
+            q, j = text[i], i + 1
+            while j < n and text[j] != q:
+                j += 2 if text[j] == "\\" else 1
+            out.append(q + q)
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
 def blocks(text, header_re):
-    """Bodies of every block whose header matches header_re."""
+    """Bodies of every block whose header matches header_re.
+
+    Brace matching is string-aware: a "}" inside a literal
+    (dev_info(dev, "}")) used to truncate the extracted probe
+    body and hide a real `return 0;` after it (rc=0, lane4)."""
     res = []
     for m in re.finditer(header_re, text):
         j = text.find("{", m.start())
-        depth = 0
-        for k in range(j, len(text)):
-            if text[k] == "{":
+        depth, i, quote = 0, j, None
+        while i < len(text):
+            ch = text[i]
+            if quote:
+                if ch == "\\":
+                    i += 1
+                elif ch == quote:
+                    quote = None
+            elif ch in "\"'":
+                quote = ch
+            elif ch == "{":
                 depth += 1
-            elif text[k] == "}":
+            elif ch == "}":
                 depth -= 1
                 if depth == 0:
-                    res.append(text[j + 1:k])
+                    res.append(text[j + 1:i])
                     break
+            i += 1
     return res
+
+
+def returns_of(body):
+    """Every return statement, string literals emptied first."""
+    return [" ".join(r.split()) for r in re.findall(
+        r"\breturn\b[^;]*;", strip_strings(body))]
+
+
+def _depth0(body):
+    """(statements, child headers) at depth 0, string-aware.
+
+    ; { } inside a string literal are data, not syntax: they
+    must not split a statement, fake a child node or hide one."""
+    stmts, headers, depth, cur, i, quote = [], [], 0, "", 0, None
+    while i < len(body):
+        ch = body[i]
+        if quote:
+            if depth == 0:
+                cur += ch
+                if ch == "\\" and i + 1 < len(body):
+                    cur += body[i + 1]
+            if ch == "\\":
+                i += 1
+            elif ch == quote:
+                quote = None
+        elif ch == '"':
+            quote = ch
+            if depth == 0:
+                cur += ch
+        elif ch == "{":
+            if depth == 0:
+                headers.append(" ".join(cur.split()))
+                cur = ""
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            cur = ""
+        elif depth == 0:
+            cur += ch
+            if ch == ";":
+                stmts.append(cur)
+                cur = ""
+        i += 1
+    return stmts, headers
 
 
 def top_props(body):
     """Property names at depth 0 of a node body (children excluded)."""
-    props, depth, cur = [], 0, ""
-    for ch in body:
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-        elif depth == 0:
-            cur += ch
-            if ch == ";":
-                m = re.match(r"\s*([#\w,.-]+)\s*(?:=|;)", cur)
-                if m:
-                    props.append(m.group(1))
-                cur = ""
+    props = []
+    for stmt in _depth0(body)[0]:
+        m = re.match(r"\s*([#\w,.-]+)\s*(?:=|;)", stmt)
+        if m:
+            props.append(m.group(1))
     return props
 
 
 def child_headers(body):
     """Headers of direct child nodes (depth-0 `... {` openings)."""
-    headers, depth, cur = [], 0, ""
-    for ch in body:
-        if ch == "{":
-            if depth == 0:
-                headers.append(" ".join(cur.split()))
-            depth += 1
-            cur = ""
-        elif ch == "}":
-            depth -= 1
-            cur = ""
-        elif depth == 0:
-            cur += ch
-            if ch == ";":
-                cur = ""
-    return headers
+    return _depth0(body)[1]
+
+
+def top_status(body):
+    """status values at depth 0 only (children excluded).
+
+    Anchored per statement: a decoy `foo-status = "disabled";`
+    or `mediatek,status = ...` is not the status property and
+    must not satisfy the disabled pin (lane4: both passed rc=0
+    with no real status, i.e. node defaults to okay)."""
+    vals = []
+    for stmt in _depth0(body)[0]:
+        m = re.match(r'\s*status\s*=\s*"([^"]*)"', stmt)
+        if m:
+            vals.append(m.group(1))
+    return vals
 
 
 def compatibles(text):
@@ -198,26 +271,8 @@ def compatibles(text):
     return out
 
 
-def top_status(body):
-    """status values at depth 0 only (children excluded)."""
-    vals, depth, cur = [], 0, ""
-    for ch in body:
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-        elif depth == 0:
-            cur += ch
-            if ch == ";":
-                m = re.match(r'\s*status\s*=\s*"([^"]*)"', cur)
-                if m:
-                    vals.append(m.group(1))
-                cur = ""
-    return vals
-
-
 def check_node(body, label, errors):
-    sts = re.findall(r'\bstatus\s*=\s*"([^"]*)"', body)
+    sts = top_status(body)
     if sts != ["disabled"]:
         errors.append(f"{label}: status {sts}, want exactly "
                       f'["disabled"]')
@@ -490,11 +545,46 @@ def main():
     if re.search(r'\.compatible\s*=\s*"mediatek,mt6899-sensorhub"',
                  c):
         errors.append("c: sensorhub must not bind before hf port")
+    # Return inventory, strings emptied (lane4 decoys rc=0):
+    # substring "return -ENODEV;" counted inside a string
+    # literal while the probe really returned x=0, and a "}"
+    # literal truncated the body hiding `return 0;`.  Only
+    # dev_err_probe(ret) under if(ret) + final -ENODEV may
+    # return, and ret comes only from validate().
     probe = blocks(c, r"mt6899_scp_probe\s*\([^)]*\)\s*\{")
-    if len(probe) != 1 or "return -ENODEV;" not in probe[0]:
-        errors.append("c: probe must refuse with -ENODEV")
-    if probe and re.search(r"return\s+0\s*;", probe[0]):
-        errors.append("c: probe returning 0 is a flip")
+    if len(probe) != 1:
+        errors.append("c: probe count drift, want exactly 1")
+    else:
+        body = strip_strings(probe[0])
+        rets = returns_of(probe[0])
+        assigns = [" ".join(a.split()) for a in re.findall(
+            r"(?m)^\s*(?:int\s+)?ret\s*=[^=][^;]*;", body)]
+        if len(rets) != 2 or not rets[0].startswith(
+                "return dev_err_probe(&pdev->dev, ret,") or \
+                rets[1] != "return -ENODEV;":
+            errors.append(f"c: probe returns {rets}, want only "
+                          "dev_err_probe(ret) + return -ENODEV "
+                          "(decoy em string nao conta)")
+        if assigns != ["ret = mt6899_scp_validate(&pdev->dev, "
+                        "data);"] or "if (ret)" not in body or \
+                re.search(r"\bret\s*(?:\+\+|--|\+=|-=|\*=)", body):
+            errors.append("c: probe ret must come only from "
+                          "validate() under if (ret)")
+    # validate(): shape audit may not short-circuit to success;
+    # -ENODEV exactly once, 0 only as the last return (lane4:
+    # early `return 0;` bypassed the audit, rc=0).
+    validate = blocks(c, r"mt6899_scp_validate\s*\([^)]*\)\s*\{")
+    if len(validate) != 1:
+        errors.append("c: validate count drift, want exactly 1")
+    else:
+        rets = returns_of(validate[0])
+        if not rets or rets[-1] != "return 0;" or \
+                rets.count("return 0;") != 1 or \
+                rets.count("return -ENODEV;") != 1 or \
+                any(r not in ("return -EINVAL;", "return -ENODEV;",
+                              "return 0;") for r in rets):
+            errors.append(f"c: validate returns {rets}, want "
+                          "-EINVAL/-ENODEV only + final return 0")
     # Lote B: auditoria read-only de shape no validate() le
     # base/size via platform_get_resource (sem ioremap: segue
     # banido) e o shape_gate confere os 3 regs exatos antes do
@@ -555,7 +645,7 @@ def main():
         errors.append(f"{IIO_C}: banned call {m.group(0)} "
                       "in fail-closed skeleton")
     if "rodin_sensors_probe_decide(enabled, false, false)" \
-            not in iio_c:
+            not in strip_strings(iio_c):
         errors.append("iio: probe must decide with gates closed")
     # Probe IIO: inventario de retorno (furo reposicao-1126/03:
     # "if (enabled) return 0;" antes do decide passava invisivel,
@@ -566,20 +656,27 @@ def main():
     if len(iio_probe) != 1:
         errors.append("iio: probe count drift, want exactly 1")
     else:
-        returns = re.findall(r"\breturn\b[^;]*;", iio_probe[0])
-        assigns = re.findall(r"(?m)^\s*(?:int\s+)?ret\s*=[^=]",
-                             iio_probe[0])
-        if returns != ["return ret;"] or len(assigns) != 1:
+        # Strings emptied + RHS pinned (lane4 rc=0): the
+        # decide() call inside a string literal counted while
+        # ret was really assigned 0.
+        returns = returns_of(iio_probe[0])
+        assigns = [" ".join(a.split()) for a in re.findall(
+            r"(?m)^\s*(?:int\s+)?ret\s*=[^=][^;]*;",
+            strip_strings(iio_probe[0]))]
+        if returns != ["return ret;"] or assigns != [
+                "int ret = rodin_sensors_probe_decide(enabled, "
+                "false, false);"]:
             errors.append(
-                f"iio: probe returns {returns} assigns={len(assigns)}, "
+                f"iio: probe returns {returns} assigns={assigns}, "
                 "want only 'return ret;' from decide() "
-                "(return 0/ret=0 is a flip)")
+                "(return 0/ret=0/decoy em string is a flip)")
     decide = blocks(failclosed_h,
                     r"rodin_sensors_probe_decide\s*\([^)]*\)\s*\{")
-    if len(decide) != 1 or "return -ENODEV;" not in decide[0] \
-            or re.search(r"return\s+0\s*;", decide[0]):
+    if len(decide) != 1 or returns_of(decide[0]) != \
+            ["return -ENODEV;"]:
         errors.append("failclosed.h: sensors decide must refuse "
-                      "with -ENODEV only")
+                      "with -ENODEV only (decoy em string nao "
+                      "conta)")
     if not re.search(r"^config RODIN_MT6899_SENSORS$",
                      iio_kconfig, re.M):
         errors.append("iio kconfig: RODIN_MT6899_SENSORS missing")

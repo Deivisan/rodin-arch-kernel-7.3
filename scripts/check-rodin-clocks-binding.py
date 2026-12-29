@@ -20,6 +20,16 @@ mm-hw-ccf removido e drift de reg/label. Agora:
   2o item dos 3 mmsys), reg exato, 1x status disabled,
   1x #clock-cells <1>, voter so topckgen/apmixedsys,
   mm-hw-ccf so mmsys1, clock-output-names so apmixedsys.
+Produtividade-1941 lane1: decoy/comentario (medido na main
+5ba6784, todos passavam): no extra okay SEM label, props
+extras/duplicadas no no (clocks/assigned-clocks, 2o
+#clock-cells <2>, 2o reg), label duplicado com o no ruim
+primeiro (dict sobrescrevia) e chave YAML duplicada
+(safe_load last-wins: const okay escondido por const
+disabled). Agora: headers de no exatos (soc + 7 rotulados,
+nome pinado), props exatas por no sem duplicar, label
+unico, diretivas /delete-*/&amendment rejeitadas, strip de
+comentario ciente de string e YAML sem chave duplicada.
 Lane04 coord-0015: pin estrutural que faltava (medido:
 passava remover description do $ref hardware-voter, trocar a
 condicao do allOf apmixedsys->topckgen, adicionar prop clocks
@@ -75,11 +85,48 @@ ORACLE = {
 }
 EXTRAS = {"mediatek,hardware-voter", "mediatek,mm-hw-ccf",
           "clock-output-names"}
+NODE_NAMES = {
+    "topckgen_clk": "clock-controller",
+    "infra_infracfg_ao_reg_clk": "clock-controller",
+    "apmixedsys_clk": "clock-controller",
+    "pericfg_ao_clk": "clock-controller",
+    "dispsys_config_clk": "syscon",
+    "dispsys1_config_clk": "syscon",
+    "ovlsys_config_clk": "syscon",
+}
+BASE_PROPS = {"compatible", "reg", "#clock-cells", "status"}
+
+
+class _UniqueLoader(yaml.SafeLoader):
+    """safe_load e last-wins em chave duplicada: um decoy
+    `const: okay` antes do `const: disabled` sumia no
+    parser. Chave duplicada em qualquer mapping = FAIL."""
+
+
+def _construct_mapping(loader, node, deep=False):
+    mapping = {}
+    for k_node, v_node in node.value:
+        key = loader.construct_object(k_node, deep=deep)
+        try:
+            dup = key in mapping
+        except TypeError:
+            dup = False
+        if dup:
+            raise ValueError(
+                f"chave YAML duplicada {key!r} "
+                f"(linha {k_node.start_mark.line + 1})")
+        mapping[key] = loader.construct_object(v_node, deep=deep)
+    return mapping
+
+
+_UniqueLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _construct_mapping)
 
 
 def _load(name, text, errs):
     try:
-        doc = yaml.safe_load(text)
+        doc = yaml.load(text, Loader=_UniqueLoader)
     except Exception as e:  # yaml quebrado = FAIL, nunca skip
         errs.append(f"{name}: YAML invalido: {e}")
         return None
@@ -206,19 +253,62 @@ def _check_mmsys(text, errs):
                     "(mm-hw-ccf so mmsys1)")
 
 
-def _nodes(dtsi):
-    body = re.sub(r"/\*.*?\*/", "", dtsi, flags=re.S)
-    body = re.sub(r"//[^\n]*", "", body)
+def _strip_comments(text):
+    """Remove /* */ e // so fora de string: `//`/`/*` dentro
+    de valor nao pode apagar o resto da linha/bloco e
+    esconder (ou inventar) prop; comentario real some."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def _nodes(dtsi, errs):
+    body = _strip_comments(dtsi)
+    # /delete-node/, /delete-property/, /include/ e amendment
+    # &label { status = "okay"; } virariam flip sem tocar o
+    # no oraculo; nenhum existe neste dtsi.
+    if re.search(r"/[a-z][a-z-]*/", body) or "&" in re.sub(
+            r"<&[\w]+[^>]*>", "", body):
+        errs.append("DTS: diretiva/amendment proibido "
+                    "(/.../ ou &label fora de phandle)")
+    # Headers exatos: soc + 7 rotulados. No extra sem label
+    # (okay) ou filho aninhado nao entra no dict de labels,
+    # mas entra aqui e reprova.
+    headers = [(m.group(1), m.group(2)) for m in re.finditer(
+            r"(?:(\w+):\s*)?([\w-]+)(?:@[0-9a-fA-F]+)?\s*\{",
+            body)]
+    want = [(None, "soc")] + [(k, NODE_NAMES[k]) for k in ORACLE]
+    if sorted(headers, key=str) != sorted(want, key=str):
+        errs.append(f"DTS: headers {headers} != soc + 7 nos "
+                    f"oraculo {want} (no decoy/sem label?)")
     out = {}
     for m in re.finditer(
             r"(\w+):\s*[\w-]+@([0-9a-fA-F]+)\s*\{([^{}]*)\};",
             body):
+        if m.group(1) in out:
+            errs.append(f"DTS: label duplicado {m.group(1)} "
+                        "(decoy sobrescrito no dict)")
         out[m.group(1)] = (int(m.group(2), 16), m.group(3))
     return out
 
 
 def _check_dtsi(dtsi, errs):
-    nodes = _nodes(dtsi)
+    nodes = _nodes(dtsi, errs)
     if set(nodes) != set(ORACLE):
         errs.append(f"DTS: labels {sorted(nodes)} != oraculo "
                     f"{sorted(ORACLE)}")
@@ -228,6 +318,20 @@ def _check_dtsi(dtsi, errs):
         if unit != reg:
             errs.append(f"DTS {label}: unit-address {unit:#x} "
                         f"!= reg oraculo {reg:#x}")
+        # Props exatas, 1x cada: extra (clocks/assigned-*/
+        # boolean) ou duplicada (2o #clock-cells <2>, 2o reg
+        # com outro tamanho) passava porque cada regex so
+        # contava a forma boa.
+        props = []
+        for stmt in body.split(";"):
+            if not stmt.strip():
+                continue
+            pm = re.fullmatch(r"\s*([#\w,-]+)\s*(=.*)?",
+                              stmt, flags=re.S)
+            props.append(pm.group(1) if pm else f"?{stmt.strip()}")
+        if sorted(props) != sorted(BASE_PROPS | extras):
+            errs.append(f"DTS {label}: props {props} != exatas "
+                        f"{sorted(BASE_PROPS | extras)}")
         m = re.findall(r'compatible\s*=\s*([^;]+);', body)
         got = re.findall(r'"([^"]+)"', m[0]) if len(m) == 1 else []
         if got != compats:

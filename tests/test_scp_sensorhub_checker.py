@@ -399,5 +399,64 @@ class ScpSensorhubChecker(unittest.TestCase):
         self.assert_rejected("CONFIG_RODIN_MT6899_SENSORS=y")
 
 
+    # -- produtividade-1941 lane4: decoy nao conta (rc=0 antes) --
+    # -ENODEV/disabled dentro de string, prop parecida ou corpo
+    # truncado por "}" literal satisfaziam os needles substring
+    # enquanto o caminho real retornava 0 / o no ficava sem
+    # status (default okay).  Cada mutante abaixo passava.
+    def test_foo_status_decoy_rejected(self):
+        self.mutate(DTSI, '\t\t\tstatus = "disabled";',
+                    '\t\t\tfoo-status = "disabled";')
+        self.assert_rejected("scp: status []")
+
+    def test_vendor_status_decoy_rejected(self):
+        self.mutate(DTSI, '\t\t\tstatus = "disabled";',
+                    '\t\t\tmediatek,status = "disabled";')
+        self.assert_rejected("scp: status []")
+
+    def test_scp_probe_string_decoy_rejected(self):
+        self.mutate(C, "\treturn -ENODEV;\n}\n\nstatic const "
+                       "struct of_device_id mt6899_scp_of_match",
+                    '\t{ int x = 0; (void)"return -ENODEV;"; '
+                    "return x; }\n}\n\nstatic const struct "
+                    "of_device_id mt6899_scp_of_match")
+        self.assert_rejected("c: probe returns")
+
+    def test_scp_probe_brace_string_hides_return0_rejected(self):
+        self.mutate(C, "\treturn -ENODEV;\n}\n\nstatic const "
+                       "struct of_device_id mt6899_scp_of_match",
+                    "\tif (0)\n\t\treturn -ENODEV;\n"
+                    '\tdev_info(&pdev->dev, "}");\n\treturn 0;'
+                    "\n}\n\nstatic const struct of_device_id "
+                    "mt6899_scp_of_match")
+        self.assert_rejected("c: probe returns")
+
+    def test_validate_early_return0_rejected(self):
+        self.mutate(C, "\tu32 core_nums, twohart, mbox_count;",
+                    "\treturn 0;\n\tu32 core_nums, twohart, "
+                    "mbox_count;")
+        self.assert_rejected("c: validate returns")
+
+    def test_decide_string_decoy_rejected(self):
+        # 1a ocorrencia de return -ENODEV e a dos sensores.
+        self.mutate(FAILCLOSED_H, "\treturn -ENODEV;",
+                    "\t{ int r = enabled ? 0 : -ENODEV; "
+                    '(void)"return -ENODEV;"; return r; }')
+        self.assert_rejected("sensors decide")
+
+    def test_iio_decide_call_string_decoy_rejected(self):
+        self.mutate(IIO_C,
+                    "\tint ret = rodin_sensors_probe_decide"
+                    "(enabled, false, false);",
+                    '\t(void)"rodin_sensors_probe_decide'
+                    '(enabled, false, false)";\n\tint ret = 0;')
+        self.assert_rejected("iio: probe returns")
+
+
+    def test_sensorhub_layer_config_flip_rejected(self):
+        self.append(FRAG, "CONFIG_RODIN_MT6899_SENSORHUB=y\n")
+        self.assert_rejected("CONFIG_RODIN_MT6899_SENSORHUB=y")
+
+
 if __name__ == "__main__":
     unittest.main()

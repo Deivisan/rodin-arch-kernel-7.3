@@ -71,6 +71,24 @@
 # uart0-3 (mt6899.dtsi + rodin overrides).  Now bt regs are pinned
 # to the 7 vendor windows and that wiring counts as a flip.
 #
+# Produtividade-1941/lane3 hardening (each was a demonstrated
+# bypass, PASS rc=0 on both connsys+gps checkers): an invented GPS
+# node outside the dtsi (&soc { gps@18810000 { status = "okay"; }; }
+# in rodin.dts, a gnss@ sibling in the dtsi, or a gps@ node in
+# mt6899.dtsi) was invisible -- GPS has no node/reg/IRQ of its own,
+# it lives in the combo, so any gps/gnss node or compatible, any
+# extra top-level dtsi node, a second consys-family node header in
+# rodin/soc, a /delete-node/ of a pinned label, a duplicated EMI
+# property (checker read the first, DTS merging keeps the last) or
+# a swapped/duplicated compatible is invented hardware, rejected
+# unconditionally.  The scpsys provider enabled alone (controller
+# or any power-domain status != "disabled") is a partial-arming
+# flip: it only passes together with the full provider set below.
+# GNSS_*/RODIN_GPS_GATE/RODIN_GNSS/RODIN_CONNSYS_NMEA enabled in
+# ANY config file is likewise a flip (the gps checker only scans
+# its 3 mirrors; GNSS_UBX_SERIAL=m in another fragment, or the
+# rodin gps skeletons =y in the connsys fragment, passed PASS).
+#
 # Usage: check-rodin-connsys-disabled.py [tree-root]
 #   tree-root defaults to the parent of this script's directory.
 # Exit 0 = PASS (fail-closed state intact), 1 = FAIL with reasons.
@@ -177,6 +195,34 @@ WIFI_FM_FLIP_RE = re.compile(
     r"|HOSTAP[A-Za-z0-9_]*|ORINOCO[A-Za-z0-9_]*|MAC80211_HWSIM"
     r"|MEDIA_RADIO_SUPPORT|RADIO(?:_[A-Z0-9]+)+)"
     r"\s*=\s*[ym](?:\s+#.*)?\s*$", re.M)
+# GPS/GNSS family, same anchored shape: GNSS core + every GNSS_*
+# serial/USB driver (foreign to the combo, no node/provider), plus
+# the rodin gps skeletons (gate/gnss/nmea parser).  GNSSX is a
+# different symbol and does not match.
+GPS_FLIP_RE = re.compile(
+    r"^CONFIG_(GNSS(?:_[A-Z0-9]+)*|RODIN_GPS_GATE|RODIN_GNSS"
+    r"|RODIN_CONNSYS_NMEA)\s*=\s*[ym](?:\s+#.*)?\s*$", re.M)
+# Invented GPS hardware: GPS lives inside the combo (only the
+# ro-gps EMI slice is gps-specific), so a gps/gnss node header or
+# compatible anywhere in dtsi/rodin/soc is invented, not a flip
+# that providers could legitimise.  Comments are already stripped.
+GPS_NODE_RE = re.compile(
+    r"(?<![\w&/-])(?:gps|gnss)(?:@[\w]+)?\s*\{"
+    r"|compatible\s*=\s*\"[^\"]*(?:gps|gnss)[^\"]*\"")
+# A second consys-family node header in rodin.dts/mt6899.dtsi (the
+# real ones live in the dtsi; rodin only re-pins via &label) is a
+# duplicate/invented combo description.
+FAMILY_NODE_RE = re.compile(
+    r"(?<![\w&-])(?:consys|connsys|connfem|wifi|bt)"
+    r"(?:@[\w]+)?\s*\{")
+DELETE_NODE_RE = re.compile(
+    r"/delete-node/\s*&(?:consys|wifi|bt|connfem|gps|gnss)"
+    r"(?![\w-])")
+# Exact compatibles: a swapped/duplicated compatible rebinds the
+# disabled node to a foreign driver the day status flips.
+COMPATIBLES = {"consys": "mediatek,mt6899-consys",
+               "wifi": "mediatek,wifi", "bt": "mediatek,bt",
+               "connfem": "mediatek,connfem"}
 # Antenna/coex/SAR properties (lane wifi-antenna): ANTSEL pin set is
 # unresolved, epa-elna is #if 0 on rodin and no SAR/TX-power table was
 # measured (HW=0), so any such property on consys/wifi/bt/connfem, a
@@ -420,6 +466,57 @@ def check(root):
     consys, wifi, bt, connfem = (blocks[k] for k in
                                  ("consys", "wifi", "bt", "connfem"))
 
+    # ---- invented hardware (unconditional, providers or not) ----
+    top_nodes = [n for n, _ in direct_children(dtsi)]
+    if top_nodes != ["consys", "bt"]:
+        errors.append(f"{DTSI}: top-level nodes {top_nodes!r} "
+                      f"(expected consys, bt; extra node is "
+                      f"invented hardware)")
+    for label, header in NODES.items():
+        if dtsi.count(header) != 1:
+            errors.append(f"{DTSI}: node header {header!r} "
+                          f"x{dtsi.count(header)} (!= 1)")
+    for rel, text in ((DTSI, dtsi), (RODIN, rodin),
+                      (SOC_DTSI, soc_dtsi)):
+        if GPS_NODE_RE.search(text):
+            errors.append(f"{rel}: invented gps/gnss node or "
+                          f"compatible (GPS lives in the combo, "
+                          f"no node of its own)")
+        if DELETE_NODE_RE.search(text):
+            errors.append(f"{rel}: /delete-node/ of a pinned "
+                          f"connsys label (pin target removed)")
+    for rel, text in ((RODIN, rodin), (SOC_DTSI, soc_dtsi)):
+        if FAMILY_NODE_RE.search(text):
+            errors.append(f"{rel}: consys-family node header "
+                          f"outside {DTSI} (duplicate/invented "
+                          f"combo description)")
+    for label, block in blocks.items():
+        comps = re.findall(r'compatible\s*=\s*"([^"]+)"',
+                           top_level(block))
+        if comps != [COMPATIBLES[label]]:
+            errors.append(f"{label}: compatible {comps!r} "
+                          f"(expected [{COMPATIBLES[label]!r}] "
+                          f"exactly once)")
+    # Duplicated EMI property: u32() reads the first, DTS merging
+    # keeps the last -- the checked layout would not be the built
+    # one.  Each EMI prop exactly once at consys/wifi top level.
+    for label, block, props in (
+            ("consys", consys,
+             ("emi-addr", "emi-size", "ro-bt-emi-size",
+              "ro-gps-emi-size", "ro-wifi-emi-size", "ro-emi-size",
+              "rw-emi-size", "emi-alignment", "emi-max-addr",
+              "ppb-emi-offset")),
+            ("wifi", wifi,
+             ("emi-addr", "emi-size", "emi-alignment",
+              "emi-max-addr"))):
+        top = top_level(block)
+        for prop in props:
+            n = len(re.findall(rf"(?<![\w-]){re.escape(prop)}"
+                               rf"\s*=", top))
+            if n != 1:
+                errors.append(f"{label}: {prop} x{n} (!= 1, "
+                              f"duplicate property decoy)")
+
     # ---- always-on data invariants -------------------------------------
     c_regs = [(n, int(a, 16), int(s, 16)) for n, a, s in re.findall(
         r'\{\s*"([a-z0-9_]+)",\s*(0x[0-9a-f]+),\s*(0x[0-9a-f]+)\s*\}',
@@ -517,6 +614,15 @@ def check(root):
 
     # ---- flip detection -------------------------------------------------
     flips = []
+    # Provider armed alone is partial arming: any scpsys/hfrpsys
+    # controller or power-domain status != "disabled" is a flip
+    # that needs the full provider set below, never a free pass
+    # while the combo nodes stay disabled.
+    scp_statuses = re.findall(r'status\s*=\s*"([^"]+)"', scpsys)
+    if not scp_statuses or any(s != "disabled"
+                               for s in scp_statuses):
+        flips.append(f"scpsys provider statuses {scp_statuses!r} "
+                     f"in {SCPSYS} (provider armed alone)")
     for label, block in blocks.items():
         sts = top_statuses(block)
         if sts != ["disabled"]:
@@ -637,6 +743,8 @@ def check(root):
         for sym in BT_FLIP_RE.findall(text):
             flips.append(f"CONFIG_{sym} enabled in {rel}")
         for sym in WIFI_FM_FLIP_RE.findall(text):
+            flips.append(f"CONFIG_{sym} enabled in {rel}")
+        for sym in GPS_FLIP_RE.findall(text):
             flips.append(f"CONFIG_{sym} enabled in {rel}")
 
     if not flips:
