@@ -332,14 +332,14 @@ jobs:
             fi
             case "$nome" in
               ci-apply-check) esp_jobs="apply-check mapa-21"; esp_runs=3; esp_uses=2 ;;
-              ci-build) esp_jobs="kernel-mini"; esp_runs=1; esp_uses=2 ;;
+              ci-build) esp_jobs="guarda kernel-mini"; esp_runs=2; esp_uses=3 ;;
               ci-dtbs) esp_jobs="dtb-real dtbs-check dtbs-upstream"; esp_runs=3; esp_uses=5 ;;
               ci-guardas) esp_jobs="mini"; esp_runs=2; esp_uses=1 ;;
               ci-testes-a) esp_jobs="testes-a"; esp_runs=1; esp_uses=1 ;;
               ci-testes-b) esp_jobs="testes-b"; esp_runs=1; esp_uses=1 ;;
-              kernel-d8) esp_jobs="build"; esp_runs=2; esp_uses=2 ;;
+              kernel-d8) esp_jobs="guarda build"; esp_runs=3; esp_uses=3 ;;
               kernel-modal) esp_jobs="sobe-runner build"; esp_runs=2; esp_uses=4 ;;
-              qemu-smoke) esp_jobs="self-test qemu"; esp_runs=2; esp_uses=3 ;;
+              qemu-smoke) esp_jobs="guarda self-test qemu"; esp_runs=3; esp_uses=4 ;;
               *) echo "FAIL: workflow sem inventario: $nome" >&2; exit 1 ;;
             esac
             jobs_ids=$(awk '/^jobs:/{f=1; next} f && /^  [a-z0-9-]+:$/{sub(/:$/, "", $1); printf "%s ", $1}' "$wf")
