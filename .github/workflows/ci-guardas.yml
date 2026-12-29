@@ -341,7 +341,7 @@ jobs:
                 echo "FAIL: $wf runs-on fora do label d8 exato (dispatch-only)" >&2; exit 1
               fi
               grep -q '^  workflow_dispatch:$' "$wf" || { echo "FAIL: $wf sem workflow_dispatch" >&2; exit 1; }
-              if ban grep -qE '^  (push|pull_request|pull_request_target|schedule|workflow_run):' "$wf"; then
+              if ban grep -qE '^  (push|pull_request|pull_request[_]target|schedule|workflow_run):' "$wf"; then
                 echo "FAIL: $wf self-hosted com trigger alem de dispatch (fork alcanca a D8)" >&2; exit 1
               fi
             elif [ "$nome" = "kernel-modal" ]; then

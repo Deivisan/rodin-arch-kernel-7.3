@@ -51,7 +51,8 @@ class TestDevfreqEstrangeiro(unittest.TestCase):
             self.assertIn(sym, defconfig)
 
     def test_checker_effective_passa_e_negativos_falham(self):
-        self.assertEqual(run_checker(CONFIGS).returncode, 0)
+        r = run_checker(CONFIGS)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         mutations = (
             ("rodin_defconfig", "CONFIG_DEVFREQ_GOV_SIMPLE_ONDEMAND=m\n",
              ""),

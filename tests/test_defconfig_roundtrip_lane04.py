@@ -210,7 +210,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (2298, 2076, 516, 87, 1457))  # remedido lote B (+3 pins off)
+                         (2300, 2078, 516, 87, 1459))  # +2 pins off 3463456 (PM_AUTOSLEEP/CPU_PM)
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"
