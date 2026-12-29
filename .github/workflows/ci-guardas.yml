@@ -228,8 +228,16 @@ jobs:
           if [ "$na" != "1" ] || [ "$nb" != "1" ]; then
             echo "FAIL: shards testes-a 1/2 x$na, testes-b 2/2 x$nb (esperado 1 e 1)" >&2; exit 1
           fi
-          if ban grep -rnE '^[[:space:]]+(matr[i]x|strateg[y]|environmen[t]|repositor[y]|re[f])[[:space:]]*:' .github/workflows/; then
-            echo "FAIL: matrix/strategy/environment/repository/ref em workflow de gate" >&2; exit 1
+          # lane1 cimatrix: unica matrix permitida = mapa-21 do
+          # ci-apply-check (21 celulas, fail-fast false); forma exata
+          # imposta por scripts/ci/check-matrix-21.py plugado abaixo.
+          # environment/repository/ref seguem banidos em todos e
+          # matrix/strategy em qualquer outro workflow reprova aqui.
+          if ban grep -rnE '^[[:space:]]+(environmen[t]|repositor[y]|re[f])[[:space:]]*:' .github/workflows/; then
+            echo "FAIL: environment/repository/ref em workflow de gate" >&2; exit 1
+          fi
+          if ban_filtro '^[[:space:]]+(matr[i]x|strateg[y])[[:space:]]*:' 'ci-apply-check[.]yml:[0-9]+:[[:space:]]+(strategy|matrix):$' .github/workflows/; then
+            echo "FAIL: matrix/strategy fora do ci-apply-check mapa-21" >&2; exit 1
           fi
           for wf in .github/workflows/*.yml; do
             if [ "$wf" = ".github/workflows/kernel-modal.yml" ] || [ "$wf" = ".github/workflows/kernel-d8.yml" ]; then
@@ -316,7 +324,7 @@ jobs:
               echo "FAIL: $wf upload-artifact=$up if-no-files-found error=$err total=$all" >&2; exit 1
             fi
             case "$nome" in
-              ci-apply-check) esp_jobs="apply-check"; esp_runs=2; esp_uses=1 ;;
+              ci-apply-check) esp_jobs="apply-check mapa-21"; esp_runs=3; esp_uses=2 ;;
               ci-build) esp_jobs="kernel-mini"; esp_runs=1; esp_uses=2 ;;
               ci-dtbs) esp_jobs="dtb-real dtbs-check dtbs-upstream"; esp_runs=3; esp_uses=5 ;;
               ci-guardas) esp_jobs="mini"; esp_runs=2; esp_uses=1 ;;
@@ -561,6 +569,13 @@ jobs:
           grep -q 'check-rodin-patch-subsistema.py' .github/workflows/ci-apply-check.yml
           grep -q -- '--gate boot-dt,clocks,pinctrl,iommu-smi,display,gpu,touch,audio,modem-ccci,wifi-bt,gps-connsys,camera,sensores,termica-lvts,charger,usb,ufs,suspend,opp-cpufreq,nfc,fingerprint' .github/workflows/ci-apply-check.yml
           grep -q '^  apply-check:$' .github/workflows/ci-apply-check.yml
+          # lane1 cimatrix: matrix-21 anti-orfao; apagar
+          # checker/teste/job = FAIL aqui (forma exata)
+          test -s scripts/ci/check-matrix-21.py
+          python3 scripts/ci/check-matrix-21.py
+          test -s tests/test_check_matrix_21.py
+          python3 tests/test_check_matrix_21.py
+          grep -q '^  mapa-21:$' .github/workflows/ci-apply-check.yml
           grep -q '^  dtbs-check:$' .github/workflows/ci-dtbs.yml
           test -s scripts/ci/dt-binding-check.sh
           test -s scripts/ci/check-binding-shape.py

@@ -103,3 +103,50 @@ jobs:
             exit 1
           fi
           echo "PASS mutacao patch modem-ccci removido reprovou como esperado"
+
+  mapa-21:
+    # lane1 cimatrix: 1 celula = 1 job hosted paralelo (21 jobs;
+    # fail-fast false: celula vermelha nao cancela as outras 20 e o
+    # re-run e so da celula). Mesmo checker do step serial acima,
+    # gate de 1 subsistema: contexto de check proprio por celula.
+    # Forma exata travada por scripts/ci/check-matrix-21.py no
+    # ci-guardas (matrix vazia/citada/flow reprova). HW=0.
+    name: mapa-21 (${{ matrix.celula }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      max-parallel: 21
+      matrix:
+        celula:
+          - boot-dt
+          - clocks
+          - pinctrl
+          - iommu-smi
+          - display
+          - gpu
+          - touch
+          - audio
+          - modem-ccci
+          - wifi-bt
+          - gps-connsys
+          - camera
+          - sensores
+          - termica-lvts
+          - charger
+          - usb
+          - ufs
+          - suspend
+          - opp-cpufreq
+          - nfc
+          - fingerprint
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: celula patch-subsistema
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          test -s scripts/check-rodin-patch-subsistema.py
+          python3 scripts/check-rodin-patch-subsistema.py --gate "${{ matrix.celula }}"
