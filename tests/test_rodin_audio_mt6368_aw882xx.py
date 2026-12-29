@@ -278,3 +278,39 @@ class Mt6368Aw882xxDisabled(unittest.TestCase):
                             "-o", str(exe)],
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_binding_alargado(self):
+        # Substring "const: disabled" aceitava alargar o schema:
+        # prop nova, compatible extra, required sem status e
+        # example okay passavam mantendo a string.  Shape exato.
+        bind = ("Documentation/devicetree/bindings/sound/"
+                "rodin,mt6368-aw882xx.yaml")
+        casos = [
+            ("dai-link prop", "  status:\n    const: disabled\n",
+             "  status:\n    const: disabled\n\n  dai-link:\n"
+             "    type: object\n"),
+            ("supply prop", "  status:\n    const: disabled\n",
+             "  status:\n    const: disabled\n\n  vbat-supply:\n"
+             "    type: object\n"),
+            ("compatible extra", "      - awinic,aw882xx-rodin\n",
+             "      - awinic,aw882xx-rodin\n"
+             "      - awinic,aw88261\n"),
+            ("required sem status",
+             "required:\n  - compatible\n  - status\n",
+             "required:\n  - compatible\n"),
+            ("example okay",
+             '        status = "disabled";\n    };\n\n'
+             "    audio-amplifier",
+             '        status = "okay";\n    };\n\n'
+             "    audio-amplifier"),
+            ("patternProperties",
+             "unevaluatedProperties: false\n",
+             "unevaluatedProperties: false\n\n"
+             "patternProperties:\n  '^dai-link':\n"
+             "    type: object\n"),
+        ]
+        for why, old, new in casos:
+            with self.subTest(why=why):
+                self.setUp()
+                self.mutate(bind, old, new)
+                self.assert_rejected(why)

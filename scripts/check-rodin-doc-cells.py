@@ -20,7 +20,7 @@ subsistemas ele exige, fail-closed:
      (sem double-count de celula);
   6. o workflow do CI invoca este checker e o teste dele: checker
      orfao de CI nao prova celula nenhuma;
-  7. subsistema com entrada em EXTRA_REFS (sensores): o doc referencia
+  7. subsistema com entrada em EXTRA_REFS (sensores, camera): o doc referencia
      driver/binding/DT/fragmento/checker canonicos, cada arquivo
      existe nao-vazio na arvore E contem a ancora semantica verbatim
      (compatible/pin/simbolo) -- ref renomeada, apagada ou esvaziada
@@ -94,10 +94,11 @@ EXPECTED = {
 # Refs reais alem das 3 canonicas (label, caminho, ancora verbatim no
 # arquivo). Ancora delimitada (aspas/fim-de-linha/atribuicao): rename
 # de token (ex.: compatible -v2) nao passa como substring da ancora
-# antiga. Sensores primeiro: era template de 13 linhas validando so
-# compatible/defconfig/teste, sem provar driver/binding/DT/checker.
-# Outro subsistema entra aqui com as refs dele + doc completo; sem
-# entrada, vale so a regra 1-6 (nao fingir cobertura que nao existe).
+# antiga. Sensores primeiro, camera depois: ambos eram template de
+# 13 linhas validando so compatible/defconfig/teste, sem provar
+# driver/binding/DT/checker. Outro subsistema entra aqui com as
+# refs dele + doc completo; sem entrada, vale so a regra 1-6
+# (nao fingir cobertura que nao existe).
 EXTRA_REFS = {
     "sensores": (
         ("driver", "drivers/iio/sensors/rodin-mt6899-sensors.c",
@@ -115,6 +116,26 @@ EXTRA_REFS = {
          "# CONFIG_RODIN_MT6899_SENSORS is not set\n"),
         ("checker", "scripts/check-rodin-scp-sensorhub.py",
          'DTSI = "arch/arm64/boot/dts/mediatek/mt6899-scp-sensorhub.dtsi"'),
+    ),
+    "camera": (
+        ("driver",
+         "drivers/media/platform/mediatek/mt6899-rodin-camera/rodin_camera.c",
+         '#define RODIN_CAMERA_COMPAT "mediatek,mt6899-rodin-camera"'),
+        ("kconfig",
+         "drivers/media/platform/mediatek/mt6899-rodin-camera/Kconfig",
+         "config VIDEO_MT6899_RODIN_CAMERA\n"),
+        ("binding",
+         "Documentation/devicetree/bindings/media/mediatek,mt6899-camisp.yaml",
+         "const: mediatek,mt6899-camisp\n"),
+        ("binding-seninf",
+         "Documentation/devicetree/bindings/media/mediatek,seninf-core.yaml",
+         "const: mediatek,seninf-core\n"),
+        ("dt", "arch/arm64/boot/dts/mediatek/mt6899-camera.dtsi",
+         'compatible = "mediatek,mt6899-camisp";'),
+        ("fragmento", "arch/arm64/configs/rodin-73-camera.config",
+         "# CONFIG_VIDEO_MT6899_RODIN_CAMERA is not set\n"),
+        ("checker", "scripts/check-rodin-camera-disabled.py",
+         'SKELETON = ("drivers/media/platform/mediatek/"'),
     ),
 }
 # Prefixos que, entre crases num doc com EXTRA_REFS, sao caminho da

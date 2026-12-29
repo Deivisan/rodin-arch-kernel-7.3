@@ -20,6 +20,8 @@ base = {"provado": 1, "teto": 166, "hw": 0, "main_sha": SHA,
         "celulas": [{"celula": "ledger:credito", "tipo": "offline",
                      "artefato": ART, "sha": SHA,
                      "reauditoria": "vigia-0405 lane10"}],
+        "d8": {"name": "kernel-d8", "status": "completed",
+               "conclusion": "success", "head_sha": SHA},
         "ci": [{"name": w, "status": "completed", "conclusion": "success",
                 "head_sha": SHA} for w in EXPECTED]}
 
@@ -38,8 +40,10 @@ def reprova(mut):
     return bool(validar(m, ROOT))
 
 
-check("base 1 celula artefato+CI7/7 mesmo SHA+reauditoria valida",
+check("base 1 celula artefato+D8 mesmo SHA+reauditoria valida",
       validar(copy.deepcopy(base), ROOT) == [])
+check("hosted vazio + D8 success valida (D8-only, hosted nao credita)",
+      validar({**copy.deepcopy(base), "ci": []}, ROOT) == [])
 # mutantes: cada um DEVE reprovar
 check("mutante teto 169 como provado reprova",
       reprova(lambda m: m.update(provado=169)))
@@ -86,6 +90,22 @@ check("mutante celula duplicada reprova",
                          m.update(provado=2))))
 check("mutante teto < provado reprova",
       reprova(lambda m: m.update(teto=0)))
+check("mutante sem d8 reprova (hosted 7/7 nao credita sozinho)",
+      reprova(lambda m: m.pop("d8")))
+check("mutante d8 failure reprova",
+      reprova(lambda m: m["d8"].update(conclusion="failure")))
+check("mutante d8 in_progress reprova",
+      reprova(lambda m: m["d8"].update(status="in_progress",
+                                       conclusion=None)))
+check("mutante d8 outro SHA reprova",
+      reprova(lambda m: m["d8"].update(head_sha="a" * 40)))
+check("mutante d8 nome errado reprova",
+      reprova(lambda m: m["d8"].update(name="ci-build")))
+check("mutante hosted in_progress reprova (prova pendente)",
+      reprova(lambda m: m["ci"][0].update(status="in_progress",
+                                          conclusion=None)))
+check("mutante hosted nao-dict reprova",
+      reprova(lambda m: m.update(ci=[42])))
 
 print(f"{passed}/{passed + failed} testes (incl. mutantes)")
 sys.exit(1 if failed else 0)

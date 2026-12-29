@@ -172,5 +172,48 @@ class TestRodinDocCells(unittest.TestCase):
                 self.assertIn(f"sensores: {label}", result.stderr)
 
 
+    def test_camera_missing_driver_ref_fails(self):
+        # Mutante RED: ref real some da arvore -> doc nao prova celula.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_fixture(tmp)
+            (root / "drivers/media/platform/mediatek"
+             / "mt6899-rodin-camera/rodin_camera.c").unlink()
+            result = run_checker(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("camera: driver ausente", result.stderr)
+
+    def test_camera_broken_ref_in_doc_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_fixture(tmp)
+            doc = root / "docs/subsystems/camera.md"
+            doc.write_text(doc.read_text().replace(
+                "scripts/check-rodin-camera-disabled.py",
+                "scripts/check-rodin-camera-sumiu.py"))
+            result = run_checker(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("camera:", result.stderr)
+
+    def test_camera_all_extra_ref_anchors_fail_when_swapped(self):
+        # Todas as 7 ancoras EXTRA_REFS de camera: trocar a ancora
+        # no artefato (arquivo presente) tem de reprovar.
+        spec = importlib.util.spec_from_file_location(
+            "check_rodin_doc_cells", CHECKER)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        refs = module.EXTRA_REFS["camera"]
+        self.assertEqual(len(refs), 7)
+        for label, rel, anchor in refs:
+            with self.subTest(label=label), \
+                    tempfile.TemporaryDirectory() as tmp:
+                root = self.make_fixture(tmp)
+                ref = root / rel
+                body = ref.read_text()
+                self.assertIn(anchor, body)
+                ref.write_text(body.replace(anchor, "ANCORA-TROCADA"))
+                result = run_checker(root)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"camera: {label}", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

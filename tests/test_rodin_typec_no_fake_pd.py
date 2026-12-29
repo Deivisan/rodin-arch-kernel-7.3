@@ -59,6 +59,20 @@ class TestTypecNoFakePd(unittest.TestCase):
         text = "/* typec_register_port() proibido */\nint p(void){return -19;}\n"
         self.assertEqual(chk.check_text("ok.c", text), [])
 
+    def test_devm_e_mux_switch_nao_evadam(self):
+        # Lane6 vigia-2003: prefixo devm_ e mux/switch passavam
+        # verdes (\b nao casa apos "_"); connector@ idem.
+        for call in ("devm_typec_register_port",
+                     "devm_usb_role_switch_register",
+                     "typec_register_mux", "typec_register_switch",
+                     "typec_mux_set", "typec_switch_set",
+                     "typec_set_mode"):
+            self.assertTrue(
+                chk.check_text("mut.c", f"int p(){{return {call}(x);}}"),
+                call)
+        self.assertTrue(chk.check_text(
+            "m.dts", 'soc { connector@0 { status = "disabled"; }; };'))
+
     def test_arquivo_ausente_fail_closed(self):
         r = run(ROOT / "nao-existe.dts")
         self.assertEqual(r.returncode, 1, r.stdout)

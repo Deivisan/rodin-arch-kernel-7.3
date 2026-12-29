@@ -98,6 +98,16 @@ class TestModemCcciDiagGate(unittest.TestCase):
         self._mutant(chk.DTSI, "reg = <0 0x10014000 0 0>;",
                      "reg = <0 0x10014000 0 0x1000>;")
 
+    def test_mutante_irq_ppi_edge_no_dtsi(self):
+        self._mutant(chk.DTSI,
+                     "<GIC_SPI 878 IRQ_TYPE_LEVEL_HIGH>",
+                     "<GIC_PPI 878 IRQ_TYPE_EDGE_RISING>")
+
+    def test_mutante_header_sem_pin_trigger(self):
+        self._mutant(chk.HEADER,
+                     "#define MTK_CCCI_DIAG_IRQ_LEVEL_HIGH\t4U",
+                     "#define MTK_CCCI_DIAG_IRQ_LEVEL_HIGH\t1U")
+
     def test_mutante_compatible_inventado(self):
         self._mutant(chk.DRIVER,
                      '{ .compatible = "mediatek,dpmaif",',

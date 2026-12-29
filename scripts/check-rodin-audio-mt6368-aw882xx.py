@@ -222,6 +222,95 @@ def check_dtsi_shape(body):
     return None
 
 
+# Binding shape exato: substring ("const: disabled" presente) aceitava
+# alargar o schema mantendo a string -- prop dai-link/vbat-supply nova,
+# compatible extra (awinic,aw88261 real), required sem status (no sem
+# status nasce okay) e example okay passavam.  Parse estrutural
+# fail-closed (stdlib, sem depender de PyYAML no gate): chaves de topo
+# em allowlist, properties == {compatible,status}, enum exato dos dois
+# compatibles, status == const disabled, required exato, exemplos so
+# disabled e sem token de armacao.  Descricao pode citar a trava.
+BIND_TOP = ["$id", "$schema", "title", "maintainers", "description",
+            "properties", "required", "unevaluatedProperties",
+            "examples"]
+BIND_COMPATS = ["mediatek,mt6368-codec-rodin", "awinic,aw882xx-rodin"]
+
+
+def check_binding_shape(bind):
+    """Erro se o binding codec/amp nao for exatamente o skeleton."""
+    if "\t" in bind:
+        return "binding com tab (fail-closed)"
+    sections, order, cur = {}, [], None
+    for line in bind.splitlines():
+        if line.strip() in ("---", "...", "", "%YAML 1.2") or \
+                line.startswith("#"):
+            continue
+        m = re.match(r"^([A-Za-z$][\w$-]*):(.*)$", line)
+        if m:
+            cur = m.group(1)
+            if cur in sections:
+                return f"binding: chave de topo duplicada {cur!r}"
+            sections[cur] = [m.group(2).strip()]
+            order.append(cur)
+        elif cur is None:
+            return "binding: conteudo antes da 1a chave (fail-closed)"
+        else:
+            sections[cur].append(line)
+    if sorted(order) != sorted(BIND_TOP):
+        return (f"binding: chaves {sorted(order)} != allowlist "
+                f"{sorted(BIND_TOP)} (patternProperties/allOf/"
+                "additionalProperties alargam o schema)")
+    if not sections["$id"][0].endswith(
+            "sound/rodin,mt6368-aw882xx.yaml#"):
+        return "binding: $id nao nomeia rodin,mt6368-aw882xx.yaml"
+    if sections["unevaluatedProperties"] != ["false"]:
+        return "binding: unevaluatedProperties != false exato"
+    required = [ln.strip()[2:].strip()
+                for ln in sections["required"][1:]
+                if ln.strip().startswith("- ")]
+    if required != ["compatible", "status"] or \
+            len(sections["required"]) != 3:
+        return (f"binding: required {required} != "
+                "['compatible', 'status'] (sem status nasce okay)")
+    props, cur = {}, None
+    for ln in sections["properties"][1:]:
+        m = re.match(r"^  ([A-Za-z0-9_,.@+-]+):\s*$", ln)
+        if m:
+            cur = m.group(1)
+            if cur in props:
+                return f"binding: prop duplicada {cur!r}"
+            props[cur] = []
+        elif cur is None or not ln.startswith("    "):
+            return "binding: properties nao parseavel (fail-closed)"
+        else:
+            props[cur].append(ln.strip())
+    if sorted(props) != ["compatible", "status"]:
+        return (f"binding: properties {sorted(props)} != "
+                "['compatible', 'status'] (dai-link/supply/clock/"
+                "reg novo arma superficie sem lane)")
+    if props["status"] != ["const: disabled"]:
+        return f"binding: status {props['status']} != const disabled"
+    enum = [ln[2:].strip() for ln in props["compatible"]
+            if ln.startswith("- ")]
+    if props["compatible"][:1] != ["enum:"] or \
+            enum != BIND_COMPATS or \
+            len(props["compatible"]) != 1 + len(BIND_COMPATS):
+        return (f"binding: compatible {props['compatible']} != "
+                f"enum exato {BIND_COMPATS}")
+    examples = "\n".join(sections["examples"][1:])
+    if examples.count('status = "disabled"') != 2 or \
+            'status = "okay"' in examples:
+        return "binding: examples devem ser 2x disabled, 0 okay"
+    for compat in BIND_COMPATS:
+        if examples.count(f'compatible = "{compat}"') != 1:
+            return f"binding: example sem compatible exato {compat}"
+    for bad in ("dai-link", "audio-routing", "sound-dai", "-supply",
+                "clocks", "reg =", "DL0", "FS19"):
+        if bad in examples:
+            return f"binding: example com token de armacao {bad!r}"
+    return None
+
+
 def fail(msg):
     print(f"FAIL: {msg}", file=sys.stderr)
     return 1
@@ -382,9 +471,9 @@ def main():
         if re.search(rf"^CONFIG_{sym}=[ym]", frag, re.M):
             return fail(f"fragmento liga CONFIG_{sym}")
 
-    bind = read(BIND)
-    if "const: disabled" not in bind or "unevaluatedProperties: false" not in bind:
-        return fail("binding sem status const disabled/fechado")
+    err = check_binding_shape(read(BIND))
+    if err:
+        return fail(err)
 
     print("OK: MT6368 codec + AW882xx amp disabled, zero "
           "dai-link/DL0/FS19xx/playback, probe sem sucesso")

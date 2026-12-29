@@ -5,14 +5,17 @@ Placar honesto @04c4667: provado 162/190, teto defensavel 166/190
 (169/190 nao ratificado: 3 celulas doc do lote A falham a regra 2), HW 0/190.
 Celula creditada exige TODOS: artefato real na main (arquivo nao-vazio sob
 --root), sha == main_sha exato de 40 hex (curto/prefixo/vazio reprova),
-CI 7/7 completed/success no MESMO sha, reauditoria nomeada. Teto (166)
+kernel-d8 completed/success no MESMO sha (D8-only: hosted nao credita,
+so rebaixa se presente e vermelho/incompleto), reauditoria nomeada. Teto (166)
 nunca e provado: provado > PROVADO_MAX reprova ate reauditoria subir a
 constante no mesmo commit da prova. Celula tipo hw reprova enquanto HW=0
 (sem prova de hardware, nenhum credito HW). So stdlib.
 
 Uso: python3 scripts/check-rodin-ledger-credito.py --ledger claim.json [--root .]
 claim = {provado, teto, hw, main_sha, celulas: [{celula, tipo, artefato,
-         sha, reauditoria}], ci: [{name, status, conclusion, head_sha}]}
+         sha, reauditoria}], d8: {name: kernel-d8, status, conclusion,
+         head_sha}, ci: [{name, status, conclusion, head_sha}] (hosted
+         opcional: [] ok; se presente, exatamente os 7 EXPECTED)}
 """
 import argparse
 import json
@@ -81,18 +84,32 @@ def validar(claim, root="."):
                 or not alvo.is_file() or alvo.stat().st_size == 0:
             erros.append(f"{nome}: artefato fora/ausente/vazio na main: "
                          f"{e['artefato']!r}")
+    # D8-only (vigia 29/12): credito exige kernel-d8 success no MESMO sha;
+    # hosted nao credita (so rebaixa se vermelho, checado abaixo se presente).
+    d8 = claim.get("d8")
+    if not isinstance(d8, dict) or d8.get("name") != "kernel-d8" \
+            or d8.get("status") != "completed" \
+            or d8.get("conclusion") != "success" \
+            or main_sha is None or d8.get("head_sha") != main_sha:
+        erros.append(f"D8 kernel-d8 nao completed/success no main_sha: {d8!r}")
     ci = claim.get("ci")
     if not isinstance(ci, list):
         erros.append("ci nao e lista")
     else:
         nomes = [r.get("name") for r in ci if isinstance(r, dict)]
-        if sorted(nomes) != sorted(EXPECTED) or len(nomes) != len(ci):
-            erros.append(f"CI nao e exatamente 7/7 {EXPECTED}: {nomes}")
+        if ci and (sorted(nomes) != sorted(EXPECTED)
+                      or len(nomes) != len(ci)):
+            erros.append(f"CI hosted parcial nao credita nem rebaixa: {nomes}")
         for r in ci:
             if not isinstance(r, dict):
                 continue
-            if r.get("status") != "completed" or r.get("conclusion") != "success":
-                erros.append(f"CI {r.get('name')}: nao completed/success")
+            if r.get("status") != "completed":
+                # fail-closed: hosted presente mas incompleto pode virar
+                # vermelho depois; nao credita com prova pendente.
+                erros.append(f"CI hosted {r.get('name')} nao completed "
+                             f"({r.get('status')!r}): prova pendente reprova")
+            elif r.get("conclusion") not in ("success", "skipped"):
+                erros.append(f"CI hosted {r.get('name')} vermelho rebaixa celula")
             if main_sha is None or r.get("head_sha") != main_sha:
                 erros.append(f"CI {r.get('name')}: head_sha {r.get('head_sha')!r} "
                              "!= main_sha exato (mesmo SHA exigido)")
@@ -115,7 +132,7 @@ def main(argv=None):
             print(f"FAIL {e}")
         return 1
     print(f"OK ledger-credito: provado {claim['provado']}/{TOTAL} "
-          f"teto {claim['teto']}/{TOTAL} HW=0 CI 7/7 @{claim['main_sha'][:7]}")
+          f"teto {claim['teto']}/{TOTAL} HW=0 D8-ok @{claim['main_sha'][:7]}")
     return 0
 
 

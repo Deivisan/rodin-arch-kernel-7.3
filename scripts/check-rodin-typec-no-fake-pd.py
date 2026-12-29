@@ -38,10 +38,15 @@ FORBIDDEN_CALLS = (
     "typec_set_vconn_role", "typec_set_orientation",
     "usb_role_switch_register", "usb_role_switch_set_role",
     "extcon_register_notifier", "devm_extcon_dev_allocate",
+    # Mux/switch de orientacao/altmode tambem registram capability
+    # Type-C sem provider CC/PD provado (evasao lane6 vigia-2003).
+    "typec_register_mux", "typec_unregister_mux",
+    "typec_register_switch", "typec_unregister_switch",
+    "typec_mux_set", "typec_switch_set", "typec_set_mode",
 )
 DT_FORBIDDEN = (
     (r"compatible\s*=\s*\"usb-c-connector\"", "connector sem provider"),
-    (r"\bconnector\s*[:{]", "no connector sem provider"),
+    (r"\bconnector\s*(?:@\S+\s*)?[:{]", "no connector sem provider"),
     (r"\b(?:power|data|try-power)-role\s*=", "role inventado"),
     (r"\b(?:sink|source)-pdos\s*=", "PDO inventado"),
     (r"\bmax-(?:sink|source)-(?:current|voltage|power)\s*=",
@@ -93,7 +98,7 @@ def check_text(name, text):
     errors = []
     body = strip_comments(text)
     for call in FORBIDDEN_CALLS:
-        if re.search(r"\b" + re.escape(call) + r"\s*\(", body):
+        if re.search(r"\b(?:devm_)?" + re.escape(call) + r"\s*\(", body):
             errors.append(f"{name}: chamada proibida {call}() sem provider CC/PD")
     for pattern, why in DT_FORBIDDEN:
         if re.search(pattern, body):

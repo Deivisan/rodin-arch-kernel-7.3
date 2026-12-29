@@ -911,6 +911,15 @@ jobs:
           # metodologia2 lane4: pusher unico (lock FF, sem force)
           test -s scripts/ci/pusher-unico.py
           python3 tests/test_73_real_pusher_unico.py
+          # integra-vigia2003 lane6 (vigia lane8): claim unico
+          # power/thermal -- gauge mt6375 duplicado tolerado so no
+          # par conhecido, co-habilitacao BATTERY_RODIN_DIAG +
+          # MFD_MT6375_RODIN reprova; checker+teste diretos aqui
+          # (anti-orfao) e teste nos explicitos do run-lane. HW=0.
+          test -s scripts/check-rodin-power-claim-unico.py
+          python3 scripts/check-rodin-power-claim-unico.py .
+          test -s tests/test_rodin_power_claim_unico.py
+          python3 tests/test_rodin_power_claim_unico.py
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py

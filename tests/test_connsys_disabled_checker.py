@@ -424,6 +424,70 @@ class ConnsysDisabledChecker(unittest.TestCase):
                     'compatible = "mediatek,mt7921";')
         self.assert_rejected("compatible")
 
+    # -- vigia-2003 lane7: flip-scan recursivo + anti-contrabando --
+    def write_config(self, rel, text):
+        p = self.tmp / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+
+    def test_flip_in_suffixless_config_rejected(self):
+        # extra sem sufixo nunca era lido pelo scan antigo.
+        self.write_config("arch/arm64/configs/extra-sem-sufixo",
+                          "CONFIG_GNSS_UBX_SERIAL=m\nCONFIG_WLAN=y\n")
+        self.assert_rejected("CONFIG_GNSS_UBX_SERIAL enabled")
+
+    def test_flip_in_bak_config_rejected(self):
+        self.write_config("arch/arm64/configs/x.config.bak",
+                          "CONFIG_BT_MTKUART=y\n")
+        self.assert_rejected("CONFIG_BT_MTKUART enabled")
+
+    def test_flip_in_subdir_config_rejected(self):
+        self.write_config("arch/arm64/configs/sub/y.config",
+                          "CONFIG_CFG80211=y\n")
+        self.assert_rejected("CONFIG_CFG80211 enabled")
+
+    def test_smuggled_flip_forms_rejected(self):
+        # Cada forma isolada passava rc=0 no regex ancorado antigo.
+        forms = [
+            (" CONFIG_GNSS=m\n", "CONFIG_GNSS enabled"),
+            ("\tCONFIG_BT=m\n", "CONFIG_BT enabled"),
+            ("export CONFIG_WLAN_VENDOR_MEDIATEK=y\n",
+             "CONFIG_WLAN_VENDOR_MEDIATEK enabled"),
+            ('CONFIG_BT="y"\n', "CONFIG_BT enabled"),
+            ("CONFIG_BT='m'\n", "CONFIG_BT enabled"),
+            ("CONFIG_MAC80211=y;\n", "CONFIG_MAC80211 enabled"),
+            ("CONFIG_MTK_COMBO=y#x\n", "CONFIG_MTK_COMBO enabled"),
+            ("CONFIG_RODIN_GPS_GATE=Y\n",
+             "CONFIG_RODIN_GPS_GATE enabled"),
+            ("CONFIG_WLAN=M\n", "CONFIG_WLAN enabled"),
+        ]
+        for line, needle in forms:
+            with self.subTest(line=line.strip()):
+                self.tearDown()
+                self.setUp()
+                self.append(FRAG_PWR, "\n" + line)
+                self.assert_rejected(needle)
+
+    def test_unreadable_config_rejected(self):
+        # Binario/ilegivel em configs/ = FAIL, nunca skip silencioso.
+        p = self.tmp / "arch/arm64/configs/extra-bin"
+        p.write_bytes(b"\xff\xfeCONFIG_BT=y\n")
+        self.assert_rejected("config ilegivel")
+
+    def test_broken_symlink_config_rejected(self):
+        p = self.tmp / "arch/arm64/configs/link-quebrado.config"
+        p.symlink_to(self.tmp / "nao-existe")
+        self.assert_rejected("config ilegivel")
+
+    def test_flip_scan_no_false_positives(self):
+        # Comentario e simbolos parecidos nao sao flip.
+        self.append(FRAG_PWR,
+                    "\n# CONFIG_BT=y\n# CONFIG_WLAN=y\n"
+                    "CONFIG_BTRFS_FS=y\nCONFIG_BLK_WBT=y\n"
+                    "CONFIG_GNSSX=y\nCONFIG_WLANX=y\n")
+        r = self.run_checker()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     # -- probe hardening pinned in source --------------------------------
     def test_probe_validates_full_emi_and_extra_reg(self):
         c = (ROOT / C_SRC).read_text()

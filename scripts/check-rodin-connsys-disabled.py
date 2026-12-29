@@ -89,6 +89,19 @@
 # its 3 mirrors; GNSS_UBX_SERIAL=m in another fragment, or the
 # rodin gps skeletons =y in the connsys fragment, passed PASS).
 #
+# vigia-2003 lane7: o flip-scan era fail-open p/ contrabando, igual
+# ao buraco ja fechado no checker BT (vigia-1913): so lia *.config
+# + rodin_defconfig no nivel de cima de configs/ (extra sem sufixo,
+# .config.bak e subdir nunca eram lidos) e os regex eram ancorados
+# ^CONFIG_...=[ym]$ (espaco/tab inicial, export, aspas, =y;, =y#x e
+# =Y/M passavam). Mutante provado PASS rc=0 na base a28ec94 com
+# GNSS_UBX_SERIAL/WLAN em extra-sem-sufixo, BT_MTKUART em .bak,
+# CFG80211 em subdir e 6 formas de contrabando no fragmento power.
+# Agora: varredura recursiva qualquer sufixo (ilegivel = FAIL) e
+# forma de contrabando reprova nas familias BT/Wi-Fi-FM/GPS-GNSS e
+# nos FLIP_SYMBOLS, sem falso positivo em comentario (# CONFIG_..),
+# BTRFS_FS/BLK_WBT/GNSSX/WLANX (simbolo diferente).
+#
 # Usage: check-rodin-connsys-disabled.py [tree-root]
 #   tree-root defaults to the parent of this script's directory.
 # Exit 0 = PASS (fail-closed state intact), 1 = FAIL with reasons.
@@ -172,7 +185,8 @@ FLIP_SYMBOLS = [
 # CONFIG_BLK_WBT=y from matching.  A trailing comment still counts
 # as enabled (fail closed), spaces around '=' too.
 BT_FLIP_RE = re.compile(
-    r"^CONFIG_(BT(?:_[A-Z0-9]+)*)\s*=\s*[ym](?:\s+#.*)?\s*$", re.M)
+    r"^\s*(?:export\s+)?CONFIG_(BT(?:_[A-Z0-9]+)*)"
+    r"\s*=\s*[\"']?[ymYM].*$", re.M)
 # Wi-Fi/FM family, same anchored shape as BT_FLIP_RE: WLAN core and
 # every WLAN_VENDOR_*, the MediaTek mt76/mt79 drivers (MT76x0U has
 # mixed case; PINCTRL_MT7622/COMMON_CLK_MT7981 do not match, they do
@@ -185,7 +199,7 @@ BT_FLIP_RE = re.compile(
 # drivers/net/wireless/mediatek/rodin/rodin_connsys_wifi_bt.c) nao
 # estava em nenhum flip-scan; =y/m em fragmento passava PASS.
 WIFI_FM_FLIP_RE = re.compile(
-    r"^CONFIG_(WLAN(?:_[A-Z0-9]+)*|MT7[69][A-Za-z0-9_]*"
+    r"^\s*(?:export\s+)?CONFIG_(WLAN(?:_[A-Z0-9]+)*|MT7[69][A-Za-z0-9_]*"
     r"|MTK_WIFI_BT_MT6899|RODIN_CONNSYS_WIFI_BT|IWLWIFI|MWIFIEX|ATH[0-9]+K[A-Za-z0-9_]*"
     r"|ATH6KL|CARL9170|WIL6210|B43(?:LEGACY)?|BRCM[FS]MAC"
     r"|RTW8[89][A-Za-z0-9_]*|RTL8[A-Za-z0-9_]*|LIBERTAS[A-Za-z0-9_]*"
@@ -194,14 +208,14 @@ WIFI_FM_FLIP_RE = re.compile(
     r"|CW1200|RSI_91X|ZD1211RW|ADM8211|AT76C50X_USB"
     r"|HOSTAP[A-Za-z0-9_]*|ORINOCO[A-Za-z0-9_]*|MAC80211_HWSIM"
     r"|MEDIA_RADIO_SUPPORT|RADIO(?:_[A-Z0-9]+)+)"
-    r"\s*=\s*[ym](?:\s+#.*)?\s*$", re.M)
+    r"\s*=\s*[\"']?[ymYM].*$", re.M)
 # GPS/GNSS family, same anchored shape: GNSS core + every GNSS_*
 # serial/USB driver (foreign to the combo, no node/provider), plus
 # the rodin gps skeletons (gate/gnss/nmea parser).  GNSSX is a
 # different symbol and does not match.
 GPS_FLIP_RE = re.compile(
-    r"^CONFIG_(GNSS(?:_[A-Z0-9]+)*|RODIN_GPS_GATE|RODIN_GNSS"
-    r"|RODIN_CONNSYS_NMEA)\s*=\s*[ym](?:\s+#.*)?\s*$", re.M)
+    r"^\s*(?:export\s+)?CONFIG_(GNSS(?:_[A-Z0-9]+)*|RODIN_GPS_GATE"
+    r"|RODIN_GNSS|RODIN_CONNSYS_NMEA)\s*=\s*[\"']?[ymYM].*$", re.M)
 # Invented GPS hardware: GPS lives inside the combo (only the
 # ro-gps EMI slice is gps-specific), so a gps/gnss node header or
 # compatible anywhere in dtsi/rodin/soc is invented, not a flip
@@ -440,11 +454,20 @@ def check(root):
     # not only in the three files that pin symbols off.
     cfg_dir = root / CONFIGS_DIR
     if cfg_dir.is_dir():
-        for cfg in sorted(cfg_dir.iterdir()):
-            if cfg.is_file() and (cfg.suffix == ".config"
-                                  or cfg.name == "rodin_defconfig"):
-                rel = f"{CONFIGS_DIR}/{cfg.name}"
-                configs.setdefault(rel, cfg.read_text())
+        # Recursivo, qualquer sufixo: extra sem sufixo, .config.bak
+        # e subdir tambem sao varridos; ilegivel/binario/symlink
+        # quebrado = FAIL (espelho do checker BT, vigia-1913).
+        for cfg in sorted(cfg_dir.rglob("*")):
+            if cfg.is_dir() and not cfg.is_symlink():
+                continue
+            rel = (f"{CONFIGS_DIR}/"
+                   f"{cfg.relative_to(cfg_dir).as_posix()}")
+            if rel in configs:
+                continue
+            try:
+                configs[rel] = cfg.read_text()
+            except (OSError, UnicodeDecodeError) as e:
+                errors.append(f"config ilegivel: {rel} ({e})")
     # Build wiring must not bypass the config gate.
     if re.search(r"(?m)^\s*default\s+[ym]\b", kconfig):
         errors.append(f"{KCONFIG_FRAG}: default y/m would build the "
@@ -737,8 +760,8 @@ def check(root):
         for sym in FLIP_SYMBOLS:
             # Spaces around '=' and a trailing comment still count
             # as enabled, exactly as BT_FLIP_RE already treated BT.
-            if re.search(rf"^CONFIG_{sym}\s*=\s*[ym]"
-                         rf"(?:\s+#.*)?\s*$", text, re.M):
+            if re.search(rf"^\s*(?:export\s+)?CONFIG_{sym}"
+                         rf"\s*=\s*[\"']?[ymYM].*$", text, re.M):
                 flips.append(f"CONFIG_{sym} enabled in {rel}")
         for sym in BT_FLIP_RE.findall(text):
             flips.append(f"CONFIG_{sym} enabled in {rel}")

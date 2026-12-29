@@ -137,12 +137,23 @@ static int mtk_ccci_gate_providers(struct device *dev)
 		of_property_present(dev->of_node, "interrupts");
 
 	snap.num_irqs = mtk_ccci_diag_num_irqs(has_interrupts, cells);
-	if (snap.num_irqs >= 1)
+	/* Whole triplet per IRQ: <type spi trigger>. */
+	if (snap.num_irqs >= 1) {
+		of_property_read_u32_index(dev->of_node, "interrupts",
+					   0, &snap.irq_type[0]);
 		of_property_read_u32_index(dev->of_node, "interrupts",
 					   1, &snap.irq[0]);
-	if (snap.num_irqs >= 2)
+		of_property_read_u32_index(dev->of_node, "interrupts",
+					   2, &snap.irq_trigger[0]);
+	}
+	if (snap.num_irqs >= 2) {
+		of_property_read_u32_index(dev->of_node, "interrupts",
+					   3, &snap.irq_type[1]);
 		of_property_read_u32_index(dev->of_node, "interrupts",
 					   4, &snap.irq[1]);
+		of_property_read_u32_index(dev->of_node, "interrupts",
+					   5, &snap.irq_trigger[1]);
+	}
 	snap.sram_present =
 		of_property_read_u32(dev->of_node,
 				     "mediatek,sram-size",

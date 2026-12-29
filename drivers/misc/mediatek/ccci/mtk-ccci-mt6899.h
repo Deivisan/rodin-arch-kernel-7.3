@@ -77,6 +77,12 @@ enum mtk_ccci_window_id {
 #define MTK_CCCI_DIAG_SRAM_SIZE		512U
 #define MTK_CCCI_DIAG_CCIF_IRQ_AP	878U
 #define MTK_CCCI_DIAG_CCIF_IRQ_MD	879U
+/* Full <type spi trigger> triplet is identity, not just
+ * the SPI number: GIC_SPI (0), IRQ_TYPE_LEVEL_HIGH (4),
+ * as in mt6899-modem.dtsi.  A PPI/edge rewrite keeping
+ * 878/879 must refuse, not inherit a future provider. */
+#define MTK_CCCI_DIAG_IRQ_GIC_SPI	0U
+#define MTK_CCCI_DIAG_IRQ_LEVEL_HIGH	4U
 #define MTK_CCCI_DIAG_MAX_RES		2U
 /*
  * Present-but-malformed interrupts: exceeds every stage's
@@ -105,6 +111,8 @@ struct mtk_ccci_diag_snapshot {
 	struct mtk_ccci_diag_res res[MTK_CCCI_DIAG_MAX_RES];
 	u32 num_irqs;
 	u32 irq[MTK_CCCI_DIAG_MAX_RES];
+	u32 irq_type[MTK_CCCI_DIAG_MAX_RES];
+	u32 irq_trigger[MTK_CCCI_DIAG_MAX_RES];
 	bool sram_present;
 	u32 sram_size;
 };
@@ -165,6 +173,12 @@ mtk_ccci_diag_gate(const struct mtk_ccci_diag_snapshot *s)
 					  MTK_CCCI_DIAG_CCIF_SIZE) ||
 		    s->irq[0] != MTK_CCCI_DIAG_CCIF_IRQ_AP ||
 		    s->irq[1] != MTK_CCCI_DIAG_CCIF_IRQ_MD ||
+		    s->irq_type[0] != MTK_CCCI_DIAG_IRQ_GIC_SPI ||
+		    s->irq_type[1] != MTK_CCCI_DIAG_IRQ_GIC_SPI ||
+		    s->irq_trigger[0] !=
+			    MTK_CCCI_DIAG_IRQ_LEVEL_HIGH ||
+		    s->irq_trigger[1] !=
+			    MTK_CCCI_DIAG_IRQ_LEVEL_HIGH ||
 		    !s->sram_present ||
 		    s->sram_size != MTK_CCCI_DIAG_SRAM_SIZE)
 			return MTK_CCCI_DIAG_REFUSE_RESOURCES;

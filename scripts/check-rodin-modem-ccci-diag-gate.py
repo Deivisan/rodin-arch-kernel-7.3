@@ -13,6 +13,10 @@ Pins, all fail-closed:
    available, clocks, power-domains, reg, IRQ cells, sram)
    and mtk_ccci_diag_gate() compares it to the pinned
    inventory; dpmaif (size unknown) always refuses;
+ - CCIF IRQ identity is the full <GIC_SPI spi
+   IRQ_TYPE_LEVEL_HIGH> triplet (878/879), in driver
+   snapshot, header gate and dtsi -- SPI number alone
+   (PPI/edge rewrite) refuses;
  - boot/reset/CCCI write are -EPERM by construction in the
    header and the only ops table points at them;
  - the md_state parser is bounded (64 B, capped fields,
@@ -113,6 +117,7 @@ def audit_texts(txt):
                    '"clocks"', '"power-domains"',
                    "snap.num_res", "IORESOURCE_MEM",
                    "snap.num_irqs", '"interrupts"',
+                   "snap.irq_type", "snap.irq_trigger",
                    '"mediatek,sram-size"'):
         if needle not in drv:
             err.append(f"driver: gate sem {needle}")
@@ -132,6 +137,9 @@ def audit_texts(txt):
     for needle in ("#define MTK_CCCI_DIAG_MAX_INPUT\t\t64U",
                    "#define MTK_CCCI_DIAG_SRAM_SIZE\t\t512U",
                    "#define MTK_CCCI_DIAG_STORM_MILLI\t5000U",
+                   "#define MTK_CCCI_DIAG_IRQ_GIC_SPI\t0U",
+                   "#define MTK_CCCI_DIAG_IRQ_LEVEL_HIGH\t4U",
+                   "s->irq_type[0]", "s->irq_trigger[1]",
                    "MTK_CCCI_DIAG_REFUSE_IDENTITY",
                    "MTK_CCCI_DIAG_REFUSE_DISABLED",
                    "MTK_CCCI_DIAG_REFUSE_RESOURCES",
@@ -181,6 +189,11 @@ def audit_texts(txt):
         if not m or 'status = "disabled";' not in m.group(1) \
                 or 'status = "okay"' in m.group(1):
             err.append(f"rodin.dts: &{label} nao disabled")
+    for spi in (878, 879):
+        if f"<GIC_SPI {spi} IRQ_TYPE_LEVEL_HIGH>" \
+                not in dtsi:
+            err.append(f"dtsi: ccif irq {spi} fora do "
+                       "tripleto GIC_SPI/LEVEL_HIGH")
     if "reg = <0 0x10014000 0 0>;" not in dtsi:
         err.append("dtsi: dpmaif reg size != 0 (inventado)")
 

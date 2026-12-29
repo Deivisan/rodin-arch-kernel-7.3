@@ -39,6 +39,10 @@ static struct mtk_ccci_diag_snapshot ccif_ok(void)
 	s.num_irqs = 2;
 	s.irq[0] = MTK_CCCI_DIAG_CCIF_IRQ_AP;
 	s.irq[1] = MTK_CCCI_DIAG_CCIF_IRQ_MD;
+	s.irq_type[0] = MTK_CCCI_DIAG_IRQ_GIC_SPI;
+	s.irq_type[1] = MTK_CCCI_DIAG_IRQ_GIC_SPI;
+	s.irq_trigger[0] = MTK_CCCI_DIAG_IRQ_LEVEL_HIGH;
+	s.irq_trigger[1] = MTK_CCCI_DIAG_IRQ_LEVEL_HIGH;
 	s.sram_present = true;
 	s.sram_size = MTK_CCCI_DIAG_SRAM_SIZE;
 	return s;
@@ -76,6 +80,15 @@ int main(void)
 	      MTK_CCCI_DIAG_REFUSE_RESOURCES);
 	s = ccif_ok();
 	s.irq[1] = 880;
+	CHECK(mtk_ccci_diag_gate(&s) ==
+	      MTK_CCCI_DIAG_REFUSE_RESOURCES);
+	/* Same SPI numbers, wrong type/trigger: not identity. */
+	s = ccif_ok();
+	s.irq_type[0] = 1; /* GIC_PPI, not GIC_SPI */
+	CHECK(mtk_ccci_diag_gate(&s) ==
+	      MTK_CCCI_DIAG_REFUSE_RESOURCES);
+	s = ccif_ok();
+	s.irq_trigger[1] = 1; /* edge, not level-high */
 	CHECK(mtk_ccci_diag_gate(&s) ==
 	      MTK_CCCI_DIAG_REFUSE_RESOURCES);
 	s = ccif_ok();

@@ -47,6 +47,18 @@ static int mtk_disp_dsc_mt6899_probe(struct platform_device *pdev)
 	u64 reg_start, reg_size;
 	int irq;
 
+	/*
+	 * Fail-closed first, same contract as the MT6899 DSI host
+	 * probe: a disabled node must never probe, even if a future
+	 * DTS edit or platform glue instantiates it by hand.  Refuse
+	 * before acquiring anything, so no clock or register block
+	 * is ever touched for a node that is not even enabled.
+	 */
+	if (!of_device_is_available(dev->of_node)) {
+		dev_err(dev, "DSC node disabled, refusing probe (NAO-FLASHABLE)\n");
+		return -ENODEV;
+	}
+
 	params = of_device_get_match_data(dev);
 	if (!params)
 		return -ENODEV;
@@ -64,6 +76,19 @@ static int mtk_disp_dsc_mt6899_probe(struct platform_device *pdev)
 	 */
 	if (irq < 0)
 		return irq;
+	if (!irq)
+		return -ENXIO;
+	/*
+	 * Exactly one reg block and one IRQ are the vendor
+	 * contract; a second of either is a mutated node, refused
+	 * instead of silently ignored by the index-0 lookups above
+	 * (same contract the MT6899 DSI host probe already follows).
+	 */
+	if (platform_get_resource(pdev, IORESOURCE_MEM, 1) ||
+	    platform_irq_count(pdev) != 1) {
+		dev_err(dev, "DSC node must carry exactly one reg and one IRQ\n");
+		return -EINVAL;
+	}
 	clk = devm_clk_get(dev, NULL);
 	if (IS_ERR(clk))
 		return PTR_ERR(clk);
