@@ -43,9 +43,10 @@ class TestClkMt6899(unittest.TestCase):
                 DRV, re.S):
             parents[name] = len(re.findall(r'"[^"]+"', body))
         muxes = re.findall(
-            r"MUX_CLR_SET_UPD\(CLK_TOP_\w+, \"\w+\", (\w+),\s+"
-            r"CLK_CFG_\d+, \w+, \w+,\s+\d+, (\d+),", DRV)
-        self.assertEqual(len(muxes), 3)  # spi0 HW-voter hole, nao plain
+            r"MUX_CLR_SET_UPD\(CLK_TOP_\w+, \"\w+\",\s+(\w+),\s+"
+            r"CLK_CFG_\d+,\s+\w+,\s+\w+,\s+\d+,\s+(\d+),", DRV)
+        # 15 plain boot-fabric; spi0..7 HW-voter, nunca plain
+        self.assertEqual(len(muxes), 15)
         for var, width in muxes:
             self.assertIn(var, parents)
             self.assertGreater(parents[var], 1)
@@ -54,7 +55,8 @@ class TestClkMt6899(unittest.TestCase):
     def test_set_clr_offsets_and_compatible(self):
         defs = {k: int(v, 16) for k, v in
                 re.findall(r"#define (CLK_CFG_\w+)\s+(0x[0-9a-fA-F]+)", DRV)}
-        for reg in ("CLK_CFG_0", "CLK_CFG_6"):
+        for reg in ("CLK_CFG_0", "CLK_CFG_1", "CLK_CFG_3",
+                    "CLK_CFG_4", "CLK_CFG_5", "CLK_CFG_6"):
             self.assertEqual(defs[reg + "_SET"], defs[reg] + 4)
             self.assertEqual(defs[reg + "_CLR"], defs[reg] + 8)
         compat = re.search(r'\.compatible = "([^"]+)"', DRV).group(1)
@@ -67,9 +69,9 @@ class TestClkMt6899(unittest.TestCase):
 
     def test_mux_fields_do_not_overlap(self):
         muxes = re.findall(
-            r"MUX_CLR_SET_UPD\(CLK_TOP_\w+, \"\w+\", \w+,\s+"
-            r"(CLK_CFG_\d+), \w+, \w+,\s+(\d+), (\d+),", DRV)
-        self.assertEqual(len(muxes), 3)  # spi0 HW-voter hole, nao plain
+            r"MUX_CLR_SET_UPD\(CLK_TOP_\w+, \"\w+\",\s+\w+,\s+"
+            r"(CLK_CFG_\d+),\s+\w+,\s+\w+,\s+(\d+),\s+(\d+),", DRV)
+        self.assertEqual(len(muxes), 15)  # spi HW-voter fora
         seen = {}
         for reg, shift, width in muxes:
             bits = set(range(int(shift), int(shift) + int(width)))
@@ -122,7 +124,7 @@ class TestClkMt6899(unittest.TestCase):
         self.assertEqual(got["CLK_TOP_OSC_D20"], 186)
         self.assertEqual(got["CLK_APMIXED_MAINPLL"], 6)
         self.assertEqual(got["CLK_APMIXED_UNIVPLL"], 7)
-        self.assertEqual(len(got), 41)  # 28+NR top, 11+NR apmixed
+        self.assertEqual(len(got), 57)  # 44+NR top, 11+NR apmixed
         mmsys = (ROOT / "include/dt-bindings/clock/"
                  "mt6899-mmsys-clk.h").read_text()
         got_m = {k: int(v) for k, v in re.findall(

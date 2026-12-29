@@ -22,10 +22,14 @@ CLKS = PF / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
 
 EXPECTED_FACTORS = {
     ("CLK_TOP_TCK_26M_MX9", "tck_26m_mx9_ck", "clk26m", 1, 1),
+    ("CLK_TOP_MAINPLL_D4_D2", "mainpll_d4_d2", "mainpll", 1, 8),
     ("CLK_TOP_MAINPLL_D4_D4", "mainpll_d4_d4", "mainpll", 1, 16),
+    ("CLK_TOP_MAINPLL_D5_D2", "mainpll_d5_d2", "mainpll", 1, 10),
     ("CLK_TOP_MAINPLL_D5_D4", "mainpll_d5_d4", "mainpll", 1, 20),
     ("CLK_TOP_MAINPLL_D5_D8", "mainpll_d5_d8", "mainpll", 1, 40),
+    ("CLK_TOP_MAINPLL_D6", "mainpll_d6", "mainpll", 1, 6),
     ("CLK_TOP_MAINPLL_D6_D2", "mainpll_d6_d2", "mainpll", 1, 12),
+    ("CLK_TOP_MAINPLL_D6_D4", "mainpll_d6_d4", "mainpll", 1, 24),
     ("CLK_TOP_MAINPLL_D7_D2", "mainpll_d7_d2", "mainpll", 1, 14),
     ("CLK_TOP_MAINPLL_D7_D4", "mainpll_d7_d4", "mainpll", 1, 28),
     ("CLK_TOP_MAINPLL_D7_D8", "mainpll_d7_d8", "mainpll", 1, 56),
@@ -40,13 +44,22 @@ EXPECTED_FACTORS = {
     ("CLK_TOP_OSC_D20", "osc_d20", "ulposc", 1, 20),
 }
 EXPECTED_IDS = {
-    "CLK_TOP_AXI_SEL": 0, "CLK_TOP_P_FAXI_SEL": 1, "CLK_TOP_UART_SEL": 26,
+    "CLK_TOP_AXI_SEL": 0, "CLK_TOP_P_FAXI_SEL": 1,
+    "CLK_TOP_U_FAXI_SEL": 2, "CLK_TOP_PEXTP_FAXI_SEL": 3,
+    "CLK_TOP_BUS_AXIMEM_SEL": 4, "CLK_TOP_ATB_SEL": 14,
+    "CLK_TOP_CIRQ_SEL": 15, "CLK_TOP_EFUSE_SEL": 16,
+    "CLK_TOP_MCU_L3GIC_SEL": 17, "CLK_TOP_MCU_INFRA_SEL": 18,
+    "CLK_TOP_TL_SEL": 20, "CLK_TOP_MFG_REF_SEL": 23,
+    "CLK_TOP_MFGSC_REF_SEL": 24, "CLK_TOP_MFG_EB_SEL": 25,
+    "CLK_TOP_UART_SEL": 26,
     "CLK_TOP_SPI0_BCLK_SEL": 27, "CLK_TOP_SPI1_BCLK_SEL": 28,
     "CLK_TOP_SPI2_BCLK_SEL": 29, "CLK_TOP_SPI3_BCLK_SEL": 30,
     "CLK_TOP_SPI4_BCLK_SEL": 31, "CLK_TOP_SPI5_BCLK_SEL": 32,
     "CLK_TOP_SPI6_BCLK_SEL": 33, "CLK_TOP_SPI7_BCLK_SEL": 34,
-    "CLK_TOP_MAINPLL_D4_D4": 117, "CLK_TOP_MAINPLL_D5_D4": 121,
-    "CLK_TOP_MAINPLL_D5_D8": 122, "CLK_TOP_MAINPLL_D6_D2": 124,
+    "CLK_TOP_MAINPLL_D4_D2": 116, "CLK_TOP_MAINPLL_D4_D4": 117,
+    "CLK_TOP_MAINPLL_D5_D2": 120, "CLK_TOP_MAINPLL_D5_D4": 121,
+    "CLK_TOP_MAINPLL_D5_D8": 122, "CLK_TOP_MAINPLL_D6": 123,
+    "CLK_TOP_MAINPLL_D6_D2": 124, "CLK_TOP_MAINPLL_D6_D4": 125,
     "CLK_TOP_MAINPLL_D7_D2": 127, "CLK_TOP_MAINPLL_D7_D4": 128,
     "CLK_TOP_MAINPLL_D7_D8": 129, "CLK_TOP_UNIVPLL_D4_D4": 135,
     "CLK_TOP_UNIVPLL_D5_D4": 139, "CLK_TOP_UNIVPLL_D6_D2": 141,
@@ -92,11 +105,11 @@ for name, hz in (("clk26m", 26000000), ("clk13m", 13000000)):
     check(bool(m) and f"clock-frequency = <{hz}>;" in m.group(1),
           f"{name} intacto {hz}")
 
-# --- fatores: conjunto exato 17, osc sobre ulposc, rates aritmeticas ---
+# --- fatores: conjunto exato 21, osc sobre ulposc, rates aritmeticas ---
 factors = {(m, n, par, int(a), int(b)) for m, n, par, a, b in re.findall(
     r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)', code)}
 check(factors == EXPECTED_FACTORS,
-      f"17 fatores exatos (extra={sorted(factors-EXPECTED_FACTORS)} "
+      f"21 fatores exatos (extra={sorted(factors-EXPECTED_FACTORS)} "
       f"faltando={sorted(EXPECTED_FACTORS-factors)})")
 osc = {n: b for _, n, par, a, b in factors if par == "ulposc"}
 check(osc == {"osc_d4": 4, "osc_d8": 8, "osc_d20": 20},
@@ -124,21 +137,28 @@ arrays = re.findall(r"static const char \* const (\w+_parents)\[\] = \{(.*?)\};"
                     code, re.S)
 parents = {name: re.findall(r'"([^"]+)"', body) for name, body in arrays}
 check(set(parents) == {"axi_parents", "peri_faxi_parents",
+                       "bus_aximem_parents", "atb_parents",
+                       "cirq_parents", "efuse_parents",
+                       "mcu_l3gic_parents", "tl_parents",
+                       "mfg_ref_parents", "mfg_eb_parents",
                        "spi0_b_parents", "uart_parents"},
-      f"3 tabelas plain + spi0 HW-voter ({sorted(parents)})")
+      f"11 tabelas plain + spi0 HW-voter ({sorted(parents)})")
 unique = {p for v in parents.values() for p in v}
 factor_names = {n for _, n, *_ in factors}
 check(unique <= factor_names,
       f"todos os pais com fator (orfao={sorted(unique-factor_names)})")
-check(len(unique) == 17, f"17 pais unicos plain+spi0 ({len(unique)})")
+check(len(unique) == 21, f"21 pais unicos plain+spi0 ({len(unique)})")
 check(factor_names - unique == set(),
       f"nenhum fator reservado pos lane16 ({sorted(factor_names-unique)})")
 
 # --- muxes plain + largura/overlap ---
 muxes = re.findall(
-    r"MUX_CLR_SET_UPD\((CLK_TOP_\w+), \"(\w+)\", (\w+_parents),\s*"
-    r"(\w+), \w+, \w+,\s*(\d+), (\d+), CLK_CFG_UPDATE, (\w+)\)", code)
-check([m[1] for m in muxes] == ["axi_sel", "peri_faxi_sel", "uart_sel"],
+    r"MUX_CLR_SET_UPD\((CLK_TOP_\w+), \"(\w+)\",\s*(\w+_parents),\s*"
+    r"(\w+),\s*\w+,\s*\w+,\s*(\d+),\s*(\d+),\s*CLK_CFG_UPDATE,\s*(\w+)\)", code)
+check([m[1] for m in muxes] == ["axi_sel", "peri_faxi_sel", "ufs_faxi_sel", "pextp_faxi_sel",
+       "bus_aximem_sel", "atb_sel", "cirq_sel", "efuse_sel",
+       "mcu_l3gic_sel", "mcu_infra_sel", "tl_sel", "mfg_ref_sel",
+       "mfgsc_ref_sel", "mfg_eb_sel", "uart_sel"],
       f"muxes plain exatos, spi0 fora ({[m[1] for m in muxes]})")
 fields = {}
 for cid, name, parr, reg, shift, width, _upd in muxes:

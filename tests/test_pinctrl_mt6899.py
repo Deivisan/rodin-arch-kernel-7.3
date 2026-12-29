@@ -109,6 +109,15 @@ class PinctrlMt6899Test(unittest.TestCase):
                                   H.read_text())
             self.assertNotEqual(rc, 0, guard)
 
+    def test_checker_rejects_shape_guard_removal(self):
+        # Fallback compatible / drifted cells / second compatible
+        # child escaped probe validation before these guards.
+        for guard in ("of_property_count_strings", '"#address-cells"',
+                      '"mediatek,gpio"', "ncompat > 1"):
+            rc = self._checker_rc(C.read_text().replace(guard, "removed"),
+                                  H.read_text())
+            self.assertNotEqual(rc, 0, guard)
+
     def test_probe_validates_pinmux_before_refusing(self):
         src = C.read_text()
         probe = src[src.index("static int mt6899_pinctrl_probe"):]

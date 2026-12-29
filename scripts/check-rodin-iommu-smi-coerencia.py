@@ -116,7 +116,8 @@ def check(files):
 
     # Lado 3: driver esqueleto fail-closed.
     src = files[SRC]
-    of_match = re.findall(r'\{\s*\.compatible\s*=\s*"([^"]+)"\s*\}',
+    of_match = re.findall(r'\{\s*\.compatible\s*=\s*"([^"]+)"'
+                          r'(?:\s*,\s*\.data\s*=\s*[^}]+)?\s*\}',
                           src)
     if len(of_match) != len(set(of_match)):
         fails.append("of_match com compatible duplicado")

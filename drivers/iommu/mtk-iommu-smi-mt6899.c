@@ -22,19 +22,154 @@
  * skeleton's own symbol stays off too: it is compile-only in
  * the mini-build (explicit .o target, never linked, no .ko).
  *
+ * Probe first validates the exact vendor DT shape (single
+ * compatible string -- a fallback could bind a real SMI/IOMMU
+ * driver with another SoC's data and bypass this refusal --
+ * one aligned 4K reg window, per-class property whitelist, id
+ * and cell counts, no child node) and refuses drift with
+ * -EINVAL; a shape-exact node still refuses with -ENODEV via
+ * the gate.  Validation reads DT properties only.
+ *
  * Removing the -ENODEV refusal needs, together: proven
  * clock/power/smi-supply providers, larb port census, MT6899
  * register/IRQ data measured against vendor, a real iommu ops
  * port, and Deivison's explicit OK for any hardware step.
  */
 
+#include <linux/array_size.h>
 #include <linux/build_bug.h>
 #include <linux/err.h>
+#include <linux/ioport.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#include <linux/sizes.h>
+#include <linux/string.h>
 
 #include "mtk-iommu-smi-mt6899.h"
+
+/*
+ * Exact vendor shape per compatible class, mirroring the 42
+ * disabled nodes in mt6899-iommu-smi.dtsi.  Anything outside
+ * it -- a fallback compatible, a second reg window, clocks /
+ * power-domains / smi-supply / consumer ports appearing before
+ * their providers are proven, a drifted id or cell count, a
+ * nested child -- is not the description this skeleton claims
+ * to refuse, so probe refuses it earlier with -EINVAL instead
+ * of letting it pass as validated.  Property reads only: no
+ * resource is requested and no window is mapped.
+ */
+/*
+ * Node class from the of_match entry that bound this device
+ * (match data, so compatible literals live only in the table
+ * below and cannot drift from it).  Zero is no match: refuse.
+ */
+enum mtk_iommu_smi_mt6899_class {
+	MT6899_SMI_COMMON = 1,
+	MT6899_SMI_LARB,
+	MT6899_IOMMU,
+};
+
+static bool
+mtk_iommu_smi_mt6899_prop_allowed(const char *name,
+				  const char *const *allowed,
+				  unsigned int nallowed)
+{
+	unsigned int i;
+
+	for (i = 0; i < nallowed; i++)
+		if (!strcmp(name, allowed[i]))
+			return true;
+	return false;
+}
+
+static bool mtk_iommu_smi_mt6899_dt_shape_ok(struct platform_device *pdev)
+{
+	static const char *const common_props[] = {
+		"compatible", "reg", "mediatek,common-id", "status",
+		"phandle", "linux,phandle", "name",
+	};
+	static const char *const larb_props[] = {
+		"compatible", "reg", "#mediatek,larb-cells",
+		"mediatek,larb-id", "status",
+		"phandle", "linux,phandle", "name",
+	};
+	static const char *const iommu_props[] = {
+		"compatible", "reg", "interrupts", "#iommu-cells",
+		"status", "phandle", "linux,phandle", "name",
+	};
+	struct device_node *np = pdev->dev.of_node;
+	const char *const *allowed;
+	unsigned int nallowed;
+	struct device_node *child;
+	struct property *prop;
+	struct resource *res;
+	unsigned long class;
+	u32 val;
+
+	class = (unsigned long)device_get_match_data(&pdev->dev);
+
+	if (!np || of_property_count_strings(np, "compatible") != 1)
+		return false;
+
+	child = of_get_next_child(np, NULL);
+	if (child) {
+		of_node_put(child);
+		return false;
+	}
+
+	/* One aligned 4K window, exactly as every vendor node. */
+	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+	if (!res || platform_get_resource(pdev, IORESOURCE_MEM, 1) ||
+	    !res->start || (res->start & (SZ_4K - 1)) ||
+	    resource_size(res) != SZ_4K)
+		return false;
+
+	if (class == MT6899_SMI_COMMON) {
+		allowed = common_props;
+		nallowed = ARRAY_SIZE(common_props);
+		/* Vendor census: disp/mdp/sysram common-id 0..2. */
+		if (of_property_count_u32_elems(np,
+						"mediatek,common-id") != 1 ||
+		    of_property_read_u32(np, "mediatek,common-id", &val) ||
+		    val > 2)
+			return false;
+	} else if (class == MT6899_SMI_LARB) {
+		allowed = larb_props;
+		nallowed = ARRAY_SIZE(larb_props);
+		/* Vendor larb-id space is sparse but bounded by 38. */
+		if (of_property_count_u32_elems(np,
+						"mediatek,larb-id") != 1 ||
+		    of_property_read_u32(np, "mediatek,larb-id", &val) ||
+		    val > 38 ||
+		    of_property_read_u32(np, "#mediatek,larb-cells",
+					 &val) ||
+		    val != 1)
+			return false;
+	} else if (class == MT6899_IOMMU) {
+		u32 irq[3];
+
+		allowed = iommu_props;
+		nallowed = ARRAY_SIZE(iommu_props);
+		/* Vendor form: <0 spi 4>, one iommu cell. */
+		if (of_property_count_u32_elems(np, "interrupts") != 3 ||
+		    of_property_read_u32_array(np, "interrupts", irq,
+					       ARRAY_SIZE(irq)) ||
+		    irq[0] || !irq[1] || irq[2] != 4 ||
+		    of_property_read_u32(np, "#iommu-cells", &val) ||
+		    val != 1)
+			return false;
+	} else {
+		return false;
+	}
+
+	for_each_property_of_node(np, prop) {
+		if (!mtk_iommu_smi_mt6899_prop_allowed(prop->name, allowed,
+						       nallowed))
+			return false;
+	}
+	return true;
+}
 
 static int mtk_iommu_smi_mt6899_probe(struct platform_device *pdev)
 {
@@ -49,19 +184,32 @@ static int mtk_iommu_smi_mt6899_probe(struct platform_device *pdev)
 	 */
 	struct mtk_iommu_smi_mt6899_deps deps = { 0 };
 
+	if (!mtk_iommu_smi_mt6899_dt_shape_ok(pdev)) {
+		dev_err(&pdev->dev,
+			"MT6899 IOMMU/SMI DT shape drifted from vendor census, refusing\n");
+		return -EINVAL;
+	}
+
 	dev_err(&pdev->dev,
 		"MT6899 IOMMU/SMI skeleton: no proven provider, refusing bind\n");
 	return mtk_iommu_smi_mt6899_probe_gate(&deps);
 }
 
 static const struct of_device_id mtk_iommu_smi_mt6899_of_match[] = {
-	{ .compatible = "mediatek,mt6899-smi-common" },
-	{ .compatible = "mediatek,mt6991-smi-common" },
-	{ .compatible = "mediatek,mt6899-smi-larb" },
-	{ .compatible = "mediatek,mt6899-disp-iommu" },
-	{ .compatible = "mediatek,mt6899-mdp-iommu" },
-	{ .compatible = "mediatek,mt6899-apu-iommu0" },
-	{ .compatible = "mediatek,mt6899-apu-iommu1" },
+	{ .compatible = "mediatek,mt6899-smi-common",
+	  .data = (void *)MT6899_SMI_COMMON },
+	{ .compatible = "mediatek,mt6991-smi-common",
+	  .data = (void *)MT6899_SMI_COMMON },
+	{ .compatible = "mediatek,mt6899-smi-larb",
+	  .data = (void *)MT6899_SMI_LARB },
+	{ .compatible = "mediatek,mt6899-disp-iommu",
+	  .data = (void *)MT6899_IOMMU },
+	{ .compatible = "mediatek,mt6899-mdp-iommu",
+	  .data = (void *)MT6899_IOMMU },
+	{ .compatible = "mediatek,mt6899-apu-iommu0",
+	  .data = (void *)MT6899_IOMMU },
+	{ .compatible = "mediatek,mt6899-apu-iommu1",
+	  .data = (void *)MT6899_IOMMU },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, mtk_iommu_smi_mt6899_of_match);

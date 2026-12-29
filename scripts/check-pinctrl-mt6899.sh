@@ -49,6 +49,17 @@ for guard in 'pinmux on pio node itself' \
 	grep -qF "$guard" "$c" || fail "pinmux escape guard gone: $guard"
 done
 
+# Single-compatible / cell-shape / gpio-record guards: a fallback
+# compatible could bind a real paris driver, drifted address/size
+# cells reinterpret the child reg, and a second compatible child
+# (or one with status reserved / a foreign reg) double-claims a
+# window without tripping the enabled-child guard.
+for guard in 'of_property_count_strings' '"#address-cells"' \
+	    '"#size-cells"' '"mediatek,gpio"' \
+	    'single disabled mediatek,gpio record' 'ncompat > 1'; do
+	grep -qF "$guard" "$c" || fail "shape guard gone: $guard"
+done
+
 # Probe/registration pinning (noite-1109-c3 lane01): the old checker
 # only required "return -ENODEV" and the compatible *somewhere* in
 # the file, so probe could return 0 (or ret==0, or a second .probe

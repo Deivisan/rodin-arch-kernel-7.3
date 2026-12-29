@@ -20,6 +20,11 @@
  *    (pinctrl-mt6899-iocfg.h), validated in probe;
  *  - EINT coverage facts (152 pins, gap 131..234) recorded in the
  *    header, with no interrupt controller registered;
+ *  - exactly one compatible string (a fallback compatible could
+ *    bind a real paris driver with another SoC's table and bypass
+ *    this refusal), 2/2 address/size cells, and at most one
+ *    compatible child: the disabled mediatek,gpio vendor record
+ *    at the gpio base, nothing else claiming a window;
  *  - every pinmux child group validated against the vendor
  *    pin/function table (pinctrl-mt6899-pinfunc.h existence mask):
  *    pin in range, mux 0..7 with no reserved bits, (pin, mux)
@@ -216,6 +221,7 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 	DECLARE_BITMAP(claimed, MT6899_NPINS);
 	struct device_node *child;
 	struct property *prop;
+	unsigned int ncompat = 0;
 
 	bitmap_zero(claimed, MT6899_NPINS);
 
@@ -257,6 +263,39 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 		 * its exact vendor shape and refuse any subnode.
 		 */
 		if (of_property_present(child, "compatible")) {
+			const char *status;
+			u32 reg[4];
+
+			/*
+			 * Exactly the one vendor record may sit here:
+			 * a second compatible child, a fallback
+			 * compatible on it, a status other than the
+			 * vendor "disabled" ("reserved" is not
+			 * available, so the enabled-child guard in
+			 * probe never saw it), or a reg window other
+			 * than the gpio base is a second claim on a
+			 * window this driver already owns.
+			 */
+			if (++ncompat > 1 ||
+			    of_property_count_strings(child,
+						      "compatible") != 1 ||
+			    !of_device_is_compatible(child,
+						     "mediatek,gpio") ||
+			    of_property_read_string(child, "status",
+						    &status) ||
+			    strcmp(status, "disabled") ||
+			    of_property_count_u32_elems(child,
+							"reg") != 4 ||
+			    of_property_read_u32_array(child, "reg", reg,
+						       ARRAY_SIZE(reg)) ||
+			    reg[0] || reg[1] != mt6899_pinctrl_bases[0].addr ||
+			    reg[2] || reg[3] != SZ_4K) {
+				dev_err(&pdev->dev,
+					"compatible child %pOF is not the single disabled mediatek,gpio record, refusing\n",
+					child);
+				of_node_put(child);
+				return -EINVAL;
+			}
 			if (of_property_present(child, "pinmux")) {
 				dev_err(&pdev->dev,
 					"compatible child %pOF carries pinmux, refusing\n",
@@ -461,14 +500,21 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 		struct device_node *np = pdev->dev.of_node;
 		u32 cells;
 
-		if (!of_property_present(np, "gpio-controller") ||
+		if (of_property_count_strings(np, "compatible") != 1 ||
+		    !of_device_is_compatible(np,
+					     "mediatek,mt6899-pinctrl") ||
+		    !of_property_present(np, "gpio-controller") ||
 		    !of_property_present(np, "interrupt-controller") ||
+		    of_property_read_u32(np, "#address-cells", &cells) ||
+		    cells != 2 ||
+		    of_property_read_u32(np, "#size-cells", &cells) ||
+		    cells != 2 ||
 		    of_property_read_u32(np, "#gpio-cells", &cells) ||
 		    cells != 2 ||
 		    of_property_read_u32(np, "#interrupt-cells", &cells) ||
 		    cells != 2) {
 			dev_err(&pdev->dev,
-				"gpio/interrupt-controller props drifted from vendor 2-cell shape\n");
+				"compatible/cells drifted from vendor single-compatible 2-cell shape\n");
 			return -EINVAL;
 		}
 	}

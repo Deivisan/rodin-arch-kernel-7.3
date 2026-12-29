@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0
+# rodin MT6899 GNSS skeleton -- Linux 7.3, NAO-FLASHABLE.
+# Default off; probe() refuses to bind (-ENODEV), no DTS node
+# describes its compatibles, and CONFIG_GNSS stays pinned off.
+# Compile-only proof via mini-build; no UART/serdev, firmware,
+# clock, regulator or NMEA transport.
+
+config RODIN_GNSS
+	tristate "rodin MT6899 GNSS skeleton (fail-closed)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on OF
+	help
+	  GPS function of the MT6899 Wi-Fi/BT/GPS combo.  Provides
+	  no GNSS device, no transport and no firmware loading;
+	  probe always refuses until the combo driver, scpsys CONN
+	  domain, conn_infra clocks and firmware path exist and
+	  are measured on hardware.
+
+	  If unsure, say N.

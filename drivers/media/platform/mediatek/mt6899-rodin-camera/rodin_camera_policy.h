@@ -37,8 +37,9 @@ enum rodin_camera_missing {
  * What probe observed in DT, nothing acquired.  A sensor counts
  * only with a remote endpoint whose node is itself enabled: a
  * disabled sensor behind an enabled ISP node is not a pipeline.
- * Provider booleans mean "described with a non-empty, cell-shaped
- * value", never merely "property name present".
+ * Provider booleans mean "first phandle resolves to an enabled
+ * provider node", never merely "property name present" or a
+ * cell-shaped length (a null/dangling phandle proves nothing).
  */
 struct rodin_camera_gate_data {
 	bool node_enabled;

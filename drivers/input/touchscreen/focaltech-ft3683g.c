@@ -143,12 +143,36 @@ static int ft3683g_validate_board(struct device *dev,
 		    ft3683g_check_u32(dev, "focaltech,fod-y-size",
 				      FT3683G_FOD_SIZE))
 			return -EINVAL;
-	} else if (of_property_present(dev->of_node, "focaltech,fod-lx") ||
+	}
+	{
+		/* Report contract sanity: last slot at the far
+		 * corner must validate and scale to the logical
+		 * maxima (1219 x 2711).  Constants only; no report
+		 * is read and probe still refuses below.
+		 */
+		const struct ft3683g_contact corner = {
+			.id = FT3683G_MAX_TOUCH_POINTS - 1,
+			.x = FT3683G_COORD_MAX_X,
+			.y = FT3683G_COORD_MAX_Y,
+			.active = true,
+		};
+		unsigned int logical_x, logical_y;
+
+		if (!ft3683g_contact_logical(&corner, &logical_x,
+					     &logical_y) ||
+		    logical_x != FT3683G_COORD_MAX_X /
+				 FT3683G_SUPER_RESOLUTION ||
+		    logical_y != FT3683G_COORD_MAX_Y /
+				 FT3683G_SUPER_RESOLUTION)
+			return -EINVAL;
+	}
+	if (!board->support_fod &&
+	    (of_property_present(dev->of_node, "focaltech,fod-lx") ||
 		   of_property_present(dev->of_node, "focaltech,fod-ly") ||
 		   of_property_present(dev->of_node,
 				       "focaltech,fod-x-size") ||
 		   of_property_present(dev->of_node,
-				       "focaltech,fod-y-size")) {
+				       "focaltech,fod-y-size"))) {
 		/* Geometry without FOD is contradictory drift. */
 		return -EINVAL;
 	}

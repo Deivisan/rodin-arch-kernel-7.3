@@ -150,6 +150,68 @@ rodin_nfc_drift_mask(const struct rodin_nfc_gate_data *data)
 	return mask;
 }
 
+/*
+ * Generic property-name classifier (lane6 display+nfc).
+ *
+ * The .c enumerates known wiring property names, but a finite
+ * list is a hole: any unlisted "avdd-supply" or singular
+ * "ven-gpio" would describe real wiring while the gate still
+ * reported the exact disabled identity (-ENODEV).  DT wiring
+ * props follow naming conventions, so classify by suffix/prefix
+ * as well: *-supply is a supply, *-gpio(s) is a GPIO,
+ * pinctrl-* is pinctrl, assigned-clock* is a clock claim,
+ * interrupt* is an IRQ claim, ese-.../secure-element is the eSE
+ * boundary and spi-* is transport drift on this I2C node.
+ * Benign identity props (compatible/reg/status) classify as no
+ * drift; a NULL/empty name is wiring drift, never benign.
+ * Pure and host-testable like the drift mask above.
+ */
+static inline bool
+rodin_nfc_name_has_suffix(const char *name, size_t len,
+			  const char *suffix)
+{
+	size_t slen = strlen(suffix);
+
+	return len >= slen && !strcmp(name + len - slen, suffix);
+}
+
+static inline bool
+rodin_nfc_name_has_prefix(const char *name, const char *prefix)
+{
+	return !strncmp(name, prefix, strlen(prefix));
+}
+
+static inline unsigned int
+rodin_nfc_prop_drift_mask(const char *name)
+{
+	unsigned int mask = 0U;
+	size_t len;
+
+	if (!name || !*name)
+		return RODIN_NFC_DRIFT_WIRING;
+	len = strlen(name);
+	if (rodin_nfc_name_has_suffix(name, len, "-supply"))
+		mask |= RODIN_NFC_DRIFT_SUPPLY;
+	if (rodin_nfc_name_has_suffix(name, len, "-gpios") ||
+	    rodin_nfc_name_has_suffix(name, len, "-gpio"))
+		mask |= RODIN_NFC_DRIFT_GPIO;
+	if (rodin_nfc_name_has_prefix(name, "pinctrl-"))
+		mask |= RODIN_NFC_DRIFT_PINCTRL;
+	if (rodin_nfc_name_has_prefix(name, "assigned-clock") ||
+	    !strcmp(name, "clocks") || !strcmp(name, "clock-names"))
+		mask |= RODIN_NFC_DRIFT_CLOCK;
+	if (rodin_nfc_name_has_prefix(name, "interrupt"))
+		mask |= RODIN_NFC_DRIFT_IRQ;
+	if (rodin_nfc_name_has_prefix(name, "ese-") ||
+	    rodin_nfc_name_has_prefix(name, "secure-element"))
+		mask |= RODIN_NFC_DRIFT_ESE;
+	if (rodin_nfc_name_has_prefix(name, "spi-"))
+		mask |= RODIN_NFC_DRIFT_WIRING;
+	if (!strcmp(name, "firmware-name"))
+		mask |= RODIN_NFC_DRIFT_FIRMWARE;
+	return mask;
+}
+
 static inline int
 rodin_nfc_identity_gate(const struct rodin_nfc_gate_data *data)
 {

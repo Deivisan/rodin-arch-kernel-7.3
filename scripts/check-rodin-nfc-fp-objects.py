@@ -181,10 +181,10 @@ def validate_texts(t):
         'drivers/input/Makefile.rodin-fingerprint|'
         'drivers/input/rodin-fingerprint.c,'
         'drivers/input/rodin-fingerprint-gate.h"',
-        "latent_esperado_c=25",
-        "latent_esperado_all=50",
-        "checkpatch_esperado=74 # medido arvore pos-loteB: "
-        "24 nomeados + 50 latentes .c+.h",
+        "latent_esperado_c=27",
+        "latent_esperado_all=52",
+        "checkpatch_esperado=76 # lane9: "
+        "24 nomeados + 52 latentes .c+.h (wifi-bt rodin + gnss)",
         # overlay: fontes copiadas p/ a pinada
         "drivers/nfc/nfc-mt6899-rodin.c",
         # cp exato (tab+barra): o latente sozinho nao pode

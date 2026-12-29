@@ -2,10 +2,11 @@
 /*
  * Esqueleto connsys Wi-Fi/BT do rodin (POCO X7 Pro, MT6899) - kernel 7.3.
  *
- * NAO-FLASHABLE / HW0: objeto compile-only, ainda sem Kconfig/
- * Makefile/inject (orfao de proposito ate o caminho real existir;
- * os esqueletos vivos sao mtk-connsys-mt6899.c e
- * mtk-wifi-bt-mt6899.c).  O probe e fail-closed (-ENODEV): nao
+ * NAO-FLASHABLE / HW0: objeto compile-only (lane9: Kconfig/
+ * Makefile neste dir, inject + OBJECTS no mini-build, simbolo
+ * off, fora do Image/.ko; os esqueletos vivos sao
+ * mtk-connsys-mt6899.c e mtk-wifi-bt-mt6899.c).  O probe e
+ * fail-closed (-ENODEV): nao
  * toca MMIO, nao pede firmware, nao liga clock/regulator/reset,
  * nao registra cfg80211 nem HCI.  Ligar qualquer uma dessas
  * coisas exige oraculo de hardware (DT/regmap do 6.6 validado),

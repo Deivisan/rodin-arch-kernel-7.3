@@ -19,13 +19,13 @@ Invariantes aqui, e so aqui:
  3. todo pai de fator existe: raiz fixed-clock do mt6899.dtsi
     (clk26m/clk13m/ulposc) ou PLL da tabela apmixedsys
     (apmixed_hwv_plls[] + apmixed_plls[]); pai orfao reprova;
- 4. todo pai de mux (axi/peri_faxi/uart/spi0_b) e um fator de
+ 4. todo pai de mux (plain boot-fabric + spi0_b) e um fator de
     top_divs[], sem duplicata dentro do mux;
  5. rate exato duplicado dentro do mesmo mux (fatores sobre
-    raiz fixa, Fraction exata) so o pinado: axi_parents tem
-    tck_26m_mx9_ck e osc_d20, ambos 26 MHz (indices 0/1,
-    encoding vendor -- nao reordenar mux). Duplicata nova,
-    ou sumir a pinada, reprova;
+    raiz fixa, Fraction exata) so os pinados: axi, bus_aximem,
+    cirq e efuse tem tck_26m_mx9_ck e osc_d20, ambos 26 MHz
+    (encoding vendor 0010 -- nao reordenar mux). Duplicata
+    nova, ou sumir a pinada, reprova;
  6. tabelas PLL apmixedsys combinadas: 11 entradas, sem
     duplicata de id/nome/reg/pll_en_bit entre HW-voter e
     PLL_SETCLR, e fmin < fmax das macros MT6899_PLL_F*.
@@ -45,11 +45,16 @@ APM = PF / "drivers/clk/mediatek/clk-mt6899-apmixedsys.c"
 SOC = PF / "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 
 PARENT_ORDER = ["clk26m", "mainpll", "univpll", "ulposc"]
-MUX_ARRAYS = ["axi_parents", "peri_faxi_parents", "uart_parents",
-              "spi0_b_parents"]
+MUX_ARRAYS = ["axi_parents", "peri_faxi_parents", "bus_aximem_parents",
+              "atb_parents", "cirq_parents", "efuse_parents",
+              "mcu_l3gic_parents", "tl_parents", "mfg_ref_parents",
+              "mfg_eb_parents", "uart_parents", "spi0_b_parents"]
 # unico rate exato duplicado pinado: array -> (rate Hz, nomes)
-PINNED_DUP = {"axi_parents": (Fraction(26_000_000),
-                              {"tck_26m_mx9_ck", "osc_d20"})}
+_DUP_26M = (Fraction(26_000_000), {"tck_26m_mx9_ck", "osc_d20"})
+# axi/bus_aximem/cirq/efuse: tck+osc_d20 ambos 26 MHz (encoding 0010)
+PINNED_DUP = {arr: _DUP_26M for arr in
+              ("axi_parents", "bus_aximem_parents", "cirq_parents",
+               "efuse_parents")}
 errors = []
 
 
@@ -110,7 +115,7 @@ def audit(top, apm, soc):
                for cid, name, parent, mult, div in re.findall(
                    r'FACTOR\((\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)',
                    top)]
-    check(len(factors) == 17, f"top_divs {len(factors)} fatores != 17")
+    check(len(factors) == 21, f"top_divs {len(factors)} fatores != 21")
     for idx, label in ((0, "id"), (1, "nome")):
         vals = [f[idx] for f in factors]
         check(len(set(vals)) == len(vals),
@@ -180,7 +185,7 @@ def report():
             print(f"FAIL: {e}")
         return 1
     print("PASS: tabela de rates clk (ordem/duplicidade/parent) "
-          "17 fatores, 4 muxes, 11 PLLs, dup pinado axi 26MHz")
+          "21 fatores, 12 muxes, 11 PLLs, dup pinado axi 26MHz")
     return 0
 
 

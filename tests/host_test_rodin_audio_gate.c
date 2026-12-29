@@ -82,6 +82,26 @@ int main(void)
 	assert(rodin_audio_probe_decision(&mfull) == -EPERM);
 	assert(!rodin_audio_may_register(&mfull));
 
+	/* Arming domina disabled/parte invalida/op desconhecida:
+	 * dai-link em no disabled continua tentativa de armar
+	 * playback (-EPERM), nao "sem device" (-ENODEV). */
+	empty.has_dai_link = true;
+	assert(rodin_audio_part_decision(&empty) == -EPERM);
+	assert(rodin_audio_gate(RODIN_AUDIO_OP_PROBE, &empty) == -EPERM);
+	assert(rodin_audio_gate((enum rodin_audio_op)99, &empty) ==
+	       -EPERM);
+	empty.has_dai_link = false;
+	empty.has_audio_routing = true;
+	assert(rodin_audio_part_decision(&empty) == -EPERM);
+	empty.has_audio_routing = false;
+	full.part = (enum rodin_audio_part)99;
+	full.has_dai_link = true;
+	assert(rodin_audio_part_decision(&full) == -EPERM);
+	mfull.node_enabled = false;
+	assert(rodin_audio_probe_decision(&mfull) == -EPERM);
+	assert(rodin_audio_machine_gate(RODIN_AUDIO_OP_PROBE,
+					&mfull) == -EPERM);
+
 	printf("host_test_rodin_audio_gate OK: enum=5 playback=-EPERM "
 	       "dapm=-EOPNOTSUPP probe<0\n");
 	return 0;

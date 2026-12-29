@@ -1,13 +1,6 @@
 # Fragmentos Kconfig (lane 07) - default n, NAO-FLASHABLE / HW0.
-# Integrador: colar nos Kconfig dos subsistemas; nao habilitar por defconfig.
-
-config RODIN_CONNSYS_WIFI_BT
-	tristate "rodin MT6899 connsys Wi-Fi/BT skeleton (NAO-FLASHABLE HW0)"
-	depends on OF && COMPILE_TEST
-	default n
-	help
-	  Esqueleto compile-only; probe fail-closed (-ENODEV).
-	  Sem MMIO, firmware, clock, regulator, cfg80211 ou HCI.
+# RODIN_CONNSYS_WIFI_BT/RODIN_GNSS sairam daqui (lane9): fragmentos
+# nos dirs reais das fontes, injetados e compilados compile-only.
 
 config RODIN_CAMERA
 	tristate "rodin MT6899 camera skeleton (NAO-FLASHABLE HW0)"
@@ -16,11 +9,3 @@ config RODIN_CAMERA
 	help
 	  Esqueleto compile-only; probe fail-closed (-ENODEV).
 	  Sem CSI-2/PHY, clock, regulator, V4L2/media ou sensor I2C.
-
-config RODIN_GNSS
-	tristate "rodin MT6899 GNSS skeleton (NAO-FLASHABLE HW0)"
-	depends on OF && COMPILE_TEST
-	default n
-	help
-	  Esqueleto compile-only; probe fail-closed (-ENODEV).
-	  Sem UART/serdev, firmware, clock, regulator ou NMEA.

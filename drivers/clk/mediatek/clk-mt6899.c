@@ -10,12 +10,24 @@
  * compatible "mediatek,mt6899-topckgen"), as already carried by
  * the consolidado skeleton this staging advances.
  *
- * Parents: all 17 unique mux parents are now described as
+ * Parents: all 21 unique mux parents are now described as
  * fixed-factor dividers. The (name, parent, mult, div)
  * tuples are the vendor top_divs[] entries transcribed in
  * patches/rodin/0026 (tck_26m_mx9_ck) and 0057 (mainpll_*,
  * univpll_*, osc_*); no factor or rate is derived from a
- * clock name here. Roots: clk26m and ulposc are the
+ * clock name here. Boot-fabric muxes ids 2,3,4,14,15,16,
+ * 17,18,20,23,24,25 (ufs/pextp_faxi, bus_aximem, atb, cirq,
+ * efuse, mcu_l3gic, mcu_infra, tl, mfg_ref, mfgsc_ref,
+ * mfg_eb) are the plain MUX_CLR_SET_UPD entries of
+ * patches/rodin/0010 whose parents are all factors above
+ * (mainpll_d4_d2/d5_d2/d6/d6_d4 added from 0057); muxes
+ * whose parents are not yet factors (mem_sub, emi_*,
+ * dsp, ...) stay unregistered holes, never orphan muxes.
+ * ufs_faxi/pextp_faxi parent lists are identical to
+ * peri_faxi in 0010, so they share peri_faxi_parents;
+ * bus_aximem/mcu_infra lists are likewise identical and
+ * share bus_aximem_parents; mfg_ref/mfgsc_ref share
+ * mfg_ref_parents. Roots: clk26m and ulposc are the
  * fixed-clocks in mt6899.dtsi; mainpll/univpll are the
  * HW-voter PLLs of clk-mt6899-apmixedsys.c, which register
  * only with a mediatek,hardware-voter phandle.
@@ -80,6 +92,18 @@
 #define CLK_CFG_0		0x0010
 #define CLK_CFG_0_SET		0x0014
 #define CLK_CFG_0_CLR		0x0018
+#define CLK_CFG_1		0x0020
+#define CLK_CFG_1_SET		0x0024
+#define CLK_CFG_1_CLR		0x0028
+#define CLK_CFG_3		0x0040
+#define CLK_CFG_3_SET		0x0044
+#define CLK_CFG_3_CLR		0x0048
+#define CLK_CFG_4		0x0050
+#define CLK_CFG_4_SET		0x0054
+#define CLK_CFG_4_CLR		0x0058
+#define CLK_CFG_5		0x0060
+#define CLK_CFG_5_SET		0x0064
+#define CLK_CFG_5_CLR		0x0068
 #define CLK_CFG_6		0x0070
 #define CLK_CFG_6_SET		0x0074
 #define CLK_CFG_6_CLR		0x0078
@@ -92,6 +116,18 @@
 
 #define TOP_MUX_AXI_SHIFT	0
 #define TOP_MUX_PERI_FAXI_SHIFT	1
+#define TOP_MUX_UFS_FAXI_SHIFT	2
+#define TOP_MUX_PEXTP_FAXI_SHIFT	3
+#define TOP_MUX_BUS_AXIMEM_SHIFT	4
+#define TOP_MUX_ATB_SHIFT	14
+#define TOP_MUX_CIRQ_SHIFT	15
+#define TOP_MUX_EFUSE_SHIFT	16
+#define TOP_MUX_MCU_L3GIC_SHIFT	17
+#define TOP_MUX_MCU_INFRA_SHIFT	18
+#define TOP_MUX_TL_SHIFT	20
+#define TOP_MUX_MFG_REF_SHIFT	23
+#define TOP_MUX_MFGSC_REF_SHIFT	24
+#define TOP_MUX_MFG_EB_SHIFT	25
 #define TOP_MUX_UART_SHIFT	26
 #define TOP_MUX_SPI0_BCLK_SHIFT	27
 #define TOP_MUX_SPI1_BCLK_SHIFT	28
@@ -128,10 +164,14 @@ static DEFINE_SPINLOCK(mt6899_top_lock);
  */
 static const struct mtk_fixed_factor top_divs[] = {
 	FACTOR(CLK_TOP_TCK_26M_MX9, "tck_26m_mx9_ck", "clk26m", 1, 1),
+	FACTOR(CLK_TOP_MAINPLL_D6, "mainpll_d6", "mainpll", 1, 6),
+	FACTOR(CLK_TOP_MAINPLL_D4_D2, "mainpll_d4_d2", "mainpll", 1, 8),
+	FACTOR(CLK_TOP_MAINPLL_D5_D2, "mainpll_d5_d2", "mainpll", 1, 10),
 	FACTOR(CLK_TOP_MAINPLL_D6_D2, "mainpll_d6_d2", "mainpll", 1, 12),
 	FACTOR(CLK_TOP_MAINPLL_D7_D2, "mainpll_d7_d2", "mainpll", 1, 14),
 	FACTOR(CLK_TOP_MAINPLL_D4_D4, "mainpll_d4_d4", "mainpll", 1, 16),
 	FACTOR(CLK_TOP_MAINPLL_D5_D4, "mainpll_d5_d4", "mainpll", 1, 20),
+	FACTOR(CLK_TOP_MAINPLL_D6_D4, "mainpll_d6_d4", "mainpll", 1, 24),
 	FACTOR(CLK_TOP_MAINPLL_D7_D4, "mainpll_d7_d4", "mainpll", 1, 28),
 	FACTOR(CLK_TOP_MAINPLL_D5_D8, "mainpll_d5_d8", "mainpll", 1, 40),
 	FACTOR(CLK_TOP_MAINPLL_D7_D8, "mainpll_d7_d8", "mainpll", 1, 56),
@@ -166,6 +206,63 @@ static const char * const peri_faxi_parents[] = {
 	"mainpll_d7_d2",
 };
 
+/* ufs_faxi/pextp_faxi share peri_faxi_parents (0010). */
+static const char * const bus_aximem_parents[] = {
+	"tck_26m_mx9_ck",
+	"osc_d20",
+	"osc_d4",
+	"mainpll_d7_d2",
+	"mainpll_d5_d2",
+	"mainpll_d4_d2",
+	"mainpll_d6",
+};
+
+static const char * const atb_parents[] = {
+	"tck_26m_mx9_ck",
+	"mainpll_d5_d2",
+	"mainpll_d4_d2",
+	"mainpll_d6",
+};
+
+static const char * const cirq_parents[] = {
+	"tck_26m_mx9_ck",
+	"osc_d20",
+	"mainpll_d7_d4",
+};
+
+static const char * const efuse_parents[] = {
+	"tck_26m_mx9_ck",
+	"osc_d20",
+};
+
+static const char * const mcu_l3gic_parents[] = {
+	"tck_26m_mx9_ck",
+	"osc_d8",
+	"mainpll_d4_d4",
+	"mainpll_d7_d2",
+};
+
+/* mcu_infra shares bus_aximem_parents (0010). */
+static const char * const tl_parents[] = {
+	"tck_26m_mx9_ck",
+	"mainpll_d7_d4",
+	"mainpll_d6_d4",
+	"mainpll_d4_d4",
+};
+
+/* mfgsc_ref shares mfg_ref_parents (0010). */
+static const char * const mfg_ref_parents[] = {
+	"tck_26m_mx9_ck",
+	"mainpll_d7_d2",
+};
+
+static const char * const mfg_eb_parents[] = {
+	"tck_26m_mx9_ck",
+	"mainpll_d7_d2",
+	"mainpll_d6_d2",
+	"mainpll_d5_d2",
+};
+
 static const char * const uart_parents[] = {
 	"tck_26m_mx9_ck",
 	"univpll_d6_d8",
@@ -192,7 +289,60 @@ static const struct mtk_mux top_muxes[] = {
 	MUX_CLR_SET_UPD(CLK_TOP_P_FAXI_SEL, "peri_faxi_sel", peri_faxi_parents,
 			CLK_CFG_0, CLK_CFG_0_SET, CLK_CFG_0_CLR,
 			8, 3, CLK_CFG_UPDATE, TOP_MUX_PERI_FAXI_SHIFT),
+	MUX_CLR_SET_UPD(CLK_TOP_U_FAXI_SEL, "ufs_faxi_sel", peri_faxi_parents,
+			CLK_CFG_0, CLK_CFG_0_SET,
+			CLK_CFG_0_CLR, 16, 3, CLK_CFG_UPDATE,
+			TOP_MUX_UFS_FAXI_SHIFT),
+	MUX_CLR_SET_UPD(CLK_TOP_PEXTP_FAXI_SEL, "pextp_faxi_sel",
+			peri_faxi_parents,
+			CLK_CFG_0, CLK_CFG_0_SET,
+			CLK_CFG_0_CLR, 24, 3, CLK_CFG_UPDATE,
+			TOP_MUX_PEXTP_FAXI_SHIFT),
+	/* CLK_CFG_1 */
+	MUX_CLR_SET_UPD(CLK_TOP_BUS_AXIMEM_SEL, "bus_aximem_sel",
+			bus_aximem_parents,
+			CLK_CFG_1, CLK_CFG_1_SET,
+			CLK_CFG_1_CLR, 0, 3, CLK_CFG_UPDATE,
+			TOP_MUX_BUS_AXIMEM_SHIFT),
+	/* CLK_CFG_3 */
+	MUX_CLR_SET_UPD(CLK_TOP_ATB_SEL, "atb_sel", atb_parents,
+			CLK_CFG_3, CLK_CFG_3_SET, CLK_CFG_3_CLR,
+			16, 2, CLK_CFG_UPDATE, TOP_MUX_ATB_SHIFT),
+	MUX_CLR_SET_UPD(CLK_TOP_CIRQ_SEL, "cirq_sel", cirq_parents,
+			CLK_CFG_3, CLK_CFG_3_SET, CLK_CFG_3_CLR,
+			24, 2, CLK_CFG_UPDATE, TOP_MUX_CIRQ_SHIFT),
+	/* CLK_CFG_4 */
+	MUX_CLR_SET_UPD(CLK_TOP_EFUSE_SEL, "efuse_sel", efuse_parents,
+			CLK_CFG_4, CLK_CFG_4_SET,
+			CLK_CFG_4_CLR, 0, 1, CLK_CFG_UPDATE,
+			TOP_MUX_EFUSE_SHIFT),
+	MUX_CLR_SET_UPD(CLK_TOP_MCU_L3GIC_SEL, "mcu_l3gic_sel",
+			mcu_l3gic_parents,
+			CLK_CFG_4, CLK_CFG_4_SET,
+			CLK_CFG_4_CLR, 8, 2, CLK_CFG_UPDATE,
+			TOP_MUX_MCU_L3GIC_SHIFT),
+	MUX_CLR_SET_UPD(CLK_TOP_MCU_INFRA_SEL, "mcu_infra_sel",
+			bus_aximem_parents,
+			CLK_CFG_4, CLK_CFG_4_SET,
+			CLK_CFG_4_CLR, 16, 3, CLK_CFG_UPDATE,
+			TOP_MUX_MCU_INFRA_SHIFT),
+	/* CLK_CFG_5 */
+	MUX_CLR_SET_UPD(CLK_TOP_TL_SEL, "tl_sel", tl_parents,
+			CLK_CFG_5, CLK_CFG_5_SET, CLK_CFG_5_CLR,
+			0, 2, CLK_CFG_UPDATE, TOP_MUX_TL_SHIFT),
+	MUX_CLR_SET_UPD(CLK_TOP_MFG_REF_SEL, "mfg_ref_sel", mfg_ref_parents,
+			CLK_CFG_5, CLK_CFG_5_SET,
+			CLK_CFG_5_CLR, 24, 1, CLK_CFG_UPDATE,
+			TOP_MUX_MFG_REF_SHIFT),
 	/* CLK_CFG_6 */
+	MUX_CLR_SET_UPD(CLK_TOP_MFGSC_REF_SEL, "mfgsc_ref_sel", mfg_ref_parents,
+			CLK_CFG_6, CLK_CFG_6_SET,
+			CLK_CFG_6_CLR, 0, 1, CLK_CFG_UPDATE,
+			TOP_MUX_MFGSC_REF_SHIFT),
+	MUX_CLR_SET_UPD(CLK_TOP_MFG_EB_SEL, "mfg_eb_sel", mfg_eb_parents,
+			CLK_CFG_6, CLK_CFG_6_SET,
+			CLK_CFG_6_CLR, 8, 2, CLK_CFG_UPDATE,
+			TOP_MUX_MFG_EB_SHIFT),
 	MUX_CLR_SET_UPD(CLK_TOP_UART_SEL, "uart_sel", uart_parents,
 			CLK_CFG_6, CLK_CFG_6_SET, CLK_CFG_6_CLR,
 			16, 2, CLK_CFG_UPDATE, TOP_MUX_UART_SHIFT),

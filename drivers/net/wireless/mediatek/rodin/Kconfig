@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0
+# rodin MT6899 connsys Wi-Fi/BT skeleton -- Linux 7.3, NAO-FLASHABLE.
+# Default off; probe() refuses to bind (-ENODEV), no DTS node
+# describes its compatible, and the consys/wifi/bt nodes stay
+# status = "disabled" until connsys power/clock/firmware are
+# ported and measured.  Compile-only proof via mini-build.
+
+config RODIN_CONNSYS_WIFI_BT
+	tristate "rodin MT6899 connsys Wi-Fi/BT skeleton (fail-closed)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on OF
+	help
+	  Second Wi-Fi/BT skeleton for the MT6899 combo.  Provides
+	  no Wi-Fi, no Bluetooth, no cfg80211/HCI registration, no
+	  firmware loading and no RF state; probe always refuses.
+
+	  If unsure, say N.

@@ -277,6 +277,18 @@ def main(argv):
     inject_makefile(root, tree,
                     "drivers/input/touchscreen/Makefile.ft3683g",
                     "drivers/input/touchscreen/Makefile")
+    # GT9916R skeleton: sem isto o .c local nunca entrava na
+    # pinada (so LATENT textual + host test do header) e erro
+    # de compilacao do driver passava verde. Simbolo segue
+    # off (pin not-set), no disabled, probe -ENODEV; o objeto
+    # explicito do mini-build e a prova, compilar != ligar.
+    inject_kconfig(root, tree,
+                   "drivers/input/touchscreen/Kconfig.gt9916r",
+                   "drivers/input/touchscreen/Kconfig",
+                   "TOUCHSCREEN_GOODIX_GT9916R", terminator="endif")
+    inject_makefile(root, tree,
+                    "drivers/input/touchscreen/Makefile.gt9916r",
+                    "drivers/input/touchscreen/Makefile")
     print("overlay clk/pinctrl/touch MT6899 OK")
     # DSI skeleton: injeta p/ o mini-build provar compilacao do
     # objeto e o pin not-set do defconfig resolver. Simbolo segue
@@ -521,6 +533,19 @@ def main(argv):
             sys.exit(f"FAIL wifi-bt: {mk_rel} ausente na pinada")
         if line not in mk.read_text().splitlines():
             mk.write_text(mk.read_text().rstrip() + "\n" + line + "\n")
+    # Lane9: 2o esqueleto wifi-bt (rodin/) era orfao declarado
+    # compile-only sem Kconfig/Makefile/inject: nunca compilava.
+    # Simbolo fora do if WLAN_VENDOR_MEDIATEK (idem acima) p/
+    # resolver not-set exato; descida obj-y so p/ o alvo .o
+    # explicito, obj- gated off, nada linka nem vira .ko. HW=0.
+    inject_kconfig(
+        root, tree,
+        "drivers/net/wireless/mediatek/rodin/Kconfig",
+        "drivers/net/wireless/mediatek/Kconfig",
+        "RODIN_CONNSYS_WIFI_BT", terminator=None)
+    mk = tree / "drivers/net/wireless/mediatek/Makefile"
+    if "obj-y += rodin/" not in mk.read_text().splitlines():
+        mk.write_text(mk.read_text().rstrip() + "\nobj-y += rodin/\n")
     print("overlay wifi-bt skeleton MT6899 OK (off, compile-only)")
     # GPS/connsys compile-only (lanes-2105/03): sem injetar, os
     # simbolos nao existem na pinada, os pins not-set do
@@ -599,6 +624,16 @@ def main(argv):
                    terminator=None)
     inject_makefile(root, tree,
                     "drivers/gnss/Makefile.rodin-gps-gate",
+                    "drivers/gnss/Makefile")
+    # Lane9: esqueleto GNSS (rodin_gnss.c) idem orfao: fonte
+    # declarada compile-only sem fragmento/inject, nunca
+    # compilava. Simbolo off, GNSS off, probe -ENODEV. HW=0.
+    inject_kconfig(root, tree,
+                   "drivers/gnss/Kconfig.rodin-gnss",
+                   "drivers/gnss/Kconfig", "RODIN_GNSS",
+                   terminator=None)
+    inject_makefile(root, tree,
+                    "drivers/gnss/Makefile.rodin-gnss",
                     "drivers/gnss/Makefile")
     print("overlay wiring lote B wdt/sensorhub/bateria/gps "
           "OK (off, compile-only)")

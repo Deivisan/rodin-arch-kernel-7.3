@@ -376,7 +376,7 @@ python3 "$ROOT/scripts/check-rodin-defconfig-power.py" "$DEFCONFIG"
 # estrangeiro descrito, media/V4L2/ISP off (fail-closed).
 # USB/extcon: checker nao-orfao (lane1896); pins EXTCON_* off, DTS disabled.
 
-# Latentes: 25 fontes / 23 simbolos fora do overlay (cp/OBJECTS/inject
+# Latentes: 27 fontes / 25 simbolos fora do overlay (cp/OBJECTS/inject
 # so clk/pinctrl; gps-connsys saiu da lista na lane03: compile-only
 # com cp/inject/OBJECTS/negativo, fontes nomeadas no checkpatch). Sem esta guarda a fonte apodrece/apaga, o fragmento
 # ganha default y/m ou o defconfig liga o simbolo e o CI fica verde
@@ -407,6 +407,8 @@ LATENT=(
 	"RODIN_MT6899_SENSORHUB|drivers/iio/sensors/Kconfig.sensorhub|drivers/iio/sensors/Makefile.sensorhub|drivers/iio/sensors/rodin-sensorhub.c,drivers/iio/sensors/rodin-sensorhub-gate.h"
 	"BATTERY_RODIN_DIAG|drivers/power/supply/Kconfig.rodin-battery-diag|drivers/power/supply/Makefile.rodin-battery-diag|drivers/power/supply/rodin-battery-diag.c,drivers/power/supply/rodin-battery-gate.h"
 	"RODIN_GPS_GATE|drivers/gnss/Kconfig.rodin-gps-gate|drivers/gnss/Makefile.rodin-gps-gate|drivers/gnss/rodin-gps-gate.c,drivers/gnss/rodin-gps-driver.c,drivers/gnss/rodin-gps-gate.h"
+	"RODIN_CONNSYS_WIFI_BT|drivers/net/wireless/mediatek/rodin/Kconfig|drivers/net/wireless/mediatek/rodin/Makefile|drivers/net/wireless/mediatek/rodin/rodin_connsys_wifi_bt.c"
+	"RODIN_GNSS|drivers/gnss/Kconfig.rodin-gnss|drivers/gnss/Makefile.rodin-gnss|drivers/gnss/rodin_gnss.c"
 )
 latent_c=()
 latent_all=() # .c+.h: header latente tambem passa no checkpatch
@@ -471,8 +473,8 @@ for entry in "${LATENT[@]}"; do
 done
 # Contadores medidos na arvore pos-loteB (lane19, nunca soma de
 # delta declarado: colisoes ja provadas coord4 V5/V6).
-latent_esperado_c=25 # medido arvore pos-loteB (lane19)
-latent_esperado_all=50 # medido arvore pos-loteB (lane19)
+latent_esperado_c=27 # lane9: +rodin_connsys_wifi_bt.c +rodin_gnss.c
+latent_esperado_all=52 # lane9: idem, sem header novo
 if [ "${#latent_c[@]}" -ne "$latent_esperado_c" ]; then
 	echo "FAIL latente: esperado $latent_esperado_c fontes .c, veio ${#latent_c[@]}" >&2; exit 1
 fi
@@ -868,6 +870,8 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
 	include/dt-bindings/clock/mt6899-mmsys-clk.h \
 	drivers/input/touchscreen/focaltech-ft3683g.c \
 	drivers/input/touchscreen/focaltech-ft3683g.h \
+	drivers/input/touchscreen/goodix-gt9916r.c \
+	drivers/input/touchscreen/goodix-gt9916r.h \
 	drivers/input/touchscreen/rodin-touch-dual.h \
 	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c \
 	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.h \
@@ -1005,6 +1009,14 @@ for f in drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.c \
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done
+# Lane9: 2o esqueleto wifi-bt (rodin/) idem compile-only; era
+# orfao sem cp/inject/OBJECTS e nunca compilava. HW=0.
+mkdir -p "$TREE/drivers/net/wireless/mediatek/rodin"
+for f in drivers/net/wireless/mediatek/rodin/rodin_connsys_wifi_bt.c \
+	drivers/net/wireless/mediatek/rodin/Makefile; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
 # GPS/connsys compile-only (lanes-2105/03): fontes copiadas p/
 # os objetos avulsos compilarem com MTK_CONNSYS_MT6899 e
 # RODIN_CONNSYS_NMEA off (pins not-set no defconfig); sem cp +
@@ -1029,7 +1041,8 @@ for f in drivers/gnss/rodin-connsys-nmea.c \
 	drivers/gnss/rodin-connsys-nmea.h \
 	drivers/gnss/rodin-gps-gate.c \
 	drivers/gnss/rodin-gps-driver.c \
-	drivers/gnss/rodin-gps-gate.h; do
+	drivers/gnss/rodin-gps-gate.h \
+	drivers/gnss/rodin_gnss.c; do
 	test -s "$ROOT/$f"
 	cp "$ROOT/$f" "$TREE/$f"
 done
@@ -1326,6 +1339,18 @@ for sym in "# CONFIG_MTK_CONNSYS_MT6899 is not set" \
 	}
 done
 echo "gps-connsys OK: MTK_CONNSYS_MT6899/RODIN_CONNSYS_NMEA not-set exatos"
+# Lane9 wifi-bt/gnss estrito (idem CCCI): simbolos injetados tem
+# que resolver not-set exato; ausencia = inject quebrou e os pins
+# do defconfig passam por ausencia, objetos sem regra. HW=0.
+for sym in "# CONFIG_RODIN_CONNSYS_WIFI_BT is not set" \
+	"# CONFIG_RODIN_GNSS is not set" \
+	"# CONFIG_MTK_WIFI_BT_MT6899 is not set"; do
+	grep -qxF "$sym" "$OUT/.config" || {
+		echo "FAIL lane9: $sym ausente do .config (overlay/defconfig divergiu)" >&2
+		exit 1
+	}
+done
+echo "lane9 OK: RODIN_CONNSYS_WIFI_BT/RODIN_GNSS/MTK_WIFI_BT_MT6899 not-set exatos"
 # Wiring lote B estrito (idem NFC/GPU): simbolos injetados tem
 # que resolver not-set exato; ausencia = inject quebrou e o
 # pin do defconfig passou por ausencia. Bateria rota
@@ -1478,7 +1503,18 @@ OBJECTS=(
 	# compatible xiaomi,touch-spi sem bind: compilar != probe.
 	drivers/spi/spi-mt65xx.o
 	drivers/input/touchscreen/goodix_berlin_spi.o
+	drivers/input/touchscreen/goodix_berlin_core.o
 	drivers/input/touchscreen/focaltech-ft3683g.o
+	# GT9916R skeleton compile-only: simbolo off, sem cp/inject
+	# o .c nunca compilava (so LATENT/host header). Fora do
+	# Image/.ko conferido pos-Image; no disabled, HW=0.
+	drivers/input/touchscreen/goodix-gt9916r.o
+	# USB =m sem objeto: USB_MON/USB_MASS_STORAGE resolviam no
+	# Kconfig mas make Image nunca compila modulo; alvo .o
+	# explicito prova usbmon/g_mass_storage na pinada. Nos USB
+	# disabled, nada enumera/liga gadget, HW=0.
+	drivers/usb/mon/usbmon.o
+	drivers/usb/gadget/legacy/g_mass_storage.o
 	# DSI skeleton compile-only: alvo .o explicito compila mesmo
 	# com CONFIG_DRM_MEDIATEK_DSI_MT6899 off (pin not-set acima);
 	# nao entra no Image nem vira .ko (conferido pos-Image).
@@ -1547,6 +1583,9 @@ OBJECTS=(
 	# com CONFIG_MTK_WIFI_BT_MT6899/CFG80211/BT off; nao entra
 	# no Image nem vira .ko. Nos disabled, guard recusa bind.
 	drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.o
+	# Lane9: 2o wifi-bt + GNSS compile-only, simbolos off.
+	drivers/net/wireless/mediatek/rodin/rodin_connsys_wifi_bt.o
+	drivers/gnss/rodin_gnss.o
 	# GPS/connsys compile-only (lanes-2105/03): alvos .o
 	# explicitos compilam com MTK_CONNSYS_MT6899/
 	# RODIN_CONNSYS_NMEA off (not-set exatos acima); nao
@@ -1596,9 +1635,18 @@ OBJECTS=(
 # silencio (CI verde sem compilar display = fail-open). Assert
 # estatico antes do make; pos-Image confere fora do System.map.
 for obj in drivers/gpu/drm/mediatek/mtk_dsi_mt6899.o \
+	drivers/input/touchscreen/goodix-gt9916r.o \
+	drivers/usb/mon/usbmon.o \
+	drivers/usb/gadget/legacy/g_mass_storage.o \
 	drivers/gpu/drm/mediatek/mtk_disp_dsc_mt6899.o \
 	drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.o \
-	drivers/gnss/rodin-connsys-nmea.o; do
+	drivers/gnss/rodin-connsys-nmea.o \
+	drivers/net/wireless/mediatek/mt6899-wifi-bt/mtk-wifi-bt-mt6899.o \
+	drivers/net/wireless/mediatek/rodin/rodin_connsys_wifi_bt.o \
+	drivers/gnss/rodin_gnss.o \
+	drivers/gnss/rodin-gps-gate.o \
+	drivers/gnss/rodin-gps-driver.o \
+	drivers/misc/mediatek/ccci/mtk-ccci-mt6899.o; do
 	case " ${OBJECTS[*]} " in
 	*" $obj "*) ;;
 	*) echo "FAIL OBJECTS: $obj fora da lista (lane11)" >&2; exit 1 ;;
@@ -1610,6 +1658,16 @@ for obj in "${OBJECTS[@]}"; do
 	LC_ALL=C readelf -h "$OUT/$obj" | grep -q "Machine:.*AArch64"
 	echo "objeto OK: $obj"
 done
+# GT9916R skeleton compile-only: probe EXATO no objeto (nao
+# substring do berlin upstream); fora do Image/.ko abaixo.
+GT9916R_OBJ="$OUT/drivers/input/touchscreen/goodix-gt9916r.o"
+test -s "$GT9916R_OBJ"
+if ! "llvm-nm$LLVM_SUFFIX" "$GT9916R_OBJ" | \
+	grep -Eq '^[0-9a-f]+ [tT] gt9916r_probe$'; then
+	echo "FAIL objeto GT9916R: gt9916r_probe exato ausente" >&2
+	exit 1
+fi
+echo "objeto GT9916R OK: gt9916r_probe exato (compile-only)"
 # UFS skeleton compile-only (lane28): prova o simbolo EXATO no
 # objeto gerado, nao substring nem objeto de outro driver.
 # Fora da Image (negativo System.map pos-Image segue valendo);
@@ -1803,6 +1861,16 @@ for ko in ufs-mt6899.ko rodin-mt6899-usb.ko phy-mtk-xsphy-mt6899.ko; do
 		exit 1
 	fi
 done
+# Touch GT9916R compile-only: fora do Image/.ko, simbolo off.
+if grep -q " gt9916r_probe\$" "$OUT/System.map"; then
+	echo "FAIL Image: GT9916R linkado com simbolo off" >&2
+	exit 1
+fi
+ko_found="$(find "$OUT" -name "goodix-gt9916r.ko" -print -quit)" || { echo "FAIL Image: find goodix-gt9916r.ko falhou" >&2; exit 1; }
+if [ -n "$ko_found" ]; then
+	echo "FAIL Image: goodix-gt9916r.ko com simbolo off" >&2
+	exit 1
+fi
 # Audio compile-only: objeto compilado nao pode linkar no
 # Image nem virar .ko com SOUND/simbolos off (compilar !=
 # habilitar; zero playback/DL0/FS19xx, HW=0).
@@ -1854,6 +1922,24 @@ for sym in mtk_connsys_mt6899_probe rodin_nmea_parse \
 	fi
 done
 for ko in mtk-connsys-mt6899.ko rodin-connsys-nmea.ko; do
+	ko_found="$(find "$OUT" -name "$ko" -print -quit)" || { echo "FAIL Image: find de '$ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+	if [ -n "$ko_found" ]; then
+		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
+# Lane9 wifi-bt/GNSS compile-only: objetos compilados nao podem
+# linkar no Image nem virar .ko com os simbolos off (wifi-bt nao
+# tinha negativo pos-Image; compilar != habilitar combo, HW=0).
+for sym in mtk_wifi_bt_mt6899_data_valid mtk_wifi_mt6899_data \
+	mtk_bt_mt6899_data rodin_gps_gate_check; do
+	if grep -q " $sym\$" "$OUT/System.map"; then
+		echo "FAIL Image: lane9 $sym linkado com simbolo off (fail-open)" >&2
+		exit 1
+	fi
+done
+for ko in mtk-wifi-bt-mt6899.ko rodin_connsys_wifi_bt.ko \
+	rodin_gnss.ko; do
 	ko_found="$(find "$OUT" -name "$ko" -print -quit)" || { echo "FAIL Image: find de '$ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
 	if [ -n "$ko_found" ]; then
 		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
@@ -1927,7 +2013,7 @@ checkpatch_files=(
 	"$ROOT/drivers/mfd/mt6375-rodin.h"
 	"$ROOT/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
 )
-checkpatch_esperado=74 # medido arvore pos-loteB: 24 nomeados + 50 latentes .c+.h
+checkpatch_esperado=76 # lane9: 24 nomeados + 52 latentes .c+.h (wifi-bt rodin + gnss)
 if [ "${#checkpatch_files[@]}" -ne "$checkpatch_esperado" ]; then
 	echo "FAIL checkpatch: esperado $checkpatch_esperado arquivos, veio ${#checkpatch_files[@]}" >&2; exit 1
 fi

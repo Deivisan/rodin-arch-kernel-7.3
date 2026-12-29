@@ -150,13 +150,13 @@ def check_texts(texts):
           'drivers/nfc/nfc-mt6899-rodin.c,'
           'drivers/nfc/nfc-mt6899-rodin-gate.h"' in mini,
           "mini-build: latent entry for NFC_MT6899_RODIN present")
-    check("latent_esperado_c=25" in mini and "25 fontes" in mini
-          and "23 simbolos" in mini
-          and "latent_esperado_all=50" in mini
-          and "checkpatch_esperado=74" in mini
-          and "24 nomeados + 50 latentes" in mini,
-          "mini-build: latent counts 25 .c/50 .c+.h, 23 simbolos, "
-          "checkpatch 74=24+50")
+    check("latent_esperado_c=27" in mini and "27 fontes" in mini
+          and "25 simbolos" in mini
+          and "latent_esperado_all=52" in mini
+          and "checkpatch_esperado=76" in mini
+          and "24 nomeados + 52 latentes" in mini,
+          "mini-build: latent counts 27 .c/52 .c+.h, 25 simbolos, "
+          "checkpatch 76=24+52")
 
     return fails
 

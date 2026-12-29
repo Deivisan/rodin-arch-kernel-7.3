@@ -192,9 +192,11 @@ def check(root):
     # Politica: -ENODEV (NULL/desabilitado/incompleto),
     # -EPERM (dai-link/audio-routing = arming) e
     # -EOPNOTSUPP (completo, sem data path); nunca sucesso.
-    if hdr.count("return -ENODEV;") != 2:
+    # 3x -ENODEV: NULL, disabled e incompleto sao ifs separados
+    # p/ o -EPERM de arming dominar o disabled (lane8 sens/audio).
+    if hdr.count("return -ENODEV;") != 3:
         fails.append(f"{HDR}: return -ENODEV x"
-                     f"{hdr.count('return -ENODEV;')}, want 2")
+                     f"{hdr.count('return -ENODEV;')}, want 3")
     if hdr.count("return -EPERM;") != 1:
         fails.append(f"{HDR}: return -EPERM x"
                      f"{hdr.count('return -EPERM;')}, want 1")
@@ -208,9 +210,9 @@ def check(root):
     # Allowlist total: qualquer return extra no header (return
     # 00, return false, return !1, return 1 - 1) e sucesso
     # disfarcado que contagem de -ENODEV/-EOPNOTSUPP nao ve.
-    if len(re.findall(r"\breturn\b", hdr)) != 6:
-        fails.append(f"{HDR}: returns no header != 6 "
-                     "(2x -ENODEV, -EPERM, -EOPNOTSUPP, "
+    if len(re.findall(r"\breturn\b", hdr)) != 7:
+        fails.append(f"{HDR}: returns no header != 7 "
+                     "(3x -ENODEV, -EPERM, -EOPNOTSUPP, "
                      "gate, may_register)")
 
     mk = texts[MK]

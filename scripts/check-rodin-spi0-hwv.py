@@ -72,11 +72,14 @@ check(hwv == [("24", "3", "31", "4")],
 check(code.count("MUX_GATE_HWV_FENC_CLR_SET_UPD(") == 8,
       "exatamente 8 mux HW-voter spi0..7 (lane06)")
 plain = re.findall(r"MUX_CLR_SET_UPD\(CLK_TOP_(\w+), \"(\w+)\"", code)
-check([n for _, n in plain] == ["axi_sel", "peri_faxi_sel", "uart_sel"],
+check([n for _, n in plain] == ["axi_sel", "peri_faxi_sel", "ufs_faxi_sel", "pextp_faxi_sel",
+       "bus_aximem_sel", "atb_sel", "cirq_sel", "efuse_sel",
+       "mcu_l3gic_sel", "mcu_infra_sel", "tl_sel", "mfg_ref_sel",
+       "mfgsc_ref_sel", "mfg_eb_sel", "uart_sel"],
       f"muxes plain sem spi0 ungated ({plain})")
 check("top_hwv_muxes" in code and "top_muxes" in code,
       "array HWV separado do plain (hole sem voter)")
-# campo spi0 24..26 + gate 31 nao colide uart 16..17 em CLK_CFG_6
+# campo spi0 24..26 + gate 31 nao colide mfgsc/mfg_eb/uart em CLK_CFG_6
 check(24 + 3 <= 31 and 16 + 2 <= 24, "CFG_6: uart/spi0/gate sem overlap")
 check(len(parents) <= 1 << 3, "largura 3 cobre 8 pais")
 

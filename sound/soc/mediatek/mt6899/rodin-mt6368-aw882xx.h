@@ -26,6 +26,7 @@
 #ifdef __KERNEL__
 #include <linux/array_size.h>
 #include <linux/errno.h>
+#include <linux/of.h>
 #include <linux/types.h>
 #else
 #include <errno.h>
@@ -60,6 +61,30 @@ struct rodin_audio_part_facts {
 	bool has_dai_link;	/* dai-link present: arming attempt */
 	bool has_audio_routing;	/* audio-routing present: idem */
 };
+
+#ifdef __KERNEL__
+/*
+ * In ASoC device trees a dai-link is a child node, not a
+ * property, so device_property_present(dev, "dai-link") alone
+ * misses the standard simple-card shape and the arming fact
+ * would read false on a tree that carries a link.  Presence
+ * only: the child is never populated, parsed or registered.
+ */
+static inline bool
+rodin_audio_has_link_child(const struct device_node *np)
+{
+	struct device_node *child;
+
+	if (!np)
+		return false;
+	child = of_get_child_by_name(np, "dai-link");
+	if (!child)
+		child = of_get_child_by_name(np, "dai-links");
+	if (child)
+		of_node_put(child);
+	return !!child;
+}
+#endif
 
 /*
  * Enumeration table: exactly the audio compatibles this tree
@@ -122,15 +147,23 @@ rodin_audio_enumerate(const struct rodin_audio_part_facts *facts,
 static inline int
 rodin_audio_part_decision(const struct rodin_audio_part_facts *facts)
 {
-	if (!facts || !facts->node_enabled)
+	if (!facts)
+		return -ENODEV;
+	/*
+	 * Arming dominates: a dai-link/routing on a disabled node
+	 * or an unknown part is still a playback-path attempt
+	 * (-EPERM), not a plain missing device (-ENODEV) that a
+	 * later enable flip could silently inherit.
+	 */
+	if (facts->has_dai_link || facts->has_audio_routing)
+		return -EPERM;
+	if (!facts->node_enabled)
 		return -ENODEV;
 	if (facts->part != RODIN_AUDIO_PART_MT6368_CODEC &&
 	    facts->part != RODIN_AUDIO_PART_AW882XX_AMP &&
 	    facts->part != RODIN_AUDIO_PART_MT6899_AFE &&
 	    facts->part != RODIN_AUDIO_PART_MT6899_MT6363_MACHINE)
 		return -ENODEV;
-	if (facts->has_dai_link || facts->has_audio_routing)
-		return -EPERM;
 	if (!facts->has_provider || !facts->has_reg || !facts->has_supply)
 		return -ENODEV;
 
@@ -167,6 +200,9 @@ rodin_audio_gate(enum rodin_audio_op op,
 	case RODIN_AUDIO_OP_PROBE:
 		return rodin_audio_part_decision(facts);
 	default:
+		if (facts && (facts->has_dai_link ||
+			      facts->has_audio_routing))
+			return -EPERM;
 		return -ENODEV;
 	}
 }

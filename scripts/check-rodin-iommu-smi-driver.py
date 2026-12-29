@@ -88,6 +88,30 @@ def check(files):
         fails.append("probe bypasses the pure gate (return -ENODEV;)")
     if src.count("struct mtk_iommu_smi_mt6899_deps deps = { 0 };") != 1:
         fails.append("probe claims must start all-zero exactly once")
+    # DT-shape validation must stay wired before the gate: a
+    # fallback compatible / second reg / unproven provider
+    # property / drifted id otherwise passes as "validated".
+    for needle in ("mtk_iommu_smi_mt6899_dt_shape_ok(pdev)",
+                   "of_property_count_strings",
+                   '"mediatek,common-id"', '"mediatek,larb-id"',
+                   '"#mediatek,larb-cells"', '"#iommu-cells"',
+                   "for_each_property_of_node",
+                   "return -EINVAL;"):
+        if needle not in src:
+            fails.append(f"DT shape guard missing: {needle}")
+    for needle, want in (('"mediatek,common-id"', 3),
+                         ('"mediatek,larb-id"', 3),
+                         ('"#mediatek,larb-cells"', 2),
+                         ('"#iommu-cells"', 2),
+                         ("device_get_match_data", 1)):
+        if src.count(needle) != want:
+            fails.append(f"DT shape guard count {needle} "
+                         f"{src.count(needle)} != {want}")
+    if src.count("mtk_iommu_smi_mt6899_dt_shape_ok(pdev)") != 1:
+        fails.append("DT shape guard must be called exactly once")
+    elif src.index("mtk_iommu_smi_mt6899_dt_shape_ok(pdev)") > \
+            src.index("return mtk_iommu_smi_mt6899_probe_gate(&deps);"):
+        fails.append("DT shape guard must run before the gate")
     if src.count(".probe = mtk_iommu_smi_mt6899_probe,") != 1:
         fails.append(".probe must stay the refusing probe exactly once")
     if src.count("module_platform_driver("
@@ -162,12 +186,12 @@ def check(files):
     for wire in MINI_WIRES:
         if mini.count(wire) != 1:
             fails.append(f"mini-build wire != 1x: {wire[:60]}")
-    if ("latent_esperado_c=25" not in mini
-            or "latent_esperado_all=50" not in mini
-            or "checkpatch_esperado=74" not in mini
-            or "24 nomeados + 50 latentes" not in mini):
-        fails.append("mini-build latent census != 25 .c/50 .c+.h "
-                     "(checkpatch 74=24+50)")
+    if ("latent_esperado_c=27" not in mini
+            or "latent_esperado_all=52" not in mini
+            or "checkpatch_esperado=76" not in mini
+            or "24 nomeados + 52 latentes" not in mini):
+        fails.append("mini-build latent census != 27 .c/52 .c+.h "
+                     "(checkpatch 76=24+52)")
     inject = files["scripts/ci/inject_mt6899_overlay.py"]
     for wire in INJECT_WIRES:
         if inject.count(wire) != 1:

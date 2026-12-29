@@ -1,4 +1,3 @@
-# Fragmentos Makefile (lane 07) - NAO-FLASHABLE / HW0, default n via Kconfig.
-obj-$(CONFIG_RODIN_CONNSYS_WIFI_BT) += rodin_connsys_wifi_bt.o
+# Fragmento Makefile (lane 07) - NAO-FLASHABLE / HW0, default n via Kconfig.
+# wifi-bt/gnss: Makefiles nos dirs reais das fontes (lane9).
 obj-$(CONFIG_RODIN_CAMERA) += rodin_camera.o
-obj-$(CONFIG_RODIN_GNSS) += rodin_gnss.o

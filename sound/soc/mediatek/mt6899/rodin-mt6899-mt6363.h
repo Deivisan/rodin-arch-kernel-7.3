@@ -37,10 +37,13 @@ struct rodin_audio_probe_facts {
 static inline int
 rodin_audio_probe_decision(const struct rodin_audio_probe_facts *facts)
 {
-	if (!facts || !facts->node_enabled)
+	if (!facts)
 		return -ENODEV;
+	/* Arming dominates disabled, as in the shared gate. */
 	if (facts->has_dai_link || facts->has_audio_routing)
 		return -EPERM;
+	if (!facts->node_enabled)
+		return -ENODEV;
 	if (!facts->has_provider || !facts->has_reg || !facts->has_clocks)
 		return -ENODEV;
 

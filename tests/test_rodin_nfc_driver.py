@@ -53,10 +53,10 @@ MINI_BUILD = (
     'drivers/nfc/nfc-mt6899-rodin.c,'
     'drivers/nfc/nfc-mt6899-rodin-gate.h"\n'
     ')\n'
-    '# Latentes: 25 fontes / 23 simbolos\n'
-    'latent_esperado_c=25\n'
-    'latent_esperado_all=50\n'
-    'checkpatch_esperado=74 # 24 nomeados + 50 latentes\n'
+    '# Latentes: 27 fontes / 25 simbolos\n'
+    'latent_esperado_c=27\n'
+    'latent_esperado_all=52\n'
+    'checkpatch_esperado=76 # lane9: 24 nomeados + 52 latentes .c+.h (wifi-bt rodin + gnss)\n'
 )
 
 
@@ -157,13 +157,13 @@ class NfcDriverSkeleton(unittest.TestCase):
 
     def test_latent_all_50_para_49_fails(self):
         self.mutate(checker.MINI_BUILD,
-                    "latent_esperado_all=50",
+                    "latent_esperado_all=52",
                     "latent_esperado_all=49")
 
     def test_checkpatch_74_para_73_fails(self):
         self.mutate(checker.MINI_BUILD,
-                    "checkpatch_esperado=74",
-                    "checkpatch_esperado=73")
+                    "checkpatch_esperado=76",
+                    "checkpatch_esperado=75")
 
     def test_makefile_extra_obj_fails(self):
         self.mutate(checker.MAKEFILE, "nfc-mt6899-rodin.o",

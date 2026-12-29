@@ -3,20 +3,20 @@
 
 NAO-FLASHABLE, HW=0/190. Escopo exaustivo drivers/clk/mediatek/
 clk-mt6899*.c (topckgen + mmsys + apmixedsys). Nao repete
-check-rodin-clk-parents.py (listas exatas/reg/shift de 3 muxes),
+check-rodin-clk-parents.py (listas exatas/reg/shift dos muxes),
 check-rodin-clk-mux-rates.py (envelope de rates) nem
 check-rodin-clk-assigned-rates.py (assigned-clock-* no DTS):
 aqui so a construcao estrutural que nenhum deles nomeia.
 
 Invariantes:
  1. mmsys/apmixedsys sem nenhum _parents[]/struct mtk_mux/MUX_*:
-    os unicos muxes da familia sao os 11 do topckgen (4 arrays).
- 2. Todo array de pais e referenciado (refcount exato 1/1/1/8,
-    spi0_b_parents compartilhado pelos 8 spi*_b_sel), todo mux
+    os unicos muxes da familia sao os 23 do topckgen (12 arrays).
+ 2. Todo array de pais e referenciado (refcount exato pinado:
+    peri_faxi x3, bus_aximem/mfg_ref x2, spi0_b x8), todo mux
     referencia array definido, ids/nomes de mux unicos.
  3. Sem pai duplicado no array; todo pai existe como FACTOR de
     top_divs[] e a uniao dos pais == conjunto de fatores
-    (17, sem fator orfao nem pai pendurado).
+    (21, sem fator orfao nem pai pendurado).
  4. num_parents == ARRAY_SIZE(parents) por construcao: mux so
     via MUX_CLR_SET_UPD/MUX_GATE_HWV_FENC_CLR_SET_UPD com o
     array como identificador puro, e nenhum .num_parents/.parents
@@ -40,7 +40,11 @@ from pathlib import Path
 TOP = "drivers/clk/mediatek/clk-mt6899.c"
 MMSYS = "drivers/clk/mediatek/clk-mt6899-mmsys.c"
 APM = "drivers/clk/mediatek/clk-mt6899-apmixedsys.c"
-EXPECTED_REFCOUNT = {"axi_parents": 1, "peri_faxi_parents": 1,
+EXPECTED_REFCOUNT = {"axi_parents": 1, "peri_faxi_parents": 3,
+                     "bus_aximem_parents": 2, "atb_parents": 1,
+                     "cirq_parents": 1, "efuse_parents": 1,
+                     "mcu_l3gic_parents": 1, "tl_parents": 1,
+                     "mfg_ref_parents": 2, "mfg_eb_parents": 1,
                      "uart_parents": 1, "spi0_b_parents": 8}
 # macro -> indices (shift, width) nos argumentos
 MACROS = {"MUX_CLR_SET_UPD": (6, 7),
@@ -112,9 +116,9 @@ def check_texts(top, mmsys, apm):
                      f"{sorted(EXPECTED_REFCOUNT)}")
 
     factors = re.findall(r'FACTOR\(CLK_TOP_\w+,\s*"([^"]+)",', top)
-    if len(factors) != 17 or len(set(factors)) != 17:
+    if len(factors) != 21 or len(set(factors)) != 21:
         fails.append(f"top_divs: {len(factors)} fatores "
-                     f"({len(set(factors))} unicos) != 17")
+                     f"({len(set(factors))} unicos) != 21")
 
     muxes = []
     for macro, (i_shift, i_width) in MACROS.items():
@@ -128,8 +132,8 @@ def check_texts(top, mmsys, apm):
                 continue
             muxes.append((macro, args[0], args[1].strip('"'),
                           args[2], args[i_shift], args[i_width]))
-    if len(muxes) != 11:
-        fails.append(f"{len(muxes)} muxes != 11")
+    if len(muxes) != 23:
+        fails.append(f"{len(muxes)} muxes != 23")
     if len(re.findall(r"static const struct mtk_mux \w+\[\]", top)) != 2:
         fails.append("arrays struct mtk_mux != 2 (top/top_hwv)")
     ids = [m[1] for m in muxes]
@@ -231,8 +235,8 @@ def main():
         print(f"FAIL {f}")
     if fails:
         return 1
-    print("PASS clk-mux-parents: 11 muxes/4 arrays refcount "
-          "1/1/1/8, pais==17 fatores sem dup/orfao, num_parents "
+    print("PASS clk-mux-parents: 23 muxes/12 arrays refcount "
+          "pinado, pais==21 fatores sem dup/orfao, num_parents "
           "so via macro ARRAY_SIZE, width=ceil(log2(len))")
     return 0
 

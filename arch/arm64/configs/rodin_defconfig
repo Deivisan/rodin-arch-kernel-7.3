@@ -674,6 +674,7 @@ CONFIG_CONNECTOR=y
 # CONFIG_EFI_CAPSULE_LOADER is not set
 # CONFIG_GNSS is not set
 # CONFIG_RODIN_GPS_GATE is not set
+# CONFIG_RODIN_GNSS is not set
 # CONFIG_GNSS_MTK_SERIAL is not set
 # CONFIG_EFI is not set
 # CONFIG_EFI_STUB is not set
@@ -2266,6 +2267,7 @@ CONFIG_PM_OPP=y
 # CONFIG_SND_SOC_HDMI_CODEC is not set
 # CONFIG_USB_CONFIGFS_F_UAC1 is not set
 # CONFIG_MTK_WIFI_BT_MT6899 is not set
+# CONFIG_RODIN_CONNSYS_WIFI_BT is not set
 # Dobra fragmento->defconfig (noite-0112 lane04, fonte unica): simbolos
 # que so existiam em rodin-73-*.config (I2C/PM/PM_GENERIC_DOMAINS=y sem
 # pin; demais off explicito fail-closed). HW=0, NAO-FLASHABLE. Regen:

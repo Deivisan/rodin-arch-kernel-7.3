@@ -2,7 +2,10 @@
 /*
  * Esqueleto GNSS/GPS do rodin (POCO X7 Pro, MT6899) - kernel 7.3.
  *
- * NAO-FLASHABLE / HW0: objeto compile-only. O probe e fail-closed
+ * NAO-FLASHABLE / HW0: objeto compile-only (lane9: fragmentos
+ * Kconfig.rodin-gnss/Makefile.rodin-gnss, inject + OBJECTS no
+ * mini-build, simbolo off, fora do Image/.ko). O probe e
+ * fail-closed
  * (-ENODEV) de proposito: nao abre UART/serdev, nao pede firmware,
  * nao liga clock/regulator, nao registra dispositivo GNSS nem le NMEA.
  * Transporte e protocolo so entram com oraculo de hardware e OK nomeado

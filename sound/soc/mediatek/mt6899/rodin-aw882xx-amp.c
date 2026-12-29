@@ -36,7 +36,8 @@ static int rodin_aw882xx_amp_probe(struct i2c_client *client)
 	of_node_put(provider);
 	facts.has_reg = device_property_present(dev, "reg");
 	facts.has_supply = device_property_present(dev, "vbat-supply");
-	facts.has_dai_link = device_property_present(dev, "dai-link");
+	facts.has_dai_link = device_property_present(dev, "dai-link") ||
+		rodin_audio_has_link_child(dev->of_node);
 	facts.has_audio_routing =
 		device_property_present(dev, "audio-routing");
 

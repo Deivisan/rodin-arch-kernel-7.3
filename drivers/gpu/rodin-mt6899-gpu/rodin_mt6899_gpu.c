@@ -66,12 +66,19 @@ static bool rodin_mt6899_gpu_provider_resolves(struct device_node *np,
 					       const char *prop)
 {
 	struct device_node *provider;
+	bool present;
 
 	provider = of_parse_phandle(np, prop, 0);
 	if (!provider)
 		return false;
+	/*
+	 * A phandle to a disabled provider node proves nothing:
+	 * that provider cannot serve, so the deferral must stay
+	 * instead of counting it as present.
+	 */
+	present = of_device_is_available(provider);
 	of_node_put(provider);
-	return true;
+	return present;
 }
 
 /*
@@ -83,7 +90,16 @@ static bool rodin_mt6899_gpu_provider_resolves(struct device_node *np,
 static bool rodin_mt6899_gpu_reg_valid(struct device_node *np)
 {
 	u32 cells[RODIN_GPU_REG_CELLS];
+	int len;
 
+	/*
+	 * Exact length first: reading only the first 4 cells
+	 * would let a second range appended to reg pass as the
+	 * single binding range.
+	 */
+	if (!of_get_property(np, "reg", &len) ||
+	    len != (int)sizeof(cells))
+		return false;
 	if (of_property_read_u32_array(np, "reg", cells,
 				       RODIN_GPU_REG_CELLS))
 		return false;
@@ -96,8 +112,17 @@ static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 	struct device_node *np = pdev->dev.of_node;
 	struct rodin_mt6899_gpu gpu = { { 0 } };
 
-	/* A disabled node registers nothing, not even a deferral. */
-	if (!np || !of_device_is_available(np))
+	/*
+	 * A disabled node registers nothing, not even a deferral.
+	 * The compatible is checked too: a manual bind
+	 * (driver_override/bind) must not run this skeleton on
+	 * the real Panthor node, which it deliberately never
+	 * binds -- only the -skeleton node is ours to refuse.
+	 */
+	if (!np ||
+	    !of_device_is_compatible(np,
+				     "mediatek,mt6899-mali-gpu-skeleton") ||
+	    !of_device_is_available(np))
 		return -ENODEV;
 
 	/*

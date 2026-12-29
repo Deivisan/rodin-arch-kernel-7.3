@@ -40,10 +40,11 @@ int main(void)
 		int r = rodin_audio_probe_decision(&f);
 		int want;
 		total++;
-		if (!(mask & 1))
-			want = -ENODEV;
-		else if (mask & 48)
+		/* arming domina disabled (lane8 sens/audio) */
+		if (mask & 48)
 			want = -EPERM;
+		else if (!(mask & 1))
+			want = -ENODEV;
 		else if ((mask & 15) != 15)
 			want = -ENODEV;
 		else

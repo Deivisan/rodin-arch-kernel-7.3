@@ -14,10 +14,14 @@ _spec.loader.exec_module(_mod)
 TOP = """
 static const struct mtk_fixed_factor top_divs[] = {
 \tFACTOR(CLK_TOP_TCK_26M_MX9, "tck_26m_mx9_ck", "clk26m", 1, 1),
+\tFACTOR(CLK_TOP_MAINPLL_D6, "mainpll_d6", "mainpll", 1, 6),
+\tFACTOR(CLK_TOP_MAINPLL_D4_D2, "mainpll_d4_d2", "mainpll", 1, 8),
+\tFACTOR(CLK_TOP_MAINPLL_D5_D2, "mainpll_d5_d2", "mainpll", 1, 10),
 \tFACTOR(CLK_TOP_MAINPLL_D6_D2, "mainpll_d6_d2", "mainpll", 1, 12),
 \tFACTOR(CLK_TOP_MAINPLL_D7_D2, "mainpll_d7_d2", "mainpll", 1, 14),
 \tFACTOR(CLK_TOP_MAINPLL_D4_D4, "mainpll_d4_d4", "mainpll", 1, 16),
 \tFACTOR(CLK_TOP_MAINPLL_D5_D4, "mainpll_d5_d4", "mainpll", 1, 20),
+\tFACTOR(CLK_TOP_MAINPLL_D6_D4, "mainpll_d6_d4", "mainpll", 1, 24),
 \tFACTOR(CLK_TOP_MAINPLL_D7_D4, "mainpll_d7_d4", "mainpll", 1, 28),
 \tFACTOR(CLK_TOP_MAINPLL_D5_D8, "mainpll_d5_d8", "mainpll", 1, 40),
 \tFACTOR(CLK_TOP_MAINPLL_D7_D8, "mainpll_d7_d8", "mainpll", 1, 56),
@@ -38,6 +42,31 @@ static const char * const axi_parents[] = {
 static const char * const peri_faxi_parents[] = {
 \t"tck_26m_mx9_ck", "mainpll_d7_d8", "mainpll_d5_d8", "osc_d8",
 \t"mainpll_d7_d4", "mainpll_d5_d4", "mainpll_d4_d4", "mainpll_d7_d2",
+};
+static const char * const bus_aximem_parents[] = {
+	"tck_26m_mx9_ck", "osc_d20", "osc_d4", "mainpll_d7_d2",
+	"mainpll_d5_d2", "mainpll_d4_d2", "mainpll_d6",
+};
+static const char * const atb_parents[] = {
+	"tck_26m_mx9_ck", "mainpll_d5_d2", "mainpll_d4_d2", "mainpll_d6",
+};
+static const char * const cirq_parents[] = {
+	"tck_26m_mx9_ck", "osc_d20", "mainpll_d7_d4",
+};
+static const char * const efuse_parents[] = {
+	"tck_26m_mx9_ck", "osc_d20",
+};
+static const char * const mcu_l3gic_parents[] = {
+	"tck_26m_mx9_ck", "osc_d8", "mainpll_d4_d4", "mainpll_d7_d2",
+};
+static const char * const tl_parents[] = {
+	"tck_26m_mx9_ck", "mainpll_d7_d4", "mainpll_d6_d4", "mainpll_d4_d4",
+};
+static const char * const mfg_ref_parents[] = {
+	"tck_26m_mx9_ck", "mainpll_d7_d2",
+};
+static const char * const mfg_eb_parents[] = {
+	"tck_26m_mx9_ck", "mainpll_d7_d2", "mainpll_d6_d2", "mainpll_d5_d2",
 };
 static const char * const uart_parents[] = {
 \t"tck_26m_mx9_ck", "univpll_d6_d8", "univpll_d6_d4", "univpll_d6_d2",

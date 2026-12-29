@@ -78,6 +78,17 @@ class IommuSmiDriverGate(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("all-zero", r.stderr)
 
+    def test_dt_shape_guard_removed_fails(self):
+        for old, new in (
+                ("if (!mtk_iommu_smi_mt6899_dt_shape_ok(pdev)) {",
+                 "if (0) {"),
+                ("of_property_count_strings(np, \"compatible\") != 1",
+                 "0"),
+                ('"mediatek,larb-id"', '"mediatek,larb-xx"')):
+            r = self.mutated(FILES[0], old, new)
+            self.assertNotEqual(r.returncode, 0, old)
+            self.assertIn("DT shape", r.stderr)
+
     def test_symbol_flip_fails(self):
         r = self.mutated(FILES[7],
                          "# CONFIG_MTK_MT6899_IOMMU_SMI is not set",
@@ -153,10 +164,10 @@ class IommuSmiDriverGate(unittest.TestCase):
         self.assertIn(".probe", r.stderr)
 
     def test_latent_census_50_74_drift_fails(self):
-        for old, new in (("latent_esperado_all=50",
+        for old, new in (("latent_esperado_all=52",
                           "latent_esperado_all=49"),
-                         ("checkpatch_esperado=74",
-                          "checkpatch_esperado=73")):
+                         ("checkpatch_esperado=76",
+                          "checkpatch_esperado=75")):
             r = self.mutated(FILES[4], old, new)
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("latent census", r.stderr)

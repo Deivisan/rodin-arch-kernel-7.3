@@ -131,11 +131,11 @@ def check(texts):
             '-name "rodin_mt6899_gpu.ko"',
             "check-rodin-gpu-driver-build.py",
             "check-rodin-gpu-mali-disabled.py",
-            "latent_esperado_c=25",
-            "latent_esperado_all=50",
-            "checkpatch_esperado=74 # medido arvore pos-loteB: "
-            "24 nomeados + 50 latentes .c+.h",
-            "# Latentes: 25 fontes / 23 simbolos",
+            "latent_esperado_c=27",
+            "latent_esperado_all=52",
+            "checkpatch_esperado=76 # lane9: "
+            "24 nomeados + 52 latentes .c+.h (wifi-bt rodin + gnss)",
+            "# Latentes: 27 fontes / 25 simbolos",
             'echo "latentes OK: ${#LATENT[@]} simbolos '
             'desligados, ${#latent_c[@]} fontes .c '
             '(${#latent_all[@]} .c+.h) com fragmento/obj-"'):
@@ -144,8 +144,8 @@ def check(texts):
     lat = re.search(r"LATENT=\(\n(.*?)\n\)", mini, re.S)
     nlat = len(re.findall(r'^\t"', lat.group(1), re.M)) \
         if lat else -1
-    if nlat != 23:
-        bad.append(f"mini-build: LATENT {nlat} simbolos != 23 "
+    if nlat != 25:
+        bad.append(f"mini-build: LATENT {nlat} simbolos != 25 "
                    "(remedido pos-loteB)")
     if re.search(r"CONFIG_DRM_PANFROST=[ym]", mini + inj):
         bad.append("Panfrost ligado: geracao errada (JM != CSF)")

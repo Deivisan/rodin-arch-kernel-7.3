@@ -84,6 +84,18 @@ struct mtk_cpufreq_variant {
 	 */
 	const bool no_cooling_dev;
 	/*
+	 * System suspend is unproven for this SoC: no SPM/SCP
+	 * sequencing, no wakeup source and no resume path has been
+	 * measured (CONFIG_SUSPEND/CPU_IDLE off, suspend skeleton
+	 * probe refuses, performance node disabled).  If suspend is
+	 * ever switched on before that proof, the cpufreq suspend
+	 * callback must refuse instead of letting the core freeze
+	 * policies around a firmware DVFS engine whose state across
+	 * suspend/resume is unknown.  Fail-closed per-variant so
+	 * proven SoCs keep the generic no-op behaviour.
+	 */
+	const bool suspend_unproven;
+	/*
 	 * Number of performance domains the compatible describes, or
 	 * 0 when the count is SoC-dependent (base/mt8196).  A
 	 * performance-domains index outside this range is a DT bug:
@@ -125,6 +137,7 @@ static const struct mtk_cpufreq_variant cpufreq_mtk_mt6899_variant = {
 	.perf_state_is_freq = true,
 	.no_cpu_supply = true,
 	.no_cooling_dev = true,
+	.suspend_unproven = true,
 	.nr_domains = 3,
 };
 
@@ -489,6 +502,37 @@ static void mtk_cpufreq_register_em(struct cpufreq_policy *policy)
 				    &em_cb, policy->cpus, true);
 }
 
+/*
+ * Suspend gate: a variant whose suspend/resume path is unproven
+ * refuses here, so cpufreq_suspend() aborts before policies are
+ * frozen around unknown firmware DVFS state.  A missing domain
+ * is a corrupt description (-EINVAL), never a silent pass.
+ * Resume mirrors it: if suspend was refused there is nothing to
+ * resume, and a stray resume on such a variant is refused too
+ * instead of pretending the DVFS engine was restored.
+ */
+static int mtk_cpufreq_hw_suspend(struct cpufreq_policy *policy)
+{
+	struct mtk_cpufreq_domain *data = policy->driver_data;
+
+	if (!data || !data->parent || !data->parent->variant)
+		return -EINVAL;
+	if (data->parent->variant->suspend_unproven)
+		return -EOPNOTSUPP;
+	return 0;
+}
+
+static int mtk_cpufreq_hw_resume(struct cpufreq_policy *policy)
+{
+	struct mtk_cpufreq_domain *data = policy->driver_data;
+
+	if (!data || !data->parent || !data->parent->variant)
+		return -EINVAL;
+	if (data->parent->variant->suspend_unproven)
+		return -EOPNOTSUPP;
+	return 0;
+}
+
 static struct cpufreq_driver cpufreq_mtk_hw_driver = {
 	.flags		= CPUFREQ_NEED_INITIAL_FREQ_CHECK |
 			  CPUFREQ_HAVE_GOVERNOR_PER_POLICY |
@@ -498,6 +542,8 @@ static struct cpufreq_driver cpufreq_mtk_hw_driver = {
 	.get		= mtk_cpufreq_hw_get,
 	.init		= mtk_cpufreq_hw_cpu_init,
 	.exit		= mtk_cpufreq_hw_cpu_exit,
+	.suspend	= mtk_cpufreq_hw_suspend,
+	.resume		= mtk_cpufreq_hw_resume,
 	.register_em	= mtk_cpufreq_register_em,
 	.fast_switch	= mtk_cpufreq_hw_fast_switch,
 	.name		= "mtk-cpufreq-hw",

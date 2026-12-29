@@ -234,6 +234,12 @@ rodin_disp_pipeline_gate(const struct rodin_disp_pipeline_state *s)
 	if ((s->stages_described | s->stages_measured |
 	     s->stages_enabled) & ~RODIN_DISP_STAGE_ALL)
 		return -EINVAL;
+	/* Measured without described is a mutated state too: a
+	 * stage cannot have been measured if it was never even
+	 * described, so this is -EINVAL, not mere incompleteness.
+	 */
+	if (s->stages_measured & ~s->stages_described)
+		return -EINVAL;
 	/* Enabled without described+measured is a mutated state. */
 	if (s->stages_enabled & ~s->stages_described)
 		return -EINVAL;

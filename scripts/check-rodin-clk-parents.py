@@ -21,10 +21,14 @@ BIND = PF / "Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml"
 # (id-macro, nome, pai, mult, div) vendor top_divs[] via patches 0026/0057
 EXPECTED_FACTORS = {
     ("CLK_TOP_TCK_26M_MX9", "tck_26m_mx9_ck", "clk26m", 1, 1),
+    ("CLK_TOP_MAINPLL_D4_D2", "mainpll_d4_d2", "mainpll", 1, 8),
     ("CLK_TOP_MAINPLL_D4_D4", "mainpll_d4_d4", "mainpll", 1, 16),
+    ("CLK_TOP_MAINPLL_D5_D2", "mainpll_d5_d2", "mainpll", 1, 10),
     ("CLK_TOP_MAINPLL_D5_D4", "mainpll_d5_d4", "mainpll", 1, 20),
     ("CLK_TOP_MAINPLL_D5_D8", "mainpll_d5_d8", "mainpll", 1, 40),
+    ("CLK_TOP_MAINPLL_D6", "mainpll_d6", "mainpll", 1, 6),
     ("CLK_TOP_MAINPLL_D6_D2", "mainpll_d6_d2", "mainpll", 1, 12),
+    ("CLK_TOP_MAINPLL_D6_D4", "mainpll_d6_d4", "mainpll", 1, 24),
     ("CLK_TOP_MAINPLL_D7_D2", "mainpll_d7_d2", "mainpll", 1, 14),
     ("CLK_TOP_MAINPLL_D7_D4", "mainpll_d7_d4", "mainpll", 1, 28),
     ("CLK_TOP_MAINPLL_D7_D8", "mainpll_d7_d8", "mainpll", 1, 56),
@@ -40,13 +44,22 @@ EXPECTED_FACTORS = {
 }
 BLOCKED_PARENTS = set()  # lane10: ulposc vendor-verbatim, osc_* descritos
 EXPECTED_IDS = {
-    "CLK_TOP_AXI_SEL": 0, "CLK_TOP_P_FAXI_SEL": 1, "CLK_TOP_UART_SEL": 26,
+    "CLK_TOP_AXI_SEL": 0, "CLK_TOP_P_FAXI_SEL": 1,
+    "CLK_TOP_U_FAXI_SEL": 2, "CLK_TOP_PEXTP_FAXI_SEL": 3,
+    "CLK_TOP_BUS_AXIMEM_SEL": 4, "CLK_TOP_ATB_SEL": 14,
+    "CLK_TOP_CIRQ_SEL": 15, "CLK_TOP_EFUSE_SEL": 16,
+    "CLK_TOP_MCU_L3GIC_SEL": 17, "CLK_TOP_MCU_INFRA_SEL": 18,
+    "CLK_TOP_TL_SEL": 20, "CLK_TOP_MFG_REF_SEL": 23,
+    "CLK_TOP_MFGSC_REF_SEL": 24, "CLK_TOP_MFG_EB_SEL": 25,
+    "CLK_TOP_UART_SEL": 26,
     "CLK_TOP_SPI0_BCLK_SEL": 27, "CLK_TOP_SPI1_BCLK_SEL": 28,
     "CLK_TOP_SPI2_BCLK_SEL": 29, "CLK_TOP_SPI3_BCLK_SEL": 30,
     "CLK_TOP_SPI4_BCLK_SEL": 31, "CLK_TOP_SPI5_BCLK_SEL": 32,
     "CLK_TOP_SPI6_BCLK_SEL": 33, "CLK_TOP_SPI7_BCLK_SEL": 34,
-    "CLK_TOP_MAINPLL_D4_D4": 117, "CLK_TOP_MAINPLL_D5_D4": 121,
-    "CLK_TOP_MAINPLL_D5_D8": 122, "CLK_TOP_MAINPLL_D6_D2": 124,
+    "CLK_TOP_MAINPLL_D4_D2": 116, "CLK_TOP_MAINPLL_D4_D4": 117,
+    "CLK_TOP_MAINPLL_D5_D2": 120, "CLK_TOP_MAINPLL_D5_D4": 121,
+    "CLK_TOP_MAINPLL_D5_D8": 122, "CLK_TOP_MAINPLL_D6": 123,
+    "CLK_TOP_MAINPLL_D6_D2": 124, "CLK_TOP_MAINPLL_D6_D4": 125,
     "CLK_TOP_MAINPLL_D7_D2": 127, "CLK_TOP_MAINPLL_D7_D4": 128,
     "CLK_TOP_MAINPLL_D7_D8": 129, "CLK_TOP_UNIVPLL_D4_D4": 135,
     "CLK_TOP_UNIVPLL_D5_D4": 139, "CLK_TOP_UNIVPLL_D6_D2": 141,
@@ -73,6 +86,20 @@ EXPECTED_PARENTS = {
     "peri_faxi_parents": ["tck_26m_mx9_ck", "mainpll_d7_d8", "mainpll_d5_d8",
                           "osc_d8", "mainpll_d7_d4", "mainpll_d5_d4",
                           "mainpll_d4_d4", "mainpll_d7_d2"],
+    "bus_aximem_parents": ["tck_26m_mx9_ck", "osc_d20", "osc_d4",
+                           "mainpll_d7_d2", "mainpll_d5_d2",
+                           "mainpll_d4_d2", "mainpll_d6"],
+    "atb_parents": ["tck_26m_mx9_ck", "mainpll_d5_d2",
+                    "mainpll_d4_d2", "mainpll_d6"],
+    "cirq_parents": ["tck_26m_mx9_ck", "osc_d20", "mainpll_d7_d4"],
+    "efuse_parents": ["tck_26m_mx9_ck", "osc_d20"],
+    "mcu_l3gic_parents": ["tck_26m_mx9_ck", "osc_d8",
+                          "mainpll_d4_d4", "mainpll_d7_d2"],
+    "tl_parents": ["tck_26m_mx9_ck", "mainpll_d7_d4",
+                   "mainpll_d6_d4", "mainpll_d4_d4"],
+    "mfg_ref_parents": ["tck_26m_mx9_ck", "mainpll_d7_d2"],
+    "mfg_eb_parents": ["tck_26m_mx9_ck", "mainpll_d7_d2",
+                       "mainpll_d6_d2", "mainpll_d5_d2"],
     "uart_parents": ["tck_26m_mx9_ck", "univpll_d6_d8", "univpll_d6_d4",
                      "univpll_d6_d2"],
     "spi0_b_parents": ["tck_26m_mx9_ck", "univpll_d6_d4", "univpll_d5_d4",
@@ -85,6 +112,34 @@ EXPECTED_MUXES = [
      "CLK_CFG_0_SET", "CLK_CFG_0_CLR", 0, 3, "TOP_MUX_AXI_SHIFT"),
     ("CLK_TOP_P_FAXI_SEL", "peri_faxi_sel", "peri_faxi_parents", "CLK_CFG_0",
      "CLK_CFG_0_SET", "CLK_CFG_0_CLR", 8, 3, "TOP_MUX_PERI_FAXI_SHIFT"),
+    ("CLK_TOP_U_FAXI_SEL", "ufs_faxi_sel", "peri_faxi_parents", "CLK_CFG_0",
+     "CLK_CFG_0_SET", "CLK_CFG_0_CLR", 16, 3, "TOP_MUX_UFS_FAXI_SHIFT"),
+    ("CLK_TOP_PEXTP_FAXI_SEL", "pextp_faxi_sel", "peri_faxi_parents",
+     "CLK_CFG_0", "CLK_CFG_0_SET", "CLK_CFG_0_CLR", 24, 3,
+     "TOP_MUX_PEXTP_FAXI_SHIFT"),
+    ("CLK_TOP_BUS_AXIMEM_SEL", "bus_aximem_sel", "bus_aximem_parents",
+     "CLK_CFG_1", "CLK_CFG_1_SET", "CLK_CFG_1_CLR", 0, 3,
+     "TOP_MUX_BUS_AXIMEM_SHIFT"),
+    ("CLK_TOP_ATB_SEL", "atb_sel", "atb_parents", "CLK_CFG_3",
+     "CLK_CFG_3_SET", "CLK_CFG_3_CLR", 16, 2, "TOP_MUX_ATB_SHIFT"),
+    ("CLK_TOP_CIRQ_SEL", "cirq_sel", "cirq_parents", "CLK_CFG_3",
+     "CLK_CFG_3_SET", "CLK_CFG_3_CLR", 24, 2, "TOP_MUX_CIRQ_SHIFT"),
+    ("CLK_TOP_EFUSE_SEL", "efuse_sel", "efuse_parents", "CLK_CFG_4",
+     "CLK_CFG_4_SET", "CLK_CFG_4_CLR", 0, 1, "TOP_MUX_EFUSE_SHIFT"),
+    ("CLK_TOP_MCU_L3GIC_SEL", "mcu_l3gic_sel", "mcu_l3gic_parents",
+     "CLK_CFG_4", "CLK_CFG_4_SET", "CLK_CFG_4_CLR", 8, 2,
+     "TOP_MUX_MCU_L3GIC_SHIFT"),
+    ("CLK_TOP_MCU_INFRA_SEL", "mcu_infra_sel", "bus_aximem_parents",
+     "CLK_CFG_4", "CLK_CFG_4_SET", "CLK_CFG_4_CLR", 16, 3,
+     "TOP_MUX_MCU_INFRA_SHIFT"),
+    ("CLK_TOP_TL_SEL", "tl_sel", "tl_parents", "CLK_CFG_5",
+     "CLK_CFG_5_SET", "CLK_CFG_5_CLR", 0, 2, "TOP_MUX_TL_SHIFT"),
+    ("CLK_TOP_MFG_REF_SEL", "mfg_ref_sel", "mfg_ref_parents", "CLK_CFG_5",
+     "CLK_CFG_5_SET", "CLK_CFG_5_CLR", 24, 1, "TOP_MUX_MFG_REF_SHIFT"),
+    ("CLK_TOP_MFGSC_REF_SEL", "mfgsc_ref_sel", "mfg_ref_parents", "CLK_CFG_6",
+     "CLK_CFG_6_SET", "CLK_CFG_6_CLR", 0, 1, "TOP_MUX_MFGSC_REF_SHIFT"),
+    ("CLK_TOP_MFG_EB_SEL", "mfg_eb_sel", "mfg_eb_parents", "CLK_CFG_6",
+     "CLK_CFG_6_SET", "CLK_CFG_6_CLR", 8, 2, "TOP_MUX_MFG_EB_SHIFT"),
     ("CLK_TOP_UART_SEL", "uart_sel", "uart_parents", "CLK_CFG_6",
      "CLK_CFG_6_SET", "CLK_CFG_6_CLR", 16, 2, "TOP_MUX_UART_SHIFT"),
 ]
@@ -112,7 +167,7 @@ code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
 factors = {(m, n, par, int(a), int(b)) for m, n, par, a, b in re.findall(
     r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)', code)}
 check(factors == EXPECTED_FACTORS,
-      f"17 fatores exatos vendor top_divs (extra={sorted(factors-EXPECTED_FACTORS)} "
+      f"21 fatores exatos vendor top_divs (extra={sorted(factors-EXPECTED_FACTORS)} "
       f"faltando={sorted(EXPECTED_FACTORS-factors)})")
 check({n for _, n, par, _, _ in factors if par == "ulposc"}
       == {"osc_d4", "osc_d8", "osc_d20"},
@@ -126,10 +181,10 @@ check(all(b > 0 and a == 1 for *_, a, b in factors), "mult=1 div>0 em todos")
 _factor_list = re.findall(
     r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)',
     code)
-check(len(_factor_list) == 17
-      and len({f[0] for f in _factor_list}) == 17
-      and len({f[1] for f in _factor_list}) == 17,
-      f"17 FACTOR sem duplicata de id/nome ({len(_factor_list)})")
+check(len(_factor_list) == 21
+      and len({f[0] for f in _factor_list}) == 21
+      and len({f[1] for f in _factor_list}) == 21,
+      f"21 FACTOR sem duplicata de id/nome ({len(_factor_list)})")
 # Valores absolutos dos regs de mux/update: as tuplas so pinam os
 # NOMES das macros; CLK_CFG_0 0x10->0x20 (trio coerente +4/+8)
 # passava em parents/rates/unittest e mudava o pai selecionado
@@ -138,6 +193,12 @@ EXPECTED_CFG_DEFS = {
     "CLK_CFG_UPDATE": 0x0004, "CLK_CFG_UPDATE1": 0x0008,
     "CLK_CFG_0": 0x0010,
     "CLK_CFG_0_SET": 0x0014, "CLK_CFG_0_CLR": 0x0018,
+    "CLK_CFG_1": 0x0020, "CLK_CFG_1_SET": 0x0024,
+    "CLK_CFG_1_CLR": 0x0028, "CLK_CFG_3": 0x0040,
+    "CLK_CFG_3_SET": 0x0044, "CLK_CFG_3_CLR": 0x0048,
+    "CLK_CFG_4": 0x0050, "CLK_CFG_4_SET": 0x0054,
+    "CLK_CFG_4_CLR": 0x0058, "CLK_CFG_5": 0x0060,
+    "CLK_CFG_5_SET": 0x0064, "CLK_CFG_5_CLR": 0x0068,
     "CLK_CFG_6": 0x0070, "CLK_CFG_6_SET": 0x0074,
     "CLK_CFG_6_CLR": 0x0078, "CLK_CFG_7": 0x0080,
     "CLK_CFG_7_SET": 0x0084, "CLK_CFG_7_CLR": 0x0088,
@@ -156,9 +217,9 @@ check(len(_cfg_defs) == len(EXPECTED_CFG_DEFS)
       f"defines CLK_CFG/HWV_CG_3-5/CKSTA exatos sem duplicata ({_cfg_defs})")
 # Conjunto colapsa duplicata: FACTOR repetido registraria o
 # mesmo id 2x sem mudar o set. Contagem bruta + macros extras.
-check(code.count("FACTOR(CLK_TOP_") == 17,
-      f"17 linhas FACTOR brutas, sem duplicata ({code.count('FACTOR(CLK_TOP_')})")
-check(code.count("MUX_CLR_SET_UPD(") == 3
+check(code.count("FACTOR(CLK_TOP_") == 21,
+      f"21 linhas FACTOR brutas, sem duplicata ({code.count('FACTOR(CLK_TOP_')})")
+check(code.count("MUX_CLR_SET_UPD(") == 15
       and not re.search(r"(?<!\w)(?:GATE|MUX|MUX_GATE|DIV)\(", code),
       "sem gate/mux/div extra fora das tuplas pinadas")
 # Offsets sao valores, nao so nomes nas tuplas: trocar
@@ -254,16 +315,16 @@ unique = {p for v in parents.values() for p in v}
 factor_names = {n for _, n, *_ in factors}
 check(unique <= factor_names | BLOCKED_PARENTS and BLOCKED_PARENTS <= unique,
       f"pais dos muxes cobertos por fatores+bloqueados (extra={sorted(unique-factor_names-BLOCKED_PARENTS)})")
-check(len(unique) == 17, f"17 pais unicos plain+spi0 ({len(unique)})")
+check(len(unique) == 21, f"21 pais unicos plain+spi0 ({len(unique)})")
 # fatores fora dos muxes plain sao os pais so-do-spi0 (HW-voter, id27 hole)
 check(factor_names - unique == set(),
       f"nenhum fator reservado pos lane16 ({sorted(factor_names-unique)})")
 
-# --- muxes: 3 plain, largura cobre pais, sem overlap ---
+# --- muxes: 15 plain (boot-fabric 0010), largura cobre pais, sem overlap ---
 muxes = [(a, b, c, d, e, f, int(g), int(h), i) for a, b, c, d, e, f, g, h, i
          in re.findall(
-             r"MUX_CLR_SET_UPD\((CLK_TOP_\w+), \"(\w+)\", (\w+_parents),\s*"
-             r"(\w+), (\w+), (\w+),\s*(\d+), (\d+), CLK_CFG_UPDATE, (\w+)\)",
+             r"MUX_CLR_SET_UPD\((CLK_TOP_\w+), \"(\w+)\",\s*(\w+_parents),\s*"
+             r"(\w+),\s*(\w+),\s*(\w+),\s*(\d+),\s*(\d+),\s*CLK_CFG_UPDATE,\s*(\w+)\)",
              code)]
 check(muxes == EXPECTED_MUXES,
       f"muxes plain exatos reg/set/clr/shift/width/upd, spi0 fora ({muxes})")
@@ -321,6 +382,16 @@ check(_hwv_tuples == [
 upd_bits = {k: int(v) for k, v in re.findall(
     r"#define (TOP_MUX_\w+_SHIFT)\s+(\d+)", code)}
 check(upd_bits == {"TOP_MUX_AXI_SHIFT": 0, "TOP_MUX_PERI_FAXI_SHIFT": 1,
+                   "TOP_MUX_UFS_FAXI_SHIFT": 2,
+                   "TOP_MUX_PEXTP_FAXI_SHIFT": 3,
+                   "TOP_MUX_BUS_AXIMEM_SHIFT": 4,
+                   "TOP_MUX_ATB_SHIFT": 14, "TOP_MUX_CIRQ_SHIFT": 15,
+                   "TOP_MUX_EFUSE_SHIFT": 16,
+                   "TOP_MUX_MCU_L3GIC_SHIFT": 17,
+                   "TOP_MUX_MCU_INFRA_SHIFT": 18,
+                   "TOP_MUX_TL_SHIFT": 20, "TOP_MUX_MFG_REF_SHIFT": 23,
+                   "TOP_MUX_MFGSC_REF_SHIFT": 24,
+                   "TOP_MUX_MFG_EB_SHIFT": 25,
                    "TOP_MUX_UART_SHIFT": 26,
                    "TOP_MUX_SPI0_BCLK_SHIFT": 27,
                    "TOP_MUX_SPI1_BCLK_SHIFT": 28,
@@ -334,21 +405,28 @@ check(upd_bits == {"TOP_MUX_AXI_SHIFT": 0, "TOP_MUX_PERI_FAXI_SHIFT": 1,
 # spi4..7 disparam em CLK_CFG_UPDATE1, o resto em CLK_CFG_UPDATE:
 # distinto dentro de cada registrador, nao globalmente.
 _upd0 = [upd_bits[k] for k in ("TOP_MUX_AXI_SHIFT",
-         "TOP_MUX_PERI_FAXI_SHIFT", "TOP_MUX_UART_SHIFT",
+         "TOP_MUX_PERI_FAXI_SHIFT", "TOP_MUX_UFS_FAXI_SHIFT",
+         "TOP_MUX_PEXTP_FAXI_SHIFT", "TOP_MUX_BUS_AXIMEM_SHIFT",
+         "TOP_MUX_ATB_SHIFT", "TOP_MUX_CIRQ_SHIFT",
+         "TOP_MUX_EFUSE_SHIFT", "TOP_MUX_MCU_L3GIC_SHIFT",
+         "TOP_MUX_MCU_INFRA_SHIFT", "TOP_MUX_TL_SHIFT",
+         "TOP_MUX_MFG_REF_SHIFT", "TOP_MUX_MFGSC_REF_SHIFT",
+         "TOP_MUX_MFG_EB_SHIFT", "TOP_MUX_UART_SHIFT",
          "TOP_MUX_SPI0_BCLK_SHIFT", "TOP_MUX_SPI1_BCLK_SHIFT",
          "TOP_MUX_SPI2_BCLK_SHIFT", "TOP_MUX_SPI3_BCLK_SHIFT")]
 _upd1 = [upd_bits[f"TOP_MUX_SPI{i}_BCLK_SHIFT"] for i in range(4, 8)]
-check(len(set(_upd0)) == 7 and len(set(_upd1)) == 4
+check(len(set(_upd0)) == 19 and len(set(_upd1)) == 4
       and all(0 <= v < 32 for v in upd_bits.values()),
       "bits de update distintos por registrador UPDATE/UPDATE1")
 # CLK_CFG_6 carrega uart (16/2) + spi0 (24/3) + gate spi0 (31):
 # o loop de overlap abaixo so ve os muxes plain, entao o campo
 # HW-voter entra aqui explicitamente.
-_cfg6 = [(16, 2, "uart_sel"), (24, 3, "spi0_b_sel"), (31, 1, "spi0 gate")]
+_cfg6 = [(0, 1, "mfgsc_ref_sel"), (8, 2, "mfg_eb_sel"),
+         (16, 2, "uart_sel"), (24, 3, "spi0_b_sel"), (31, 1, "spi0 gate")]
 check(all(a + wa <= b or b + wb <= a
           for i, (a, wa, _n) in enumerate(_cfg6)
           for b, wb, _m in _cfg6[i + 1:]),
-      "CLK_CFG_6: uart 16/2, spi0 24/3 e gate 31 sem overlap")
+      "CLK_CFG_6: mfgsc 0/1, mfg_eb 8/2, uart 16/2, spi0 24/3, gate 31")
 fields = {}
 for cid, name, parr, reg, _set, _clr, shift, width, _upd in muxes:
     shift, width = int(shift), int(width)

@@ -80,6 +80,17 @@ struct rodin_sensorhub_sample {
 	s32 value[RODIN_SENSORHUB_AXES_MAX];
 };
 
+#ifdef __KERNEL__
+/* Superficie da camada (rodin-sensorhub.c), sem exportar:
+ * prototipo aqui p/ -Wmissing-prototypes nao acusar simbolo
+ * global orfao e o chamador futuro compilar contra o gate.
+ */
+int rodin_sensorhub_activate(enum rodin_sensorhub_type type,
+			     unsigned int rate_hz);
+int rodin_sensorhub_read(enum rodin_sensorhub_type type,
+			 struct rodin_sensorhub_sample *out);
+#endif
+
 static inline unsigned int
 rodin_sensorhub_axes_for(enum rodin_sensorhub_type type)
 {

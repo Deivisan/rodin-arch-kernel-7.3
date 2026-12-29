@@ -199,6 +199,16 @@ static int mtk_dsi_mt6899_probe(struct platform_device *pdev)
 	if (dsi->irq <= 0)
 		return dsi->irq ? dsi->irq : -ENXIO;
 
+	/* Exactly one reg block and one IRQ are the vendor
+	 * contract; a second of either is a mutated node, refused
+	 * instead of silently ignored by the index-0 lookups.
+	 */
+	if (platform_get_resource(pdev, IORESOURCE_MEM, 1) ||
+	    platform_irq_count(pdev) != 1) {
+		dev_err(dev, "DSI node must carry exactly one reg and one IRQ\n");
+		return -EINVAL;
+	}
+
 	ret = mtk_dsi_mt6899_check_panels(dev);
 	if (ret)
 		return ret;

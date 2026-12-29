@@ -77,10 +77,10 @@ clocks = CLOCKS.read_text()
 factors = {n: (par, int(a), int(b)) for _m, n, par, a, b in re.findall(
     r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)',
     top)}
-check(len(factors) == 17, f"17 fatores top_divs ({len(factors)})")
+check(len(factors) == 21, f"21 fatores top_divs ({len(factors)})")
 # Dict por nome colapsa FACTOR duplicado (mesmo id 2x).
-check(top.count("FACTOR(CLK_TOP_") == 17,
-      f"17 linhas FACTOR brutas, sem duplicata ({top.count('FACTOR(CLK_TOP_')})")
+check(top.count("FACTOR(CLK_TOP_") == 21,
+      f"21 linhas FACTOR brutas, sem duplicata ({top.count('FACTOR(CLK_TOP_')})")
 check(all(mult == 1 for _par, mult, _d in factors.values()),
       "mult=1 em todos (rate = pai/div, sem escala escondida)")
 
@@ -89,6 +89,11 @@ for name, (par, _mult, div) in sorted(factors.items()):
     if name == "univpll_192m_ck":
         check(par == "univpll" and div == 13,
               "univpll_192m_ck: excecao unica, pai univpll div 13")
+        continue
+    m = re.fullmatch(r"(mainpll|univpll)_d(\d+)", name)
+    if m:
+        check(par == m.group(1) and div == int(m.group(2)),
+              f"{name}: pai {par} div {div} == {m.group(2)}")
         continue
     m = re.fullmatch(r"(mainpll|univpll)_d(\d+)_d(\d+)", name)
     if m:
@@ -187,7 +192,7 @@ for ops, fields in (("mt6899_pll_ops",
 for par in ("mainpll", "univpll"):
     rows = sorted((div, name) for name, (p, _m, div) in factors.items()
                    if p == par)
-    check(len(rows) == (7 if par == "mainpll" else 6),
+    check(len(rows) == (11 if par == "mainpll" else 6),
           f"{par}: {len(rows)} fatores")
     prev = None
     for div, name in rows:
@@ -326,9 +331,9 @@ for _label, _rows, _en_idx in (("HW-voter CG_9", _hwv_tuples, 6),
 _factor_list = re.findall(
     r'FACTOR\((CLK_TOP_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+)\)',
     top)
-check(len(_factor_list) == 17
-      and len({f[1] for f in _factor_list}) == 17,
-      f"17 FACTOR sem duplicata de nome ({len(_factor_list)})")
+check(len(_factor_list) == 21
+      and len({f[1] for f in _factor_list}) == 21,
+      f"21 FACTOR sem duplicata de nome ({len(_factor_list)})")
 
 # --- 8: fonte unica das raizes/pais em TODO o DTS, nao so no
 # mt6899.dtsi/clocks.dtsi lidos acima: override &ulposc/&clk26m

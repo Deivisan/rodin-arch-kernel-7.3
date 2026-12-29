@@ -28,7 +28,7 @@ prova, fail-closed, e a coerencia do que e local:
      no mesmo commit. Isto nao prova existencia upstream; prova
      que nenhuma referencia nova entra sem revisao consciente.
   3. Simbolo local definido e ausente do defconfig: conjunto exato
-     ABSENT_BASELINE (5 medidos, todos default n/COMPILE_TEST).
+     ABSENT_BASELINE (3 medidos, todos default n/COMPILE_TEST).
      Novo ausente (default decide sem pin) ou baseline obsoleto
      (ganhou pin) = FAIL para atualizar no mesmo commit.
   4. Coerencia de valor: simbolo local =y/m cujo "depends on" tem
@@ -72,7 +72,6 @@ UPSTREAM_REFS = frozenset({
 # Definidos localmente sem pin no defconfig em 134af0a (item 3).
 ABSENT_BASELINE = frozenset({
     "MTK_CCCI_MT6899", "RODIN_CAMERA",
-    "RODIN_CONNSYS_WIFI_BT", "RODIN_GNSS",
     # lote B: default n + depends IIO (IIO off no defconfig);
     # sem pin consciente, sensorhub-gate reprova qualquer =y/m.
     "RODIN_MT6899_SENSORHUB",

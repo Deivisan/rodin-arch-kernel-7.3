@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0
+# Fragment included from drivers/gnss/Makefile by the overlay
+# inject.  Nothing builds while CONFIG_RODIN_GNSS is off.
+obj-$(CONFIG_RODIN_GNSS) += rodin_gnss.o

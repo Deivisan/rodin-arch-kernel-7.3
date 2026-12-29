@@ -133,6 +133,12 @@ int main(void)
 	len = make_frame(buf, RODIN_SENSORHUB_ALS, 1, -5, v1);
 	assert(rodin_sensorhub_parse_sample(buf, len, 0, &out) == -ERANGE);
 
+	/* tipo negativo (cast hostil) nao vira canal valido */
+	assert(rodin_sensorhub_gate_activate(
+		       (enum rodin_sensorhub_type)-1, 100) == -EINVAL);
+	assert(rodin_sensorhub_gate_read(
+		       (enum rodin_sensorhub_type)-1, &out) == -EINVAL);
+
 	puts("host_test_rodin_sensorhub_gate: PASS");
 	return 0;
 }

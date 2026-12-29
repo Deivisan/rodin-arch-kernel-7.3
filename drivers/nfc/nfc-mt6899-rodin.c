@@ -134,6 +134,28 @@ static bool mt6899_nfc_any_prop(struct device_node *node,
 	return false;
 }
 
+/*
+ * Generic sweep over every described property (lane6): the
+ * name lists above are finite, so an unlisted wiring prop
+ * ("avdd-supply", singular "ven-gpio", "pinctrl-1") must still
+ * trip drift via the gate classifier.  A child node is a
+ * described sub-device (eSE-shaped or not) and is wiring drift
+ * too.  Presence only; nothing is acquired or transacted.
+ */
+static unsigned int mt6899_nfc_prop_drift(struct device_node *node)
+{
+	struct property *prop;
+	unsigned int mask = 0U;
+
+	if (!node)
+		return mask;
+	for_each_property_of_node(node, prop)
+		mask |= rodin_nfc_prop_drift_mask(prop->name);
+	if (of_get_child_count(node))
+		mask |= RODIN_NFC_DRIFT_WIRING;
+	return mask;
+}
+
 static const struct of_device_id mt6899_nfc_of_match[] = {
 	{ .compatible = RODIN_NFC_COMPAT },
 	{ }
@@ -145,6 +167,7 @@ static int mt6899_nfc_probe(struct i2c_client *client)
 	struct device_node *node = client->dev.of_node;
 	const struct of_device_id *match =
 		of_match_device(mt6899_nfc_of_match, &client->dev);
+	unsigned int prop_mask = mt6899_nfc_prop_drift(node);
 	struct rodin_nfc_gate_data data = {
 		.compatible = match ? match->compatible : NULL,
 		.i2c_addr = client->addr,
@@ -156,28 +179,36 @@ static int mt6899_nfc_probe(struct i2c_client *client)
 		.status_okay = node && of_device_is_available(node),
 		.secure_element_described =
 			mt6899_nfc_any_prop(node, mt6899_nfc_ese_props,
-					    ARRAY_SIZE(mt6899_nfc_ese_props)),
+					    ARRAY_SIZE(mt6899_nfc_ese_props)) ||
+			(prop_mask & RODIN_NFC_DRIFT_ESE),
 		.wiring_described =
 			mt6899_nfc_any_prop(node, mt6899_nfc_wiring_props,
-					    ARRAY_SIZE(mt6899_nfc_wiring_props)),
+					    ARRAY_SIZE(mt6899_nfc_wiring_props)) ||
+			(prop_mask & RODIN_NFC_DRIFT_WIRING),
 		.irq_described =
 			mt6899_nfc_any_prop(node, mt6899_nfc_irq_props,
-					    ARRAY_SIZE(mt6899_nfc_irq_props)),
+					    ARRAY_SIZE(mt6899_nfc_irq_props)) ||
+			(prop_mask & RODIN_NFC_DRIFT_IRQ),
 		.gpios_described =
 			mt6899_nfc_any_prop(node, mt6899_nfc_gpios_props,
-					    ARRAY_SIZE(mt6899_nfc_gpios_props)),
+					    ARRAY_SIZE(mt6899_nfc_gpios_props)) ||
+			(prop_mask & RODIN_NFC_DRIFT_GPIO),
 		.clock_described =
 			mt6899_nfc_any_prop(node, mt6899_nfc_clock_props,
-					    ARRAY_SIZE(mt6899_nfc_clock_props)),
+					    ARRAY_SIZE(mt6899_nfc_clock_props)) ||
+			(prop_mask & RODIN_NFC_DRIFT_CLOCK),
 		.supply_described =
 			mt6899_nfc_any_prop(node, mt6899_nfc_supply_props,
-					    ARRAY_SIZE(mt6899_nfc_supply_props)),
+					    ARRAY_SIZE(mt6899_nfc_supply_props)) ||
+			(prop_mask & RODIN_NFC_DRIFT_SUPPLY),
 		.pinctrl_described =
 			mt6899_nfc_any_prop(node, mt6899_nfc_pinctrl_props,
-					    ARRAY_SIZE(mt6899_nfc_pinctrl_props)),
+					    ARRAY_SIZE(mt6899_nfc_pinctrl_props)) ||
+			(prop_mask & RODIN_NFC_DRIFT_PINCTRL),
 		.firmware_described =
 			mt6899_nfc_any_prop(node, mt6899_nfc_firmware_props,
-					    ARRAY_SIZE(mt6899_nfc_firmware_props)),
+					    ARRAY_SIZE(mt6899_nfc_firmware_props)) ||
+			(prop_mask & RODIN_NFC_DRIFT_FIRMWARE),
 	};
 
 	/*

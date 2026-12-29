@@ -144,6 +144,54 @@ ft3683g_storm_guard_feed(struct ft3683g_storm_guard *g, bool frame_valid,
 	return FT3683G_STORM_MASK_BACKOFF;
 }
 
+/*
+ * Contact report contract (mirror of the GT9916R contract,
+ * still HW=0): DT describes FT3683G_MAX_TOUCH_POINTS slots and
+ * super-resolution display-coords (logical maxima 1219 x 2711
+ * at FT3683G_SUPER_RESOLUTION per logical pixel).  A future
+ * report parser must reject -- never clamp -- a contact whose
+ * slot id is out of range or, while active, whose position is
+ * outside the described coords: clamping an out-of-range or
+ * all-zero (storm-signature) report would fabricate an ABS_MT
+ * event.  No width/pressure ceiling is described for this
+ * second source, so none is invented here.  Inactive
+ * (slot-release) contacts carry no position; only the slot id
+ * is still validated.  Pure logic, no protocol bytes assumed.
+ */
+struct ft3683g_contact {
+	unsigned int id;	/* slot, < FT3683G_MAX_TOUCH_POINTS */
+	unsigned int x;		/* super-resolution, <= FT3683G_COORD_MAX_X */
+	unsigned int y;		/* super-resolution, <= FT3683G_COORD_MAX_Y */
+	bool active;
+};
+
+static inline bool ft3683g_contact_valid(const struct ft3683g_contact *c)
+{
+	if (!c || c->id >= FT3683G_MAX_TOUCH_POINTS)
+		return false;
+	if (!c->active)
+		return true;
+	return c->x <= FT3683G_COORD_MAX_X &&
+	       c->y <= FT3683G_COORD_MAX_Y;
+}
+
+/*
+ * Convert a validated active contact to logical pixels.
+ * Returns false (outputs untouched) for NULL outputs, an
+ * inactive contact or any contract violation above.
+ */
+static inline bool ft3683g_contact_logical(const struct ft3683g_contact *c,
+					   unsigned int *logical_x,
+					   unsigned int *logical_y)
+{
+	if (!logical_x || !logical_y || !c || !c->active ||
+	    !ft3683g_contact_valid(c))
+		return false;
+	*logical_x = c->x / FT3683G_SUPER_RESOLUTION;
+	*logical_y = c->y / FT3683G_SUPER_RESOLUTION;
+	return true;
+}
+
 struct ft3683g_board_data {
 	unsigned int max_touch_points;
 	unsigned int super_resolution;

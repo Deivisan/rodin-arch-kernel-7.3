@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Gate NOVO isolado: envelope de rates selecionaveis dos 11 muxes
-topckgen MT6899 (axi/peri_faxi/uart/spi0..7_b_sel), NAO-FLASHABLE HW=0.
+"""Gate NOVO isolado: envelope de rates selecionaveis dos 23 muxes
+topckgen MT6899 (15 plain boot-fabric + spi0..7_b_sel), NAO-FLASHABLE HW=0.
 
 Nao toca check-rodin-clk-parents.py (ordem/reg/shift) nem
 check-rodin-clk-rates.py (aritmetica dos fatores/PLLs): aqui so o
@@ -15,7 +15,7 @@ sem o pd o envelope minimo de todo mux era 26 MHz e um divisor
 maior no fator de menor piso passava sem mudar o envelope.
 
 Invariantes fail-closed:
- 1. exatamente os 11 muxes nomeados, cada um com array de pais;
+ 1. exatamente os 23 muxes nomeados, cada um com array de pais;
  2. indice 0 de todo mux = tck_26m_mx9_ck (26 MHz exatos) --
     fato de encoding da tabela, nao afirmacao de reset HW;
  3. todo pai e um fator top_divs (nunca PLL/raiz direto) e o pai
@@ -23,7 +23,8 @@ Invariantes fail-closed:
  4. todo mux tem >=1 pai de rate exato (derivado de raiz fixa),
     com contagem exata por mux (fallback conhecido offline);
  5. sem pai duplicado dentro do mux; slots: len(pais) <= 2^width,
-    com axi_sel 6/8 (indices 6,7 invalidos) e os demais cheios;
+    parciais pinados axi 6/8, bus_aximem/mcu_infra 7/8, cirq
+    3/4 (indices acima invalidos) e os demais cheios;
  6. envelope [min,max] selecionavel exato por tipo de mux
     (Fraction, sem float), piso com pd /4: axi [1500/64,
     3800/14] M, peri [1500/224, 3800/14] M, uart [1500/192,
@@ -40,14 +41,34 @@ from pathlib import Path
 # mux -> (array de pais, width, nº de pais de rate exato, envelope MHz)
 # Piso = fmin/(4*div) do pai PLL de maior div (pd /4, ver docstring);
 # teto = fmax/div do pai PLL de menor div.
+_FAXI = ("peri_faxi_parents", 3, 2, (Fraction(375, 56), Fraction(1900, 7)))
+_AXIMEM = ("bus_aximem_parents", 3, 3, (Fraction(26), Fraction(1900, 3)))
+_MFG_REF = ("mfg_ref_parents", 1, 1, (Fraction(26), Fraction(1900, 7)))
 EXPECTED = {
     "axi_sel": ("axi_parents", 3, 4,
                 (Fraction(375, 16), Fraction(1900, 7))),
-    "peri_faxi_sel": ("peri_faxi_parents", 3, 2,
-                      (Fraction(375, 56), Fraction(1900, 7))),
+    "peri_faxi_sel": _FAXI,
+    "ufs_faxi_sel": _FAXI,
+    "pextp_faxi_sel": _FAXI,
+    "bus_aximem_sel": _AXIMEM,
+    "atb_sel": ("atb_parents", 2, 1, (Fraction(26), Fraction(1900, 3))),
+    "cirq_sel": ("cirq_parents", 2, 2,
+                 (Fraction(375, 28), Fraction(950, 7))),
+    "efuse_sel": ("efuse_parents", 1, 2, (Fraction(26), Fraction(26))),
+    "mcu_l3gic_sel": ("mcu_l3gic_parents", 2, 2,
+                      (Fraction(375, 16), Fraction(1900, 7))),
+    "mcu_infra_sel": _AXIMEM,
+    "tl_sel": ("tl_parents", 2, 1, (Fraction(375, 28), Fraction(475, 2))),
+    "mfg_ref_sel": _MFG_REF,
+    "mfgsc_ref_sel": _MFG_REF,
+    "mfg_eb_sel": ("mfg_eb_parents", 2, 1,
+                   (Fraction(26), Fraction(380))),
     "uart_sel": ("uart_parents", 2, 1,
                  (Fraction(125, 16), Fraction(950, 3))),
 }
+# slots parciais pinados (indices acima invalidos, encoding 0010)
+PARTIAL = {"axi_sel": 6, "bus_aximem_sel": 7, "mcu_infra_sel": 7,
+           "cirq_sel": 3}
 for _i in range(8):
     EXPECTED[f"spi{_i}_b_sel"] = ("spi0_b_parents", 3, 1,
                                   (Fraction(125, 8), Fraction(950, 3)))
@@ -81,8 +102,8 @@ def check_texts(top, apm, soc):
     factors = {name: (par, int(mult), int(div)) for _id, name, par, mult, div
                in re.findall(r'FACTOR\((CLK_TOP_\w+), "(\w+)", "(\w+)", '
                              r"(\d+), (\d+)\)", top)}
-    if len(factors) != 17:
-        return fail(f"top_divs: {len(factors)} fatores != 17")
+    if len(factors) != 21:
+        return fail(f"top_divs: {len(factors)} fatores != 21")
 
     def rate(name):
         """(lo, hi, exato) em MHz de um pai de mux."""
@@ -120,12 +141,12 @@ def check_texts(top, apm, soc):
             return fail(f"{name}: pai duplicado em {parents}")
         if len(parents) > 2**width:
             return fail(f"{name}: {len(parents)} pais > 2^{width} slots")
-        if name != "axi_sel" and len(parents) != 2**width:
+        if name not in PARTIAL and len(parents) != 2**width:
             return fail(f"{name}: {len(parents)} pais, esperado "
-                        f"{2**width} (slots cheios; so axi e 6/8)")
-        if name == "axi_sel" and len(parents) != 6:
-            return fail(f"axi_sel: {len(parents)} pais != 6 (indices 6,7 "
-                        "devem seguir invalidos)")
+                        f"{2**width} (slots cheios; parcial so pinado)")
+        if name in PARTIAL and len(parents) != PARTIAL[name]:
+            return fail(f"{name}: {len(parents)} pais != {PARTIAL[name]} "
+                        "(indices acima devem seguir invalidos)")
         rates = []
         for p in parents:
             r = rate(p)
@@ -143,7 +164,7 @@ def check_texts(top, apm, soc):
         if not parents or parents[0] != "tck_26m_mx9_ck":
             return fail(f"{name}: indice 0 = {parents[:1]} != "
                         "tck_26m_mx9_ck (26 MHz exatos)")
-    return 0, ("PASS mux-rates: 11 muxes, indice0=26MHz exato, "
+    return 0, ("PASS mux-rates: 23 muxes, indice0=26MHz exato, "
                "envelopes pd/4 axi [375/16,1900/7] peri [375/56,1900/7] "
                "uart [125/16,950/3] spi [125/8,950/3] MHz")
 

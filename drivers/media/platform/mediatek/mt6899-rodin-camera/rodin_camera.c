@@ -87,16 +87,30 @@ static void rodin_camera_sensor_state(struct device_node *node,
 	}
 }
 
-/* Provider described means non-empty and cell-shaped: an empty
- * "phys;" / "clocks;" property arms nothing and proves nothing.
+/*
+ * Provider described means the first phandle resolves to an
+ * enabled provider node: an empty "phys;" / "clocks;" property,
+ * a null phandle ("clocks = <0>;") or a dangling phandle arms
+ * nothing and proves nothing, and a disabled provider cannot
+ * serve.  Length alone must not clear the missing mask.  The
+ * reference is put on every path; nothing is acquired.
  */
 static bool rodin_camera_prop_described(struct device_node *node,
 					const char *name)
 {
 	struct property *prop = of_find_property(node, name, NULL);
+	struct device_node *provider;
+	bool described;
 
-	return prop && prop->length > 0 &&
-	       !(prop->length % (int)sizeof(u32));
+	if (!prop || prop->length <= 0 ||
+	    prop->length % (int)sizeof(u32))
+		return false;
+	provider = of_parse_phandle(node, name, 0);
+	if (!provider)
+		return false;
+	described = of_device_is_available(provider);
+	of_node_put(provider);
+	return described;
 }
 
 static bool rodin_camera_name_is_supply(const char *name)
@@ -115,8 +129,7 @@ static bool rodin_camera_has_supply(struct device_node *node)
 
 	for_each_property_of_node(node, prop) {
 		if (rodin_camera_name_is_supply(prop->name) &&
-		    prop->length > 0 &&
-		    !(prop->length % (int)sizeof(u32)))
+		    rodin_camera_prop_described(node, prop->name))
 			return true;
 	}
 	return false;
@@ -136,7 +149,17 @@ static const char * const rodin_camera_arming_props[] = {
 	"iommus",
 	"power-domains",
 	"dmas",
+	"dma-names",
 	"pinctrl-0",
+	"pinctrl-names",
+	"assigned-clocks",
+	"assigned-clock-rates",
+	"assigned-clock-parents",
+	"operating-points-v2",
+	"mboxes",
+	"interconnects",
+	"memory-region",
+	"firmware-name",
 	"wakeup-source",
 };
 

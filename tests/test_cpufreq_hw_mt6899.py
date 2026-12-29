@@ -143,6 +143,48 @@ class Mt6899Variant(unittest.TestCase):
         # target/fast_switch nao indexam END
         self.assertIn("index >= (unsigned int)data->nr_opp", DRIVER)
 
+    def test_suspend_gate_fail_closed(self):
+        # opp-cpufreq x suspend: MT6899 sem SPM/SCP/wakeup/resume
+        # provados recusa suspend/resume no cpufreq; variantes
+        # provadas nao herdam a recusa.
+        def gate_ok(src):
+            mt = variant_block("cpufreq_mtk_mt6899_variant") \
+                if src is DRIVER else None
+            if mt is None:
+                m = re.search(r"cpufreq_mtk_mt6899_variant\s*=\s*"
+                              r"\{(.*?)\n\};", src, re.S)
+                mt = m.group(1) if m else ""
+            others = ""
+            for name in ("cpufreq_mtk_base_variant",
+                         "cpufreq_mtk_mt8196_variant"):
+                m = re.search(name + r"\s*=\s*\{(.*?)\n\};", src, re.S)
+                others += m.group(1) if m else "MISSING"
+            return (
+                ".suspend_unproven = true" in mt
+                and "suspend_unproven" not in others
+                and ".suspend\t= mtk_cpufreq_hw_suspend" in src
+                and ".resume\t\t= mtk_cpufreq_hw_resume" in src
+                and src.count("variant->suspend_unproven") == 2
+                and src.count("return -EOPNOTSUPP;") >= 2
+                and "if (!data || !data->parent" in src)
+
+        self.assertTrue(gate_ok(DRIVER))
+        mutantes = [
+            DRIVER.replace("\t.suspend_unproven = true,\n", "", 1),
+            DRIVER.replace("\t.suspend\t= mtk_cpufreq_hw_suspend,\n",
+                           "", 1),
+            DRIVER.replace("\t.resume\t\t= mtk_cpufreq_hw_resume,\n",
+                           "", 1),
+            # recusa virando sucesso silencioso
+            DRIVER.replace("if (data->parent->variant->"
+                           "suspend_unproven)\n\t\treturn -EOPNOTSUPP;",
+                           "if (data->parent->variant->"
+                           "suspend_unproven)\n\t\treturn 0;", 1),
+        ]
+        for mutante in mutantes:
+            self.assertNotEqual(mutante, DRIVER)
+            self.assertFalse(gate_ok(mutante))
+
 
 if __name__ == "__main__":
     unittest.main()
