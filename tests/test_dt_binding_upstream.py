@@ -167,7 +167,8 @@ class MutantesRequirements(unittest.TestCase):
 
     def test_arvore_real_conjunto_e_baseline(self):
         rels = up.expected_bindings(ROOT)
-        # 83 medido na arvore (disco == expected, sem duplicado):
+        # 84 medido na arvore (disco == expected, sem duplicado):
+        # 83 pos-lote B + 1 binding dma do manifesto 39 (3da0221).
         # 81 pos-lote A (80 pos-dedupe aw86927/syscon 27/12 + 1
         # power/mediatek,mt6899-suspend.yaml do lote A 0dcb26fb0)
         # + 2 legitimos do lote B (d71ceafc0, entraram no expected
@@ -175,7 +176,7 @@ class MutantesRequirements(unittest.TestCase):
         # input/touchscreen/goodix,gt9916r.yaml e
         # sound/mediatek,mt6899-mt6363-audio-rodin.yaml.
         # expected_bindings ja exige lista == disco, sem duplicado.
-        self.assertEqual(len(rels), 83)
+        self.assertEqual(len(rels), 84)
         for name in ("input/touchscreen/goodix,gt9916r.yaml",
                      "sound/mediatek,mt6899-mt6363-audio-rodin.yaml"):
             self.assertIn(name, rels)

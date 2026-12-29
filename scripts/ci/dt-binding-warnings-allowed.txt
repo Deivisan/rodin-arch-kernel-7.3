@@ -13,7 +13,12 @@
 # do binding local). dt-validate casa os dois schemas (mais estrito,
 # nao mascara). Revisar ate 2027-01-31: estreitar schema local p/
 # nao reivindicar compatible alheio ou documentar dono.
+# Idem mediatek,mt6985-uart-dma: binding local disabled-only do
+# manifesto 39 (3da0221) reivindica compatible ja descrito upstream;
+# dt-validate casa os dois schemas (mais estrito). Revisar ate
+# 2027-01-31 junto com os demais.
 Warning: Duplicate compatible "arm,mali-valhall-csf" found in schemas matching "$id":
+Warning: Duplicate compatible "mediatek,mt6985-uart-dma" found in schemas matching "$id":
 Warning: Duplicate compatible "mediatek,mtk-btcvsd-snd" found in schemas matching "$id":
 Warning: Duplicate compatible "mediatek,mt6589-wdt" found in schemas matching "$id":
 Warning: Duplicate compatible "mediatek,mtk-xhci" found in schemas matching "$id":

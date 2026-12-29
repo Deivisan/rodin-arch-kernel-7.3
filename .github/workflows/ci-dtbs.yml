@@ -80,7 +80,11 @@ jobs:
           test -s scripts/check-rodin-gpu-anti-decoy.py
           test -s tests/test_check_rodin_gpu_anti_decoy.py
           python3 scripts/check-rodin-gpu-anti-decoy.py
-          python3 -m unittest tests.test_check_rodin_gpu_anti_decoy
+          python3 tests/test_check_rodin_gpu_anti_decoy.py
+          test -s scripts/check-rodin-charger-gates-anti-decoy.py
+          test -s tests/test_rodin_charger_gates_anti_decoy.py
+          python3 scripts/check-rodin-charger-gates-anti-decoy.py
+          python3 tests/test_rodin_charger_gates_anti_decoy.py
           sudo apt-get update -qq
           sudo apt-get install -y -qq device-tree-compiler cpp >/dev/null
           bash scripts/build-rodin-dtb.sh
