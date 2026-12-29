@@ -41,19 +41,21 @@ static int rodin_audio_probe(struct platform_device *pdev)
 
 	ret = rodin_audio_probe_decision(&facts);
 	dev_warn(dev,
-		 "audio off en=%d prov=%d reg=%d clk=%d dai=%d enum=%d pb=%d dapm=%d: %d\n",
+		 "audio off en=%d prov=%d reg=%d clk=%d dai=%d "
+		 "rout=%d enum=%d pb=%d dapm=%d link=%d: %d\n",
 		 facts.node_enabled, facts.has_provider,
 		 facts.has_reg, facts.has_clocks, facts.has_dai_link,
+		 facts.has_audio_routing,
 		 rodin_audio_enumerate(NULL, facts.has_dai_link ? 1 : 0),
 		 rodin_audio_machine_gate(RODIN_AUDIO_OP_PLAYBACK, &facts),
 		 rodin_audio_machine_gate(RODIN_AUDIO_OP_DAPM_POWER,
 					  &facts),
+		 rodin_audio_gate(RODIN_AUDIO_OP_LINK_REGISTER, NULL),
 		 ret);
-	/* Shared gate, same outcome; called so a probe that skips
-	 * it is a checker failure, not a silent bypass.
+	/* Shared gate logged above: a probe that skips it is a
+	 * checker failure, not a silent bypass.  Single exit:
+	 * the fail-closed decision, never success.
 	 */
-	if (rodin_audio_gate(RODIN_AUDIO_OP_LINK_REGISTER, NULL) == 0)
-		return -EPERM;
 	return ret;
 }
 

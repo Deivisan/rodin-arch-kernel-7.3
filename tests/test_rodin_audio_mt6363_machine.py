@@ -28,20 +28,35 @@ MOCK = r"""
 int main(void)
 {
 	int mask, fails = 0, total = 0;
-	for (mask = 0; mask < 16; mask++) {
+	for (mask = 0; mask < 64; mask++) {
 		struct rodin_audio_probe_facts f = {
 			.node_enabled = mask & 1,
 			.has_provider = mask & 2,
 			.has_reg = mask & 4,
 			.has_clocks = mask & 8,
+			.has_dai_link = mask & 16,
+			.has_audio_routing = mask & 32,
 		};
 		int r = rodin_audio_probe_decision(&f);
+		int want;
 		total++;
+		if (!(mask & 1))
+			want = -ENODEV;
+		else if (mask & 48)
+			want = -EPERM;
+		else if ((mask & 15) != 15)
+			want = -ENODEV;
+		else
+			want = -EOPNOTSUPP;
+		if (r != want)
+			fails++;
 		if (r == 0 || rodin_audio_may_register(&f))
 			fails++;
-		if (mask == 15 && r != -EOPNOTSUPP)
+		if (rodin_audio_machine_gate(RODIN_AUDIO_OP_PLAYBACK,
+					     &f) != -EPERM)
 			fails++;
-		if (mask != 15 && r != -ENODEV)
+		if (rodin_audio_machine_gate(RODIN_AUDIO_OP_DAPM_POWER,
+					     &f) == 0)
 			fails++;
 	}
 	if (rodin_audio_probe_decision(NULL) != -ENODEV)
@@ -141,6 +156,17 @@ class Mt6363MachineDisabled(unittest.TestCase):
                     "obj-y")
         self.assert_rejected("obj-y liga machine")
 
+    def test_dai_link_prop_renomeada(self):
+        self.mutate(FILES[0],
+                    'device_property_present(dev, "dai-link")',
+                    'device_property_present(dev, "dai_link")')
+        self.assert_rejected("dai-link fora da inspecao exata")
+
+    def test_header_sem_eperm_arming(self):
+        self.mutate(FILES[1], "\treturn -EPERM;",
+                    "\treturn -ENODEV;")
+        self.assert_rejected("arming sem -EPERM")
+
     def test_mock_exaustivo_nunca_sucesso(self):
         src = LANE / "tree" if (LANE / "tree" / SOC).is_dir() else LANE
         hdr_dir = src / SOC
@@ -159,7 +185,7 @@ class Mt6363MachineDisabled(unittest.TestCase):
                                  capture_output=True, text=True,
                                  timeout=30)
             self.assertEqual(run.returncode, 0, run.stdout)
-            self.assertIn("16 combinacoes, 0 falhas", run.stdout)
+            self.assertIn("64 combinacoes, 0 falhas", run.stdout)
 
 
 if __name__ == "__main__":

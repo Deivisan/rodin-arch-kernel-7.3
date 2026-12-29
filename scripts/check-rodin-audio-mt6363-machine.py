@@ -12,6 +12,9 @@ reivindicando um no vizinho (AFE/sound/codec/amp), verde em
 todos os gates.  Aqui: compatibles exatos, fatos exatos, unica
 saida do probe e a decisao fail-closed do header, e nenhuma
 superficie de hardware/ASoC fora de comentario.
+dai-link/audio-routing sao fatos inspecionados (presenca =
+tentativa de armar, -EPERM), nunca link registrado: o token
+so pode aparecer nas contagens exatas pinadas abaixo.
 Aceita --root na raiz do repo ou numa lane com tree/...
 """
 import argparse
@@ -34,7 +37,8 @@ FORBIDDEN = (
     "of_clk", "regulator_get", "regulator_enable", "devm_",
     "reset_control", "dma_request", "request_irq",
     "platform_get_irq", "of_irq", "snd_soc_register", "snd_pcm",
-    "snd_card", "dai_link", "dai-link", "gpiod", "gpio_request",
+    "snd_card", "snd_soc_dai_link", "snd_soc_link",
+    "audio-graph-card", "simple-audio-card", "gpiod", "gpio_request",
     "pm_runtime", "of_platform_populate", "platform_get_resource",
     "i2c_transfer", "i2c_master",
 )
@@ -101,9 +105,29 @@ def check(root):
         fails.append(f"{DRV}: phandle mediatek,audio-provider != 1x")
     props = re.findall(
         r'device_property_present\(dev,\s*"([^"]+)"\)', drv)
-    if props != ["reg", "clocks"]:
+    if props != ["reg", "clocks", "dai-link", "audio-routing"]:
         fails.append(f"{DRV}: props inspecionadas {props} != "
-                     "['reg', 'clocks']")
+                     "['reg', 'clocks', 'dai-link', "
+                     "'audio-routing']")
+    # dai-link/audio-routing: so fato de arming (-EPERM no
+    # header/gate), contagem exata p/ nao virar superficie
+    # nova (struct snd_soc_dai_link ja e proibida acima).
+    for name, text, want in (
+            (DRV, drv, (('"dai-link"', 1), ('"audio-routing"', 1),
+                        ("facts.has_dai_link", 3),
+                        ("facts.has_audio_routing", 2))),
+            (HDR, hdr, (("has_dai_link", 4),
+                        ("has_audio_routing", 4)))):
+        for tok, n in want:
+            if text.count(tok) != n:
+                fails.append(f"{name}: {tok!r} x{text.count(tok)}, "
+                             f"want {n} (fato exato, HW=0)")
+    if hdr.count('#include "rodin-mt6368-aw882xx.h"') != 1:
+        fails.append(f"{HDR}: sem o gate compartilhado")
+    if hdr.count("rodin_audio_machine_gate(") != 1:
+        fails.append(f"{HDR}: machine_gate != 1x")
+    if drv.count("rodin_audio_gate(") != 1:
+        fails.append(f"{DRV}: gate de link != 1x")
 
     # Unica saida: a decisao do header, sem atalho de sucesso.
     if drv.count("ret = rodin_audio_probe_decision(&facts);") != 1:
@@ -120,22 +144,29 @@ def check(root):
         fails.append(f"{DRV}: probe deve ter um unico return, "
                      "o da decisao (return ret;)")
 
-    # Politica: -ENODEV (NULL/desabilitado/incompleto) e
+    # Politica: -ENODEV (NULL/desabilitado/incompleto),
+    # -EPERM (dai-link/audio-routing = arming) e
     # -EOPNOTSUPP (completo, sem data path); nunca sucesso.
     if hdr.count("return -ENODEV;") != 2:
         fails.append(f"{HDR}: return -ENODEV x"
                      f"{hdr.count('return -ENODEV;')}, want 2")
+    if hdr.count("return -EPERM;") != 1:
+        fails.append(f"{HDR}: return -EPERM x"
+                     f"{hdr.count('return -EPERM;')}, want 1")
     if hdr.count("return -EOPNOTSUPP;") != 1:
         fails.append(f"{HDR}: return -EOPNOTSUPP x"
                      f"{hdr.count('return -EOPNOTSUPP;')}, want 1")
+    if hdr.count("return rodin_audio_gate(op, &part);") != 1:
+        fails.append(f"{HDR}: machine_gate fora do gate")
     if hdr.count("return rodin_audio_probe_decision(facts) == 0;") != 1:
         fails.append(f"{HDR}: may_register fora da decisao")
     # Allowlist total: qualquer return extra no header (return
     # 00, return false, return !1, return 1 - 1) e sucesso
     # disfarcado que contagem de -ENODEV/-EOPNOTSUPP nao ve.
-    if len(re.findall(r"\breturn\b", hdr)) != 4:
-        fails.append(f"{HDR}: returns no header != 4 "
-                     "(2x -ENODEV, -EOPNOTSUPP, may_register)")
+    if len(re.findall(r"\breturn\b", hdr)) != 6:
+        fails.append(f"{HDR}: returns no header != 6 "
+                     "(2x -ENODEV, -EPERM, -EOPNOTSUPP, "
+                     "gate, may_register)")
 
     mk = texts[MK]
     if mk.count("obj-$(CONFIG_SND_SOC_MT6899_MT6363_RODIN) "

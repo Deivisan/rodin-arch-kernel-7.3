@@ -32,7 +32,8 @@ int main(void) {
         .regulators_reg_cells = 1, .usid = 4, .irq_usid = 4,
         .irq_flags = 4, .has_regulators_child = true,
         .regulators_reg = 0x30, .rail_count = 36,
-        .regulators_name_ok = true, .irq_shape_ok = true };
+        .regulators_name_ok = true, .regulators_disabled = true,
+        .irq_shape_ok = true };
     struct mt6363_rodin_contract bad = ok;
     assert(mt6363_rodin_validate(&ok) == 0);
     assert(mt6363_rodin_probe_gate() == -19); /* perfeito recusa */
@@ -40,6 +41,8 @@ int main(void) {
     bad = ok; bad.has_always_on = true;
     assert(mt6363_rodin_validate(&bad) == -22);
     bad = ok; bad.regulators_name_ok = false;
+    assert(mt6363_rodin_validate(&bad) == -22);
+    bad = ok; bad.regulators_disabled = false;
     assert(mt6363_rodin_validate(&bad) == -22);
     bad = ok; bad.irq_shape_ok = false;
     assert(mt6363_rodin_validate(&bad) == -22);

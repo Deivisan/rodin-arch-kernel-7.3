@@ -182,12 +182,15 @@ static int mt6363_probe(struct spmi_device *sdev)
 		  contract.regulators_disabled = st && !strcmp(st, "disabled"); }
 		contract.has_regulators_child = true;
 		contract.regulators_child_count++;
+		/* name omite o unit-address; full_name e "regulators@30". */
 		if (contract.regulators_child_count == 1U)
 			contract.regulators_name_ok =
-				!strcmp(child->name, "regulators@30");
+				!strcmp(of_node_full_name(child),
+					"regulators@30");
 		else
 			contract.regulators_name_ok &=
-				!strcmp(child->name, "regulators@30");
+				!strcmp(of_node_full_name(child),
+					"regulators@30");
 		contract.regulators_reg_cells =
 			of_property_count_u32_elems(child, "reg");
 		if (!of_property_read_u32(child, "reg", cells))

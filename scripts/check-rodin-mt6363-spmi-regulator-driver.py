@@ -133,9 +133,14 @@ def check(root):
                           ("c->auxadc_child_count != 1U", hdr_code),
                           ("!c->auxadc_ok", hdr_code),
                           ('"mediatek,mt6363-auxadc"', code),
-                          ("contract.auxadc_child_count++", code)]:
+                          ("contract.auxadc_child_count++", code),
+                          ("of_node_full_name(child)", code)]:
         if needle not in where:
             fails.append(f"contrato filhos mt6363 sem {needle}")
+    # name omite unit-address: comparar child->name com
+    # "regulators@30" nunca casa e mente o contrato.
+    if 'child->name, "regulators@30"' in code:
+        fails.append("regulators_name_ok via child->name (sem @30)")
     if not re.search(r'auxadc_mt6363: adc \{\s*compatible = '
                      r'"mediatek,mt6363-auxadc";\s*'
                      r'#io-channel-cells = <1>;\s*'
