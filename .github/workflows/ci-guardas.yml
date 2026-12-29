@@ -86,6 +86,14 @@ jobs:
           python3 scripts/ci/check-higiene-repo.py
           test -s tests/test_higiene_repo.py
           python3 tests/test_higiene_repo.py
+          # sanitizacao de CONTEUDO dos patches: higiene acima so
+          # confere nomes trackeados; patch de worktree local com
+          # IP/segredo/caminho /home entrava sem gate. Relatorio
+          # so arquivo:linha:tipo, nunca o valor (log publico).
+          test -s scripts/ci/check-patches-sanitizados.py
+          python3 scripts/ci/check-patches-sanitizados.py
+          test -s tests/test_patches_sanitizados.py
+          python3 tests/test_patches_sanitizados.py
           # higiene workflows estrutural: permissions exatas, timeout
           # com valor, pin consistente, persist-credentials, secrets
           # confinado (adjacente aos bans inline caca2-05/caca3b-10)
