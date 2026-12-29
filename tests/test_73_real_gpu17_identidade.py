@@ -98,7 +98,8 @@ def check(t):
     # 3. Validacao DT reg/IRQ + 5 providers nomeados, gate por ultimo,
     #    nenhum sucesso, nenhum token de HW.
     for needle in ("rodin_mt6899_gpu_reg_valid(np)",
-                   "of_irq_count(np) == RODIN_GPU_IRQ_COUNT",
+                   "rodin_mt6899_gpu_irq_valid(np)",
+                   "of_irq_count(np) != RODIN_GPU_IRQ_COUNT",
                    "of_node_put(provider)"):
         if needle not in t["c"]:
             bad.append(f"c: sem {needle} (validacao/unwind)")

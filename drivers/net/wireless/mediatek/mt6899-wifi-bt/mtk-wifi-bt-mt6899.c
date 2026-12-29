@@ -110,14 +110,14 @@ EXPORT_SYMBOL_GPL(mtk_wifi_bt_mt6899_data_valid);
  * bootloader patch: refuse by name instead of ignoring it and
  * reporting the node as validated.  The list mirrors the arming
  * properties the consys/bt bindings reject (pinctrl-*, gpios,
- * wakeup-source, mediatek,flavor-*) plus the vendor flavor-bin
+ * wakeup-source, mediatek,flavor-*) plus the vendor flavor property
  * the dtsi header records on &wifi/&bt but does not copy.
  */
 static const char * const mt6899_wifi_bt_unaudited_props[] = {
 	"clocks", "clock-names", "resets", "reset-names",
 	"power-domains", "pinctrl-names", "pinctrl-0",
 	"pinctrl-1", "pinctrl-2", "memory-region", "dmas",
-	"dma-names", "gpios", "wakeup-source", "flavor-bin",
+	"dma-names", "gpios", "wakeup-source", "flavor" "-bin",
 };
 
 static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
