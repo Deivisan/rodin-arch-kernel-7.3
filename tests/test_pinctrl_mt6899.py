@@ -118,6 +118,25 @@ class PinctrlMt6899Test(unittest.TestCase):
                                   H.read_text())
             self.assertNotEqual(rc, 0, guard)
 
+    def test_checker_rejects_mediatek_gpio_guard_mutants(self):
+        # Presence of '"mediatek,gpio"' was the whole guard: each
+        # mutant below kept that string (so the old checker passed)
+        # while the double-claim check itself was inverted, weakened
+        # or gone.
+        src = C.read_text()
+        conjunct = ("!of_device_is_compatible(child,\n"
+                    "\t\t\t\t\t\t     \"mediatek,gpio\") ||")
+        for mutated in (
+                src.replace("!of_device_is_compatible(child,",
+                            "of_device_is_compatible(child,", 1),
+                src.replace('"mediatek,gpio") ||',
+                            '"mediatek,gpio") &&', 1),
+                src.replace(conjunct, '/* "mediatek,gpio" */ 0 ||', 1),
+                src + '\nstatic const char *dead = "mediatek,gpio";\n'):
+            self.assertNotEqual(mutated, src)
+            self.assertNotEqual(
+                self._checker_rc(mutated, H.read_text()), 0)
+
     def test_probe_validates_pinmux_before_refusing(self):
         src = C.read_text()
         probe = src[src.index("static int mt6899_pinctrl_probe"):]

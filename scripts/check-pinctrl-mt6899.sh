@@ -60,6 +60,23 @@ for guard in 'of_property_count_strings' '"#address-cells"' \
 	grep -qF "$guard" "$c" || fail "shape guard gone: $guard"
 done
 
+# mediatek,gpio exactness: the string being present somewhere is
+# not the guard.  Dropping the '!' refuses only the vendor record
+# and accepts any foreign compatible, weakening the trailing '||'
+# to '&&' lets a foreign child through whenever the rest of the
+# shape matches, and parking the string in a comment or dead code
+# keeps the presence grep above green with the check itself gone.
+# Strip comments, then pin the single negated conjunct exactly.
+command -v perl >/dev/null 2>&1 || fail "perl missing for gpio guard scan"
+gpio_guard=$(perl -0777 -ne '
+	s{/\*.*?\*/}{}gs; s{//[^\n]*}{}g;
+	$n = () = /"mediatek,gpio"/g;
+	$g = () = /!of_device_is_compatible\s*\(\s*child\s*,\s*"mediatek,gpio"\s*\)\s*\|\|/g;
+	print "$n $g";
+' "$c")
+[ "$gpio_guard" = "1 1" ] \
+	|| fail "mediatek,gpio guard not single negated conjunct: $gpio_guard"
+
 # Probe/registration pinning (noite-1109-c3 lane01): the old checker
 # only required "return -ENODEV" and the compatible *somewhere* in
 # the file, so probe could return 0 (or ret==0, or a second .probe

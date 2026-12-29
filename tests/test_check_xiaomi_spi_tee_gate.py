@@ -217,6 +217,29 @@ class GateTest(unittest.TestCase):
                 self.assert_fail()
                 (self.tmp / rel).unlink()
 
+    def test_sibling_checker_token_only_exempt(self):
+        # check_fingerprint_disabled + its test name the token
+        # in comments/mutation fixtures that ban it: PASS.
+        self._write("scripts/check_fingerprint_disabled.py",
+                    "# xiaomi_spi_tee.c vazio hoje\n"
+                    "# CONFIG_XIAOMI_SPI_TEE esconde TEE\n")
+        self._write("tests/test_check_fingerprint_disabled.py",
+                    "def test_xiaomi_spi_tee_rejected(self):\n"
+                    "    x = 'xiaomi_spi_tee spi_device_id'\n")
+        r = self.run_gate()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        # Token-only: teei/510 in the exempt checker still
+        # fails (exemption is not a full skip).
+        self._write("scripts/check_fingerprint_disabled.py",
+                    "# xiaomi_spi_tee\nobj-y += teei/510/\n")
+        self.assert_fail()
+        self._write("scripts/check_fingerprint_disabled.py",
+                    "# xiaomi_spi_tee.c vazio hoje\n")
+        # Exact paths only: token in any other checker fails.
+        self._write("scripts/check_other_gate.py",
+                    "# xiaomi_spi_tee\n")
+        self.assert_fail()
+
     def test_missing_drivers_fails(self):
         shutil.rmtree(self.tmp / "drivers")
         self.assert_fail()

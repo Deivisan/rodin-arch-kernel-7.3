@@ -210,7 +210,7 @@ class TestBaseReal(unittest.TestCase):
         self.assertEqual(findings, set(rt.DEBT))
         self.assertEqual((stats["lines"], stats["symbols"],
                           stats["y"], stats["m"], stats["n"]),
-                         (2300, 2078, 516, 87, 1459))  # +2 pins off 3463456 (PM_AUTOSLEEP/CPU_PM)
+                         (2302, 2080, 516, 87, 1461))  # +2 pins off ff917a2 (RODIN_GNSS/CONNSYS_WIFI_BT)
 
     def _copy_base_configs(self, tmp):
         dst = pathlib.Path(tmp) / "arch/arm64/configs"

@@ -867,6 +867,13 @@ jobs:
           test -s scripts/check-rodin-iommu-smi-coerencia.py
           python3 scripts/check-rodin-iommu-smi-coerencia.py --root .
           test -s tests/test_73_real_iommu_smi_coerencia.py
+          # lane8 orfaos @4c435d9: guardrail-d8 era o unico orfao
+          # (1/284 checkers, baseline vazia); plugado fail-fast +
+          # teste direto aqui e nos explicitos do run-lane. HW=0.
+          test -s scripts/check-rodin-guardrail-d8.py
+          python3 scripts/check-rodin-guardrail-d8.py .
+          test -s tests/test_check_rodin_guardrail_d8.py
+          python3 tests/test_check_rodin_guardrail_d8.py
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py

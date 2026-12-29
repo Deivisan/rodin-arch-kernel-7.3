@@ -34,6 +34,12 @@ Rules, all must hold or exit 1:
      test, and scripts/ci/check-builtin-objects.py (its ban
      pattern names the object).  Naming this checker file in
      CI is not the token and is stripped before matching.
+     Token-only allowlist (exact rel paths, TOKEN_ALLOWLIST):
+     the sibling fingerprint checker and its test name the
+     token in comments and mutation fixtures that ban it;
+     only the token rule is exempt there -- blob/source,
+     config, Kconfig and teei/510 scans still apply, and the
+     token anywhere else (incl. any other checker) fails.
      The two doc-index links to the spec are the only other
      exception, and only as the exact whole line in the exact
      file, at most once each (DOC_LINK_LINES): the link target
@@ -64,6 +70,11 @@ ALLOWLIST = {SPEC,
              "scripts/check_xiaomi_spi_tee_gate.py",
              "tests/test_check_xiaomi_spi_tee_gate.py",
              "scripts/ci/check-builtin-objects.py"}
+# Sibling checker/test ban the token by name (comments and
+# mutation fixtures); exempt from the token rule only, never
+# from the blob/source/config/Kconfig/teei scans below.
+TOKEN_ALLOWLIST = {"scripts/check_fingerprint_disabled.py",
+                   "tests/test_check_fingerprint_disabled.py"}
 DOC_LINK_LINES = {
     "docs/README.md":
         "| Fingerprint (Xiaomi SPI/TEE) | "
@@ -163,7 +174,8 @@ def check(root):
                               f"y/m arms it): {line.strip()}")
             # Naming this checker (CI invocation) is not arming.
             probe = line.replace("check_xiaomi_spi_tee_gate", "")
-            if TOKEN_RE.search(probe):
+            if TOKEN_RE.search(probe) and \
+                    rel not in TOKEN_ALLOWLIST:
                 if line.strip() == DOC_LINK_LINES.get(rel) and \
                         rel not in seen_doc_links:
                     seen_doc_links.add(rel)
