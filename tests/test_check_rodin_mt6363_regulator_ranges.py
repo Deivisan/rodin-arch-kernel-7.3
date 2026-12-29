@@ -72,6 +72,26 @@ class RangesTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 1)
         self.assertIn("desemparelhados", proc.stdout)
 
+    def test_min_duplicado_reprova(self):
+        # 2a ocorrencia invertida/desalinhada: first-match a
+        # escondia e o gate passava rc=0.
+        text = fixture().replace(
+            "regulator-min-microvolt = <300000>;",
+            "regulator-min-microvolt = <300000>;\n"
+            "\t\t\t\tregulator-min-microvolt = <1700001>;", 1)
+        proc = run_cli(text)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("prop duplicada regulator-min-microvolt",
+                      proc.stdout)
+
+    def test_min_comentado_nao_conta(self):
+        text = fixture().replace(
+            "regulator-min-microvolt = <300000>;",
+            "// regulator-min-microvolt = <300000>;", 1)
+        proc = run_cli(text)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("desemparelhados", proc.stdout)
+
     def test_isink_com_faixa_inventada_reprova(self):
         text = fixture().replace(
             'regulator-name = "mt6363_isink_load";',

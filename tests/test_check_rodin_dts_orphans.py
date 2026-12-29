@@ -80,6 +80,40 @@ class RodinDtsOrphans(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("missing include: nope.dtsi", r.stdout)
 
+    def test_if0_include_does_not_count(self):
+        # cpp drops the #if 0 region before dtc: parking the only
+        # include there leaves orphan.dtsi unreachable, not included.
+        d = self.make_tree({
+            "mt6899-rodin.dts": ROOT_DTS + '#if 0\n'
+                                '#include "orphan.dtsi"\n#endif\n',
+            "a.dtsi": A_DTSI,
+            "orphan.dtsi": "uart0: serial@11001000 { };\n"})
+        r = run(d)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("orphan fragment not included: orphan.dtsi", r.stdout)
+        self.assertIn("orphans=1", r.stdout)
+
+    def test_if0_nested_conditional_does_not_revive(self):
+        d = self.make_tree({
+            "mt6899-rodin.dts": ROOT_DTS + '#if 0\n#ifdef FOO\n'
+                                '#include "orphan.dtsi"\n#endif\n#endif\n',
+            "a.dtsi": A_DTSI,
+            "orphan.dtsi": "/ { };\n"})
+        r = run(d)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("orphan fragment not included: orphan.dtsi", r.stdout)
+
+    def test_if0_else_include_counts(self):
+        # The #else branch of #if 0 is the live one: its include
+        # counts and the dead branch's missing file is not chased.
+        d = self.make_tree({
+            "mt6899-rodin.dts": '/dts-v1/;\n#if 0\n'
+                                '#include "nope.dtsi"\n#else\n'
+                                '#include "a.dtsi"\n#endif\n/ { };\n',
+            "a.dtsi": A_DTSI})
+        r = run(d)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_commented_include_does_not_count(self):
         d = self.make_tree({
             "mt6899-rodin.dts": ROOT_DTS + '/* #include "a.dtsi" */\n'

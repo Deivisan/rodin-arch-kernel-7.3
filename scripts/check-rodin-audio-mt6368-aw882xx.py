@@ -49,6 +49,55 @@ EXPECTED_PROVIDER = {
 RETURN_ZERO = re.compile(
     r"return\s*\(?\s*-?\s*(?:0[xX][0-9a-fA-F]+|0[0-9]*|!1)"
     r"\s*\)?\s*;")
+# Diretivas sao superficie de sequestro: um unico
+# "#define rodin_audio_gate(op, facts) (0)" apos o include faz
+# ret=0 e return ret; vira sucesso sem return 0 literal, sem
+# tocar facts/compatible/props.  Allowlist exata de includes
+# (header novo nao conferido traria a macro de fora) e de
+# defines/condicionais do header; driver nao define nada.
+EXPECTED_INCLUDES = {
+    DRIVERS[0]: ["<linux/module.h>", "<linux/of.h>",
+                 "<linux/platform_device.h>",
+                 "<linux/property.h>",
+                 '"rodin-mt6368-aw882xx.h"'],
+    DRIVERS[1]: ["<linux/i2c.h>", "<linux/module.h>",
+                 "<linux/of.h>", "<linux/property.h>",
+                 '"rodin-mt6368-aw882xx.h"'],
+    HEADER: ["<linux/array_size.h>", "<linux/errno.h>",
+             "<linux/of.h>", "<linux/types.h>", "<errno.h>",
+             "<stdbool.h>", "<stddef.h>"],
+}
+ALLOWED_HEADER_DEFINES = {
+    "RODIN_MT6368_AW882XX_H",
+    "ARRAY_SIZE(arr) (sizeof(arr) / sizeof((arr)[0]))",
+    "RODIN_AUDIO_ENUM_COUNT ARRAY_SIZE(rodin_audio_enum_table)",
+}
+
+
+def check_directives(rel, code):
+    """Erro se diretiva fora da allowlist, ou None."""
+    includes = []
+    for line in code.splitlines():
+        m = re.match(r"\s*#\s*([A-Za-z_]+)\b\s*(.*)$", line)
+        if not m:
+            continue
+        directive, rest = m.group(1), m.group(2).strip()
+        if directive == "include":
+            includes.append(rest)
+        elif rel == HEADER and directive in (
+                "ifndef", "ifdef", "else", "endif"):
+            continue
+        elif rel == HEADER and directive == "define" \
+                and rest in ALLOWED_HEADER_DEFINES:
+            continue
+        else:
+            return (f"{rel}: diretiva #{directive} fora da "
+                    f"allowlist (macro sequestra a politica?): "
+                    f"{line.strip()!r}")
+    if includes != EXPECTED_INCLUDES[rel]:
+        return (f"{rel}: includes {includes} != "
+                f"{EXPECTED_INCLUDES[rel]}")
+    return None
 
 
 def strip_comments(text):
@@ -197,6 +246,9 @@ def main():
     # return extra sao sucesso disfarcado que presenca de
     # -ENODEV/-EOPNOTSUPP nao ve; token em comentario nao conta).
     header = strip_comments(read(HEADER))
+    err = check_directives(HEADER, header)
+    if err:
+        return fail(err)
     if RETURN_ZERO.search(header):
         return fail("politica de probe com return 0 (sucesso)")
     for bad in FORBIDDEN_DRIVER:
@@ -231,6 +283,9 @@ def main():
     for rel in DRIVERS:
         # comentarios podem citar a trava; codigo nao pode usar as APIs
         code = strip_comments(read(rel))
+        err = check_directives(rel, code)
+        if err:
+            return fail(err)
         # Unica superficie dai permitida: fato has_dai_link +
         # inspecao de presenca da prop (recusa -EPERM no header).
         masked = code.replace("has_dai_link", "has_link_fact")

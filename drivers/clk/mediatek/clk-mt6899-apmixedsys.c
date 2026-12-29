@@ -355,6 +355,7 @@ static const struct mtk_pll_data apmixed_plls[] = {
 
 struct mt6899_apmixed_data {
 	struct clk_hw_onecell_data *clk_data;
+	void __iomem *hwv_base;
 	struct mt6899_hwv_pll *hwv_plls[ARRAY_SIZE(apmixed_hwv_plls)];
 };
 
@@ -371,19 +372,30 @@ static void mt6899_unregister_hwv_plls(struct mt6899_apmixed_data *data)
 		kfree(data->hwv_plls[i]);
 		data->hwv_plls[i] = NULL;
 	}
+	/*
+	 * The HWV mapping is separate from the one
+	 * mtk_clk_register_plls() makes (and unmaps in
+	 * mtk_clk_unregister_plls()/its error path), so it
+	 * must be released here, after every HWV clock is
+	 * unregistered: otherwise each failed/deferred
+	 * probe retry and each remove leaks one iomap.
+	 * NULL it so a second call cannot double-iounmap.
+	 */
+	if (data->hwv_base) {
+		iounmap(data->hwv_base);
+		data->hwv_base = NULL;
+	}
 }
 
 static int mt6899_register_hwv_plls(struct platform_device *pdev,
 				    struct mt6899_apmixed_data *data,
 				    struct regmap *hwv_regmap)
 {
-	void __iomem *base;
 	struct clk_hw *hw;
 	int i, r;
 
-	/* Same lifetime as mtk_clk_register_plls(): never unmapped. */
-	base = of_iomap(pdev->dev.of_node, 0);
-	if (!base)
+	data->hwv_base = of_iomap(pdev->dev.of_node, 0);
+	if (!data->hwv_base)
 		return -EINVAL;
 
 	for (i = 0; i < ARRAY_SIZE(apmixed_hwv_plls); i++) {
@@ -396,7 +408,8 @@ static int mt6899_register_hwv_plls(struct platform_device *pdev,
 		data->hwv_plls[i]->hwv_regmap = hwv_regmap;
 
 		hw = mtk_clk_register_pll_ops(&data->hwv_plls[i]->pll,
-					      &apmixed_hwv_plls[i], base,
+					      &apmixed_hwv_plls[i],
+					      data->hwv_base,
 					      &mt6899_hwv_pll_ops);
 		if (IS_ERR(hw)) {
 			r = PTR_ERR(hw);

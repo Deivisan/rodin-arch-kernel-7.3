@@ -19,6 +19,16 @@ This checker fails (exit 1) if:
   * .begin or .prepare stops refusing with -EOPNOTSUPP (the
     earliest gates must abort before devices are suspended,
     even if .valid were ever flipped by a stray edit);
+  * the ops assignments are not exactly the four gate-delegating
+    callbacks, in order, with no duplicates -- pinning only the
+    field-name set and the begin/prepare bodies let a mutant
+    repoint .valid/.begin/.prepare/.enter at permissive stubs
+    (valid=true, begin/prepare/enter=0) while the real
+    delegating functions sat dead and unused (vigia-1853
+    lane10 / vigia-1903 lane3); .valid/.enter delegation is
+    pinned too, and #define/#undef of any pinned callback or
+    gate name is banned so the pinned text cannot be macro-
+    redirected to a stub;
   * wakeup-source / wakelock / pm-notifier / syscore / cpuidle
     registration actuation appears in skeleton code (comments
     may name them): no EINT/RTC/modem wakeup routing is proven,
@@ -151,12 +161,27 @@ def main():
             errors.append(f"{H_REL}: EINVAL/EOPNOTSUPP must not "
                           "be redefined (refusal must not "
                           "become 0)")
+        if re.search(r"^\s*#\s*(?:define|undef)\s+"
+                     r"mt6899_suspend_(?:gate_)?"
+                     r"(?:valid|begin|prepare|enter)\b",
+                     hcode, re.M):
+            errors.append(f"{H_REL}: pinned suspend callback/"
+                          "gate names must not be macro-"
+                          "redefined (refusal must not be "
+                          "redirected to a stub)")
     if c:
         code = strip_comments(c)
-        for fn, sig in [("mt6899_suspend_begin",
+        # All four callbacks, not just begin/prepare: an
+        # unpinned .valid/.enter body could accept/enter while
+        # the pinned pair kept refusing on paper.
+        for fn, sig in [("mt6899_suspend_valid",
+                         r"mt6899_suspend_valid\(suspend_state_t state\)"),
+                        ("mt6899_suspend_begin",
                          r"mt6899_suspend_begin\(suspend_state_t state\)"),
                         ("mt6899_suspend_prepare",
-                         r"mt6899_suspend_prepare\(void\)")]:
+                         r"mt6899_suspend_prepare\(void\)"),
+                        ("mt6899_suspend_enter",
+                         r"mt6899_suspend_enter\(suspend_state_t state\)")]:
             gate = fn.replace("mt6899_suspend_",
                               "mt6899_suspend_gate_")
             if not re.search(sig + r"\s*\{\s*return " + gate +
@@ -175,6 +200,35 @@ def main():
                     f"{sorted(OPS_FIELDS)} (resume callbacks "
                     f"{sorted(fields & RESUME_FIELDS)} fake an "
                     "unmeasured resume path)")
+            # Exact (field, callback) sequence: the field-name
+            # set alone let .valid/.begin/.prepare/.enter be
+            # repointed at permissive stubs (or duplicated, the
+            # later assignment winning in C) while the real
+            # gate-delegating functions sat dead.
+            assigns = re.findall(r"\.(\w+)\s*=\s*(\w+)\s*,",
+                                 ops.group(1))
+            want = [("valid", "mt6899_suspend_valid"),
+                    ("begin", "mt6899_suspend_begin"),
+                    ("prepare", "mt6899_suspend_prepare"),
+                    ("enter", "mt6899_suspend_enter")]
+            if assigns != want:
+                errors.append(
+                    f"{C_REL}: ops assignments {assigns} != "
+                    f"{want} (callbacks must be the gate-"
+                    "delegating functions, exactly once each; "
+                    "repointing at a stub leaves the refusal "
+                    "gates dead, HW=0)")
+        # A macro with a pinned name would keep every pinned
+        # string while expanding the ops table / delegation
+        # to a permissive stub.
+        if re.search(r"^\s*#\s*(?:define|undef)\s+"
+                     r"mt6899_suspend_(?:gate_)?"
+                     r"(?:valid|begin|prepare|enter)\b",
+                     code, re.M):
+            errors.append(f"{C_REL}: pinned suspend callback/"
+                          "gate names must not be macro-"
+                          "redefined (refusal must not be "
+                          "redirected to a stub)")
         for bad in FORBIDDEN_C:
             if bad in code:
                 errors.append(f"{C_REL}: forbidden wakeup/resume "

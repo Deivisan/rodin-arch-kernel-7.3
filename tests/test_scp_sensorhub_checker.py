@@ -361,6 +361,39 @@ class ScpSensorhubChecker(unittest.TestCase):
                     "interrupts = <GIC_SPI 576")
         self.assert_rejected("sensors i2c11: interrupts")
 
+    # -- vigia-1833 lane7: scp denylist -> allowlist (rc=0 antes) --
+    def test_scp_fallback_compatible_rejected(self):
+        self.mutate(DTSI, 'compatible = "mediatek,mt6899-scp";',
+                    'compatible = "mediatek,mt6899-scp", '
+                    '"mediatek,scp";')
+        self.assert_rejected("scp: compatible")
+
+    def test_scp_ipi_id_mbox_cells_rejected(self):
+        self.mutate(DTSI, "mediatek,mbox-count = <5>;",
+                    "mediatek,mbox-count = <5>;\n"
+                    "\t\t\tmediatek,ipi-id = <3>;\n"
+                    "\t\t\t#mbox-cells = <1>;")
+        self.assert_rejected("scp: props")
+
+    def test_scp_interrupts_extended_rejected(self):
+        self.mutate(DTSI, "mediatek,mbox-count = <5>;",
+                    "mediatek,mbox-count = <5>;\n"
+                    "\t\t\tinterrupts-extended = <&gic 0 900 4>;")
+        self.assert_rejected("scp: props")
+
+    def test_scp_duplicate_reg_names_rejected(self):
+        self.mutate(DTSI, 'reg-names = "sram", "cfg", "clk";',
+                    'reg-names = "sram", "cfg", "clk";\n'
+                    '\t\t\treg-names = "cfg", "sram", "clk";')
+        self.assert_rejected("scp: props")
+
+    def test_sensorhub_fallback_compatible_rejected(self):
+        self.mutate(DTSI,
+                    'compatible = "mediatek,mt6899-sensorhub";',
+                    'compatible = "mediatek,mt6899-sensorhub", '
+                    '"mediatek,scp";')
+        self.assert_rejected("sensorhub: compatible")
+
     def test_rodin_sensors_skeleton_enable_rejected(self):
         self.append(FRAG_DRV, "CONFIG_RODIN_MT6899_SENSORS=y\n")
         self.assert_rejected("CONFIG_RODIN_MT6899_SENSORS=y")

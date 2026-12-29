@@ -175,14 +175,39 @@ def main():
             if any(re.fullmatch(rf"{sym}=.+", ln) for sym in OFF):
                 fails.append(f"{frag.name}: liga DMA OFF: {ln}")
 
+    # Binding do apdma (vigia-1833 lane5): nao existia schema p/
+    # mediatek,mt6985-uart-dma, dtbs_check nao validava o no.
+    # Pin exato: consts/required/unevaluated e zero clocks/
+    # dma-controller declarados (flip exige prova + este pin).
+    binding = read("Documentation/devicetree/bindings/dma/"
+                   "mediatek,mt6985-uart-dma.yaml")
+    for tok in ("const: mediatek,mt6985-uart-dma",
+                "const: 8", "const: 1", "const: disabled",
+                "unevaluatedProperties: false"):
+        n = len(re.findall(rf"(?m)^\s*{re.escape(tok)}$", binding))
+        if n != 1:
+            fails.append(f"binding apdma: {tok!r} x{n} != 1")
+    if binding.count("minItems: 8") != 2 or \
+            binding.count("maxItems: 8") != 2:
+        fails.append("binding apdma: reg/interrupts sem "
+                     "minItems=maxItems=8 (8 canais)")
+    for prop in ("compatible", "reg", "interrupts",
+                 "dma-requests", '"#dma-cells"', "status"):
+        if not re.search(rf"(?m)^  - {re.escape(prop)}$", binding):
+            fails.append(f"binding apdma: required sem {prop}")
+    if re.search(r"(?m)^  (clocks|dma-controller):", binding):
+        fails.append("binding apdma: clocks/dma-controller "
+                     "declarado sem gate/driver provado")
+
     if fails:
         for f in fails:
             print(f"FAIL dma-disabled: {f}", file=sys.stderr)
         return 1
     print(f"dma-disabled OK: apdma disabled x2 (8 reg/8 SPI/cells=1, "
-          f"sem clocks), 0 dmas/cqdma em {len(dts_files)} DTS, "
-          f"{len(OFF)} pins OFF x1 defconfig+fragmento+seed-off, "
-          f"{len(frags)} fragmentos sem DMA OFF ligado")
+          f"sem clocks), binding dma pinado, 0 dmas/cqdma em "
+          f"{len(dts_files)} DTS, {len(OFF)} pins OFF x1 "
+          f"defconfig+fragmento+seed-off, {len(frags)} fragmentos "
+          f"sem DMA OFF ligado")
     return 0
 
 

@@ -76,6 +76,15 @@ BANNED_PROPS = ("clocks", "power-domains", "-supply", "resets",
 BANNED_NODES = ("ccci-scp@", "slbc@", "mediatek,slbc")
 
 
+def _status_exact(errs, where, body):
+    # Exatamente 1 status e ==disabled: duplicado ("ok" depois de
+    # "disabled") vence no merge do dtc e ligava o no com PASS;
+    # /delete-property/ status idem (sem status = enabled).
+    vals = re.findall(r'status\s*=\s*"([^"]*)"\s*;', body)
+    if vals != ["disabled"]:
+        errs.append(f"{where}: status exato != [disabled]: {vals}")
+
+
 def _node_body(dtsi, label, node):
     m = re.search(rf"{label}:\s*{re.escape(node)}\s*\{{(.*?)"
                   rf"\n\s*\}};", dtsi, re.S)
@@ -108,6 +117,7 @@ def check_texts(txt):
             errs.append(f"{label}: nao disabled no dtsi")
         if 'status = "okay"' in body:
             errs.append(f"{label}: status okay no dtsi")
+        _status_exact(errs, f"{label} dtsi", body)
         for prop in BANNED_PROPS:
             if re.search(rf"\b{re.escape(prop)}\s*=", body):
                 errs.append(f"{label}: prop pendurada {prop}=")
@@ -121,6 +131,7 @@ def check_texts(txt):
                 errs.append(f"&{label} override sem disabled rodin.dts")
             if 'status = "okay"' in over:
                 errs.append(f"&{label} override okay em rodin.dts")
+            _status_exact(errs, f"&{label} override", over)
             for prop in BANNED_PROPS:
                 if re.search(rf"\b{re.escape(prop)}\s*=", over):
                     errs.append(f"&{label}: prop pendurada {prop}=")
@@ -140,6 +151,7 @@ def check_texts(txt):
             errs.append(f"{label}: pool nao disabled rodin.dts")
         if 'status = "okay"' in body:
             errs.append(f"{label}: pool okay aloca memoria do modem")
+        _status_exact(errs, f"pool {label}", body)
         if re.search(rf"memory-region\s*=\s*<[^>]*&{label}\b",
                      rodin_code + dtsi_code):
             errs.append(f"{label}: consumidor memory-region sem driver")
@@ -147,6 +159,10 @@ def check_texts(txt):
                                 rodin_code):
             if 'status = "okay"' in over:
                 errs.append(f"&{label} override okay em rodin.dts")
+            _status_exact(errs, f"&{label} override", over)
+    for needle in ("/delete-property/", "/delete-node/"):
+        if needle in dtsi_code or needle in rodin_code:
+            errs.append(f"{needle} apaga status/no disabled (fail-open)")
     for needle in BANNED_NODES:
         if needle in dtsi_code or needle in rodin_code:
             errs.append(f"{needle} descrito sem size/compatible medidos")

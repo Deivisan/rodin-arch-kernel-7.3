@@ -19,6 +19,14 @@ Gap closed: existing checks only assert presence
 PERF_STATE would then receive a LUT index instead of kHz, or a
 cooling device / 4th domain would be armed, with zero HW proof.
 
+A third class also passed: a trailing field without the final
+comma (".init = mtk_cpufreq_hw_mt8196_init" / ".nr_domains = 4"
+as the last initializer) was invisible to a regex that required
+the comma, and a positional initializer before the designated
+ones ("{ mtk_cpufreq_hw_mt8196_init, .reg_offsets = ... }")
+sets .init without naming it.  Both are valid C and the later /
+positional value is what the driver would use.
+
 Contract: the MT6899 variant initializer is an exact set, each
 field exactly once: reg_offsets (exact 6 offsets), and
 perf_state_is_freq/no_cpu_supply/no_cooling_dev = true,
@@ -120,7 +128,39 @@ def check(text):
             errs.append(f"reg_offsets {got} != pin {WANT_OFFSETS}")
         rest = blk.replace(offs_blk, "", 1)
 
-    scalars = re.findall(r"\.(\w+)\s*=\s*([^,{}]+),", rest)
+    # Sem inicializador posicional: cada item top-level da variante
+    # (e de reg_offsets) tem de ser designado; posicional define o
+    # campo seguinte sem nomea-lo (ex.: .init) e escapava do pin.
+    def top_chunks(body):
+        chunks, depth, cur = [], 0, ""
+        for ch in body:
+            if ch in "{([":
+                depth += 1
+            elif ch in "})]":
+                depth -= 1
+            if ch == "," and depth == 0:
+                chunks.append(cur)
+                cur = ""
+            else:
+                cur += ch
+        if cur.strip():
+            chunks.append(cur)
+        return [c.strip() for c in chunks if c.strip()]
+
+    for chunk in top_chunks(rest):
+        if not re.match(r"\.\w+\s*=", chunk):
+            errs.append(f"inicializador posicional na variante: "
+                        f"{chunk!r} (define campo sem nomea-lo)")
+    if offs_blk is not None:
+        for chunk in top_chunks(offs_blk):
+            if not re.match(r"\[REG_\w+\]\s*=", chunk):
+                errs.append(f"offset posicional em reg_offsets: "
+                            f"{chunk!r}")
+
+    # Virgula final e opcional em C: o ultimo campo sem virgula
+    # (".init = ..." / ".nr_domains = 4") tambem tem de ser visto.
+    scalars = re.findall(r"\.(\w+)\s*=\s*([^,{}]+?)\s*(?:,|$)",
+                         rest, flags=re.M)
     names = [k for k, _ in scalars]
     for name in sorted(set(names)):
         if names.count(name) != 1:

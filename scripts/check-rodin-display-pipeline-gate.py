@@ -119,6 +119,28 @@ def check_texts(texts):
             errs.append("gate sem recusas -EINVAL (null/bit/estado)")
         if gate.count("return 0;") != 1:
             errs.append("gate com return 0 != 1 (fail-open)")
+        # Atomos soltos nao bastam: a recusa tem de ser a disjuncao
+        # exata dentro do gate. Com && entre os atomos, um unico
+        # estagio faltante (demais completos+autorizado) cairia no
+        # return 0 (fail-open parcial) e o checker antigo aprovava.
+        gate_norm = re.sub(r"\s+", " ", gate)
+        for pat in (
+            r"if \(s->panel_width != RODIN_DISP_PANEL_WIDTH \|\| "
+            r"s->panel_height != RODIN_DISP_PANEL_HEIGHT\) "
+            r"return -EPERM;",
+            r"if \(s->stages_described != RODIN_DISP_STAGE_ALL \|\| "
+            r"s->stages_measured != RODIN_DISP_STAGE_ALL \|\| "
+            r"s->stages_enabled != RODIN_DISP_STAGE_ALL \|\| "
+            r"!s->hw_authorized\) return -EPERM;",
+        ):
+            if not re.search(pat, gate_norm):
+                errs.append(f"gate sem recusa disjuntiva exata {pat!r}")
+        # Sem codigo morto/preprocessador escondendo as recusas:
+        # #if 0 / if (0) manteriam atomos+returns no texto com o
+        # gate compilado sempre retornando 0.
+        if re.search(r"(?m)^\s*#", gate) or \
+                re.search(r"\bif\s*\(\s*(0|false)\s*\)", gate):
+            errs.append("gate com #if/if(0) (recusa morta, fail-open)")
 
     # 2. Ops -EPERM por construcao: unico return, sem HW.
     for op in ("rodin_disp_modeset", "rodin_disp_backlight_set",
@@ -230,8 +252,11 @@ def check(root):
 
 def main(argv):
     root = Path(".")
-    if "--root" in argv:
-        root = Path(argv[argv.index("--root") + 1])
+    if argv:
+        if len(argv) != 2 or argv[0] != "--root":
+            print("FAIL uso: [--root DIR] (argumento desconhecido)")
+            return 2
+        root = Path(argv[1])
     errs = check(root)
     if errs:
         print("FAIL check-rodin-display-pipeline-gate")

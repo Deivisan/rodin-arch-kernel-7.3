@@ -13,7 +13,9 @@
 #   script; root defaults to mt6899-rodin.dts inside dts-dir.
 # Angle-bracket includes (<dt-bindings/...>) are not fragments of this
 # directory and are ignored.  Comments are stripped before parsing so
-# a commented-out include or label never counts.
+# a commented-out include or label never counts, and so are literal
+# `#if 0` regions: cpp drops them before dtc, so an include parked
+# there never makes its fragment reachable (it stays an orphan).
 import pathlib
 import re
 import sys
@@ -27,6 +29,10 @@ LABEL_RE = re.compile(
 BLOCK_COMMENT_RE = re.compile(r'/\*.*?\*/', re.S)
 LINE_COMMENT_RE = re.compile(r'//[^\n]*')
 STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
+DIRECTIVE_RE = re.compile(
+    r'^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b[ \t]*(.*?)[ \t]*$')
+LITERAL_ZERO_RE = re.compile(r'^\(?[ \t]*0[ \t]*\)?$')
+LITERAL_NONZERO_RE = re.compile(r'^\(?[ \t]*[1-9][0-9]*[ \t]*\)?$')
 
 
 def _blank(m):
@@ -38,9 +44,62 @@ def strip_comments(text):
     return LINE_COMMENT_RE.sub(_blank, BLOCK_COMMENT_RE.sub(_blank, text))
 
 
+def strip_dead(text):
+    # Blank literal `#if 0` regions (the #else/#elif branch revives),
+    # tracking nesting so a conditional inside a dead region cannot
+    # revive it.  Unknown conditions count as live (fail closed: an
+    # include there is counted, exactly as before).  Line count is
+    # preserved.  Input must already have comments stripped.
+    out = []
+    # kind: if0 (dead, #else revives) | taken (live, #else dead) |
+    # unknown (counted live) | nested (inside a dead region)
+    stack = []  # [kind, parent_live, in_else]
+    live = True
+    for line in text.split('\n'):
+        m = DIRECTIVE_RE.match(line)
+        if m:
+            kind, rest = m.group(1), m.group(2)
+            if kind in ('if', 'ifdef', 'ifndef'):
+                if not live:
+                    stack.append(['nested', False, False])
+                elif kind == 'if' and LITERAL_ZERO_RE.match(rest):
+                    stack.append(['if0', True, False])
+                    live = False
+                elif kind == 'if' and LITERAL_NONZERO_RE.match(rest):
+                    stack.append(['taken', True, False])
+                else:
+                    stack.append(['unknown', True, False])
+            elif kind in ('elif', 'else') and stack:
+                top = stack[-1]
+                if top[0] == 'if0' and not top[2]:
+                    if kind == 'else':
+                        top[0] = 'unknown'
+                        top[2] = True
+                        live = top[1]
+                    elif LITERAL_NONZERO_RE.match(rest):
+                        top[0] = 'taken'
+                        live = top[1]
+                    elif not LITERAL_ZERO_RE.match(rest):
+                        # #elif that is not literal 0 may be live:
+                        # count it (fail closed).
+                        top[0] = 'unknown'
+                        live = top[1]
+                elif top[0] == 'taken' and not top[2]:
+                    top[2] = True
+                    live = False
+                elif top[0] == 'unknown':
+                    top[2] = True
+            elif kind == 'endif' and stack:
+                live = stack.pop()[1]
+            out.append(line if live else '')
+            continue
+        out.append(line if live else '')
+    return '\n'.join(out)
+
+
 def strip(text):
-    # Comments + strings (include names must be read before this).
-    return STRING_RE.sub(_blank, strip_comments(text))
+    # Comments + dead regions + strings (include names read before).
+    return STRING_RE.sub(_blank, strip_dead(strip_comments(text)))
 
 
 def main(argv):
@@ -71,7 +130,7 @@ def main(argv):
                           f'(from {stack[-1] if stack else root_name})')
             return
         reachable.add(name)
-        raw = strip_comments(path.read_text())
+        raw = strip_dead(strip_comments(path.read_text()))
         text = STRING_RE.sub(_blank, raw)
         for m in LABEL_RE.finditer(text):
             line = text.count('\n', 0, m.start()) + 1

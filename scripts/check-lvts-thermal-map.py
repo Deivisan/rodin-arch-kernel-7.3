@@ -15,6 +15,21 @@ estao (disabled, HW=0/190, NAO-FLASHABLE). Cooling-map presente
 continua exigindo as provas dos checkers de calibracao/cpufreq;
 este so garante que, se existir, e estruturalmente sano.
 
+Endurecimento vigia-1913 (fail-open medido no original): status da
+zona nao era lido (status="okay" passava = flip contrabandeado),
+uma segunda thermal-zones era ignorada (so a primeira era lida),
+filho desconhecido da zona (ex.: cooling-map no singular) era
+pulado em silencio sem validar o conteudo, referencias com
+contrabando apos virgula (thermal-sensors/trip/cooling-device com
+segunda referencia) passavam, chave extra/duplicada em zona/trip/
+map nao era rejeitada, canal LVTS fora de 0..28 passava e
+cooling-device podia apontar para no sem #cooling-cells (delegacao
+morta) ou com numero de celulas divergente. Agora: exatamente uma
+thermal-zones, status="disabled" unico por zona, allowlist de
+propriedades/filhos sem duplicadas, valores em forma cheia (sem
+contrabando), canal 0..28, cooling-map completo e alvo com
+#cooling-cells compativel. Qualquer texto nao parseado reprova.
+
 Uso: check-lvts-thermal-map.py --dts FILE  (FILE=- le stdin)
 """
 import argparse
@@ -23,6 +38,17 @@ import re
 import sys
 
 TRIP_TYPES = {"active", "passive", "hot", "critical"}
+GOVERNORS = {"step_wise", "fair_share", "userspace", "user_space",
+             "power_allocator", "bang_bang", "low_limits"}
+ZONE_PROPS = {"status", "polling-delay", "polling-delay-passive",
+              "thermal-sensors", "thermal-governor",
+              "sustainable-power", "coefficients"}
+TRIP_PROPS = {"temperature", "hysteresis", "type"}
+MAP_PROPS = {"trip", "cooling-device", "contribution",
+             "cooling-min-level", "cooling-max-level"}
+LVTS_CHANNEL_MAX = 28  # mt6899.dtsi: canais LVTS 0-28 (29 zonas)
+INT = r"(?:0[xX][0-9a-fA-F]+|\d+)"
+PROP_RE = re.compile(r"([#\w][\w#,-]*)\s*(?:=\s*([^;]*?))?\s*;")
 
 
 def strip_comments(s):
@@ -44,25 +70,70 @@ def block(s, start):
 
 
 def children(body):
-    """Filhos diretos: lista (label|None, nome, corpo)."""
+    """Filhos diretos: (lista (label|None, nome, corpo, ini, fim),
+    desbalanceado). Bloco sem fechar nao trunca em silencio."""
     out, i, n = [], 0, len(body)
     while i < n:
         m = re.compile(
             r"(?:([\w-]+)\s*:\s*)?([\w@,.-]+)\s*\{").search(body, i)
         if not m:
             break
-        # so filho direto: nenhum '{'/' }' aberto entre i e m
         inner, end = block(body, m.end() - 1)
         if inner is None:
-            break
-        out.append((m.group(1), m.group(2), inner))
+            return out, True
+        out.append((m.group(1), m.group(2), inner, m.start(), end))
         i = end
-    return out
+    return out, False
 
 
-def prop_int(body, name):
-    return [int(v, 0) for v in re.findall(
-        rf"(?<![\w-]){re.escape(name)}\s*=\s*<\s*(\w+)\s*>", body)]
+def direct_text(body, kids):
+    """Texto proprio do no, sem os blocos dos filhos diretos."""
+    parts, pos = [], 0
+    for _label, _name, _inner, start, end in kids:
+        parts.append(body[pos:start])
+        pos = end
+    parts.append(body[pos:])
+    return "".join(parts)
+
+
+def parse_props(text):
+    """Propriedades diretas; (dict nome->valor, erros_de_parse).
+
+    Qualquer residuo fora de `nome [= valor];` e `;` solto (fecho de
+    filho) reprova: nada e pulado em silencio.
+    """
+    props, bad, pos = {}, [], 0
+    for m in PROP_RE.finditer(text):
+        if text[pos:m.start()].strip(" \t\r\n;"):
+            bad.append(text[pos:m.start()].strip()[:40])
+        name, value = m.group(1), m.group(2)
+        if name in props:
+            bad.append(f"DUPLICADA:{name}")
+        if value is None:
+            bad.append(f"SEM_VALOR:{name}")
+        props[name] = (value or "").strip()
+        pos = m.end()
+    if text[pos:].strip(" \t\r\n;"):
+        bad.append(text[pos:].strip()[:40])
+    return props, bad
+
+
+def check_props(tag, text, allowed, required, errors):
+    props, bad = parse_props(text)
+    for b in bad:
+        errors.append(f"{tag}:PROP_{b}")
+    for name in props:
+        if name not in allowed:
+            errors.append(f"{tag}:CHAVE_EXTRA:{name}")
+    for name in required:
+        if name not in props:
+            errors.append(f"{tag}:CHAVE_AUSENTE:{name}")
+    return props
+
+
+def cell_int(value):
+    m = re.fullmatch(rf"<\s*({INT})\s*>", value or "")
+    return int(m.group(1), 0) if m else None
 
 
 def main():
@@ -74,103 +145,229 @@ def main():
     dts = strip_comments(raw)
     errors = []
 
-    m = re.search(r"(?<![\w-])thermal-zones\s*\{", dts)
-    if not m:
+    tz_hits = list(re.finditer(r"(?<![\w-])thermal-zones\s*\{", dts))
+    if not tz_hits:
         print(json.dumps({"ok": False,
                           "errors": ["SEM_THERMAL_ZONES"]}))
         return 1
-    tz, _ = block(dts, m.end() - 1)
-    zones = children(tz)
+    if len(tz_hits) > 1:
+        errors.append(f"THERMAL_ZONES_DUPLICADA:{len(tz_hits)}")
+    tz, _ = block(dts, tz_hits[0].end() - 1)
+    if tz is None:
+        print(json.dumps({"ok": False,
+                          "errors": errors + ["THERMAL_ZONES_ABERTA"]}))
+        return 1
+    if "/delete-node/" in tz or "/delete-property/" in tz:
+        errors.append("DELETE_DENTRO_THERMAL_ZONES")
+    for s in re.findall(r'"([^"]*)"', tz):
+        if any(c in s for c in "{};"):
+            errors.append(f"STRING_ESTRUTURAL:{s[:40]}")
+    zones, unbalanced = children(tz)
+    if unbalanced:
+        errors.append("THERMAL_ZONES_DESBALANCEADA")
+    if direct_text(tz, zones).strip(" \t\r\n;"):
+        errors.append("THERMAL_ZONES_TEXTO_SOLTO")
     if not zones:
         errors.append("THERMAL_ZONES_VAZIO")
 
-    labels_dts = set(re.findall(r"(?m)^\s*([\w-]+)\s*:\s*[\w@,.-]+\s*\{",
-                                dts))
-    seen_chan, seen_zone = {}, set()
+    # Definicoes de label no arquivo inteiro (alvo de cooling-device
+    # tem que existir uma unica vez e declarar #cooling-cells).
+    label_defs = {}
+    for m in re.finditer(r"(?<![\w-])([\w-]+)\s*:\s*[\w@,.-]+\s*\{",
+                         dts):
+        body, _end = block(dts, m.end() - 1)
+        label_defs.setdefault(m.group(1), []).append(body or "")
+
+    seen_chan, seen_zone, seen_zlabel = {}, set(), set()
+    zone_trip_labels = set()
     n_maps = 0
-    for _zlabel, zname, zbody in zones:
+    for zlabel, zname, zbody, _s, _e in zones:
         if zname in seen_zone:
             errors.append(f"ZONA_DUPLICADA:{zname}")
         seen_zone.add(zname)
-        chans = [int(c) for c in re.findall(
-            r"thermal-sensors\s*=\s*<&lvts\s+(\d+)\s*>", zbody)]
-        if len(chans) != 1:
-            errors.append(f"{zname}:THERMAL_SENSORS!={len(chans)}")
-        elif chans[0] in seen_chan:
-            errors.append(
-                f"{zname}:CANAL_LVTS_DUPLICADO:{chans[0]}"
-                f"={seen_chan[chans[0]]}")
-        else:
-            seen_chan[chans[0]] = zname
+        if zlabel:
+            if zlabel in seen_zlabel:
+                errors.append(f"ZONA_LABEL_DUPLICADO:{zlabel}")
+            seen_zlabel.add(zlabel)
+            zone_trip_labels.add(zlabel)
+        zkids, z_unbal = children(zbody)
+        if z_unbal:
+            errors.append(f"{zname}:DESBALANCEADO")
+        zprops = check_props(zname, direct_text(zbody, zkids),
+                             ZONE_PROPS, {"status", "thermal-sensors"},
+                             errors)
+        if zprops.get("status") not in (None, '"disabled"'):
+            errors.append(f"{zname}:STATUS_NAO_DISABLED:"
+                          f"{zprops.get('status')}")
+        for pname in ("polling-delay", "polling-delay-passive",
+                      "sustainable-power"):
+            if pname in zprops and cell_int(zprops[pname]) is None:
+                errors.append(f"{zname}:{pname}_INVALIDO")
+        if "thermal-governor" in zprops:
+            gov = re.fullmatch(r'"(\w+)"',
+                               zprops["thermal-governor"])
+            if not gov or gov.group(1) not in GOVERNORS:
+                errors.append(f"{zname}:GOVERNOR_INVALIDO")
+        if "coefficients" in zprops and not re.fullmatch(
+                rf"<\s*{INT}(?:\s+{INT})*\s*>",
+                zprops["coefficients"]):
+            errors.append(f"{zname}:COEFFICIENTS_INVALIDO")
+        sm = re.fullmatch(r"<&lvts\s+(\d+)>",
+                          zprops.get("thermal-sensors", ""))
+        if "thermal-sensors" in zprops and not sm:
+            errors.append(f"{zname}:THERMAL_SENSORS_FORMA:"
+                          f"{zprops['thermal-sensors']}")
+        elif sm:
+            chan = int(sm.group(1))
+            if chan > LVTS_CHANNEL_MAX:
+                errors.append(f"{zname}:CANAL_LVTS_FORA_0_"
+                              f"{LVTS_CHANNEL_MAX}:{chan}")
+            elif chan in seen_chan:
+                errors.append(f"{zname}:CANAL_LVTS_DUPLICADO:{chan}"
+                              f"={seen_chan[chan]}")
+            else:
+                seen_chan[chan] = zname
 
-        trips_blk = [c for c in children(zbody) if c[1] == "trips"]
+        for _cl, cname, _cb, _cs, _ce in zkids:
+            if cname not in ("trips", "cooling-maps"):
+                errors.append(f"{zname}:FILHO_DESCONHECIDO:{cname}")
+        trips_blk = [c for c in zkids if c[1] == "trips"]
+        maps_blk = [c for c in zkids if c[1] == "cooling-maps"]
         if len(trips_blk) != 1:
             errors.append(f"{zname}:TRIPS_BLOCOS!={len(trips_blk)}")
-            continue
+        if len(maps_blk) > 1:
+            errors.append(f"{zname}:COOLING_MAPS_BLOCOS!="
+                          f"{len(maps_blk)}")
+
         trip_labels, temps = {}, []
-        for tlabel, tname, tbody in children(trips_blk[0][2]):
-            t = prop_int(tbody, "temperature")
-            h = prop_int(tbody, "hysteresis")
-            ty = re.findall(r'(?<![\w-])type\s*=\s*"(\w+)"', tbody)
-            if len(t) != 1 or len(h) != 1 or len(ty) != 1:
-                errors.append(
-                    f"{zname}/{tname}:TRIP_CAMPOS temp={len(t)}"
-                    f" hyst={len(h)} type={len(ty)}")
-                continue
-            if ty[0] not in TRIP_TYPES:
-                errors.append(f"{zname}/{tname}:TYPE_INVALIDO:{ty[0]}")
-            if not 0 < h[0] < t[0]:
-                errors.append(
-                    f"{zname}/{tname}:HISTERESIS_FORA temp={t[0]}"
-                    f" hyst={h[0]}")
-            temps.append((t[0], ty[0], tname))
-            if tlabel:
-                trip_labels[tlabel] = tname
+        if len(trips_blk) == 1:
+            tkids, t_unbal = children(trips_blk[0][2])
+            if t_unbal:
+                errors.append(f"{zname}/trips:DESBALANCEADO")
+            if direct_text(trips_blk[0][2], tkids).strip(" \t\r\n;"):
+                errors.append(f"{zname}/trips:TEXTO_SOLTO")
+            seen_tname = set()
+            for tlabel, tname, tbody, _ts, _te in tkids:
+                tag = f"{zname}/{tname}"
+                if tname in seen_tname:
+                    errors.append(f"{tag}:TRIP_DUPLICADO")
+                seen_tname.add(tname)
+                if tlabel:
+                    if tlabel in trip_labels:
+                        errors.append(f"{tag}:TRIP_LABEL_DUPLICADO:"
+                                      f"{tlabel}")
+                    trip_labels[tlabel] = tname
+                    zone_trip_labels.add(tlabel)
+                tk, tk_unbal = children(tbody)
+                if tk_unbal or tk:
+                    errors.append(f"{tag}:FILHO_EM_TRIP")
+                tprops = check_props(tag, direct_text(tbody, tk),
+                                     TRIP_PROPS, TRIP_PROPS, errors)
+                t = cell_int(tprops.get("temperature"))
+                h = cell_int(tprops.get("hysteresis"))
+                ty = re.fullmatch(r'"(\w+)"', tprops.get("type", ""))
+                if t is None or h is None or not ty:
+                    if TRIP_PROPS <= set(tprops):
+                        errors.append(f"{tag}:TRIP_CAMPOS_FORMA")
+                    continue
+                if ty.group(1) not in TRIP_TYPES:
+                    errors.append(f"{tag}:TYPE_INVALIDO:{ty.group(1)}")
+                if not 0 < h < t:
+                    errors.append(f"{tag}:HISTERESIS_FORA temp={t}"
+                                  f" hyst={h}")
+                temps.append((t, ty.group(1), tname))
         if not temps:
             errors.append(f"{zname}:SEM_TRIP_VALIDO")
-            continue
-        vals = [t for t, _ty, _n in temps]
-        if vals != sorted(vals) or len(set(vals)) != len(vals):
-            errors.append(f"{zname}:TRIPS_NAO_MONOTONICOS:{vals}")
-        crit = [t for t, ty, _n in temps if ty == "critical"]
-        if len(crit) > 1 or (crit and crit[0] != max(vals)):
-            errors.append(f"{zname}:CRITICAL_NAO_E_MAIOR:{temps}")
+        else:
+            vals = [t for t, _ty, _n in temps]
+            if vals != sorted(vals) or len(set(vals)) != len(vals):
+                errors.append(f"{zname}:TRIPS_NAO_MONOTONICOS:{vals}")
+            crit = [t for t, ty, _n in temps if ty == "critical"]
+            if len(crit) > 1 or (crit and crit[0] != max(vals)):
+                errors.append(f"{zname}:CRITICAL_NAO_E_MAIOR:{temps}")
 
-        for _ml, mname, mbody in children(zbody):
-            if mname != "cooling-maps":
-                continue
-            for _cl, cname, cbody in children(mbody):
+        seen_map = set()
+        for _ml, _mn, mbody, _ms, _me in maps_blk:
+            mkids, m_unbal = children(mbody)
+            if m_unbal:
+                errors.append(f"{zname}/cooling-maps:DESBALANCEADO")
+            if direct_text(mbody, mkids).strip(" \t\r\n;"):
+                errors.append(f"{zname}/cooling-maps:TEXTO_SOLTO")
+            if not mkids:
+                errors.append(f"{zname}:COOLING_MAPS_VAZIO")
+            for _cl, cname, cbody, _cs, _ce in mkids:
                 n_maps += 1
                 tag = f"{zname}/{cname}"
-                tref = re.findall(r"(?<![\w-])trip\s*=\s*<&([\w-]+)>",
-                                  cbody)
-                if len(tref) != 1:
-                    errors.append(f"{tag}:TRIP_REF!={len(tref)}")
-                elif tref[0] not in trip_labels:
+                if cname in seen_map:
+                    errors.append(f"{tag}:MAP_DUPLICADO")
+                seen_map.add(cname)
+                ck, ck_unbal = children(cbody)
+                if ck_unbal or ck:
+                    errors.append(f"{tag}:FILHO_EM_MAP")
+                mprops = check_props(tag, direct_text(cbody, ck),
+                                     MAP_PROPS, MAP_PROPS, errors)
+                tref = re.fullmatch(r"<&([\w-]+)>",
+                                    mprops.get("trip", ""))
+                if "trip" in mprops and not tref:
+                    errors.append(f"{tag}:TRIP_REF_FORMA:"
+                                  f"{mprops['trip']}")
+                elif tref and tref.group(1) not in trip_labels:
                     errors.append(
                         f"{tag}:TRIP_REF_PENDURADA_OU_OUTRA_ZONA:"
-                        f"&{tref[0]}")
-                dev = re.findall(
-                    r"cooling-device\s*=\s*<&([\w-]+)[^>]*>", cbody)
-                if len(dev) != 1:
-                    errors.append(f"{tag}:COOLING_DEVICE!={len(dev)}")
-                elif dev[0] not in labels_dts:
-                    errors.append(
-                        f"{tag}:COOLING_DEVICE_PENDURADO:&{dev[0]}")
-                contrib = prop_int(cbody, "contribution")
-                if len(contrib) > 1 or \
-                        (contrib and not 0 <= contrib[0] <= 100):
+                        f"&{tref.group(1)}")
+                dev = re.fullmatch(
+                    rf"<&([\w-]+)((?:\s+{INT})*)\s*>",
+                    mprops.get("cooling-device", ""))
+                if "cooling-device" in mprops and not dev:
+                    errors.append(f"{tag}:COOLING_DEVICE_FORMA:"
+                                  f"{mprops['cooling-device']}")
+                elif dev:
+                    cells = [int(v, 0)
+                             for v in dev.group(2).split()]
+                    defs = label_defs.get(dev.group(1), [])
+                    if len(defs) != 1:
+                        errors.append(
+                            f"{tag}:COOLING_DEVICE_PENDURADO_OU_"
+                            f"DUPLICADO:&{dev.group(1)}:{len(defs)}")
+                    else:
+                        dk, _du = children(defs[0])
+                        dprops, _db = parse_props(
+                            direct_text(defs[0], dk))
+                        ncells = cell_int(
+                            dprops.get("#cooling-cells"))
+                        if ncells is None:
+                            errors.append(
+                                f"{tag}:COOLING_DEVICE_SEM_"
+                                f"#COOLING-CELLS:&{dev.group(1)}")
+                        elif len(cells) != ncells:
+                            errors.append(
+                                f"{tag}:COOLING_DEVICE_CELULAS "
+                                f"{len(cells)}!={ncells}")
+                        elif ncells == 2 and cells[1] != 0xFFFFFFFF \
+                                and cells[0] > cells[1]:
+                            errors.append(
+                                f"{tag}:COOLING_DEVICE_NIVEL_"
+                                f"INVERTIDO:{cells}")
+                contrib = cell_int(mprops.get("contribution"))
+                if "contribution" in mprops and (
+                        contrib is None or not 0 <= contrib <= 100):
                     errors.append(
                         f"{tag}:CONTRIBUTION_FORA_0_100:{contrib}")
-                lo = prop_int(cbody, "cooling-min-level")
-                hi = prop_int(cbody, "cooling-max-level")
-                if len(lo) > 1 or len(hi) > 1:
-                    errors.append(f"{tag}:LEVEL_DUPLICADO")
-                elif lo and hi and hi[0] != 0xFFFFFFFF \
-                        and lo[0] > hi[0]:
-                    errors.append(
-                        f"{tag}:LEVEL_INVERTIDO min={lo[0]}"
-                        f" max={hi[0]}")
+                lo = cell_int(mprops.get("cooling-min-level"))
+                hi = cell_int(mprops.get("cooling-max-level"))
+                if ("cooling-min-level" in mprops and lo is None) or \
+                        ("cooling-max-level" in mprops and hi is None):
+                    errors.append(f"{tag}:LEVEL_FORMA")
+                elif lo is not None and hi is not None \
+                        and hi != 0xFFFFFFFF and lo > hi:
+                    errors.append(f"{tag}:LEVEL_INVERTIDO min={lo}"
+                                  f" max={hi}")
+
+    # Override &label { ... } fora da zona reescreveria zona/trip
+    # sem passar por aqui: contrabando, reprova.
+    for label in sorted(zone_trip_labels):
+        if re.search(rf"&{re.escape(label)}\s*\{{", dts):
+            errors.append(f"OVERRIDE_LABEL:&{label}")
 
     ok = not errors
     print(json.dumps({"ok": ok, "zones": len(zones),

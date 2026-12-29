@@ -36,7 +36,14 @@ Rules (all fail-closed; missing/unparseable input is a failure):
       three mutants were accepted before this rule; C01: whitespace
       after & (& uart1), an extra mt6577-uart node without serial@
       in the SoC file and generic 8250/UART compatibles in the
-      board are likewise rejected).
+      board are likewise rejected).  Lane10 vigia-1833: an overlay
+      fragment (fragment@/__overlay__/target = <&uartN>) in the SoC,
+      board or any other mediatek DTS/DTSI, and any generic UART
+      compatible (uart/16550/8250/pl011 in any string of a
+      compatible list) outside the SoC allowlist -- exactly the
+      four mediatek,mt6577-uart plus at most one disabled
+      mediatek,mt6985-uart-dma (APDMA) -- are likewise rejected;
+      all six mutants were accepted before this rule.
   S3  rodin_defconfig pins, each exactly once: SERIAL_8250=y,
       SERIAL_8250_CONSOLE=y, SERIAL_8250_MT6577=y (built-in, the
       earlycon/console driver), SERIAL_OF_PLATFORM=y,
@@ -139,6 +146,41 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
     if "mt6899-uart" in soc or "mt6899-uart" in board:
         bad.append("invented compatible mediatek,mt6899-uart present; "
                    "real binding is mediatek,mt6577-uart")
+
+    # S2c (lane10 vigia-1833): overlay fragments and generic UART
+    # compatibles anywhere in the mediatek DTS set.  A fragment
+    # targeting &uart1 carries no serial@/&uartN{ token, and a
+    # snps,dw-apb-uart / arm,pl011 node at the uart1 MMIO in an
+    # included .dtsi (or the board/SoC) is an extra enabled UART
+    # the serial@ checks never see.
+    def uart_compatibles(text):
+        out = []
+        for stmt in re.findall(r"compatible\s*=\s*([^;]+);", text):
+            out += [c for c in re.findall(r'"([^"]+)"', stmt)
+                    if re.search(r"uart|16550|8250|pl011", c)]
+        return out
+
+    soc_compat = uart_compatibles(soc)
+    if (soc_compat.count("mediatek,mt6577-uart") != 4
+            or soc_compat.count("mediatek,mt6985-uart-dma") > 1
+            or set(soc_compat) - {"mediatek,mt6577-uart",
+                                  "mediatek,mt6985-uart-dma"}):
+        bad.append("%s: UART compatibles %r, want exactly 4x "
+                   "mediatek,mt6577-uart plus at most 1x disabled "
+                   "mediatek,mt6985-uart-dma" % (SOC, soc_compat))
+    named = [(SOC, soc), (BOARD, board)] + [
+        (fname, strip_comments(raw))
+        for fname, raw in sorted(others.items())]
+    for fname, text in named:
+        if fname != SOC and uart_compatibles(text):
+            bad.append("%s: generic UART compatible(s) %r; AP UARTs "
+                       "live only in %s" % (fname,
+                                            uart_compatibles(text), SOC))
+        if (re.search(r"fragment@|__overlay__", text)
+                or re.search(r"target\s*=\s*<\s*&\s*uart\d+\s*>", text)):
+            bad.append("%s: overlay fragment targeting a UART; base "
+                       "DTS has no fragments, only the pinned &uartN "
+                       "status override in %s" % (fname, BOARD))
 
     # S2: nothing serial elsewhere; board overrides are status-only.
     for fname, raw in sorted(others.items()):

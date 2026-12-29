@@ -27,6 +27,17 @@ polling-ms/operating-points(v1)/opp-table filho idem no checker
 (so o dtbs-upstream pegaria). Agora: qualquer &label, essas
 props e opp-table filho reprovam aqui, e o binding ganha allOf
 (status disabled => sem reg/clocks/clock-names/vcore-supply).
+
+Vigia-1833 lane4: a guarda so lia os 3 CONFIGS pinados, entao
+CONFIG_DEVFREQ_*=[ym] (governor performance/userspace, provider
+ARM_MEDIATEK_CCI_DEVFREQ, DTPM_DEVFREQ) em qualquer OUTRO fragmento
+de arch/arm64/configs/ -- que o merge_config funde igual -- escapava
+deste checker e do de interconnect (que so censa INTERCONNECT*).
+validate() agora censa toda chave extra de configs (mesmo padrao do
+censo ICC reposicao-1412/06), main() alimenta todos os fragmentos e
+glob vazio e FAIL, nunca skip. Core armado legitimo em fragmento
+extra (GOV_PASSIVE/PM_DEVFREQ_EVENT no power-failclosed) segue
+ALLOWED_ON; linha com espaco a esquerda tambem casa (strip).
 """
 import argparse
 import pathlib
@@ -213,9 +224,23 @@ def validate(texts, dts_texts):
                 erros.append(f"{caminho}: pin exato {pin!r} "
                              f"x{linhas.count(pin)}")
         for linha in linhas:
-            m = ON.match(linha)
+            m = ON.match(linha.strip())
             if m and m.group(1) not in ALLOWED_ON:
-                erros.append(f"{caminho}: ligado sem prova {linha}")
+                erros.append(f"{caminho}: ligado sem prova {linha.strip()}")
+    # Censo vigia-1833 lane4: fragmento extra fundido pelo
+    # merge_config nao religa devfreq/interconnect em silencio.
+    for caminho, texto in sorted(texts.items()):
+        if not caminho.startswith("arch/arm64/configs/") \
+                or caminho in CONFIGS:
+            continue
+        if texto is None:
+            erros.append(f"{caminho}: ausente")
+            continue
+        for linha in texto.splitlines():
+            m = ON.match(linha.strip())
+            if m and m.group(1) not in ALLOWED_ON:
+                erros.append(f"{caminho}: ligado sem prova "
+                             f"{linha.strip()} (fragmento extra)")
     for caminho in CONFIGS[:2]:  # defconfig + seed: core armado exato
         texto = texts.get(caminho)
         if texto is None:
@@ -242,13 +267,23 @@ def main():
     if dts_dir.is_dir():
         for p in sorted(dts_dir.glob("*.dts*")):
             dts_texts[f"{DTS_DIR}/{p.name}"] = p.read_text()
-    erros = validate(texts, dts_texts)
+    extras = sorted(p for p in (root / "arch/arm64/configs").glob("*")
+                    if p.is_file()
+                    and f"arch/arm64/configs/{p.name}" not in CONFIGS)
+    erros = []
+    if not extras:
+        erros.append("nenhum fragmento extra em arch/arm64/configs "
+                     "(censo vazio nao e PASS)")
+    for p in extras:
+        texts[f"arch/arm64/configs/{p.name}"] = p.read_text()
+    erros += validate(texts, dts_texts)
     for e in erros:
         print(f"FAIL devfreq-dvfsrc: {e}", file=sys.stderr)
     if erros:
         return 1
     print(f"PASS devfreq-dvfsrc disabled nos={len(NODES)} "
-          f"pins={len(OFF_PINS)} configs={len(CONFIGS)} HW=0")
+          f"pins={len(OFF_PINS)} configs={len(CONFIGS)} "
+          f"extras={len(extras)} HW=0")
     return 0
 
 

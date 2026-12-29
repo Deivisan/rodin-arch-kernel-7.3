@@ -10,7 +10,10 @@ Exige pin "# CONFIG_X is not set" de linha inteira (ancorado: pin
 falso dentro de comentario nao conta) p/ ETHERNET + os 50 simbolos em
 rodin_defconfig E seed-off.config, proibe qualquer um ligado em
 fragmento rodin-73-*.config e exige a chamada no mini-build.sh
-(checker orfao = FAIL). Duplicado/malformado/ausente = FAIL.
+(checker orfao = FAIL): exatamente uma, em top-level executavel
+(fora de if/for/while/case/funcao/heredoc, sem exit/set +e/redefinicao
+de python3/ROOT antes dela -- presenca morta nao conta).
+Duplicado/malformado/ausente = FAIL.
 Exit 0=PASS, 1=FAIL, 2=uso/IO.
 """
 import argparse
@@ -59,6 +62,78 @@ def parse(path):
     return vals, errs
 
 
+def _strip_shell(line):
+    line = re.sub(r"'(?:[^']*)'", "''", line)
+    line = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line)
+    return line.split("#", 1)[0]
+
+
+def wiring_errors(text):
+    """Chamada viva no mini-build, nao so presente (fail-closed).
+
+    Linha exata dentro de `if false`, funcao nunca chamada ou heredoc,
+    apos `exit`/`set +e`, ou com python3/ROOT redefinidos, nunca roda
+    (ou roda na arvore errada) mas satisfazia a checagem de presenca.
+    """
+    lines = text.splitlines()
+    hits = [i for i, line in enumerate(lines) if line == WIRING]
+    if len(hits) != 1:
+        return [f"mini-build.sh: chamada do checker x{len(hits)} "
+                "(esperado exatamente 1, orfao/duplicado)"]
+    errs, depth, func, heredoc = [], 0, 0, None
+    root_assigns, errexit = 0, False
+    for i, line in enumerate(lines[:hits[0]], 1):
+        if heredoc is not None:
+            if line.strip() == heredoc:
+                heredoc = None
+            continue
+        stripped = _strip_shell(line)
+        m = re.search(r"(?<!<)<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)",
+                      line)
+        if m and not line.lstrip().startswith("#"):
+            heredoc = m.group(1)
+        if re.match(r"\s*(?:function\s+)?python3\s*\(\)", line) or \
+                re.match(r"\s*alias\s+python3=", line):
+            errs.append(f"mini-build.sh:{i}: python3 redefinido "
+                        "antes da chamada")
+        if re.match(r"(?:export\s+|readonly\s+)?ROOT=", line):
+            root_assigns += 1
+        if re.match(r"\s*set\s+(?:\+[a-z]*e[a-z]*\b|\+o\s+errexit\b)",
+                    stripped):
+            errs.append(f"mini-build.sh:{i}: set +e antes da chamada "
+                        "(falha do checker seria ignorada)")
+        if depth == 0 and func == 0:
+            if re.match(r"(?:exit|return|exec)\b", line):
+                errs.append(f"mini-build.sh:{i}: {line.split()[0]} "
+                            "top-level antes da chamada (morta)")
+            if re.match(r"set\s+-[a-z]*e[a-z]*\b", stripped):
+                errexit = True
+        if re.match(r"\s*(?:function\s+)?[A-Za-z_][\w-]*\s*\(\)\s*\{",
+                    line) and "}" not in line.split("{", 1)[1]:
+            func += 1
+        elif func and re.match(r"\}", line):
+            func -= 1
+        depth += len(re.findall(
+            r"(?:^|[;&|])\s*(?:if|for|while|until|select|case)\b",
+            stripped))
+        depth -= len(re.findall(
+            r"(?:^|[;&|])\s*(?:fi|done|esac)\b", stripped))
+        if depth < 0:
+            errs.append(f"mini-build.sh:{i}: bloco fecha sem abrir")
+            depth = 0
+    if heredoc is not None or depth or func:
+        errs.append("mini-build.sh: chamada dentro de bloco/heredoc/"
+                    f"funcao (depth={depth} func={func} "
+                    f"heredoc={heredoc}, nunca executa)")
+    if root_assigns != 1:
+        errs.append(f"mini-build.sh: ROOT atribuido x{root_assigns} "
+                    "antes da chamada (esperado 1)")
+    if not errexit:
+        errs.append("mini-build.sh: sem set -e top-level antes da "
+                    "chamada (falha seria ignorada)")
+    return errs
+
+
 def check(root):
     errs = []
     cfg = root / "arch/arm64/configs"
@@ -84,8 +159,10 @@ def check(root):
                 errs.append(f"{frag.name}: CONFIG_{sym}={vals[sym]} "
                             "estrangeiro ligado em fragmento")
     mini = root / "scripts/ci/mini-build.sh"
-    if not mini.is_file() or WIRING not in mini.read_text().splitlines():
-        errs.append("mini-build.sh sem chamada do checker (orfao)")
+    if not mini.is_file():
+        errs.append("mini-build.sh ausente (checker orfao)")
+    else:
+        errs += wiring_errors(mini.read_text())
     return errs
 
 

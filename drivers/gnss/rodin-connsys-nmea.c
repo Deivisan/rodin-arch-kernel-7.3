@@ -321,7 +321,7 @@ static int parse_rmc(const struct field *f, int n,
 static int parse_vtg(const struct field *f, int n,
 		     struct rodin_nmea_fix *out)
 {
-	s32 course_x100, kmh_x1000;
+	s32 course_x100, kmh_x1000, knots_x1000;
 	int rc;
 
 	/* $--VTG,course,T,course_m,M,speed_kn,N,speed_kmh,K[,mode] */
@@ -340,6 +340,24 @@ static int parse_vtg(const struct field *f, int n,
 			return -EINVAL;
 		out->course_cdeg = course_x100;
 	}
+	/*
+	 * Magnetic course (f[3]) and speed in knots (f[5]) are not
+	 * reported, but they must not be garbage either: a sentence
+	 * whose ignored fields are non-numeric or out of range is
+	 * corrupt, and accepting it would let a mangled VTG pass as
+	 * a valid speed/course report.  Same caps as RMC course and
+	 * speed (360 deg, 2000 kn).
+	 */
+	rc = parse_scaled(&f[3], 2, &course_x100);
+	if (rc && rc != -ENODATA)
+		return rc;
+	if (rc == 0 && course_x100 >= 36000)
+		return -EINVAL;
+	rc = parse_scaled(&f[5], 3, &knots_x1000);
+	if (rc && rc != -ENODATA)
+		return rc;
+	if (rc == 0 && knots_x1000 > 2000000)
+		return -EINVAL;
 	rc = parse_scaled(&f[7], 3, &kmh_x1000);
 	if (rc && rc != -ENODATA)
 		return rc;

@@ -60,8 +60,17 @@ def main():
             errors.append(f"PROIBIDO:{tok}")
     if re.search(r"-supply\s*=\s*<&mt636[38]_", all_code):
         errors.append("SUPPLY_MT6363_MT6368_LIGADO")
-    if 'status = "okay"' in all_code:
-        errors.append("STATUS_OKAY_PRESENTE")
+    # DT: "ok" tambem habilita e o espacamento e livre; overlay
+    # posterior (&label { status = "ok"; }) sobrescreve o disabled
+    # original sem mudar a contagem de disabled. Fail-closed: todo
+    # status em codigo (comentarios ja removidos) == "disabled", e
+    # /delete-property/ status (apaga o disabled = habilita) e
+    # proibido.
+    for value in re.findall(r'status\s*=\s*"([^"]*)"', all_code):
+        if value != "disabled":
+            errors.append(f"STATUS_NAO_DISABLED:{value}")
+    if re.search(r"/delete-property/\s*status\s*;", all_code):
+        errors.append("DELETE_PROPERTY_STATUS")
 
     soc = code["mt6899.dtsi"]
     for label, pat in (("lvts", r"lvts:\s*thermal-sensor@10315000"),

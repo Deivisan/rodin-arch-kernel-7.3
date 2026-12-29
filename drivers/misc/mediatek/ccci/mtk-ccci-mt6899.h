@@ -78,6 +78,9 @@ enum mtk_ccci_window_id {
 #define MTK_CCCI_DIAG_CCIF_IRQ_AP	878U
 #define MTK_CCCI_DIAG_CCIF_IRQ_MD	879U
 #define MTK_CCCI_DIAG_MAX_RES		2U
+/* Present-but-malformed interrupts: exceeds every stage's
+ * exact IRQ count, so the gate refuses it as resources. */
+#define MTK_CCCI_DIAG_IRQS_MALFORMED	(MTK_CCCI_DIAG_MAX_RES + 1U)
 
 struct mtk_ccci_diag_res {
 	u64 start;
@@ -103,6 +106,23 @@ struct mtk_ccci_diag_snapshot {
 	bool sram_present;
 	u32 sram_size;
 };
+
+/*
+ * interrupts cells are <GIC_SPI spi type> triplets.  A
+ * present property whose cell count is not a positive
+ * multiple of 3 must not truncate (7 cells -> 2 IRQs,
+ * 1 cell -> 0) into a pinned identity: report the
+ * malformed sentinel instead.  Absent stays 0 (mddriver).
+ */
+static inline u32
+mtk_ccci_diag_num_irqs(bool present, int cells)
+{
+	if (!present)
+		return 0;
+	if (cells <= 0 || cells % 3)
+		return MTK_CCCI_DIAG_IRQS_MALFORMED;
+	return (u32)cells / 3U;
+}
 
 enum mtk_ccci_diag_verdict {
 	MTK_CCCI_DIAG_REFUSE_IDENTITY = 0,

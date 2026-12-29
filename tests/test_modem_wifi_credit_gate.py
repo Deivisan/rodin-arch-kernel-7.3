@@ -149,6 +149,83 @@ class CreditGate(unittest.TestCase):
                 f"sha256:{sha['hw']} rc=0\n")
         self.assert_rc(mut, 0)
 
+    # --- fail-closed: evasoes que o gate original aceitava ---
+    def test_status_ok_sinonimo_fail(self):
+        self.assert_rc(lambda f: f.__setitem__(
+            "arch/arm64/boot/dts/mediatek/mt6899-connsys.dtsi",
+            'wifi: wifi@18000000 { status = "ok"; };\n'), 1)
+
+    def test_override_inline_fail(self):
+        self.assert_rc(lambda f: f.__setitem__(
+            "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+            '&wifi { status = "okay"; };\n'), 1)
+
+    def test_override_status_apos_filho_fail(self):
+        self.assert_rc(lambda f: f.__setitem__(
+            "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
+            '&wifi {\nchild {\nstatus = "disabled";\n};\n'
+            'status = "okay";\n};\n'), 1)
+
+    def test_config_em_subdir_fail(self):
+        self.assert_rc(lambda f: f.__setitem__(
+            "arch/arm64/configs/sub/extra.config",
+            "CONFIG_CFG80211=y\n"), 1)
+
+    def test_agents_ausente_fail(self):
+        self.assert_rc(lambda f: f.pop("AGENTS.md"), 1)
+
+    def test_credito_multilinha_fail(self):
+        self.assert_rc(lambda f: f.__setitem__(
+            "AGENTS.md", "wifi-bt\ncreditado\n"), 1)
+
+    def test_arg_extra_fail(self):
+        r = subprocess.run(
+            [sys.executable, str(CHECKER), str(self.tree()), "extra"],
+            capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def _flip_com_prova(self, f, linhas, arquivos):
+        f.update(arquivos)
+        f["arch/arm64/configs/extra.config"] = "CONFIG_CFG80211=m\n"
+        f["docs/GATES-E-PLACAR.md"] = "ENABLE_ALLOWED=1\n"
+        f["AGENTS.md"] = "placar 162/190\n"
+        f["docs/subsystems/wifi-bt.md"] = "# wifi-bt\n" + linhas
+
+    def test_prova_mesmo_arquivo_d8_hw_fail(self):
+        sha = hashlib.sha256(b"prova\n").hexdigest()
+        linhas = (f"- prova-d8: docs/provas/p.txt sha256:{sha} rc=0\n"
+                  f"- prova-hw: docs/provas/p.txt sha256:{sha} rc=0\n")
+        self.assert_rc(lambda f: self._flip_com_prova(
+            f, linhas, {"docs/provas/p.txt": "prova\n"}), 1)
+
+    def test_prova_duplicada_fail(self):
+        sha = {k: hashlib.sha256(f"{k}\n".encode()).hexdigest()
+               for k in ("d8", "hw")}
+        linhas = (f"- prova-d8: docs/provas/d8.txt "
+                  f"sha256:{sha['d8']} rc=0\n"
+                  f"- prova-d8: docs/provas/d8.txt "
+                  f"sha256:{sha['d8']} rc=0\n"
+                  f"- prova-hw: docs/provas/hw.txt "
+                  f"sha256:{sha['hw']} rc=0\n")
+        self.assert_rc(lambda f: self._flip_com_prova(
+            f, linhas, {"docs/provas/d8.txt": "d8\n",
+                        "docs/provas/hw.txt": "hw\n"}), 1)
+
+    def test_prova_fora_da_arvore_fail(self):
+        fora = []
+        for kind in ("d8", "hw"):
+            tf = tempfile.NamedTemporaryFile(
+                "w", delete=False, suffix=f"-{kind}.txt")
+            tf.write(f"{kind}\n")
+            tf.close()
+            fora.append(tf.name)
+            self.addCleanup(pathlib.Path(tf.name).unlink, True)
+        sha = {k: hashlib.sha256(f"{k}\n".encode()).hexdigest()
+               for k in ("d8", "hw")}
+        linhas = (f"- prova-d8: {fora[0]} sha256:{sha['d8']} rc=0\n"
+                  f"- prova-hw: {fora[1]} sha256:{sha['hw']} rc=0\n")
+        self.assert_rc(lambda f: self._flip_com_prova(f, linhas, {}), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

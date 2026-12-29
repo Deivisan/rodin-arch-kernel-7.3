@@ -7,7 +7,10 @@
 #   2. step > 0 e alinhamento: min, max e (max-min) multiplos
 #      de STEP_UV;
 #   3. censo exacto: 36 rails, 35 com faixa, unico sem faixa
-#      mt6363_isink_load (vendor sem min/max, nada inventado).
+#      mt6363_isink_load (vendor sem min/max, nada inventado);
+#   4. prop unica: regulator-name/min/max duplicados reprovam
+#      (first-match escondia a 2a ocorrencia, mesmo invertida/
+#      desalinhada) e comentario // nao conta como prop real.
 # STEP_UV=1250 e a granularidade observada dos endpoints vendor
 # ja pinados no DTS (ex.: 1193750 = 955*1250; todos os 70
 # endpoints sao multiplos de 1250). NAO e step de seletor HW
@@ -31,21 +34,28 @@ UNRANGED = {"mt6363_isink_load"}
 NODE = re.compile(r"(mt6363_\w+):\s*[\w-]+\s*\{(.*?)\};", re.S)
 
 
-def _prop(body, name):
-    m = re.search(name + r"\s*=\s*<(\d+)>", body)
-    return int(m.group(1)) if m else None
+def _props(body, name):
+    return [int(v) for v in
+            re.findall(name + r"\s*=\s*<(\d+)>", body)]
 
 
 def parse_rails(text):
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
     rails = []
     for label, body in NODE.findall(text):
-        m = re.search(r'regulator-name\s*=\s*"([^"]+)"', body)
+        names = re.findall(r'regulator-name\s*=\s*"([^"]+)"', body)
+        mins = _props(body, "regulator-min-microvolt")
+        maxs = _props(body, "regulator-max-microvolt")
         rails.append({
             "label": label,
-            "name": m.group(1) if m else None,
-            "min_uv": _prop(body, "regulator-min-microvolt"),
-            "max_uv": _prop(body, "regulator-max-microvolt"),
+            "name": names[0] if names else None,
+            "min_uv": mins[0] if mins else None,
+            "max_uv": maxs[0] if maxs else None,
+            "dup_props": [p for p, vals in (
+                ("regulator-name", names),
+                ("regulator-min-microvolt", mins),
+                ("regulator-max-microvolt", maxs)) if len(vals) > 1],
         })
     return rails
 
@@ -64,6 +74,9 @@ def validate_ranges(rails, step_uv=STEP_UV):
         if rail.get("name") != rail.get("label"):
             fails.append(f"{name}: regulator-name != label "
                          f"{rail.get('label')!r}")
+        for prop in rail.get("dup_props") or []:
+            fails.append(f"{name}: prop duplicada {prop} "
+                         "(2a ocorrencia escondida por first-match)")
         lo, hi = rail.get("min_uv"), rail.get("max_uv")
         if (lo is None) != (hi is None):
             fails.append(f"{name}: min/max desemparelhados "

@@ -584,7 +584,9 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 	/*
 	 * GPIO-window field ranges (mode/dir/di/do) must tile
 	 * pins 0..234 exactly, in window 0, with the vendor
-	 * field widths (mode 4, dir/di/do 1).  A gap, overlap or
+	 * field widths (mode 4, dir/di/do 1) and a register
+	 * offset inside the 4K gpio window (stride 0x10, as in
+	 * the sparse/pull tables below).  A gap, overlap or
 	 * transposed range would mux/configure the wrong pin
 	 * once the paris table lands; refuse here, still -ENODEV
 	 * below, no register is touched.
@@ -618,6 +620,9 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 				    rg->e_pin >= MT6899_NPINS ||
 				    rg->i_base != 0 ||
 				    rg->x_bits != fields[f].x_bits ||
+				    rg->x_addrs != 0x10 ||
+				    rg->s_addr >= 0x1000 ||
+				    (rg->s_addr & 0x3) ||
 				    rg->s_bit + rg->x_bits > 32) {
 					dev_err(&pdev->dev,
 						"%s range %u pins %u..%u base %u bits %u invalid\n",

@@ -113,6 +113,12 @@ def check(files):
         if re.search(pat, dtsi):
             fails.append(f"phandle de consumidor proibido /{pat}/ "
                          "no dtsi (provider != consumidor armado)")
+    # /delete-property/ status; apaga o disabled ja contado
+    # (no sem status = habilitado) sem tocar censo/contagens;
+    # /delete-node/ idem. Nenhum dos dois existe no dtsi legitimo.
+    if re.search(r"/delete-(?:property|node)/", dtsi):
+        fails.append("/delete-property/ ou /delete-node/ no dtsi "
+                     "(apagaria status=disabled ja contado)")
 
     # Lado 3: driver esqueleto fail-closed.
     src = files[SRC]
@@ -123,9 +129,11 @@ def check(files):
         fails.append("of_match com compatible duplicado")
     if src.count("return mtk_iommu_smi_mt6899_probe_gate(&deps);") != 1:
         fails.append("probe deve delegar ao gate puro exatamente 1x")
-    if "return -ENODEV;" in src:
+    # Regex, nao literal: "return 0 ;"/"return (0);"/tab escapam
+    # de "return 0;" em src e fingiriam sucesso no probe.
+    if re.search(r"\breturn\s*\(?\s*-\s*ENODEV\s*\)?\s*;", src):
         fails.append("probe contorna o gate puro (return -ENODEV;)")
-    if "return 0;" in src:
+    if re.search(r"\breturn\s*\(?\s*0\s*\)?\s*;", src):
         fails.append("probe nao pode fingir sucesso (return 0;)")
 
     # Tres lados, um conjunto so.

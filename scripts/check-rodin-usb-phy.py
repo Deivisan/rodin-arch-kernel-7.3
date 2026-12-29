@@ -69,7 +69,9 @@ def main():
         if tok not in raw:
             errs.append(f"sem {tok!r}")
     for tok in FORBIDDEN:
-        if re.search(rf"\b{tok}\b", code):
+        # Substring, nao \b: underscore e \w, entao \bioremap\b
+        # deixava devm_ioremap_resource/writel_relaxed passar.
+        if tok in code:
             errs.append(f"proibido {tok!r} (MMIO/tuning sem fonte/gate fechado)")
     # Sequencia exata (lane28): conjunto permitido deixava
     # "ret = 0; return ret;" passar (ret na allowlist) e

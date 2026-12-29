@@ -29,9 +29,20 @@ Asserts (vendor values pinned; everything else read from the DTS):
    (scp_share/videolfb/atag/framebuffer/ramoops/pstore/mtdoops/
    bootmonitor/trusty/optee/mitee, atf/tee as a whole component);
    property names are not scanned (access-rcx-in-atf is legit)
- - chosen bootargs carries no ramoops/memmap=/reserve=/pstore
+ - exactly one chosen bootargs in every .dts* combined (a
+   second chosen/bootargs, in this file or an included .dtsi,
+   merges last-wins over the first), string-valued only, and
+   it carries no ramoops/memmap=/reserve=/pstore/cma=
+   (cma= arms a global CMA area the moment CONFIG_CMA returns)
+ - exact property-name allowlist per child: a valued unknown
+   prop (linux,cma-default = <1> on ssmr) escaped the boolean
+   set and every pinned field
  - ramoops/CMA config fragments: no symbol =y or =m; rodin
-   defconfig/seed-off keep PSTORE*/CMA/DMA_CMA off; no &ramoops
+   defconfig/seed-off keep PSTORE*/CMA/DMA_CMA off; no &ramoops;
+   CMA family (CMA*/DMA_CMA*/DMABUF_HEAPS_CMA) carries NO
+   assignment at all in fragments/full configs -- numeric
+   CMA_SIZE_MBYTES/CMA_AREAS and CMA_DEBUGFS=y are not =y/=m
+   on CMA itself and escaped both checkers
 """
 import re, sys
 from pathlib import Path
@@ -69,6 +80,21 @@ RAMOOPS_PROPS = ("record-size", "console-size", "pmsg-size",
 CFG_OFF = ("PSTORE", "PSTORE_CONSOLE", "PSTORE_FTRACE",
            "PSTORE_PMSG", "PSTORE_RAM",
            "CMA", "DMA_CMA")
+# Exact property names per child (vendor shape, lane vigia-1833).
+PROPS = {
+    "mkp-kernel-code-protection-memory":
+        {"compatible", "size", "alloc-ranges", "status"},
+    "ccci-dpmaif-cache-memory":
+        {"compatible", "size", "alignment", "alloc-ranges", "status"},
+    "ccci-dpmaif-nocache-memory":
+        {"compatible", "no-map", "size", "alignment",
+         "alloc-ranges", "status"},
+    "ssmr-reserved-cma-memory":
+        {"compatible", "reusable", "size", "alignment", "status"},
+    "pmsg@6ec00000": {"reg", "no-map"},
+}
+CMA_ASSIGN = re.compile(
+    r"^CONFIG_(?:(?:DMA_)?CMA\w*|DMABUF_HEAPS_CMA)=", re.M)
 
 
 def strip_comments(t):
@@ -122,9 +148,13 @@ def audit(root):
     assert len(labels) == len(set(labels)) == 5, "pool labels"
     assert children["pmsg@6ec00000"][0] == "pmsg_mem", "pmsg label"
     for name, (_, props) in children.items():
-        names = re.findall(r"(?m)^\s*([\w-]+)\s*(?:=|;)", props)
+        names = re.findall(r"(?m)^\s*([\w,-]+)\s*(?:=|;)", props)
         assert len(names) == len(set(names)), \
             f"{name}: duplicate property {names} (last-wins flip)"
+        assert set(names) == PROPS[name], \
+            f"{name}: properties {sorted(names)} != vendor shape " \
+            f"{sorted(PROPS[name])} (unknown valued prop, e.g. " \
+            f"linux,cma-default, arms an unmeasured consumer)"
         bools = {n for n, sep in
                  re.findall(r"(?m)^\s*([\w-]+)\s*(=|;)", props)
                  if sep == ";"}
@@ -206,10 +236,32 @@ def audit(root):
             assert not (set(re.split(r"[^a-z0-9]+", low)) & LK_COMP), \
                 f"{fname}: LK-owned atf/tee in {ident!r}"
 
-    boot = re.search(r'bootargs\s*=\s*"([^"]*)"', rodin)
-    assert boot, "chosen bootargs missing"
-    for bad in ("ramoops", "memmap=", "reserve=", "pstore"):
-        assert bad not in boot.group(1), f"bootargs carries {bad}"
+    # Every bootargs in every .dts*, not just the first in the
+    # board file: DTS merges a second chosen/bootargs (same file
+    # or included .dtsi) last-wins, so re.search on rodin alone
+    # let a contraband second bootargs pass unseen (vigia-1853
+    # lane1).  Exactly one assignment total, in the board file,
+    # string-valued only (a bare bootargs; or a cell/bytestring
+    # value is not the pinned shape); adjacent/comma strings are
+    # joined before scanning so a split "ram" "oops" cannot hide.
+    boots = []
+    for fname, t in files.items():
+        for bm in re.finditer(r"(?<![\w-])bootargs\s*(=|;)([^;]*);", t):
+            assert bm.group(1) == "=", \
+                f"{fname}: bare bootargs; (not string-valued)"
+            rhs = bm.group(2)
+            parts = re.findall(r'"((?:[^"\\]|\\.)*)"', rhs)
+            assert parts and not re.sub(
+                r'"(?:[^"\\]|\\.)*"', "", rhs).strip(" \t\r\n,"), \
+                f"{fname}: bootargs not plain strings: {rhs.strip()!r}"
+            boots.append((fname, "".join(parts)))
+    assert len(boots) == 1 and boots[0][0] == "mt6899-rodin.dts", \
+        f"bootargs assignments={[(f, v) for f, v in boots]} " \
+        "(want exactly one, in mt6899-rodin.dts; second chosen " \
+        "merges last-wins)"
+    bootval = boots[0][1].replace("\\", "").lower()
+    for bad in ("ramoops", "memmap=", "reserve=", "pstore", "cma="):
+        assert bad not in bootval, f"bootargs carries {bad}"
 
     for cfg in ("rodin-73-ramoops.config",
                 "rodin-73-reserved-memory.config"):
@@ -220,6 +272,9 @@ def audit(root):
         t = p.read_text()
         assert t.strip(), f"{cfg} vazio/truncado (fail-closed)"
         assert not re.search(r"^CONFIG_\w+=[ym]\b", t, flags=re.M), cfg
+        assert not CMA_ASSIGN.search(t), \
+            f"{cfg}: CMA family assignment (numeric CMA_* escapes " \
+            f"the =y/=m ban; only the exact off pin is allowed)"
         assert "&ramoops" not in t, f"{cfg}: phantom &ramoops"
     for cfg in ("rodin_defconfig", "seed-off.config"):
         p = root / "arch/arm64/configs" / cfg
@@ -228,6 +283,9 @@ def audit(root):
         assert p.is_file(), f"{cfg} ausente (fail-closed, nao skip)"
         t = p.read_text()
         assert t.strip(), f"{cfg} vazio/truncado (fail-closed)"
+        assert not CMA_ASSIGN.search(t), \
+            f"{cfg}: CMA family assignment (CMA_DEBUGFS=y / " \
+            f"numeric CMA_AREAS escape CFG_OFF; exact off pin only)"
         for sym in CFG_OFF:
             assert not re.search(rf"^CONFIG_{sym}=[ym]\b", t, flags=re.M), \
                 f"{cfg}: CONFIG_{sym} on (consumer for disabled pool)"

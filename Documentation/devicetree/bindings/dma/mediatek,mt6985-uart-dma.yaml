@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/dma/mediatek,mt6985-uart-dma.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6985 UART APDMA (MT6899/rodin, disabled)
+
+maintainers:
+  - Deivinho (Muse) <deivinho@muse.ai>
+
+description: |
+  Vendor APDMA (UART DMA) as described disabled in
+  mt6899.dtsi: 8 channels, one 0x80 reg window and one
+  SPI per channel from 0x11300e80, dma-requests = <8>,
+  #dma-cells = <1> (channel id). This binding did not
+  exist in tree, so dtbs_check had no schema for the
+  compatible and only the textual checker pinned the
+  node shape.
+
+  NAO-FLASHABLE, HW=0: no pericfg clock provider/gate
+  id, no mt6985-uart-dma driver port and no UART dmas=
+  consumer are proven in tree, so the node must stay
+  status = "disabled" and must not carry clocks or
+  dma-controller. Those properties are deliberately
+  undeclared (unevaluatedProperties: false rejects
+  them); declaring them, or flipping status, needs
+  the proven clock gate, driver port, consumer and
+  Deivison OK together, updating this binding and
+  scripts/check-rodin-dma-disabled.py in the same
+  commit.
+
+properties:
+  compatible:
+    const: mediatek,mt6985-uart-dma
+
+  reg:
+    minItems: 8
+    maxItems: 8
+    description:
+      One 0x80 window per channel, stride 0x80 from
+      0x11300e80 (exact windows pinned by the checker).
+
+  interrupts:
+    minItems: 8
+    maxItems: 8
+    description:
+      One SPI per channel (748, 749, 750, 769, 770,
+      771, 772, 773; exact list pinned by the checker).
+
+  dma-requests:
+    const: 8
+
+  "#dma-cells":
+    const: 1
+    description: Channel id.
+
+  status:
+    const: disabled
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - dma-requests
+  - "#dma-cells"
+  # Sem status o no nasce okay: obrigatorio + const
+  # disabled fecha o flip por omissao (NAO-FLASHABLE).
+  - status
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        apdma: dma-controller@11300e80 {
+            compatible = "mediatek,mt6985-uart-dma";
+            reg = <0 0x11300e80 0 0x80>,
+                  <0 0x11300f00 0 0x80>,
+                  <0 0x11300f80 0 0x80>,
+                  <0 0x11301000 0 0x80>,
+                  <0 0x11301080 0 0x80>,
+                  <0 0x11301100 0 0x80>,
+                  <0 0x11301180 0 0x80>,
+                  <0 0x11301200 0 0x80>;
+            interrupts = <0 748 4>, <0 749 4>, <0 750 4>,
+                         <0 769 4>, <0 770 4>, <0 771 4>,
+                         <0 772 4>, <0 773 4>;
+            dma-requests = <8>;
+            #dma-cells = <1>;
+            status = "disabled";
+        };
+    };

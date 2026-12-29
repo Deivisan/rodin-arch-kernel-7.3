@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+# Fail closed: dma-buf heaps rodin (MT6899) -- NAO-FLASHABLE, HW=0.
+#
+# Estado real @5ba6784: rodin_defconfig e seed-off.config ligam
+# UDMABUF=y, DMABUF_HEAPS=y e DMABUF_HEAPS_SYSTEM=m (heap system,
+# /dev/dma_heap/system, caminho moderno pos-ION), com
+# DMABUF_HEAPS_CMA e TEE_DMABUF_HEAPS pinados off (sem CMA: ver
+# check-rodin-dma-cma-disabled.py; sem TEE provado). Nenhum checker
+# pinava o lado ON: um drop silencioso de DMABUF_HEAPS_SYSTEM
+# quebraria o heap system sem nenhum gate, e SYSTEM=m->y mudaria o
+# layout de modulos fora do resolved-config-allowlist.
+#
+# ION legado nao existe mais no upstream (removido; substituido por
+# dma-buf heaps) e nao ha nenhuma linha CONFIG_ION* na arvore:
+# qualquer linha CONFIG_ION* em config completo ou fragmento e
+# ressurreicao vendor/stale e FAIL, nunca skip.
+#
+# Regras, nos dois configs completos, exatamente 1x cada:
+#   CONFIG_UDMABUF=y, CONFIG_DMABUF_HEAPS=y,
+#   CONFIG_DMABUF_HEAPS_SYSTEM=m,
+#   # CONFIG_DMABUF_HEAPS_CMA is not set,
+#   # CONFIG_TEE_DMABUF_HEAPS is not set.
+# Qualquer outro CONFIG_DMABUF_HEAPS_<X> ligado (=y/=m) = FAIL
+# (so o heap system existe; heap novo exige prova propria).
+# Fragmentos rodin-73-*.config: mencao a familia so com o mesmo
+# valor exato acima; CONFIG_ION* em qualquer lugar = FAIL.
+# Arquivo ausente/vazio, pin ausente/duplicado/valor errado = FAIL.
+#
+# Usage: check-rodin-dmabuf-ion.py [--root <repo-root>]
+import argparse
+import re
+import sys
+from pathlib import Path
+
+EXACT = {
+    "UDMABUF": "y",
+    "DMABUF_HEAPS": "y",
+    "DMABUF_HEAPS_SYSTEM": "m",
+    "DMABUF_HEAPS_CMA": "n",
+    "TEE_DMABUF_HEAPS": "n",
+}
+FULL_CONFIGS = ("rodin_defconfig", "seed-off.config")
+LINE = re.compile(r"^(?:# )?CONFIG_([A-Z0-9_]+)(?:=(.*)| is not set)$")
+
+
+def occurrences(text, sym):
+    """All values for sym: 'n' for the exact off pin, else raw value."""
+    vals = []
+    for line in text.splitlines():
+        m = LINE.match(line.strip())
+        if m and m.group(1) == sym:
+            vals.append("n" if line.strip().startswith("#") else m.group(2))
+    return vals
+
+
+def scan_family(errors, name, text):
+    """ION legado e heaps extras: proibidos em qualquer config."""
+    for line in text.splitlines():
+        m = LINE.match(line.strip())
+        if not m:
+            continue
+        sym, val = m.group(1), ("n" if line.strip().startswith("#")
+                                else m.group(2))
+        if sym == "ION" or sym.startswith("ION_"):
+            errors.append(
+                f"{name}: CONFIG_{sym}={val} (ION legado removido do "
+                f"upstream; heap moderno e DMABUF_HEAPS_SYSTEM)")
+        if (sym.startswith("DMABUF_HEAPS_")
+                and sym not in EXACT and val in ("y", "m")):
+            errors.append(
+                f"{name}: CONFIG_{sym}={val} (heap extra sem prova; "
+                f"so DMABUF_HEAPS_SYSTEM=m)")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root",
+                    default=str(Path(__file__).resolve().parent.parent))
+    args = ap.parse_args()
+    cfg = Path(args.root) / "arch/arm64/configs"
+    errors = []
+    if not cfg.is_dir():
+        print(f"FAIL dmabuf-ion: configs ausente: {cfg}")
+        return 1
+    for name in FULL_CONFIGS:
+        path = cfg / name
+        if not path.is_file() or not path.stat().st_size:
+            errors.append(f"{name}: arquivo ausente/vazio")
+            continue
+        text = path.read_text()
+        for sym, want in EXACT.items():
+            vals = occurrences(text, sym)
+            if vals != [want]:
+                errors.append(
+                    f"{name}: CONFIG_{sym} pin exato ausente/errado "
+                    f"(esperado 1x ={want}, achado {vals})")
+        scan_family(errors, name, text)
+    for path in sorted(cfg.glob("rodin-73-*.config")):
+        text = path.read_text()
+        for sym, want in EXACT.items():
+            vals = occurrences(text, sym)
+            if vals and vals != [want]:
+                errors.append(
+                    f"{path.name}: CONFIG_{sym}={vals} "
+                    f"(fragmento so pode repetir o pin ={want})")
+        scan_family(errors, path.name, text)
+    if errors:
+        for e in errors:
+            print(f"FAIL dmabuf-ion: {e}")
+        return 1
+    print("OK dmabuf-ion: UDMABUF=y DMABUF_HEAPS=y "
+          "DMABUF_HEAPS_SYSTEM=m, CMA/TEE heaps off, zero ION legado "
+          "(defconfig+seed+fragmentos) NAO-FLASHABLE HW=0")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

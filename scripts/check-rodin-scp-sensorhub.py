@@ -164,7 +164,7 @@ def top_props(body):
         elif depth == 0:
             cur += ch
             if ch == ";":
-                m = re.match(r"\s*([\w,.-]+)\s*(?:=|;)", cur)
+                m = re.match(r"\s*([#\w,.-]+)\s*(?:=|;)", cur)
                 if m:
                     props.append(m.group(1))
                 cur = ""
@@ -263,8 +263,25 @@ def main():
     if scp:
         b = scp[0]
         check_node(b, "scp", errors)
-        if '"mediatek,mt6899-scp"' not in b:
-            errors.append("scp: compatible drift")
+        # Allowlist (vigia-1833 lane7): a denylist PROVIDERS
+        # deixava passar rc=0 fallback compatible
+        # "mediatek,scp", mediatek,ipi-id, #mbox-cells,
+        # interrupts-extended e reg-names duplicado (provado
+        # por mutacao em 5ba6784). No reservado so tem as
+        # props auditadas, exatamente uma vez, nesta ordem;
+        # qualquer prop nova exige port medido + revisar aqui.
+        want_props = ["compatible", "reg", "reg-names",
+                      "interrupts", "interrupt-names",
+                      "mediatek,core-nums", "mediatek,twohart",
+                      "mediatek,mbox-count", "status"]
+        if top_props(b) != want_props:
+            errors.append(f"scp: props {top_props(b)}, want "
+                          f"exactly {want_props} (allowlist, "
+                          "sem IPI/#mbox-cells/fallback)")
+        if compatibles(b) != ["mediatek,mt6899-scp"]:
+            errors.append(f"scp: compatible "
+                          f"{compatibles(b)}, want exactly "
+                          "['mediatek,mt6899-scp'] (sem fallback)")
         regs = [(int(a, 0), int(s, 0)) for a, s in re.findall(
             r"<0x0\s+(0x[0-9a-fA-F]+)\s+0x0\s+(0x[0-9a-fA-F]+)>", b)]
         if regs != REGS:
@@ -290,8 +307,11 @@ def main():
     if hub:
         b = hub[0]
         check_node(b, "sensorhub", errors)
-        if '"mediatek,mt6899-sensorhub"' not in b:
-            errors.append("sensorhub: compatible drift")
+        if compatibles(b) != ["mediatek,mt6899-sensorhub"]:
+            errors.append(f"sensorhub: compatible "
+                          f"{compatibles(b)}, want exactly "
+                          "['mediatek,mt6899-sensorhub'] "
+                          "(sem fallback)")
         # Reg-less on purpose: no AP reg is proven for hf_manager.
         for p in top_props(b):
             if p not in ("compatible", "status"):

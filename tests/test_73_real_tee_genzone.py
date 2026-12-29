@@ -108,6 +108,28 @@ class TeeGenzone(unittest.TestCase):
               lambda t: t.replace(
                   "check-rodin-tee-genzone-disabled.py",
                   "check-removido.py"))),
+            ("binding chave duplicada unevaluated true",
+             ("Documentation/devicetree/bindings/hypervisor/"
+              "mediatek,geniezone-hyp.yaml",
+              lambda t: t + "unevaluatedProperties: true\n")),
+            ("binding property extra interrupts",
+             ("Documentation/devicetree/bindings/hypervisor/"
+              "mediatek,geniezone-hyp.yaml",
+              lambda t: t.replace(
+                  "\nrequired:",
+                  "\n  interrupts: true\n\nrequired:", 1))),
+            ("binding required extra reg",
+             ("Documentation/devicetree/bindings/hypervisor/"
+              "mediatek,geniezone-hyp.yaml",
+              lambda t: t.replace("  - status\n",
+                                  "  - status\n  - reg\n", 1))),
+            ("wiring ci-guardas comentado (delegacao morta)",
+             (".github/workflows/ci-guardas.yml",
+              lambda t: t.replace(
+                  "python3 scripts/"
+                  "check-rodin-tee-genzone-disabled.py",
+                  "# python3 scripts/"
+                  "check-rodin-tee-genzone-disabled.py", 1))),
         ]
         for name, mut in muts:
             with self.subTest(name=name):

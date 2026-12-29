@@ -89,6 +89,39 @@ class TestInputHaptics(unittest.TestCase):
             '\t\t\tstatus = "disabled";\n\t\t};')
         self.assert_fails(texto, "gpio-keys")
 
+    def test_mutante_outro_vibrator_okay_falha(self):
+        # Compatible *-vibrator fora da lista fechada (ex. PMIC em
+        # outro .dtsi): passava habilitado sem o checker ver.
+        com_outro = BASE[:-3] + (
+            '\tvibrator-pmic {\n'
+            '\t\tcompatible = "vendor,pmic-vibrator";\n'
+            '\t\tstatus = "okay";\n\t};\n};\n')
+        self.assert_fails(com_outro, "vendor,pmic-vibrator")
+
+    def test_mutante_haptics_sem_status_falha(self):
+        com_haptics = BASE[:-3] + (
+            '\thaptics {\n'
+            '\t\tcompatible = "vendor,haptics";\n'
+            '\t};\n};\n')
+        self.assert_fails(com_haptics, "vendor,haptics")
+
+    def test_mutante_status_duplicado_falha(self):
+        # OF le o primeiro status ("okay"); guardar o ultimo
+        # ("disabled") mascarava o no habilitado.
+        self.assert_fails(
+            BASE.replace('compatible = "pwm-vibrator";\n\t\tstatus = "disabled";',
+                         'compatible = "pwm-vibrator";\n\t\tstatus = "okay";'
+                         '\n\t\tstatus = "disabled";'),
+            "duplicada")
+
+    def test_mutante_compatible_duplicado_falha(self):
+        com_dup = BASE[:-3] + (
+            '\thaptic {\n'
+            '\t\tcompatible = "awinic,aw86927";\n'
+            '\t\tcompatible = "vendor,generico";\n'
+            '\t\tstatus = "disabled";\n\t};\n};\n')
+        self.assert_fails(com_dup, "duplicada")
+
     def test_mutante_entrada_vazia_falha(self):
         self.assert_fails("", "ausente")
 

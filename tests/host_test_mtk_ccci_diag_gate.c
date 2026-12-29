@@ -158,6 +158,20 @@ int main(void)
 	CHECK(mtk_ccci_diag_parse_md_state("md_state=0", 10,
 					   NULL) == -EINVAL);
 
+	/* Malformed interrupts must not truncate into identity. */
+	CHECK(mtk_ccci_diag_num_irqs(false, -22) == 0);
+	CHECK(mtk_ccci_diag_num_irqs(true, 6) == 2);
+	CHECK(mtk_ccci_diag_num_irqs(true, 7) ==
+	      MTK_CCCI_DIAG_IRQS_MALFORMED);
+	CHECK(mtk_ccci_diag_num_irqs(true, 1) ==
+	      MTK_CCCI_DIAG_IRQS_MALFORMED);
+	CHECK(mtk_ccci_diag_num_irqs(true, 0) ==
+	      MTK_CCCI_DIAG_IRQS_MALFORMED);
+	s = ccif_ok();
+	s.num_irqs = mtk_ccci_diag_num_irqs(true, 7);
+	CHECK(mtk_ccci_diag_gate(&s) ==
+	      MTK_CCCI_DIAG_REFUSE_RESOURCES);
+
 	/* Actions: -EPERM by construction, any argument. */
 	CHECK(ops.boot() == -EPERM);
 	CHECK(ops.reset() == -EPERM);

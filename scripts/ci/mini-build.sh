@@ -819,6 +819,8 @@ python3 "$ROOT/scripts/check-rodin-security-keys-disabled.py" --root "$ROOT"
 python3 "$ROOT/scripts/check-rodin-tee-genzone-disabled.py" --root "$ROOT"
 # DMA/CMA: pin off exato CMA/DMA_CMA/DMABUF_HEAPS_CMA/ZONE_DMA (lane1920).
 python3 "$ROOT/scripts/check-rodin-dma-cma-disabled.py" --root "$ROOT"
+# dma-buf/ION (vigia-1833 lane9): heap system ON pinado, ION legado proibido.
+python3 "$ROOT/scripts/check-rodin-dmabuf-ion.py" --root "$ROOT"
 
 if [ ! -e "$TREE/.git" ]; then # dir ou arquivo (worktree)
 	mkdir -p "$TREE"

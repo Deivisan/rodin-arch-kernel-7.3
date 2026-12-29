@@ -23,9 +23,13 @@ AUSENCIA provada, nao um no disabled com endereco chutado:
     *TZRAM* ligado ou malformado em qualquer config = FAIL.
     VIRTUALIZATION/KVM off no defconfig (provider do gzvm fora).
  4. Binding hypervisor/mediatek,geniezone-hyp.yaml disabled-only
-    (status const disabled, sem reg/memory-region) e wiring
-    anti-orfao: ci-guardas, mini-build e dt-binding-expected
-    citam checker/binding; apagar qualquer um = FAIL.
+    (status const disabled, sem reg/memory-region), sem chave
+    extra/duplicada (topo, properties ou required: duplicar
+    unevaluatedProperties ou somar property reabre o no) e
+    wiring anti-orfao executavel: ci-guardas/mini-build tem que
+    INVOCAR checker/teste via python3 em linha nao-comentario
+    (comentar/echo/test -s = delegacao morta) e
+    dt-binding-expected citar o binding em linha exata.
 
 Arquivo ausente/vazio = FAIL, nunca skip.
 Uso: check-rodin-tee-genzone-disabled.py [--root .]
@@ -213,12 +217,64 @@ def check_binding_wiring(root, errors):
             errors.append(f"{BINDING}: contem {bad!r} (disabled-only)")
     if re.search(r"(?m)^  reg:", text):
         errors.append(f"{BINDING}: propriedade reg (reg inventado)")
+    # Chaves extras/duplicadas: substring nao basta. Duplicar
+    # unevaluatedProperties (ultima vence no parser YAML) ou
+    # somar property/required reabre o no disabled-only.
+    top_allow = {"$id", "$schema", "title", "maintainers",
+                 "description", "properties", "required",
+                 "unevaluatedProperties", "examples"}
+    seen_top, seen_prop, section = [], [], None
+    for ln in text.splitlines():
+        m = re.match(r"^([\$A-Za-z][\w$.-]*):", ln)
+        if m:
+            section = m.group(1)
+            if section in seen_top:
+                errors.append(f"{BINDING}: chave de topo duplicada "
+                              f"{section!r} (contrabando YAML)")
+            if section not in top_allow:
+                errors.append(f"{BINDING}: chave de topo extra "
+                              f"{section!r} (fora da allowlist)")
+            seen_top.append(section)
+            continue
+        if section == "properties":
+            pm = re.match(r"^  ([\w-]+):", ln)
+            if pm and pm.group(1) in seen_prop:
+                errors.append(
+                    f"{BINDING}: property duplicada "
+                    f"{pm.group(1)!r} (contrabando YAML)")
+            if pm:
+                seen_prop.append(pm.group(1))
+            if pm and pm.group(1) not in ("compatible", "status"):
+                errors.append(
+                    f"{BINDING}: property extra {pm.group(1)!r} "
+                    f"(so compatible/status; extra reabre o no)")
+        elif section == "required":
+            rm = re.match(r"^  - ([\w-]+)\s*$", ln)
+            if rm and rm.group(1) not in ("compatible", "status"):
+                errors.append(
+                    f"{BINDING}: required extra {rm.group(1)!r} "
+                    f"(so compatible/status)")
+    if text.splitlines().count("unevaluatedProperties: false") != 1:
+        errors.append(f"{BINDING}: unevaluatedProperties: false "
+                      f"tem que ser linha unica exata")
     for rel, needles in WIRING.items():
         text = read(root, rel, errors)
         for needle in needles:
-            if needle not in text:
-                errors.append(f"{rel}: wiring ausente {needle!r} "
-                              f"(checker orfao = FAIL)")
+            # Delegacao morta nao conta: needle em comentario,
+            # echo ou test -s nao executa nada (skip silencioso).
+            if needle.endswith(".py"):
+                live = any(needle in ln and "python3" in ln
+                           and not ln.strip().startswith(
+                               ("#", "echo ", "printf ", "test ",
+                                "true", ":"))
+                           for ln in text.splitlines())
+            else:
+                live = any(ln.strip() == needle
+                           for ln in text.splitlines())
+            if not live:
+                errors.append(f"{rel}: wiring executavel ausente "
+                              f"{needle!r} (comentado/echo/test "
+                              f"= checker orfao, FAIL)")
 
 
 def main():

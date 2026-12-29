@@ -161,5 +161,34 @@ class T(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
 
+    # --- vigia-1833 lane8: furos provados no checker @5ba6784 ---
+    def test_neg_ssmr_linux_cma_default_valued(self):
+        r = self.check(lambda t: t.replace(
+            'compatible = "shared-dma-pool";',
+            'compatible = "shared-dma-pool";\n\t\t\tlinux,cma-default = <1>;'))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_bootargs_cma(self):
+        r = self.check(lambda t: t.replace(
+            'console=ttyS0,921600n8"', 'console=ttyS0,921600n8 cma=256M"'))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_fragment_cma_size_numeric(self):
+        r = self.check(("arch/arm64/configs/rodin-73-reserved-memory.config",
+                        lambda t: t + "CONFIG_CMA_SIZE_MBYTES=256\n"))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_defconfig_cma_areas_numeric(self):
+        r = self.check(("arch/arm64/configs/rodin_defconfig",
+                        lambda t: t + "\nCONFIG_CMA_AREAS=7\n"))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_neg_defconfig_cma_debugfs_on(self):
+        r = self.check(("arch/arm64/configs/rodin_defconfig",
+                        lambda t: t.replace("# CONFIG_CMA_DEBUGFS is not set",
+                                            "CONFIG_CMA_DEBUGFS=y")))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0]], verbosity=2)

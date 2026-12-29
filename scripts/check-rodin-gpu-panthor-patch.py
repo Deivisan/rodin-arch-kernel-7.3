@@ -91,11 +91,40 @@ def check(texts, panthor_touching):
         return bad
 
     dtsi = re.sub(r"/\*.*?\*/|//[^\n]*", "", texts["dtsi"], flags=re.S)
-    if 'compatible = "mediatek,mt6899-mali", "arm,mali-valhall-csf";' \
-            not in dtsi:
-        bad.append("dtsi: compatible mt6899+valhall-csf exato sumiu")
-    if dtsi.count('status = "disabled";') != 1 or '"okay"' in dtsi:
-        bad.append("dtsi: no gpu nao esta disabled unico")
+    # Fail-closed: o compatible/status tem que estar DENTRO do unico
+    # bloco gpu: gpu@...{...}. Contar ocorrencias no arquivo inteiro
+    # deixava passar um segundo no gpu sem status (default = okay,
+    # probe Panthor sem mtk-mfg/GPUEB) ou o status="disabled" movido
+    # para um no irmao com o no gpu sem status.
+    heads = list(re.finditer(r"(?m)^\s*gpu:\s*gpu@[0-9a-fA-F]+\s*\{",
+                             dtsi))
+    if len(heads) != 1:
+        bad.append(f"dtsi: esperado exatamente 1 bloco gpu:, "
+                   f"veio {len(heads)}")
+        block, outside = "", dtsi
+    else:
+        depth, end = 0, None
+        for i in range(heads[0].end() - 1, len(dtsi)):
+            depth += {"{": 1, "}": -1}.get(dtsi[i], 0)
+            if depth == 0:
+                end = i
+                break
+        if end is None:
+            bad.append("dtsi: bloco gpu: sem fechamento")
+            block, outside = "", dtsi
+        else:
+            block = dtsi[heads[0].start():end + 1]
+            outside = dtsi[:heads[0].start()] + dtsi[end + 1:]
+    if block.count('compatible = "mediatek,mt6899-mali", '
+                   '"arm,mali-valhall-csf";') != 1:
+        bad.append("dtsi: compatible mt6899+valhall-csf exato 1x "
+                   "dentro do bloco gpu: sumiu/duplicou")
+    if block.count('status = "disabled";') != 1 or '"okay"' in dtsi:
+        bad.append("dtsi: no gpu nao esta disabled unico dentro "
+                   "do bloco (sem status = okay por default)")
+    if re.search(r"\bcompatible\s*=|\bstatus\s*=", outside):
+        bad.append("dtsi: compatible/status fora do bloco gpu: "
+                   "(segundo no ou status deslocado)")
 
     series = [ln.strip() for ln in texts["series"].splitlines()
               if ln.strip() and not ln.lstrip().startswith("#")]
@@ -205,6 +234,16 @@ def self_test(texts, touching):
         '"arm,mali-valhall-csf";')
     mutants.append(("mutante-patch-extra-panthor", dict(texts),
                     touching + ["9999-extra.patch"]))
+    t = dict(texts)
+    t["dtsi"] = texts["dtsi"] + (
+        '\ngpu2: gpu@13000000 {\n\tcompatible = '
+        '"mediatek,mt6899-mali", "arm,mali-valhall-csf";\n};\n')
+    mutants.append(("mutante-dtsi-segundo-no-sem-status", t, touching))
+    t = dict(texts)
+    t["dtsi"] = texts["dtsi"].replace(
+        '\tstatus = "disabled";\n', "", 1) + \
+        '\nirmao { status = "disabled"; };\n'
+    mutants.append(("mutante-dtsi-status-deslocado", t, touching))
     for name, t, touch in mutants:
         if t == texts and touch == touching:
             results.append((name, False))

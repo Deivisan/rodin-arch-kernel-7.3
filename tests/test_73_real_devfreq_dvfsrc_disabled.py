@@ -23,6 +23,12 @@ def load():
             + checker.CONFIGS:
         p = ROOT / caminho
         texts[caminho] = p.read_text() if p.is_file() else None
+    # Censo vigia-1833 lane4: todo fragmento extra tambem entra,
+    # senao test_arvore_real_passa nao prova o censo na arvore real.
+    for p in sorted((ROOT / "arch/arm64/configs").glob("*")):
+        if p.is_file():
+            texts.setdefault(f"arch/arm64/configs/{p.name}",
+                             p.read_text())
     dts = {}
     for p in sorted((ROOT / checker.DTS_DIR).glob("*.dts*")):
         dts[f"{checker.DTS_DIR}/{p.name}"] = p.read_text()
@@ -115,6 +121,32 @@ class TestDevfreqDvfsrcDisabled(unittest.TestCase):
         dts[checker.DTSI] = frag
         erros = checker.validate(texts, dts)
         self.assertTrue(any("opp-table" in e for e in erros), erros)
+
+    def test_fragmento_extra_devfreq_ligado_falha(self):
+        # Vigia-1833 lane4: merge_config funde todo fragmento; um
+        # governor/provider devfreq ligado fora dos 3 pinados
+        # escapava deste checker e do de interconnect.
+        texts, dts = load()
+        extra = "arch/arm64/configs/rodin-73-gpu-panthor.config"
+        for mut in ("CONFIG_DEVFREQ_GOV_PERFORMANCE=y\n",
+                    "CONFIG_ARM_MEDIATEK_CCI_DEVFREQ=m\n",
+                    " CONFIG_DEVFREQ_GOV_USERSPACE=y\n",
+                    "CONFIG_DTPM_DEVFREQ=y\n"):
+            caso = dict(texts)
+            caso[extra] = mut
+            erros = checker.validate(caso, dts)
+            self.assertTrue(any(extra in e for e in erros),
+                            (mut, erros))
+
+    def test_fragmento_extra_core_armado_passa(self):
+        # Legitimo real: power-failclosed liga GOV_PASSIVE e
+        # PM_DEVFREQ_EVENT (ALLOWED_ON); pin off nao e ligacao.
+        texts, dts = load()
+        texts["arch/arm64/configs/rodin-73-extra.config"] = (
+            "CONFIG_DEVFREQ_GOV_PASSIVE=y\n"
+            "CONFIG_PM_DEVFREQ_EVENT=y\n"
+            "# CONFIG_DEVFREQ_GOV_PERFORMANCE is not set\n")
+        self.assertEqual(checker.validate(texts, dts), [])
 
     def test_include_removido_falha(self):
         texts, dts = load()

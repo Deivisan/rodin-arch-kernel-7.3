@@ -21,10 +21,14 @@ description: |
   and no driver match for mediatek,mt6899-gce are proven
   in tree, so nodes must stay status = "disabled" and
   must not invent a clocks phandle. The clocks property
-  is declared (upstream requires it) but deliberately
-  not required while disabled; making it required, or
-  flipping status, needs the proven clock provider,
-  thread count and driver port together.
+  is deliberately not defined (same fail-closed shape as
+  mediatek,mt6899-scp-mailbox): with
+  unevaluatedProperties: false, dt-schema itself rejects
+  a guessed clocks phandle instead of leaving that to a
+  checker script alone. Defining clocks, making it
+  required, or flipping status needs the proven clock
+  provider, thread count and driver port together, and
+  this binding must be revised in the same change.
 
 properties:
   compatible:
@@ -42,13 +46,6 @@ properties:
       First cell is the GCE thread id, second is the
       thread priority, third is the vendor MT6899 cell
       (semantics not yet ported; do not guess).
-
-  clocks:
-    maxItems: 1
-    description:
-      GCE clock. Provider not proven in tree yet; a
-      node carrying clocks while disabled, or any
-      status flip, fails the cmdq-gce checker.
 
   status:
     const: disabled

@@ -22,6 +22,16 @@
 # reprova), sem falso positivo em BTRFS_FS/BLK_WBT/BLK_WBT_MQ.
 # Pin em comentario maior, duplicado ou espelho ausente = FAIL.
 #
+# vigia-1913 lane7: o regex antigo era fail-open p/ contrabando
+# (" CONFIG_BT=y", tab, "CONFIG_BT_ATH3K=y#x", "CONFIG_BT=y;",
+# export/aspas/maiuscula), extras fora do glob (arquivo sem sufixo,
+# .config.bak ou subdir em configs/ nunca eram lidos) e delegacao
+# morta/skip (wiring no mini-build comentado ou com "|| true"
+# passava: o checker nem lia o mini-build e o teste so contava a
+# substring).  Agora: flip BT(_*) em qualquer forma reprova, todo
+# arquivo sob configs/ (recursivo, qualquer sufixo) e varrido e o
+# wiring tem que ser a linha viva exata, 1x, antes do fetch.
+#
 # Usage: check-rodin-bt-ext-disabled.py [--root ROOT]
 import argparse
 import pathlib
@@ -53,7 +63,11 @@ PINNED_OFF = [
     "BT_INTEL_PCIE",
 ]
 FLIP_RE = re.compile(
-    r"^CONFIG_(BT(?:_[A-Z0-9]+)*)\s*=\s*[ym](?:\s+#.*)?\s*$")
+    r"^\s*(?:export\s+)?CONFIG_(BT(?:_[A-Z0-9]+)*)\s*=\s*[\"']?[ymYM].*$")
+MINI_BUILD = "scripts/ci/mini-build.sh"
+WIRING_LINE = ('python3 "$ROOT/scripts/check-rodin-bt-ext-disabled.py" '
+               '--root "$ROOT"')
+FETCH_MARKER = 'git -C "$TREE" fetch'
 
 
 def check_texts(texts):
@@ -79,6 +93,30 @@ def check_texts(texts):
     return errors
 
 
+def check_wiring(text):
+    """Delegacao viva: linha exata 1x antes do fetch. [] = PASS.
+
+    Qualquer outra mencao ao checker (comentario, echo, if false,
+    "|| true"/"|| :" = skip) reprova: substring nao e execucao.
+    """
+    errors = []
+    lines = text.splitlines()
+    exact = [i for i, ln in enumerate(lines) if ln.strip() == WIRING_LINE]
+    for i, ln in enumerate(lines):
+        if "check-rodin-bt-ext-disabled.py" in ln and i not in exact:
+            errors.append(f"wiring morto/skip no mini-build linha {i + 1}: "
+                          f"{ln.strip()}")
+    if len(exact) != 1:
+        errors.append(f"wiring bt-ext {len(exact)}x no mini-build "
+                      "(esperado 1x linha viva exata)")
+    fetch = [i for i, ln in enumerate(lines) if FETCH_MARKER in ln]
+    if not fetch:
+        errors.append("mini-build sem fetch (ordem do wiring inverificavel)")
+    elif exact and exact[0] > fetch[0]:
+        errors.append("wiring bt-ext depois do fetch no mini-build")
+    return errors
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(
@@ -86,18 +124,30 @@ def main(argv=None):
     root = pathlib.Path(ap.parse_args(argv).root)
     cfg_dir = root / CONFIGS_DIR
     texts = {}
+    errors = []
     if cfg_dir.is_dir():
-        for cfg in sorted(cfg_dir.iterdir()):
-            if cfg.is_file() and (cfg.suffix == ".config"
-                                  or cfg.name == "rodin_defconfig"):
-                texts[f"{CONFIGS_DIR}/{cfg.name}"] = cfg.read_text()
-    errors = check_texts(texts)
+        # Extras: recursivo, qualquer sufixo (sem sufixo/.bak/subdir
+        # tambem e varrido); ilegivel/binario/symlink quebrado = FAIL.
+        for cfg in sorted(cfg_dir.rglob("*")):
+            if cfg.is_dir() and not cfg.is_symlink():
+                continue
+            rel = f"{CONFIGS_DIR}/{cfg.relative_to(cfg_dir).as_posix()}"
+            try:
+                texts[rel] = cfg.read_text()
+            except (OSError, UnicodeDecodeError) as e:
+                errors.append(f"config ilegivel: {rel} ({e})")
+    errors += check_texts(texts)
+    try:
+        errors += check_wiring((root / MINI_BUILD).read_text())
+    except (OSError, UnicodeDecodeError) as e:
+        errors.append(f"mini-build ausente/ilegivel: {MINI_BUILD} ({e})")
     if errors:
         for e in errors:
             print(f"FAIL: {e}")
         return 1
     print(f"PASS: {len(PINNED_OFF)} BT/BT_* pinados off nos 3 espelhos, "
-          "zero flip BT em arch/arm64/configs (NAO-FLASHABLE, HW=0)")
+          "zero flip BT em arch/arm64/configs, wiring vivo pre-fetch "
+          "(NAO-FLASHABLE, HW=0)")
     return 0
 
 

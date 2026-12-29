@@ -139,6 +139,41 @@ class SerialUartApTest(unittest.TestCase):
                          '"snps,dw-apb-uart"; status = "okay"; }; };\n')
         self.assertTrue(run(board=board))
 
+    # Lane10 vigia-1833: overlay fragment / generic UART compatible
+    # smuggles, all accepted before S2c.
+    OVERLAY = ('\n/ { fragment@0 { target = <&uart1>; '
+               '__overlay__ { status = "okay"; }; }; };\n')
+    GENERIC = ('\n/ { foo@11002000 { compatible = "snps,dw-apb-uart"; '
+               'status = "okay"; }; };\n')
+    PL011 = ('\n/ { foo@11002000 { compatible = "arm,pl011"; '
+             'status = "okay"; }; };\n')
+
+    def test_board_overlay_uart1_rejected(self):
+        self.assertTrue(run(board=BOARD + self.OVERLAY))
+
+    def test_other_overlay_uart1_rejected(self):
+        others = {"mt6899-x.dtsi": self.OVERLAY}
+        self.assertTrue(run(others=others))
+
+    def test_other_dw_apb_uart_rejected(self):
+        others = {"mt6899-x.dtsi": self.GENERIC}
+        self.assertTrue(run(others=others))
+
+    def test_soc_dw_apb_uart_rejected(self):
+        self.assertTrue(run(soc=SOC + self.GENERIC))
+
+    def test_board_pl011_rejected(self):
+        self.assertTrue(run(board=BOARD + self.PL011))
+
+    def test_other_pl011_rejected(self):
+        others = {"mt6899-x.dtsi": self.PL011}
+        self.assertTrue(run(others=others))
+
+    def test_second_string_uart_compatible_rejected(self):
+        board = BOARD + ('\n/ { foo@11002000 { compatible = "x,foo", '
+                         '"snps,dw-apb-uart"; status = "okay"; }; };\n')
+        self.assertTrue(run(board=board))
+
     def test_serial_in_other_dtsi_rejected(self):
         others = {"mt6899-x.dtsi": "x: serial@11005000 { }; "}
         self.assertTrue(run(others=others))

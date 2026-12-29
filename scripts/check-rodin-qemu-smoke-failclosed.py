@@ -13,7 +13,9 @@ Verde no qemu-smoke so vale se o workflow, textualmente:
      sozinho e marcador falso e reprova;
   4. exige Image presente e nao-vazia antes do boot
      (``test -s ...Image`` ou variavel apontando para ``.../Image``) e o
-     ``-kernel`` do qemu referencia essa Image (nunca ``/dev/null``).
+     ``-kernel`` do qemu referencia essa Image (nunca ``/dev/null``);
+  5. nenhum job/step morto por condicao constante-falsa (``if: false``
+     e variantes): job pulado nao boota nada e nao pode dar PASS.
 
 Qualquer ausencia = FAIL (exit 1). Sem dependencias alem da stdlib, para
 rodar no GitHub Actions gratuito. Nao boota nada, nao toca hardware.
@@ -46,6 +48,40 @@ def _linhas_executaveis(texto: str) -> list[str]:
     return [ln for ln in texto.splitlines() if not ln.lstrip().startswith("#")]
 
 
+_FALSOS = {"false", "0", "no", "off", "null", "~", "!true", "not true"}
+
+
+def _condicao_morta(cond: str) -> bool:
+    """True se a condicao ``if:`` e constante-falsa (job/step nunca roda).
+
+    Normaliza ``${{ }}``, aspas e caixa; avalia expressoes so com
+    constantes booleanas (``false || false``, ``!true``) e conjuncao
+    com ``false`` (``false && x``, ``x && false``), que e morta
+    qualquer que seja o outro lado. Condicao real (``always()``,
+    ``github.ref == ...``) nao e morta.
+    """
+    c = cond.strip().strip("\"'").strip()
+    if c.startswith("${{") and c.endswith("}}"):
+        c = c[3:-2].strip().strip("\"'").strip()
+    c = re.sub(r"\s+", " ", c.lower())
+    if c in _FALSOS:
+        return True
+    if re.search(r"(^|&&|\|\|)\s*\(?\s*false\s*\)?\s*(&&|$)", c) and "||" not in c:
+        return True
+    if re.fullmatch(r"[()!&|a-z0-9 ]+", c) and set(re.findall(r"[a-z]+", c)) <= {
+        "false", "true", "no", "off", "not",
+    }:
+        expr = c.replace("&&", " and ").replace("||", " or ").replace("!", " not ")
+        for palavra, valor in [("false", "False"), ("true", "True"),
+                               ("no", "False"), ("off", "False")]:
+            expr = re.sub(rf"\b{palavra}\b", valor, expr)
+        try:
+            return eval(expr, {"__builtins__": {}}, {}) is False  # noqa: S307 - so constantes
+        except Exception:
+            return False
+    return False
+
+
 def validar(texto: str, script_texto: str | None = None) -> list[str]:
     """Retorna lista de erros; vazia = PASS. Fail-closed: duvida = erro."""
     erros: list[str] = []
@@ -56,6 +92,13 @@ def validar(texto: str, script_texto: str | None = None) -> list[str]:
     for padrao, msg in _MASCARAS:
         if padrao.search(corpo):
             erros.append(msg)
+
+    # 1b. Nenhum job/step morto: if: constante-falso pula o boot (ou o
+    # proprio checker) e o workflow fica verde sem provar nada.
+    for ln in linhas:
+        m = re.match(r"\s*-?\s*if:\s*(.+?)\s*$", ln)
+        if m and _condicao_morta(m.group(1)):
+            erros.append(f"job/step morto por if: constante-falso: {ln.strip()}")
 
     # 2. qemu sob timeout, sem || salvando, com 124 = FAIL explicito.
     linhas_qemu = [ln for ln in linhas if "qemu-system-aarch64" in ln]

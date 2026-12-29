@@ -74,12 +74,29 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 						"mediatek,mt6363"),
 		.provider_available = parent && parent->of_node &&
 			of_device_is_available(parent->of_node),
-		/* So vira 1 com limites provados em HW + OK nomeado. */
+		/*
+		 * Binding nao define reg/interrupts/supplies/limites:
+		 * qualquer um presente e nao auditado. Cobrir tambem os
+		 * aliases padrao (interrupts-extended, vbat/vsys-supply,
+		 * constant-charge-*/input-current-limit), senao um no
+		 * com esses nomes passava com has_unaudited_props=0.
+		 */
 		.has_unaudited_props = dev->of_node &&
 			(of_property_present(dev->of_node, "reg") ||
 			 of_property_present(dev->of_node, "interrupts") ||
+			 of_property_present(dev->of_node,
+					     "interrupts-extended") ||
 			 of_property_present(dev->of_node, "vin-supply") ||
-			 of_property_present(dev->of_node, "vbus-supply")),
+			 of_property_present(dev->of_node, "vbus-supply") ||
+			 of_property_present(dev->of_node, "vbat-supply") ||
+			 of_property_present(dev->of_node, "vsys-supply") ||
+			 of_property_present(dev->of_node,
+				"constant-charge-current-max-microamp") ||
+			 of_property_present(dev->of_node,
+				"constant-charge-voltage-max-microvolt") ||
+			 of_property_present(dev->of_node,
+				"input-current-limit-microamp")),
+		/* So vira 1 com limites provados em HW + OK nomeado. */
 		.limits_validated = 0,
 	};
 	int ret = mt6363_charger_gate(&in);

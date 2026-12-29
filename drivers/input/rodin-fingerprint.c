@@ -65,6 +65,23 @@ static const char * const rodin_fp_wiring_props[] = {
 	"pinctrl-names",
 	"vufs18-supply",
 	"xiaomi,gpio_irq",
+	/* Provider wiring the checker already rejects in DTS
+	 * (assigned-*, memory-region, firmware) plus mailbox /
+	 * interconnect / extended-interrupt phandles: a node
+	 * carrying any of these is wired to another block (or a
+	 * secure-world peer), not the inert vendor placeholder.
+	 */
+	"interrupts-extended",
+	"memory-region",
+	"memory-regions",
+	"mboxes",
+	"mbox-names",
+	"interconnects",
+	"interconnect-names",
+	"firmware-name",
+	"dma-names",
+	"reset-names",
+	"power-domain-names",
 };
 
 /*
@@ -80,7 +97,8 @@ static bool rodin_fp_name_is_wiring(const char *name)
 	size_t len = strlen(name);
 	unsigned int i;
 
-	if (!strncmp(name, "pinctrl-", sizeof("pinctrl-") - 1))
+	if (!strncmp(name, "pinctrl-", sizeof("pinctrl-") - 1) ||
+	    !strncmp(name, "assigned-", sizeof("assigned-") - 1))
 		return true;
 	for (i = 0; i < ARRAY_SIZE(suffixes); i++) {
 		size_t slen = strlen(suffixes[i]);

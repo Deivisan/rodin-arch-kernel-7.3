@@ -137,11 +137,18 @@ static bool mtk_iommu_smi_mt6899_dt_shape_ok(struct platform_device *pdev)
 	} else if (class == MT6899_SMI_LARB) {
 		allowed = larb_props;
 		nallowed = ARRAY_SIZE(larb_props);
-		/* Vendor larb-id space is sparse but bounded by 38. */
+		/*
+		 * Vendor larb-id space is sparse, bounded by 38, and
+		 * ids 6, 10, 24 and 31 are not described (binding
+		 * enum): a node claiming one is census drift, not a
+		 * described larb, so refuse it like any other drift
+		 * instead of validating it by the bound alone.
+		 */
 		if (of_property_count_u32_elems(np,
 						"mediatek,larb-id") != 1 ||
 		    of_property_read_u32(np, "mediatek,larb-id", &val) ||
-		    val > 38 ||
+		    val > 38 || val == 6 || val == 10 || val == 24 ||
+		    val == 31 ||
 		    of_property_read_u32(np, "#mediatek,larb-cells",
 					 &val) ||
 		    val != 1)

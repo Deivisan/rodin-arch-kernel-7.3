@@ -87,6 +87,73 @@ MUTANTS = {
                 };
             };
 """, "            trips { };\n"),
+    # --- vigia-1913: fail-open do original (todos passavam) ---
+    # flip contrabandeado: status nao era lido
+    "status_okay": BASE.replace(
+        'status = "disabled";\n            thermal-sensors = <&lvts 0>',
+        'status = "okay";\n            thermal-sensors = <&lvts 0>'),
+    # segunda status contrabandeada apos a disabled
+    "status_duplicado_okay": BASE.replace(
+        'status = "disabled";\n            thermal-sensors = <&lvts 0>',
+        'status = "disabled"; status = "okay";\n'
+        '            thermal-sensors = <&lvts 0>'),
+    # segunda thermal-zones ignorada (so a primeira era lida)
+    "segunda_thermal_zones": BASE +
+        '\nthermal-zones { evil { status = "okay"; }; };\n',
+    # filho desconhecido pulado em silencio, conteudo nao validado
+    "filho_desconhecido": BASE.replace(
+        "            cooling-maps {",
+        "            cooling-map { map0 { trip = <&fantasma>; }; };\n"
+        "            cooling-maps {"),
+    # chave extra em zona/trip/map
+    "chave_extra_zona": BASE.replace(
+        "thermal-sensors = <&lvts 0>;",
+        "thermal-sensors = <&lvts 0>; foo-bar = <1>;"),
+    "chave_extra_trip": BASE.replace(
+        'type = "passive";', 'type = "passive"; foo = <1>;'),
+    "chave_extra_map": BASE.replace(
+        "contribution = <100>;", "contribution = <100>; foo = <1>;"),
+    # contrabando apos virgula: segunda referencia nao era lida
+    "sensor_contrabando": BASE.replace(
+        "thermal-sensors = <&lvts 1>;",
+        "thermal-sensors = <&lvts 1>, <&fantasma 0>;"),
+    "trip_contrabando": BASE.replace(
+        "trip = <&cpu_trip>;", "trip = <&cpu_trip>, <&soc_trip>;"),
+    "device_contrabando": BASE.replace(
+        "cooling-device = <&cpu0 0 1>;",
+        "cooling-device = <&cpu0 0 1>, <&fantasma 0 1>;"),
+    # canal LVTS fora da faixa real 0..28
+    "canal_fora_da_faixa": BASE.replace(
+        "thermal-sensors = <&lvts 1>;", "thermal-sensors = <&lvts 29>;"),
+    # delegacao morta: alvo sem #cooling-cells
+    "device_sem_cooling_cells": BASE.replace(
+        "#cooling-cells = <2>; ", ""),
+    # celulas divergentes do #cooling-cells declarado
+    "device_celulas_erradas": BASE.replace(
+        "cooling-device = <&cpu0 0 1>;", "cooling-device = <&cpu0 0>;"),
+    # label de trip duplicado (dict sobrescrevia em silencio)
+    "trip_label_duplicado": BASE.replace("cpu_crit:", "cpu_trip:"),
+    # cooling-maps vazio / map duplicado
+    "cooling_maps_vazio": BASE.replace(
+        "        };\n        cpu-little {",
+        "            cooling-maps { };\n        };\n        cpu-little {"),
+    "map_duplicado": BASE.replace(
+        """                    cooling-max-level = <1>;
+                };
+            };""",
+        """                    cooling-max-level = <1>;
+                };
+                map0 {
+                    trip = <&cpu_trip>;
+                    cooling-device = <&cpu0 0 1>;
+                    contribution = <100>;
+                    cooling-min-level = <0>;
+                    cooling-max-level = <1>;
+                };
+            };"""),
+    # override &label reescrevendo trip fora da zona
+    "override_trip": BASE.replace(
+        "\n};\n", "\n    &cpu_trip { temperature = <1>; };\n};\n"),
 }
 
 

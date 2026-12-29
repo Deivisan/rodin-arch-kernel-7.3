@@ -34,6 +34,18 @@ Invariants:
   6. scripts/ci/mini-build.sh keeps the latent entry for
      NFC_MT6899_RODIN and the 22-fontes/21-simbolos counts, so the
      skeleton cannot silently stop being audited.
+  7. Fail-closed shape (vigia-1913 lane8): the texts mapping has
+     exactly the expected keys (extra keys fail, never ignored),
+     extra argv fails instead of being silently skipped, adjacent
+     C string literals and ## token pastes are joined before the
+     compatible/forbidden scans (a split "nxp," "p61" binds the
+     eSE exactly like the joined literal), the identity gate's
+     own returns are exactly -EINVAL then -ENODEV (a disguised
+     success return makes the probe delegation dead), the
+     Kconfig fragment holds one config stanza with no
+     select/imply/source/default, the Makefile fragment holds
+     exactly its one obj- line (no obj-y contraband), and the
+     defconfig enables no chip NFC symbol and repeats none.
 """
 import re
 import sys
@@ -47,6 +59,9 @@ DTS = "arch/arm64/boot/dts/mediatek/mt6899-nfc.dtsi"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 MINI_BUILD = "scripts/ci/mini-build.sh"
 
+EXPECTED = (DRIVER, GATE, KCONFIG, MAKEFILE, DTS, DEFCONFIG,
+            MINI_BUILD)
+
 FORBIDDEN = (
     "i2c_transfer", "i2c_smbus", "i2c_master_send", "i2c_master_recv",
     "gpiod_", "gpio_", "request_irq", "devm_request", "clk_get",
@@ -57,6 +72,20 @@ FORBIDDEN = (
 )
 
 
+def _join_literals(code):
+    """Join adjacent C string literals and ## token pastes.
+
+    "nxp," "p61" is the eSE compatible and i2c_##transfer is
+    the forbidden call; scanning the raw spelling would let
+    both walk past the literal/token fences.
+    """
+    prev = None
+    while prev != code:
+        prev = code
+        code = re.sub(r'"([^"\\]*)"\s*"([^"\\]*)"', r'"\1\2"', code)
+    return re.sub(r"\s*##\s*", "", code)
+
+
 def check_texts(texts):
     """texts: {relpath: str}.  Returns list of failure strings."""
     fails = []
@@ -65,16 +94,22 @@ def check_texts(texts):
         if not cond:
             fails.append(msg)
 
-    for rel in (DRIVER, GATE, KCONFIG, MAKEFILE, DTS, DEFCONFIG,
-                MINI_BUILD):
-        check(bool(texts.get(rel)), f"missing/empty {rel}")
+    if not isinstance(texts, dict):
+        return ["texts: not a dict (fail-closed)"]
+    extra = sorted(set(texts) - set(EXPECTED))
+    check(not extra,
+          f"texts: extra key(s) {extra} (fail-closed, never ignored)")
+    for rel in EXPECTED:
+        check(isinstance(texts.get(rel), str) and bool(texts.get(rel)),
+              f"missing/empty {rel}")
     if fails:
         return fails
 
     drv = texts[DRIVER]
     # Strip comments: prose may name what the code must not do.
-    code = re.sub(r"//[^\n]*", "",
-                  re.sub(r"/\*.*?\*/", "", drv, flags=re.S))
+    code = _join_literals(re.sub(r"//[^\n]*", "",
+                                 re.sub(r"/\*.*?\*/", "", drv,
+                                        flags=re.S)))
     check(code.count('"qcom,nq-nci"') == 1,
           "driver: exactly one qcom,nq-nci compatible")
     bad = [t for t in FORBIDDEN if t in code.lower()]
@@ -88,8 +123,9 @@ def check_texts(texts):
     check("{ .compatible = RODIN_NFC_COMPAT }" in code,
           "driver: of_match consumes RODIN_NFC_COMPAT macro")
 
-    gate = re.sub(r"//[^\n]*", "",
-                  re.sub(r"/\*.*?\*/", "", texts[GATE], flags=re.S))
+    gate = _join_literals(re.sub(r"//[^\n]*", "",
+                                 re.sub(r"/\*.*?\*/", "", texts[GATE],
+                                        flags=re.S)))
     check("qcom,nq-nci" not in gate and "nxp,p61" not in gate,
           "gate: no compatible literal in header (sole literal "
           "in the .c, eSE literal nowhere in drivers/)")
@@ -100,6 +136,20 @@ def check_texts(texts):
           and "return -ENODEV;" in gate
           and "return -EINVAL;" in gate,
           "gate: no success return, -ENODEV/-EINVAL only")
+    # Dead delegation: the identity gate itself must return
+    # exactly -EINVAL (drift) then -ENODEV (refusal).  A
+    # disguised success ("int r = 0; return r;") ahead of a
+    # now-unreachable -ENODEV keeps every substring above
+    # while probe() starts succeeding.
+    ident = re.search(r"rodin_nfc_identity_gate\([^)]*\)\s*\{"
+                      r"(.*?)\n\}", gate, re.S)
+    ident_returns = ([re.sub(r"\s+", " ", r).strip()
+                      for r in re.findall(r"return\s+[^;]+;",
+                                          ident.group(1))]
+                     if ident else [])
+    check(ident_returns == ["return -EINVAL;", "return -ENODEV;"],
+          "gate: identity gate returns exactly -EINVAL then "
+          f"-ENODEV (found={ident_returns})")
     probe = re.search(r"mt6899_nfc_probe\(.*?\n\{(.*?)\n\}", code, re.S)
     check(bool(probe), "driver: probe function present")
     if probe:
@@ -121,12 +171,28 @@ def check_texts(texts):
           "kconfig: depends on NFC && I2C && OF")
     check(not re.search(r"^\s*default\s+[ym]\b", kcfg, re.M),
           "kconfig: no default y/m (latent, off)")
+    # Contraband: a second stanza, or select/imply/source/
+    # default smuggled into the one stanza, enables symbols
+    # this fence never audited (help prose is tab+spaces, so
+    # a bare-tab directive cannot hide in it).
+    check(len(re.findall(r"^(?:menu)?config\s+\S+", kcfg, re.M)) == 1,
+          "kconfig: exactly one config stanza")
+    check(not re.search(r"^\t(?:select|imply|source)\b", kcfg, re.M)
+          and not re.search(r"^\tdefault\b", kcfg, re.M),
+          "kconfig: no select/imply/source/default directive")
 
     mk = texts[MAKEFILE]
     objs = re.findall(r"^obj-\$\(CONFIG_NFC_MT6899_RODIN\)\s*\+=\s*(\S+)$",
                       mk, re.M)
     check(objs == ["nfc-mt6899-rodin.o"],
           f"makefile: exactly one obj- line (found={objs})")
+    # Contraband: obj-y/obj-m/ccflags lines ride along with
+    # the audited obj- line unless every live line is pinned.
+    mk_lines = [ln.strip() for ln in mk.splitlines()
+                if ln.strip() and not ln.strip().startswith("#")]
+    check(mk_lines == ["obj-$(CONFIG_NFC_MT6899_RODIN) += "
+                       "nfc-mt6899-rodin.o"],
+          f"makefile: exactly the one live line (found={mk_lines})")
 
     dts = re.sub(r"//[^\n]*", "",
                  re.sub(r"/\*.*?\*/", "", texts[DTS], flags=re.S))
@@ -143,6 +209,20 @@ def check_texts(texts):
           "defconfig: CONFIG_NFC_MT6899_RODIN pinned off exactly once")
     check(not re.search(r"^CONFIG_NFC(_NCI)?=y$", cfg, re.M),
           "defconfig: CONFIG_NFC/NFC_NCI never =y")
+    # Contraband: a chip symbol =y/=m, or any repeated NFC
+    # symbol (last line wins in kconfig), rides past the
+    # skeleton pin above.  Only the core stack may be =m.
+    enabled = [(s, v) for s, v in
+               re.findall(r"^(CONFIG_NFC[A-Z0-9_]*)=([ym])$", cfg, re.M)
+               if (s, v) not in (("CONFIG_NFC", "m"),
+                                 ("CONFIG_NFC_NCI", "m"))]
+    check(not enabled,
+          f"defconfig: no chip NFC symbol enabled (found={enabled})")
+    nfc_syms = re.findall(r"^(?:# )?(CONFIG_NFC[A-Z0-9_]*)"
+                          r"(?:=[ymn]| is not set)$", cfg, re.M)
+    dupes = sorted({s for s in nfc_syms if nfc_syms.count(s) > 1})
+    check(not dupes,
+          f"defconfig: no repeated NFC symbol (found={dupes})")
 
     mini = texts[MINI_BUILD]
     check('"NFC_MT6899_RODIN|drivers/nfc/Kconfig.mt6899-nfc|'
@@ -162,13 +242,21 @@ def check_texts(texts):
 
 
 def main(argv):
+    # Silent skip: an extra argument used to be ignored, so a
+    # mistyped invocation audited the wrong tree and passed.
+    if len(argv) > 2:
+        print(f"FAIL usage: {argv[0]} [root] "
+              f"(extra argv {argv[2:]!r} never ignored)")
+        return 2
     root = Path(argv[1]).resolve() if len(argv) > 1 else \
         Path(__file__).resolve().parent.parent
     texts = {}
-    for rel in (DRIVER, GATE, KCONFIG, MAKEFILE, DTS, DEFCONFIG,
-                MINI_BUILD):
+    for rel in EXPECTED:
         p = root / rel
-        texts[rel] = p.read_text() if p.is_file() else ""
+        try:
+            texts[rel] = p.read_text() if p.is_file() else ""
+        except (OSError, UnicodeDecodeError):
+            texts[rel] = ""
     fails = check_texts(texts)
     for msg in fails:
         print(f"FAIL {msg}")

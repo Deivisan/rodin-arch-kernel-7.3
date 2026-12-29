@@ -3,6 +3,8 @@
 # Anti-Skipped: arquivo ausente = FAIL, nunca skip.
 import importlib.util
 import pathlib
+import shutil
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -22,10 +24,10 @@ def real_texts(mod):
     texts = {}
     cfg_dir = ROOT / mod.CONFIGS_DIR
     assert cfg_dir.is_dir(), f"configs ausente: {cfg_dir}"
-    for cfg in sorted(cfg_dir.iterdir()):
-        if cfg.is_file() and (cfg.suffix == ".config"
-                              or cfg.name == "rodin_defconfig"):
-            texts[f"{mod.CONFIGS_DIR}/{cfg.name}"] = cfg.read_text()
+    for cfg in sorted(cfg_dir.rglob("*")):
+        if cfg.is_file():
+            rel = cfg.relative_to(cfg_dir).as_posix()
+            texts[f"{mod.CONFIGS_DIR}/{rel}"] = cfg.read_text()
     for rel in mod.MIRRORS:
         assert rel in texts, f"espelho ausente: {rel}"
     return texts
@@ -89,6 +91,53 @@ class BtExtTest(unittest.TestCase):
         del texts[c]
         errs = self.mod.check_texts(texts)
         self.assertTrue(any("espelho ausente" in e for e in errs), errs)
+
+    def test_contrabando_reprova(self):
+        # vigia-1913 lane7: formas que o regex antigo deixava passar.
+        d = self.mod.MIRRORS[0]
+        for line in (" CONFIG_BT=y\n", "\tCONFIG_BT_MTK=m\n",
+                     "CONFIG_BT_ATH3K=y#x\n", "CONFIG_BT_INTEL_PCIE=y;\n",
+                     "export CONFIG_BT=y\n", 'CONFIG_BT="y"\n',
+                     "CONFIG_BT=Y\n", "CONFIG_BT_FUTURO_X9=m # ok\n"):
+            with self.subTest(line=line.strip()):
+                errs = self.mutated(d, lambda t, l=line: t + l)
+                self.assertTrue(any("ligado" in e for e in errs), errs)
+
+    def test_wiring_morto_ou_skip_reprova(self):
+        self.assertTrue(MINI.is_file(), f"mini-build ausente: {MINI}")
+        text = MINI.read_text()
+        self.assertEqual(self.mod.check_wiring(text), [])
+        live = self.mod.WIRING_LINE
+        for dead in (f"# {live}", f"{live} || true", f"{live} || :",
+                     f"echo {live}", f"if false; then {live}; fi"):
+            with self.subTest(dead=dead):
+                errs = self.mod.check_wiring(text.replace(live, dead))
+                self.assertTrue(errs, dead)
+        dup = text.replace(live, live + "\n" + live)
+        self.assertTrue(self.mod.check_wiring(dup))
+        self.assertTrue(self.mod.check_wiring(
+            text.replace(live + "\n", "")))
+
+    def test_extras_fora_do_glob_reprovam_no_main(self):
+        # Arquivo sem sufixo/.bak/subdir em configs/ nao era lido.
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            for rel in self.mod.MIRRORS:
+                dst = root / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / rel, dst)
+            mini = root / self.mod.MINI_BUILD
+            mini.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(MINI, mini)
+            self.assertEqual(self.mod.main(["--root", str(root)]), 0)
+            cfg = root / self.mod.CONFIGS_DIR
+            (cfg / "contrabando").write_text("CONFIG_BT=y\n")
+            self.assertNotEqual(self.mod.main(["--root", str(root)]), 0)
+            (cfg / "contrabando").unlink()
+            sub = cfg / "sub"
+            sub.mkdir()
+            (sub / "x.config.bak").write_text("CONFIG_BT_MTK=y\n")
+            self.assertNotEqual(self.mod.main(["--root", str(root)]), 0)
 
     def test_vizinhos_sem_falso_positivo(self):
         d = self.mod.MIRRORS[0]

@@ -180,7 +180,14 @@ SKELETON_FORBIDDEN_RE = re.compile(
     r"|net/netlink\.h|i2c_transfer|input_register"
     r"|input_allocate|misc_register|regulator_get|clk_get"
     r"|gpio_request|gpiod_get|request_firmware|\btee_")
-SKELETON_SUCCESS_RE = re.compile(r"^\s*return 0;", re.M)
+# Literal-zero success in any spelling/position: "return 0;",
+# "return (0);", "return 0x0;", "if (x) return -0;" all claim the
+# sensor.  Anchoring to line start / bare 0 let "(0)" slip through.
+# Legit ternaries ("return p ? -EINVAL : 0;") do not match: the
+# zero must be the whole returned expression.
+SKELETON_SUCCESS_RE = re.compile(
+    r"\breturn\s*\(?\s*(?:-?0[xX][0-9a-fA-F]+|-?0+|!\s*[1-9]\d*)"
+    r"\s*\)?\s*;")
 CONFIG_RE = re.compile(
     r"^CONFIG_([A-Z0-9_]*(FINGERPRINT|BIOMETRIC)[A-Z0-9_]*|"
     # Short/foreign names arm the same path: *_FP, MITEE, TEE_*,

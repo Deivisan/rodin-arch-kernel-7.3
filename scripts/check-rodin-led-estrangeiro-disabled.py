@@ -100,13 +100,27 @@ def check_root(root):
             continue
         fails += [f"{rel}: {f}" for f in check_text(path.read_text())]
     # Fragmentos: nenhum pode ligar estrangeiro (pin nao exigido nos
-    # demais; o fragmento LED ja e espelho acima).
-    for path in sorted(cfgdir.glob("*.config")):
-        rel = f"arch/arm64/configs/{path.name}"
+    # demais; o fragmento LED ja e espelho acima). Varredura recursiva
+    # de todo arquivo sob configs/, nao so *.config no topo: fragmento
+    # em subdir, .cfg ou sem extensao tambem entra num merge_config,
+    # entao o glob antigo era fail-open. Ilegivel/nao-regular reprova
+    # em vez de derrubar o checker (traceback) ou passar despercebido.
+    for path in sorted(cfgdir.rglob("*")):
+        if path.is_dir() and not path.is_symlink():
+            continue
+        rel = path.relative_to(root).as_posix()
         if rel in ESPELHOS:
             continue
+        if not path.is_file():
+            fails.append(f"{rel}: nao-regular (symlink quebrado/FIFO?)")
+            continue
+        try:
+            text = path.read_text()
+        except (OSError, UnicodeDecodeError) as exc:
+            fails.append(f"{rel}: ilegivel: {exc}")
+            continue
         fails += [f"{rel}: {f}" for f in
-                  check_text(path.read_text(), pin_obrigatorio=False)]
+                  check_text(text, pin_obrigatorio=False)]
     return fails
 
 
@@ -124,10 +138,14 @@ def main(argv):
         fails = check_text(path.read_text(), pin_obrigatorio=False)
         modo = "resolvido (default/select)"
     else:
-        root = pathlib.Path(argv[1]) if argv[:1] == ["--root"] and \
-            len(argv) == 2 else pathlib.Path(__file__).resolve(
-                ).parent.parent
-        if argv and argv[:1] != ["--root"]:
+        # Aridade estrita: "--root" sem valor ou com argumento extra
+        # caia no root padrao e passava (rc0) conferindo a arvore
+        # errada; invocacao invalida e erro de uso (rc2), nunca PASS.
+        if not argv:
+            root = pathlib.Path(__file__).resolve().parent.parent
+        elif argv[:1] == ["--root"] and len(argv) == 2:
+            root = pathlib.Path(argv[1])
+        else:
             print(f"uso invalido: {argv}", file=sys.stderr)
             return 2
         fails = check_root(root)

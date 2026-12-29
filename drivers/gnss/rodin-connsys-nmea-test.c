@@ -170,6 +170,20 @@ int main(void)
 	CHECK(parse("$GPGLL,,,,,123519,V,N*69", &f) == 0, "gll-void-ok");
 	CHECK(!f.fix_valid, "gll-void-flag");
 
+	/* VTG ignored fields are still validated: magnetic course
+	 * and knots garbage/out-of-range must not pass as valid.
+	 */
+	CHECK(parse("$GPVTG,084.4,T,090.0,M,022.4,N,41.5,K*7B", &f) == 0,
+	      "vtg-mag-ok");
+	CHECK(parse("$GPVTG,084.4,T,garbage,M,022.4,N,41.5,K*29", &f) < 0,
+	      "vtg-mag-alpha");
+	CHECK(parse("$GPVTG,084.4,T,,M,garbage,N,41.5,K*03", &f) < 0,
+	      "vtg-knots-alpha");
+	CHECK(parse("$GPVTG,084.4,T,360.0,M,022.4,N,41.5,K*77", &f) < 0,
+	      "vtg-mag-360");
+	CHECK(parse("$GPVTG,084.4,T,,M,2000.1,N,41.5,K*6B", &f) < 0,
+	      "vtg-knots-over");
+
 	/* ---- connsys ownership: single owner or nobody ---- */
 	CHECK(rodin_connsys_ownership_check(0, 0) == 0, "own-none");
 	CHECK(rodin_connsys_ownership_check(RODIN_CONNSYS_OWNER_COMBO,

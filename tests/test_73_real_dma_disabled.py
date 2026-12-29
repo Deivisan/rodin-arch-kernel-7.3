@@ -16,7 +16,11 @@ KEEP = (
     "arch/arm64/configs/rodin-73-dma.config",
     "arch/arm64/configs/seed-off.config",
     "scripts/check-rodin-dma-disabled.py",
+    "Documentation/devicetree/bindings/dma/"
+    "mediatek,mt6985-uart-dma.yaml",
 )
+BINDING = ("Documentation/devicetree/bindings/dma/"
+           "mediatek,mt6985-uart-dma.yaml")
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 
 
@@ -111,6 +115,22 @@ class DmaDisabled(unittest.TestCase):
         tmp = self.mutate("arch/arm64/configs/seed-off.config",
                           "# CONFIG_MTK_UART_APDMA is not set",
                           "CONFIG_MTK_UART_APDMA=y")
+        self.assertNotEqual(run(tmp).returncode, 0)
+
+    # Vigia-1833 lane5: binding apdma pinado pelo checker.
+    def test_neg_binding_status_okay(self):
+        tmp = self.mutate(BINDING, "const: disabled",
+                          "const: okay")
+        self.assertNotEqual(run(tmp).returncode, 0)
+
+    def test_neg_binding_cells_2(self):
+        tmp = self.mutate(BINDING, "const: 1", "const: 2")
+        self.assertNotEqual(run(tmp).returncode, 0)
+
+    def test_neg_binding_clocks_declarado(self):
+        tmp = self.mutate(BINDING, "  status:\n",
+                          "  clocks:\n    maxItems: 1\n\n"
+                          "  status:\n")
         self.assertNotEqual(run(tmp).returncode, 0)
 
     def test_neg_pin_duplicado(self):

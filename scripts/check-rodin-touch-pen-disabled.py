@@ -20,6 +20,7 @@ from pathlib import Path
 BINDINGS = [
     "Documentation/devicetree/bindings/input/touchscreen/xiaomi,touch-spi.yaml",
     "Documentation/devicetree/bindings/input/touchscreen/focaltech,ft3683g.yaml",
+    "Documentation/devicetree/bindings/input/touchscreen/goodix,gt9916r.yaml",
 ]
 DTSI = [
     "arch/arm64/boot/dts/mediatek/mt6899-touch-goodix.dtsi",
@@ -38,6 +39,7 @@ PEN_WORD = re.compile(r"(?i)\b(pen|stylus|pencil|rubber|eraser)\b|[-_,](pen|styl
 PEN_PROP = re.compile(r"(?im)^\s*[a-z0-9_,-]*?(pen|stylus)[a-z0-9_,-]*\s*[:=]")
 DRIVER_PEN = re.compile(
     r"BTN_TOOL_(PEN|PENCIL|RUBBER|BRUSH|AIRBRUSH)|ABS_(TILT_[XY]|DISTANCE)"
+    r"|MT_TOOL_PEN|ABS_MT_TOOL_TYPE"
     r"|input_set_abs_params\([^)]*ABS_PRESSURE|(?i:\bstylus\b)")
 
 
@@ -53,18 +55,28 @@ def check(root: Path) -> list[str]:
 
     for rel in BINDINGS:
         t = read(rel)
-        if "unevaluatedProperties: false" not in t:
+        # Exact single closed declaration: a second/true one reopens it.
+        if len(re.findall(r"(?m)^unevaluatedProperties:\s*false\s*$", t)) != 1 \
+                or re.search(r"(?m)^(?:un)?evaluatedProperties:\s*true\s*$", t) \
+                or re.search(r"(?m)^additionalProperties:\s*true\s*$", t):
             errs.append(f"{rel}: binding must stay closed (unevaluatedProperties: false)")
-        if not re.search(r"status:\s*\n\s*const: disabled", t):
+        if len(re.findall(r"(?m)^\s+status:\s*\n\s+const:\s*disabled\s*$", t)) != 1 \
+                or re.search(r"(?m)^\s+const:\s*(okay|ok)\s*$", t):
             errs.append(f"{rel}: status must stay const disabled")
         if PEN_PROP.search(t):
             errs.append(f"{rel}: pen/stylus property claimed without proven part")
     for rel in DTSI:
         t = read(rel)
-        if 'status = "disabled";' not in t or 'status = "okay"' in t:
-            errs.append(f"{rel}: touch node must stay disabled")
         # comments may discuss absence; only property assignments count
         body = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+        body = re.sub(r"//[^\n]*", "", body)
+        # Every status assignment (any spacing) must be disabled, and
+        # no /delete-*/ may strip it (absent status = enabled in OF).
+        statuses = re.findall(r'\bstatus\s*=\s*"([^"]*)"\s*;', body)
+        if not statuses or any(s != "disabled" for s in statuses) \
+                or len(re.findall(r"\bstatus\b", body)) != len(statuses) \
+                or "/delete-property/" in body or "/delete-node/" in body:
+            errs.append(f"{rel}: touch node must stay disabled")
         if PEN_PROP.search(body) or PEN_WORD.search(body):
             errs.append(f"{rel}: pen/stylus described in DTS without proven part")
     for rel in DRIVERS:
@@ -72,15 +84,21 @@ def check(root: Path) -> list[str]:
         if DRIVER_PEN.search(t):
             errs.append(f"{rel}: driver advertises pen tool/tilt/pressure")
     for rel, syms in CONFIG_OFF.items():
-        t = read(rel)
+        lines = read(rel).splitlines()
         for s in syms:
-            if f"# CONFIG_{s} is not set" not in t:
+            # Exact whole-line pin, once: a substring inside a comment
+            # is not a pin, and any assignment overrides it.
+            if lines.count(f"# CONFIG_{s} is not set") != 1:
                 errs.append(f"{rel}: CONFIG_{s} must be pinned not set")
-            if re.search(rf"^CONFIG_{s}=[ym]$", t, re.M):
+            if any(re.match(rf"CONFIG_{s}=", ln) for ln in lines):
                 errs.append(f"{rel}: CONFIG_{s} enabled (pen/tablet claim)")
-    dual = read("arch/arm64/configs/rodin-73-touch-dual.config")
+    dual = read("arch/arm64/configs/rodin-73-touch-dual.config").splitlines()
     for s in ("TOUCHSCREEN_GOODIX_BERLIN_SPI", "TOUCHSCREEN_FOCALTECH_FT3683G"):
-        if not re.search(rf"^CONFIG_{s}=m$", dual, re.M):
+        # Exactly one declaration and it is =m: a later duplicate =y
+        # must not ride on the presence of the legitimate =m line.
+        decls = [ln for ln in dual
+                 if re.match(rf"(?:# )?CONFIG_{s}(?:=| is not set$)", ln)]
+        if decls != [f"CONFIG_{s}=m"]:
             errs.append(f"touch-dual: CONFIG_{s} must stay =m (module-only)")
     return errs
 

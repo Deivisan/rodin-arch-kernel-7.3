@@ -9,13 +9,21 @@
 # Pin ausente/duplicado, pin so em comentario, qualquer outro
 # CONFIG_KEYBOARD_*/MOUSE_*/JOYSTICK_* =y/=m, ou token estrangeiro
 # no DTS (fora de comentario) = FAIL, nunca skip.
+# Residuais do fragmento rodin-73-input-ext.config tambem pinados
+# aqui: KEYBOARD_ATKBD/INPUT_LEDS sao default-on no Kconfig vanilla
+# (mini-build so os via no .config resolvido, tarde demais p/ gate
+# de fonte) e INPUT_MOUSEDEV/JOYDEV/TABLET/GAMEPORT nao casam a
+# regex de familia -- sem pin exato, apagar o pin ou religar =y
+# apos o pin passava neste checker (fail-open).
 import argparse
 import re
 import sys
 from pathlib import Path
 
 OFF = ("KEYBOARD_CROS_EC", "MOUSE_ELAN_I2C", "INPUT_JOYSTICK",
-       "JOYSTICK_XPAD", "SERIO_AMBAKMI")
+       "JOYSTICK_XPAD", "SERIO_AMBAKMI",
+       "KEYBOARD_ATKBD", "INPUT_LEDS", "INPUT_MOUSEDEV",
+       "INPUT_JOYDEV", "INPUT_TABLET", "GAMEPORT")
 ALLOW = {"CONFIG_KEYBOARD_GPIO=y", "CONFIG_KEYBOARD_GPIO_POLLED=m"}
 FAMILY = re.compile(r"^CONFIG_(KEYBOARD|MOUSE|JOYSTICK)_[A-Z0-9_]+=[ym]$")
 DTS_TOKENS = ("cros-ec", "elan", "xpad", "ambakmi", "joystick")
@@ -58,7 +66,8 @@ def main():
     for tok in DTS_TOKENS:
         if tok in text:
             return fail(f"token estrangeiro no DTS rodin: {tok}")
-    print("input-ext OK: CROS_EC/ELAN_I2C/JOYSTICK/XPAD/AMBAKMI off, "
+    print("input-ext OK: CROS_EC/ELAN_I2C/JOYSTICK/XPAD/AMBAKMI + "
+          "ATKBD/LEDS/MOUSEDEV/JOYDEV/TABLET/GAMEPORT off, "
           "familia fechada (excecao gpio-keys), DTS sem no estrangeiro")
     return 0
 
