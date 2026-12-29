@@ -59,6 +59,15 @@ def test_mutantes_mortos():
             assert run_checker(base) != 0, f"mutante vivo: {rel} {old!r}"
 
 
+import unittest
+
+
+class BateriaEt7480(unittest.TestCase):
+    def test_green_e_mutantes(self):
+        test_green()
+        test_mutantes_mortos()
+
+
 if __name__ == "__main__":
     test_green()
     test_mutantes_mortos()
