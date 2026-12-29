@@ -330,7 +330,7 @@ jobs:
               ci-guardas) esp_jobs="mini"; esp_runs=2; esp_uses=1 ;;
               ci-testes-a) esp_jobs="testes-a"; esp_runs=1; esp_uses=1 ;;
               ci-testes-b) esp_jobs="testes-b"; esp_runs=1; esp_uses=1 ;;
-              kernel-d8) esp_jobs="build"; esp_runs=1; esp_uses=2 ;;
+              kernel-d8) esp_jobs="build"; esp_runs=2; esp_uses=2 ;;
               kernel-modal) esp_jobs="sobe-runner build"; esp_runs=2; esp_uses=4 ;;
               qemu-smoke) esp_jobs="self-test qemu"; esp_runs=2; esp_uses=3 ;;
               *) echo "FAIL: workflow sem inventario: $nome" >&2; exit 1 ;;
