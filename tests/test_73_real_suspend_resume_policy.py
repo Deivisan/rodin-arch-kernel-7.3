@@ -10,6 +10,16 @@ proves the policy checker passes on it, then proves each mutant
 is rejected.  No hardware, no build: NAO-FLASHABLE, HW=0.
 Run: python3 -m unittest tests.test_73_real_suspend_resume_policy
 (or via scripts/ci/run-lane-tests.sh glob test_73_real_*).
+
+Codigo12 lane4: the checker was a dead gate -- it only ever ran
+against this synthetic tree, never against the real tree in CI
+(zero mentions in any workflow), so real config/DTSI/Kconfig/
+Makefile drift was invisible.  It is now wired directly into
+ci-guardas.yml, test_real_tree_passes pins it against ROOT, and
+the mutant list covers select/imply/def_bool/default of
+PM_AUTOSLEEP/CPU_PM, extra obj-y/obj-m, EINVAL/EOPNOTSUPP=0
+redefines and PM_AUTOSLEEP=y in a third config fragment (all
+13 passed the previous checker).
 """
 import shutil
 import subprocess
@@ -22,15 +32,18 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "scripts/check-rodin-suspend-resume-policy.py"
 C_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
 H_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-gate.h"
+K_REL = "drivers/misc/mediatek/suspend/Kconfig.mt6899-suspend"
+M_REL = "drivers/misc/mediatek/suspend/Makefile.mt6899-suspend"
 
 
 def make_tree(base: Path) -> Path:
-    for rel in (C_REL, H_REL):
+    for rel in (C_REL, H_REL, K_REL, M_REL):
         dst = base / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, dst)
     for rel in ["arch/arm64/configs/rodin_defconfig",
-                "arch/arm64/configs/rodin-73-power-failclosed.config"]:
+                "arch/arm64/configs/rodin-73-power-failclosed.config",
+                "arch/arm64/configs/rodin-73-power-fonte-unica.config"]:
         p = base / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text("# CONFIG_PM_AUTOSLEEP is not set\n"
@@ -119,10 +132,56 @@ MUTANTS = [
      "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
      '\t\t\t\tstatus = "disabled";',
      '\t\t\t\tstatus = "disabled";\n\t\t\t\twakeup-source;'),
+    # codigo12 lane4: Kconfig actuation behind the defconfig
+    ("select-autosleep", K_REL, "\tdepends on OF\n",
+     "\tdepends on OF\n\tselect PM_AUTOSLEEP\n"),
+    ("imply-autosleep", K_REL, "\tdepends on OF\n",
+     "\tdepends on OF\n\timply PM_AUTOSLEEP\n"),
+    ("select-cpu-pm", K_REL, "\tdepends on OF\n",
+     "\tdepends on OF\n\tselect CPU_PM\n"),
+    ("imply-cpu-pm", K_REL, "\tdepends on OF\n",
+     "\tdepends on OF\n\timply CPU_PM\n"),
+    ("def-bool-autosleep", K_REL, "\t  If unsure, say N.\n",
+     "\t  If unsure, say N.\n\nconfig PM_AUTOSLEEP\n\tdef_bool y\n"),
+    ("def-bool-cpu-pm", K_REL, "\t  If unsure, say N.\n",
+     "\t  If unsure, say N.\n\nconfig CPU_PM\n\tdef_bool y\n"),
+    ("default-y-cpu-pm", K_REL, "\t  If unsure, say N.\n",
+     "\t  If unsure, say N.\n\nconfig CPU_PM\n\tbool\n\tdefault y\n"),
+    # codigo12 lane4: unconditional linkage bypasses config gate
+    ("obj-y-extra", M_REL,
+     "obj-$(CONFIG_MTK_MT6899_SUSPEND_RODIN) += "
+     "mt6899-suspend-rodin.o\n",
+     "obj-$(CONFIG_MTK_MT6899_SUSPEND_RODIN) += "
+     "mt6899-suspend-rodin.o\nobj-y += mt6899-suspend-rodin.o\n"),
+    ("obj-m-extra", M_REL,
+     "obj-$(CONFIG_MTK_MT6899_SUSPEND_RODIN) += "
+     "mt6899-suspend-rodin.o\n",
+     "obj-$(CONFIG_MTK_MT6899_SUSPEND_RODIN) += "
+     "mt6899-suspend-rodin.o\nobj-m += mt6899-suspend-rodin.o\n"),
+    # codigo12 lane4: errno redefined to 0 = refusal succeeds
+    ("einval-define-zero", H_REL,
+     "#define MT6899_SUSPEND_ENABLED 0\n",
+     "#define MT6899_SUSPEND_ENABLED 0\n#define EINVAL 0\n"),
+    ("eopnotsupp-define-zero", H_REL,
+     "#define MT6899_SUSPEND_ENABLED 0\n",
+     "#define MT6899_SUSPEND_ENABLED 0\n#define EOPNOTSUPP 0\n"),
+    ("einval-return-zero", H_REL, "-EOPNOTSUPP : -EINVAL",
+     "-EOPNOTSUPP : 0"),
+    # codigo12 lane4: third config fragment was not scanned
+    ("autosleep-outro-fragmento",
+     "arch/arm64/configs/rodin-73-power-fonte-unica.config",
+     "# CONFIG_PM_AUTOSLEEP is not set", "CONFIG_PM_AUTOSLEEP=y"),
 ]
 
 
 class SuspendResumePolicyTest(unittest.TestCase):
+    def test_real_tree_passes(self):
+        # Gate morto fix: the checker must pass against the
+        # real tree (ROOT), not only the synthetic one; wired
+        # directly in ci-guardas.yml as well.
+        self.assertEqual(run_checker(ROOT), 0,
+                         "checker must pass on the real tree")
+
     def test_clean_tree_passes_and_mutants_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)

@@ -10,7 +10,8 @@ checker fora do CI reprovam o run.
 - defconfig: `CONFIG_DRM_PANTHOR=m`
 - teste: `tests/test_check_rodin_gpu_mali_disabled.py`
 
-Decisao (onda5, base lts c05b172): Mali-G720 e Valhall CSF, entao o
+Identidade NAO confirmada (G615 x G720, issue #17, HW=0, sem leitura
+de GPU ID): so a familia Valhall CSF esta provada, entao o
 driver e o Panthor (`mediatek,mt6899-mali` + `arm,mali-valhall-csf`),
 nunca o Panfrost (JM, geracao errada; `# CONFIG_DRM_PANFROST is not
 set`). `CONFIG_DRM_PANTHOR=m`, nunca `=y`, enquanto o no

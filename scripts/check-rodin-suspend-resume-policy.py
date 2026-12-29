@@ -37,6 +37,28 @@ This checker fails (exit 1) if:
     property (a state that cannot be entered must not claim a
     wakeup route).
 
+Codigo12 lane4 (gate morto: this checker only ran inside the
+synthetic-tree test, never against the real tree in CI, so a
+real-tree drift in config/DTSI/Kconfig/Makefile was invisible):
+wired directly into ci-guardas.yml and pinned against the real
+tree by test_real_tree_passes.  New fail-closed pins, each with
+a mutant that passed the previous checker:
+  * any overlay Kconfig* (lab/ excluded) select/imply of
+    PM_AUTOSLEEP/CPU_PM, or a config PM_AUTOSLEEP/CPU_PM block
+    carrying def_bool/default (enables autosleep/cpu-pm behind
+    the defconfig's back);
+  * CONFIG_PM_AUTOSLEEP/CPU_PM=[ym] in ANY file under
+    arch/arm64/configs/, not only the two named fragments;
+  * the suspend Makefile fragment gaining an extra obj-y/obj-m
+    (or any non-comment line beyond the single
+    obj-$(CONFIG_MTK_MT6899_SUSPEND_RODIN) line): unconditional
+    linkage bypasses the config gate;
+  * #define/#undef of EINVAL/EOPNOTSUPP in gate header or .c
+    (EINVAL=0 keeps the "-EOPNOTSUPP : -EINVAL" text while
+    making garbage states succeed), and the begin/enter
+    ternary pin counted twice (flipping only .begin to 0
+    passed the old substring check via .enter).
+
 Usage: check-rodin-suspend-resume-policy.py [--root DIR]
 """
 import argparse
@@ -46,9 +68,14 @@ from pathlib import Path
 
 C_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
 H_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-gate.h"
+K_REL = "drivers/misc/mediatek/suspend/Kconfig.mt6899-suspend"
+M_REL = "drivers/misc/mediatek/suspend/Makefile.mt6899-suspend"
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 CONFIGS = ["arch/arm64/configs/rodin_defconfig",
            "arch/arm64/configs/rodin-73-power-failclosed.config"]
+CONFIG_DIR = "arch/arm64/configs"
+MAKEFILE_PIN = ("obj-$(CONFIG_MTK_MT6899_SUSPEND_RODIN) += "
+                "mt6899-suspend-rodin.o")
 OPS_FIELDS = {"valid", "begin", "prepare", "enter"}
 RESUME_FIELDS = {"wake", "finish", "end", "recover",
                  "prepare_late", "suspend_again"}
@@ -98,7 +125,13 @@ def main():
         # prepare refuses -EOPNOTSUPP, lock stays 0.
         if "#define MT6899_SUSPEND_ENABLED 0" not in hcode:
             errors.append(f"{H_REL}: suspend lock must stay 0")
-        if "-EOPNOTSUPP : -EINVAL" not in hcode:
+        if len(re.findall(r"#\s*define\s+MT6899_SUSPEND_ENABLED\b",
+                          hcode)) != 1:
+            errors.append(f"{H_REL}: suspend lock defined "
+                          "exactly once (redefine flips it)")
+        # begin AND enter: a single surviving substring let a
+        # mutant flip only .begin's garbage arm to 0 (success).
+        if hcode.count("-EOPNOTSUPP : -EINVAL") < 2:
             errors.append(f"{H_REL}: gate begin/enter must "
                           "refuse -EOPNOTSUPP/-EINVAL")
         if not re.search(r"mt6899_suspend_gate_prepare\(void\)"
@@ -110,6 +143,14 @@ def main():
             if bad in hcode:
                 errors.append(f"{H_REL}: forbidden wakeup/resume "
                               f"actuation {bad!r}")
+        # EINVAL=0 / EOPNOTSUPP=0 keep every pinned string while
+        # turning refusal into success; errno values are not
+        # ours to redefine.
+        if re.search(r"^\s*#\s*(?:define|undef)\s+"
+                     r"(?:EINVAL|EOPNOTSUPP)\b", hcode, re.M):
+            errors.append(f"{H_REL}: EINVAL/EOPNOTSUPP must not "
+                          "be redefined (refusal must not "
+                          "become 0)")
     if c:
         code = strip_comments(c)
         for fn, sig in [("mt6899_suspend_begin",
@@ -138,6 +179,11 @@ def main():
             if bad in code:
                 errors.append(f"{C_REL}: forbidden wakeup/resume "
                               f"actuation {bad!r}")
+        if re.search(r"^\s*#\s*(?:define|undef)\s+"
+                     r"(?:EINVAL|EOPNOTSUPP)\b", code, re.M):
+            errors.append(f"{C_REL}: EINVAL/EOPNOTSUPP must not "
+                          "be redefined (refusal must not "
+                          "become 0)")
 
     for rel in CONFIGS:
         text = read(rel)
@@ -150,6 +196,62 @@ def main():
                 errors.append(f"{rel}: '# CONFIG_{sym} is not "
                               "set' pin missing (absence is not "
                               "off, HW=0)")
+
+    # Codigo12 lane4 rebase @5317155: keep the stronger
+    # is-not-set pin above, add scans it cannot see: any
+    # fragment under arch/arm64/configs/, overlay Kconfig
+    # select/imply/def_bool/default, suspend Makefile body.
+    cfg_dir = root / CONFIG_DIR
+    cfg_files = sorted(q for q in cfg_dir.iterdir()
+                       if q.is_file()) if cfg_dir.is_dir() else []
+    if not cfg_files:
+        errors.append(f"{CONFIG_DIR}: no config fragments found")
+    for q in cfg_files:
+        text = q.read_text(errors="replace")
+        for sym in OFF_SYMBOLS:
+            if re.search(rf"^CONFIG_{sym}=[ym]\b", text, re.M):
+                errors.append(f"{CONFIG_DIR}/{q.name}: "
+                              f"CONFIG_{sym} enabled "
+                              "(must stay off, HW=0)")
+    kfiles = [q for q in sorted(root.rglob("Kconfig*"))
+              if q.is_file()
+              and not {"lab", ".git"} & set(q.relative_to(root).parts)]
+    if not kfiles:
+        errors.append("no overlay Kconfig* found (checker not "
+                      "running against a real tree)")
+    if not (root / K_REL).is_file():
+        errors.append(f"missing file: {K_REL}")
+    for q in kfiles:
+        rel = q.relative_to(root).as_posix()
+        lines = [ln for ln in
+                 q.read_text(errors="replace").splitlines()
+                 if not ln.lstrip().startswith("#")]
+        blk = None
+        for ln in lines:
+            m = re.match(r"(?:menu)?config\s+(\w+)\s*$", ln)
+            if m:
+                blk = m.group(1)
+            m = re.match(r"\s*(select|imply)\s+"
+                         r"(PM_AUTOSLEEP|CPU_PM)\b", ln)
+            if m:
+                errors.append(f"{rel}: {m.group(1)} "
+                              f"{m.group(2)} enables autosleep/"
+                              "cpu-pm behind the defconfig "
+                              "(must stay off, HW=0)")
+            if blk in OFF_SYMBOLS and re.match(
+                    r"\s*(def_bool|default)\b", ln):
+                errors.append(f"{rel}: config {blk} carries "
+                              f"{ln.strip()!r} (redefining it "
+                              "in the overlay enables it; must "
+                              "stay off, HW=0)")
+    mtext = read(M_REL)
+    if mtext:
+        body = [ln.strip() for ln in mtext.splitlines()
+                if ln.strip() and not ln.lstrip().startswith("#")]
+        if body != [MAKEFILE_PIN]:
+            errors.append(f"{M_REL}: body {body} != "
+                          f"[{MAKEFILE_PIN!r}] (extra obj-y/"
+                          "obj-m links suspend unconditionally)")
 
     dtsi = read(DTSI)
     if dtsi:

@@ -35,6 +35,10 @@ FILES = {
                "mediatek,mt6899-mali.yaml",
     "dtsi": "arch/arm64/boot/dts/mediatek/mt6899-gpu.dtsi",
     "fragment": "arch/arm64/configs/rodin-73-gpu-panthor.config",
+    "doc": "docs/subsystems/gpu.md",
+    "checker_disabled": "scripts/check-rodin-gpu-mali-disabled.py",
+    "checker_guard": "scripts/check-rodin-gpu-provider-guard.py",
+    "fw_fragment": "arch/arm64/configs/rodin-73-firmware.config",
 }
 PROVIDERS = ("power-domains", "clocks", "operating-points-v2",
              "iommus", "mali-supply")
@@ -145,7 +149,22 @@ def check(t):
         bad.append("binding: compatible generico derivou")
     if "model unconfirmed" not in t["binding"]:
         bad.append("binding: titulo nao declara modelo nao confirmado")
-    # 6. Makefiles: obj unico do skeleton, nada a mais ligado.
+    # 6. Firmware fail-closed: CSF fw (mali_csffw) e por arch do
+    #    modelo -- cravar arch/nome antes da identidade (#17) ou
+    #    embutir via EXTRA_FIRMWARE/firmware-name e claim de modelo.
+    #    Sem consumidor provado: nenhum pin de fw, loader helper off.
+    if re.search(r"mali_csffw|csffw|EXTRA_FIRMWARE|firmware-name",
+                 joined, re.I):
+        bad.append("firmware CSF cravado sem identidade provada (#17)")
+    for pin in ("# CONFIG_FW_LOADER_USER_HELPER is not set",
+                "# CONFIG_EFI_CAPSULE_LOADER is not set",
+                "# CONFIG_GOOGLE_FIRMWARE is not set"):
+        if t["fw_fragment"].count(pin) != 1:
+            bad.append(f"fw_fragment: pin {pin!r} != 1x")
+    if re.search(r"CONFIG_(FW_LOADER_USER_HELPER|EFI_CAPSULE_LOADER|"
+                 r"GOOGLE_FIRMWARE)=[ym]", t["fw_fragment"]):
+        bad.append("fw_fragment: loader de firmware ligado")
+    # 7. Makefiles: obj unico do skeleton, nada a mais ligado.
     if t["makefile"].count(
             "obj-$(CONFIG_RODIN_MT6899_GPU) += rodin_mt6899_gpu.o") != 1:
         bad.append("makefile: obj skeleton != 1")
@@ -253,6 +272,21 @@ class Gpu17Identidade(unittest.TestCase):
                 "\tselect DRM_PANFROST\n\tdefault n"),
             "kconfig-default-y": ("kconfig", "\tdefault n",
                                   "\tdefault y"),
+            "doc-modelo-g720-cravado": ("doc",
+                "Identidade NAO confirmada (G615 x G720, issue #17, HW=0, sem leitura\nde GPU ID): so a familia Valhall CSF esta provada, entao o",
+                "Decisao: Mali-G720 e Valhall CSF, entao o"),
+            "checker-modelo-g720-cravado": ("checker_guard",
+                "Modelo G615 x G720 NAO confirmado (#17);\nValhall CSF = Panthor",
+                "Mali-G720 CSF = Panthor"),
+            "csffw-arch-cravada": ("fragment", "CONFIG_DRM_PANTHOR=m",
+                'CONFIG_DRM_PANTHOR=m\nCONFIG_EXTRA_FIRMWARE='
+                '"arm/mali/arch10.12/mali_csffw.bin"'),
+            "firmware-name-dtsi": ("dtsi", 'status = "disabled";',
+                'firmware-name = "arm/mali/arch10.12/mali_csffw.bin";'
+                '\n\tstatus = "disabled";'),
+            "fw-helper-ligado": ("fw_fragment",
+                "# CONFIG_FW_LOADER_USER_HELPER is not set",
+                "CONFIG_FW_LOADER_USER_HELPER=y"),
             "probe-sucesso": ("c",
                 "return rodin_mt6899_gpu_probe_gate(&gpu.deps);",
                 "return 0;"),

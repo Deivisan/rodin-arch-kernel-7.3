@@ -203,6 +203,68 @@ class Mt6368Aw882xxDisabled(unittest.TestCase):
                     "\treturn -EOPNOTSUPP;", "\treturn 0;")
         self.assert_rejected("return 0 na politica")
 
+    def test_mutantes_lane7(self):
+        # Furos provados @5317155: so "return 0;" literal e
+        # presenca de default n eram checados; return (0)/!1,
+        # ret = 0, compatible extra, clk/regulator/irq/ioread,
+        # string "/*" escondendo registro, default y extra,
+        # select, obj-y extra, fato forcado e extern passavam.
+        codec = f"{SOC}/rodin-mt6368-codec.c"
+        amp = f"{SOC}/rodin-aw882xx-amp.c"
+        hdr = f"{SOC}/rodin-mt6368-aw882xx.h"
+        ret = ("\tret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, "
+               "&facts);")
+        casos = [
+            ("return (0) codec", codec, "\treturn ret;",
+             "\tif (facts.has_reg)\n\t\treturn (0);\n"
+             "\treturn ret;"),
+            ("ret = 0 codec", codec, "\treturn ret;",
+             "\tret = 0;\n\treturn ret;"),
+            ("compatible extra", codec,
+             '{ .compatible = "mediatek,mt6368-codec-rodin" },',
+             '{ .compatible = "mediatek,mt6368-codec-rodin" },\n'
+             '\t{ .compatible = "mediatek,mt6899-sound" },'),
+            ("clk_enable", codec, ret,
+             "\tclk_enable(NULL);\n" + ret),
+            ("regulator_get", amp, ret,
+             "\tregulator_get(dev, \"vbat\");\n" + ret),
+            ("request_irq", codec, ret,
+             "\trequest_irq(1, NULL, 0, \"x\", NULL);\n" + ret),
+            ("ioread32", codec, ret, "\tioread32(NULL);\n" + ret),
+            ("string esconde registro", codec, ret,
+             '\tconst char *s = "/*"; '
+             'snd_soc_register_component(dev, 0, 0, 0); '
+             'const char *t = "*/";\n' + ret),
+            ("fato forcado", codec, ret,
+             "\tfacts.node_enabled = true;\n" + ret),
+            ("extern arm", amp, ret,
+             "\textern int evil_arm(void); evil_arm();\n" + ret),
+            ("header return (0)", hdr,
+             "\treturn -EOPNOTSUPP;\n}\n\n/*\n * The gate",
+             "\treturn (0);\n}\n\n/*\n * The gate"),
+            ("header return !1", hdr,
+             "\treturn -EOPNOTSUPP;\n}\n\n/*\n * The gate",
+             "\treturn !1;\n}\n\n/*\n * The gate"),
+            ("kconfig default y extra", f"{SOC}/Kconfig",
+             "config SND_SOC_AW882XX_AMP_RODIN\n\ttristate",
+             "config SND_SOC_AW882XX_AMP_RODIN\n\tdefault y\n"
+             "\ttristate"),
+            ("kconfig select", f"{SOC}/Kconfig",
+             "config SND_SOC_MT6368_CODEC_RODIN\n\ttristate",
+             "config SND_SOC_MT6368_CODEC_RODIN\n"
+             "\tselect SND_SOC\n\ttristate"),
+            ("makefile obj-y extra", f"{SOC}/Makefile",
+             "obj-$(CONFIG_SND_SOC_AW882XX_AMP_RODIN) += "
+             "rodin-aw882xx-amp.o",
+             "obj-$(CONFIG_SND_SOC_AW882XX_AMP_RODIN) += "
+             "rodin-aw882xx-amp.o\nobj-y += rodin-mt6368-codec.o"),
+        ]
+        for why, rel, old, new in casos:
+            with self.subTest(why=why):
+                self.setUp()
+                self.mutate(rel, old, new)
+                self.assert_rejected(why)
+
     def test_mock_c_exaustivo(self):
         gcc = shutil.which("gcc")
         if not gcc:

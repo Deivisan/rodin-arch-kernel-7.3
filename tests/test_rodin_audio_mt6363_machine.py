@@ -21,7 +21,7 @@ CHECK = LANE / "scripts/check-rodin-audio-mt6363-machine.py"
 SOC = "sound/soc/mediatek/mt6899"
 FILES = [f"{SOC}/rodin-mt6899-mt6363.c",
          f"{SOC}/rodin-mt6899-mt6363.h",
-         f"{SOC}/Makefile"]
+         f"{SOC}/Makefile", f"{SOC}/Kconfig"]
 MOCK = r"""
 #include <stdio.h>
 #include "rodin-mt6899-mt6363.h"
@@ -166,6 +166,56 @@ class Mt6363MachineDisabled(unittest.TestCase):
         self.mutate(FILES[1], "\treturn -EPERM;",
                     "\treturn -ENODEV;")
         self.assert_rejected("arming sem -EPERM")
+
+    def test_mutantes_lane7(self):
+        # Furos provados @5317155: strip ingenuo escondia token
+        # entre strings, splice/paste/extern/irq/gpio passavam,
+        # fato forcado e *(&ret)=0 nao tocavam as contagens e o
+        # Kconfig (default y) era invisivel p/ este checker.
+        ret = "\tret = rodin_audio_probe_decision(&facts);"
+        casos = [
+            ("string esconde clk", FILES[0], ret,
+             '\tconst char *s = "/*"; clk_enable(NULL); '
+             'const char *t = "*/";\n' + ret),
+            ("token paste", FILES[0], ret,
+             "\tclk_##enable(NULL);\n" + ret),
+            ("line splice return 0", FILES[0], "\treturn ret;",
+             "\tret\\\nurn 0;\n\treturn ret;"),
+            ("extern arm", FILES[0], ret,
+             "\textern int evil_arm(void); evil_arm();\n" + ret),
+            ("irq threaded", FILES[0], ret,
+             "\trequest_threaded_irq(1, NULL, NULL, 0, \"x\", "
+             "NULL);\n" + ret),
+            ("gpio set", FILES[0], ret,
+             "\tgpio_set_value(3, 1);\n" + ret),
+            ("fato forcado", FILES[0], ret,
+             "\tfacts.node_enabled = true;\n" + ret),
+            ("ret via ponteiro", FILES[0], "\treturn ret;",
+             "\t*(&ret) = 0;\n\treturn ret;"),
+            ("header string esconde", FILES[1],
+             "\treturn -EOPNOTSUPP;",
+             '\t{ const char *s = "/*"; if (facts->has_clocks) '
+             'return 0; const char *t = "*/"; }\n'
+             "\treturn -EOPNOTSUPP;"),
+            ("kconfig default y", FILES[3],
+             "config SND_SOC_MT6899_MT6363_RODIN\n"
+             '\ttristate "Rodin MT6899/MT6363 audio skeleton '
+             '(disabled)"\n\tdepends on OF\n'
+             "\tdepends on ARM64 || COMPILE_TEST\n\tdefault n",
+             "config SND_SOC_MT6899_MT6363_RODIN\n"
+             '\ttristate "Rodin MT6899/MT6363 audio skeleton '
+             '(disabled)"\n\tdepends on OF\n'
+             "\tdepends on ARM64 || COMPILE_TEST\n\tdefault y"),
+            ("kconfig select", FILES[3],
+             "config SND_SOC_MT6899_MT6363_RODIN\n\ttristate",
+             "config SND_SOC_MT6899_MT6363_RODIN\n"
+             "\tselect SND_SOC\n\ttristate"),
+        ]
+        for why, rel, old, new in casos:
+            with self.subTest(why=why):
+                self.setUp()
+                self.mutate(rel, old, new)
+                self.assert_rejected(why)
 
     def test_mock_exaustivo_nunca_sucesso(self):
         src = LANE / "tree" if (LANE / "tree" / SOC).is_dir() else LANE

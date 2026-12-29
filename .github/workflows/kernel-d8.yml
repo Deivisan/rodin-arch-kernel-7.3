@@ -25,12 +25,26 @@ jobs:
         timeout-minutes: 30
         run: |
           set -euo pipefail
+          # Preflight fail-closed (sem apt/sudo no workflow: D8 e
+          # Azure Linux, toolchain provisionada fora do repo).
+          # clang sem sufixo na D8 e 21 (dnf) -- build tem que ser
+          # clang/lld 18 pinados igual ao ci-build hosted, senao a
+          # prova D8 nao e comparavel (CFI/SCS, build4). Symlinks
+          # clang-18/ld.lld-18/llvm-*-18 em ~/.local/bin (no PATH
+          # do runner) apontam p/ ~/llvm-18.1.8.
+          livre_kb=$(df -Pk "$HOME" | awk 'NR==2{print $4}')
+          [ "$livre_kb" -ge 10485760 ] || { echo "FAIL preflight D8: disco livre ${livre_kb}KB < 10GiB" >&2; exit 1; }
+          for tool in git python3 perl dtc fdtget readelf clang-18 ld.lld-18 llvm-objcopy-18 llvm-ar-18 llvm-nm-18 qemu-system-aarch64 ccache bc flex bison aarch64-linux-gnu-gcc; do
+            command -v "$tool" >/dev/null || { echo "FAIL preflight D8: $tool ausente (provisionar na D8, nao apt no workflow)" >&2; exit 1; }
+          done
           uname -m; nproc; free -g | head -2
-          clang --version | head -1
-          command -v qemu-system-aarch64 ccache dtc >/dev/null
-          export CCACHE_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}"
-          export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-20G}"
-          JOBS=8 CCACHE=1 bash scripts/ci/mini-build.sh
+          clang-18 --version | head -1
+          # Namespace proprio 7.3/D8, teto 2G: nunca cache 6.6
+          # (rodin-ci-cache/rodin_ci-cache) nem deivibuild-ccache.
+          export CCACHE_DIR="$HOME/.cache/ccache-rodin-7.3-d8-v1"
+          export CCACHE_MAXSIZE=2G
+          mkdir -p "$CCACHE_DIR" "$HOME/.cache/rodin-kernel-d8"
+          LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=8 CCACHE=1 KERNEL_TREE="$HOME/.cache/rodin-kernel-d8/kernel-tree" bash scripts/ci/mini-build.sh
           bash scripts/make-initramfs-min.sh .kernel-out/initramfs-min.cpio.gz
           bash scripts/qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image .kernel-out/initramfs-min.cpio.gz
           test -s .kernel-out/arch/arm64/boot/Image
@@ -38,6 +52,7 @@ jobs:
           test -s .kernel-out/.config
           test -s .kernel-out/System.map
           (cd .kernel-out && sha256sum arch/arm64/boot/Image arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb .config System.map > SHA256SUMS && sha256sum -c SHA256SUMS)
+          python3 -B scripts/ci/check-build-artifacts.py .kernel-out
           cat .kernel-out/SHA256SUMS
           ccache -s
       - name: artifact Image+DTB+System.map+sha (prova fora do log)

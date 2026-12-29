@@ -381,6 +381,13 @@ jobs:
           python3 scripts/ci/check-workflow-estrutura.py
           test -s tests/test_check_workflow_estrutura.py
           python3 tests/test_check_workflow_estrutura.py
+          # self-hosted x fork (repo publico): so tuplas exatas
+          # dispatch-only (kernel-modal/kernel-d8), sem secrets
+          # alcancavel; ci-build self-hosted reprova ate a fase 1
+          test -s scripts/ci/check-self-hosted-fork.py
+          python3 scripts/ci/check-self-hosted-fork.py
+          test -s tests/test_check_self_hosted_fork.py
+          python3 tests/test_check_self_hosted_fork.py
           # caca5-08: artefato/binario trackeado (dobrado aqui:
           # workflow novo reprovaria na guarda 05 sem pin SHA)
           test -s scripts/ci/check-artefatos-trackeados.py
@@ -491,6 +498,15 @@ jobs:
           python3 scripts/check-rodin-clk-rate-table.py .
           test -s tests/test_check_rodin_clk_rate_table.py
           python3 tests/test_check_rodin_clk_rate_table.py
+          # codigo12 lane8 clock: 4 checkers orfaos de gate (so teste rodava; censo audio+clock) plugados fail-fast, zero celula, HW=0, NAO-FLASHABLE; apagar linha = orfao volta.
+          test -s scripts/check-rodin-arity-clock-irq-names.py
+          python3 scripts/check-rodin-arity-clock-irq-names.py .
+          test -s scripts/check-rodin-clk-mux-rates.py
+          python3 scripts/check-rodin-clk-mux-rates.py .
+          test -s scripts/check-rodin-clk-rates.py
+          python3 scripts/check-rodin-clk-rates.py .
+          test -s scripts/check-rodin-doubleclaim-clocks.py
+          python3 scripts/check-rodin-doubleclaim-clocks.py .
           test -s scripts/check-rodin-doc-cells.py
           python3 scripts/check-rodin-doc-cells.py
           test -s scripts/ci/check-rodin-termica-doc.py
@@ -722,6 +738,8 @@ jobs:
           cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_nfc_fp tests/host_test_rodin_nfc_fp_gate.c
           python3 tests/test_check_spmi_status_providers.py
           python3 scripts/check-rodin-gpu-provider-guard.py --self-test
+          # b15-lane7: gate real explicito (self-test baseline e implicito)
+          python3 scripts/check-rodin-gpu-provider-guard.py --root .
           python3 scripts/check-rodin-gpu-panthor-patch.py --self-test
           python3 tests/test_check_rodin_gpu_panthor_patch.py
           # pusher-1356: checkers reposicao-1342 executados (anti-orfao)
@@ -782,6 +800,17 @@ jobs:
           python3 scripts/check-rodin-eint-debounce-trigger.py
           test -s scripts/check-rodin-audio-dapm-supplies.py
           python3 scripts/check-rodin-audio-dapm-supplies.py --root .
+          # codigo12 lane8 audio: 5 checkers orfaos de gate (so teste rodava; censo audio+clock) plugados fail-fast, zero celula, HW=0, NAO-FLASHABLE zero playback; apagar linha = orfao volta.
+          test -s scripts/check-rodin-audio-afe-driver.py
+          python3 scripts/check-rodin-audio-afe-driver.py --root .
+          test -s scripts/check-rodin-audio-binding.py
+          python3 scripts/check-rodin-audio-binding.py --root .
+          test -s scripts/check-rodin-audio-mt6363-machine.py
+          python3 scripts/check-rodin-audio-mt6363-machine.py --root .
+          test -s scripts/check-rodin-audio-mt6368-aw882xx.py
+          python3 scripts/check-rodin-audio-mt6368-aw882xx.py --root .
+          test -s scripts/check-rodin-audio-routing-graph.py
+          python3 scripts/check-rodin-audio-routing-graph.py --root .
           test -s scripts/check-rodin-i2c-mt6363-bus.py
           python3 scripts/check-rodin-i2c-mt6363-bus.py arch/arm64/boot/dts/mediatek
           test -s scripts/check-rodin-spi-touch-geometry.py

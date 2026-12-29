@@ -26,6 +26,8 @@ SOC = "sound/soc/mediatek/mt6899"
 DRV = f"{SOC}/rodin-mt6899-mt6363.c"
 HDR = f"{SOC}/rodin-mt6899-mt6363.h"
 MK = f"{SOC}/Makefile"
+KC = f"{SOC}/Kconfig"
+SYMBOL = "SND_SOC_MT6899_MT6363_RODIN"
 COMPATIBLES = ["mediatek,mt6899-mt6363-audio-rodin",
                "mediatek,mt6363-codec-rodin"]
 # Aquisicao/registro/toque de hardware: probe so inspeciona
@@ -35,12 +37,13 @@ FORBIDDEN = (
     "ioremap", "readl", "writel", "readq", "writeq", "ioread",
     "iowrite", "regmap", "clk_get", "clk_prepare", "clk_enable",
     "of_clk", "regulator_get", "regulator_enable", "devm_",
-    "reset_control", "dma_request", "request_irq",
-    "platform_get_irq", "of_irq", "snd_soc_register", "snd_pcm",
+    "reset_control", "dma_request", "dmaengine", "request_irq",
+    "request_threaded_irq", "platform_get_irq", "of_irq",
+    "snd_soc_register", "snd_pcm", "snd_compress",
     "snd_card", "snd_soc_dai_link", "snd_soc_link",
-    "audio-graph-card", "simple-audio-card", "gpiod", "gpio_request",
+    "audio-graph-card", "simple-audio-card", "gpiod", "gpio_",
     "pm_runtime", "of_platform_populate", "platform_get_resource",
-    "i2c_transfer", "i2c_master",
+    "i2c_transfer", "i2c_master", "extern", "##",
 )
 RETURN_ZERO = re.compile(
     r"return\s*\(?\s*-?\s*(?:0[xX][0-9a-fA-F]+|0[0-9]*|false)"
@@ -48,15 +51,38 @@ RETURN_ZERO = re.compile(
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    # Fase 2 do C: splice some linhas antes de tokenizar
+    # (ret\<nl>urn vira return); sem isto o splice esconde token.
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
+    # Ciente de string/char: "/*" literal nao abre comentario
+    # (o strip ingenuo escondia clk_enable/return 0 entre duas
+    # strings), e // dentro de string nao apaga o resto da linha.
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text[i] in "\"'":
+            quote, j = text[i], i + 1
+            while j < n and text[j] != quote:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def check(root):
     base = root / "tree" if (root / "tree" / SOC).is_dir() else root
     fails = []
     texts = {}
-    for rel in (DRV, HDR, MK):
+    for rel in (DRV, HDR, MK, KC):
         p = base / rel
         if not p.is_file() or not p.read_text(errors="strict").strip():
             fails.append(f"{rel}: ausente ou vazio")
@@ -139,6 +165,25 @@ def check(root):
                       drv)) != 1:
         fails.append(f"{DRV}: ret reatribuido apos a decisao "
                      "(sobrescrita de sucesso)")
+    # *(&ret) = 0 / ++ret sobrescrevem sem tocar a contagem
+    # acima; endereco de ret nao tem uso legitimo no probe.
+    if "&ret" in drv or re.search(r"(?:\+\+|--)\s*ret\b", drv):
+        fails.append(f"{DRV}: ret via ponteiro/prefixo "
+                     "(sobrescrita de sucesso)")
+    # Fatos forcados (facts.node_enabled = true apos a guarda)
+    # nao mudam props/compatibles; cada fato so e atribuido 1x,
+    # pela inspecao.  Header nao atribui em facts->/part.
+    for field in ("node_enabled", "has_provider", "has_reg",
+                  "has_clocks", "has_dai_link", "has_audio_routing"):
+        if len(re.findall(rf"\bfacts\.{field}\s*"
+                          r"(?:[-+*/%&|^]?=(?!=)|\+\+|--)",
+                          drv)) != 1:
+            fails.append(f"{DRV}: facts.{field} atribuido != 1x "
+                         "(fato forcado?)")
+    if re.search(r"\b(?:facts|part)(?:->|\.)\w+\s*"
+                 r"(?:[-+*/%&|^]?=(?!=)|\+\+|--)", hdr):
+        fails.append(f"{HDR}: atribuicao em facts/part na "
+                     "politica (fato forcado?)")
     if len(re.findall(r"\breturn\b", drv)) != 1 or \
             drv.count("return ret;") != 1:
         fails.append(f"{DRV}: probe deve ter um unico return, "
@@ -178,6 +223,26 @@ def check(root):
     if re.search(r"^ *(obj|lib|always|extra|subdir)-[ym]\b",
                  mk, re.M):
         fails.append(f"{MK}: obj-y/m liga skeleton sem prova/HW")
+
+    # Kconfig era invisivel aqui: default y ligava a machine
+    # sem tocar driver/Makefile.  Bloco exato: um unico
+    # "default n", sem select/imply/def_bool/def_tristate
+    # (default extra depois do n tambem liga).
+    m = re.search(rf"^config {SYMBOL}\n(.*?)(?=^config |\Z)",
+                  texts[KC], re.S | re.M)
+    if not m:
+        fails.append(f"{KC}: sem bloco config {SYMBOL}")
+    else:
+        lines = [ln.strip() for ln in m.group(1).splitlines()]
+        defaults = [ln for ln in lines if ln.startswith("default")]
+        if defaults != ["default n"]:
+            fails.append(f"{KC}: {SYMBOL} defaults {defaults} "
+                         "!= ['default n']")
+        for ln in lines:
+            if re.match(r"(select|imply|def_bool|def_tristate)\b",
+                        ln):
+                fails.append(f"{KC}: {SYMBOL} com {ln!r} "
+                             "(liga sem prova/HW)")
     return fails
 
 

@@ -32,7 +32,7 @@ PROIBIDO = [
     (r"(^|/)out/", "saida de build"),
     (r"\.(o|ko|a|so|elf|img|dtbo|cpio\.gz)$", "artefato de build"),
     (r"(^|/)(vmlinux|Image|bzImage|System\.map|\.config)$", "artefato de build"),
-    (r"(^|/)\.env(\..*)?$", "segredo em repo publico"),
+    (r"(^|/)[^/]*\.env(\..*)?$", "segredo em repo publico"),
     (r"\.(pem|key|p12)$", "segredo em repo publico"),
     (r"\.(rej|orig|swp)$|~$", "resto de patch/editor"),
     (r"(^|/)\.DS_Store$", "resto de SO"),
@@ -68,7 +68,7 @@ def confere(caminhos, gitignore_texto, raiz=None):
             erros.append(f"colisao de caixa: {caixa[c.lower()]} vs {c}")
         caixa[c.lower()] = c
         for padrao, motivo in PROIBIDO:
-            if re.search(padrao, c):
+            if re.search(padrao, c, re.IGNORECASE):
                 erros.append(f"trackeado indevido ({motivo}): {c}")
         if BINARIO.search(c) and c not in ALLOW_BINARIO:
             erros.append(f"binario fora da allowlist: {c}")

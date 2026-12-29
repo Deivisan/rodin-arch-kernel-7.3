@@ -47,8 +47,8 @@ portados). Este checker le os arquivos reais e reprova:
     <dt-bindings/pinctrl/mt6899-pinfunc.h>; .h local, subdir/../,
     angle novo ou /include/ do dtc reprova (cpp/dtc incluiria o
     arquivo com &gpu okay sem o checker ver);
-  * deriva de defconfig da decisao Panthor/IOMMU (onda5): Mali-G720
-    e Valhall CSF, driver e Panthor (Panfrost e JM, geracao errada);
+  * deriva de defconfig da decisao Panthor/IOMMU (onda5): modelo
+    G615 x G720 NAO confirmado (#17); Valhall CSF, driver e Panthor (Panfrost e JM, geracao errada);
     pin CONFIG_DRM_PANTHOR=m (modulo, nunca =y com no disabled),
     PANFROST desligado e IOMMU_SUPPORT/MTK_IOMMU desligados -- a
     Mali tem MMU propria (IRQ MMU) e o no vendor nao tem iommus;
@@ -102,7 +102,8 @@ ALLOWED_PROPS = {
 # No override &gpu do board so status e providers fazem sentido.
 ALLOWED_OVERRIDE_PROPS = {"status"} | set(PROVIDERS)
 # Decisao onda5 Panthor/IOMMU: simbolo -> valor exato no defconfig
-# (None = "# CONFIG_X is not set").  G720 CSF = Panthor, nao
+# (None = "# CONFIG_X is not set").  G615 x G720 nao confirmado
+# (#17); Valhall CSF = Panthor, nao
 # Panfrost (JM); =m porque o no esta disabled (probe builtin sem
 # provider/GPUEB e proibido); IOMMU desligado porque a Mali usa a
 # MMU propria e o no vendor nao declara iommus/SMI.
@@ -442,7 +443,7 @@ def check_defconfig(text, errs, label="defconfig",
             want = ("is not set" if expected is None
                     else f"={expected}")
             errs.append(f"{label}.{symbol}: esperado {want}, veio "
-                        f"{vals[0]!r} (G720 CSF=Panthor=m, sem "
+                        f"{vals[0]!r} (Valhall CSF=Panthor=m, sem "
                         "Panfrost JM, sem IOMMU/SMI inventado)")
 
 

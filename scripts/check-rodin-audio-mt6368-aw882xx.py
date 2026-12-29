@@ -20,10 +20,63 @@ DRIVERS = [f"{SOC}/rodin-mt6368-codec.c", f"{SOC}/rodin-aw882xx-amp.c"]
 HEADER = f"{SOC}/rodin-mt6368-aw882xx.h"
 FORBIDDEN_DRIVER = [
     "snd_soc_register", "devm_snd_soc", "regmap_", "i2c_transfer",
-    "i2c_smbus", "devm_regulator", "regulator_enable", "clk_prepare",
-    "devm_gpiod", "gpiod_set", "ioremap", "readl", "writel",
-    "snd_pcm", "snd_soc_dai", "dai_link", "dai-link", "DL0", "FS19",
+    "i2c_smbus", "i2c_master", "devm_regulator", "regulator_get",
+    "regulator_enable", "clk_get", "clk_prepare", "clk_enable",
+    "of_clk", "reset_control", "dma_request", "dmaengine",
+    "request_irq", "request_threaded_irq", "platform_get_irq",
+    "of_irq", "gpiod", "gpio_", "ioremap", "readl", "writel",
+    "readq", "writeq", "ioread", "iowrite", "devm_",
+    "pm_runtime", "of_platform_populate", "platform_get_resource",
+    "snd_pcm", "snd_compress", "snd_card", "snd_soc_dai",
+    "dai_link", "dai-link", "DL0", "FS19", "extern", "##",
 ]
+# Claim exato por driver: compatible extra reivindica o no
+# vizinho (sound/AFE) sem lane propria, como na machine MT6363.
+EXPECTED_COMPAT = {
+    DRIVERS[0]: "mediatek,mt6368-codec-rodin",
+    DRIVERS[1]: "awinic,aw882xx-rodin",
+}
+EXPECTED_PROPS = {
+    DRIVERS[0]: ["reg", "vaud18-supply", "dai-link",
+                 "audio-routing"],
+    DRIVERS[1]: ["reg", "vbat-supply", "dai-link",
+                 "audio-routing"],
+}
+EXPECTED_PROVIDER = {
+    DRIVERS[0]: "mediatek,afe-provider",
+    DRIVERS[1]: "mediatek,codec-provider",
+}
+RETURN_ZERO = re.compile(
+    r"return\s*\(?\s*-?\s*(?:0[xX][0-9a-fA-F]+|0[0-9]*|!1)"
+    r"\s*\)?\s*;")
+
+
+def strip_comments(text):
+    # Fase 2 do C: splice some linhas antes de tokenizar
+    # (ret\<nl>urn vira return); sem isto o splice esconde token.
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
+    # Ciente de string/char: "/*" literal nao abre comentario
+    # (o strip ingenuo escondia registro/return 0 entre duas
+    # strings), e // dentro de string nao apaga o resto da linha.
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text[i] in "\"'":
+            quote, j = text[i], i + 1
+            while j < n and text[j] != quote:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 FORBIDDEN_DTSI = [
     "dai-link", "sound-dai", "-supply", "clocks", "reset-gpios",
     "reg =", "DL0", "FS19", 'status = "okay"',
@@ -140,18 +193,40 @@ def main():
         if read(rel) is None:
             return fail(f"ausente: {rel}")
 
-    header = read(HEADER)
-    if re.search(r"return\s+0\s*;", header):
+    # Header: allowlist total de returns (return (0)/00/!1 e
+    # return extra sao sucesso disfarcado que presenca de
+    # -ENODEV/-EOPNOTSUPP nao ve; token em comentario nao conta).
+    header = strip_comments(read(HEADER))
+    if RETURN_ZERO.search(header):
         return fail("politica de probe com return 0 (sucesso)")
-    for token in ("-ENODEV", "-EOPNOTSUPP", "rodin_audio_part_decision"):
-        if token not in header:
-            return fail(f"header sem {token}")
+    for bad in FORBIDDEN_DRIVER:
+        # dai-link/audio-routing sao fatos no header, nao link.
+        if bad in ("dai_link", "dai-link", "DL0", "FS19"):
+            continue
+        if bad in header:
+            return fail(f"header: proibido {bad}")
+    for token, want in (("return -ENODEV;", 5),
+                        ("return -EPERM;", 5),
+                        ("return -EOPNOTSUPP;", 2),
+                        ("return NULL;", 1),
+                        ("return &rodin_audio_enum_table[index];", 1),
+                        ("return (int)RODIN_AUDIO_ENUM_COUNT;", 1),
+                        ("return rodin_audio_part_decision(facts);", 1),
+                        ("return rodin_audio_part_decision(facts)"
+                         " == 0;", 1),
+                        ("return false;", 1)):
+        if header.count(token) != want:
+            return fail(f"header: {token!r} x{header.count(token)},"
+                        f" want {want} (politica exata, HW=0)")
+    if len(re.findall(r"\breturn\b", header)) != 18:
+        return fail("header: returns != 18 (sucesso disfarcado?)")
+    if re.search(r"\bfacts(?:->|\.)\w+\s*"
+                 r"(?:[-+*/%&|^]?=(?!=)|\+\+|--)", header):
+        return fail("header: atribuicao em facts (fato forcado?)")
 
     for rel in DRIVERS:
-        src = read(rel)
         # comentarios podem citar a trava; codigo nao pode usar as APIs
-        code = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
-        code = re.sub(r"//[^\n]*", "", code)
+        code = strip_comments(read(rel))
         # Unica superficie dai permitida: fato has_dai_link +
         # inspecao de presenca da prop (recusa -EPERM no header).
         masked = code.replace("has_dai_link", "has_link_fact")
@@ -161,15 +236,49 @@ def main():
         for bad in FORBIDDEN_DRIVER:
             if bad in masked:
                 return fail(f"{rel}: proibido {bad}")
+        if RETURN_ZERO.search(code):
+            return fail(f"{rel}: return 0 no probe")
         if code.count("ret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, "
                       "&facts);") != 1:
             return fail(f"{rel}: probe fora da politica fail-closed")
-        if re.search(r"return\s+0\s*;", code):
-            return fail(f"{rel}: return 0 no probe")
+        # Unica saida e a decisao: return extra, ret = 0 apos a
+        # decisao e *(&ret) = 0 sobrescrevem sem return 0 literal.
+        if len(re.findall(r"\breturn\b", code)) != 1 or \
+                code.count("return ret;") != 1:
+            return fail(f"{rel}: probe deve ter um unico return, "
+                        "o da decisao (return ret;)")
+        if len(re.findall(r"\bret\s*(?:[-+*/%&|^]?=(?!=)|\+\+|--)",
+                          code)) != 1 or "&ret" in code or \
+                re.search(r"(?:\+\+|--)\s*ret\b", code):
+            return fail(f"{rel}: ret reatribuido apos a decisao "
+                        "(sobrescrita de sucesso)")
+        compats = re.findall(r'\.compatible\s*=\s*"([^"]+)"', code)
+        if len(re.findall(r"\.compatible\s*=", code)) != 1 or \
+                compats != [EXPECTED_COMPAT[rel]]:
+            return fail(f"{rel}: compatibles {compats} != "
+                        f"[{EXPECTED_COMPAT[rel]!r}] (claim exato)")
+        if code.count("of_device_is_available(dev->of_node)") != 1:
+            return fail(f"{rel}: guarda node_enabled != 1x")
+        if code.count(f'"{EXPECTED_PROVIDER[rel]}"') != 1:
+            return fail(f"{rel}: phandle provider != 1x exato")
+        props = re.findall(
+            r'device_property_present\(dev,\s*"([^"]+)"\)', code)
+        if props != EXPECTED_PROPS[rel]:
+            return fail(f"{rel}: props inspecionadas {props} != "
+                        f"{EXPECTED_PROPS[rel]}")
+        # Fatos forcados (facts.node_enabled = true) nao mudam
+        # props/compatible; cada fato so e atribuido 1x.
+        for field in ("node_enabled", "has_provider", "has_reg",
+                      "has_supply", "has_dai_link",
+                      "has_audio_routing"):
+            if len(re.findall(rf"\bfacts\.{field}\s*"
+                              r"(?:[-+*/%&|^]?=(?!=)|\+\+|--)",
+                              code)) != 1:
+                return fail(f"{rel}: facts.{field} atribuido "
+                            "!= 1x (fato forcado?)")
 
     dtsi = read(DTSI)
-    body = re.sub(r"/\*.*?\*/", "", dtsi, flags=re.S)
-    body = re.sub(r"//[^\n]*", "", body)
+    body = strip_comments(dtsi)
     err = check_dtsi_shape(body)
     if err:
         return fail(err)
@@ -179,17 +288,33 @@ def main():
         if bad in body or re.sub(r"\s+", "", bad) in squashed:
             return fail(f"dtsi: proibido {bad}")
 
+    # Presenca de "default n" nao basta: default y extra (antes
+    # ou depois) e select/def_bool ligam sem tocar o fragmento.
     kconfig = read(f"{SOC}/Kconfig")
     for sym in SYMBOLS:
-        m = re.search(rf"config {sym}\n(.*?)(?=\nconfig |\Z)",
-                      kconfig, re.S)
-        if not m or "default n" not in m.group(1):
-            return fail(f"Kconfig {sym} sem default n")
+        m = re.search(rf"^config {sym}\n(.*?)(?=^config |\Z)",
+                      kconfig, re.S | re.M)
+        if not m:
+            return fail(f"Kconfig sem bloco config {sym}")
+        lines = [ln.strip() for ln in m.group(1).splitlines()]
+        defaults = [ln for ln in lines if ln.startswith("default")]
+        if defaults != ["default n"]:
+            return fail(f"Kconfig {sym} defaults {defaults} "
+                        "!= ['default n']")
+        for ln in lines:
+            if re.match(r"(select|imply|def_bool|def_tristate)\b",
+                        ln):
+                return fail(f"Kconfig {sym} com {ln!r} "
+                            "(liga sem prova/HW)")
     makefile = read(f"{SOC}/Makefile")
     for sym, obj in zip(SYMBOLS,
                         ["rodin-mt6368-codec.o", "rodin-aw882xx-amp.o"]):
-        if f"obj-$(CONFIG_{sym}) += {obj}" not in makefile:
-            return fail(f"Makefile sem objeto {obj}")
+        if makefile.count(f"obj-$(CONFIG_{sym}) += {obj}") != 1 or \
+                makefile.count(obj) != 1:
+            return fail(f"Makefile objeto {obj} != 1x exato")
+    if re.search(r"^ *(obj|lib|always|extra|subdir)-[ym]\b",
+                 makefile, re.M):
+        return fail("Makefile obj-y/m liga skeleton sem prova/HW")
 
     frag = read(FRAG)
     for sym in SYMBOLS:

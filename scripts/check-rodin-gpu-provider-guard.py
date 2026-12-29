@@ -2,20 +2,23 @@
 """Checker fail-closed do guard de provider GPU Panthor rodin (7.3).
 
 NAO-FLASHABLE / HW=0: valida apenas fonte offline, nao autoriza
-flash/reboot/slot/UFS/DL0. Mali-G720 CSF = Panthor, nunca Panfrost.
+flash/reboot/slot/UFS/DL0. Modelo G615 x G720 NAO confirmado (#17);
+Valhall CSF = Panthor, nunca Panfrost.
 
 Motivo: o esqueleto drivers/gpu/rodin-mt6899-gpu/ so checava flags
 genericas provider/clk/regulator hardcoded em 0, sem ler o DT e sem
 nomear o provider faltante. Se ele crescer assumindo power-domain,
-clocks, tabela OPP e SMMU/IOMMU presentes, registra DRM sem
-provider: hang/fault em HW real e credito falso offline. O binding
-mediatek,mt6899-mali exige os quatro antes de status "okay"; este
+clocks, tabela OPP, SMMU/IOMMU e mali-supply presentes, registra
+DRM sem provider: hang/fault em HW real e credito falso offline. O
+binding mediatek,mt6899-mali exige os cinco antes de status "okay"
+(o mali-supply faltava aqui: apagar resolve+dev_err+gate dele
+passava PASS, fail-open provado por mutante); este
 checker reprova se qualquer guard sumir do caminho de probe:
 
-  * probe resolve os 4 phandles exatos (power-domains, clocks,
-    operating-points-v2, iommus) via helper de phandle, fora de
+  * probe resolve os 5 phandles exatos (power-domains, clocks,
+    operating-points-v2, iommus, mali-supply) via helper, fora de
     comentario, e nomeia cada faltante com dev_err;
-  * gate no .h testa os 4 campos e retorna -EPROBE_DEFER (517) em
+  * gate no .h testa os 5 campos e retorna -EPROBE_DEFER (517) em
     cada um, nunca sucesso (sem return 0, sem return nao-negativo);
   * no disabled (of_device_is_available) recusa antes dos guards;
   * guards antes de qualquer registro DRM/MMIO/clock-enable: token
@@ -39,6 +42,7 @@ PROVIDERS = (
     ("clocks", "clk_present"),
     ("operating-points-v2", "opp_table_present"),
     ("iommus", "iommu_present"),
+    ("mali-supply", "supply_present"),
 )
 REGISTER_TOKENS = (
     "drm_dev_register", "devm_drm_dev_alloc", "drm_dev_alloc",
@@ -61,7 +65,7 @@ def check(src, hdr):
     code = _strip_comments(src)
     gate = _strip_comments(hdr)
     if "panfrost" in code.lower() or "panfrost" in gate.lower():
-        bad.append("Panfrost na fonte (G720 CSF = Panthor)")
+        bad.append("Panfrost na fonte (Valhall CSF = Panthor)")
     if '"okay"' in code:
         bad.append('flip status="okay" na fonte')
     for compat in REAL_COMPATIBLES:
@@ -173,7 +177,7 @@ def main(argv=None):
         print(f"FAIL {item}")
     if bad:
         return 1
-    print("PASS gpu-provider-guard: 4 guards antes de registro")
+    print("PASS gpu-provider-guard: 5 guards antes de registro")
     return 0
 
 
