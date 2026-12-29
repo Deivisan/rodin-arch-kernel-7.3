@@ -40,12 +40,11 @@ static int rodin_audio_probe(struct platform_device *pdev)
 		device_property_present(dev, "audio-routing");
 
 	ret = rodin_audio_probe_decision(&facts);
-	dev_warn(dev,
-		 "audio off en=%d prov=%d reg=%d clk=%d dai=%d "
-		 "rout=%d enum=%d pb=%d dapm=%d link=%d: %d\n",
-		 facts.node_enabled, facts.has_provider,
-		 facts.has_reg, facts.has_clocks, facts.has_dai_link,
-		 facts.has_audio_routing,
+	dev_warn(dev, "audio off en=%d prov=%d reg=%d clk=%d dai=%d rout=%d\n",
+		 facts.node_enabled, facts.has_provider, facts.has_reg,
+		 facts.has_clocks, facts.has_dai_link,
+		 facts.has_audio_routing);
+	dev_warn(dev, "audio gate enum=%d pb=%d dapm=%d link=%d ret=%d\n",
 		 rodin_audio_enumerate(NULL, facts.has_dai_link ? 1 : 0),
 		 rodin_audio_machine_gate(RODIN_AUDIO_OP_PLAYBACK, &facts),
 		 rodin_audio_machine_gate(RODIN_AUDIO_OP_DAPM_POWER,

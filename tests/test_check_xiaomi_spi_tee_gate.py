@@ -180,6 +180,43 @@ class GateTest(unittest.TestCase):
             fh.write("\nflashable hw: 1\n")
         self.assert_fail()
 
+    DOC_LINKS = (
+        ("docs/README.md",
+         "| Fingerprint (Xiaomi SPI/TEE) | "
+         "[subsystems/fingerprint-xiaomi-spi-tee.md]"
+         "(subsystems/fingerprint-xiaomi-spi-tee.md) |\n"),
+        ("docs/subsystems/README.md",
+         "- [fingerprint-xiaomi-spi-tee.md]"
+         "(fingerprint-xiaomi-spi-tee.md) \u2014\n"),
+    )
+
+    def test_doc_index_links_pass(self):
+        for rel, line in self.DOC_LINKS:
+            self._write(rel, line)
+        r = self.run_gate()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_doc_link_mutants_fail(self):
+        cases = (
+            # token extra no mesmo arquivo do link exato
+            ("docs/README.md",
+             self.DOC_LINKS[0][1] + "xiaomi_spi_tee.ko\n"),
+            # linha exata no arquivo errado
+            ("docs/other.md", self.DOC_LINKS[0][1]),
+            # linha exata duplicada
+            ("docs/README.md", self.DOC_LINKS[0][1] * 2),
+            # link editado com token a mais
+            ("docs/subsystems/README.md",
+             self.DOC_LINKS[1][1].strip() + " xiaomi_spi_tee\n"),
+            # token em codigo segue banido
+            ("drivers/input/fp.c", "/* xiaomi_spi_tee */\n"),
+        )
+        for rel, text in cases:
+            with self.subTest(rel=rel, text=text[:40]):
+                self._write(rel, text)
+                self.assert_fail()
+                (self.tmp / rel).unlink()
+
     def test_missing_drivers_fails(self):
         shutil.rmtree(self.tmp / "drivers")
         self.assert_fail()

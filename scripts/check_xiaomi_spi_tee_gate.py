@@ -34,6 +34,13 @@ Rules, all must hold or exit 1:
      test, and scripts/ci/check-builtin-objects.py (its ban
      pattern names the object).  Naming this checker file in
      CI is not the token and is stripped before matching.
+     The two doc-index links to the spec are the only other
+     exception, and only as the exact whole line in the exact
+     file, at most once each (DOC_LINK_LINES): the link target
+     filename itself matches the token regex, but any other
+     token line in those files, the same line elsewhere, a
+     duplicate, or an edited link line still fails.  Code,
+     config and DTS keep the total ban.
   5. CONFIG_XIAOMI_FINGERPRINT=y|m / CONFIG_FP_MTK_PLATFORM in
      any config fragment/defconfig, a (menu)config definition
      of either symbol in any Kconfig* (default y/m arms it
@@ -57,6 +64,15 @@ ALLOWLIST = {SPEC,
              "scripts/check_xiaomi_spi_tee_gate.py",
              "tests/test_check_xiaomi_spi_tee_gate.py",
              "scripts/ci/check-builtin-objects.py"}
+DOC_LINK_LINES = {
+    "docs/README.md":
+        "| Fingerprint (Xiaomi SPI/TEE) | "
+        "[subsystems/fingerprint-xiaomi-spi-tee.md]"
+        "(subsystems/fingerprint-xiaomi-spi-tee.md) |",
+    "docs/subsystems/README.md":
+        "- [fingerprint-xiaomi-spi-tee.md]"
+        "(fingerprint-xiaomi-spi-tee.md) \u2014",
+}
 PINS = ["xiaomi_spi_tee", "xiaomi,xiaomi-fp", "8000000",
         "netlink-event = <29>", 'status = "disabled"',
         "NAO-FLASHABLE", "NO ENROLL", "HW=0"]
@@ -109,6 +125,7 @@ def check(root):
         for m in SPEC_FORBIDDEN_RE.finditer(text):
             errors.append(f"{SPEC}: contradictory promotion claim "
                           f"{m.group(0)!r}, fail closed")
+    seen_doc_links = set()
     for f in sorted(root.rglob("*")):
         if ".git" in f.parts or "__pycache__" in f.parts or \
                 f.suffix == ".pyc" or not f.is_file():
@@ -147,8 +164,12 @@ def check(root):
             # Naming this checker (CI invocation) is not arming.
             probe = line.replace("check_xiaomi_spi_tee_gate", "")
             if TOKEN_RE.search(probe):
-                errors.append(f"{rel}:{lineno}: xiaomi_spi_tee "
-                              f"token: {line.strip()}")
+                if line.strip() == DOC_LINK_LINES.get(rel) and \
+                        rel not in seen_doc_links:
+                    seen_doc_links.add(rel)
+                else:
+                    errors.append(f"{rel}:{lineno}: xiaomi_spi_tee "
+                                  f"token: {line.strip()}")
             if ("/configs/" in rel or rel.endswith(
                     (".config", "defconfig"))) and \
                     CONFIG_RE.match(line.strip()):
