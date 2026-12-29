@@ -34,11 +34,42 @@ jobs:
           # do runner) apontam p/ ~/llvm-18.1.8.
           livre_kb=$(df -Pk "$HOME" | awk 'NR==2{print $4}')
           [ "$livre_kb" -ge 10485760 ] || { echo "FAIL preflight D8: disco livre ${livre_kb}KB < 10GiB" >&2; exit 1; }
-          for tool in git python3 perl dtc fdtget readelf clang-18 ld.lld-18 llvm-objcopy-18 llvm-ar-18 llvm-nm-18 qemu-system-aarch64 ccache bc flex bison aarch64-linux-gnu-gcc; do
+          for tool in git python3 perl dtc fdtget readelf clang-18 ld.lld-18 llvm-objcopy-18 llvm-ar-18 llvm-nm-18 qemu-system-aarch64 ccache bc flex bison aarch64-linux-gnu-gcc gcc g++; do
             command -v "$tool" >/dev/null || { echo "FAIL preflight D8: $tool ausente (provisionar na D8, nao apt no workflow)" >&2; exit 1; }
           done
           uname -m; nproc; free -g | head -2
           clang-18 --version | head -1
+          # HOSTCC/HOSTCXX = gcc/g++ NATIVOS da D8, nao clang-18: o
+          # clang-18 (ClangBuiltLinux em ~/llvm-18.1.8) nao linka
+          # programa host na D8 (crtbeginS.o/-lgcc nao encontrados),
+          # e com LLVM=-18 o Makefile do kernel poe HOSTCC=clang-18
+          # por default -- fixdep e cia quebrariam no meio do build.
+          # So as ferramentas HOST mudam: o alvo segue clang/lld 18
+          # pinados (CFI/SCS comparaveis ao ci-build hosted).
+          # Preflight prova o link host ANTES do build de 30min:
+          # executavel + -shared (crtbeginS) + g++, fail-closed.
+          gcc --version | head -1
+          g++ --version | head -1
+          crt="$(gcc -print-file-name=crtbeginS.o)"
+          [ -f "$crt" ] || { echo "FAIL preflight D8: gcc nativo sem crtbeginS.o ($crt)" >&2; exit 1; }
+          host_tmp="$(mktemp -d)"
+          trap 'rm -rf "$host_tmp"' EXIT
+          printf '#include <stdio.h>\nint main(void){puts("hostcc-ok");return 0;}\n' > "$host_tmp/hostcc.c"
+          gcc -O2 -Wall -Werror "$host_tmp/hostcc.c" -o "$host_tmp/hostcc" || { echo "FAIL preflight D8: gcc nativo nao linka executavel host" >&2; exit 1; }
+          [ "$("$host_tmp/hostcc")" = "hostcc-ok" ] || { echo "FAIL preflight D8: binario host gcc nao roda" >&2; exit 1; }
+          gcc -O2 -Wall -Werror -fPIC -shared "$host_tmp/hostcc.c" -o "$host_tmp/libhostcc.so" || { echo "FAIL preflight D8: gcc nativo nao linka -shared host (crtbeginS)" >&2; exit 1; }
+          test -s "$host_tmp/libhostcc.so"
+          printf '#include <cstdio>\nint main(){std::puts("hostcxx-ok");return 0;}\n' > "$host_tmp/hostcxx.cpp"
+          g++ -O2 -Wall -Werror "$host_tmp/hostcxx.cpp" -o "$host_tmp/hostcxx" || { echo "FAIL preflight D8: g++ nativo nao linka executavel host" >&2; exit 1; }
+          [ "$("$host_tmp/hostcxx")" = "hostcxx-ok" ] || { echo "FAIL preflight D8: binario host g++ nao roda" >&2; exit 1; }
+          rm -rf "$host_tmp"; trap - EXIT
+          echo "preflight HOSTCC gcc/g++ nativo OK (crtbeginS=$crt)"
+          # Exportar HOSTCC nao basta: atribuicao no Makefile do
+          # kernel vence variavel de ambiente. MAKEFLAGS com
+          # atribuicao equivale a linha de comando do make e vence
+          # o default clang-18 (sem override no Makefile pinado).
+          export HOSTCC=gcc HOSTCXX=g++
+          export MAKEFLAGS="HOSTCC=gcc HOSTCXX=g++${MAKEFLAGS:+ $MAKEFLAGS}"
           # Namespace proprio 7.3/D8, teto 2G: nunca cache 6.6
           # (rodin-ci-cache/rodin_ci-cache) nem deivibuild-ccache.
           export CCACHE_DIR="$HOME/.cache/ccache-rodin-7.3-d8-v1"
