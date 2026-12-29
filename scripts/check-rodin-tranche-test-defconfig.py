@@ -10,7 +10,8 @@ PCI_EPF_TEST depende PCI_ENDPOINT_CONFIGFS; PCI_ENDPOINT_TEST e
 CONFIGFS dependem PCI_ENDPOINT. Ordem de quitacao (folha->pai,
 nunca pai primeiro = orfao/invisivel): 14 folhas, REGMAP_KUNIT+
 KUNIT_TEST, KUNIT+UAPI_HEADER_TEST, CONFIGFS, ENDPOINT = 20 off.
-Pais de produto ficam: PCI/EXT4_FS/VFAT_FS/SND_SOC=y,
+Pais de produto ficam: PCI/EXT4_FS/VFAT_FS=y, SND_SOC=n
+(audio fail-closed: defconfig+seed+fragmento audio-machine-gate),
 PCIE_MEDIATEK_GEN3=m. Rebase main 1dfd5bc: IIO ja off la
 (nao religar: atuacao off), guarda IIO=n; DEBT 100->83 (-17). Mesmo commit: -18 linhas TEST do DEBT e
 REQUIRED_OFF+=KUNIT/UAPI_HEADER_TEST/PCI_ENDPOINT (raizes com
@@ -47,7 +48,7 @@ TEST_EXACT = frozenset("KUNIT KUNIT_TEST UAPI_HEADER_TEST "
                        "PCI_ENDPOINT_CONFIGFS".split())
 TEST_SUFFIX = ("_KUNIT_TEST", "_KUNIT_TESTS", "_TEST", "_TESTS")
 KEEP = {"PCI": "y", "EXT4_FS": "y", "VFAT_FS": "y",
-        "SND_SOC": "y", "IIO": "n", "PCIE_MEDIATEK_GEN3": "m"}
+        "SND_SOC": "n", "IIO": "n", "PCIE_MEDIATEK_GEN3": "m"}
 SET_RE = re.compile(r"^CONFIG_([A-Za-z0-9_]+)=(.*)$")
 OFF_RE = re.compile(r"^# CONFIG_([A-Za-z0-9_]+) is not set$")
 

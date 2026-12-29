@@ -129,6 +129,12 @@ def main():
             gate.DOCS, t[gate.DOCS].replace("símbolos", "símbolos")
             .replace("**1 `=y`", "**2589 `=y`")),
         "claim resolvido"))
+    # Fio real (lane6): mutante sintetico nao basta -- o gate tem
+    # de passar na arvore real, senao claim/baseline deriva invisivel.
+    real = gate.audit_texts(gate.load(
+        pathlib.Path(__file__).resolve().parent.parent))
+    print(f"{'PASS' if not real else 'FAIL'} baselines arvore real: {real}")
+    results.append(not real)
     print("PASS mutantes baselines" if all(results)
           else "FAIL mutantes baselines")
     return 0 if all(results) else 1

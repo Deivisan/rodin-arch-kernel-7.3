@@ -92,6 +92,10 @@ class TrancheTest(unittest.TestCase):
         f[mod.DEFCONFIG] += "CONFIG_KUNIT =m\n"
         self.assertTrue(mod.check_texts(f))
 
+    def test_arvore_real(self):  # lane6: sintetico nao basta
+        root = pathlib.Path(__file__).resolve().parent.parent
+        self.assertEqual(mod.check(root), [])
+
     def test_sem_fragmento(self):
         f = good()
         del f[mod.FRAGMENT]

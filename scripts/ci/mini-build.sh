@@ -71,7 +71,7 @@ if [ -n "$LLVM_SUFFIX" ]; then
 	fi
 	EXPECTED_LLVM_MAJOR="$suffix_major"
 fi
-for tool in git python3 perl dtc fdtget readelf "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX" "llvm-objcopy$LLVM_SUFFIX" "llvm-ar$LLVM_SUFFIX" "llvm-nm$LLVM_SUFFIX"; do
+for tool in git python3 perl dtc fdtget readelf gcc g++ "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX" "llvm-objcopy$LLVM_SUFFIX" "llvm-ar$LLVM_SUFFIX" "llvm-nm$LLVM_SUFFIX"; do
 	command -v "$tool" >/dev/null || { echo "FAIL preflight: $tool ausente" >&2; exit 1; }
 done
 if [ -n "$EXPECTED_LLVM_MAJOR" ]; then
@@ -1076,7 +1076,11 @@ mkdir -p "$OUT"
 rm -f "$OUT/.config" "$OUT/System.map" \
 	"$OUT/arch/arm64/boot/Image" \
 	"$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
+# Host tools com gcc/g++ do sistema: LLVM=-18 derivaria
+# HOSTCXX=clang++-18, que o preflight nao garante no runner.
+# Alvo segue clang/LLVM (CFI/SCS); isto nao e fallback GCC.
 MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64 "LLVM=${LLVM_SUFFIX:-1}"
+	HOSTCC=gcc HOSTCXX=g++
 	CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}")
 # CCACHE=1 (runner Modal, Volume persistente): mesmo clang, cache de objeto.
 if [ "${CCACHE:-0}" = 1 ]; then

@@ -149,9 +149,10 @@ def audit_texts(texts):
         if allow.get(sym) in (["y"], ["m"]):
             f.append(f"WLAN {sym}={allow[sym][0]} na allowlist do "
                      f"resolvido, pinado off nos espelhos")
-    if allow.get("CONFIG_WLAN") in (["y"], ["m"]) and \
-            defc.get("CONFIG_CFG80211") == ["n"]:
-        f.append("WLAN=y na allowlist com CFG80211=n no defconfig")
+    # WLAN=y sozinho NAO reprova: e o menu bool do resolvido
+    # conhecido-bom (snapshot exato da allowlist, mini-build);
+    # com CFG80211=n e todo vendor pinado off (acima) nenhum
+    # driver wireless compila. Reprova vendor =y/=m, nao o menu.
 
     # 3. SENSORS: mesmo conjunto off 1x nos 4 espelhos.
     def sensors(parsed):
