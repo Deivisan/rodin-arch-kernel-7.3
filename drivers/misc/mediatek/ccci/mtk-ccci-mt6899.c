@@ -133,8 +133,10 @@ static int mtk_ccci_gate_providers(struct device *dev)
 	 */
 	cells = of_property_count_u32_elems(dev->of_node,
 					    "interrupts");
-	snap.num_irqs = mtk_ccci_diag_num_irqs(of_property_present(dev->of_node,
-					       "interrupts"), cells);
+	bool has_interrupts =
+		of_property_present(dev->of_node, "interrupts");
+
+	snap.num_irqs = mtk_ccci_diag_num_irqs(has_interrupts, cells);
 	if (snap.num_irqs >= 1)
 		of_property_read_u32_index(dev->of_node, "interrupts",
 					   1, &snap.irq[0]);

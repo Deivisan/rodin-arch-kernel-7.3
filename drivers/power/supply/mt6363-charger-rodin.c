@@ -91,11 +91,11 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 			 of_property_present(dev->of_node, "vbat-supply") ||
 			 of_property_present(dev->of_node, "vsys-supply") ||
 			 of_property_present(dev->of_node,
-				"constant-charge-current-max-microamp") ||
+					     "constant-charge-current-max-microamp") ||
 			 of_property_present(dev->of_node,
-				"constant-charge-voltage-max-microvolt") ||
+					     "constant-charge-voltage-max-microvolt") ||
 			 of_property_present(dev->of_node,
-				"input-current-limit-microamp")),
+					     "input-current-limit-microamp")),
 		/* So vira 1 com limites provados em HW + OK nomeado. */
 		.limits_validated = 0,
 	};
