@@ -350,9 +350,12 @@ jobs:
               echo "FAIL: $wf inventario jobs=[$jobs_ids] runs=$nruns uses=$nuses (esperado [$esp_jobs] $esp_runs $esp_uses)" >&2; exit 1
             fi
             if [ "$nome" = "kernel-d8" ]; then
+              # lane7: job guarda hosted (ubuntu-24.04) + build na D8;
+              # dispatch-only mantido, guarda nunca alcanca o self-hosted.
               nro=$(awk '/^    runs-on:/{n++} END{print n+0}' "$wf")
               nd8=$(grep -cF '    runs-on: [self-hosted, Linux, ARM64, d8, kernel]' "$wf")
-              if [ "$nro" != "1" ] || [ "$nd8" != "1" ]; then
+              nhost=$(grep -cF '    runs-on: ubuntu-24.04' "$wf")
+              if [ "$nro" != "2" ] || [ "$nd8" != "1" ] || [ "$nhost" != "1" ]; then
                 echo "FAIL: $wf runs-on fora do label d8 exato (dispatch-only)" >&2; exit 1
               fi
               grep -q '^  workflow_dispatch:$' "$wf" || { echo "FAIL: $wf sem workflow_dispatch" >&2; exit 1; }
