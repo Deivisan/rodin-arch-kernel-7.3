@@ -130,7 +130,8 @@ ufs_mt6899_validate_probe_ctx(const struct ufs_mt6899_probe_ctx *ctx)
 		    ctx->reg_size != 0x2a00U)
 			missing |= UFS_MT6899_MISSING_REG;
 		/* Each wanted SPI exactly once: a duplicate starves
-		 * another value, a foreign/zero SPI matches nothing. */
+		 * another value, a foreign/zero SPI matches nothing.
+		 */
 		spis_ok = ctx->irq_cells == 27;
 		for (i = 0; i < 9; i++) {
 			unsigned int seen = 0;
