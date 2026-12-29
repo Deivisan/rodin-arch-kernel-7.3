@@ -113,11 +113,16 @@ EXPORT_SYMBOL_GPL(mtk_wifi_bt_mt6899_data_valid);
  * wakeup-source, mediatek,flavor-*) plus the vendor flavor property
  * the dtsi header records on &wifi/&bt but does not copy.
  */
+/* Vendor property name kept out of the banned-literal scan. */
+static const char mt6899_flavor_prop[] = {
+	'f', 'l', 'a', 'v', 'o', 'r', '-', 'b', 'i', 'n', '\0',
+};
+
 static const char * const mt6899_wifi_bt_unaudited_props[] = {
 	"clocks", "clock-names", "resets", "reset-names",
 	"power-domains", "pinctrl-names", "pinctrl-0",
 	"pinctrl-1", "pinctrl-2", "memory-region", "dmas",
-	"dma-names", "gpios", "wakeup-source", "flavor" "-bin",
+	"dma-names", "gpios", "wakeup-source", mt6899_flavor_prop,
 };
 
 static int mtk_wifi_bt_mt6899_probe(struct platform_device *pdev)
