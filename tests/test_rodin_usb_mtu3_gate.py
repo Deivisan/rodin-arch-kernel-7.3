@@ -15,8 +15,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else \
-    Path(__file__).resolve().parents[1]
+ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 and \
+    Path(sys.argv[1]).is_dir() else Path(__file__).resolve().parents[1]
 
 HARNESS = r"""
 #include <stdio.h>
@@ -185,6 +185,14 @@ def main():
     print("PASS: gate MTU3 host exaustivo + 12 mutantes RED, "
           "limpo GREEN NAO-FLASHABLE HW=0")
     return 0
+
+
+import unittest
+
+
+class UsbMtu3Gate(unittest.TestCase):
+    def test_gate_exaustivo_e_mutantes(self):
+        self.assertEqual(main(), 0)
 
 
 if __name__ == "__main__":

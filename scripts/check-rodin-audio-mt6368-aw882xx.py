@@ -22,7 +22,7 @@ FORBIDDEN_DRIVER = [
     "snd_soc_register", "devm_snd_soc", "regmap_", "i2c_transfer",
     "i2c_smbus", "devm_regulator", "regulator_enable", "clk_prepare",
     "devm_gpiod", "gpiod_set", "ioremap", "readl", "writel",
-    "snd_pcm", "dai_link", "DL0", "FS19",
+    "snd_pcm", "snd_soc_dai_link", "DL0", "FS19",
 ]
 FORBIDDEN_DTSI = [
     "dai-link", "sound-dai", "-supply", "clocks", "reset-gpios",
@@ -155,7 +155,9 @@ def main():
         for bad in FORBIDDEN_DRIVER:
             if bad in code:
                 return fail(f"{rel}: proibido {bad}")
-        if "rodin_audio_part_decision" not in code:
+        # dai-link/audio-routing sao fatos inspecionados
+        # (presenca = -EPERM via gate), nunca link registrado.
+        if "rodin_audio_gate(RODIN_AUDIO_OP_PROBE" not in code:
             return fail(f"{rel}: probe fora da politica fail-closed")
         if re.search(r"return\s+0\s*;", code):
             return fail(f"{rel}: return 0 no probe")

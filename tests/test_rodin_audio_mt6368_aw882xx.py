@@ -186,16 +186,16 @@ class Mt6368Aw882xxDisabled(unittest.TestCase):
 
     def test_registro_asoc(self):
         self.mutate(f"{SOC}/rodin-aw882xx-amp.c",
-                    "\tret = rodin_audio_part_decision(&facts);",
+                    "\tret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, &facts);",
                     "\tsnd_soc_register_component(dev, NULL, NULL, 0);\n"
-                    "\tret = rodin_audio_part_decision(&facts);")
+                    "\tret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, &facts);")
         self.assert_rejected("registro ASoC")
 
     def test_i2c_transfer(self):
         self.mutate(f"{SOC}/rodin-aw882xx-amp.c",
-                    "\tret = rodin_audio_part_decision(&facts);",
+                    "\tret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, &facts);",
                     "\ti2c_transfer(client->adapter, NULL, 0);\n"
-                    "\tret = rodin_audio_part_decision(&facts);")
+                    "\tret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, &facts);")
         self.assert_rejected("i2c transfer")
 
     def test_politica_sucesso(self):
