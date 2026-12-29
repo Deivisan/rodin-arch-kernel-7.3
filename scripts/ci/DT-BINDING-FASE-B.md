@@ -13,17 +13,17 @@ de lá e reprova divergência).
    Ferramenta ausente = FAIL, nunca skip. Bump = commit próprio
    re-rodando mutantes.
 3. Árvore pinada limpa + overlay (`dt-binding-upstream.py overlay`):
-   os 83 bindings de `dt-binding-expected.txt` (conjunto exato em
+   os 84 bindings de `dt-binding-expected.txt` (conjunto exato em
    disco), defconfig, `mt6899*.dts*`, headers `dt-bindings`
    (clock/pinctrl) e linha do DTB no Makefile mediatek. Colisão com
    arquivo upstream diferente = FAIL (idêntico é registrado).
-4. Checkers diretos fail-closed nos 83: `dt-doc-validate`,
+4. Checkers diretos fail-closed nos 84: `dt-doc-validate`,
    `yamllint` (config upstream) e `dt-check-style`.
-5. `make ARCH=arm64 dt_binding_check DT_SCHEMA_FILES=<83>` +
+5. `make ARCH=arm64 dt_binding_check DT_SCHEMA_FILES=<84>` +
    stamps obrigatórios (`.dt-binding.checked`, `.yamllint.checked`,
    `.dt-style.checked`) + contagem exata de `*.example.dtb` +
    `dt-validate` direto nos examples.
-6. `make CHECK_DTBS=y DT_SCHEMA_FILES=<83> mediatek/mt6899-rodin.dtb`
+6. `make CHECK_DTBS=y DT_SCHEMA_FILES=<84> mediatek/mt6899-rodin.dtb`
    (só o DTB rodin) + `dt-validate` direto no DTB.
 7. Baseline ratchet (`dt-binding-baseline.txt`): violações
    dt-validate de examples+DTB comparadas como conjunto exato —
@@ -82,7 +82,7 @@ de lá e reprova divergência).
 - Zerar a baseline (2 linhas) e os 6 warnings duplicados até
   2027-01-31; depois baseline vazia vira o estado normal.
 - Exceções fracas da fase A: 0 (`dt-binding-exceptions.txt` só
-  com cabeçalho); os 83 bindings fecham com
+  com cabeçalho); os 84 bindings fecham com
   `unevaluatedProperties: false`.
 - Cobertura: nó sem schema passa em silêncio no escopo
   `DT_SCHEMA_FILES`; o número da fase A (cobertura.txt no artifact)
