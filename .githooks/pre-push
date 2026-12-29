@@ -1,0 +1,12 @@
+#!/bin/bash
+# pre-push rodin 7.3: roda o preflight local antes de qualquer push.
+# Instalar uma vez: git config core.hooksPath .githooks
+# Bypass consciente (emergencia): PREFLIGHT_SKIP=1 git push
+# NAO-FLASHABLE, HW=0. Sem rede, sem build de kernel.
+set -uo pipefail
+if [ "${PREFLIGHT_SKIP:-0}" = 1 ]; then
+	echo "pre-push: PREFLIGHT_SKIP=1, preflight pulado por ordem explicita" >&2
+	exit 0
+fi
+ROOT="$(git rev-parse --show-toplevel)" || exit 1
+exec bash "$ROOT/scripts/ci/preflight.sh"

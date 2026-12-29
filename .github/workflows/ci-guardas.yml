@@ -382,6 +382,8 @@ jobs:
           # (checker dedicado, fail-closed, sem enfraquecer gate)
           test -s scripts/ci/check-workflow-permissoes.py
           python3 scripts/ci/check-workflow-permissoes.py
+          test -s tests/test_check_workflow_permissoes.py
+          python3 tests/test_check_workflow_permissoes.py
           # coord4-1109 lane06: estrutura workflow (override job-level
           # concurrency/permissions, flow/espaco, exit0/set+/sombra no
           # run, shard extra, anchor/merge/tag) -- grep ancorado nao via
@@ -597,6 +599,9 @@ jobs:
           test -s scripts/check-rodin-defconfig-censo-total.py
           python3 scripts/check-rodin-defconfig-censo-total.py
           python3 scripts/check-rodin-defconfig-censo-total.py --self-test
+          test -s scripts/check-ci-stub-implicit-decl.py
+          python3 scripts/check-ci-stub-implicit-decl.py
+          python3 scripts/check-ci-stub-implicit-decl.py --self-test
           test -s scripts/check-rodin-defconfig-deps.py
           python3 scripts/check-rodin-defconfig-deps.py
           python3 scripts/check-rodin-defconfig-deps.py --self-test

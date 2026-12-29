@@ -47,7 +47,9 @@ jobs:
           # So as ferramentas HOST mudam: o alvo segue clang/lld 18
           # pinados (CFI/SCS comparaveis ao ci-build hosted).
           # Preflight prova o link host ANTES do build de 30min:
-          # executavel + -shared (crtbeginS) + g++, fail-closed.
+          # executavel + -shared (crtbeginS) + g++, fail-closed, com
+          # o mesmo -fuse-ld=bfd do HOSTLDFLAGS real (sem ele o
+          # preflight passava e o mini-build reprovava depois).
           gcc --version | head -1
           g++ --version | head -1
           crt="$(gcc -print-file-name=crtbeginS.o)"
@@ -55,13 +57,15 @@ jobs:
           host_tmp="$(mktemp -d)"
           trap 'rm -rf "$host_tmp"' EXIT
           printf '#include <stdio.h>\nint main(void){puts("hostcc-ok");return 0;}\n' > "$host_tmp/hostcc.c"
-          gcc -O2 -Wall -Werror "$host_tmp/hostcc.c" -o "$host_tmp/hostcc" || { echo "FAIL preflight D8: gcc nativo nao linka executavel host" >&2; exit 1; }
+          gcc -O2 -Wall -Werror -fuse-ld=bfd "$host_tmp/hostcc.c" -o "$host_tmp/hostcc" || { echo "FAIL preflight D8: gcc nativo nao linka executavel host" >&2; exit 1; }
           [ "$("$host_tmp/hostcc")" = "hostcc-ok" ] || { echo "FAIL preflight D8: binario host gcc nao roda" >&2; exit 1; }
-          gcc -O2 -Wall -Werror -fPIC -shared "$host_tmp/hostcc.c" -o "$host_tmp/libhostcc.so" || { echo "FAIL preflight D8: gcc nativo nao linka -shared host (crtbeginS)" >&2; exit 1; }
+          gcc -O2 -Wall -Werror -fPIC -shared -fuse-ld=bfd "$host_tmp/hostcc.c" -o "$host_tmp/libhostcc.so" || { echo "FAIL preflight D8: gcc nativo nao linka -shared host (crtbeginS)" >&2; exit 1; }
           test -s "$host_tmp/libhostcc.so"
           printf '#include <cstdio>\nint main(){std::puts("hostcxx-ok");return 0;}\n' > "$host_tmp/hostcxx.cpp"
-          g++ -O2 -Wall -Werror "$host_tmp/hostcxx.cpp" -o "$host_tmp/hostcxx" || { echo "FAIL preflight D8: g++ nativo nao linka executavel host" >&2; exit 1; }
+          g++ -O2 -Wall -Werror -fuse-ld=bfd "$host_tmp/hostcxx.cpp" -o "$host_tmp/hostcxx" || { echo "FAIL preflight D8: g++ nativo nao linka executavel host" >&2; exit 1; }
           [ "$("$host_tmp/hostcxx")" = "hostcxx-ok" ] || { echo "FAIL preflight D8: binario host g++ nao roda" >&2; exit 1; }
+          g++ -O2 -Wall -Werror -fPIC -shared -fuse-ld=bfd "$host_tmp/hostcxx.cpp" -o "$host_tmp/libhostcxx.so" || { echo "FAIL preflight D8: g++ nativo nao linka -shared host (crtbeginS)" >&2; exit 1; }
+          test -s "$host_tmp/libhostcxx.so"
           rm -rf "$host_tmp"; trap - EXIT
           echo "preflight HOSTCC gcc/g++ nativo OK (crtbeginS=$crt)"
           # Exportar HOSTCC nao basta: atribuicao no Makefile do
@@ -75,6 +79,14 @@ jobs:
           export CCACHE_DIR="$HOME/.cache/ccache-rodin-7.3-d8-v1"
           export CCACHE_MAXSIZE=2G
           mkdir -p "$CCACHE_DIR" "$HOME/.cache/rodin-kernel-d8"
+          # Prova ccache decidivel por run: -z zera SO os
+          # contadores (nao apaga entradas do cache quente nem
+          # unifica namespaces manual/workflow); o -s no step
+          # if:always() abaixo le entao so hits/misses DESTE run,
+          # mesmo se o mini-build falhar. Sem -z, o -s era
+          # cumulativo e indistinguivel do uso manual na D8.
+          echo "== ccache -z antes do mini-build (contadores zerados, cache intacto) =="
+          ccache -z
           LLVM_SUFFIX=-18 EXPECTED_LLVM_MAJOR=18 JOBS=8 CCACHE=1 KERNEL_TREE="$HOME/.cache/rodin-kernel-d8/kernel-tree" bash scripts/ci/mini-build.sh
           bash scripts/make-initramfs-min.sh .kernel-out/initramfs-min.cpio.gz
           bash scripts/qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image .kernel-out/initramfs-min.cpio.gz
@@ -85,7 +97,6 @@ jobs:
           (cd .kernel-out && sha256sum arch/arm64/boot/Image arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb .config System.map > SHA256SUMS && sha256sum -c SHA256SUMS)
           python3 -B scripts/ci/check-build-artifacts.py .kernel-out
           cat .kernel-out/SHA256SUMS
-          ccache -s
       - name: artifact Image+DTB+System.map+sha (prova fora do log)
         timeout-minutes: 5
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -99,3 +110,20 @@ jobs:
             .kernel-out/.config
             .kernel-out/System.map
             .kernel-out/SHA256SUMS
+      - name: ccache stats do run (prova mesmo com build falho)
+        if: always()
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          # Mesmo namespace do step de build: export do step
+          # anterior nao atravessa steps; sem isto o -s leria o
+          # CCACHE_DIR default e a prova seria de outro cache.
+          export CCACHE_DIR="$HOME/.cache/ccache-rodin-7.3-d8-v1"
+          export CCACHE_MAXSIZE=2G
+          echo "== ccache -s pos-run (contadores zerados antes do mini-build) =="
+          if [ -d "$CCACHE_DIR" ]; then
+            ccache -s
+          else
+            echo "FAIL prova ccache: $CCACHE_DIR ausente (run nao chegou ao mini-build)" >&2
+            exit 1
+          fi

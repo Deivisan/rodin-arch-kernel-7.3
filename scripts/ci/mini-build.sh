@@ -76,15 +76,31 @@ for tool in git python3 perl dtc fdtget readelf gcc g++ "clang$LLVM_SUFFIX" "ld.
 done
 # Prova link host ANTES do build: gcc/g++ + -fuse-ld=bfd tem que
 # linkar e rodar (regressao ff917a2: collect2 sem ld no fixdep).
+# Executavel sozinho nao prova crtbeginS.o: na D8 o clang-18 host
+# morria no -shared/crtbeginS e so aparecia no meio do build, entao
+# gcc E g++ linkam executavel + -shared aqui, fail-closed. Sem
+# ld.bfd/ld o -fuse-ld=bfd morre obscuro no collect2: nomear cedo.
+# HOSTLDFLAGS=-fuse-ld=bfd e so do ramo HOSTCC=gcc/HOSTCXX=g++
+# (MAKE abaixo); o alvo clang/ld.lld$LLVM_SUFFIX nao recebe a flag.
+if ! command -v ld.bfd >/dev/null && ! command -v ld >/dev/null; then
+	echo "FAIL preflight: ld.bfd/ld ausente p/ HOSTLDFLAGS=-fuse-ld=bfd (HOSTCC=gcc); instale binutils" >&2; exit 1
+fi
+for crt in "$(gcc -print-file-name=crtbeginS.o)" "$(g++ -print-file-name=crtbeginS.o)"; do
+	[ -f "$crt" ] || { echo "FAIL preflight: crtbeginS.o ausente: $crt (gcc/g++ host nao linka -shared)" >&2; exit 1; }
+done
 host_tmp="$(mktemp -d)"; trap 'rm -rf "$host_tmp"' EXIT
 printf '#include <stdio.h>\nint main(void){puts("hostcc-ok");return 0;}\n' >"$host_tmp/h.c"
 gcc -O2 -Wall -Werror -fuse-ld=bfd "$host_tmp/h.c" -o "$host_tmp/h" || { echo "FAIL preflight: gcc host nao linka com -fuse-ld=bfd" >&2; exit 1; }
 [ "$("$host_tmp/h")" = "hostcc-ok" ] || { echo "FAIL preflight: binario host gcc nao roda" >&2; exit 1; }
+gcc -O2 -Wall -Werror -fPIC -shared -fuse-ld=bfd "$host_tmp/h.c" -o "$host_tmp/libh.so" || { echo "FAIL preflight: gcc host nao linka -shared com -fuse-ld=bfd (crtbeginS)" >&2; exit 1; }
+test -s "$host_tmp/libh.so" || { echo "FAIL preflight: -shared gcc host vazio (crtbeginS)" >&2; exit 1; }
 printf '#include <cstdio>\nint main(){std::puts("hostcxx-ok");return 0;}\n' >"$host_tmp/h.cpp"
 g++ -O2 -Wall -Werror -fuse-ld=bfd "$host_tmp/h.cpp" -o "$host_tmp/hpp" || { echo "FAIL preflight: g++ host nao linka com -fuse-ld=bfd" >&2; exit 1; }
 [ "$("$host_tmp/hpp")" = "hostcxx-ok" ] || { echo "FAIL preflight: binario host g++ nao roda" >&2; exit 1; }
+g++ -O2 -Wall -Werror -fPIC -shared -fuse-ld=bfd "$host_tmp/h.cpp" -o "$host_tmp/libhpp.so" || { echo "FAIL preflight: g++ host nao linka -shared com -fuse-ld=bfd (crtbeginS)" >&2; exit 1; }
+test -s "$host_tmp/libhpp.so" || { echo "FAIL preflight: -shared g++ host vazio (crtbeginS)" >&2; exit 1; }
 rm -rf "$host_tmp"; trap - EXIT
-echo "preflight HOSTCC gcc/g++ -fuse-ld=bfd OK"
+echo "preflight HOSTCC/HOSTCXX gcc/g++ -fuse-ld=bfd OK (executavel + -shared/crtbeginS; alvo clang/ld.lld$LLVM_SUFFIX intacto)"
 if [ -n "$EXPECTED_LLVM_MAJOR" ]; then
 	for tool in "clang$LLVM_SUFFIX" "ld.lld$LLVM_SUFFIX"; do
 		ver="$("$tool" --version | head -n 1)"
