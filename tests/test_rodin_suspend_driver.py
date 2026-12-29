@@ -93,6 +93,9 @@ def make_tree(base: Path) -> Path:
             '"obj-y += suspend/" not in\n',
         "scripts/ci/run-lane-tests.sh":
             "tests/test_rodin_suspend_driver.py tests/test_rodin_termica_doc_cells.py tests/test_rodin_charger_doc_cells.py\n",
+        ".github/workflows/ci-guardas.yml":
+            "python3 scripts/check-rodin-suspend-resume-policy.py\n"
+            "python3 tests/test_73_real_suspend_resume_policy.py\n",
     }
     for rel, text in wiring.items():
         dst = base / rel

@@ -51,7 +51,9 @@ SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$")  # MT76x0U real tem caixa mis
 UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
 TOKEN = re.compile(r"[A-Z][A-Z0-9_]{2,}")
 
-# 165 pins orfaos medidos na main (valor exato; "n" = not set).
+# 160 pins orfaos medidos na main (valor exato; "n" = not set).
+# SCSI_UFS_CDNS/DWC_TC_PLATFORM sairam daqui: pinados pelo checker
+# proprio check-rodin-ufs-config-closure.py (OFF7, ci-guardas).
 EXPECTED = {
     "CONFIG_ACPI_APEI": "n", "CONFIG_ACPI_APEI_EINJ": "n",
     "CONFIG_ACPI_APEI_GHES": "n",
@@ -119,8 +121,6 @@ EXPECTED = {
     "CONFIG_RD_LZO": "n", "CONFIG_RD_XZ": "n", "CONFIG_RSEQ": "n",
     "CONFIG_RUNTIME_TESTING_MENU": "n",
     "CONFIG_SCSI_HISI_SAS_PCI": "n", "CONFIG_SCSI_PROC_FS": "n",
-    "CONFIG_SCSI_UFS_CDNS_PLATFORM": "n",
-    "CONFIG_SCSI_UFS_DWC_TC_PLATFORM": "n",
     "CONFIG_SECTION_MISMATCH_WARN_ONLY": "n",
     "CONFIG_SERIAL_8250_EXAR": "n",
     "CONFIG_SERIAL_FSL_LINFLEXUART": "n",
@@ -150,7 +150,7 @@ EXPECTED = {
     "CONFIG_USB_PEGASUS": "n", "CONFIG_USB_RTL8150": "n", "CONFIG_VGA_ARB": "n",
     "CONFIG_XILINX_PR_DECOUPLER": "n",
 }
-assert len(EXPECTED) == 162, len(EXPECTED)
+assert len(EXPECTED) == 160, len(EXPECTED)
 
 
 EXOTIC_BOUNDARY = re.compile(r"[\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]")
