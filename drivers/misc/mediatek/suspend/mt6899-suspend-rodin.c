@@ -37,6 +37,16 @@
 #include <linux/suspend.h>
 #include <linux/types.h>
 
+#include "mt6899-suspend-gate.h"
+
+#ifdef __KERNEL__
+/* Gate state domain mirrors enum suspend_state; drift breaks. */
+static_assert(MT6899_SUSPEND_ON == PM_SUSPEND_ON);
+static_assert(MT6899_SUSPEND_FREEZE == PM_SUSPEND_TO_IDLE);
+static_assert(MT6899_SUSPEND_STANDBY == PM_SUSPEND_STANDBY);
+static_assert(MT6899_SUSPEND_MEM == PM_SUSPEND_MEM);
+#endif
+
 /*
  * Vendor arm,psci-suspend-param values, mirrored 1:1 from the
  * disabled idle-states block in arch/arm64/boot/dts/mediatek/
@@ -80,22 +90,22 @@ static const struct mt6899_idle_state_param mt6899_idle_params[] = {
  */
 static int mt6899_suspend_valid(suspend_state_t state)
 {
-	return 0;
+	return mt6899_suspend_gate_valid(state);
 }
 
 static int mt6899_suspend_begin(suspend_state_t state)
 {
-	return -EOPNOTSUPP;
+	return mt6899_suspend_gate_begin(state);
 }
 
 static int mt6899_suspend_prepare(void)
 {
-	return -EOPNOTSUPP;
+	return mt6899_suspend_gate_prepare();
 }
 
 static int mt6899_suspend_enter(suspend_state_t state)
 {
-	return -EOPNOTSUPP;
+	return mt6899_suspend_gate_enter(state);
 }
 
 static const struct platform_suspend_ops mt6899_suspend_ops __maybe_unused = {
@@ -109,7 +119,7 @@ static int mt6899_suspend_probe(struct platform_device *pdev)
 {
 	dev_err(&pdev->dev, "mt6899 suspend: %zu params, no SPM/SCP/wakeup; refusing to bind\n",
 		ARRAY_SIZE(mt6899_idle_params));
-	return -EOPNOTSUPP;
+	return mt6899_suspend_gate_probe();
 }
 
 static const struct of_device_id mt6899_suspend_of_match[] = {

@@ -13,20 +13,37 @@ pins), which does not scan binary blobs or modules.load files.
 
 Rules, all must hold or exit 1:
   1. Spec present with exact pins (alias, 8 MHz, netlink 29,
-     disabled, NAO-FLASHABLE, NO ENROLL); missing/drift fails.
-  2. No blob/firmware file: *xiaomi_spi_tee*, *goodix*fp*.ko,
-     goodix_firmware*.bin, goodix_cfg*.bin anywhere in the tree.
-  3. No vendor module source: fp_driver.*, fp_netlink.*,
-     fp_platform.*, xiaomi_fp.* anywhere in the tree.
-  4. No xiaomi[_-]spi[_-]tee token in drivers/, include/,
-     arch/arm64/{configs,boot/dts}/ or modules.load* files.
-     Allowlist (exact rel paths): the spec, this checker, its test.
+     disabled, NAO-FLASHABLE, NO ENROLL) and no contradictory
+     promotion claim (bare FLASHABLE, HW>=1, status okay);
+     missing/drift/contradiction fails.  Pins alone are
+     substrings: keeping them while flipping the verdict in
+     prose must not promote the cell.
+  2. No blob/firmware file anywhere: any *.ko (incl. compressed
+     .ko.xz/.gz/.zst/.lz4 -- a renamed/compressed vendor module
+     is still a blob; this source tree ships zero .ko), any
+     *xiaomi_spi_tee*, and fingerprint/goodix/xiaomi-fp
+     firmware (*.bin/*.fw).  Renaming the blob does not arm it.
+  3. No vendor module source: fp[-_](driver|netlink|platform)
+     or xiaomi[-_]fp, with any suffix, anywhere in the tree.
+  4. No xiaomi[_-]spi[_-]tee token anywhere in the tree except
+     lab/ (historical) and the allowlist: a surface list missed
+     sound/, init/, data/, tests/, root Makefile and
+     Documentation/, and any new top dir would reopen the hole.
+     The spec is the token's only prose home.
+     Allowlist (exact rel paths): the spec, this checker, its
+     test, and scripts/ci/check-builtin-objects.py (its ban
+     pattern names the object).  Naming this checker file in
+     CI is not the token and is stripped before matching.
   5. CONFIG_XIAOMI_FINGERPRINT=y|m / CONFIG_FP_MTK_PLATFORM in
-     arch/arm64/configs/, and drivers/tee/teei/510 references in
-     drivers/input/, fail.
+     any config fragment/defconfig, a (menu)config definition
+     of either symbol in any Kconfig* (default y/m arms it
+     with no defconfig line), and teei/510
+     references anywhere scanned, fail.
   6. Missing drivers/ or arch/arm64/configs/ fails (unprovable).
      lab/ is historical swarm material and is not scanned for
-     content, but blob/source filenames there still fail (2/3).
+     content, but blob/source filenames there still fail (2/3);
+     promoting lab material into patches//drivers/ re-enters
+     the scanned surfaces.
 
 Usage: check_xiaomi_spi_tee_gate.py [repo-root]
 Exit: 0 PASS, 1 FAIL, 2 usage error.
@@ -38,23 +55,39 @@ from pathlib import Path
 SPEC = "docs/subsystems/fingerprint-xiaomi-spi-tee.md"
 ALLOWLIST = {SPEC,
              "scripts/check_xiaomi_spi_tee_gate.py",
-             "tests/test_check_xiaomi_spi_tee_gate.py"}
+             "tests/test_check_xiaomi_spi_tee_gate.py",
+             "scripts/ci/check-builtin-objects.py"}
 PINS = ["xiaomi_spi_tee", "xiaomi,xiaomi-fp", "8000000",
         "netlink-event = <29>", 'status = "disabled"',
         "NAO-FLASHABLE", "NO ENROLL", "HW=0"]
 BLOB_RE = re.compile(
-    r"(?i)(xiaomi[_-]spi[_-]tee|goodix.*fp.*\.ko$|"
+    r"(?i)(xiaomi[_-]spi[_-]tee|\.ko(\.(xz|gz|zst|lz4))?$|"
+    r"(fingerprint|goodix|xiaomi[-_]fp|fp[-_]tee|tee[-_]fp)"
+    r".*\.(bin|fw)$|"
     r"goodix_firmware.*\.bin$|goodix_cfg.*\.bin$)")
+SPEC_FORBIDDEN_RE = re.compile(
+    r"(?i)(?<!NAO-)FLASHABLE|\bHW\s*[:=]\s*0*[1-9]|"
+    r"status\s*=\s*[\"'](okay|ok)[\"']")
 SOURCE_RE = re.compile(
-    r"(?i)^(fp_driver|fp_netlink|fp_platform|xiaomi_fp)\.")
+    r"(?i)^(fp[-_](driver|netlink|platform)|"
+    r"xiaomi[-_](fp|fingerprint))[-_a-z0-9]*\.")
 TOKEN_RE = re.compile(r"(?i)xiaomi[_-]spi[_-]tee")
 CONFIG_RE = re.compile(
     r"^CONFIG_(XIAOMI_FINGERPRINT|FP_MTK_PLATFORM)(=[ym])?$")
-TEEI_RE = re.compile(r"drivers/tee/teei/510")
-SCAN_DIRS = ("drivers", "include", "arch/arm64/configs",
-             "arch/arm64/boot/dts")
+# bare teei/510: a relative obj-y in drivers/tee/Makefile
+# arms it without ever spelling the full path.
+TEEI_RE = re.compile(r"teei/510")
+# Content scan is tree-wide minus lab/ (see rule 4); no dir list.
+UNSCANNED_DIRS = ("lab",)
 TEXT_SUFFIXES = {".c", ".h", ".rs", ".dts", ".dtsi", ".config",
-                 ".txt", ".md", ".yaml", ".yml", ".load", ""}
+                 ".txt", ".md", ".yaml", ".yml", ".load", "",
+                 ".sh", ".py", ".mk", ".bp", ".bzl", ".rc",
+                 ".prop", ".xml", ".conf", ".json", ".patch",
+                 ".diff", ".s", ".lds", ".inc", ".rst", ".csv",
+                 ".toml", ".ini", ".cfg", ".service", ".rules"}
+KCONFIG_SYMBOL_RE = re.compile(
+    r"^\s*(menu)?config\s+(XIAOMI_FINGERPRINT|"
+    r"FP_MTK_PLATFORM)\b")
 
 
 def check(root):
@@ -69,10 +102,13 @@ def check(root):
     if not spec.is_file():
         errors.append(f"{SPEC}: missing, spec unprovable, fail closed")
     else:
-        text = spec.read_text(encoding="utf-8", errors="strict")
+        text = spec.read_text(encoding="utf-8", errors="replace")
         for pin in PINS:
             if pin not in text:
                 errors.append(f"{SPEC}: pin missing/drifted: {pin!r}")
+        for m in SPEC_FORBIDDEN_RE.finditer(text):
+            errors.append(f"{SPEC}: contradictory promotion claim "
+                          f"{m.group(0)!r}, fail closed")
     for f in sorted(root.rglob("*")):
         if ".git" in f.parts or "__pycache__" in f.parts or \
                 f.suffix == ".pyc" or not f.is_file():
@@ -84,31 +120,41 @@ def check(root):
         if SOURCE_RE.match(f.name):
             errors.append(f"{rel}: vendor xiaomi_spi_tee source "
                           "name, fail closed")
-        in_scan = any(rel == d or rel.startswith(d + "/")
-                      for d in SCAN_DIRS)
-        is_load = f.name.startswith("modules.load") or \
-            f.name.endswith(".modules.load")
-        if rel in ALLOWLIST or not (in_scan or is_load):
+        in_lab = any(rel == d or rel.startswith(d + "/")
+                     for d in UNSCANNED_DIRS)
+        is_load = bool(re.search(
+            r"(?i)^modules\.|modules[._-]load", f.name))
+        if rel in ALLOWLIST or (in_lab and not is_load):
             continue
-        if f.suffix not in TEXT_SUFFIXES and not (
-                f.name.startswith(("Kconfig", "Makefile")) or is_load):
+        if f.suffix.lower() not in TEXT_SUFFIXES and not (
+                f.name.startswith(("Kconfig", "Makefile", "Kbuild"))
+                or is_load):
             continue
         try:
+            # replace, not strict: the token is ASCII and a
+            # latin-1 text file must not false-FAIL the gate.
             lines = f.read_text(encoding="utf-8",
-                                errors="strict").splitlines()
+                                errors="replace").splitlines()
         except (OSError, UnicodeDecodeError) as exc:
             errors.append(f"{rel}: unreadable, fail closed: {exc}")
             continue
         for lineno, line in enumerate(lines, 1):
-            if TOKEN_RE.search(line):
+            if f.name.startswith("Kconfig") and \
+                    KCONFIG_SYMBOL_RE.match(line):
+                errors.append(f"{rel}:{lineno}: vendor fingerprint "
+                              f"Kconfig symbol defined (default "
+                              f"y/m arms it): {line.strip()}")
+            # Naming this checker (CI invocation) is not arming.
+            probe = line.replace("check_xiaomi_spi_tee_gate", "")
+            if TOKEN_RE.search(probe):
                 errors.append(f"{rel}:{lineno}: xiaomi_spi_tee "
                               f"token: {line.strip()}")
-            if rel.startswith("arch/arm64/configs/") and \
+            if ("/configs/" in rel or rel.endswith(
+                    (".config", "defconfig"))) and \
                     CONFIG_RE.match(line.strip()):
                 errors.append(f"{rel}:{lineno}: vendor fingerprint "
                               f"config armed: {line.strip()}")
-            if rel.startswith("drivers/input/") and \
-                    TEEI_RE.search(line):
+            if TEEI_RE.search(line):
                 errors.append(f"{rel}:{lineno}: teei/510 TEE path "
                               f"before TEE lane: {line.strip()}")
     return errors

@@ -38,10 +38,15 @@ jobs:
           echo "[$(date -u +%H:%M:%S)] apt-get update inicio"
           sudo apt-get update -qq -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
           echo "[$(date -u +%H:%M:%S)] apt-get install inicio"
-          sudo apt-get install -y -qq --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 device-tree-compiler gcc-aarch64-linux-gnu >/dev/null
+          # libc6-dev-arm64-cross explicito (simetria com testes-a):
+          # gcc-aarch64-linux-gnu so Recommends a libc do alvo e
+          # --no-install-recommends a derruba; rebalancear shard
+          # nao pode reabrir o bits/wordsize.h ausente.
+          sudo apt-get install -y -qq --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 device-tree-compiler gcc-aarch64-linux-gnu libc6-dev-arm64-cross >/dev/null
           echo "[$(date -u +%H:%M:%S)] apt-get fim"
           for ferramenta in dtc fdtdump aarch64-linux-gnu-gcc; do
             command -v "$ferramenta" >/dev/null || { echo "FAIL: ferramenta ausente no shard: $ferramenta" >&2; exit 1; }
           done
+          test -s /usr/aarch64-linux-gnu/include/stdio.h || { echo "FAIL: libc cross ausente (libc6-dev-arm64-cross)" >&2; exit 1; }
           test -s scripts/ci/run-lane-tests.sh
           bash scripts/ci/run-lane-tests.sh 2/2

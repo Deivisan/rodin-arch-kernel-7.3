@@ -22,7 +22,7 @@ FORBIDDEN_DRIVER = [
     "snd_soc_register", "devm_snd_soc", "regmap_", "i2c_transfer",
     "i2c_smbus", "devm_regulator", "regulator_enable", "clk_prepare",
     "devm_gpiod", "gpiod_set", "ioremap", "readl", "writel",
-    "snd_pcm", "snd_soc_dai_link", "DL0", "FS19",
+    "snd_pcm", "snd_soc_dai", "dai_link", "dai-link", "DL0", "FS19",
 ]
 FORBIDDEN_DTSI = [
     "dai-link", "sound-dai", "-supply", "clocks", "reset-gpios",
@@ -152,12 +152,17 @@ def main():
         # comentarios podem citar a trava; codigo nao pode usar as APIs
         code = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
         code = re.sub(r"//[^\n]*", "", code)
+        # Unica superficie dai permitida: fato has_dai_link +
+        # inspecao de presenca da prop (recusa -EPERM no header).
+        masked = code.replace("has_dai_link", "has_link_fact")
+        masked = masked.replace(
+            'device_property_present(dev, "dai-link")',
+            "device_property_present(dev, PROP_LINK)")
         for bad in FORBIDDEN_DRIVER:
-            if bad in code:
+            if bad in masked:
                 return fail(f"{rel}: proibido {bad}")
-        # dai-link/audio-routing sao fatos inspecionados
-        # (presenca = -EPERM via gate), nunca link registrado.
-        if "rodin_audio_gate(RODIN_AUDIO_OP_PROBE" not in code:
+        if code.count("ret = rodin_audio_gate(RODIN_AUDIO_OP_PROBE, "
+                      "&facts);") != 1:
             return fail(f"{rel}: probe fora da politica fail-closed")
         if re.search(r"return\s+0\s*;", code):
             return fail(f"{rel}: return 0 no probe")

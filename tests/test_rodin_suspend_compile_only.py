@@ -43,31 +43,37 @@ spec.loader.exec_module(checker)
 
 MUTANTS = {
     "probe-binds": lambda t: t.replace(
-        "\t\tARRAY_SIZE(mt6899_idle_params));\n\treturn -EOPNOTSUPP;",
+        "\t\tARRAY_SIZE(mt6899_idle_params));\n"
+        "\treturn mt6899_suspend_gate_probe();",
         "\t\tARRAY_SIZE(mt6899_idle_params));\n\treturn 0;"),
     "enter-binds": lambda t: t.replace(
         "mt6899_suspend_enter(suspend_state_t state)\n{\n"
-        "\treturn -EOPNOTSUPP;",
+        "\treturn mt6899_suspend_gate_enter(state);",
         "mt6899_suspend_enter(suspend_state_t state)\n{\n\treturn 0;"),
     "ops-registered": lambda t: t.replace(
-        "\treturn -EOPNOTSUPP;\n}\n\nstatic const struct of_device_id",
+        "\treturn mt6899_suspend_gate_probe();\n}\n\n"
+        "static const struct of_device_id",
         "\tsuspend_set_ops(&mt6899_suspend_ops);\n"
-        "\treturn -EOPNOTSUPP;\n}\n\nstatic const struct of_device_id"),
+        "\treturn mt6899_suspend_gate_probe();\n}\n\n"
+        "static const struct of_device_id"),
     "cpuidle-reg": lambda t: t.replace(
         "module_platform_driver(mt6899_suspend_driver);",
         "extern int cpuidle_register_driver(void *);\n"
         "int (*const cpuidle_hook)(void *) = cpuidle_register_driver;\n"
         "module_platform_driver(mt6899_suspend_driver);"),
     "psci-call": lambda t: t.replace(
-        "\treturn -EOPNOTSUPP;\n}\n\nstatic const struct platform_suspend_ops",
+        "\treturn mt6899_suspend_gate_enter(state);\n}\n\n"
+        "static const struct platform_suspend_ops",
         "\treturn psci_cpu_suspend(0x020180ff);\n}\n\n"
         "static const struct platform_suspend_ops"),
     "compatible-drift": lambda t: t.replace(
         '"mediatek,mt6899-suspend"', '"mediatek,mt6899-suspend-x"'),
     "syntax-break": lambda t: t + "\nthis is not C;\n",
     "extra-undef": lambda t: t.replace(
-        "\treturn -EOPNOTSUPP;\n}\n\nstatic const struct of_device_id",
-        "\t(void)rodin_helper(); return -EOPNOTSUPP;\n}\n\n"
+        "\treturn mt6899_suspend_gate_probe();\n}\n\n"
+        "static const struct of_device_id",
+        "\t(void)rodin_helper();\n"
+        "\treturn mt6899_suspend_gate_probe();\n}\n\n"
         "static const struct of_device_id").replace(
         "static int mt6899_suspend_probe",
         "extern int rodin_helper(void);\n"
@@ -84,7 +90,9 @@ def main():
         print(f"FAIL: stub include dir missing at {INC}")
         return 1
     orig = SRC.read_text()
-    errors, externs = checker.check_source(orig, INC, CC)
+    gate_inc = ROOT / "drivers/misc/mediatek/suspend"
+    errors, externs = checker.check_source(orig, INC, CC,
+                                           gate_inc=gate_inc)
     print(f"clean: errors={errors} externs={sorted(externs)}")
     if errors:
         return 1
@@ -93,7 +101,8 @@ def main():
         if mutated == orig:
             print(f"FAIL: mutant {name} did not change the source")
             return 1
-        errors, _ = checker.check_source(mutated, INC, CC)
+        errors, _ = checker.check_source(mutated, INC, CC,
+                                         gate_inc=gate_inc)
         print(f"mutant {name}: rejected={bool(errors)} "
               f"({errors[0][:90] if errors else 'ACCEPTED'})")
         if not errors:

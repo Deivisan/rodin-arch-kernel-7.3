@@ -116,6 +116,43 @@ class TestDisplayPanelDisabled(unittest.TestCase):
         self.assertFails(mutant(
             anchor, 'gate-ic = <4831>;\n\t\t\t\t/delete-property/ status;'))
 
+    def test_panel_default_brightness_max_fails(self):
+        # B08: brilho maximo dentro do painel disabled escapava;
+        # viajaria ate um flip futuro sem revisao do default.
+        anchor = 'gate-ic = <4831>;\n\t\t\t\tstatus = "disabled";'
+        self.assertFails(mutant(
+            anchor, 'gate-ic = <4831>;\n'
+                    '\t\t\t\tdefault-brightness = <255>;\n'
+                    '\t\t\t\tbrightness-levels = <0 255>;\n'
+                    '\t\t\t\tstatus = "disabled";'))
+
+    def test_implicit_okay_backlight_node_fails(self):
+        # B08: no sem status = okay implicito em DT.
+        self.assertFails(PRISTINE + '\n/ { backlight {\n'
+                         '\tcompatible = "pwm-backlight";\n'
+                         '\tdefault-brightness = <255>;\n}; };\n')
+
+    def test_renamed_pwm_backlight_node_fails(self):
+        # C08: nome de no e arbitrario; compatible liga o driver.
+        self.assertFails(PRISTINE + '\n/ { bl0 {\n'
+                         '\tcompatible = "pwm-backlight";\n'
+                         '\tpwms = <&pwm 0 1000>;\n}; };\n')
+
+    def test_panel_backlight_node_and_max_brightness_fail(self):
+        self.assertFails(PRISTINE + '\n/ { panel-backlight {\n'
+                         '\tmax-brightness = <255>;\n}; };\n')
+
+    def test_brightness_prop_without_value_fails(self):
+        # C08: forma booleana (sem =) escapava do regex do B08.
+        self.assertFails(PRISTINE + '\n/ { x {\n'
+                         '\tdefault-brightness;\n}; };\n')
+
+    def test_backlight_mention_in_comment_passes(self):
+        # Sem falso positivo: comentario nao e prop viva.
+        self.assertEqual(checker.check_text(
+            PRISTINE + "\n/* backlight { default-brightness; } */\n"),
+            [])
+
     def test_empty_input_fails_closed(self):
         self.assertFails("")
 

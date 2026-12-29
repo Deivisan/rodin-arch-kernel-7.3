@@ -132,6 +132,7 @@ def check(root):
     for needle, where in [("c->child_count != 2U", hdr_code),
                           ("c->auxadc_child_count != 1U", hdr_code),
                           ("!c->auxadc_ok", hdr_code),
+                          ("!c->regulators_disabled", hdr_code),
                           ('"mediatek,mt6363-auxadc"', code),
                           ("contract.auxadc_child_count++", code),
                           ("of_node_full_name(child)", code)]:

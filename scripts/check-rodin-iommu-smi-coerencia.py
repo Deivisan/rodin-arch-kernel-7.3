@@ -14,8 +14,9 @@ censo de nos 42 (3 common + 35 larb + 4 iommu) todos
 status="disabled", celulas de provider #iommu-cells=<1> x4 e
 #mediatek,larb-cells=<1> x35, ZERO phandle de consumidor
 (iommus=/mediatek,larb=/mediatek,smi-supply=) no dtsi --
-provider descrito nao e consumidor armado --, probe recusa
--ENODEV exatamente uma vez sem "return 0;", e os 4 simbolos
+provider descrito nao e consumidor armado --, probe delega
+ao gate puro do header exatamente uma vez (alegacoes zero,
+recusa -ENODEV) sem "return 0;" nem contorno, e os 4 simbolos
 (MTK_MT6899_IOMMU_SMI, MTK_IOMMU, MTK_SMI, IOMMU_SUPPORT)
 pinados off exatamente uma vez no defconfig fonte e no
 fragmento iommu-ext, sem =y/=m. Qualquer divergencia entre
@@ -119,8 +120,10 @@ def check(files):
                           src)
     if len(of_match) != len(set(of_match)):
         fails.append("of_match com compatible duplicado")
-    if src.count("return -ENODEV;") != 1:
-        fails.append("probe deve recusar -ENODEV exatamente 1x")
+    if src.count("return mtk_iommu_smi_mt6899_probe_gate(&deps);") != 1:
+        fails.append("probe deve delegar ao gate puro exatamente 1x")
+    if "return -ENODEV;" in src:
+        fails.append("probe contorna o gate puro (return -ENODEV;)")
     if "return 0;" in src:
         fails.append("probe nao pode fingir sucesso (return 0;)")
 

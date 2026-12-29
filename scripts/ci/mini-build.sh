@@ -959,6 +959,9 @@ mkdir -p "$TREE/drivers/misc/mediatek/suspend"
 test -s "$ROOT/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
 cp "$ROOT/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c" \
 	"$TREE/drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
+test -s "$ROOT/drivers/misc/mediatek/suspend/mt6899-suspend-gate.h"
+cp "$ROOT/drivers/misc/mediatek/suspend/mt6899-suspend-gate.h" \
+	"$TREE/drivers/misc/mediatek/suspend/mt6899-suspend-gate.h"
 test -s "$ROOT/drivers/misc/mediatek/suspend/Makefile.mt6899-suspend"
 cp "$ROOT/drivers/misc/mediatek/suspend/Makefile.mt6899-suspend" \
 	"$TREE/drivers/misc/mediatek/suspend/Makefile"
@@ -1622,6 +1625,23 @@ if ! "llvm-nm$LLVM_SUFFIX" "$SUSPEND_OBJ" | \
 	exit 1
 fi
 echo "objeto suspend OK: mt6899_suspend_probe exato (compile-only, fora da Image)"
+# Quatro celulas nao (lane12, suspend>iommu-smi>gpu>ufs): nm real
+# dos 4 objetos compile-only -> gate unico exige probe exato
+# (gpu/iommu nao tinham assert nm) + zero simbolo de atuacao
+# (suspend ops/cpuidle, domain/iova, drm/panfrost, ufshcd/scsi/
+# blk/power). Compilar != habilitar; sem credito, HW=0.
+mkdir -p "$OUT/quatro-celulas-nm"
+"llvm-nm$LLVM_SUFFIX" "$SUSPEND_OBJ" > "$OUT/quatro-celulas-nm/suspend.nm"
+# paths relativos: repetir o caminho completo do .o aqui mascararia
+# o mutante "sem OBJECTS" dos checkers gpu/iommu (1a mencao removida)
+(cd "$OUT/drivers/iommu" && "llvm-nm$LLVM_SUFFIX" mtk-iommu-smi-mt6899.o) \
+	> "$OUT/quatro-celulas-nm/iommu-smi.nm"
+(cd "$OUT/drivers/gpu/rodin-mt6899-gpu" && "llvm-nm$LLVM_SUFFIX" rodin_mt6899_gpu.o) \
+	> "$OUT/quatro-celulas-nm/gpu.nm"
+"llvm-nm$LLVM_SUFFIX" "$UFS_OBJ" > "$OUT/quatro-celulas-nm/ufs.nm"
+test -s "$ROOT/scripts/check-rodin-quatro-celulas-offline.py"
+python3 "$ROOT/scripts/check-rodin-quatro-celulas-offline.py" \
+	--root "$ROOT" --nm-dir "$OUT/quatro-celulas-nm"
 
 "${MAKE[@]}" -j"$JOBS" mediatek/mt6899-rodin.dtb
 DTB="$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"

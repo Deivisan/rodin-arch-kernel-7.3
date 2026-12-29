@@ -93,6 +93,39 @@ class AudioMachineGate(unittest.TestCase):
         # 11: machine header perde o gate compartilhado.
         self.mutant(mach_h, '#include "rodin-mt6368-aw882xx.h"',
                     "/* sem gate */")
+        # 12: enum AW882xx ganha may_playback (credito sem HW).
+        self.mutant(gate, '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, false }',
+                    '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  true, false }')
+        # 13: enum AW882xx ganha may_power.
+        self.mutant(gate, '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, false }',
+                    '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, true }')
+        # 14: !false contem "false, false" como substring.
+        self.mutant(gate, '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, false }',
+                    '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  !false, false }')
+        # 15: entrada extra 1,1 sem compatible pinado.
+        self.mutant(gate, '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, false }',
+                    '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, false },'
+                    '\n\t{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,extra", 1, 1 }')
+        # 16: designated initializer sobrescreve may_playback.
+        self.mutant(gate, '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, false }',
+                    '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, false, '
+                    '.may_playback = !false }')
+        # 17: false|1 no may_power mantem a substring pinada.
+        self.mutant(gate, '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, false }',
+                    '{ RODIN_AUDIO_PART_AW882XX_AMP, '
+                    '"awinic,aw882xx-rodin",\n\t  false, false|1 }')
 
 
 if __name__ == "__main__":

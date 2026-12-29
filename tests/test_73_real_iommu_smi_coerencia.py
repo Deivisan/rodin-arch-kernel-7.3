@@ -93,7 +93,9 @@ class Coerencia(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
 
     def test_probe_success_fails(self):
-        r = self.mutated(SRC, "return -ENODEV;", "return 0;")
+        r = self.mutated(SRC,
+                         "return mtk_iommu_smi_mt6899_probe_gate(&deps);",
+                         "return 0;")
         self.assertNotEqual(r.returncode, 0)
 
     def test_defconfig_symbol_flip_fails(self):

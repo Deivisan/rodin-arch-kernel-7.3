@@ -135,6 +135,71 @@ class PinmuxClaimsTest(unittest.TestCase):
         self.mutate_pinmux("PINMUX_GPIO9__FUNC_GPIO9", "0x900")
         self.assertNotEqual(self.run_checker().returncode, 0)
 
+    def test_unlabelled_group_double_claim_fails(self):
+        # Lane B02: GROUP_RE needs a label, so an unlabelled group
+        # re-claiming touch IRQ GPIO9 passed every check.
+        text = self.pinmux.read_text()
+        self.pinmux.write_text(text[:-3] + (
+            "\tevil-pins { pinmux = <PINMUX_GPIO9__FUNC_GPIO9>; };\n};\n"))
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_second_pinmux_property_double_claim_fails(self):
+        # Lane B02: GROUP_RE reads only the first pinmux property.
+        self.mutate_pinmux(
+            "uart0-pins {\n\t\tpinmux = <PINMUX_GPIO207__FUNC_UTXD0>,",
+            "uart0-pins {\n\t\tpinmux = <PINMUX_GPIO207__FUNC_UTXD0>;\n"
+            "\t\tpinmux = <PINMUX_GPIO9__FUNC_GPIO9>,")
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_pio_okay_after_nested_group_fails(self):
+        # Lane B02: [^}]* stopped at the nested group's brace, so
+        # status="okay" after it in another fragment escaped.
+        touch = self.tmp / MEDIATEK / "mt6899-touch-goodix.dtsi"
+        touch.write_text(touch.read_text() + (
+            "\n&pio {\n\tx-pins { };\n\tstatus = \"okay\";\n};\n"))
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_pinctrl_n_hog_and_generic_pins_fail(self):
+        # Lane B02: pinctrl-1, gpio-hog and pins=/function= named
+        # no PINMUX macro and no pinctrl-0, so all passed.
+        touch = self.tmp / MEDIATEK / "mt6899-touch-goodix.dtsi"
+        orig = touch.read_text()
+        for frag in ("&touch { pinctrl-1 = <&touch_gpio_pins>; };\n",
+                     "&pio { hog { gpio-hog; gpios = <9 0>; "
+                     "input; }; };\n",
+                     '&pio { x { pins = "GPIO9"; '
+                     'function = "gpio"; }; };\n'):
+            with self.subTest(frag=frag):
+                touch.write_text(orig + "\n" + frag)
+                try:
+                    self.assertNotEqual(
+                        self.run_checker().returncode, 0, frag)
+                finally:
+                    touch.write_text(orig)
+
+    def test_pio_flip_variants_fail(self):
+        # Lane C02: status="ok" also enables in DT; a "}" string
+        # ended brace counting early; a path reference / node
+        # redefinition merges into pio without naming &pio; and
+        # gpio-hog with "=" dodged the boolean-only scan.
+        touch = self.tmp / MEDIATEK / "mt6899-touch-goodix.dtsi"
+        orig = touch.read_text()
+        for frag in ('&pio { x-pins {}; status = "ok"; };\n',
+                     '&pio { x = "}"; status = "okay"; };\n',
+                     '&{/soc/pinctrl@10005000} {'
+                     ' status = "okay"; };\n',
+                     '/ { soc { pinctrl@10005000 {'
+                     ' status = "okay"; }; }; };\n',
+                     '&pio { hog { gpio-hog = <1>;'
+                     ' gpios = <9 0>; input; }; };\n'):
+            with self.subTest(frag=frag):
+                touch.write_text(orig + "\n" + frag)
+                try:
+                    self.assertNotEqual(
+                        self.run_checker().returncode, 0, frag)
+                finally:
+                    touch.write_text(orig)
+
     def test_missing_fragment_fails_closed(self):
         (self.tmp / MEDIATEK / "mt6899-pcie.dtsi").unlink()
         self.assertNotEqual(self.run_checker().returncode, 0)

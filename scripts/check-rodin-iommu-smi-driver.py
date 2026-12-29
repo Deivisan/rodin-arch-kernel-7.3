@@ -6,7 +6,9 @@ NAO-FLASHABLE, HW=0.  The 42 DTS nodes stay disabled and
 MTK_IOMMU/MTK_SMI/IOMMU_SUPPORT stay off (census in
 check-rodin-iommu-smi-disabled.py / -estrangeiro.py); this
 gate proves the new skeleton cannot quietly become a real
-driver: probe refuses -ENODEV and stays the only .probe, no
+driver: probe delegates to the pure header gate with an
+all-zero claim record (gate refuses -ENODEV, exact {0,1}
+domain, never succeeds) and stays the only .probe, no
 MMIO/clock/regulator/IRQ/iommu registration token exists in
 the source, the census macros cannot be #undef/redefined in
 source or header, the Kconfig symbol selects/implies nothing
@@ -80,8 +82,12 @@ def check(files):
     if fails:
         return fails
     src, kcfg, mk = files[SRC], files[KCFG], files[MKFRAG]
-    if src.count("return -ENODEV;") != 1:
-        fails.append("probe must refuse -ENODEV exactly once")
+    if src.count("return mtk_iommu_smi_mt6899_probe_gate(&deps);") != 1:
+        fails.append("probe must delegate to the pure gate exactly once")
+    if "return -ENODEV;" in src:
+        fails.append("probe bypasses the pure gate (return -ENODEV;)")
+    if src.count("struct mtk_iommu_smi_mt6899_deps deps = { 0 };") != 1:
+        fails.append("probe claims must start all-zero exactly once")
     if src.count(".probe = mtk_iommu_smi_mt6899_probe,") != 1:
         fails.append(".probe must stay the refusing probe exactly once")
     if src.count("module_platform_driver("
@@ -111,6 +117,15 @@ def check(files):
             if re.search(rf"^\s*#\s*undef\s+{macro}\b",
                          text, re.M):
                 fails.append(f"census macro #undef in {rel}: {macro}")
+    for needle in ("mtk_iommu_smi_mt6899_probe_gate(",
+                   "deps->node_available & ~1",
+                   "return -MT6899_IOMMU_SMI_EINVAL;",
+                   "return -MT6899_IOMMU_SMI_EPROBE_DEFER;",
+                   "return -MT6899_IOMMU_SMI_EOPNOTSUPP;"):
+        if needle not in hdr:
+            fails.append(f"header gate missing: {needle}")
+    if "return 0;" in hdr:
+        fails.append("header gate must never succeed (return 0;)")
     if src.count("static_assert(sizeof(mtk_iommu_smi_mt6899_"
                  "of_match)") != 1:
         fails.append("compile-time census static_assert missing")

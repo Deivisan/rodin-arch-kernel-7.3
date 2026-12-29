@@ -21,6 +21,7 @@ _spec.loader.exec_module(mod)
 # seed-off incluso: varredura de fragmentos exige >=1 *.config alem
 # do power no root temporario (lane 1836).
 FILES = (mod.DTSI, mod.BOARD, mod.DEFCONFIG, mod.FRAGMENT,
+         mod.WATCHDOG_FRAGMENT,
          "arch/arm64/configs/seed-off.config")
 
 
@@ -355,6 +356,58 @@ class WatchdogRtcSuspend(unittest.TestCase):
         self.assertIn("CONFIG_WQ_WATCHDOG=y",
                       (ROOT / mod.DEFCONFIG).read_text())
         self.assertEqual(mod.check(self.tmp), [])
+
+    def test_watchdog_espaco_apos_e_comercial_falha(self):
+        # Lane8: "& watchdog" e valido p/ dtc e escapava do regex
+        # &label colado nos dois checkers.
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n& watchdog { status = "okay"; };\n')
+        self.assertFails("watchdog")
+
+    def test_watchdog_timeout_espaco_apos_e_comercial_falha(self):
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n& watchdog { timeout-sec = <1>; '
+                     'nowayout; };\n')
+        self.assertFails("timeout-sec")
+
+    def test_watchdog_path_override_okay_falha(self):
+        # Lane8: override por path funde igual ao &label.
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n&{/soc/watchdog@1c00b000} '
+                     '{ status = "okay"; };\n')
+        self.assertFails("watchdog")
+
+    def test_rtc_path_override_okay_falha(self):
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n&{/soc/spmi@1cc04000/mt6685@9/rtc} '
+                     '{ status = "okay"; };\n')
+        self.assertFails("mt6685_rtc")
+
+    def test_fragmento_fora_do_padrao_mt6899_falha(self):
+        # Lane8: /include/ de fragmento sem prefixo mt6899 escapava
+        # da varredura de overrides (glob mt6899*.dts*).
+        extra = (self.tmp / "arch/arm64/boot/dts/mediatek"
+                 / "rodin-extra.dtsi")
+        extra.write_text('&watchdog { status = "okay"; };\n')
+        p = self.tmp / mod.BOARD
+        p.write_text(p.read_text() +
+                     '\n/include/ "rodin-extra.dtsi"\n')
+        self.assertFails("rodin-extra")
+
+    def test_segundo_watchdog_syscon_okay_falha(self):
+        # Lane8: janela de regs exposta so com syscon/simple-mfd,
+        # sem compatible interno nem estrangeiro p/ a contagem ver.
+        p = self.tmp / mod.DTSI
+        p.write_text(p.read_text() +
+                     '\n/ { soc { watchdog@10007000 {\n'
+                     '\tcompatible = "syscon", "simple-mfd";\n'
+                     '\treg = <0 0x10007000 0 0x100>;\n'
+                     '\tstatus = "okay"; }; }; };\n')
+        self.assertFails("syscon")
 
 
 if __name__ == "__main__":

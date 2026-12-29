@@ -187,6 +187,27 @@ WIFI_FM_FLIP_RE = re.compile(
 ANTENNA_COEX_SAR_RE = re.compile(
     r"(?i)(?<![\w-])(?:[\w]+,)?(?:antenna|antsel|ant-sel|coex|sar"
     r"|tx-power|tx_power|epa-elna|elna)[\w,-]*\s*=")
+# Provider/firmware wiring in a rodin.dts override or a connfem FEM
+# child is the same piecemeal flip as wiring in the dtsi node itself:
+# DTS merging applies it even while status stays "disabled", and a
+# later status flip would inherit it unaudited.  The override scan
+# below previously covered only antenna/coex/SAR + pinctrl, so
+# &consys { status = "disabled"; firmware-name = "...";
+# power-domains = <&scpsys 1>; }; passed PASS (mutant b05).
+# c05: wakeup-source is a boolean property (no "="), *-supply/phys
+# are providers too, and plain gpios/pinctrl-names arm the node
+# without any *-gpios/pinctrl-N; emi-addr zero spelled 0x0/<0 0>
+# is still the placeholder, not wiring.
+PROVIDER_WIRING_RE = re.compile(
+    r"(?<![\w-])(?:firmware-name|power-domains|power-domain-names"
+    r"|clocks|clock-names|assigned-clocks|assigned-clock-rates"
+    r"|assigned-clock-parents|resets|reset-names|memory-region"
+    r"|dmas|dma-names|iommus|mboxes|max-speed|current-speed"
+    r"|gpios|[\w]+-gpios|[\w]+-supply|phys|phy-names"
+    r"|pinctrl-names|pinctrl-[0-9]+)\s*="
+    r"|(?<![\w-])wakeup-source\s*(?:=|;)"
+    r"|(?<![\w-])emi-addr\s*=\s*<"
+    r"(?!\s*(?:0[xX]0+|0+)(?:\s+(?:0[xX]0+|0+))?\s*>)[^>]*>")
 CONFIG_FILES = [DEFCONFIG, SEED_OFF, FRAG_COMBO, FRAG_DRIVER]
 # Prefix patterns: clk_prepare_enable(), writel_relaxed(),
 # request_firmware_nowait(), ioremap_wc() etc. must not slip past a
@@ -592,6 +613,13 @@ def check(root):
                     re.search(r"pinctrl-[0-9]+\s*=", body):
                 flips.append(f"antenna/coex/SAR prop in &{label} "
                              f"override in {RODIN}")
+            if PROVIDER_WIRING_RE.search(body):
+                flips.append(f"provider/firmware wiring in &{label} "
+                             f"override in {RODIN}")
+    for name, body in fem_children:
+        if PROVIDER_WIRING_RE.search(body):
+            flips.append(f"provider/firmware wiring on connfem "
+                         f"child {name}")
 
     for sym, rel in PINNED_OFF:
         # Anchored exact line only: "# nota: # CONFIG_BT is not set"

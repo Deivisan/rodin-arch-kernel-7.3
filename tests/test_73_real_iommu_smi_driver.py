@@ -52,14 +52,31 @@ class IommuSmiDriverGate(unittest.TestCase):
         self.assertIn("compile-only", r.stdout)
 
     def test_probe_success_fails(self):
-        r = self.mutated(FILES[0], "return -ENODEV;", "return 0;")
+        r = self.mutated(FILES[0],
+                         "return mtk_iommu_smi_mt6899_probe_gate(&deps);",
+                         "return 0;")
         self.assertNotEqual(r.returncode, 0)
 
     def test_mmio_token_fails(self):
-        r = self.mutated(FILES[0], "return -ENODEV;",
-                         "writel(1, NULL);\n\treturn -ENODEV;")
+        r = self.mutated(FILES[0],
+                         "return mtk_iommu_smi_mt6899_probe_gate(&deps);",
+                         "writel(1, NULL);\n\treturn "
+                         "mtk_iommu_smi_mt6899_probe_gate(&deps);")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("writel", r.stderr)
+
+    def test_gate_domain_removed_fails(self):
+        r = self.mutated(FILES[1], "deps->node_available & ~1", "0")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("header gate missing", r.stderr)
+
+    def test_probe_claims_forced_fails(self):
+        r = self.mutated(FILES[0],
+                         "struct mtk_iommu_smi_mt6899_deps deps = { 0 };",
+                         "struct mtk_iommu_smi_mt6899_deps deps = "
+                         "{ 1, 1, 1, 1, 1, 1 };")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("all-zero", r.stderr)
 
     def test_symbol_flip_fails(self):
         r = self.mutated(FILES[7],

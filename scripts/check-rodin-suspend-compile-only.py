@@ -61,18 +61,26 @@ CFLAGS = ["-pipe", "-O2", "-Wall", "-Wextra", "-Werror",
           "-fno-stack-protector"]
 
 
-def check_source(text, inc, cc="cc"):
-    """Return (errors, externs). Compiles text via compiler stdin."""
+def check_source(text, inc, cc="cc", gate_inc=None):
+    """Return (errors, externs). Compiles text via compiler stdin.
+
+    gate_inc: dir holding mt6899-suspend-gate.h (lane30); the
+    skeleton includes it by quoted name, and stdin compilation
+    has no source dir to resolve it from.
+    """
     errors = []
-    if text.count("return -EOPNOTSUPP;") < 4:
-        errors.append("probe, begin, prepare AND enter must "
-                      "return -EOPNOTSUPP")
+    if text.count("return mt6899_suspend_gate_") < 5:
+        errors.append("valid, begin, prepare, enter AND probe "
+                      "must delegate to mt6899_suspend_gate_*()")
     code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     code = re.sub(r"//[^\n]*", "", code)
     for bad in FORBIDDEN:
         if bad in code:
             errors.append(f"forbidden actuation token {bad!r} in code")
-    base = [cc] + CFLAGS + [f"-I{inc}", "-x", "c", "-"]
+    base = [cc] + CFLAGS + [f"-I{inc}"]
+    if gate_inc is not None:
+        base.append(f"-I{gate_inc}")
+    base += ["-x", "c", "-"]
     obj = subprocess.run(base + ["-c", "-o", "/dev/null"],
                          input=text, capture_output=True, text=True)
     if obj.returncode != 0:
@@ -126,7 +134,8 @@ def main():
         print(f"FAIL: missing stub include dir {INC_REL}")
         return 1
     errors, externs = check_source(
-        src.read_text(errors="replace"), inc, args.cc)
+        src.read_text(errors="replace"), inc, args.cc,
+        gate_inc=root / "drivers/misc/mediatek/suspend")
     print(f"external symbols: {sorted(externs)}")
     if errors:
         for e in errors:

@@ -46,7 +46,49 @@ RTC_CHILDREN = {
 
 
 def strip_comments(text):
-    return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    """Remove /* */ e // sem comer string (lane8: /* dentro de
+    string ou // com chave nao pode esconder/truncar prop)."""
+    out, i, state = [], 0, None  # None|'line'|'block'|'str'
+    while i < len(text):
+        c, nxt = text[i], text[i + 1:i + 2]
+        if state == "line":
+            if c == "\n":
+                state = None
+                out.append(c)
+            i += 1
+            continue
+        if state == "block":
+            if c == "*" and nxt == "/":
+                state = None
+                i += 2
+                continue
+            if c == "\n":
+                out.append(c)
+            i += 1
+            continue
+        if state == "str":
+            out.append(c)
+            if c == "\\" and nxt:
+                out.append(nxt)
+                i += 2
+                continue
+            if c == '"':
+                state = None
+            i += 1
+            continue
+        if c == "/" and nxt == "*":
+            state = "block"
+            i += 2
+            continue
+        if c == "/" and nxt == "/":
+            state = "line"
+            i += 2
+            continue
+        if c == '"':
+            state = "str"
+        out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def node_body(text, pattern):
@@ -54,58 +96,115 @@ def node_body(text, pattern):
     if not m:
         return None
     i = text.index("{", m.start())
-    depth = 0
-    for j in range(i, len(text)):
-        if text[j] == "{":
+    depth, in_str, j = 0, False, i
+    while j < len(text):
+        c = text[j]
+        if in_str:
+            if c == "\\":
+                j += 1
+            elif c == '"':
+                in_str = False
+        elif c == '"':
+            in_str = True
+        elif c == "{":
             depth += 1
-        elif text[j] == "}":
+        elif c == "}":
             depth -= 1
             if depth == 0:
                 return text[i + 1:j]
+        j += 1
     return None
 
 
 def parse_props(head):
-    """Props de um trecho sem filhos: nome -> lista de valores."""
+    """Props de um trecho sem filhos: nome -> lista de valores.
+
+    Lane8 (mutantes que sobreviviam aos dois checkers): valor tem
+    de ser exatamente uma forma -- lista de strings OU um unico
+    grupo <...>. Segundo grupo de celulas (reg/interrupts/base
+    alargados), string+celula e expressao viram invalido, nunca
+    truncados para o primeiro grupo; prop duplicada (reg largo
+    antes do pin) nao e sobrescrita em silencio.
+    """
     props = {}
     for stmt in head.split(";"):
         stmt = stmt.strip()
         if not stmt:
             continue
         if "=" not in stmt:
-            props[stmt] = [True]
-            continue
-        name, _, value = stmt.partition("=")
-        name, value = name.strip(), value.strip()
-        strings = re.findall(r'"([^"]*)"', value)
-        if strings:
-            props[name] = strings
-            continue
-        cells = re.search(r"<([^>]*)>", value)
-        if cells:
-            toks = cells.group(1).split()
-            vals = []
-            for tok in toks:
-                if tok.startswith("&"):
-                    vals.append(tok)
-                else:
-                    vals.append(int(tok, 0))
+            name, vals = stmt, [True]
+        else:
+            name, _, value = stmt.partition("=")
+            name, value = name.strip(), value.strip()
+            if re.fullmatch(r'"[^"]*"(?:\s*,\s*"[^"]*")*', value):
+                vals = re.findall(r'"([^"]*)"', value)
+            elif re.fullmatch(r"<[^>]*>", value):
+                vals = []
+                for tok in value[1:-1].split():
+                    if tok.startswith("&"):
+                        vals.append(tok)
+                    else:
+                        try:
+                            vals.append(int(tok, 0))
+                        except ValueError:
+                            vals.append(("invalido", tok))
+            else:
+                vals = [("invalido", value)]
+        if name in props:
+            props[name] = [("duplicada", name)]
+        else:
             props[name] = vals
-            continue
-        props[name] = [value]
     return props
+
+
+def own_props_text(body):
+    """Props do proprio no, incluindo as depois dos filhos.
+
+    Lane8: status="okay" apos o ultimo filho do RTC era invisivel
+    (so o head antes do 1o filho era parseado).
+    """
+    out, seg, i, depth, in_str = [], [], 0, 0, False
+    while i < len(body):
+        c = body[i]
+        if in_str:
+            if depth == 0:
+                seg.append(c)
+            if c == "\\" and i + 1 < len(body):
+                if depth == 0:
+                    seg.append(body[i + 1])
+                i += 2
+                continue
+            if c == '"':
+                in_str = False
+            i += 1
+            continue
+        if c == '"':
+            in_str = True
+            if depth == 0:
+                seg.append(c)
+        elif c == "{":
+            if depth == 0:
+                head = "".join(seg)
+                out.append(head.rsplit(";", 1)[0] + ";"
+                           if ";" in head else "")
+                seg = []
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                seg = []
+        elif depth == 0:
+            seg.append(c)
+        i += 1
+    out.append("".join(seg))
+    return "".join(out)
 
 
 def check_props(label, body, want, errors):
     if body is None:
         errors.append(f"{label}: no ausente")
         return
-    head = body.split("{", 1)[0]
-    # Remove cabecalho de filho parcial colado ao fim do head.
-    head = re.sub(r"[\w@:-]+\s*$", "", head.strip())
-    if head and not head.rstrip().endswith(";"):
-        head = head.rsplit(";", 1)[0] + ";"
-    got = parse_props(head)
+    got = parse_props(own_props_text(body))
     if got != want:
         for key in sorted(set(got) | set(want)):
             if got.get(key) != want.get(key):

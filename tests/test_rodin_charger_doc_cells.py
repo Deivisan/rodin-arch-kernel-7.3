@@ -72,6 +72,33 @@ class ChargerDocCells(unittest.TestCase):
                       "# CONFIG_CHARGER_MANAGER is not set",
                       "CONFIG_CHARGER_MANAGER=y")
 
+    def test_mutantes_limite_carga_sem_prova_hw_vermelhos(self):
+        # limite/policy em no disabled sem prova HW (HW=0) e
+        # MT6368 inventado como charger: fail-closed
+        dtsi = ("arch/arm64/boot/dts/mediatek/"
+                "mt6899-charger-battery.dtsi")
+        anc = 'compatible = "mediatek,mt6375-chg";'
+        for ins in ("constant-charge-current-max-microamp = <3000000>;",
+                    "monitored-battery = <&fuel_gauge>;",
+                    'compatible = "mediatek,mt6368-charger";'):
+            self._mutante(dtsi, anc, anc + "\n\t\t\t" + ins)
+        # mesmo limite nos outros DTS do gate e props padrao
+        # trickle/restart tambem reprovam (sem prefixo rodin,)
+        self._mutante(dtsi, anc, anc + "\n\t\t\t"
+                      "trickle-charge-current-microamp = <100000>;")
+        self._mutante(dtsi, anc, anc + "\n\t\t\t"
+                      "charge-restart-voltage-microvolt = <4100000>;")
+        onda = ("arch/arm64/boot/dts/mediatek/"
+                "mt6899-rodin-charger-onda5.dtsi")
+        oanc = 'compatible = "rodin,charger-onda5-disabled";'
+        self._mutante(onda, oanc, oanc + "\n\t\t"
+                      "constant-charge-current-max-microamp = <3000000>;")
+        m63 = ("arch/arm64/boot/dts/mediatek/"
+               "mt6899-mt6363.dtsi")
+        manc = 'compatible = "mediatek,mt6363";'
+        self._mutante(m63, manc, manc + "\n\t\t"
+                      "monitored-battery = <&fuel_gauge>;")
+
     def test_mutante_no_sem_status_vermelho(self):
         # status do vizinho nao cobre: no sem status proprio
         with tempfile.TemporaryDirectory() as td:

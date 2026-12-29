@@ -110,6 +110,13 @@ build() {
     local out="$1" cc="${CROSS_COMPILE}gcc"
     validate_out "$out"
     command -v "$cc" >/dev/null 2>&1 || fail "cross gcc não encontrado: $cc"
+    # Cross-gcc sem libc do alvo (apt --no-install-recommends derruba
+    # o Recommends libc6-dev-arm64-cross) so aparece como
+    # bits/wordsize.h ausente no compile. Preflight nomeia a causa;
+    # /init segue -static fail-closed, nenhum gate afrouxado.
+    printf '#include <stdio.h>\nint main(void){return 0;}\n' \
+        | "$cc" -static -x c - -o /dev/null 2>/dev/null \
+        || fail "libc do alvo ausente p/ $cc (instale libc6-dev-arm64-cross)"
     need_tools
 
     local d; d="$(mktemp -d)" || fail "mktemp -d falhou"

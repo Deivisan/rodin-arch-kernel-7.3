@@ -34,7 +34,11 @@
  *                         were present, because the real Panthor
  *                         bring-up is not implemented here yet;
  *   -EINVAL       (-22)  if reg or the interrupt set does not match
- *                         the binding (wrong node described);
+ *                         the binding (wrong node described), or
+ *                         if any flag is outside the exact {0,1}
+ *                         domain (corrupted record: an errno or
+ *                         counter stored in a flag field is
+ *                         never "confirmed"/"present");
  *   -EPROBE_DEFER (-517) if power-domain, clock, OPP table,
  *                         IOMMU/SMMU or mali-supply is missing.
  * The gate therefore never returns success in this skeleton.
@@ -63,6 +67,21 @@ rodin_mt6899_gpu_probe_gate(const struct rodin_mt6899_gpu_deps *deps)
 {
 	if (!deps)
 		return -RODIN_GPU_ENODEV;
+	/*
+	 * Exact {0,1} domain first: junk in any flag (e.g. an
+	 * errno stored in the field) must neither mask the
+	 * unconfirmed identity (G615 x G720, #17) nor swallow
+	 * a provider deferral by counting as present.
+	 */
+	if ((deps->identity_confirmed & ~1) ||
+	    (deps->reg_valid & ~1) ||
+	    (deps->irq_valid & ~1) ||
+	    (deps->power_domain_present & ~1) ||
+	    (deps->clk_present & ~1) ||
+	    (deps->opp_table_present & ~1) ||
+	    (deps->iommu_present & ~1) ||
+	    (deps->supply_present & ~1))
+		return -RODIN_GPU_EINVAL;
 	/* Identity first: deferring cannot fix an unproven model. */
 	if (!deps->identity_confirmed)
 		return -RODIN_GPU_EOPNOTSUPP;

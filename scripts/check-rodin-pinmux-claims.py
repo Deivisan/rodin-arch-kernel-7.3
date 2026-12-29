@@ -14,8 +14,23 @@ Passes only if, in arch/arm64/boot/dts/mediatek/ (comments stripped):
         ANT_SEL function in any group (connsys ANTSEL omitted);
       * GPIO73 only as GPIO73 in touch-gpio-pins, and no MSDC1
         function in any group (mmc1/msdc1 group omitted);
-  - zero pinctrl-0 / pinctrl-names properties in any .dts/.dtsi
-    (mentions inside comments do not count);
+  - zero pinctrl-N (any N) / pinctrl-names properties, zero
+    gpio-hog and zero generic pins=/function= pinconf in any
+    .dts/.dtsi (mentions inside comments do not count;
+    mediatek,pins of the EINT table is not generic pins=);
+  - every PINMUX macro in mt6899-pinmux.dtsi is accounted for by
+    exactly one labelled group: an unlabelled group or a second
+    pinmux property in a group double-claims a pin (e.g. touch
+    IRQ GPIO9) while GROUP_RE alone sees nothing (lane B02);
+  - no status = "okay"/"ok" / delete-property status anywhere
+    inside a brace-matched pio block (&pio, &{/.../pinctrl@
+    10005000} or a pinctrl@10005000 node redefinition, which DT
+    merging would let override the disabled statement) in any
+    fragment: the old [^}]* scan stopped at the first nested
+    group's closing brace, so &pio { x-pins {...}; status =
+    "okay"; } in another fragment escaped (lanes B02/C02; brace
+    counting blanks string contents, so x = "}"; cannot end the
+    block early either);
   - no pinmux property outside mt6899-pinmux.dtsi and no raw
     (non-PINMUX-macro) pinmux cell inside it: a raw cell such as
     <0x900> is GPIO9 mux0 and would double-claim the touch IRQ
@@ -124,6 +139,26 @@ def main():
                               "owner of the rival claim is unresolved")
     if not groups:
         errors.append("no pinmux groups parsed from mt6899-pinmux.dtsi")
+    # Macro accounting: GROUP_RE only sees a labelled group whose
+    # first property is pinmux.  An unlabelled group, a second
+    # pinmux property, or a macro outside any group claims a pin
+    # invisibly; no pin is legitimately claimed twice in this
+    # file, so any repeated GPIO number in the whole fragment --
+    # or a macro count above the grouped claims -- fails.
+    seen_macro = {}
+    for num_s, fn in PIN_RE.findall(pinmux):
+        num = int(num_s)
+        if num in seen_macro:
+            errors.append(
+                f"GPIO{num} claimed again as {fn} outside the "
+                f"grouped claims (first: {seen_macro[num]}); "
+                "unlabelled group / second pinmux property / "
+                "stray macro is still a pin claim")
+        seen_macro[num] = fn
+    if len(seen_macro) != len(claimed):
+        errors.append(
+            f"pinmux macro accounting: {len(seen_macro)} distinct "
+            f"GPIO macros vs {len(claimed)} grouped claims")
     # Raw cells bypass every macro scan: <0x900> claims GPIO9
     # without naming it.  Every cell must be a PINMUX macro.
     for prop in re.findall(r"\bpinmux\s*=\s*(.*?);", pinmux, re.S):
@@ -145,12 +180,44 @@ def main():
         errors.append(f"no .dts/.dtsi under {MEDIATEK}")
     for path in fragments:
         code = strip_comments(path.read_text())
-        for prop in ("pinctrl-0", "pinctrl-names"):
-            if re.search(rf"\b{prop}\b\s*=", code):
-                errors.append(f"{path.name}: real {prop} property "
-                              "(groups must stay inert, zero consumers)")
-        if re.search(r"&pio\s*\{[^}]*status\s*=\s*\"okay\"", code, re.S):
-            errors.append(f"{path.name}: &pio flipped to okay")
+        for m in re.finditer(r"\b(pinctrl-\d+|pinctrl-names)\s*=", code):
+            errors.append(f"{path.name}: real {m.group(1)} property "
+                          "(groups must stay inert, zero consumers)")
+        # No hog and no generic pinconf claim form: a gpio-hog on a
+        # sensitive pin (touch IRQ GPIO9, reset/avdd/VEN) or a
+        # pins=/function= group muxes/drives without naming a
+        # PINMUX macro.  Zero of either exists in the tree today;
+        # mediatek,pins (EINT table) is excluded by the lookbehind.
+        if re.search(r"\bgpio-hog\b\s*(?:;|=)", code):
+            errors.append(f"{path.name}: gpio-hog (zero hogs "
+                          "fail-closed; pio disabled, no driver)")
+        for m in re.finditer(r"(?<![\w,-])(pins|function)\s*=", code):
+            errors.append(f"{path.name}: generic {m.group(1)}= "
+                          "pinconf claim (only PINMUX macros in "
+                          "mt6899-pinmux.dtsi may claim a pin)")
+        # Brace-matched pio blocks: [^}]* stopped at the first
+        # nested group, letting a later status="okay" escape.
+        # Count braces on string-blanked code (same offsets) so a
+        # "}" inside a string cannot end the block early, and
+        # match every spelling that merges into the pio node:
+        # &pio, a path reference, or a node redefinition.
+        blanked = re.sub(r'"[^"\n]*"',
+                         lambda m: '"' + " " * (len(m.group(0)) - 2) + '"',
+                         code)
+        for m in re.finditer(
+                r"&pio\s*\{|&\{[^}]*pinctrl@10005000[^}]*\}\s*\{"
+                r"|(?:^|[\s{;])(?:\w+:\s*)?pinctrl@10005000\s*\{",
+                blanked):
+            depth, i = 1, m.end()
+            while i < len(blanked) and depth:
+                depth += (blanked[i] == "{") - (blanked[i] == "}")
+                i += 1
+            block = code[m.end():i]
+            if re.search(r'status\s*=\s*"(?:okay|ok)"', block):
+                errors.append(f"{path.name}: pio flipped to okay")
+            if re.search(r"/delete-property/\s*status\b", block):
+                errors.append(f"{path.name}: pio status deleted "
+                              "(absence of status is okay in DT)")
         # A group hidden in another fragment is still a claim:
         # pinmux groups live only in mt6899-pinmux.dtsi, and
         # pinconf lives nowhere until a vendor value is recorded.

@@ -40,6 +40,7 @@ import sys
 from pathlib import Path
 
 C_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
+H_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-gate.h"
 DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
 CONFIGS = ["arch/arm64/configs/rodin_defconfig",
            "arch/arm64/configs/rodin-73-power-failclosed.config"]
@@ -84,16 +85,38 @@ def main():
         return p.read_text(errors="replace")
 
     c = read(C_REL)
+    h = read(H_REL)
+    if h:
+        hcode = strip_comments(h)
+        # Earliest gates live in the pure header (lane30): begin
+        # refuses known states -EOPNOTSUPP / garbage -EINVAL,
+        # prepare refuses -EOPNOTSUPP, lock stays 0.
+        if "#define MT6899_SUSPEND_ENABLED 0" not in hcode:
+            errors.append(f"{H_REL}: suspend lock must stay 0")
+        if "-EOPNOTSUPP : -EINVAL" not in hcode:
+            errors.append(f"{H_REL}: gate begin/enter must "
+                          "refuse -EOPNOTSUPP/-EINVAL")
+        if not re.search(r"mt6899_suspend_gate_prepare\(void\)"
+                         r"\s*\{\s*return -EOPNOTSUPP;\s*\}",
+                         hcode):
+            errors.append(f"{H_REL}: gate prepare must refuse "
+                          "-EOPNOTSUPP at the earliest gate")
+        for bad in FORBIDDEN_C:
+            if bad in hcode:
+                errors.append(f"{H_REL}: forbidden wakeup/resume "
+                              f"actuation {bad!r}")
     if c:
         code = strip_comments(c)
         for fn, sig in [("mt6899_suspend_begin",
                          r"mt6899_suspend_begin\(suspend_state_t state\)"),
                         ("mt6899_suspend_prepare",
                          r"mt6899_suspend_prepare\(void\)")]:
-            if not re.search(sig + r"\s*\{\s*return -EOPNOTSUPP;\s*\}",
-                             code):
-                errors.append(f"{C_REL}: {fn} must refuse "
-                              "-EOPNOTSUPP at the earliest gate")
+            gate = fn.replace("mt6899_suspend_",
+                              "mt6899_suspend_gate_")
+            if not re.search(sig + r"\s*\{\s*return " + gate +
+                             r"\([^)]*\);\s*\}", code):
+                errors.append(f"{C_REL}: {fn} must delegate to "
+                              f"{gate}() at the earliest gate")
         ops = re.search(r"mt6899_suspend_ops[^=]*=\s*\{(.*?)\};",
                         code, re.S)
         if not ops:

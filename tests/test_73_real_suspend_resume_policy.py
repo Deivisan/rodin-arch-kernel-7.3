@@ -21,12 +21,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "scripts/check-rodin-suspend-resume-policy.py"
 C_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
+H_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-gate.h"
 
 
 def make_tree(base: Path) -> Path:
-    dst = base / C_REL
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ROOT / C_REL, dst)
+    for rel in (C_REL, H_REL):
+        dst = base / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, dst)
     for rel in ["arch/arm64/configs/rodin_defconfig",
                 "arch/arm64/configs/rodin-73-power-failclosed.config"]:
         p = base / rel
@@ -68,12 +70,20 @@ MUTANTS = [
      "\t.recover = mt6899_suspend_valid,"),
     ("begin-accepts", C_REL,
      "mt6899_suspend_begin(suspend_state_t state)\n{\n"
-     "\treturn -EOPNOTSUPP;",
+     "\treturn mt6899_suspend_gate_begin(state);",
      "mt6899_suspend_begin(suspend_state_t state)\n{\n"
      "\treturn 0;"),
     ("prepare-accepts", C_REL,
-     "mt6899_suspend_prepare(void)\n{\n\treturn -EOPNOTSUPP;",
+     "mt6899_suspend_prepare(void)\n{\n"
+     "\treturn mt6899_suspend_gate_prepare();",
      "mt6899_suspend_prepare(void)\n{\n\treturn 0;"),
+    ("gate-prepare-accepts", H_REL,
+     "mt6899_suspend_gate_prepare(void)\n{\n"
+     "\treturn -EOPNOTSUPP;",
+     "mt6899_suspend_gate_prepare(void)\n{\n\treturn 0;"),
+    ("gate-lock-flip", H_REL,
+     "#define MT6899_SUSPEND_ENABLED 0",
+     "#define MT6899_SUSPEND_ENABLED 1"),
     ("begin-dropped", C_REL,
      "\t.begin = mt6899_suspend_begin,\n", ""),
     ("wakeup-source-register", C_REL,

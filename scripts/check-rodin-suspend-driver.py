@@ -42,6 +42,7 @@ import sys
 from pathlib import Path
 
 C_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
+H_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-gate.h"
 K_REL = "drivers/misc/mediatek/suspend/Kconfig.mt6899-suspend"
 M_REL = "drivers/misc/mediatek/suspend/Makefile.mt6899-suspend"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
@@ -61,6 +62,7 @@ WIRING = {
     MINI_BUILD: [
         'check-rodin-suspend-driver.py" --root "$ROOT"',
         "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c",
+        "drivers/misc/mediatek/suspend/mt6899-suspend-gate.h",
         "\tdrivers/misc/mediatek/suspend/"
         "mt6899-suspend-rodin.o\n",
         "mt6899_suspend_probe$",
@@ -113,14 +115,34 @@ def main():
     errors = []
 
     c = read(root, overlay, C_REL, errors)
+    h = read(root, overlay, H_REL, errors)
     if c:
-        if c.count("return -EOPNOTSUPP;") < 4:
-            errors.append(f"{C_REL}: probe, begin, prepare AND enter "
-                          "must refuse -EOPNOTSUPP")
-        if not re.search(r"mt6899_suspend_valid\(suspend_state_t state\)\s*"
-                         r"\{\s*return 0;\s*\}", c):
-            errors.append(f"{C_REL}: .valid must reject every state "
-                          "(return 0)")
+        # Refusal logic lives in the pure gate header (lane30);
+        # the .c must delegate every entry point to it.
+        for fn in ("valid", "begin", "prepare", "enter", "probe"):
+            if f"return mt6899_suspend_gate_{fn}(" not in c:
+                errors.append(f"{C_REL}: {fn} must delegate to "
+                              f"mt6899_suspend_gate_{fn}()")
+        if '#include "mt6899-suspend-gate.h"' not in c:
+            errors.append(f"{C_REL}: gate header include missing")
+    if h:
+        if "#define MT6899_SUSPEND_ENABLED 0" not in h:
+            errors.append(f"{H_REL}: suspend lock must stay 0")
+        if h.count("return -EOPNOTSUPP;") < 2 or \
+                "-EOPNOTSUPP : -EINVAL" not in h:
+            errors.append(f"{H_REL}: gate must refuse known "
+                          "states -EOPNOTSUPP, garbage -EINVAL")
+        if not re.search(r"mt6899_suspend_gate_valid\(int state\)"
+                         r"\s*\{\s*\(void\)state;\s*return 0;",
+                         h):
+            errors.append(f"{H_REL}: gate valid must reject "
+                          "every state (return 0)")
+        for bad in FORBIDDEN_C:
+            code = re.sub(r"/\*.*?\*/", "", h, flags=re.S)
+            if bad in code:
+                errors.append(f"{H_REL}: forbidden actuation "
+                              f"call {bad!r}")
+    if c:
         if 'compatible = "mediatek,mt6899-suspend"' not in c:
             errors.append(f"{C_REL}: of_match compatible missing")
         for bad in FORBIDDEN_C:

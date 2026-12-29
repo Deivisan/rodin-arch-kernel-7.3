@@ -85,6 +85,60 @@ class SerialUartApTest(unittest.TestCase):
             '&uart1 { status = "disabled"; };',
             '&uart1 { status = "okay"; };')))
 
+    def test_board_uart2_okay_rejected(self):
+        self.assertTrue(run(board=BOARD.replace(
+            '&uart2 { status = "disabled"; };',
+            '&uart2 { status = "okay"; };')))
+
+    def test_board_uart3_okay_rejected(self):
+        self.assertTrue(run(board=BOARD.replace(
+            '&uart3 { status = "disabled"; };',
+            '&uart3 { status = "okay"; };')))
+
+    def test_board_serial_node_smuggle_rejected(self):
+        board = BOARD + ('\n/soc { serial@11002000 { compatible = '
+                         '"mediatek,mt6577-uart"; status = "okay"; }; };\n')
+        self.assertTrue(run(board=board))
+
+    def test_board_uart4_okay_rejected(self):
+        self.assertTrue(run(board=BOARD + '\n&uart4 { status = "okay"; };\n'))
+
+    def test_board_path_override_uart1_rejected(self):
+        board = BOARD + '\n&{/soc/serial@11002000} { status = "okay"; };\n'
+        self.assertTrue(run(board=board))
+
+    def test_soc_path_override_uart1_rejected(self):
+        soc = SOC + '\n&{/soc/serial@11002000} { status = "okay"; };\n'
+        self.assertTrue(run(soc=soc))
+
+    def test_soc_uart_override_rejected(self):
+        self.assertTrue(run(soc=SOC + '\n&uart1 { status = "okay"; };\n'))
+
+    def test_board_uart1_space_okay_rejected(self):
+        self.assertTrue(run(board=BOARD + '\n& uart1 { status = "okay"; };\n'))
+
+    def test_soc_uart1_space_okay_rejected(self):
+        self.assertTrue(run(soc=SOC + '\n& uart1 { status = "okay"; };\n'))
+
+    def test_other_uart1_space_rejected(self):
+        others = {"mt6899-x.dtsi": '& uart1 { status = "okay"; };'}
+        self.assertTrue(run(others=others))
+
+    def test_soc_extra_mt6577_node_rejected(self):
+        soc = SOC + ('\n/ { foo { compatible = "mediatek,mt6577-uart"; '
+                     'status = "okay"; }; };\n')
+        self.assertTrue(run(soc=soc))
+
+    def test_board_ns16550a_node_rejected(self):
+        board = BOARD + ('\n/ { foo@11002000 { compatible = "ns16550a"; '
+                         'status = "okay"; }; };\n')
+        self.assertTrue(run(board=board))
+
+    def test_board_dw_apb_uart_node_rejected(self):
+        board = BOARD + ('\n/ { foo@11002000 { compatible = '
+                         '"snps,dw-apb-uart"; status = "okay"; }; };\n')
+        self.assertTrue(run(board=board))
+
     def test_serial_in_other_dtsi_rejected(self):
         others = {"mt6899-x.dtsi": "x: serial@11005000 { }; "}
         self.assertTrue(run(others=others))

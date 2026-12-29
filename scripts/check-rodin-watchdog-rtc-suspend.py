@@ -261,6 +261,38 @@ def node_bodies(text, pattern):
     return bodies
 
 
+def path_override_bodies(text, name):
+    """Corpos de &{/.../nome} { ... } (lane8).
+
+    Override por path funde no no efetivo igual ao &label, mas o
+    regex de redefinicao exige nome colado no "{" e o de override
+    exige &label: &{/soc/watchdog@1c00b000} { status="okay"; }
+    passava pelos dois checkers.
+    """
+    bodies = []
+    pat = rf"&\s*\{{\s*(?:/[\w@.,+-]+)*/{re.escape(name)}\s*\}}\s*\{{"
+    for m in re.finditer(pat, text):
+        start, depth, i, in_str = m.end() - 1, 0, m.end() - 1, False
+        while i < len(text):
+            c = text[i]
+            if in_str:
+                if c == "\\":
+                    i += 1
+                elif c == '"':
+                    in_str = False
+            elif c == '"':
+                in_str = True
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    bodies.append(text[start + 1:i])
+                    break
+            i += 1
+    return bodies
+
+
 def check_dts(root, errors):
     texts = {}
     for rel in (DTSI, BOARD):
@@ -283,7 +315,7 @@ def check_dts(root, errors):
         if not re.search(r'status\s*=\s*"disabled"\s*;', head):
             errors.append(f"{DTSI}: '{label}' sem status=\"disabled\" "
                           "explicito (implicito=enabled no vendor)")
-        over = node_body(board, rf"&{label}\s*\{{")
+        over = node_body(board, rf"&\s*{label}\s*\{{")
         if over is None or not re.search(
                 r'status\s*=\s*"disabled"\s*;', over):
             errors.append(f"{BOARD}: override &{label} disabled ausente")
@@ -452,6 +484,18 @@ def check_dts(root, errors):
                                   f"{compat!r} proibido (sem no/"
                                   "provider no rodin, HW=0)")
 
+        # Lane8: 2o watchdog@... so com syscon/simple-mfd expoe a
+        # janela de regs sem casar compatible interno (contagem
+        # x1 nao via) nem estrangeiro (syscon nao tem wdt no nome).
+        for body in node_bodies(
+                text, r"(?<![\w-])watchdog@[\w-]+\s*\{"):
+            m = re.search(r"compatible\s*=\s*([^;]+);", body)
+            if m and not any(c in m.group(1) for c in
+                             ("mt6899-wdt", "mt6589-wdt")):
+                errors.append(f"{rel}: no watchdog@ sem compatible "
+                              "mt6899/mt6589-wdt (janela syscon "
+                              "contrabandeada, HW=0)")
+
     for compat in ("mediatek,mt6899-wdt", "mediatek,mt6589-wdt",
                    "mediatek,mt6685-rtc"):
         if compat_count.get(compat, 0) != 1:
@@ -469,11 +513,19 @@ def check_dts(root, errors):
     # status (ex.: &spmi do mt6363, so filho disabled) nao falha;
     # okay e prop armadora falham em qualquer arquivo.
     dts_dir = (root / DTSI).parent
-    for p in sorted(dts_dir.glob("mt6899*.dts*")):
+    # Lane8: fragmento incluido fora do padrao mt6899* (ex.:
+    # /include/ "rodin-extra.dtsi" na board) escapava da varredura
+    # de overrides; varrer todo .dts/.dtsi do diretorio mediatek.
+    for p in (sorted(dts_dir.glob("*.dts"))
+              + sorted(dts_dir.glob("*.dtsi"))):
         rel = str(p.relative_to(root))
         text = scan_comments(p.read_text(), rel, errors)
         for label in LABELS:
-            for body in node_bodies(text, rf"&{label}\s*\{{"):
+            # Lane8: "& watchdog" (espaco apos &, valido p/ dtc) e
+            # override por path escapavam do regex &label colado.
+            for body in (node_bodies(text, rf"&\s*{label}\s*\{{")
+                         + path_override_bodies(
+                             text, NODE_NAMES[label])):
                 if re.search(r'status\s*=\s*"okay"', body):
                     errors.append(f"{rel}: &{label} status=\"okay\" "
                                   "proibido (override duplicado ou "

@@ -65,6 +65,25 @@ def check_texts(texts):
     for compat in COMPATS:
         if texts[GATE_H].count(f'"{compat}"') != 1:
             fails.append(f"{GATE_H}: compatible {compat} != 1x")
+    # Every enum entry (AW882xx included) is may_playback=false,
+    # may_power=false; a true flip credits no cell and must die
+    # here, not only in the host test.
+    # Substring count alone is bypassable: "!false, false" and
+    # "false, false|1" both contain it while arming may-*.  Pin
+    # the exact entry tail, the entry count and forbid negated
+    # false / designated-initializer overrides.
+    if len(re.findall(r"(?<![!\w])false, false \}",
+                      texts[GATE_H])) != len(COMPATS):
+        fails.append(f"{GATE_H}: enum may_playback/may_power != "
+                     "false,false em todas as entradas")
+    if texts[GATE_H].count("{ RODIN_AUDIO_PART_") != len(COMPATS):
+        fails.append(f"{GATE_H}: enum != {len(COMPATS)} entradas "
+                     "(entrada extra arma may-* sem compatible)")
+    if re.search(r"\btrue\b|!\s*false\b", texts[GATE_H]):
+        fails.append(f"{GATE_H}: true/!false = may-* aberto (HW=0)")
+    for bad in (".may_playback", ".may_power",
+                "->may_playback", "->may_power"):
+        forbid(GATE_H, bad, "override may-* fora da tabela enum")
     for needle in ("rodin_audio_gate(", "rodin_audio_enumerate(",
                    "RODIN_AUDIO_OP_PLAYBACK",
                    "RODIN_AUDIO_OP_CAPTURE",

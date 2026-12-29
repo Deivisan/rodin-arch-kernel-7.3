@@ -2,8 +2,10 @@
 /*
  * MT6899 (rodin) IOMMU/SMI skeleton -- Linux 7.3, NAO-FLASHABLE.
  *
- * Fail-closed by construction: probe() refuses every bind with
- * -ENODEV.  It maps no MMIO, requests no clock, reset, power
+ * Fail-closed by construction: probe() passes an all-zero
+ * claim record to the pure gate in the header, which refuses
+ * every bind with -ENODEV and never succeeds.  It maps no
+ * MMIO, requests no clock, reset, power
  * domain, regulator or IRQ, enables no SMI larb, registers no
  * iommu_device/domain and arms no DMA consumer, so there is no
  * translation, bypass or fault path here at all.
@@ -37,13 +39,19 @@
 static int mtk_iommu_smi_mt6899_probe(struct platform_device *pdev)
 {
 	/*
-	 * Unconditional refusal, before touching any resource:
-	 * with no proven provider or register data there is no
-	 * safe first access, not even a version read.
+	 * Refusal before touching any resource: with no proven
+	 * provider or register data there is no safe first
+	 * access, not even a version read, so every claim stays
+	 * 0 and the pure gate refuses.  Claiming a provider
+	 * here without evidence would break the fail-closed
+	 * invariant, and the gate never succeeds even with
+	 * every claim set, because no iommu ops port exists.
 	 */
+	struct mtk_iommu_smi_mt6899_deps deps = { 0 };
+
 	dev_err(&pdev->dev,
 		"MT6899 IOMMU/SMI skeleton: no proven provider, refusing bind\n");
-	return -ENODEV;
+	return mtk_iommu_smi_mt6899_probe_gate(&deps);
 }
 
 static const struct of_device_id mtk_iommu_smi_mt6899_of_match[] = {

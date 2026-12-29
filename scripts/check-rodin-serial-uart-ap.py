@@ -29,7 +29,14 @@ Rules (all fail-closed; missing/unparseable input is a failure):
   S2  No other mediatek DTS/DTSI defines serial@, mt6577-uart,
       mt6899-uart or an &uartN override; the board has exactly one
       &uartN override each, body only status (uart0 okay, rest
-      disabled), so no board edit can smuggle clocks/dmas in.
+      disabled), so no board edit can smuggle clocks/dmas in.  The
+      board (and SoC file) also may not smuggle a serial@ node /
+      mt6577-uart compatible, an &uartN with N>3, or a path override
+      &{/.../serial@...} past the &uartN checks (lane B01: those
+      three mutants were accepted before this rule; C01: whitespace
+      after & (& uart1), an extra mt6577-uart node without serial@
+      in the SoC file and generic 8250/UART compatibles in the
+      board are likewise rejected).
   S3  rodin_defconfig pins, each exactly once: SERIAL_8250=y,
       SERIAL_8250_CONSOLE=y, SERIAL_8250_MT6577=y (built-in, the
       earlycon/console driver), SERIAL_OF_PLATFORM=y,
@@ -119,6 +126,16 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
         for prop, stmt in sorted(want.items()):
             if stmt not in flat:
                 bad.append("uart%d: want %r in %r" % (i, stmt, flat))
+    if soc.count("mt6577-uart") != 4:
+        bad.append("%s: %d mt6577-uart compatibles, want exactly 4 "
+                   "(extra UART node without serial@?)" % (SOC, soc.count("mt6577-uart")))
+    for token in ("ns16550", "ns8250"):
+        if token in soc or token in board:
+            bad.append("generic 8250 compatible %r present; only "
+                       "mediatek,mt6577-uart in %s" % (token, SOC))
+    if re.search(r'compatible\s*=\s*"[^"]*uart', board):
+        bad.append("%s: UART compatible in board; AP UARTs live only "
+                   "in %s" % (BOARD, SOC))
     if "mt6899-uart" in soc or "mt6899-uart" in board:
         bad.append("invented compatible mediatek,mt6899-uart present; "
                    "real binding is mediatek,mt6577-uart")
@@ -130,11 +147,31 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
             if token in text:
                 bad.append("%s: contains %r; AP UARTs live only in %s"
                            % (fname, token, SOC))
-        if re.search(r"&uart\d+\s*\{", text):
+        if re.search(r"&\s*uart\d+\s*\{", text):
             bad.append("%s: &uartN override outside board %s" % (fname, BOARD))
+    # S2b (B01): board/SoC smuggling past the &uartN status checks.
+    # Comments are already stripped, so header mentions do not trip.
+    for token in ("serial@", "mt6577-uart"):
+        if token in board:
+            bad.append("%s: contains %r; AP UARTs live only in %s, "
+                       "board may only override &uart0..3 status"
+                       % (BOARD, token, SOC))
+    for fname, text in ((SOC, soc), (BOARD, board)):
+        if re.search(r"&\s*\{[^}]*serial@", text):
+            bad.append("%s: path override of a serial@ node; "
+                       "use the pinned &uartN status override" % fname)
+    extra = [n for n in re.findall(r"&\s*uart(\d+)\s*\{", board)
+             if int(n) > 3]
+    if extra:
+        bad.append("%s: &uart%s override(s); only uart0..uart3 exist"
+                   % (BOARD, ", &uart".join(extra)))
+    if re.search(r"&\s*uart\d+\s*\{", soc):
+        bad.append("%s: &uartN override in SoC file; status is pinned "
+                   "disabled in the node and only the board overrides"
+                   % SOC)
     for i in range(4):
         want = "okay" if i == 0 else "disabled"
-        ov = blocks(board, r"&uart%d\s*\{" % i)
+        ov = blocks(board, r"&\s*uart%d\s*\{" % i)
         if len(ov) != 1 or norm(ov[0][1]) != 'status = "%s";' % want:
             bad.append("%s: &uart%d override %r, want exactly "
                        'status = "%s";' % (BOARD, i,

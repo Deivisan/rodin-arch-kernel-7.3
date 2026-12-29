@@ -83,6 +83,22 @@ DRIVERS = {
 WRITE_APIS = ("regmap_write", "regmap_update_bits", "i2c_smbus_write",
               "i2c_master_send", "spmi_ext_register_writel",
               "power_supply_register", "set_property")
+# Limites de carga/bateria inventados sem prova HW (charger HW
+# quebrado, HW=0): mesmo em no disabled, prop de limite/policy
+# e meio caminho p/ atuacao quando o flip vier. MT6368 e codec/
+# rails, nao charger: compatible mt6368-charger e invencao.
+FORBIDDEN_CHARGE_PROPS = (
+    "monitored-battery", "constant-charge-current-max-microamp",
+    "constant-charge-voltage-max-microvolt",
+    "input-current-limit-microamp", "precharge-current-microamp",
+    "charge-term-current-microamp", "voltage-min-design-microvolt",
+    "voltage-max-design-microvolt",
+    "charge-full-design-microamp-hours",
+    "energy-full-design-microwatt-hours",
+    "trickle-charge-current-microamp",
+    "charge-restart-voltage-microvolt",
+    "system-minimum-voltage-microvolt", "mediatek,mt6368-charger",
+)
 FORBIDDEN_DOC = ("TODO", "TBD", "placeholder", "lorem",
                  "HW provado", "flash autorizado", "carga validada")
 
@@ -188,6 +204,18 @@ def main(root):
     if 'status = "okay"' in texts[
             "arch/arm64/boot/dts/mediatek/mt6899-charger-battery.dtsi"]:
         errs.append("charger-battery.dtsi com status okay")
+    # nos 3 DTS do gate, nao so charger-battery: limite no
+    # onda5/mt6363 tambem e policy sem prova. Lookbehind exclui
+    # rodin,input-current-limit-microamp=<0> do onda5 (prefixado,
+    # inerte); prop padrao sem prefixo reprova em qualquer um.
+    for rel in sorted(set(DT_DISABLED.values())):
+        cb = re.sub(r"/\*.*?\*/", "", texts[rel], flags=re.S)
+        cb = re.sub(r"//[^\n]*", "", cb)
+        for prop in FORBIDDEN_CHARGE_PROPS:
+            if re.search(r"(?<![\w,-])" + re.escape(prop) +
+                         r"(?![\w-])", cb):
+                errs.append(f"{rel} com limite/policy "
+                            f"sem prova HW: {prop}")
     bind = texts["Documentation/devicetree/bindings/power/supply/"
                  "mediatek,mt6363-charger.yaml"]
     for needle in ("const: mediatek,mt6363-charger", "const: disabled",

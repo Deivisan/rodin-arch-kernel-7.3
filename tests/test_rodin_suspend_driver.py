@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "scripts/check-rodin-suspend-driver.py"
 SKELETON = [
     "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c",
+    "drivers/misc/mediatek/suspend/mt6899-suspend-gate.h",
     "drivers/misc/mediatek/suspend/Kconfig.mt6899-suspend",
     "drivers/misc/mediatek/suspend/Makefile.mt6899-suspend",
 ]
@@ -81,6 +82,8 @@ def make_tree(base: Path) -> Path:
             'check-rodin-suspend-driver.py" --root "$ROOT"\n'
             "drivers/misc/mediatek/suspend/"
             "mt6899-suspend-rodin.c\n"
+            "drivers/misc/mediatek/suspend/"
+            "mt6899-suspend-gate.h\n"
             "\tdrivers/misc/mediatek/suspend/"
             "mt6899-suspend-rodin.o\n"
             "mt6899_suspend_probe$\nmt6899-suspend-rodin.ko\n"
@@ -151,18 +154,21 @@ def main() -> int:
              '\t\t\tcompatible = "mediatek,mt6899-suspend";\n'
              '\t\t\tstatus = "okay";\n\t\t};\n\t\tidle-states {\n'),
             ("probe-binds", SKELETON[0],
-             "return -EOPNOTSUPP;\n}\n\nstatic const struct of_device_id",
+             "return mt6899_suspend_gate_probe();\n}\n\n"
+             "static const struct of_device_id",
              "return 0;\n}\n\nstatic const struct of_device_id"),
-            ("valid-accepts", SKELETON[0],
-             "mt6899_suspend_valid(suspend_state_t state)\n{\n"
-             "\treturn 0;\n}",
-             "mt6899_suspend_valid(suspend_state_t state)\n{\n"
-             "\treturn 1;\n}"),
+            ("valid-accepts", SKELETON[1],
+             "\t(void)state;\n\treturn 0;",
+             "\t(void)state;\n\treturn 1;"),
+            ("gate-lock-flip", SKELETON[1],
+             "#define MT6899_SUSPEND_ENABLED 0",
+             "#define MT6899_SUSPEND_ENABLED 1"),
             ("ops-registered", SKELETON[0],
              "module_platform_driver(mt6899_suspend_driver);",
              "suspend_set_ops(&mt6899_suspend_ops);\n"
              "module_platform_driver(mt6899_suspend_driver);"),
-            ("kconfig-default-y", SKELETON[1],
+            ("kconfig-default-y",
+             "drivers/misc/mediatek/suspend/Kconfig.mt6899-suspend",
              '\ttristate "MediaTek MT6899 rodin suspend skeleton (fail-closed)"',
              '\ttristate "MediaTek MT6899 rodin suspend skeleton (fail-closed)"\n'
              "\tdefault y"),
@@ -185,12 +191,9 @@ def main() -> int:
              "arm,psci-suspend-param = <0x020180ff>;",
              "arm,psci-suspend-param = <0x02018000>;"),
         ]
-        # probe-binds: enter() still returns -EOPNOTSUPP, so also strip it
         for name, rel, old, new in mutants:
             tree = make_tree(base / name)
             mutate(tree, rel, old, new)
-            if name == "probe-binds":
-                mutate(tree, SKELETON[0], "return -EOPNOTSUPP;", "return 0;")
             rc = run_checker(tree)
             print(f"mutant {name}: checker exit={rc} (want !=0)")
             if rc == 0:

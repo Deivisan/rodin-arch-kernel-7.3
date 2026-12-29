@@ -21,9 +21,10 @@ checker creditado em termica-lvts/checker (lane 05/20):
   - build compile-only: mt6899-lvts.o em OBJECTS do mini-build,
     gate.h copiado no overlay e guardas pos-Image (sem probe no
     System.map, sem .ko); simbolo segue off, compilar != habilitar;
-  - log de recusa do probe: formato dev_err com calib-gate e
-    provider-gate, nº de conversoes == nº de argumentos e os
-    dois ultimos argumentos nessa ordem (placeholder sem arg =
+  - log de recusa do probe: formato dev_err com calib-gate,
+    provider-gate, arm-gate, trip-armed e cooling-armed, nº de
+    conversoes == nº de argumentos e os cinco ultimos argumentos
+    nessa ordem (placeholder sem arg =
     leitura varargs indefinida e gate logado como lixo).
 Uso: check-lvts-mt6899.py --staging DIR [--dts FILE]
 Exit: 0 PASS estrutural, 1 bloqueado, 2 ilegivel.

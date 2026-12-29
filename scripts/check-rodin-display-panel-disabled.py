@@ -42,6 +42,20 @@ PINNED_PROPS = {
     "phy-names": '"dphy"',
 }
 FORBIDDEN_SUFFIXES = ("-gpios", "-supply", "-supplies")
+# Backlight/brilho: sem no, binding (backlight: false) nem rail
+# medidos no rodin. Prop de brilho dentro do painel disabled
+# escapava deste checker (e do regex backlight|wled|lp855 de
+# test_73_real_backlight_ext) e viajaria ate um flip futuro ja
+# com default maximo; no backlight sem status e okay implicito.
+# Banido em todo o DTS da placa ate medicao + binding novos.
+FORBIDDEN_BRIGHTNESS_PROPS = (
+    "backlight", "default-brightness", "brightness-levels",
+    "max-brightness",
+)
+# Nome de no e arbitrario em DT: quem liga o driver e o
+# compatible. No renomeado (bl0/panel-backlight) com
+# pwm/gpio-backlight escapava do ban por nome (C08).
+FORBIDDEN_BACKLIGHT_COMPAT = ("backlight", "wled", "lp855")
 
 
 def strip_comments(text):
@@ -101,6 +115,20 @@ def check_text(raw):
         errors.append("status nao-parseavel (fail closed)")
     if "/delete-node/" in text or "/delete-property/" in text:
         errors.append("delete-node/property nao modelado (fail closed)")
+    for name in FORBIDDEN_BRIGHTNESS_PROPS:
+        # (=|;) tambem pega a forma booleana sem valor.
+        if re.search(r"(?<![\w-])" + re.escape(name) + r"\s*(=|;)",
+                     text):
+            errors.append(f"prop de backlight/brilho {name!r} no DTS "
+                          "(sem HW medido; fail closed)")
+    if re.search(r"(?<![\w-])[\w-]*backlight[\w-]*"
+                 r"(@[\w-]+)?\s*\{", text):
+        errors.append("no backlight no DTS (okay implicito sem "
+                      "status; sem HW medido, fail closed)")
+    for name in FORBIDDEN_BACKLIGHT_COMPAT:
+        if re.search(r"compatible\s*=[^;]*" + name, text):
+            errors.append(f"compatible de backlight {name!r} no DTS "
+                          "(no renomeado liga driver; fail closed)")
     count, uart0 = find_block(text, r"&uart0")
     if count != 1 or uart0 is None:
         errors.append(f"&uart0 block: want exactly 1, found {count}")
