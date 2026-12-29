@@ -17,6 +17,7 @@ no POCO X7 Pro (codename `rodin`, SoC MediaTek `MT6899`, aarch64).
 | Quero… | Leia |
 |---|---|
 | Entender o estado atual e os avisos | [`README.md`](../README.md) (raiz) |
+| Acompanhar o port em linguagem simples, com imagens | [Status público do Arch Linux no Rodin](STATUS-PORT.md) |
 | Compilar offline, sem flash | [BUILD.md](BUILD.md) |
 | Baixar os artefatos do checkpoint | [Release `checkpoint-2026-12-27`](https://github.com/Deivisan/rodin-arch-kernel-7.3/releases/tag/checkpoint-2026-12-27) — Image, DTB `mt6899-rodin`, System.map e SHA256SUMS; **não recomendado flashar** |
 | Entender como o repo é organizado | [ARQUITETURA.md](ARQUITETURA.md) |

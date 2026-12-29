@@ -27,6 +27,8 @@
 
 ---
 
+📱 **Quer saber como está o Arch Linux no celular, sem detalhes técnicos?** [Veja o status público ilustrado do port (6.6.166 e 7.3)](docs/STATUS-PORT.md).
+
 ## 📊 Status atual — checkpoint 28/12/2026
 
 ```
