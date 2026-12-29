@@ -205,8 +205,11 @@ def main():
             continue
         if bad in header:
             return fail(f"header: proibido {bad}")
-    for token, want in (("return -ENODEV;", 5),
-                        ("return -EPERM;", 5),
+    # Pins conferidos no header @94d9543: 6o -ENODEV = default
+    # fail-closed, 6o -EPERM = default com dai-link/routing,
+    # false x2 + !!child = predicados; nenhum return 0.
+    for token, want in (("return -ENODEV;", 6),
+                        ("return -EPERM;", 6),
                         ("return -EOPNOTSUPP;", 2),
                         ("return NULL;", 1),
                         ("return &rodin_audio_enum_table[index];", 1),
@@ -214,12 +217,13 @@ def main():
                         ("return rodin_audio_part_decision(facts);", 1),
                         ("return rodin_audio_part_decision(facts)"
                          " == 0;", 1),
-                        ("return false;", 1)):
+                        ("return !!child;", 1),
+                        ("return false;", 2)):
         if header.count(token) != want:
             return fail(f"header: {token!r} x{header.count(token)},"
                         f" want {want} (politica exata, HW=0)")
-    if len(re.findall(r"\breturn\b", header)) != 18:
-        return fail("header: returns != 18 (sucesso disfarcado?)")
+    if len(re.findall(r"\breturn\b", header)) != 22:
+        return fail("header: returns != 22 (sucesso disfarcado?)")
     if re.search(r"\bfacts(?:->|\.)\w+\s*"
                  r"(?:[-+*/%&|^]?=(?!=)|\+\+|--)", header):
         return fail("header: atribuicao em facts (fato forcado?)")

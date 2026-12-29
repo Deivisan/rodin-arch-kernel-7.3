@@ -181,7 +181,14 @@ def check(root):
                               f"(claimant driver can map the window)")
         if refusal not in raw[key]:
             errors.append(f"{FILES[key]}: terminal {refusal} missing")
-    if '"mediatek,gpio"' in raw["pin_c"] or '"mediatek,gpio"' in raw["con_c"]:
+    # Sole allowed occurrence: negated child guard in pin_c
+    # (!of_device_is_compatible(child, "mediatek,gpio")), which
+    # refuses the vendor record -- opposite of binding it. Strip
+    # exactly that one conjunct (same fix as doubleclaim lane2);
+    # inverted guard, dead string or real binding still errors.
+    pin_c = re.sub(r'!of_device_is_compatible\(child,\s*"mediatek,gpio"\)',
+                   "", raw["pin_c"], count=1)
+    if '"mediatek,gpio"' in pin_c or '"mediatek,gpio"' in raw["con_c"]:
         errors.append("a claimant driver now binds mediatek,gpio")
     # driver-data tables still name the same bases as the DTS
     if '{ "gpio",\t0x10005000 }' not in raw["pin_h"]:

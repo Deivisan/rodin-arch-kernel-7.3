@@ -263,6 +263,7 @@ int main(void) {
             "struct resource *platform_get_resource("
             "struct platform_device *, unsigned int, unsigned int);\n"
             "int platform_get_irq(struct platform_device *, unsigned int);\n"
+            "int platform_irq_count(struct platform_device *);\n"
             "#define dev_err(dev, fmt, ...) do { } while (0)\n",
     }
     for rel, txt in stubs.items():
