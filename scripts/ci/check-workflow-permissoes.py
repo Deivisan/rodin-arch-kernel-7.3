@@ -27,6 +27,9 @@ import sys
 
 # unico workflow com secrets: dispatch manual, nunca PR/push
 COM_SECRETS = "kernel-modal.yml"
+# self-hosted (modal efemero, d8 persistente): dispatch manual so,
+# trigger de PR/push poria codigo de fork no runner
+DISPATCH_ONLY = {"kernel-modal.yml", "kernel-d8.yml"}
 TRIGGER_PRIVILEGIADO = re.compile(
     r"^\s+[\"']?(pull_request|pull_request_target|workflow_run|"
     r"repository_dispatch|issue_comment|schedule)[\"']?\s*:", re.M)
@@ -75,10 +78,11 @@ def confere(diretorio):
         # secrets so no dispatch-only; dispatch-only sem trigger de PR
         if "secrets." in texto and arq.name != COM_SECRETS:
             erros.append(f"{arq.name}: secrets.* fora do {COM_SECRETS}")
-        if arq.name == COM_SECRETS:
-            if TRIGGER_PRIVILEGIADO.search(texto):
+        if arq.name in DISPATCH_ONLY:
+            if TRIGGER_PRIVILEGIADO.search(texto) or re.search(
+                    r"^\s+push\s*:", texto, re.M):
                 erros.append(f"{arq.name}: trigger alem de workflow_dispatch "
-                             "com secrets no job")
+                             "em workflow self-hosted/dispatch-only")
             if not re.search(r"^\s+workflow_dispatch\s*:", texto, re.M):
                 erros.append(f"{arq.name}: sem workflow_dispatch")
     return erros

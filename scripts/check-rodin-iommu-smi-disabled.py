@@ -36,6 +36,18 @@ fragment and in mt6899.dtsi.  Any extra reference, under any
 property, fails before a provider can be wired or a consumer can
 attach.  Census measured on main: 42 overrides, all status-only;
 zero &label references in fragment/soc.
+
+Vigia-0348 lane5 (base 3c6a544): the fragment property allowlist
+only matched lines with exactly three tabs and an "=", so provider
+wiring staged inside a fragment node evaded it while every node
+stayed disabled -- measured: clocks/clock-names at two tabs plus a
+boolean dma-coherent; in disp_iommu passed all six IOMMU/SMI source
+checkers (rc=0), leaving only the heavy dtbs_check tier to notice.
+dtc accepts any indentation, boolean properties and several
+properties per line, so the body is now split on ";" and every
+segment must be one allowlisted property, exactly once, with no
+child node and no /delete-* directive.  A later status flip must
+not find clocks/power already wired in the fragment either.
 Usage: $0 [--root <repo-root>]
 """
 import argparse
@@ -147,9 +159,28 @@ def main():
             fails.append(f"{label}: reg drift (want {reg:#x}/0x1000)")
         if body.count('status = "disabled";') != 1 or "okay" in body:
             fails.append(f"{label}: fragment status not exactly disabled")
-        props = set(re.findall(r"^\t\t\t([\w#,-]+)\s*=", body, re.M))
-        if not props <= ALLOWED_PROPS:
-            fails.append(f"{label}: extra properties {sorted(props - ALLOWED_PROPS)}")
+        # Segment parse, not line/indent regex: dtc accepts any
+        # indentation, boolean props (no "=") and several props
+        # per line, all of which evaded the old ^\t\t\t...=
+        # allowlist.  Every ";" segment must be exactly one
+        # allowlisted property; "{" means a child node (e.g. a
+        # staged iommu bank) and /delete-* is never a property.
+        props = []
+        for seg in body.split(";"):
+            seg = seg.strip()
+            if not seg:
+                continue
+            if "{" in seg or "}" in seg:
+                fails.append(f"{label}: child node in fragment "
+                             f"node body: {seg.splitlines()[0]!r}")
+                continue
+            props.append(seg.split()[0].rstrip("="))
+        if len(props) != len(set(props)):
+            fails.append(f"{label}: duplicate properties "
+                         f"{sorted(p for p in set(props) if props.count(p) > 1)}")
+        if not set(props) <= ALLOWED_PROPS:
+            fails.append(f"{label}: extra properties "
+                         f"{sorted(set(props) - ALLOWED_PROPS)}")
         # Redundant board override: fragment flip must not arm board.
         # G2: status-only, exactly.  Any provider wiring staged here
         # (power-domains/clocks/resets/*-supply/compatible/reg)

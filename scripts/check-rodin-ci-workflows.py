@@ -19,7 +19,7 @@ grep. Este checker fecha o que grep de presenca nao ve:
     push/PR nao referencia segredo;
   - chave top-level duplicada (segundo bloco permissions/
     concurrency sobrescreve o primeiro em silencio) reprova;
-  - conjunto exato de 8 workflows, nenhum .yaml fora do gate.
+  - conjunto exato de 9 workflows, nenhum .yaml fora do gate.
 Stdlib apenas (runner sem PyYAML garantido). Sem rede, sem escrita.
 Uso: check-rodin-ci-workflows.py [dir-workflows]
      check-rodin-ci-workflows.py --stdin-bundle  (teste: @@@ nome)
@@ -31,7 +31,7 @@ from pathlib import Path
 ESPERADO = {
     "ci-apply-check.yml", "ci-build.yml", "ci-dtbs.yml",
     "ci-guardas.yml", "ci-testes-a.yml", "ci-testes-b.yml",
-    "kernel-modal.yml", "qemu-smoke.yml",
+    "kernel-d8.yml", "kernel-modal.yml", "qemu-smoke.yml",
 }
 USES_OK = re.compile(r"^[\w.-]+/[\w.-]+(?:/[^\s@]+)?@([0-9a-f]{40})$")
 CHAVE = re.compile(r"^(\s*)(?:-\s+)?[\"']?([\w-]+)[\"']?\s*:(?:\s+(.*))?$")
@@ -133,7 +133,7 @@ def checa(nome, texto, pins, erros):
     base = nome[:-4]
     if conc.get("group") != base + "-${{ github.ref }}":
         fail(f"concurrency.group fora de {base}-ref: {conc.get('group')!r}")
-    esperado_cancel = "false" if nome == "kernel-modal.yml" else \
+    esperado_cancel = "false" if nome in ("kernel-modal.yml", "kernel-d8.yml") else \
         "${{ github.ref != 'refs/heads/main' }}"
     if conc.get("cancel-in-progress") != esperado_cancel:
         fail(f"cancel-in-progress != {esperado_cancel!r}")

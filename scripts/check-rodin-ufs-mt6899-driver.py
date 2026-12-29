@@ -163,17 +163,27 @@ def check_texts(texts):
     # a later "default n", "imply" pulls the stack like select,
     # and a second "config PHY_MTK_UFS / default y" redefines a
     # provider symbol -- all passed the substring pins before.
-    configs = re.findall(r"^config\s+(\S+)\s*$", kcfg, flags=re.M)
+    # B15 merge L3+L6 (sem colisao): L6 detecta config indentado
+    # e fecha o namespace do fragmento; L3 exige a diretiva
+    # inteira normalizada "default n" (sem condicional). As duas
+    # intencoes valem juntas, nenhuma substitui a outra.
+    configs = re.findall(r"^\s*(?:menu)?config\s+(\S+)\s*$",
+                         kcfg, flags=re.M)
     if configs != ["SCSI_UFS_MT6899_GATE"]:
         fails.append(f"Kconfig: configs want exactly "
                      f"['SCSI_UFS_MT6899_GATE'], got {configs!r}")
-    defaults = re.findall(r"^\s*default\s+(\S+)\s*$", kcfg,
-                          flags=re.M)
-    if defaults != ["n"]:
-        fails.append(f"Kconfig: defaults want exactly ['n'], "
-                     f"got {defaults!r}")
-    if kcfg.count("depends on OF || COMPILE_TEST") != 1:
-        fails.append("Kconfig: want 'depends on OF || COMPILE_TEST'")
+    defaults = [" ".join(ln.split()) for ln in kcfg.splitlines()
+                if re.match(r"\s*default\b", ln)]
+    if defaults != ["default n"]:
+        fails.append(f"Kconfig: defaults want exactly "
+                     f"['default n'], got {defaults!r} "
+                     "(no conditional default, B15 L3)")
+    depends = [" ".join(ln.split()) for ln in kcfg.splitlines()
+               if re.match(r"\s*depends\b", ln)]
+    if depends != ["depends on OF || COMPILE_TEST"]:
+        fails.append(f"Kconfig: depends want exactly "
+                     f"['depends on OF || COMPILE_TEST'], "
+                     f"got {depends!r} (exact line, B15 L6)")
     if len(re.findall(r"^\s*tristate\s", kcfg, flags=re.M)) != 1:
         fails.append("Kconfig: want exactly 1 tristate")
     if re.search(r"^\s*(select|imply|def_bool|def_tristate)\s",
@@ -191,6 +201,18 @@ def check_texts(texts):
                          "explicitly not set exactly once")
         if re.search(rf"^{sym}=[ym]", cfg, flags=re.M):
             fails.append(f"config fragment: {sym} flipped on")
+    # Closed namespace (B15 L6): the fragment is off-only. Any
+    # CONFIG_* assignment other than =n -- CDNS/DWC host,
+    # CHR_DEV_SG, BLK_DEV_BSG or any unnamed symbol -- reopens
+    # a storage path the pins above do not name. Extra
+    # "# CONFIG_* is not set" pins (e.g. CDNS/DWC) stay legal.
+    for sym, val in re.findall(r"^\s*(CONFIG_[A-Z0-9_]+)=(\S+)\s*$",
+                               cfg, flags=re.M):
+        if val != "n":
+            fails.append(f"config fragment: closed namespace, "
+                         f"{sym}={val} forbidden (off-only, "
+                         "CDNS/DWC/CHR_DEV_SG/BLK_DEV_BSG "
+                         "included, B15 L6)")
 
     # DTS: no storage node may come up. "okay" anywhere outside
     # comments, or a ufshci/ufsphy block without exactly one

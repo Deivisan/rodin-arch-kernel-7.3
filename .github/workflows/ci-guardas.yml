@@ -192,6 +192,7 @@ jobs:
           done
           for wf in .github/workflows/*.yml; do
             [ "$wf" = ".github/workflows/kernel-modal.yml" ] && continue
+            [ "$wf" = ".github/workflows/kernel-d8.yml" ] && continue
             grep -q '^  push:$' "$wf" || { echo "FAIL: $wf sem push" >&2; exit 1; }
             grep -q '^    branches: \[main\]$' "$wf" || { echo "FAIL: $wf push sem branches [main]" >&2; exit 1; }
             grep -q '^  pull_request:$' "$wf" || { echo "FAIL: $wf sem pull_request" >&2; exit 1; }
@@ -210,13 +211,13 @@ jobs:
           # .yaml escapava dos loops *.yml, checkout com ref velha
           # testava arvore antiga verde, e cancel-in-progress: true
           # reabria o cancelamento na main sem estado provado.
-          esperado="ci-apply-check.yml ci-build.yml ci-dtbs.yml ci-guardas.yml ci-testes-a.yml ci-testes-b.yml kernel-modal.yml qemu-smoke.yml"
+          esperado="ci-apply-check.yml ci-build.yml ci-dtbs.yml ci-guardas.yml ci-testes-a.yml ci-testes-b.yml kernel-d8.yml kernel-modal.yml qemu-smoke.yml"
           for wf in $esperado; do
             test -s ".github/workflows/$wf" || { echo "FAIL: workflow esperado ausente: $wf" >&2; exit 1; }
           done
           nwf=$(ls .github/workflows/*.yml | wc -l)
-          if [ "$nwf" != "8" ]; then
-            echo "FAIL: workflows .yml=$nwf (esperado 8; novo workflow exige atualizar o conjunto)" >&2; exit 1
+          if [ "$nwf" != "9" ]; then
+            echo "FAIL: workflows .yml=$nwf (esperado 9; novo workflow exige atualizar o conjunto)" >&2; exit 1
           fi
           for y in .github/workflows/*.yaml; do
             [ -e "$y" ] || { continue; }
@@ -231,7 +232,7 @@ jobs:
             echo "FAIL: matrix/strategy/environment/repository/ref em workflow de gate" >&2; exit 1
           fi
           for wf in .github/workflows/*.yml; do
-            if [ "$wf" = ".github/workflows/kernel-modal.yml" ]; then
+            if [ "$wf" = ".github/workflows/kernel-modal.yml" ] || [ "$wf" = ".github/workflows/kernel-d8.yml" ]; then
               grep -q '^  cancel-in-progress: false$' "$wf" || { echo "FAIL: $wf cancel-in-progress != false" >&2; exit 1; }
             else
               grep -qE 'cancel-in-progress: [$][{][{] github[.]ref != .refs/heads/main. [}][}]' "$wf" || { echo "FAIL: $wf cancel-in-progress fora da politica anti-cancel na main" >&2; exit 1; }
@@ -255,7 +256,7 @@ jobs:
             if [ "$ncancel" != "1" ]; then
               echo "FAIL: $wf cancel-in-progress x$ncancel (esperado 1)" >&2; exit 1
             fi
-            if [ "$wf" = ".github/workflows/kernel-modal.yml" ]; then
+            if [ "$wf" = ".github/workflows/kernel-modal.yml" ] || [ "$wf" = ".github/workflows/kernel-d8.yml" ]; then
               grep -q '^  cancel-in-progress: false$' "$wf" || { echo "FAIL: $wf cancel-in-progress != false" >&2; exit 1; }
             else
               grep -qE '^  cancel-in-progress: [$][{][{] github[.]ref != .refs/heads/main. [}][}]$' "$wf" || { echo "FAIL: $wf cancel-in-progress real fora da politica (comentario nao conta)" >&2; exit 1; }
@@ -321,6 +322,7 @@ jobs:
               ci-guardas) esp_jobs="mini"; esp_runs=2; esp_uses=1 ;;
               ci-testes-a) esp_jobs="testes-a"; esp_runs=1; esp_uses=1 ;;
               ci-testes-b) esp_jobs="testes-b"; esp_runs=1; esp_uses=1 ;;
+              kernel-d8) esp_jobs="build"; esp_runs=1; esp_uses=2 ;;
               kernel-modal) esp_jobs="sobe-runner build"; esp_runs=2; esp_uses=4 ;;
               qemu-smoke) esp_jobs="self-test qemu"; esp_runs=2; esp_uses=3 ;;
               *) echo "FAIL: workflow sem inventario: $nome" >&2; exit 1 ;;
@@ -332,7 +334,17 @@ jobs:
             if [ "$jobs_ids" != "$esp_jobs" ] || [ "$nruns" != "$esp_runs" ] || [ "$nuses" != "$esp_uses" ]; then
               echo "FAIL: $wf inventario jobs=[$jobs_ids] runs=$nruns uses=$nuses (esperado [$esp_jobs] $esp_runs $esp_uses)" >&2; exit 1
             fi
-            if [ "$nome" = "kernel-modal" ]; then
+            if [ "$nome" = "kernel-d8" ]; then
+              nro=$(awk '/^    runs-on:/{n++} END{print n+0}' "$wf")
+              nd8=$(grep -cF '    runs-on: [self-hosted, Linux, ARM64, d8, kernel]' "$wf")
+              if [ "$nro" != "1" ] || [ "$nd8" != "1" ]; then
+                echo "FAIL: $wf runs-on fora do label d8 exato (dispatch-only)" >&2; exit 1
+              fi
+              grep -q '^  workflow_dispatch:$' "$wf" || { echo "FAIL: $wf sem workflow_dispatch" >&2; exit 1; }
+              if ban grep -qE '^  (push|pull_request|pull_request_target|schedule|workflow_run):' "$wf"; then
+                echo "FAIL: $wf self-hosted com trigger alem de dispatch (fork alcanca a D8)" >&2; exit 1
+              fi
+            elif [ "$nome" = "kernel-modal" ]; then
               nro=$(awk '/^    runs-on:/{n++} END{print n+0}' "$wf")
               nub=$(awk '/^    runs-on: ubuntu-24.04$/{n++} END{print n+0}' "$wf")
               nsh=$(grep -cF '    runs-on: [self-hosted, modal, x64, kernel64]' "$wf")
@@ -450,6 +462,10 @@ jobs:
           python3 scripts/check-rodin-ufs-failclosed.py
           test -s scripts/check-rodin-ufs-binding.py
           python3 scripts/check-rodin-ufs-binding.py
+          test -s scripts/check-rodin-ufs-config-closure.py
+          python3 scripts/check-rodin-ufs-config-closure.py
+          test -s tests/test_rodin_ufs_config_closure.py
+          python3 tests/test_rodin_ufs_config_closure.py
           test -s scripts/check-ufs-mt6899-gate.py
           python3 scripts/check-ufs-mt6899-gate.py .
           test -s scripts/check-rodin-bindings-clk-pinctrl-power.py
@@ -495,6 +511,14 @@ jobs:
           python3 scripts/check-rodin-dts-okay-driver.py
           test -s tests/test_check_rodin_dts_okay_driver.py
           python3 tests/test_check_rodin_dts_okay_driver.py
+          # vigia-0405 lane6: double-claim GIC_SPI/PPI entre nos
+          # (apu_wdt 271->761 passava em todos os gates de fonte).
+          test -s scripts/check-rodin-dts-irq-doubleclaim.py
+          python3 scripts/check-rodin-dts-irq-doubleclaim.py
+          test -s tests/test_check_rodin_dts_irq_doubleclaim.py
+          python3 tests/test_check_rodin_dts_irq_doubleclaim.py
+          test -s tests/test_vigia0327_lane9_suspend_gate.py
+          python3 tests/test_vigia0327_lane9_suspend_gate.py
           test -s scripts/check-rodin-nfc-driver.py
           python3 scripts/check-rodin-nfc-driver.py
           test -s tests/test_rodin_nfc_driver.py
@@ -638,6 +662,10 @@ jobs:
           python3 scripts/check-rodin-suspend-driver.py
           test -s tests/test_rodin_suspend_driver.py
           python3 tests/test_rodin_suspend_driver.py
+          test -s scripts/check-rodin-suspend-resume-policy.py
+          python3 scripts/check-rodin-suspend-resume-policy.py
+          test -s tests/test_73_real_suspend_resume_policy.py
+          python3 tests/test_73_real_suspend_resume_policy.py
           test -s scripts/check-rodin-ufs-mt6899-driver.py
           python3 scripts/check-rodin-ufs-mt6899-driver.py
           test -s tests/test_rodin_ufs_mt6899_driver.py
@@ -678,6 +706,13 @@ jobs:
           python3 scripts/check_regua_toque.py tests/fixtures/regua-toque-valida.csv
           test -s scripts/placar_pin_estrito_ledger.json
           python3 scripts/test_reauditoria_checker.py
+          # vigia-0405 lane10: credito de celula exige artefato na main
+          # + CI 7/7 mesmo SHA exato + reauditoria; teto 169 != provado.
+          test -s scripts/check-rodin-ledger-credito.py
+          python3 scripts/test_check_rodin_ledger_credito.py
+          test -s scripts/check-rodin-sem-nome-c-identidade.py
+          python3 scripts/check-rodin-sem-nome-c-identidade.py
+          python3 tests/test_sem_nome_c_identidade.py
           test -s scripts/ci/check-ci-orfaos.py
           python3 scripts/check-rodin-sensores-termica-charger-sem-flip.py
           python3 tests/test_73_caca8_dsi_binding_required.py
@@ -687,6 +722,8 @@ jobs:
           cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_nfc_fp tests/host_test_rodin_nfc_fp_gate.c
           python3 tests/test_check_spmi_status_providers.py
           python3 scripts/check-rodin-gpu-provider-guard.py --self-test
+          python3 scripts/check-rodin-gpu-panthor-patch.py --self-test
+          python3 tests/test_check_rodin_gpu_panthor_patch.py
           # pusher-1356: checkers reposicao-1342 executados (anti-orfao)
           python3 scripts/check-seed-off-espelho-exato.py
           python3 scripts/check_series_renumer.py patches/rodin

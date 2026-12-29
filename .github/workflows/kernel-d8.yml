@@ -1,0 +1,55 @@
+name: kernel-d8
+# Build kernel 7.3 no runner self-hosted deivibuild-d8 (Azure
+# Standard_D8ps_v7, 8 vCPU ARM64 Neoverse-V3, labels d8/kernel).
+# NAO-FLASHABLE, HW=0. Somente workflow_dispatch manual: repo
+# publico + runner persistente na tailnet nunca executa codigo
+# de pull_request/push (fork nao alcanca a D8); os gates de
+# push/PR seguem hosted ubuntu-24.04. Sem segredo neste arquivo:
+# o runner ja esta registrado e online, nada e lancado daqui.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kernel-d8-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: [self-hosted, Linux, ARM64, d8, kernel]
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: mini-build real fail-closed -j8 nativo ARM64 (ccache local)
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          uname -m; nproc; free -g | head -2
+          clang --version | head -1
+          command -v qemu-system-aarch64 ccache dtc >/dev/null
+          export CCACHE_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}"
+          export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-20G}"
+          JOBS=8 CCACHE=1 bash scripts/ci/mini-build.sh
+          bash scripts/make-initramfs-min.sh .kernel-out/initramfs-min.cpio.gz
+          bash scripts/qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image .kernel-out/initramfs-min.cpio.gz
+          test -s .kernel-out/arch/arm64/boot/Image
+          test -s .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+          test -s .kernel-out/.config
+          test -s .kernel-out/System.map
+          (cd .kernel-out && sha256sum arch/arm64/boot/Image arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb .config System.map > SHA256SUMS && sha256sum -c SHA256SUMS)
+          cat .kernel-out/SHA256SUMS
+          ccache -s
+      - name: artifact Image+DTB+System.map+sha (prova fora do log)
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rodin-d8-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            .kernel-out/arch/arm64/boot/Image
+            .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+            .kernel-out/.config
+            .kernel-out/System.map
+            .kernel-out/SHA256SUMS

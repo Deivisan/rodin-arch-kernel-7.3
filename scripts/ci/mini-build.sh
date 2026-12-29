@@ -153,6 +153,9 @@ done
 # passava verde. Panthor nunca Panfrost (CSF != JM), HW=0.
 python3 "$ROOT/scripts/check-rodin-gpu-mali-disabled.py"
 python3 "$ROOT/scripts/check-rodin-gpu-driver-build.py" --root "$ROOT"
+# Cadeia patch Panthor: .data da entrada mt6899 no 0003 trocado por
+# NULL (SHA regenerado) passava em todos os gates GPU; HW=0.
+python3 "$ROOT/scripts/check-rodin-gpu-panthor-patch.py" --root "$ROOT"
 
 # UART0 e o unico periferico status=okay (serial@11001000): driver e
 # console tem que ser built-in. Sem pin, =m/not-set/ausente passava no
@@ -1702,12 +1705,16 @@ if grep -q " mtk_dsi_mt6899_probe\$" "$OUT/System.map"; then
 	echo "FAIL Image: DSI skeleton linkado com simbolo off (fail-open)" >&2
 	exit 1
 fi
+# Ausencia de .ko: capturar rc do find separado (find|grep -q mascara
+# erro de travessia como "ausente" = sucesso falso; ko_found vazio so
+# prova ausencia se o find terminou rc=0).
 # DSC compile-only (lane11): idem DSI, probe fora do Image/.ko.
 if grep -q " mtk_disp_dsc_mt6899_probe\$" "$OUT/System.map"; then
 	echo "FAIL Image: DSC skeleton linkado com simbolo off (fail-open)" >&2
 	exit 1
 fi
-if find "$OUT" -name "mtk_disp_dsc_mt6899.ko" -print -quit | grep -q .; then
+ko_found="$(find "$OUT" -name "mtk_disp_dsc_mt6899.ko" -print -quit)" || { echo "FAIL Image: find de 'mtk_disp_dsc_mt6899.ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+if [ -n "$ko_found" ]; then
 	echo "FAIL Image: mtk_disp_dsc_mt6899.ko existe com simbolo off" >&2
 	exit 1
 fi
@@ -1717,7 +1724,8 @@ if grep -q " mt6899_lvts_probe\$" "$OUT/System.map"; then
 	echo "FAIL Image: LVTS skeleton linkado com simbolo off (fail-open)" >&2
 	exit 1
 fi
-if find "$OUT" -name "mt6899-lvts.ko" -print -quit | grep -q .; then
+ko_found="$(find "$OUT" -name "mt6899-lvts.ko" -print -quit)" || { echo "FAIL Image: find de 'mt6899-lvts.ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+if [ -n "$ko_found" ]; then
 	echo "FAIL Image: mt6899-lvts.ko existe com simbolo off (fail-open)" >&2
 	exit 1
 # Familia sens-term-chg compile-only: nenhum probe linka no Image
@@ -1732,7 +1740,8 @@ done
 for ko in mtk_scp_mt6899.ko mt6363-charger-rodin.ko \
 		rodin-mt6899-sensors.ko mt6363-rodin.ko mt6375-rodin.ko \
 		rodin-sensorhub.ko rodin-battery-diag.ko; do
-	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+	ko_found="$(find "$OUT" -name "$ko" -print -quit)" || { echo "FAIL Image: find de '$ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+	if [ -n "$ko_found" ]; then
 		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
 		exit 1
 	fi
@@ -1746,7 +1755,8 @@ for sym in " mt6899_nfc_probe$" " rodin_fingerprint_probe$"; do
 	fi
 done
 for ko in "nfc-mt6899-rodin.ko" "rodin-fingerprint.ko"; do
-	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+	ko_found="$(find "$OUT" -name "$ko" -print -quit)" || { echo "FAIL Image: find de '$ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+	if [ -n "$ko_found" ]; then
 		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
 		exit 1
 	fi
@@ -1757,7 +1767,8 @@ if grep -q " mtk_ccci_mt6899_probe\$" "$OUT/System.map"; then
 	echo "FAIL Image: CCCI skeleton linkado com simbolo off (fail-open)" >&2
 	exit 1
 fi
-if find "$OUT" -name "mtk-ccci-mt6899.ko" -print -quit | grep -q .; then
+ko_found="$(find "$OUT" -name "mtk-ccci-mt6899.ko" -print -quit)" || { echo "FAIL Image: find de 'mtk-ccci-mt6899.ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+if [ -n "$ko_found" ]; then
 	echo "FAIL Image: mtk-ccci-mt6899.ko existe com simbolo off (fail-open)" >&2
 	exit 1
 fi
@@ -1768,7 +1779,8 @@ if grep -q " mt6899_suspend_probe\$" "$OUT/System.map"; then
 	echo "FAIL Image: suspend skeleton linkado com simbolo off (fail-open)" >&2
 	exit 1
 fi
-if find "$OUT" -name "mt6899-suspend-rodin.ko" -print -quit | grep -q .; then
+ko_found="$(find "$OUT" -name "mt6899-suspend-rodin.ko" -print -quit)" || { echo "FAIL Image: find de 'mt6899-suspend-rodin.ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+if [ -n "$ko_found" ]; then
 	echo "FAIL Image: mt6899-suspend-rodin.ko existe com simbolo off (fail-open)" >&2
 	exit 1
 fi
@@ -1781,7 +1793,8 @@ for sym in ufs_mt6899_probe rodin_usb_probe mt6899_xsphy_probe; do
 	fi
 done
 for ko in ufs-mt6899.ko rodin-mt6899-usb.ko phy-mtk-xsphy-mt6899.ko; do
-	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+	ko_found="$(find "$OUT" -name "$ko" -print -quit)" || { echo "FAIL Image: find de '$ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+	if [ -n "$ko_found" ]; then
 		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
 		exit 1
 	fi
@@ -1798,7 +1811,8 @@ for sym in mt6899_afe_probe rodin_mt6368_codec_probe \
 done
 for ko in mt6899-afe.ko rodin-mt6368-codec.ko \
 		rodin-aw882xx-amp.ko rodin-mt6899-mt6363.ko; do
-	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+	ko_found="$(find "$OUT" -name "$ko" -print -quit)" || { echo "FAIL Image: find de '$ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+	if [ -n "$ko_found" ]; then
 		echo "FAIL Image: $ko existe com simbolo off" >&2
 		exit 1
 	fi
@@ -1809,7 +1823,8 @@ if grep -q " rodin_mt6899_gpu" "$OUT/System.map"; then
 	echo "FAIL Image: GPU skeleton linkado com simbolo off" >&2
 	exit 1
 fi
-if find "$OUT" -name "rodin_mt6899_gpu.ko" -print -quit | grep -q .; then
+ko_found="$(find "$OUT" -name "rodin_mt6899_gpu.ko" -print -quit)" || { echo "FAIL Image: find de 'rodin_mt6899_gpu.ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+if [ -n "$ko_found" ]; then
 	echo "FAIL Image: rodin_mt6899_gpu.ko com simbolo off" >&2
 	exit 1
 fi
@@ -1819,7 +1834,8 @@ if grep -q " mtk_iommu_smi_mt6899_probe\$" "$OUT/System.map"; then
 	echo "FAIL Image: IOMMU/SMI skeleton linkado com simbolo off (fail-open)" >&2
 	exit 1
 fi
-if find "$OUT" -name "mtk-iommu-smi-mt6899.ko" -print -quit | grep -q .; then
+ko_found="$(find "$OUT" -name "mtk-iommu-smi-mt6899.ko" -print -quit)" || { echo "FAIL Image: find de 'mtk-iommu-smi-mt6899.ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+if [ -n "$ko_found" ]; then
 	echo "FAIL Image: mtk-iommu-smi-mt6899.ko existe com simbolo off (fail-open)" >&2
 	exit 1
 fi
@@ -1834,7 +1850,8 @@ for sym in mtk_connsys_mt6899_probe rodin_nmea_parse \
 	fi
 done
 for ko in mtk-connsys-mt6899.ko rodin-connsys-nmea.ko; do
-	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+	ko_found="$(find "$OUT" -name "$ko" -print -quit)" || { echo "FAIL Image: find de '$ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+	if [ -n "$ko_found" ]; then
 		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
 		exit 1
 	fi
@@ -1843,13 +1860,15 @@ done
 # guarda e o .ko ausente (System.map nao prova static).
 for ko in mtk-wdt-mt6899-rodin.ko rodin-gps-gate.ko \
 		rodin-gps-driver.ko; do
-	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+	ko_found="$(find "$OUT" -name "$ko" -print -quit)" || { echo "FAIL Image: find de '$ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+	if [ -n "$ko_found" ]; then
 		echo "FAIL Image: $ko existe com simbolo off (fail-open)" >&2
 		exit 1
 	fi
 done
 for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko clk-mt6899-mmsys.ko pinctrl-mt6899.ko mtk_dsi_mt6899.ko mtk-eint-mt6899.ko mtk-sd.ko; do
-	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+	ko_found="$(find "$OUT" -name "$ko" -print -quit)" || { echo "FAIL Image: find de '$ko' falhou (ausencia de .ko nao provada)" >&2; exit 1; }
+	if [ -n "$ko_found" ]; then
 		echo "FAIL Image: $ko existe, driver tinha que ser built-in" >&2
 		exit 1
 	fi

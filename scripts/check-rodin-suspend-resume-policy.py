@@ -25,9 +25,14 @@ This checker fails (exit 1) if:
     so nothing may arm a wakeup for a suspend that must not
     happen;
   * rodin_defconfig or the power-failclosed fragment enables
-    PM_AUTOSLEEP/CPU_PM (autosleep/wakelock-adjacent actuation
-    the old pin list did not name; PM_WAKELOCKS itself stays
-    pinned by check-rodin-suspend-driver.py);
+    PM_AUTOSLEEP/CPU_PM, or drops the explicit not-set pin of
+    either symbol (autosleep/wakelock-adjacent actuation the
+    old pin list did not name; PM_WAKELOCKS itself stays
+    pinned by check-rodin-suspend-driver.py).  Absence is a
+    FAIL, not a pass: the real configs carried no such pin
+    while the synthetic mutant test wrote one into its tree,
+    and this checker was never run on the real root in CI,
+    so the missing pin was invisible (vigia-0348 lane4);
   * the idle-states block in mt6899.dtsi gains a wakeup-source
     property (a state that cannot be entered must not claim a
     wakeup route).
@@ -137,9 +142,14 @@ def main():
     for rel in CONFIGS:
         text = read(rel)
         for sym in OFF_SYMBOLS:
-            if re.search(rf"^CONFIG_{sym}=[ym]\b", text, re.M):
+            if re.search(rf"^CONFIG_{sym}=", text, re.M):
                 errors.append(f"{rel}: CONFIG_{sym} enabled "
                               "(must stay off, HW=0)")
+            if not re.search(rf"^# CONFIG_{sym} is not set$",
+                             text, re.M):
+                errors.append(f"{rel}: '# CONFIG_{sym} is not "
+                              "set' pin missing (absence is not "
+                              "off, HW=0)")
 
     dtsi = read(DTSI)
     if dtsi:

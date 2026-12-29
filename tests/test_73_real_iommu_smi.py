@@ -89,6 +89,47 @@ class IommuSmiGate(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("&smi_larb0 referenced 1x, want 0", r.stderr)
 
+    # Vigia-0348 lane5: provider wiring staged inside a fragment
+    # node evaded the old allowlist (exactly three tabs + "=").
+    # dtc accepts any indentation, boolean properties and several
+    # properties per line; all must fail while still disabled.
+    def test_fragment_clocks_wrong_indent_fails(self):
+        r = self.mutated(FILES[0], "\t\t\t#iommu-cells = <1>;",
+                         "\t\t\t#iommu-cells = <1>;\n"
+                         "\t\tclocks = <&topckgen_clk 0>;\n"
+                         "\t\tclock-names = \"mm\";")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("extra properties", r.stderr)
+
+    def test_fragment_boolean_prop_fails(self):
+        r = self.mutated(FILES[0], "\t\t\t#iommu-cells = <1>;",
+                         "\t\t\t#iommu-cells = <1>;\n"
+                         "\t\t\tdma-coherent;")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("extra properties", r.stderr)
+
+    def test_fragment_same_line_clocks_fails(self):
+        r = self.mutated(FILES[0], "\t\t\t#iommu-cells = <1>;",
+                         "\t\t\t#iommu-cells = <1>; "
+                         "clocks = <&topckgen_clk 0>;")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("extra properties", r.stderr)
+
+    def test_fragment_child_bank_node_fails(self):
+        r = self.mutated(FILES[0], "\t\t\t#iommu-cells = <1>;",
+                         "\t\t\t#iommu-cells = <1>;\n"
+                         "\t\t\tbank@0 { reg = <0 0>; "
+                         "status = \"disabled\"; };")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("child node", r.stderr)
+
+    def test_fragment_duplicate_status_fails(self):
+        r = self.mutated(FILES[0], "\t\t\t#iommu-cells = <1>;",
+                         "\t\t\t#iommu-cells = <1>;\n"
+                         "\t\t\tstatus = \"disabled\";")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("duplicate properties", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

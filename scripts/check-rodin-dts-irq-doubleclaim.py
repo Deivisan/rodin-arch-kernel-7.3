@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Double-claim de IRQ GIC no DTS rodin (vigia-0405 lane6).
+
+NAO-FLASHABLE, HW=0, sem flip: nenhum status/IRQ e alterado aqui.
+
+Furo medido em 06681ae: trocar o SPI do apu_wdt (271, no
+disabled) por 761 -- o SPI do &uart0, unico no okay, com
+CONFIG_SERIAL_8250_MT6577=y no defconfig -- passava em
+check-rodin-dts-okay-driver, -arity-clock-irq-names,
+-dts-status-enum, -apu-iommu-power, -phandles e -dts-integrity
+(todos rc=0). Nenhum gate provava unicidade de claim
+GIC_SPI/GIC_PPI entre nos: 9 SPIs (271/291/301/763/836-840)
+nem eram mencionados em scripts/tests/.github. Um no disabled
+reivindicando a IRQ de outro e armadilha de flip: ao habilitar
+o subsistema, dois drivers disputam a mesma linha (console
+inclusive) ou a IRQ roteia p/ o bloco errado em silencio.
+
+Regras, todas fail-closed:
+ 1. Censo exato medido em 06681ae: 62 GIC_SPI + 5 GIC_PPI em
+    codigo (comentario nao conta, #define nao conta) em
+    arch/arm64/boot/dts/mediatek/*.dts*. Claim novo, apagado
+    ou renumerado = FAIL ate atualizar o censo no mesmo patch
+    revisado (ratchet, padrao dos demais censos da arvore).
+ 2. Nenhum (tipo, numero) reivindicado mais de uma vez:
+    double-claim = FAIL nomeando os dois sitios arquivo:linha.
+ 3. Ancora DTS x defconfig: GIC_SPI 761 exatamente 1x, em
+    mt6899.dtsi (&uart0), e CONFIG_SERIAL_8250_MT6577=y
+    exatamente 1x no rodin_defconfig -- o unico no okay nao
+    pode perder o driver nem dividir a IRQ.
+Interrupts sob pai nao-GIC (pio/eint 2 celulas, spmi) nao usam
+o token GIC_SPI/GIC_PPI e ficam fora por construcao; a aridade
+deles e do check-rodin-phandles/-arity-clock-irq-names.
+
+check_texts() e puro (dict nome->texto + defconfig) p/ mutante
+em memoria. Uso: check-rodin-dts-irq-doubleclaim.py [--root .]
+Exit 0 PASS, 1 FAIL, 2 uso/IO. NAO-FLASHABLE, HW=0.
+"""
+import argparse
+import collections
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DTS_DIR = "arch/arm64/boot/dts/mediatek"
+DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
+UART0_SPI = 761
+
+# Censo exato em 06681ae (codigo, sem comentario/#define).
+EXPECTED_SPI = frozenset({
+    271, 280, 290, 291, 292, 301, 337, 338, 430, 431, 437, 438,
+    441, 481, 488, 567, 575, 646, 647, 648, 649, 650, 654, 656,
+    665, 666, 701, 705, 706, 707, 716, 717, 718, 719, 720, 721,
+    722, 723, 748, 749, 750, 754, 761, 762, 763, 764, 769, 770,
+    771, 772, 773, 835, 836, 837, 838, 839, 840, 841, 878, 879,
+    892, 893,
+})
+EXPECTED_PPI = frozenset({9, 10, 11, 13, 14})
+CLAIM_RE = re.compile(r"\bGIC_(SPI|PPI)\s+(\d+)\b")
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/",
+                  lambda m: "\n" * m.group(0).count("\n"),
+                  text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def check_texts(files, defconfig):
+    errors = []
+    if not files:
+        errors.append("nenhum DTS/DTSI no conjunto (fail-closed)")
+    claims = collections.defaultdict(list)
+    for name in sorted(files):
+        code = strip_comments(files[name])
+        for lineno, line in enumerate(code.splitlines(), 1):
+            if re.match(r"\s*#\s*define\b", line):
+                continue  # #define GIC_SPI 0 nao e claim
+            for kind, num in CLAIM_RE.findall(line):
+                claims[(kind, int(num))].append(
+                    f"{name}:{lineno}")
+    for (kind, num), sites in sorted(claims.items()):
+        if len(sites) > 1:
+            errors.append(
+                f"double-claim GIC_{kind} {num}: "
+                f"{' e '.join(sites)} (dois nos, uma linha; "
+                f"flip de qualquer um disputa a IRQ)")
+    for kind, expected in (("SPI", EXPECTED_SPI),
+                           ("PPI", EXPECTED_PPI)):
+        got = {num for (k, num) in claims if k == kind}
+        for num in sorted(got - expected):
+            errors.append(
+                f"GIC_{kind} {num} fora do censo "
+                f"({claims[(kind, num)][0]}; claim novo exige "
+                f"atualizar o censo no mesmo patch)")
+        for num in sorted(expected - got):
+            errors.append(
+                f"GIC_{kind} {num} do censo sumiu do DTS "
+                f"(apagar/renumerar IRQ em silencio)")
+    uart0 = claims.get(("SPI", UART0_SPI), [])
+    if len(uart0) != 1 or not uart0[0].startswith("mt6899.dtsi:"):
+        errors.append(
+            f"ancora uart0: GIC_SPI {UART0_SPI} deve ser 1x em "
+            f"mt6899.dtsi, veio {uart0}")
+    pins = re.findall(r"^CONFIG_SERIAL_8250_MT6577=.*$",
+                      defconfig, flags=re.M)
+    if pins != ["CONFIG_SERIAL_8250_MT6577=y"]:
+        errors.append(
+            "defconfig: CONFIG_SERIAL_8250_MT6577=y exatamente "
+            f"1x (driver do unico okay &uart0), veio {pins}")
+    census = {
+        "spi": len({n for (k, n) in claims if k == "SPI"}),
+        "ppi": len({n for (k, n) in claims if k == "PPI"}),
+        "uart0_spi": UART0_SPI,
+    }
+    return errors, census
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(ROOT))
+    args = ap.parse_args()
+    root = pathlib.Path(args.root)
+    try:
+        files = {p.name: p.read_text()
+                 for p in sorted((root / DTS_DIR).glob("*.dts*"))}
+        defconfig = (root / DEFCONFIG).read_text()
+    except OSError as exc:
+        print(f"FAIL: leitura: {exc}", file=sys.stderr)
+        return 2
+    errors, census = check_texts(files, defconfig)
+    if errors:
+        for err in errors:
+            print(f"FAIL: {err}", file=sys.stderr)
+        return 1
+    print(f"PASS: irq-doubleclaim ({census['spi']} GIC_SPI + "
+          f"{census['ppi']} GIC_PPI unicos, censo exato, "
+          f"uart0 SPI {census['uart0_spi']} 1x + "
+          f"SERIAL_8250_MT6577=y)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

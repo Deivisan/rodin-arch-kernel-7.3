@@ -1,0 +1,18 @@
+/ {
+	model = "rodin fixture sintetico nao-HW";
+	soc {
+		status = "okay";
+		gic: interrupt-controller@1000 {
+			compatible = "arm,gic-v3";
+			interrupt-controller;
+			status = "okay";
+		};
+		pwrkey {
+			compatible = "gpio-keys";
+			wakeup-source;
+			status = "okay";
+			interrupt-parent = <&gic>;
+			interrupts = <0 42 4>;
+		};
+	};
+};

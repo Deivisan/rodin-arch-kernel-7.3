@@ -43,7 +43,7 @@ import sys
 ESPERADOS = [
     "ci-apply-check.yml", "ci-build.yml", "ci-dtbs.yml",
     "ci-guardas.yml", "ci-testes-a.yml", "ci-testes-b.yml",
-    "kernel-modal.yml", "qemu-smoke.yml",
+    "kernel-d8.yml", "kernel-modal.yml", "qemu-smoke.yml",
 ]
 SHARD_CERTO = {"ci-testes-a.yml": "1/2", "ci-testes-b.yml": "2/2"}
 # 6. CI dois niveis (27/12/2026): o grep inline do ci-guardas so
@@ -55,7 +55,7 @@ SHARD_CERTO = {"ci-testes-a.yml": "1/2", "ci-testes-b.yml": "2/2"}
 # e paths em flow reprovam em qualquer um.
 PESADOS = {"ci-build.yml", "ci-dtbs.yml", "qemu-smoke.yml"}
 PATHS_PESADO = [
-    "**", "!docs/**", "!*.md", "!.github/ISSUE_TEMPLATE/**",
+    "**", "!docs/**", "!*.md", "!**/*.md", "!.github/ISSUE_TEMPLATE/**",
     "!.github/PULL_REQUEST_TEMPLATE.md", "!.github/CODEOWNERS",
 ]
 RE_PATHS = re.compile(r"""^(\s*)["']?(paths|paths-ignore)["']?\s*:(.*)$""")

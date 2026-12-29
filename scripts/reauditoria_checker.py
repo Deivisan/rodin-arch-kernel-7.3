@@ -109,15 +109,12 @@ def recount(readme: str, roadmap: str = "") -> dict:
 
 def eligibility(head: str, main_head: str, runs: list) -> dict:
     """runs: [{name,status,conclusion,head_sha}]. Ultimo run por workflow no HEAD."""
-    by = {}
-    for r in runs:
-        if r.get("head_sha", "").startswith(head[:7]) or head.startswith(r.get("head_sha", "x")[:7]):
-            by[r["name"]] = r  # ordem da API: mais recente primeiro; mantem 1o visto abaixo
-    # refaz mantendo o primeiro (mais recente) por nome
+    # SHA exato de 40 hex: curto/prefixo/vazio nunca casa (fail-closed).
+    head_ok = bool(_SHA40.match(head or ""))
     by = {}
     for r in runs:
         sha = r.get("head_sha", "")
-        if (sha.startswith(head) or head.startswith(sha)) and r["name"] not in by:
+        if head_ok and sha == head and r["name"] not in by:
             by[r["name"]] = r
     per, reasons = {}, []
     for wf in EXPECTED:
@@ -130,7 +127,9 @@ def eligibility(head: str, main_head: str, runs: list) -> dict:
             per[wf] = r.get("conclusion", "?"); reasons.append(f"{wf}:{per[wf]}")
         else:
             per[wf] = "success"
-    parado = bool(main_head) and (main_head.startswith(head) or head.startswith(main_head))
+    parado = head_ok and main_head == head
+    if not head_ok:
+        reasons.append(f"head_nao_40hex:{head!r}")
     if not parado:
         reasons.append(f"head_movido:{head[:7]}!={main_head[:7]}")
     green = sum(1 for v in per.values() if v == "success")

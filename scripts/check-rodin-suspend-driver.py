@@ -54,6 +54,7 @@ EXPECTED = "scripts/ci/dt-binding-expected.txt"
 MINI_BUILD = "scripts/ci/mini-build.sh"
 INJECT = "scripts/ci/inject_mt6899_overlay.py"
 RUN_LANE = "scripts/ci/run-lane-tests.sh"
+GUARDAS = ".github/workflows/ci-guardas.yml"
 WIRING = {
     BINDING: ["const: mediatek,mt6899-suspend",
               "const: disabled",
@@ -72,6 +73,8 @@ WIRING = {
              "MTK_MT6899_SUSPEND_RODIN",
              '"obj-y += suspend/" not in'],
     RUN_LANE: ["tests/test_rodin_suspend_driver.py tests/test_rodin_termica_doc_cells.py tests/test_rodin_charger_doc_cells.py"],
+    GUARDAS: ["python3 scripts/check-rodin-suspend-resume-policy.py",
+              "python3 tests/test_73_real_suspend_resume_policy.py"],
 }
 OFF_SYMBOLS = ["SUSPEND", "PM_SLEEP", "CPU_IDLE", "ARM_PSCI_CPUIDLE",
                "MTK_MT6899_SUSPEND_RODIN", "HIBERNATION",

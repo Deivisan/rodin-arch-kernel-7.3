@@ -39,7 +39,13 @@ gate-x.py ou tools/check-x.py novo nunca era candidato e
 passava invisivel (hoje: 0 verify/gate em scripts/, 0 checker
 fora de scripts/+lab/). Agora verify*/gate* em scripts/(ci/) e
 (check|verify|gate)[-_]*(.py|.sh) em qualquer lugar fora de
-lab/ sao candidatos. lab/ e allowlist explicita de papel: 80
+lab/ sao candidatos. Idem (vigia-0405 lane5) checker em
+subdir de scripts/ (scripts/tests/, scripts/extra/,
+scripts/ci/sub/) ou com maiuscula no nome (Check-x.py): o walk
+so appendava fora de scripts/ e o glob e minusculo, entao os
+dois passavam invisiveis; agora o walk appenda tudo fora de
+lab/ (dedupe com os globs) e o nome casa (?i). lab/ e
+allowlist explicita de papel: 80
 check_*.py de swarm/orch/metodologia (fixtures, pins velhos,
 double-count se plugados); promover um deles = mover para
 scripts/, onde o ratchet cobra execucao. Lab e contado e
@@ -418,12 +424,17 @@ def orphans(root):
         dirnames[:] = [d for d in dirnames if d != ".git"]
         for fn in filenames:
             if not re.fullmatch(
-                    r"(check|verify|gate)[-_][^/]*\.(py|sh)", fn):
+                    r"(?i)(check|verify|gate)[-_][^/]*\.(py|sh)",
+                    fn):
                 continue
             rel = os.path.relpath(os.path.join(dirpath, fn), root)
             if rel.startswith("lab" + os.sep):
                 lab_papel += 1
-            elif not rel.startswith("scripts" + os.sep):
+            else:
+                # vigia-0405 lane5: subdir de scripts/ e maiuscula
+                # tambem sao candidatos (antes invisiveis); os de
+                # scripts/ e scripts/ci/ duplicam o glob e o
+                # sorted(set(cand)) abaixo dedupe.
                 cand.append(rel)
     cand = sorted(set(cand))
     wf_code = [code_only(t) for t in wf_text]

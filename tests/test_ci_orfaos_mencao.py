@@ -186,6 +186,23 @@ def main():
         r = roda(base)
         assert r.returncode == 0, \
             f"controle positivo reprovou: rc={r.returncode} {r.stderr}"
+    # vigia-0405 lane5: checker em subdir de scripts/ ou com
+    # maiuscula era invisivel ao ratchet (walk so fora de
+    # scripts/, glob minusculo) -- orfao novo assim reprova.
+    with tempfile.TemporaryDirectory() as td:
+        base = Path(td)
+        monta(base, workflow_vivo)
+        (base / "scripts/tests").mkdir(parents=True)
+        (base / "scripts/tests/check-mutante-subdir.py").write_text(
+            FALHA)
+        (base / "scripts/Check-mutante-capital.py").write_text(FALHA)
+        r = roda(base)
+        assert r.returncode == 1, \
+            f"subdir/capital: orfao escapou rc={r.returncode}"
+        assert "checker scripts/tests/check-mutante-subdir.py" \
+            in r.stderr, f"subdir nao reprovado: {r.stderr}"
+        assert "checker scripts/Check-mutante-capital.py" \
+            in r.stderr, f"capital nao reprovado: {r.stderr}"
     print("OK test_ci_orfaos_mencao: mencao/test-s/echo/branch-morta/"
           "string-morta/comentario nao contam; execucao real conta")
     return 0

@@ -158,6 +158,7 @@ PATHS_PESADO = """    paths:
       - '**'
       - '!docs/**'
       - '!*.md'
+      - '!**/*.md'
       - '!.github/ISSUE_TEMPLATE/**'
       - '!.github/PULL_REQUEST_TEMPLATE.md'
       - '!.github/CODEOWNERS'

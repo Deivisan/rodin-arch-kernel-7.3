@@ -121,7 +121,7 @@ build() {
 
     local d; d="$(mktemp -d)" || fail "mktemp -d falhou"
     trap "rm -rf '$d'" EXIT
-    cat >"$d/init.c" <<'EOF'
+    cat >"$d/init.c" <<'EOF' || fail "escrever init.c falhou"
 /* /init mínimo do smoke QEMU rodin 7.3: marcador + poweroff. Sem shell,
  * sem rede/disco: prova só que o kernel desempacotou o initramfs e
  * executou userspace aarch64. NAO-FLASHABLE. */
@@ -185,12 +185,18 @@ EOF
         || fail "gzip falhou"
     gzip -t "$d/initramfs.cpio.gz" || fail "gzip -t reprovou a saída"
     if [ "$out" = "-" ]; then
-        echo "INITRAMFS_MIN_OK: - $(stat -c%s "$d/initramfs.cpio.gz") bytes sha256=$(sha256sum "$d/initramfs.cpio.gz" | cut -d' ' -f1)" >&2
+        out_bytes="$(stat -c%s "$d/initramfs.cpio.gz")" || fail "stat da saida falhou"
+        out_sha="$(sha256sum "$d/initramfs.cpio.gz" | cut -d' ' -f1)" || fail "sha256 da saida falhou"
+        [ -n "$out_sha" ] || fail "sha256 da saida vazio"
+        echo "INITRAMFS_MIN_OK: - $out_bytes bytes sha256=$out_sha" >&2
         cat "$d/initramfs.cpio.gz" || fail "escrever cpio.gz no stdout falhou"
     else
-        cp "$d/initramfs.cpio.gz" "$out" || fail "copiar p/ $out falhou"
+        cp "$d/initramfs.cpio.gz" "$out" || { rm -f -- "$out"; fail "copiar p/ $out falhou (parcial removido)"; }
         [ -s "$out" ] || fail "saída vazia: $out"
-        echo "INITRAMFS_MIN_OK: $out $(stat -c%s "$out") bytes sha256=$(sha256sum "$out" | cut -d' ' -f1)"
+        out_bytes="$(stat -c%s "$out")" || fail "stat da saida falhou"
+        out_sha="$(sha256sum "$out" | cut -d' ' -f1)" || fail "sha256 da saida falhou"
+        [ -n "$out_sha" ] || fail "sha256 da saida vazio"
+        echo "INITRAMFS_MIN_OK: $out $out_bytes bytes sha256=$out_sha"
     fi
 }
 
@@ -221,10 +227,13 @@ PY
         echo "INITRAMFS_MIN_OK: - (stdout, busybox=$bb)" >&2
     else
         pack_cpio busybox "" "$bb" | gzip -n -9 >"$out" \
-            || fail "gerar initramfs busybox falhou"
+            || { rm -f -- "$out"; fail "gerar initramfs busybox falhou (parcial removido)"; }
         [ -s "$out" ] || fail "saída vazia: $out"
         gzip -t "$out" || fail "gzip -t reprovou a saída"
-        echo "INITRAMFS_MIN_OK: $out $(stat -c%s "$out") bytes sha256=$(sha256sum "$out" | cut -d' ' -f1) (busybox)"
+        out_bytes="$(stat -c%s "$out")" || fail "stat da saida falhou"
+        out_sha="$(sha256sum "$out" | cut -d' ' -f1)" || fail "sha256 da saida falhou"
+        [ -n "$out_sha" ] || fail "sha256 da saida vazio"
+        echo "INITRAMFS_MIN_OK: $out $out_bytes bytes sha256=$out_sha (busybox)"
     fi
 }
 

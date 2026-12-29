@@ -175,12 +175,16 @@ run_smoke() {
         esac
     fi
     command -v "$QEMU_BIN" >/dev/null 2>&1 || fail "qemu não encontrado: $QEMU_BIN"
-    qemu_ver="$("$QEMU_BIN" --version 2>/dev/null | head -n 1)"
+    command -v timeout >/dev/null 2>&1 || fail "coreutils timeout não encontrado"
+    # sem pipe p/ head: rc do --version nao pode ser mascarado (binario que
+    # imprime a linha e sai rc!=0, ou pendura, nao e QEMU provado)
+    qemu_ver="$(timeout 5 "$QEMU_BIN" --version 2>/dev/null)" \
+        || fail "QEMU_BIN --version falhou ou estourou 5s: $QEMU_BIN"
+    qemu_ver="${qemu_ver%%$'\n'*}"
     case "$qemu_ver" in
         "QEMU emulator version "*) ;;
         *) fail "QEMU_BIN nao e QEMU real (--version='$qemu_ver'): $QEMU_BIN" ;;
     esac
-    command -v timeout >/dev/null 2>&1 || fail "coreutils timeout não encontrado"
 
     local log cleanup=0
     if [ -n "$LOG_FILE" ]; then
@@ -342,7 +346,9 @@ PY
     expect_pass "--virt stub Run /init" env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_ARGS="$d/args.txt" STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process')" bash "$0" --virt "$d/Image"
     expect_pass "log binario/NUL"      env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_BINARY=1 STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process\nRODIN_INITRAMFS_OK')" bash "$0" --virt "$d/Image" "$d/initrd"
     expect_pass "--virt initramfs OK"  env QEMU_BIN="$d/qemu-stub" QEMU_SMOKE_TIMEOUT=3 STUB_LINES="$(printf 'Linux version 7.3\nRun /init as init process\nRODIN_INITRAMFS_OK')" bash "$0" --virt "$d/Image" "$d/initrd"
-    if grep -a -q -- "-dtb" "$d/args.txt" 2>/dev/null; then
+    if [ ! -s "$d/args.txt" ]; then
+        echo "SELFTEST_FAIL: stub nao registrou args (--virt sem -dtb nao provado)" >&2; fails=$((fails+1))
+    elif grep -a -q -- "-dtb" "$d/args.txt"; then
         echo "SELFTEST_FAIL: --virt passou -dtb ao QEMU" >&2; fails=$((fails+1))
     else echo "selftest ok (rejeitou): --virt sem -dtb"; fi
     # teto de parede: timeout=60 tem que rodar 55s + kill-after 5s
