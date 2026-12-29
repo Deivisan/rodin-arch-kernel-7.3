@@ -29,10 +29,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-typedef uint32_t u32;
-typedef uint64_t u64;
-typedef uint64_t phys_addr_t;
-typedef uint64_t resource_size_t;
+/* Tipos kernel no host (u32/u64: 4/8 bytes). */
+typedef unsigned int u32;
+typedef unsigned long long u64;
+typedef u64 phys_addr_t;
+typedef u64 resource_size_t;
 #endif
 
 struct mtk_ccci_window {

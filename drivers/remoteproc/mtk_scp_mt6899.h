@@ -69,6 +69,7 @@ struct mt6899_scp_shape {
 	unsigned int num_irqs;
 	unsigned int unaudited_props;
 };
+
 static inline int mt6899_scp_shape_gate(const struct mt6899_scp_shape *s)
 {
 	if (!s || s->unaudited_props || s->num_regs != 3U ||

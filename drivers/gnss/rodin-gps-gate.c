@@ -155,7 +155,7 @@ invalid:
  * Shared actuation path: the message must parse, must be of an
  * expected type, and then the gate still denies it.  No branch
  * returns success while the gate constants are zero, and there is
- * deliberately no code after the gate check to fall through to.
+ * deliberately no code after the gate check to reach.
  */
 static int rodin_gps_actuate(const u8 *buf, unsigned int len,
 			     enum rodin_gps_msg_type want_a,

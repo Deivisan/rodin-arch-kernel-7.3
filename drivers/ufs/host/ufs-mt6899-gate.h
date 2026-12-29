@@ -102,9 +102,9 @@ ufs_mt6899_validate_probe_ctx(const struct ufs_mt6899_probe_ctx *ctx)
 {
 	unsigned int missing = 0;
 
-	if (!ctx)
+	if (!ctx) {
 		missing = UFS_MT6899_MISSING_ALL;
-	else {
+	} else {
 		if (!ctx->node_available)
 			missing |= UFS_MT6899_MISSING_NODE_AVAILABLE;
 		if (ctx->reg_cells != 4)

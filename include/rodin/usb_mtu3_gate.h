@@ -19,13 +19,18 @@
  * probe/MMIO/IRQ/DMA/VBUS/role). HW=0, NAO-FLASHABLE.
  */
 #ifdef __KERNEL__
+#include <linux/bits.h>
 #include <linux/errno.h>
 #include <linux/types.h>
 #else
 #include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
-typedef uint32_t u32;
+/* Tipo kernel no host (u32: 4 bytes). */
+typedef unsigned int u32;
+#ifndef BIT
+#define BIT(nr) (1UL << (nr))
+#endif
 #ifndef EPROBE_DEFER
 #define EPROBE_DEFER 517
 #endif
@@ -39,18 +44,18 @@ enum rodin_usb_stage {
 	RODIN_USB_STAGE_WAIT_IMPL,
 };
 
-#define RODIN_USB_DEP_XSPHY_CLOCKS	(1U << 0)
-#define RODIN_USB_DEP_XSPHY_REF_NAME	(1U << 1)
-#define RODIN_USB_DEP_XSPHY_POWER	(1U << 2)
-#define RODIN_USB_DEP_XSPHY_VUSB33	(1U << 3)
-#define RODIN_USB_DEP_MTU3_CLOCKS	(1U << 4)
-#define RODIN_USB_DEP_MTU3_PHYS		(1U << 5)
-#define RODIN_USB_DEP_MTU3_POWER	(1U << 6)
-#define RODIN_USB_DEP_MTU3_VBUS		(1U << 7)
-#define RODIN_USB_DEP_MTU3_ROLE		(1U << 8)
-#define RODIN_USB_DEP_XHCI_CLOCKS	(1U << 9)
-#define RODIN_USB_DEP_XHCI_PHYS		(1U << 10)
-#define RODIN_USB_DEP_XHCI_POWER	(1U << 11)
+#define RODIN_USB_DEP_XSPHY_CLOCKS	BIT(0)
+#define RODIN_USB_DEP_XSPHY_REF_NAME	BIT(1)
+#define RODIN_USB_DEP_XSPHY_POWER	BIT(2)
+#define RODIN_USB_DEP_XSPHY_VUSB33	BIT(3)
+#define RODIN_USB_DEP_MTU3_CLOCKS	BIT(4)
+#define RODIN_USB_DEP_MTU3_PHYS		BIT(5)
+#define RODIN_USB_DEP_MTU3_POWER	BIT(6)
+#define RODIN_USB_DEP_MTU3_VBUS		BIT(7)
+#define RODIN_USB_DEP_MTU3_ROLE		BIT(8)
+#define RODIN_USB_DEP_XHCI_CLOCKS	BIT(9)
+#define RODIN_USB_DEP_XHCI_PHYS		BIT(10)
+#define RODIN_USB_DEP_XHCI_POWER	BIT(11)
 
 #define RODIN_USB_REQ_XSPHY					\
 	(RODIN_USB_DEP_XSPHY_CLOCKS | RODIN_USB_DEP_XSPHY_REF_NAME | \

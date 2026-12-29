@@ -139,7 +139,7 @@ int main(void) {
     for (int c = 0; c < 2; c++)
     for (int a = 0; a < 2; a++)
     for (int l = 0; l < 2; l++) {
-        struct mt6363_charger_gate_in in = { n, p, c, a, l };
+        struct mt6363_charger_gate_in in = { n, p, c, a, 0, l };
         int want = !n || !p || !c || !a ? -ENODEV
                    : !l ? -EOPNOTSUPP : 0;
         int got = mt6363_charger_gate(&in);

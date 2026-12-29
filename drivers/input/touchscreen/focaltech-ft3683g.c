@@ -171,9 +171,9 @@ static int ft3683g_probe(struct spi_device *spi)
 	 * is deliberately no spi_device_id table below.
 	 */
 	ret = rodin_touch_claim_check(RODIN_TOUCH_FOCALTECH_FT3683G,
-		of_device_is_compatible(np, "xiaomi,touch-spi"),
-		of_device_is_compatible(np, "goodix,gt9916r"),
-		of_device_is_compatible(np, "focaltech,ft3683g"));
+				      of_device_is_compatible(np, "xiaomi,touch-spi"),
+				      of_device_is_compatible(np, "goodix,gt9916r"),
+				      of_device_is_compatible(np, "focaltech,ft3683g"));
 	if (ret)
 		return ret;
 

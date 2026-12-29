@@ -63,9 +63,13 @@ typedef u32 mt6899_lvts_arm_u32;
 #include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
-typedef int32_t mt6899_lvts_arm_s32;
-typedef int64_t mt6899_lvts_arm_s64;
-typedef uint32_t mt6899_lvts_arm_u32;
+/* Tipos kernel no host (s32/s64/u32: 4/8/4 bytes). */
+typedef int s32;
+typedef long long s64;
+typedef unsigned int u32;
+typedef s32 mt6899_lvts_arm_s32;
+typedef s64 mt6899_lvts_arm_s64;
+typedef u32 mt6899_lvts_arm_u32;
 #endif
 
 /* Described thermal-zone channels: 0..28, no more. */

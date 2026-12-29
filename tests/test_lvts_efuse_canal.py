@@ -220,6 +220,35 @@ class LvtsEfuseCanal(unittest.TestCase):
             "unevaluatedProperties: true"))
         self.expect_fail("BINDING_ADDITIONAL_PROPERTIES_NAO_FALSE")
 
+    def test_binding_denylist_mutantes(self):
+        # Denylist exata: abrir/remover/duplicar prop fechada
+        # reprova; "prop: false" e proibicao, nao abertura.
+        y = (self.stage / "Documentation/devicetree/bindings"
+             "/thermal/mediatek,mt6899-lvts.yaml")
+        orig = y.read_text()
+        cases = [
+            ("abrir clocks", "  clocks: false\n",
+             "  clocks:\n    maxItems: 1\n",
+             "BINDING_PROP_NAO_PROVADA:clocks:"),
+            ("abrir cooling-maps", "  cooling-maps: false\n",
+             "  cooling-maps:\n    maxItems: 1\n",
+             "BINDING_PROP_NAO_PROVADA:cooling-maps:"),
+            ("remover nvmem-cells", "  nvmem-cells: false\n", "",
+             "BINDING_DENYLIST:nvmem-cells:x0"),
+            ("duplicar clocks false", "  clocks: false\n",
+             "  clocks: false\n  clocks: false\n",
+             "BINDING_DENYLIST:clocks:x2"),
+            ("duplicar clocks schema", "  clocks: false\n",
+             "  clocks: false\n  clocks:\n    maxItems: 1\n",
+             "BINDING_PROP_NAO_PROVADA:clocks:"),
+        ]
+        for name, old, new, code in cases:
+            assert old in orig, name
+            y.write_text(orig.replace(old, new, 1))
+            with self.subTest(mutante=name):
+                self.expect_fail(code)
+        y.write_text(orig)
+
     def test_host_c_gates(self):
         exe = self.tmp / "host_test"
         p = subprocess.run(

@@ -22,6 +22,7 @@
  * transporte; ele nao le hardware nenhum.
  */
 #ifdef __KERNEL__
+#include <linux/bits.h>
 #include <linux/errno.h>
 #include <linux/types.h>
 #else
@@ -29,12 +30,16 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-typedef uint8_t u8;
-typedef uint16_t u16;
-typedef uint32_t u32;
-typedef int32_t s32;
-typedef int64_t s64;
-typedef uint64_t u64;
+/* Tipos kernel no host (u8/u16/u32/s32/s64/u64). */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+typedef long long s64;
+typedef unsigned long long u64;
+#ifndef BIT
+#define BIT(nr) (1UL << (nr))
+#endif
 #endif
 
 /* Flip exige SCP/IPI/hf medidos + OK do Deivison; checker pina 0. */
@@ -59,8 +64,8 @@ enum rodin_sensorhub_type {
  * reais so existem com o contrato hf medido. Fora disto e frame
  * corrompido/hostil, nao amostra.
  */
-#define RODIN_SENSORHUB_VALUE_ABS_MAX	(1 << 20)
-#define RODIN_SENSORHUB_ALS_MAX		(1 << 24)
+#define RODIN_SENSORHUB_VALUE_ABS_MAX	((int)BIT(20))
+#define RODIN_SENSORHUB_ALS_MAX		((int)BIT(24))
 #define RODIN_SENSORHUB_RATE_HZ_MAX	1000U
 #define RODIN_SENSORHUB_AXES_MAX	3U
 /* [type u8][axes u8][reservado u16=0][ts_ns s64 LE][s32 LE x axes] */
@@ -187,8 +192,9 @@ rodin_sensorhub_parse_sample(const u8 *buf, size_t len, s64 prev_ts_ns,
 	tmp.type = buf[0];
 	tmp.axes = (u8)axes;
 	for (i = 0; i < axes; i++) {
-		s32 v = (s32)rodin_sensorhub_get_le32(
-			buf + RODIN_SENSORHUB_HDR_LEN + i * 4U);
+		s32 v = (s32)rodin_sensorhub_get_le32(buf +
+					      RODIN_SENSORHUB_HDR_LEN +
+					      i * 4U);
 
 		if (tmp.type == RODIN_SENSORHUB_ALS) {
 			if (v < 0 || v > RODIN_SENSORHUB_ALS_MAX)

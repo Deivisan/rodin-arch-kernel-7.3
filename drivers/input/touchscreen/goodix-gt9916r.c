@@ -147,9 +147,9 @@ static int gt9916r_probe(struct spi_device *spi)
 	 * deliberately no spi_device_id table below.
 	 */
 	ret = rodin_touch_claim_check(RODIN_TOUCH_GOODIX_GT9916R,
-		of_device_is_compatible(np, "xiaomi,touch-spi"),
-		of_device_is_compatible(np, "goodix,gt9916r"),
-		of_device_is_compatible(np, "focaltech,ft3683g"));
+				      of_device_is_compatible(np, "xiaomi,touch-spi"),
+				      of_device_is_compatible(np, "goodix,gt9916r"),
+				      of_device_is_compatible(np, "focaltech,ft3683g"));
 	if (ret)
 		return ret;
 

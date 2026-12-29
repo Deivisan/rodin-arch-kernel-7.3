@@ -198,10 +198,30 @@ def check_driver(root, errors):
         if not re.search(rf"^\s+{prop}:\s*\n\s+minItems: 4\s*\n"
                          rf"\s+maxItems: 4", binding, re.M):
             errors.append(f"BINDING_{prop.upper()}_MINMAX!=4")
-    for prop in ("clocks:", "resets:", "nvmem-cells:",
-                 "nvmem-cell-names:", "power-domains:", "cooling"):
-        if re.search(rf"^\s+{re.escape(prop)}", binding, re.M):
-            errors.append(f"BINDING_PROP_NAO_PROVADA:{prop}")
+    # Denylist meta-schema: "prop: false" PROIBE a prop (binding
+    # fechado); so valor != false abre provider/cooling sem
+    # calibracao provada. Parser antigo lia a denylist como
+    # abertura e reprovava o positivo real. Mesma forma do
+    # flip gate (fixer B8): denylist exata exigida uma vez;
+    # abertura, remocao ou duplicata = prop nao provada.
+    denied_exact = {"clocks", "clock-names", "resets",
+                    "reset-names", "power-domains", "nvmem-cells",
+                    "nvmem-cell-names", "cooling-maps",
+                    "#cooling-cells"}
+    denied = {}
+    for name, value in re.findall(
+            r'^\s+"?(#[\w-]+|[\w-]+)"?\s*:\s*(\S*)\s*$',
+            binding, re.M):
+        if name not in denied_exact and "cooling" not in name:
+            continue
+        if value == "false" and name in denied_exact:
+            denied[name] = denied.get(name, 0) + 1
+        else:
+            errors.append(f"BINDING_PROP_NAO_PROVADA:{name}:")
+    for prop in sorted(denied_exact):
+        if denied.get(prop, 0) != 1:
+            errors.append(
+                f"BINDING_DENYLIST:{prop}:x{denied.get(prop, 0)}")
     return True
 
 

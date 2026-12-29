@@ -37,6 +37,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
+/* Tipo kernel no host (u64: 8 bytes). */
+typedef unsigned long long u64;
 #endif
 
 /* Compile-time locks: flipping one must break the build. */
@@ -97,8 +99,8 @@ static inline int mt6899_wdt_gate_check(enum mt6899_wdt_op op)
 struct mt6899_wdt_gate_data {
 	const char *compatible;
 	const char *status;	/* DT status string, NULL if absent */
-	uint64_t reg_base;
-	uint64_t reg_size;
+	u64 reg_base;
+	u64 reg_size;
 	bool wiring_described;	/* clocks/irq/timeout/nowayout/... */
 	bool hw_validated;
 	bool handoff_known;

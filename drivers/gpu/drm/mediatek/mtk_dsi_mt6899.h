@@ -28,6 +28,14 @@
 
 #include <linux/errno.h>
 #include <linux/types.h>
+#ifdef __KERNEL__
+#include <linux/bits.h>
+#else
+/* Host test stubs linux/types.h; BIT() e o mesmo (1UL << nr). */
+#ifndef BIT
+#define BIT(nr) (1UL << (nr))
+#endif
+#endif
 
 /* Vendor mt6899_dsi_driver_data register offsets (bytes). */
 #define MT6899_DSI_REG_CMDQ0		0xd00
@@ -199,11 +207,11 @@ mtk_dsi_mt6899_panels_valid(const struct mtk_dsi_mt6899_panel_desc *p,
 #define RODIN_DISP_PANEL_WIDTH		1220
 #define RODIN_DISP_PANEL_HEIGHT		2712
 
-#define RODIN_DISP_STAGE_MUTEX		(1U << 0)
-#define RODIN_DISP_STAGE_OVL		(1U << 1)
-#define RODIN_DISP_STAGE_DSC		(1U << 2)
-#define RODIN_DISP_STAGE_DSI		(1U << 3)
-#define RODIN_DISP_STAGE_PANEL		(1U << 4)
+#define RODIN_DISP_STAGE_MUTEX		BIT(0)
+#define RODIN_DISP_STAGE_OVL		BIT(1)
+#define RODIN_DISP_STAGE_DSC		BIT(2)
+#define RODIN_DISP_STAGE_DSI		BIT(3)
+#define RODIN_DISP_STAGE_PANEL		BIT(4)
 #define RODIN_DISP_STAGE_ALL						\
 	(RODIN_DISP_STAGE_MUTEX | RODIN_DISP_STAGE_OVL |		\
 	 RODIN_DISP_STAGE_DSC | RODIN_DISP_STAGE_DSI |			\

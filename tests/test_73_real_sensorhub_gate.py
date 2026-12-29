@@ -86,8 +86,8 @@ class SensorhubGate(unittest.TestCase):
             # 3 leitura liberada
             (gate, "\treturn -EOPNOTSUPP;", "\treturn 0;"),
             # 4 parser sem teto de valor
-            (gate, "RODIN_SENSORHUB_VALUE_ABS_MAX\t(1 << 20)",
-             "RODIN_SENSORHUB_VALUE_ABS_MAX\t(1 << 30)"),
+            (gate, "RODIN_SENSORHUB_VALUE_ABS_MAX\t((int)BIT(20))",
+             "RODIN_SENSORHUB_VALUE_ABS_MAX\t((int)BIT(30))"),
             # 5 probe sem chamar o gate
             (driver, "rodin_sensorhub_gate_probe(enabled, false, false, mask)",
              "0"),

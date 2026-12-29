@@ -56,8 +56,8 @@ def main():
 
     # gate: constante pinada, recusas e limites do parser
     need(gate, "#define RODIN_SENSORHUB_HW_PROVEN 0", GATE)
-    need(gate, "RODIN_SENSORHUB_VALUE_ABS_MAX\t(1 << 20)", GATE)
-    need(gate, "RODIN_SENSORHUB_ALS_MAX\t\t(1 << 24)", GATE)
+    need(gate, "RODIN_SENSORHUB_VALUE_ABS_MAX\t((int)BIT(20))", GATE)
+    need(gate, "RODIN_SENSORHUB_ALS_MAX\t\t((int)BIT(24))", GATE)
     need(gate, "RODIN_SENSORHUB_RATE_HZ_MAX\t1000U", GATE)
     for tok in ["rodin_sensorhub_gate_channels", "rodin_sensorhub_gate_probe",
                 "rodin_sensorhub_gate_activate", "rodin_sensorhub_gate_read",
