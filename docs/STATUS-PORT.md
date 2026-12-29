@@ -108,7 +108,7 @@ As alterações mais recentes foram preparadas para tornar a alça de redimensio
 
 | Área | Situação |
 |---|---|
-| 🔋 Autonomia e repouso profundo do processador | **Prioridade máxima.** O primeiro teste físico de recuperação do repouso profundo nos três grupos de núcleos passou (veja abaixo). Ainda falta persistência, temperatura e autonomia reais. |
+| 🔋 Autonomia e repouso profundo do processador | **Prioridade máxima.** O primeiro teste físico de recuperação do repouso profundo nos três grupos de núcleos passou (veja abaixo). Um reinício experimental também passou; falta habilitação permanente, proteção térmica e autonomia real. |
 | 🌡️ Proteção térmica confiável | Ainda precisamos comprovar o controle de calor e a resposta de proteção, não apenas mostrar temperaturas na tela. |
 | 📶 Telefonia e dados móveis | Chamadas, SMS e dados via SIM não estão validados como funcionais de ponta a ponta. |
 | 📷 Câmeras | A integração dos sensores e do processador de imagem continua pendente; ainda não há uma câmera funcional comprovada. |
@@ -145,13 +145,15 @@ Encontramos uma dependência de gerenciamento de energia que faltava no Arch e t
 As rejeições caíram de **1.110 para 84 (92,4% a menos)**. O núcleo grande permaneceu aproximadamente 3,96 dos cinco segundos em repouso profundo. O sistema continuou acessível.
 
 > [!NOTE]
-> Esse é um marco de funcionamento físico no kernel 6.6.166, mas ainda é um teste curto, com um módulo experimental ativado apenas nessa sessão. Falta confirmar a persistência após reiniciar, a estabilidade, a proteção térmica e se a redução de consumo aumenta a autonomia real. Não estamos prometendo 92,4% de economia de bateria; essa porcentagem se refere somente às rejeições de idle.
+> **Após cinco minutos**, a residência profunda manteve-se em 88,6% nos núcleos pequenos, 93,5% nos médios e 82,1% no núcleo grande, na janela de repouso observada. A bateria estava a 36,6 °C. Não estamos prometendo 92,4% de economia de bateria; essa porcentagem se refere somente às rejeições de idle.
+
+**Reinício de validação:** o mesmo kernel 6.6.166 voltou normalmente ao Arch, carregou o módulo de teste automaticamente uma única vez, e os contadores dos três grupos voltaram a registrar repouso profundo. Nenhum serviço falhou. A habilitação diária ainda não está ativa; faltam estabilidade prolongada, proteção térmica e medição comparável de autonomia. O resultado não é uma validação física do kernel 7.3.
 
 Seguimos com energia como prioridade: consolidar o caminho de inicialização, comprovar a proteção térmica e medir o consumo em condições equivalentes. Reduzir apenas a carga gráfica ou limitar o processador não é o objetivo final.
 
 ## 🧭 Próximos marcos
 
-1. **Consolidar a energia e o idle:** validar a persistência do primeiro repouso profundo comprovado, melhorar as medições e demonstrar proteção térmica e autonomia reais.
+1. **Consolidar a energia e o idle:** consolidar a ativação diária após o teste de reinício aprovado, melhorar as medições e demonstrar proteção térmica e autonomia reais.
 2. **Consolidar a experiência móvel:** teclado, dock, janelas em T/quad, gestos e tela de bloqueio.
 3. **Completar os subsistemas de hardware:** áudio, telefonia, sensores, GPU, câmeras e carregamento, com testes seguros.
 4. **Avançar no kernel 7.3.11:** portar e verificar cada subsistema de maneira independente, sem herdar mecanicamente as provas do kernel .166.
