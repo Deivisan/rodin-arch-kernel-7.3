@@ -78,7 +78,7 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 		 * Binding nao define reg/interrupts/supplies/limites:
 		 * qualquer um presente e nao auditado. Cobrir tambem os
 		 * aliases padrao (interrupts-extended, vbat/vsys-supply,
-		 * constant-charge-*/input-current-limit), senao um no
+		 * constant-charge-* / input-current-limit), senao um no
 		 * com esses nomes passava com has_unaudited_props=0.
 		 */
 		.has_unaudited_props = dev->of_node &&
