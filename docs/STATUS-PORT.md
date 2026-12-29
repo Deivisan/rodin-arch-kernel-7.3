@@ -102,7 +102,7 @@ São capturas do próprio POCO X7 Pro rodando **Linux 6.6.166**, não renderiza�
 
 A proposta é que o celular tenha um desktop Linux que faça sentido **sem teclado ou mouse físico**: dock inteligente, teclado na tela, janelas arrastáveis, divisões de tela, controle de energia e tela de bloqueio coerentes.
 
-As alterações mais recentes foram preparadas para tornar a alça de redimensionamento discreta e específica ao toque e mostrar o dock no início da sessão por cerca de 30 segundos. Elas têm provas de bancada, mas a última troca de interface foi revertida ao detectar uma condição inesperada do teclado. **Não estão contabilizadas como funcionando no celular.**
+As alterações mais recentes foram preparadas para tornar a alça de redimensionamento discreta e específica ao toque e mostrar o dock no início da sessão por cerca de 30 segundos. A primeira troca da interface foi revertida ao detectar uma condição inesperada do teclado. Uma nova implantação supervisionada foi concluída na mesma madrugada, sem reiniciar o kernel. As duas alterações estão instaladas, mas **a aceitação do gesto e do comportamento após iniciar a sessão ainda não foi confirmada fisicamente**. Por isso não aumentam o placar.
 
 ## 🔴 O que ainda impede o uso diário?
 
