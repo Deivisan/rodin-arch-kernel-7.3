@@ -175,6 +175,41 @@ def check_text(raw):
             errors.append(f"compatible {compat!r}: want exatamente 1 "
                           f"no DTS, found {n} (no duplicado sem "
                           "status = okay implicito, fail closed)")
+    # Reabrir label do fragmento (&dsi0 { ... }) fica fora do corpo
+    # auditado abaixo: filho novo sem status (okay implicito, ex.
+    # simple-panel) ou prop de provider escapava das checagens do
+    # bloco. Reabertura legitima segue livre, mas auditada: sem
+    # compatible novo nem prop proibida/sufixo de provider dentro.
+    for label in ("dsi0", "rodin_42_02_0a_dsc_vdo",
+                  "rodin_36_02_0b_dsc_vdo", "panel_in1", "panel_in2",
+                  "dsi_out", "dsi_out2"):
+        for m in re.finditer(r"&" + label + r"\s*\{", text):
+            depth, body = 1, None
+            for i in range(m.end(), len(text)):
+                if text[i] == "{":
+                    depth += 1
+                elif text[i] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        body = text[m.end():i]
+                        break
+            if body is None:
+                errors.append(f"&{label} {{ sem fechamento "
+                              "(fail closed)")
+                continue
+            if re.search(r"(?<![\w-])compatible\s*=", body):
+                errors.append(f"&{label} {{ com compatible fora do "
+                              "bloco auditado (no extra sem status "
+                              "= okay implicito, fail closed)")
+            for name in FORBIDDEN_PROPS:
+                if prop(body, name) is not None:
+                    errors.append(f"&{label} {{ com prop proibida "
+                                  f"{name!r} (0119-0122 blocked)")
+            for pm in re.finditer(r"([\w-]+)\s*=", body):
+                if pm.group(1).endswith(FORBIDDEN_SUFFIXES):
+                    errors.append(f"&{label} {{ com prop proibida "
+                                  f"{pm.group(1)!r} "
+                                  "(0119-0122 blocked)")
     count, uart0 = find_block(text, r"&uart0")
     if count != 1 or uart0 is None:
         errors.append(f"&uart0 block: want exactly 1, found {count}")
@@ -199,6 +234,16 @@ def check_text(raw):
             prop(dsi, "#size-cells") != "<0>":
         errors.append("dsi0 #address-cells/#size-cells != <1>/<0>")
 
+    # Filho extra dentro do dsi0 sem status e okay implicito:
+    # compatible fora dos 3 pinados (ex. simple-panel/panel-dsi)
+    # ligaria outro driver de painel com o fragmento "disabled".
+    # Forma nao-parseavel (lista/macro) some da lista e tambem falha.
+    dsi_compats = re.findall(r'compatible\s*=\s*"([^"]*)"\s*;', dsi)
+    if sorted(dsi_compats) != sorted(PINNED_COMPATIBLES):
+        errors.append(f"dsi0 compatibles != pinados "
+                      f"{sorted(PINNED_COMPATIBLES)}, "
+                      f"found {sorted(dsi_compats)} "
+                      "(no extra sem status = okay implicito)")
     # 0121 retarget pins: exact value, exactly once (comments stripped).
     for name, want in PINNED_PROPS.items():
         hits = re.findall(r"(?<![\w-])" + re.escape(name) +

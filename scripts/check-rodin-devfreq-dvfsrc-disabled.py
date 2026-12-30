@@ -44,6 +44,12 @@ Lane 0214: reabertura por caminho &{/soc/dvfsrc} { status="okay"; }
 label e fundia o flip/provider no DTB (so o binding pegaria, e
 checker fail-open nao e gate). Agora qualquer referencia &{...}
 a dvfsrc/emi-devfreq em DTS mediatek reprova aqui.
+
+Lane 0270b: /delete-property/ status; dentro do no validado
+apagava o status="disabled" no DTB (sem status = okay) e o
+checker, que so lia a string, passava. Agora qualquer
+/delete-property/ ou /delete-node/ dentro do bloco do no
+dvfsrc/emi_devfreq reprova aqui.
 """
 import argparse
 import pathlib
@@ -149,6 +155,11 @@ def validate(texts, dts_texts):
                 erros.append(
                     f"{DTSI}: {label} status={st.group(1)} {detalhe}: "
                     "flip exige provider+prova HW+OK do Deivison")
+            if re.search(r"/delete-(?:property|node)/\s*\S", block):
+                erros.append(
+                    f"{DTSI}: {label} /delete-*/ no bloco apaga "
+                    "status/compatible do DTB (sem status = okay) "
+                    "sem provider provado")
             for prop in FORBIDDEN_PROPS:
                 if re.search(rf"\b{re.escape(prop)}\s*=", block):
                     erros.append(

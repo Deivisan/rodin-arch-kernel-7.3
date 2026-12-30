@@ -40,6 +40,11 @@
 #     mt6899.dtsi -- include tardio (pinmux/scp/mipi apos o
 #     override do rodin.dts) com &apdma okay venceria o
 #     disabled e passava neste gate (lane 02-dmaengine-mtk).
+#     Include pinado (lote-0270): o scan so cobre mt6899*,
+#     entao #include "evil.dtsi" no fim do rodin.dts com
+#     &apdma okay passava sem ser lido. Quoted so pode ser
+#     mt6899*.dtsi do mesmo dir (arquivo escaneado), angle
+#     so dt-bindings/*.h, /include/ proibido.
 #  3. rodin_defconfig + rodin-73-dma.config + seed-off.config:
 #     cada pin OFF exatamente 1x como linha exata (substring em
 #     comentario nao conta, duplicado falha); nenhum simbolo
@@ -86,6 +91,23 @@ def main():
         fails.append("nenhum mt6899*.dts/.dtsi encontrado")
     for p in dts_files:
         body = strip_comments(p.read_text(errors="strict"))
+        inc_body = body.replace("\\\n", "")
+        if "/include/" in inc_body:
+            fails.append(f"{p.name}: /include/ proibido (arquivo "
+                         "fora do scan mt6899*)")
+        for quoted, angled in re.findall(
+                r'#\s*include(?:_next)?\s*(?:"([^"]+)"|<([^>]+)>)',
+                inc_body):
+            if quoted and not re.fullmatch(r"mt6899[\w-]*\.dtsi",
+                                           quoted):
+                fails.append(f"{p.name}: include {quoted!r} fora "
+                             "de mt6899*.dtsi escaneado (include "
+                             "nao-lido com &apdma okay venceria "
+                             "o disabled)")
+            if angled and not re.fullmatch(
+                    r"dt-bindings/[\w/-]+\.h", angled):
+                fails.append(f"{p.name}: include <{angled}> fora "
+                             "de dt-bindings/*.h")
         for tok in (r"\bdmas\s*=", r"\bdma-names\s*=", r"cqdma",
                     r"hsdma"):
             if re.search(tok, body, flags=re.I):

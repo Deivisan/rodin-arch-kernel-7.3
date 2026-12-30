@@ -344,14 +344,27 @@ def strip_comments(text):
 
 
 def top_statuses(block):
-    """Every status of the node itself (duplicates included)."""
-    out, depth = [], 0
-    for line in block.splitlines():
-        if depth == 0:
-            m = re.match(r'\s*status\s*=\s*"([^"]+)"\s*;', line)
-            if m:
-                out.append(m.group(1))
-        depth += line.count("{") - line.count("}")
+    """Every status of the node itself, in source order.
+
+    lote0270: the old scan was line-anchored (re.match per line),
+    so a second status on the SAME line -- status = "disabled";
+    status = "okay"; on consys, where dtc keeps the last value --
+    and a /delete-property/ status; in an override (absent status
+    means available) both passed PASS rc=0 despite the header
+    claiming the delete was a flip.  Scan the whole top level
+    (children removed by top_level) for every assignment, in any
+    position, plus the delete as a "<deleted>" entry, so callers
+    comparing == ["disabled"] reject both.  A status-looking
+    string inside another property value also matches: fail
+    closed, no pinned node carries one.
+    """
+    out = []
+    for m in re.finditer(
+            r'(?<![\w-])status\s*=\s*"([^"]+)"\s*;'
+            r'|/delete-property/\s+status\s*;',
+            top_level(block)):
+        out.append(m.group(1) if m.group(1) is not None
+                   else "<deleted>")
     return out
 
 
