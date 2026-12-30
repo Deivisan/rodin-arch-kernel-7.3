@@ -27,6 +27,17 @@ Rules (all fail-closed; missing/unparseable input is a failure):
       (SoC node overridden by the board) is uart0="okay" and
       uart1..uart3="disabled" -- serial1..3 deliberately reserve
       numbering for disabled ports, serial0 must be the live one.
+      node_status() only read the SoC node + board &uartN blocks,
+      so an &uart0{status="disabled"} / &uart1{status="okay"} in
+      any other included .dtsi (e.g. mt6899-pinmux.dtsi, included
+      after the board overrides, dtc last-wins), a path-reference
+      &{/soc/serial@11001000}, a path-merge serial@11001000 block
+      outside the SoC file, /delete-node/ &uartN, or a duplicated
+      status= (prop_string reads first, dtc keeps last) all passed
+      unseen.  Now: &uartN blocks exist only in the board, exactly
+      once each with body exactly status="<want>";, the serial@
+      node exists exactly once and only in mt6899.dtsi with a
+      single top-level status, and path/delete forms are banned.
   C1  chosen exists exactly once across every mediatek DTS/DTSI and
       only in mt6899-rodin.dts; no other file may define aliases or
       chosen.  Path-reference overrides (&{/chosen} { ... };,
@@ -155,16 +166,26 @@ def body_statements(body):
     return out
 
 
+def label_body(text, label):
+    """Body of `label: node { ... };`, or None if absent."""
+    m = re.search(r"(?<![\w-])%s\s*:\s*[\w@.,-]+\s*\{" % label, text)
+    if not m:
+        return None
+    depth, i = 1, m.end()
+    while i < len(text) and depth:
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+    if depth:
+        raise ValueError("unbalanced braces in %s node" % label)
+    return text[m.end():i - 1]
+
+
 def node_status(soc, board, label):
     """Final status: board &label override wins over the SoC node."""
     final = None
-    m = re.search(r"(?<![\w-])%s\s*:\s*[\w@.,-]+\s*\{" % label, soc)
-    if m:
-        depth, i = 1, m.end()
-        while i < len(soc) and depth:
-            depth += {"{": 1, "}": -1}.get(soc[i], 0)
-            i += 1
-        final = prop_string(soc[m.end():i - 1], "status")
+    body = label_body(soc, label)
+    if body is not None:
+        final = prop_string(body, "status")
     for body in find_blocks(board, "&" + label):
         status = prop_string(body, "status")
         if status is not None:
@@ -210,6 +231,62 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
                            "<dt-bindings/.../*.h> may be included, "
                            "anything else can redefine /chosen or "
                            "/aliases unseen" % (fname, target))
+
+    # A2b: uart status is set only by the SoC node + the single
+    # board &uartN override; every other spelling dtc would merge
+    # over them (other included .dtsi, path reference, path-merge
+    # serial@ block, /delete-node/, duplicate status) fails.
+    for fname, text in sorted(all_texts.items()):
+        for m in re.finditer(r"&\{[^{}]*serial@1100[1-4]000\s*\}", text):
+            bad.append("%s: path-reference override of a uart node; "
+                       "status is audited only via the board "
+                       "&uartN block" % fname)
+        for m in re.finditer(r"/delete-node/\s*([^;]+);", text):
+            if re.search(r"uart[0-3]|serial@1100[1-4]000", m.group(1)):
+                bad.append("%s: /delete-node/ %s; uart nodes may "
+                           "not be deleted unseen"
+                           % (fname, m.group(1).strip()))
+        for i in range(4):
+            want = "okay" if i == 0 else "disabled"
+            n_serial = len(re.findall(
+                r"(?<![\w-])serial@1100%d000\s*\{" % (i + 1), text))
+            if n_serial != (1 if fname == SOC else 0):
+                bad.append("%s: %d serial@1100%d000 blocks, want %s "
+                           "(path-merge redefinition merges over the "
+                           "audited uart%d node)"
+                           % (fname, n_serial, i + 1,
+                              "exactly 1 in the SoC file"
+                              if fname == SOC else "none outside "
+                              + SOC, i))
+            blocks = find_blocks(text, "&uart%d" % i)
+            if fname != BOARD:
+                if blocks:
+                    bad.append("%s: &uart%d override outside %s; an "
+                               "included .dtsi merges after the "
+                               "board (dtc last-wins) and could flip "
+                               "uart%d status unseen"
+                               % (fname, i, BOARD, i))
+            elif len(blocks) != 1:
+                bad.append("%s: %d &uart%d blocks, want exactly 1"
+                           % (BOARD, len(blocks), i))
+            else:
+                stmts = body_statements(blocks[0])
+                if len(stmts) != 1 or not re.fullmatch(
+                        r'status\s*=\s*"%s"\s*;' % want, stmts[0]):
+                    bad.append("%s: &uart%d body %r, want exactly "
+                               'status = "%s"; (duplicate status is '
+                               "dtc last-wins, /delete-property/ "
+                               "drops it to the implicit okay)"
+                               % (BOARD, i, stmts, want))
+    for i in range(4):
+        body = label_body(soc, "uart%d" % i)
+        if body is not None:
+            n_status = sum(1 for s in body_statements(body)
+                           if re.match(r"status\s*=", s))
+            if n_status != 1:
+                bad.append("%s: uart%d node has %d top-level status "
+                           "properties, want exactly 1 (duplicate "
+                           "is dtc last-wins)" % (SOC, i, n_status))
 
     # C1: aliases/chosen placement across the whole mediatek DTS set.
     for fname, raw in sorted(others.items()):
