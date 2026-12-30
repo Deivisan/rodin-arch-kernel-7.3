@@ -45,6 +45,13 @@
 #    idem 2a definicao do no no proprio modem.dtsi (so a
 #    1a era lida). Medido PASS nos dois mutantes antes
 #    do fecho; definicao legitima = 1 por no, so no dtsi.
+#  - /delete-property/ dentro do proprio override
+#    &ccifdriver { status="disabled"; /delete-property/
+#    status; } no rodin.dts (idem corpo do no no dtsi):
+#    o checker lia o disabled, mas o dtc apaga a
+#    propriedade no merge e no sem status = habilitado
+#    (of_device_is_available), probe sem provider fora
+#    da ordem. Medido PASS + DTB sem status (lote-0430).
 #  - driver registrando "mediatek,ccci_ccif" em .c escaneado
 #    (incl. drivers/misc/mediatek: era o ponto cego -- o
 #    skeleton real mora la, registrava os 3 compatibles em
@@ -175,16 +182,22 @@ def check_texts(txt):
         if not m:
             errs.append(f"no {label} ausente no dtsi")
         elif re.findall(r'status\s*=\s*"([^"]*)"\s*;',
-                        m.group(1)) != ["disabled"]:
-            errs.append(f"{label}: status dtsi != [disabled]")
+                        m.group(1)) != ["disabled"] or \
+                re.search(r"/delete-(?:property|node)/",
+                          m.group(1)):
+            errs.append(f"{label}: status dtsi != [disabled] "
+                        "ou /delete-*/ no corpo do no")
         overs = re.findall(rf"&{label}\s*\{{([^}}]*)\}}", rodin)
         if not overs:
             errs.append(f"&{label} override disabled ausente")
         for over in overs:
             if re.findall(r'status\s*=\s*"([^"]*)"\s*;',
-                          over) != ["disabled"]:
+                          over) != ["disabled"] or \
+                    re.search(r"/delete-(?:property|node)/",
+                              over):
                 errs.append(f"&{label} override rodin.dts "
-                            "status != [disabled]")
+                            "status != [disabled] ou "
+                            "/delete-*/ apaga o pin no dtc")
     # 2. phandle/override de qualquer no modem ou pool fora
     # do override disabled do rodin.dts: fragmento incluido
     # depois do pin venceria o merge (okay/clocks/mem-region)

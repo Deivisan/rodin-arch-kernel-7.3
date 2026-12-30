@@ -22,7 +22,9 @@ literal. Este checker parseia de verdade:
   MT6363 main-pmic@4 + regulators + auxadc: compatible/reg exatos e
   status disabled; todo status dos 3 fragmentos e "disabled";
 - C: limits_validated=0 unico e real (MT6363), probe_gate terminal
-  -ENODEV (MT6375), sem set_property/registro/write de carga;
+  -ENODEV (MT6375, macros ENODEV/EINVAL pinadas sem #undef/redefine:
+  redefinir ENODEV=0 antes do gate faria o texto identico retornar
+  0/bind), sem set_property/registro/write de carga;
   func_body so aceita definicao real unica ancorada (decoy em
   #if 0/macro antes do corpo real reprova, nao valida o decoy).
 
@@ -305,6 +307,17 @@ def check_c():
         err("mt6363-charger: probe sem -EOPNOTSUPP terminal ou com return 0")
 
     hdr = load("drivers/mfd/mt6375-rodin.h")
+    # O texto do gate nao prova o valor: #undef + #define
+    # MT6375_RODIN_ENODEV 0 antes dele mantem
+    # `return -MT6375_RODIN_ENODEV;` e retorna 0 (bind). Pinar as
+    # duas definicoes exatas, sem undef/redefine em nenhum ponto.
+    macros = [(kind, name, val.strip()) for kind, name, val in
+              re.findall(r"(?m)^[ \t]*#[ \t]*(define|undef)[ \t]+"
+                         r"MT6375_RODIN_(ENODEV|EINVAL)\b[ \t]*([^\n]*)",
+                         hdr)]
+    if macros != [("define", "EINVAL", "22"), ("define", "ENODEV", "19")]:
+        err(f"mt6375: macros ENODEV/EINVAL={macros} != pinadas 19/22 "
+            "sem undef/redefine")
     gate = " ".join((func_body(hdr, "mt6375_rodin_probe_gate") or "").split())
     if gate != "return -MT6375_RODIN_ENODEV;":
         err(f"mt6375: probe_gate={gate!r} != -ENODEV terminal unico")

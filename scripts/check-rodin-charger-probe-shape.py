@@ -151,6 +151,20 @@ def check(root):
         returns = re.findall(r"return\s+([^;]+);", drv[m.end():end])
         if returns != ["false"] * 8 + ["true"]:
             bad.append(f"forma-retornos:{returns}")
+    # Token strcmp(...) tambem casa dentro de !strcmp(...):
+    # inverter a condicao fazia status="okay" passar na forma
+    # e "disabled" recusar, com todos os tokens presentes.
+    # Pinar as condicoes exatas de recusa (espaco normalizado).
+    flat = re.sub(r"\s+", " ", drv)
+    for cond in (
+        'if (of_property_count_strings(np, "compatible") != 1 || '
+        'of_property_read_string_index(np, "compatible", 0, &compat) || '
+        'strcmp(compat, "mediatek,mt6363-charger")) return false;',
+        'if (of_property_read_string(np, "status", &status) || '
+        'strcmp(status, "disabled")) return false;',
+    ):
+        if cond not in flat:
+            bad.append(f"forma-condicao-divergente:{cond[:48]}")
     gate = strip_comments(texts[GATE])
     if not re.search(r"if \(in->has_unaudited_props\)\s*\n\s*"
                      r"return -MT6363_ENODEV;", gate):
