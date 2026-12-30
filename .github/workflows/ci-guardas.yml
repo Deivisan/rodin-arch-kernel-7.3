@@ -920,6 +920,13 @@ jobs:
           python3 scripts/check-rodin-power-claim-unico.py .
           test -s tests/test_rodin_power_claim_unico.py
           python3 tests/test_rodin_power_claim_unico.py
+          # lote-2043: 3 checkers novos plugados (anti-orfao), HW=0
+          test -s scripts/check-rodin-audio-pinmux-gpio.py
+          python3 scripts/check-rodin-audio-pinmux-gpio.py .
+          test -s scripts/check-rodin-battery-fuelgauge-gate.py
+          python3 scripts/check-rodin-battery-fuelgauge-gate.py .
+          test -s scripts/check-rodin-cpufreq-opp-gate.py
+          python3 scripts/check-rodin-cpufreq-opp-gate.py .
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py

@@ -100,7 +100,7 @@ def check(t):
     for needle in ("rodin_mt6899_gpu_reg_valid(np)",
                    "rodin_mt6899_gpu_irq_valid(np)",
                    "of_irq_count(np) != RODIN_GPU_IRQ_COUNT",
-                   "of_node_put(provider)"):
+                   "of_node_put(args.np)"):
         if needle not in t["c"]:
             bad.append(f"c: sem {needle} (validacao/unwind)")
     for prop in PROVIDERS:
@@ -261,7 +261,8 @@ class Gpu17Identidade(unittest.TestCase):
                 "\tif (!deps->identity_confirmed)\n"
                 "\t\treturn -RODIN_GPU_EOPNOTSUPP;\n", ""),
             "sem-guard-supply": ("c",
-                'rodin_mt6899_gpu_provider_resolves(np, "mali-supply")',
+                'rodin_mt6899_gpu_provider_resolves(np, "mali-supply",\n'
+                '\t\t\t\t\t\t   NULL)',
                 "true"),
             "sem-validacao-reg": ("c",
                 "rodin_mt6899_gpu_reg_valid(np)", "true"),

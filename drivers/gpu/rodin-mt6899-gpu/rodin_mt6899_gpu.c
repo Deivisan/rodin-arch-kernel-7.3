@@ -64,23 +64,57 @@ struct rodin_mt6899_gpu {
 	struct rodin_mt6899_gpu_deps deps;
 };
 
+/*
+ * Validate EVERY entry of a provider list, fail-closed.
+ *
+ * clocks/power-domains/iommus entries are phandle+argument
+ * specifiers (<&provider arg...>), so they must be walked with
+ * of_parse_phandle_with_args() and the provider's own
+ * #clock-cells/#power-domain-cells/#iommu-cells count: plain
+ * of_parse_phandle() (cell_count=0) would treat each argument
+ * cell as a phandle, stopping the walk early (fail-open: later
+ * entries never checked) or refusing on a coincidental value.
+ * cells_name is NULL only for pure-phandle properties
+ * (operating-points-v2, mali-supply), where 0 argument cells is
+ * the correct specifier size.
+ *
+ * Any parse error is a refusal, never end-of-list: a missing
+ * property, an empty list, a truncated specifier, a provider
+ * without its #*-cells property or a dangling phandle all make
+ * of_count_phandle_with_args()/of_parse_phandle_with_args()
+ * fail, and that failure must keep the gate closed instead of
+ * counting the entries seen so far as present.
+ */
 static bool rodin_mt6899_gpu_provider_resolves(struct device_node *np,
-					       const char *prop)
+					       const char *prop,
+					       const char *cells_name)
 {
-	struct device_node *provider;
-	bool present;
+	int count;
+	int i;
 
-	provider = of_parse_phandle(np, prop, 0);
-	if (!provider)
+	count = of_count_phandle_with_args(np, prop, cells_name);
+	if (count <= 0)
 		return false;
-	/*
-	 * A phandle to a disabled provider node proves nothing:
-	 * that provider cannot serve, so the deferral must stay
-	 * instead of counting it as present.
-	 */
-	present = of_device_is_available(provider);
-	of_node_put(provider);
-	return present;
+	for (i = 0; i < count; i++) {
+		struct of_phandle_args args;
+		bool present;
+
+		if (of_parse_phandle_with_args(np, prop, cells_name,
+					       i, &args))
+			return false;
+		/*
+		 * A phandle to a disabled provider node proves
+		 * nothing: that provider cannot serve, so the
+		 * deferral must stay instead of counting it as
+		 * present.  The reference from the parse is put
+		 * on every path before returning.
+		 */
+		present = of_device_is_available(args.np);
+		of_node_put(args.np);
+		if (!present)
+			return false;
+	}
+	return true;
 }
 
 /*
@@ -173,16 +207,21 @@ static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 	gpu.deps.reg_valid = rodin_mt6899_gpu_reg_valid(np);
 	gpu.deps.irq_valid = rodin_mt6899_gpu_irq_valid(np);
 	gpu.deps.power_domain_present =
-		rodin_mt6899_gpu_provider_resolves(np, "power-domains");
+		rodin_mt6899_gpu_provider_resolves(np, "power-domains",
+						   "#power-domain-cells");
 	gpu.deps.clk_present =
-		rodin_mt6899_gpu_provider_resolves(np, "clocks");
+		rodin_mt6899_gpu_provider_resolves(np, "clocks",
+						   "#clock-cells");
 	gpu.deps.opp_table_present =
 		rodin_mt6899_gpu_provider_resolves(np,
-						   "operating-points-v2");
+						   "operating-points-v2",
+						   NULL);
 	gpu.deps.iommu_present =
-		rodin_mt6899_gpu_provider_resolves(np, "iommus");
+		rodin_mt6899_gpu_provider_resolves(np, "iommus",
+						   "#iommu-cells");
 	gpu.deps.supply_present =
-		rodin_mt6899_gpu_provider_resolves(np, "mali-supply");
+		rodin_mt6899_gpu_provider_resolves(np, "mali-supply",
+						   NULL);
 
 	if (!gpu.deps.identity_confirmed)
 		dev_err(&pdev->dev,

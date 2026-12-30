@@ -66,7 +66,7 @@ def check(gpu, cam):
                    "(range extra passa)")
     helper = g[g.find("rodin_mt6899_gpu_provider_resolves("):
                g.find("rodin_mt6899_gpu_reg_valid(")]
-    if "of_device_is_available(provider)" not in helper:
+    if "of_device_is_available(args.np)" not in helper:
         bad.append("gpu provider: phandle p/ provider disabled "
                    "conta como presente")
     described = c[c.find("rodin_camera_prop_described("):
@@ -103,7 +103,7 @@ class Lane7GpuCameraProbe(unittest.TestCase):
             ("gpu-reg-len", self.gpu.replace(
                 "len != (int)sizeof(cells)", "len < 0"), self.cam),
             ("gpu-provider-avail", self.gpu.replace(
-                "of_device_is_available(provider)", "true"),
+                "of_device_is_available(args.np)", "true"),
              self.cam),
             ("cam-phandle", self.gpu, self.cam.replace(
                 "of_parse_phandle(node, name, 0)", "NULL")),

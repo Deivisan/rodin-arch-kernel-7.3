@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""Gate battery/fuel-gauge MT6363/MT6899 (rodin) -- fail-closed, HW=0.
+
+Escopo distinto dos checkers existentes: check-rodin-bateria-et7480.py
+valida o driver diag/ET7480 e check-rodin-charger-gates-anti-decoy.py
+fixa 3 fragmentos nomeados. Este varre TODOS os .dts/.dtsi de
+arch/arm64/boot/dts/mediatek/ (um flip num fragmento novo nao escapa):
+no/override cujo label, nome ou compatible casa fuel|battery|gauge|
+bq28z610|mt6363 com status="okay"/"ok" direto reprova -- o gate esta
+fechado (et7480/psy/limits=0, sem prova HW nao ha flip). Definicao de
+fuel/battery/gauge sem status explicito tambem reprova (default DT e
+habilitado). Comentarios sao removidos antes do parse (decoy nao
+conta). Arquivo esperado ausente, varredura vazia ou gate enfraquecido
+reprovam. Nao toca no charger (driver proprio, lote-2033).
+
+Uso: check-rodin-battery-fuelgauge-gate.py [raiz]
+"""
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else \
+    pathlib.Path(__file__).resolve().parents[1]
+DTS_DIR = "arch/arm64/boot/dts/mediatek"
+EXPECTED = [
+    f"{DTS_DIR}/mt6899-charger-battery.dtsi",
+    f"{DTS_DIR}/mt6899-mt6363.dtsi",
+    f"{DTS_DIR}/mt6899-rodin.dts",
+    "drivers/power/supply/rodin-battery-gate.h",
+    "drivers/power/supply/rodin-battery-diag.c",
+]
+# (label, compatible) que tem de existir disabled no fragmento charger.
+PINNED = [("fuel_gauge", "ti,bq28z610"),
+          ("mt6375_gauge", "mediatek,mt6375-gauge")]
+IDENT = re.compile(r"fuel|battery|bateria|gauge|bq28z610|mt6363", re.I)
+STRICT = re.compile(r"fuel|battery|bateria|gauge|bq28z610", re.I)
+STATUS = re.compile(r'^\s*status\s*=\s*"([^"]*)"\s*$')
+COMPAT = re.compile(r'^\s*compatible\s*=\s*"([^"]*)"')
+
+
+def fail(msg):
+    print(f"FAIL battery-fuelgauge-gate: {msg}")
+    sys.exit(1)
+
+
+def read(rel):
+    p = ROOT / rel
+    if not p.is_file():
+        fail(f"arquivo esperado ausente: {rel}")
+    return p.read_text(errors="replace")
+
+
+def strip_comments(text):
+    """Remove /* */ e // preservando strings (status vive em string)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def parse(body):
+    """(props diretas, [(header, corpo)]) por brace-matching."""
+    props, nodes, i, n = [], [], 0, len(body)
+    while i < n:
+        j = i
+        while j < n and body[j] not in "{;":
+            j += 1
+        if j >= n:
+            break
+        # #include/#define nao tem ';': fora do header/prop seguinte.
+        chunk = "\n".join(
+            ln for ln in body[i:j].splitlines()
+            if not ln.lstrip().startswith("#")).strip()
+        if body[j] == "{":
+            chunk = chunk.splitlines()[-1].strip() if chunk else ""
+        if body[j] == ";":
+            if chunk:
+                props.append(chunk)
+            i = j + 1
+            continue
+        depth, k = 1, j + 1
+        while k < n and depth:
+            depth += (body[k] == "{") - (body[k] == "}")
+            k += 1
+        if depth:
+            fail("chave nao fechada em DTS")
+        nodes.append((chunk, body[j + 1:k - 1]))
+        i = k
+    return props, nodes
+
+
+def check_node(header, body, where, pinned):
+    props, children = parse(body)
+    statuses = [m.group(1) for p in props if (m := STATUS.match(p))]
+    compats = [m.group(1) for p in props if (m := COMPAT.match(p))]
+    ident = bool(IDENT.search(header)) or any(
+        IDENT.search(c) for c in compats)
+    if ident:
+        if len(statuses) > 1:
+            fail(f"{where}: {header!r} status duplicado {statuses}")
+        if statuses and statuses[0] in ("okay", "ok"):
+            fail(f"{where}: {header!r} status={statuses[0]!r} sem gate "
+                 "(HW=0, et7480/psy/limits nao provados)")
+        if statuses and statuses[0] != "disabled":
+            fail(f"{where}: {header!r} status invalido {statuses[0]!r}")
+        strict = bool(STRICT.search(header)) or any(
+            STRICT.search(c) for c in compats)
+        # Definicao (nao &override) strict sem status = habilitado no DT.
+        if strict and not header.startswith("&") and not statuses:
+            fail(f"{where}: {header!r} sem status explicito (default okay)")
+        if any(p.startswith("monitored-battery") for p in props):
+            fail(f"{where}: {header!r} monitored-battery sem bateria "
+                 "validada em HW")
+        for label, compat in PINNED:
+            if header.split(":")[0].strip() == label:
+                if compat not in compats or statuses != ["disabled"]:
+                    fail(f"{where}: {label} nao e {compat} disabled")
+                pinned.add(label)
+    for child_header, child_body in children:
+        check_node(child_header, child_body, where, pinned)
+
+
+def main():
+    texts = {rel: read(rel) for rel in EXPECTED}
+    # Gate fechado e imposto: enfraquecer qualquer trava reprova.
+    for needle in ("!in->et7480_present", "!in->fuel_gauge_psy_present",
+                   "!in->limits_validated"):
+        if needle not in texts[EXPECTED[3]]:
+            fail(f"gate sem {needle!r}")
+    for needle in (".et7480_present = 0", ".fuel_gauge_psy_present = 0",
+                   ".limits_validated = 0"):
+        if needle not in texts[EXPECTED[4]]:
+            fail(f"diag sem {needle!r} (gate aberto sem prova HW)")
+    dts_dir = ROOT / DTS_DIR
+    if not dts_dir.is_dir():
+        fail(f"diretorio esperado ausente: {DTS_DIR}")
+    files = sorted(p for p in dts_dir.iterdir()
+                   if p.suffix in (".dts", ".dtsi") and p.is_file())
+    if not files:
+        fail(f"varredura vazia em {DTS_DIR}")
+    pinned = set()
+    for path in files:
+        rel = f"{DTS_DIR}/{path.name}"
+        text = texts.get(rel) or path.read_text(errors="replace")
+        _, nodes = parse(strip_comments(text))
+        for header, body in nodes:
+            check_node(header, body, rel, pinned)
+    missing = {label for label, _ in PINNED} - pinned
+    if missing:
+        fail(f"no(s) esperado(s) ausente(s): {sorted(missing)}")
+    print(f"PASS battery-fuelgauge-gate: {len(files)} DTS varridos, "
+          f"{sorted(pinned)} disabled, gate fechado")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
