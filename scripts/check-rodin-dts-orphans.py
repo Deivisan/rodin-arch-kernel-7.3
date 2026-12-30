@@ -12,9 +12,11 @@
 #   dts-dir defaults to arch/arm64/boot/dts/mediatek relative to this
 #   script; root defaults to mt6899-rodin.dts inside dts-dir.
 # Angle-bracket includes (<dt-bindings/...>) are not fragments of this
-# directory and are ignored.  Comments are stripped before parsing so
-# a commented-out include or label never counts, and so are literal
-# `#if 0` regions: cpp drops them before dtc, so an include parked
+# directory and are ignored.  Comments are stripped (string-aware, so
+# a "/*" or "//" inside a string literal hides nothing) before
+# parsing so a commented-out include or label never counts, and so
+# are literal `#if 0` regions: cpp drops them before dtc, so an
+# include parked
 # there never makes its fragment reachable (it stays an orphan).
 import pathlib
 import re
@@ -39,8 +41,6 @@ LABEL_RE = re.compile(
     r'|&[A-Za-z_][A-Za-z0-9_]*[ \t\r\n]*\{'
     r'|/[ \t\r\n]*\{'
     r'|[#?A-Za-z0-9_,.\-+]+[ \t\r\n]*(?:=|;)))')
-BLOCK_COMMENT_RE = re.compile(r'/\*.*?\*/', re.S)
-LINE_COMMENT_RE = re.compile(r'//[^\n]*')
 STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
 DIRECTIVE_RE = re.compile(
     r'^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b[ \t]*(.*?)[ \t]*$')
@@ -54,7 +54,69 @@ def _blank(m):
 
 def strip_comments(text):
     # Blank comments but keep newlines so line numbers hold.
-    return LINE_COMMENT_RE.sub(_blank, BLOCK_COMMENT_RE.sub(_blank, text))
+    # Single pass, string/char-literal aware: a comment marker inside
+    # a literal (p = "/*";) is data, not a comment.  Regex stripping
+    # blanked everything up to the next marker, hiding a duplicate
+    # label defined after such a string (fail open; dtc rejects it).
+    # Literals pass through verbatim (include names are read later);
+    # an unterminated literal resyncs at the newline.
+    out = []
+    i, n = 0, len(text)
+    state = None  # None | 'string' | 'char' | 'line' | 'block'
+    while i < n:
+        c = text[i]
+        nxt = text[i + 1] if i + 1 < n else ''
+        if state is None:
+            if c == '"':
+                state = 'string'
+                out.append(c)
+                i += 1
+            elif c == "'":
+                state = 'char'
+                out.append(c)
+                i += 1
+            elif c == '/' and nxt == '*':
+                state = 'block'
+                out.append('  ')
+                i += 2
+            elif c == '/' and nxt == '/':
+                state = 'line'
+                out.append('  ')
+                i += 2
+            else:
+                out.append(c)
+                i += 1
+        elif state in ('string', 'char'):
+            out.append(c)
+            i += 1
+            if c == '\\' and i < n:
+                out.append(text[i])
+                i += 1
+            elif c == ('"' if state == 'string' else "'") or c == '\n':
+                state = None
+        elif state == 'line':
+            if c == '\n':
+                # Backslash-newline splices lines in cpp, so the
+                # comment continues on the next line.
+                j = i - 1
+                if j >= 0 and text[j] == '\r':
+                    j -= 1
+                out.append(c)
+                i += 1
+                if j < 0 or text[j] != '\\':
+                    state = None
+            else:
+                out.append(' ')
+                i += 1
+        else:  # block comment
+            if c == '*' and nxt == '/':
+                out.append('  ')
+                i += 2
+                state = None
+            else:
+                out.append('\n' if c == '\n' else ' ')
+                i += 1
+    return ''.join(out)
 
 
 def strip_dead(text):
