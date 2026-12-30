@@ -200,6 +200,17 @@ def check_amendments(root, errs):
                 if "__dup__" in pr:
                     errs.append(f"{p.name}: &{label} duplicate props "
                                 f"{pr['__dup__']}")
+                # Only a redundant disabled status may appear at
+                # amendment top level (children are dropped by
+                # props()). Anything else fails closed: notably
+                # '/delete-property/ status;' removes the disabled
+                # status (absent status means operational), and a
+                # compatible/reg/clocks override would rewrite the
+                # checked definition without revalidation.
+                extra = sorted(set(pr) - {"status", "__dup__"})
+                if extra:
+                    errs.append(f"{p.name}: &{label} amendment top-level "
+                                f"props {extra} not allowed (fail-closed)")
                 if "status" in pr and pr["status"] != '"disabled"':
                     errs.append(f"{p.name}: &{label} amendment status "
                                 f"{pr['status']!r} != disabled (fail-closed)")
