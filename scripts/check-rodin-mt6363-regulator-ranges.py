@@ -10,7 +10,12 @@
 #      mt6363_isink_load (vendor sem min/max, nada inventado);
 #   4. prop unica: regulator-name/min/max duplicados reprovam
 #      (first-match escondia a 2a ocorrencia, mesmo invertida/
-#      desalinhada) e comentario // nao conta como prop real.
+#      desalinhada) e comentario // nao conta como prop real;
+#   5. nenhuma prop regulator-* fora de rail parseado: o NODE
+#      so casa label mt6363_*, entao um rail extra com outro
+#      label (faixa ate invertida) era invisivel e o censo de
+#      36 seguia PASS -- total de props no texto tem de bater
+#      com o total parseado (name=rails, min=max=com faixa).
 # STEP_UV=1250 e a granularidade observada dos endpoints vendor
 # ja pinados no DTS (ex.: 1193750 = 955*1250; todos os 70
 # endpoints sao multiplos de 1250). NAO e step de seletor HW
@@ -39,9 +44,13 @@ def _props(body, name):
             re.findall(name + r"\s*=\s*<(\d+)>", body)]
 
 
-def parse_rails(text):
+def _strip_comments(text):
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    text = re.sub(r"//[^\n]*", "", text)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def parse_rails(text):
+    text = _strip_comments(text)
     rails = []
     for label, body in NODE.findall(text):
         names = re.findall(r'regulator-name\s*=\s*"([^"]+)"', body)
@@ -112,6 +121,15 @@ def check_text(text):
     if ranged != EXPECTED_RANGED:
         fails.append(f"censo: {ranged} rails com faixa != "
                      f"{EXPECTED_RANGED} esperados")
+    stripped = _strip_comments(text)
+    for prop, parsed in (("regulator-name", len(rails)),
+                         ("regulator-min-microvolt", ranged),
+                         ("regulator-max-microvolt", ranged)):
+        total = len(re.findall(prop + r"\s*=", stripped))
+        if total != parsed:
+            fails.append(f"{prop}: {total} ocorrencias no texto "
+                         f"!= {parsed} parseadas (prop fora de "
+                         "rail mt6363_* ou duplicada escondida)")
     return rails, fails
 
 

@@ -92,6 +92,20 @@ class RangesTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 1)
         self.assertIn("desemparelhados", proc.stdout)
 
+    def test_rail_extra_label_diferente_reprova(self):
+        # NODE so casa label mt6363_*: rail extra com outro
+        # label e faixa invertida era invisivel, censo de 36
+        # seguia PASS rc=0 (fail-open).
+        text = fixture() + (
+            'extra_rail: vextra {\n'
+            '\tregulator-name = "mt6363_vextra";\n'
+            '\tregulator-min-microvolt = <2000000>;\n'
+            '\tregulator-max-microvolt = <1000000>;\n'
+            '};\n')
+        proc = run_cli(text)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("fora de rail mt6363_*", proc.stdout)
+
     def test_isink_com_faixa_inventada_reprova(self):
         text = fixture().replace(
             'regulator-name = "mt6363_isink_load";',
