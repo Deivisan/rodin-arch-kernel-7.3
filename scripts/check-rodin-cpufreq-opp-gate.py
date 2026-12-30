@@ -60,6 +60,14 @@ Deivison OK, updating this checker in the same change):
     with no quoted string (macro) and a target given as a path
     phandle ``<&{/soc/performance-controller@...}>``: both are
     gated like the plain target/target-path forms.
+  * A backslash escape inside a compatible (or an overlay
+    target-path) on a non-disabled node FAILs closed the same
+    way: dtc decodes C escapes in DTS strings, so
+    ``compatible = "mediatek,mt6899-cpu\\x66req-hw"`` (or the
+    octal ``cpu\\146req``) is the cpufreq compatible in the DTB
+    while the raw text never contains "cpufreq" -- proven
+    passing this checker with status "okay". Same for a
+    target-path hiding the hyphen: ``performance\\x2dcontroller``.
 
 --mutante runs synthetic trees (baseline PASS + one FAIL per
 bypass above) and exits 0 only if every case behaves.
@@ -134,6 +142,15 @@ def nodes(code):
             yield header, code[m.end():i - 1], m.start(), i
 
 
+def compat_is_gated(compat):
+    # dtc decodes C escapes in DTS strings (\\x66, \\146 -> "f"),
+    # so an escaped compatible can be a cpufreq/OPP compatible
+    # the raw regex never sees. Any backslash in the value is
+    # unresolvable here: gated, fail-closed like a macro.
+    return bool(compat and (GATED_COMPAT.search(compat.group(1))
+                            or "\\" in compat.group(1)))
+
+
 def node_name(header):
     # "label: name@addr" / "name@addr" / "&label" / "/" -> name part.
     tail = header.split(":")[-1].strip()
@@ -158,7 +175,7 @@ def check_file(rel, code):
         direct = direct_body(body)
         compat = re.search(r'\bcompatible\s*=\s*([^;]*);', direct)
         if (GATED_NAME.match(node_name(header)) or
-                (compat and GATED_COMPAT.search(compat.group(1)))) \
+                compat_is_gated(compat)) \
                 and STATUS.findall(direct) == ["disabled"]:
             gated_disabled.append((lo, hi))
     for header, body, lo, hi in parsed:
@@ -180,8 +197,8 @@ def check_file(rel, code):
                      f"the re-disable (cpufreq flip without gate)")
             continue
         compat = re.search(r'\bcompatible\s*=\s*([^;]*);', direct)
-        gated = bool(GATED_NAME.match(node_name(header))) or bool(
-            compat and GATED_COMPAT.search(compat.group(1)))
+        gated = bool(GATED_NAME.match(node_name(header))) or \
+            compat_is_gated(compat)
         if gated and not disabled:
             fail(f"{rel}: cpufreq/OPP node {header[:60]!r} not gated "
                  f"disabled (status={statuses or 'absent=enabled'}; "
@@ -212,7 +229,9 @@ def check_file(rel, code):
         guarded = (tgt and tgt.group(1) in GUARDED_LABELS) or \
             (tpath and GATED_PATH.search(tpath.group(1))) or \
             (tgt_path and GATED_PATH.search(tgt_path.group(1))) or \
-            (tpath_raw and '"' not in tpath_raw.group(1))
+            (tpath_raw and '"' not in tpath_raw.group(1)) or \
+            (tpath and "\\" in tpath.group(1)) or \
+            (tgt_path and "\\" in tgt_path.group(1))
         if guarded:
             for h2, b2, lo2, hi2 in parsed:
                 if b2 is None or not (lo < lo2 and hi2 <= hi):
@@ -325,6 +344,22 @@ def mutante():
          '/ { soc { x: perf@c0 { compatible = '
          '"mediatek,mt6899-cpufreq-hw"; status = "okay"; }; }; };\n',
          1),
+        ("compat-escape-hex-okay",
+         '/ { soc { x: perf@c0 { compatible = '
+         '"mediatek,mt6899-cpu\\x66req-hw"; '
+         'status = "okay"; }; }; };\n', 1),
+        ("compat-escape-octal-okay",
+         '/ { soc { x: perf@c0 { compatible = '
+         '"mediatek,mt6899-cpu\\146req-hw"; '
+         'status = "okay"; }; }; };\n', 1),
+        ("compat-escape-disabled",
+         '/ { soc { x: perf@c0 { compatible = '
+         '"mediatek,mt6899-cpu\\x66req-hw"; '
+         'status = "disabled"; }; }; };\n', 0),
+        ("overlay-target-path-escape-okay",
+         "/dts-v1/; /plugin/; fragment@0 { target-path = "
+         '"/soc/performance\\x2dcontroller@c0dd360"; '
+         '__overlay__ { status = "okay"; }; };\n', 1),
     ]
     bad = 0
     for name, evil, want in cases:
