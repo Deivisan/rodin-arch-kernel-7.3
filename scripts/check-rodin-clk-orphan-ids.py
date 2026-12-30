@@ -21,8 +21,12 @@ e este checker reprova (exit 1) se:
   fora do inventario de providers, dentro como consumidores);
 - compatible do no != inventario, ou some do binding;
 - provider #clock-cells=<1> sem status="disabled" (fixed
-  clock #clock-cells=<0> e a unica excecao implicita);
-- consumidor referencia id fora do conjunto declarado do
+  clock #clock-cells=<0> e a unica excecao implicita),
+  inclusive via referencia &label { status="okay"; } de
+  board/overlay que sobrescreve a definicao disabled;
+- consumidor com phandle cru (clocks = <0x.. id>) sem
+  &label auditavel, ou referencia id fora do conjunto
+  declarado do
   provider no header (orfa), macro de outro namespace, ou
   provider sem conjunto declarado (infra/ufscfg/afe);
 - consumidor habilitado de provider disabled: status
@@ -127,7 +131,7 @@ def blocks(text):
     """(label|None, nome, corpo direto sem filhos) recursivo."""
     out, pos = [], 0
     pat = re.compile(r"(?:\b([a-z][a-z0-9_]*)\s*:\s*)?"
-                     r"([a-zA-Z0-9_,.@/-]+)\s*\{")
+                     r"(&?[a-zA-Z0-9_,.@/-]+)\s*\{")
     while True:
         m = pat.search(text, pos)
         if not m:
@@ -176,6 +180,31 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
     for fname, raw in sorted(dts_texts.items()):
         shape = fname.endswith("-shape.dts")
         for label, name, direct in blocks(strip_comments(raw)):
+            if name.startswith("&") and not shape and \
+                    name[1:] in PROVIDERS:
+                compat, pcells, _, estado = PROVIDERS[name[1:]]
+                rstatus = re.search(
+                    r'status\s*=\s*"([^"]+)"', direct)
+                if estado != "fixed" and rstatus and \
+                        rstatus.group(1) != "disabled":
+                    errors.append(
+                        f"{fname}: referencia {name} status="
+                        f"{rstatus.group(1)!r} habilita provider "
+                        "disabled (override de board/overlay)")
+                rcompat = re.search(
+                    r'compatible\s*=\s*"([^"]+)"', direct)
+                if rcompat and rcompat.group(1) != compat:
+                    errors.append(
+                        f"{fname}: referencia {name} compatible "
+                        f"{rcompat.group(1)!r} != {compat!r}")
+                rcells = re.search(
+                    r"#clock-cells\s*=\s*<\s*(\d+)\s*>",
+                    direct)
+                if rcells and int(rcells.group(1)) != pcells:
+                    errors.append(
+                        f"{fname}: referencia {name} "
+                        f"#clock-cells=<{rcells.group(1)}> "
+                        f"!= <{pcells}>")
             cells = re.search(r"#clock-cells\s*=\s*<\s*(\d+)\s*>",
                               direct)
             if cells and label and not shape:
@@ -197,6 +226,11 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
                     for grp in re.findall(r"<([^>]*)>",
                                           m.group(1)):
                         toks = grp.split()
+                        if toks and not toks[0].startswith("&"):
+                            errors.append(
+                                f"{fname}: {name} {prop} com "
+                                f"phandle cru <{' '.join(toks)}> "
+                                "sem &label auditavel")
                         if toks and toks[0].startswith("&"):
                             consumers.append(
                                 (fname, name,
