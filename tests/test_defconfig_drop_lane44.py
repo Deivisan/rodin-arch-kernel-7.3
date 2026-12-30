@@ -69,7 +69,7 @@ class TestDrop(unittest.TestCase):
         r = subprocess.run([sys.executable, str(CHECKER), "--self-test"],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("14/14", r.stdout)
+        self.assertIn("20/20", r.stdout)
 
 
 if __name__ == "__main__":
