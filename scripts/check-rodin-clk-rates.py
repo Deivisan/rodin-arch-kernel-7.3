@@ -164,12 +164,33 @@ check([s[0] for s in setclr] == ["apll2", "apll1", "emipll2", "msdcpll",
 # mt6899_pll_ops expoe set_rate em PLL CG_9 compartilhado).
 _macro = re.search(r"#define PLL_SETCLR_MT6899\(.*?\n}\n", apm, re.S)
 _macro_body = _macro.group(0) if _macro else ""
+# Tuplas da secao 7 sao extraidas dos CALL SITES: sem pinar o
+# mapeamento campo<-parametro DENTRO da macro, trocar
+# .pd_reg=_pcw_reg/.pcw_reg=_pd_reg (apll1/2: CON1<->CON2)
+# passava com as tuplas intactas e o rate lendo o reg errado.
+# Idem ordem dos parametros no cabecalho (call site e posicional)
+# e campo duplicado (em C o ultimo inicializador vence).
+_macro_flat = re.sub(r"[\s\\]+", " ", _macro_body)
 check(bool(_macro_body)
-      and ".pd_shift = 24," in _macro_body
-      and ".pcw_shift = 0," in _macro_body
-      and ".pcwibits = MT6899_INTEGER_BITS," in _macro_body
-      and ".ops = &mt6899_pll_ops," in _macro_body,
-      "macro setclr: pd_shift 24/pcw_shift 0/pcwibits/ops na macro")
+      and "PLL_SETCLR_MT6899(_id, _name, _reg, _en_bit, _flags, "
+          "_pd_reg, _tuner_reg, _tuner_en_reg, _tuner_en_bit, "
+          "_pcw_reg, _pcwbits)" in _macro_flat
+      and all(_macro_body.count(f"{fld} =") == 1
+              and f"{fld} = {val}," in _macro_body for fld, val in (
+          (".id", "_id"), (".name", "_name"), (".reg", "_reg"),
+          (".flags", "_flags"), (".fmax", "MT6899_PLL_FMAX"),
+          (".fmin", "MT6899_PLL_FMIN"), (".pd_reg", "_pd_reg"),
+          (".pd_shift", "24"), (".tuner_reg", "_tuner_reg"),
+          (".tuner_en_reg", "_tuner_en_reg"),
+          (".tuner_en_bit", "_tuner_en_bit"),
+          (".pcw_reg", "_pcw_reg"), (".pcw_shift", "0"),
+          (".pcwbits", "_pcwbits"),
+          (".pcwibits", "MT6899_INTEGER_BITS"),
+          (".en_reg", "PLL_EN"), (".en_set_reg", "PLL_EN_SET"),
+          (".en_clr_reg", "PLL_EN_CLR"),
+          (".pll_en_bit", "_en_bit"), (".ops", "&mt6899_pll_ops"))),
+      "macro setclr: parametros e campo<-valor exatos na macro "
+      "(pd/pcw/fmin/fmax/en/tuner sem troca)")
 check(apm.count(".pcwibits = MT6899_INTEGER_BITS,") == 6
       and not re.search(r"\.pcwibits\s*=\s*\d", apm),
       "pcwibits so via MT6899_INTEGER_BITS (5 HW-voter + 1 macro)")

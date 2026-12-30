@@ -29,7 +29,10 @@ Adjacente NAO coberto, alvo deste gate:
     clk_names sem clock-names identico (ordem inclusa) no filho DTS
     do mesmo (controlador, ID) passava verde. Campo de resets no
     driver (.resets/.reset_names/.num_resets) idem: struct nao tem
-    modelo provado, declarar = FAIL.
+    modelo provado, declarar = FAIL. Vale tambem dentro da
+    definicao das macros MT6899_HFRP/HWV_DOMAIN e em entrada sem
+    designador [MT6899_POWER_DOMAIN_*]: campo fora de entrada
+    parseada reprova (scan residual, fail-closed).
   - binding: resets/reset-names/assigned-clocks* declarados no
     mediatek,mt6899-power-controller.yaml (hfrp so barra
     clocks/clock-names la).
@@ -104,6 +107,7 @@ def parse_driver(header, ids):
     """{(ctrl, id): {name, clk_names|None, num_clks|None}}, erros."""
     code = strip_comments(header)
     errors, domains = [], {}
+    parsed_spans = []  # trechos de entrada de dominio ja lidos
     arrays = {}
     for arr, body in re.findall(
             r"static\s+const\s+char\s*\*\s*const\s+(\w+)\s*\[\]\s*=\s*"
@@ -136,6 +140,8 @@ def parse_driver(header, ids):
             else:
                 errors.append(f"driver {ctrl}/{macro}: entrada ilegivel")
                 continue
+            rest_start = m.end() + em.end()
+            parsed_spans.append((rest_start, rest_start + len(chunk)))
             where = f"driver {ctrl}/{entry['name'] or macro}"
             for field in ("resets", "reset_names", "num_resets",
                           "reset_name"):
@@ -171,6 +177,20 @@ def parse_driver(header, ids):
             if key in domains:
                 errors.append(f"{where}: dominio duplicado na tabela")
             domains[key] = entry
+    # Campo de clock/reset fora de entrada parseada (definicao de
+    # macro MT6899_HFRP/HWV_DOMAIN, entrada posicional/sem
+    # designador, tabela nova) escapava da leitura por dominio:
+    # reprova sem modelar a forma nova (fail-closed).
+    residual = list(code)
+    for start, end in parsed_spans:
+        residual[start:end] = " " * (end - start)
+    residual = "".join(residual)
+    for field in ("clk_names", "num_clks", "resets", "reset_names",
+                  "num_resets", "reset_name"):
+        if re.search(r"\." + field + r"\b", residual):
+            errors.append(f"driver: .{field} fora de entrada de "
+                          "dominio parseada (macro/tabela nao "
+                          "modelada, fail-closed)")
     return domains, errors
 
 
@@ -487,6 +507,22 @@ def self_test():
                   (SELF_HEADER.replace('.name = "md",',
                                        '.name = "md", .num_resets = 1,'),
                    SELF_DTSI, SELF_BINDING, SELF_IDS, {}), True))
+    macro_clk = ('static const char * const hfrp_clks[] = { "a" };\n'
+                 '#define MT6899_HFRP_DOMAIN(_n, _c) { .name = _n, '
+                 '.clk_names = hfrp_clks, '
+                 '.num_clks = ARRAY_SIZE(hfrp_clks), }\n'
+                 + SELF_HEADER)
+    cases.append(("clk_names na definicao da macro HFRP",
+                  (macro_clk, SELF_DTSI, SELF_BINDING, SELF_IDS, {}),
+                  True))
+    positional = ('static const char * const md_clks[] = { "a" };\n'
+                  + SELF_HEADER.replace(
+                      '[MT6899_POWER_DOMAIN_MD] = { .name = "md", }',
+                      '{ .name = "md", .clk_names = md_clks, '
+                      '.num_clks = ARRAY_SIZE(md_clks), }'))
+    cases.append(("clk_names em entrada sem designador",
+                  (positional, SELF_DTSI, SELF_BINDING, SELF_IDS, {}),
+                  True))
     bad = 0
     for name, args, want_fail in cases:
         got_fail = bool(check_texts(*args))

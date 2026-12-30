@@ -15,14 +15,16 @@ Invariantes aqui, e so aqui:
     nao e encoding de HW -- id/pai/mult/div sao explicitos e
     os muxes referenciam por nome -- logo ordenar e seguro e
     torna duplicata/fora-de-ordem visivel em review);
- 2. sem duplicata de id, nome ou (pai,div) em top_divs[];
+ 2. sem duplicata de id, nome ou (pai,mult/div) em top_divs[]
+    (a razao, nao so o div: 2/40 == 1/20 e rate duplicado);
  3. todo pai de fator existe: raiz fixed-clock do mt6899.dtsi
     (clk26m/clk13m/ulposc) ou PLL da tabela apmixedsys
     (apmixed_hwv_plls[] + apmixed_plls[]); pai orfao reprova;
  4. todo pai de mux (plain boot-fabric + spi0_b) e um fator de
     top_divs[], sem duplicata dentro do mux;
  5. rate exato duplicado dentro do mesmo mux (fatores sobre
-    raiz fixa, Fraction exata) so os pinados: axi, bus_aximem,
+    raiz fixa em Hz, ou mesmo pai PLL com mesma razao
+    mult/div, Fraction exata) so os pinados: axi, bus_aximem,
     cirq e efuse tem tck_26m_mx9_ck e osc_d20, ambos 26 MHz
     (encoding vendor 0010 -- nao reordenar mux). Duplicata
     nova, ou sumir a pinada, reprova;
@@ -120,9 +122,9 @@ def audit(top, apm, soc):
         vals = [f[idx] for f in factors]
         check(len(set(vals)) == len(vals),
               f"top_divs {label} duplicado: {vals}")
-    pairs = [(f[2], f[4]) for f in factors]
+    pairs = [(f[2], Fraction(f[3], f[4])) for f in factors]
     check(len(set(pairs)) == len(pairs),
-          f"top_divs (pai,div) duplicado (rate duplicado): {pairs}")
+          f"top_divs (pai,mult/div) duplicado (rate duplicado): {pairs}")
     for cid, name, parent, mult, div in factors:
         check(mult >= 1 and div >= 1, f"{name}: mult/div invalido {mult}/{div}")
         check(parent in roots or parent in pll_names,
@@ -141,6 +143,10 @@ def audit(top, apm, soc):
         check(divs == sorted(divs) and len(set(divs)) == len(divs),
               f"top_divs {parent}: divs fora de ordem {divs} "
               f"(esperado crescente {sorted(divs)})")
+        ratios = [Fraction(f[3], f[4]) for f in factors if f[2] == parent]
+        check(all(a > b for a, b in zip(ratios, ratios[1:])),
+              f"top_divs {parent}: rate nao decrescente {ratios} "
+              f"(mult ignorado quebra a ordem por div)")
     by_name = {f[1]: f for f in factors}
 
     # --- muxes: pai existe, sem dup, rate exato dup so o pinado ---
@@ -155,11 +161,19 @@ def audit(top, apm, soc):
         for p in parents:
             check(p in by_name, f"{arr}: pai {p!r} fora de top_divs")
         exact = {}
+        ratio = {}
         for p in parents:
             f = by_name.get(p)
             if f and f[2] in roots:
                 rate = Fraction(roots[f[2]] * f[3], f[4])
                 exact.setdefault(rate, set()).add(p)
+            elif f:
+                # mesmo pai PLL + mesma razao = mesmo rate exato,
+                # qualquer que seja a frequencia do PLL
+                ratio.setdefault((f[2], Fraction(f[3], f[4])), set()).add(p)
+        rdups = {r: n for r, n in ratio.items() if len(n) > 1}
+        check(not rdups,
+              f"{arr}: rate exato duplicado (pai PLL,mult/div) {rdups}")
         dups = {r: n for r, n in exact.items() if len(n) > 1}
         pinned = PINNED_DUP.get(arr)
         if pinned:

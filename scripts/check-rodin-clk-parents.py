@@ -210,8 +210,12 @@ EXPECTED_CFG_DEFS = {
     "HWV_CG_5_CLR": 0x002c, "HWV_CG_5_DONE": 0x1c14,
     "CKSTA_REG": 0x0230, "CKSTA_REG1": 0x0234,
 }
+# Sem ancora de fim de linha, "0x0010+0x0010" captura so o
+# prefixo 0x0010 e compila 0x0020 (CLK_CFG_1): toda captura
+# numerica de #define abaixo ancora no fim da linha
+# (comentario final ok; expressao/sufixo/continuacao nao).
 _cfg_defs = re.findall(r"#define (CLK_CFG\w+|HWV_CG_\d\w+|CKSTA_REG\d?)\s+"
-                       r"(0x[0-9a-fA-F]+)\b", code)
+                       r"(0x[0-9a-fA-F]+)[ \t]*(?:/\*.*\*/|//.*)?$", code, re.M)
 check(len(_cfg_defs) == len(EXPECTED_CFG_DEFS)
       and {k: int(v, 16) for k, v in _cfg_defs} == EXPECTED_CFG_DEFS,
       f"defines CLK_CFG/HWV_CG_3-5/CKSTA exatos sem duplicata ({_cfg_defs})")
@@ -226,7 +230,8 @@ check(code.count("MUX_CLR_SET_UPD(") == 15
 # CLK_CFG_6/HWV/CKSTA/PLL_CON* muda o HW sem tocar pai/div.
 def _offsets(src):
     return {k: int(v, 16) for k, v in
-            re.findall(r"#define (\w+)\s+(0x[0-9a-fA-F]+)\b", src)}
+            re.findall(r"#define (\w+)\s+(0x[0-9a-fA-F]+)"
+                       r"[ \t]*(?:/\*.*\*/|//.*)?$", src, re.M)}
 check(_offsets(code) == EXPECTED_CFG_DEFS,
     f"offsets topckgen exatos ({_offsets(code)})")
 check(_offsets(apm) == {
@@ -283,7 +288,8 @@ check(_setclr == [
     f"6 PLLs setclr tuplas completas exatas ({_setclr})")
 
 # --- ids do header: exatos, unicos, dentro de NR_CLK, spi27 hole ---
-ids = {k: int(v) for k, v in re.findall(r"#define (CLK_TOP_\w+)\s+(\d+)", hdr)}
+ids = {k: int(v) for k, v in re.findall(
+    r"#define (CLK_TOP_\w+)\s+(\d+)[ \t]*(?:/\*.*\*/|//.*)?$", hdr, re.M)}
 check(ids == EXPECTED_IDS, f"ids CLK_TOP exatos ({ids})")
 check(len(set(ids.values())) == len(ids), "ids unicos")
 check(all(v < ids["CLK_TOP_NR_CLK"] for k, v in ids.items()
@@ -292,11 +298,13 @@ check(ids.get("CLK_TOP_SPI0_BCLK_SEL") == 27,
       "id27 spi0 HW-voter lane16 (nunca plain)")
 # Dict colapsa #define duplicado (ultimo vence): redefinir id
 # antes do valor certo escapava. Contagem bruta == unicos.
-_defines = re.findall(r"#define (CLK_(?:TOP|APMIXED)_\w+)\s+\d+", hdr)
+_defines = re.findall(r"#define (CLK_(?:TOP|APMIXED)_\w+)\s+\d+"
+                      r"[ \t]*(?:/\*.*\*/|//.*)?$", hdr, re.M)
 check(len(_defines) == len(set(_defines)),
       f"sem #define de id duplicado no header ({len(_defines)})")
 _apm_ids = {k: int(v) for k, v in
-            re.findall(r"#define (CLK_APMIXED_\w+)\s+(\d+)", hdr)}
+            re.findall(r"#define (CLK_APMIXED_\w+)\s+(\d+)"
+                       r"[ \t]*(?:/\*.*\*/|//.*)?$", hdr, re.M)}
 check(_apm_ids == {"CLK_APMIXED_APLL2": 0, "CLK_APMIXED_APLL1": 1,
                    "CLK_APMIXED_EMIPLL2": 2, "CLK_APMIXED_MSDCPLL": 3,
                    "CLK_APMIXED_EMIPLL": 4, "CLK_APMIXED_ADSPPLL": 5,
@@ -380,7 +388,7 @@ check(_hwv_tuples == [
 # macro nas tuplas: colisao faz um mux disparar o update do
 # outro. Exatos, distintos e dentro de 32 bits.
 upd_bits = {k: int(v) for k, v in re.findall(
-    r"#define (TOP_MUX_\w+_SHIFT)\s+(\d+)", code)}
+    r"#define (TOP_MUX_\w+_SHIFT)\s+(\d+)[ \t]*(?:/\*.*\*/|//.*)?$", code, re.M)}
 check(upd_bits == {"TOP_MUX_AXI_SHIFT": 0, "TOP_MUX_PERI_FAXI_SHIFT": 1,
                    "TOP_MUX_UFS_FAXI_SHIFT": 2,
                    "TOP_MUX_PEXTP_FAXI_SHIFT": 3,
