@@ -31,7 +31,9 @@
 #     fragmento connsys) e nenhum CONFIG_GNSS(_*) =[ym] neles
 #     (generico: GNSS_UBX_SERIAL e futuros tambem caem);
 #   - combo_name declara GPS e o probe segue recusando (-EOPNOTSUPP),
-#     sem request_firmware/ioremap/regulator/clk prepare-enable;
+#     sem request_firmware/ioremap/regulator/clk prepare-enable
+#     (lote0450: "return 0;" antes da recusa inalcancavel passava --
+#     o probe bindava com sucesso e o checker seguia verde);
 #   - build compile-only (lanes-2105/03): os dois .o em OBJECTS
 #     do mini-build exatamente 1x, cp das fontes, inject dos
 #     simbolos/descidas, pins not-set no defconfig e negativo
@@ -299,6 +301,10 @@ def check_texts(txt):
         .split("mtk_connsys_mt6899_of_match", 1)[0]
     if "return -EOPNOTSUPP;" not in probe:
         errs.append("probe sem recusa -EOPNOTSUPP")
+    if re.search(r"return\s*\(?\s*0\s*\)?\s*;",
+                 strip_comments(probe)):
+        errs.append("probe com caminho de sucesso (return 0) "
+                    "antes da recusa -EOPNOTSUPP")
     for call in BANNED_CALLS:
         if call in c_src:
             errs.append(f"chamada proibida no driver-data: {call}")

@@ -2,7 +2,10 @@
 # Fail-closed: gate GPS do connsys MT6899 (rodin, Linux 7.3).
 #
 # NAO-FLASHABLE, HW=0.  Prova, sem inventar no/compatible de GPS:
-#   - constantes do gate todas 0 (hw/combo/firmware/transporte/no);
+#   - constantes do gate todas 0 (hw/combo/firmware/transporte/no),
+#     definidas exatamente 1x e sem #undef (lote0450: "#undef X" +
+#     "#define X 1" apos o pin 0 passava -- o search via o 1o define
+#     e o compilador usava o ultimo); idem tetos do parser;
 #   - probe chama rodin_gps_gate_check() e devolve o rc, sem
 #     of_match_table/compatible e sem caminho de sucesso;
 #   - start/stop/assistencia sem "return 0" (so parser -EINVAL ou
@@ -42,15 +45,23 @@ def check_texts(txt):
         return errs
     h, c, drv = txt[GATE_H], txt[GATE_C], txt[DRIVER_C]
 
+    # Pin unico: search do 1o "#define X 0" nao basta -- #undef +
+    # redefinicao posterior muda o valor que o compilador ve.
+    def pin_unico(nome):
+        return (len(re.findall(rf"^#define {nome}\b", h, re.M)) == 1
+                and not re.search(rf"^#undef {nome}\b", h, re.M))
     for const in CONSTANTS:
-        if not re.search(rf"^#define {const}\s+0\s*$", h, re.M):
-            errs.append(f"{const} nao esta pinado em 0")
+        if not pin_unico(const) or \
+                not re.search(rf"^#define {const}\s+0\s*$", h, re.M):
+            errs.append(f"{const} nao esta pinado em 0 "
+                        "(define unico, sem #undef)")
     for needle in ("#define RODIN_GPS_MSG_MAX_LEN\t\t64",
                    "#define RODIN_GPS_MSG_HDR_LEN\t\t8",
                    "#define RODIN_GPS_MSG_MAX_SATS\t\t32",
                    "RODIN_GPS_LAT_MAX_UDEG\t\t90000000",
                    "RODIN_GPS_LON_MAX_UDEG\t\t180000000"):
-        if needle not in h:
+        nome = re.search(r"(RODIN_GPS_\w+)", needle).group(1)
+        if needle not in h or not pin_unico(nome):
             errs.append(f"teto do parser ausente/alterado: {needle!r}")
     if "rodin_gps_gate_check(&st)" not in drv:
         errs.append("probe nao chama rodin_gps_gate_check(&st)")

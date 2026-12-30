@@ -71,6 +71,10 @@ um dominio sem bus-protection pode travar o barramento/EMI, logo:
         e por overlay fragment target=<&hfrpsys>/target-path=
         "/soc/syscon@10270000" + __overlay__ -- nenhum casa
         &label { nem node@unit {, entao o gate nao via o flip
+  FAIL  bypass lote-0448 (rc=0 provado): status duplicado na
+        definicao com o "okay" DEPOIS dos filhos power-domain@
+        (ordem de propriedade irrelevante, dtc last-wins) --
+        top_statuses cortava no primeiro filho e nao via o flip
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -171,9 +175,36 @@ def node_block(text, label):
 
 
 def top_statuses(block):
-    """TODOS os status no nivel do controlador (dup = bypass)."""
-    head = block.split("power-domain@", 1)[0]
-    return re.findall(r'status\s*=\s*"([^"]*)"', head)
+    """TODOS os status no nivel do controlador (dup = bypass).
+
+    Propriedade pode vir depois dos filhos power-domain@ (ordem
+    irrelevante no DTS, dtc last-wins): varrer o bloco inteiro
+    contando profundidade -- so depth 0 e do controlador, status
+    de filho nao conta. Cortar no primeiro filho deixava um
+    status="okay" no rabo da definicao invisivel (lote-0448).
+    """
+    out, depth, i = [], 0, 0
+    pat = re.compile(r'status\s*=\s*"([^"]*)"')
+    while i < len(block):
+        c = block[i]
+        if c == '"':  # string: braces/status dentro nao contam
+            i += 1
+            while i < len(block) and block[i] != '"':
+                i += 2 if block[i] == "\\" else 1
+            i += 1
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        elif depth == 0:
+            m = pat.match(block, i)
+            if m:
+                out.append(m.group(1))
+                i = m.end()
+                continue
+        i += 1
+    return out
 
 
 def balanced_block(text, start):

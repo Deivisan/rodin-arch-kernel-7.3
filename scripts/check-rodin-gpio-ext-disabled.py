@@ -13,6 +13,8 @@
 # os *.dts* do diretorio (include rodin-*.dtsi escapava do glob mt6899*),
 # variantes de compatible do pca953x/syscon, e invocacao ativa no
 # mini-build (comentada ou "|| true" passava por substring).
+# Lote0450: "|| echo ..." tambem mascara o rc (echo retorna 0 e o
+# set -e nao dispara); qualquer "||" na invocacao reprova.
 import argparse
 import pathlib
 import re
@@ -83,14 +85,14 @@ def check(root):
     invoc = []
     if mini.is_file():
         # Invocacao ativa: linha nao-comentario comecando em python3 e
-        # sem mascarar rc ("|| true"/"|| :"); substring sozinha passava
-        # com a chamada comentada.
+        # sem mascarar rc: qualquer "||" ("|| true", "|| echo ...")
+        # transforma FAIL em rc 0; substring sozinha passava com a
+        # chamada comentada.
         invoc = [l.strip() for l in
                  mini.read_text(errors="strict").splitlines()
                  if re.match(r"python3\s", l.strip())
                  and "check-rodin-gpio-ext-disabled.py" in l]
-    if not invoc or any(re.search(r"\|\|\s*(true|:)\b", l)
-                        for l in invoc):
+    if not invoc or any("||" in l for l in invoc):
         erros.append("mini-build.sh sem chamar este checker (fail-open)")
     return erros
 

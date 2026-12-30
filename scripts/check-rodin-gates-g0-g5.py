@@ -92,6 +92,12 @@ STATUS_LIST_RE = re.compile(r'\bstatus\s*=\s*"[^"]*"\s*,')
 # (402 reais vs piso 386): ate 16 flips de caixa passavam rc=0 (caca4).
 CASE_PROP_RE = re.compile(r"(?<![\w,-])(status|compatible)\s*=",
                           re.IGNORECASE)
+# Valor nao-literal (macro do cpp do dtc) e invisivel ao STATUS_RE e
+# conta como "tem status" no parser de compatible-sem-status:
+# '#define X "okay"' + 'status = X;' num override &mmc1 ligava o no
+# com rc=0 (lote 0449). status/compatible so em string literal.
+NONLITERAL_PROP_RE = re.compile(
+    r'(?<![\w,-])(status|compatible)\s*=\s*(?!\s*")[^;]*;')
 DEFINE_RE = re.compile(
     r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z0-9_]*ENABLE_ALLOWED[A-Za-z0-9_]*)"
     r"[ \t]+([^\s/]+)", re.M)
@@ -344,6 +350,10 @@ def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
         if STATUS_LIST_RE.search(stripped):
             errors.append(f"G1: {rel} status em lista de strings "
                           f"(forma proibida; OF le a primeira)")
+        for m in NONLITERAL_PROP_RE.finditer(sem_strings):
+            errors.append(f"G1: {rel} {m.group(1)} com valor nao-literal "
+                          f"(macro do cpp esconde o valor do STATUS_RE; "
+                          f"so string literal prova disabled/compatible)")
         for value in STATUS_RE.findall(stripped):
             if value == "okay":
                 counts["okay"] += 1
