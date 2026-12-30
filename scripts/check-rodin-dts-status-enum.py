@@ -27,7 +27,12 @@ Este checker fecha a camada de fonte, sem depender de dtc:
      atualizar o pin no mesmo patch, revisado).
   B2 gate allOf intacto nos 4: status=okay exige TODOS os
      providers e status=disabled proibe TODOS (conjuntos iguais
-     e nao-vazios); exemplo com status="okay" = FAIL.
+     e nao-vazios); exemplo com status="okay" = FAIL. Forma
+     exata do branch: if so pode ser properties.status.const +
+     required=[status] e then so required (okay) ou
+     not/anyOf de required unitarios (disabled) -- condicao
+     extra no if (ex.: required de prop inexistente) faz o
+     then nunca disparar e o gate vira decoracao (lote 0396).
   D1 todo status em arch/arm64/boot/dts/mediatek/*.{dts,dtsi}
      (closure ou nao, shape incluso) e string simples
      "disabled", exceto exatamente um "okay" em
@@ -316,19 +321,47 @@ def status_schemas(node, out):
 
 
 def gate_sets(doc):
-    """(providers exigidos se okay, proibidos se disabled) do allOf."""
+    """(providers exigidos se okay, proibidos se disabled) do allOf.
+
+    So branch na forma exata pinada conta: qualquer chave extra
+    no if (required/properties a mais = condicao que nunca casa,
+    then morto), no then ou no not (conjuncao extra enfraquece
+    a proibicao) faz o branch nao contribuir, e o B2 reprova
+    por conjunto vazio/divergente (fail-closed, lote 0396).
+    """
     need, forbid = set(), set()
     for branch in doc.get("allOf") or []:
-        if not isinstance(branch, dict):
+        if not isinstance(branch, dict) or \
+                set(branch) != {"if", "then"}:
             continue
-        cond = ((branch.get("if") or {}).get("properties") or {})
-        const = (cond.get("status") or {}).get("const")
-        then = branch.get("then") or {}
+        cond, then = branch["if"], branch["then"]
+        if not isinstance(cond, dict) or not isinstance(then, dict):
+            continue
+        const = ((cond.get("properties") or {}).get("status")
+                 or {}).get("const")
+        if const not in ALLOWED or cond != {
+                "properties": {"status": {"const": const}},
+                "required": ["status"]}:
+            continue
         if const == "okay":
-            need |= set(then.get("required") or [])
-        elif const == "disabled":
-            for alt in ((then.get("not") or {}).get("anyOf") or []):
-                forbid |= set((alt or {}).get("required") or [])
+            req = then.get("required")
+            if set(then) == {"required"} and isinstance(req, list) \
+                    and req and all(isinstance(v, str) for v in req):
+                need |= set(req)
+        else:
+            neg = then.get("not")
+            if set(then) != {"not"} or not isinstance(neg, dict) \
+                    or set(neg) != {"anyOf"} \
+                    or not isinstance(neg.get("anyOf"), list) \
+                    or not neg["anyOf"]:
+                continue
+            alts = neg["anyOf"]
+            if all(isinstance(a, dict) and set(a) == {"required"}
+                   and isinstance(a["required"], list)
+                   and len(a["required"]) == 1
+                   and isinstance(a["required"][0], str)
+                   for a in alts):
+                forbid |= {a["required"][0] for a in alts}
     return need, forbid
 
 

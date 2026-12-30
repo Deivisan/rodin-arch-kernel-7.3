@@ -16,7 +16,9 @@ via select/default/fragmento passava verde. Este checker fecha isso:
     =y/=m em qualquer arch/arm64/configs/*.config ou defconfig = FAIL;
   * keyword dvb/tuner/frontend/demod ou chip tuner/demod sem keyword
     no compatible (si2157, r820t, tda182xx...) em qualquer linha de
-    mt6899*.dts(i) ou de #include "..." alcancado a partir deles
+    mt6899*.dts(i) ou de include alcancado a partir deles, em
+    qualquer forma que o build aceita: #include "...", #include <...>
+    (resolvido nos -I do cpp/dtc) e /include/ "..." nativo do dtc
     (include ausente = FAIL; chave/compatible em outra linha nao
     esconde; strip de comentario respeita string) = FAIL;
   * arquivo ausente/ilegivel = FAIL (exit 2).
@@ -37,7 +39,8 @@ DTS_RE = re.compile(
     r"cxd28\d\d|mn8847\d|m88ds3103|stv09\d\d|rtl283\d|e4000|fc001\d|"
     r"xc[45]000|mt206\d|lgdt330\d|s5h14\d\d|au8522|bcm3510|drxd|ds3000|"
     r"zl10353|ves1820|nxt200x|stb6[01]00|tda100\d\d|helene)\b", re.I)
-INCLUDE_RE = re.compile(r'#include\s+"([^"]+)"')
+INCLUDE_RE = re.compile(r'(?:#include|/include/)\s*"([^"]+)"')
+ANGLE_RE = re.compile(r"#include\s*<([^>]+)>")
 MIRRORS = ("arch/arm64/configs/rodin_defconfig",
            "arch/arm64/configs/seed-off.config",
            "arch/arm64/configs/rodin-73-dvb-tuner.config")
@@ -136,6 +139,17 @@ def main():
             cand = (f.parent / inc).resolve()
             if not cand.is_file():
                 fails.append(f"{f.name}: include ausente {inc} (fail-closed)")
+            else:
+                queue.append(cand)
+        for inc in ANGLE_RE.findall(body):
+            # cpp/dtc resolvem <...> nos -I: dir do arquivo, dts/mediatek,
+            # dts/ e include/ da raiz; nao achar em nenhum = FAIL.
+            cands = [(f.parent / inc), (dts_dir / inc),
+                     (dts_dir.parent / inc), (root / "include" / inc),
+                     (root / inc)]
+            cand = next((c.resolve() for c in cands if c.is_file()), None)
+            if cand is None:
+                fails.append(f"{f.name}: include ausente <{inc}> (fail-closed)")
             else:
                 queue.append(cand)
         for line in body.splitlines():

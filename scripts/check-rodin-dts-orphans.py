@@ -28,14 +28,17 @@ INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', re.M)
 # the same-line "label: node {" form let a duplicate definition in
 # any other form pass unseen (fail open), so recognise every form.
 # The target is a lookahead: stacked labels each match in turn.
-# Node/property names may carry , . _ - + @.
+# Node/property names may carry , . _ - + @; property names may
+# also carry # and ? (#address-cells, foo?bar -- dtc accepts a
+# label on either and rejects a duplicate, so missing them
+# here let a duplicate label on such a property pass unseen).
 LABEL_RE = re.compile(
     r'(?<![\w&])([A-Za-z_][A-Za-z0-9_]*):'
     r'(?=[ \t\r\n]*(?:[A-Za-z_][A-Za-z0-9_]*:[ \t\r\n]*)*'
     r'(?:[A-Za-z0-9_,.\-+]+(?:@[0-9A-Za-z_,.\-+]+)?[ \t\r\n]*\{'
     r'|&[A-Za-z_][A-Za-z0-9_]*[ \t\r\n]*\{'
     r'|/[ \t\r\n]*\{'
-    r'|[A-Za-z0-9_,.\-+]+[ \t\r\n]*(?:=|;)))')
+    r'|[#?A-Za-z0-9_,.\-+]+[ \t\r\n]*(?:=|;)))')
 BLOCK_COMMENT_RE = re.compile(r'/\*.*?\*/', re.S)
 LINE_COMMENT_RE = re.compile(r'//[^\n]*')
 STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')

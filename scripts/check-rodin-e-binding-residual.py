@@ -46,13 +46,8 @@ def strip_comments(text):
     return re.sub(r"//[^\n]*", "", text)
 
 
-def node_props_after(dts, compatible):
-    """Props do bloco que contem compatible = "<compatible>" (1o match)."""
-    m = re.search(r'compatible\s*=\s*"' + re.escape(compatible) + r'"\s*;',
-                  dts)
-    if not m:
-        return None
-    start = dts.rfind("{", 0, m.start())
+def block_props(dts, start):
+    """(props, status) do nivel do bloco aberto em dts[start] == '{'."""
     depth, i = 0, start
     while i < len(dts):
         if dts[i] == "{":
@@ -64,10 +59,40 @@ def node_props_after(dts, compatible):
         i += 1
     body = dts[start:i]
     # so props do nivel do no (sem filhos): remove blocos aninhados
-    body = re.sub(r"\{[^{}]*\}", "{}", body)
+    # iterativamente (filho com neto nao vaza status/props p/ o pai)
+    while True:
+        stripped = re.sub(r"\{[^{}]*\}", " <nested> ", body)
+        if stripped == body:
+            break
+        body = stripped
     props = re.findall(r"(?m)^\s*([#\w,.-]+)\s*(?:=|;)", body)
     status = re.search(r'status\s*=\s*"([^"]+)"', body)
     return set(props), (status.group(1) if status else None)
+
+
+def nodes_with_compatible(dts, compatible):
+    """TODOS os nos com esse compatible: (props, status, label).
+
+    So o 1o match era fail-open: um 2o no identico com status okay,
+    ou um override &label ligando o no, passava sem o checker ver.
+    """
+    nodes = []
+    for m in re.finditer(r'compatible\s*=\s*"' + re.escape(compatible) +
+                         r'"\s*;', dts):
+        start = dts.rfind("{", 0, m.start())
+        if start < 0:
+            continue
+        label = re.search(r'([A-Za-z_][\w-]*)\s*:\s*[\w@,.-]+\s*$',
+                          dts[:start])
+        props, status = block_props(dts, start)
+        nodes.append((props, status, label.group(1) if label else None))
+    return nodes
+
+
+def label_overrides(dts, label):
+    """(props, status) de cada override &label { ... } no DTS."""
+    return [block_props(dts, dts.index("{", m.start()))
+            for m in re.finditer(r'&' + re.escape(label) + r'\s*\{', dts)]
 
 
 def check(files):
@@ -106,16 +131,28 @@ def check(files):
         if dts is None:
             errors.append(f"{name}: DTS ausente {dts_path}")
             continue
-        found = node_props_after(strip_comments(dts), compat)
-        if found is None:
+        dts = strip_comments(dts)
+        nodes = nodes_with_compatible(dts, compat)
+        if not nodes:
             errors.append(f"{name}: no {compat} nao descrito em {dts_path}")
             continue
-        node_props, status = found
-        if status != "disabled":
-            errors.append(f"{name}: no DTS status={status!r}, esperado disabled")
-        extra = node_props - set(props)
-        if extra:
-            errors.append(f"{name}: props do no fora do schema: {sorted(extra)}")
+        for node_props, status, label in nodes:
+            if status != "disabled":
+                errors.append(f"{name}: no DTS status={status!r}, "
+                              "esperado disabled")
+            extra = node_props - set(props)
+            if extra:
+                errors.append(f"{name}: props do no fora do schema: "
+                              f"{sorted(extra)}")
+            if label:
+                for oprops, ostatus in label_overrides(dts, label):
+                    if ostatus not in (None, "disabled"):
+                        errors.append(f"{name}: override &{label} "
+                                      f"status={ostatus!r}, esperado disabled")
+                    oextra = oprops - set(props)
+                    if oextra:
+                        errors.append(f"{name}: props do override &{label} "
+                                      f"fora do schema: {sorted(oextra)}")
     # idle-states (arm,idle-state generico, sem schema vendor)
     dts = files.get(IDLE_DTS)
     if dts is None:
@@ -141,10 +178,12 @@ def check(files):
         errors.append('idle-states: entry-method != "arm,psci"')
     if re.search(r'status\s*=\s*"okay"', block):
         errors.append("idle-states: status okay proibido (HW=0)")
-    nodes = re.findall(r'compatible\s*=\s*"arm,idle-state"\s*;', block)
+    # todos os nos arm,idle-state do DTS (nao so os do 1o bloco
+    # idle-states: um 2o bloco/no fora dele tambem liga idle)
+    nodes = re.findall(r'compatible\s*=\s*"arm,idle-state"\s*;', dts)
     if not nodes:
         errors.append("idle-states: nenhum no arm,idle-state")
-    for body in re.findall(r"\{([^{}]*)\}", block):
+    for body in re.findall(r"\{([^{}]*)\}", dts):
         if '"arm,idle-state"' not in body:
             continue
         props = set(re.findall(r"(?m)^\s*([#\w,.-]+)\s*(?:=|;)", body))
@@ -157,6 +196,17 @@ def check(files):
         st = re.search(r'status\s*=\s*"([^"]+)"', body)
         if st and st.group(1) != "disabled":
             errors.append(f"idle-states: status={st.group(1)!r} != disabled")
+    for label in re.findall(
+            r'([A-Za-z_][\w-]*)\s*:\s*[\w-]+\s*\{\s*'
+            r'compatible\s*=\s*"arm,idle-state"', dts):
+        for oprops, ostatus in label_overrides(dts, label):
+            if ostatus not in (None, "disabled"):
+                errors.append(f"idle-states: override &{label} "
+                              f"status={ostatus!r} != disabled")
+            oextra = oprops - IDLE_PROPS
+            if oextra:
+                errors.append(f"idle-states: props do override &{label} "
+                              f"fora da allowlist: {sorted(oextra)}")
     return errors
 
 

@@ -26,8 +26,9 @@ Rules: (1) no real wakeup-source / interrupt-parent=<&pio> /
 interrupts-extended in mediatek DTS; (2) the three comment records
 above present verbatim exactly as pinned, pins present in the
 mediatek,pins matrix with debounce bits 9->1, 122->0, 8->1;
-(3) goodix,irq-flags=<2> pinned; (4) eint + pio stay disabled and
-mediatek,eint phandle stays absent from pio.
+(3) goodix,irq-flags=<2> pinned; (4) eint + pio stay disabled,
+including &pio/&eint/&gpio reopenings in any file (last status
+assignment wins), and mediatek,eint phandle stays absent from pio.
 Usage: check-rodin-eint-debounce-trigger.py [repo-root]
 Exit 0 PASS, 1 FAIL, 2 usage/IO.
 """
@@ -97,6 +98,33 @@ def check(files):
     if not pio or 'status = "disabled";' not in pio.group(1):
         fails.append("mt6899.dtsi: pio node missing or not disabled")
 
+    # Reopenings decide the final status (last assignment wins in
+    # dtc merge), so checking only the original blocks above is
+    # fail-open: &pio is already reopened in rodin.dts/pinmux.dtsi
+    # (pinmux included last) and &gpio in rodin.dts. Any direct
+    # status="ok"/"okay" -- or /delete-property/ status, which
+    # re-enables by default -- inside a &pio/&eint/&gpio block in
+    # ANY scanned file enables the provider and must fail.
+    for name, text in files.items():
+        real = strip_comments(text)
+        for m in re.finditer(r"&(pio|eint|gpio)\s*\{", real):
+            depth, i, direct = 1, m.end(), []
+            while i < len(real) and depth:
+                c = real[i]
+                if c == "{":
+                    depth += 1
+                elif c == "}":
+                    depth -= 1
+                elif depth == 1:
+                    direct.append(c)
+                i += 1
+            body = "".join(direct)
+            if re.search(r'\bstatus\s*=\s*"ok(?:ay)?"\s*;', body) or \
+                    re.search(r"/delete-property/\s*status\s*;", body):
+                fails.append(f"{name}: reopened &{m.group(1)} enables "
+                             "provider (status ok/okay or deleted; "
+                             "must stay disabled)")
+
     return fails
 
 
@@ -139,6 +167,12 @@ def main(argv):
              "goodix,irq-flags = <8>;", "goodix,irq-flags=<2> drifted"),
             ("eint-enable-sozinho", eint_f, 'status = "disabled";',
              'status = "okay";', "must both stay disabled"),
+            ("pio-reopen-enable", "mt6899-pinmux.dtsi",
+             '&pio {\n\tstatus = "disabled";',
+             '&pio {\n\tstatus = "okay";', "reopened &pio enables"),
+            ("gpio-reopen-enable", "mt6899-rodin.dts",
+             '&gpio {\n\tstatus = "disabled";',
+             '&gpio {\n\tstatus = "okay";', "reopened &gpio enables"),
         ]
         ok = True
         for nome, fname, velho, novo, esperado in casos:

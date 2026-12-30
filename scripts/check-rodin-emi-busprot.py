@@ -66,6 +66,11 @@ um dominio sem bus-protection pode travar o barramento/EMI, logo:
         mt6899-bp-seq.h protege na ordem do registry ao desligar
         o dominio; ordem != bp_table (vendor_ref nao-crescente
         ou sequencia != manifest) e fail-closed
+  FAIL  bypass lote-0396 (rc=0 provado): flip por referencia de
+        caminho &{/soc/power-controller@1c001000} { status=okay }
+        e por overlay fragment target=<&hfrpsys>/target-path=
+        "/soc/syscon@10270000" + __overlay__ -- nenhum casa
+        &label { nem node@unit {, entao o gate nao via o flip
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim. Somente leitura.
 """
@@ -202,6 +207,36 @@ def label_aliases(dtsi, node_re, canonical, extra_texts):
         if not grew:
             break
     return labels
+
+
+def ref_statuses(txt, node_names, aliases):
+    """(descricao, status) de flips sem &label nem reabertura.
+
+    Cobre referencia por caminho (&{/soc/power-controller@...} {})
+    e overlay (fragment com target=<&alias> ou target-path="..."
+    + __overlay__ {}), que nao casam &alias { nem node@unit {.
+    """
+    out = []
+    for m in re.finditer(r"&\{([^}]*)\}\s*\{", txt):
+        path = m.group(1).strip()
+        if path.rstrip("/").rsplit("/", 1)[-1] in node_names:
+            body = balanced_block(txt, m.end()) or ""
+            out += [(f"&{{{path}}}", s) for s in
+                    re.findall(r'status\s*=\s*"([^"]*)"', body)]
+    for m in re.finditer(r"fragment@[\w-]+\s*\{", txt):
+        frag = balanced_block(txt, m.end()) or ""
+        tp = re.search(r'target-path\s*=\s*"([^"]*)"', frag)
+        tg = re.search(r"target\s*=\s*<\s*&(\w+)\s*>", frag)
+        hit = (tp and tp.group(1).rstrip("/").rsplit("/", 1)[-1]
+               in node_names) or (tg and tg.group(1) in aliases)
+        ov = re.search(r"__overlay__\s*\{", frag)
+        if hit and ov:
+            body = balanced_block(frag, ov.end()) or ""
+            desc = (f"overlay target-path={tp.group(1)!r}" if tp
+                    else f"overlay target=<&{tg.group(1)}>")
+            out += [(desc, s) for s in
+                    re.findall(r'status\s*=\s*"([^"]*)"', body)]
+    return out
 
 
 def parse_steps(registry, by_name, errors):
@@ -580,6 +615,12 @@ def check(root):
                 syscon_flip.append(
                     f"syscon@{base:x} reopened in {fname} "
                     "(unit-address bypass)")
+            for desc, s in ref_statuses(
+                    txt, {f"syscon@{base:x}"}, aliases):
+                if s != "disabled":
+                    syscon_flip.append(
+                        f"{desc} in {fname}: {s} "
+                        "(path/overlay bypass)")
     info.append(f"bus-prot syscons disabled, flips={syscon_flip}")
     info.append(f"bus-prot regmap phandles in DTS: {present_by_ctrl}")
 
@@ -628,6 +669,13 @@ def check(root):
                         flip[label].append(
                             f"power-controller@{unit[label]} reopened "
                             f"in {fname}: {s}")
+            for desc, s in ref_statuses(
+                    txt, {f"power-controller@{unit[label]}"},
+                    ctrl_aliases[label]):
+                if s != "disabled":
+                    flip[label].append(
+                        f"{desc} in {fname}: {s} "
+                        "(path/overlay bypass)")
     for label, sec in (("scpsys", "SPM"), ("hfrpsys", "HFRP")):
         if len(re.findall(rf"\b{label}\s*:\s*power-controller@",
                           dtsi)) != 1:
