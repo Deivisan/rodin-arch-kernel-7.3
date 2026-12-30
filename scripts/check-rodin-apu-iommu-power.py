@@ -26,7 +26,13 @@ iommus/power-domains at apu_iommu0/apu_top_3) is rejected: the
 only legitimate &label use is the disabled override header.
 Duplicate/second
 status or override blocks and a config fragment that re-enables a
-pinned symbol after its pin are likewise rejected.  The orphan
+pinned symbol after its pin are likewise rejected.  Comment
+stripping is string-aware: a "//" or "/*" inside a string literal
+must not erase the rest of the line/block for this checker while
+dtc still parses it (note = "x //"; status = "okay"; re-arms).
+A /delete-property/ status after status = "disabled" is likewise
+rejected: dtc drops the property and a node with no status is
+enabled by default.  The orphan
 mt6899-apu-iommu-power.dtsi (duplicate apu_iommu0/1) must not come
 back, and the apusys/remoteproc config symbols must stay off.
 
@@ -76,8 +82,43 @@ CONFIG_OFF = ["CONFIG_MTK_APUSYS_SUPPORT", "CONFIG_MTK_APUSYS_MDLA_SUPPORT",
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Blank // and /* */ comments, but only outside string
+    literals: dtc does not treat // or /* inside "..." as a
+    comment, so neither may this checker (a regex strip let
+    note = "x //"; status = "okay"; hide the re-arming status
+    on the same line).  Newlines inside block comments are kept
+    so line structure survives; an unterminated comment is left
+    verbatim (fail-closed) instead of blanking to EOF."""
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] == '"':
+            j = i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                j += 1
+                if text[j - 1] == '"':
+                    break
+            out.append(text[i:j])
+            i = j
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            out.append(" ")
+            i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            if j < 0:
+                out.append(text[i:])
+                break
+            out.append("".join("\n" if c == "\n" else " "
+                               for c in text[i:j + 2]))
+            i = j + 2
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def block(text, header_re):
@@ -109,6 +150,13 @@ def blocks(text, header_re):
 
 
 def status_of(body):
+    # /delete-property/ status after the disabled one drops the
+    # property in dtc and a status-less node is enabled by
+    # default, so it re-arms exactly like status = "okay".
+    # Strings are blanked first so a quoted mention is not one.
+    bare = re.sub(r'"(?:\\.|[^"\\])*"', '""', body or "")
+    if re.search(r"/delete-property/\s*status\s*;", bare):
+        return "/delete-property/ status"
     # Every status in the block must be disabled: a duplicate
     # status = "okay" after the disabled one (dtc keeps the last)
     # or an armed child channel must not hide behind the first.

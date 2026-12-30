@@ -47,7 +47,17 @@ Espaco apos o "#" e splice de linha tambem sao diretiva real
 "#def\\<newline>ine GIC_PPI 0" redefinem a macro no cpp
 (PPI vira SPI) sem casar "#define" colado -- por isso as
 regexes aceitam #[ \\t]*define/undef e o splice barra-newline
-e desfeito logo apos strip_comments, antes de qualquer regex.
+e desfeito antes de strip_comments (ordem do cpp, lote-0400).
+
+Lexing do cpp tambem e travado (lote-0400): splice barra-newline
+vem ANTES de strip_comments (ordem das fases do cpp) -- desfazer
+depois deixava "/* x *\\<newline>/ status=disabled" invisivel
+aqui e vivo no cpp. block() ignora chaves dentro de string
+(x-note="}" truncava o corpo antes de um status). Valor de
+#define travado e ancorado no fim da linha ("#define GIC_PPI 1 0"
+expandia celula extra). Condicional cpp (#if/#ifdef/...) que
+cruza timer/clk13m/gic ou macro travada reprova: "#if 0" em volta
+do timer apagava o no validado com PASS.
 
 Uso: check-rodin-arch-timer-ppi.py [raiz] | --dtsi <path> | --stdin
 Exit 0 = PASS, 1 = FAIL (fail-closed: arquivo ausente/vazio reprova).
@@ -63,21 +73,55 @@ EXPECTED_DEFINES = {"GIC_SPI": "0", "GIC_PPI": "1",
                     "IRQ_TYPE_LEVEL_HIGH": "4"}
 
 
-def block(text, pattern):
-    """Corpo do primeiro no que casa pattern, por contagem de chaves."""
+def block_span(text, pattern):
+    """(corpo, inicio, fim) do primeiro no que casa pattern.
+
+    Contagem de chaves ciente de string: "}" dentro de aspas nao
+    fecha o no (x-note="}" truncava o corpo e escondia o resto).
+    """
     m = re.search(pattern, text)
     if not m:
         return None
     start = text.index("{", m.start())
     depth = 0
-    for i in range(start, len(text)):
-        if text[i] == "{":
+    i = start
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            i += 1
+            while i < len(text) and text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+        elif c == "{":
             depth += 1
-        elif text[i] == "}":
+        elif c == "}":
             depth -= 1
             if depth == 0:
-                return text[start + 1:i]
+                return text[start + 1:i], m.start(), i + 1
+        i += 1
     return None
+
+
+def block(text, pattern):
+    span = block_span(text, pattern)
+    return span[0] if span else None
+
+
+def conditional_spans(text):
+    """Regioes sob #if/#ifdef/#ifndef..#endif (cpp pode apagar o
+    conteudo validado sem tocar no texto lido aqui)."""
+    spans, stack = [], []
+    for m in re.finditer(
+            r"(?m)^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b[^\n]*",
+            text):
+        kind = m.group(1)
+        if kind in ("if", "ifdef", "ifndef"):
+            stack.append(m.start())
+        elif kind == "endif":
+            spans.append((stack.pop() if stack else 0, m.end()))
+        elif not stack:  # #else/#elif orfao: cpp reprova, aqui tambem
+            spans.append((0, len(text)))
+    spans += [(start, len(text)) for start in stack]
+    return spans
 
 
 def strip_comments(text):
@@ -121,11 +165,12 @@ def check_text(text):
     fails = []
     if not text.strip():
         return ["mt6899.dtsi vazio/ausente (fail-closed)"]
-    text = strip_comments(text)
-    # Fase 2 do cpp: barra-newline some e junta as linhas antes
-    # de reconhecer diretiva ("#def\<newline>ine" == "#define").
+    # Fase 2 do cpp ANTES dos comentarios (fase 3): barra-newline
+    # junta as linhas primeiro ("#def\<newline>ine" == "#define"
+    # e "/* x *\<newline>/" fecha o comentario, expondo o resto).
     text = (text.replace("\\\r\n", "").replace("\\\n", "")
                 .replace("\\\r", ""))
+    text = strip_comments(text)
 
     timers = re.findall(TIMER_NODE, text)
     if len(timers) != 1:
@@ -140,12 +185,24 @@ def check_text(text):
                  r"|&\{[^}]*\b(?:timer|gic|clk13m)\b[^}]*\})", text):
         fails.append("/delete-node/ timer/gic/clk13m (nome ou label)")
     timer_at = re.search(TIMER_NODE, text)
+    cond = conditional_spans(text)
+    locked_spans = [block_span(text, pat) for pat in
+                    (TIMER_NODE, r"(?m)^\tclk13m:\s*clk13m\s*\{",
+                     r"(?m)^\tgic:\s*interrupt-controller@")]
+    if any(span and any(span[1] < end and start < span[2]
+                        for start, end in cond)
+           for span in locked_spans):
+        fails.append("condicional cpp cruzando timer/clk13m/gic "
+                     "(#if 0 apagaria o no validado)")
     for name, want in EXPECTED_DEFINES.items():
         defs = list(re.finditer(
             rf"(?m)^[ \t]*#[ \t]*define[ \t]+{name}\b[^\n]*", text))
-        vals = [re.match(rf"#[ \t]*define[ \t]+{name}[ \t]+(\S+)",
-                          d.group(0).strip()) for d in defs]
+        vals = [re.match(
+                    rf"#[ \t]*define[ \t]+{name}[ \t]+(\S+)[ \t]*$",
+                    d.group(0).strip()) for d in defs]
         if (len(defs) != 1 or not vals[0] or vals[0].group(1) != want
+                or (defs and any(start <= defs[0].start() < end
+                                 for start, end in cond))
                 or re.search(rf"(?m)^[ \t]*#[ \t]*undef[ \t]+{name}\b", text)
                 or (timer_at and defs and defs[0].start() > timer_at.start())):
             fails.append(f"#define {name} != {want} (1x, antes do timer, "

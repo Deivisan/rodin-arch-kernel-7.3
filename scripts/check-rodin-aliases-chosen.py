@@ -84,6 +84,13 @@ Rules (all fail-closed; missing/unparseable input is a failure):
       and &label is neither a path reference nor a second block),
       and /omit-if-no-ref/ on aliases/chosen (dtc drops the node
       when nothing references it) all fail.
+  C8  comment stripping is string-aware: a // or /* inside a
+      quoted string is data for cpp/dtc, so model = "//"; followed
+      on the same line by a second chosen { ...permissive... }
+      merged over the audited node while the old regex stripper
+      deleted the override as a "comment" and printed PASS (the
+      compiled DTB carried the permissive bootargs).  Markers are
+      honoured only outside strings, exactly as cpp honours them.
 
 Usage: check-rodin-aliases-chosen.py [--root DIR]   (default: repo root
 two levels above this script).  Exit 0 pass, 1 violations, 2 IO error.
@@ -123,8 +130,47 @@ INSECURE = {
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove /* */ and // comments, string-aware (C8).
+
+    A comment marker inside a double-quoted DTS string is data, not
+    a comment, for cpp/dtc: model = "//"; chosen { bootargs =
+    "...permissive"; }; on one line merges a second /chosen over
+    the audited one (dtc last-wins), but the old regex stripper
+    deleted from the // inside the string to end-of-line, so the
+    override was invisible and this checker printed PASS (same
+    for "/*" ... "*/" spanning the override).  Scan once, tracking
+    string state (with backslash escapes) vs comment state, so
+    markers are only honoured where cpp honours them.  An
+    unterminated block comment is kept verbatim: cpp rejects it,
+    and keeping it means anything inside stays visible here too.
+    """
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0:
+                out.append(text[i:])
+                break
+            i = end + 2
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+        elif text[i] == '"':
+            j = i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == '"':
+                    j += 1
+                    break
+                j += 1
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def find_blocks(text, name):

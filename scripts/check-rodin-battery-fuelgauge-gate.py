@@ -53,6 +53,9 @@ ALIAS_PATH = re.compile(r'^([A-Za-z0-9_-]+)\s*=\s*"([^"]*)"$')
 # carrega identidade no header, entao sem resolver o alias um
 # &bat { status = "okay"; } (bat = &fuel_gauge) escapa do gate.
 SENSITIVE = {label for label, _ in PINNED}
+# Nomes (ultimo segmento do path) de nos ident: &{/soc/.../bms@55}
+# nao casa IDENT se o no pinned for renomeado p/ nome opaco.
+SENSITIVE_NAMES = set()
 
 
 def fail(msg):
@@ -104,13 +107,31 @@ def parse(body):
     String-aware: "}"/"{" dentro de string (ex.: foo = "}"; antes de
     status = "okay";) e dado valido em DTS, nao fecha/abre no -- sem
     isto o brace-matching encerra o no na string e o status seguinte
-    cai fora do parse (fail-open).
+    cai fora do parse (fail-open). Idem referencia por caminho
+    &{/soc/.../fuel-gauge@55} { status = "okay"; }: o "{" do caminho
+    nao abre o corpo -- sem tratar &{...} como token atomico o header
+    vira "&", o corpo vira o caminho e o status cai num no anonimo
+    (fail-open; dtc aceita e flipa o no pinned).
     """
     props, nodes, i, n = [], [], 0, len(body)
     while i < n:
         j = i
         while j < n and body[j] not in "{;":
-            j = _skip_string(body, j) if body[j] == '"' else j + 1
+            if body[j] == '"':
+                j = _skip_string(body, j)
+            elif body[j] == "&":
+                k = j + 1
+                while k < n and body[k] in " \t\r\n":
+                    k += 1
+                if k < n and body[k] == "{":
+                    end = body.find("}", k + 1)
+                    if end < 0:
+                        fail("referencia &{path} nao fechada em DTS")
+                    j = end + 1
+                else:
+                    j += 1
+            else:
+                j += 1
         if j >= n:
             break
         # #include/#define nao tem ';': fora do header/prop seguinte.
@@ -146,6 +167,9 @@ def collect_sensitive(header, body):
                for s in re.findall(r'"([^"]*)"', p)]
     if IDENT.search(header) or any(IDENT.search(c) for c in compats):
         SENSITIVE.update(x.strip() for x in header.split(":")[:-1])
+        name = header.split(":")[-1].strip()
+        if name and not name.startswith("&"):
+            SENSITIVE_NAMES.add(name)
     if header.split(":")[-1].strip() == "aliases":
         for p in props:
             if (m := ALIAS.match(p)) and (IDENT.search(m.group(2))
@@ -165,8 +189,12 @@ def check_node(header, body, where, pinned, inherited=False):
     compats = [s for p in props if COMPAT.match(p)
                for s in re.findall(r'"([^"]*)"', p)]
     ref = header[1:].strip() if header.startswith("&") else ""
-    ident = inherited or ref in SENSITIVE or bool(
-        IDENT.search(header)) or any(IDENT.search(c) for c in compats)
+    path_tail = ""
+    if ref.startswith("{") and ref.endswith("}"):
+        path_tail = ref[1:-1].strip().rstrip("/").rsplit("/", 1)[-1]
+    ident = inherited or ref in SENSITIVE or \
+        path_tail in SENSITIVE_NAMES or bool(
+            IDENT.search(header)) or any(IDENT.search(c) for c in compats)
     # Alvo de overlay fuel/battery/gauge: filhos (__overlay__) herdam
     # a identidade, senao status="okay" la dentro escapa do parse.
     target_ident = any(
