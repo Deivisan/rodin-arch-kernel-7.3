@@ -12,6 +12,16 @@ sao tocados (frente MTK/APDMA e outra lane). Motor DMA estrangeiro
 sem "DMA" no nome (MV_XOR/AMBA_PL08X) tambem nao pode ligar em
 defconfig/seed/fragmento. Tambem exige que o mini-build.sh chame
 este checker (checker orfao = FAIL).
+
+Lane0441: o scan de fragmentos era raso e por extensao
+(*.config/*_defconfig so no topo), entao fragmento em subdir
+(configs/sub/evil.config) ou renomeado (evil.txt) com
+CONFIG_FSL_EDMA=y passava sem ser lido -- merge_config aceita
+qualquer caminho/nome (mesma classe do lane0392 no dma-cma). E
+read_text().splitlines() traduzia CRLF, contando pin CRLF como
+pin exato que Kconfig/merge_config nao honram (lane0418). Scan
+agora e recursivo em todo arquivo sob configs/ (symlink/
+ilegivel = FAIL) e linhas sao cruas via bytes+split("\n").
 """
 import argparse
 import pathlib
@@ -50,6 +60,11 @@ RE_DMA_ON = re.compile(r"^CONFIG_([A-Za-z0-9_-]*DMA[A-Za-z0-9_-]*)=")
 RE_DMA_PIN = re.compile(r"^# CONFIG_([A-Za-z0-9_-]*DMA[A-Za-z0-9_-]*) is not set$")
 
 
+def read_raw(path):
+    """UTF-8 com fim de linha cru (sem traducao CRLF)."""
+    return path.read_bytes().decode()
+
+
 def census(name, lines, errors):
     for ln in lines:
         m = RE_DMA_ON.match(ln)
@@ -76,7 +91,7 @@ def check(root):
         if not path.is_file():
             errors.append(f"{rel}: ausente")
             continue
-        lines = path.read_text(errors="strict").splitlines()
+        lines = read_raw(path).split("\n")
         census(rel, lines, errors)
         banned(rel, lines, errors)
         for sym in SYMBOLS:
@@ -88,29 +103,41 @@ def check(root):
             if enabled:
                 errors.append(f"{rel}: DMA estrangeiro ligado: {enabled}")
     frag_dir = root / "arch/arm64/configs"
-    # *.config (nao so rodin-73-*): fragmento renomeado nao escapa.
-    # *_defconfig idem: renomear p/ rodin-alt_defconfig escapava de
-    # censo/banidos/simbolos, e defconfig alternativo no mesmo
-    # diretorio e buildavel (make <nome>_defconfig). rodin_defconfig
-    # ja e checado em CONFIGS (pin exato x1); seed-off idem.
-    frags = (sorted(p for p in list(frag_dir.glob("*.config"))
-                    + list(frag_dir.glob("*_defconfig"))
-                    if p.name not in ("seed-off.config",
-                                      "rodin_defconfig"))
-             if frag_dir.is_dir() else [])
+    # Todo arquivo sob configs/, recursivo, qualquer nome/extensao:
+    # merge_config aceita qualquer fragmento, e defconfig
+    # alternativo no mesmo diretorio e buildavel. So rodin_defconfig
+    # e seed-off.config do topo saem (ja checados em CONFIGS com pin
+    # exato x1); copia em subdir nao escapa. Symlink/ilegivel = FAIL.
+    frags = []
+    if frag_dir.is_dir():
+        for p in sorted(frag_dir.rglob("*")):
+            if p.is_dir() and not p.is_symlink():
+                continue
+            if str(p.relative_to(frag_dir)) in ("seed-off.config",
+                                                "rodin_defconfig"):
+                continue
+            frags.append(p)
     if not frags:
-        errors.append("nenhum fragmento *.config/*_defconfig (scan vazio)")
+        errors.append("nenhum arquivo em configs/ (scan vazio)")
     for frag in frags:
-        frag_lines = frag.read_text(errors="strict").splitlines()
-        census(frag.name, frag_lines, errors)
-        banned(frag.name, frag_lines, errors)
+        rel = frag.relative_to(frag_dir)
+        if frag.is_symlink() or not frag.is_file():
+            errors.append(f"{rel}: nao e arquivo regular (FAIL)")
+            continue
+        try:
+            frag_lines = read_raw(frag).split("\n")
+        except (OSError, UnicodeDecodeError) as exc:
+            errors.append(f"{rel}: ilegivel ({exc})")
+            continue
+        census(str(rel), frag_lines, errors)
+        banned(str(rel), frag_lines, errors)
         for ln in frag_lines:
             for sym in SYMBOLS:
                 if re.fullmatch(rf"CONFIG_{sym}=.+", ln):
-                    errors.append(f"{frag.name}: liga DMA estrangeiro: {ln}")
+                    errors.append(f"{rel}: liga DMA estrangeiro: {ln}")
     mini = root / "scripts/ci/mini-build.sh"
     call = 'python3 "$ROOT/scripts/check-rodin-dma-ext-disabled.py" --root "$ROOT"'
-    if not mini.is_file() or mini.read_text(errors="strict").splitlines().count(call) != 1:
+    if not mini.is_file() or read_raw(mini).split("\n").count(call) != 1:
         errors.append("mini-build.sh nao chama o checker exatamente 1x (orfao)")
     return errors
 

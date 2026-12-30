@@ -51,6 +51,16 @@
 #     =y/=m; nenhum fragmento rodin-73-*.config liga simbolo
 #     da lista OFF (MTK ou estrangeiro: fragmento aplicado apos
 #     o defconfig religaria PL330/FSL/QCOM/etc. sem peca).
+# Lane0441: splice cpp fase2 escapava de todo o scan DTS --
+# "&apd\<newline>ma { status = \"okay\"; };" e "dm\<newline>as ="
+# apendados no rodin.dts passavam (exit 0), mas o preprocessador
+# apaga backslash-newline antes de tokenizar e o dtc ve &apdma
+# okay/dmas= reais vencendo o disabled. Idem pin CRLF contado via
+# read_text().splitlines() (lane0418) e checker orfao sem exigir
+# chamada no mini-build.sh (dma-ext ja exigia). Splice e apagado
+# antes de strip_comments (fase2 antes da fase3, inclusive dentro
+# de comentario //), linhas de config sao cruas e a chamada exata
+# 1x no mini-build.sh e exigida.
 # Uso: check-rodin-dma-disabled.py [--root <repo-root>]
 import argparse
 import re
@@ -77,6 +87,10 @@ def strip_comments(text):
     # disabled. Idem "//" em string escondia o resto da linha.
     # Scanner com estados normal/string/char/comentario, como o
     # preprocessador; newline de comentario e preservado.
+    # Fase2 do cpp antes da fase3: backslash-newline some em
+    # qualquer lugar (token, string, comentario // que continua
+    # na linha seguinte), como o dtc ve.
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
     out = []
     i, n = 0, len(text)
     while i < n:
@@ -121,11 +135,17 @@ def main():
     fails = []
 
     def read(rel):
+        # Bytes+decode cru: read_text() traduz CRLF e o pin CRLF
+        # contaria como exato sem o Kconfig honrar (lane0418).
         p = root / rel
-        if not p.is_file() or not p.read_text(errors="strict").strip():
+        if not p.is_file():
             fails.append(f"ausente/vazio: {rel}")
             return ""
-        return p.read_text(errors="strict")
+        text = p.read_bytes().decode()
+        if not text.strip():
+            fails.append(f"ausente/vazio: {rel}")
+            return ""
+        return text
 
     dts_dir = root / "arch/arm64/boot/dts/mediatek"
     dts_files = sorted(dts_dir.glob("mt6899*.dts")) + \
@@ -133,7 +153,7 @@ def main():
     if not dts_files:
         fails.append("nenhum mt6899*.dts/.dtsi encontrado")
     for p in dts_files:
-        body = strip_comments(p.read_text(errors="strict"))
+        body = strip_comments(p.read_bytes().decode())
         inc_body = body.replace("\\\n", "")
         if "/include/" in inc_body:
             fails.append(f"{p.name}: /include/ proibido (arquivo "
@@ -233,7 +253,7 @@ def main():
     for rel in ("arch/arm64/configs/rodin_defconfig",
                 "arch/arm64/configs/rodin-73-dma.config",
                 "arch/arm64/configs/seed-off.config"):
-        lines = read(rel).splitlines()
+        lines = read(rel).split("\n")
         for sym in OFF:
             if any(re.fullmatch(rf"{sym}=.+", ln) for ln in lines):
                 fails.append(f"{rel}: {sym} ligado sem peca/no provado")
@@ -247,7 +267,7 @@ def main():
     if not frags:
         fails.append("nenhum fragmento rodin-73-*.config (scan vazio)")
     for frag in frags:
-        for ln in frag.read_text(errors="strict").splitlines():
+        for ln in frag.read_bytes().decode().split("\n"):
             if any(re.fullmatch(rf"{sym}=.+", ln) for sym in OFF):
                 fails.append(f"{frag.name}: liga DMA OFF: {ln}")
 
@@ -274,6 +294,17 @@ def main():
     if re.search(r"(?m)^  (clocks|dma-controller):", binding):
         fails.append("binding apdma: clocks/dma-controller "
                      "declarado sem gate/driver provado")
+
+    mini = root / "scripts/ci/mini-build.sh"
+    call = ('python3 "$ROOT/scripts/check-rodin-dma-disabled.py"'
+            ' --root "$ROOT"')
+    try:
+        n_call = mini.read_bytes().decode().split("\n").count(call)
+    except (OSError, UnicodeDecodeError):
+        n_call = 0
+    if n_call != 1:
+        fails.append(
+            "mini-build.sh nao chama o checker exatamente 1x (orfao)")
 
     if fails:
         for f in fails:

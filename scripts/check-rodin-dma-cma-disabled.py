@@ -40,6 +40,14 @@
 # as bytes+decode: read_text() universal-newline translation would
 # hide a CRLF pin's \r and resurrect the same hole.
 #
+# Lane0441: a superficie de config ja era fail-closed (bateria de
+# mutacao: =y em fragmento/subdir/dotfile/renomeado, pin CRLF/
+# indentado/decoy/apagado, duplicata =y posterior, symlink -- tudo
+# FAIL), mas o checker nao exigia ser chamado: apagar a linha dele
+# do mini-build.sh passava (exit 0) e o gate sumia do CI sem
+# reprovar, ao contrario do dma-ext irmao. Agora exige a chamada
+# exata 1x no mini-build.sh (linha crua; CRLF quebra o arg no bash).
+#
 # Usage: check-rodin-dma-cma-disabled.py [--root <repo-root>]
 import argparse
 import re
@@ -139,6 +147,16 @@ def main():
                     f"{rel}: CONFIG_{sym}={vals} (so pin off exato)")
     if not scanned:
         errors.append("configs/: nenhum arquivo varrido (FAIL)")
+    mini = Path(args.root) / "scripts/ci/mini-build.sh"
+    call = ('python3 "$ROOT/scripts/check-rodin-dma-cma-disabled.py"'
+            ' --root "$ROOT"')
+    try:
+        n_call = read_raw(mini).split("\n").count(call)
+    except (OSError, UnicodeDecodeError):
+        n_call = 0
+    if n_call != 1:
+        errors.append(
+            "mini-build.sh nao chama o checker exatamente 1x (orfao)")
     if errors:
         for e in errors:
             print(f"FAIL dma-cma: {e}")
