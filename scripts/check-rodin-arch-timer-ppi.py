@@ -59,6 +59,15 @@ expandia celula extra). Condicional cpp (#if/#ifdef/...) que
 cruza timer/clk13m/gic ou macro travada reprova: "#if 0" em volta
 do timer apagava o no validado com PASS.
 
+Conteudo de string tambem nao e propriedade (lote-0426):
+x-note = "interrupts = <GIC_PPI 13 ...>; clock-frequency =
+<13000000>;" com as propriedades reais removidas passava,
+porque strip_comments preserva strings e as regexes casavam
+dentro delas. Por isso o conteudo das strings e mascarado
+(mesmo comprimento) e estrutura/propriedades nao-string sao
+validadas no texto mascarado; compatible/interrupt-names sao
+ancorados pelo offset da atribuicao real no corpo original.
+
 Uso: check-rodin-arch-timer-ppi.py [raiz] | --dtsi <path> | --stdin
 Exit 0 = PASS, 1 = FAIL (fail-closed: arquivo ausente/vazio reprova).
 """
@@ -96,7 +105,7 @@ def block_span(text, pattern):
         elif c == "}":
             depth -= 1
             if depth == 0:
-                return text[start + 1:i], m.start(), i + 1
+                return text[start + 1:i], m.start(), i + 1, start + 1
         i += 1
     return None
 
@@ -147,6 +156,27 @@ def strip_comments(text):
     return "".join(out)
 
 
+def mask_strings(text):
+    """Apaga o conteudo das strings (mesmo comprimento, aspas
+    mantidas): texto dentro de aspas nao e propriedade/no/diretiva,
+    entao decoy em x-note="interrupts = ..." nao conta."""
+    out = list(text)
+    i = 0
+    while i < len(text):
+        if text[i] != '"':
+            i += 1
+            continue
+        i += 1
+        while i < len(text) and text[i] != '"':
+            step = 2 if text[i] == "\\" and i + 1 < len(text) else 1
+            for j in range(i, min(i + step, len(text))):
+                if out[j] != "\n":
+                    out[j] = " "
+            i += step
+        i += 1  # aspas de fechamento (ou EOF: fail-closed depois)
+    return "".join(out)
+
+
 # Sem ancora de linha e com \s* antes do "{": reabertura do no
 # (timer\n{, / { timer {) tambem conta como segundo no timer.
 # O lookbehind exclui &timer e &{/timer}, tratados como override.
@@ -171,22 +201,27 @@ def check_text(text):
     text = (text.replace("\\\r\n", "").replace("\\\n", "")
                 .replace("\\\r", ""))
     text = strip_comments(text)
+    # Estrutura e props nao-string valem no texto mascarado; o
+    # original so serve p/ os valores string, pelo mesmo offset.
+    masked = mask_strings(text)
 
-    timers = re.findall(TIMER_NODE, text)
+    timers = re.findall(TIMER_NODE, masked)
     if len(timers) != 1:
         fails.append(f"esperado 1 no timer, achei {len(timers)}")
-    body = block(text, TIMER_NODE)
-    if body is None:
+    span = block_span(masked, TIMER_NODE)
+    if span is None:
         return fails + ["no timer nao encontrado/sem fechamento"]
-    if re.search(OVERRIDE_REF, text):
+    body = span[0]
+    orig_body = text[span[3]:span[2] - 1]
+    if re.search(OVERRIDE_REF, masked):
         fails.append("override &{/timer}/&timer/&gic/&clk13m "
                      "(merge substituiria o corpo validado)")
     if re.search(r"/delete-node/\s*(?:timer\b|&(?:timer|gic|clk13m)\b"
-                 r"|&\{[^}]*\b(?:timer|gic|clk13m)\b[^}]*\})", text):
+                 r"|&\{[^}]*\b(?:timer|gic|clk13m)\b[^}]*\})", masked):
         fails.append("/delete-node/ timer/gic/clk13m (nome ou label)")
-    timer_at = re.search(TIMER_NODE, text)
-    cond = conditional_spans(text)
-    locked_spans = [block_span(text, pat) for pat in
+    timer_at = re.search(TIMER_NODE, masked)
+    cond = conditional_spans(masked)
+    locked_spans = [block_span(masked, pat) for pat in
                     (TIMER_NODE, r"(?m)^\tclk13m:\s*clk13m\s*\{",
                      r"(?m)^\tgic:\s*interrupt-controller@")]
     if any(span and any(span[1] < end and start < span[2]
@@ -196,14 +231,14 @@ def check_text(text):
                      "(#if 0 apagaria o no validado)")
     for name, want in EXPECTED_DEFINES.items():
         defs = list(re.finditer(
-            rf"(?m)^[ \t]*#[ \t]*define[ \t]+{name}\b[^\n]*", text))
+            rf"(?m)^[ \t]*#[ \t]*define[ \t]+{name}\b[^\n]*", masked))
         vals = [re.match(
                     rf"#[ \t]*define[ \t]+{name}[ \t]+(\S+)[ \t]*$",
                     d.group(0).strip()) for d in defs]
         if (len(defs) != 1 or not vals[0] or vals[0].group(1) != want
                 or (defs and any(start <= defs[0].start() < end
                                  for start, end in cond))
-                or re.search(rf"(?m)^[ \t]*#[ \t]*undef[ \t]+{name}\b", text)
+                or re.search(rf"(?m)^[ \t]*#[ \t]*undef[ \t]+{name}\b", masked)
                 or (timer_at and defs and defs[0].start() > timer_at.start())):
             fails.append(f"#define {name} != {want} (1x, antes do timer, "
                          "sem #undef: nome certo com valor errado "
@@ -217,7 +252,9 @@ def check_text(text):
             fails.append(f"{prop} aparece {n}x no timer "
                          "(duplicada: a ultima vence no merge)")
 
-    if not re.search(r'compatible\s*=\s*"arm,armv8-timer"\s*;', body):
+    m = re.search(r'compatible\s*=\s*"', body)
+    if not m or not re.match(r'compatible\s*=\s*"arm,armv8-timer"\s*;',
+                             orig_body[m.start():]):
         fails.append('compatible != "arm,armv8-timer"')
     if not re.search(r"interrupt-parent\s*=\s*<&gic>\s*;", body):
         fails.append("interrupt-parent != <&gic>")
@@ -228,9 +265,10 @@ def check_text(text):
     if re.search(r"(?<![\w-])interrupts-extended\s*=", body):
         fails.append("interrupts-extended no timer "
                      "(precedencia sobre interrupts, fora da trava)")
-    if not re.search(
+    m = re.search(r'interrupt-names\s*=\s*"', body)
+    if not m or not re.match(
             r'interrupt-names\s*=\s*"sec-phys"\s*,\s*"phys"\s*,'
-            r'\s*"virt"\s*,\s*"hyp-phys"\s*;', body):
+            r'\s*"virt"\s*,\s*"hyp-phys"\s*;', orig_body[m.start():]):
         fails.append('interrupt-names != "sec-phys", "phys", "virt", '
                      '"hyp-phys" (driver resolve PPI pelo nome)')
 
@@ -263,7 +301,7 @@ def check_text(text):
         if timer_hz != EXPECTED_HZ:
             fails.append(f"timer clock-frequency {timer_hz} != {EXPECTED_HZ}")
 
-    clk = block(text, r"(?m)^\tclk13m:\s*clk13m\s*\{")
+    clk = block(masked, r"(?m)^\tclk13m:\s*clk13m\s*\{")
     if clk is None:
         fails.append("no clk13m nao encontrado")
     else:
@@ -275,7 +313,7 @@ def check_text(text):
         elif timer_hz is not None and int(m.group(1)) != timer_hz:
             fails.append("timer clock-frequency != clk13m")
 
-    gic = block(text, r"(?m)^\tgic:\s*interrupt-controller@")
+    gic = block(masked, r"(?m)^\tgic:\s*interrupt-controller@")
     if gic is None:
         fails.append("no gic nao encontrado")
     elif prop_count(gic, "#interrupt-cells") != 1 or not re.search(
