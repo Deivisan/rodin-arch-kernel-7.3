@@ -27,6 +27,16 @@ ones ("{ mtk_cpufreq_hw_mt8196_init, .reg_offsets = ... }")
 sets .init without naming it.  Both are valid C and the later /
 positional value is what the driver would use.
 
+More classes passed (lote 0388): an offset expression whose
+literal prefix matches the pin ("[REG_FREQ_LATENCY] = 0x114 +
+0x100" is 0x214, the unanchored regex only read 0x114); a
+comma declarator hiding a new struct field ("const bool
+evil_flag, no_dt_opp;" inventories only the last name); and a
+good variant copy inside "#if 0" before the real, mutated one
+(block_after reads the first match, the compiler the second).
+Offsets must be bare literals, struct declarators single, and
+the struct/variant definitions unique.
+
 Contract: the MT6899 variant initializer is an exact set, each
 field exactly once: reg_offsets (exact 6 offsets), and
 perf_state_is_freq/no_cpu_supply/no_cooling_dev = true,
@@ -91,6 +101,17 @@ def check(text):
     errs = []
     code = strip_comments(text)
 
+    # Definicao unica: copia boa em "#if 0"/string antes da real
+    # seria a lida aqui, e a real (mutada) a compilada.
+    for label, pat in (("struct mtk_cpufreq_variant",
+                        r"struct\s+mtk_cpufreq_variant\s*\{"),
+                       ("cpufreq_mtk_mt6899_variant",
+                        r"cpufreq_mtk_mt6899_variant\s*=\s*\{")):
+        n = len(re.findall(pat, code))
+        if n != 1:
+            errs.append(f"{label}: {n} definicoes != 1 "
+                        "(decoy #if 0/string?)")
+
     struct = block_after(code, r"struct\s+mtk_cpufreq_variant\s*\{")
     if struct is None:
         errs.append("struct mtk_cpufreq_variant ausente")
@@ -100,6 +121,11 @@ def check(text):
             decl = re.sub(r"\[[^\]]*\]", "", decl).strip()
             if not decl:
                 continue
+            if "," in decl:
+                # "const bool evil, no_dt_opp;" so inventaria o
+                # ultimo nome; campo escondido herda 0 sem revisao.
+                errs.append(f"declarador com virgula na struct: "
+                            f"{decl!r} (campo escondido?)")
             m = re.search(r"\(\s*\*\s*(\w+)\s*\)", decl)
             if not m:
                 m = re.search(r"(\w+)\s*$", decl)
@@ -155,9 +181,13 @@ def check(text):
                         f"{chunk!r} (define campo sem nomea-lo)")
     if offs_blk is not None:
         for chunk in top_chunks(offs_blk):
-            if not re.match(r"\[REG_\w+\]\s*=", chunk):
-                errs.append(f"offset posicional em reg_offsets: "
-                            f"{chunk!r}")
+            # Literal puro, ancorado: "0x114 + 0x100" tem prefixo
+            # pinado mas vale 0x214; expressao nao e offset pinado.
+            if not re.fullmatch(
+                    r"\[REG_\w+\]\s*=\s*(?:0x[0-9a-fA-F]+|\d+)[uUlL]*",
+                    chunk):
+                errs.append(f"offset nao-literal/posicional em "
+                            f"reg_offsets: {chunk!r}")
 
     # Virgula final e opcional em C: o ultimo campo sem virgula
     # (".init = ..." / ".nr_domains = 4") tambem tem de ser visto.

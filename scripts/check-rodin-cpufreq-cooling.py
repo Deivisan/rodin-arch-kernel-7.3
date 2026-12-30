@@ -32,7 +32,10 @@ Contract (until cooler+trip measured on HW + explicit Deivison OK):
     Every override of a guarded label must be exactly the
     redundant re-disable, mt6899-rodin.dts must carry that
     re-disable set 8/8, and a path-phandle override carrying
-    status is unresolvable here and fails closed.
+    status is unresolvable here and fails closed. Re-opening
+    a guarded node by name@addr path (merge keys on the name,
+    not the label) is censused too: each guarded name occurs
+    exactly once, in its home file.
   * Thermal zones exactly vendor: 29 zones, LVTS ch 0..28, trip
     119000/2000 mC, polling 0, soc-max sole critical.
   * Config: effective config must have ARM_MEDIATEK_CPUFREQ_HW=m
@@ -76,6 +79,25 @@ BOARD_DTS = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 # sensor feeding the critical trip. Override = re-disable only.
 GUARDED_LABELS = ["performance", "cpuhvfs", "fdvfs", "cpu_mcucfg",
                   "cpu_pll", "csram_sys", "curve_adj", "lvts"]
+# Guarded node name@addr -> sole home file. DT merge keys on the
+# node name, not the label: re-opening by path
+# (`/ { soc { performance-controller@c0dd360 {
+# status = "okay"; }; }; };`, or /delete-property/ status, or a
+# reg rewrite via &{/soc/performance-controller@c0dd360}) flips
+# the guarded node with no &label override for check_overrides
+# to see -- same hole check_thermal_zones_unique closes for
+# zones. Census: each name occurs exactly once across every
+# scanned DTS/DTSI/DTSO (comments stripped), in its home file.
+GUARDED_NODES = {
+    "performance-controller@c0dd360": OPP_FRAG,
+    "cpuhvfs@c0de750": OPP_FRAG,
+    "mcusys-ao-cfg@c000000": OPP_FRAG,
+    "mcusys-pll1u-top@c030000": OPP_FRAG,
+    "csram-sysram@11bc00": OPP_FRAG,
+    "curve-adjust@c0dfd80": OPP_FRAG,
+    "fdvfs@c068200": OPP_FRAG,
+    "thermal-sensor@10315000": SOC_DTSI,
+}
 DRIVER = "drivers/cpufreq/mediatek-cpufreq-hw.c"
 # label -> proof reference. Empty: no cooler has HW proof today.
 PROVEN_COOLERS = {}
@@ -330,6 +352,32 @@ def check_opp_fragment(code):
                      f"vendor array, unmeasured, HW=0")
 
 
+def check_guarded_nodes_unique(codes):
+    """Each guarded name@addr exactly once, in its home file.
+
+    Catches path re-open, /delete-property/ status and reg
+    rewrites that never mention the label (see GUARDED_NODES).
+    A second mention anywhere -- even a string decoy -- fails
+    closed; a future legitimate reference belongs in a
+    re-audit of this census, not a silent exception.
+    """
+    for name, home in GUARDED_NODES.items():
+        pat = rf"(?<![\w@.,+-]){re.escape(name)}(?![\w@.,+-])"
+        total = 0
+        for rel, code in codes.items():
+            n = len(re.findall(pat, code))
+            total += n
+            if n and rel != home:
+                fail(f"{rel}: guarded node {name} mentioned "
+                     f"outside {home} ({n}x; path re-open/"
+                     f"delete-property/reg rewrite flips the "
+                     f"disabled cpufreq-hw/LVTS node past the "
+                     f"label-override check, HW=0)")
+        if total != 1:
+            fail(f"guarded node {name} must occur exactly once "
+                 f"(in {home}), got {total} across scanned DTS")
+
+
 def override_bodies(code):
     """(label, body) for `&label { ... };` (brace-matched)."""
     out = []
@@ -534,6 +582,7 @@ def main(argv):
                      f"OPP/power model?)")
         check_cooling(rel, code, all_nodes)
     check_overrides(codes)
+    check_guarded_nodes_unique(codes)
     check_thermal_zones_unique(codes)
     if (opp := read(root, OPP_FRAG)) is not None:
         check_opp_fragment(strip_comments(opp))

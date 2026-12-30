@@ -51,9 +51,15 @@ Deivison OK, updating this checker in the same change):
   * /delete-property/ status with any whitespace (tab/newline)
     FAILs, including in a by-path re-opened node with no
     compatible of its own.
-  * A compatible with no quoted string (macro) on a non-disabled
-    node FAILs closed: the macro could expand to a cpufreq
-    compatible this raw scan cannot see.
+  * A compatible carrying any bare identifier (macro) on a
+    non-disabled node FAILs closed, even next to a quoted decoy
+    string (``compatible = CP, "foo";`` with CP expanding to a
+    cpufreq compatible passed the old no-quote-only test -- proven
+    with cpp): the macro could expand to a cpufreq compatible
+    this raw scan cannot see. Same for an overlay target-path
+    with no quoted string (macro) and a target given as a path
+    phandle ``<&{/soc/performance-controller@...}>``: both are
+    gated like the plain target/target-path forms.
 
 --mutante runs synthetic trees (baseline PASS + one FAIL per
 bypass above) and exits 0 only if every case behaves.
@@ -138,6 +144,10 @@ def check_file(rel, code):
     if re.search(r"&\{[^}]*\}\s*\{[^}]*\bstatus\s*=", code, re.S):
         fail(f"{rel}: path-phandle override carrying status "
              f"(unresolvable here; cpufreq/OPP flip?)")
+    # Flatten path phandles &{/soc/...} to &[/soc/...]: their
+    # braces otherwise fake a node and direct_body() strips the
+    # path, hiding an overlay target from the gate below.
+    code = re.sub(r"&\{([^{}]*)\}", r"&[\1]", code)
     parsed = list(nodes(code))
     # Spans of gated nodes explicitly disabled: children (opp-*)
     # inside them inherit the gate.
@@ -177,18 +187,32 @@ def check_file(rel, code):
                  f"disabled (status={statuses or 'absent=enabled'}; "
                  f"no OPP/cooler/HW proof)")
         # Compatible hidden behind a macro: unresolvable raw scan.
-        if compat and '"' not in compat.group(1) and not disabled:
-            fail(f"{rel}: compatible without quoted string in "
-                 f"{header[:60]!r} (macro could hide cpufreq/OPP; "
-                 f"fail-closed)")
+        # Any bare identifier outside the quoted strings counts,
+        # not only a quote-less value: CP, "foo" expands (cpp) to
+        # a cpufreq compatible next to a harmless decoy string.
+        if compat and not disabled and re.search(
+                r"[A-Za-z_]",
+                re.sub(r'"[^"]*"', "", compat.group(1))):
+            fail(f"{rel}: compatible with bare identifier (macro) "
+                 f"in {header[:60]!r} (macro could hide "
+                 f"cpufreq/OPP; fail-closed)")
         # Overlay fragment targeting a guarded node: __overlay__
         # must be empty or exactly the redundant re-disable. The
         # fragment node name is arbitrary in DT overlays, so gate
         # on the guarded target/target-path itself, not the name.
         tgt = FRAG_TARGET.search(direct)
         tpath = FRAG_TARGET_PATH.search(direct)
+        # target as path phandle <&{/soc/...}> and target-path
+        # behind a macro (no quoted string) evade the plain
+        # forms above; gate both closed the same way.
+        tgt_path = re.search(
+            r"\btarget\s*=\s*<\s*&\[([^\]]*)\]\s*>", direct)
+        tpath_raw = re.search(r"\btarget-path\s*=\s*([^;]*);",
+                              direct)
         guarded = (tgt and tgt.group(1) in GUARDED_LABELS) or \
-            (tpath and GATED_PATH.search(tpath.group(1)))
+            (tpath and GATED_PATH.search(tpath.group(1))) or \
+            (tgt_path and GATED_PATH.search(tgt_path.group(1))) or \
+            (tpath_raw and '"' not in tpath_raw.group(1))
         if guarded:
             for h2, b2, lo2, hi2 in parsed:
                 if b2 is None or not (lo < lo2 and hi2 <= hi):
@@ -285,6 +309,18 @@ def mutante():
          '#define CP "mediatek,mt6899-cpufreq-hw"\n'
          '/ { soc { x: perf@c0 { compatible = CP; '
          'status = "okay"; }; }; };\n', 1),
+        ("compat-macro-decoy",
+         '#define CP "mediatek,mt6899-cpufreq-hw"\n'
+         '/ { soc { x: perf@c0 { compatible = CP, "foo"; '
+         'status = "okay"; }; }; };\n', 1),
+        ("overlay-target-path-macro",
+         '#define TP "/soc/performance-controller@c0dd360"\n'
+         "/dts-v1/; /plugin/; fragment@0 { target-path = TP; "
+         '__overlay__ { status = "okay"; }; };\n', 1),
+        ("overlay-target-pathphandle",
+         "/dts-v1/; /plugin/; fragment@0 { target = "
+         "<&{/soc/performance-controller@c0dd360}>; "
+         '__overlay__ { status = "okay"; }; };\n', 1),
         ("new-cpufreq-okay",
          '/ { soc { x: perf@c0 { compatible = '
          '"mediatek,mt6899-cpufreq-hw"; status = "okay"; }; }; };\n',

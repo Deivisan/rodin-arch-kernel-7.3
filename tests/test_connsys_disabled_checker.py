@@ -43,6 +43,17 @@ class ConnsysDisabledChecker(unittest.TestCase):
             dst = self.tmp / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / rel, dst)
+        # lote0387: o checker segue o grafo de #include do rodin.dts
+        # e falha fechado em include nao resolvido; a fixture precisa
+        # da arvore DTS inteira (fragmentos + dt-bindings), nao so
+        # dos 4 arquivos nomeados.
+        for src_dir, rel_dir in (
+                (ROOT / "arch/arm64/boot/dts/mediatek",
+                 "arch/arm64/boot/dts/mediatek"),
+                (ROOT / "include/dt-bindings", "include/dt-bindings")):
+            if src_dir.is_dir():
+                shutil.copytree(src_dir, self.tmp / rel_dir,
+                                dirs_exist_ok=True)
 
     def tearDown(self):
         shutil.rmtree(self.tmp)

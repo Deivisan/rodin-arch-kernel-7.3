@@ -42,6 +42,20 @@ dts/mediatek e segue, recursivamente, #include//include/ de
 arquivo DTS alcancado (inclusive fora da pasta); include DTS que
 nao resolve e erro, nao silencio. Header .h (<dt-bindings/...>)
 segue fora: nao descreve no e nao existe na arvore minima.
+
+Extensao (tres furos da varredura): (1) include .h era pulado sem
+olhar -- um evil.h na arvore, incluido do mt6899-rodin.dts com no
+rng dentro, compila no dtc e nunca era varrido; agora .h que
+resolve na arvore (dir do arquivo, mediatek/, include/) e varrido
+como DTS, e so o .h que nao resolve (dt-bindings do upstream fora
+da arvore minima) segue pulado. (2) random.trust_* so era barrado
+em bootargs do DTS; CONFIG_CMDLINE="... random.trust_cpu=on" com
+CONFIG_CMDLINE_FORCE=y religa o mesmo trust pelo config, sem
+tocar em simbolo proibido -- agora qualquer valor de config com
+trust ligado reprova. (3) comentario era removido por regex cega
+a string: a = "/*"; ... no rng ...; b = "*/"; fazia o strip
+engolir o no entre as duas strings, que o dtc ve intacto -- agora
+o strip respeita string/char e so remove comentario de verdade.
 """
 import argparse
 import pathlib
@@ -89,15 +103,18 @@ def forbidden_on(sym):
 # Qualquer vendor: limitar a mediatek,/hisi/ccree deixava passar
 # compatible estrangeiro ("qcom,msm-rng", "st,stm32-rng",
 # "rockchip,crypto", "qcom,tee") -- no sem medicao MT6899 igual.
+# kstrtobool aceita t/true/y/yes/on/1; bool sem "=valor" tambem
+# liga (random.trust_cpu pelado em bootargs = true); "=off" segue
+# legitimo. Vale p/ bootargs do DTS e p/ valor de config
+# (CONFIG_CMDLINE), senao o trust volta pelo config.
+_TRUST = (r'random\.trust_(?:cpu|bootloader)'
+          r'(?:\s*=\s*(?:on|1|y|yes|true|t)\b|(?=[\s";]|$))')
+TRUST_RE = re.compile(_TRUST, re.I)
 DTS_FORBIDDEN = re.compile(
     r'"[^"\n]*(hisi|ccree|rng|trng|crypto|tee|trustzone|optee|arm,ffa)[^"\n]*"'
     r'|\b(kaslr-seed|rng-seed)\b'
     r'|\bmitee\b'
-    # kstrtobool aceita t/true/y/yes/on/1; bool sem "=valor" tambem
-    # liga (random.trust_cpu
-    # pelado em bootargs = true); "=off" segue legitimo.
-    r'|random\.trust_(?:cpu|bootloader)'
-    r'(?:\s*=\s*(?:on|1|y|yes|true|t)\b|(?=[\s";]|$))',
+    r'|' + _TRUST,
     re.I)
 # #include "x.dtsi" / #include <x.dtsi> / /include/ "x.dtsi".
 DTS_INCLUDE = re.compile(
@@ -105,6 +122,39 @@ DTS_INCLUDE = re.compile(
 DTS_SUFFIXES = (".dts", ".dtsi", ".dtso")
 CFG_LINE = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 CFG_OFF = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
+
+
+def strip_comments(text):
+    """Remove // e /* */ respeitando string/char.
+
+    Regex cega a string engolia o que estivesse entre um "/*" e um
+    "*/" dentro de strings (no rng incluso); o dtc ve as strings
+    intactas, entao o checker tambem tem que ver.
+    """
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("".join("\n" if ch == "\n" else " "
+                               for ch in text[i:j]))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def parse_cfg(path, errors):
@@ -120,6 +170,9 @@ def parse_cfg(path, errors):
             if sym in seen:
                 errors.append(f"{path.name}:{n} simbolo duplicado {sym}")
             seen[sym] = m.group(2) if m.re is CFG_LINE else None
+            if seen[sym] and TRUST_RE.search(seen[sym]):
+                errors.append(f"{path.name}:{n} trust via config: "
+                              f"{sym}={seen[sym]}")
         elif line.startswith("CONFIG_") or line.startswith("# CONFIG_"):
             errors.append(f"{path.name}:{n} linha malformada: {line!r}")
     return seen
@@ -176,8 +229,7 @@ def main():
         if key in seen_dts:
             continue
         seen_dts.add(key)
-        text = re.sub(r"/\*.*?\*/", "", f.read_text(), flags=re.S)
-        text = re.sub(r"//[^\n]*", "", text)
+        text = strip_comments(f.read_text())
         for m in DTS_FORBIDDEN.finditer(text):
             errors.append(f"{f.name}: crypto/rng/tee proibido: {m.group(0)}")
         for line in text.splitlines():
@@ -189,17 +241,19 @@ def main():
                 errors.append(f"{f.name}: include nao parseavel: {s!r}")
                 continue
             inc = m.group(1) or m.group(2)
-            if inc.endswith(".h"):
-                continue  # dt-bindings: nao descreve no
-            if not inc.endswith(DTS_SUFFIXES):
+            if not inc.endswith(DTS_SUFFIXES + (".h",)):
                 errors.append(f"{f.name}: include nao-DTS/.h: {inc!r}")
                 continue
-            cand = f.parent / inc
-            if not cand.is_file():
-                cand = dtsdir / inc
-            if not cand.is_file():
+            cand = next((c for c in (f.parent / inc, dtsdir / inc,
+                                     root / "include" / inc)
+                         if c.is_file()), None)
+            if cand is None and inc.endswith(".h"):
+                continue  # dt-bindings do upstream, fora da arvore
+            if cand is None:
                 errors.append(f"{f.name}: include DTS nao resolve: {inc!r}")
             else:
+                # .h que resolve na arvore e varrido como DTS: pode
+                # descrever no, e o dtc compila o que ele traz.
                 queue.append(cand)
     dts = sorted(seen_dts)
     if errors:
