@@ -87,17 +87,32 @@ def main():
     # &rodin_gpio_keys{status="okay";key{gpios=...}} (sem token
     # proibido) ou /delete-property/ status no bloco unico
     # rearmaria KEYBOARD_GPIO=y por cima do disabled.
-    for rotulo, corpos in (
-            ("fragmento", blocos(frag, r"rodin_gpio_keys\s*:\s*gpio-keys\s*\{")),
-            ("placa", blocos(placa, r"&rodin_gpio_keys\s*\{"))):
-        if len(corpos) != 1:
-            erros.append(f"{rotulo}: {len(corpos)} blocos gpio-keys "
-                         f"(esperado exatamente 1 disabled)")
-        for corpo in corpos:
-            if re.search(r'status\s*=\s*"okay"|/delete-property/|\bgpios\b',
-                         corpo):
-                erros.append(f"{rotulo}: gpio-keys com status okay, "
-                             f"/delete-property/ ou gpios inventado")
+    # A contagem cobre TODOS os DTS e as duas formas: um
+    # &rodin_gpio_keys{status="okay";lid{gpios=...}} no
+    # mt6899-sensors.dtsi (ou no fragmento) rearmava o no sem
+    # token proibido, pois so fragmento-def/placa-ref eram
+    # contados. Idem um 2o no compatible="gpio-keys" avulso.
+    esperado = {(0, "def"): 1, (2, "ref"): 1}
+    for idx, rel in enumerate(DTS):
+        texto = sem_comentarios(ler(raiz, rel))
+        ncomp = len(re.findall(r'compatible\s*=\s*"gpio-keys"\s*;',
+                               texto))
+        if ncomp != (1 if idx == 0 else 0):
+            erros.append(f"{rel}: {ncomp} compatible gpio-keys "
+                         f"(esperado {1 if idx == 0 else 0})")
+        for forma, padrao in (
+                ("def", r"rodin_gpio_keys\s*:\s*gpio-keys\s*\{"),
+                ("ref", r"&rodin_gpio_keys\s*\{")):
+            corpos = blocos(texto, padrao)
+            if len(corpos) != esperado.get((idx, forma), 0):
+                erros.append(f"{rel}: {len(corpos)} blocos gpio-keys "
+                             f"({forma}, esperado "
+                             f"{esperado.get((idx, forma), 0)})")
+            for corpo in corpos:
+                if re.search(r'status\s*=\s*"okay"|/delete-property/'
+                             r'|\bgpios\b', corpo):
+                    erros.append(f"{rel}: gpio-keys com status okay, "
+                                 f"/delete-property/ ou gpios inventado")
 
     for padrao in ("Documentation/devicetree/bindings/input/*hall*",
                    "Documentation/devicetree/bindings/input/*gpio-keys*",

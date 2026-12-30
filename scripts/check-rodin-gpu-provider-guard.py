@@ -27,8 +27,11 @@ checker reprova se qualquer guard sumir do caminho de probe:
     l2-hash/system-coherency consts do binding e interrupt-names
     na ordem quando presentes; provider auto-referente
     (phandle p/ o proprio no) nao conta como provider;
-  * guards antes de qualquer registro DRM/MMIO/clock-enable: token
-    de registro antes do ultimo guard reprova (ordem no fonte);
+  * esqueleto nunca registra: token de registro DRM/MMIO/clock
+    em qualquer ponto da fonte reprova, e o veredito do gate e o
+    return final exato x1 do probe: chamar o gate, ignorar o
+    retorno e registrar DRM passava PASS (fail-open provado por
+    mutante, pois o token apos o gate era tolerado);
   * sem compatible real no of_match (so o -skeleton), sem Panfrost,
     sem flip status="okay" na fonte.
 
@@ -135,16 +138,25 @@ def check(src, hdr):
                 rf"if \(!deps->{field}\)\s*return "
                 rf"-RODIN_GPU_EPROBE_DEFER;", gate):
             bad.append(f"gate: {field} sem -EPROBE_DEFER")
-    gate_call = probe.find("rodin_mt6899_gpu_probe_gate(&gpu.deps)")
-    if gate_call < 0:
-        bad.append("probe: gate nao chamado")
+    # O veredito tem de ser o return do probe, nao uma chamada
+    # solta: "gate(...); return drm_dev_register(...);" ignorava
+    # o -EPROBE_DEFER/-EINVAL e registrava sem provider (PASS
+    # indevido). Exigir a forma exata x1 fecha ignorar/contornar
+    # (ternario, atribuicao sem return, return de registro).
+    gate_return = "return rodin_mt6899_gpu_probe_gate(&gpu.deps);"
+    gate_call = probe.find(gate_return)
+    if probe.count(gate_return) != 1:
+        bad.append("probe: veredito do gate nao e o return exato "
+                   "x1 (gate ignorado/contornado)")
     elif guard_end >= 0 and gate_call < guard_end:
         bad.append("probe: gate antes de resolver todos os providers")
+    # Registration never (yet), como diz o proprio fonte: token
+    # em qualquer ponto (probe, helper, apos o return do gate via
+    # goto) reprova; tolerar apos o gate era o fail-open acima.
     for tok in REGISTER_TOKENS:
-        at = probe.find(tok)
-        if at >= 0 and (guard_end < 0 or at < guard_end or
-                        (0 <= gate_call and at < gate_call)):
-            bad.append(f"registro {tok} antes dos guards/gate")
+        if tok in code or tok in gate:
+            bad.append(f"registro {tok} na fonte do esqueleto "
+                       "(nunca registra)")
     return bad
 
 
@@ -173,6 +185,16 @@ def self_test(src, hdr):
     # e registro no topo do probe reprova pela ordem.
     bad = check(early, hdr)
     results.append(("mutante-registro-antes-do-gate", bool(bad), bad))
+    ignored = src.replace(
+        "return rodin_mt6899_gpu_probe_gate(&gpu.deps);",
+        "rodin_mt6899_gpu_probe_gate(&gpu.deps);\n\treturn "
+        "drm_dev_register(NULL, 0);", 1)
+    if ignored == src:
+        results.append(("mutante-gate-ignorado", False,
+                        ["mutacao nao aplicada"]))
+    else:
+        bad = check(ignored, hdr)
+        results.append(("mutante-gate-ignorado", bool(bad), bad))
     for name, old, new in (
             ("mutante-sem-node-valid",
              "gpu.deps.node_valid = "

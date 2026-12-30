@@ -12,6 +12,11 @@ Extra argv, non-allowlisted preprocessor directives (e.g. #if 0
 smuggling or #define EPERM 0), comment-only/dead refusals and a
 dead host test (include without asserts) all FAIL: bodies must
 match the refusal contract exactly, comments stripped first.
+Extra definitions next to the refusals (a parallel *_v2
+authoriser / start-success function, global flag, prototype or
+constructor) also FAIL via an inventory census of the stripped
+header, plus exact signatures and enum blocks: exact bodies
+alone left that parallel path wide open.
 """
 import pathlib
 import re
@@ -73,6 +78,39 @@ EXPECTED_BODIES = {
         "return -EINVAL; if (steps[i] <= prev) return -EINVAL; "
         "prev = steps[i]; } if (n) return -EPERM; return 0;",
 }
+
+# Exact signatures: body_of() alone ignores the return type, so
+# e.g. bool rodin_cam_isp_start() { return -EPERM; } (nonzero,
+# hence true) or a widened parameter list must not pass either.
+EXPECTED_SIGNATURES = (
+    "static inline bool rodin_cam_seq_authorized(void)",
+    "static inline int rodin_cam_seq_validate("
+    "const enum rodin_cam_seq_step *steps, unsigned int n)",
+    "static inline int rodin_cam_power_on(void)",
+    "static inline int rodin_cam_clock_enable(void)",
+    "static inline int rodin_cam_reset_release(void)",
+    "static inline enum rodin_cam_sensor_identity "
+    "rodin_cam_sensor_identify(unsigned int chip_id, "
+    "bool id_present)",
+    "static inline const char *rodin_cam_sensor_model_name(void)",
+    "static inline int rodin_cam_isp_start(bool described, "
+    "bool node_enabled)",
+    "static inline int rodin_cam_camsv_start(bool described, "
+    "bool node_enabled)",
+)
+
+# Exact enum blocks: step order/values and the sole UNKNOWN
+# identity are part of the refusal contract, not free to drift.
+EXPECTED_ENUMS = (
+    "enum rodin_cam_seq_step { RODIN_CAM_STEP_NONE = 0, "
+    "RODIN_CAM_STEP_POWER, RODIN_CAM_STEP_CLOCK, "
+    "RODIN_CAM_STEP_RESET_RELEASE, RODIN_CAM_STEP_SENSOR_ID, "
+    "RODIN_CAM_STEP_ISP_START, RODIN_CAM_STEP_CAMSV_START, "
+    "RODIN_CAM_STEP_STREAM, RODIN_CAM_STEP_MAX, };",
+    "enum rodin_cam_sensor_identity { "
+    "RODIN_CAM_SENSOR_UNKNOWN = 0, };",
+)
+
 
 # The host test must actually assert the refusals; an include in a
 # comment plus main(){return 0;} is dead delegation, not proof.
@@ -153,6 +191,26 @@ def main(argv):
                     f"{directives!r}")
     if FORBIDDEN.search(gate):
         return fail("gate acquires hardware or names a sensor model")
+    # Inventory census of the comment-stripped header: exactly
+    # 2 enums + 9 static inline refusals (+ validate's for block)
+    # = 12 brace pairs and 26 semicolons, 9x static, no
+    # __attribute__ (constructor).  Any extra definition, global,
+    # prototype or typedef next to the refusals breaks the census
+    # and must update it consciously, with HW facts + OK.
+    if gate.count("{") != 12 or gate.count("}") != 12 or \
+            gate.count(";") != 26 or \
+            len(re.findall(r"\bstatic\b", gate)) != \
+            len(EXPECTED_BODIES) or "__attribute__" in gate:
+        return fail("gate inventory is not exactly 2 enums + "
+                    "9 refusals (extra definition/global/"
+                    "prototype/constructor next to the gate?)")
+    flat = norm(gate)
+    for sig in EXPECTED_SIGNATURES:
+        if flat.count(sig) != 1:
+            return fail(f"gate signature not exact/unique: {sig}")
+    for enum in EXPECTED_ENUMS:
+        if flat.count(enum) != 1:
+            return fail(f"gate enum not exact/unique: {enum}")
     if not re.search(r'#include\s+"\.\./drivers/media/platform/'
                      r'mediatek/mt6899-rodin-camera/'
                      r'rodin_camera_seq_gate\.h"', host):
