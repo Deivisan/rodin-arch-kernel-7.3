@@ -179,6 +179,20 @@ class ConnsysDisabledChecker(unittest.TestCase):
         r = self.run_checker()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_consys_extra_prop_rejected(self):
+        # Exact-shape gate: dmas matches neither the disabled nor
+        # the flipped consys shape, so it is unaudited wiring even
+        # while status stays "disabled".
+        self.mutate(DTSI, "\temi-addr = <0>;",
+                    "\tdmas = <&dma 1>;\n\temi-addr = <0>;")
+        self.assert_rejected("consys: top-level properties")
+
+    def test_connfem_extra_prop_rejected(self):
+        self.mutate(DTSI, "connfem: connfem {\n\t\tcompatible",
+                    "connfem: connfem {\n\t\twakeup-source;\n"
+                    "\t\tcompatible")
+        self.assert_rejected("connfem: top-level properties")
+
     # -- data invariants -------------------------------------------------
     def test_drop_reg_window_rejected(self):
         self.mutate(DTSI, "\t      <0 0x1803e000 0 0x34>;\t"

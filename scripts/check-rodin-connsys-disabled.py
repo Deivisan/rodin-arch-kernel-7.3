@@ -646,28 +646,43 @@ def check(root):
                       "fechada, sem prop/filho extra): "
                       f"{wifi_props} filhos="
                       f"{[n for n, _ in direct_children(wifi)]}")
-    # lote0371: consys/connfem exact shapes, unconditional like
-    # wifi/bt -- the wiring denylist below never named dmas/
-    # wakeup-source/*-supply on consys itself (PROVIDER_WIRING_RE
-    # only scanned overrides/FEM children), so they armed the
-    # node while status stayed "disabled".
+    # lote0371: consys/connfem exact shapes -- the wiring denylist
+    # below never named dmas/wakeup-source/*-supply on consys
+    # itself (PROVIDER_WIRING_RE only scanned overrides/FEM
+    # children), so they armed the node while status stayed
+    # "disabled".  Two exact shapes each, no third: the disabled
+    # shape, and the flipped shape carrying exactly the provider
+    # wiring set the flip gate below audits (power-domains/clocks/
+    # resets/firmware-name/memory-region on consys, pinctrl-0 on
+    # connfem, in this order).  The flipped shape is not a free
+    # pass: that wiring still counts as a flip and only passes
+    # together with the full provider set.  Any other extra prop
+    # (dmas, *-supply, wakeup-source, ...) matches neither shape
+    # and is rejected unconditionally.
     consys_props = exact_props(consys)
-    if consys_props != ["compatible", "#thermal-sensor-cells",
-                        "reg", "reg-names", "emi-addr", "emi-size",
-                        "ro-bt-emi-size", "ro-gps-emi-size",
-                        "ro-wifi-emi-size", "ro-emi-size",
-                        "rw-emi-size", "emi-alignment",
-                        "emi-max-addr", "ppb-emi-offset",
-                        "#address-cells", "#size-cells", "status"]:
+    consys_disabled = ["compatible", "#thermal-sensor-cells",
+                       "reg", "reg-names", "emi-addr", "emi-size",
+                       "ro-bt-emi-size", "ro-gps-emi-size",
+                       "ro-wifi-emi-size", "ro-emi-size",
+                       "rw-emi-size", "emi-alignment",
+                       "emi-max-addr", "ppb-emi-offset",
+                       "#address-cells", "#size-cells", "status"]
+    consys_flipped = (consys_disabled[:4] +
+                      ["power-domains", "clocks", "resets",
+                       "firmware-name", "memory-region"] +
+                      consys_disabled[4:])
+    if consys_props not in (consys_disabled, consys_flipped):
         errors.append(f"consys: top-level properties "
                       f"{consys_props!r} (exact allowlist; extra/"
                       f"duplicate/reordered prop is unaudited "
                       f"wiring)")
     connfem_props = exact_props(connfem)
-    if connfem_props != ["compatible", "status"]:
+    if connfem_props not in (["compatible", "status"],
+                             ["pinctrl-0", "compatible", "status"]):
         errors.append(f"connfem: top-level properties "
                       f"{connfem_props!r} (expected exactly "
-                      f"['compatible', 'status'])")
+                      f"['compatible', 'status'] or the flipped "
+                      f"['pinctrl-0', 'compatible', 'status'])")
     # Duplicated EMI property: u32() reads the first, DTS merging
     # keeps the last -- the checked layout would not be the built
     # one.  Each EMI prop exactly once at consys/wifi top level.
