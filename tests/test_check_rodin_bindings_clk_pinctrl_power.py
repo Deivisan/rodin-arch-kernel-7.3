@@ -23,7 +23,7 @@ def make_tree(tmp_path, dts_text, drop_binding=None):
         path = bindings / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a") as fh:
-            fh.write(f"  - {compat}\n")
+            fh.write(f"compatible:\n  enum:\n    - {compat}\n")
     return tmp_path
 
 

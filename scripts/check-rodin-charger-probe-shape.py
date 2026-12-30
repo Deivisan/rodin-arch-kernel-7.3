@@ -45,6 +45,12 @@ FORBIDDEN_DRIVER = (
 
 
 def strip_comments(text):
+    # Splice primeiro (fase 2 do C): "ret\<newline>urn 0;" e
+    # "regmap_\<newline>write" sao return/regmap_write p/ o
+    # compilador, mas invisiveis p/ busca textual = fail-open.
+    # Remover antes do strip tambem acerta "// cmt \<newline>
+    # codigo", que segue comentario na linha splicada.
+    text = re.sub(r"\\(?:\r\n|\n|\r)", "", text)
     # String-aware: // ou /* dentro de string/char NAO abre comentario
     # (senao "x//y"; regmap_write(...) sumia do checker = fail-open).
     out, i, n = [], 0, len(text)
