@@ -19,7 +19,11 @@ Invariantes aqui, e so aqui:
     (a razao, nao so o div: 2/40 == 1/20 e rate duplicado);
  3. todo pai de fator existe: raiz fixed-clock do mt6899.dtsi
     (clk26m/clk13m/ulposc) ou PLL da tabela apmixedsys
-    (apmixed_hwv_plls[] + apmixed_plls[]); pai orfao reprova;
+    (apmixed_hwv_plls[] + apmixed_plls[]); pai orfao reprova.
+    O nome registrado do fixed-clock e o nome do NO (ou
+    clock-output-names), nunca o label: label == no e sem
+    clock-output-names, senao renomear so o no mantinha o
+    PASS com o pai orfao de verdade;
  4. todo pai de mux (plain boot-fabric + spi0_b) e um fator de
     top_divs[], sem duplicata dentro do mux;
  5. rate exato duplicado dentro do mesmo mux (fatores sobre
@@ -114,9 +118,15 @@ def audit(top, apm, soc):
 
     # --- raizes fixed-clock do DTS ---
     roots = {}
-    for name, freq in re.findall(
-            r'(\w+):\s*\w+\s*\{\s*compatible = "fixed-clock";'
-            r'[^}]*clock-frequency = <(\d+)>;', soc):
+    for label, name, pre, freq, post in re.findall(
+            r'(\w+):\s*(\w+)\s*\{\s*compatible = "fixed-clock";'
+            r'([^}]*?)clock-frequency = <(\d+)>;([^}]*)', soc):
+        check(label == name,
+              f"fixed-clock label {label} != no {name} "
+              f"(nome registrado e o do no, pai {label} orfao)")
+        check("clock-output-names" not in pre + post,
+              f"fixed-clock {name}: clock-output-names sobrescreve "
+              f"o nome registrado")
         check(name not in roots, f"fixed-clock duplicado: {name}")
         roots[name] = int(freq)
     check(set(roots) == {"clk26m", "clk13m", "ulposc"},

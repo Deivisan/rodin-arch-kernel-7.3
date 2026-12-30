@@ -23,8 +23,12 @@ e este checker reprova (exit 1) se:
 - compatible do no != inventario, ou some do binding;
 - provider #clock-cells=<1> sem status="disabled" (fixed
   clock #clock-cells=<0> e a unica excecao implicita),
-  inclusive via referencia &label { status="okay"; } de
-  board/overlay que sobrescreve a definicao disabled;
+  inclusive via override de board/overlay que sobrescreve
+  a definicao disabled sem passar pelo &label auditavel:
+  &label { status="okay"; }, referencia por caminho
+  &{/soc/no@endereco} { ... }, reabertura do no pelo
+  nome@endereco, ou /delete-property/ status (apagar o
+  disabled habilita por padrao);
 - consumidor com phandle cru (clocks = <0x.. id>) sem
   &label auditavel, ou referencia id fora do conjunto
   declarado do
@@ -161,7 +165,8 @@ def blocks(text):
     """(label|None, nome, corpo direto sem filhos) recursivo."""
     out, pos = [], 0
     pat = re.compile(r"(?:\b([a-z][a-z0-9_]*)\s*:\s*)?"
-                     r"(&?[a-zA-Z0-9_,.@/-]+)\s*\{")
+                     r"(&\{[^}]+\}|&?[a-zA-Z0-9_,.@/-]+)"
+                     r"\s*\{")
     while True:
         m = pat.search(text, pos)
         if not m:
@@ -207,6 +212,10 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
 
     seen = {}
     consumers = []
+    # Overrides sem &label (referencia por caminho ou
+    # reabertura do no pelo nome@endereco): julgados depois
+    # do censo, quando o nome de cada provider e conhecido.
+    overrides = []
     for fname, raw in sorted(dts_texts.items()):
         shape = fname.endswith("-shape.dts")
         for label, name, direct in blocks(strip_comments(raw)):
@@ -221,6 +230,12 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
                         f"{fname}: referencia {name} status="
                         f"{rstatus.group(1)!r} habilita provider "
                         "disabled (override de board/overlay)")
+                if estado != "fixed" and re.search(
+                        r"/delete-property/\s*status\s*;",
+                        direct):
+                    errors.append(
+                        f"{fname}: referencia {name} apaga o "
+                        "status disabled (habilita por padrao)")
                 rcompat = re.search(
                     r'compatible\s*=\s*"([^"]+)"', direct)
                 if rcompat and rcompat.group(1) != compat:
@@ -240,6 +255,17 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
                         f"{fname}: referencia {name} "
                         f"#clock-cells=<{rcells.group(1)}> "
                         f"!= <{pcells}>")
+            if not shape and name.startswith("&{"):
+                overrides.append(
+                    (fname,
+                     name[2:-1].rstrip("/").split("/")[-1],
+                     name, direct))
+            elif not shape and not name.startswith("&") \
+                    and "#clock-cells" not in direct:
+                # Reabertura de no existente (merge por
+                # nome@endereco): a definicao do provider
+                # tem #clock-cells e fica fora daqui.
+                overrides.append((fname, name, name, direct))
             cells = re.search(
                 r"#clock-cells\s*=\s*<\s*"
                 r"(0[xX][0-9a-fA-F]+|\d+)\s*>", direct)
@@ -262,7 +288,8 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
                         (fname,
                          compat.group(1) if compat else None,
                          int(cells.group(1), 0),
-                         status.group(1) if status else None))
+                         status.group(1) if status else None,
+                         name))
             for prop in ("clocks", "assigned-clocks",
                          "assigned-clock-parents"):
                 for m in re.finditer(
@@ -295,7 +322,7 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
             errors.append(f"&{label}: {len(nodes)} nos no DTS "
                           "(esperado 1)")
             continue
-        fname, dcompat, dcells, status = nodes[0]
+        fname, dcompat, dcells, status, _nname = nodes[0]
         if dcompat != compat:
             errors.append(f"{fname}: &{label} compatible "
                           f"{dcompat!r} != {compat!r}")
@@ -321,6 +348,45 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
                               for k in defines):
             errors.append(f"&{label}: sem ids {prefix}* "
                           "em header dt-bindings")
+
+    by_node_name = {nodes[0][4]: label
+                    for label, nodes in seen.items()
+                    if len(nodes) == 1}
+    for fname, node_name, origem, direct in overrides:
+        label = by_node_name.get(node_name)
+        if label is None:
+            continue
+        compat, pcells, _, estado = PROVIDERS[label]
+        if estado == "fixed":
+            continue
+        ostatus = re.search(r'status\s*=\s*"([^"]+)"', direct)
+        if ostatus and ostatus.group(1) != "disabled":
+            errors.append(
+                f"{fname}: override {origem} status="
+                f"{ostatus.group(1)!r} habilita provider "
+                f"disabled &{label} sem &label auditavel")
+        if re.search(r"/delete-property/\s*status\s*;",
+                     direct):
+            errors.append(
+                f"{fname}: override {origem} apaga o status "
+                f"disabled de &{label} (habilita por padrao)")
+        ocompat = re.search(r'compatible\s*=\s*"([^"]+)"',
+                            direct)
+        if ocompat and ocompat.group(1) != compat:
+            errors.append(
+                f"{fname}: override {origem} compatible "
+                f"{ocompat.group(1)!r} != {compat!r}")
+        ocells = re.search(
+            r"#clock-cells\s*=\s*<\s*"
+            r"(0[xX][0-9a-fA-F]+|\d+)\s*>", direct)
+        if "#clock-cells" in direct and not ocells:
+            errors.append(
+                f"{fname}: override {origem} #clock-cells "
+                "em formato nao auditavel")
+        if ocells and int(ocells.group(1), 0) != pcells:
+            errors.append(
+                f"{fname}: override {origem} #clock-cells="
+                f"<{ocells.group(1)}> != <{pcells}>")
 
     if not consumers:
         errors.append("zero consumidores clocks (skip?)")
