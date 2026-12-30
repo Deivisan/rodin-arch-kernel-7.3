@@ -548,6 +548,19 @@ def check_board_dts(dts_dir, errors):
             target = next((c for c in candidates
                            if c.is_file()), None)
             if target is None:
+                # Narrow exception: angle <dt-bindings/.../*.h>
+                # is an upstream constants header (e.g.
+                # dt-bindings/pinctrl/mt6899-pinfunc.h); when it
+                # exists in this tree it is resolved and scanned
+                # above, when absent (partial fixture / upstream
+                # header not in the overlay) it carries only
+                # #defines, no DT nodes.  Every other unresolved
+                # include still fails closed.
+                if angle and re.fullmatch(
+                        r"dt-bindings/(?:[a-z0-9_.-]+/)*"
+                        r"[a-z0-9_.-]+\.h", inc) and \
+                        ".." not in inc.split("/"):
+                    continue
                 errors.append(f"{src.name}: #include {inc!r} "
                               "unresolved (fail closed)")
                 continue
