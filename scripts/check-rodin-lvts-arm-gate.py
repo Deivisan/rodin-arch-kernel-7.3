@@ -21,7 +21,10 @@ driver or the sibling LVTS headers must be exactly
 "= false" (no-space "=true", "= 1", "= !false", "|=",
 designated initialisers and helpers outside arm_gate all
 fail), and every return in arm_gate must be exactly
--EINVAL or -EOPNOTSUPP ("return (0);" fails).
+-EINVAL or -EOPNOTSUPP ("return (0);" fails).  Thermal
+registration is matched generically (any *thermal*_register(
+call, e.g. thermal_zone_of_sensor_register(), not a substring
+denylist of two names), plus any devm_thermal use.
 """
 import argparse
 import pathlib
@@ -95,6 +98,22 @@ def check_armed(code, where, problems):
     return seen_false
 
 
+# Generico de proposito: thermal_zone_device_register,
+# thermal_cooling_device_register, thermal_zone_of_sensor_register,
+# devm_thermal_zone_of_sensor_register etc. -- denylist de substrings
+# deixava passar qualquer variante nao listada.
+THERMAL_REGISTER_RE = re.compile(r"\b\w*thermal\w*_register\s*\(")
+
+
+def check_no_thermal_register(code, where, problems):
+    for nome in sorted(set(THERMAL_REGISTER_RE.findall(code))):
+        problems.append(f"{where}: registro termico sem calibracao: "
+                        f"{nome.strip()}")
+    if "devm_thermal" in code:
+        problems.append(f"{where}: registro termico sem calibracao: "
+                        "devm_thermal")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(
@@ -141,11 +160,7 @@ def main(argv=None):
     if "raw > coef->raw_max" not in arm_code or \
             "raw < coef->raw_min" not in arm_code:
         problems.append("conversao sem limites de raw")
-    for bad in ("thermal_zone_device_register",
-                "thermal_cooling_device_register",
-                "devm_thermal"):
-        if bad in arm_code:
-            problems.append(f"registro termico no arm header: {bad}")
+    check_no_thermal_register(arm_code, "arm header", problems)
     # Helper/macro fora de arm_gate tambem arma: varrer o
     # header inteiro e os headers LVTS irmaos (se presentes;
     # ausencia deles e cobrada por outros checkers).
@@ -159,11 +174,7 @@ def main(argv=None):
             continue
         code = strip_code(sibling.read_text())
         check_armed(code, rel, problems)
-        for bad in ("thermal_zone_device_register",
-                    "thermal_cooling_device_register",
-                    "devm_thermal"):
-            if bad in code:
-                problems.append(f"registro termico em {rel}: {bad}")
+        check_no_thermal_register(code, rel, problems)
 
     driver_text = read(DRIVER)
     driver = strip_code(driver_text, strings=False)
@@ -175,11 +186,7 @@ def main(argv=None):
         problems.append("probe nao consulta arm_gate")
     if "arm_gate" not in driver or "return -ENODEV;" not in driver:
         problems.append("probe sem recusa -ENODEV")
-    for bad in ("thermal_zone_device_register",
-                "thermal_cooling_device_register",
-                "devm_thermal"):
-        if bad in driver_code:
-            problems.append(f"driver arma/registra: {bad}")
+    check_no_thermal_register(driver_code, "driver", problems)
     if 'status = "okay"' in driver:
         problems.append('driver arma/registra: status = "okay"')
 

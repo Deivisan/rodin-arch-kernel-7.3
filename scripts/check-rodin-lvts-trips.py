@@ -12,7 +12,9 @@ de ja ter cruzado o limiar do inferior, invertendo a escada de
 severidade que a ordem dos trips declara. Exemplo que passava:
 passive 118000/2000 seguido de critical 119000/2000 (gap 1000).
 
-Invariante, por zona, trips em ordem de declaracao:
+Invariante: exatamente 1 bloco thermal-zones no arquivo (um 2o bloco
+era ignorado em silencio, com trips cruzados dentro). Por zona, trips
+em ordem de declaracao:
   temperature estritamente crescente (pre-condicao do gap);
   type em {active, passive, hot, critical} (pre-condicao);
   hysteresis >= 0 e temperature - hysteresis > 0;
@@ -75,10 +77,13 @@ def prop_int(body, name):
 def check(raw):
     dts = strip_comments(raw)
     errors = []
+    blocos = re.findall(r"(?<![\w-])thermal-zones\s*\{", dts)
+    if len(blocos) != 1:
+        errors.append(f"THERMAL_ZONES_BLOCOS!={len(blocos)} (exatamente 1)")
     m = re.search(r"(?<![\w-])thermal-zones\s*\{", dts)
     if not m:
         return {"ok": False, "zones": 0, "trips": 0,
-                "gaps_checked": 0, "errors": ["SEM_THERMAL_ZONES"]}
+                "gaps_checked": 0, "errors": errors}
     tz, _ = block(dts, m.end() - 1)
     zones = children(tz) if tz is not None else []
     if not zones:

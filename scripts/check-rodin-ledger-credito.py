@@ -6,7 +6,9 @@ Placar honesto @04c4667: provado 162/190, teto defensavel 166/190
 Celula creditada exige TODOS: artefato real na main (arquivo nao-vazio sob
 --root), sha == main_sha exato de 40 hex (curto/prefixo/vazio reprova),
 kernel-d8 completed/success no MESMO sha (D8-only: hosted nao credita,
-so rebaixa se presente e vermelho/incompleto), reauditoria nomeada. Teto (166)
+so rebaixa se presente e vermelho/incompleto), reauditoria nomeada e
+artefato resolvido DISTINTO por celula (o mesmo arquivo, inclusive via
+alias ./ ou symlink, nao credita duas celulas). Teto (166)
 nunca e provado: provado > PROVADO_MAX reprova ate reauditoria subir a
 constante no mesmo commit da prova. Celula tipo hw reprova enquanto HW=0
 (sem prova de hardware, nenhum credito HW). So stdlib.
@@ -59,6 +61,7 @@ def validar(claim, root="."):
             or not (isinstance(provado, int) and provado <= teto <= TETO_MAX):
         erros.append(f"teto invalido (provado<=teto<={TETO_MAX}): {teto!r}")
     vistas = set()
+    artefatos_vistos = {}  # caminho resolvido -> 1a celula que o creditou
     raiz = pathlib.Path(root).resolve()
     for e in celulas:
         if not isinstance(e, dict) or set(e) != {"celula", "tipo", "artefato",
@@ -84,6 +87,14 @@ def validar(claim, root="."):
                 or not alvo.is_file() or alvo.stat().st_size == 0:
             erros.append(f"{nome}: artefato fora/ausente/vazio na main: "
                          f"{e['artefato']!r}")
+        elif alvo in artefatos_vistos:
+            # Fail-closed: 1 artefato = no maximo 1 celula. Sem isto,
+            # 166 celulas inventadas sobre o mesmo arquivo passavam.
+            erros.append(f"{nome}: artefato resolvido ja creditado por "
+                         f"{artefatos_vistos[alvo]}: {e['artefato']!r} "
+                         "(artefato distinto por celula exigido)")
+        else:
+            artefatos_vistos[alvo] = nome
     # D8-only (vigia 29/12): credito exige kernel-d8 success no MESMO sha;
     # hosted nao credita (so rebaixa se vermelho, checado abaixo se presente).
     d8 = claim.get("d8")

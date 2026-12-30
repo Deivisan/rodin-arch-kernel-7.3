@@ -134,8 +134,20 @@ def main(argv):
             print(f"FAIL led-estrangeiro: .config ausente: {path}")
             return 1
         # Resolvido: default/select nao pode ter ressuscitado o chip;
-        # ausente tambem e off (dep desligada omite a linha).
-        fails = check_text(path.read_text(), pin_obrigatorio=False)
+        # ausente tambem e off (dep desligada omite a linha). Mas
+        # ausente=off aprovava arquivo vazio/fragmento como se fosse
+        # o .config pos-olddefconfig: o resolvido arm64 sempre traz
+        # CONFIG_ARM64=y (mirrors/fragmentos savedefconfig nao
+        # trazem), entao a sentinela e obrigatoria.
+        try:
+            text = path.read_text()
+        except (OSError, UnicodeDecodeError) as exc:
+            print(f"FAIL led-estrangeiro: resolvido ilegivel: {exc}")
+            return 1
+        fails = check_text(text, pin_obrigatorio=False)
+        if not re.search(r"^CONFIG_ARM64=y$", text, re.M):
+            fails.append("resolvido sem CONFIG_ARM64=y "
+                         "(vazio/fragmento, nao e .config?)")
         modo = "resolvido (default/select)"
     else:
         # Aridade estrita: "--root" sem valor ou com argumento extra

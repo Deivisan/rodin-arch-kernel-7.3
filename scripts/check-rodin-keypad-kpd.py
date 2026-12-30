@@ -47,8 +47,17 @@ def check(frag_text, dtsi_text):
     dt = re.sub(r"//[^\n]*", "", dt)
     if 'compatible = "gpio-keys";' not in dt:
         erros.append("no gpio-keys ausente")
-    if dt.count('status = "disabled";') < 2 or '"okay"' in dt:
-        erros.append("status disabled/okay divergente")
+    # status e por no, nao contagem global: omitir o status do
+    # gpio-keys (habilitado por padrao OF) ou usar "ok" passava
+    # se um no dummy disabled mantivesse a contagem >= 2.
+    for node in ("gpio-keys", "vibrator"):
+        m = re.search(rf"\b{node}\s*\{{(.*?)\}};", dt, re.S)
+        if not m or not re.search(r'status\s*=\s*"disabled"\s*;',
+                                  m.group(1)):
+            erros.append(f"no {node} sem status disabled proprio")
+    if any(s != "disabled"
+           for s in re.findall(r'status\s*=\s*"([^"]*)"', dt)):
+        erros.append("status nao-disabled no dtsi")
     for pat in FORBIDDEN_DT:
         if re.search(pat, dt):
             erros.append(f"DT proibido: {pat}")

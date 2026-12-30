@@ -17,8 +17,10 @@ driver media/rc/cec neste repo: nada pode bindar nem expor
 /dev/lirc*.
 
 FAIL (exit 2) se: off explicito ausente/duplicado no defconfig ou
-no fragmento, qualquer CONFIG_(RC_|LIRC|BPF_LIRC|IR_|CEC_)=y/m em
-defconfig/fragmentos, ou no/compatible cec/ir no DTS mt6899*.
+no fragmento, qualquer CONFIG_(RC_|LIRC|BPF_LIRC|IR_|CEC_) ligado
+ou malformado em defconfig/fragmentos (incl. '=y # comentario',
+'=y#x' e '= y' acrescentados mantendo o pin off: a regex antiga
+'=[ym]$' deixava passar), ou no/compatible cec/ir no DTS mt6899*.
 Arquivo ausente/ilegivel tambem e FAIL (fail-closed).
 Uso: check-rodin-media-rc-cec-disabled.py [--root DIR]
 """
@@ -30,7 +32,12 @@ OFF = ["RC_CORE", "BPF_LIRC_MODE2", "LIRC", "RC_MAP", "RC_DECODERS",
        "RC_DEVICES", "IR_GPIO_CIR"]  # CEC_CORE=m implicito select DRM_MEDIATEK
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FRAGMENT = "arch/arm64/configs/rodin-73-media-rc-cec.config"
-ENABLED = re.compile(r"^CONFIG_(RC_|LIRC|BPF_LIRC|IR_|CEC_)[A-Z0-9_]*=[ym]$")
+FAMILY = r"(?:RC_|LIRC|BPF_LIRC|IR_|CEC_)[A-Z0-9_]*"
+# Qualquer atribuicao da familia que nao seja '=n' exato e ligado/
+# malformado (fail-closed): '=y # comentario' nao escapa.
+ENABLED = re.compile(rf"^CONFIG_{FAMILY}\s*=.*$")
+OFF_LINE = re.compile(rf"^# CONFIG_{FAMILY} is not set$")
+FAMILY_LINE = re.compile(rf"^#?\s*CONFIG_{FAMILY}")
 DTS_BAD = re.compile(
     r"(compatible\s*=\s*\"[^\"]*(cec|gpio-ir|ir-receiver|infrared)[^\"]*\""
     r"|^\s*(cec|ir|infrared)[@:\s{])", re.M)
@@ -72,8 +79,12 @@ def main():
             errs.append(f"{path}: ilegivel ({e})")
             continue
         for line in lines:
-            if ENABLED.match(line.strip()):  # CEC off lane1882/l1933
-                errs.append(f"{path.relative_to(root)}: ligado: {line.strip()}")
+            s = line.strip()
+            if ENABLED.match(s) and not s.endswith("=n"):
+                errs.append(f"{path.relative_to(root)}: ligado: {s}")
+            elif FAMILY_LINE.match(s) and not OFF_LINE.match(s):
+                errs.append(f"{path.relative_to(root)}: linha de "
+                            f"familia malformada: {s}")
     dtsdir = root / "arch/arm64/boot/dts/mediatek"
     dts = sorted(dtsdir.glob("mt6899*.dts")) + sorted(dtsdir.glob("mt6899*.dtsi"))
     if not dts:
