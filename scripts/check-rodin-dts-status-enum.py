@@ -19,8 +19,10 @@ dts-integrity (redefinir sem status = implicit-okay).
 Este checker fecha a camada de fonte, sem depender de dtc:
 
   B1 censo fechado: exatamente os 4 bindings pinados podem ter
-     enum contendo "okay"; enum novo/ampliado, const "okay" ou
-     valor fora de {disabled, okay} em qualquer binding = FAIL.
+     enum contendo "okay"; enum novo/ampliado, const diferente de
+     "disabled" (okay ou fora do enum), schema de status sem
+     const/enum (type/oneOf/pattern aberto aceita qualquer valor)
+     ou valor fora de {disabled, okay} em qualquer binding = FAIL.
      Binding pinado que perde o enum = FAIL (mudar o gate exige
      atualizar o pin no mesmo patch, revisado).
   B2 gate allOf intacto nos 4: status=okay exige TODOS os
@@ -350,10 +352,26 @@ def check_bindings(root, min_bindings, errors):
         schemas = []
         status_schemas(doc, schemas)
         for schema in schemas:
-            if schema.get("const") == "okay":
-                errors.append(f"B1 {rel}: status const okay proibido")
+            if "const" in schema and schema.get("const") != "disabled":
+                errors.append(
+                    f"B1 {rel}: status const "
+                    f"{schema.get('const')!r} proibido (so const "
+                    "disabled; okay/fora do enum = flip com "
+                    "schema valido)")
             enum = schema.get("enum")
             if enum is None:
+                if "const" not in schema:
+                    errors.append(
+                        f"B1 {rel}: status sem const disabled nem "
+                        "enum pinado (schema aberto type/oneOf/"
+                        "pattern aceita valor fora de "
+                        "{disabled, okay})")
+                continue
+            if not isinstance(enum, list) or not enum or \
+                    not all(isinstance(v, str) for v in enum):
+                errors.append(
+                    f"B1 {rel}: status enum {enum!r} nao e lista "
+                    "nao-vazia de strings (fail-closed)")
                 continue
             vals = set(enum)
             if not vals <= ALLOWED:

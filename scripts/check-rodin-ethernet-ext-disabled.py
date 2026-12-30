@@ -11,8 +11,12 @@ falso dentro de comentario nao conta) p/ ETHERNET + os 50 simbolos em
 rodin_defconfig E seed-off.config, proibe qualquer um ligado em
 fragmento rodin-73-*.config e exige a chamada no mini-build.sh
 (checker orfao = FAIL): exatamente uma, em top-level executavel
-(fora de if/for/while/case/funcao/heredoc, sem exit/set +e/redefinicao
-de python3/ROOT antes dela -- presenca morta nao conta).
+(fora de if/for/while/case/funcao/heredoc/grupo, sem continuacao
+||/&&/|/\\ da linha anterior, sem exit/exec/set +e/trap/redefinicao
+de python3/ROOT/PATH antes dela -- presenca morta nao conta; exit
+so como guarda "cmd || exit N!=0" ou em case de uma linha).
+PHYLIB/FIXED_PHY/MDIO_* nao dependem do menu ETHERNET (NETDEVICES=y
+basta): ligados em defconfig/seed/fragmento = FAIL mesmo sem pin.
 Duplicado/malformado/ausente = FAIL.
 Exit 0=PASS, 1=FAIL, 2=uso/IO.
 """
@@ -37,6 +41,13 @@ PINNED_OFF = [
     "XILINX_GMII2RGMII", "MDIO_BUS_MUX_MULTIPLEXER",
     "MDIO_BUS_MUX_MMIOREG",
 ]
+# Sem pin obrigatorio (ausencia = off, nada os seleciona com os
+# drivers acima pinados), mas ligar qualquer um e FAIL: nao sao
+# gated pelo menu ETHERNET, NETDEVICES=y ja os alcanca.
+BANNED_ON = [
+    "PHYLIB", "FIXED_PHY", "MDIO_BUS_MUX", "MDIO_GPIO",
+    "MDIO_BITBANG", "MDIO_DEVICE",
+]
 WIRING = 'python3 "$ROOT/scripts/check-rodin-ethernet-ext-disabled.py"' \
     ' --root "$ROOT"'
 
@@ -51,7 +62,7 @@ def parse(path):
             sym, val = m.group(1), m.group(2)
         elif n:
             sym, val = n.group(1), "n"
-        elif line.startswith("CONFIG_") or line.startswith("# CONFIG_"):
+        elif line.lstrip().startswith(("CONFIG_", "# CONFIG_")):
             errs.append(f"{path.name}:{i}: malformada: {line!r}")
             continue
         else:
@@ -74,44 +85,95 @@ def wiring_errors(text):
     Linha exata dentro de `if false`, funcao nunca chamada ou heredoc,
     apos `exit`/`set +e`, ou com python3/ROOT redefinidos, nunca roda
     (ou roda na arvore errada) mas satisfazia a checagem de presenca.
+    Idem: exit indentado/apos `;`/`command`, continuacao com
+    `true ||` ou `false &&` na linha anterior, grupo `{ } || true`,
+    `function python3 {}` sem (), heredoc falso em comentario/string
+    escondendo o exit, ROOT/PATH reatribuidos indentados, trap ERR
+    mascarando a falha. Exit top-level so vale como guarda de falha
+    (`cmd || exit N!=0`, bare herda o rc) ou em case de uma linha.
     """
     lines = text.splitlines()
     hits = [i for i, line in enumerate(lines) if line == WIRING]
     if len(hits) != 1:
         return [f"mini-build.sh: chamada do checker x{len(hits)} "
                 "(esperado exatamente 1, orfao/duplicado)"]
+    hit = hits[0]
     errs, depth, func, heredoc = [], 0, 0, None
     root_assigns, errexit = 0, False
-    for i, line in enumerate(lines[:hits[0]], 1):
+    # Chamada como continuacao/grupo: linha anterior util terminando
+    # em ||, &&, |, \, { ou ( faz a linha exata ser operando de
+    # outro comando (true || <checker> nunca roda); fechamento de
+    # grupo/subshell logo depois pode mascarar com || true.
+    prev = hit - 1
+    while prev >= 0 and (not lines[prev].strip()
+                         or lines[prev].lstrip().startswith("#")):
+        prev -= 1
+    if prev >= 0:
+        tail = _strip_shell(lines[prev]).rstrip()
+        if tail.endswith(("||", "&&", "|", "\\", "{", "(")):
+            errs.append(f"mini-build.sh:{prev + 1}: chamada e "
+                        "continuacao/grupo da linha anterior "
+                        "(pode nunca rodar)")
+    nxt = hit + 1
+    while nxt < len(lines) and (not lines[nxt].strip()
+                                or lines[nxt].lstrip().startswith("#")):
+        nxt += 1
+    if nxt < len(lines) and re.match(r"\s*[})]", lines[nxt]):
+        errs.append(f"mini-build.sh:{nxt + 1}: chamada fecha "
+                    "grupo/subshell (falha mascaravel com || true)")
+    for i, line in enumerate(lines[:hit], 1):
         if heredoc is not None:
             if line.strip() == heredoc:
                 heredoc = None
             continue
         stripped = _strip_shell(line)
-        m = re.search(r"(?<!<)<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)",
-                      line)
-        if m and not line.lstrip().startswith("#"):
-            heredoc = m.group(1)
-        if re.match(r"\s*(?:function\s+)?python3\s*\(\)", line) or \
-                re.match(r"\s*alias\s+python3=", line):
+        # Heredoc so se o << sobrevive fora de comentario/string;
+        # o delimitador pode vir quoted no texto cru (<<'EOF').
+        if "<<" in stripped:
+            m = re.search(r"(?<!<)<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)",
+                          line)
+            if m:
+                heredoc = m.group(1)
+        if re.match(r"\s*(?:function\s+python3\b|python3\s*\(\))",
+                    line) or re.match(r"\s*alias\s+python3=", line):
             errs.append(f"mini-build.sh:{i}: python3 redefinido "
                         "antes da chamada")
-        if re.match(r"(?:export\s+|readonly\s+)?ROOT=", line):
-            root_assigns += 1
-        if re.match(r"\s*set\s+(?:\+[a-z]*e[a-z]*\b|\+o\s+errexit\b)",
-                    stripped):
+        root_assigns += len(re.findall(
+            r"(?:^\s*|[;&|]\s*)(?:export\s+|readonly\s+)?ROOT\+?=",
+            stripped))
+        if re.search(r"(?:^\s*|[;&|]\s*)(?:export\s+|readonly\s+)?"
+                     r"PATH\+?=", stripped):
+            errs.append(f"mini-build.sh:{i}: PATH redefinido antes "
+                        "da chamada (python3 pode ser outro)")
+        if re.search(r"(?:^\s*|[;&|]\s*)trap\b", stripped):
+            errs.append(f"mini-build.sh:{i}: trap antes da chamada "
+                        "(ERR/EXIT pode mascarar a falha)")
+        if re.search(r"(?:^\s*|[;&|]\s*)set\s+(?:\+[a-z]*e[a-z]*\b"
+                     r"|\+o\s+errexit\b)", stripped):
             errs.append(f"mini-build.sh:{i}: set +e antes da chamada "
                         "(falha do checker seria ignorada)")
         if depth == 0 and func == 0:
-            if re.match(r"(?:exit|return|exec)\b", line):
-                errs.append(f"mini-build.sh:{i}: {line.split()[0]} "
-                            "top-level antes da chamada (morta)")
-            if re.match(r"set\s+-[a-z]*e[a-z]*\b", stripped):
+            for m in re.finditer(
+                    r"(?:^\s*|[;&|{]\s*)(?:command\s+|builtin\s+)?"
+                    r"(exit|return|exec)\b\s*([0-9]+)?", stripped):
+                verb, code = m.group(1), m.group(2)
+                guard = verb == "exit" \
+                    and "||" in stripped[:m.start() + 2] \
+                    and (code is None or int(code) != 0)
+                case1 = verb == "exit" and code is not None \
+                    and int(code) != 0 \
+                    and re.match(r"\s*case\b.*\besac\b", stripped)
+                if not (guard or case1):
+                    errs.append(
+                        f"mini-build.sh:{i}: {verb} top-level antes "
+                        "da chamada (morta/mascarada)")
+            if re.match(r"\s*set\s+-[a-z]*e[a-z]*\b", stripped):
                 errexit = True
-        if re.match(r"\s*(?:function\s+)?[A-Za-z_][\w-]*\s*\(\)\s*\{",
-                    line) and "}" not in line.split("{", 1)[1]:
+        if re.match(r"\s*(?:function\s+[A-Za-z_][\w-]*\s*(?:\(\))?"
+                    r"|[A-Za-z_][\w-]*\s*\(\))\s*\{", line) \
+                and "}" not in line.split("{", 1)[1]:
             func += 1
-        elif func and re.match(r"\}", line):
+        elif func and re.match(r"\s*\}", line):
             func -= 1
         depth += len(re.findall(
             r"(?:^|[;&|])\s*(?:if|for|while|until|select|case)\b",
@@ -133,7 +195,6 @@ def wiring_errors(text):
                     "chamada (falha seria ignorada)")
     return errs
 
-
 def check(root):
     errs = []
     cfg = root / "arch/arm64/configs"
@@ -148,13 +209,17 @@ def check(root):
             if vals.get(sym) != "n":
                 errs.append(f"{name}: CONFIG_{sym} sem pin off "
                             f"(valor={vals.get(sym, 'AUSENTE')})")
+        for sym in BANNED_ON:
+            if vals.get(sym) not in (None, "n"):
+                errs.append(f"{name}: CONFIG_{sym}={vals[sym]} "
+                            "PHY/MDIO estrangeiro ligado")
     frags = sorted(cfg.glob("rodin-73-*.config"))
     if not frags:
         errs.append("nenhum fragmento rodin-73-*.config (fail-closed)")
     for frag in frags:
         vals, perrs = parse(frag)
         errs += perrs
-        for sym in PINNED_OFF:
+        for sym in PINNED_OFF + BANNED_ON:
             if vals.get(sym) not in (None, "n"):
                 errs.append(f"{frag.name}: CONFIG_{sym}={vals[sym]} "
                             "estrangeiro ligado em fragmento")

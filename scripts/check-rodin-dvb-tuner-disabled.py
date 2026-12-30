@@ -11,9 +11,14 @@ via select/default/fragmento passava verde. Este checker fecha isso:
   * off explicito x1 dos simbolos core em defconfig, seed-off e no
     fragmento rodin-73-dvb-tuner.config (ausente/duplicado = FAIL;
     substring em comentario nao conta, so linha ancorada);
-  * CONFIG_(DVB_|TUNER_|MEDIA_TUNER|MEDIA_(DIGITAL|ANALOG)_TV_SUPPORT)
+  * CONFIG com DVB/TUNER em qualquer posicao (VIDEO_CX88_DVB selecta
+    DVB_CORE, MEDIA_TUNER_CUSTOMISE) ou MEDIA_(DIGITAL|ANALOG)_TV_SUPPORT
     =y/=m em qualquer arch/arm64/configs/*.config ou defconfig = FAIL;
-  * no/compatible dvb/tuner/frontend/demod em mt6899*.dts(i) = FAIL;
+  * keyword dvb/tuner/frontend/demod ou chip tuner/demod sem keyword
+    no compatible (si2157, r820t, tda182xx...) em qualquer linha de
+    mt6899*.dts(i) ou de #include "..." alcancado a partir deles
+    (include ausente = FAIL; chave/compatible em outra linha nao
+    esconde; strip de comentario respeita string) = FAIL;
   * arquivo ausente/ilegivel = FAIL (exit 2).
 Uso: check-rodin-dvb-tuner-disabled.py [--root ROOT]
 """
@@ -25,17 +30,52 @@ import sys
 CORE_OFF = ("MEDIA_DIGITAL_TV_SUPPORT", "MEDIA_ANALOG_TV_SUPPORT",
             "MEDIA_TUNER", "DVB_CORE", "DVB_NET", "DVB_USB", "DVB_USB_V2")
 SET_RE = re.compile(
-    r"^CONFIG_(DVB_[A-Z0-9_]+|TUNER_[A-Z0-9_]+|MEDIA_TUNER|"
+    r"^CONFIG_(?:[A-Z0-9_]*(?:DVB|TUNER)[A-Z0-9_]*|"
     r"MEDIA_(?:DIGITAL|ANALOG)_TV_SUPPORT)=[ym]$")
-DTS_RE = re.compile(r"dvb|tuner|frontend|demod", re.I)
+DTS_RE = re.compile(
+    r"dvb|tuner|frontend|demod|\b(?:si21(?:57|65|68)|r820t|tda182\d\d|"
+    r"cxd28\d\d|mn8847\d|m88ds3103|stv09\d\d|rtl283\d|e4000|fc001\d|"
+    r"xc[45]000|mt206\d|lgdt330\d|s5h14\d\d|au8522|bcm3510|drxd|ds3000|"
+    r"zl10353|ves1820|nxt200x|stb6[01]00|tda100\d\d|helene)\b", re.I)
+INCLUDE_RE = re.compile(r'#include\s+"([^"]+)"')
 MIRRORS = ("arch/arm64/configs/rodin_defconfig",
            "arch/arm64/configs/seed-off.config",
            "arch/arm64/configs/rodin-73-dvb-tuner.config")
 
 
 def strip_dts_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    # Respeita string: "/*" dentro de aspas nao abre comentario (nem
+    # "//" apaga o resto da linha); comentario /* sem fechar mantem
+    # o resto visivel (fail-closed, dtc reprovaria de qualquer forma).
+    out, i, n, in_str = [], 0, len(text), False
+    while i < n:
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            in_str = c != '"'
+            i += 1
+        elif c == '"':
+            in_str = True
+            out.append(c)
+            i += 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            if j < 0:
+                out.append(text[i:])
+                break
+            out.append(" ")
+            i = j + 2
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def main():
@@ -81,15 +121,27 @@ def main():
     dts = sorted(dts_dir.glob("mt6899*.dts")) + sorted(dts_dir.glob("mt6899*.dtsi"))
     if not dts:
         fails.append("mt6899*.dts(i): nenhum arquivo (fail-closed)")
-    for f in dts:
+    queue, seen = list(dts), set()
+    while queue:
+        f = queue.pop()
+        if f.resolve() in seen:
+            continue
+        seen.add(f.resolve())
         try:
             body = strip_dts_comments(f.read_text(errors="strict"))
         except OSError as e:
             fails.append(f"{f.name}: ilegivel ({e})")
             continue
+        for inc in INCLUDE_RE.findall(body):
+            cand = (f.parent / inc).resolve()
+            if not cand.is_file():
+                fails.append(f"{f.name}: include ausente {inc} (fail-closed)")
+            else:
+                queue.append(cand)
         for line in body.splitlines():
-            if DTS_RE.search(line) and ("compatible" in line or "{" in line):
+            if DTS_RE.search(line):
                 fails.append(f"{f.name}: no/compatible DVB/tuner: {line.strip()}")
+    dts = sorted(seen)
 
     if fails:
         for f in fails:
