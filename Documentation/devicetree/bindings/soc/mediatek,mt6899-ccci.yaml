@@ -39,12 +39,12 @@ properties:
     # casaria outro driver/skeleton sem revisao do binding.
     maxItems: 1
     items:
-      enum:
-        - mediatek,mddriver
-        - mediatek,ccci_ccif
-        - mediatek,dpmaif
-        - mediatek,dpmaif-resv-cache-mem
-        - mediatek,dpmaif-resv-nocache-mem
+      - enum:
+          - mediatek,mddriver
+          - mediatek,ccci_ccif
+          - mediatek,dpmaif
+          - mediatek,dpmaif-resv-cache-mem
+          - mediatek,dpmaif-resv-nocache-mem
 
   reg:
     minItems: 1

@@ -58,11 +58,11 @@ class CbndBindings(unittest.TestCase):
     def test_extra_compatible_fails(self):
         s = dict(SCHEMAS)
         s[CCCI] = s[CCCI].replace(
-            "      - mediatek,dpmaif\n"
-            "      - mediatek,dpmaif-resv-cache-mem",
-            "      - mediatek,dpmaif\n"
-            "      - mediatek,ccci-firmware\n"
-            "      - mediatek,dpmaif-resv-cache-mem")
+            "          - mediatek,dpmaif\n"
+            "          - mediatek,dpmaif-resv-cache-mem",
+            "          - mediatek,dpmaif\n"
+            "          - mediatek,ccci-firmware\n"
+            "          - mediatek,dpmaif-resv-cache-mem")
         self.assertTrue(run(schemas=s))
 
     def test_example_okay_fails(self):

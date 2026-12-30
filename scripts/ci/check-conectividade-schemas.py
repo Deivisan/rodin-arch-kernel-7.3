@@ -82,9 +82,13 @@ def compat_set(schema):
                 vals.update(comp.get("enum", []))
                 items = comp.get("items")
                 if isinstance(items, dict):
-                    if "const" in items:
-                        vals.add(items["const"])
-                    vals.update(items.get("enum", []))
+                    items = [items]
+                if isinstance(items, list):
+                    for it in items:
+                        if isinstance(it, dict):
+                            if "const" in it:
+                                vals.add(it["const"])
+                            vals.update(it.get("enum", []))
             for k, v in node.items():
                 if k != "examples":
                     walk(v)
