@@ -86,15 +86,18 @@ def forbidden_on(sym):
 # Compatible de crypto/rng/tee estrangeiro ou inventado no DTS, no
 # mitee (TEE MediaTek sem medicao), seed fixa no chosen (entropia/
 # KASLR inventada = fail-open) e trust via bootargs.
+# Qualquer vendor: limitar a mediatek,/hisi/ccree deixava passar
+# compatible estrangeiro ("qcom,msm-rng", "st,stm32-rng",
+# "rockchip,crypto", "qcom,tee") -- no sem medicao MT6899 igual.
 DTS_FORBIDDEN = re.compile(
-    r'"[^"]*(hisi|ccree|linaro,optee|arm,ffa)[^"]*"'
-    r'|"mediatek,[^"]*(rng|trng|crypto|tee|trustzone|optee)[^"]*"'
+    r'"[^"\n]*(hisi|ccree|rng|trng|crypto|tee|trustzone|optee|arm,ffa)[^"\n]*"'
     r'|\b(kaslr-seed|rng-seed)\b'
     r'|\bmitee\b'
-    # bool de kernel sem "=valor" tambem liga (random.trust_cpu
+    # kstrtobool aceita t/true/y/yes/on/1; bool sem "=valor" tambem
+    # liga (random.trust_cpu
     # pelado em bootargs = true); "=off" segue legitimo.
     r'|random\.trust_(?:cpu|bootloader)'
-    r'(?:\s*=\s*(?:on|1|y|yes|true)\b|(?=[\s";]|$))',
+    r'(?:\s*=\s*(?:on|1|y|yes|true|t)\b|(?=[\s";]|$))',
     re.I)
 # #include "x.dtsi" / #include <x.dtsi> / /include/ "x.dtsi".
 DTS_INCLUDE = re.compile(
