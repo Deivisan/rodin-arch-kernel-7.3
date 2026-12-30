@@ -16,6 +16,9 @@ grep. Este checker fecha o que grep de presenca nao ve:
   - continue-on-error como chave YAML (qualquer forma, inclusive
     apos '- run: |') reprova; texto dentro de bloco run: e shell,
     nao chave;
+  - if: false (ou ${{ false }}) em job/step reprova: job pulado
+    deixa o workflow verde sem rodar o gate, mascara igual ao
+    continue-on-error;
   - ${{ secrets. }} so no kernel-modal (dispatch-only); gate
     push/PR nao referencia segredo;
   - chave top-level duplicada (segundo bloco permissions/
@@ -119,6 +122,10 @@ def checa(nome, texto, pins, erros):
                 fail(f"linha {n}: timeout de step {v} > job {job['timeout']}")
         if chave == "continue-on-error":
             fail(f"linha {n}: continue-on-error mascara gate fail-closed")
+        if chave == "if" and re.match(
+                r"^(?:\$\{\{\s*)?false\s*(?:\}\})?\s*(?:#.*)?$",
+                valor, re.IGNORECASE):
+            fail(f"linha {n}: if: false pula job/step (gate mascarado)")
         if chave == "uses":
             alvo = valor.split("#")[0].strip().strip("\"'")
             mm = USES_OK.match(alvo)

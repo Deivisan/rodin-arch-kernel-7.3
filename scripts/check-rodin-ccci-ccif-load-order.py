@@ -134,8 +134,28 @@ def _skeleton_errs(rel, code):
 
 
 def _strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"(?m)^\s*#.*$", "", text)
+    # Ciente de string: /* */ dentro de "..." e literal p/ o
+    # dtc/compilador, nao comentario. Sem isso, um
+    # foo="/*"; ccifdriver@10209000{status="okay";};
+    # bar="*/"; sob /soc no rodin.dts era apagado pelo strip
+    # regex e a reabertura real vencia o pin disabled com
+    # PASS (medido lote-0405). String nao cruza linha.
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] not in '"\n':
+                j += 2 if text[j] == "\\" else 1
+            j = min(j + 1, n) if j < n and text[j] == '"' else j
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return re.sub(r"(?m)^\s*#.*$", "", "".join(out))
 
 
 def check_texts(txt):

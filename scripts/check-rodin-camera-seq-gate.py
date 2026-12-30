@@ -12,6 +12,10 @@ Extra argv, non-allowlisted preprocessor directives (e.g. #if 0
 smuggling or #define EPERM 0), comment-only/dead refusals and a
 dead host test (include without asserts) all FAIL: bodies must
 match the refusal contract exactly, comments stripped first.
+A backslash-newline splice also FAILs: translation phase 2
+splices before comments are recognised, so a spliced */ can
+end a comment for the compiler while this checker still reads
+the next lines (e.g. #define EPERM 0) as commented out.
 Extra definitions next to the refusals (a parallel *_v2
 authoriser / start-success function, global flag, prototype or
 constructor) also FAIL via an inventory census of the stripped
@@ -223,6 +227,12 @@ def main(argv):
         host_raw = (root / HOST_TEST).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         return fail(f"unreadable input: {exc}")
+    # No legit gate/host line ends in a backslash; refuse any
+    # splice outright rather than model phase 2 here.
+    if re.search(r"\\[ \t]*\r?\n", gate_raw) or \
+            re.search(r"\\[ \t]*\r?\n", host_raw):
+        return fail("line splice (backslash-newline) in gate/"
+                    "host test can hide code from this checker")
     gate = strip_c_comments(gate_raw)
     host = strip_c_comments(host_raw)
     if gate is None or host is None:

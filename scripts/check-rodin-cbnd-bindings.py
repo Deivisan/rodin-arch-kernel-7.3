@@ -51,8 +51,38 @@ FORBIDDEN_TOKENS = ("clocks =", "power-domains", "pinctrl-",
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove // and /* */ comments, string-aware.
+
+    A regex strip is blind to strings: `a = "/*";` opened a fake
+    comment that hid a following `&label { status = "okay"; }`
+    until `b = "*/";`, and the gate passed. Scan instead, copying
+    double-quoted strings verbatim (escapes honoured) so comment
+    markers inside them stay inert, and markers inside comments
+    never start a string. Each comment becomes one space so
+    tokens on either side cannot splice (stat/**/us). An
+    unterminated string is copied as-is (fail-closed: its
+    contents stay visible to the checks)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            out.append(" ")
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            j = min(j + 1, n)
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def compat_strings(node):

@@ -77,6 +77,14 @@ def err(msg):
     ERRS.append(msg)
 
 
+def desplice(text):
+    # Fase 2 do C/cpp (e do dtc): backslash-newline SOME, nao vira
+    # espaco -- "ret\<newline>urn" e "return" pro compilador.
+    # Trocar por espaco partia o token e escondia gate/atuacao
+    # spliced (.limits_vali\<newline>dated = 1 passava como [0]).
+    return text.replace("\\\r\n", "").replace("\\\n", "")
+
+
 def strip_comments(text, keep_strings):
     """Remove comentarios; falha fechado em comentario/string aberto."""
     out, i, n = [], 0, len(text)
@@ -176,7 +184,7 @@ def check_dts():
         if not path.exists():
             err(f"{rel}: ausente")
             continue
-        raw = path.read_text(errors="replace").replace("\\\n", " ")
+        raw = desplice(path.read_text(errors="replace"))
         clean = strip_comments(raw, keep_strings=True)
         for tok in ("/delete-node/", "/delete-property/", "__overlay__",
                     "fragment@", "/plugin/"):
@@ -281,8 +289,8 @@ def check_c():
         if not path.exists():
             err(f"{rel}: ausente")
             return ""
-        return strip_comments(path.read_text(errors="replace")
-                              .replace("\\\n", " "), keep_strings=False)
+        return strip_comments(desplice(path.read_text(errors="replace")),
+                              keep_strings=False)
 
     chg = load("drivers/power/supply/mt6363-charger-rodin.c")
     vals = re.findall(r"\.limits_validated\s*=\s*([^,;]+)", chg)
