@@ -114,9 +114,19 @@ def check_texts(top, apm, soc):
     if roots != {"clk26m": 26, "ulposc": 520}:
         return fail(f"rates das raizes {roots} != clk26m=26/ulposc=520 MHz")
 
-    factors = {name: (par, int(mult), int(div)) for _id, name, par, mult, div
-               in re.findall(r'FACTOR\((CLK_TOP_\w+), "(\w+)", "(\w+)", '
-                             r"(\d+), (\d+)\)", top)}
+    # Duplicata (nome ou id) nunca sobrescreve em silencio: uma
+    # copia boa dentro de #if 0 apos um fator real alterado
+    # mascarava o rate real no dict (fail-open, lote 0432).
+    factors = {}
+    seen_ids = set()
+    for fid, name, par, mult, div in re.findall(
+            r'FACTOR\((CLK_TOP_\w+), "(\w+)", "(\w+)", (\d+), (\d+)\)',
+            top):
+        if name in factors or fid in seen_ids:
+            return fail(f"fator duplicado {fid}/{name} (copia em "
+                        "#if 0 nao mascara o fator real)")
+        seen_ids.add(fid)
+        factors[name] = (par, int(mult), int(div))
     if len(factors) != 21:
         return fail(f"top_divs: {len(factors)} fatores != 21")
 
@@ -150,6 +160,9 @@ def check_texts(top, apm, soc):
                             "literal (ocupa slot/desloca indices sem "
                             "contar como pai)")
             parents.append(em.group(1))
+        if a in arrays:
+            return fail(f"array de pais duplicado {a} (copia em "
+                        "#if 0 nao mascara o array real)")
         arrays[a] = parents
     muxes = {}
     for name, arr in re.findall(

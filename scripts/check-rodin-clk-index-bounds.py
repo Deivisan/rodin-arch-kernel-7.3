@@ -15,6 +15,11 @@ Regras, para clocks/assigned-clocks/assigned-clock-parents de
 todo mt6899*.dts/dtsi em arch/arm64/boot/dts/mediatek/:
 - provider &label tem de existir e declarar #clock-cells;
   o especificador tem exatamente esse numero de celulas;
+  o valor inteiro tem de ser so grupos <...> separados por
+  virgula: macro/bare-phandle/string fora de <...> (ex.:
+  clocks = RODIN_BAD_CLK; com a macro expandindo p/
+  <&topckgen_clk 999> no cpp) reprova, senao o especificador
+  some do checker mas continua real p/ o dtc;
 - #clock-cells=<0>: nenhum indice (fixed-clock);
 - #clock-cells=<1>: o indice (numerico ou macro CLK_* dos
   dt-bindings) tem de pertencer ao conjunto declarado:
@@ -277,7 +282,17 @@ def check(dts_texts, header_texts):
         for prop in CONSUMER_PROPS:
             for m in re.finditer(rf"(?<![-\w]){prop}\s*=\s*([^;]+);",
                                  text):
-                for grp in re.findall(r"<([^>]*)>", m.group(1)):
+                value = m.group(1)
+                groups = re.findall(r"<([^>]*)>", value)
+                residue = re.sub(r"<[^>]*>", "", value)
+                residue = re.sub(r"(?m)^\s*#.*$", "", residue)
+                if not groups or residue.strip(" \t\r\n,"):
+                    errors.append(
+                        f"{fname}: {prop} valor fora de <...> nao "
+                        f"conferido: {value.strip()!r} (macro/bare/"
+                        "string esconde especificador do checker, "
+                        "mas o cpp/dtc o ve)")
+                for grp in groups:
                     toks = grp.split()
                     if not toks or not toks[0].startswith("&"):
                         errors.append(f"{fname}: {prop} sem phandle "

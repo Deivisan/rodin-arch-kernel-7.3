@@ -102,8 +102,10 @@ def check_texts(top, mmsys, apm):
             fails.append(f"{label}: mux/_parents fora do topckgen")
     for label, text in (("top", top), ("mmsys", mmsys),
                         ("apmixedsys", apm)):
-        if re.search(r"\.num_parents\b|\.parents\b|"
-                     r"\.parent_names\b|num_parents\s*=", text):
+        # \s* apos o ponto/seta: ". parent_names" e C valido
+        # (designador tokenizado) e escapava do regex colado.
+        if re.search(r"(?:\.|->)\s*(?:num_parents|parents|"
+                     r"parent_names)\b|num_parents\s*=", text):
             fails.append(f"{label}: num_parents/.parents/"
                          ".parent_names explicito "
                          "(contorna ARRAY_SIZE da macro)")
@@ -226,6 +228,14 @@ def self_test():
                             "spi0_b_parents, CLK_CFG_0, CLK_CFG_0_SET, "
                             "CLK_CFG_0_CLR, 0, 1, 31, CLK_CFG_UPDATE, "
                             "TOP_MUX_AXI_SHIFT),"),
+        "mux-parent-names-espaco": (0, "static const struct "
+                                    "mtk_mux top_muxes[] = {",
+                                    "static const struct mtk_mux "
+                                    "top_muxes[] = {\n\t{ .id = "
+                                    "CLK_TOP_AXI_SEL, .name = "
+                                    "\"axi_sel_dup\", . parent_names = "
+                                    "spi0_b_parents, .reg = CLK_CFG_0, "
+                                    ".shift = 0, .width = 1 },"),
         "mux-parent-names-direto": (0, "static const struct "
                                     "mtk_mux top_muxes[] = {",
                                     "static const struct mtk_mux "
