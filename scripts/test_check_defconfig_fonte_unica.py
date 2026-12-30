@@ -139,17 +139,20 @@ check("mutante-lane45-malformada-fragmento", any(
         f"{CFG}/rodin-73-usb.config",
         f[f"{CFG}/rodin-73-usb.config"]
         + "CONFIG_RODIN_MUTANTE_L45\n"))))
+# alsa-ext saiu da allowlist (ganhou referencia real em
+# check-rodin-defconfig-regen.py); mutantes usam apmixedsys,
+# orfao allowlist vigente, p/ seguir provando os dois FAILs.
 check("mutante-lane45-allowlist-so-frag", any(
     "allowlist de orfaos invalida" in x
     for x in files_mutant(lambda f: f.__setitem__(
-        f"{CFG}/rodin-73-alsa-ext.config",
-        f[f"{CFG}/rodin-73-alsa-ext.config"]
+        f"{CFG}/rodin-73-apmixedsys.config",
+        f[f"{CFG}/rodin-73-apmixedsys.config"]
         + "CONFIG_RODIN_MUTANTE_L45=y\n"))))
 check("mutante-lane45-allowlist-obsoleta", any(
     "allowlist de orfaos obsoleta" in x
     for x in files_mutant(lambda f: f.__setitem__(
         "scripts/check-mutante-l45.py",
-        'FRAG = "rodin-73-alsa-ext.config"\n'))))
+        'FRAG = "rodin-73-apmixedsys.config"\n'))))
 # Referencia falsa: comentario/docstring nao e dono. Fragmento
 # novo citado so em prosa segue orfao (antes passava); citado em
 # string de codigo, nao e orfao.

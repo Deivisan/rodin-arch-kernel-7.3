@@ -96,8 +96,6 @@ ONLY_FRAGMENT_BASELINE = frozenset({
 # Nao e DEBT de divergencia: o gate revalida espelho integral e
 # obsolescencia a cada run (ver item 6 do docstring).
 ORFAOS_ALLOWLIST = {
-    "rodin-73-alsa-ext.config":
-        "espelho ALSA externo; tests/test_rodin_audio_ext_disabled.py",
     "rodin-73-apmixedsys.config":
         "espelho PLL apmixedsys; tests/test_apmixedsys_mt6899.py",
     "rodin-73-cpufreq-cooling.config":
