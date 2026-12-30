@@ -43,7 +43,11 @@ Asserts (vendor values pinned; everything else read from the DTS):
    (cma= arms a global CMA area the moment CONFIG_CMA returns)
  - exact property-name allowlist per child: a valued unknown
    prop (linux,cma-default = <1> on ssmr) escaped the boolean
-   set and every pinned field
+   set and every pinned field; scanned per ;-statement, not per
+   line, so `reusable; linux,cma-default = <1>;` on one line,
+   a dotted/#-prefixed name, and /delete-node//delete-property/
+   directives inside reserved-memory (removing a pinned child
+   or its no-map unseen) all fail closed (lote 0310)
  - ramoops/CMA config fragments: no symbol =y or =m; rodin
    defconfig/seed-off keep PSTORE*/CMA/DMA_CMA off; no &ramoops;
    CMA family (CMA*/DMA_CMA*/DMABUF_HEAPS_CMA) carries NO
@@ -157,6 +161,16 @@ def audit(root):
         i += 1
     body = rodin[m.end():i - 1]
     assert "#address-cells = <2>" in body and "#size-cells = <2>" in body
+    # No slash directive inside reserved-memory: /delete-node/
+    # pmsg@6ec00000; and /delete-property/ no-map; remove a
+    # pinned child/property after every pin below has read it,
+    # and /omit-if-no-ref/ omits a child no consumer references
+    # (none may, per the flip guard).  Strings stripped first;
+    # no legitimate body text carries a slash (lote 0310).
+    assert "/" not in re.sub(r'"(?:[^"\\]|\\.)*"', "", body), \
+        "reserved-memory: /delete-node/, /delete-property/ or " \
+        "/omit-if-no-ref/ directive removes/omits a pinned " \
+        "child or property unseen"
     children = {}
     for cm in re.finditer(r"(?:(\w+):\s*)?([\w@-]+)\s*\{([^{}]*)\};", body):
         label, name, props = cm.groups()
@@ -172,16 +186,25 @@ def audit(root):
     assert len(labels) == len(set(labels)) == 5, "pool labels"
     assert children["pmsg@6ec00000"][0] == "pmsg_mem", "pmsg label"
     for name, (_, props) in children.items():
-        names = re.findall(r"(?m)^\s*([\w,-]+)\s*(?:=|;)", props)
+        # Properties are ;-terminated statements, not lines:
+        # the old line-anchored scan missed every prop after a
+        # ';' on the same line (`reusable; linux,cma-default
+        # = <1>;`, `status = "disabled"; no-map;`) and any
+        # dotted/#-prefixed name.  Strip strings so a ';' in a
+        # value cannot forge a boundary, then scan each
+        # statement start (start of props or after ';'; the
+        # (?<=;) lookbehind keeps the ';' closing a boolean
+        # from swallowing the next statement's boundary).
+        bare = re.sub(r'"(?:[^"\\]|\\.)*"', '""', props)
+        stmts = re.findall(r"(?:^|(?<=;))\s*([\w,.+?#-]+)\s*(=|;)", bare)
+        names = [n for n, _ in stmts]
         assert len(names) == len(set(names)), \
             f"{name}: duplicate property {names} (last-wins flip)"
         assert set(names) == PROPS[name], \
             f"{name}: properties {sorted(names)} != vendor shape " \
             f"{sorted(PROPS[name])} (unknown valued prop, e.g. " \
             f"linux,cma-default, arms an unmeasured consumer)"
-        bools = {n for n, sep in
-                 re.findall(r"(?m)^\s*([\w-]+)\s*(=|;)", props)
-                 if sep == ";"}
+        bools = {n for n, sep in stmts if sep == ";"}
         assert bools == BOOLS[name], \
             f"{name}: boolean props {sorted(bools)} != " \
             f"{sorted(BOOLS[name])} (no-map/reusable shape)"

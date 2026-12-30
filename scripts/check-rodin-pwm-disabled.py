@@ -57,6 +57,21 @@
 # y/m e nao e exatamente y/m reprova (fail-closed) em espelho
 # e fragmento.
 #
+# Endurecimento lote0310 (bypasses provados rc=0 @937680da): o DTS
+# passa pelo cpp antes do dtc, mas este gate lia o texto cru --
+# macro de string com o compatible do provedor mediatek mt6899-pwm
+# usado via compatible = MACRO (no pwm_disp@..., sem status =
+# enabled por default OF), splice de linha do cpp (backslash +
+# newline no meio de compatible/pwms) e overlay .dtso com
+# target-path ao no irtx-pwm + __overlay__ status okay ligavam
+# provedor/consumidor/irtx sem o gate ver. E CONFIG_FB_BACKLIGHT=y
+# em fragmento escapava (BACKLIGHT no meio do simbolo, nao no
+# prefixo CONFIG_BACKLIGHT_). Agora: splice do cpp normalizado
+# antes de qualquer regex, #define com string ou token
+# pwms/compatible/status/backlight/pwm proibido (defines numericos
+# de IRQ seguem ok), target-path ao irtx-pwm proibido e qualquer
+# simbolo *BACKLIGHT* ligado fora da allowlist reprova.
+#
 # Uso: check-rodin-pwm-disabled.py [--root <repo-root>]
 # Arquivo ausente/vazio e FAIL, nunca skip.
 import argparse
@@ -121,11 +136,11 @@ def check_defconfig(text, errs, label="defconfig", full=True):
             errs.append(f"{label}: {sym} duplicado (last-wins)")
         seen[sym] = val
         if val[:1] in ("y", "m") and val not in ("y", "m") and (
-                "PWM" in sym or sym.startswith("CONFIG_BACKLIGHT_")):
+                "PWM" in sym or "BACKLIGHT" in sym):
             errs.append(f"{label}: {sym}={val!r} valor malformado "
                         f"(Kconfig le o 1o char; fail-closed)")
         if val in ("y", "m") and sym not in ALLOW_ON and (
-                "PWM" in sym or sym.startswith("CONFIG_BACKLIGHT_")):
+                "PWM" in sym or "BACKLIGHT" in sym):
             errs.append(f"{label}: {sym}={val} fora da allowlist PWM")
     if not full:
         return
@@ -177,10 +192,29 @@ def check_dts(root, errs):
         if not raw.strip():
             errs.append(f"dts: {f.name} vazio")
             continue
+        # cpp fase 2: splice backslash-newline some ANTES de
+        # tokenizar/comentar; sem normalizar, compatible/pwms
+        # partidos por splice viram token pro dtc e somem
+        # das regex daqui (lote0310).
+        raw = raw.replace("\\\r\n", "").replace("\\\n", "") \
+            .replace("\\\r", "")
         text = strip_comments(raw)
         if text is None:
             errs.append(f"dts: {f.name} comentario nao fechado")
             continue
+        # Macro cpp esconde compatible/status/pwms do texto cru:
+        # #define com string (qualquer uma -- pode ser o
+        # compatible do provedor) ou token perigoso reprova;
+        # defines numericos (GIC_SPI etc.) seguem permitidos.
+        for dm in re.finditer(r"(?m)^\s*#\s*define\b(.*)$", text):
+            if '"' in dm.group(1) or re.search(
+                    r"\b(pwms|compatible|status|backlight|pwm)\b",
+                    dm.group(1), re.I):
+                errs.append(f"dts: {f.name} #define com string/"
+                            f"token PWM: {dm.group(1).strip()}")
+        if re.search(r'target-path\s*=\s*"[^"]*\birtx-pwm\b', text):
+            errs.append(f"dts: {f.name} target-path ao irtx-pwm "
+                        f"(overlay flipa status sem &irtx_pwm)")
         if re.search(r"\bpwms\s*=", text):
             errs.append(f"dts: {f.name} tem 'pwms =' (consumidor PWM)")
         # compatible e lista: TODAS as strings, nao so a 1a --
