@@ -29,7 +29,11 @@ compatible casa, e reprova:
   anonimo nao diz qual porta alimenta o controlador;
 - override &label que toca prop de PAIRS: o no mesclado (base +
   overrides, como o dtc monta) e rechecado inteiro; fragmento
-  isolado valido nao esconde aridade quebrada no merge;
+  isolado valido nao esconde aridade quebrada no merge. Idem
+  override por caminho &{/soc/no}, filho de override
+  (&{/soc} { no { ... } } / &label { filho { ... } }) e
+  reabertura do mesmo caminho (/ { soc { no { ... } } } 2a vez):
+  todos mesclam no no base pelo caminho canonico;
 - forma nao suportada (interrupts-extended, clocks/phys sem
   phandle, grupo vazio, binding ilegivel): FAIL, nunca skip;
 - token fora dos grupos <...>/strings (clocks = <&a>, "bogus";
@@ -71,16 +75,32 @@ PAIR_KEYS = frozenset(k for pair in PAIRS for k in pair)
 
 
 def parse_dts(text):
-    """[(nome_no, {prop: valor}, [props duplicadas/booleanas])].
+    """[(nome_no, {prop: valor}, [props duplicadas], caminho)].
 
     So props diretas do no. Prop de PAIRS repetida nao pode cair
     no dict last-wins em silencio: a 1a forma some da auditoria
     e o dtc fica com a ultima, entao ela e registrada p/ FAIL.
+    Caminho: /soc/no@unit; override &{/soc/no} vira nome
+    '&/soc/no' e caminho '/soc/no' (as chaves do &{...} nao
+    podem quebrar o split), &label mantem caminho '&label' e
+    filho de override herda o prefixo ('&label/filho').
     """
+    text = re.sub(r"&\{([^}]*)\}(?=\s*\{)", r"&\1",
+                  strip_comments(text))
     nodes, stack, buf = [], [], ""
-    for tok in re.split(r"([{};])", strip_comments(text)):
+    for tok in re.split(r"([{};])", text):
         if tok == "{":
-            stack.append([buf.strip().split("\n")[-1].strip(), {}, []])
+            name = buf.strip().split("\n")[-1].strip()
+            parent = stack[-1][3] if stack else ""
+            if name.startswith("&"):
+                path = name[1:] if name[1:].startswith("/") else name
+            elif name == "/":
+                path = "/"
+            else:
+                comp = name.rsplit(":", 1)[-1].strip()
+                path = (parent.rstrip("/") + "/" + comp if comp
+                        else parent or "/")
+            stack.append([name, {}, [], path])
             buf = ""
         elif tok == "}":
             if stack:
@@ -349,46 +369,77 @@ def check_texts(dts_texts, binding_texts):
             parsed[path] = parse_dts(text)
         except ValueError as e:
             errs.append(f"{path}: {e}")
+    labeled = {}
+    for fpath, nodes in sorted(parsed.items()):
+        for name, props, dups, npath in nodes:
+            m = re.match(r"([A-Za-z_]\w*)\s*:", name)
+            if m and m.group(1) not in labeled:
+                labeled[m.group(1)] = (fpath, name, props, npath)
+
+    def canon(npath):
+        # &label[/filho] -> caminho do no rotulado (recursivo:
+        # rotulo pode nascer filho de outro override)
+        for _ in range(8):
+            m = re.match(r"&([A-Za-z_]\w*)(/.*)?$", npath)
+            if not m or m.group(1) not in labeled:
+                break
+            npath = labeled[m.group(1)][3] + (m.group(2) or "")
+        return npath
+
+    # Override mescla no no base (dtc): fragmento so com
+    # clocks=<&a> passa isolado, mas o merge pode ficar clocks=1
+    # x clock-names=3. Vale p/ &label, &{/caminho}, filho de
+    # override e reabertura do mesmo caminho: agrupa todas as
+    # definicoes pelo caminho canonico e recheca o mesclado.
+    by_path, defs = {}, {}
+    for fpath, nodes in sorted(parsed.items()):
+        for name, props, dups, npath in nodes:
+            cp = canon(npath)
+            defs.setdefault(cp, []).append((fpath, name, props))
+            if not name.startswith("&") and cp not in by_path:
+                by_path[cp] = (fpath, name, props)
     providers = {}
     for nodes in parsed.values():
-        for name, props, dups in nodes:
+        for name, props, dups, npath in nodes:
             m = re.match(r"([A-Za-z_]\w*)\s*:", name)
             if m:
                 providers.setdefault(m.group(1), dict(props))
-    for nodes in parsed.values():  # override &label vence status/cells
-        for name, props, dups in nodes:
-            m = re.fullmatch(r"&([A-Za-z_]\w*)", name)
-            if m and m.group(1) in providers:
-                providers[m.group(1)].update(props)
-    # Override &label mescla no no base (dtc): fragmento so com
-    # clocks=<&a> passa isolado, mas o merge pode ficar clocks=1
-    # x clock-names=2. Recheca o no mesclado final por label.
-    labeled, merged, touched = {}, {}, {}
-    for path, nodes in sorted(parsed.items()):
-        for name, props, dups in nodes:
-            m = re.match(r"([A-Za-z_]\w*)\s*:", name)
-            if m and m.group(1) not in labeled:
-                labeled[m.group(1)] = (path, name, props)
-    for path, nodes in sorted(parsed.items()):
-        for name, props, dups in nodes:
-            m = re.fullmatch(r"&([A-Za-z_]\w*)", name)
-            if (m and m.group(1) in labeled
-                    and any(k in props for k in PAIR_KEYS)):
-                lab = m.group(1)
-                if lab not in merged:
-                    merged[lab] = dict(labeled[lab][2])
-                merged[lab].update(props)
-                touched[lab] = path
-    for lab in sorted(merged):
-        path, name, _ = labeled[lab]
-        compats = strings(merged[lab].get("compatible", ""))
+    path_label = {}
+    for lab, (_, _, _, npath) in labeled.items():
+        path_label.setdefault(canon(npath), lab)
+    merged, touched = {}, {}
+    for cp, lst in defs.items():
+        if cp not in by_path:
+            for fpath, name, props in lst:
+                if (name.startswith("&")
+                        and any(k in props for k in PAIR_KEYS)):
+                    errs.append(f"{fpath} {name}: override sem no "
+                                f"base no corpus, merge de "
+                                f"{cp} nao auditavel")
+            continue
+        lab = path_label.get(cp)
+        seen_base = False
+        for fpath, name, props in lst:
+            if not name.startswith("&") and not seen_base:
+                seen_base = True
+                continue
+            if lab in providers:  # override vence status/cells
+                providers[lab].update(props)
+            if any(k in props for k in PAIR_KEYS):
+                if cp not in merged:
+                    merged[cp] = dict(by_path[cp][2])
+                merged[cp].update(props)
+                touched[cp] = fpath
+    for cp in sorted(merged):
+        fpath, name, _ = by_path[cp]
+        compats = strings(merged[cp].get("compatible", ""))
         binding = next((by_compat[c] for c in compats
                         if c in by_compat), None)
-        errs += check_node(f"{touched[lab]} (merge &{lab} sobre "
-                           f"{path})", name, merged[lab], binding,
+        errs += check_node(f"{touched[cp]} (merge {cp} sobre "
+                           f"{fpath})", name, merged[cp], binding,
                            (), providers)
     for path, nodes in sorted(parsed.items()):
-        for name, props, dups in nodes:
+        for name, props, dups, npath in nodes:
             if not any(k in props for pair in PAIRS for k in pair):
                 continue
             stats["nodes"] += 1

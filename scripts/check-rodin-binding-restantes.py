@@ -139,15 +139,55 @@ def check_cruzado(por_tipo, ratchet, exceptions, baseline):
     return erros
 
 
+def _sem_block_scalars(texto):
+    """Apaga o conteudo de block scalars (| e >) mantendo as linhas.
+
+    'const: vendor,modelo' dentro de description: | / examples: - |
+    e texto livre, nao chave YAML: contava como cobertura de binding
+    inexistente (fail-open, lote 0399). Linha em branco nao encerra o
+    bloco; dedent para o nivel da chave (ou acima) encerra.
+    """
+    saida, bloco_indent = [], None
+    for ln in texto.splitlines():
+        if bloco_indent is not None:
+            if not ln.strip() or len(ln) - len(ln.lstrip()) > bloco_indent:
+                saida.append("")
+                continue
+            bloco_indent = None
+        m = re.match(r"^([ \t]*)(?:-\s+)?[^#\n]*:\s*[|>][+-]?\d*"
+                     r"\s*(?:#.*)?$", ln) or \
+            re.match(r"^([ \t]*)-\s*[|>][+-]?\d*\s*(?:#.*)?$", ln)
+        if m:
+            bloco_indent = len(m.group(1))
+        saida.append(ln)
+    return "\n".join(saida)
+
+
 def compatibles_do_yaml(texto):
-    """Tokens vendor,modelo em const:/enum: (forma, nao substring solta)."""
+    """Tokens vendor,modelo em const:/enum: (forma, nao substring solta).
+
+    A chave tem de abrir a linha (indentada, '- ' de lista e aspas
+    opcionais): sem a ancora, 'description: "const: evil,evil"' e
+    comentario de fim de linha 'foo: bar # const: evil,evil' contavam
+    como cobertura (fail-open, lote 0399; _sem_comentarios so tira
+    linha inteira).
+    """
+    texto = _sem_block_scalars(texto)
     achados = set()
-    for m in re.finditer(rf"const:\s*['\"]?({COMPAT_RE})['\"]?", texto):
+    chave = r"^[ \t]*(?:-\s+)?['\"]?{k}['\"]?\s*:"
+    for m in re.finditer(
+            rf"{chave.format(k='const')}\s*['\"]?({COMPAT_RE})['\"]?"
+            rf"(?![a-z0-9._,-])", texto, re.M):
         achados.add(m.group(1))
-    for bloco in re.finditer(r"enum:\s*\n((?:[ \t]+-.*\n?)+)", texto):
-        for m in re.finditer(rf"-\s*['\"]?({COMPAT_RE})['\"]?", bloco.group(1)):
+    for bloco in re.finditer(
+            rf"{chave.format(k='enum')}\s*\n((?:[ \t]+-.*\n?)+)",
+            texto, re.M):
+        for m in re.finditer(
+                rf"^[ \t]+-\s*['\"]?({COMPAT_RE})['\"]?(?![a-z0-9._,-])",
+                bloco.group(1), re.M):
             achados.add(m.group(1))
-    for m in re.finditer(rf"enum:\s*\[([^\]]*)\]", texto):
+    for m in re.finditer(
+            rf"{chave.format(k='enum')}\s*\[([^\]]*)\]", texto, re.M):
         achados.update(re.findall(COMPAT_RE, m.group(1)))
     return achados
 

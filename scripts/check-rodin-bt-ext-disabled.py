@@ -54,6 +54,20 @@
 # pipe/";" tambem conta, com fila p/ varios heredocs na mesma
 # linha, sem casar here-string <<< nem shift aritmetico.
 #
+# lote0399: a contagem estrutural lia a linha crua, entao fechamento
+# dentro de string/comentario ("echo \"; fi\"", "true # ; fi") zerava
+# a profundidade de um "if false" e o wiring morto passava como vivo;
+# abertura apos &&/||/|/{/then/do ("true && if false; then"), corpo
+# de funcao em subshell ("nome() ("), exit sequencial ("true; exit 0",
+# "fi; exit 0"), wiring em string multilinha, "set +e" mascarando o
+# rc e funcao "python3()" sombreando o interpretador tambem passavam
+# (mutantes PASS).  Agora cada linha e lexada (string/comentario/
+# escape viram placeholder, delimitador de heredoc preservado a
+# parte, estado de aspas atravessa linhas), aberturas/fechamentos
+# contam em qualquer posicao de comando, exit/exec sequencial em
+# profundidade final 0 reprova, o fetch tem que estar no codigo (nao
+# em comentario/string) e errexit tem que estar vivo no wiring.
+#
 # Usage: check-rodin-bt-ext-disabled.py [--root ROOT]
 import argparse
 import pathlib
@@ -89,7 +103,6 @@ FLIP_RE = re.compile(
 MINI_BUILD = "scripts/ci/mini-build.sh"
 WIRING_LINE = ('python3 "$ROOT/scripts/check-rodin-bt-ext-disabled.py" '
                '--root "$ROOT"')
-FETCH_MARKER = 'git -C "$TREE" fetch'
 
 
 def check_texts(texts):
@@ -115,11 +128,117 @@ def check_texts(texts):
     return errors
 
 
+def _lex_shell(line, state):
+    """Lexa 1 linha de shell: (codigo, codigo_heredoc, estado).
+
+    String/comentario/escape viram placeholder "x" no codigo, p/
+    fechamento dentro de aspas/comentario nao zerar profundidade.
+    No codigo_heredoc o delimitador entre aspas e preservado
+    (<<'EOF' continua detectavel) sem vazar p/ a contagem
+    estrutural.  Estado = aspas/backtick abertos ao fim da linha
+    (string multilinha: wiring dentro dela e texto, nao execucao).
+    """
+    code, hcode = [], []
+    i, n = 0, len(line)
+
+    def emit(s, hs=None):
+        code.append(s)
+        hcode.append(s if hs is None else hs)
+
+    def scan_quoted(j, quote, ansi=False):
+        # Retorna (conteudo, indice_apos_fecho ou None se nao fecha).
+        buf = []
+        while j < n:
+            c = line[j]
+            if c == "\\" and (ansi or quote in ('"', "`")) \
+                    and j + 1 < n and line[j + 1] in '$`"\\\'':
+                buf.append(line[j + 1])
+                j += 2
+                continue
+            if c == quote:
+                return "".join(buf), j + 1
+            buf.append(c)
+            j += 1
+        return "".join(buf), None
+
+    if state is not None:
+        quote = state[-1]
+        _, j = scan_quoted(0, quote, ansi=state.startswith("$"))
+        if j is None:
+            return "x", "x", state
+        state = None
+        i = j
+    while i < n:
+        c = line[i]
+        if c == "\\":
+            if i + 1 < n:
+                emit("x")
+                i += 2
+            else:
+                emit("\\")
+                i += 1
+            continue
+        if c == "#" and (not code or code[-1][-1] in " \t;&|()<>"):
+            break
+        if c in ("'", '"', "`"):
+            ansi = c == "'" and bool(code) and code[-1].endswith("$")
+            content, j = scan_quoted(i + 1, c, ansi=ansi)
+            # Delimitador de heredoc entre aspas: preserva no hcode.
+            tail = "".join(hcode)
+            if re.search(r"(?<!<)<<-?\s*$", tail) and "'" not in content:
+                emit("x", "'" + content + "'")
+            elif re.search(r"(?<!<)<<-?\s*$", tail) \
+                    and '"' not in content:
+                emit("x", '"' + content + '"')
+            else:
+                emit("x")
+            if j is None:
+                return "".join(code), "".join(hcode), \
+                    ("$" + c if ansi else c)
+            i = j
+            continue
+        emit(c)
+        i += 1
+    return "".join(code), "".join(hcode), state
+
+
+# Posicao de comando: inicio, apos ; & | ( {, apos then/do/else/
+# elif/! ou apos ")" (corpo de funcao "nome() if..." e ramo de
+# case "padrao) if...").  Palavra como argumento ("echo if") nao
+# conta; padrao de case ("fi)") nao conta pelo lookahead.
+_CMD = r"(?:^|[;&|({]\s*|(?:\bthen|\bdo|\belse|\belif)\s+|!\s*|\)\s*" \
+       r"|\bfunction\s+[A-Za-z_]\w*(?:\s*\(\))?\s+)"
+_OPEN_RE = re.compile(
+    _CMD + r"(?:if|case|while|until|for|select)(?=[\s(;&|]|$)")
+_CLOSE_RE = re.compile(_CMD + r"(?:fi|esac|done)(?=[\s;&|)<>]|$)")
+_FUNC = r"(?:function\s+[A-Za-z_]\w*(?:\s*\(\))?|[A-Za-z_]\w*\s*\(\))"
+_FUNC_BRACE_RE = re.compile(_CMD + _FUNC + r"\s*\{")
+_FUNC_SUBSHELL_RE = re.compile(_CMD + _FUNC + r"\s*\(")
+_BRACE_CLOSE_RE = re.compile(_CMD + r"\}(?=[\s;&|>]|$)")
+_SUBSHELL_CLOSE_RE = re.compile(r"(?:^|;)\s*\)\s*(?:;|&&|\|\||>|$)")
+_EXIT = r"(?:builtin\s+|command\s+)?(?:exit(?=[\s;&|]|$)" \
+        r"|exec\s+(?![<>0-9])\S)"
+# exit/exec sequencial incondicional: segmentos simples separados
+# por ";" (sem |/&&/{}/() antes, que o tornariam condicional),
+# ou logo apos fechamento de bloco ("fi; exit 0", "}; exit 0").
+_SEQ_EXIT_RE = re.compile(
+    r"^\s*(?:(?:[^\s;&|(){}]+|\}|\))(?:\s+[^;&|(){}]*)?;\s*)*"
+    + _EXIT)
+_AFTER_CLOSE_EXIT_RE = re.compile(
+    r"(?:^|;)\s*(?:\}|\)|fi|esac|done)\s*;\s*" + _EXIT)
+_GROUP_EXIT_RE = re.compile(r"^\s*\{\s*" + _EXIT)
+_PYTHON3_SHADOW_RE = re.compile(
+    r"(?:^|[;&|]\s*)(?:function\s+python3(?=[\s({]|$)"
+    r"|python3\s*\(\))")
+_SET_RE = re.compile(r"(?:^|[;&|]\s*)set\s+([^;&|]+)")
+_FETCH_RE = re.compile(r"(?:^|[;&|]\s*)git\s+-C\s+\S+\s+fetch\b")
+
+
 def check_wiring(text):
     """Delegacao viva: linha exata 1x antes do fetch. [] = PASS.
 
     Qualquer outra mencao ao checker (comentario, echo, if false,
-    "|| true"/"|| :" = skip) reprova: substring nao e execucao.
+    "|| true"/"|| :\" = skip) reprova: substring nao e execucao.
     """
     errors = []
     lines = text.splitlines()
@@ -131,19 +250,29 @@ def check_wiring(text):
     if len(exact) != 1:
         errors.append(f"wiring bt-ext {len(exact)}x no mini-build "
                       "(esperado 1x linha viva exata)")
-    # Lane0028: linha exata dentro de if/case/funcao/heredoc morto
-    # nao executa (mutante if false/funcao nunca chamada passava).
+    # Linha exata dentro de bloco morto/condicional/string/heredoc
+    # nao executa; sem errexit vivo o rc dela e mascarado.
     if exact:
-        depth = 0
+        depth = 0        # if/case/loops
+        func_depth = 0   # corpo de funcao { } ou ( )
         heredocs = []
         terminated = False
-        for ln in lines[:exact[0]]:
+        shadowed = False
+        errexit = False
+        state = None
+        prev_code = []
+        for idx, ln in enumerate(lines[:exact[0]]):
             t = ln.strip()
             if heredocs:
                 if t == heredocs[0]:
                     heredocs.pop(0)
                 continue
-            if not t.startswith("#"):
+            started_quoted = state is not None
+            code, hcode, state = _lex_shell(ln, state)
+            code, hcode = code.strip(), hcode.strip()
+            if code.strip():
+                prev_code.append(code.strip())
+            if not started_quoted:
                 # Delimitador pode vir seguido de redirecionamento,
                 # pipe ou ";" ("cat <<'EOF' >/dev/null"): o corpo
                 # segue sendo texto ate a linha do delimitador.
@@ -151,41 +280,94 @@ def check_wiring(text):
                 # here-string <<< e o shift aritmetico <<2/<<n.
                 for m in re.finditer(
                         r"(?<!<)<<-?\s*(?:'([^']+)'|\"([^\"]+)\""
-                        r"|([A-Za-z_][\w.-]*))(?=[\s>|;&)}]|$)", t):
-                    if "((" in t[:m.start()] and "))" not in t[:m.start()]:
+                        r"|([A-Za-z_][\w.-]*))(?=[\s>|;&)}]|$)", hcode):
+                    if "((" in hcode[:m.start()] \
+                            and "))" not in hcode[:m.start()]:
                         continue
                     heredocs.append(next(g for g in m.groups() if g))
-            if not t.startswith("#"):
-                # exit/exec incondicional (profundidade 0, inicio de
-                # comando): o script nunca chega ao wiring.
-                if depth == 0 and re.match(
-                        r"(?:exit\b|exec\s+(?![<>0-9])\S)", t):
-                    terminated = True
-                depth += len(re.findall(r"(?:^|;)\s*(?:if|case)\b", t))
-                depth += len(re.findall(
-                    r"(?:^|;)\s*(?:while|until|for|select)(?=[\s(])", t))
-                depth -= len(re.findall(
-                    r"(?:^|;)\s*(?:fi|esac)\b", t))
-                depth -= len(re.findall(
-                    r"(?:^|;)\s*done(?:\s|;|$|[<>])", t))
-                if re.match(r"(?:function\s+[A-Za-z_]\w*(?:\s*\(\))?"
-                            r"|[A-Za-z_]\w*\s*\(\))\s*\{", t):
-                    depth += 1
-                elif t == "}":
-                    depth -= 1
-                depth = max(0, depth)
-        # Continuacao: linha util anterior terminada em &&/||/|/\
-        # torna o wiring condicional ou argumento, nao execucao.
-        prev = [ln.strip() for ln in lines[:exact[0]]
-                if ln.strip() and not ln.strip().startswith("#")]
-        continuation = bool(prev) and (
-            prev[-1].endswith(("&&", "||", "|", "\\")))
-        if depth or heredocs or terminated or continuation:
+            opens = len(_OPEN_RE.findall(code))
+            closes = len(_CLOSE_RE.findall(code))
+            func_opens = len(_FUNC_BRACE_RE.findall(code)) \
+                + len(_FUNC_SUBSHELL_RE.findall(code))
+            func_closes = 0
+            if func_depth or func_opens:
+                func_closes = len(_BRACE_CLOSE_RE.findall(code)) \
+                    + len(_SUBSHELL_CLOSE_RE.findall(code))
+                # "nome() (echo hi)" fecha na mesma linha.
+                if func_opens and code.rstrip().endswith(")") \
+                        and not _SUBSHELL_CLOSE_RE.search(code):
+                    func_closes += 1
+            depth_after = max(0, depth + opens - closes)
+            func_after = max(0, func_depth + func_opens - func_closes)
+            # exit/exec sequencial com profundidade final 0 e sem
+            # abertura na linha: o script nunca chega ao wiring.
+            # (exit apos "||"/"&&"/dentro de bloco e condicional.)
+            if depth_after == 0 and func_after == 0 and not opens \
+                    and not func_opens and (
+                        _SEQ_EXIT_RE.search(code)
+                        or _AFTER_CLOSE_EXIT_RE.search(code)
+                        or _GROUP_EXIT_RE.search(code)):
+                terminated = True
+            if _PYTHON3_SHADOW_RE.search(code):
+                shadowed = True
+            # errexit: "set +e" em qualquer lugar desliga (fail-
+            # closed); religar so conta incondicional em depth 0.
+            for m in _SET_RE.finditer(code):
+                args = m.group(1).split()
+                for k, a in enumerate(args):
+                    if a == "--":
+                        break
+                    if a.startswith("+") and "e" in a[1:] \
+                            and not a.startswith("+o"):
+                        errexit = False
+                    elif a == "+o" and args[k + 1:k + 2] == ["errexit"]:
+                        errexit = False
+                    elif depth_after == 0 and func_after == 0 \
+                            and not opens and not func_opens \
+                            and ((a.startswith("-")
+                                  and not a.startswith("-o")
+                                  and "e" in a[1:])
+                                 or (a == "-o"
+                                     and args[k + 1:k + 2]
+                                     == ["errexit"])):
+                        errexit = True
+            depth, func_depth = depth_after, func_after
+        # Continuacao: linha util anterior (codigo, sem string/
+        # comentario) terminada em &&/||/|/\/$( torna o wiring
+        # condicional, argumento ou captura, nao execucao viva.
+        continuation = bool(prev_code) and prev_code[-1].endswith(
+            ("&&", "||", "|", "\\", "$(", "$(("))
+        if depth or func_depth or heredocs or terminated \
+                or continuation or state is not None or shadowed \
+                or not errexit:
             errors.append("wiring bt-ext em bloco morto/condicional "
                           "no mini-build (nao executa)")
-    fetch = [i for i, ln in enumerate(lines) if FETCH_MARKER in ln]
+    # Fetch tem que estar no codigo lexado: fetch em comentario/
+    # string/heredoc nao e fetch (ordem inverificavel = FAIL).
+    fetch = []
+    state = None
+    heredocs = []
+    for idx, ln in enumerate(lines):
+        if heredocs:
+            if ln.strip() == heredocs[0]:
+                heredocs.pop(0)
+            continue
+        started_quoted = state is not None
+        code, hcode, state = _lex_shell(ln, state)
+        code, hcode = code.strip(), hcode.strip()
+        if not started_quoted:
+            for m in re.finditer(
+                    r"(?<!<)<<-?\s*(?:'([^']+)'|\"([^\"]+)\""
+                    r"|([A-Za-z_][\w.-]*))(?=[\s>|;&)}]|$)", hcode):
+                if "((" in hcode[:m.start()] \
+                        and "))" not in hcode[:m.start()]:
+                    continue
+                heredocs.append(next(g for g in m.groups() if g))
+        if _FETCH_RE.search(code):
+            fetch.append(idx)
     if not fetch:
-        errors.append("mini-build sem fetch (ordem do wiring inverificavel)")
+        errors.append("mini-build sem fetch (ordem do wiring "
+                      "inverificavel)")
     elif exact and exact[0] > fetch[0]:
         errors.append("wiring bt-ext depois do fetch no mini-build")
     return errors

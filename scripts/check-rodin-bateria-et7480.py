@@ -15,6 +15,13 @@ por no (sem status = enabled por padrao reprova; sem
 Kconfig default n e Makefile so via CONFIG.
 Endurecido (lote 0375): defines do gate em allowlist exata
 (redefinir RODIN_BAT_* p/ 0, inclusive via digrafo %:, reprova).
+Endurecido (lote 0399): splice (barra+newline) e digrafos
+%:/%:%: normalizados antes de qualquer checagem (driver com
+%:undef/%:define ENODEV/EPERM/EOPNOTSUPP 0, ou o mesmo via
+splice, fazia gate/escrita retornarem 0 com PASS); campos do
+probe lidos sem strings e com espaco apos o ponto (inicializador
+posicional otimista + designadores falsos em string reprova),
+node_available exato de of_device_is_available().
 """
 import pathlib
 import re
@@ -47,7 +54,11 @@ def strip_c(src, blank_strings=False):
 
     Sem isso, '/*' ou '//' dentro de string apagava o resto e
     escondia atuacao/flip; e needle em comentario contava.
+    Fases 1-2 do pre-processador primeiro: splice barra+newline
+    some (escondia #define e partia needles) e digrafos %:/# e
+    %:%:/## viram a forma canonica p/ todas as checagens.
     """
+    src = re.sub(r"\\[ \t]*\r?\n", "", src)
     out, i, n = [], 0, len(src)
     while i < n:
         c, nxt = src[i], src[i + 1] if i + 1 < n else ""
@@ -71,7 +82,7 @@ def strip_c(src, blank_strings=False):
         else:
             out.append(c)
             i += 1
-    return "".join(out)
+    return "".join(out).replace("%:%:", "##").replace("%:", "#")
 
 
 def norm(src):
@@ -136,7 +147,8 @@ def main():
                                 read(MK), read(DOC))
     # Codigo de verdade: comentario nao conta nem mascara.
     gcode, dcode = strip_c(gate), strip_c(drv)
-    code = strip_c(gate, True) + "\n" + strip_c(drv, True)
+    dblank = strip_c(drv, True)
+    code = strip_c(gate, True) + "\n" + dblank
 
     # Includes/defines: allowlist exata (include nao escaneado,
     # macro de compatible e #undef/redefine de errno reprovam).
@@ -174,17 +186,23 @@ def main():
             fail(f"RODIN_BAT_{name} redefinido/alterado: {hits}")
 
     # Probe chama o gate com o estado medido, sem otimismo:
-    # cada campo exatamente uma vez, = 0, struct const.
-    if "rodin_battery_gate(&in)" not in dcode or \
+    # cada campo exatamente uma vez, = 0, struct const. Lido sem
+    # strings (designador falso em string nao mascara inicializador
+    # posicional otimista) e com espaco livre apos o ponto.
+    if "rodin_battery_gate(&in)" not in dblank or \
             not re.search(r"const\s+struct\s+rodin_battery_gate_in\s+in\b",
-                          dcode):
+                          dblank):
         fail("probe sem gate/const")
+    node = re.findall(r"\.\s*node_available\s*=\s*([^,}}]+)", dblank)
+    if [norm(v) for v in node] != \
+            ["of_device_is_available(pdev->dev.of_node)"]:
+        fail(f"probe .node_available divergente: {node}")
     for field in ("et7480_present", "fuel_gauge_psy_present",
                   "limits_validated"):
-        vals = re.findall(rf"\.{field}\s*=\s*([^,}}]+)", dcode)
+        vals = re.findall(rf"\.\s*{field}\s*=\s*([^,}}]+)", dblank)
         if [v.strip() for v in vals] != ["0"]:
             fail(f"probe .{field} != [0]: {vals}")
-    if re.search(r"\bin\s*\.\s*\w+\s*=", dcode):
+    if re.search(r"\bin\s*\.\s*\w+\s*=", dblank):
         fail("probe reatribui campo do gate")
 
     # Gate: corpo exato, sem return 0 antecipado nem condicao morta.
@@ -237,10 +255,10 @@ def main():
 
     # Compatible: so o existente, literal (macro reprova);
     # nenhum ET7480 inventado.
-    compats = re.findall(r'\.compatible\s*=\s*"([^"]+)"', dcode)
+    compats = re.findall(r'\.\s*compatible\s*=\s*"([^"]+)"', dcode)
     if compats != ["mediatek,mt6375-gauge"]:
         fail(f"compatibles inesperados: {compats}")
-    if re.search(r"\.compatible\s*=\s*[^\"\s]", dcode):
+    if re.search(r"\.\s*compatible\s*=\s*[^\"\s]", dcode):
         fail("compatible nao-literal (macro)")
     if re.search(r'\.compatible\s*=\s*"[^"]*et7480[^"]*"', dcode, re.I):
         fail("compatible ET7480 inventado")
