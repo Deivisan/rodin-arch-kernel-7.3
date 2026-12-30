@@ -66,6 +66,7 @@ enum rodin_nfc_transport {
  * still refuses with -ENODEV, never success.
  */
 enum rodin_nfc_drift {
+	RODIN_NFC_DRIFT_NONE		= 0U,
 	RODIN_NFC_DRIFT_NULL		= 1U << 0,
 	RODIN_NFC_DRIFT_COMPAT		= 1U << 1,
 	RODIN_NFC_DRIFT_ADDR		= 1U << 2,
@@ -209,7 +210,7 @@ rodin_nfc_prop_drift_mask(const char *name)
 		return RODIN_NFC_DRIFT_WIRING;
 	if (!strcmp(name, "compatible") || !strcmp(name, "reg") ||
 	    !strcmp(name, "status"))
-		return 0U;
+		return RODIN_NFC_DRIFT_NONE;
 	len = strlen(name);
 	if (rodin_nfc_name_has_suffix(name, len, "-supply"))
 		mask |= RODIN_NFC_DRIFT_SUPPLY;

@@ -38,12 +38,13 @@ properties:
     # Unico e exato: fallback (2o compatible, mesmo da lista)
     # casaria outro driver/skeleton sem revisao do binding.
     maxItems: 1
-    enum:
-      - mediatek,mddriver
-      - mediatek,ccci_ccif
-      - mediatek,dpmaif
-      - mediatek,dpmaif-resv-cache-mem
-      - mediatek,dpmaif-resv-nocache-mem
+    items:
+      enum:
+        - mediatek,mddriver
+        - mediatek,ccci_ccif
+        - mediatek,dpmaif
+        - mediatek,dpmaif-resv-cache-mem
+        - mediatek,dpmaif-resv-nocache-mem
 
   reg:
     minItems: 1
@@ -146,7 +147,11 @@ allOf:
         alignment:
           const: 0x10000
         alloc-ranges:
-          const: [0, 0x40000000, 0, 0xf0000000]
+          items:
+            - const: 0
+            - const: 0x40000000
+            - const: 0
+            - const: 0xf0000000
   - if:
       properties:
         compatible:
@@ -161,7 +166,11 @@ allOf:
         alignment:
           const: 0x10000
         alloc-ranges:
-          const: [0, 0x40000000, 0, 0xf0000000]
+          items:
+            - const: 0
+            - const: 0x40000000
+            - const: 0
+            - const: 0xf0000000
   - if:
       properties:
         compatible:

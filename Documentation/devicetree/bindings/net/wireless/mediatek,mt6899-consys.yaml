@@ -127,7 +127,6 @@ properties:
       compatible:
         const: mediatek,wifi
       reg:
-        minItems: 1
         maxItems: 1
       reg-names:
         items:
