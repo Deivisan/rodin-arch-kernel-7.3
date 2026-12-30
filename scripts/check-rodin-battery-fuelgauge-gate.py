@@ -118,7 +118,10 @@ def parse(body):
 def check_node(header, body, where, pinned, inherited=False):
     props, children = parse(body)
     statuses = [m.group(1) for p in props if (m := STATUS.match(p))]
-    compats = [m.group(1) for p in props if (m := COMPAT.match(p))]
+    # Todas as strings do compatible: o driver casa qualquer uma,
+    # nao so a primeira (2a string nao pode esconder fuel-gauge).
+    compats = [s for p in props if COMPAT.match(p)
+               for s in re.findall(r'"([^"]*)"', p)]
     ident = inherited or bool(IDENT.search(header)) or any(
         IDENT.search(c) for c in compats)
     # Alvo de overlay fuel/battery/gauge: filhos (__overlay__) herdam

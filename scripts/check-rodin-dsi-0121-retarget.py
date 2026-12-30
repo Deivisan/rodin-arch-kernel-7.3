@@ -30,10 +30,34 @@ def _block(text, pattern):
     return m.group(1) if m else None
 
 
+def _strip_comments(text):
+    """Remove /* */ e // fora de string (decoy nao conta pin)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1]); i = j + 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(text[i]); i += 1
+    return "".join(out)
+
+
 def check_texts(rodin, clocks, dphy, bind):
     """Pure core (mutation-testable in memory)."""
     errs = []
-    t = re.sub(r"/\*.*?\*/", "", rodin, flags=re.S)
+    t = _strip_comments(rodin)
+    # Overlay fragment flipa sem tocar bloco/label: proibido.
+    for bad in ("__overlay__", "target-path", "target ="):
+        if bad in t:
+            errs.append(f"rodin com overlay proibido {bad!r}")
     dsi = _block(t, r"dsi0:\s*dsi@1420a000")
     if dsi is None:
         return ["rodin sem bloco dsi0: dsi@1420a000"]
@@ -52,7 +76,7 @@ def check_texts(rodin, clocks, dphy, bind):
             errs.append(f"dsi0 sem {needle!r} (0121 nao retargetado)")
     if head.count('status = "disabled";') != 1:
         errs.append("dsi0: status disabled ausente/duplicado")
-    for bad in ('status = "okay"', "dsiphy0", "panel@0 {",
+    for bad in ('status = "okay"', 'status = "ok"', "dsiphy0", "panel@0 {",
                 "dvdd-gpios", "vio18-supply", "vibr30-supply"):
         if bad in dsi:
             errs.append(f"dsi0 contem proibido {bad!r}")
@@ -101,14 +125,14 @@ def check_texts(rodin, clocks, dphy, bind):
     if len(re.findall(r"&dispsys1_config_clk\s*\{", t)) != 1:
         errs.append("&dispsys1_config_clk: want so o mirror disabled")
     # Providers reais, disabled (consumer disabled nao probeia).
-    c = re.sub(r"/\*.*?\*/", "", clocks, flags=re.S)
+    c = _strip_comments(clocks)
     m = re.search(r"dispsys1_config_clk:\s*syscon@14200000\s*\{(.*?)\};",
                   c, re.S)
     if not m or 'status = "disabled";' not in m.group(1):
         errs.append("dispsys1_config_clk ausente/nao disabled")
     if "&dispsys1_config_clk {\n\tstatus = \"disabled\";\n};" not in t:
         errs.append("rodin sem mirror &dispsys1_config_clk disabled")
-    d = re.sub(r"/\*.*?\*/", "", dphy, flags=re.S)
+    d = _strip_comments(dphy)
     m = re.search(r"mipi_tx_config0:\s*mipi-tx-config0@11e90000\s*"
                   r"\{(.*?)\n\t\t\};", d, re.S)
     if not m:

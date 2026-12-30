@@ -109,6 +109,31 @@ def check_wiring(text):
     if len(exact) != 1:
         errors.append(f"wiring bt-ext {len(exact)}x no mini-build "
                       "(esperado 1x linha viva exata)")
+    # Lane0028: linha exata dentro de if/case/funcao/heredoc morto
+    # nao executa (mutante if false/funcao nunca chamada passava).
+    if exact:
+        depth = 0
+        heredoc = None
+        for ln in lines[:exact[0]]:
+            t = ln.strip()
+            if heredoc:
+                if t == heredoc:
+                    heredoc = None
+                continue
+            m = re.search(r"<<-?\s*['\"]?(\w+)['\"]?\s*$", t)
+            if m and not t.startswith("#"):
+                heredoc = m.group(1)
+            if not t.startswith("#"):
+                depth += len(re.findall(r"(?:^|;)\s*(?:if|case)\b", t))
+                depth -= len(re.findall(r"\b(?:fi|esac)\b", t))
+                if re.match(r"[A-Za-z_]\w*\s*\(\)\s*\{", t):
+                    depth += 1
+                elif t == "}":
+                    depth -= 1
+                depth = max(0, depth)
+        if depth or heredoc:
+            errors.append("wiring bt-ext em bloco morto/condicional "
+                          "no mini-build (nao executa)")
     fetch = [i for i, ln in enumerate(lines) if FETCH_MARKER in ln]
     if not fetch:
         errors.append("mini-build sem fetch (ordem do wiring inverificavel)")

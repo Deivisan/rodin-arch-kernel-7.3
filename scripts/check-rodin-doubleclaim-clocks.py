@@ -14,9 +14,33 @@ def rd(p):
     return re.sub(r"//[^\n]*", "", txt)
 gpio, clocks, hwccf = rd("mt6899-gpio-eint.dtsi"), rd("mt6899-clocks.dtsi"), rd("mt6899-hw-ccf-voter.dtsi")
 soc, rodin, connsys = rd("mt6899.dtsi"), rd("mt6899-rodin.dts"), rd("mt6899-connsys.dtsi")
-top = (B / "drivers/clk/mediatek/clk-mt6899.c").read_text()
-apm = (B / "drivers/clk/mediatek/clk-mt6899-apmixedsys.c").read_text()
-pin = (B / "drivers/pinctrl/mediatek/pinctrl-mt6899.c").read_text()
+
+def strip_c_comments(txt):
+    # Comentario nao e codigo: sem isto, um decoy em /* */ com o texto
+    # exato esperado (ex. parents_registered retornando false) mascara
+    # o retorno/ordem reais e o gate passa fail-open. Strings/chars
+    # sao respeitados (// ou /* dentro de literal nao abre comentario);
+    # newlines preservados p/ checks multi-linha e indices de ordem.
+    out, i, n = [], 0, len(txt)
+    while i < n:
+        c, nxt = txt[i], txt[i + 1] if i + 1 < n else ""
+        if c == "/" and nxt in "/*":
+            end = txt.find("*/", i + 2) if nxt == "*" else txt.find("\n", i)
+            end = n if end < 0 else end + (2 if nxt == "*" else 0)
+            out.append("".join(ch if ch == "\n" else " " for ch in txt[i:end]))
+            i = end
+        elif c in "\"'":
+            j = i + 1
+            while j < n and txt[j] != c:
+                j += 2 if txt[j] == "\\" else 1
+            out.append(txt[i:j + 1]); i = j + 1
+        else:
+            out.append(c); i += 1
+    return "".join(out)
+
+top = strip_c_comments((B / "drivers/clk/mediatek/clk-mt6899.c").read_text())
+apm = strip_c_comments((B / "drivers/clk/mediatek/clk-mt6899-apmixedsys.c").read_text())
+pin = strip_c_comments((B / "drivers/pinctrl/mediatek/pinctrl-mt6899.c").read_text())
 fails, warns = [], []
 def chk(name, cond):
     print(("PASS " if cond else "FAIL ") + name)
@@ -49,7 +73,7 @@ gpio_guard = re.compile(r'!of_device_is_compatible\(child,\s*"mediatek,gpio"\)')
 hits = []
 for d in ("drivers/clk/mediatek", "drivers/pinctrl/mediatek"):
     for p in (B / d).glob("*.c"):
-        txt = p.read_text()
+        txt = strip_c_comments(p.read_text())
         if p.name == "pinctrl-mt6899.c":
             txt = gpio_guard.sub("", txt, count=1)
         if '"mediatek,gpio"' in txt:
@@ -81,12 +105,13 @@ chk("rodin re-disables &pericfg_ao_clk explicitly",
 # --- parents unregistered -> -EPROBE_DEFER before any ioremap/registration
 chk("topckgen parents_registered() hardcoded false", "mt6899_top_parents_registered(void)\n{\n\treturn false;" in top)
 chk("topckgen -EPROBE_DEFER precedes alloc/register/provider",
-    0 < top.index("-EPROBE_DEFER") < top.index("mtk_alloc_clk_data")
-    < top.index("of_clk_add_hw_provider"))
+    0 < top.find("-EPROBE_DEFER") < top.find("mtk_alloc_clk_data")
+    < top.find("of_clk_add_hw_provider"))
 parents = sorted(set(re.findall(r'"((?:tck_|osc_|mainpll_|univpll_)[a-z0-9_]+)"', top)))
 print(f"INFO topckgen unique parents named: {len(parents)} {parents}")
 chk("apmixed resolves voter regmap before registering PLLs",
-    apm.index("mtk_clk_get_hwv_regmap") < apm.index("mtk_clk_register_plls(&pdev"))
+    0 <= apm.find("mtk_clk_get_hwv_regmap")
+    < apm.find("mtk_clk_register_plls(&pdev"))
 
 # --- latent risks (WARN, do not fail the lane)
 if "carries no mediatek,hardware-voter" in top:

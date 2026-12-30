@@ -45,8 +45,29 @@ FORBIDDEN_DRIVER = (
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    # String-aware: // ou /* dentro de string/char NAO abre comentario
+    # (senao "x//y"; regmap_write(...) sumia do checker = fail-open).
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            q = c; out.append(c); i += 1
+            while i < n:
+                out.append(text[i])
+                if text[i] == "\\" and i + 1 < n:
+                    out.append(text[i + 1]); i += 2; continue
+                i += 1
+                if text[i - 1] == q:
+                    break
+        elif text.startswith("//", i):
+            while i < n and text[i] != "\n":
+                i += 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        else:
+            out.append(c); i += 1
+    return "".join(out)
 
 
 def binding_props(text):

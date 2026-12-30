@@ -9,6 +9,7 @@ Rodar: python3 -m unittest tests.test_rodin_watchdog_rtc_exact_pins
 """
 import importlib.util
 import pathlib
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -141,6 +142,44 @@ class WatchdogRtcExactPins(unittest.TestCase):
         # So nome@N era pinado; o rotulo (alvo de override) nao.
         self.assertFails(self.mutate(
             "fg_init: fg-init@0", "outro: fg-init@0"), "filhos")
+
+    def test_override_watchdog_exato_passa_e_drift_falha(self):
+        # Lane watchdog-aux: &watchdog so tinha pin no RTC; reg
+        # alargado/compatible trocado/filho reboot-mode com status
+        # disabled fundiam na arvore efetiva (PASS antes da lane).
+        ok = DTSI + '&watchdog { status = "disabled"; };\n'
+        self.assertEqual(mod.check_text(ok), [])
+        self.assertFails(DTSI + "&watchdog {\n"
+                         "\treg = <0 0x1c00b000 0 0x1000>;\n"
+                         '\tstatus = "disabled"; };\n', "watchdog")
+        self.assertFails(DTSI + '&watchdog { status = "disabled"; '
+                         'reboot-mode { compatible = '
+                         '"mediatek,mt6589-reboot-mode"; }; };\n',
+                         "filho aninhado")
+        self.assertFails(DTSI + "&{/soc/watchdog@1c00b000} "
+                         '{ clocks = <&x>; status = "disabled"; };\n',
+                         "watchdog-path")
+
+    def test_segunda_definicao_watchdog_falha(self):
+        self.assertFails(DTSI + "/ { soc { watchdog@1c00b000 { "
+                         'status = "disabled"; }; }; };\n',
+                         "definicoes watchdog@")
+
+    def test_redefinicao_watchdog_em_fragmento_falha(self):
+        # Root-mode: fragmento/board redefinindo watchdog@ por path
+        # escapava (so override RTC era varrido fora do .dtsi).
+        with tempfile.TemporaryDirectory() as td:
+            dts = pathlib.Path(td) / pathlib.Path(mod.DTSI).parent
+            dts.mkdir(parents=True)
+            (dts / "mt6899.dtsi").write_text(DTSI)
+            (dts / "frag.dtsi").write_text(
+                "/ { soc { watchdog@1c00b000 { "
+                "reg = <0 0x1c00b000 0 0x1000>; "
+                'status = "disabled"; }; }; };\n')
+            self.assertEqual(mod.main(["--root", td]), 1)
+            (dts / "frag.dtsi").write_text(
+                '&watchdog { status = "disabled"; };\n')
+            self.assertEqual(mod.main(["--root", td]), 0)
 
     def test_reg_expressao_falha_sem_traceback(self):
         self.assertFails(self.mutate(

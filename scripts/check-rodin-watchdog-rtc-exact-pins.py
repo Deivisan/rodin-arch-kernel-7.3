@@ -20,6 +20,14 @@ delas. Agora override RTC so pode ser exatamente
 { status = "disabled"; } (sem filho), a definicao rtc e unica no
 .dtsi e nenhum outro .dts/.dtsi do mediatek define no rtc.
 
+Lane watchdog-aux: o override do watchdog nao tinha o pin acima
+(so o RTC tinha): &watchdog/&{/soc/watchdog@1c00b000} com reg
+alargado, compatible trocado, clocks ou filho reboot-mode (status
+disabled) fundia na arvore efetiva passando aqui e no suspend
+(que so barra okay/delete/prop armadora). Agora override watchdog
+tambem e exatamente { status = "disabled"; }, a definicao
+watchdog@ e unica no .dtsi e nenhum outro .dts/.dtsi a redefine.
+
 Uso: check-rodin-watchdog-rtc-exact-pins.py [--root DIR | --dtsi FILE|-]
 Exit 0=PASS, 1=FAIL, 2=uso/IO.
 """
@@ -256,6 +264,31 @@ def node_bodies(text, pattern):
     return bodies
 
 
+def check_disabled_overrides(text, errors, where, pats, tag):
+    for label, pat in pats:
+        for body in node_bodies(text, pat):
+            if "{" in body:
+                errors.append(f"{where}: &{label} com filho "
+                              "aninhado (redefinicao fora do pin "
+                              f"{tag}, HW=0)")
+                continue
+            got = parse_props(own_props_text(body))
+            if got != {"status": ["disabled"]}:
+                errors.append(f"{where}: &{label} override "
+                              f"{got!r} != pin "
+                              "{'status': ['disabled']} "
+                              f"(exact-pin {tag}, HW=0)")
+
+
+def check_wdt_overrides(text, errors, where):
+    """Override watchdog (label ou path) = status disabled exato."""
+    pats = [("watchdog", r"&\s*watchdog\s*\{"),
+            ("watchdog-path",
+             r"&\s*\{(?:/[^\s{}]+)*/watchdog@1c00b000"
+             r"(?:/[^\s{}]+)*\s*\}\s*\{")]
+    check_disabled_overrides(text, errors, where, pats, "watchdog")
+
+
 def check_rtc_overrides(text, errors, where):
     """Override RTC (label ou path) = exatamente status disabled.
 
@@ -272,19 +305,7 @@ def check_rtc_overrides(text, errors, where):
     # arvore efetiva sem tocar a definicao nem os labels.
     pats.append(("rtc-path",
                  r"&\s*\{(?:/[^\s{}]+)*/rtc(?:/[^\s{}]+)*\s*\}\s*\{"))
-    for label, pat in pats:
-        for body in node_bodies(text, pat):
-            if "{" in body:
-                errors.append(f"{where}: &{label} com filho "
-                              "aninhado (redefinicao fora do pin "
-                              "RTC, HW=0)")
-                continue
-            got = parse_props(own_props_text(body))
-            if got != {"status": ["disabled"]}:
-                errors.append(f"{where}: &{label} override "
-                              f"{got!r} != pin "
-                              "{'status': ['disabled']} "
-                              "(exact-pin RTC, HW=0)")
+    check_disabled_overrides(text, errors, where, pats, "RTC")
 
 
 def direct_child_headers(body):
@@ -362,6 +383,12 @@ def check_text(text):
         errors.append(f"mt6685_rtc: {len(defs)} definicoes rtc "
                       "no .dtsi, esperado 1 (exact-pin RTC, HW=0)")
     check_rtc_overrides(text, errors, DTSI)
+    wdt_defs = re.findall(r"(?<![\w-])watchdog@[\w-]+\s*\{", text)
+    if len(wdt_defs) != 1:
+        errors.append(f"watchdog: {len(wdt_defs)} definicoes "
+                      "watchdog@ no .dtsi, esperado 1 "
+                      "(exact-pin watchdog, HW=0)")
+    check_wdt_overrides(text, errors, DTSI)
     return errors
 
 
@@ -396,6 +423,11 @@ def main(argv=None):
                 errors.append(f"{path.name}: leitura falhou {exc}")
                 continue
             check_rtc_overrides(other, errors, path.name)
+            check_wdt_overrides(other, errors, path.name)
+            if re.search(r"(?<![\w-])watchdog@[\w-]+\s*\{", other):
+                errors.append(f"{path.name}: definicao/redefinicao "
+                              "watchdog@ fora do mt6899.dtsi "
+                              "(no watchdog sem pin, HW=0)")
             if re.search(r"(?<![\w-])rtc(?:@[\w-]+)?\s*\{", other):
                 errors.append(f"{path.name}: definicao rtc fora "
                               "do mt6899.dtsi (no RTC sem pin, "

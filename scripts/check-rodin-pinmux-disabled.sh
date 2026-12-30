@@ -7,8 +7,9 @@
 #   - /soc/pinctrl@10005000 is status = "disabled";
 #   - every expected pinmux group exists under it with a non-empty
 #     pinmux property;
-#   - no node anywhere references a group via pinctrl-0 (groups are
-#     inert descriptions until the pinctrl driver is ported).
+#   - no node anywhere references a group via any pinctrl-<n> state
+#     (pinctrl-0, pinctrl-1, ...; groups are inert descriptions
+#     until the pinctrl driver is ported).
 # Missing tools, nodes or properties are failures, never skips.
 set -eu
 
@@ -37,8 +38,8 @@ done
 # pattern as check-rodin-storage-disabled.sh.
 dump=$(fdtdump "$dtb") || { echo "FAIL: fdtdump failed on $dtb" >&2; exit 1; }
 [ -n "$dump" ] || { echo "FAIL: empty fdtdump for $dtb" >&2; exit 1; }
-if printf '%s\n' "$dump" | grep -q 'pinctrl-0'; then
-	echo "FAIL: a node references a pinmux group via pinctrl-0" >&2
+if printf '%s\n' "$dump" | grep -Eq 'pinctrl-[0-9]+[[:space:]]*='; then
+	echo "FAIL: a node references a pinmux group via pinctrl-<n>" >&2
 	exit 1
 fi
-echo "verify OK: pinmux groups present, pio disabled, no pinctrl-0 consumer"
+echo "verify OK: pinmux groups present, pio disabled, no pinctrl-<n> consumer"
