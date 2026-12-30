@@ -16,7 +16,12 @@ Extra definitions next to the refusals (a parallel *_v2
 authoriser / start-success function, global flag, prototype or
 constructor) also FAIL via an inventory census of the stripped
 header, plus exact signatures and enum blocks: exact bodies
-alone left that parallel path wide open.
+alone left that parallel path wide open.  The binding is
+censused too: status must stay required (an absent status is
+okay in DT), compatible exact, every level unevaluated, no
+hardware property smuggled in.  The host test may only carry
+its five includes (no NDEBUG / assert redefinition / #if 0)
+and no dead-code wrapper around the asserts.
 """
 import pathlib
 import re
@@ -114,6 +119,19 @@ EXPECTED_ENUMS = (
 
 # The host test must actually assert the refusals; an include in a
 # comment plus main(){return 0;} is dead delegation, not proof.
+# Only these directives may appear in the host test: anything
+# else (#define NDEBUG before <assert.h>, redefining assert or
+# EPERM, #if 0 around the asserts) neuters every assert while
+# leaving their text in place for a presence check to find.
+HOST_DIRECTIVES = [
+    "#include <assert.h>",
+    "#include <errno.h>",
+    "#include <stdbool.h>",
+    "#include <stdio.h>",
+    '#include "../drivers/media/platform/mediatek/'
+    'mt6899-rodin-camera/rodin_camera_seq_gate.h"',
+]
+
 HOST_ASSERTS = (
     "assert(!rodin_cam_seq_authorized());",
     "assert(rodin_cam_seq_validate(full,7)==-EPERM);",
@@ -211,10 +229,22 @@ def main(argv):
     for enum in EXPECTED_ENUMS:
         if flat.count(enum) != 1:
             return fail(f"gate enum not exact/unique: {enum}")
-    if not re.search(r'#include\s+"\.\./drivers/media/platform/'
-                     r'mediatek/mt6899-rodin-camera/'
-                     r'rodin_camera_seq_gate\.h"', host):
-        return fail("host test does not include the gate header")
+    host_directives = [norm(line) for line in host.splitlines()
+                       if line.lstrip().startswith("#")]
+    if host_directives != HOST_DIRECTIVES:
+        return fail(f"host test directives not allowlisted "
+                    f"(NDEBUG/assert redefinition/#if 0?): "
+                    f"{host_directives!r}")
+    # Dead-assert census: exactly main + 5 plan arrays = 6 brace
+    # pairs, one return (the final one) and no control flow that
+    # could skip the asserts (early return, if (0) wrapper, a
+    # never-called helper holding them).
+    if host.count("{") != 6 or host.count("}") != 6 or \
+            len(re.findall(r"\breturn\b", host)) != 1 or \
+            re.search(r"\b(if|while|for|goto|switch|exit|"
+                      r"_Exit|abort)\b", host):
+        return fail("host test asserts may be dead code "
+                    "(early return / conditional / helper?)")
     host_flat = re.sub(r"\s+", "", host)
     for needle in HOST_ASSERTS:
         if needle not in host_flat:
@@ -236,6 +266,37 @@ def main(argv):
         return fail("binding port reg must stay bounded to 6 CSI")
     if re.search(r"const:\s*okay|default:\s*okay", binding):
         return fail("binding must not allow status okay")
+    # Binding census: const disabled alone is not enough.  If
+    # status drops out of required, a node omitting it is okay
+    # by DT default; if a level loses unevaluatedProperties or
+    # gains a hardware property (reg/clocks/... at node level),
+    # undescribed hardware validates against the skeleton.
+    if len(re.findall(r"(?m)^\s+const: "
+                      r"mediatek,mt6899-rodin-camera$",
+                      binding)) != 1:
+        return fail("binding compatible must stay the exact "
+                    "rodin camera skeleton")
+    if not re.search(r"(?m)^required:\n  - compatible\n"
+                     r"  - status\n", binding):
+        return fail("binding must require compatible and status "
+                    "(absent status defaults to okay)")
+    if binding.count("unevaluatedProperties: false") != 4:
+        return fail("binding must stay unevaluated at all "
+                    "4 levels (node/ports/port/endpoint)")
+    if re.search(r"(?m)^\s+(clocks|clock-names|interrupts|"
+                 r"resets|power-domains|iommus|dmas|phys|"
+                 r"assigned-clocks|assigned-clock-rates|"
+                 r"[\w-]+-supply):", binding) or \
+            re.search(r"(?m)^  reg:", binding):
+        return fail("binding gained an undescribed hardware "
+                    "property (reg/clocks/supply/...)")
+    if binding.count("maxItems: 4") != 1 or \
+            binding.count("enum: [1, 2, 3, 4]") != 1:
+        return fail("binding data-lanes must stay bounded to "
+                    "the 4 CSI-2 lanes")
+    if 'status = "okay"' in binding or \
+            binding.count('status = "disabled"') != 1:
+        return fail("binding example must stay status disabled")
     print("check-rodin-camera-seq-gate PASS (HW=0, NAO-FLASHABLE)")
     return 0
 
