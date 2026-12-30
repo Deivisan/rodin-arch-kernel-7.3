@@ -66,7 +66,9 @@ COVERAGE = {
 UPSTREAM = {"fixed-clock", "gpio-keys", "ti,bq28z610",
             "mediatek,mt6363-regulator", "arm,idle-state"}
 
-COMPAT_RE = re.compile(r'compatible\s*=\s*((?:"[^"]+"\s*,?\s*)+);')
+# (?<![-\w]) keeps e.g. regulator-compatible = "VS2" from being
+# mistaken for a node compatible.
+COMPAT_RE = re.compile(r'(?<![-\w])compatible\s*=\s*((?:"[^"]+"\s*,?\s*)+);')
 STRING_RE = re.compile(r'"([^"]+)"')
 # Heuristic scope: only police compatibles that look like these
 # subsystems, so unrelated new nodes do not false-fail this check.
@@ -76,12 +78,79 @@ SCOPE_RE = re.compile(
     r"pericfg|infracfg|mmsys|ovlsys|ufscfg|imp_iic|regulator)")
 
 
+def strip_dts_comments(text, path):
+    """Remove /* */ and // comments outside strings.
+
+    Without this, compatible = /*x*/ "mediatek,...-power"; is valid
+    DTS that COMPAT_RE cannot see, so an undescribed node slips past
+    the scope check below.
+    """
+    out = []
+    i = 0
+    in_string = False
+    while i < len(text):
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        if in_string:
+            out.append(ch)
+            if ch == "\\" and nxt:
+                out.append(nxt)
+                i += 2
+                continue
+            if ch == '"':
+                in_string = False
+            i += 1
+        elif ch == '"':
+            in_string = True
+            out.append(ch)
+            i += 1
+        elif ch == "/" and nxt == "*":
+            end = text.find("*/", i + 2)
+            if end < 0:
+                raise ValueError(f"{path.name}: unterminated /* comment")
+            out.append(" ")
+            i = end + 2
+        elif ch == "/" and nxt == "/":
+            end = text.find("\n", i)
+            if end < 0:
+                break
+            out.append("\n")
+            i = end + 1
+        else:
+            out.append(ch)
+            i += 1
+    if in_string:
+        raise ValueError(f"{path.name}: unterminated string")
+    return "".join(out)
+
+
+def binding_describes(text, compat):
+    """True only for a schema const/enum entry naming compat exactly.
+
+    A bare substring search also matches $id, description, examples
+    and longer renamed compatibles, so renaming the const/enum entry
+    used to pass while the binding no longer described the node.
+    """
+    return re.search(
+        r"(?m)^[ \t]*(?:-[ \t]+(?:const:[ \t]*)?|const:[ \t]*)"
+        r"[\"']?" + re.escape(compat) + r"[\"']?[ \t]*(?:#.*)?$",
+        text) is not None
+
+
 def dts_compatibles(root):
     found = set()
     dts_dir = root / "arch/arm64/boot/dts/mediatek"
-    for path in sorted(dts_dir.glob("*.dts*")):
-        for match in COMPAT_RE.finditer(path.read_text()):
+    if not dts_dir.is_dir():
+        raise ValueError("DTS dir missing: arch/arm64/boot/dts/mediatek")
+    paths = sorted(dts_dir.glob("*.dts*"))
+    if not paths:
+        raise ValueError("no DTS files in arch/arm64/boot/dts/mediatek")
+    for path in paths:
+        text = strip_dts_comments(path.read_text(), path)
+        for match in COMPAT_RE.finditer(text):
             found.update(STRING_RE.findall(match.group(1)))
+    if not found:
+        raise ValueError("no compatibles found in arch/arm64/boot/dts/mediatek")
     return found
 
 
@@ -92,9 +161,14 @@ def check(root):
         path = bindings / rel
         if not path.is_file():
             errors.append(f"{compat}: binding missing: {rel}")
-        elif compat not in path.read_text():
-            errors.append(f"{compat}: not mentioned in {rel}")
-    for compat in sorted(dts_compatibles(root)):
+        elif not binding_describes(path.read_text(), compat):
+            errors.append(f"{compat}: no const/enum entry in {rel}")
+    try:
+        in_dts = dts_compatibles(root)
+    except (OSError, ValueError) as exc:
+        errors.append(str(exc))
+        in_dts = set()
+    for compat in sorted(in_dts):
         if compat in COVERAGE or compat in UPSTREAM:
             continue
         if SCOPE_RE.search(compat):

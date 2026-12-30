@@ -71,11 +71,25 @@ def _linhas_dados(path):
             if ln.strip() and not ln.startswith("#")]
 
 
+def _conjunto_fonte(rotulo, itens, erros):
+    """Conjunto da fonte; duplicado nao colapsa em silencio (fail-open)."""
+    vistos = set()
+    for item in itens:
+        if item in vistos:
+            erros.append(f"cruzado {rotulo}: duplicado {item} "
+                         f"(ratchet nao mascara item removido/resolvido)")
+        vistos.add(item)
+    return vistos
+
+
 def check_cruzado(por_tipo, ratchet, exceptions, baseline):
     """Lista x fontes versionadas: conjuntos exatos nos dois sentidos."""
     erros = []
     if ratchet:
-        fonte = {ln.split("\t")[0].strip() for ln in _linhas_dados(ratchet)}
+        fonte = _conjunto_fonte(
+            "ratchet",
+            [ln.split("\t")[0].strip() for ln in _linhas_dados(ratchet)],
+            erros)
         lista = por_tipo.get("sem-schema-cobertura", set())
         for c in sorted(fonte - lista):
             erros.append(f"cruzado ratchet: {c} sem schema no ratchet "
@@ -84,8 +98,10 @@ def check_cruzado(por_tipo, ratchet, exceptions, baseline):
             erros.append(f"cruzado ratchet: {c} na lista sem-schema "
                          f"mas fora do ratchet (coberto/removido? apagar)")
     if exceptions:
-        fonte = {"schema:" + ln.split("\t")[0].strip()
-                 for ln in _linhas_dados(exceptions)}
+        fonte = _conjunto_fonte(
+            "exceptions",
+            ["schema:" + ln.split("\t")[0].strip()
+             for ln in _linhas_dados(exceptions)], erros)
         lista = por_tipo.get("excecao-fraca-restante", set())
         for c in sorted(fonte - lista):
             erros.append(f"cruzado exceptions: {c} excecao fraca "
@@ -96,15 +112,27 @@ def check_cruzado(por_tipo, ratchet, exceptions, baseline):
     if baseline:
         violacoes = _linhas_dados(baseline)
         lista = por_tipo.get("baseline-dt-validate", set())
-        if len(violacoes) != len(lista):
-            erros.append(f"cruzado baseline: {len(violacoes)} violacoes "
-                         f"dt-validate vs {len(lista)} na lista "
-                         f"(ratchet so desce, atualizar os dois)")
+        # Forma exata "no@addr (compatible): msg"; compatible pode nao
+        # ter virgula (generico). Linha fora da forma, duplicada ou
+        # conjunto divergente = FAIL: contar linhas deixava trocar uma
+        # violacao por outra (duplicada/sem compatible) em silencio.
+        extraidos = []
         for ln in violacoes:
-            m = re.search(rf"\(({COMPAT_RE})\)", ln)
-            if m and m.group(1) not in lista:
-                erros.append(f"cruzado baseline: violacao de {m.group(1)} "
-                             f"fora da lista de restantes")
+            m = re.match(r"\S+\s+\(([a-z0-9][a-z0-9._-]*"
+                         r"(?:,[a-z0-9][a-z0-9._-]*)?)\)\s*:", ln)
+            if not m:
+                erros.append(f"cruzado baseline: violacao sem compatible "
+                             f"parseavel 'no@addr (compatible): ...': {ln!r}")
+                continue
+            extraidos.append(m.group(1))
+        fonte = _conjunto_fonte("baseline", extraidos, erros)
+        for c in sorted(fonte - lista):
+            erros.append(f"cruzado baseline: violacao de {c} "
+                         f"fora da lista de restantes")
+        for c in sorted(lista - fonte):
+            erros.append(f"cruzado baseline: {c} na lista baseline "
+                         f"mas sem violacao na baseline "
+                         f"(resolvida? apagar dos dois)")
     return erros
 
 

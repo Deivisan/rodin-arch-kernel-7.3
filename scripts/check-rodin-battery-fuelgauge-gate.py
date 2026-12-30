@@ -84,13 +84,27 @@ def strip_comments(text):
     return "".join(out)
 
 
+def _skip_string(body, i):
+    """Indice apos a string que comeca em i (com escapes)."""
+    j, n = i + 1, len(body)
+    while j < n and body[j] != '"':
+        j += 2 if body[j] == "\\" else 1
+    return min(j + 1, n)
+
+
 def parse(body):
-    """(props diretas, [(header, corpo)]) por brace-matching."""
+    """(props diretas, [(header, corpo)]) por brace-matching.
+
+    String-aware: "}"/"{" dentro de string (ex.: foo = "}"; antes de
+    status = "okay";) e dado valido em DTS, nao fecha/abre no -- sem
+    isto o brace-matching encerra o no na string e o status seguinte
+    cai fora do parse (fail-open).
+    """
     props, nodes, i, n = [], [], 0, len(body)
     while i < n:
         j = i
         while j < n and body[j] not in "{;":
-            j += 1
+            j = _skip_string(body, j) if body[j] == '"' else j + 1
         if j >= n:
             break
         # #include/#define nao tem ';': fora do header/prop seguinte.
@@ -106,6 +120,9 @@ def parse(body):
             continue
         depth, k = 1, j + 1
         while k < n and depth:
+            if body[k] == '"':
+                k = _skip_string(body, k)
+                continue
             depth += (body[k] == "{") - (body[k] == "}")
             k += 1
         if depth:
