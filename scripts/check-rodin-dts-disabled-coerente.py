@@ -21,11 +21,15 @@ cruza hierarquia + phandle na arvore FINAL (includes expandidos,
      (provider nunca sonda) ou, pior, relogio/reset/dominio que
      ninguem liga. Correcao e sempre rebaixar o consumidor para
      "disabled", nunca promover o provider a "okay" (sem flip).
-  R3 fail-closed estrutural: include ausente/ciclico/fora do dir,
-     &label override sem alvo, phandle clocks/resets/power-domains
-     pendurado, /delete-node/ ou /delete-property/ (esconderia um
-     status do merge), status duplicado no mesmo bloco (last-wins
-     escondido) e status fora de {okay, ok, disabled} reprovam.
+  R3 fail-closed estrutural: include ausente/ciclico/fora do dir
+     (nas grafias #include "...", #include <...dtsi> e
+     /include/ "..."), &label override sem alvo, phandle
+     clocks/resets/power-domains pendurado (por label ou por
+     caminho &{/...}), /delete-node/ ou /delete-property/
+     (esconderia um status do merge), status duplicado no mesmo
+     bloco (last-wins escondido) e status fora de
+     {okay, ok, disabled} reprovam. Label em propriedade
+     ("x: status = ...") nao esconde a chave do merge.
      Pisos de censo (nos/disabled/labels/refs) impedem arvore
      truncada de passar verde por nao ter o que conferir.
 
@@ -111,7 +115,11 @@ def expand(dts_dir, name, stack, errors):
     text = strip_comments(path.read_text(errors="strict"))
     out = []
     for line in text.splitlines(True):
-        m = re.match(r'\s*#include\s*"([^"]+)"', line)
+        # dtc aceita tres grafias de include; ignorar qualquer uma
+        # esconderia nos/status do merge (fail-open). <...h> de
+        # dt-bindings e so macro; <...dtsi> expande como "...".
+        m = re.match(r'\s*(?:#include|/include/)\s*"([^"]+)"', line) \
+            or re.match(r"\s*#include\s*<([^>]+\.dtsi?)>", line)
         if m:
             out.append(expand(dts_dir, m.group(1), stack + [name],
                               errors))
@@ -126,13 +134,21 @@ def parse(text, errors):
     """Merge nodes by path, &label overrides into their target."""
     nodes = {"/": Node("/", "/")}
     labels = {}
-    stack, buf, instr = [], "", False
+    stack, buf, instr, pathref = [], "", False, False
     block_status = []  # status count per open block (dup = hiding)
 
     def resolve(header):
         header = " ".join(header.split())
         labs = re.findall(rf"({LABEL})\s*:(?!=)", header)
         tail = re.sub(rf"({LABEL}\s*:\s*)+", "", header).strip()
+        if tail.startswith("&{"):
+            path = tail[2:].split("}", 1)[0].strip()
+            node = nodes.get(path)
+            if node is None:
+                errors.append(f"&{{{path}}} override sem alvo "
+                              "definido")
+                node = nodes[path] = Node(path, tail)
+            return node, labs
         if tail.startswith("&"):
             lab = tail[1:].split()[0] if tail[1:].split() else ""
             node = labels.get(lab)
@@ -158,6 +174,14 @@ def parse(text, errors):
         if instr:
             buf += c
             instr = c != '"'
+        elif pathref:
+            # &{/caminho}: as chaves sao da referencia, nao de bloco;
+            # trata-las como bloco apagava a propriedade inteira.
+            buf += c
+            pathref = c != "}"
+        elif c == "{" and buf.rstrip().endswith("&"):
+            pathref = True
+            buf += c
         elif c == '"':
             instr = True
             buf += c
@@ -182,6 +206,10 @@ def parse(text, errors):
         elif c == ";":
             stmt = " ".join(buf.split())
             buf = ""
+            # Label em propriedade ("x: status = ...") e sintaxe dtc
+            # valida; sem tirar o prefixo a chave vira "x: status" e
+            # status/clocks//delete-* somem do merge (fail-open).
+            stmt = re.sub(rf"^({LABEL}\s*:\s*)+", "", stmt)
             if not stack or not stmt:
                 continue
             if stmt.startswith("/delete-"):
@@ -206,6 +234,8 @@ def parse(text, errors):
             buf += c
     if stack:
         errors.append(f"{len(stack)} bloco(s) nao fechado(s)")
+    if pathref:
+        errors.append("referencia &{/...} nao fechada")
     return nodes, labels
 
 
@@ -252,18 +282,23 @@ def check(text, errors=None):
             val = node.props.get(prop)
             if not val:
                 continue
-            for lab in re.findall(rf"&({LABEL})", val):
+            # Phandle por label (&pd) ou por caminho (&{/soc/pd});
+            # so o primeiro era visto, o segundo passava sem R2/R3.
+            for path_ref, lab in re.findall(
+                    rf"&(?:\{{([^}}]*)\}}|({LABEL}))", val):
                 refs += 1
-                target = labels.get(lab)
+                target = nodes.get(path_ref) if path_ref else \
+                    labels.get(lab)
+                shown = f"&{{{path_ref}}}" if path_ref else f"&{lab}"
                 if target is None:
                     errors.append(
-                        f"R3 {node.path} {prop} -> &{lab} pendurado "
-                        "(label inexistente na arvore mesclada)")
+                        f"R3 {node.path} {prop} -> {shown} pendurado "
+                        "(alvo inexistente na arvore mesclada)")
                 elif available and eff_disabled(target):
                     errors.append(
                         f"R2 {node.path} disponivel "
                         f"(status={node.status()!r}) {prop} -> "
-                        f"&{lab} ({target.path}) provider disabled "
+                        f"{shown} ({target.path}) provider disabled "
                         "(rebaixar o consumidor para disabled, "
                         "nunca promover o provider)")
 
