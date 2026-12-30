@@ -29,7 +29,11 @@ Rules (all fail-closed; missing/unparseable input is a failure):
       numbering for disabled ports, serial0 must be the live one.
   C1  chosen exists exactly once across every mediatek DTS/DTSI and
       only in mt6899-rodin.dts; no other file may define aliases or
-      chosen.
+      chosen.  Path-reference overrides (&{/chosen} { ... };,
+      &{/aliases} { ... };) are forbidden everywhere: find_blocks()
+      needs `name {`, so `&{/chosen}` slipped past while dtc merges
+      the override into /chosen, last property winning -- an
+      appended permissive bootargs replaced the audited one unseen.
   C2  chosen/stdout-path is exactly "serial0:921600n8".
   C3  chosen/bootargs is exactly, in order:
         earlycon=mtk8250,mmio32,0x11001000 console=ttyS0,921600n8
@@ -155,6 +159,17 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
     """others: {filename: text} for every other mediatek DTS/DTSI."""
     bad = []
     soc, board = strip_comments(soc_raw), strip_comments(board_raw)
+
+    # C1b: no path-reference override of /chosen or /aliases anywhere.
+    all_texts = {SOC: soc, BOARD: board}
+    for fname, raw in sorted(others.items()):
+        all_texts[fname] = strip_comments(raw)
+    for fname, text in sorted(all_texts.items()):
+        for m in re.finditer(r"&\{[^{}]*?/(chosen|aliases)\s*\}", text):
+            bad.append("%s: path-reference override of /%s; dtc merges "
+                       "it over the audited node (last property wins), "
+                       "so it is a second, unaudited definition"
+                       % (fname, m.group(1)))
 
     # C1: aliases/chosen placement across the whole mediatek DTS set.
     for fname, raw in sorted(others.items()):

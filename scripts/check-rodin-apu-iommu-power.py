@@ -6,7 +6,11 @@ NAO-FLASHABLE, HW=0.  No apusys driver, firmware loader, rpmsg
 transport, apu_top_3 power sequencing or APU IOMMU driver is ported
 to 7.3, so every APU node must stay status = "disabled" twice over:
 in its defining fragment AND as a redundant &label override in
-mt6899-rodin.dts (one flipped fragment must not arm the board).
+mt6899-rodin.dts (one flipped fragment must not arm the board),
+and no &label override in any other DTS/DTSI of the mediatek dir
+may re-arm it either, nor a path-reference override (&{/mdla}):
+appended after the rodin overrides it wins in dtc while a
+&label-only scan never sees it.
 No consumer/power phandle may appear either: iommus=,
 mediatek,apusys-power, *-supply, power-domains and firmware-name
 all point at providers that do not exist in this tree yet; adding
@@ -38,6 +42,11 @@ NODES = {
     "mdla": "mt6899-apu-root.dtsi",
     "mvpu": "mt6899-apu-root.dtsi",
 }
+# Node names for path-reference overrides (&{/mdla}): base name
+# (unit address stripped), except the generic iommu@<addr> pair.
+PATH_NAMES = {"apusys-rv", "apusys-hw-logger", "apu-top-3",
+              "apusys-apummu", "mtk-apu-mem-data", "mtk-apu-mem-code",
+              "mdla", "mvpu", "iommu@19010000", "iommu@19015000"}
 FORBIDDEN = [
     r"\biommus\s*=",
     r"mediatek,apusys-power\s*=",
@@ -111,11 +120,16 @@ def check(root):
             texts[name] = ""
         else:
             texts[name] = strip_comments(p.read_text())
+    # Every DTS/DTSI in the dir, not just the defining fragments:
+    # a &label override (or duplicate label) in any included
+    # fragment merges in dtc exactly like one in rodin.dts.
+    all_texts = {p.name: strip_comments(p.read_text())
+                 for p in sorted((root / DTS).glob("mt6899*.dts*"))}
 
     for label, frag in NODES.items():
         # exactly one definition across all fragments (no duplicates)
         defs = sum(len(re.findall(rf"\b{label}\s*:", t))
-                   for t in texts.values())
+                   for t in all_texts.values())
         if defs != 1:
             errs.append(f"{label}: {defs} definitions, want exactly 1")
             continue
@@ -127,15 +141,15 @@ def check(root):
                         "want disabled")
         # Redundant board override, also disabled.  Every override
         # block counts (a second &label block re-arms the node),
-        # in mt6899-rodin.dts and in mt6899.dtsi alike.
-        overs = blocks(texts["mt6899-rodin.dts"], rf"&{label}\s*\{{")
-        if not overs:
+        # in every DTS/DTSI of the dir alike.
+        if not blocks(texts["mt6899-rodin.dts"], rf"&{label}\s*\{{"):
             errs.append(f"&{label}: no override in mt6899-rodin.dts")
-        for over in overs + blocks(texts["mt6899.dtsi"],
-                                   rf"&{label}\s*\{{"):
-            if status_of(over) != "disabled":
-                errs.append(f"&{label}: override "
-                            f"status={status_of(over)!r}, want disabled")
+        for name, t in all_texts.items():
+            for over in blocks(t, rf"&{label}\s*\{{"):
+                if status_of(over) != "disabled":
+                    errs.append(f"&{label}: override in {name} "
+                                f"status={status_of(over)!r}, "
+                                "want disabled")
 
     # No power/consumer phandle in the APU fragments, IOMMU blocks
     # or any &label override (board/SoC): arming via the override
@@ -145,11 +159,20 @@ def check(root):
         scope += block(texts["mt6899-iommu-smi.dtsi"],
                        rf"\b{label}\s*:\s*[\w@.-]+\s*\{{") or ""
     for label in NODES:
-        for name in ("mt6899-rodin.dts", "mt6899.dtsi"):
-            scope += "".join(blocks(texts[name], rf"&{label}\s*\{{"))
+        for t in all_texts.values():
+            scope += "".join(blocks(t, rf"&{label}\s*\{{"))
     for pat in FORBIDDEN:
         if re.search(pat, scope):
             errs.append(f"forbidden property matching {pat!r} in APU scope")
+
+    # Path-reference overrides bypass the &label scan entirely;
+    # none may target an APU node, in any file of the dir.
+    for name, t in all_texts.items():
+        for path in re.findall(r"&\{\s*(/[\w@./-]*)\s*\}", t):
+            leaf = path.rstrip("/").rsplit("/", 1)[-1]
+            if leaf in PATH_NAMES or leaf.split("@")[0] in PATH_NAMES:
+                errs.append(f"path override &{{{path}}} in {name} "
+                            "targets an APU node")
 
     # orphan duplicate fragment must stay gone and unincluded
     if (root / DTS / "mt6899-apu-iommu-power.dtsi").exists():

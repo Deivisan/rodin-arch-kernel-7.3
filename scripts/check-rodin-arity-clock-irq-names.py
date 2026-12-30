@@ -27,6 +27,9 @@ compatible casa, e reprova:
   nomeia o phy (ufshci "ufsphy", pcie "pcie-phy", dsi "dphy") e o
   xsphy tem duas portas #phy-cells=<1> (u2port0/u3port0): phys
   anonimo nao diz qual porta alimenta o controlador;
+- override &label que toca prop de PAIRS: o no mesclado (base +
+  overrides, como o dtc monta) e rechecado inteiro; fragmento
+  isolado valido nao esconde aridade quebrada no merge;
 - forma nao suportada (interrupts-extended, clocks/phys sem
   phandle, grupo vazio, binding ilegivel): FAIL, nunca skip;
 - dmas/resets/power-domains: phandle &label obrigatorio, nome
@@ -347,6 +350,33 @@ def check_texts(dts_texts, binding_texts):
             m = re.fullmatch(r"&([A-Za-z_]\w*)", name)
             if m and m.group(1) in providers:
                 providers[m.group(1)].update(props)
+    # Override &label mescla no no base (dtc): fragmento so com
+    # clocks=<&a> passa isolado, mas o merge pode ficar clocks=1
+    # x clock-names=2. Recheca o no mesclado final por label.
+    labeled, merged, touched = {}, {}, {}
+    for path, nodes in sorted(parsed.items()):
+        for name, props, dups in nodes:
+            m = re.match(r"([A-Za-z_]\w*)\s*:", name)
+            if m and m.group(1) not in labeled:
+                labeled[m.group(1)] = (path, name, props)
+    for path, nodes in sorted(parsed.items()):
+        for name, props, dups in nodes:
+            m = re.fullmatch(r"&([A-Za-z_]\w*)", name)
+            if (m and m.group(1) in labeled
+                    and any(k in props for k in PAIR_KEYS)):
+                lab = m.group(1)
+                if lab not in merged:
+                    merged[lab] = dict(labeled[lab][2])
+                merged[lab].update(props)
+                touched[lab] = path
+    for lab in sorted(merged):
+        path, name, _ = labeled[lab]
+        compats = strings(merged[lab].get("compatible", ""))
+        binding = next((by_compat[c] for c in compats
+                        if c in by_compat), None)
+        errs += check_node(f"{touched[lab]} (merge &{lab} sobre "
+                           f"{path})", name, merged[lab], binding,
+                           (), providers)
     for path, nodes in sorted(parsed.items()):
         for name, props, dups in nodes:
             if not any(k in props for pair in PAIRS for k in pair):

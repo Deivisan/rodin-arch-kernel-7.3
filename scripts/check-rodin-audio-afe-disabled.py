@@ -141,6 +141,14 @@ def check(root):
         fails.append("mt6899.dtsi/mt6899-rodin.dts missing or empty")
 
     for name, text in texts.items():
+        # Path references (&{/sound}, &{/soc/...afe...}) merge into
+        # the target node without any &label, so the override/ref
+        # accounting below cannot see a status flip through them.
+        # No mt6899 DTS uses one: reject the syntax fail-closed.
+        if re.search(r"&\s*\{", text):
+            fails.append(f"{name}: path reference &{{...}} forbidden "
+                         "(bypasses &label accounting, can flip "
+                         "afe/sound status by path)")
         low = text.lower()
         for tok in FORBIDDEN:
             if tok in low:
