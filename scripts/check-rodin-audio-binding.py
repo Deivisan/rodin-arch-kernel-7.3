@@ -111,8 +111,51 @@ CONDITIONALS = [
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    """Remove comments string-aware, after cpp line splices.
+
+    A comment opener inside a string literal is not a comment:
+    marker = "/*"; &sound { status = "okay"; }; marker = "*/";
+    made the old regex strip the override between the strings
+    while cpp/dtc saw live code (same for a "//" string hiding
+    the rest of its line). A backslash-newline splice is
+    deleted by cpp before tokenising, so &so\\<newline>und is
+    really &sound and must be joined here too, or the &label
+    checks never see the override. An unterminated block
+    comment keeps the rest visible: fail-closed, never a
+    silent strip of unscanned code.
+    """
+    text = re.sub(r"\\\r?\n", "", text)
+    out, i, n = [], 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == '"':
+            j = i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                j += 1
+                if text[j - 1] == '"':
+                    break
+            out.append(text[i:j])
+            i = j
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end == -1:
+                out.append(text[i:])
+                break
+            out.append(" " + "\n" * text[i:end].count("\n"))
+            i = end + 2
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            if end == -1:
+                break
+            out.append(" ")
+            i = end
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
 
 
 def check_binding(root, fails, warns):
@@ -281,6 +324,9 @@ def _block_body(text, open_idx):
     while i < len(text):
         ch = text[i]
         if in_str:
+            if ch == "\\":
+                i += 2
+                continue
             if ch == '"':
                 in_str = False
         elif ch == '"':

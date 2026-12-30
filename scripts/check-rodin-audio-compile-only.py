@@ -270,8 +270,19 @@ def check_texts(texts):
     for rel, syms in pins.items():
         for sym in matriz:
             if sym in syms:
-                need(rel, f"# CONFIG_{sym} is not set",
-                     "pin off ausente/flipado (sem flip, HW=0)")
+                # Pin por substring aceitava o pin dentro de
+                # outro comentario ("## CONFIG_SOUND is not
+                # set" ou trailing "# CONFIG_SOUND is not
+                # set" apos outra atribuicao): o count dava 1
+                # mas o parser conf so reconhece o formato
+                # exato no inicio da linha, entao o simbolo
+                # caia no default upstream sem pin (verde no
+                # HEAD bc68c79).  Exige a linha exata 1x.
+                pin = f"# CONFIG_{sym} is not set"
+                if texts[rel].splitlines().count(pin) != 1:
+                    fails.append(f"{rel}: linha exata {pin!r} "
+                                 "!= 1x (pin em comentario nao "
+                                 "pinna, sem flip, HW=0)")
             # Pin presente nao basta: atribuicao posterior no
             # mesmo arquivo vence (last-wins) e passava verde
             # p/ codec/amp/SOUND.  CONFIG_<sym>= e flip mesmo

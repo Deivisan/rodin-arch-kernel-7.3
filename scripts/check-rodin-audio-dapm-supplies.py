@@ -49,6 +49,16 @@ Segundo eixo, supplies/clocks DTS<->driver (assimetria pinada):
     binding, dai-link e
     reautorizacao nominal do DL0.  Nunca um flip.
 
+Lexico fail-closed (lote 0401): splice de linha (barra+newline,
+fase 2 do cpp, C e DTS) e removido ANTES de varrer, e comentario
+so e comentario fora de string/char literal -- "/*" ... "*/" em
+strings nao esconde widget DAPM real entre elas, nem "//" em
+string apaga o resto da linha.  Override/consumidor por caminho
+tambem reprova: &{/.../vaud18} { regulator-always-on; } e
+vdd-supply = <&{/.../vaud18}> nao tocam o label, nao definem
+vaud18 { e nao usam vaud*-supply, mas fundem/ligam o mesmo rail;
+idem path em string (alias) e /delete-node|property/ sobre vaud.
+
 Usage: check-rodin-audio-dapm-supplies.py [--root <repo>] |
        --self-test (fixtures+mutantes em memoria, sem escrever)
 Arquivos ausentes/vazios sao falha, nunca skip.
@@ -101,8 +111,43 @@ DTS_TOKENS = ("dapm", "widget", "audio-routing")
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    # Splice (barra imediatamente antes do newline) some na fase 2
+    # da traducao, antes de comentarios/tokens: da\<newline>pm e
+    # dapm p/ o compilador/dtc, entao tem que ser dapm aqui tambem.
+    text = re.sub(r"\\(?:\r\n|\n|\r)", "", text)
+    # Comentario so fora de string/char literal.  Regex ingenua
+    # tratava "/*" em string como abertura e apagava codigo real
+    # (widget/rota) ate o proximo "*/", e "//" em string apagava
+    # o resto da linha: fail-open.  Varredura com estado, conteudo
+    # de literal preservado (props/provider/nomes sao pinados).
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c, nxt = text[i], text[i + 1:i + 2]
+        if c == "/" and nxt == "*":
+            end = text.find("*/", i + 2)
+            if end < 0:  # nao terminou: nao esconder o resto
+                out.append(text[i:])
+                break
+            out.append("".join(ch if ch == "\n" else " "
+                               for ch in text[i:end + 2]))
+            i = end + 2
+        elif c == "/" and nxt == "/":
+            end = text.find("\n", i)
+            if end < 0:
+                break
+            out.append(" " * (end - i))
+            i = end
+        elif c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            j = min(j + 1, n)
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def check_texts(texts, dts):
@@ -208,6 +253,22 @@ def check_texts(texts, dts):
         if "mt6363_vaud" in text:
             fails.append(f"{name}: mt6363_vaud inventado (vaud e do "
                          "MT6368 second-pmic, nao do MT6363)")
+        # Override/consumidor por caminho: &{/.../vaud18} funde no
+        # mesmo no sem tocar &mt6368_vaud18, sem definir vaud18 {
+        # e sem vaud*-supply (ex.: regulator-always-on solto, ou
+        # vdd-supply = <&{/.../vaud18}>).  Idem path em string
+        # (alias p/ o rail) e /delete-*/ sobre vaud.
+        if re.search(r"&\{[^}]*vaud", text, flags=re.I):
+            fails.append(f"{name}: referencia por caminho a vaud "
+                         "(&{/.../vaud18} funde/liga o rail fora do "
+                         "label e do bloco pinado)")
+        if re.search(r'"[^"\n]*/vaud[^"\n]*"', text, flags=re.I):
+            fails.append(f"{name}: caminho em string p/ vaud "
+                         "(alias/path p/ o rail fora do label)")
+        if re.search(r"/delete-(?:node|property)/[^;{]*vaud",
+                     text, flags=re.I):
+            fails.append(f"{name}: /delete-*/ sobre vaud "
+                         "(remocao/redefinicao fora do bloco pinado)")
     if "vaud" in dclean[DTS_MT6363].lower():
         fails.append(f"{DTS_MT6363}: vaud no PMIC principal "
                      "(rail de audio e mt6368_vaud18, nao MT6363)")
@@ -327,6 +388,24 @@ def self_test():
         machine, t[machine].replace(
             '\tfacts.x = device_property_present(dev, '
             '"audio-routing");\n', "")))
+    mut("string-comentario-esconde-widget", lambda t, d:
+        t.__setitem__(codec, t[codec] + 'const char *a = "/*";\n'
+                      'static const struct snd_soc_dapm_widget w[] '
+                      '= { SND_SOC_DAPM_SUPPLY("VAUD18", 0, 0, 0, '
+                      '0, 0) };\nconst char *b = "*/";\n'))
+    mut("string-barra-barra-esconde-dapm", lambda t, d:
+        t.__setitem__(codec, t[codec] + 'const char *a = "//"; '
+                      'static int dapm_ready;\n'))
+    mut("splice-dapm", lambda t, d: t.__setitem__(
+        codec, t[codec] + "static int da\\\npm_ready;\n"))
+    mut("vaud18-override-por-caminho", lambda t, d: d.__setitem__(
+        "mt6899-rodin.dts", d["mt6899-rodin.dts"] +
+        "&{/soc/second-pmic@5/regulators/vaud18} "
+        "{ regulator-always-on; };\n"))
+    mut("vaud18-consumidor-por-caminho", lambda t, d: d.__setitem__(
+        "mt6899-rodin.dts", d["mt6899-rodin.dts"] +
+        "&sound { vdd-supply = "
+        "<&{/soc/second-pmic@5/regulators/vaud18}>; };\n"))
     mut("arquivo-ausente", lambda t, d: t.__setitem__(codec, ""))
 
     bad = 0
