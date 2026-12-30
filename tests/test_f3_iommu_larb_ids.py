@@ -137,6 +137,45 @@ class F3(unittest.TestCase):
             'status = "okay"; }; }; };\n')
         self.assertEqual(self.run_gate(), 1)
 
+    # Lote 0453: path reference, duplicated non-literal property,
+    # duplicated one-line node, string-masked consumer, transitive
+    # shape include and consumer in an included header must fail.
+    def test_path_reference_okay_fails(self):
+        (self.dts / "mt6899-camera.dtsi").write_text(
+            '&{/soc/iommu@1e816000} { status = "okay"; };\n')
+        self.assertEqual(self.run_gate(), 1)
+
+    def test_duplicate_expr_larb_id_fails(self):
+        self.mutate_frag("mediatek,larb-id = <0>;",
+                         "mediatek,larb-id = <0>;\n"
+                         "\t\t\tmediatek,larb-id = <(99)>;")
+        self.assertEqual(self.run_gate(), 1)
+
+    def test_duplicate_oneline_node_fails(self):
+        p = self.dts / "mt6899-iommu-smi.dtsi"
+        p.write_text(p.read_text() +
+                     '\t\tsmi_larb0: smi-larb0@1440c000 { '
+                     'mediatek,larb-id = <99>; };\n')
+        self.assertEqual(self.run_gate(), 1)
+
+    def test_string_masked_consumer_fails(self):
+        (self.dts / "mt6899-camera.dtsi").write_text(
+            '\tcam: cam@0 { model = "/*"; '
+            'iommus = <&disp_iommu 0>; nota = "*/"; };\n')
+        self.assertEqual(self.run_gate(), 1)
+
+    def test_shape_transitive_include_fails(self):
+        (self.dts / "mt6899-camera.dtsi").write_text(
+            '#include "mt6899-x-shape.dts"\n')
+        self.assertEqual(self.run_gate(), 1)
+
+    def test_consumer_in_header_fails(self):
+        (self.dts / "rodin-consumer.h").write_text(
+            '\tcam: cam@0 { iommus = <&disp_iommu 0>; };\n')
+        (self.dts / "mt6899-camera.dtsi").write_text(
+            '#include "rodin-consumer.h"\n')
+        self.assertEqual(self.run_gate(), 1)
+
     def test_missing_fragment_fails(self):
         (self.dts / "mt6899-iommu-smi.dtsi").unlink()
         self.assertEqual(self.run_gate(), 1)

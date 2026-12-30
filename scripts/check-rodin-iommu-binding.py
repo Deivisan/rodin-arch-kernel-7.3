@@ -40,6 +40,19 @@ common-id (3) e larb-id (35) pinado aqui, idem reg/IRQ por
 compatible do iommu (antes sem pin no gate) e maxItems=1 em
 reg/interrupts (minItems=1 e invalido no meta-schema cell.yaml
 para entrada unica; reg/interrupts sao required).
+
+Lote-0453: o censo do dtsi era regex sobre texto cru e sem
+censo de propriedades -- clocks = <&smi_larb0 1>; apos o
+status (prop vendor que o docstring diz barrar),
+/delete-property/ status; dentro do no (sem status ==
+enabled, contagem de texto intacta) e texto em comentario
+mascarando o censo passavam rc=0; no YAML, chave top-level
+extra (select: false desliga a selecao do binding no
+dt-schema; patternProperties reabre o fechamento) nao era
+pinada. Agora: comentarios removidos antes do censo, censo
+exato de propriedades do dtsi, /delete-*/ e override
+&label{/&{/ banidos no fragmento, e chaves top-level +
+$schema pinados nos 4 bindings.
 """
 import argparse
 import re
@@ -165,6 +178,19 @@ def _check_schema(name, text, compats, required, fail):
         return
     if doc.get("$id") != f"http://devicetree.org/schemas/iommu/{name}#":
         fail(f"{name}: $id divergente")
+    # chave top-level extra reabre o gate sem tocar nas
+    # pinadas: select:false desliga a selecao do binding,
+    # patternProperties torna prop vendor "avaliada".
+    top = {"$id", "$schema", "title", "maintainers",
+           "description", "properties", "required",
+           "unevaluatedProperties", "examples"}
+    if name != "mediatek,rv-apummu-mt6899.yaml":
+        top.add("allOf")
+    if set(doc) != top:
+        fail(f"{name}: chaves top-level {sorted(doc)} != pinadas")
+    if doc.get("$schema") != \
+            "http://devicetree.org/meta-schemas/core.yaml#":
+        fail(f"{name}: $schema divergente")
     props_want, consts, closure = PIN[name]
     if doc.get(closure) is not False:
         fail(f"{name}: {closure} != false")
@@ -236,6 +262,23 @@ def main():
         dtsi = ""
     else:
         dtsi = dtsi_p.read_text()
+    # comentario nao e no: sem remover, texto comentado
+    # mascara o censo e prop real some atras dele.
+    dtsi = re.sub(r"/\*.*?\*/", "", dtsi, flags=re.S)
+    dtsi = re.sub(r"//[^\n]*", "", dtsi)
+    if re.search(r"/delete-(?:node|property)/", dtsi) or \
+            re.search(r"&(?:\w+|\{[^}]*\})\s*\{", dtsi):
+        fail("dtsi: /delete-*/ ou override &label{ (flip oculto)")
+    # censo exato de propriedades: prop vendor extra apos o
+    # status (clocks/smi-supply/power-domains) ou duplicada
+    # last-wins reprova aqui, nao so no dtbs_check.
+    props = Counter(re.findall(r"^\s*([#\w,-]+)\s*=", dtsi, re.M))
+    want_props = {"compatible": 42, "reg": 42, "status": 42,
+                  "#mediatek,larb-cells": 35,
+                  "mediatek,larb-id": 35, "interrupts": 4,
+                  "#iommu-cells": 4, "mediatek,common-id": 3}
+    if dict(props) != want_props:
+        fail(f"censo de props DT {dict(props)} != {want_props}")
     # single-string compatible only: a fallback list must fail
     for m in re.finditer(r'compatible\s*=\s*([^;]+);', dtsi):
         if m.group(1).count('"') != 2:

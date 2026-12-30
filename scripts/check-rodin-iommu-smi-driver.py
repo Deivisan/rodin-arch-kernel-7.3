@@ -16,7 +16,12 @@ all-zero claim record (gate refuses -ENODEV, exact {0,1}
 domain, never succeeds) and stays the only .probe, no
 MMIO/clock/regulator/IRQ/iommu registration token exists in
 the source, the census macros cannot be #undef/redefined in
-source or header, the Kconfig symbol selects/implies nothing
+source or header, the errno macros the gate negates are
+pinned to their nonzero values (ENODEV=0 would turn the
+all-zero refusal into probe success) and cannot be rebound
+either, and no return-0 spelling (return (0);, return -0;)
+exists in source or header, the Kconfig symbol
+selects/implies nothing
 and has no default/def_*, the Makefile fragment has exactly
 one build line (no obj-y side door), the off-pin is
 mirrored in defconfig/seed-off/fragment, and the mini-build
@@ -50,7 +55,8 @@ FORBIDDEN = ("iommu_device_register", "iommu_domain_alloc",
              "devm_ioremap", "ioremap(", "readl", "writel",
              "clk_get", "clk_prepare", "regulator_get",
              "request_irq", "of_iommu", "mtk_smi_larb_enable",
-             "dma_map", "iova_", "return 0;")
+             "dma_map", "iova_")
+RETURN_ZERO = re.compile(r"return\s*\(?\s*-?\s*0\s*\)?\s*;")
 MINI_WIRES = (
     '"MTK_MT6899_IOMMU_SMI|drivers/iommu/Kconfig.mt6899-iommu-smi'
     '|drivers/iommu/Makefile.mt6899-iommu-smi'
@@ -163,13 +169,37 @@ def check(files):
                 fails.append(f"census macro #undef in {rel}: {macro}")
     for needle in ("mtk_iommu_smi_mt6899_probe_gate(",
                    "deps->node_available & ~1",
+                   "return -MT6899_IOMMU_SMI_ENODEV;",
                    "return -MT6899_IOMMU_SMI_EINVAL;",
                    "return -MT6899_IOMMU_SMI_EPROBE_DEFER;",
                    "return -MT6899_IOMMU_SMI_EOPNOTSUPP;"):
         if needle not in hdr:
             fails.append(f"header gate missing: {needle}")
-    if "return 0;" in hdr:
-        fails.append("header gate must never succeed (return 0;)")
+    # The errno macros are the refusal itself: pinning only the
+    # census left ENODEV=0 turning -ENODEV into probe success
+    # with every needle intact (lote 0453 mutant, rc=0).
+    for macro, val in (("MT6899_IOMMU_SMI_ENODEV", 19),
+                       ("MT6899_IOMMU_SMI_EINVAL", 22),
+                       ("MT6899_IOMMU_SMI_EOPNOTSUPP", 95),
+                       ("MT6899_IOMMU_SMI_EPROBE_DEFER", 517)):
+        if len(re.findall(rf"^#define {macro}\s+{val}$",
+                          hdr, re.M)) != 1 or \
+                len(re.findall(rf"^\s*#\s*define\s+{macro}\b",
+                               hdr, re.M)) != 1:
+            fails.append(f"header errno drift: {macro} != {val}")
+        for rel, text in ((SRC, src), (HDR, hdr)):
+            if re.search(rf"^\s*#\s*undef\s+{macro}\b",
+                         text, re.M):
+                fails.append(f"errno macro #undef in {rel}: {macro}")
+            if rel == SRC and re.search(
+                    rf"^\s*#\s*define\s+{macro}\b", text, re.M):
+                fails.append(f"errno macro rebound in source: {macro}")
+    # Any return-0 spelling, not just "return 0;": an early
+    # "return (0);" in probe passed with the gate intact.
+    for rel, text in ((SRC, src), (HDR, hdr)):
+        if RETURN_ZERO.search(text):
+            fails.append(f"success return spelling in {rel} "
+                         f"(gate must never succeed)")
     if src.count("static_assert(sizeof(mtk_iommu_smi_mt6899_"
                  "of_match)") != 1:
         fails.append("compile-time census static_assert missing")

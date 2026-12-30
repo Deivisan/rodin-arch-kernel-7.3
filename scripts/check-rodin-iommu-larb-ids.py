@@ -41,6 +41,27 @@ override in mt6899-rodin.dts, zero elsewhere), forbids
 redefining any of the 42 node names outside the defining
 fragment, forbids iommu-map/-mask, and includes .dtso.
 
+Lote 0453: five more vectors passed that census.  (E) a path
+reference &{/soc/iommu@1e816000} { status = "okay"; }; (or a
+generic phandle <&{/soc/...}>, target-path, /delete-node/) spells
+no &label and the node name is followed by }, not {, so neither
+census saw it; (F) a duplicated pinned property in non-literal
+form (mediatek,larb-id = <(99)>; after the correct <0>) is
+invisible to the literal-value regex and DT last-wins applies it;
+(G) a duplicated node definition in non-canonical formatting
+(one-line smi_larb0: smi-larb0@1440c000 { ... };) inside the
+fragment itself is invisible to the body regex, which demands the
+canonical closing indent; (H) "/*" inside a string masked a
+consumer from the naive comment stripper; (I) a *-shape.dts
+included transitively through another fragment (or a consumer in
+an included .h / subdir file) escaped the direct-include check
+and the *.dts* top-level glob.  Now: string-aware comment
+stripping, every file under the mediatek dir scanned, any node
+name occurrence outside the fragment (and >1 inside it) fails,
+each label defined exactly once, each pinned property occurring
+exactly once per body, and a shape file included by ANY other
+file fails.
+
 --dtb <file> additionally decompiles a built DTB with dtc and
 requires the same 42 nodes present, every one status="disabled",
 larb/common ids intact and zero iommus properties anywhere.
@@ -115,8 +136,31 @@ IOMMU_MAP = re.compile(r"\biommu-map(-mask)?\s*=")
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove /* */ and // without eating string contents:
+    model = "/*"; does not open a comment (it masked consumers)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("".join(c if c == "\n" else " "
+                               for c in text[i:j]))
+            i = j
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def node_bodies(frag):
@@ -134,6 +178,13 @@ def one_int(body, prop):
     return [int(v, 0) for v in vals]
 
 
+def prop_count(body, prop):
+    """Occurrences of prop= in any form.  A second, non-literal
+    occurrence (<(99)>, <MACRO>, /bits/ 32 <99>) is invisible to
+    one_int but DT last-wins applies it, so count must be 1."""
+    return len(re.findall(rf"(?<![\w,-]){re.escape(prop)}\s*=", body))
+
+
 def check_source(root, fails):
     dts_dir = root / DTS
     frag_p = dts_dir / "mt6899-iommu-smi.dtsi"
@@ -142,6 +193,20 @@ def check_source(root, fails):
         return
     frag = strip_comments(frag_p.read_text(errors="strict"))
     bodies = node_bodies(frag)
+    # Lote 0453 (G): a duplicated definition in non-canonical
+    # formatting is invisible to node_bodies; census the label
+    # definitions and node-name occurrences in the fragment too.
+    for label in LABELS:
+        n = len(re.findall(rf"(?<![\w]){label}\s*:", frag))
+        if n != 1:
+            fails.append(f"{label}: {n} label definitions in "
+                         "fragment, want 1 (duplicate node merge)")
+    for name in NODE_NAMES:
+        n = len(re.findall(r"(?<![\w@.-])" + re.escape(name) +
+                           r"(?![\w@.-])", frag))
+        if n > 1:
+            fails.append(f"{name}: {n} occurrences in fragment, "
+                         "want at most 1 (duplicate node merge)")
 
     for lid in LARB_IDS:
         label = f"smi_larb{lid}"
@@ -150,10 +215,11 @@ def check_source(root, fails):
             fails.append(f"{label}: {len(got)} definitions, want 1")
             continue
         ids = one_int(got[0], "mediatek,larb-id")
-        if ids != [lid]:
+        if ids != [lid] or prop_count(got[0], "mediatek,larb-id") != 1:
             fails.append(f"{label}: larb-id {ids} != [{lid}] "
-                         "(swapped id clocks the wrong LARB)")
-        if one_int(got[0], "#mediatek,larb-cells") != [1]:
+                         "(swapped/duplicated id clocks the wrong LARB)")
+        if (one_int(got[0], "#mediatek,larb-cells") != [1] or
+                prop_count(got[0], "#mediatek,larb-cells") != 1):
             fails.append(f"{label}: #mediatek,larb-cells != [1] "
                          "(consumer phandle carries 1 port cell)")
     for lid in DIRECT_LARBS:
@@ -166,7 +232,9 @@ def check_source(root, fails):
 
     for label, cid in COMMONS.items():
         got = bodies.get(label, [])
-        if len(got) != 1 or one_int(got[0], "mediatek,common-id") != [cid]:
+        if (len(got) != 1 or
+                one_int(got[0], "mediatek,common-id") != [cid] or
+                prop_count(got[0], "mediatek,common-id") != 1):
             fails.append(f"{label}: common-id != [{cid}]")
     for label, spi in IOMMUS.items():
         got = bodies.get(label, [])
@@ -174,34 +242,44 @@ def check_source(root, fails):
             fails.append(f"{label}: {len(got)} definitions, want 1")
             continue
         irq = re.findall(r"interrupts\s*=\s*<0\s+(\d+)\s+(\d+)>", got[0])
-        if irq != [(str(spi), "4")]:
+        if irq != [(str(spi), "4")] or prop_count(got[0],
+                                                  "interrupts") != 1:
             fails.append(f"{label}: interrupts {irq} != <0 {spi} 4>")
-        if one_int(got[0], "#iommu-cells") != [1]:
+        if (one_int(got[0], "#iommu-cells") != [1] or
+                prop_count(got[0], "#iommu-cells") != 1):
             fails.append(f"{label}: #iommu-cells != <1>")
 
     # Consumer scan over the whole mediatek DTS dir, not 3 files.
-    includes = ""
+    # Lote 0453 (I): every file (any name/extension/subdir), since
+    # an #include can pull in a .h or subdir fragment; a shape
+    # file included by ANY other file (transitively, any include
+    # spelling) loses its exemption.
     for name in ("mt6899-rodin.dts", "mt6899.dtsi"):
-        p = dts_dir / name
-        if not p.is_file():
+        if not (dts_dir / name).is_file():
             fails.append(f"missing: {DTS}/{name}")
-        else:
-            includes += strip_comments(p.read_text(errors="strict"))
-    for p in sorted(dts_dir.glob("*.dts*")):
-        if p.suffix not in (".dts", ".dtsi", ".dtso"):
-            continue
-        text = strip_comments(p.read_text(errors="strict"))
+    files = sorted(p for p in dts_dir.rglob("*") if p.is_file()) \
+        if dts_dir.is_dir() else []
+    texts = {p: strip_comments(p.read_text(errors="replace"))
+             for p in files}
+    for p in files:
+        rel = p.relative_to(dts_dir).as_posix()
+        text = texts[p]
         if p.name.endswith("-shape.dts"):
-            if f'#include "{p.name}"' in includes:
-                fails.append(f"{p.name}: shape file included by board")
+            inc = re.compile(r'#include\s*[<"][^>"]*' +
+                             re.escape(p.name) + r'[>"]')
+            for q, qtext in texts.items():
+                if q != p and inc.search(qtext):
+                    fails.append(
+                        f"{rel}: shape file included by "
+                        f"{q.relative_to(dts_dir).as_posix()}")
             continue
         for m in CONSUMER.finditer(text):
-            fails.append(f"{p.name}: consumer phandle {m.group(1)}= "
+            fails.append(f"{rel}: consumer phandle {m.group(1)}= "
                          "with no IOMMU/SMI provider enabled")
         # G3: iommu-map/-mask wires a PCI host to a disabled IOMMU
         # without ever spelling iommus=.
         if IOMMU_MAP.search(text):
-            fails.append(f"{p.name}: iommu-map/-mask consumer mapping "
+            fails.append(f"{rel}: iommu-map/-mask consumer mapping "
                          "with no IOMMU provider enabled")
         # G3: census every &label reference in the whole dir, not
         # just enumerated properties in three files.  The only
@@ -212,23 +290,29 @@ def check_source(root, fails):
         # consumer/provider/overlay phandle before proof+OK.
         for label in LABELS:
             got = len(re.findall(rf"&{label}\b", text))
-            want = 1 if p.name == "mt6899-rodin.dts" else 0
+            want = 1 if rel == "mt6899-rodin.dts" else 0
             if got > want:
-                fails.append(f"{p.name}: &{label} referenced {got}x, "
+                fails.append(f"{rel}: &{label} referenced {got}x, "
                              f"want at most {want} (consumer/provider/"
                              "overlay phandle before providers+proof+OK)")
         # G3: path redefinition needs no &label at all: a later
         # fragment reopening soc { iommu@1e816000 { status =
-        # "okay"; }; } merges over the disabled node.  The 42
-        # node names may only be defined in the fragment itself.
-        if p.name != "mt6899-iommu-smi.dtsi":
+        # "okay"; }; } merges over the disabled node.  Lote 0453
+        # (E): &{/soc/iommu@1e816000} { ... }, <&{/soc/...}>,
+        # target-path = "/soc/..." and /delete-node/ spell the
+        # name without a following {.  So ANY occurrence of the
+        # 42 node names outside the fragment fails, not only a
+        # redefinition.
+        if rel != "mt6899-iommu-smi.dtsi":
             for name in NODE_NAMES:
-                pat = r"(?<![\w@.-])" + re.escape(name) + r"\s*\{"
+                pat = (r"(?<![\w@.-])" + re.escape(name) +
+                       r"(?![\w@.-])")
                 if re.search(pat, text):
-                    fails.append(f"{p.name}: node {name} redefined "
+                    fails.append(f"{rel}: node {name} named "
                                  "outside mt6899-iommu-smi.dtsi "
-                                 "(path merge can flip status/provider "
-                                 "wiring past the &label census)")
+                                 "(path merge/reference can flip "
+                                 "status/provider wiring past the "
+                                 "&label census)")
 
 
 def check_dtb(dtb, fails):

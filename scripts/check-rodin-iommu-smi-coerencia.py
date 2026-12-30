@@ -22,7 +22,12 @@ pinados off exatamente uma vez no defconfig fonte e no
 fragmento iommu-ext, sem =y/=m. Qualquer divergencia entre
 lados falha, nunca pula. Nao credita hardware nem autoriza
 status="okay": sair do "nao" no placar exige reauditoria
-independente. Usage: $0 [--root <repo-root>]
+independente. Lote 0453: strip de comentarios string-aware
+("/*" em string escondia status duplicado last-wins),
+diretiva de pre-processador proibida no dtsi (#include
+trazia no okay fora do censo) e registro do probe pinado
+(.probe trocado p/ funcao return 0x0 passava: delegacao
+virava codigo morto e "return 0;" literal nao ve 0x0). Usage: $0 [--root <repo-root>]
 """
 import argparse
 import re
@@ -57,8 +62,39 @@ CONSUMER = (r"\biommus\s*=", r"mediatek,larbs?\s*=",
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove comentarios /* */ e // sem cair em string.
+
+    Lote 0453: o strip por regex tratava "/*" dentro de uma
+    string como inicio de comentario, entao
+    rodin,audit = "/*"; status = "okay"; rodin,audit2 = "*/";
+    sumia da vista do checker (cpp/dtc veem a string e o
+    status duplicado last-wins). Scanner string-aware, mesmo
+    comprimento (offsets preservados), comentario vira espacos.
+    """
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            out.append("".join("\n" if c == "\n" else " "
+                               for c in text[i:end]))
+            i = end
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            end = n if end < 0 else end
+            out.append(" " * (end - i))
+            i = end
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] not in '"\n':
+                j += 2 if text[j] == "\\" else 1
+            j = min(j + 1, n) if j < n and text[j] == '"' else j
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def check(files):
@@ -119,9 +155,17 @@ def check(files):
     if re.search(r"/delete-(?:property|node)/", dtsi):
         fails.append("/delete-property/ ou /delete-node/ no dtsi "
                      "(apagaria status=disabled ja contado)")
+    # #include/#define no fragmento traz no/status fora do
+    # censo deste arquivo (merge por nome+unit-address no DTB);
+    # o fragmento legitimo nao tem diretiva nenhuma.
+    if re.search(r"^\s*#\s*(?:include|define|undef|if|ifdef|"
+                 r"ifndef|elif|else|endif|error|pragma)\b",
+                 dtsi, flags=re.M):
+        fails.append("diretiva de pre-processador no dtsi "
+                     "(#include/#define fora do censo)")
 
     # Lado 3: driver esqueleto fail-closed.
-    src = files[SRC]
+    src = strip_comments(files[SRC])
     of_match = re.findall(r'\{\s*\.compatible\s*=\s*"([^"]+)"'
                           r'(?:\s*,\s*\.data\s*=\s*[^}]+)?\s*\}',
                           src)
@@ -135,6 +179,34 @@ def check(files):
         fails.append("probe contorna o gate puro (return -ENODEV;)")
     if re.search(r"\breturn\s*\(?\s*0\s*\)?\s*;", src):
         fails.append("probe nao pode fingir sucesso (return 0;)")
+    # Registro pinado: delegacao no probe nao adianta se .probe
+    # aponta p/ outra funcao (return 0x0/false/macro) ou se um
+    # segundo driver/initcall registra o mesmo of_match.
+    if len(re.findall(r"\.probe\s*=", src)) != 1 or \
+            ".probe = mtk_iommu_smi_mt6899_probe," not in src:
+        fails.append(".probe registrado nao e o fail-closed x1 "
+                     "(delegacao viraria codigo morto)")
+    if len(re.findall(r"\.of_match_table\s*=", src)) != 1 or \
+            ".of_match_table = mtk_iommu_smi_mt6899_of_match," \
+            not in src:
+        fails.append(".of_match_table registrado nao e o censado x1")
+    if len(re.findall(r"\bstruct platform_driver\b", src)) != 1 or \
+            src.count("module_platform_driver("
+                      "mtk_iommu_smi_mt6899_driver);") != 1 or \
+            re.search(r"platform_driver_register|module_driver\s*\(|"
+                      r"\.probe_new\s*=|\w+_initcall\s*\(", src):
+        fails.append("registro alternativo de driver (queria um "
+                     "platform_driver + module_platform_driver x1)")
+    # Returns do probe exatos: so -EINVAL e o gate, nessa ordem;
+    # sucesso disfarcado (0x0, false, macro) reprova aqui mesmo
+    # sem a forma literal "return 0;".
+    m = re.search(r"static int mtk_iommu_smi_mt6899_probe\b.*?\n\}\n",
+                  src, flags=re.S)
+    rets = [re.sub(r"\s+", "", r) for r in
+            re.findall(r"\breturn\s+([^;]+);", m.group(0))] if m else []
+    if rets != ["-EINVAL",
+                "mtk_iommu_smi_mt6899_probe_gate(&deps)"]:
+        fails.append(f"returns do probe {rets} != [-EINVAL, gate]")
 
     # Tres lados, um conjunto so.
     if bind != set(counts):

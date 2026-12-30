@@ -104,6 +104,38 @@ class IommuEstrangeiro1878(unittest.TestCase):
             '"mediatek,mt6899"', '"arm,smmu-v3"'))
         self.assertNotEqual(run(self.tmp)[0], 0)
 
+    # Lote 0453: scan DTS nao pode se limitar a mt6899*.dts*, nem
+    # aceitar compatible concatenado/macro/mascarado por string.
+    def test_include_nao_mt6899_estrangeiro_falha(self):
+        dts = self.tmp / "arch/arm64/boot/dts/mediatek"
+        (dts / "rodin-foreign.dtsi").write_text(
+            'smmu@0 { compatible = "arm,smmu-v3"; };\n')
+        with open(dts / "mt6899-rodin.dts", "a") as f:
+            f.write('#include "rodin-foreign.dtsi"\n')
+        self.assertNotEqual(run(self.tmp)[0], 0)
+
+    def test_compatible_concatenado_e_macro_falha(self):
+        dts = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+        base = dts.read_text()
+        dts.write_text(base + 'smmu@0 { compatible = "arm," '
+                              '"smmu-v3"; };\n')
+        self.assertNotEqual(run(self.tmp)[0], 0)
+        dts.write_text(base + '#define C "arm,smmu-v3"\n'
+                              'smmu@0 { compatible = C; };\n')
+        self.assertNotEqual(run(self.tmp)[0], 0)
+
+    def test_mascara_string_comentario_falha(self):
+        dts = self.tmp / "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+        with open(dts, "a") as f:
+            f.write('smmu@0 { model = "/*"; '
+                    'compatible = "arm,smmu-v3"; nota = "*/"; };\n')
+        self.assertNotEqual(run(self.tmp)[0], 0)
+
+    def test_arch_estrangeiro_fragmento_falha(self):
+        frag = self.tmp / "arch/arm64/configs/rodin-73-apu.config"
+        frag.write_text(frag.read_text() + "CONFIG_ARCH_QCOM=y\n")
+        self.assertNotEqual(run(self.tmp)[0], 0)
+
     def test_arquivo_ausente_falha_nao_skip(self):
         (self.tmp / CONFIGS[2]).unlink()
         self.assertNotEqual(run(self.tmp)[0], 0)

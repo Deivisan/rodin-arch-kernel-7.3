@@ -70,6 +70,19 @@ ignoring ret or losing the late_initcall (the table gates
 above cannot see a weakened runtime validator).  The
 validate()+init bodies are now pinned exact too and the
 initcall is required verbatim.
+
+Extension lote-0453: the pinmux gate read only pinfunc token
+NAMES, so retargeting a used token's value
+(PINMUX_GPIO207__FUNC_UTXD0 -> MTK_PIN_NO(240)) muxed an
+EINT-only pin while the name still claimed GPIO207; and the
+disabled census never scanned mt6899.dtsi for a label/path
+override (&pio { status = "okay"; }; appended there) nor any
+of the three DTS files for /delete-property/ status; (no
+status == enabled).  Pinfunc defines are now pinned by value
+(unique, name pin == MTK_PIN_NO pin as text -- no octal --
+func 0..7, no #if/#undef), delete-* is banned in the three
+DTS files, and &pio/&eint/&gpio or unit-address path
+overrides are banned in mt6899.dtsi.
 """
 import argparse
 import collections
@@ -517,9 +530,22 @@ def check(root):
         return err
 
     # --- DTS nodes: all disabled, none okay, no IRQ consumer.
+    # /delete-property/ status; leaves a node enabled by
+    # default while the disabled census still counts the
+    # deleted text; a &pio/&eint/&gpio (or unit-address path)
+    # override appended to mt6899.dtsi flips a node this gate
+    # only ever read inside its original slice.  Ban both.
+    dtsi_code = strip_comments(dtsi)
+    if re.search(r"/delete-(?:node|property)/", dtsi_code) or \
+            re.search(r"&(?:pio|eint|gpio)\s*\{", dtsi_code) or \
+            re.search(r"&\{[^}]*?(?:pinctrl@10005000|"
+                      r"apirq@11ce0000|gpio@10005000)", dtsi_code):
+        return "mt6899.dtsi: delete-*/&pio/&eint/&gpio override"
     for name, text, want in (("gpio-eint", gpio_eint, 2),
                              ("pinmux", pinmux, 1)):
         code = strip_comments(text)
+        if re.search(r"/delete-(?:node|property)/", code):
+            return f"{name}: /delete-*/ (status deletion enables)"
         # Any spacing: status="okay" / status\n= "okay" must not
         # slip past an exact-string check (fail-open mutant).
         if re.search(r'status\s*=\s*"okay"', code):
@@ -549,8 +575,25 @@ def check(root):
     # an invented __FUNC_ name or a raw numeric cell (0xcf01)
     # names a mux with no vendor record and must fail, even
     # though the pin number alone is in the IOCFG domain.
-    known = set(re.findall(r"#define\s+(PINMUX_GPIO\d+__FUNC_\w+)",
-                           pinfunc))
+    # Token names alone prove nothing: the VALUE selects the
+    # pin.  Pin every define: unique, name pin == MTK_PIN_NO
+    # pin as literal text (0207 would compile octal), func
+    # 0..7, and no #if/#undef can hide or retarget a token.
+    pinfunc_code = strip_comments(pinfunc)
+    if re.search(r"^\s*#\s*(?:if|ifdef|elif|else|undef)\b",
+                 pinfunc_code, re.M):
+        return "pinfunc: #if/#undef around PINMUX defines"
+    defs = re.findall(
+        r"^#define\s+(PINMUX_GPIO(\d+)__FUNC_\w+)\s+"
+        r"\(MTK_PIN_NO\((\d+)\)\s*\|\s*(\d+)\)\s*$",
+        pinfunc_code, re.M)
+    names = re.findall(r"^#define\s+(PINMUX_\w+)",
+                       pinfunc_code, re.M)
+    if len(defs) != len(names) or len(set(names)) != len(names) or \
+            any(a != b or int(f) > 7 or (len(f) > 1 and f[0] == "0")
+                for _, a, b, f in defs):
+        return "pinfunc: PINMUX define value != name pin/func"
+    known = {d[0] for d in defs}
     tokens = re.findall(r"PINMUX_GPIO\d+__FUNC_\w+", code)
     invented_fn = [t for t in tokens if t not in known]
     if invented_fn:

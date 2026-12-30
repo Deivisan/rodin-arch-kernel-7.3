@@ -22,6 +22,16 @@
 #    de estar na lista abaixo como pin off; simbolo novo = FAIL.
 #  - DTS: compatible parseado (fora de comentario), nao substring:
 #    comentario citando arm,smmu-v3 nao reprova, compatible real sim.
+# Lote 0453: o scan DTS so lia mt6899*.dts* no nivel do diretorio,
+# entao um include de arquivo com outro nome/extensao (rodin-*.dtsi,
+# .h) com compatible estrangeiro passava; idem compatible montado
+# por concatenacao de strings ("arm," "smmu-v3", que o cpp junta),
+# por macro (compatible = COMPAT;) e mascarado por "/*" dentro de
+# string (o strip ingenuo apagava ate o "*/" da string seguinte).
+# Agora: todo arquivo sob mediatek/ (recursivo), strip de comentario
+# ciente de string, strings adjacentes concatenadas e compatible
+# nao-literal = FAIL. Fragmento rodin-73-* tambem nao pode ligar
+# ARCH estrangeiro (so o censo IOMMU era conferido nele).
 # Arquivo ausente/vazio = FAIL, nunca skip (guarda245 anti-Skipped).
 #
 # Usage: check-rodin-iommu-estrangeiro.py [--root <repo-root>]
@@ -61,8 +71,37 @@ WIRING = (("scripts/ci/mini-build.sh",
 RE_ON = re.compile(r"^CONFIG_([A-Z0-9_]+)=([ym])$")
 RE_PIN = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
 RE_CENSO = re.compile(r"IOMMU|SMMU|DART|IPMMU")
-RE_COMPAT = re.compile(r'compatible\s*=\s*((?:"[^"]*"\s*,?\s*)+);')
+RE_COMPAT = re.compile(r'(?<![\w,-])compatible\s*=\s*([^;]*);')
 RE_STR = re.compile(r'"([^"]*)"')
+RE_TOKEN = re.compile(r'"([^"]*)"|(,)')
+
+
+def strip_comments(texto):
+    """Remove /* */ e // sem apagar o que esta dentro de string:
+    model = "/*"; nao abre comentario (mascarava o compatible)."""
+    out, i, n = [], 0, len(texto)
+    while i < n:
+        if texto[i] == '"':
+            j = i + 1
+            while j < n and texto[j] != '"':
+                j += 2 if texto[j] == "\\" else 1
+            out.append(texto[i:j + 1])
+            i = j + 1
+        elif texto.startswith("/*", i):
+            j = texto.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("".join(c if c == "\n" else " "
+                               for c in texto[i:j]))
+            i = j
+        elif texto.startswith("//", i):
+            j = texto.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        else:
+            out.append(texto[i])
+            i += 1
+    return "".join(out)
 COMPAT_ESTRANGEIRO = re.compile(
     r"^(arm,smmu|arm,mmu-|qcom,.*iommu|samsung,exynos-iommu|"
     r"rockchip,iommu|allwinner,sun.*iommu|ti,omap-iommu|"
@@ -128,6 +167,10 @@ def check_fragmentos(root, erros):
             if RE_CENSO.search(sym):
                 erros.append(f"{frag.name}: CONFIG_{sym} fora do "
                              "fragmento iommu-ext (pin sem espelho)")
+        for sym in ARCH_ESTRANGEIROS:
+            if sym in on:
+                erros.append(f"{frag.name}: CONFIG_{sym} ligado "
+                             "(estrangeiro via fragmento)")
 
 
 def check_wiring(root, erros):
@@ -144,17 +187,36 @@ def check_wiring(root, erros):
 
 def check_dts(root, erros):
     dtsdir = root / "arch/arm64/boot/dts/mediatek"
-    arquivos = sorted(dtsdir.glob("mt6899*.dts*")) if dtsdir.is_dir() else []
+    # Todo arquivo sob mediatek/, nao so mt6899*.dts*: um include
+    # pode trazer qualquer nome/extensao (rodin-*.dtsi, .h, subdir).
+    arquivos = (sorted(p for p in dtsdir.rglob("*") if p.is_file())
+                if dtsdir.is_dir() else [])
     if not arquivos or not (dtsdir / "mt6899-rodin.dts").is_file():
-        erros.append("DTS: mt6899*.dts*/rodin ausente (FAIL)")
+        erros.append("DTS: mediatek/*/rodin ausente (FAIL)")
         return len(arquivos)
     for arq in arquivos:
-        texto = re.sub(r"/\*.*?\*/", " ", arq.read_text(), flags=re.S)
-        texto = re.sub(r"//[^\n]*", " ", texto)
-        for grupo in RE_COMPAT.findall(texto):
-            for compat in RE_STR.findall(grupo):
+        rel = arq.relative_to(dtsdir).as_posix()
+        texto = strip_comments(arq.read_text(errors="replace"))
+        for valor in RE_COMPAT.findall(texto):
+            # Strings adjacentes concatenam no cpp ("arm," "smmu-v3"
+            # == "arm,smmu-v3"); virgula fora de string separa.
+            compats, atual = [], None
+            for tok in RE_TOKEN.finditer(valor):
+                if tok.group(2):
+                    if atual is not None:
+                        compats.append(atual)
+                    atual = None
+                else:
+                    atual = (atual or "") + tok.group(1)
+            if atual is not None:
+                compats.append(atual)
+            resto = RE_STR.sub("", valor).replace(",", "").strip()
+            if resto:
+                erros.append(f"DTS {rel}: compatible nao-literal "
+                             f"{resto!r} (macro/expressao, fail-closed)")
+            for compat in compats:
                 if COMPAT_ESTRANGEIRO.match(compat.lower()):
-                    erros.append(f"DTS {arq.name}: compatible "
+                    erros.append(f"DTS {rel}: compatible "
                                  f"estrangeiro {compat!r}")
     return len(arquivos)
 

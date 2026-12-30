@@ -74,7 +74,11 @@ body is exactly its kind's property set with exact values
 (compatible, reg, id/IRQ/cells, status="disabled").  The old
 union allowlist let interrupts= land on a LARB and an
 unlabelled iommu@1e816000 { clocks = ...; } merge unseen.
-Usage: $0 [--root <repo-root>]
+Lote 0453: string-aware comment strip (above), quoted/angle
+includes resolving into the DTS dir join the census under
+any extension (a .h flip passed), and ## token paste / a
+#define naming iommu/smi/status fails (macro-built &label
+passed).  Usage: $0 [--root <repo-root>]
 """
 import argparse
 import re
@@ -147,8 +151,39 @@ SHAPE_FORBIDDEN = {r"\biommus\s*=": 1, r"mediatek,larbs?\s*=": 1,
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove /* */ and // comments, string-aware.
+
+    Lote 0453: the regex strip treated "/*" inside a string
+    as a comment start, so &dsi0{rodin,audit="/*";};
+    &disp_iommu{status="okay";}; &dsi0{rodin,audit2="*/";};
+    appended to the board DTS vanished from the census while
+    cpp/dtc kept the last status assignment.  Same length
+    (offsets preserved); comments become spaces.
+    """
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            out.append("".join("\n" if c == "\n" else " "
+                               for c in text[i:end]))
+            i = end
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            end = n if end < 0 else end
+            out.append(" " * (end - i))
+            i = end
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] not in '"\n':
+                j += 2 if text[j] == "\\" else 1
+            j = min(j + 1, n) if j < n and text[j] == '"' else j
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def mask_strings(text):
@@ -216,20 +251,32 @@ def main():
         if name in reachable:
             continue
         reachable.add(name)
-        for inc in re.findall(r'(?m)^\s*#include\s*"([^"]+)"',
-                              raw_texts[name]):
+        for quoted, angled in re.findall(
+                r'(?m)^\s*#include\s*(?:"([^"]+)"|<([^>]+)>)',
+                raw_texts[name]):
+            inc = quoted or angled
             if inc in texts:
                 stack.append(inc)
-            elif inc.endswith((".dts", ".dtsi")) and \
-                    (dts_dir / inc).is_file():
-                # B6: reachable include under ANY name joins the
-                # census; the mt6899* glob alone let a consumer
-                # phandle hide in e.g. rodin-evil.dtsi (rc=0).
+                continue
+            # B6 + lote 0453: a reachable include resolving into
+            # the DTS dir joins the census under ANY name and
+            # ANY extension (quoted mt6899-evil.h carrying an
+            # okay flip passed rc=0; angle <rodin-evil.dtsi>
+            # likewise).  Angle includes also resolve against
+            # the dts/ parent (mediatek/...).  Unresolved angle
+            # headers (dt-bindings/...) stay macro-only, ignored.
+            cand = [dts_dir / inc]
+            if angled:
+                cand.append(dts_dir.parent / inc)
+            hit = next((c for c in cand
+                        if not Path(inc).is_absolute()
+                        and c.is_file()), None)
+            if hit is not None:
                 raw_texts[inc] = strip_comments(
-                    (dts_dir / inc).read_text(errors="strict"))
+                    hit.read_text(errors="strict"))
                 texts[inc] = mask_strings(raw_texts[inc])
                 stack.append(inc)
-            elif inc.endswith((".dts", ".dtsi")):
+            elif quoted and inc.endswith((".dts", ".dtsi")):
                 fails.append(f"{name}: includes missing {inc}")
     if SHAPE in reachable:
         fails.append(f"{SHAPE}: staging shape became reachable "
@@ -332,6 +379,16 @@ def main():
     # stub defs are decoys outside the 42-node census.
     for name in sorted(texts):
         text = texts[name]
+        # Lote 0453: macro-built references evade the &label
+        # census (#define L disp_##iommu + &L{status="okay"}
+        # passed rc=0).  No censused file uses ##, and the only
+        # legit defines are numeric GIC_*/IRQ_* constants.
+        if "##" in text or re.search(
+                r"(?m)^\s*#\s*define\b[^\n]*"
+                r"(?:iommu|smi|larb|status|okay)", text):
+            fails.append(f"{name}: macro token paste / #define "
+                         f"naming iommu/smi/status hides a "
+                         f"reference from the &label census")
         # B6: &label census misses path references; a board
         # override &{/soc/iommu@1e816000}{status="okay"} or a
         # consumer foo=<&{/soc/smi-larb0@1440c000} 0> armed the
