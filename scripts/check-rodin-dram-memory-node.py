@@ -67,6 +67,10 @@ Mesma familia: "# include" com espaco, #import e
 #include_next (buscam fora do diretorio). Regra extra: so
 #include//include/ com alvo literal; qualquer outra forma
 de diretiva de include reprova fail-closed.
+Furo fechado (lote 0443): splice cpp \\<newline> nao era
+normalizado -- devi\\<nl>ce_type="memory" vira device_type
+no cpp (fase 2, antes do dtc) e 2o banco passava verde.
+Regra extra: remover splice antes do strip/scan.
 HW=0/190: nada aqui autoriza flash/probe; flip exige fonte
 primaria do mapa + prova HW + OK do Deivison.
 
@@ -126,7 +130,11 @@ def check(files):
     achados = []
     dt_memory = 0
     for nome in sorted(files):
-        t = strip_comments(files[nome])
+        # cpp fase 2 apaga splice \<newline> antes do dtc:
+        # devi\\<nl>ce_type vira device_type; normalizar antes
+        # do scan, senao 2o banco spliced passa invisivel.
+        t = strip_comments(re.sub(r"\\(?:\r\n|\n|\r)", "",
+                                  files[nome]))
         # O scan FDT de memoria casa device_type, nao o nome do
         # no: contar todo device_type, nao so o do no memory.
         for m in re.finditer(

@@ -650,6 +650,8 @@ jobs:
           python3 tests/test_patch_series_gate.py
           test -s scripts/check-rodin-dsi-0121-retarget.py
           python3 scripts/check-rodin-dsi-0121-retarget.py
+          test -s scripts/check-rodin-dsi-mt6899-failclosed.py
+          python3 scripts/check-rodin-dsi-mt6899-failclosed.py
           test -s scripts/check_touch_dual_source.py
           python3 scripts/check_touch_dual_source.py
           # coord-0015 lane01: 8 checkers orfaos reais (testes ja rodam

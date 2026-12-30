@@ -10,6 +10,14 @@ dispsys1_config_clk + mipi_tx_config0, providers disabled,
 dsi0/panel1/panel2 disabled, sem timing/panel inventado e
 binding com status const disabled. Habilitar qualquer um sem
 prova (driver+gate+OK) = FAIL. HW=0 NAO-FLASHABLE.
+Lote 0443: so rodin/clocks/dphy/binding eram lidos; os ~20
+outros .dtsi incluidos (transitivos) pelo rodin.dts nunca
+eram escaneados e &dsi0{status="okay"} em qualquer um
+flipava invisivel. main() resolve includes locais
+transitivos e passa extra={nome:texto} c/ as mesmas
+proibicoes do loop clocks/dphy. Nao escaneia todo o dir
+mediatek: display-ports-shape.dts (standalone, fora da
+cadeia de includes) tem dsi0 legitimo e daria falso +.
 Uso: check-rodin-dsi-0121-retarget.py [--root DIR]
 Exit 0 PASS, 1 violacao, 2 ilegivel.
 """
@@ -50,7 +58,7 @@ def _strip_comments(text):
     return "".join(out)
 
 
-def check_texts(rodin, clocks, dphy, bind):
+def check_texts(rodin, clocks, dphy, bind, extra=None):
     """Pure core (mutation-testable in memory)."""
     errs = []
     t = _strip_comments(rodin)
@@ -145,7 +153,10 @@ def check_texts(rodin, clocks, dphy, bind):
                 errs.append(f"mipi_tx_config0 sem {needle!r}")
         if 'status = "okay"' in m.group(1):
             errs.append("mipi_tx_config0 com status okay")
-    for name, txt in (("clocks.dtsi", c), ("mipi-dphy.dtsi", d)):
+    extras = tuple((k, _strip_comments(v)) for k, v in
+                   sorted((extra or {}).items()))
+    for name, txt in (("clocks.dtsi", c),
+                      ("mipi-dphy.dtsi", d)) + extras:
         # Lote 0420: mipi-dphy.dtsi e incluido DEPOIS do bloco
         # dsi0 no rodin.dts, entao &dsi0 { status = "okay"; }
         # (ou /delete-property/ status, ou &{/soc/dsi@...})
@@ -182,16 +193,42 @@ def check_texts(rodin, clocks, dphy, bind):
     return errs
 
 
+def _local_includes(root, rodin_text):
+    """Includes locais transitivos do rodin.dts: {nome: texto}.
+
+    So alvo literal entre aspas, resolvido no dir do rodin.dts;
+    <dt-bindings/...> fica fora. Ilegivel/ausente levanta
+    OSError (main devolve 2, fail-closed). Rodin/clocks/dphy
+    sao atravessados mas nao entram em extra (ja checados).
+    """
+    base = (root / RODIN).parent
+    skip = {Path(p).name for p in (RODIN, CLOCKS, DPHY)}
+    seen, extra, fila = set(), {}, [rodin_text]
+    while fila:
+        txt = _strip_comments(fila.pop())
+        for alvo in re.findall(
+                r'(?:#\s*include|/include/)\s*"([^"]+)"', txt):
+            if alvo in seen:
+                continue
+            seen.add(alvo)
+            corpo = (base / alvo).read_text()
+            fila.append(corpo)
+            if Path(alvo).name not in skip:
+                extra[alvo] = corpo
+    return extra
+
+
 def main(argv):
     root = Path(".")
     if "--root" in argv:
         root = Path(argv[argv.index("--root") + 1])
     try:
         texts = [(root / p).read_text() for p in (RODIN, CLOCKS, DPHY, BIND)]
+        extra = _local_includes(root, texts[0])
     except OSError as e:
         print(f"FAIL check-rodin-dsi-0121-retarget ilegivel: {e}")
         return 2
-    errs = check_texts(*texts)
+    errs = check_texts(*texts, extra=extra)
     if errs:
         print("FAIL check-rodin-dsi-0121-retarget")
         for e in errs:
