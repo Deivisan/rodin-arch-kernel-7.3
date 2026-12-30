@@ -19,7 +19,8 @@ Invariantes:
     (21, sem fator orfao nem pai pendurado).
  4. num_parents == ARRAY_SIZE(parents) por construcao: mux so
     via MUX_CLR_SET_UPD/MUX_GATE_HWV_FENC_CLR_SET_UPD com o
-    array como identificador puro, e nenhum .num_parents/.parents
+    array como identificador puro, nenhuma outra macro MUX_*
+    no topckgen e nenhum .num_parents/.parents/.parent_names
     explicito nos 3 arquivos (a macro upstream clk-mtk.h deriva
     num_parents de ARRAY_SIZE; ela nao esta nesta arvore, entao
     o gate trava qualquer override manual que a contorne).
@@ -97,12 +98,19 @@ def check_texts(top, mmsys, apm):
             fails.append(f"{label}: mux/_parents fora do topckgen")
     for label, text in (("top", top), ("mmsys", mmsys),
                         ("apmixedsys", apm)):
-        if re.search(r"\.num_parents\b|\.parents\b|num_parents\s*=",
-                     text):
-            fails.append(f"{label}: num_parents/.parents explicito "
+        if re.search(r"\.num_parents\b|\.parents\b|"
+                     r"\.parent_names\b|num_parents\s*=", text):
+            fails.append(f"{label}: num_parents/.parents/"
+                         ".parent_names explicito "
                          "(contorna ARRAY_SIZE da macro)")
         if re.search(r"default_parent|assigned-clock", text):
             fails.append(f"{label}: indice default explicito no C")
+
+    unknown = sorted(set(re.findall(r"\b(MUX_\w+)\s*\(", top))
+                     - set(MACROS))
+    if unknown:
+        fails.append(f"top: macro de mux nao enumerada {unknown} "
+                     "(mux fora das 2 macros pinadas)")
 
     arrays = {}
     for name, body in re.findall(
@@ -201,6 +209,22 @@ def self_test():
                          '{"a", "b"};\nstruct mt6899_mmsys_data {'),
         "array-orfao": (0, '"spi1_b_sel", spi0_b_parents,',
                         '"spi1_b_sel", uart_parents,'),
+        "mux-outra-macro": (0, "static const struct mtk_mux "
+                            "top_muxes[] = {",
+                            "static const struct mtk_mux "
+                            "top_muxes[] = {\n\tMUX_GATE_CLR_SET_UPD("
+                            "CLK_TOP_AXI_SEL, \"axi_sel_dup\", "
+                            "spi0_b_parents, CLK_CFG_0, CLK_CFG_0_SET, "
+                            "CLK_CFG_0_CLR, 0, 1, 31, CLK_CFG_UPDATE, "
+                            "TOP_MUX_AXI_SHIFT),"),
+        "mux-parent-names-direto": (0, "static const struct "
+                                    "mtk_mux top_muxes[] = {",
+                                    "static const struct mtk_mux "
+                                    "top_muxes[] = {\n\t{ .id = "
+                                    "CLK_TOP_AXI_SEL, .name = "
+                                    "\"axi_sel_dup\", .parent_names = "
+                                    "spi0_b_parents, .reg = CLK_CFG_0, "
+                                    ".shift = 0, .width = 1 },"),
     }
     ok = True
     for label, (idx, old, new) in mutants.items():

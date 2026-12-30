@@ -22,7 +22,11 @@ Invariantes fail-closed:
     do fator esta em {clk26m, ulposc, mainpll, univpll};
  4. todo mux tem >=1 pai de rate exato (derivado de raiz fixa),
     com contagem exata por mux (fallback conhecido offline);
- 5. sem pai duplicado dentro do mux; slots: len(pais) <= 2^width,
+ 5. sem pai duplicado dentro do mux; toda entrada do array de
+    pais e string literal (NULL/macro nao conta como pai mas
+    ocupa slot e desloca os indices seguintes -- invisivel a um
+    regex so de aspas); comentarios removidos antes de medir
+    (codigo comentado nao conta); slots: len(pais) <= 2^width,
     parciais pinados axi 6/8, bus_aximem/mcu_infra 7/8, cirq
     3/4 (indices acima invalidos) e os demais cheios;
  6. envelope [min,max] selecionavel exato por tipo de mux
@@ -76,8 +80,14 @@ ROOTS = {"clk26m", "ulposc"}
 PLLS = {"mainpll", "univpll"}
 
 
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
 def check_texts(top, apm, soc):
     """(0, msg) PASS ou (1, msg) FAIL; puro p/ mutantes em memoria."""
+    top, apm, soc = (strip_comments(t) for t in (top, apm, soc))
     def fail(msg):
         return 1, msg
 
@@ -120,9 +130,22 @@ def check_texts(top, apm, soc):
             return fmin * mult / (4 * div), fmax * mult / div, False
         return None
 
-    arrays = {a: re.findall(r'"(\w+)"', body) for a, body in re.findall(
-        r"static const char \* const (\w+_parents)\[\] = \{(.*?)\};",
-        top, re.S)}
+    arrays = {}
+    for a, body in re.findall(
+            r"static const char \* const (\w+_parents)\[\] = \{(.*?)\};",
+            top, re.S):
+        parents = []
+        for entry in body.split(","):
+            entry = entry.strip()
+            if not entry:
+                continue
+            em = re.fullmatch(r'"(\w+)"', entry)
+            if not em:
+                return fail(f"{a}: entrada {entry!r} nao e string "
+                            "literal (ocupa slot/desloca indices sem "
+                            "contar como pai)")
+            parents.append(em.group(1))
+        arrays[a] = parents
     muxes = {}
     for name, arr in re.findall(
             r'MUX_(?:CLR_SET_UPD|GATE_HWV_FENC_CLR_SET_UPD)\(\s*'

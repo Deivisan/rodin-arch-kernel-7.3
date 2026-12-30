@@ -33,14 +33,18 @@ todo mt6899*.dts/dtsi em arch/arm64/boot/dts/mediatek/:
   contagem no header/binding, nunca inventar bound;
 - provider referenciado sem bound conhecido reprova;
   provider com #clock-cells>=1 sem bound e sem consumidor
-  e listado como nota (infra/pericfg/afe hoje);
+  e listado como nota (infra/pericfg/afe_clk hoje);
 - corpus vazio ou zero consumidores reprova (anti skip);
-- override por referencia &label { ... } que toque
-  #clock-cells/clock-output-names (ou os apague), e
-  /delete-node/ &label de provider, reprovam: o merge do dtc
-  mudaria o provider efetivo sem o checker ver (a ordem de
-  include entre arquivos nao e modelada aqui). Override que
-  so muda status etc. continua aceito.
+- override por referencia &label/&{/caminho} { ... } que
+  toque #clock-cells/clock-output-names (ou os apague),
+  /delete-node/ de provider (por label ou caminho) e
+  qualquer #clock-cells/clock-output-names fora do nivel 1
+  de um no definidor rotulado reprovam: o merge do dtc
+  (inclusive reabertura por caminho, / { soc {
+  clock-controller@... { ... } } }) mudaria o provider
+  efetivo sem o checker ver (a ordem de include entre
+  arquivos nao e modelada aqui). Override que so muda
+  status etc. continua aceito.
 """
 import re
 import sys
@@ -80,15 +84,38 @@ def parse_defines(text):
     return out
 
 
+def mask_strings(text):
+    """Apaga o conteudo das strings preservando o comprimento
+    (posicoes continuam validas no texto original)."""
+    return re.sub(r'"[^"]*"',
+                  lambda m: '"' + " " * (len(m.group(0)) - 2) + '"',
+                  text)
+
+
+def top_level_text(body):
+    """Texto do nivel 1 do corpo do no, sem filhos aninhados:
+    #clock-cells de um filho nao e o do provider."""
+    out, depth = [], 1
+    for c, mc in zip(body, mask_strings(body)):
+        if mc == "{":
+            depth += 1
+        elif mc == "}":
+            depth -= 1
+        elif depth == 1:
+            out.append(c)
+    return "".join(out)
+
+
 def parse_providers(text):
     """label -> (cells, n_output_names|None) do bloco do no."""
     providers = {}
-    for m in re.finditer(r"\b([a-z][a-z0-9_]*)\s*:\s*[^{};]+\{", text):
+    masked = mask_strings(text)
+    for m in re.finditer(r"\b([a-z][a-z0-9_]*)\s*:\s*[^{};]+\{", masked):
         label, depth, i = m.group(1), 1, m.end()
         while i < len(text) and depth:
-            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            depth += {"{": 1, "}": -1}.get(masked[i], 0)
             i += 1
-        body = text[m.end():i - 1]
+        body = top_level_text(text[m.end():i - 1])
         cells = re.search(r"#clock-cells\s*=\s*<\s*(\d+)\s*>", body)
         if not cells:
             continue
@@ -104,20 +131,48 @@ def parse_providers(text):
 
 
 def reference_overrides(text):
-    """(label, corpo) de blocos &label { ... } (override dtc).
+    """(label, corpo, inicio, fim) de blocos de override dtc
+    &label { ... } e &{/caminho} { ... } (referencia por
+    caminho muda o mesmo no, sem label p/ o checker seguir).
 
-    Strings sao esvaziadas antes p/ chave dentro de string nao
-    quebrar o casamento de chaves.
+    Strings sao mascaradas antes p/ chave dentro de string
+    nao quebrar o casamento de chaves; o chamador passa texto
+    ja mascarado, entao inicio/fim valem nele.
     """
-    text = re.sub(r'"[^"]*"', '""', text)
+    text = mask_strings(text)
     out = []
-    for m in re.finditer(r"&([a-z][a-z0-9_]*)\s*\{", text):
+    for m in re.finditer(r"&(?:([a-z][a-z0-9_]*)|\{([^}]*)\})\s*\{",
+                         text):
         depth, i = 1, m.end()
         while i < len(text) and depth:
             depth += {"{": 1, "}": -1}.get(text[i], 0)
             i += 1
-        out.append((m.group(1), text[m.end():i - 1]))
+        label = m.group(1) or "{" + m.group(2).strip() + "}"
+        out.append((label, text[m.end():i - 1], m.end(), i - 1))
     return out
+
+
+def labeled_body_top_positions(text):
+    """Posicoes no nivel 1 do corpo de nos rotulados
+    label: no { ... } (texto com strings mascaradas).
+
+    #clock-cells/clock-output-names so sao legitimos ai, no
+    no definidor; em filho aninhado ou em no reaberto por
+    caminho sao merge que muda o provider efetivo.
+    """
+    covered = set()
+    for m in re.finditer(r"\b([a-z][a-z0-9_]*)\s*:\s*[^{};]+\{", text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            c = text[i]
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+            elif depth == 1:
+                covered.add(i)
+            i += 1
+    return covered
 
 
 def check(dts_texts, header_texts):
@@ -139,17 +194,36 @@ def check(dts_texts, header_texts):
         errors.append("nenhum provider #clock-cells no corpus DTS")
     for fname, raw in sorted(dts_texts.items()):
         text = strip_comments(raw)
-        for label, body in reference_overrides(text):
+        clean = mask_strings(text)
+        overrides = reference_overrides(clean)
+        for label, body, _, _ in overrides:
             if re.search(r"#clock-cells|clock-output-names", body):
                 errors.append(
                     f"{fname}: override &{label} toca "
                     "#clock-cells/clock-output-names (provider "
                     "efetivo diverge do no definidor)")
+        covered = labeled_body_top_positions(clean)
+        for m in re.finditer(r"#clock-cells|clock-output-names",
+                             clean):
+            if m.start() in covered:
+                continue
+            if any(s <= m.start() < e for _, _, s, e in overrides):
+                continue  # ja reprovado no override acima
+            errors.append(
+                f"{fname}: {m.group(0)} fora de no definidor "
+                "rotulado (merge por caminho/reabertura muda o "
+                "provider efetivo)")
         for label in re.findall(
                 r"/delete-node/\s*&([a-z][a-z0-9_]*)\s*;", text):
             if label in providers:
                 errors.append(f"{fname}: /delete-node/ &{label} "
                               "apaga provider conferido")
+        for path in re.findall(r"/delete-node/\s*&\{([^}]*)\}\s*;",
+                               text):
+            errors.append(f"{fname}: /delete-node/ "
+                          f"&{{{path.strip()}}} por caminho nao "
+                          "resolvido (pode apagar provider "
+                          "conferido)")
 
     bounds = {}
     for label, prefix in HEADER_BOUNDS.items():

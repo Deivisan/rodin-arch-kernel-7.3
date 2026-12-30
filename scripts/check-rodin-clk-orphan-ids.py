@@ -16,8 +16,9 @@ id, entao renumerar o DTS e o pin juntos passava. Agora o
 id mora em mt6899-pericfg-clk.h / mt6899-imp-iic-wrap-clk.h
 e este checker reprova (exit 1) se:
 
-- provider #clock-cells novo/desconhecido aparece no DTS
-  (inventario fechado abaixo; *-shape.dts sao stubs de dtc,
+- provider #clock-cells novo/desconhecido aparece no DTS,
+  com ou sem label e com <1> ou <0x1> (inventario fechado
+  abaixo; *-shape.dts sao stubs de dtc,
   fora do inventario de providers, dentro como consumidores);
 - compatible do no != inventario, ou some do binding;
 - provider #clock-cells=<1> sem status="disabled" (fixed
@@ -198,24 +199,41 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
                         f"{fname}: referencia {name} compatible "
                         f"{rcompat.group(1)!r} != {compat!r}")
                 rcells = re.search(
-                    r"#clock-cells\s*=\s*<\s*(\d+)\s*>",
+                    r"#clock-cells\s*=\s*<\s*"
+                    r"(0[xX][0-9a-fA-F]+|\d+)\s*>",
                     direct)
-                if rcells and int(rcells.group(1)) != pcells:
+                if "#clock-cells" in direct and not rcells:
+                    errors.append(
+                        f"{fname}: referencia {name} "
+                        "#clock-cells em formato nao auditavel")
+                if rcells and int(rcells.group(1), 0) != pcells:
                     errors.append(
                         f"{fname}: referencia {name} "
                         f"#clock-cells=<{rcells.group(1)}> "
                         f"!= <{pcells}>")
-            cells = re.search(r"#clock-cells\s*=\s*<\s*(\d+)\s*>",
-                              direct)
-            if cells and label and not shape:
-                compat = re.search(
-                    r'compatible\s*=\s*"([^"]+)"', direct)
-                status = re.search(
-                    r'status\s*=\s*"([^"]+)"', direct)
-                seen.setdefault(label, []).append(
-                    (fname, compat.group(1) if compat else None,
-                     int(cells.group(1)),
-                     status.group(1) if status else None))
+            cells = re.search(
+                r"#clock-cells\s*=\s*<\s*"
+                r"(0[xX][0-9a-fA-F]+|\d+)\s*>", direct)
+            if "#clock-cells" in direct and not shape and \
+                    not name.startswith("&"):
+                if not cells:
+                    errors.append(
+                        f"{fname}: {name} #clock-cells em "
+                        "formato nao auditavel")
+                elif not label:
+                    errors.append(
+                        f"{fname}: provider {name} sem label "
+                        "fora do inventario fechado")
+                else:
+                    compat = re.search(
+                        r'compatible\s*=\s*"([^"]+)"', direct)
+                    status = re.search(
+                        r'status\s*=\s*"([^"]+)"', direct)
+                    seen.setdefault(label, []).append(
+                        (fname,
+                         compat.group(1) if compat else None,
+                         int(cells.group(1), 0),
+                         status.group(1) if status else None))
             for prop in ("clocks", "assigned-clocks",
                          "assigned-clock-parents"):
                 for m in re.finditer(
