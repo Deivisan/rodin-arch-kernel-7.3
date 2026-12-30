@@ -64,6 +64,11 @@ def compat_strings(node):
                     if "const" in val:
                         out.add(val["const"])
                     out.update(val.get("enum", []))
+                    items = val.get("items")
+                    if isinstance(items, dict):
+                        if "const" in items:
+                            out.add(items["const"])
+                        out.update(items.get("enum", []))
             else:
                 out |= compat_strings(val)
     elif isinstance(node, list):
