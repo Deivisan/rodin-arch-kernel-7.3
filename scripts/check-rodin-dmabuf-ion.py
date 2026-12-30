@@ -37,6 +37,12 @@
 # exotica (CR solto/VT/FF/U+2028: splitlines separa, kconfig so
 # le \n), BOM em inicio de linha e ultima linha sem \n (unset
 # exige 'is not set\n') forjavam pin invisivel ao kconfig = FAIL.
+# Idem whitespace de borda: strip() creditava pin indentado
+# (' CONFIG_DMABUF_HEAPS_SYSTEM=m', kconfig/merge ancoram em
+# ^CONFIG_ e ignoram) e off com espaco final ('is not set ',
+# quebra o strcmp 'is not set\n'). Mencao a familia fora da
+# forma canonica exata (espaco antes do '=', '#CONFIG_X',
+# simbolo minusculo) tambem e FAIL, nunca skip.
 # Arquivo ausente/vazio, pin ausente/duplicado/valor errado = FAIL.
 #
 # Usage: check-rodin-dmabuf-ion.py [--root <repo-root>]
@@ -54,6 +60,7 @@ EXACT = {
 }
 FULL_CONFIGS = ("rodin_defconfig", "seed-off.config")
 LINE = re.compile(r"^(?:# )?CONFIG_([A-Za-z0-9_]+)(?:=(.*)| is not set)$")
+MENTION = re.compile(r"^(?:#\s*)?CONFIG_([A-Za-z0-9_]+)")
 EXOTIC = re.compile(r"[\r\v\f\x1c-\x1e\x85\u2028\u2029]")
 
 
@@ -87,6 +94,24 @@ def scan_shape(errors, name, text):
     if text and not text.endswith("\n"):
         errors.append(f"{name}: sem newline final (ultima linha "
                       f"invisivel ao kconfig)")
+    for line in text.splitlines():
+        stripped = line.strip()
+        m = MENTION.match(stripped)
+        if not m:
+            continue
+        sym, upper = m.group(1), m.group(1).upper()
+        if not (upper in EXACT
+                or upper.startswith(("DMABUF_HEAPS_",
+                                     "TEE_DMABUF_HEAPS_"))
+                or upper == "ION" or upper.startswith("ION_")
+                or upper.endswith("_ION") or "_ION_" in upper):
+            continue
+        if line != stripped or not LINE.match(stripped) \
+                or sym != upper:
+            errors.append(
+                f"{name}: CONFIG_{sym} fora da forma canonica "
+                f"(whitespace de borda/malformado/minusculo nao "
+                f"credita pin nem passa invisivel)")
 
 
 def scan_family(errors, name, text):

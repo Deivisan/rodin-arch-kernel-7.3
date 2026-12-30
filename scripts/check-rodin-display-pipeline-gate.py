@@ -109,6 +109,21 @@ def check_texts(texts):
         for stage in ("MUTEX", "OVL", "DSC", "DSI", "PANEL"):
             if f"RODIN_DISP_STAGE_{stage}" not in m.group(1):
                 errs.append(f"RODIN_DISP_STAGE_ALL sem {stage}")
+    # Nome do estagio em ALL nao basta: sem fixar BIT(n), aliasar
+    # PANEL=BIT(0) (== MUTEX) encolhe ALL p/ 0xf e o gate abre sem
+    # bit de painel proprio. Exige BIT exato, define unico, sem
+    # #undef/redefinicao posterior escondendo o alias.
+    for stage, bit in (("MUTEX", 0), ("OVL", 1), ("DSC", 2),
+                       ("DSI", 3), ("PANEL", 4)):
+        name = f"RODIN_DISP_STAGE_{stage}"
+        if len(re.findall(r"(?m)^\s*#\s*define\s+" + name + r"\b",
+                          hcode)) != 1:
+            errs.append(f"{name} define != 1 (redefinicao/alias)")
+        if not re.search(r"(?m)^\s*#\s*define\s+" + name +
+                         r"\s+BIT\(" + str(bit) + r"\)\s*$", hcode):
+            errs.append(f"{name} != BIT({bit}) exato (alias de estagio)")
+    if re.search(r"(?m)^\s*#\s*undef\s+RODIN_DISP_STAGE_", hcode):
+        errs.append("header com #undef RODIN_DISP_STAGE_* (alias)")
     gate = func_body(hcode, "rodin_disp_pipeline_gate")
     if gate is None:
         errs.append("rodin_disp_pipeline_gate ausente/desbalanceado")

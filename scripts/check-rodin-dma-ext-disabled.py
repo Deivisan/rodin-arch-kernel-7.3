@@ -36,6 +36,8 @@ DMA_SEM_DMA_NO_NOME = ("MV_XOR", "AMBA_PL08X")
 # estrangeiro nao listado (ex. TI_EDMA/STM32_DMA/IMX_SDMA) ligava
 # sem reprovar. Allowlist = estado real defconfig/seed/fragmentos;
 # simbolo novo exige decisao explicita aqui, nunca passa calado.
+# Classe inclui minuscula/hifen: MPC512x_DMA/PPC4xx_DMA (PowerPC)
+# escapavam do censo so-maiusculas ligados =y (lote-0393).
 DMA_ON_OK = frozenset(("DMADEVICES", "UDMABUF", "DMABUF_HEAPS",
                        "DMABUF_HEAPS_SYSTEM", "DMA_RESTRICTED_POOL"))
 DMA_PIN_OK = frozenset((
@@ -43,8 +45,8 @@ DMA_PIN_OK = frozenset((
     "SPI_DW_DMA", "MTK_UART_APDMA", "MTK_CQDMA", "MTK_HSDMA",
     "DMABUF_HEAPS_CMA", "IOMMU_DMA", "IOMMU_DEFAULT_DMA_STRICT",
     "IOMMU_DEFAULT_DMA_LAZY", "TEE_DMABUF_HEAPS")) | set(SYMBOLS)
-RE_DMA_ON = re.compile(r"^CONFIG_([A-Z0-9_]*DMA[A-Z0-9_]*)=")
-RE_DMA_PIN = re.compile(r"^# CONFIG_([A-Z0-9_]*DMA[A-Z0-9_]*) is not set$")
+RE_DMA_ON = re.compile(r"^CONFIG_([A-Za-z0-9_-]*DMA[A-Za-z0-9_-]*)=")
+RE_DMA_PIN = re.compile(r"^# CONFIG_([A-Za-z0-9_-]*DMA[A-Za-z0-9_-]*) is not set$")
 
 
 def census(name, lines, errors):

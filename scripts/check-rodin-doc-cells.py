@@ -13,7 +13,9 @@ subsistemas ele exige, fail-closed:
   3. o doc referencia EXATAMENTE a linha canonica de defconfig abaixo
      e essa linha existe verbatim em arch/arm64/configs/rodin_defconfig
      (inclusive "# CONFIG_X is not set": estado fail-closed tambem e
-     artefato, e flip sem atualizar o doc reprova aqui);
+     artefato, e flip sem atualizar o doc reprova aqui; atribuicao
+     duplicada/override do mesmo simbolo tambem reprova, pois no
+     Kconfig a ultima vence e o efetivo divergiria do doc);
   4. o doc referencia EXATAMENTE o teste canonico abaixo e esse teste
      existe, nao-vazio, com assert/def test;
   5. compatible/defconfig/teste sao distintos entre subsistemas
@@ -214,9 +216,9 @@ def main():
     defconfig = root / "arch/arm64/configs/rodin_defconfig"
     if not defconfig.is_file():
         errors.append("ausente: arch/arm64/configs/rodin_defconfig")
-        defconfig_lines = set()
+        defconfig_lines = []
     else:
-        defconfig_lines = {ln.strip() for ln in read_text(defconfig).splitlines()}
+        defconfig_lines = [ln.strip() for ln in read_text(defconfig).splitlines()]
 
     try:
         dt_text = compatible_sources(root)
@@ -254,6 +256,20 @@ def main():
             errors.append(f"{name}: compatible {compatible!r} nao existe em DTS/binding")
         if cfg_line not in defconfig_lines:
             errors.append(f"{name}: linha {cfg_line!r} nao existe no rodin_defconfig")
+        else:
+            # Presenca nao basta: override posterior do mesmo simbolo
+            # (ultima atribuicao vence no Kconfig) fliparia o efetivo
+            # mantendo a linha canonica na arvore. Exigir unicidade.
+            symbol = re.search(r"CONFIG_[A-Z0-9_]+", cfg_line).group(0)
+            assignments = [
+                ln for ln in defconfig_lines
+                if re.fullmatch(rf"(?:# )?{symbol}(?:=.*| is not set)", ln)
+            ]
+            if len(assignments) != 1:
+                errors.append(
+                    f"{name}: simbolo {symbol} com {len(assignments)} "
+                    f"atribuicoes no rodin_defconfig {assignments!r} "
+                    "(override/duplicado diverge do doc)")
         test_path = root / test_rel
         if not test_path.is_file():
             errors.append(f"{name}: teste ausente {test_rel}")
