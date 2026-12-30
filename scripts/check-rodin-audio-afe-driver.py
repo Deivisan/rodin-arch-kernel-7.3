@@ -40,11 +40,57 @@ FORBIDDEN = (
 GATES = (".num_links = 0", ".hw_validated = false",
          ".providers_described = false", ".links_allowed = false",
          ".amp_allowed = false")
+# Exact preprocessor surface: an extra #include smuggles an
+# unscanned file, a #define can rename ENODEV/forbidden APIs
+# or token-paste them.  Any new directive is a reviewed change.
+DIRECTIVES = {
+    DRV: ["#include <linux/errno.h>", "#include <linux/module.h>",
+          "#include <linux/of.h>",
+          "#include <linux/platform_device.h>",
+          '#include "mt6899-afe.h"'],
+    HDR: ["#ifndef MT6899_AFE_H", "#define MT6899_AFE_H",
+          "#ifdef __KERNEL__", "#include <linux/errno.h>",
+          "#include <linux/types.h>", "#else",
+          "#include <errno.h>", "#include <stdbool.h>",
+          "#include <stddef.h>", "#endif", "#endif"],
+}
+RETURNS = {DRV: ["return mt6899_afe_probe_guard(data, &dt);"],
+           HDR: ["return -ENODEV;"] * 4}
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    # String/char-aware: a naive regex lets "/*" ... "*/" in
+    # string literals mask real code between them (and "//" in
+    # a string eats the rest of its line).  Line splices are
+    # removed first (C phase 2) so writ\<newline>el cannot
+    # split a forbidden token, and \uXXXX escapes are decoded
+    # so a UCN-spelled identifier cannot hide either.
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c, nxt = text[i], text[i + 1] if i + 1 < n else ""
+        if c == "/" and nxt == "*":
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif c == "/" and nxt == "/":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            out.append(" ")
+        elif c in "\"'":
+            j = i + 1
+            while j < n and text[j] not in (c, "\n"):
+                j += 2 if text[j] == "\\" else 1
+            j = min(j + 1, n)
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    text = "".join(out)
+    return re.sub(r"\\u([0-9a-fA-F]{4})|\\U([0-9a-fA-F]{8})",
+                  lambda m: chr(int(m.group(1) or m.group(2), 16)),
+                  text)
 
 
 def read(root, rel, fails):
@@ -68,9 +114,18 @@ def check(root):
             if tok in low:
                 fails.append(f"{name}: forbidden surface {tok!r} "
                              "(zero dai-link/DL0/FS19xx/MMIO/ASoC)")
-        if "return 0" in text:
-            fails.append(f"{name}: 'return 0' -- probe/guard must "
-                         "only ever refuse with -ENODEV")
+        dirs = [" ".join(ln.split()) for ln in text.splitlines()
+                if ln.lstrip().startswith("#")]
+        if dirs != DIRECTIVES[name]:
+            fails.append(f"{name}: preprocessor directives {dirs}, "
+                         f"want exactly {DIRECTIVES[name]} (no "
+                         "unscanned #include, no macro renaming)")
+        rets = [" ".join(r.split())
+                for r in re.findall(r"\breturn\b[^;]*;", text)]
+        if rets != RETURNS[name]:
+            fails.append(f"{name}: returns {rets}, want exactly "
+                         f"{RETURNS[name]} (probe/guard only ever "
+                         "refuse; 'return (0);' is a success path)")
 
     if drv.count('"mediatek,mt6899-sound"') != 1:
         fails.append("driver: want exactly 1 of_match compatible")
@@ -102,34 +157,68 @@ def check(root):
         fails.append("Kconfig: SND_SOC_MT6899_AFE symbol missing")
     if not re.search(r"^\tdepends on SND_SOC && OF$", kcfg, re.M):
         fails.append("Kconfig: want 'depends on SND_SOC && OF'")
-    if re.search(r"^\s*default\s+[ym]\b", kcfg, re.M):
-        fails.append("Kconfig: default y/m forbidden (default n)")
+    # 'def_tristate y'/'def_bool y' force the symbol on without
+    # the word 'default'; select/imply from a second config in
+    # this fragment do the same.  None may appear at all.
+    if re.search(r"^\s*(default|def_bool|def_tristate|select|"
+                 r"imply)\b", kcfg, re.M):
+        fails.append("Kconfig: default/def_*/select/imply "
+                     "forbidden (symbol must stay default n)")
+    if len(re.findall(r"^(?:menu)?config\s+\S+", kcfg, re.M)) != 1:
+        fails.append("Kconfig: want exactly one config symbol "
+                     "(no merging redefinition, no selector)")
     if "If unsure, say N." not in kcfg:
         fails.append("Kconfig: help must say 'If unsure, say N.'")
-    if f"obj-$({SYM})" not in mk or "mt6899/mt6899-afe.o" not in mk:
-        fails.append(f"Makefile: want obj-$({SYM}) += "
-                     "mt6899/mt6899-afe.o")
+    # Substring presence is not enough: the pinned line could be
+    # commented out while 'obj-y +=' builds the driver (or a
+    # foreign object) unconditionally.  Exactly one active
+    # line may exist in the fragment, and it is the gated one.
+    mk_lines = [ln.strip() for ln in mk.splitlines()
+                if ln.strip() and not ln.lstrip().startswith("#")]
+    if mk_lines != [f"obj-$({SYM})\t+= mt6899/mt6899-afe.o"]:
+        fails.append(f"Makefile: active lines {mk_lines}, want "
+                     f"exactly obj-$({SYM}) += mt6899/mt6899-afe.o "
+                     "(no obj-y, no foreign object)")
 
     defconfig = read(root, "arch/arm64/configs/rodin_defconfig",
                      fails)
-    for line in defconfig.splitlines():
-        if re.match(rf"^{SYM}=[ym]$", line.strip()):
-            fails.append(f"defconfig: {line.strip()} -- AFE driver "
-                         "must stay off until HW proof + OK")
+    # Any other mention (spaced '=', duplicate '=y' after the
+    # not-set line, ...) is a failure: exactly the not-set pin.
+    sym_lines = [ln.strip() for ln in defconfig.splitlines()
+                 if SYM in ln]
+    if sym_lines != [f"# {SYM} is not set"]:
+        fails.append(f"defconfig: {sym_lines}, want exactly "
+                     f"'# {SYM} is not set' -- AFE driver must "
+                     "stay off until HW proof + OK")
 
     # Zero dai-link / forbidden path in the DTS itself (outside
     # comments), independent of the node-status checker.
     dtsdir = root / "arch/arm64/boot/dts/mediatek"
-    files = sorted(dtsdir.glob("mt6899*.dts")) + \
-        sorted(dtsdir.glob("mt6899*.dtsi"))
+    # Every DTS fragment in the dir, any name, recursively: a
+    # 'rodin-evil.dtsi' included from mt6899-rodin.dts must not
+    # escape the scan by not matching 'mt6899*'.  Quoted
+    # includes must be plain in-dir basenames (so the scan
+    # covers them); the only angle include is the pinfunc
+    # dt-bindings header.  '/include/' is dtc's other spelling.
+    files = sorted(dtsdir.rglob("*.dts")) + \
+        sorted(dtsdir.rglob("*.dtsi"))
     if not files:
-        fails.append(f"no mt6899 DTS under {dtsdir}")
+        fails.append(f"no DTS under {dtsdir}")
     for f in files:
-        low = strip_comments(f.read_text(errors="strict")).lower()
-        for tok in ("dai-link", "dailink", "dl0", "fs19"):
+        text = strip_comments(f.read_text(errors="strict"))
+        low = text.lower()
+        for tok in ("dai-link", "dailink", "dl0", "fs19",
+                    "/include/"):
             if tok in low:
                 fails.append(f"{f.name}: forbidden token {tok!r} "
                              "(zero dai-link/DL0/FS19xx)")
+        for inc in re.findall(r'^\s*#include\s+(\S+)', text, re.M):
+            if inc == "<dt-bindings/pinctrl/mt6899-pinfunc.h>":
+                continue
+            if not re.fullmatch(r'"[A-Za-z0-9_.-]+\.dtsi?"', inc):
+                fails.append(f"{f.name}: #include {inc} -- only "
+                             "plain in-dir .dts/.dtsi basenames "
+                             "(scanned) or the pinfunc header")
     return fails
 
 

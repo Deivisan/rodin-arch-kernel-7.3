@@ -12,8 +12,10 @@
 #
 # Usage: check-rodin-audio-afe-disabled.py [--root <repo-root>]
 # Missing/empty files, duplicate/missing nodes, any status other
-# than "disabled", any extra property/child/reference, and any
-# forbidden token outside comments are failures, never skips.
+# than "disabled", any extra property/child/reference, any
+# forbidden token outside comments, any include escaping the
+# scanned mt6899 set, and any plain/relabeled node merge or
+# /delete-*/ are failures, never skips.
 import argparse
 import re
 import sys
@@ -66,8 +68,36 @@ BAD_FOREIGN = re.compile(
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    # String-aware: a "/*" inside a string literal is not a comment
+    # to cpp/dtc, so a naive regex strip would hide real code after
+    # it (e.g. an &afe status flip) from every check below.
+    out, i, in_str = [], 0, False
+    while i < len(text):
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < len(text):
+                out.append(text[i + 1])
+                i += 2
+                continue
+            in_str = c != '"'
+            i += 1
+        elif c == '"':
+            in_str = True
+            out.append(c)
+            i += 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = len(text) if j < 0 else j + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = len(text) if j < 0 else j
+            out.append(" ")
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def node_bodies(text, label):
@@ -149,6 +179,42 @@ def check(root):
             fails.append(f"{name}: path reference &{{...}} forbidden "
                          "(bypasses &label accounting, can flip "
                          "afe/sound status by path)")
+        # Include closure: only mt6899*.dts[i] in this directory is
+        # scanned, so an include of anything else (rodin-flip.dtsi,
+        # a subdir path, a macro-computed name) would smuggle an
+        # unscanned &afe/dai-link past every check below while
+        # cpp/dtc happily merge it.  Angle includes are dt-bindings
+        # headers only; quoted includes must name a scanned file.
+        for m in re.finditer(r"(?:#\s*include|/include/)\s*"
+                             r'(?:"([^"]+)"|<([^>]+)>|(\S+))', text):
+            quoted, angle, other = m.groups()
+            if other or (angle and not (angle.startswith("dt-bindings/")
+                                        and angle.endswith(".h"))) \
+                    or (quoted and quoted not in texts):
+                fails.append(f"{name}: include {m.group(0)!r} escapes "
+                             "the scanned mt6899 DTS set (unscanned "
+                             "file can flip afe/sound status)")
+        # Plain/relabeled merge: redefining a guarded node by name
+        # (/ { sound { status="okay"; }; };) or under a fresh label
+        # merges into it with no &label for the accounting below to
+        # see.  The only legal headers are the one `label: node {`
+        # definition and `&label {` board overrides.  Likewise
+        # /delete-property/ status inside a plain merge re-enables
+        # by absence; no mt6899 DTS uses /delete-*/ at all.
+        if re.search(r"/delete-(?:node|property)/", text):
+            fails.append(f"{name}: /delete-node//delete-property/ "
+                         "forbidden (can drop status=disabled)")
+        for label, (node, _compat, _allowed) in NODES.items():
+            for m in re.finditer(r"\b" + re.escape(node) + r"\s*\{",
+                                 text):
+                before = text[:m.start()]
+                if before.endswith("&") or re.search(
+                        r"(?:^|[\s;{])" + re.escape(label) + r":\s*$",
+                        before):
+                    continue
+                fails.append(f"{name}: unlabeled/relabeled merge of "
+                             f"{node!r} forbidden (bypasses &{label} "
+                             "accounting, can flip status)")
         low = text.lower()
         for tok in FORBIDDEN:
             if tok in low:
