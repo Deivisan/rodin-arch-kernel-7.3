@@ -273,10 +273,17 @@ def check_texts(dtsi, rodin_dts, binding, defconfig, seed,
     if sum(1 for line in live_dts.splitlines()
            if line.strip() == inc) != 1:
         errors.append("mt6899-rodin.dts: include cmdq-gce != 1x")
+    # "checker.py ... || true" (idem || :/echo/printf/exit 0)
+    # engole o FAIL e derrota o set -e do mini-build: a chamada
+    # vira enfeite e o gate some sem o nome sair da linha.
+    # Invocacao que engole a propria falha nao conta como fiacao.
     called = any(
         "check-rodin-cmdq-gce-disabled.py" in line
         and not line.lstrip().startswith("#")
         and not re.match(r"\s*(?:echo|printf|:|true)\b", line)
+        and not re.search(
+            r"\|\|\s*(?:true|:|echo|printf|exit\s+0|return\s+0)\b",
+            line)
         for line in mini_build.splitlines())
     if not called:
         errors.append("mini-build.sh nao chama este checker "

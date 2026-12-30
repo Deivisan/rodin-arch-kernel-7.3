@@ -16,6 +16,16 @@ def chk(cond, msg):
 
 m = re.search(r"\n\ttimer \{(.*?)\n\t\};", dt, re.S)
 chk(m is not None, "no timer { } presente em mt6899.dtsi")
+# Fail-closed: no timer duplicado faz merge no dtc e o ultimo status
+# vence -- um 2o `timer { status = "disabled"; };` desligava o
+# clocksource com o checker lendo so o 1o no (GREEN). Exige exatamente
+# uma definicao de no timer (com/sem label ou unit-address) e nenhum
+# /delete-node/ timer; comentarios fora p/ nao reprovar texto inerte.
+dt_nc = re.sub(r"/\*.*?\*/|//[^\n]*", "", dt, flags=re.S)
+timer_defs = re.findall(r"(?m)^[ \t]*(?:[\w-]+[ \t]*:[ \t]*)?timer(?:@[\w-]+)?[ \t]*\{",
+                        dt_nc)
+chk(len(timer_defs) == 1 and not re.search(r"/delete-node/\s*timer\s*;", dt_nc),
+    f"exatamente um no timer, sem /delete-node/ (visto {len(timer_defs)} definicao(oes))")
 node = m.group(1) if m else ""
 # Comentarios fora ja aqui: prop comentada nao existe p/ o dtc/kernel;
 # sem isto compatible/interrupts/clock comentados passavam GREEN.

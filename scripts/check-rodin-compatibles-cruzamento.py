@@ -68,10 +68,14 @@ DRIVER_SEM_NO = {"focaltech,ft3683g", "goodix,gt9916r",
                  "mediatek,mt8196-cpufreq-hw", "xiaomi,rodin-camera",
                  "xiaomi,rodin-connsys-wifi-bt", "xiaomi,rodin-gnss"}
 COMPAT_LIST_RE = re.compile(r"(?<![\w-])compatible\s*=\s*([^;]*);", re.S)
-DRIVER_RE = re.compile(r'\.compatible\s*=\s*"([^"]+)"')
+# Parenteses em volta do literal/macro sao C valido no
+# of_device_id e escapavam das duas regex: .compatible = (MACRO)
+# criava match de driver invisivel p/ o cruzamento (fail-open).
+DRIVER_RE = re.compile(r'\.compatible\s*=\s*\(?\s*"([^"]+)"')
 # .compatible = MACRO, (entrada de of_device_id via macro): o valor
 # vem do #define de string; sem isso o match some do cruzamento.
-DRIVER_MACRO_RE = re.compile(r"\.compatible\s*=\s*([A-Za-z_]\w*)\s*[,}]")
+DRIVER_MACRO_RE = re.compile(
+    r"\.compatible\s*=\s*\(?\s*([A-Za-z_]\w*)\s*\)?\s*[,}]")
 DEFINE_STR_RE = re.compile(
     r'^\s*#\s*define\s+([A-Za-z_]\w*)\s+\(?\s*"([^"]+)"\s*\)?'
     r'\s*(?:(?://|/\*).*)?$', re.M)
