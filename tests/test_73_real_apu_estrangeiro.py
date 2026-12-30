@@ -25,18 +25,22 @@ OFF = ["CONFIG_MTK_APUSYS_SUPPORT", "CONFIG_MTK_APUSYS_MDLA_SUPPORT",
        "CONFIG_RPMSG_QCOM_GLINK_RPM", "CONFIG_RPMSG_VIRTIO",
        "CONFIG_CROS_EC_RPMSG"]
 CHECKER = ROOT / "scripts/check-rodin-apu-iommu-power.py"
-# label -> fragmento definidor (espelho de NODES no checker)
+# label -> (fragmento definidor, nome plain do no no DTS real).
+# O nome plain importa: o checker conta headers por nome e exige
+# exatamente 1 por no (redefinicao plana mergeia no dtc); fixture
+# generica nao tinha nenhum dos 10 headers e o sintetico limpo
+# reprovava (regressao ci-testes-b @7d6d88c).
 NODES = {
-    "apusys_rv": "mt6899-apu.dtsi",
-    "apusys_hw_logger": "mt6899-apu.dtsi",
-    "apu_top_3": "mt6899-apu.dtsi",
-    "apu_iommu0": "mt6899-iommu-smi.dtsi",
-    "apu_iommu1": "mt6899-iommu-smi.dtsi",
-    "apusys_apummu": "mt6899-apu-root.dtsi",
-    "mtk_apu_mem_data": "mt6899-apu-root.dtsi",
-    "mtk_apu_mem_code": "mt6899-apu-root.dtsi",
-    "mdla": "mt6899-apu-root.dtsi",
-    "mvpu": "mt6899-apu-root.dtsi",
+    "apusys_rv": ("mt6899-apu.dtsi", "apusys-rv@190e1000"),
+    "apusys_hw_logger": ("mt6899-apu.dtsi", "apusys-hw-logger@19024000"),
+    "apu_top_3": ("mt6899-apu.dtsi", "apu-top-3@1c000000"),
+    "apu_iommu0": ("mt6899-iommu-smi.dtsi", "iommu@19010000"),
+    "apu_iommu1": ("mt6899-iommu-smi.dtsi", "iommu@19015000"),
+    "apusys_apummu": ("mt6899-apu-root.dtsi", "apusys-apummu"),
+    "mtk_apu_mem_data": ("mt6899-apu-root.dtsi", "mtk-apu-mem-data"),
+    "mtk_apu_mem_code": ("mt6899-apu-root.dtsi", "mtk-apu-mem-code"),
+    "mdla": ("mt6899-apu-root.dtsi", "mdla"),
+    "mvpu": ("mt6899-apu-root.dtsi", "mvpu"),
 }
 
 
@@ -47,9 +51,9 @@ def build_tree(root):
     dts.mkdir(parents=True)
     cfg.mkdir(parents=True)
     frags = {}
-    for label, frag in NODES.items():
+    for label, (frag, name) in NODES.items():
         frags.setdefault(frag, []).append(
-            f'\t{label}: node@0 {{\n\t\tstatus = "disabled";\n\t}};')
+            f'\t{label}: {name} {{\n\t\tstatus = "disabled";\n\t}};')
     for frag, nodes in frags.items():
         (dts / frag).write_text("/ {\n" + "\n".join(nodes) + "\n};\n")
     (dts / "mt6899-rodin.dts").write_text("".join(
@@ -105,8 +109,8 @@ class TestApuEstrangeiro(unittest.TestCase):
         def mut(dts, cfg):
             p = dts / "mt6899-apu.dtsi"
             p.write_text(p.read_text().replace(
-                'apusys_rv: node@0 {\n\t\tstatus = "disabled";',
-                'apusys_rv: node@0 {\n\t\tstatus = "okay";', 1))
+                'apusys_rv: apusys-rv@190e1000 {\n\t\tstatus = "disabled";',
+                'apusys_rv: apusys-rv@190e1000 {\n\t\tstatus = "okay";', 1))
         self.assert_mutant_fails(mut, "apusys_rv: status='okay'")
 
     def test_mutante_override_okay_na_placa_falha(self):
@@ -128,8 +132,8 @@ class TestApuEstrangeiro(unittest.TestCase):
         def mut(dts, cfg):
             p = dts / "mt6899-apu-root.dtsi"
             p.write_text(p.read_text().replace(
-                'mdla: node@0 {\n\t\tstatus = "disabled";',
-                'mdla: node@0 {\n\t\tpower-domains = <&pd 0>;\n'
+                'mdla: mdla {\n\t\tstatus = "disabled";',
+                'mdla: mdla {\n\t\tpower-domains = <&pd 0>;\n'
                 '\t\tstatus = "disabled";', 1))
         self.assert_mutant_fails(mut, "forbidden property")
 
@@ -165,8 +169,8 @@ class TestApuEstrangeiro(unittest.TestCase):
         def mut(dts, cfg):
             p = dts / "mt6899-apu-root.dtsi"
             p.write_text(p.read_text().replace(
-                'mdla: node@0 {\n\t\tstatus = "disabled";',
-                'mdla: node@0 {\n\t\tstatus = "disabled";\n'
+                'mdla: mdla {\n\t\tstatus = "disabled";',
+                'mdla: mdla {\n\t\tstatus = "disabled";\n'
                 '\t\tstatus = "okay";', 1))
         self.assert_mutant_fails(mut, "mdla: status='okay'")
 
@@ -182,8 +186,8 @@ class TestApuEstrangeiro(unittest.TestCase):
         def mut(dts, cfg):
             p = dts / "mt6899-apu.dtsi"
             p.write_text(p.read_text().replace(
-                'apusys_rv: node@0 {\n\t\tstatus = "disabled";',
-                'apusys_rv: node@0 {\n\t\tstatus = "disabled";\n'
+                'apusys_rv: apusys-rv@190e1000 {\n\t\tstatus = "disabled";',
+                'apusys_rv: apusys-rv@190e1000 {\n\t\tstatus = "disabled";\n'
                 '\t\tchannel@0 { status = "okay"; };', 1))
         self.assert_mutant_fails(mut, "apusys_rv: status='okay'")
 
@@ -205,6 +209,12 @@ class TestApuEstrangeiro(unittest.TestCase):
             p.write_text(p.read_text() + "CONFIG_MTK_APUSYS_SUPPORT=y\n")
         self.assert_mutant_fails(
             mut, "CONFIG_MTK_APUSYS_SUPPORT enabled in rodin-73-apu.config")
+
+    def test_mutante_redefinicao_plana_falha(self):
+        def mut(dts, cfg):
+            (dts / "mt6899.dtsi").write_text(
+                '/ { mdla { status = "okay"; }; };\n')
+        self.assert_mutant_fails(mut, "mdla: 2 node headers")
 
     def test_mutante_orfao_reaparece_falha(self):
         def mut(dts, cfg):

@@ -161,6 +161,34 @@ def check_texts(texts):
         if "obj-suffix" in texts[rel]:
             fails.append(f"{rel}: $(obj-suffix) proibido "
                          "(evade count do .o, HW=0)")
+    # Allowlist de linhas (alem de comentario/vazio): simbolo
+    # estrangeiro sempre-y + stem sem .o literal escapava do
+    # obj-y e do count -- obj-$(CONFIG_ARM64) += $(addsuffix
+    # .o,rodin-mt6899-mt6363) linkava a machine built-in verde
+    # (descida obj-y incondicional no inject; rodin_audio_probe
+    # fora da guarda System.map; sem .ko).  Idem $(eval obj-y
+    # += ...) e override obj-y += ...  Qualquer linha nova
+    # nestes Makefiles e fiacao nao revisada: fail-closed.
+    allowed_mk = {
+        "sound/soc/mediatek/mt6899/Makefile": {
+            f"obj-$(CONFIG_{MACHINE}) += rodin-mt6899-mt6363.o",
+            "obj-$(CONFIG_SND_SOC_MT6368_CODEC_RODIN) += "
+            "rodin-mt6368-codec.o",
+            "obj-$(CONFIG_SND_SOC_AW882XX_AMP_RODIN) += "
+            "rodin-aw882xx-amp.o",
+        },
+        "sound/soc/mediatek/Makefile.mt6899-afe": {
+            "obj-$(CONFIG_SND_SOC_MT6899_AFE)\t+= "
+            "mt6899/mt6899-afe.o",
+        },
+    }
+    for rel, allowed in allowed_mk.items():
+        for line in texts[rel].splitlines():
+            if line.strip() and not line.lstrip().startswith("#") \
+                    and line not in allowed:
+                fails.append(f"{rel}: linha fora da allowlist "
+                             f"{line!r} (obj estrangeiro/eval/"
+                             "override linka sem flip, HW=0)")
     # Cada .o exatamente 1x no seu Makefile: linha extra sob
     # outro simbolo ligaria sem flip do pin.
     for rel, obj in (("sound/soc/mediatek/Makefile.mt6899-afe",

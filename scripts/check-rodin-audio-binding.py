@@ -21,7 +21,14 @@ node. This checker proves, fail-closed:
   * cross-check against the real DTS: every covered compatible
     found in mt6899*.dts/.dtsi is in the enum, every such node is
     disabled (SoC and board overrides), and no forbidden token
-    appears outside comments. Zero playback, zero DL0/FS19xx:
+    appears outside comments. Quoted includes are followed
+    recursively (an include outside the mt6899* glob, or one
+    that cannot be found/scanned, is fail-closed), each audio
+    node name may be opened exactly once (reopening/merging the
+    node by name bypasses the label checks), and path-reference
+    (&{/sound}), fragment/__overlay__ and /delete-node/ forms
+    targeting an audio node are rejected. Zero playback,
+    zero DL0/FS19xx:
     that path dropped the unit on 6.6 and stays forbidden until
     Deivison re-authorises it by name. HW=0, NAO-FLASHABLE.
 
@@ -160,6 +167,17 @@ def check_binding(root, fails, warns):
                      "is a new audio surface, fail-closed)")
     if pair != ["mediatek,mt6899-audiosys", "syscon"]:
         fails.append(f"compatible pair {pair} != audiosys+syscon")
+    # Exactly those two oneOf branches, nothing else: a third
+    # branch (e.g. another enum) would silently allow an extra
+    # compatible, and extra keys beside oneOf are a new surface.
+    if (set(props.get("compatible") or {}) != {"oneOf"}
+            or len(oneof) != 2
+            or sorted(tuple(sorted(e)) if isinstance(e, dict)
+                      else () for e in oneof)
+            != [("enum",), ("items",)]):
+        fails.append("compatible schema is not exactly "
+                     "oneOf[enum, items] (extra branch/key is "
+                     "fail-closed)")
     status = props.get("status") or {}
     if status != {"const": "disabled"}:
         fails.append(f"status schema {status} is not const disabled")
@@ -172,6 +190,7 @@ def check_binding(root, fails, warns):
         child = patterns["^syscon@[0-9a-f]+$"]
         cprops = child.get("properties") or {}
         if (cprops.get("status") != {"const": "disabled"}
+                or set(cprops.get("compatible") or {}) != {"items"}
                 or set(cprops) != {"compatible", "reg",
                                    "#clock-cells", "status"}
                 or [i.get("const") for i in
@@ -286,21 +305,89 @@ def _own_shape(body):
     return props, children, values
 
 
+def _collect_dts(root, dtsdir, fails):
+    """Seed mt6899*.dts/.dtsi plus every quoted include, recursively.
+
+    The glob alone is fail-open: '#include "rodin-audio.dtsi"'
+    (any name outside mt6899*) can carry '&sound { status =
+    "okay"; };' unscanned. An include that cannot be resolved
+    is likewise unscanned, so it fails closed. Angle includes
+    are dt-bindings headers (macros only; a macro-expanded
+    property name still fails the exact-shape check), except
+    .dts/.dtsi ones, which must resolve under the DTS root.
+    """
+    seeds = sorted(dtsdir.glob("mt6899*.dts")) + \
+        sorted(dtsdir.glob("mt6899*.dtsi"))
+    texts, queue = {}, list(seeds)
+    while queue:
+        f = queue.pop(0)
+        key = f.resolve()
+        if key in texts:
+            continue
+        text = strip_comments(f.read_text())
+        texts[key] = text
+        for inc in re.findall(r'#include\s*"([^"]+)"', text) + \
+                re.findall(r'/include/\s*"([^"]+)"', text):
+            target = f.parent / inc
+            if not target.is_file():
+                fails.append(f"DTS include {inc!r} in {f.name} "
+                             "not found, cannot scan it "
+                             "(fail-closed)")
+            elif target.resolve() not in texts:
+                queue.append(target)
+        for inc in re.findall(r"#include\s*<([^>]+)>", text):
+            if not inc.endswith((".dts", ".dtsi")):
+                continue
+            target = root / "arch/arm64/boot/dts" / inc
+            if not target.is_file():
+                fails.append(f"DTS include <{inc}> in {f.name} "
+                             "not found, cannot scan it "
+                             "(fail-closed)")
+            elif target.resolve() not in texts:
+                queue.append(target)
+    return seeds, texts
+
+
 def check_dts(root, fails):
     dtsdir = root / "arch/arm64/boot/dts/mediatek"
-    files = sorted(dtsdir.glob("mt6899*.dts")) + \
-        sorted(dtsdir.glob("mt6899*.dtsi"))
-    if not files:
+    seeds, texts = _collect_dts(root, dtsdir, fails)
+    if not seeds:
         fails.append("no mt6899 DTS/DTSI found to cross-check")
         return
-    joined = ""
-    for f in files:
-        joined += strip_comments(f.read_text()) + "\n"
+    joined = "\n".join(texts.values())
     low = joined.lower()
     for tok in FORBIDDEN_TOKENS:
         if tok in low:
             fails.append(f"DTS carries forbidden token {tok!r} "
                          "outside comments (zero playback surface)")
+    audio_names = {name for name, _c, _p, _ch
+                   in EXACT_NODES.values()}
+    # Path references bypass the &label checks entirely:
+    # '&{/sound} { status = "okay"; };' (also /delete-node/
+    # and phandle-by-path forms) must not target an audio node.
+    for m in re.finditer(r"&\s*\{\s*([^}]*)\}", joined):
+        segments = {s.strip() for s in m.group(1).split("/")}
+        if audio_names & segments:
+            fails.append(f"DTS path reference &{{{m.group(1)}}}"
+                         " targets an audio node (fail-closed, "
+                         "use the checked &label form)")
+    # Overlay fragments and node deletion targeting audio are
+    # likewise outside the label/override checks.
+    if "__overlay__" in joined:
+        for m in re.finditer(r"target(?:-path)?\s*=\s*([^;]+);",
+                             joined):
+            value = m.group(1)
+            if (any(re.search(r"&" + label + r"\b", value)
+                    for label in DTS_LABELS)
+                    or audio_names & {s.strip(' "')
+                                      for s in value.split("/")}):
+                fails.append("DTS fragment/__overlay__ targets "
+                             f"an audio node: {value.strip()!r} "
+                             "(fail-closed)")
+    for label in DTS_LABELS:
+        if re.search(r"/delete-node/\s*&" + label + r"\b", joined):
+            fails.append(f"DTS /delete-node/ &{label} removes a "
+                         "checked audio node (fail-closed)")
     for label, compat in DTS_LABELS.items():
         if f'"{compat}"' not in joined:
             fails.append(f"DTS lost compatible {compat} ({label})")
@@ -312,6 +399,22 @@ def check_dts(root, fails):
         if len(defs) != 1:
             fails.append(f"DTS {label} defined {len(defs)} times, "
                          "want exactly 1")
+        # Reopening the node by name merges into it and can flip
+        # status without any label/override the checks above
+        # see: '/ { sound { status = "okay"; }; };'. The exact
+        # node name may therefore be opened exactly once (the
+        # labelled definition; '&label {' overrides are checked
+        # separately below and do not count here).
+        opens = re.findall(r"(?<![\w&.-])" + re.escape(name)
+                           + r"\s*\{", joined)
+        if len(opens) != 1:
+            fails.append(f"DTS {label} node {name!r} opened "
+                         f"{len(opens)} times, want exactly 1 "
+                         "(reopen/merge by name is fail-closed)")
+        if re.search(r"/delete-node/\s*" + re.escape(name)
+                     + r"\s*;", joined):
+            fails.append(f"DTS /delete-node/ {name} removes a "
+                         "checked audio node (fail-closed)")
         for m in defs:
             body, _end = _block_body(joined, m.end() - 1)
             if body is None or m.group(1) != name:
