@@ -38,6 +38,11 @@ exatas, toda prop $ref/vendor tem $ref exato + description,
 allOf e comparado inteiro com o oraculo e examples nao podem
 ter "okay". imp-iic-wrap/ufscfg ficam com os gates proprios
 (i2c-spi/ufs), sem duplicar aqui.
+Lote-0386: chaves top-level nao eram pinadas (medido na main
+1019df1: `select:` com compatible que nunca casa passava --
+dtbs_check nao aplicaria o schema a nenhum no real, gate
+vacuoso; idem patternProperties furando unevaluatedProperties).
+Agora o conjunto top-level e exato nos dois bindings.
 Nunca afrouxa: schema rejeita => corrige no/schema.
 Usage: $0 [--root <repo-root>]
 """
@@ -189,7 +194,18 @@ def _check_props_exact(name, doc, props, want, errs):
         errs.append(f"{name}: examples sem disabled ou com okay")
 
 
+TOP_KEYS = {"$id", "$schema", "title", "maintainers",
+            "description", "properties", "required", "allOf",
+            "unevaluatedProperties", "examples"}
+
+
 def _check_common(name, doc, errs):
+    # Chave top-level extra e fail-open: select que nunca casa
+    # desliga o schema no dtbs_check, patternProperties fura o
+    # unevaluatedProperties: false. Conjunto exato, sem excecao.
+    if set(doc) != TOP_KEYS:
+        errs.append(f"{name}: chaves top-level {sorted(doc)} != "
+                    f"{sorted(TOP_KEYS)} (select/patternProperties?)")
     if doc.get("additionalProperties") is not False and \
             doc.get("unevaluatedProperties") is not False:
         errs.append(f"{name}: additionalProperties != false")

@@ -121,6 +121,15 @@ chk("topckgen defer guard precedes alloc/register/provider",
     < probe.index("of_clk_add_hw_provider"))
 chk("topckgen parents guard still closed (return false)",
     "mt6899_top_parents_registered(void)\n{\n\treturn false;" in top)
+# Regressao lote-0386: pinar so "return false" + ordem textual
+# do -EPROBE_DEFER deixava inverter a condicao do guard
+# (if (mt6899_top_parents_registered())) passar rc=0: com o
+# retorno false o defer vira codigo morto e o probe aloca/
+# registra muxes orfaos. Pinar a condicao negada exata colada
+# no return do defer, uma unica vez.
+chk("topckgen defer guard condition exact (not inverted)",
+    probe.count("if (!mt6899_top_parents_registered())\n"
+                "\t\treturn dev_err_probe(dev, -EPROBE_DEFER,") == 1)
 chk("apmixedsys voter resolved before PLL registration",
     apm.index("mtk_clk_get_hwv_regmap")
     < apm.index("mtk_clk_register_plls(&pdev"))

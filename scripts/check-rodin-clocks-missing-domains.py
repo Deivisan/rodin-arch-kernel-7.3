@@ -72,8 +72,46 @@ PROVIDER_TOKENS = ("of_clk_add_provider", "of_clk_add_hw_provider",
 
 
 def _strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove comentarios C/DTS sem apagar codigo entre strings.
+
+    Scanner string/char-aware (lote 0386): "/*", "*/" ou "//"
+    dentro de string/char nao abre nem fecha comentario, entao
+    um token real entre duas strings assim continua visivel ao
+    censo. Comentario vira espaco (como na fase de traducao do
+    C: nao cola tokens vizinhos) preservando newlines. Literal
+    nao terminado na linha e abandonado no newline, para nao
+    engolir o resto do arquivo (fail-closed).
+    """
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if c == "/" and nxt == "*":
+            end = text.find("*/", i + 2)
+            if end == -1:
+                break
+            out.append(" ")
+            out.extend("\n" for ch in text[i:end + 2] if ch == "\n")
+            i = end + 2
+        elif c == "/" and nxt == "/":
+            end = text.find("\n", i + 2)
+            if end == -1:
+                break
+            out.append(" ")
+            i = end
+        elif c in "\"'":
+            j = i + 1
+            while j < n and text[j] not in (c, "\n"):
+                j += 2 if text[j] == "\\" else 1
+            if j < n and text[j] == c:
+                j += 1
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def _nodes(dtsi):

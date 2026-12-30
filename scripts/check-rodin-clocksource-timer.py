@@ -17,6 +17,9 @@ def chk(cond, msg):
 m = re.search(r"\n\ttimer \{(.*?)\n\t\};", dt, re.S)
 chk(m is not None, "no timer { } presente em mt6899.dtsi")
 node = m.group(1) if m else ""
+# Comentarios fora ja aqui: prop comentada nao existe p/ o dtc/kernel;
+# sem isto compatible/interrupts/clock comentados passavam GREEN.
+node = re.sub(r"/\*.*?\*/|//[^\n]*", "", node, flags=re.S)
 chk('compatible = "arm,armv8-timer";' in node, "compatible arm,armv8-timer")
 chk("interrupt-parent = <&gic>;" in node, "interrupt-parent = <&gic>")
 ppis = [int(x) for x in re.findall(r"GIC_PPI (\d+)", node)]
