@@ -162,7 +162,9 @@ class TestBindingRestantes(unittest.TestCase):
             ln for ln in linhas if "mt6685@9" not in ln) + "\n")
         rc, out = self.roda_cruzado(f)
         self.assertEqual(rc, 1, out)
-        self.assertIn("cruzado baseline: 1 violacoes", out)
+        self.assertIn("FAIL cruzado baseline: mediatek,mt6685 na lista baseline "
+                      "mas sem violacao na baseline (resolvida? apagar dos dois)",
+                      out)
 
     def test_mutante_lista_duplicada_falha(self):
         f = self.copia_fontes()
