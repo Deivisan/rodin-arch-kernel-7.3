@@ -179,6 +179,20 @@ class ConnsysDisabledChecker(unittest.TestCase):
         r = self.run_checker()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    # lote0373: a forma provider auditada nao abre a allowlist --
+    # prop fora do conjunto (dmas no consys, *-supply no connfem)
+    # segue rejeitada mesmo com status disabled.
+    def test_consys_dmas_rejected(self):
+        self.mutate(DTSI, "\temi-addr = <0>;",
+                    "\tdmas = <&apdma 1>;\n\temi-addr = <0>;")
+        self.assert_rejected("exact allowlist")
+
+    def test_connfem_supply_rejected(self):
+        self.mutate(DTSI, "connfem: connfem {\n\t\tcompatible",
+                    "connfem: connfem {\n\t\tvdd-supply = <&reg1>;\n"
+                    "\t\tcompatible")
+        self.assert_rejected("connfem: top-level properties")
+
     # -- data invariants -------------------------------------------------
     def test_drop_reg_window_rejected(self):
         self.mutate(DTSI, "\t      <0 0x1803e000 0 0x34>;\t"

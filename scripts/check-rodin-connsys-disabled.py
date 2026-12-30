@@ -650,24 +650,38 @@ def check(root):
     # wifi/bt -- the wiring denylist below never named dmas/
     # wakeup-source/*-supply on consys itself (PROVIDER_WIRING_RE
     # only scanned overrides/FEM children), so they armed the
-    # node while status stayed "disabled".
+    # node while status stayed "disabled".  lote0373: exactly two
+    # shapes pass -- the disabled shape, and the audited provider
+    # shape (the five provider props the flip gate below requires,
+    # in this position/order; pinctrl-0 first on connfem).  The
+    # provider shape alone grants nothing: wiring counts as a flip
+    # below, so it still needs scpsys okay + probe beyond refuse,
+    # and any partial/other/reordered prop stays unaudited wiring.
     consys_props = exact_props(consys)
-    if consys_props != ["compatible", "#thermal-sensor-cells",
-                        "reg", "reg-names", "emi-addr", "emi-size",
-                        "ro-bt-emi-size", "ro-gps-emi-size",
-                        "ro-wifi-emi-size", "ro-emi-size",
-                        "rw-emi-size", "emi-alignment",
-                        "emi-max-addr", "ppb-emi-offset",
-                        "#address-cells", "#size-cells", "status"]:
+    consys_base = ["compatible", "#thermal-sensor-cells",
+                   "reg", "reg-names", "emi-addr", "emi-size",
+                   "ro-bt-emi-size", "ro-gps-emi-size",
+                   "ro-wifi-emi-size", "ro-emi-size",
+                   "rw-emi-size", "emi-alignment",
+                   "emi-max-addr", "ppb-emi-offset",
+                   "#address-cells", "#size-cells", "status"]
+    consys_provider = (consys_base[:4]
+                       + ["power-domains", "clocks", "resets",
+                          "firmware-name", "memory-region"]
+                       + consys_base[4:])
+    if consys_props not in (consys_base, consys_provider):
         errors.append(f"consys: top-level properties "
                       f"{consys_props!r} (exact allowlist; extra/"
                       f"duplicate/reordered prop is unaudited "
                       f"wiring)")
     connfem_props = exact_props(connfem)
-    if connfem_props != ["compatible", "status"]:
+    if connfem_props not in (["compatible", "status"],
+                             ["pinctrl-0", "compatible", "status"]):
         errors.append(f"connfem: top-level properties "
                       f"{connfem_props!r} (expected exactly "
-                      f"['compatible', 'status'])")
+                      f"['compatible', 'status'] or the audited "
+                      f"provider shape ['pinctrl-0', 'compatible', "
+                      f"'status'])")
     # Duplicated EMI property: u32() reads the first, DTS merging
     # keeps the last -- the checked layout would not be the built
     # one.  Each EMI prop exactly once at consys/wifi top level.
