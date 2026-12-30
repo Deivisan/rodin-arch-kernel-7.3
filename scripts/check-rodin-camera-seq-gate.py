@@ -20,8 +20,9 @@ alone left that parallel path wide open.  The binding is
 censused too: status must stay required (an absent status is
 okay in DT), compatible exact, every level unevaluated, no
 hardware property smuggled in.  The host test may only carry
-its five includes (no NDEBUG / assert redefinition / #if 0)
-and no dead-code wrapper around the asserts.
+its five includes (no NDEBUG / assert redefinition / #if 0),
+no dead-code wrapper around the asserts, and the asserts as
+code, not text inside a string literal.
 """
 import pathlib
 import re
@@ -172,6 +173,30 @@ def strip_c_comments(text):
     return "".join(out)
 
 
+def strip_literals(text):
+    """Blank string/char literal contents, keeping the quotes.
+
+    Presence checks must see code, not text: asserts spelled
+    inside a puts("assert(...);...") string execute nothing,
+    yet a needle search over the raw host test finds them and
+    passes a dead test.  Unterminated literal fails closed.
+    """
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] in "\"'":
+            quote, j = text[i], i + 1
+            while j < n and text[j] != quote:
+                j += 2 if text[j] == "\\" else 1
+            if j >= n:
+                return None
+            out.append(quote * 2)
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
 def norm(text):
     return " ".join(text.split())
 
@@ -238,7 +263,12 @@ def main(argv):
     # Dead-assert census: exactly main + 5 plan arrays = 6 brace
     # pairs, one return (the final one) and no control flow that
     # could skip the asserts (early return, if (0) wrapper, a
-    # never-called helper holding them).
+    # never-called helper holding them).  Literals are blanked
+    # first (directives above already read the quoted include
+    # path): assert text inside a string is not an assert.
+    host = strip_literals(host)
+    if host is None:
+        return fail("host test has an unterminated literal")
     if host.count("{") != 6 or host.count("}") != 6 or \
             len(re.findall(r"\breturn\b", host)) != 1 or \
             re.search(r"\b(if|while|for|goto|switch|exit|"

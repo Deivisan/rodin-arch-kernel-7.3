@@ -50,7 +50,13 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
     sensors stay undescribed, without pipeline;
   * a board &label or &{/path} camera override that is not
     exactly one explicit "disabled", or the camera include
-    dropping out of mt6899-rodin.dts;
+    dropping out of mt6899-rodin.dts; a camera label named
+    anywhere else in a board file is likewise a flip
+    (#define CAMREF camisp + &CAMREF { status = "okay"; }
+    is expanded by CPP into &camisp past the &label scan
+    above, so only the bare literal override may name a
+    label), as is ## token-paste, which could build a label
+    (cam##isp) no literal scan would ever see;
   * a camera node redefined by name outside mt6899-camera.dtsi
     (&soc { camisp@1a000000 { status = "okay"; }; } merges into
     the node with no &label/&{/path}/compatible for the scans
@@ -610,9 +616,11 @@ def check_board_dts(dts_dir, errors):
         if re.search(r"/delete-node/\s*&(?:seninf_top|"
                      r"seninf_csi_\d|camisp|cam_raw_a)\b", text):
             errors.append(f"{f.name}: /delete-node/ camera node")
+        override_labels = []
         for m in re.finditer(
                 r"&(seninf_top|seninf_csi_\d|camisp|cam_raw_a)"
                 r"\s*\{", text):
+            override_labels.append(m.span(1))
             body = block_body(text, m.end() - 1)
             own = own_props(body) if body is not None else ""
             status = [v.strip().strip('"')
@@ -638,6 +646,31 @@ def check_board_dts(dts_dir, errors):
                     f"status={status}, want exactly ['disabled'] "
                     "with no child node/provider/graph/delete "
                     "(fail closed)")
+        # Indirect label reference: CPP expands a macro naming a
+        # camera label (#define CAMREF camisp, then &CAMREF)
+        # into the &label override above, but the literal scan
+        # never sees &camisp, so the flip passed.  Only the
+        # bare literal override may name a label; any other
+        # occurrence (macro definition, macro argument, ...)
+        # fails closed.  Strings are blanked first (offsets
+        # preserved) so a quoted mention is not a reference.
+        # ## token-paste could build camisp/seninf_top with no
+        # literal label at all, and has no legitimate use in
+        # the scanned board set, so it fails closed too.
+        blanked = re.sub(r'"(?:\\.|[^"\\])*"',
+                         lambda m: " " * len(m.group(0)), text)
+        for m in re.finditer(
+                r"\b(?:seninf_top|seninf_csi_\d|camisp|"
+                r"cam_raw_a)\b", blanked):
+            if m.span() not in override_labels:
+                errors.append(
+                    f"{f.name}: camera label {m.group(0)!r} "
+                    "named outside a bare &label override "
+                    "(macro/indirect flip, fail closed)")
+        if "##" in blanked:
+            errors.append(f"{f.name}: ## token-paste in board "
+                          "DTS can build a camera label unseen "
+                          "(fail closed)")
 
 
 # Driver census (oracle: EXPECTED_NODES compatibles + skeleton).

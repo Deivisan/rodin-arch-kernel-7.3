@@ -180,8 +180,24 @@ def check_dts(texts):
     joined = "\n".join(strip_comments(t) for t in texts.values())
     expected = set().union(*SCHEMAS.values())
     for compat in sorted(expected):
-        if f'"{compat}"' not in joined:
-            fails.append(f"dts: compatible {compat} missing")
+        count = joined.count(f'"{compat}"')
+        if count != 1:
+            fails.append(f"dts: compatible {compat} "
+                         f"count {count} != 1")
+    # Label blocks alone do not fence the board file, which is
+    # exempt from FORBIDDEN_TOKENS: an unlabeled clone node with
+    # a C compatible (or an invented GNSS node) set to "okay" in
+    # rodin.dts escaped every check. Each C compatible exists
+    # exactly once above; GNSS/GPS compatibles never exist, and
+    # a path-reference override (&{/.../wifi@...}) bypasses the
+    # &label blocks below, so reject that form outright.
+    for compat in ("mediatek,gnss", "mediatek,gps"):
+        if f'"{compat}"' in joined:
+            fails.append(f"dts: invented compatible {compat}")
+    if re.search(r"&\{[^}]*\b(?:ccci-dpmaif-[^}/]*|(?:consys|"
+                 r"wifi|bt|connfem|mddriver|ccifdriver|dpmaif)"
+                 r"(?:@[^}/]*|/[^}]*|))\}", joined):
+        fails.append("dts: path-reference override of C node")
     for label in LABELS:
         blocks = blocks_for(label, joined)
         if not blocks:

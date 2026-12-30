@@ -26,6 +26,12 @@ PINNED_OFF = [
     "CAN_M_CAN", "CAN_M_CAN_PLATFORM", "CAN_MCP251XFD",
     "PHY_CAN_TRANSCEIVER", "RFKILL", "RFKILL_GPIO",
     "BT", "CFG80211", "MAC80211",
+    # Vendor connsys combo: the actual rodin wifi/bt enable path.
+    # None of these names matches the generic prefixes below, so
+    # without pinning them a fragment could flip the combo on
+    # while BT/CFG80211/MAC80211 stay off and this fence passed.
+    "MTK_COMBO", "MTK_COMBO_CHIP_CONSYS_6899", "MTK_CONNSYS_MT6899",
+    "MTK_WIFI_BT_MT6899", "RODIN_CONNSYS_WIFI_BT",
 ]
 # Prefixes that must never be =y/=m anywhere under configs/ (CAN_*
 # drivers, RFKILL*, wireless stack). BT_*/WLAN_* sub-symbols are only
@@ -36,8 +42,9 @@ PINNED_OFF = [
 # leaves must fail too, not just their WLAN_*/WIRELESS_* children.
 BANNED_PREFIXES = ("CAN_", "RFKILL", "BT_", "WLAN", "CFG80211",
                    "MAC80211", "PHY_CAN", "WIRELESS", "WEXT_",
-                   "LIB80211")
-BANNED_EXACT = {"CAN", "BT"}
+                   "LIB80211", "MTK_COMBO", "MTK_WIFI",
+                   "MTK_CONNSYS")
+BANNED_EXACT = {"CAN", "BT", "RODIN_CONNSYS_WIFI_BT"}
 SYM_RE = re.compile(r"^(CONFIG_[A-Z0-9_]+)=(.*)$")
 OFF_RE = re.compile(r"^# (CONFIG_[A-Z0-9_]+) is not set$")
 
