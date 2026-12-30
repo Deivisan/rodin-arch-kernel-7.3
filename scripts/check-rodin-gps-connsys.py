@@ -20,7 +20,10 @@
 #     mediatek,gps, firmware-name) e consys segue status="disabled"
 #     no dtsi e re-pinado em mt6899-rodin.dts (&consys disabled);
 #   - combo que carrega o GPS pinado off: MTK_COMBO e
-#     MTK_COMBO_CHIP_CONSYS_6899 "is not set" no fragmento connsys;
+#     MTK_COMBO_CHIP_CONSYS_6899 "is not set" 1x nos 3 espelhos
+#     (lote-0370: =y no defconfig/seed passava), sem no gps nem
+#     override EMI no rodin.dts e sem comentario-sombra/duplicado
+#     no parse EMI/C (ultimo vence em dtc/C, nao o primeiro);
 #   - GNSS e GNSS_MTK_SERIAL pinados off no fragmento E no
 #     rodin_defconfig (fonte que o mini-build compila);
 #   - GNSS estrangeiro pinado off: GNSS e GNSS_MTK_SERIAL "is not
@@ -78,13 +81,29 @@ def check_texts(txt):
         return errs
     dtsi, rodin, c_src, frag = txt[DTSI], txt[RODIN], txt[DRIVER_C], txt[FRAG]
 
+    # lote-0370: comentario nao e descricao e duplicado nao e
+    # "primeiro vence" (dtc/C: ultimo vence). Parse EMI so no
+    # corpo do no consys, sem comentarios, prop ancorada no
+    # inicio da linha (emi-size nao casa sufixo de ro-*-emi-size)
+    # e exatamente 1x; idem campo C. Antes, comentario-sombra
+    # /* ro-gps-emi-size = <0x0a0000> */ + valor real 0 e
+    # .ro_gps_size duplicado passavam com PASS.
+    def strip_comments(t):
+        return re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", t,
+                                           flags=re.S))
+    dtsi_code = strip_comments(dtsi)
+    consys_emi = dtsi_code.split(
+        "consys: consys@18000000 {", 1)[-1].split("\n\twifi:", 1)[0]
+    c_code = strip_comments(c_src)
+
     def dts_u32(prop):
-        m = re.search(rf"{re.escape(prop)} = <(0x[0-9a-f]+)>", dtsi)
-        return int(m.group(1), 16) if m else None
+        ms = re.findall(rf"(?m)^\s*{re.escape(prop)}\s*=\s*"
+                        rf"<(0x[0-9a-fA-F]+)>", consys_emi)
+        return int(ms[0], 16) if len(ms) == 1 else None
 
     def c_field(field):
-        m = re.search(rf"\.{field} = (0x[0-9a-f]+)", c_src)
-        return int(m.group(1), 16) if m else None
+        ms = re.findall(rf"\.{field}\s*=\s*(0x[0-9a-fA-F]+)", c_code)
+        return int(ms[0], 16) if len(ms) == 1 else None
 
     gps_dts, gps_c = dts_u32("ro-gps-emi-size"), c_field("ro_gps_size")
     if gps_dts != GPS_RO:
@@ -124,11 +143,26 @@ def check_texts(txt):
         errs.append("prop ro-gps-emi-size sem mapeamento p/ ro_gps_size")
     if '"MT6899(BT/WIFI/GPS combo)"' not in c_src:
         errs.append("combo_name sem GPS")
-    # GPS nao descrito como no proprio (nao inventar hardware)
+    # GPS nao descrito como no proprio (nao inventar hardware).
+    # lote-0370: varrer tambem o rodin.dts -- no gps@ okay com
+    # firmware-name so la passava; e override EMI no rodin
+    # (&consys disabled + ro-gps-emi-size=<0>) derivava o layout
+    # pinado no dtsi sem quebrar nada.
     for needle in ("gps@", "mediatek,gps", "firmware-name"):
-        if needle in dtsi:
-            errs.append(f"{needle} descrito no dtsi sem provider/firmware")
-    consys = dtsi.split("consys: consys@18000000 {", 1)[-1]
+        for rel, body in ((DTSI, dtsi), (RODIN, rodin)):
+            if needle in body:
+                errs.append(f"{needle} descrito em {rel} sem "
+                            "provider/firmware")
+    rodin_code_emi = strip_comments(rodin)
+    for prop in ("emi-size", "ro-emi-size", "rw-emi-size",
+                 "ro-bt-emi-size", "ro-gps-emi-size",
+                 "ro-wifi-emi-size", "emi-alignment",
+                 "emi-max-addr", "ppb-emi-offset"):
+        if re.search(rf"(?<![\w-]){re.escape(prop)}\s*=",
+                     rodin_code_emi):
+            errs.append(f"{prop} override em rodin.dts "
+                        "(layout EMI so no dtsi)")
+    consys = dtsi_code.split("consys: consys@18000000 {", 1)[-1]
     if 'status = "disabled";' not in consys.split("wifi:", 1)[0]:
         errs.append("consys nao disabled no dtsi")
     # Override duplicado/tardio: re.search so via o 1o &consys e
@@ -138,9 +172,6 @@ def check_texts(txt):
     # comentarios fora) dos 4 nos do combo sao varridos; &consys
     # tem que existir e todo corpo dele ser disabled, e nenhum
     # corpo pode ter status okay/ok ("ok" e sinonimo DT).
-    def strip_comments(t):
-        return re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", t,
-                                           flags=re.S))
     def label_bodies(code, label):
         bodies = []
         for m in re.finditer(rf"&{label}\b\s*\{{", code):
@@ -168,11 +199,22 @@ def check_texts(txt):
             if status_on.search(b):
                 errs.append(f"&{label} status okay/ok em rodin.dts "
                             "(override tardio liga o combo)")
-    for sym in ("MTK_COMBO", "MTK_COMBO_CHIP_CONSYS_6899"):
-        if f"# CONFIG_{sym} is not set" not in frag:
-            errs.append(f"CONFIG_{sym} nao pinado off")
-        if re.search(rf"^CONFIG_{sym}=[ym]", frag, re.M):
-            errs.append(f"CONFIG_{sym} habilitado")
+    # lote-0370: combo pinado off nos 3 espelhos, nao so no
+    # fragmento -- MTK_COMBO=y no defconfig (fonte que o
+    # mini-build compila) ou no seed passava com o fragmento
+    # intacto. Pin linha-exata 1x + familia generica =y/=m.
+    for rel in ESPELHOS:
+        lines = txt[rel].splitlines()
+        for sym in ("MTK_COMBO", "MTK_COMBO_CHIP_CONSYS_6899"):
+            pin = f"# CONFIG_{sym} is not set"
+            if lines.count(pin) != 1:
+                errs.append(f"{pin} x{lines.count(pin)} em {rel} "
+                            "(!=1)")
+        for m in re.finditer(
+                r"^CONFIG_MTK_COMBO(?:_[A-Z0-9_]+)?=[ym](?:\s|$)",
+                txt[rel], re.M):
+            errs.append(f"combo habilitado em {rel}: "
+                        f"{m.group(0).strip()}")
     # GNSS/GNSS_MTK_SERIAL: pin off no fragmento E no defconfig real
     # (o mini-build compila o defconfig, nao o fragmento; =y/=m la
     # compilava driver GNSS sem no DTS nem provider connsys).
