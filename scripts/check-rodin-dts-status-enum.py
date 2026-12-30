@@ -39,7 +39,10 @@ Este checker fecha a camada de fonte, sem depender de dtc:
      mt6899-rodin.dts (pin &uart0).  "ok", macro, multi-string,
      status booleano ou celula = FAIL.
   D2 bypass de expansao proibido em qualquer DTS/DTSI:
-     #include <...> fora de dt-bindings/, /include/,
+     #include <...> fora de dt-bindings/ (header dt-bindings
+     incluido e censado recursivamente: so diretiva/define
+     numerico, sem status/bloco -- override tardio escondido
+     nele mesclava no dtc fora do censo, lote 0446), /include/,
      /delete-node/, /delete-property/, /plugin/ = FAIL.
      Backslash-newline (splice do cpp) tambem, checado no texto
      CRU: o cpp junta linhas antes de lexar comentarios, logo
@@ -229,6 +232,60 @@ def check_directives(code, fname, errors):
                       "(cpp reprova; truncado nao passa)")
 
 
+def check_dt_bindings_headers(root, seeds, errors):
+    """D2: header dt-bindings angle-incluido tambem entra no DTB.
+
+    O cpp inclui o header verbatim: um override tardio
+    &uart0 { status = "disabled"; } (ou no novo com okay) num
+    include/dt-bindings/*.h mesclava no dtc sem aparecer no
+    censo mediatek/ (lote 0446). Header legitimo so tem
+    diretivas cpp e defines numericos: qualquer linha fora de
+    diretiva, ou { } ; status ## em qualquer linha (inclusive
+    corpo de #define invocado depois no DTS), e FAIL. Include
+    aninhado e seguido recursivamente; ausente ou resolvendo
+    fora de include/dt-bindings/ e FAIL (fail-closed).
+    """
+    base = (root / "include" / "dt-bindings").resolve()
+    queue, seen = list(seeds), set()
+    while queue:
+        path = queue.pop().resolve()
+        if path in seen:
+            continue
+        seen.add(path)
+        if base not in path.parents:
+            errors.append(
+                f"D2 header {path} fora de include/dt-bindings/ "
+                "(angle include escapa do censo)")
+            continue
+        try:
+            raw = path.read_text(errors="strict")
+        except OSError as exc:
+            errors.append(f"D2 header dt-bindings ilegivel: {exc}")
+            continue
+        if re.search(r"\\[ \t]*\r?\n", raw):
+            errors.append(
+                f"D2 {path.name}: backslash-newline em header "
+                "dt-bindings proibido (splice esconde conteudo)")
+        code, strings = lex(raw, path.name, errors)
+        if re.search(r"(?<![\w-])status\b|[{};]|##|/delete-node/|"
+                     r"/delete-property/|/include/|/plugin/", code):
+            errors.append(
+                f"D2 {path.name}: header dt-bindings com status/"
+                "bloco/; /## (no ou override escondido do censo "
+                "mediatek/; header so pode ter define numerico)")
+        for line in code.splitlines():
+            if line.strip() and not re.match(r"\s*#", line):
+                errors.append(
+                    f"D2 {path.name}: linha fora de diretiva cpp "
+                    f"em header dt-bindings: {line.strip()!r} "
+                    "(conteudo DTS escondido do censo)")
+                break
+        for m in re.finditer(r'#\s*include\s*"@S(\d+)@"', code):
+            queue.append(path.parent / strings[int(m.group(1))])
+        for m in re.finditer(r"#\s*include\s*<([^>]+)>", code):
+            queue.append(root / "include" / m.group(1))
+
+
 def check_dts(root, min_disabled, errors):
     dts_dir = root / DTS_DIR
     files = sorted(p for pat in ("*.dts", "*.dtsi", "*.dtso")
@@ -237,6 +294,7 @@ def check_dts(root, min_disabled, errors):
         errors.append(f"D1 nenhum DTS/DTSI em {DTS_DIR} (fail-closed)")
         return 0, 0
     disabled = okay = 0
+    header_seeds = []
     board_code, board_strings = "", []
     uart0_overrides = serial0_defs = 0
     for path in files:
@@ -281,6 +339,8 @@ def check_dts(root, min_disabled, errors):
                     f"D2 {path.name}: #include <{m.group(1)}> fora de "
                     "dt-bindings/ (expansores de fonte descartam angle "
                     "include; flip escondido passaria)")
+            else:
+                header_seeds.append(root / "include" / m.group(1))
         for tok in ("/include/", "/delete-node/", "/delete-property/",
                     "/plugin/"):
             if tok in code:
@@ -315,6 +375,7 @@ def check_dts(root, min_disabled, errors):
                 errors.append(
                     f"D1 {path.name}: status={sval!r} fora de "
                     "{disabled, okay} (\"ok\" legado tambem habilita)")
+    check_dt_bindings_headers(root, header_seeds, errors)
     if uart0_overrides != 1:
         errors.append(
             f"D4 exatamente 1 override &uart0 exigido, achados "

@@ -22,9 +22,11 @@ interrupts/interrupt-parent/wakeup-source property, and do not
 0x2008 low nibble) until vendor semantics are re-read and the
 EINT driver + storm root-cause + explicit OK land together.
 
-Rules: (1) no real wakeup-source / interrupt-parent=<&pio> /
-interrupts-extended in mediatek DTS; (2) the three comment records
-above present verbatim exactly as pinned, pins present in the
+Rules: (1) no real wakeup-source / interrupt-parent=<&pio> (any
+spacing) / interrupts-extended in mediatek DTS, and no promotion
+of the comment records below to real properties (touch
+interrupts/irq-gpio, panel-ESD/fingerprint irq-gpio);
+(2) the three comment records above present verbatim exactly as pinned, pins present in the
 mediatek,pins matrix with debounce bits 9->1, 122->0, 8->1;
 (3) goodix,irq-flags=<2> pinned; (4) eint + pio stay disabled,
 including &pio/&eint/&gpio reopenings in any file (last status
@@ -45,6 +47,23 @@ RECORDS = [  # (file, verbatim needle, pin, debounce-bit)
     ("mt6899-fingerprint.dtsi", "xiaomi,gpio_irq = <&pio 8 0>", 8, 1),
     ("mt6899-fingerprint.dtsi", "IRQ is GPIO8 (EINT, edge rising", 8, 1),
 ]
+# Records above are comment-only: promoting one to a real property
+# (comment kept, so the verbatim needle still matches) arms EINT
+# routing before the driver/storm gate.  Plain `interrupts` is
+# banned only in the Goodix file, whose sole vendor IRQ is the
+# GPIO9 EINT record; other files carry legitimate GIC interrupts,
+# so only their EINT irq-gpio properties are banned there.
+REAL_FORBIDDEN = [  # (file, pattern, property)
+    ("mt6899-touch-goodix.dtsi", r"\binterrupts\s*=", "interrupts"),
+    ("mt6899-touch-goodix.dtsi", r"\bgoodix,irq-gpio\s*=",
+     "goodix,irq-gpio"),
+    ("mt6899-touch-focaltech.dtsi", r"\bfocaltech,irq-gpio\s*=",
+     "focaltech,irq-gpio"),
+    ("mt6899-rodin.dts", r"\bmi,esd-err-irq-gpio\s*=",
+     "mi,esd-err-irq-gpio"),
+    ("mt6899-fingerprint.dtsi", r"\bxiaomi,gpio_irq\s*=",
+     "xiaomi,gpio_irq"),
+]
 
 
 def strip_comments(text):
@@ -60,11 +79,16 @@ def check(files):
     for name, text in files.items():
         real = strip_comments(text)
         for pat, what in [(r"\bwakeup-source\s*;", "wakeup-source"),
-                          (r"interrupt-parent\s*=\s*<&pio>", "interrupt-parent=<&pio>"),
+                          (r"interrupt-parent\s*=\s*<\s*&pio\s*>", "interrupt-parent=<&pio>"),
                           (r"\binterrupts-extended\s*=", "interrupts-extended"),
                           (r"\bmediatek,eint\s*=", "mediatek,eint phandle")]:
             if re.search(pat, real):
                 fails.append(f"{name}: real {what} present (EINT not ported)")
+
+    for fname, pat, what in REAL_FORBIDDEN:
+        if re.search(pat, strip_comments(files.get(fname, ""))):
+            fails.append(f"{fname}: real {what} present (vendor EINT "
+                         "record must stay comment-only)")
 
     # Rule 2: comment records pinned verbatim + matrix debounce bits.
     matrix = {}
@@ -170,6 +194,13 @@ def main(argv):
             ("pio-reopen-enable", "mt6899-pinmux.dtsi",
              '&pio {\n\tstatus = "disabled";',
              '&pio {\n\tstatus = "okay";', "reopened &pio enables"),
+            ("pio-parent-spaced", goodix, 'status = "disabled";',
+             'interrupt-parent = < &pio >;\n\t\tstatus = "disabled";',
+             "interrupt-parent=<&pio>"),
+            ("promote-eint-record", goodix, 'status = "disabled";',
+             'interrupts = <9 0x2008>;\n\t\t'
+             'goodix,irq-gpio = <&pio 9 0x2008>;\n\t\t'
+             'status = "disabled";', "real interrupts present"),
             ("gpio-reopen-enable", "mt6899-rodin.dts",
              '&gpio {\n\tstatus = "disabled";',
              '&gpio {\n\tstatus = "okay";', "reopened &gpio enables"),

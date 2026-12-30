@@ -65,6 +65,11 @@ This checker enumerates *every* node instead of sampling:
       string literal does not open a comment in dtc, so stripping
       it as one would erase every node up to the next "*/" string
       (e.g. a status="okay" flip) from this checker only.
+  R12 cell lists (reg + CELL_PROPS) must be plain numerals:
+      dtc evaluates <0 ~0x11001000 0 0x1000> to a different
+      address, but extracting only the numerals made it compare
+      equal to the R4/R7/R9/R10 pins.  Operators/parens/labels
+      in a pinned cell list fail closed.
 
 Inputs (no dtc/fdtget dependency -- this VM has neither):
   *.dtb   parsed as a raw FDT blob (magic/bounds/tokens validated).
@@ -358,6 +363,20 @@ def parse_dts(text):
                     raise Fail("dts: non-string status at %s" % stack[-1])
                 rec["status"] = sm.group(1)  # last assignment wins
             elif prop == "reg" or prop in CELL_PROPS:
+                # dtc cell lists are expressions: <0 ~0x11001000 0
+                # 0x1000> and <0 -0x11001000 0 0x1000> are valid and
+                # address elsewhere, but a findall of the numerals
+                # drops the operator and the tuple still compares
+                # equal to the R4/R7/R9/R10 pins (fail-open).
+                # Only plain numeral cell groups are provable;
+                # anything else (operator, parens, label, macro)
+                # fails closed.
+                if not re.fullmatch(
+                        r"(?:<\s*(?:0[xX][0-9a-fA-F]+|\d+)"
+                        r"(?:[\s,]+(?:0[xX][0-9a-fA-F]+|\d+))*\s*>"
+                        r"\s*,?\s*)+", val):
+                    raise Fail("dts: non-plain cell list for %s at %s: "
+                               "%r" % (prop, stack[-1], val[:80]))
                 cells = re.findall(r"0[xX][0-9a-fA-F]+|\d+", val)
                 rec[prop] = tuple(int(c, 0) for c in cells)
             elif prop in ("stdout-path", "bootargs"):

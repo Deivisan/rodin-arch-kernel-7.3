@@ -23,7 +23,13 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', re.M)
+# No space is required after the directive: #include"frag.dtsi"
+# is valid cpp and duplicates the fragment (duplicate labels in
+# dtc) while a [ \t]+ here counted it zero times (lote 0445).
+INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
+INCLUDE_ANY_RE = re.compile(r'^[ \t]*#[ \t]*include\b')
+INCLUDE_ANGLE_RE = re.compile(
+    r'^[ \t]*#[ \t]*include[ \t]*<([^>]+)>')
 # Labels attach to nodes AND properties (DTS spec 6.2/6.3), may sit
 # on their own line, stack (a: b: node { }), and precede a reference
 # or the root node (label: &ref { }, label: / { }).  Matching only
@@ -210,8 +216,27 @@ def main(argv):
         for m in LABEL_RE.finditer(text):
             line = text.count('\n', 0, m.start()) + 1
             labels[m.group(1)].append((name, line))
-        for inc in INCLUDE_RE.findall(raw):
-            visit(inc, stack + [name])
+        for line in raw.splitlines():
+            if not INCLUDE_ANY_RE.match(line):
+                continue
+            m = INCLUDE_RE.match(line)
+            if m:
+                visit(m.group(1), stack + [name])
+                continue
+            m = INCLUDE_ANGLE_RE.match(line)
+            if m:
+                # Angle includes are dt-bindings headers, unless
+                # the basename is a fragment in this directory:
+                # then cpp resolves it here and it is a real
+                # (possibly duplicate) inclusion, not a header.
+                base = pathlib.PurePosixPath(m.group(1)).name
+                if (dtsdir / base).is_file():
+                    visit(base, stack + [name])
+                continue
+            # Macro/other include form: unmodelled, fail closed
+            # instead of counting the fragment zero times.
+            errors.append(f'unparsed include in {name}: '
+                          f'{line.strip()!r} (fail-closed)')
 
     visit(root_name, [])
 

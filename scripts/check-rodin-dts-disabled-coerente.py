@@ -25,10 +25,12 @@ cruza hierarquia + phandle na arvore FINAL (includes expandidos,
      (nas grafias #include "...", # include "..." -- cpp aceita
      espaco apos o #, e descartar a linha escondia o arquivo
      inteiro do merge --, #include <...dtsi> e /include/ "...";
-     include computado e #define com corpo estrutural
-     ({ } ; & = ou string, ex. macro que expande para
-     status/clocks, mesmo em continuacao com barra invertida)
-     idem: nao-provavel reprova), &label
+     include computado e #define nao-numerico (corpo
+     estrutural { } ; & =/string OU alias de identificador,
+     ex. "#define ST status" + 'ST = "okay";' escondia o
+     status do merge) idem: nao-provavel reprova; splice cpp
+     (barra+newline) e colado antes de tudo, senao
+     "sta\\<nl>tus" escondia o status do merge), &label
      override sem alvo, phandle
      clocks/resets/power-domains pendurado (por label ou por
      caminho &{/...}), /delete-node/ ou /delete-property/
@@ -118,7 +120,14 @@ def expand(dts_dir, name, stack, errors):
     if not path.is_file():
         errors.append(f"include ausente: {name}")
         return ""
-    text = strip_comments(path.read_text(errors="strict"))
+    # Fase 2 do cpp: barra-invertida+newline some ANTES de
+    # comentarios/tokens, em qualquer lugar -- "sta\\<nl>tus"
+    # vira status p/ o dtc, e // com continuacao engole a linha
+    # seguinte. Sem colar aqui, o splice escondia um
+    # status="okay" sob pai disabled do merge (fail-open).
+    raw = path.read_text(errors="strict")
+    raw = raw.replace("\\\r\n", "").replace("\\\n", "")
+    text = strip_comments(raw)
     out = []
     lines = text.splitlines(True)
     i = 0
@@ -138,12 +147,19 @@ def expand(dts_dir, name, stack, errors):
                 line = line.rstrip("\r\n")[:-1] + lines[i]
                 i += 1
                 consumed += 1
-            if re.search(r'[{};&="]', line):
+            dm = re.match(r"\s*#\s*define\s+[A-Za-z_][\w-]*"
+                          r"(\([^)]*\))?\s*(.*)", line, re.S)
+            body = (dm.group(2) if dm else "").strip()
+            if not dm or dm.group(1) or (body and not re.fullmatch(
+                    r"-?(?:0[xX][0-9a-fA-F]+|\d+)[uUlL]*", body)):
                 # Macro estrutural expande p/ no/status/clocks no
-                # cpp; descartar escondia isso do merge. Define
-                # numerico simples (GIC_SPI 0) segue permitido.
-                errors.append(f"#define estrutural nao provavel: "
-                              f"{' '.join(line.split())!r}")
+                # cpp; descartar escondia isso do merge. Idem
+                # alias de identificador ("#define ST status" +
+                # 'ST = "okay";'): sem caractere estrutural, mas
+                # o merge via prop "ST", nao status. So define
+                # numerico simples (GIC_SPI 0) e provavel.
+                errors.append(f"#define nao provavel (so numerico "
+                              f"simples): {' '.join(line.split())!r}")
             out.append("\n" * consumed)
             continue
         # dtc aceita tres grafias de include; ignorar qualquer uma

@@ -30,6 +30,12 @@ dessa closure resolvem. Nenhum deles prova as tres classes:
    compatible disponivel (stub ganhando compatible = okay
    implicito sem driver) ou compatible duplicado = FAIL.
 
+Label em propriedade (s0445: status = "okay";) e DTS valido
+e o dtc aplica o status, mas a chave virava "s0445: status" e
+o no sumia do censo de disponiveis (idem c0445: compatible).
+parse() remove o prefixo label: antes de classificar a
+propriedade (lote 0445).
+
 check_texts() e puro (dict nome->texto) p/ mutante em memoria.
 """
 import collections
@@ -225,6 +231,10 @@ def parse(text, errors, where):
         elif ch == ";":
             stmt = " ".join(buf.split())
             buf = ""
+            # Label(s) de propriedade: "lbl: status = ..." --
+            # sem remover, a chave nao casa status/compatible e
+            # um okay real some do censo (fail-open, lote 0445).
+            stmt = re.sub(rf"^(?:{LABEL}\s*:\s*)+", "", stmt)
             delete = re.fullmatch(r"/delete-property/\s*(\S+)", stmt)
             if delete:
                 # Semantica dtc: apagar status="disabled" torna o

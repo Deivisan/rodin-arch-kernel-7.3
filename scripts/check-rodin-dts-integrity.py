@@ -12,6 +12,9 @@ any of these invariants break:
      implicit-okay compatible node is a failure, not a pass).
   2. No orphan .dtsi fragments, no duplicate includes.
   3. No duplicate labels; every &phandle / &label override resolves.
+     Local #define must be simple numeric: a structural/alias
+     macro ('#define FLIP status = "okay"', '#define ST status')
+     expands in cpp but is invisible to this parser.
   4. GPIO143/144 double-claim guard: the only pinmux claim is
      i2c3-pins SCL3/SDA3, no pcie pinmux group, no <&pio 143/144>
      gpio-specifier consumer, no pinctrl-0 consumer anywhere, and
@@ -122,6 +125,23 @@ def expand(dts_dir, errors):
             errors.append(
                 f"include nao-canonico nao expandido: {fname}: "
                 f"{line.strip()}")
+        # Local #define lines are dropped below, but cpp expands
+        # them first: '#define FLIP status = "okay"' + '&i2c3 {
+        # FLIP; };' flips a node this parser only sees as a bare
+        # "FLIP" property, and '#define ST status' + 'ST =
+        # "okay";' hides the key the same way (fail-open; the
+        # coerente checker already gates this).  Only a simple
+        # numeric define (GIC_SPI 0, the only kind in the tree)
+        # is provable; anything else fails closed.
+        for m in re.finditer(r'(?m)^[ \t]*#[ \t]*define[ \t]+'
+                             r'[A-Za-z_]\w*(\([^)]*\))?[ \t]*(.*)$',
+                             text):
+            body = m.group(2).strip()
+            if m.group(1) or (body and not re.fullmatch(
+                    r'-?(?:0[xX][0-9a-fA-F]+|\d+)[uUlL]*', body)):
+                errors.append(
+                    f"#define nao provavel (so numerico simples): "
+                    f"{fname}: {m.group(0).strip()!r}")
         text = re.sub(r'#include\s*<[^>]*>', "", text)  # dt-bindings
         text = re.sub(r'#include\s*"([^"]+)"',
                       lambda m: rec(m.group(1)), text)

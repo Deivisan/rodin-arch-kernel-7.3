@@ -7,7 +7,10 @@ checker amarra os 4 contratos que o dt_binding_check validaria --
 schema no path canonico, compatible const == no DTS, fechado
 (additionalProperties/unevaluatedProperties false), status definido
 (senao o no disabled do DTS e rejeitado pelo schema), example com
-compatible + status disabled, no DTS disabled.  idle-states usa o
+compatible + status disabled, no DTS disabled -- censado em
+todos os DTS/DTSI mediatek, nao so no arquivo canonico:
+override &label no board ligava o no sem ser lido (lote 0446).
+idle-states usa o
 compatible generico arm,idle-state (sem schema vendor na arvore):
 contrato = entry-method arm,psci, props na allowlist upstream,
 latencias presentes, nenhum status okay.
@@ -95,9 +98,26 @@ def label_overrides(dts, label):
             for m in re.finditer(r'&' + re.escape(label) + r'\s*\{', dts)]
 
 
-def check(files):
-    """files: dict path->texto (None = ausente). Retorna lista de erros."""
+def check(files, all_dts=None):
+    """files: dict path->texto (None = ausente). Retorna lista de erros.
+
+    all_dts: dict path->texto de TODOS os DTS/DTSI mediatek (main
+    coleta). Sem ele, o censo cai nos DTS canonicos de files --
+    mas override &label ou 2o no em outro arquivo (board
+    mt6899-rodin.dts e o padrao canonico) ligava o no sem este
+    checker ler o arquivo (lote 0446); com all_dts, nos,
+    overrides e idle-states sao censados em todos os arquivos.
+    """
     errors = []
+    if all_dts is None:
+        census = {p: t for p, t in files.items()
+                  if t is not None and p.endswith(
+                      (".dts", ".dtsi", ".dtso"))}
+    else:
+        census = dict(all_dts)
+        if not census:
+            errors.append("censo DTS mediatek vazio (fail-closed)")
+    census = {p: strip_comments(t) for p, t in census.items()}
     for name, schema_path, compat, dts_path in SCHEMAS:
         raw = files.get(schema_path)
         if raw is None:
@@ -131,28 +151,36 @@ def check(files):
         if dts is None:
             errors.append(f"{name}: DTS ausente {dts_path}")
             continue
-        dts = strip_comments(dts)
-        nodes = nodes_with_compatible(dts, compat)
-        if not nodes:
+        if not nodes_with_compatible(strip_comments(dts), compat):
             errors.append(f"{name}: no {compat} nao descrito em {dts_path}")
             continue
-        for node_props, status, label in nodes:
-            if status != "disabled":
-                errors.append(f"{name}: no DTS status={status!r}, "
-                              "esperado disabled")
-            extra = node_props - set(props)
-            if extra:
-                errors.append(f"{name}: props do no fora do schema: "
-                              f"{sorted(extra)}")
-            if label:
-                for oprops, ostatus in label_overrides(dts, label):
+        # censo em todos os arquivos: 2o no ou override &label em
+        # outro DTS (board) tambem mescla no DTB (lote 0446)
+        labels = set()
+        for cpath, ctext in sorted(census.items()):
+            for node_props, status, label in \
+                    nodes_with_compatible(ctext, compat):
+                if label:
+                    labels.add(label)
+                if status != "disabled":
+                    errors.append(f"{name}: no DTS em {cpath} "
+                                  f"status={status!r}, esperado disabled")
+                extra = node_props - set(props)
+                if extra:
+                    errors.append(f"{name}: props do no em {cpath} fora "
+                                  f"do schema: {sorted(extra)}")
+        for label in sorted(labels):
+            for cpath, ctext in sorted(census.items()):
+                for oprops, ostatus in label_overrides(ctext, label):
                     if ostatus not in (None, "disabled"):
-                        errors.append(f"{name}: override &{label} "
-                                      f"status={ostatus!r}, esperado disabled")
+                        errors.append(f"{name}: override &{label} em "
+                                      f"{cpath} status={ostatus!r}, "
+                                      "esperado disabled")
                     oextra = oprops - set(props)
                     if oextra:
-                        errors.append(f"{name}: props do override &{label} "
-                                      f"fora do schema: {sorted(oextra)}")
+                        errors.append(f"{name}: props do override "
+                                      f"&{label} em {cpath} fora do "
+                                      f"schema: {sorted(oextra)}")
     # idle-states (arm,idle-state generico, sem schema vendor)
     dts = files.get(IDLE_DTS)
     if dts is None:
@@ -178,35 +206,49 @@ def check(files):
         errors.append('idle-states: entry-method != "arm,psci"')
     if re.search(r'status\s*=\s*"okay"', block):
         errors.append("idle-states: status okay proibido (HW=0)")
-    # todos os nos arm,idle-state do DTS (nao so os do 1o bloco
-    # idle-states: um 2o bloco/no fora dele tambem liga idle)
-    nodes = re.findall(r'compatible\s*=\s*"arm,idle-state"\s*;', dts)
+    # todos os nos arm,idle-state de TODOS os arquivos do censo
+    # (nao so o 1o bloco do DTS canonico: 2o bloco/no/override em
+    # outro arquivo, ex. board, tambem liga idle -- lote 0446)
+    nodes = 0
+    idle_labels = set()
+    for cpath, ctext in sorted(census.items()):
+        if cpath != IDLE_DTS and re.search(r"idle-states\s*\{", ctext):
+            errors.append(f"idle-states: bloco fora do DTS canonico "
+                          f"em {cpath} (entry-method nao censado)")
+        nodes += len(re.findall(
+            r'compatible\s*=\s*"arm,idle-state"\s*;', ctext))
+        idle_labels.update(re.findall(
+            r'([A-Za-z_][\w-]*)\s*:\s*[\w-]+\s*\{\s*'
+            r'compatible\s*=\s*"arm,idle-state"', ctext))
+        for body in re.findall(r"\{([^{}]*)\}", ctext):
+            if '"arm,idle-state"' not in body:
+                continue
+            props = set(re.findall(r"(?m)^\s*([#\w,.-]+)\s*(?:=|;)", body))
+            extra = props - IDLE_PROPS
+            if extra:
+                errors.append(f"idle-states: props fora da allowlist "
+                              f"em {cpath}: {sorted(extra)}")
+            missing = IDLE_REQUIRED - props
+            if missing:
+                errors.append(f"idle-states: props obrigatorias "
+                              f"ausentes em {cpath}: {sorted(missing)}")
+            st = re.search(r'status\s*=\s*"([^"]+)"', body)
+            if st and st.group(1) != "disabled":
+                errors.append(f"idle-states: status={st.group(1)!r} "
+                              f"em {cpath} != disabled")
     if not nodes:
         errors.append("idle-states: nenhum no arm,idle-state")
-    for body in re.findall(r"\{([^{}]*)\}", dts):
-        if '"arm,idle-state"' not in body:
-            continue
-        props = set(re.findall(r"(?m)^\s*([#\w,.-]+)\s*(?:=|;)", body))
-        extra = props - IDLE_PROPS
-        if extra:
-            errors.append(f"idle-states: props fora da allowlist: {sorted(extra)}")
-        missing = IDLE_REQUIRED - props
-        if missing:
-            errors.append(f"idle-states: props obrigatorias ausentes: {sorted(missing)}")
-        st = re.search(r'status\s*=\s*"([^"]+)"', body)
-        if st and st.group(1) != "disabled":
-            errors.append(f"idle-states: status={st.group(1)!r} != disabled")
-    for label in re.findall(
-            r'([A-Za-z_][\w-]*)\s*:\s*[\w-]+\s*\{\s*'
-            r'compatible\s*=\s*"arm,idle-state"', dts):
-        for oprops, ostatus in label_overrides(dts, label):
-            if ostatus not in (None, "disabled"):
-                errors.append(f"idle-states: override &{label} "
-                              f"status={ostatus!r} != disabled")
-            oextra = oprops - IDLE_PROPS
-            if oextra:
-                errors.append(f"idle-states: props do override &{label} "
-                              f"fora da allowlist: {sorted(oextra)}")
+    for label in sorted(idle_labels):
+        for cpath, ctext in sorted(census.items()):
+            for oprops, ostatus in label_overrides(ctext, label):
+                if ostatus not in (None, "disabled"):
+                    errors.append(f"idle-states: override &{label} em "
+                                  f"{cpath} status={ostatus!r} != disabled")
+                oextra = oprops - IDLE_PROPS
+                if oextra:
+                    errors.append(f"idle-states: props do override "
+                                  f"&{label} em {cpath} fora da "
+                                  f"allowlist: {sorted(oextra)}")
     return errors
 
 
@@ -217,7 +259,14 @@ def main(root="."):
     for p in set(paths):
         f = root / p
         files[p] = f.read_text() if f.is_file() else None
-    errors = check(files)
+    # censo completo mediatek: override/no em qualquer arquivo
+    # (board incluso) mescla no DTB (lote 0446)
+    dts_dir = root / "arch/arm64/boot/dts/mediatek"
+    all_dts = {}
+    for pat in ("*.dts", "*.dtsi", "*.dtso"):
+        for f in sorted(dts_dir.rglob(pat)):
+            all_dts[f.relative_to(root).as_posix()] = f.read_text()
+    errors = check(files, all_dts)
     for e in errors:
         print(f"FAIL: {e}")
     if errors:

@@ -20,7 +20,11 @@ via select/default/fragmento passava verde. Este checker fecha isso:
     qualquer forma que o build aceita: #include "...", #include <...>
     (resolvido nos -I do cpp/dtc) e /include/ "..." nativo do dtc
     (include ausente = FAIL; chave/compatible em outra linha nao
-    esconde; strip de comentario respeita string) = FAIL;
+    esconde; strip de comentario respeita string) = FAIL; forma
+    "# include" com espaco (cpp aceita) tambem entra na fila,
+    include por macro/include_next = FAIL e escape octal/hex em
+    string e decodificado antes do censo ("si\\062157" = si2157
+    no DTB, lote 0446);
   * arquivo ausente/ilegivel = FAIL (exit 2).
 Uso: check-rodin-dvb-tuner-disabled.py [--root ROOT]
 """
@@ -39,8 +43,14 @@ DTS_RE = re.compile(
     r"cxd28\d\d|mn8847\d|m88ds3103|stv09\d\d|rtl283\d|e4000|fc001\d|"
     r"xc[45]000|mt206\d|lgdt330\d|s5h14\d\d|au8522|bcm3510|drxd|ds3000|"
     r"zl10353|ves1820|nxt200x|stb6[01]00|tda100\d\d|helene)\b", re.I)
-INCLUDE_RE = re.compile(r'(?:#include|/include/)\s*"([^"]+)"')
-ANGLE_RE = re.compile(r"#include\s*<([^>]+)>")
+# cpp aceita espaco entre # e include ("# include \"evil.dtsi\""):
+# sem o \s* o arquivo incluido nao entrava na fila e o no tuner
+# nele passava sem ser lido (lote 0446). Include por macro ou
+# include_next tambem nao e resolvido aqui: FAIL (fail-closed).
+INCLUDE_RE = re.compile(r'(?:#\s*include|/include/)\s*"([^"]+)"')
+ANGLE_RE = re.compile(r"#\s*include\s*<([^>]+)>")
+MACRO_INCLUDE_RE = re.compile(
+    r"(?m)^[ \t]*#[ \t]*include(?:_next)?[ \t]+(?![\"<])\S")
 MIRRORS = ("arch/arm64/configs/rodin_defconfig",
            "arch/arm64/configs/seed-off.config",
            "arch/arm64/configs/rodin-73-dvb-tuner.config")
@@ -79,6 +89,22 @@ def strip_dts_comments(text):
             out.append(c)
             i += 1
     return "".join(out)
+
+
+def decode_dts_escapes(text):
+    # dtc decodifica escape em string: "si\062157" vira si2157 no
+    # DTB, mas o regex cru nao via o chip (lote 0446). Decodificar
+    # octal/hex/simples antes do censo de keyword (fail-closed:
+    # so pode criar match, nunca apagar um ja visivel).
+    def repl(m):
+        esc = m.group(1)
+        if esc.startswith(("x", "X")):
+            return chr(int(esc[1:], 16) & 0xFF)
+        if esc[0].isdigit():
+            return chr(int(esc, 8) & 0xFF)
+        return {"n": "\n", "t": "\t", "r": "\r"}.get(esc, esc)
+    return re.sub(r"\\(x[0-9a-fA-F]+|[0-7]{1,3}|.)", repl, text,
+                  flags=re.S)
 
 
 def main():
@@ -135,6 +161,9 @@ def main():
         except OSError as e:
             fails.append(f"{f.name}: ilegivel ({e})")
             continue
+        if MACRO_INCLUDE_RE.search(body):
+            fails.append(f"{f.name}: include por macro/include_next "
+                         "(nao resolvido; fail-closed)")
         for inc in INCLUDE_RE.findall(body):
             cand = (f.parent / inc).resolve()
             if not cand.is_file():
@@ -152,7 +181,7 @@ def main():
                 fails.append(f"{f.name}: include ausente <{inc}> (fail-closed)")
             else:
                 queue.append(cand)
-        for line in body.splitlines():
+        for line in decode_dts_escapes(body).splitlines():
             if DTS_RE.search(line):
                 fails.append(f"{f.name}: no/compatible DVB/tuner: {line.strip()}")
     dts = sorted(seen)

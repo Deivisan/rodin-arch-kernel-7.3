@@ -41,6 +41,10 @@ Regras, todas fail-closed:
     <GIC_SPI 0x2f9 4> e <0x0 761 4> duplicavam o uart0 com
     rc=0 (medido em 7600b8de, lote 0420). Numero/tipo hex
     (0x/0X) entra no mesmo censo/double-claim.
+ 6. Marcador de comentario dentro de string nao abre
+    comentario: note = "//"; interrupts = <GIC_SPI 761 4>; na
+    mesma linha passava (strip regex apagava o claim; dtc ve
+    os dois). strip_comments e string-aware (lote 0445).
 Interrupts sob pai nao-GIC (pio/eint 2 celulas, spmi) nao usam
 o token GIC_SPI/GIC_PPI e ficam fora por construcao; a aridade
 deles e do check-rodin-phandles/-arity-clock-irq-names.
@@ -103,10 +107,33 @@ def _num(text):
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/",
-                  lambda m: "\n" * m.group(0).count("\n"),
-                  text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    # String-aware: "//" ou "/*" dentro de literal e dado, nao
+    # comentario -- regex apagava o claim apos note = "//";
+    # na mesma linha (fail-open, lote 0445). Preserva linhas.
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            out.append(c); i += 1
+            while i < n:
+                out.append(text[i])
+                if text[i] == "\\" and i + 1 < n:
+                    out.append(text[i + 1]); i += 2; continue
+                i += 1
+                if text[i - 1] in '"\n':
+                    break
+        elif text.startswith("//", i):
+            while i < n and text[i] != "\n":
+                out.append(" "); i += 1
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            out.append("".join("\n" if ch == "\n" else " "
+                               for ch in text[i:end]))
+            i = end
+        else:
+            out.append(c); i += 1
+    return "".join(out)
 
 
 def check_texts(files, defconfig):
