@@ -50,6 +50,16 @@ apagava o status="disabled" no DTB (sem status = okay) e o
 checker, que so lia a string, passava. Agora qualquer
 /delete-property/ ou /delete-node/ dentro do bloco do no
 dvfsrc/emi_devfreq reprova aqui.
+
+Lane 0372: redefinicao por nome de no -- / { soc { dvfsrc {
+status="okay"; }; }; } na board (ou em qualquer DTS mediatek)
+funde com o no validado no DTB sem &label, sem &{caminho} e sem
+compatible duplicado, e o checker passava com o DTB okay
+(provado com dtc). Agora censo de definicoes de no dvfsrc/
+emi-devfreq (com ou sem @unit, fora a trava &label da board):
+exatamente 1x no fragmento, 0x em qualquer outro DTS; idem o
+compatible citado (inclusive como 2a string da lista) e
+target-path de overlay apontando p/ esses nos reprova.
 """
 import argparse
 import pathlib
@@ -221,11 +231,38 @@ def validate(texts, dts_texts):
                 f"{caminho}: referencia por caminho &{{...}} a "
                 "dvfsrc/emi-devfreq (reabertura) sem provider "
                 "provado")
-        if caminho != DTSI and re.search(
-                r'compatible\s*=\s*"mediatek,mt6899-(?:dvfsrc|'
-                r'emi-devfreq)"', clean):
-            erros.append(f"{caminho}: no devfreq/dvfsrc duplicado "
-                         "fora do fragmento")
+        # Censo lane 0372: redefinicao por nome de no funde com
+        # o no validado sem &label/&{caminho}/compatible. So a
+        # definicao rotulada do fragmento pode existir (1x por
+        # no, com ou sem @unit); a trava &label da board nao e
+        # definicao (precedida de &) e ja e censada acima.
+        for nome in ("dvfsrc", "emi-devfreq"):
+            defs = len(re.findall(
+                rf"(?<![&\w-]){re.escape(nome)}"
+                r"(?:@[0-9a-fA-F,]+)?\s*\{", clean))
+            esperado = 1 if caminho == DTSI else 0
+            if defs != esperado:
+                erros.append(
+                    f"{caminho}: definicoes do no {nome} x{defs} "
+                    f"(esperado x{esperado}; redefinicao por nome "
+                    "funde status/provider no DTB)")
+        # Compatible citado em qualquer posicao da lista (nao so
+        # logo apos compatible =): 1x por no no fragmento, 0x
+        # fora dele -- no @unit duplicado dentro do fragmento
+        # tambem reprova.
+        for compat in NODES.values():
+            citacoes = clean.count(f'"{compat}"')
+            esperado = 1 if caminho == DTSI else 0
+            if citacoes != esperado:
+                erros.append(
+                    f"{caminho}: compatible {compat} x{citacoes} "
+                    f"(esperado x{esperado})")
+        # Overlay por target-path tambem reabre sem &label.
+        if re.search(r'target-path\s*=\s*"[^"]*'
+                     r'\b(?:dvfsrc|emi-devfreq)\b', clean):
+            erros.append(
+                f"{caminho}: target-path p/ dvfsrc/emi-devfreq "
+                "(overlay) sem provider provado")
 
     binding = texts.get(BINDING)
     if binding is None:
