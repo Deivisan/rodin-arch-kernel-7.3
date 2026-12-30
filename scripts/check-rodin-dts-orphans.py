@@ -22,10 +22,20 @@ import sys
 from collections import Counter, defaultdict
 
 INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', re.M)
-# label: node-name[@unit] {   (node names may carry , . _ - + @)
+# Labels attach to nodes AND properties (DTS spec 6.2/6.3), may sit
+# on their own line, stack (a: b: node { }), and precede a reference
+# or the root node (label: &ref { }, label: / { }).  Matching only
+# the same-line "label: node {" form let a duplicate definition in
+# any other form pass unseen (fail open), so recognise every form.
+# The target is a lookahead: stacked labels each match in turn.
+# Node/property names may carry , . _ - + @.
 LABEL_RE = re.compile(
-    r'(?<![\w&])([A-Za-z_][A-Za-z0-9_]*):[ \t]*'
-    r'[A-Za-z0-9_,.\-+]+(?:@[0-9A-Za-z_,.\-+]+)?[ \t]*\{')
+    r'(?<![\w&])([A-Za-z_][A-Za-z0-9_]*):'
+    r'(?=[ \t\r\n]*(?:[A-Za-z_][A-Za-z0-9_]*:[ \t\r\n]*)*'
+    r'(?:[A-Za-z0-9_,.\-+]+(?:@[0-9A-Za-z_,.\-+]+)?[ \t\r\n]*\{'
+    r'|&[A-Za-z_][A-Za-z0-9_]*[ \t\r\n]*\{'
+    r'|/[ \t\r\n]*\{'
+    r'|[A-Za-z0-9_,.\-+]+[ \t\r\n]*(?:=|;)))')
 BLOCK_COMMENT_RE = re.compile(r'/\*.*?\*/', re.S)
 LINE_COMMENT_RE = re.compile(r'//[^\n]*')
 STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')

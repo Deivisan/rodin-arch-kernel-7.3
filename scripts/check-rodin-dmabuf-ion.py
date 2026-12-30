@@ -22,8 +22,11 @@
 #   # CONFIG_TEE_DMABUF_HEAPS is not set.
 # Qualquer outro CONFIG_DMABUF_HEAPS_<X> ligado (=y/=m) = FAIL
 # (so o heap system existe; heap novo exige prova propria).
-# Fragmentos rodin-73-*.config: mencao a familia so com o mesmo
-# valor exato acima; CONFIG_ION* em qualquer lugar = FAIL.
+# Fragmentos: TODO *.config/*defconfig sob configs/ (recursivo,
+# nao so rodin-73-*.config -- fragmento com outro nome no mesmo
+# diretorio e mergeavel igual e nao pode passar invisivel):
+# mencao a familia so com o mesmo valor exato acima;
+# CONFIG_ION* em qualquer lugar = FAIL.
 # Arquivo ausente/vazio, pin ausente/duplicado/valor errado = FAIL.
 #
 # Usage: check-rodin-dmabuf-ion.py [--root <repo-root>]
@@ -95,15 +98,22 @@ def main():
                     f"{name}: CONFIG_{sym} pin exato ausente/errado "
                     f"(esperado 1x ={want}, achado {vals})")
         scan_family(errors, name, text)
-    for path in sorted(cfg.glob("rodin-73-*.config")):
+    full = {cfg / name for name in FULL_CONFIGS}
+    fragments = sorted(
+        p for p in cfg.rglob("*")
+        if p.is_file() and p not in full
+        and (p.name.endswith(".config")
+             or p.name.endswith("defconfig")))
+    for path in fragments:
+        label = str(path.relative_to(cfg))
         text = path.read_text()
         for sym, want in EXACT.items():
             vals = occurrences(text, sym)
             if vals and vals != [want]:
                 errors.append(
-                    f"{path.name}: CONFIG_{sym}={vals} "
+                    f"{label}: CONFIG_{sym}={vals} "
                     f"(fragmento so pode repetir o pin ={want})")
-        scan_family(errors, path.name, text)
+        scan_family(errors, label, text)
     if errors:
         for e in errors:
             print(f"FAIL dmabuf-ion: {e}")

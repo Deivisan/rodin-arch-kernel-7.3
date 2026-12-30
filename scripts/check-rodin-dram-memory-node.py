@@ -24,6 +24,15 @@ label (label habilita override &label em outro arquivo), unit
 <0 0x40000000 0 0x40000000>, sem prop extra/duplicada/filho.
 linux,usable-memory-range e /delete-node/ de memory reprovam em
 qualquer arquivo. Comentarios nao contam (strip antes de ler).
+
+Furo fechado (lane 0214, main a7e80ab): o scan FDT de memoria do
+kernel casa device_type="memory", nao o nome do no. Um segundo
+banco com outro nome (ex.: banco-inventado@80000000 {
+device_type="memory"; reg=<...>; }) nao era contado e passava
+verde. Regra extra: exatamente um device_type="memory" em todos
+os arquivos (o do no canonico) e todo device_type tem de ser
+string simples -- byte-array/lista pode codificar "memory" sem
+a substring e reprova fail-closed.
 HW=0/190: nada aqui autoriza flash/probe; flip exige fonte
 primaria do mapa + prova HW + OK do Deivison.
 
@@ -62,8 +71,21 @@ def check(files):
     if BOARD not in files:
         return [f"{BOARD} ausente (fail-closed, nao skip)"]
     achados = []
+    dt_memory = 0
     for nome in sorted(files):
         t = strip_comments(files[nome])
+        # O scan FDT de memoria casa device_type, nao o nome do
+        # no: contar todo device_type, nao so o do no memory.
+        for m in re.finditer(
+                r"(?<![\w,-])device_type\s*=\s*([^;]*);", t):
+            valor = m.group(1).strip()
+            simples = re.fullmatch(r'"([^"]*)"', valor)
+            if not simples:
+                erros.append(f"{nome}: device_type nao e string "
+                             f"simples ({valor!r}); byte-array/"
+                             "lista pode codificar \"memory\"")
+            elif simples.group(1) == "memory":
+                dt_memory += 1
         if "linux,usable-memory-range" in t:
             erros.append(f"{nome}: linux,usable-memory-range "
                          "(recorte de DRAM sem fonte primaria)")
@@ -75,6 +97,10 @@ def check(files):
             corpo = balanced(t, m.end())
             achados.append((nome, m.group("label"),
                             m.group("unit"), corpo))
+    if dt_memory != 1:
+        erros.append(f"esperado exatamente 1 device_type="
+                     f"\"memory\", achados {dt_memory} (banco "
+                     "DRAM pode ter outro nome de no)")
     if len(achados) != 1:
         erros.append(f"esperado exatamente 1 no memory, "
                      f"achados {len(achados)}: "

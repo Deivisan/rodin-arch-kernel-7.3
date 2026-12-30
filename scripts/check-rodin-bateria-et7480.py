@@ -68,7 +68,7 @@ def main():
     code = re.sub(r"//.*", "", code)
     for bad in ("power_supply_register", "set_property", "regmap_write",
                 "i2c_transfer", "i2c_smbus_write", "monitored-battery",
-                'status = "okay"', "constant-charge-current",
+                "constant-charge-current",
                 "constant-charge-voltage"):
         if bad in code:
             fail(f"atuacao proibida: {bad}")
@@ -78,10 +78,15 @@ def main():
         fail(f"compatibles inesperados: {compats}")
     if re.search(r'\.compatible\s*=\s*"[^"]*et7480[^"]*"', code, re.I):
         fail("compatible ET7480 inventado")
+    # Flip em codigo: "ok" e "okay" habilitam no DT; espacamento livre.
+    if re.search(r'status\s*=\s*"(?:ok|okay)"', code):
+        fail("flip status ok/okay no driver/gate")
     # DTSI real: gauge/charger seguem disabled, sem flip.
     dtsi = read(DTSI)
-    if 'status = "okay"' in dtsi:
-        fail("flip okay no charger-battery.dtsi")
+    dtsi_code = re.sub(r"/\*.*?\*/", "", dtsi, flags=re.S)
+    dtsi_code = re.sub(r"//.*", "", dtsi_code)
+    if re.search(r'status\s*=\s*"(?:ok|okay)"', dtsi_code):
+        fail("flip status ok/okay no charger-battery.dtsi")
     if '"ti,bq28z610"' not in dtsi or '"mediatek,mt6375-gauge"' not in dtsi:
         fail("DTSI sem compatibles esperados")
     # Kconfig/Makefile fragmentos coerentes, simbolo desligado.

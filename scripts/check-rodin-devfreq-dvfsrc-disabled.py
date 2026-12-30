@@ -38,6 +38,12 @@ censo ICC reposicao-1412/06), main() alimenta todos os fragmentos e
 glob vazio e FAIL, nunca skip. Core armado legitimo em fragmento
 extra (GOV_PASSIVE/PM_DEVFREQ_EVENT no power-failclosed) segue
 ALLOWED_ON; linha com espaco a esquerda tambem casa (strip).
+
+Lane 0214: reabertura por caminho &{/soc/dvfsrc} { status="okay"; }
+-- sintaxe DTS valida que nao usa &label -- escapava da guarda de
+label e fundia o flip/provider no DTB (so o binding pegaria, e
+checker fail-open nao e gate). Agora qualquer referencia &{...}
+a dvfsrc/emi-devfreq em DTS mediatek reprova aqui.
 """
 import argparse
 import pathlib
@@ -195,6 +201,15 @@ def validate(texts, dts_texts):
                 erros.append(
                     f"{caminho}: referencia &{label} (overlay/"
                     "reabertura) sem provider provado")
+        # Reabertura por caminho (lane 0214): &{/soc/dvfsrc} {...}
+        # nao casa a guarda &label acima. Nenhum consumidor
+        # legitimo referencia esses nos por caminho hoje.
+        if re.search(r"&\s*\{[^}]*\b(?:dvfsrc|emi[-_]devfreq)\b",
+                     clean):
+            erros.append(
+                f"{caminho}: referencia por caminho &{{...}} a "
+                "dvfsrc/emi-devfreq (reabertura) sem provider "
+                "provado")
         if caminho != DTSI and re.search(
                 r'compatible\s*=\s*"mediatek,mt6899-(?:dvfsrc|'
                 r'emi-devfreq)"', clean):

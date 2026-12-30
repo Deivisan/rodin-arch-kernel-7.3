@@ -25,7 +25,9 @@ e este checker reprova (exit 1) se:
 - consumidor referencia id fora do conjunto declarado do
   provider no header (orfa), macro de outro namespace, ou
   provider sem conjunto declarado (infra/ufscfg/afe);
-- consumidor status="okay" de provider disabled;
+- consumidor habilitado de provider disabled: status
+  "okay", "ok" (alias valido no DT) ou ausente (habilitado
+  por padrao); so "disabled" explicito passa;
 - driver some do of_match (topckgen/apmixedsys/mmsys),
   esqueleto sem driver ganha of_match calado, objeto some
   do Makefile.mt6899 ou CONFIG_COMMON_CLK_MT6899 != y;
@@ -255,8 +257,10 @@ def check(dts_texts, header_texts, binding_texts, driver_texts,
                           f"{' '.join(args)}> != #clock-cells"
                           f"=<{cells}>")
             continue
-        if status == "okay" and estado != "fixed":
-            errors.append(f"{fname}: {name} okay consumindo "
+        if status in (None, "ok", "okay") and \
+                estado != "fixed":
+            errors.append(f"{fname}: {name} status="
+                          f"{status!r} habilitado consumindo "
                           f"provider disabled &{label}")
         if cells == 0:
             continue

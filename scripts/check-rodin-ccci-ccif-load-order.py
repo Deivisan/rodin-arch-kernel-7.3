@@ -36,6 +36,15 @@
 #    PASS neste checker antes do fecho. Idem 2o override
 #    &label okay no rodin.dts (so o 1o era lido) e status
 #    duplicado no corpo do dtsi (okay apos disabled).
+#  - reabertura do no por caminho, sem &label: um
+#    &soc { ccifdriver@10209000 { status="okay"; }; };
+#    no rodin.dts apos o pin (ou fragmento soc incluido
+#    apos o modem.dtsi) funde no mesmo no e o status
+#    posterior vence o disabled no merge do dtc, sem
+#    nenhum token &ccifdriver p/ a vigia de phandle ver;
+#    idem 2a definicao do no no proprio modem.dtsi (so a
+#    1a era lida). Medido PASS nos dois mutantes antes
+#    do fecho; definicao legitima = 1 por no, so no dtsi.
 #  - driver registrando "mediatek,ccci_ccif" em .c escaneado
 #    (incl. drivers/misc/mediatek: era o ponto cego -- o
 #    skeleton real mora la, registrava os 3 compatibles em
@@ -158,6 +167,23 @@ def check_texts(txt):
                 errs.append(f"{rel}: phandle &{label} fora do "
                             "pin disabled forca probe/ordem "
                             "sem provider medido")
+    # 2b. reabertura por caminho de no (sem &label): o merge
+    # do dtc funde ccifdriver@10209000 reaberto sob &soc (ou
+    # duplicado no dtsi) no no canonico e o status posterior
+    # vence o pin disabled. So a definicao unica no dtsi e
+    # legitima; override &label { nao casa (lookbehind &).
+    for rel, text in txt.items():
+        if not rel.endswith((".dts", ".dtsi")):
+            continue
+        code = _strip_comments(text)
+        for label in NODES:
+            opens = re.findall(
+                rf"(?<!&)\b{label}(?:@[0-9a-fA-F]+)?\s*\{{",
+                code)
+            if len(opens) > (1 if rel == DTSI else 0):
+                errs.append(f"{rel}: no {label} reaberto/"
+                            "duplicado por caminho fura o "
+                            "pin disabled no merge do dtc")
     # 3. superficies de carga / config / driver
     for rel, text in txt.items():
         code = _strip_comments(text)

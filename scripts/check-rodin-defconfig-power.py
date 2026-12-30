@@ -411,7 +411,14 @@ def main(argv):
                 if sym in cfg and cfg[sym] != val:
                     msg = (f"fragment {frag.name}: CONFIG_{sym}={val}"
                            f" vs defconfig ={cfg[sym]}")
-                    if sym in HARD_OFF or is_cpuidle(sym) or \
+                    # REQUIRED/LOCALVERSION pins (ex.: WATCHDOG=n,
+                    # fora de HARD_OFF/familia) tambem sao
+                    # fail-closed: fragmento divergente ressuscitaria
+                    # o pin no merge e so virava WARN (mutante
+                    # CONFIG_WATCHDOG=y em fragmento passava).
+                    if sym in HARD_OFF or sym in REQUIRED or \
+                            sym == "LOCALVERSION" or \
+                            is_cpuidle(sym) or \
                             sym.startswith(FAMILY_PREFIXES):
                         errors.append(msg + " (power actuation)")
                     else:
