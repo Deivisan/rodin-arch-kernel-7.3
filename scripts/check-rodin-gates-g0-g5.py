@@ -390,7 +390,11 @@ def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
                               f"esperado ['disabled'] no board")
 
     # G2 -- clocks/power/IOMMU: ENABLE_ALLOWED=0 em toda a fonte real.
+    # sound/ entra no scan: e fonte compilavel (AFE/DL0) fora de
+    # drivers/ -- sem ela, #define *_ENABLE_ALLOWED 1 ou
+    # request_firmware em sound/**/*.c passava rc=0 (lote 0397).
     src_files = (tree.glob("G2", "drivers", ("*.c", "*.h")) +
+                 tree.glob("G2", "sound", ("*.c", "*.h")) +
                  tree.glob("G2", "include", ("*.h",)) +
                  tree.glob("G2", "arch",
                            ("*.h", "*.dts", "*.dtsi", "*.dtso")))
@@ -401,7 +405,7 @@ def check(root: Path, environ: dict | None = None) -> tuple[dict, list[str]]:
             continue
         stripped = _strip_c_comments(text)
         rel = str(path.relative_to(root))
-        if rel.startswith("drivers/"):
+        if rel.startswith(("drivers/", "sound/")):
             driver_texts.append((rel, stripped))
         for name, value in DEFINE_RE.findall(stripped):
             counts["enable_allowed_defines"] += 1
