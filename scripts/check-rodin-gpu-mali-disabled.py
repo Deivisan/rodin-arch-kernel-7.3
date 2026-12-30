@@ -129,9 +129,41 @@ STRING_RE = re.compile(r'"([^"]*)"')
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    text = re.sub(r"//[^\n]*", "", text)
-    return text
+    # String-aware: "//" ou "/*" dentro de string DTS nao e comentario
+    # p/ o dtc; remover via regex escondia o resto da linha/bloco --
+    # ex.: note = "a // b"; }; &gpu { status = "okay"; }; passava
+    # sem o checker ver o flip. Comentario so fora de string.
+    out = []
+    i, in_str, esc = 0, False, False
+    while i < len(text):
+        c = text[i]
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        if in_str:
+            out.append(c)
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+            i += 1
+        elif c == '"':
+            in_str = True
+            out.append(c)
+            i += 1
+        elif c == "/" and nxt == "*":
+            end = text.find("*/", i + 2)
+            if end == -1:  # nao fechado: mantem visivel (fail-closed)
+                out.append(text[i:])
+                break
+            i = end + 2
+        elif c == "/" and nxt == "/":
+            end = text.find("\n", i)
+            i = len(text) if end == -1 else end
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def extract_block(text, header_re, what, errs):
