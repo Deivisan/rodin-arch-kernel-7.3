@@ -18,6 +18,9 @@ Simbolo pode ter minuscula (ex.: MT76x0U no seed real): fora do
 regex ele sumia do seed e o drop passava. Comentario "# CONFIG_..."
 fora da forma exata "is not set" e MALFORMED, nunca comentario
 ignorado: senao o off pretendido some e o resolvido pode ligar.
+Espaco/tab na borda da linha tambem e MALFORMED, sem strip antes
+de validar: linha indentada ou off com espaco no fim nao e a forma
+canonica que Kconfig emite, e normalizar escondia a divergencia.
 
 Uso real (arvore pinada/mini-build, fora deste overlay):
   make ARCH=arm64 O=<out> rodin_defconfig
@@ -48,7 +51,13 @@ COMMENT_CFG_RE = re.compile(r"^#+\s*CONFIG_")
 def parse(text, label, findings):
     cfg = {}
     for lineno, raw in enumerate(text.splitlines(), 1):
-        line = raw.strip()
+        # Sem strip: borda com espaco/tab nao e forma canonica de
+        # defconfig/.config; normalizar aceitava indentado e off
+        # com espaco no fim como se fossem a linha exata.
+        line = raw
+        if line != line.strip():
+            findings.add(f"MALFORMED:{lineno}@{label}")
+            continue
         if not line or (line.startswith("#") and not OFF_RE.match(line)):
             if line.startswith("CONFIG_") or COMMENT_CFG_RE.match(line):
                 findings.add(f"MALFORMED:{lineno}@{label}")
@@ -206,6 +215,28 @@ def self_test():
     cases.append(ok)
     print(f"{'PASS' if ok else 'FAIL'} mutante-off-malformado: "
           f"{sorted(findings)}")
+    # Borda com espaco/tab nao normaliza: indentado, off e set com
+    # espaco no fim sao MALFORMED nos dois lados, nunca a linha
+    # canonica. Antes o strip() fazia todos passarem sem finding.
+    for name, seed_mut, resolved_mut in (
+            ("mutante-indentado-seed",
+             seed.replace("CONFIG_INPUT=m", " CONFIG_INPUT=m"), clean),
+            ("mutante-tab-seed",
+             seed.replace("CONFIG_INPUT=m", "\tCONFIG_INPUT=m"), clean),
+            ("mutante-off-trailing-seed",
+             seed.replace("# CONFIG_KGDB is not set",
+                          "# CONFIG_KGDB is not set "), clean),
+            ("mutante-set-trailing-seed",
+             seed.replace("CONFIG_INPUT=m", "CONFIG_INPUT=m "), clean),
+            ("mutante-indentado-resolvido", seed,
+             clean.replace("CONFIG_INPUT=m", " CONFIG_INPUT=m")),
+            ("mutante-off-trailing-resolvido", seed,
+             clean.replace("# CONFIG_KGDB is not set",
+                           "# CONFIG_KGDB is not set "))):
+        findings, _, _ = audit(seed_mut, resolved_text=resolved_mut)
+        ok = any(f.startswith("MALFORMED:") for f in findings)
+        cases.append(ok)
+        print(f"{'PASS' if ok else 'FAIL'} {name}: {sorted(findings)}")
     print(f"self-test: {sum(cases)}/{len(cases)} casos ok")
     return all(cases)
 

@@ -174,8 +174,11 @@ PCIE_MEDIATEK
 """.split())
 # Off que precisa ser EXPLICITO no seed ou provado no resolvido.
 # Ausencia aqui = "default desconhecido", nunca "off".
+# Lote0417: DEVMEM faltava aqui (DEVKMEM/PROC_KCORE ja estavam):
+# default y no vanilla (MMU), entao apagar o pin off explicito dos
+# 2 espelhos passava rc=0 e o olddefconfig ligava /dev/mem.
 REQUIRED_OFF = frozenset("""
-DEVKMEM PROC_KCORE MODULE_FORCE_LOAD KGDB KDB PERF_EVENTS UPROBES
+DEVMEM DEVKMEM PROC_KCORE MODULE_FORCE_LOAD KGDB KDB PERF_EVENTS UPROBES
 FUNCTION_TRACER GPIO_SYSFS
 KUNIT UAPI_HEADER_TEST PCI_ENDPOINT
 RMNET WWAN NET_VENDOR_MEDIATEK NET_MEDIATEK_STAR_EMAC DWMAC_MEDIATEK

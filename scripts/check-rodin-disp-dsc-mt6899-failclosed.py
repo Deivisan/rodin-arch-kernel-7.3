@@ -213,6 +213,17 @@ def validate(texts):
          "Kconfig must not default y")
     need("obj-$(CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899) += "
          "mtk_disp_dsc_mt6899.o" in mk, "Makefile fragment wrong")
+    # The pinned line above is not a gate if a second assignment
+    # builds the object anyway: obj-y/obj-m (or obj-$(OTHER), or a
+    # variable/composite naming the object) links the skeleton in
+    # even with the symbol pinned off.  Exactly one non-comment
+    # mention of the object and exactly one obj-* assignment may
+    # exist in the fragment, and it must be the pinned line.
+    mk_code = re.sub(r"#.*", "", mk)
+    need(mk_code.count("mtk_disp_dsc_mt6899") == 1
+         and len(re.findall(r"(?m)^\s*obj-", mk_code)) == 1,
+         "Makefile fragment must build the DSC object exactly once, "
+         "only via CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899")
     need("# CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899 is not set" in frag,
          "display fragment must pin symbol not set")
     need(not re.search(r"^CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899=[ym]",

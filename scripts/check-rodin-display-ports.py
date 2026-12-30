@@ -33,6 +33,17 @@ vencia no DT compilado. Agora o shape inteiro e allowlist
 exata: multiset de nos, de atribuicoes e de booleanas ==
 pristine, e a unica diretiva /.../ e /dts-v1/ (sem
 /include/, /plugin/, /memreserve/ nem delete-*).
+
+Lote 0417: contagem/presenca nao amarra valor ao dono.
+Trocar compatible+reg entre ovl e dsc preservava
+allowlist, EXACT, multiset de clock/IRQ e os 7 disabled,
+com o checker verde e cada driver casando o MMIO do
+outro; trocar os blocos endpoint inteiros entre
+port@0/port@1 do dsc idem (reciprocidade por label
+intacta, semantica de port invertida). Agora as
+propriedades diretas de cada no nomeado (e da raiz) sao
+exatas por dono, a sequencia port->endpoint e a do
+shape pristine e reg de port == unit-address.
 """
 import argparse
 import collections
@@ -209,6 +220,113 @@ def direct_statuses(body):
     return out
 
 
+# Propriedades diretas exatas por dono (lote 0417):
+# nome -> (header, {prop: valor normalizado ou None p/
+# booleana}). Swap de valor entre nos preserva contagem
+# e multiset global, entao so o dono prova a fonte.
+DIRECT_PROPS = {
+    "/": (r"(?m)^/\s*\{", {
+        "#address-cells": "<2>", "#size-cells": "<2>",
+        "interrupt-parent": "<&gic>"}),
+    "gic": (r"gic:\s*interrupt-controller\s*\{", {
+        "#interrupt-cells": "<3>",
+        "interrupt-controller": None}),
+    "dispsys_config_clk": (r"dispsys_config_clk:\s*syscon-mmsys0\s*\{",
+                           {"#clock-cells": "<1>"}),
+    "dispsys1_config_clk": (
+        r"dispsys1_config_clk:\s*syscon-mmsys1\s*\{",
+        {"#clock-cells": "<1>"}),
+    "ovlsys_config_clk": (r"ovlsys_config_clk:\s*syscon-ovlsys\s*\{",
+                          {"#clock-cells": "<1>"}),
+    "hfrpsys": (r"hfrpsys:\s*power-controller\s*\{", {
+        "#power-domain-cells": "<1>", "status": '"disabled"'}),
+    "disp_iommu": (r"disp_iommu:\s*iommu\s*\{",
+                   {"#iommu-cells": "<1>"}),
+    "smi_larb0": (r"smi_larb0:\s*larb0\s*\{",
+                  {"#mediatek,larb-cells": "<1>"}),
+    "smi_larb1": (r"smi_larb1:\s*larb1\s*\{",
+                  {"#mediatek,larb-cells": "<1>"}),
+    "dsiphy0": (r"dsiphy0:\s*phy\s*\{", {
+        "#phy-cells": "<0>", "#clock-cells": "<0>",
+        "status": '"disabled"'}),
+    "pio": (r"pio:\s*pinctrl\s*\{", {
+        "#gpio-cells": "<2>", "gpio-controller": None}),
+    "mt6368_vio28": (r"mt6368_vio28:\s*regulator-vio28\s*\{",
+                     {"regulator-name": '"mt6368_vio28"'}),
+    "mt6368_vibr": (r"mt6368_vibr:\s*regulator-vibr\s*\{",
+                    {"regulator-name": '"mt6368_vibr"'}),
+    "disp1_mutex0": (
+        r"disp1_mutex0:\s*disp1-mutex0@14201000\s*\{", {
+            "compatible": '"mediatek,mt6899-disp-mutex"',
+            "reg": "<0x0 0x14001000 0x0 0x1000>, "
+                   "<0x0 0x14201000 0x0 0x1000>, "
+                   "<0x0 0x14401000 0x0 0x1000>",
+            "interrupts": "<0 475 4>, <0 442 4>, <0 678 4>",
+            "clocks": "<&dispsys_config_clk 3>, "
+                      "<&dispsys1_config_clk 3>, "
+                      "<&ovlsys_config_clk 7>",
+            "power-domains": "<&hfrpsys 21>",
+            "status": '"disabled"'}),
+    "disp_ovl0_2l": (
+        r"disp_ovl0_2l:\s*disp-ovl0-2l@14402000\s*\{", {
+            "compatible": '"mediatek,mt6899-disp-ovl"',
+            "reg": "<0x0 0x14402000 0x0 0x1000>",
+            "interrupts": "<0 679 4>",
+            "clocks": "<&ovlsys_config_clk 9>",
+            "power-domains": "<&hfrpsys 22>",
+            "iommus": "<&disp_iommu 1>, <&disp_iommu 0>",
+            "mediatek,larb": "<&smi_larb0 1>, <&smi_larb1 32>",
+            "status": '"disabled"'}),
+    "disp_dsc_wrap0": (
+        r"disp_dsc_wrap0:\s*disp1-dsc-wrap0@14206000\s*\{", {
+            "compatible": '"mediatek,mt6899-disp-dsc"',
+            "reg": "<0x0 0x14206000 0x0 0x1000>",
+            "interrupts": "<0 481 4>",
+            "clocks": "<&dispsys1_config_clk 21>",
+            "status": '"disabled"'}),
+    "dsi0": (r"dsi0:\s*dsi@1420a000\s*\{", {
+        "compatible": '"mediatek,mt6899-dsi"',
+        "reg": "<0x0 0x1420a000 0x0 0x1000>",
+        "interrupts": "<0 488 4>",
+        "clocks": "<&dispsys1_config_clk 29>, "
+                  "<&dispsys1_config_clk 53>, <&dsiphy0>",
+        "clock-names": '"engine", "digital", "hs"',
+        "phys": "<&dsiphy0>", "phy-names": '"dphy"',
+        "#address-cells": "<1>", "#size-cells": "<0>",
+        "status": '"disabled"'}),
+    "panel@0": (r"panel@0\s*\{", {
+        "compatible": '"xiaomi,rodin-o10-42-02-0a"',
+        "reg": "<0>", "reset-gpios": "<&pio 41 0>",
+        "enable-gpios": "<&pio 64 0>",
+        "dvdd-gpios": "<&pio 72 0>",
+        "vio18-supply": "<&mt6368_vio28>",
+        "vibr30-supply": "<&mt6368_vibr>",
+        "status": '"disabled"'}),
+}
+
+
+def direct_props(body):
+    """(prop, valor) diretos do bloco; filho aninhado nao conta.
+
+    Booleana direta vira (prop, None). Valor com whitespace
+    colapsado p/ comparar com DIRECT_PROPS.
+    """
+    out, depth = [], 0
+    for m in re.finditer(
+            r'[{}]|([#\w][\w,#-]*)\s*=\s*([^;]+);|([\w-]+)\s*;',
+            body):
+        tok = m.group(0)
+        if tok == "{":
+            depth += 1
+        elif tok == "}":
+            depth -= 1
+        elif depth == 0 and m.group(1) is not None:
+            out.append((m.group(1), " ".join(m.group(2).split())))
+        elif depth == 0:
+            out.append((m.group(3), None))
+    return out
+
+
 def node_block(shape, label):
     """Return text from 'label:' to the next top node label."""
     m = re.search(rf"\b{label}:\s", shape)
@@ -317,11 +435,52 @@ def check_texts(bind, shape, p119, p120, p121):
         if direct != ["disabled"]:
             return 1, f"no {name}: status direto {direct} != " \
                       "['disabled'] (sem status = enabled)"
+    # Dono do valor (lote 0417): swap compatible/reg/IRQ/
+    # clock/power entre nos preserva allowlist+EXACT+
+    # multiset; so a prop direta exata de cada no reprova.
+    for name, (header, want) in DIRECT_PROPS.items():
+        count, body = brace_body(shape, header)
+        if count != 1 or body is None:
+            return 1, f"no {name} ausente/duplicado/desbalanceado"
+        got_list = direct_props(body)
+        got = dict(got_list)
+        if len(got) != len(got_list) or got != want:
+            extra = {k: got[k] for k in got
+                     if got[k] != want.get(k)}
+            missing = {k: want[k] for k in want
+                       if got.get(k) != want[k]}
+            return 1, f"no {name}: props diretas fora da fonte: " \
+                      f"extra={extra} esperado={missing}"
+    # Cells aninhadas dos 4 ports (fora das props diretas):
+    # sequencia exata, raiz 2/2 e ports/dsi 1/0.
+    for prop, want in (("#address-cells", ["2"] + ["1"] * 5),
+                       ("#size-cells", ["2"] + ["0"] * 5)):
+        got = re.findall(rf"{prop}\s*=\s*<(\d+)>", shape)
+        if got != want:
+            return 1, f"shape {prop} {got} != {want}"
     if re.search(r'\bstatus\s*=\s*"(?:ok|okay)"', bind):
         return 1, "flip detectado (status ok/okay no binding)"
     if 'status = "disabled"' not in bind_code:
         return 1, "binding exemplo sem disabled"
 
+    # Dono do endpoint (lote 0417): trocar os blocos
+    # endpoint inteiros entre port@0/port@1 mantem a
+    # reciprocidade por label e inverte a semantica do
+    # port; a sequencia port->endpoint do shape pristine
+    # e fixa, e reg de port tem que ser o unit-address.
+    seq = [a or b for a, b in re.findall(
+        r"\b(port@\d+)\s*\{|\b(ovl_out|dsc_in|dsc_out|"
+        r"dsi_in|dsi_out|panel_in):\s*endpoint\s*\{", shape)]
+    want_seq = ["port@0", "ovl_out", "port@0", "dsc_in",
+                "port@1", "dsc_out", "port@0", "dsi_in",
+                "port@1", "dsi_out", "port@0", "panel_in"]
+    if seq != want_seq:
+        return 1, f"grafo: endpoint fora do port dono {seq}"
+    port_regs = re.findall(
+        r"\bport@(\d+)\s*\{\s*reg\s*=\s*<(\d+)>;", shape)
+    if port_regs != [("0", "0"), ("0", "0"), ("1", "1"),
+                     ("0", "0"), ("1", "1"), ("0", "0")]:
+        return 1, f"grafo: reg de port != unit-address {port_regs}"
     # Graph: each endpoint defined once, reciprocal pairs.
     # O destino tem que estar DENTRO do corpo daquele endpoint:
     # trocar destinos preserva o multiset global de strings.

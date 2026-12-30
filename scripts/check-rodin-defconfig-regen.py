@@ -30,6 +30,10 @@ Este gate FAIL (exit 1) se:
   8. parser unico rodin_defconfig_parse.py: quase-not-set, valor
      fora da gramatica Kconfig e arquivo-fonte fora do canon em
      arch/arm64/configs/ = FAIL (antes passavam/invisiveis).
+  9. fonte alias (symlink/hardlink/nao-regular em configs/) = FAIL:
+     seed->defconfig torna o espelho tautologico e fragmento->
+     outro fragmento apaga o conteudo dele, ambos PASSAVAM sem
+     alarme (lote 0417); espelho tem de ser arquivo independente.
 REGEN real (olddefconfig->savedefconfig) NAO e provado aqui: exige
 Makefile/Kconfig/scripts/kconfig da arvore pinada 7.3.11, ausentes
 neste repo (overlay). O gate reporta REGEN=BLOCKED SEMPRE (este
@@ -41,8 +45,10 @@ Uso: scripts/check-rodin-defconfig-regen.py [--root .] [--self-test]
 import argparse
 import contextlib
 import io
+import os
 import pathlib
 import shutil
+import stat
 import sys
 import tempfile
 
@@ -76,6 +82,27 @@ def audit(root):
     root = pathlib.Path(root)
     cfg = root / CFG
     findings = unknown_sources(p.name for p in cfg.glob("*"))
+    seen_inode = {}
+    for p in sorted(cfg.glob("*")):
+        st = p.lstat()
+        if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+            findings.append(f"fonte-alias arch/arm64/configs/{p.name}: "
+                            f"symlink/nao-regular (espelho tem de ser "
+                            f"arquivo independente; alias torna a "
+                            f"conferencia tautologica e pode apontar "
+                            f"para fora da arvore)")
+        elif (st.st_dev, st.st_ino) in seen_inode:
+            findings.append(f"fonte-alias arch/arm64/configs/{p.name}: "
+                            f"hardlink de "
+                            f"{seen_inode[(st.st_dev, st.st_ino)]} "
+                            f"(mesmo inode; espelho tautologico)")
+        else:
+            seen_inode[(st.st_dev, st.st_ino)] = p.name
+    if any(f.startswith("fonte-alias") for f in findings):
+        # Nao ler atraves do alias: alem de tautologico, symlink
+        # para /dev/zero travaria a leitura e para fora da arvore
+        # importaria fonte sem dono.
+        return findings, {}
     defconfigs = sorted(p.name for p in cfg.glob("*_defconfig"))
     if defconfigs != ["rodin_defconfig"]:
         findings.append(f"dupla-fonte: *_defconfig={defconfigs} "
@@ -258,6 +285,23 @@ def self_test(root):
 
     mutant("mutante-quase-not-set", quase_not_set)
     mutant("mutante-fonte-desconhecida", fonte_desconhecida)
+
+    def seed_symlink(cfg):
+        (cfg / "seed-off.config").unlink()
+        os.symlink("rodin_defconfig", cfg / "seed-off.config")
+
+    def fragmento_symlink(cfg):
+        (cfg / "rodin-73-alsa-ext.config").unlink()
+        os.symlink("rodin-73-usb.config",
+                   cfg / "rodin-73-alsa-ext.config")
+
+    def seed_hardlink(cfg):
+        (cfg / "seed-off.config").unlink()
+        os.link(cfg / "rodin_defconfig", cfg / "seed-off.config")
+
+    mutant("mutante-seed-symlink-defconfig", seed_symlink)
+    mutant("mutante-fragmento-symlink", fragmento_symlink)
+    mutant("mutante-seed-hardlink-defconfig", seed_hardlink)
 
     def seed_sem_simbolo(cfg):
         p = cfg / "seed-off.config"

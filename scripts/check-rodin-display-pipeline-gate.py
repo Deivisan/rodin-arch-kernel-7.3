@@ -128,12 +128,19 @@ def check_texts(texts):
     if gate is None:
         errs.append("rodin_disp_pipeline_gate ausente/desbalanceado")
     else:
-        if gate.count("return -EPERM;") < 2:
-            errs.append("gate sem recusas -EPERM (geometria/pipeline)")
-        if gate.count("return -EINVAL;") < 3:
-            errs.append("gate sem recusas -EINVAL (null/bit/estado)")
-        if gate.count("return 0;") != 1:
-            errs.append("gate com return 0 != 1 (fail-open)")
+        # Contar literais nao basta: `return (0);` (ou 0x0/ternario)
+        # extra no topo abre o gate p/ qualquer estado nao-nulo e
+        # passava, pois "return 0;" seguia unico e as recusas
+        # viravam codigo morto. Exige a lista exata, em ordem, de
+        # todos os returns (como ops/probe) e sem goto p/ o
+        # return 0 final saltando as recusas.
+        gate_returns = [re.sub(r"\s+", "", r) for r in
+                        re.findall(r"\breturn\s+([^;]+);", gate)]
+        if gate_returns != ["-EINVAL"] * 5 + ["-EPERM", "-EPERM", "0"]:
+            errs.append(f"gate returns {gate_returns!r} != "
+                        "[-EINVAL x5, -EPERM x2, 0] (fail-open)")
+        if re.search(r"\bgoto\b", gate):
+            errs.append("gate com goto (salta recusas, fail-open)")
         # Atomos soltos nao bastam: a recusa tem de ser a disjuncao
         # exata dentro do gate. Com && entre os atomos, um unico
         # estagio faltante (demais completos+autorizado) cairia no
