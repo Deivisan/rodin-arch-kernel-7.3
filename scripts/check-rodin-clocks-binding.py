@@ -49,6 +49,11 @@ trocado &hw_ccf -> &mm_hw_ccf passava -- voter votando pelo
 syscon errado num flip futuro). Agora o alvo e exato por no:
 hardware-voter = <&hw_ccf> (topckgen/apmixedsys) e
 mm-hw-ccf = <&mm_hw_ccf> (mmsys1), 1x cada.
+Lote-0435: diretiva de pre-processador escapava (medido na
+main b57234bb: `#include "..."` no fim do dtsi passava --
+so a forma /.../ era barrada, mas o cpp mescla o arquivo
+incluido antes do dtc e um amendment nele flipa sem tocar
+o no oraculo). Agora diretiva cpp em inicio de linha reprova.
 Nunca afrouxa: schema rejeita => corrige no/schema.
 Usage: $0 [--root <repo-root>]
 """
@@ -312,6 +317,14 @@ def _nodes(dtsi, errs):
             r"<&[\w]+[^>]*>", "", body):
         errs.append("DTS: diretiva/amendment proibido "
                     "(/.../ ou &label fora de phandle)")
+    # #include/#define do cpp rodam antes do dtc: incluir
+    # outro dtsi mescla nos/amendments invisiveis aqui
+    # (#clock-cells nao casa: nao e diretiva conhecida).
+    if re.search(r"(?m)^[ \t]*#[ \t]*(?:include|define|undef|"
+                 r"if|ifdef|ifndef|elif|else|endif|error|"
+                 r"pragma)\b", body):
+        errs.append("DTS: diretiva de pre-processador proibida "
+                    "(#include/#define/... fora do oraculo)")
     # Headers exatos: soc + 7 rotulados. No extra sem label
     # (okay) ou filho aninhado nao entra no dict de labels,
     # mas entra aqui e reprova.

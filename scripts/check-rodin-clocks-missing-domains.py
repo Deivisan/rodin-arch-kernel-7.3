@@ -240,6 +240,15 @@ def check_texts(t):
            if ln.startswith("obj-")]
     if any("vlpckgen" in ln for ln in obj):
         errs.append("vlp: clk-mt6899-vlpckgen.o no Makefile sem o resto")
+    # Lote-0435: o Makefile so era lido p/ vlpckgen -- tirar
+    # clk-mt6899-mmsys.o da linha obj passava rc=0 e o
+    # skeleton nem compilava (censo afirmando defer de driver
+    # ausente; idem objeto novo de dominio sem-driver).
+    # Linha obj exata e unica: objeto entra/sai com o censo.
+    if obj != ["obj-$(CONFIG_COMMON_CLK_MT6899) += clk-mt6899.o "
+               "clk-mt6899-apmixedsys.o clk-mt6899-mmsys.o"]:
+        errs.append(f"makefile: linha obj {obj} != exata "
+                    "(top+apmixedsys+mmsys, nada mais)")
 
     return errs
 

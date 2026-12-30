@@ -254,9 +254,13 @@ for compat in ("mediatek,mt6899-topckgen",
                "mediatek,mt6899-pericfg_ao"):
     chk("binding+DTS agree on %s" % compat,
         compat in binding and compat in dts)
+# Lote-0435: so procurar a linha =y deixava um segundo
+# CONFIG_COMMON_CLK_MT6899=m (ou "is not set") depois dela
+# passar rc=0 -- no Kconfig a ultima atribuicao vence e o
+# provider virava modulo/ausente. Exatamente 1 atribuicao.
 chk("defconfig: CONFIG_COMMON_CLK_MT6899=y (built-in provider)",
-    re.search(r"^CONFIG_COMMON_CLK_MT6899=y$", defconfig, re.M)
-    is not None)
+    re.findall(r"^(?:# )?CONFIG_COMMON_CLK_MT6899(?:=.*| is not set)$",
+               defconfig, re.M) == ["CONFIG_COMMON_CLK_MT6899=y"])
 
 # --- provider nodes exact (lane2-2129): count-only checks above
 # let #clock-cells=<2>, a reg drift off the unit-address, a
