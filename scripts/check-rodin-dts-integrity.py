@@ -95,7 +95,33 @@ def expand(dts_dir, errors):
             return ""
         seen[fname] = True
         closure.append(fname)
-        text = path.read_text(errors="replace")
+        text = strip_comments(path.read_text(errors="replace"))
+        # Fail closed on include forms this parser does not expand:
+        # dtc's /include/ "..." and cpp variants (# include,
+        # computed #include MACRO, angle include outside
+        # dt-bindings/, line continuation) pull a fragment into
+        # the DTB that the closure/status checks never see; a
+        # .dts fragment is also invisible to the orphan check,
+        # which only covers *.dtsi.  Only the canonical forms
+        # below are expanded (quoted) or known-safe (dt-bindings
+        # headers, whose macros cannot flip a node unseen: a
+        # macro status value is a non-standard status, a macro
+        # node invocation is an unexpected top-level token).
+        probe = re.sub(r'"(?:[^"\\]|\\.)*"', '""', text)
+        if re.search(r'/\s*include\s*/', probe):
+            errors.append(f"/include/ nao expandido: {fname}")
+        if "\\\n" in probe:
+            errors.append(f"continuacao de linha nao suportada: {fname}")
+        for m in re.finditer(r'(?m)^[ \t]*#[ \t]*include\b[^\n]*', text):
+            line = m.group(0)
+            if re.fullmatch(r'[ \t]*#include[ \t]*"[^"]*"[ \t]*', line):
+                continue
+            if re.fullmatch(
+                    r'[ \t]*#include[ \t]*<dt-bindings/[^>]+>[ \t]*', line):
+                continue
+            errors.append(
+                f"include nao-canonico nao expandido: {fname}: "
+                f"{line.strip()}")
         text = re.sub(r'#include\s*<[^>]*>', "", text)  # dt-bindings
         text = re.sub(r'#include\s*"([^"]+)"',
                       lambda m: rec(m.group(1)), text)

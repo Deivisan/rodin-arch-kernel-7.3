@@ -22,8 +22,13 @@ cruza hierarquia + phandle na arvore FINAL (includes expandidos,
      ninguem liga. Correcao e sempre rebaixar o consumidor para
      "disabled", nunca promover o provider a "okay" (sem flip).
   R3 fail-closed estrutural: include ausente/ciclico/fora do dir
-     (nas grafias #include "...", #include <...dtsi> e
-     /include/ "..."), &label override sem alvo, phandle
+     (nas grafias #include "...", # include "..." -- cpp aceita
+     espaco apos o #, e descartar a linha escondia o arquivo
+     inteiro do merge --, #include <...dtsi> e /include/ "...";
+     include computado e #define com corpo estrutural
+     ({ } ; & = ou string, ex. macro que expande para
+     status/clocks) idem: nao-provavel reprova), &label
+     override sem alvo, phandle
      clocks/resets/power-domains pendurado (por label ou por
      caminho &{/...}), /delete-node/ ou /delete-property/
      (esconderia um status do merge), status duplicado no mesmo
@@ -118,13 +123,28 @@ def expand(dts_dir, name, stack, errors):
         # dtc aceita tres grafias de include; ignorar qualquer uma
         # esconderia nos/status do merge (fail-open). <...h> de
         # dt-bindings e so macro; <...dtsi> expande como "...".
-        m = re.match(r'\s*(?:#include|/include/)\s*"([^"]+)"', line) \
-            or re.match(r"\s*#include\s*<([^>]+\.dtsi?)>", line)
+        m = re.match(r'\s*(?:#\s*include|/include/)\s*"([^"]+)"',
+                     line) \
+            or re.match(r"\s*#\s*include\s*<([^>]+\.dtsi?)>", line)
         if m:
             out.append(expand(dts_dir, m.group(1), stack + [name],
                               errors))
+        elif re.match(r"\s*#\s*include\b", line) and not \
+                re.match(r"\s*#\s*include\s*<[^>]+\.h>", line):
+            # Include computado/continuado: cpp expande, o merge
+            # nao ve -- fail-open. <...h> de dt-bindings e macro.
+            errors.append(f"include nao provavel: {line.strip()!r}")
+            out.append("\n")
+        elif re.match(r"\s*#\s*define\b", line) and \
+                re.search(r'[{};&="]', line):
+            # Macro estrutural expande p/ no/status/clocks no cpp;
+            # descartar a linha escondia isso do merge. Define
+            # numerico simples (GIC_SPI 0) segue permitido.
+            errors.append(f"#define estrutural nao provavel: "
+                          f"{line.strip()!r}")
+            out.append("\n")
         elif re.match(r"\s*#", line):
-            out.append("\n")  # #define etc: macros nao sao nos/props
+            out.append("\n")  # #define numerico etc: nao e no/prop
         else:
             out.append(line)
     return "".join(out)

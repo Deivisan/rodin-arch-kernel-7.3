@@ -225,7 +225,20 @@ def parse(text, errors, where):
         elif ch == ";":
             stmt = " ".join(buf.split())
             buf = ""
-            if stmt and "=" in stmt:
+            delete = re.fullmatch(r"/delete-property/\s*(\S+)", stmt)
+            if delete:
+                # Semantica dtc: apagar status="disabled" torna o
+                # no disponivel implicito (okay sem a palavra okay).
+                # Ignorar a diretiva era fail-open: o checker via
+                # disabled onde o DTB final nao tem status nenhum.
+                stack[-1].props.pop(delete.group(1), None)
+            elif stmt.startswith("/delete-"):
+                # /delete-node/ e variantes nao sao modeladas:
+                # reprovar em vez de fingir que nao existem.
+                errors.append(f"{where}: diretiva nao modelada "
+                              f"{stmt!r} em {stack[-1].path} "
+                              f"(fail-closed)")
+            elif stmt and "=" in stmt:
                 key, _, val = stmt.partition("=")
                 stack[-1].props[key.strip()] = val.strip()
                 refs.extend(re.findall(rf"&({LABEL})", val))

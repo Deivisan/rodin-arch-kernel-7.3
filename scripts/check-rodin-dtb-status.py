@@ -54,6 +54,10 @@ This checker enumerates *every* node instead of sampling:
       real tree) the census is exact: 35 larb + 4 iommu + 3
       common; without floors any such node present is still
       validated, so synthetic mutants fail too.
+  R10 parent-bus cell sizes: /, /soc and /reserved-memory keep
+      #address-cells/#size-cells=<2>/<2>, else the raw reg tuples
+      pinned by R4/R7 reinterpret to different addresses while
+      still comparing equal (e.g. /soc <1> makes uart0 addr 0).
   R3 also covers compatible-without-reg implicit nodes, and the
   DTS parser fails closed on /delete-node//delete-property/
   (which would otherwise erase a status in dtc but not here).
@@ -103,7 +107,8 @@ IOMMU_COMPATS = frozenset(("mediatek,mt6899-disp-iommu",
                            "mediatek,mt6899-apu-iommu0",
                            "mediatek,mt6899-apu-iommu1"))
 CELL_PROPS = ("#mediatek,larb-cells", "#iommu-cells", "#clock-cells",
-              "mediatek,larb-id", "mediatek,common-id")
+              "mediatek,larb-id", "mediatek,common-id",
+              "#address-cells", "#size-cells")
 LK_RESERVED_HINTS = ("scp_share", "scp-share", "atf", "tee", "videolfb",
                      "framebuffer", "lk-")
 # Structural nodes that are legitimately available without a status:
@@ -416,6 +421,19 @@ def check(nodes, floors=False):
     if "mediatek,mt6577-uart" not in uart0.get("compatible", []):
         bad.append("R7 uart0 compatible=%r, want mediatek,mt6577-uart"
                    % uart0.get("compatible"))
+    # R10: R4/R7 pin raw reg cell tuples; they only mean the pinned
+    # addresses while the parent buses keep 2/2 cell sizes.  Flipping
+    # /soc #address-cells to <1> reinterprets uart0 reg as addr 0 /
+    # size 0x11001000 with the tuple unchanged.  Present-but-wrong
+    # fails always; missing fails under floors (real tree), so
+    # synthetic trees without the props still pass.
+    for bus in ("/", "/soc", "/reserved-memory"):
+        rec = nodes.get(bus, {})
+        for prop in ("#address-cells", "#size-cells"):
+            if prop in rec.get("props", ()) or floors:
+                if tuple(rec.get(prop, ())) != (2,):
+                    bad.append("R10 %s %s=%r, want (2,)"
+                               % (bus, prop, rec.get(prop)))
     # R9 provider cells: larb/iommu/common (ver docstring)
     larb_ids, common_ids = [], []
     n_larb = n_iommu = n_common = 0

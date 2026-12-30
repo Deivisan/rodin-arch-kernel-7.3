@@ -27,6 +27,15 @@ Regras, todas fail-closed:
     mt6899.dtsi (&uart0), e CONFIG_SERIAL_8250_MT6577=y
     exatamente 1x no rodin_defconfig -- o unico no okay nao
     pode perder o driver nem dividir a IRQ.
+ 4. Forma crua tambem e claim: GIC_SPI=0/GIC_PPI=1 (defines em
+    mt6899.dtsi), logo interrupts = <0 N flags> e o mesmo claim
+    que <GIC_SPI N ...> -- 28 SPIs crus (camera/eint/i2c-spi/
+    iommu-smi/shape/usb) nao eram contados e trocar o usb
+    <0 697 4> por <0 761 4> duplicava o uart0 com rc=0 (medido
+    em 1438ea8). Censo cru exato separado + double-claim
+    unificado token x cru (inclusive interrupts-extended cru).
+    Unica duplicata tolerada: 481/488 no shape de display
+    (copias verbatim p/ dtc, fora da serie/Makefile) x rodin.dts.
 Interrupts sob pai nao-GIC (pio/eint 2 celulas, spmi) nao usam
 o token GIC_SPI/GIC_PPI e ficam fora por construcao; a aridade
 deles e do check-rodin-phandles/-arity-clock-irq-names.
@@ -56,7 +65,28 @@ EXPECTED_SPI = frozenset({
     892, 893,
 })
 EXPECTED_PPI = frozenset({9, 10, 11, 13, 14})
+# Censo cru exato em 1438ea8: interrupts = <0 N flags> (0=GIC_SPI,
+# 1=GIC_PPI); nenhum PPI cru. Shape de display e copia verbatim
+# fora da serie: so 481/488 podem duplicar o token do rodin.dts.
+EXPECTED_RAW_SPI = frozenset({
+    302, 307, 353, 372, 373, 379, 400, 401, 402, 403, 404, 442,
+    475, 481, 488, 564, 569, 570, 574, 667, 672, 678, 679, 697,
+    698, 753, 755, 910,
+})
+EXPECTED_RAW_PPI = frozenset()
+SHAPE_FILE = "mt6899-rodin-display-ports-shape.dts"
+SHAPE_DUP_OK = frozenset({481, 488})
 CLAIM_RE = re.compile(r"\bGIC_(SPI|PPI)\s+(\d+)\b")
+INTERRUPTS_RE = re.compile(
+    r"\binterrupts\s*=\s*((?:<[^>;]*>\s*,?\s*)+);")
+RAW_CLAIM_RE = re.compile(
+    r"<\s*(0|1)\s+(0x[0-9a-fA-F]+|\d+)\s+"
+    r"(?:0x[0-9a-fA-F]+|\d+)\s*>")
+INTERRUPTS_EXT_RE = re.compile(
+    r"\binterrupts-extended\s*=\s*((?:<[^>;]*>\s*,?\s*)+);")
+RAW_EXT_CLAIM_RE = re.compile(
+    r"<\s*&[\w-]+\s+(0|1)\s+(0x[0-9a-fA-F]+|\d+)\s+"
+    r"(?:0x[0-9a-fA-F]+|\d+)\s*>")
 
 
 def strip_comments(text):
@@ -71,31 +101,66 @@ def check_texts(files, defconfig):
     if not files:
         errors.append("nenhum DTS/DTSI no conjunto (fail-closed)")
     claims = collections.defaultdict(list)
+    token_claims = collections.defaultdict(list)
+    raw_claims = collections.defaultdict(list)
     for name in sorted(files):
         code = strip_comments(files[name])
         for lineno, line in enumerate(code.splitlines(), 1):
             if re.match(r"\s*#\s*define\b", line):
                 continue  # #define GIC_SPI 0 nao e claim
             for kind, num in CLAIM_RE.findall(line):
-                claims[(kind, int(num))].append(
-                    f"{name}:{lineno}")
+                site = f"{name}:{lineno}"
+                token_claims[(kind, int(num))].append(site)
+                claims[(kind, int(num))].append(site)
+        # Forma crua <0|1 N flags> em interrupts[-extended]:
+        # 3 celulas numericas; pai nao-GIC de 2 celulas (pio/
+        # eint) nao casa, 1a celula != 0/1 (spmi/mt6363) idem.
+        for prop_re, raw_re in (
+                (INTERRUPTS_RE, RAW_CLAIM_RE),
+                (INTERRUPTS_EXT_RE, RAW_EXT_CLAIM_RE)):
+            for prop in prop_re.finditer(code):
+                for m in raw_re.finditer(prop.group(1)):
+                    kind = "SPI" if m.group(1) == "0" else "PPI"
+                    num = int(m.group(2), 0)
+                    lineno = code.count(
+                        "\n", 0, prop.start(1) + m.start()) + 1
+                    site = f"{name}:{lineno}"
+                    raw_claims[(kind, num)].append(site)
+                    claims[(kind, num)].append(site)
     for (kind, num), sites in sorted(claims.items()):
         if len(sites) > 1:
+            if (kind == "SPI" and num in SHAPE_DUP_OK
+                    and len(sites) == 2 and sum(
+                        site.startswith(SHAPE_FILE + ":")
+                        for site in sites) == 1):
+                continue  # copia verbatim do shape, fora da serie
             errors.append(
                 f"double-claim GIC_{kind} {num}: "
                 f"{' e '.join(sites)} (dois nos, uma linha; "
                 f"flip de qualquer um disputa a IRQ)")
     for kind, expected in (("SPI", EXPECTED_SPI),
                            ("PPI", EXPECTED_PPI)):
-        got = {num for (k, num) in claims if k == kind}
+        got = {num for (k, num) in token_claims if k == kind}
         for num in sorted(got - expected):
             errors.append(
                 f"GIC_{kind} {num} fora do censo "
-                f"({claims[(kind, num)][0]}; claim novo exige "
-                f"atualizar o censo no mesmo patch)")
+                f"({token_claims[(kind, num)][0]}; claim novo "
+                f"exige atualizar o censo no mesmo patch)")
         for num in sorted(expected - got):
             errors.append(
                 f"GIC_{kind} {num} do censo sumiu do DTS "
+                f"(apagar/renumerar IRQ em silencio)")
+    for kind, expected in (("SPI", EXPECTED_RAW_SPI),
+                           ("PPI", EXPECTED_RAW_PPI)):
+        got = {num for (k, num) in raw_claims if k == kind}
+        for num in sorted(got - expected):
+            errors.append(
+                f"GIC_{kind} {num} cru fora do censo cru "
+                f"({raw_claims[(kind, num)][0]}; claim novo "
+                f"exige atualizar o censo cru no mesmo patch)")
+        for num in sorted(expected - got):
+            errors.append(
+                f"GIC_{kind} {num} do censo cru sumiu do DTS "
                 f"(apagar/renumerar IRQ em silencio)")
     uart0 = claims.get(("SPI", UART0_SPI), [])
     if len(uart0) != 1 or not uart0[0].startswith("mt6899.dtsi:"):
@@ -109,8 +174,12 @@ def check_texts(files, defconfig):
             "defconfig: CONFIG_SERIAL_8250_MT6577=y exatamente "
             f"1x (driver do unico okay &uart0), veio {pins}")
     census = {
-        "spi": len({n for (k, n) in claims if k == "SPI"}),
-        "ppi": len({n for (k, n) in claims if k == "PPI"}),
+        "spi": len({n for (k, n) in token_claims if k == "SPI"}),
+        "ppi": len({n for (k, n) in token_claims if k == "PPI"}),
+        "raw_spi": len({n for (k, n) in raw_claims
+                        if k == "SPI"}),
+        "raw_ppi": len({n for (k, n) in raw_claims
+                        if k == "PPI"}),
         "uart0_spi": UART0_SPI,
     }
     return errors, census
@@ -134,7 +203,9 @@ def main():
             print(f"FAIL: {err}", file=sys.stderr)
         return 1
     print(f"PASS: irq-doubleclaim ({census['spi']} GIC_SPI + "
-          f"{census['ppi']} GIC_PPI unicos, censo exato, "
+          f"{census['ppi']} GIC_PPI token + "
+          f"{census['raw_spi']} GIC_SPI crus unicos, "
+          f"censo exato, "
           f"uart0 SPI {census['uart0_spi']} 1x + "
           f"SERIAL_8250_MT6577=y)")
     return 0
