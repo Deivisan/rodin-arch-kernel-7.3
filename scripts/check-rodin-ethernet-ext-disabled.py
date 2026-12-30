@@ -12,8 +12,9 @@ rodin_defconfig E seed-off.config, proibe qualquer um ligado em
 fragmento rodin-73-*.config e exige a chamada no mini-build.sh
 (checker orfao = FAIL): exatamente uma, em top-level executavel
 (fora de if/for/while/case/funcao/heredoc/grupo, sem continuacao
-||/&&/|/\\ da linha anterior, sem exit/exec/set +e/trap/redefinicao
-de python3/ROOT/PATH antes dela -- presenca morta nao conta; exit
+||/&&/|/\\ da linha anterior, sem exit/exec/set +e/trap/hash -p/
+eval/source/redefinicao de python3/ROOT/PATH antes dela -- presenca
+morta nao conta; exit
 so como guarda "cmd || exit N!=0" ou em case de uma linha).
 PHYLIB/FIXED_PHY/MDIO_* nao dependem do menu ETHERNET (NETDEVICES=y
 basta): ligados em defconfig/seed/fragmento = FAIL mesmo sem pin.
@@ -91,6 +92,12 @@ def wiring_errors(text):
     escondendo o exit, ROOT/PATH reatribuidos indentados, trap ERR
     mascarando a falha. Exit top-level so vale como guarda de falha
     (`cmd || exit N!=0`, bare herda o rc) ou em case de uma linha.
+    Idem: `hash -p /bin/true python3` troca o binario sem redefinir
+    funcao/PATH, `builtin`/`command` nao escondem o verbo
+    (`builtin set +e` desliga o errexit), `eval`/`source` executam
+    texto/arquivo que pode redefinir tudo, e shift aritmetico nao e
+    heredoc (`x=$((1<<EOF))` escondia um `exit 0` real ate a linha
+    "EOF", como o heredoc falso em comentario/string).
     """
     lines = text.splitlines()
     hits = [i for i, line in enumerate(lines) if line == WIRING]
@@ -127,11 +134,19 @@ def wiring_errors(text):
                 heredoc = None
             continue
         stripped = _strip_shell(line)
-        # Heredoc so se o << sobrevive fora de comentario/string;
-        # o delimitador pode vir quoted no texto cru (<<'EOF').
-        if "<<" in stripped:
+        # builtin/command nao escondem o verbo: "builtin set +e" e
+        # "command trap ..." executam o builtin do mesmo jeito.
+        stripped = re.sub(r"(^|[;&|]\s*)(?:builtin|command)\s+"
+                          r"(?=[A-Za-z_])", r"\1", stripped)
+        # Heredoc so se o << sobrevive fora de comentario/string e
+        # fora de aritmetica: shift nao e heredoc (x=$((1<<EOF))
+        # escondia um exit 0 real ate a linha "EOF"). O delimitador
+        # pode vir quoted no texto cru (<<'EOF'), tambem sem a
+        # aritmetica p/ nao casar o operando do shift.
+        arith = r"\$\(\(.*?\)\)|\$\[[^\]]*\]|\(\(.*?\)\)"
+        if "<<" in re.sub(arith, "", stripped):
             m = re.search(r"(?<!<)<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)",
-                          line)
+                          re.sub(arith, "", line))
             if m:
                 heredoc = m.group(1)
         if re.match(r"\s*(?:function\s+python3\b|python3\s*\(\))",
@@ -148,6 +163,16 @@ def wiring_errors(text):
         if re.search(r"(?:^\s*|[;&|]\s*)trap\b", stripped):
             errs.append(f"mini-build.sh:{i}: trap antes da chamada "
                         "(ERR/EXIT pode mascarar a falha)")
+        if re.search(r"(?:^\s*|[;&|]\s*)hash\s+(?:-\S+\s+)*-\S*p\b",
+                     stripped):
+            errs.append(f"mini-build.sh:{i}: hash -p antes da "
+                        "chamada (python3 pode ser outro binario, "
+                        "ex. /bin/true)")
+        if re.search(r"(?:^\s*|[;&|]\s*)(?:eval|source)\b"
+                     r"|(?:^\s*|[;&|]\s*)\.\s+\S", stripped):
+            errs.append(f"mini-build.sh:{i}: eval/source antes da "
+                        "chamada (texto/arquivo externo pode "
+                        "redefinir python3/ROOT/PATH/set +e)")
         if re.search(r"(?:^\s*|[;&|]\s*)set\s+(?:\+[a-z]*e[a-z]*\b"
                      r"|\+o\s+errexit\b)", stripped):
             errs.append(f"mini-build.sh:{i}: set +e antes da chamada "

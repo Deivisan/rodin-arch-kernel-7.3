@@ -174,7 +174,34 @@ def parse_mpu_regions(dts_text, errors):
     Retorna [(arquivo, base, size, owner_label|None)].
     """
     regions = []
+    reserved_seen = 0
     for fname, txt in sorted(dts_text.items()):
+        # Merge do DTS escapa da 1a declaracao auditada em
+        # parse_reserved: "&pmsg_mem { status = \"disabled\"; };",
+        # "&mkp_mem { status = \"okay\"; };", "&{/reserved-memory/
+        # pmsg@6ec00000} { ... }", "/delete-node/ &pmsg_mem;" e uma
+        # 2a "reserved-memory { ... }" (pool novo sem dono) passavam
+        # verdes reabrindo/apagando o dono fora da tabela. Fail-closed:
+        # dono so existe na declaracao unica auditada.
+        n_res = len(re.findall(r"(?<![\w-])reserved-memory\s*\{", txt))
+        if n_res and reserved_seen + n_res > 1:
+            errors.append(f"{fname}: reserved-memory redeclarado "
+                          "(merge DTS com pool fora da tabela de "
+                          "donos auditada)")
+        reserved_seen += n_res
+        for label in OWNERS:
+            if re.search(rf"&{label}\s*\{{", txt) or re.search(
+                    rf"/delete-node/\s*&{label}\b", txt):
+                errors.append(f"{fname}: override/delete-node "
+                              f"&{label} reabre dono reserved-memory "
+                              "fora da declaracao auditada (status/"
+                              "reg/no-map escapariam da tabela)")
+        if re.search(r"&\{/reserved-memory(?:/[^}]*)?\}\s*\{", txt) \
+                or re.search(r"/delete-node/\s*&\{/reserved-memory",
+                             txt):
+            errors.append(f"{fname}: override/delete-node por path "
+                          "&{/reserved-memory...} reabre dono fora "
+                          "da declaracao auditada")
         for m in re.finditer(r"region@[0-9a-fA-F]+\s*\{", txt):
             body = balanced(txt, m.end()) or ""
             reg = prop_cells(body, "reg")

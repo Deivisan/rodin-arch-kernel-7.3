@@ -81,6 +81,25 @@ def main():
                     return txt[j:k + 1]
         return ""
 
+    def label_blocks(txt, label):
+        # So '&label {' abre bloco; '<&label ...>' e phandle de
+        # consumidor e nao pode ser confundido com override.
+        out = []
+        for m in re.finditer(r"&" + label + r"\s*\{", txt):
+            depth = 0
+            for k in range(m.end() - 1, len(txt)):
+                if txt[k] == "{":
+                    depth += 1
+                elif txt[k] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        out.append(txt[m.end() - 1:k + 1])
+                        break
+        return out
+
+    def statuses(blk):
+        return re.findall(r'status\s*=\s*"([^"]*)"\s*;', blk)
+
     gic = node_block(dtsi, "gic: interrupt-controller@c400000")
     check(bool(gic), "gic: bloco do no nao extraido")
     for needle, msg in [
@@ -115,11 +134,35 @@ def main():
     # pio anuncia interrupt-controller mas segue disabled e SEM
     # mediatek,eint: ligar um sem o outro finge roteamento.
     check("pio: pinctrl@10005000" in dtsi, "pio: no ausente")
+    # Furo fechado (lote 0397): o status do pio nunca era cobrado e
+    # override &pio/&eint/&gpio em outro mt6899*.dts* tambem nao --
+    # flip p/ "okay" (ou "ok", ou /delete-property/ status) no
+    # mt6899-rodin.dts ligava o interrupt-controller sem driver
+    # EINT com o checker verde. Base: exatamente 1 disabled por no.
+    # Override: todo status dentro do bloco tem que ser disabled.
+    for blk, msg in [
+        (node_block(dtsi, "pio: pinctrl@10005000"),
+         "pio: status base != disabled"),
+        (node_block(eint_dtsi, "eint: apirq@11ce0000"),
+         "eint: status base != disabled"),
+        (node_block(eint_dtsi, "gpio: gpio@10005000"),
+         "gpio: status base != disabled"),
+    ]:
+        check(statuses(blk) == ["disabled"], msg)
     dts_dir = root / "arch/arm64/boot/dts/mediatek"
     for f in sorted(dts_dir.glob("mt6899*.dts*")):
         txt = strip_comments(f.read_text(errors="strict"))
         check("mediatek,eint" not in txt,
               f"{f.name}: mediatek,eint presente sem driver EINT")
+        for label in ("pio", "eint", "gpio"):
+            for blk in label_blocks(txt, label):
+                check(all(s == "disabled" for s in statuses(blk)),
+                      f"{f.name}: &{label} status != disabled "
+                      "(flip sem driver EINT/prova)")
+                check(not re.search(r"/delete-property/\s*status\s*;",
+                                    blk),
+                      f"{f.name}: &{label} /delete-property/ status "
+                      "remove o disabled")
         check(not re.search(r"interrupt-parent\s*=\s*<&(pio|eint)>", txt),
               f"{f.name}: consumidor interrupt-parent=&pio/&eint orfao")
         check(not re.search(r"interrupts-extended\s*=[^;]*<&(pio|eint)>", txt),
