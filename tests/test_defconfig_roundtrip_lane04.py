@@ -29,6 +29,7 @@ CONFIG_ARCH_MEDIATEK=y
 CONFIG_COMMON_CLK_MT6899=y
 CONFIG_PINCTRL_MT6899=y
 CONFIG_MODULE_SIG_FORCE=y
+# CONFIG_DEVMEM is not set
 # CONFIG_DEVKMEM is not set
 # CONFIG_PROC_KCORE is not set
 # CONFIG_MODULE_FORCE_LOAD is not set
@@ -144,6 +145,10 @@ class TestNegativos(unittest.TestCase):
                             (mut, code, findings))
 
     def test_ausencia_nao_e_off(self):
+        # Lote0418: DEVMEM (default y) sem pin off = desconhecido.
+        mut = CLEAN_DEFCONFIG.replace("# CONFIG_DEVMEM is not set\n", "")
+        self.assertIn("ABSENT-UNKNOWN:DEVMEM@rodin_defconfig",
+                      self.audit_mut(mut))
         mut = CLEAN_DEFCONFIG.replace("# CONFIG_KGDB is not set\n", "")
         self.assertIn("ABSENT-UNKNOWN:KGDB@rodin_defconfig",
                       self.audit_mut(mut))

@@ -5,7 +5,8 @@ SoC e MT6899 (MediaTek); controladores DMA de FSL/Marvell/ARM PL330/
 Xilinx/Qcom/DW-eDMA nao sao pecas do rodin e nao podem ligar =y/=m
 nem sumir sem pin: cada simbolo exige exatamente uma linha exata
 '# CONFIG_X is not set' no defconfig E no seed-off (espelho), e
-nenhum fragmento rodin-73-*.config pode liga-lo. Linha exata mata o
+nenhum fragmento *.config nem *_defconfig alternativo pode liga-lo.
+Linha exata mata o
 pin falso em comentario/substring. MTK_UART_APDMA e DMADEVICES nao
 sao tocados (frente MTK/APDMA e outra lane). Motor DMA estrangeiro
 sem "DMA" no nome (MV_XOR/AMBA_PL08X) tambem nao pode ligar em
@@ -88,11 +89,17 @@ def check(root):
                 errors.append(f"{rel}: DMA estrangeiro ligado: {enabled}")
     frag_dir = root / "arch/arm64/configs"
     # *.config (nao so rodin-73-*): fragmento renomeado nao escapa.
-    frags = (sorted(p for p in frag_dir.glob("*.config")
-                    if p.name != "seed-off.config")
+    # *_defconfig idem: renomear p/ rodin-alt_defconfig escapava de
+    # censo/banidos/simbolos, e defconfig alternativo no mesmo
+    # diretorio e buildavel (make <nome>_defconfig). rodin_defconfig
+    # ja e checado em CONFIGS (pin exato x1); seed-off idem.
+    frags = (sorted(p for p in list(frag_dir.glob("*.config"))
+                    + list(frag_dir.glob("*_defconfig"))
+                    if p.name not in ("seed-off.config",
+                                      "rodin_defconfig"))
              if frag_dir.is_dir() else [])
     if not frags:
-        errors.append("nenhum fragmento *.config (scan vazio)")
+        errors.append("nenhum fragmento *.config/*_defconfig (scan vazio)")
     for frag in frags:
         frag_lines = frag.read_text(errors="strict").splitlines()
         census(frag.name, frag_lines, errors)

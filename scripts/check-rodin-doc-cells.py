@@ -20,8 +20,9 @@ subsistemas ele exige, fail-closed:
      existe, nao-vazio, com assert/def test;
   5. compatible/defconfig/teste sao distintos entre subsistemas
      (sem double-count de celula);
-  6. o workflow do CI invoca este checker e o teste dele: checker
-     orfao de CI nao prova celula nenhuma;
+  6. o workflow do CI invoca este checker e o teste dele em linha
+     ativa (comentario YAML/shell nao conta): checker orfao de CI
+     nao prova celula nenhuma;
   7. subsistema com entrada em EXTRA_REFS (sensores, camera): o doc referencia
      driver/binding/DT/fragmento/checker canonicos, cada arquivo
      existe nao-vazio na arvore E contem a ancora semantica verbatim
@@ -152,6 +153,22 @@ def read_text(path):
     return path.read_text(encoding="utf-8", errors="strict")
 
 
+def has_active_needle(text, needle):
+    """True se needle aparece fora de comentario YAML/shell.
+
+    Substring crua aceitava invocacao comentada ("# python3 ..." ou
+    "true # python3 ...") como wiring de CI: checker orfao passava
+    como invocado. Cortar cada linha no primeiro "#" de comentario
+    (inicio da linha ou precedido de espaco) cobre os 4 arquivos de
+    wiring; nenhum needle legitimo contem "#".
+    """
+    for line in text.splitlines():
+        code = re.split(r"(?:^|\s)#", line, maxsplit=1)[0]
+        if needle in code:
+            return True
+    return False
+
+
 def compatible_sources(root):
     """Texto concatenado dos DTS/DTSI mediatek + bindings (fonte real)."""
     chunks = []
@@ -209,7 +226,7 @@ def main():
         path = root / rel
         if not path.is_file():
             errors.append(f"ausente: {rel}")
-        elif needle not in read_text(path):
+        elif not has_active_needle(read_text(path), needle):
             errors.append(f"CI nao invoca {needle!r} em {rel} "
                           "(checker orfao)")
 

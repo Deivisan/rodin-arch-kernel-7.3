@@ -109,9 +109,9 @@ chk("rodin re-disables &pericfg_ao_clk explicitly",
 # rodin: >=1 explicito, nenhum status top-level != "disabled" e
 # nenhum /delete-property/ status (remover o disabled = okay
 # implicito). Status de filho aninhado nao conta.
-def rodin_statuses(label):
+def block_statuses(pat):
     vals, dels = [], 0
-    for m in re.finditer(r"&" + label + r"\s*\{", rodin):
+    for m in re.finditer(pat, rodin):
         i, depth = m.end(), 1
         while i < len(rodin) and depth:
             depth += (rodin[i] == "{") - (rodin[i] == "}")
@@ -127,9 +127,25 @@ def rodin_statuses(label):
     return vals, dels
 for lbl in ("pio", "gpio", "consys", "pericfg_ao_clk", "topckgen_clk",
             "infra_infracfg_ao_reg_clk", "apmixedsys_clk", "hw_ccf", "mm_hw_ccf"):
-    vals, dels = rodin_statuses(lbl)
+    vals, dels = block_statuses(r"&" + lbl + r"\s*\{")
     chk(f"rodin &{lbl}: re-disabled, nenhum flip (status={vals} del={dels})",
         bool(vals) and all(v == "disabled" for v in vals) and not dels)
+# Override por CAMINHO tambem e ultima palavra: um bloco
+# / { soc { pinctrl@10005000 { status = "okay"; }; }; }; no fim do
+# rodin mergeia no mesmo no (dtc: ultimo status vence) sem passar
+# pelo scan de &label acima -- flip que passava verde com o no
+# habilitado no DTB final. Nome@unit protegido redefinido no rodin:
+# nenhum status top-level != "disabled", nenhum delete-property.
+for lbl, name in (("pio", "pinctrl@10005000"), ("gpio", "gpio@10005000"),
+                  ("consys", "consys@18000000"),
+                  ("pericfg_ao_clk", "clock-controller@11036000"),
+                  ("topckgen_clk", "clock-controller@10000000"),
+                  ("infra_infracfg_ao_reg_clk", "clock-controller@10001000"),
+                  ("apmixedsys_clk", "clock-controller@1000c000"),
+                  ("hw_ccf", "syscon@10320000"), ("mm_hw_ccf", "syscon@1163a000")):
+    vals, dels = block_statuses(re.escape(name) + r"\s*\{")
+    chk(f"rodin path {name} (&{lbl}): sem flip por caminho (status={vals} del={dels})",
+        all(v == "disabled" for v in vals) and not dels)
 
 # --- parents unregistered -> -EPROBE_DEFER before any ioremap/registration
 chk("topckgen parents_registered() hardcoded false", "mt6899_top_parents_registered(void)\n{\n\treturn false;" in top)

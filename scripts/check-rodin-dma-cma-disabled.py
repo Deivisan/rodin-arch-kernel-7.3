@@ -28,6 +28,18 @@
 # recursively (pinned fragments included; symlinks/unreadable files
 # are FAIL) and memory is a required pin mirror like reserved-memory.
 #
+# Lane0418: occurrences() stripped each line before comparing to the
+# exact pin, so an indented pin (proved: every CMA pin indented by two
+# spaces passed, exit 0) counted as pinned -- but Kconfig confdata only
+# honours a line starting exactly "# CONFIG_X is not set\n" and
+# merge_config.sh only extracts that exact form to delete a prior =y,
+# so an indented/trailing-space/CRLF/unterminated pin pins nothing and
+# a default/select (or a merged =y) resurrects the symbol unseen. The
+# stripped line still detects mentions (fail-closed), but only the raw,
+# newline-terminated line counts as the exact off pin. Files are read
+# as bytes+decode: read_text() universal-newline translation would
+# hide a CRLF pin's \r and resurrect the same hole.
+#
 # Usage: check-rodin-dma-cma-disabled.py [--root <repo-root>]
 import argparse
 import re
@@ -48,16 +60,24 @@ LINE = re.compile(r"^(?:# )?CONFIG_([A-Z0-9_]+)(?:=(.*)| is not set)$")
 def occurrences(text, sym):
     """All values for sym: 'n' for the exact off pin, else raw value."""
     vals = []
-    for line in text.splitlines():
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
         stripped = line.strip()
         m = LINE.match(stripped)
         if m and m.group(1) == sym:
             # So o pin exato conta como "n": "# CONFIG_X=y" e comentario
             # sem pin (default/select pode ressuscitar), nao pin off.
-            vals.append(
-                "n" if stripped == f"# CONFIG_{sym} is not set"
-                else m.group(2))
+            # Exato = linha crua, terminada em \n: indentado, espaco/\r
+            # no fim ou EOF sem \n e ignorado pelo Kconfig/merge_config.
+            exact = (i < len(lines) - 1
+                     and line == f"# CONFIG_{sym} is not set")
+            vals.append("n" if exact else m.group(2))
     return vals
+
+
+def read_raw(path):
+    """UTF-8 text with line endings untouched (no \\r\\n translation)."""
+    return path.read_bytes().decode()
 
 
 def check_exact(errors, name, text, sym):
@@ -82,7 +102,7 @@ def main():
         if not path.is_file() or not path.stat().st_size:
             errors.append(f"{name}: arquivo ausente/vazio")
             continue
-        text = path.read_text()
+        text = read_raw(path)
         for sym in SYMBOLS:
             check_exact(errors, name, text, sym)
     for name, syms in FRAGMENT_PINS.items():
@@ -90,7 +110,7 @@ def main():
         if not path.is_file() or not path.stat().st_size:
             errors.append(f"{name}: fragmento ausente/vazio")
             continue
-        text = path.read_text()
+        text = read_raw(path)
         for sym in syms:
             check_exact(errors, name, text, sym)
     # Anti-orfaos em TODO arquivo sob configs/ (recursivo, qualquer
@@ -107,7 +127,7 @@ def main():
             errors.append(f"{rel}: nao e arquivo regular (FAIL)")
             continue
         try:
-            text = path.read_text()
+            text = read_raw(path)
         except (OSError, UnicodeDecodeError) as exc:
             errors.append(f"{rel}: ilegivel ({exc})")
             continue

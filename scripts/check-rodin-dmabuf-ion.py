@@ -33,7 +33,10 @@
 # (DMABUF_HEAPS_<X>/TEE_DMABUF_HEAPS_<X>) so passa com o pin off
 # exato '# ... is not set': '=y # comentario', '=y#x', '="y"' e
 # '# CONFIG_X=y' nao sao off (merge/kconfig leem o 1o char do
-# valor; comentario com '=' nao credita pin). Fronteira de linha
+# valor; comentario com '=' nao credita pin). 'CONFIG_X is not
+# set' sem '# ' tambem nao e off: kconfig descarta linha sem '#'
+# e sem '=', e o merge so converte a forma com '#'; creditar 'n'
+# a ela forjava pin off invisivel aos dois. Fronteira de linha
 # exotica (CR solto/VT/FF/U+2028: splitlines separa, kconfig so
 # le \n), BOM em inicio de linha e ultima linha sem \n (unset
 # exige 'is not set\n') forjavam pin invisivel ao kconfig = FAIL.
@@ -65,10 +68,13 @@ EXOTIC = re.compile(r"[\r\v\f\x1c-\x1e\x85\u2028\u2029]")
 
 
 def value_of(line, m):
-    """'n' so no pin off exato; '# CONFIG_X=v' vira '#v' (nunca
-    credita pin nem off: e comentario, nao a forma canonica)."""
+    """'n' so no pin off exato '# CONFIG_X is not set'; a mesma
+    frase sem '# ' vira sentinela != 'n' (kconfig/merge ignoram
+    a linha, logo nao credita off). '# CONFIG_X=v' vira '#v'
+    (nunca credita pin nem off: e comentario)."""
     if m.group(2) is None:
-        return "n"
+        return "n" if line.strip().startswith("# ") \
+            else "is-not-set-sem-hash"
     return "#" + m.group(2) if line.strip().startswith("#") else m.group(2)
 
 
