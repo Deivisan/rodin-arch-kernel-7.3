@@ -52,6 +52,16 @@ Rules (all fail-closed; missing/unparseable input is a failure):
       exists and no CONFIG_CMDLINE_FORCE/EXTEND is set, but audited
       so it cannot become a second, divergent command line) carries
       no insecure token and no duplicate key.
+  C6  every include in the scanned set resolves to a file this
+      checker actually scanned: a quoted #include / /include/ must
+      name a mediatek .dts/.dtsi in the scanned set (plain basename,
+      present), and an angle include must be <dt-bindings/.../*.h>.
+      Before this, `#include "evil.inc"` (or "sub/evil.dtsi",
+      "../evil.dtsi", an unscanned "evil.dtsi" resolved from the
+      cpp search path, /include/, #include_next, <evil.h>) in the
+      board/SoC/other DTS inlined a file main() never read -- its
+      &{/chosen} permissive bootargs or second aliases merged over
+      the audited nodes while this checker printed PASS.
 
 Usage: check-rodin-aliases-chosen.py [--root DIR]   (default: repo root
 two levels above this script).  Exit 0 pass, 1 violations, 2 IO error.
@@ -73,6 +83,13 @@ EXPECTED_BOOTARGS = [
     "earlycon=mtk8250,mmio32,0x11001000",
     "console=ttyS0,921600n8",
 ]
+# C6: cpp #include/#include_next/#import (line-anchored, as cpp
+# requires) and dtc /include/ (anywhere).  The target is captured as
+# quoted / angle / bare (macro) so audit() can fail closed on any
+# form it cannot prove was scanned.
+INCLUDE_RE = re.compile(
+    r'(?:^[ \t]*#\s*(?:include_next|include|import)\b|/include/)'
+    r'\s*(?:"([^"]*)"|<([^>]*)>|([^\s;]+))', flags=re.M)
 INSECURE = {
     "permissive",
     "enforcing=0",
@@ -170,6 +187,29 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
                        "it over the audited node (last property wins), "
                        "so it is a second, unaudited definition"
                        % (fname, m.group(1)))
+
+    # C6: no unscanned include anywhere in the scanned set; an
+    # included file main() never read could redefine /chosen or
+    # /aliases over the audited nodes (see docstring).
+    for fname, text in sorted(all_texts.items()):
+        for m in INCLUDE_RE.finditer(text):
+            quoted, angle, bare = m.groups()
+            if quoted is not None:
+                target, ok = quoted, quoted in all_texts
+            elif angle is not None:
+                target = angle
+                ok = (angle.startswith("dt-bindings/")
+                      and angle.endswith(".h")
+                      and all(part not in ("", ".", "..")
+                              for part in angle.split("/")))
+            else:
+                target, ok = bare, False
+            if not ok:
+                bad.append("%s: unscanned include %r; only a scanned "
+                           "mediatek .dts/.dtsi basename or "
+                           "<dt-bindings/.../*.h> may be included, "
+                           "anything else can redefine /chosen or "
+                           "/aliases unseen" % (fname, target))
 
     # C1: aliases/chosen placement across the whole mediatek DTS set.
     for fname, raw in sorted(others.items()):

@@ -10,7 +10,11 @@ mt6899-rodin.dts (one flipped fragment must not arm the board),
 and no &label override in any other DTS/DTSI of the mediatek dir
 may re-arm it either, nor a path-reference override (&{/mdla}):
 appended after the rodin overrides it wins in dtc while a
-&label-only scan never sees it.
+&label-only scan never sees it.  A plain node redefinition
+(/ { mdla { status = "okay"; }; };, likewise &{/} { mdla {...} }
+or / { soc { iommu@19010000 {...} } }) merges into the same node
+path in dtc and wins the same way, so each APU node name may head
+exactly one node in the whole dir: its labelled definition.
 No consumer/power phandle may appear either: iommus=,
 mediatek,apusys-power, *-supply, power-domains and firmware-name
 all point at providers that do not exist in this tree yet; adding
@@ -173,6 +177,26 @@ def check(root):
             if leaf in PATH_NAMES or leaf.split("@")[0] in PATH_NAMES:
                 errs.append(f"path override &{{{path}}} in {name} "
                             "targets an APU node")
+
+    # Plain redefinition bypasses both scans above: no label to
+    # census, no &label/&{/path} reference to inspect, yet dtc
+    # merges / { mdla {...} } into /mdla and the last status
+    # wins.  Census node headers by name instead: exactly one
+    # per APU node (its labelled definition) across the dir.
+    # String literals are blanked so a quoted "mdla {" is not a
+    # header; the lookbehind excludes &label overrides, which
+    # are status-checked above.  A redefinition under a fresh
+    # label (foo: mdla {...}) or a different unit address still
+    # counts as a second header and is rejected fail-closed.
+    for name in sorted(PATH_NAMES):
+        pat = rf"(?<![\w@&.-]){re.escape(name)}"
+        pat += r"\s*\{" if "@" in name else r"(?:@[\w.-]+)?\s*\{"
+        heads = sum(len(re.findall(pat, re.sub(r'"[^"]*"', '""', t)))
+                    for t in all_texts.values())
+        if heads != 1:
+            errs.append(f"{name}: {heads} node headers, want exactly 1 "
+                        "(plain redefinition merges in dtc and "
+                        "re-arms the node)")
 
     # orphan duplicate fragment must stay gone and unincluded
     if (root / DTS / "mt6899-apu-iommu-power.dtsi").exists():

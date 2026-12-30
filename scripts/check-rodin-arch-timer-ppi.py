@@ -23,6 +23,17 @@ IRQ) e comentarios sao removidos antes de qualquer regex --
 propriedade comentada nao conta como presente, e um segundo
 no timer rotulado (timer2: timer) reprova na contagem.
 
+Merge de DTS tambem e travado (lote-0318): reabrir o no via
+&{/timer} { ... }, &timer/&gic/&clk13m { ... } ou timer com
+quebra de linha antes do "{" substituiria as propriedades ja
+validadas (a ultima vence) sem tocar no corpo lido aqui, e
+propriedade duplicada no corpo ou inline apos ";" escapava
+das ancoras de inicio de linha (status = "disabled" inline
+desligava o timer com PASS). Por isso: referencia-override
+desses nos reprova, cada propriedade travada tem de aparecer
+exatamente 1x no corpo, proibidas valem em qualquer posicao
+e /delete-node/ timer e /delete-property/ no corpo reprovam.
+
 Uso: check-rodin-arch-timer-ppi.py [raiz] | --dtsi <path> | --stdin
 Exit 0 = PASS, 1 = FAIL (fail-closed: arquivo ausente/vazio reprova).
 """
@@ -74,7 +85,18 @@ def strip_comments(text):
     return "".join(out)
 
 
-TIMER_NODE = r"(?m)^[ \t]*(?:[A-Za-z_][\w-]*:[ \t]*)?timer(?:@[0-9a-fA-F]+)?[ \t]*\{"
+# Sem ancora de linha e com \s* antes do "{": reabertura do no
+# (timer\n{, / { timer {) tambem conta como segundo no timer.
+# O lookbehind exclui &timer e &{/timer}, tratados como override.
+TIMER_NODE = (r"(?<![\w&/.-])(?:[A-Za-z_][\w-]*:[ \t]*)?"
+              r"timer(?:@[0-9a-fA-F]+)?\s*\{")
+OVERRIDE_REF = (r"&\{[^}]*\btimer\b[^}]*\}\s*\{|&timer\s*\{"
+                r"|&gic\s*\{|&clk13m\s*\{")
+
+
+def prop_count(body, prop):
+    """Ocorrencias de `prop =` em qualquer posicao do corpo."""
+    return len(re.findall(rf"(?<![\w-]){re.escape(prop)}\s*=", body))
 
 
 def check_text(text):
@@ -89,20 +111,32 @@ def check_text(text):
     body = block(text, TIMER_NODE)
     if body is None:
         return fails + ["no timer nao encontrado/sem fechamento"]
+    if re.search(OVERRIDE_REF, text):
+        fails.append("override &{/timer}/&timer/&gic/&clk13m "
+                     "(merge substituiria o corpo validado)")
+    if re.search(r"/delete-node/\s*timer\b", text):
+        fails.append("/delete-node/ timer")
+    if "/delete-property/" in body:
+        fails.append("/delete-property/ no timer")
+    for prop in ("compatible", "interrupt-parent", "interrupts",
+                 "interrupt-names", "clock-frequency"):
+        n = prop_count(body, prop)
+        if n != 1:
+            fails.append(f"{prop} aparece {n}x no timer "
+                         "(duplicada: a ultima vence no merge)")
 
     if not re.search(r'compatible\s*=\s*"arm,armv8-timer"\s*;', body):
         fails.append('compatible != "arm,armv8-timer"')
     if not re.search(r"interrupt-parent\s*=\s*<&gic>\s*;", body):
         fails.append("interrupt-parent != <&gic>")
-    if re.search(r"(?m)^\s*status\s*=", body):
+    if re.search(r"(?<![\w-])status\s*=", body):
         fails.append("status presente no timer (sem flip nesta lane)")
-    if re.search(r"(?m)^\s*(reg|clocks)\s*=", body):
+    if re.search(r"(?<![\w-])(reg|clocks)\s*=", body):
         fails.append("reg/clocks inventado no timer")
-    if re.search(r"(?m)^\s*interrupts-extended\s*=", body):
+    if re.search(r"(?<![\w-])interrupts-extended\s*=", body):
         fails.append("interrupts-extended no timer "
                      "(precedencia sobre interrupts, fora da trava)")
-    names = re.findall(r"(?m)^\s*interrupt-names\s*=", body)
-    if len(names) != 1 or not re.search(
+    if not re.search(
             r'interrupt-names\s*=\s*"sec-phys"\s*,\s*"phys"\s*,'
             r'\s*"virt"\s*,\s*"hyp-phys"\s*;', body):
         fails.append('interrupt-names != "sec-phys", "phys", "virt", '
@@ -141,6 +175,8 @@ def check_text(text):
     if clk is None:
         fails.append("no clk13m nao encontrado")
     else:
+        if prop_count(clk, "clock-frequency") != 1:
+            fails.append("clock-frequency duplicada no clk13m")
         m = re.search(r"clock-frequency\s*=\s*<\s*(\d+)\s*>\s*;", clk)
         if not m or int(m.group(1)) != EXPECTED_HZ:
             fails.append("clk13m clock-frequency != 13000000")
@@ -150,7 +186,8 @@ def check_text(text):
     gic = block(text, r"(?m)^\tgic:\s*interrupt-controller@")
     if gic is None:
         fails.append("no gic nao encontrado")
-    elif not re.search(r"#interrupt-cells\s*=\s*<\s*3\s*>\s*;", gic):
+    elif prop_count(gic, "#interrupt-cells") != 1 or not re.search(
+            r"#interrupt-cells\s*=\s*<\s*3\s*>\s*;", gic):
         fails.append("gic #interrupt-cells != <3> (arity dos triplets PPI)")
 
     return fails
