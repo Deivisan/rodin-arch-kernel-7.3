@@ -106,10 +106,26 @@ def check_dtsi(text, errors):
                 errors.append(
                     f"dtsi: {label} status={status.group(1)} com "
                     "clocks nao provado (flip sem prova, HW=0)")
+        # Duplicata no mesmo no: dtc mantem a ultima, entao
+        # status="disabled" seguido de status="okay" (idem reg/
+        # IRQ/#mbox-cells/compatible movido p/ o outro no, total
+        # segue 2) passava lendo so a primeira ocorrencia.
+        for prop in ("compatible", "reg", "interrupts",
+                     "#mbox-cells", "status"):
+            n = len(re.findall(rf"(?<!\w){re.escape(prop)}\s*=",
+                               body))
+            if n != 1:
+                errors.append(
+                    f"dtsi: {label} {prop} x{n} (exige 1; "
+                    "duplicata/ausente reabre ou diverge, HW=0)")
         if re.search(r"\bclocks\s*=", body):
             errors.append(
                 f"dtsi: {label} clocks= inventado sem provider "
                 "provado em arvore")
+    if "/delete-property/" in clean or "/delete-node/" in clean:
+        errors.append("dtsi: /delete-property|node/ apaga o "
+                      "status=disabled apos a leitura (no nasce "
+                      "okay, HW=0)")
     check_reopen("dtsi", clean, errors, allow_def=True)
 
 
@@ -145,19 +161,30 @@ def check_consumers(texts, errors):
 
 
 def check_binding(text, errors):
-    for needle in ("const: mediatek,mt6899-gce",
-                   '"#mbox-cells":', "const: 3",
-                   "const: disabled",
-                   "unevaluatedProperties: false",
-                   'status = "disabled"'):
-        if needle not in text:
-            errors.append(f"binding: sem {needle!r}")
-    if not re.search(r"^required:\n(?:  - .+\n)+", text, re.M) or \
-            "  - status\n" not in text:
+    # Comentario YAML nao e schema: "# const: disabled" + const:
+    # okay passava na busca por substring. Exige a const
+    # ancorada sob a propria chave, fora de comentario.
+    live = "\n".join(line for line in text.splitlines()
+                      if not line.lstrip().startswith("#"))
+    for pat, what in (
+            (r"^  compatible:\n    const: mediatek,mt6899-gce\s*$",
+             "compatible const mediatek,mt6899-gce"),
+            (r'^  "#mbox-cells":\n    const: 3\s*$',
+             "#mbox-cells const 3"),
+            (r"^  status:\n    const: disabled\s*$",
+             "status const disabled"),
+            (r"^unevaluatedProperties: false\s*$",
+             "unevaluatedProperties: false")):
+        if not re.search(pat, live, re.M):
+            errors.append(f"binding: sem {what}")
+    if 'status = "disabled"' not in live:
+        errors.append("binding: sem exemplo status disabled")
+    if not re.search(r"^required:\n(?:  - .+\n)+", live, re.M) or \
+            "  - status\n" not in live:
         errors.append("binding: status nao e required")
-    if 'status = "okay"' in text:
+    if re.search(r'status\s*=\s*"okay"', live):
         errors.append("binding: exemplo com status okay")
-    if re.search(r'"#mbox-cells":\s*\n\s*const: 2\b', text):
+    if re.search(r'"#mbox-cells":\s*\n\s*const: 2\b', live):
         errors.append("binding: #mbox-cells const 2 (upstream) "
                       "nao serve p/ vendor MT6899 <3>")
 
@@ -171,6 +198,14 @@ def check_cfg(text, label, errors):
         line = raw.strip()
         m = SET_RE.match(line) or OFF_RE.match(line)
         if not m:
+            # "CONFIG_MTK_CMDQ =m" nao casa SET_RE e era ignorado
+            # ao lado do pin "is not set"; merge de fragmento pode
+            # le-lo. Simbolo vigiado fora do formato exato = FAIL.
+            if re.search(r"CONFIG_(?:MTK_CMDQ(?:_MBOX)?|MAILBOX)"
+                         r"\b", line):
+                errors.append(
+                    f"{label}:{lineno}: CONFIG vigiado fora do "
+                    f"formato exato: {line!r}")
             continue
         sym = m.group(1)
         if sym in cfg and sym in OFF + ("MAILBOX",):
@@ -199,9 +234,16 @@ def check_texts(dtsi, rodin_dts, binding, defconfig, seed,
     check_cfg(seed, "seed-off.config", errors)
     check_cfg(fragment, "rodin-73-cmdq-gce.config", errors)
     inc = '#include "mt6899-cmdq-gce.dtsi"'
-    if rodin_dts.count(inc) != 1:
+    live_dts = strip_comments(rodin_dts)
+    if sum(1 for line in live_dts.splitlines()
+           if line.strip() == inc) != 1:
         errors.append("mt6899-rodin.dts: include cmdq-gce != 1x")
-    if "check-rodin-cmdq-gce-disabled.py" not in mini_build:
+    called = any(
+        "check-rodin-cmdq-gce-disabled.py" in line
+        and not line.lstrip().startswith("#")
+        and not re.match(r"\s*(?:echo|printf|:|true)\b", line)
+        for line in mini_build.splitlines())
+    if not called:
         errors.append("mini-build.sh nao chama este checker "
                       "(checker orfao = furo original)")
     return errors
