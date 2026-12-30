@@ -250,7 +250,14 @@ OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
 
 
 def strip_comments(text):
-    """Remove /* */ and // comments, preserving string literals."""
+    """Remove /* */ and // comments, preserving string literals.
+
+    Line splices go first (CPP phase 2, before comments and
+    tokens): &cam\\<newline>isp and #inc\\<newline>lude are
+    &camisp/#include to dtc, so scanning the raw text saw no
+    label/directive at all and passed the flip (fail-open).
+    """
+    text = re.sub(r"\\\r?\n", "", text)
     out, i, n = [], 0, len(text)
     while i < n:
         if text.startswith("/*", i):
@@ -534,7 +541,12 @@ def check_board_dts(dts_dir, errors):
     while queue:
         src = queue.pop()
         for m in re.finditer(
-                r"(?m)^[ \t]*(?:#\s*include|/include/)[ \t]*"
+                # #import/#include_next merge like #include in
+                # CPP; following only #include let
+                # #import "rodin-cam.h" hide &camisp okay in a
+                # header the scan never opened (fail-open).
+                r"(?m)^[ \t]*(?:#\s*(?:include_next|include|"
+                r"import)|/include/)[ \t]*"
                 r"([^\n]*)", strip_comments(src.read_text())):
             rest = m.group(1).strip()
             quoted = re.match(r'"([^"]+)"', rest)

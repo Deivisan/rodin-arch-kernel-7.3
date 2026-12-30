@@ -197,16 +197,50 @@ def tem_exemplo(texto):
     return bool(m and re.search(r"compatible\s*[:=]", m.group(1)))
 
 
+def _definicao_local(texto, grupo, nome):
+    """nome e filho direto do bloco de topo grupo: ($defs/definitions)."""
+    linhas = texto.splitlines()
+    for i, ln in enumerate(linhas):
+        if not re.fullmatch(rf"['\"]?{re.escape(grupo)}['\"]?\s*:"
+                            r"\s*(?:#.*)?", ln):
+            continue
+        filhos = []
+        for ln2 in linhas[i + 1:]:
+            if not ln2.strip():
+                continue
+            indent = len(ln2) - len(ln2.lstrip())
+            if indent == 0:
+                break
+            corpo = ln2.strip()
+            if re.match(r"['\"]?[A-Za-z0-9._$-]+['\"]?\s*:", corpo):
+                filhos.append((indent, corpo))
+        if filhos:
+            nivel = min(ind for ind, _ in filhos)
+            if any(ind == nivel and re.match(
+                    rf"['\"]?{re.escape(nome)}['\"]?\s*:(?:\s|$)", corpo)
+                    for ind, corpo in filhos):
+                return True
+    return False
+
+
 def refs_quebrados(path, texto, upstream):
     erros = []
+    # Block scalar e texto livre: '$ref:'/'nome:' dentro dele nao e chave
+    # YAML; definicao fake em description: | satisfazia o ref local
+    # (fail-open, lote 0404).
+    texto = _sem_block_scalars(texto)
     for ref in REF_RE.findall(texto):
         alvo, _, frag = ref.partition("#")
         if alvo == "":
-            nome = frag.rstrip("/").rsplit("/", 1)[-1]
-            if not nome or not re.search(
-                    rf"^[ \t]+{re.escape(nome)}:\s*$", texto, re.M):
+            # So o ultimo segmento era conferido: '#/nao/existe/compatible'
+            # passava se houvesse qualquer 'compatible:' no arquivo.
+            # Forma local legitima: '#/$defs/<nome>' (ou definitions/)
+            # com definicao filha direta do bloco; resto = FAIL.
+            m = re.fullmatch(r"/(\$defs|definitions)/([A-Za-z0-9._-]+)",
+                             frag)
+            if not m or not _definicao_local(texto, m.group(1), m.group(2)):
                 erros.append(f"{path.name}: $ref quebrado {ref} "
-                             f"(sem definicao local {nome!r})")
+                             f"(sem definicao local '#/$defs/<nome>')")
         elif alvo.startswith("/schemas/"):
             if alvo not in upstream:
                 erros.append(f"{path.name}: $ref quebrado {ref} "

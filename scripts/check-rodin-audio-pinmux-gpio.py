@@ -35,7 +35,28 @@ ausente/vazio = FAIL, nunca skip):
     esperado (usar &label, que e medido no item 2 -- path p/ o no
     do afe armava status/pinctrl-0 invisivel) e
     /delete-property/ status; dentro de bloco de label (apagar o
-    disabled habilita o no por omissao, sem status = "okay").
+    disabled habilita o no por omissao, sem status = "okay");
+ 6. lexica do cpp/dtc, nao da regex ingenua: splice barra-newline
+    e removido antes de medir (sta<barra-newline>tus, I2<barra-newline>S e
+    /delete-proper<barra-newline>ty/ sao um token so p/ o cpp), e
+    comentario dentro de string nao e comentario (note = "/*";
+    status = "okay"; ... x = "*/"; escondia o bloco inteiro da
+    remocao /*...*/ ingenua, idem note = "//"; na mesma linha).
+    Conteudo de string e sanitizado p/ [A-Za-z0-9_./-] ao medir:
+    "okay"/"disabled" sobrevivem, mas { } ; = dentro de string nao
+    fecham bloco nem forjam propriedade;
+ 7. reabertura por caminho aninhado sem label canonico e FAIL
+    (/ { soc { mt6899-afe-pcm@11050000 { status = "okay"; }; }; };
+    e / { sound { ... }; }; fundem no mesmo no sem &label nem
+    &{path}); idem label trocado (x: sound { ... });
+ 8. status nao-literal em bloco de label e FAIL (status = MACRO;
+    com #define MACRO "okay" nao casava a regex de aspas), e
+    #define com pinctrl/gpios/status/"okay"/## e FAIL;
+ 9. #include local (aspas) e /include/ sao seguidos recursivamente
+    a partir dos arquivos esperados e medidos com as mesmas
+    regras (include ausente = FAIL, nunca skip: &afe armado num
+    .dtsi incluido passava invisivel); #include <...> fora de
+    dt-bindings/ e FAIL (header de binding nao carrega no).
 
 Uso: check-rodin-audio-pinmux-gpio.py [root] | --root <root>
 (default: raiz do repo, dois niveis acima de scripts/).
@@ -66,11 +87,54 @@ AUDIO_GPIO = re.compile(
 PIN_PROP = re.compile(r"\b(pinctrl-[\w-]+|[\w-]*-gpios|gpios)\s*=", re.I)
 PATH_REF = re.compile(r"&\s*\{")
 DELETE_STATUS = re.compile(r"/delete-property/\s+status\s*;")
+# Nome de no canonico de cada label: reabrir esse nome sem o label
+# canonico (caminho aninhado ou label trocado) funde no mesmo no.
+NODE_NAMES = {"afe": "mt6899-afe-pcm@11050000",
+              "afe_clk": "syscon@11050000",
+              "audio_sram": "audio-sram@11060000",
+              "sound": "sound", "snd_audio_dsp": "snd-audio-dsp",
+              "rodin_mt6368_codec": "audio-codec-mt6368",
+              "aw882xx_amp": "audio-amplifier-aw882xx"}
+INCLUDE = re.compile(r'#\s*include\s*(?:"([^"]+)"|<([^>]+)>)'
+                     r'|/include/\s*"([^"]+)"')
+DEFINE_BAD = re.compile(r"^\s*#\s*define\b.*"
+                        r"(pinctrl|gpios|\bstatus\b|\"okay\"|##)",
+                        re.I | re.M)
+STATUS_NONLITERAL = re.compile(r"\bstatus\s*=(?!\s*\")")
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    """Remove splice e comentarios como o cpp, ciente de strings.
+
+    Splice (barra-newline) some antes de qualquer token (fase 2 do
+    cpp); /* e // dentro de string nao abrem comentario.  O miolo
+    da string e sanitizado p/ nao fechar bloco nem forjar prop.
+    """
+    text = re.sub(r"\\[ \t]*\r?\n", "", text)
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+            out.append(" ")
+        elif text[i] == '"':
+            j, buf = i + 1, []
+            while j < n and text[j] not in '"\n':
+                if text[j] == "\\" and j + 1 < n:
+                    j += 1
+                if text[j].isalnum() or text[j] in "_./-":
+                    buf.append(text[j])
+                j += 1
+            out.append('"' + "".join(buf) + '"')
+            i = j + 1 if j < n and text[j] == '"' else j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def blocks(text, label):
@@ -98,12 +162,28 @@ def main(argv):
         print("FAIL: --root sem valor")
         return 1
     fails, texts = [], {}
-    for rel in FILES:
+    queue = list(FILES)
+    while queue:
+        rel = queue.pop(0)
+        if rel in texts:
+            continue
         p = root / rel
         if not p.is_file() or not p.read_text(errors="replace").strip():
             fails.append(f"arquivo esperado ausente/vazio: {rel}")
-        else:
-            texts[rel] = strip_comments(p.read_text(errors="replace"))
+            texts[rel] = ""
+            continue
+        texts[rel] = strip_comments(p.read_text(errors="replace"))
+        for m in INCLUDE.finditer(texts[rel]):
+            quoted, angle = m.group(1) or m.group(3), m.group(2)
+            if angle:
+                if not angle.startswith("dt-bindings/"):
+                    fails.append(f"{rel}: #include <{angle}> fora de "
+                                 f"dt-bindings/ (nao medido)")
+            else:
+                inc = str(Path(rel).parent / quoted)
+                if inc not in texts and inc not in queue:
+                    queue.append(inc)
+    texts = {rel: t for rel, t in texts.items() if t}
     if PINMUX in texts:
         if "&pio" not in texts[PINMUX]:
             fails.append(f"{PINMUX}: &pio ausente (arquivo trocado?)")
@@ -117,6 +197,16 @@ def main(argv):
                          f"atribuivel a label (usar &label medido)")
         for m in AUDIO_GPIO.finditer(text):
             fails.append(f"{rel}: GPIO de audio fiado: {m.group(0)!r}")
+        if DEFINE_BAD.search(text):
+            fails.append(f"{rel}: #define com pinctrl/gpios/status/"
+                         f"okay/## (macro arma sem gate)")
+        for label, name in NODE_NAMES.items():
+            pat = re.compile(r"(?<![\w&@.,+-])(?:(\w+)\s*:\s*)?%s\s*\{"
+                             % re.escape(name))
+            for m in pat.finditer(text):
+                if m.group(1) != label:
+                    fails.append(f"{rel}: no {name} reaberto sem label "
+                                 f"canonico {label} (caminho aninhado)")
         for label in LABELS:
             for body in blocks(text, label):
                 seen[label] += 1
@@ -131,6 +221,9 @@ def main(argv):
                 if DELETE_STATUS.search(own):
                     fails.append(f"{rel}: &{label} /delete-property/ "
                                  f"status (habilita por omissao)")
+                if STATUS_NONLITERAL.search(own):
+                    fails.append(f"{rel}: &{label} status nao-literal "
+                                 f"(macro nao medida)")
                 for st in re.findall(r'status\s*=\s*"([^"]*)"', own):
                     if st != "disabled":
                         fails.append(f"{rel}: &{label} status={st!r} "

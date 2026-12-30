@@ -124,17 +124,64 @@ def strip_dts_comments(text, path):
     return "".join(out)
 
 
+_KEY_RE = re.compile(
+    r'^[ ]*(?:-[ ]+)?"?([A-Za-z0-9_$#][\w.$#-]*)"?[ ]*:(?:[ ]|$)')
+_BLOCK_SCALAR_RE = re.compile(
+    r'(?::[ ]+|^[ ]*-[ ]+)(?:!!\w+[ ]+)?[|>]'
+    r'(?:[+-][0-9]?|[0-9][+-]?)?[ ]*(?:#.*)?$')
+_QUOTED_VALUE_RE = re.compile(r'(?::[ ]+|^[ ]*-[ ]+)(["\'])(.*)$')
+
+
 def binding_describes(text, compat):
-    """True only for a schema const/enum entry naming compat exactly.
+    """True only for a const/enum entry under a compatible: key.
 
     A bare substring search also matches $id, description, examples
     and longer renamed compatibles, so renaming the const/enum entry
     used to pass while the binding no longer described the node.
+    Matching the entry shape alone is not enough either: the same
+    line inside a description/examples block scalar (or under an
+    unrelated key) is prose, not schema, and must not count. Walk
+    the YAML indentation, skipping block scalars and multi-line
+    quoted scalars, and require a compatible: ancestor key.
     """
-    return re.search(
-        r"(?m)^[ \t]*(?:-[ \t]+(?:const:[ \t]*)?|const:[ \t]*)"
-        r"[\"']?" + re.escape(compat) + r"[\"']?[ \t]*(?:#.*)?$",
-        text) is not None
+    entry = re.compile(
+        r"^[ ]*(?:-[ ]+(?:const:[ ]*)?|const:[ ]*)"
+        r"[\"']?" + re.escape(compat) + r"[\"']?[ ]*(?:#.*)?$")
+    stack = []  # (indent, key) ancestors of the current line
+    block_indent = None
+    quote = None
+    for raw in text.splitlines():
+        stripped = raw.strip()
+        indent = len(raw) - len(raw.lstrip(" "))
+        if block_indent is not None:
+            if not stripped or indent > block_indent:
+                continue
+            block_indent = None
+        if quote is not None:
+            closing = (r'(?<!\\)"' if quote == '"' else r"'(?!')")
+            if re.search(closing, raw):
+                quote = None
+            continue
+        if not stripped or stripped.startswith("#"):
+            continue
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        if entry.match(raw) and any(k == "compatible" for _, k in stack):
+            return True
+        key = _KEY_RE.match(raw)
+        if key:
+            stack.append((indent, key.group(1)))
+        if _BLOCK_SCALAR_RE.search(raw):
+            block_indent = indent
+            continue
+        quoted = _QUOTED_VALUE_RE.search(raw)
+        if quoted:
+            q, rest = quoted.groups()
+            if q == '"' and not re.search(r'(?<!\\)"', rest):
+                quote = q
+            elif q == "'" and "'" not in rest.replace("''", ""):
+                quote = q
+    return False
 
 
 def dts_compatibles(root):

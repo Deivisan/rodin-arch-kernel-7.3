@@ -47,7 +47,21 @@ Este checker prova, fail-closed, sobre TODOS os mt6899*.dts/.dtsi:
     no mesmo no e o status posterior vence o disabled) e
     string de path com segmento de no de audio;
   * defconfig e fragmento: pin off exato (1x) dos tres simbolos
-    e nenhum simbolo AW882XX/MT6368-codec ligado =y/=m.
+    e nenhum simbolo AW882XX/MT6368-codec ligado =y/=m;
+  * camada lexica do cpp (que roda antes do dtc): splice
+    `&aw882xx_\\<newline>amp { status = "okay"; }` e marcador de
+    comentario dentro de string (`a = "/*";` ... override ...
+    `b = "*/";`, ou `a = "//";` na mesma linha do override)
+    escondiam o flip de um strip de comentarios ingenuo -- o
+    cpp nao trata `/*` dentro de string como comentario e
+    remove o splice antes de tokenizar, entao o dtc via o
+    override okay.  Idem token-paste `CAT(&aw882xx_,amp)` com
+    `##` e include fora do conjunto auditado (`#include
+    "evil.dtsi"`, `#import`, `/include/` do dtc): o arquivo
+    incluido nao casa mt6899*.dts/.dtsi e nunca era lido.
+    Normalizacao na ordem do cpp (splice, depois comentario
+    ciente de string) e ban fail-closed de `##` e de include
+    que nao seja mt6899*.dts/.dtsi citado ou <dt-bindings/...>.
 
 HW=0, NAO-FLASHABLE, zero playback/DL0/FS19xx: esse caminho
 derrubou a unidade no 6.6 e segue proibido ate reautorizacao
@@ -105,8 +119,41 @@ BAD_CONFIG = re.compile(
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    """Normaliza como o cpp: splice primeiro, comentario depois.
+
+    `/*`/`//` dentro de string nao e comentario p/ o cpp, entao
+    o scanner preserva strings verbatim (com escapes); um strip
+    por regex apagava o override entre `a = "/*";` e `b = "*/";`.
+    Splice removido antes: `&aw882xx_\\<newline>amp` vira o label
+    inteiro, e `// ... \\<newline> codigo` segue comentario.
+    """
+    text = re.sub(r"\\(?:\r\n|\n|\r)", "", text)
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0:  # nao-terminado: cpp erra; resto e comentario
+                out.append(" ")
+                break
+            out.append(" " + "\n" * text.count("\n", i, end))
+            i = end + 2
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            out.append(" ")
+            if end < 0:
+                break
+            i = end
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] not in '"\n':
+                j += 2 if text[j] == "\\" else 1
+            j = min(j + 1, n) if j < n and text[j] == '"' else j
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def check_texts(texts, defconfig, fragment):
@@ -130,6 +177,31 @@ def check_texts(texts, defconfig, fragment):
             if tok in low:
                 fails.append(f"{name}: token de roteamento proibido "
                              f"{tok!r} (zero dai-link/sound-dai/DL0)")
+        # Token-paste monta label sem escreve-lo: CAT(&aw882xx_,amp).
+        if "##" in text:
+            fails.append(f"{name}: token-paste '##' proibido "
+                         "(monta &label sem escreve-lo; zero uso "
+                         "legitimo no conjunto mt6899)")
+        # Include fora do conjunto auditado nunca e lido aqui:
+        # so mt6899*.dts/.dtsi citado (casa o glob) ou header
+        # <dt-bindings/...>.  #import/#include_next e o
+        # /include/ do dtc sao o mesmo buraco com outro nome.
+        for m in re.finditer(
+                r"^[ \t]*#[ \t]*(include|import|include_next)\b"
+                r"[ \t]*(?:\"([^\"]+)\"|<([^>]+)>)?", text, re.M):
+            kind, quoted, angled = m.groups()
+            ok = kind == "include" and (
+                (quoted and re.fullmatch(
+                    r"mt6899[\w.-]*\.dtsi?", quoted))
+                or (angled and angled.startswith("dt-bindings/")))
+            if not ok:
+                fails.append(
+                    f"{name}: include nao auditado {m.group(0)!r} "
+                    "(arquivo fora de mt6899*.dts/.dtsi nunca e "
+                    "lido por este checker e pode flipar status)")
+        if "/include/" in text:
+            fails.append(f"{name}: /include/ do dtc proibido "
+                         "(mesmo buraco do #include nao auditado)")
 
     # Referencia/redefinicao por path: mesma fusao no dtc que
     # &label, invisivel a contagem abaixo.  Fail-closed total:
