@@ -14,6 +14,14 @@ conjunto e mesmo assim e bug (virt/hyp trocados) -- por isso a
 comparacao e de sequencia exata, nao de conjunto.
 clock-frequency do timer tem de bater com o clk13m vizinho
 (13000000); divergir e o classico erro de copiar o clk26m.
+interrupt-names tambem e travado na sequencia exata: o driver
+arm_arch_timer resolve os PPIs pelo nome quando a propriedade
+existe, entao trocar "virt"<->"hyp-phys" quebra o mapeamento
+mesmo com a ordem numerica certa. interrupts-extended e
+proibido (tem precedencia sobre interrupts na resolucao de
+IRQ) e comentarios sao removidos antes de qualquer regex --
+propriedade comentada nao conta como presente, e um segundo
+no timer rotulado (timer2: timer) reprova na contagem.
 
 Uso: check-rodin-arch-timer-ppi.py [raiz] | --dtsi <path> | --stdin
 Exit 0 = PASS, 1 = FAIL (fail-closed: arquivo ausente/vazio reprova).
@@ -43,15 +51,42 @@ def block(text, pattern):
     return None
 
 
+def strip_comments(text):
+    """Remove /* */ e // preservando strings (regex nao casa comentario)."""
+    out = []
+    i = 0
+    while i < len(text):
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = len(text) if end < 0 else end + 2
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end
+        elif text[i] == '"':
+            end = i + 1
+            while end < len(text) and text[end] != '"':
+                end += 2 if text[end] == "\\" else 1
+            out.append(text[i:end + 1])
+            i = end + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+TIMER_NODE = r"(?m)^[ \t]*(?:[A-Za-z_][\w-]*:[ \t]*)?timer(?:@[0-9a-fA-F]+)?[ \t]*\{"
+
+
 def check_text(text):
     fails = []
     if not text.strip():
         return ["mt6899.dtsi vazio/ausente (fail-closed)"]
+    text = strip_comments(text)
 
-    timers = re.findall(r"(?m)^\ttimer\s*\{", text)
+    timers = re.findall(TIMER_NODE, text)
     if len(timers) != 1:
         fails.append(f"esperado 1 no timer, achei {len(timers)}")
-    body = block(text, r"(?m)^\ttimer\s*\{")
+    body = block(text, TIMER_NODE)
     if body is None:
         return fails + ["no timer nao encontrado/sem fechamento"]
 
@@ -63,6 +98,15 @@ def check_text(text):
         fails.append("status presente no timer (sem flip nesta lane)")
     if re.search(r"(?m)^\s*(reg|clocks)\s*=", body):
         fails.append("reg/clocks inventado no timer")
+    if re.search(r"(?m)^\s*interrupts-extended\s*=", body):
+        fails.append("interrupts-extended no timer "
+                     "(precedencia sobre interrupts, fora da trava)")
+    names = re.findall(r"(?m)^\s*interrupt-names\s*=", body)
+    if len(names) != 1 or not re.search(
+            r'interrupt-names\s*=\s*"sec-phys"\s*,\s*"phys"\s*,'
+            r'\s*"virt"\s*,\s*"hyp-phys"\s*;', body):
+        fails.append('interrupt-names != "sec-phys", "phys", "virt", '
+                     '"hyp-phys" (driver resolve PPI pelo nome)')
 
     m = re.search(r"interrupts\s*=\s*(.*?);", body, re.S)
     if not m:
