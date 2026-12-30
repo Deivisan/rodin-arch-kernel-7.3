@@ -68,6 +68,10 @@ Deivison OK, updating this checker in the same change):
     while the raw text never contains "cpufreq" -- proven
     passing this checker with status "okay". Same for a
     target-path hiding the hyphen: ``performance\\x2dcontroller``.
+  * Comment markers inside a string are not comments: a regex
+    strip blind to strings let ``x = "/*"; <cpufreq node okay>
+    y = "*/";`` swallow the node between the two strings, which
+    dtc sees intact (lote 0438). The strip now respects strings.
 
 --mutante runs synthetic trees (baseline PASS + one FAIL per
 bypass above) and exits 0 only if every case behaves.
@@ -106,10 +110,36 @@ def fail(msg):
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/",
-                  lambda m: "\n" * m.group(0).count("\n"),
-                  text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove // e /* */ respeitando string.
+
+    Regex cega a string engolia o que estivesse entre um "/*" e
+    um "*/" dentro de strings (no cpufreq incluso); o dtc ve as
+    strings intactas, entao o checker tambem tem que ver.
+    """
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("".join("\n" if ch == "\n" else " "
+                               for ch in text[i:j]))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def direct_body(body):
@@ -356,6 +386,12 @@ def mutante():
          '/ { soc { x: perf@c0 { compatible = '
          '"mediatek,mt6899-cpu\\x66req-hw"; '
          'status = "disabled"; }; }; };\n', 0),
+        ("comment-in-string-hides-cpufreq",
+         '/ { x = "/*"; soc { perf@c0 { compatible = '
+         '"mediatek,mt6899-cpufreq-hw"; status = "okay"; }; }; '
+         'y = "*/"; };\n', 1),
+        ("comment-markers-in-string",
+         '/ { model = "x /* y */ z"; };\n', 0),
         ("overlay-target-path-escape-okay",
          "/dts-v1/; /plugin/; fragment@0 { target-path = "
          '"/soc/performance\\x2dcontroller@c0dd360"; '

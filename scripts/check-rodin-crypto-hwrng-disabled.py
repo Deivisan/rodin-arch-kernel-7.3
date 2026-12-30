@@ -63,6 +63,13 @@ que aceita espaco/comentario entre "#" e "include" ("# include
 "#include" colado e pulava a linha em silencio, sem seguir o
 include nem varrer o arquivo. Agora "# include" e reconhecido
 e seguido como qualquer include (fail-closed se nao resolver).
+
+Extensao (furo do escape, lote 0438): o dtc decodifica escape C
+em string DTS, entao compatible "mediatek,mt6899-\\x72ng" vira
+"...-rng" no DTB e bootargs "random.trust_cpu=\\x6fn" vira
+"=on", sem o texto cru conter rng/on -- a regex proibida nao
+via nenhum dos dois. A busca proibida agora roda tambem sobre
+o texto com escapes \\xNN/\\NNN decodificados.
 """
 import argparse
 import pathlib
@@ -237,7 +244,13 @@ def main():
             continue
         seen_dts.add(key)
         text = strip_comments(f.read_text())
-        for m in DTS_FORBIDDEN.finditer(text):
+        # dtc decodifica escape C em string: "\x72ng" e "rng" no
+        # DTB, "trust_cpu=\x6fn" e "=on". Busca tambem decodificado.
+        decoded = re.sub(
+            r"\\x([0-9a-fA-F]{1,2})|\\([0-7]{1,3})",
+            lambda m: chr(int(m.group(1) or m.group(2),
+                              16 if m.group(1) else 8)), text)
+        for m in DTS_FORBIDDEN.finditer(decoded):
             errors.append(f"{f.name}: crypto/rng/tee proibido: {m.group(0)}")
         for line in text.splitlines():
             s = line.strip()

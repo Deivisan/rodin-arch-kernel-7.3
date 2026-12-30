@@ -44,7 +44,13 @@ text still shows the pinned field/value, the preprocessor
 rewrites it before the compiler sees it, so no_cooling_dev
 defaults false while is_hybrid_dvfs arms.  No #define/#undef
 may name a pinned field, offset, true/false or the
-struct/variant identifiers.
+struct/variant identifiers.  Same class, two spellings the
+scan missed (lote 0438): the digraph directive "%:define
+no_cooling_dev is_hybrid_dvfs" (%: is # in C) and a comment
+fusing the directive ("#define/*x*/no_cooling_dev ...", the
+comment is one space to the preprocessor, but removing it as
+"" glued "#definetrue"-style tokens the regex never matched).
+Comments now strip to a space and %: counts as #.
 
 Contract: the MT6899 variant initializer is an exact set, each
 field exactly once: reg_offsets (exact 6 offsets), and
@@ -85,8 +91,11 @@ WANT_OFFSETS = {"REG_FREQ_LUT_TABLE": 0x0,
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    # Comentario vira espaco, nao "": em C ele separa tokens
+    # ("#define/*x*/true" e "#define true"), e remover como ""
+    # fundia os tokens e escondia a diretiva da varredura.
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", " ", text)
 
 
 def block_after(text, pattern):
@@ -121,7 +130,7 @@ def check(text):
         "cpufreq_mtk_mt6899_variant"}
     nosplice = re.sub(r"\\\r?\n", "", code)
     for name in re.findall(
-            r"^[ \t]*#[ \t]*(?:define|undef)[ \t]+"
+            r"^[ \t]*(?:#|%:)[ \t]*(?:define|undef)[ \t]+"
             r"([A-Za-z_](?:\w|\\u[0-9a-fA-F]{4}"
             r"|\\U[0-9a-fA-F]{8})*)",
             nosplice, flags=re.M):
