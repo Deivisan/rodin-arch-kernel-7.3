@@ -130,6 +130,15 @@ check(re.search(r"#define MT6899_PLL_FMAX\s+\(3800UL \* MHZ\)", apm)
       "fmin/fmax = 1500/3800 MHz exatos")
 check(re.search(r"#define MT6899_INTEGER_BITS\s+8\b", apm) is not None,
       "pcwibits = 8 (parte inteira do pcw)")
+# Search acha a 1a definicao: "#undef + #define FMAX 9999"
+# depois do pin mantinha o texto 3800 e mudava o fmax real de
+# todos os PLLs (ultima definicao vence, sem warning com
+# #undef). Idem FMIN e INTEGER_BITS (pcwibits/fracionario).
+check(all(len(re.findall(rf"^#\s*define\s+{m}\b", apm, re.M)) == 1
+          and not re.search(rf"^#\s*undef\s+{m}\b", apm, re.M)
+          for m in ("MT6899_PLL_FMAX", "MT6899_PLL_FMIN",
+                    "MT6899_INTEGER_BITS")),
+      "fmin/fmax/pcwibits: #define unico, sem #undef/redefinicao")
 # 5 HW-voter literais + macro PLL_SETCLR (6 entradas) = 11 PLLs;
 # nenhum .fmin/.fmax com literal fora das macros.
 check(apm.count(".fmax = MT6899_PLL_FMAX,") == 6

@@ -157,11 +157,11 @@ if fails:
 
 
 def _strip_comments(src):
-    # So /* */ nao basta: "//FACTOR(...)" comentava o registro
-    # no compilador mas seguia contando nas regexes (fail-open).
-    # Remove tambem //, sem tocar em // dentro de string/char
-    # (ex.: "http://" -- por isso o YAML nao passa por aqui).
-    src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
+    # Passe unico, na ordem do compilador: remover /* */ antes
+    # de // escondia codigo ATIVO entre "// /*" e "// */"
+    # (ex.: FACTOR duplicado passava nas contagens, fail-open),
+    # e // dentro de string/char nao e comentario (ex.:
+    # "http://" -- por isso o YAML nao passa por aqui).
     out, i, quote = [], 0, None
     while i < len(src):
         c = src[i]
@@ -172,12 +172,20 @@ def _strip_comments(src):
             if c == quote or c == "\n":
                 quote = None
             i += 1; continue
-        if c in "\"'":
-            quote = c; out.append(c); i += 1; continue
         if src.startswith("//", i):
             j = src.find("\n", i)
             i = len(src) if j < 0 else j
             continue
+        if src.startswith("/*", i):
+            j = src.find("*/", i + 2)
+            end = len(src) if j < 0 else j + 2
+            # Preserva as quebras de linha: as regexes ancoradas
+            # em ^...$ nao podem ver linhas coladas pelo strip.
+            out.append("\n" * src.count("\n", i, end))
+            i = end
+            continue
+        if c in "\"'":
+            quote = c
         out.append(c); i += 1
     return "".join(out)
 
