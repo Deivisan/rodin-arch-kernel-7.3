@@ -41,6 +41,12 @@ FORBIDDEN = ("writel", "writeb", "writew", "ioremap", "clk_prepare",
 
 
 def strip_comments(text):
+    # Splice do cpp (fase 2) some antes de tokenizar:
+    # ret<BS><NL>urn 0; no topo do gate abria o pipeline
+    # sem entrar na lista exata de returns. Juntar os
+    # splices primeiro expoe o return as checagens e
+    # mantem splice em // como comentario, igual ao cpp.
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
     out, i, n = [], 0, len(text)
     while i < n:
         if text.startswith("/*", i):

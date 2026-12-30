@@ -124,6 +124,12 @@ SHAPE_BOOLS = {"gpio-controller": 1, "interrupt-controller": 1}
 
 def strip_dts_comments(text):
     """Remove /* */ e // preservando strings (compatibles)."""
+    # Splice do cpp (fase 2) some antes de tokenizar:
+    # status<BS><NL>= "okay" apos o disabled do ovl
+    # ligava o no sem contar na allowlist nem nos 7
+    # status. Juntar os splices primeiro expoe a
+    # atribuicao e mantem splice em // como comentario.
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
     out, i, n = [], 0, len(text)
     while i < n:
         if text.startswith("/*", i):

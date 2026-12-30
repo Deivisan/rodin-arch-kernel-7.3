@@ -201,6 +201,14 @@ def prop(body, name):
 def check_text(raw):
     """Return list of error strings; empty list means PASS."""
     errors = []
+    # Splice do cpp (fase 2): backslash-newline some antes
+    # de tokenizar, entao status<BS><NL>= "okay" numa
+    # reabertura &dsi0 ligava o no no DT compilado sem
+    # nenhum regex ver a atribuicao. Juntar os splices
+    # primeiro (como o cpp) expoe tudo as checagens abaixo
+    # e splice no fim de // mantem a linha seguinte
+    # comentada, igual ao preprocessador.
+    raw = raw.replace("\\\r\n", "").replace("\\\n", "")
     text = strip_comments(raw)
 
     if text.count("{") != text.count("}"):
