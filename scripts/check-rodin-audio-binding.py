@@ -389,8 +389,17 @@ def check_dts(root, fails):
             fails.append(f"DTS /delete-node/ &{label} removes a "
                          "checked audio node (fail-closed)")
     for label, compat in DTS_LABELS.items():
-        if f'"{compat}"' not in joined:
-            fails.append(f"DTS lost compatible {compat} ({label})")
+        # Exactly one occurrence of each compatible: the checks
+        # below only inspect the labelled definition, so a second
+        # unlabelled/renamed node carrying the same compatible
+        # (e.g. sound@0 { status = "okay"; }) would otherwise
+        # arm a duplicate audio node unscanned.
+        occurrences = joined.count(f'"{compat}"')
+        if occurrences != 1:
+            fails.append(f"DTS compatible {compat} ({label}) "
+                         f"appears {occurrences} times, want "
+                         "exactly 1 (duplicate audio node is "
+                         "fail-closed)")
         name, want_compat, want_props, want_children = \
             EXACT_NODES[label]
         defs = list(re.finditer(
