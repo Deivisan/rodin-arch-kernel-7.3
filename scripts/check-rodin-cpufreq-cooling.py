@@ -35,7 +35,11 @@ Contract (until cooler+trip measured on HW + explicit Deivison OK):
     status is unresolvable here and fails closed. Re-opening
     a guarded node by name@addr path (merge keys on the name,
     not the label) is censused too: each guarded name occurs
-    exactly once, in its home file.
+    exactly once, in its home file. Same for guarded
+    compatibles (lote 0414): drivers probe by compatible, so
+    an alias node under any name/label reusing one (plus the
+    base/mt8196 match-table variants, censused to zero)
+    fails closed.
   * Thermal zones exactly vendor: 29 zones, LVTS ch 0..28, trip
     119000/2000 mC, polling 0, soc-max sole critical.
   * Config: effective config must have ARM_MEDIATEK_CPUFREQ_HW=m
@@ -97,6 +101,22 @@ GUARDED_NODES = {
     "curve-adjust@c0dfd80": OPP_FRAG,
     "fdvfs@c068200": OPP_FRAG,
     "thermal-sensor@10315000": SOC_DTSI,
+}
+# Guarded compatible -> sole home file (None: must occur zero
+# times). Drivers probe by compatible, not label/name: a fresh
+# alias node under any name/label carrying e.g.
+# "mediatek,mt6899-cpufreq-hw" + status="okay" escapes both the
+# label-override and name@addr censuses above while
+# ARM_MEDIATEK_CPUFREQ_HW=m still probes it (lote 0414). The
+# base/mt8196 cpufreq-hw variants are in the same driver match
+# table with no legitimate node on rodin, so they census to 0.
+GUARDED_COMPATIBLES = {
+    "mediatek,mt6899-cpufreq-hw": OPP_FRAG,
+    "mediatek,cpufreq-hybrid": OPP_FRAG,
+    "mediatek,fdvfs": OPP_FRAG,
+    "mediatek,mt6899-lvts": SOC_DTSI,
+    "mediatek,cpufreq-hw": None,
+    "mediatek,mt8196-cpufreq-hw": None,
 }
 DRIVER = "drivers/cpufreq/mediatek-cpufreq-hw.c"
 # label -> proof reference. Empty: no cooler has HW proof today.
@@ -378,6 +398,33 @@ def check_guarded_nodes_unique(codes):
                  f"(in {home}), got {total} across scanned DTS")
 
 
+def check_guarded_compatibles_unique(codes):
+    """Each guarded compatible exactly once, in its home file.
+
+    Quoted-string census over comment-stripped code: an alias
+    node (any name/label) reusing a guarded compatible, a
+    second compatible string in a list, or a base-variant node
+    all add an occurrence and fail closed (see
+    GUARDED_COMPATIBLES). Zero-home variants must not occur.
+    """
+    for compat, home in GUARDED_COMPATIBLES.items():
+        want = 0 if home is None else 1
+        total = 0
+        for rel, code in codes.items():
+            n = code.count(f'"{compat}"')
+            total += n
+            if n and rel != home:
+                fail(f"{rel}: guarded compatible {compat} "
+                     f"outside {home or 'no home (zero allowed)'} "
+                     f"({n}x; alias node probes by compatible "
+                     f"past label/name censuses, HW=0)")
+        if total != want:
+            fail(f"guarded compatible {compat} must occur "
+                 f"exactly {want}x"
+                 f"{f' (in {home})' if home else ''}, "
+                 f"got {total} across scanned DTS")
+
+
 def override_bodies(code):
     """(label, body) for `&label { ... };` (brace-matched)."""
     out = []
@@ -583,6 +630,7 @@ def main(argv):
         check_cooling(rel, code, all_nodes)
     check_overrides(codes)
     check_guarded_nodes_unique(codes)
+    check_guarded_compatibles_unique(codes)
     check_thermal_zones_unique(codes)
     if (opp := read(root, OPP_FRAG)) is not None:
         check_opp_fragment(strip_comments(opp))
