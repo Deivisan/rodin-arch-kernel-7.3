@@ -689,6 +689,13 @@ def check_drivers(root, errors):
             errors.append(
                 f"{rel}: second binder for "
                 "mediatek,mt6899-rodin-camera (fail closed)")
+        # O 2o skeleton binda xiaomi,rodin-camera, mas o censo
+        # so pinava a contagem dentro dele: um segundo driver
+        # com esse compatible passava (fail-open lote-0376).
+        if "xiaomi,rodin-camera" in txt and rel != SKELETON_CAMSYS:
+            errors.append(
+                f"{rel}: second binder for "
+                "xiaomi,rodin-camera (fail closed)")
     try:
         skel = (root / SKELETON).read_text()
         policy = (root / SKELETON_POLICY).read_text()
