@@ -87,8 +87,11 @@ def check(files):
         fails.append("mt6899-touch-goodix.dtsi: goodix,irq-flags=<2> drifted")
 
     # Rule 4: providers stay disabled.
-    if 'status = "disabled";' not in strip_comments(eint):
-        fails.append("mt6899-gpio-eint.dtsi: eint not disabled")
+    eint_real = strip_comments(eint)
+    if eint_real.count('status = "disabled";') != 2 or \
+            'status = "okay";' in eint_real:
+        fails.append("mt6899-gpio-eint.dtsi: eint+gpio must both stay "
+                     "disabled (exactly 2 disabled, no okay)")
     pio = re.search(r"pio:\s*pinctrl@10005000\s*\{(.*?)\n\t\t\};",
                     strip_comments(files.get("mt6899.dtsi", "")), re.S)
     if not pio or 'status = "disabled";' not in pio.group(1):
@@ -113,12 +116,46 @@ def main(argv):
     if not files:
         print("FAIL: no mt6899 DTS files", file=sys.stderr)
         return 2
-    if mutante:  # in-memory: real wakeup-source + trigger drift
-        t = files["mt6899-touch-goodix.dtsi"]
-        t = t.replace("interrupts = <9 0x2008>", "interrupts = <9 0x2002>")
-        t = t.replace('status = "disabled";',
-                      'wakeup-source;\n\t\tstatus = "disabled";', 1)
-        files["mt6899-touch-goodix.dtsi"] = t
+    if mutante:  # in-memory, 1 caso por regra; no-op = FAIL
+        goodix = "mt6899-touch-goodix.dtsi"
+        eint_f = "mt6899-gpio-eint.dtsi"
+        casos = [  # (nome, arquivo, velho, novo, falha esperada)
+            ("wakeup", goodix, 'status = "disabled";',
+             'wakeup-source;\n\t\tstatus = "disabled";', "wakeup-source"),
+            ("trigger-drift", goodix, "interrupts = <9 0x2008>",
+             "interrupts = <9 0x2002>", "vendor record drifted"),
+            ("pio-parent", goodix, 'status = "disabled";',
+             'interrupt-parent = <&pio>;\n\t\tstatus = "disabled";',
+             "interrupt-parent=<&pio>"),
+            ("interrupts-extended", goodix, 'status = "disabled";',
+             'interrupts-extended = <&pio 9 8>;\n\t\tstatus = "disabled";',
+             "interrupts-extended"),
+            ("eint-phandle", goodix, 'status = "disabled";',
+             'mediatek,eint = <&eint>;\n\t\tstatus = "disabled";',
+             "mediatek,eint phandle"),
+            ("debounce-flip-pin9", eint_f, "<9 3 6 1>", "<9 3 6 0>",
+             "matrix debounce=0 != pinned 1"),
+            ("irq-flags-fix", goodix, "goodix,irq-flags = <2>;",
+             "goodix,irq-flags = <8>;", "goodix,irq-flags=<2> drifted"),
+            ("eint-enable-sozinho", eint_f, 'status = "disabled";',
+             'status = "okay";', "must both stay disabled"),
+        ]
+        ok = True
+        for nome, fname, velho, novo, esperado in casos:
+            mut = dict(files)
+            if velho not in mut.get(fname, ""):
+                print(f"FAIL(mutante {nome}): ancora ausente em {fname}")
+                ok = False
+                continue
+            mut[fname] = mut[fname].replace(velho, novo, 1)
+            fails = check(mut)
+            if any(esperado in f for f in fails):
+                print(f"mutante {nome}: PASS (checker rejeitou: {esperado})")
+            else:
+                print(f"FAIL(mutante {nome}): checker aceitou {fails}")
+                ok = False
+        print(f"mutante {'PASS' if ok else 'FAIL'} ({len(casos)} casos)")
+        return 0 if ok else 1
     fails = check(files)
     if mutante:
         for f in fails:

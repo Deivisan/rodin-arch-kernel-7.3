@@ -71,12 +71,20 @@ int main(void)
 	CHECK(f.course_cdeg == 8440 && f.speed_mm_s == 11527, "vtg-values");
 
 	/* Recognised, not decoded: type reported, no invented fix. */
-	CHECK(parse("$GPGSA,A,3,04,05,,09,12,,,,,1.8,1.0,1.5*19", &f) == 0,
+	CHECK(parse("$GPGSA,A,3,04,05,,09,12,,,,,,,,1.8,1.0,1.5*35", &f) == 0,
 	      "gsa-ok");
 	CHECK(f.type == RODIN_NMEA_GSA && !f.fix_valid, "gsa-type");
 	CHECK(parse("$GPGSV,2,1,08,01,40,083,46,02,17,308,41*74", &f) == 0,
 	      "gsv-ok");
 	CHECK(f.type == RODIN_NMEA_GSV && !f.fix_valid, "gsv-type");
+
+	/* Malformed GSA/GSV: recognised type is not a free pass. */
+	CHECK(parse("$GPGSA,X,9,04,05,,09,12,,,,,,,,2.5,1.3,2.1*2C",
+		    &f) < 0, "gsa-mode-fixtype");
+	CHECK(parse("$GPGSV,1,1,01,01,91,083,46*48", &f) < 0,
+	      "gsv-elev-over");
+	CHECK(parse("$GPGSV,1,2,01,01,40,083,46*47", &f) < 0,
+	      "gsv-msg-over-total");
 
 	/* Lowercase checksum hex is legal NMEA. */
 	CHECK(parse("$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,"

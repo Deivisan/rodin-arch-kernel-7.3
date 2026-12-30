@@ -28,6 +28,17 @@ chk(got == ["sec-phys", "phys", "virt", "hyp-phys"],
     f"interrupt-names == sec-phys,phys,virt,hyp-phys (visto {got or 'AUSENTE'})")
 chk("clock-frequency = <13000000>;" in node,
     "clock-frequency = <13000000> (CNTFRQ 13 MHz, = clk13m)")
+# Fail-closed: props certas com status="disabled" = timer nao probe e o
+# clocksource morre em silencio; sem esta checagem o mutante passava GREEN.
+# Comentarios fora (status comentado nao reprova) e qualquer valor que nao
+# seja okay/ok -- ou status duplicado/sem string -- reprova.
+node_nc = re.sub(r"/\*.*?\*/|//[^\n]*", "", node, flags=re.S)
+statuses = re.findall(r"\bstatus\s*=\s*([^;]+);", node_nc)
+status_vals = [v for st in statuses for v in re.findall(r'"([^"]*)"', st)]
+chk(len(statuses) <= 1 and bool(status_vals) == bool(statuses)
+    and all(v in ("okay", "ok") for v in status_vals),
+    f"status do timer ausente ou okay/ok, nunca disabled "
+    f"(visto {status_vals or 'AUSENTE'})")
 # local-timer-stop nas CPUs => timer para em idle => always-on seria mentira.
 if "local-timer-stop;" in dt:
     chk("always-on;" not in node,

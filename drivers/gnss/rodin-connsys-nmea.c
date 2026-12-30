@@ -397,6 +397,86 @@ static int parse_gll(const struct field *f, int n,
 	return 0;
 }
 
+/* Optional numeric field: empty is -ENODATA-tolerated, garbage is not. */
+static int parse_opt_range(const struct field *f, unsigned int scale,
+			   s32 min, s32 max)
+{
+	s32 value;
+	int rc = parse_scaled(f, scale, &value);
+
+	if (rc == -ENODATA)
+		return 0;
+	if (rc || value < min || value > max)
+		return -EINVAL;
+	return 0;
+}
+
+/*
+ * GSA/GSV carry no fix decoded here, but they must still be
+ * well-formed: accepting any field count or out-of-range value
+ * would let a corrupt sentence pass as a valid report, breaking
+ * the fail-closed contract at the top of this file.
+ */
+static int parse_gsa(const struct field *f, int n)
+{
+	int i;
+
+	/* $--GSA,mode,fixtype,prn x12,pdop,hdop,vdop[,system] */
+	if (n != 18 && n != 19)
+		return -EINVAL;
+	if (f[1].len != 1 || (f[1].ptr[0] != 'M' && f[1].ptr[0] != 'A'))
+		return -EINVAL;
+	if (f[2].len != 1 || f[2].ptr[0] < '1' || f[2].ptr[0] > '3')
+		return -EINVAL;
+	for (i = 3; i <= 14; i++)
+		if (parse_opt_range(&f[i], 0, 1, 999))
+			return -EINVAL;
+	for (i = 15; i <= 17; i++)
+		if (parse_opt_range(&f[i], 2, 0, 99999))
+			return -EINVAL;
+	if (n == 19 && parse_opt_range(&f[18], 0, 1, 99))
+		return -EINVAL;
+	return 0;
+}
+
+static int parse_gsv(const struct field *f, int n)
+{
+	static const s32 group_max[4] = { 999, 90, 359, 99 };
+	s32 total, msg, in_view;
+	unsigned int groups, g, i;
+	bool signal_id = false;
+
+	/* $--GSV,total,msg,inview,(prn,elev,azim,snr) x<=4[,signal] */
+	if (n < 4)
+		return -EINVAL;
+	if ((n - 4) % 4 == 0) {
+		groups = (n - 4) / 4;
+	} else if ((n - 5) % 4 == 0) {
+		groups = (n - 5) / 4;
+		signal_id = true;
+	} else {
+		return -EINVAL;
+	}
+	if (groups > 4)
+		return -EINVAL;
+	if (parse_scaled(&f[1], 0, &total) || total < 1 || total > 99)
+		return -EINVAL;
+	if (parse_scaled(&f[2], 0, &msg) || msg < 1 || msg > total)
+		return -EINVAL;
+	if (parse_scaled(&f[3], 0, &in_view) || in_view > 99 ||
+	    groups > (unsigned int)in_view)
+		return -EINVAL;
+	for (g = 0; g < groups; g++)
+		for (i = 0; i < 4; i++)
+			if (parse_opt_range(&f[4 + g * 4 + i], 0,
+					    i == 0 ? 1 : 0, group_max[i]))
+				return -EINVAL;
+	if (signal_id && f[n - 1].len &&
+	    (f[n - 1].len != 1 || hex_val(f[n - 1].ptr[0]) < 0))
+		return -EINVAL;
+	return 0;
+}
+
 int rodin_nmea_parse(const char *sentence, struct rodin_nmea_fix *out)
 {
 	struct field fields[MAX_FIELDS];
@@ -478,13 +558,17 @@ int rodin_nmea_parse(const char *sentence, struct rodin_nmea_fix *out)
 		tmp.type = RODIN_NMEA_GLL;
 		if (parse_gll(fields, n, &tmp))
 			return -EINVAL;
-	} else if (memcmp(fields[0].ptr + 2, "GSA", 3) == 0 ||
-		   memcmp(fields[0].ptr + 2, "GSV", 3) == 0) {
-		/* Recognised but not decoded into a fix here; report
-		 * the type honestly instead of inventing fields.
+	} else if (memcmp(fields[0].ptr + 2, "GSA", 3) == 0) {
+		/* Recognised but not decoded into a fix here; still
+		 * validate the sentence instead of inventing fields.
 		 */
-		tmp.type = memcmp(fields[0].ptr + 2, "GSA", 3) == 0 ?
-			RODIN_NMEA_GSA : RODIN_NMEA_GSV;
+		tmp.type = RODIN_NMEA_GSA;
+		if (parse_gsa(fields, n))
+			return -EINVAL;
+	} else if (memcmp(fields[0].ptr + 2, "GSV", 3) == 0) {
+		tmp.type = RODIN_NMEA_GSV;
+		if (parse_gsv(fields, n))
+			return -EINVAL;
 	} else {
 		return -EOPNOTSUPP;
 	}

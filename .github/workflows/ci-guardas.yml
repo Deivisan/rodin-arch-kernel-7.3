@@ -842,6 +842,7 @@ jobs:
           python3 tests/test_check_rodin_mt6363_spmi_path_merge.py
           test -s scripts/check-rodin-eint-debounce-trigger.py
           python3 scripts/check-rodin-eint-debounce-trigger.py
+          python3 scripts/check-rodin-eint-debounce-trigger.py --mutante
           test -s scripts/check-rodin-audio-dapm-supplies.py
           python3 scripts/check-rodin-audio-dapm-supplies.py --root .
           # codigo12 lane8 audio: 5 checkers orfaos de gate (so teste rodava; censo audio+clock) plugados fail-fast, zero celula, HW=0, NAO-FLASHABLE zero playback; apagar linha = orfao volta.
