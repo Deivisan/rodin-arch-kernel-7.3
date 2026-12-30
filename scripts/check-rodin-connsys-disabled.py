@@ -113,6 +113,19 @@
 # exatamente [status] sem filho; qualquer extra/duplicado/reordenado
 # ou /delete-*/ reprova incondicionalmente (nao e flip negociavel).
 #
+# lote0371 hardening (demonstrated bypasses, PASS rc=0): consys/
+# connfem/FEM nodes and the &consys/&wifi/&connfem overrides were
+# denylist-only (only wifi/bt had exact shapes), so dmas/wakeup-
+# source/*-supply on consys, a compatible swap + enabled child in
+# &wifi, /delete-property/ + reg rewrite in &consys and consys
+# reg-names drift all passed; devm_ioremap() slipped the banned
+# scan (\b before ioremap), a Kconfig select MTK_COMBO and a
+# Makefile lib-y line bypassed the config gate.  Now exact shapes
+# for every node/override/FEM child, consys reg-names pinned to
+# the C table, devm_ banned variants, Kconfig fragment declares
+# only MTK_CONNSYS_MT6899 with no select/imply, and the Makefile
+# fragment is exactly its one obj- line (comments aside).
+#
 # Usage: check-rodin-connsys-disabled.py [tree-root]
 #   tree-root defaults to the parent of this script's directory.
 # Exit 0 = PASS (fail-closed state intact), 1 = FAIL with reasons.
@@ -293,11 +306,15 @@ CONFIG_FILES = [DEFCONFIG, SEED_OFF, FRAG_COMBO, FRAG_DRIVER]
 # request_firmware_nowait(), ioremap_wc() etc. must not slip past a
 # scan for the plain names.  of_platform_populate() would instantiate
 # the wifi/connfem children the skeleton must leave alone.
-BANNED_CALLS = [r"ioremap\w*", r"request_firmware\w*",
-                r"clk_prepare\w*", r"clk_enable\w*",
-                r"pm_runtime\w*", r"(?:devm_)?request_irq\w*",
-                r"regulator_enable\w*", r"writel\w*", r"readl\w*",
-                r"__raw_(?:write|read)\w*",
+BANNED_CALLS = [r"ioremap\w*", r"platform_ioremap\w*",
+                r"request_firmware\w*",
+                r"clk_prepare\w*", r"clk_enable\w*", r"clk_get\w*",
+                r"pm_runtime\w*", r"request_irq\w*",
+                r"regulator_(?:enable|get)\w*", r"writel\w*",
+                r"readl\w*", r"write[bwq]\w*", r"read[bwq]\w*",
+                r"__raw_(?:write|read)\w*", r"memcpy_(?:to|from)io",
+                r"dma_alloc\w*", r"gpiod_get\w*",
+                r"reset_control_get\w*", r"of_iomap",
                 r"of_platform_(?:default_)?populate"]
 # DTS property -> C EMI field, for the DTS<->driver-data cross-check.
 EMI_FIELDS = [("emi-size", "emi_size"), ("ro-bt-emi-size", "ro_bt_size"),
@@ -401,6 +418,35 @@ def top_props(block):
         if name.startswith("/delete"):
             name = " ".join(name.split()[:2])
         props.append(name)
+    return props
+
+
+def exact_props(block):
+    """top_props, but child-node headers are dropped instead of
+    merging into the previous statement (consys/connfem bodies).
+    Children themselves are checked separately via
+    direct_children; this is only the node's own prop list."""
+    props, seg, depth = [], [], 0
+    for ch in block:
+        if ch == "{":
+            if depth == 0:
+                seg = []
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                seg = []
+        elif depth == 0:
+            if ch == ";":
+                stmt = "".join(seg).strip()
+                seg = []
+                if stmt:
+                    name = stmt.split("=", 1)[0].strip()
+                    if name.startswith("/delete"):
+                        name = " ".join(name.split()[:2])
+                    props.append(name)
+            else:
+                seg.append(ch)
     return props
 
 
@@ -528,11 +574,17 @@ def check(root):
         errors.append(f"{KCONFIG_FRAG}: default y/m would build the "
                       f"skeleton without a config flip")
     obj_lines = [ln.strip() for ln in makefile.splitlines()
-                 if ln.strip().startswith("obj-")]
+                 if ln.strip() and not ln.strip().startswith("#")]
     if obj_lines != ["obj-$(CONFIG_MTK_CONNSYS_MT6899) "
                      "+= mtk-connsys-mt6899.o"]:
         errors.append(f"{MAKEFILE_FRAG}: builds outside "
                       f"CONFIG_MTK_CONNSYS_MT6899: {obj_lines}")
+    k_syms = re.findall(r"(?m)^config\s+(\w+)", kconfig)
+    if k_syms != ["MTK_CONNSYS_MT6899"] or re.search(
+            r"(?m)^\s*(?:select|imply)\s+", kconfig):
+        errors.append(f"{KCONFIG_FRAG}: symbols {k_syms!r} or "
+                      f"select/imply would enable the combo "
+                      f"without a config flip")
 
     blocks = {}
     for label, header in NODES.items():
@@ -594,6 +646,28 @@ def check(root):
                       "fechada, sem prop/filho extra): "
                       f"{wifi_props} filhos="
                       f"{[n for n, _ in direct_children(wifi)]}")
+    # lote0371: consys/connfem exact shapes, unconditional like
+    # wifi/bt -- the wiring denylist below never named dmas/
+    # wakeup-source/*-supply on consys itself (PROVIDER_WIRING_RE
+    # only scanned overrides/FEM children), so they armed the
+    # node while status stayed "disabled".
+    consys_props = exact_props(consys)
+    if consys_props != ["compatible", "#thermal-sensor-cells",
+                        "reg", "reg-names", "emi-addr", "emi-size",
+                        "ro-bt-emi-size", "ro-gps-emi-size",
+                        "ro-wifi-emi-size", "ro-emi-size",
+                        "rw-emi-size", "emi-alignment",
+                        "emi-max-addr", "ppb-emi-offset",
+                        "#address-cells", "#size-cells", "status"]:
+        errors.append(f"consys: top-level properties "
+                      f"{consys_props!r} (exact allowlist; extra/"
+                      f"duplicate/reordered prop is unaudited "
+                      f"wiring)")
+    connfem_props = exact_props(connfem)
+    if connfem_props != ["compatible", "status"]:
+        errors.append(f"connfem: top-level properties "
+                      f"{connfem_props!r} (expected exactly "
+                      f"['compatible', 'status'])")
     # Duplicated EMI property: u32() reads the first, DTS merging
     # keeps the last -- the checked layout would not be the built
     # one.  Each EMI prop exactly once at consys/wifi top level.
@@ -624,6 +698,13 @@ def check(root):
     if [(a, s) for _, a, s in c_regs] != regs:
         errors.append("consys reg windows drift from driver-data table "
                       "(order/base/size)")
+    consys_reg_names = [re.findall(r'"([^"]+)"', m)
+                        for m in re.findall(
+                            r"reg-names\s*=\s*([^;]+);",
+                            top_level(consys))]
+    if consys_reg_names != [[n for n, _, _ in c_regs]]:
+        errors.append(f"consys reg-names {consys_reg_names!r} "
+                      f"drift from driver-data table names")
     for i, (a, s) in enumerate(regs):
         if s == 0:
             errors.append(f"consys reg {i}: zero size")
@@ -709,20 +790,34 @@ def check(root):
     if bt_reg_names != [BT_REG_NAMES]:
         errors.append(f"bt reg-names {bt_reg_names!r} (expected "
                       f"exactly [{BT_REG_NAMES!r}] once)")
-    for body in override_blocks(rodin, "bt"):
-        over_props = top_props(body)
-        over_kids = [n for n, _ in direct_children(body)]
-        if over_props != ["status"] or over_kids:
-            errors.append(f"&bt override properties {over_props!r} "
-                          f"children {over_kids!r} in {RODIN} "
-                          f"(expected exactly ['status'], no "
-                          f"child; merging would apply the rest "
-                          f"unaudited)")
+    # lote0371: every label's override, not just &bt -- a
+    # compatible swap, /delete-property/ or enabled child in
+    # &consys/&wifi/&connfem merged unaudited while the status
+    # pin stayed "disabled".
+    for label in NODES:
+        for body in override_blocks(rodin, label):
+            over_props = exact_props(body)
+            over_kids = [n for n, _ in direct_children(body)]
+            if over_props != ["status"] or over_kids:
+                errors.append(
+                    f"&{label} override properties "
+                    f"{over_props!r} children {over_kids!r} in "
+                    f"{RODIN} (expected exactly ['status'], no "
+                    f"child; merging would apply the rest "
+                    f"unaudited)")
 
     # Every direct connfem child, whatever its property order: an
     # extra child (epa-elna, a 7th FEM with pid before vid, ...) is
     # drift, not something the vid/pid regex may silently skip.
     fem_children = direct_children(connfem)
+    for name, body in fem_children:
+        fem_props = exact_props(body)
+        fem_kids = [n for n, _ in direct_children(body)]
+        if fem_props != ["vid", "pid", "status"] or fem_kids:
+            errors.append(f"connfem child {name}: properties "
+                          f"{fem_props!r} children {fem_kids!r} "
+                          f"(expected exactly vid/pid/status, "
+                          f"no child)")
     dts_fem = [(name, u32(body, "vid"), u32(body, "pid"))
                for name, body in fem_children]
     c_fem = [(n, int(v), int(p)) for n, v, p in re.findall(
@@ -881,7 +976,7 @@ def check(root):
                           "ret only) ending in -EOPNOTSUPP; early "
                           "return 0 binds while fail-closed")
         for banned in BANNED_CALLS:
-            m = re.search(rf"\b{banned}\s*\(", c_src + h_src)
+            m = re.search(rf"\b(?:devm_)?{banned}\s*\(", c_src + h_src)
             if m:
                 errors.append(f"driver calls {m.group(0)}...) while "
                               f"fail-closed")
