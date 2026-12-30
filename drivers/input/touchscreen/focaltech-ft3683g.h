@@ -48,10 +48,13 @@
  * unknown status) and trip exactly like the Goodix guard:
  * disable the IRQ after 16 consecutive invalid frames or 64
  * invalid frames within 1 s, rearm with backoff, and latch off
- * after 5 episodes with no valid frame in between.  A valid
- * frame resets the consecutive/episode counters; the 1 s
- * window keeps counting invalid frames until it expires, so
- * a mixed valid/invalid storm cannot dodge the rate trip.
+ * after 5 episodes with no quiet period in between.  A valid
+ * frame resets only the consecutive counter; the 1 s window
+ * keeps counting invalid frames until it expires, so a mixed
+ * valid/invalid storm cannot dodge the rate trip, and episodes
+ * decay only after FT3683G_STORM_QUIET_MS with no trip (patch
+ * 0125 discipline): one valid frame between trips is the
+ * oscillation signature, not proof of recovery.
  * Thresholds are this contract's
  * own (the Goodix guard trips at 8 consecutive); the shared
  * discipline is bounded backoff + permanent latch.  The pure
@@ -63,6 +66,7 @@
 #define FT3683G_STORM_WINDOW_MAX	64
 #define FT3683G_STORM_WINDOW_MS		1000
 #define FT3683G_STORM_EPISODES_MAX	5
+#define FT3683G_STORM_QUIET_MS		10000
 
 #define FT3683G_STORM_BACKOFF_MIN_MS	100U
 #define FT3683G_STORM_BACKOFF_MAX_MS	5000U
@@ -77,6 +81,7 @@ struct ft3683g_storm_guard {
 	unsigned int consecutive_invalid;
 	unsigned int window_invalid;
 	unsigned int window_start_ms;
+	unsigned int last_trip_ms;
 	unsigned int episodes;
 	unsigned int backoff_ms;
 	bool window_open;
@@ -90,10 +95,25 @@ static inline void ft3683g_storm_guard_init(struct ft3683g_storm_guard *g)
 	g->consecutive_invalid = 0;
 	g->window_invalid = 0;
 	g->window_start_ms = 0;
+	g->last_trip_ms = 0;
 	g->episodes = 0;
 	g->backoff_ms = FT3683G_STORM_BACKOFF_MIN_MS;
 	g->window_open = false;
 	g->latched_off = false;
+}
+
+/* Decay episodes only after a quiet period with no trip
+ * (strictly past it, like time_after() in patch 0125); a
+ * backwards clock never decays.
+ */
+static inline void ft3683g_storm_guard_decay(struct ft3683g_storm_guard *g,
+					     unsigned int now_ms)
+{
+	if (g->episodes && now_ms > g->last_trip_ms &&
+	    now_ms - g->last_trip_ms > FT3683G_STORM_QUIET_MS) {
+		g->episodes = 0;
+		g->backoff_ms = FT3683G_STORM_BACKOFF_MIN_MS;
+	}
 }
 
 /*
@@ -114,10 +134,10 @@ ft3683g_storm_guard_feed(struct ft3683g_storm_guard *g, bool frame_valid,
 		return FT3683G_STORM_LATCH_OFF;
 	if (frame_valid) {
 		g->consecutive_invalid = 0;
-		g->episodes = 0;
-		g->backoff_ms = FT3683G_STORM_BACKOFF_MIN_MS;
+		ft3683g_storm_guard_decay(g, now_ms);
 		return FT3683G_STORM_KEEP;
 	}
+	ft3683g_storm_guard_decay(g, now_ms);
 	if (!g->window_open || now_ms < g->window_start_ms ||
 	    now_ms - g->window_start_ms >= FT3683G_STORM_WINDOW_MS) {
 		g->window_open = true;
@@ -131,6 +151,7 @@ ft3683g_storm_guard_feed(struct ft3683g_storm_guard *g, bool frame_valid,
 	g->consecutive_invalid = 0;
 	g->window_invalid = 0;
 	g->window_open = false;
+	g->last_trip_ms = now_ms;
 	if (++g->episodes >= FT3683G_STORM_EPISODES_MAX) {
 		g->latched_off = true;
 		return FT3683G_STORM_LATCH_OFF;

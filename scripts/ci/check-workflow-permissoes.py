@@ -18,6 +18,13 @@ invariantes abaixo NAO eram enforcadas e regrediam verdes:
   - permissions flow-style {id-token: write} ou chave citada
     escapava dos greps de write (so bloco 'chave: write' e
     'contents: write' eram pegos); read-all idem.
+  - lane9-seguranca: so *.yml era varrido; o GitHub tambem
+    executa *.yaml em .github/workflows/ -- um evil.yaml hosted
+    com pull_request + write-all + secrets.* + uses@main ao lado
+    dos 9 .yml reais passava em silencio (medido ff917a2:
+    sozinho so dava 'zero workflow'). Agora yml+yaml, e
+    check-workflow-estrutura.py reprova arquivo fora da lista
+    exata esperada (defesa em profundidade).
 
 Uso: python3 scripts/ci/check-workflow-permissoes.py [dir-workflows]
 """
@@ -51,41 +58,55 @@ PROIBIDO = [
 ]
 
 
-def confere(diretorio):
+def arquivos_workflow(diretorio):
+    """*.yml E *.yaml: as duas extensoes executam no GitHub."""
+    base = pathlib.Path(diretorio)
+    return sorted(base.glob("*.yml")) + sorted(base.glob("*.yaml"))
+
+
+def confere_textos(textos):
+    """{nome: texto} -> erros. Puro, p/ mutante sem filesystem."""
     erros = []
-    arquivos = sorted(pathlib.Path(diretorio).glob("*.yml"))
-    if not arquivos:
-        return [f"zero workflow em {diretorio} (nunca PASS vazio)"]
-    for arq in arquivos:
+    if not textos:
+        return ["zero workflow (nunca PASS vazio)"]
+    for nome in sorted(textos):
         # linha de comentario nao executa (e o ci-guardas documenta
         # os padroes proibidos em comentario): fora da analise
         texto = "\n".join(
-            ln for ln in arq.read_text().splitlines()
+            ln for ln in textos[nome].splitlines()
             if not ln.lstrip().startswith("#"))
         for padrao, motivo in PROIBIDO:
             if padrao.search(texto):
-                erros.append(f"{arq.name}: proibido ({motivo})")
+                erros.append(f"{nome}: proibido ({motivo})")
         # todo uses: tem que ser owner/repo@SHA40 (local/docker fora)
         for ln in texto.splitlines():
             if re.search(r"(^|\s-?\s)uses\s*:", ln) and not USES_OK.search(ln):
-                erros.append(f"{arq.name}: uses sem pin SHA40: {ln.strip()}")
+                erros.append(f"{nome}: uses sem pin SHA40: {ln.strip()}")
         # checkout nunca persiste credencial
         n_checkout = len(re.findall(r"actions/checkout@", texto))
         n_persist = len(re.findall(r"persist-credentials\s*:\s*false", texto))
         if n_checkout != n_persist:
-            erros.append(f"{arq.name}: checkouts={n_checkout} "
+            erros.append(f"{nome}: checkouts={n_checkout} "
                          f"persist-credentials:false={n_persist}")
         # secrets so no dispatch-only; dispatch-only sem trigger de PR
-        if "secrets." in texto and arq.name != COM_SECRETS:
-            erros.append(f"{arq.name}: secrets.* fora do {COM_SECRETS}")
-        if arq.name in DISPATCH_ONLY:
+        if "secrets." in texto and nome != COM_SECRETS:
+            erros.append(f"{nome}: secrets.* fora do {COM_SECRETS}")
+        if nome in DISPATCH_ONLY:
             if TRIGGER_PRIVILEGIADO.search(texto) or re.search(
                     r"^\s+push\s*:", texto, re.M):
-                erros.append(f"{arq.name}: trigger alem de workflow_dispatch "
+                erros.append(f"{nome}: trigger alem de workflow_dispatch "
                              "em workflow self-hosted/dispatch-only")
             if not re.search(r"^\s+workflow_dispatch\s*:", texto, re.M):
-                erros.append(f"{arq.name}: sem workflow_dispatch")
+                erros.append(f"{nome}: sem workflow_dispatch")
     return erros
+
+
+def confere(diretorio):
+    arquivos = arquivos_workflow(diretorio)
+    if not arquivos:
+        return [f"zero workflow em {diretorio} (nunca PASS vazio)"]
+    return confere_textos(
+        {arq.name: arq.read_text() for arq in arquivos})
 
 
 def main():
@@ -95,7 +116,7 @@ def main():
         for e in erros:
             print(f"FAIL workflow-permissoes: {e}", file=sys.stderr)
         return 1
-    n = len(list(pathlib.Path(diretorio).glob("*.yml")))
+    n = len(arquivos_workflow(diretorio))
     print(f"workflow-permissoes OK: {n} workflows conferidos")
     return 0
 

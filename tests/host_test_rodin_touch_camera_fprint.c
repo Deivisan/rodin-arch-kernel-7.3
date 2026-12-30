@@ -75,11 +75,81 @@ static void test_goodix_storm_null(void)
 	unsigned int backoff = 123;
 
 	gt9916r_storm_guard_init(NULL);
-	assert(gt9916r_storm_guard_feed(NULL, true, &backoff) ==
+	assert(gt9916r_storm_guard_feed(NULL, true, 0, &backoff) ==
 	       GT9916R_STORM_LATCH_OFF);
 	gt9916r_storm_guard_init(&g);
-	assert(gt9916r_storm_guard_feed(&g, false, NULL) ==
+	assert(gt9916r_storm_guard_feed(&g, false, 0, NULL) ==
 	       GT9916R_STORM_LATCH_OFF);
+}
+
+static void test_goodix_storm(void)
+{
+	struct gt9916r_storm_guard g;
+	unsigned int backoff = 0;
+	unsigned int i, tms;
+	int ep;
+
+	/* Mixed storm: 7 invalid + 1 valid inside 1 s.  Consecutive
+	 * never reaches 8, but the window trips on the 64th invalid.
+	 */
+	gt9916r_storm_guard_init(&g);
+	tms = 0;
+	for (i = 0; i < GT9916R_STORM_WINDOW_MAX - 1; i++) {
+		assert(gt9916r_storm_guard_feed(&g, false, tms++,
+						       &backoff) ==
+		       GT9916R_STORM_KEEP);
+		if (i % 7 == 6)
+			assert(gt9916r_storm_guard_feed(&g, true, tms++,
+							       &backoff) ==
+			       GT9916R_STORM_KEEP);
+	}
+	assert(gt9916r_storm_guard_feed(&g, false, tms++, &backoff) ==
+	       GT9916R_STORM_MASK_BACKOFF);
+	assert(backoff == GT9916R_STORM_BACKOFF_MIN_MS);
+
+	/* Oscillation: trip + one valid header, repeated inside the
+	 * quiet period, must latch at the 5th episode with growing
+	 * backoff -- a valid header is not recovery proof.
+	 */
+	gt9916r_storm_guard_init(&g);
+	for (ep = 0; ep < (int)GT9916R_STORM_MAX_EPISODES; ep++) {
+		enum gt9916r_storm_action act = GT9916R_STORM_KEEP;
+
+		for (i = 0; i < GT9916R_STORM_INVALID_LIMIT; i++)
+			act = gt9916r_storm_guard_feed(&g, false,
+						       ep * 1000 + i,
+						       &backoff);
+		if (ep + 1 < (int)GT9916R_STORM_MAX_EPISODES) {
+			assert(act == GT9916R_STORM_MASK_BACKOFF);
+			assert(backoff ==
+			       (GT9916R_STORM_BACKOFF_MIN_MS << ep));
+			assert(gt9916r_storm_guard_feed(&g, true,
+						       ep * 1000 + 100,
+						       &backoff) ==
+			       GT9916R_STORM_KEEP);
+		} else {
+			assert(act == GT9916R_STORM_LATCH_OFF);
+		}
+	}
+	assert(gt9916r_storm_guard_feed(&g, true, 999999, &backoff) ==
+	       GT9916R_STORM_LATCH_OFF);
+
+	/* Quiet decay: >QUIET_MS with no trip resets episodes and
+	 * backoff; exactly QUIET_MS does not (strictly past).
+	 */
+	gt9916r_storm_guard_init(&g);
+	for (i = 0; i < GT9916R_STORM_INVALID_LIMIT; i++)
+		gt9916r_storm_guard_feed(&g, false, i, &backoff);
+	assert(g.episodes == 1);
+	assert(gt9916r_storm_guard_feed(&g, true,
+				       7 + GT9916R_STORM_QUIET_MS,
+				       &backoff) == GT9916R_STORM_KEEP);
+	assert(g.episodes == 1);
+	assert(gt9916r_storm_guard_feed(&g, true,
+				       8 + GT9916R_STORM_QUIET_MS,
+				       &backoff) == GT9916R_STORM_KEEP);
+	assert(g.episodes == 0);
+	assert(g.backoff_ms == GT9916R_STORM_BACKOFF_MIN_MS);
 }
 
 static void test_focal_storm(void)
@@ -176,6 +246,42 @@ static void test_focal_storm(void)
 	assert(ft3683g_storm_guard_feed(&g, true, 0, &backoff) ==
 	       FT3683G_STORM_KEEP);
 	assert(g.consecutive_invalid == 0);
+	/* Oscillation: trip + one valid frame inside the quiet
+	 * period latches at the 5th episode (valid != recovery).
+	 */
+	ft3683g_storm_guard_init(&g);
+	for (ep = 0; ep < (int)FT3683G_STORM_EPISODES_MAX; ep++) {
+		enum ft3683g_storm_action act = FT3683G_STORM_KEEP;
+
+		for (i = 0; i < FT3683G_STORM_CONSECUTIVE_MAX; i++)
+			act = ft3683g_storm_guard_feed(&g, false,
+						       ep * 1000 + i,
+						       &backoff);
+		if (ep + 1 < (int)FT3683G_STORM_EPISODES_MAX) {
+			assert(act == FT3683G_STORM_MASK_BACKOFF);
+			assert(backoff ==
+			       (FT3683G_STORM_BACKOFF_MIN_MS << ep));
+			assert(ft3683g_storm_guard_feed(&g, true,
+						       ep * 1000 + 100,
+						       &backoff) ==
+			       FT3683G_STORM_KEEP);
+		} else {
+			assert(act == FT3683G_STORM_LATCH_OFF);
+		}
+	}
+	/* Quiet decay strictly past QUIET_MS, not at it. */
+	ft3683g_storm_guard_init(&g);
+	for (i = 0; i < FT3683G_STORM_CONSECUTIVE_MAX; i++)
+		ft3683g_storm_guard_feed(&g, false, i, &backoff);
+	assert(g.episodes == 1);
+	assert(ft3683g_storm_guard_feed(&g, true,
+				       15 + FT3683G_STORM_QUIET_MS,
+				       &backoff) == FT3683G_STORM_KEEP);
+	assert(g.episodes == 1);
+	assert(ft3683g_storm_guard_feed(&g, true,
+				       16 + FT3683G_STORM_QUIET_MS,
+				       &backoff) == FT3683G_STORM_KEEP);
+	assert(g.episodes == 0);
 }
 
 static void test_fingerprint_ambiguous(void)
@@ -238,6 +344,7 @@ int main(void)
 	test_claim_check();
 	test_decide_latch_dominates();
 	test_goodix_storm_null();
+	test_goodix_storm();
 	test_focal_storm();
 	test_fingerprint_ambiguous();
 	test_camera_gate();

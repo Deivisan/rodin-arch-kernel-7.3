@@ -159,27 +159,73 @@ class Mt6899Variant(unittest.TestCase):
                          "cpufreq_mtk_mt8196_variant"):
                 m = re.search(name + r"\s*=\s*\{(.*?)\n\};", src, re.S)
                 others += m.group(1) if m else "MISSING"
+            # Corpo exato por funcao: contagem global de substrings
+            # deixava passar inversao (!suspend_unproven -> MT6899
+            # retorna 0, fail-open) e remocao do null-guard so no
+            # resume (o do suspend mantinha a substring presente).
+            def corpo(fn):
+                m = re.search(r"static int " + fn +
+                              r"\(struct cpufreq_policy \*policy\)\n"
+                              r"\{(.*?)\n\}", src, re.S)
+                return m.group(1) if m else ""
+
+            esperado = (
+                "\n\tstruct mtk_cpufreq_domain *data = "
+                "policy->driver_data;\n\n"
+                "\tif (!data || !data->parent || "
+                "!data->parent->variant)\n"
+                "\t\treturn -EINVAL;\n"
+                "\tif (data->parent->variant->suspend_unproven)\n"
+                "\t\treturn -EOPNOTSUPP;\n"
+                "\treturn 0;")
             return (
                 ".suspend_unproven = true" in mt
                 and "suspend_unproven" not in others
                 and ".suspend\t= mtk_cpufreq_hw_suspend" in src
                 and ".resume\t\t= mtk_cpufreq_hw_resume" in src
-                and src.count("variant->suspend_unproven") == 2
-                and src.count("return -EOPNOTSUPP;") >= 2
-                and "if (!data || !data->parent" in src)
+                and corpo("mtk_cpufreq_hw_suspend") == esperado
+                and corpo("mtk_cpufreq_hw_resume") == esperado)
 
         self.assertTrue(gate_ok(DRIVER))
+        gate = ("if (data->parent->variant->"
+                "suspend_unproven)\n\t\treturn -EOPNOTSUPP;")
+        nulo = "if (!data || !data->parent || !data->parent->variant)"
+        # ultima ocorrencia = resume (suspend vem antes no arquivo)
+        i = DRIVER.rfind(gate)
+        resume_ok = DRIVER[:i] + gate.replace("-EOPNOTSUPP", "0") \
+            + DRIVER[i + len(gate):]
+        j = DRIVER.rfind(nulo)
+        resume_sem_nulo = DRIVER[:j] + "if (0)" \
+            + DRIVER[j + len(nulo):]
         mutantes = [
             DRIVER.replace("\t.suspend_unproven = true,\n", "", 1),
             DRIVER.replace("\t.suspend\t= mtk_cpufreq_hw_suspend,\n",
                            "", 1),
             DRIVER.replace("\t.resume\t\t= mtk_cpufreq_hw_resume,\n",
                            "", 1),
-            # recusa virando sucesso silencioso
+            # recusa virando sucesso silencioso (suspend e resume)
+            DRIVER.replace(gate, gate.replace("-EOPNOTSUPP", "0"), 1),
+            resume_ok,
+            # inversao: MT6899 (true) passa, provado recusa
             DRIVER.replace("if (data->parent->variant->"
-                           "suspend_unproven)\n\t\treturn -EOPNOTSUPP;",
-                           "if (data->parent->variant->"
-                           "suspend_unproven)\n\t\treturn 0;", 1),
+                           "suspend_unproven)",
+                           "if (!data->parent->variant->"
+                           "suspend_unproven)"),
+            DRIVER.replace("if (data->parent->variant->"
+                           "suspend_unproven)",
+                           "if (!data->parent->variant->"
+                           "suspend_unproven)", 1),
+            # null-guard removido so no resume / gate inalcancavel
+            resume_sem_nulo,
+            DRIVER.replace("\tif (!data || !data->parent || "
+                           "!data->parent->variant)\n"
+                           "\t\treturn -EINVAL;\n"
+                           "\tif (data->parent->variant->",
+                           "\treturn 0;\n"
+                           "\tif (!data || !data->parent || "
+                           "!data->parent->variant)\n"
+                           "\t\treturn -EINVAL;\n"
+                           "\tif (data->parent->variant->", 1),
         ]
         for mutante in mutantes:
             self.assertNotEqual(mutante, DRIVER)

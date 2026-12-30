@@ -44,6 +44,18 @@ MUTANTS = (
     # focal latch needs a 6th episode
     (HEADERS[2], "++g->episodes >= FT3683G_STORM_EPISODES_MAX",
      "++g->episodes > FT3683G_STORM_EPISODES_MAX"),
+    # goodix valid header clears the rate window (mixed storm dodges)
+    (HEADERS[1], "\tif (header_valid) {\n\t\tg->consecutive_invalid = 0;",
+     "\tif (header_valid) {\n\t\tg->window_invalid = 0;\n"
+     "\t\tg->consecutive_invalid = 0;"),
+    # goodix valid header resets episodes (oscillation never latches)
+    (HEADERS[1], "\t\tgt9916r_storm_guard_decay(g, now_ms);\n"
+     "\t\treturn GT9916R_STORM_KEEP;",
+     "\t\tg->episodes = 0;\n\t\treturn GT9916R_STORM_KEEP;"),
+    # focal valid frame resets episodes (oscillation never latches)
+    (HEADERS[2], "\t\tft3683g_storm_guard_decay(g, now_ms);\n"
+     "\t\treturn FT3683G_STORM_KEEP;",
+     "\t\tg->episodes = 0;\n\t\treturn FT3683G_STORM_KEEP;"),
     # goodix NULL guard keeps IRQ instead of latching
     (HEADERS[1], "if (!g || !backoff_ms)\n\t\treturn GT9916R_STORM_LATCH_OFF;",
      "if (!g || !backoff_ms)\n\t\treturn GT9916R_STORM_KEEP;"),

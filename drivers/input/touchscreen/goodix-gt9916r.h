@@ -17,13 +17,23 @@
  * therefore counts *consecutive invalid* (all-zero header) IRQs,
  * never raw IRQ rate, and a single valid report resets it.
  *
- * Escalation is fail-closed and bounded:
- *   GT9916R_STORM_INVALID_LIMIT consecutive invalid IRQs
+ * Escalation is fail-closed and bounded, mirroring the
+ * goodix-berlin guard (patches 0124/0125) and the FT3683G
+ * second source on the same INT line:
+ *   GT9916R_STORM_INVALID_LIMIT consecutive invalid IRQs, or
+ *   GT9916R_STORM_WINDOW_MAX invalid IRQs inside one
+ *   GT9916R_STORM_WINDOW_MS window (a valid header resets the
+ *   consecutive count but never the window, so a 7-invalid +
+ *   1-valid mix cannot dodge the trip)
  *     -> mask the IRQ and back off, doubling each episode
  *        (100 ms .. GT9916R_STORM_BACKOFF_MAX_MS cap);
- *   GT9916R_STORM_MAX_EPISODES episodes without one valid report
+ *   GT9916R_STORM_MAX_EPISODES episodes with no quiet period
  *     -> latch off permanently; only a reprobe (explicit reset
  *        after the root cause is fixed) may clear the latch.
+ *   Episodes decay only after GT9916R_STORM_QUIET_MS with no
+ *   trip: one valid header between trips is the oscillation
+ *   signature, not proof of recovery, and must not rearm the
+ *   guard at minimum backoff forever.
  * There is no path that re-enables the IRQ unboundedly, and no
  * timer in this header: the caller owns masking/unmasking and
  * must honour the returned action exactly.
@@ -48,6 +58,9 @@
 #define GT9916R_IRQ_FLAGS		2U
 
 #define GT9916R_STORM_INVALID_LIMIT	8U
+#define GT9916R_STORM_WINDOW_MAX	64U
+#define GT9916R_STORM_WINDOW_MS		1000U
+#define GT9916R_STORM_QUIET_MS		10000U
 #define GT9916R_STORM_BACKOFF_MIN_MS	100U
 #define GT9916R_STORM_BACKOFF_MAX_MS	5000U
 #define GT9916R_STORM_MAX_EPISODES	5U
@@ -63,8 +76,12 @@ enum gt9916r_storm_action {
 
 struct gt9916r_storm_guard {
 	unsigned int consecutive_invalid;
+	unsigned int window_invalid;
+	unsigned int window_start_ms;
+	unsigned int last_trip_ms;
 	unsigned int episodes;
 	unsigned int backoff_ms;
+	bool window_open;
 	bool latched_off;
 };
 
@@ -73,13 +90,33 @@ static inline void gt9916r_storm_guard_init(struct gt9916r_storm_guard *g)
 	if (!g)
 		return;
 	g->consecutive_invalid = 0;
+	g->window_invalid = 0;
+	g->window_start_ms = 0;
+	g->last_trip_ms = 0;
 	g->episodes = 0;
 	g->backoff_ms = GT9916R_STORM_BACKOFF_MIN_MS;
+	g->window_open = false;
 	g->latched_off = false;
 }
 
+/* Decay episodes only after a quiet period with no trip
+ * (strictly past it, like time_after() in patch 0125); a
+ * backwards clock never decays.
+ */
+static inline void gt9916r_storm_guard_decay(struct gt9916r_storm_guard *g,
+					     unsigned int now_ms)
+{
+	if (g->episodes && now_ms > g->last_trip_ms &&
+	    now_ms - g->last_trip_ms > GT9916R_STORM_QUIET_MS) {
+		g->episodes = 0;
+		g->backoff_ms = GT9916R_STORM_BACKOFF_MIN_MS;
+	}
+}
+
 /*
- * Feed one IRQ outcome.  @header_valid is false exactly when the
+ * Feed one IRQ outcome at @now_ms (monotonic, caller-owned
+ * clock; a backwards step restarts the window rather than
+ * extending it).  @header_valid is false exactly when the
  * report header read back all zero (the 6.6.166 storm signature)
  * or the transfer failed; any real report passes true.
  *
@@ -94,7 +131,7 @@ static inline void gt9916r_storm_guard_init(struct gt9916r_storm_guard *g)
  */
 static inline enum gt9916r_storm_action
 gt9916r_storm_guard_feed(struct gt9916r_storm_guard *g, bool header_valid,
-			 unsigned int *backoff_ms)
+			 unsigned int now_ms, unsigned int *backoff_ms)
 {
 	/* No guard state / nowhere to report backoff: latch.
 	 * A caller that cannot honour masking must not keep IRQ.
@@ -107,15 +144,30 @@ gt9916r_storm_guard_feed(struct gt9916r_storm_guard *g, bool header_valid,
 
 	if (header_valid) {
 		g->consecutive_invalid = 0;
-		g->episodes = 0;
-		g->backoff_ms = GT9916R_STORM_BACKOFF_MIN_MS;
+		/* Window and episodes deliberately survive a valid
+		 * header (mixed/oscillating storm); only the quiet
+		 * period decays episodes.
+		 */
+		gt9916r_storm_guard_decay(g, now_ms);
 		return GT9916R_STORM_KEEP;
 	}
 
-	if (++g->consecutive_invalid < GT9916R_STORM_INVALID_LIMIT)
+	gt9916r_storm_guard_decay(g, now_ms);
+	if (!g->window_open || now_ms < g->window_start_ms ||
+	    now_ms - g->window_start_ms >= GT9916R_STORM_WINDOW_MS) {
+		g->window_open = true;
+		g->window_start_ms = now_ms;
+		g->window_invalid = 0;
+	}
+	g->window_invalid++;
+	if (++g->consecutive_invalid < GT9916R_STORM_INVALID_LIMIT &&
+	    g->window_invalid < GT9916R_STORM_WINDOW_MAX)
 		return GT9916R_STORM_KEEP;
 
 	g->consecutive_invalid = 0;
+	g->window_invalid = 0;
+	g->window_open = false;
+	g->last_trip_ms = now_ms;
 	if (++g->episodes >= GT9916R_STORM_MAX_EPISODES) {
 		g->latched_off = true;
 		return GT9916R_STORM_LATCH_OFF;
