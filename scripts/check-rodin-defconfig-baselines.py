@@ -28,7 +28,8 @@ si. Furos medidos em 2026-12-27 que este gate fecha:
      e este gate exigia as 3 baselines iguais (allowlist sem o pin
      divergia do OFF). Canon OFF: pin OFF 1x em defconfig, seed-off
      e fragmento dono declarando sem provider; ausente da allowlist
-     do resolvido (DENY em check_resolved_config.py).
+     do resolvido (DENY em check_resolved_config.py) e sem religar
+     (=y/=m) em nenhum outro baseline carregado (connsys/hwmon).
 
 Sem DEBT/allowlist de excecao: divergencia = FAIL. Arquivo ausente
 = FAIL, nunca skip. Nao prova regen Kconfig (olddefconfig exige a
@@ -196,6 +197,14 @@ def audit_texts(texts):
     if "CONFIG_HWSPINLOCK" in allow:
         f.append(f"HWSPINLOCK divergente: allowlist resolvida lista "
                  f"{allow['CONFIG_HWSPINLOCK']} (esperado ausente)")
+    # Canon OFF vale p/ todo baseline carregado: fragmento alheio
+    # (connsys/hwmon) religando o core sem provider tambem diverge,
+    # mesmo com defconfig/seed/fragmento dono pinados off.
+    for rel, parsed in [(CONNSYS, connsys), (HWMON_FRAG, hwmon_frag)]:
+        if parsed.get("CONFIG_HWSPINLOCK", ["n"]) != ["n"]:
+            f.append(f"HWSPINLOCK={parsed['CONFIG_HWSPINLOCK']} em "
+                     f"{rel}, canon OFF sem provider (esperado "
+                     f"ausente ou pin off 1x)")
     return f
 
 

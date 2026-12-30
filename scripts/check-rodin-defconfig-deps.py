@@ -50,8 +50,10 @@ driver (string de depends pinada) nao cruzam definicao local x
 referencia x pin. Texto de help nao e parseado como diretiva;
 constante tristate (depends on m) nao e simbolo. Identificador e
 case-sensitive (simbolo Kconfig e): typo de caixa (Of por OF),
-simbolo de 1 caractere e minuscula sao referencia e reprovam se
-nao resolverem; pin local com caixa trocada idem (item 1).
+simbolo de 1 caractere, minuscula e iniciado por digito
+(64BIT) sao referencia e reprovam se nao resolverem; literal
+hex (0x...) nao e simbolo; pin local com caixa trocada idem
+(item 1).
 
 Uso: check-rodin-defconfig-deps.py [--root DIR] [--self-test]
 Exit: 0 PASS, 1 FAIL, 2 uso/IO. Sem flip de CONFIG: so leitura.
@@ -95,7 +97,9 @@ IFBLOCK_RE = re.compile(r"^if\s+(.+)$")
 IF_RE = re.compile(
     r"^(?:visible|prompt|bool|tristate|int|hex|string)\b"
     r".*?\bif\s+(.+)$")
-SYM_RE = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]*")
+SYM_RE = re.compile(
+    r"(?<![A-Za-z0-9_])"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+[A-Za-z_][A-Za-z0-9_]*)")
 SET_RE = re.compile(r"^CONFIG_([A-Za-z0-9_]+)=(.+)$")
 UNSET_RE = re.compile(r"^# CONFIG_([A-Za-z0-9_]+) is not set$")
 
@@ -104,7 +108,8 @@ def _expr_syms(expr):
     expr = re.sub(r'"[^"]*"', "", expr)
     expr = re.sub(r"\$\([^)]*\)", "", expr)
     return [s for s in SYM_RE.findall(expr)
-            if s not in ("y", "m", "n", "if")]
+            if s not in ("y", "m", "n", "if")
+            and not re.fullmatch(r"0[xX][0-9a-fA-F]+", s)]
 
 
 def parse_kconfig(text, label):
@@ -344,6 +349,15 @@ def self_test():
           for k, v in kc.items()}, up, frozenset(), False),
         ("pin-local-caixa-typo", dc + "CONFIG_rodin_tmp=y\n", kc,
          up, frozenset(), False),
+        ("ref-digito-ok", dc,
+         {k: v.replace("SPI", "64BIT") for k, v in kc.items()},
+         (up - {"SPI"}) | {"64BIT"}, frozenset(), True),
+        ("ref-digito-typo", dc,
+         {k: v.replace("SPI", "64BTI") for k, v in kc.items()},
+         up - {"SPI"}, frozenset(), False),
+        ("default-hex-nao-simbolo", dc,
+         {k: v + "\tdefault 0x28\n" for k, v in kc.items()},
+         up, frozenset(), True),
     ]
     bad = []
     for name, d, k, u, a, want_pass in cases:
@@ -355,7 +369,7 @@ def self_test():
         print("SELF-TEST FAIL: " + "; ".join(bad))
         return 1
     print(f"SELF-TEST PASS ({len(cases)} casos, "
-          f"{len(cases) - 1} mutantes FAIL)")
+          f"{sum(not c[5] for c in cases)} mutantes FAIL)")
     return 0
 
 

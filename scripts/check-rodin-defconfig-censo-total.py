@@ -38,6 +38,10 @@ CONFIG_X de "xCONFIG_X"/"_CONFIG_X" e de "CONFIG_Xabc" (caixa
 mista truncada, tipo CONFIG_MT76x0U -> CONFIG_MT76), forcando
 cobertura de pin novo que nenhum checker nomeia; token agora
 exige fronteira fora de [A-Za-z0-9_] dos dois lados.
+load() le com newline="" (sem traducao universal): read_text
+convertia \r\n e \r solto p/ \n antes do parse, apagando a
+fronteira exotica que o parse reprova -- pin orfao "is not set"
+em CRLF era creditado via CLI mesmo invisivel ao kconfig.
 Residual conhecido: string
 morta em codigo ainda conta -- nomeado nao prova pinado.
 Sem allowlist generica nem bypass. audit() e puro (dict
@@ -279,6 +283,13 @@ def audit(files):
     return findings
 
 
+def _read(p):
+    # newline="": preserva \r\n/\r p/ o parse reprovar fronteira
+    # exotica; read_text traduzia p/ \n e o pin CRLF passava.
+    with p.open(errors="replace", newline="") as f:
+        return f.read()
+
+
 def load(root):
     root = pathlib.Path(root)
     files = {}
@@ -286,10 +297,9 @@ def load(root):
         for p in sorted((root / base).rglob("*")):
             if p.is_file() and p.suffix in (
                     ".py", ".sh", ".yml", ".yaml", ".txt", ".config"):
-                files[str(p.relative_to(root))] = \
-                    p.read_text(errors="replace")
+                files[str(p.relative_to(root))] = _read(p)
     defc = root / CFG / "rodin_defconfig"
-    files[f"{CFG}/rodin_defconfig"] = defc.read_text(errors="replace")
+    files[f"{CFG}/rodin_defconfig"] = _read(defc)
     return files
 
 
@@ -343,6 +353,23 @@ def self_test():
     mut_eol[f"{CFG}/rodin_defconfig"] = \
         base[f"{CFG}/rodin_defconfig"].rstrip("\n")
     assert any("sem newline final" in f for f in audit(mut_eol))
+    # Regressao load(): read_text traduzia \r\n/\r p/ \n e a
+    # fronteira exotica do parse nunca disparava via CLI.
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td)
+        for d in ("scripts", "tests", ".github", CFG):
+            (root / d).mkdir(parents=True, exist_ok=True)
+        for name in ("rodin_defconfig", "seed-off.config"):
+            (root / CFG / name).write_bytes(
+                base[f"{CFG}/{name}"].encode())
+        assert audit(load(root)) == [], audit(load(root))
+        for name in ("rodin_defconfig", "seed-off.config"):
+            (root / CFG / name).write_bytes(base[f"{CFG}/{name}"]
+                .replace("# CONFIG_DMI is not set\n",
+                         "# CONFIG_DMI is not set\r\n").encode())
+        assert any("fronteira exotica" in f
+                   for f in audit(load(root))), audit(load(root))
     mut4 = dict(mut2)
     mut4["tests/test_x.py"] = 'PIN = "CONFIG_SIMBOLO_NOVO_XYZ"\n'
     assert audit(mut4) == [], audit(mut4)  # string de codigo conta

@@ -35,6 +35,12 @@ Fecha furos medidos na arvore staged (main 8072df3 + index):
     (medido lote 0389); ausente ou sem simbolo = FAIL. Idem
     quase-not-set com espaco inicial, que escapava do NEAR_PIN
     (so a forma =... aceitava indentacao).
+ 8. Caixa mista: islower() so pegava sufixo todo minusculo;
+    CONFIG_Input=y no defconfig+seed passava (simbolo kconfig
+    e case-sensitive: pin canonico some, fragmento nao diverge
+    porque o simbolo saiu dos pins, header conta o =y igual).
+    Minuscula so vale no padrao real digito-x-digito
+    (MT76x0U/MT76x2E/MT76x2U); qualquer outra = FAIL.
 
 audit() e puro (dict nome->texto) p/ mutante em memoria, sem
 tempfile. Uso: [--root .] [--self-test]. Exit 0 PASS, 1 FAIL, 2 IO.
@@ -151,10 +157,13 @@ def parse(text, name="?", findings=None):
         if m or u:
             sym = (m or u).group(1)
             val = m.group(2) if m else "n"
-            if findings is not None and sym[7:].islower():
+            if findings is not None and any(
+                    c.islower() for c in re.sub(
+                        r"(?<=\d)x(?=\d)", "", sym[7:])):
                 findings.append(f"{name}:{lineno} quase-pin caixa "
-                                f"baixa {sym} (canonico e maiusculo/"
-                                "misto tipo MT76x0U)")
+                                f"baixa/mista {sym} (canonico e "
+                                "maiusculo; minuscula so digito-x-"
+                                "digito tipo MT76x0U)")
             if sym in out and findings is not None:
                 kind = "duplicado" if out[sym] == val else "conflito"
                 findings.append(f"{name}:{lineno} {kind}-no-arquivo "
@@ -259,7 +268,8 @@ def self_test():
         "seed-off.config": "# (1 =y, 0 =m)\nCONFIG_INPUT=y\n"
                            "# CONFIG_MTK_WIFI_BT_MT6899 is not set\n",
         "rodin-73-a.config": "CONFIG_INPUT=y\n",
-        "rodin-73-b.config": "# CONFIG_SND is not set\n",
+        "rodin-73-b.config": "# CONFIG_SND is not set\n"
+                           "CONFIG_MT76x0U=m\n",
     }
     base_reg = "- rodin-73-a.config\n- rodin-73-b.config\n"
     cases = []
@@ -336,6 +346,11 @@ def self_test():
     f = dict(base_files)
     f["rodin-73-a.config"] += " # CONFIG_INPUT is not set\n"
     mutant("quase-not-set-indentado", f)
+    f = dict(base_files)
+    for nome in ("rodin_defconfig", "seed-off.config"):
+        f[nome] = f[nome].replace("CONFIG_INPUT=y",
+                                  "CONFIG_Input=y")
+    mutant("quase-pin-caixa-mista", f)
     bad = [c for c in cases if not c[1]]
     for name, passed, detail in cases:
         print(f"{'OK ' if passed else 'BAD'} {name}: {detail}")

@@ -23,6 +23,13 @@ except ImportError:  # fail closed, never skip validation
 B = "Documentation/devicetree/bindings"
 DTS = "arch/arm64/boot/dts/mediatek"
 
+# Exact top-level key set used by the D bindings.  Anything else
+# (e.g. additionalProperties: true beside unevaluatedProperties:
+# false) reopens the schema silently, so it is an error.
+TOP_KEYS = {"$id", "$schema", "title", "maintainers", "description",
+            "properties", "patternProperties", "required",
+            "unevaluatedProperties", "examples"}
+
 # yaml rel -> (compatible, exact properties, reg items, irq items)
 BINDINGS = {
     f"{B}/media/mediatek,seninf-core.yaml": (
@@ -218,6 +225,9 @@ def check_binding(rel, text, spec, errs):
     if not isinstance(doc, dict):
         errs.append(f"{rel}: not a mapping")
         return
+    unknown = set(doc) - TOP_KEYS
+    if unknown:
+        errs.append(f"{rel}: unknown top-level keys {sorted(unknown)}")
     if doc.get("$id", "").split("/")[-1] != Path(rel).name + "#":
         errs.append(f"{rel}: $id does not name this file")
     if doc.get("unevaluatedProperties") is not False:

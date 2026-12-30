@@ -37,6 +37,15 @@ good variant copy inside "#if 0" before the real, mutated one
 Offsets must be bare literals, struct declarators single, and
 the struct/variant definitions unique.
 
+Another class passed (lote 0416): a macro redefining a pinned
+token after the struct ("#define no_cooling_dev
+is_hybrid_dvfs" before the variant, or "#define true 0"): the
+text still shows the pinned field/value, the preprocessor
+rewrites it before the compiler sees it, so no_cooling_dev
+defaults false while is_hybrid_dvfs arms.  No #define/#undef
+may name a pinned field, offset, true/false or the
+struct/variant identifiers.
+
 Contract: the MT6899 variant initializer is an exact set, each
 field exactly once: reg_offsets (exact 6 offsets), and
 perf_state_is_freq/no_cpu_supply/no_cooling_dev = true,
@@ -100,6 +109,29 @@ def block_after(text, pattern):
 def check(text):
     errs = []
     code = strip_comments(text)
+
+    # Macro sobre token pinado reescreve o que o compilador ve sem
+    # mudar o texto lido aqui ("#define no_cooling_dev
+    # is_hybrid_dvfs" / "#define true 0" antes da variante).
+    # Splice de linha some antes da tokenizacao; UCN no nome da
+    # macro e o mesmo identificador.  Defines legitimos do arquivo
+    # (LUT_*, BITs) nao nomeiam token pinado.
+    pinned = STRUCT_FIELDS | set(WANT_OFFSETS) | {
+        "true", "false", "mtk_cpufreq_variant",
+        "cpufreq_mtk_mt6899_variant"}
+    nosplice = re.sub(r"\\\r?\n", "", code)
+    for name in re.findall(
+            r"^[ \t]*#[ \t]*(?:define|undef)[ \t]+"
+            r"([A-Za-z_](?:\w|\\u[0-9a-fA-F]{4}"
+            r"|\\U[0-9a-fA-F]{8})*)",
+            nosplice, flags=re.M):
+        plain = re.sub(
+            r"\\u([0-9a-fA-F]{4})|\\U([0-9a-fA-F]{8})",
+            lambda m: chr(int(m.group(1) or m.group(2), 16)),
+            name)
+        if plain in pinned:
+            errs.append(f"macro sobre token pinado: {plain} "
+                        "(pre-processador reescreve o pin)")
 
     # Definicao unica: copia boa em "#if 0"/string antes da real
     # seria a lida aqui, e a real (mutada) a compilada.

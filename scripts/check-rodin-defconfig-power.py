@@ -93,7 +93,19 @@ HW_RANDOM_HISI_TRNG HW_RANDOM_CCTRNG CRYPTO_DEV_CCREE
 CRYPTO_DEV_HISI_SEC2 CRYPTO_DEV_HISI_ZIP CRYPTO_DEV_HISI_HPRE
 THERMAL_STATISTICS GENERIC_ADC_THERMAL MTK_MT6899_LVTS_THERMAL
 THERMAL_GOV_FAIR_SHARE
+THERMAL_DEFAULT_GOV_FAIR_SHARE THERMAL_DEFAULT_GOV_USER_SPACE
+THERMAL_DEFAULT_GOV_POWER_ALLOCATOR THERMAL_DEFAULT_GOV_BANG_BANG
+CPU_FREQ_DEFAULT_GOV_PERFORMANCE CPU_FREQ_DEFAULT_GOV_POWERSAVE
+CPU_FREQ_DEFAULT_GOV_USERSPACE CPU_FREQ_DEFAULT_GOV_ONDEMAND
+CPU_FREQ_DEFAULT_GOV_CONSERVATIVE
 """.split())
+# Lane0416: a choice *_DEFAULT_GOV_* faz select do governor, mas
+# nao casava com a familia THERMAL_GOV_* nem estava em HARD_OFF/
+# REQUIRED: THERMAL_DEFAULT_GOV_BANG_BANG=y (select ressuscita o
+# governor pinado off) passava so com WARN de fragmento, e apagar
+# CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y deixava o default da choice
+# decidir. Alternativas pinadas off acima; defaults canonicos
+# (schedutil/step_wise) exigidos em REQUIRED abaixo.
 # Lane1911: pins acima sao espelho dos outros dois checkers
 # (watchdog-rtc HARD_OFF, fonte-unica OFF). Sem espelho aqui, apagar
 # o pin estrangeiro/nowayout do defconfig passava nos tres.
@@ -176,6 +188,7 @@ REQUIRED = {
     "ARCH_MEDIATEK": "y", "MEDIATEK_WATCHDOG": "n", "WATCHDOG": "n",  # lane08: watchdog OFF fail-closed
     "COMMON_CLK_MT6899": "y", "PINCTRL_MT6899": "y",
     "CPU_FREQ": "y", "CPU_FREQ_GOV_SCHEDUTIL": "y",
+    "CPU_FREQ_DEFAULT_GOV_SCHEDUTIL": "y",  # lane0416
     # Lane1921: canon cpuidle ON explicito (apagar passava aqui).
     "CPU_IDLE_GOV_MENU": "n", "CPU_IDLE_GOV_TEO": "n",
     "ARM_PSCI_CPUIDLE": "n",
@@ -187,7 +200,7 @@ REQUIRED = {
     # Lane21 orfaos: pai THERMAL explicito (passivo, fragmento
     # cpufreq-cooling); LVTS off (sob if MTK_THERMAL, off);
     # IIO/NVMEM off (HARD_OFF).
-    "THERMAL": "y",
+    "THERMAL": "y", "THERMAL_DEFAULT_GOV_STEP_WISE": "y",  # lane0416
 }
 # Parent off => child =y/=m is an orphan Kconfig would silently
 # drop (or worse, resurrect via select): FAIL, do not rely on drop.
