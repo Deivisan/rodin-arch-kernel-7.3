@@ -613,12 +613,28 @@ def main(argv):
         print(f"FAIL: root not a directory: {root}", file=sys.stderr)
         return 1
     dts_dir = root / "arch/arm64/boot/dts/mediatek"
-    files = sorted(dts_dir.glob("*.dtsi")) + sorted(dts_dir.glob("*.dts")) \
-        + sorted(dts_dir.glob("*.dtso"))
+    # lote0437: glob era so o nivel de cima -- um fragmento em
+    # subdir (mediatek/evil/flip.dtsi, incluido do rodin.dts)
+    # reabria &performance sem entrar em nenhuma varredura.
+    # Recursivo + todo #include "..." tem de resolver p/ dentro
+    # do conjunto varrido (../evil.h idem: cpp expande qualquer
+    # extensao, o merge DT aplica igual).
+    files = sorted(dts_dir.rglob("*.dtsi")) \
+        + sorted(dts_dir.rglob("*.dts")) \
+        + sorted(dts_dir.rglob("*.dtso"))
     if not files:
         fail("no mediatek DTS/DTSI files found (fail-closed)")
     codes = {str(p.relative_to(root)):
              strip_comments(p.read_text(errors="strict")) for p in files}
+    scanned = {p.resolve() for p in files}
+    for rel, code in codes.items():
+        for inc in re.findall(
+                r'(?m)^[ \t]*(?:#[ \t]*include|/include/)[ \t]*'
+                r'"([^"]+)"', code):
+            if ((root / rel).parent / inc).resolve() not in scanned:
+                fail(f"{rel}: include {inc!r} fora do conjunto "
+                     f"varrido (fragmento nao auditado pode "
+                     f"reabrir no guardado, HW=0)")
     all_nodes = {}
     for code in codes.values():
         all_nodes.update(node_bodies(code))

@@ -385,11 +385,34 @@ def node_block(text, header):
 
 def strip_comments(text):
     """Drop /* */ and // comments: they must not fake a provider,
-    a status pin, or hide a banned call.  // is only stripped at a
-    token boundary so firmware-name = "mt6899/connsys.bin" survives.
+    a status pin, or hide a banned call.  String-aware (lote0437):
+    the regex version treated "/*" inside a string literal as a
+    comment opener, so s = "/*"; &wifi { status = "okay"; };
+    s = "*/"; hid the flip from every scan while dtc applied it
+    (strings are not comments).  Strings are copied verbatim, so
+    firmware-name = "mt6899/connsys.bin" survives too.
     """
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"(?m)(^|[\s;{}])//[^\n]*", r"\1", text)
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            if j < 0:  # unterminated comment: drop the rest
+                break
+            out.append(" ")
+            i = j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def top_statuses(block):

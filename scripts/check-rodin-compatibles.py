@@ -91,6 +91,12 @@ def audit(dts_dir):
         list(Path(dts_dir).glob('*.dts')) + list(Path(dts_dir).glob('*.dtsi')))
     def add(sev, kind, f, line, msg):
         findings.append(dict(sev=sev, kind=kind, file=f, line=line, msg=msg))
+    if not files:
+        # lote0437: diretorio vazio/inexistente (typo no caminho)
+        # audita zero arquivos e saia PASS rc=0 -- fail-open.
+        add('ERROR', 'sem-arquivos-dts', str(dts_dir), 0,
+            'nenhum .dts/.dtsi no diretorio: nada auditado, '
+            'nao e PASS')
     for path in files:
         for node in walk(parse(path)):
             props, f = node['props'], path.name
