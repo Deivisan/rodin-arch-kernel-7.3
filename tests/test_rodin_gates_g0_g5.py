@@ -77,6 +77,11 @@ def build_tree(base: Path) -> Path:
     put("drivers/pmdomain/mediatek/mt6899-pm-domains.h",
         "#define MT6899_SCPSYS_ENABLE_ALLOWED\t0\n")
     put("drivers/clk/mediatek/clk-mt6899.c", "/* skeleton */\nint x;\n")
+    # sound/ e fonte compilavel fora de drivers/ e entra no scan G2
+    # (lote 0397); sem o diretorio na fixture o checker reprova
+    # fail-closed com "G2: diretorio ausente: sound".
+    put("sound/soc/mediatek/mt6899/mt6899-afe.c",
+        "/* skeleton */\nint afe;\n")
     put("include/dt-bindings/clock/mt6899-clk.h", "#define CLK_X 1\n")
     put("scripts/qemu-smoke-rodin.sh", "#!/bin/sh\n# smoke\ntrue\n")
     return base
@@ -139,6 +144,11 @@ class GatesG0G5Test(unittest.TestCase):
                 self.mutate("drivers/pmdomain/mediatek/mt6899-pm-domains.h",
                             "ENABLE_ALLOWED\t0", f"ENABLE_ALLOWED\t{val}")
                 self.assertFails("G2:")
+
+    def test_define_enable_1_em_sound_reprova(self):
+        p = self.root / "sound/soc/mediatek/mt6899/mt6899-afe.c"
+        p.write_text(p.read_text() + "#define AFE_ENABLE_ALLOWED 1\n")
+        self.assertFails("G2:")
 
     def test_define_removido_reprova(self):
         self.mutate("drivers/pmdomain/mediatek/mt6899-pm-domains.h",
