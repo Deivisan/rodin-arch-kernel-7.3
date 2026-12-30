@@ -37,7 +37,6 @@ properties:
   compatible:
     # Unico e exato: fallback (2o compatible, mesmo da lista)
     # casaria outro driver/skeleton sem revisao do binding.
-    maxItems: 1
     items:
       - enum:
           - mediatek,mddriver
