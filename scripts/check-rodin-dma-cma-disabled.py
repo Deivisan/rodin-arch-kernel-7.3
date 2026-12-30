@@ -11,10 +11,22 @@
 # the exact off pin, exactly once, for CMA, DMA_CMA,
 # DMABUF_HEAPS_CMA and ZONE_DMA in both full configs; the fragment
 # pins that already exist (power-failclosed: CMA/DMA_CMA/
-# DMABUF_HEAPS_CMA; reserved-memory: CMA/DMA_CMA); and no occurrence
-# of any of the four symbols in any other fragment except the exact
-# off pin. Missing file, missing pin, duplicate, or =y/=m/=value is
-# FAIL, never a skip.
+# DMABUF_HEAPS_CMA; reserved-memory and memory: CMA/DMA_CMA); and no
+# occurrence of any of the four symbols in any other file under
+# arch/arm64/configs/ except the exact off pin. Missing file,
+# missing pin, duplicate, or =y/=m/=value is FAIL, never a skip.
+#
+# Lane0392: the anti-orphan scan skipped the pinned fragments, so a
+# symbol outside a fragment's pin tuple escaped entirely (proved:
+# CONFIG_ZONE_DMA=y appended to rodin-73-power-failclosed.config
+# passed, exit 0; likewise DMABUF_HEAPS_CMA/ZONE_DMA in
+# reserved-memory). It also globbed only rodin-73-*.config, so a
+# mergeable fragment with any other name (proved: cma-on.config with
+# CONFIG_CMA=y/CONFIG_DMA_CMA=y) passed unseen, and the existing
+# CMA/DMA_CMA pins in rodin-73-memory.config could be deleted
+# silently. The scan now covers every regular file under configs/
+# recursively (pinned fragments included; symlinks/unreadable files
+# are FAIL) and memory is a required pin mirror like reserved-memory.
 #
 # Usage: check-rodin-dma-cma-disabled.py [--root <repo-root>]
 import argparse
@@ -28,6 +40,7 @@ FRAGMENT_PINS = {
     "rodin-73-power-failclosed.config":
         ("CMA", "DMA_CMA", "DMABUF_HEAPS_CMA"),
     "rodin-73-reserved-memory.config": ("CMA", "DMA_CMA"),
+    "rodin-73-memory.config": ("CMA", "DMA_CMA"),
 }
 LINE = re.compile(r"^(?:# )?CONFIG_([A-Z0-9_]+)(?:=(.*)| is not set)$")
 
@@ -80,17 +93,32 @@ def main():
         text = path.read_text()
         for sym in syms:
             check_exact(errors, name, text, sym)
-    # Anti-orfaos nos demais fragmentos: qualquer mencao aos 4
-    # simbolos so pode ser o pin off exato, uma unica vez.
-    for path in sorted(cfg.glob("rodin-73-*.config")):
-        if path.name in FRAGMENT_PINS:
+    # Anti-orfaos em TODO arquivo sob configs/ (recursivo, qualquer
+    # nome/extensao: merge_config aceita qualquer fragmento, nao so
+    # rodin-73-*.config), fragmentos pinados incluidos -- simbolo
+    # fora da tupla de pins do fragmento nao escapa. Qualquer mencao
+    # aos 4 simbolos so pode ser o pin off exato, uma unica vez.
+    scanned = 0
+    for path in sorted(cfg.rglob("*")):
+        if path.is_dir() and not path.is_symlink():
             continue
-        text = path.read_text()
+        rel = path.relative_to(cfg)
+        if path.is_symlink() or not path.is_file():
+            errors.append(f"{rel}: nao e arquivo regular (FAIL)")
+            continue
+        try:
+            text = path.read_text()
+        except (OSError, UnicodeDecodeError) as exc:
+            errors.append(f"{rel}: ilegivel ({exc})")
+            continue
+        scanned += 1
         for sym in SYMBOLS:
             vals = occurrences(text, sym)
             if vals and vals != ["n"]:
                 errors.append(
-                    f"{path.name}: CONFIG_{sym}={vals} (so pin off exato)")
+                    f"{rel}: CONFIG_{sym}={vals} (so pin off exato)")
+    if not scanned:
+        errors.append("configs/: nenhum arquivo varrido (FAIL)")
     if errors:
         for e in errors:
             print(f"FAIL dma-cma: {e}")

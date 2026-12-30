@@ -67,8 +67,51 @@ OFF = (
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    # String-aware (lote-0392): o regex antigo tratava /* e //
+    # dentro de string DTS como comentario, entao
+    #   / { a { x = "/*"; }; };
+    #   &apdma { status = "okay"; };
+    #   / { b { y = "*/"; }; };
+    # passava: o strip apagava o override real entre as duas
+    # strings, mas cpp/dtc veem strings e o okay final vence o
+    # disabled. Idem "//" em string escondia o resto da linha.
+    # Scanner com estados normal/string/char/comentario, como o
+    # preprocessador; newline de comentario e preservado.
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if c in "\"'":
+            quote = c
+            out.append(c)
+            i += 1
+            while i < n:
+                out.append(text[i])
+                if text[i] == "\\" and i + 1 < n:
+                    out.append(text[i + 1])
+                    i += 2
+                    continue
+                i += 1
+                if text[i - 1] == quote:
+                    break
+        elif c == "/" and nxt == "*":
+            out.append(" ")
+            i += 2
+            while i < n and text[i:i + 2] != "*/":
+                if text[i] == "\n":
+                    out.append("\n")
+                i += 1
+            i += 2
+        elif c == "/" and nxt == "/":
+            out.append(" ")
+            i += 2
+            while i < n and text[i] != "\n":
+                i += 1
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def main():

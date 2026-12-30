@@ -23,8 +23,19 @@ bloco, sem delete-property/delete-node), cada endpoint e
 extraido com brace-match e
 o remote-endpoint dele tem que ser o par reciproco, e as
 needles do binding rodam sem comentarios YAML.
+
+Lote 0392: presenca nao basta contra merge do DT. Reabrir
+no por label (`&disp_ovl0_2l { reg = <...dead>; }`), um 2o
+root `/ { disp-ovl0-2l@... { reg = ...; }; }`, duplicar
+`reg` dentro do no ou somar propriedade inventada passava
+verde (EXACT/contagens antigas intactos) e o ultimo valor
+vencia no DT compilado. Agora o shape inteiro e allowlist
+exata: multiset de nos, de atribuicoes e de booleanas ==
+pristine, e a unica diretiva /.../ e /dts-v1/ (sem
+/include/, /plugin/, /memreserve/ nem delete-*).
 """
 import argparse
+import collections
 import pathlib
 import re
 import sys
@@ -72,6 +83,32 @@ PAIRS = [("ovl_out", "dsc_in"), ("dsc_out", "dsi_in"),
 BANNED_BLOCKS = ["disp-rdma", "disp-color", "disp-aal",
                  "disp-gamma", "disp-merge", "disp-dither",
                  "mt6899-disp-rdma", "mt6899-disp-color"]
+# Allowlist exata do shape pristine (lote 0392): qualquer
+# no/atribuicao/booleana a mais ou a menos reprova, entao
+# override por reabertura de label, 2o root, propriedade
+# duplicada ou inventada nao tem onde se esconder.
+SHAPE_NODES = {
+    "disp-ovl0-2l@14402000": 1, "disp1-dsc-wrap0@14206000": 1,
+    "disp1-mutex0@14201000": 1, "dsi@1420a000": 1,
+    "endpoint": 6, "interrupt-controller": 1, "iommu": 1,
+    "larb0": 1, "larb1": 1, "panel@0": 1, "phy": 1,
+    "pinctrl": 1, "port@0": 4, "port@1": 2, "ports": 4,
+    "power-controller": 1, "regulator-vibr": 1,
+    "regulator-vio28": 1, "syscon-mmsys0": 1,
+    "syscon-mmsys1": 1, "syscon-ovlsys": 1}
+SHAPE_PROPS = {
+    "#address-cells": 6, "#clock-cells": 4, "#gpio-cells": 1,
+    "#interrupt-cells": 1, "#iommu-cells": 1,
+    "#mediatek,larb-cells": 2, "#phy-cells": 1,
+    "#power-domain-cells": 1, "#size-cells": 6,
+    "clock-names": 1, "clocks": 4, "compatible": 5,
+    "dvdd-gpios": 1, "enable-gpios": 1, "interrupt-parent": 1,
+    "interrupts": 4, "iommus": 1, "mediatek,larb": 1,
+    "phy-names": 1, "phys": 1, "power-domains": 2, "reg": 11,
+    "regulator-name": 2, "remote-endpoint": 6,
+    "reset-gpios": 1, "status": 7, "vibr30-supply": 1,
+    "vio18-supply": 1}
+SHAPE_BOOLS = {"gpio-controller": 1, "interrupt-controller": 1}
 
 
 def strip_dts_comments(text):
@@ -189,6 +226,28 @@ def check_texts(bind, shape, p119, p120, p121):
     # comentarios p/ toda checagem de presenca/contagem.
     shape = strip_dts_comments(shape)
     bind_code = strip_yaml_comments(bind)
+    # Merge/override (lote 0392): so /dts-v1/ de diretiva e
+    # allowlist exata de nos/propriedades/booleanas. Sem
+    # isso `&label { reg = <dead>; }`, 2o root, `reg`
+    # duplicado ou prop inventada venciam no DT com o
+    # checker verde, pois EXACT so prova presenca.
+    if re.findall(r"/([\w-]+)/", shape) != ["dts-v1"]:
+        return 1, "shape: diretiva alem de /dts-v1/ " \
+                  "(include/plugin/memreserve/delete-*)"
+    for what, pattern, want in (
+            ("nos", r"(?<![\w@#-])([\w@-]+)\s*\{", SHAPE_NODES),
+            ("propriedades", r"(?<![\w,#-])([#\w][\w,#-]*)\s*=",
+             SHAPE_PROPS),
+            ("booleanas", r"(?<![\w,#-])([\w-]+)\s*;",
+             SHAPE_BOOLS)):
+        got = dict(collections.Counter(re.findall(pattern, shape)))
+        if got != want:
+            extra = {k: got[k] for k in got
+                     if got[k] != want.get(k)}
+            missing = {k: want[k] for k in want
+                       if got.get(k) != want[k]}
+            return 1, f"shape {what} fora da allowlist: " \
+                      f"extra={extra} esperado={missing}"
     # Providers referenced by the shape exist in 0119.
     for label in ("dispsys_config_clk", "dispsys1_config_clk",
                   "ovlsys_config_clk", "hfrpsys"):
