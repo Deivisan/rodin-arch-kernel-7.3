@@ -61,6 +61,10 @@ This checker enumerates *every* node instead of sampling:
   R3 also covers compatible-without-reg implicit nodes, and the
   DTS parser fails closed on /delete-node//delete-property/
   (which would otherwise erase a status in dtc but not here).
+  R11 DTS comments are stripped string-aware: a "/*" inside a
+      string literal does not open a comment in dtc, so stripping
+      it as one would erase every node up to the next "*/" string
+      (e.g. a status="okay" flip) from this checker only.
 
 Inputs (no dtc/fdtget dependency -- this VM has neither):
   *.dtb   parsed as a raw FDT blob (magic/bounds/tokens validated).
@@ -249,10 +253,43 @@ def normalise_dtb(nodes):
 
 
 # ---------------------------------------------------------------- DTS input
+def _strip_dts_comments(text):
+    """Remove /* */ and // comments, honouring string literals.
+
+    dtc lexes comments outside strings only; a naive regex strip
+    treats note = "/*"; as a comment opener and silently drops
+    every node until the next "*/", including a status flip.
+    """
+    out, i, n = [], 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            if j >= n:
+                raise Fail("dts: unterminated string")
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0:
+                raise Fail("dts: unterminated comment")
+            out.append(" ")
+            i = end + 2
+        elif text.startswith("//", i):
+            end = text.find("\n", i + 2)
+            i = n if end < 0 else end
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
 def parse_dts(text):
     if not isinstance(text, str) or not text.strip():
         raise Fail("dts: empty input")
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = _strip_dts_comments(text)
     if re.search(r"/(delete-node|delete-property|plugin)/", text):
         raise Fail("dts: /delete-*/ or /plugin/ not modelled; fail closed")
     text = re.sub(r"^#.*$", "", text, flags=re.M)

@@ -146,9 +146,23 @@ def check_texts(rodin, clocks, dphy, bind):
         if 'status = "okay"' in m.group(1):
             errs.append("mipi_tx_config0 com status okay")
     for name, txt in (("clocks.dtsi", c), ("mipi-dphy.dtsi", d)):
-        for label in ("dispsys1_config_clk", "mipi_tx_config0"):
-            if re.search(r"&" + label + r"\s*\{", txt):
+        # Lote 0420: mipi-dphy.dtsi e incluido DEPOIS do bloco
+        # dsi0 no rodin.dts, entao &dsi0 { status = "okay"; }
+        # (ou /delete-property/ status, ou &{/soc/dsi@...})
+        # nesse arquivo flipava o no sem tocar o rodin.dts e
+        # passava verde: so os providers eram barrados aqui.
+        # Consumer/panel nao se referenciam nos providers.
+        for label in ("dispsys1_config_clk", "mipi_tx_config0",
+                      "dsi0", "rodin_42_02_0a_dsc_vdo",
+                      "rodin_36_02_0b_dsc_vdo"):
+            if re.search(r"&" + label + r"\s*\{", txt) or \
+                    re.search(r"/delete-(?:node|property)/\s*&"
+                              + label + r"\b", txt):
                 errs.append(f"{name}: override &{label} {{ }} proibido")
+        for node in ("dsi@1420a000", "panel1@0", "panel2@1"):
+            if node in txt:
+                errs.append(f"{name}: referencia a {node} proibida "
+                            "(path-ref/reabertura fora do rodin.dts)")
     # O regex generico casava o status dos paineis (indent 6):
     # trocar o status PRINCIPAL (indent 2) p/ const okay passava
     # verde mascarado pelos filhos. Ancorar no nivel principal e

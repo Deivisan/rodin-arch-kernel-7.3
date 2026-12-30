@@ -36,6 +36,11 @@ Regras, todas fail-closed:
     unificado token x cru (inclusive interrupts-extended cru).
     Unica duplicata tolerada: 481/488 no shape de display
     (copias verbatim p/ dtc, fora da serie/Makefile) x rodin.dts.
+ 5. Hex tambem e claim: celula DTS aceita 0x2f9 (=761), mas
+    CLAIM_RE so casava decimal e o tipo cru so 0|1 decimal --
+    <GIC_SPI 0x2f9 4> e <0x0 761 4> duplicavam o uart0 com
+    rc=0 (medido em 7600b8de, lote 0420). Numero/tipo hex
+    (0x/0X) entra no mesmo censo/double-claim.
 Interrupts sob pai nao-GIC (pio/eint 2 celulas, spmi) nao usam
 o token GIC_SPI/GIC_PPI e ficam fora por construcao; a aridade
 deles e do check-rodin-phandles/-arity-clock-irq-names.
@@ -76,17 +81,25 @@ EXPECTED_RAW_SPI = frozenset({
 EXPECTED_RAW_PPI = frozenset()
 SHAPE_FILE = "mt6899-rodin-display-ports-shape.dts"
 SHAPE_DUP_OK = frozenset({481, 488})
-CLAIM_RE = re.compile(r"\bGIC_(SPI|PPI)\s+(\d+)\b")
+NUM = r"(?:0[xX][0-9a-fA-F]+|\d+)"
+CLAIM_RE = re.compile(r"\bGIC_(SPI|PPI)\s+(" + NUM + r")\b")
 INTERRUPTS_RE = re.compile(
     r"\binterrupts\s*=\s*((?:<[^>;]*>\s*,?\s*)+);")
 RAW_CLAIM_RE = re.compile(
-    r"<\s*(0|1)\s+(0x[0-9a-fA-F]+|\d+)\s+"
-    r"(?:0x[0-9a-fA-F]+|\d+)\s*>")
+    r"<\s*(" + NUM + r")\s+(" + NUM + r")\s+"
+    + NUM + r"\s*>")
 INTERRUPTS_EXT_RE = re.compile(
     r"\binterrupts-extended\s*=\s*((?:<[^>;]*>\s*,?\s*)+);")
 RAW_EXT_CLAIM_RE = re.compile(
-    r"<\s*&[\w-]+\s+(0|1)\s+(0x[0-9a-fA-F]+|\d+)\s+"
-    r"(?:0x[0-9a-fA-F]+|\d+)\s*>")
+    r"<\s*&[\w-]+\s+(" + NUM + r")\s+(" + NUM + r")\s+"
+    + NUM + r"\s*>")
+
+
+def _num(text):
+    # Hex explicito; decimal como antes (sem octal do cpp).
+    if text[:2].lower() == "0x":
+        return int(text, 16)
+    return int(text)
 
 
 def strip_comments(text):
@@ -110,8 +123,8 @@ def check_texts(files, defconfig):
                 continue  # #define GIC_SPI 0 nao e claim
             for kind, num in CLAIM_RE.findall(line):
                 site = f"{name}:{lineno}"
-                token_claims[(kind, int(num))].append(site)
-                claims[(kind, int(num))].append(site)
+                token_claims[(kind, _num(num))].append(site)
+                claims[(kind, _num(num))].append(site)
         # Forma crua <0|1 N flags> em interrupts[-extended]:
         # 3 celulas numericas; pai nao-GIC de 2 celulas (pio/
         # eint) nao casa, 1a celula != 0/1 (spmi/mt6363) idem.
@@ -120,8 +133,11 @@ def check_texts(files, defconfig):
                 (INTERRUPTS_EXT_RE, RAW_EXT_CLAIM_RE)):
             for prop in prop_re.finditer(code):
                 for m in raw_re.finditer(prop.group(1)):
-                    kind = "SPI" if m.group(1) == "0" else "PPI"
-                    num = int(m.group(2), 0)
+                    tipo = _num(m.group(1))
+                    if tipo not in (0, 1):
+                        continue  # pai nao-GIC (spmi/mt6363)
+                    kind = "SPI" if tipo == 0 else "PPI"
+                    num = _num(m.group(2))
                     lineno = code.count(
                         "\n", 0, prop.start(1) + m.start()) + 1
                     site = f"{name}:{lineno}"

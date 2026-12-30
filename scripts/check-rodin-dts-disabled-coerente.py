@@ -27,7 +27,8 @@ cruza hierarquia + phandle na arvore FINAL (includes expandidos,
      inteiro do merge --, #include <...dtsi> e /include/ "...";
      include computado e #define com corpo estrutural
      ({ } ; & = ou string, ex. macro que expande para
-     status/clocks) idem: nao-provavel reprova), &label
+     status/clocks, mesmo em continuacao com barra invertida)
+     idem: nao-provavel reprova), &label
      override sem alvo, phandle
      clocks/resets/power-domains pendurado (por label ou por
      caminho &{/...}), /delete-node/ ou /delete-property/
@@ -119,7 +120,32 @@ def expand(dts_dir, name, stack, errors):
         return ""
     text = strip_comments(path.read_text(errors="strict"))
     out = []
-    for line in text.splitlines(True):
+    lines = text.splitlines(True)
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        if re.match(r"\s*#\s*define\b", line):
+            # O cpp cola barra-invertida+newline ANTES de expandir:
+            # corpo estrutural na linha de continuacao faz parte do
+            # #define. Olhar so a 1a linha deixava a macro armar
+            # status/clocks invisivel (a continuacao virava stmt
+            # solto fora de no, ignorado) -- fail-open. Junta a
+            # linha logica inteira e confere o corpo todo.
+            consumed = 1
+            while line.rstrip("\r\n").endswith("\\") \
+                    and i < len(lines):
+                line = line.rstrip("\r\n")[:-1] + lines[i]
+                i += 1
+                consumed += 1
+            if re.search(r'[{};&="]', line):
+                # Macro estrutural expande p/ no/status/clocks no
+                # cpp; descartar escondia isso do merge. Define
+                # numerico simples (GIC_SPI 0) segue permitido.
+                errors.append(f"#define estrutural nao provavel: "
+                              f"{' '.join(line.split())!r}")
+            out.append("\n" * consumed)
+            continue
         # dtc aceita tres grafias de include; ignorar qualquer uma
         # esconderia nos/status do merge (fail-open). <...h> de
         # dt-bindings e so macro; <...dtsi> expande como "...".
@@ -134,14 +160,6 @@ def expand(dts_dir, name, stack, errors):
             # Include computado/continuado: cpp expande, o merge
             # nao ve -- fail-open. <...h> de dt-bindings e macro.
             errors.append(f"include nao provavel: {line.strip()!r}")
-            out.append("\n")
-        elif re.match(r"\s*#\s*define\b", line) and \
-                re.search(r'[{};&="]', line):
-            # Macro estrutural expande p/ no/status/clocks no cpp;
-            # descartar a linha escondia isso do merge. Define
-            # numerico simples (GIC_SPI 0) segue permitido.
-            errors.append(f"#define estrutural nao provavel: "
-                          f"{line.strip()!r}")
             out.append("\n")
         elif re.match(r"\s*#", line):
             out.append("\n")  # #define numerico etc: nao e no/prop

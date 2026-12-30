@@ -240,7 +240,19 @@ def parse(text, errors, where):
                               f"(fail-closed)")
             elif stmt and "=" in stmt:
                 key, _, val = stmt.partition("=")
-                stack[-1].props[key.strip()] = val.strip()
+                key, val = key.strip(), val.strip()
+                if key in ("status", "compatible") and not re.fullmatch(
+                        r'"[^"]*"(\s*,\s*"[^"]*")*', val):
+                    # Macro cpp (compatible = EVIL_COMPAT), byte
+                    # array ([6f 6b ...]) ou misto escapam do regex
+                    # de strings: compats()/status() veem vazio e o
+                    # no some do censo, mas cpp/dtc geram a string
+                    # real no DTB. So literal entre aspas e auditavel.
+                    errors.append(
+                        f"{where}: {key} nao-literal em "
+                        f"{stack[-1].path}: {val!r} (fail-closed, "
+                        f"macro/bytes escondem okay/compatible)")
+                stack[-1].props[key] = val
                 refs.extend(re.findall(rf"&({LABEL})", val))
             elif stmt:
                 stack[-1].props.setdefault(stmt, "")
