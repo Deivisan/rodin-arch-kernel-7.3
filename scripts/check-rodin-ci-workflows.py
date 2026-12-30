@@ -13,8 +13,9 @@ grep. Este checker fecha o que grep de presenca nao ve:
     todos os workflows (drift de pin entre workflows reprova);
   - checkout sempre com persist-credentials: false (token nao
     fica em .git/config p/ steps seguintes);
-  - continue-on-error como chave YAML (qualquer forma) reprova;
-    texto dentro de bloco run: e shell, nao chave;
+  - continue-on-error como chave YAML (qualquer forma, inclusive
+    apos '- run: |') reprova; texto dentro de bloco run: e shell,
+    nao chave;
   - ${{ secrets. }} so no kernel-modal (dispatch-only); gate
     push/PR nao referencia segredo;
   - chave top-level duplicada (segundo bloco permissions/
@@ -52,9 +53,13 @@ def linhas_estruturais(texto):
                 run_indent = None
             else:
                 continue
-        m = re.match(r"^(\s*)(?:-\s+)?run\s*:\s*[|>]", linha)
+        m = re.match(r"^(\s*)(-\s+)?run\s*:\s*[|>]", linha)
         if m:
-            run_indent = len(m.group(1))
+            # '- run: |': a chave comeca apos o '- ', nao no traco.
+            # Sem somar o prefixo, a chave seguinte do step (indent
+            # da chave, ex. continue-on-error) era lida como shell
+            # do bloco e escapava de todas as checagens.
+            run_indent = len(m.group(1)) + len(m.group(2) or "")
         yield n, linha
 
 

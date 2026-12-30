@@ -58,7 +58,10 @@
 #    MODULE_DEVICE_TABLE/MODULE_ALIAS (autoload); todo return
 #    do skeleton esta na whitelist {-ENODEV, ret} (caca-1253:
 #    `return (0);` condicional escapava do regex return 0 e
-#    bindava o skeleton fora da ordem canonica)
+#    bindava o skeleton fora da ordem canonica) e `return ret`
+#    exige procedencia: toda escrita em ret e -ENODEV ou a
+#    chamada do gate (lote-0382: `int ret = 0; return ret;`
+#    com -ENODEV literal morto depois PASSava e bindava)
 #  - ccifdriver/mddriver/dpmaif nao-disabled no dtsi/rodin.dts
 # Usage: check-rodin-ccci-ccif-load-order.py [tree-root]
 # Exit 0 = PASS, 1 = FAIL com motivos.
@@ -114,6 +117,19 @@ def _skeleton_errs(rel, code):
             any(r not in ("-ENODEV", "ret") for r in returns):
         errs.append(f"{rel}: returns {returns} fora da "
                     "whitelist {-ENODEV, ret} (bind possivel)")
+    # `return ret` so e fail-closed com procedencia provada:
+    # o gate so retorna -ENODEV (whitelist acima), entao toda
+    # escrita em ret tem de ser -ENODEV ou a chamada do gate.
+    # Parametro/++/--/&ret escrevem sem atribuicao visivel.
+    writes = [re.sub(r"\s+", "", w) for w in re.findall(
+        r"\bret\s*(?:\+\+|--|[-+*/%&|^]=|=(?!=))\s*([^;]*);",
+        code)]
+    if any(w != "-ENODEV" and not re.fullmatch(
+            r"mtk_ccci_gate_providers\(.*\)", w) for w in writes) \
+            or re.search(r"[(,]\s*int\s+ret\b|(?<!&)&\s*ret\b"
+                         r"|\bret\s*(?:\+\+|--)", code):
+        errs.append(f"{rel}: escritas em ret {writes} sem "
+                    "procedencia -ENODEV/gate (bind possivel)")
     return errs
 
 
