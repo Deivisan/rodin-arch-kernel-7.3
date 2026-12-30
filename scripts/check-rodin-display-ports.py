@@ -206,8 +206,17 @@ def check_texts(bind, shape, p119, p120, p121):
         if not ok:
             return 1, f"shape diverge da fonte: {needle!r}"
 
-    got = set(re.findall(r'compatible = "([^"]+)"', shape))
-    if got != ALLOWED_COMPATS:
+    # Fail-closed (lote 0376): TODAS as strings de TODA
+    # atribuicao compatible contam. Antes so a 1a string de
+    # 'compatible = "a";' era vista, entao um fallback
+    # inventado ("mediatek,mt6899-disp-ovl",
+    # "mediatek,mt6897-disp-ovl") passava verde e poderia
+    # casar driver de outra geracao. Exige exatamente os 5
+    # permitidos, uma vez cada, sem forma fora do padrao.
+    assigns = re.findall(r"\bcompatible\s*=\s*([^;]+);", shape)
+    got = [c for a in assigns for c in re.findall(r'"([^"]+)"', a)]
+    if (len(re.findall(r"\bcompatible\b", shape)) != len(assigns)
+            or sorted(got) != sorted(ALLOWED_COMPATS)):
         return 1, f"compatibles shape {sorted(got)} != permitido"
     for banned in BANNED_BLOCKS:
         if banned in shape or banned in bind:
