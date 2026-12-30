@@ -184,7 +184,8 @@ static int gt9916r_probe(struct spi_device *spi)
 
 	{
 		/* Booleans nao veem compatible extra/duplicado
-		 * inventado: lista crua tem que ser so a nossa. */
+		 * inventado: lista crua tem que ser so a nossa.
+		 */
 		const char *compat = NULL;
 		int ncompat = of_property_count_strings(np, "compatible");
 

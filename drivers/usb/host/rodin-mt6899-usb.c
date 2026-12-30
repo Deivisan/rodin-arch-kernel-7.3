@@ -39,7 +39,8 @@ MODULE_DEVICE_TABLE(of, rodin_usb_of_match);
 /* Allowlist exata do pin MTU3 (binding mediatek,mt6899-mtu3):
  * prop fora da lista = forma DT inventada, recusada antes de
  * qualquer bit de provider ser creditado. phandle/linux,phandle
- * sao gerados pelo DTC, nao descritos a mao. */
+ * sao gerados pelo DTC, nao descritos a mao.
+ */
 static const char * const rodin_usb_props[] = {
 	"compatible", "reg", "reg-names", "interrupts",
 	"#address-cells", "#size-cells", "ranges", "dr_mode",
@@ -47,6 +48,37 @@ static const char * const rodin_usb_props[] = {
 	"phys", "phy-names", "power-domains", "vbus-supply",
 	"usb-role-switch", "phandle", "linux,phandle",
 };
+
+/* Nomes de provider: todos legiveis, nao-vazios e unicos. */
+static void rodin_usb_names_check(struct device_node *np,
+				  const char *names_prop, int count,
+				  bool *ok)
+{
+	int i;
+	int j;
+
+	for (i = 0; i < count; i++) {
+		const char *a = NULL;
+
+		if (of_property_read_string_index(np, names_prop, i,
+							  &a) || !a[0]) {
+			*ok = false;
+			goto out;
+		}
+		for (j = i + 1; j < count; j++) {
+			const char *b = NULL;
+
+			if (!of_property_read_string_index(np, names_prop,
+								   j, &b) &&
+				    !strcmp(a, b)) {
+				*ok = false;
+				goto out;
+			}
+		}
+	}
+out:
+	;
+}
 
 static int rodin_usb_probe(struct platform_device *pdev)
 {
@@ -62,12 +94,12 @@ static int rodin_usb_probe(struct platform_device *pdev)
 	int stage_ret;
 	int ret;
 	int i;
-	int j;
 	int n;
 	int m;
 
 	/* Compatible unico e exato: fallback estrangeiro (DWC3
-	 * etc.) colado no no nao passa como MTU3. */
+	 * etc.) colado ao node nao passa como MTU3.
+	 */
 	n = 0;
 	of_property_for_each_string(np, "compatible", prop, str) {
 		n++;
@@ -89,7 +121,8 @@ static int rodin_usb_probe(struct platform_device *pdev)
 	}
 
 	/* Forma pinada do binding: dr_mode/maximum-speed exatos,
-	 * reg-names mac/ippc, cells=2, ranges/interrupts/reg. */
+	 * reg-names mac/ippc, cells=2, ranges/interrupts/reg.
+	 */
 	if (of_property_read_string(np, "dr_mode", &str) ||
 	    strcmp(str, "otg"))
 		shape_ok = false;
@@ -117,28 +150,15 @@ static int rodin_usb_probe(struct platform_device *pdev)
 	 * nenhum clk/phy/regulator e obtido ou ligado aqui. Par
 	 * clocks/clock-names (idem phys) so credita bit se as
 	 * contagens casam e os nomes sao nao-vazios e unicos:
-	 * nome inventado/duplicado nao avanca a cadeia. */
+	 * nome inventado/duplicado nao avanca a cadeia.
+	 */
 	n = of_count_phandle_with_args(np, "clocks", "#clock-cells");
 	m = of_property_count_strings(np, "clock-names");
 	if (of_property_present(np, "clocks") ||
 	    of_property_present(np, "clock-names")) {
 		if (n <= 0 || n != m)
 			shape_ok = false;
-		for (i = 0; i < m; i++) {
-			const char *a = NULL;
-
-			if (of_property_read_string_index(np,
-					"clock-names", i, &a) || !a[0])
-				shape_ok = false;
-			for (j = i + 1; j < m; j++) {
-				const char *b = NULL;
-
-				if (!of_property_read_string_index(np,
-						"clock-names", j, &b) &&
-				    a && !strcmp(a, b))
-					shape_ok = false;
-			}
-		}
+		rodin_usb_names_check(np, "clock-names", m, &shape_ok);
 		if (shape_ok && n > 0 && n == m)
 			present |= RODIN_USB_DEP_MTU3_CLOCKS;
 	}
@@ -148,27 +168,14 @@ static int rodin_usb_probe(struct platform_device *pdev)
 	    of_property_present(np, "phy-names")) {
 		if (n <= 0 || n != m)
 			shape_ok = false;
-		for (i = 0; i < m; i++) {
-			const char *a = NULL;
-
-			if (of_property_read_string_index(np,
-					"phy-names", i, &a) || !a[0])
-				shape_ok = false;
-			for (j = i + 1; j < m; j++) {
-				const char *b = NULL;
-
-				if (!of_property_read_string_index(np,
-						"phy-names", j, &b) &&
-				    a && !strcmp(a, b))
-					shape_ok = false;
-			}
-		}
+		rodin_usb_names_check(np, "phy-names", m, &shape_ok);
 		if (shape_ok && n > 0 && n == m)
 			present |= RODIN_USB_DEP_MTU3_PHYS;
 	}
 	/* Supply/power/role so creditam se forem phandle de
 	 * verdade; string/celula inventada recusa a forma toda.
-	 * Resolver phandle nao toca PHY/HW nem liga nada. */
+	 * Resolver phandle nao toca PHY/HW nem liga nada.
+	 */
 	if (of_property_present(np, "power-domains")) {
 		ref = of_parse_phandle(np, "power-domains", 0);
 		if (!ref)
@@ -195,7 +202,8 @@ static int rodin_usb_probe(struct platform_device *pdev)
 	}
 
 	/* Forma fora do pin = estrangeiro: decide recusa duro
-	 * (-ENODEV), sem DEFER e sem bit creditado. */
+	 * (-ENODEV), sem DEFER e sem bit creditado.
+	 */
 	foreign = !shape_ok;
 	if (!shape_ok)
 		present = 0;
@@ -205,7 +213,8 @@ static int rodin_usb_probe(struct platform_device *pdev)
 	ret = rodin_usb_probe_decide(enabled, false, false);
 
 	/* Sem provider de clk/phy/VBUS/role/power: gate fechado
-	 * antes de MMIO/IRQ/DMA/VBUS/role/gadget (lane 24). */
+	 * antes de MMIO/IRQ/DMA/VBUS/role/gadget (lane 24).
+	 */
 	ret = rodin_usb_role_decide(enabled, false, false, false,
 				    false, false);
 
