@@ -85,6 +85,10 @@ static int ft3683g_validate_board(struct device *dev,
 	ret = ft3683g_check_u32(dev, "reg", 0);
 	if (ret)
 		return ret;
+	/* Pin exato 15 MHz: taxa menor inventada tambem e drift. */
+	ret = ft3683g_check_u32(dev, "spi-max-frequency", FT3683G_SPI_MAX_HZ);
+	if (ret)
+		return ret;
 	/* iovdd name only: no regulator is acquired here. */
 	pr = of_find_property(dev->of_node, "focaltech,iovdd-name", NULL);
 	if (!pr ||
@@ -201,7 +205,24 @@ static int ft3683g_probe(struct spi_device *spi)
 	if (ret)
 		return ret;
 
-	if (!spi->max_speed_hz || spi->max_speed_hz > FT3683G_SPI_MAX_HZ)
+	{
+		/* Booleans nao veem compatible extra/duplicado
+		 * inventado: lista crua tem que ser so a nossa. */
+		const char *compat = NULL;
+		int ncompat = of_property_count_strings(np, "compatible");
+
+		if (ncompat == 1)
+			of_property_read_string_index(np, "compatible",
+						      0, &compat);
+		ret = rodin_touch_compatible_exact(RODIN_TOUCH_FOCALTECH_FT3683G, compat,
+						   ncompat);
+		if (ret)
+			return ret;
+	}
+
+	/* CS0/mode0/15MHz exatos: forma DT fora do pin recusa. */
+	if (!rodin_touch_spi_shape_exact(spi->chip_select, spi->mode,
+					 spi->max_speed_hz, FT3683G_SPI_MAX_HZ))
 		return -EINVAL;
 
 	ret = ft3683g_validate_board(&spi->dev, &board);

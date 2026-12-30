@@ -74,8 +74,10 @@ enum rodin_usb_stage {
 static inline enum rodin_usb_stage
 rodin_usb_stage_of(bool enabled, bool foreign_controller, u32 present)
 {
-	(void)foreign_controller;
-	if (!enabled || foreign_controller)
+	/* Bit fora do pin = forma DT inventada: recusa dura
+	 * (-ENODEV), nunca DEFER aguardando provider inventado. */
+	if (!enabled || foreign_controller ||
+	    (present & ~RODIN_USB_REQ_ALL))
 		return RODIN_USB_STAGE_DISABLED;
 	if ((present & RODIN_USB_REQ_XSPHY) != RODIN_USB_REQ_XSPHY)
 		return RODIN_USB_STAGE_WAIT_XSPHY;

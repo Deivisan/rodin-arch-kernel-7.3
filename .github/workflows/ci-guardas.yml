@@ -542,6 +542,13 @@ jobs:
           python3 scripts/ci/check-rodin-termica-doc.py
           test -s scripts/ci/check-rodin-charger-doc.py
           python3 scripts/ci/check-rodin-charger-doc.py
+          # drivers-offline-2143 lane3: forma DT exata do charger
+          # no probe (allowlist do binding, anti-denylist); apagar
+          # linha = checker/teste orfao (o checker confere o wiring).
+          test -s scripts/check-rodin-charger-probe-shape.py
+          python3 scripts/check-rodin-charger-probe-shape.py
+          test -s tests/test_rodin_charger_probe_shape.py
+          python3 tests/test_rodin_charger_probe_shape.py
           test -s scripts/check-rodin-i2c-spi-bindings.py
           python3 scripts/check-rodin-i2c-spi-bindings.py
           test -s scripts/ci/apply-check-series.sh
@@ -681,6 +688,10 @@ jobs:
           python3 scripts/check-rodin-pinmux-iocfg-eint-cross.py
           test -s scripts/check-rodin-touch-dual.py
           python3 scripts/check-rodin-touch-dual.py
+          # lane5 drivers-offline: teste dual (harness C lista
+          # compatible/forma SPI + mutantes) plugado no guardas.
+          test -s tests/test_rodin_touch_dual.py
+          python3 tests/test_rodin_touch_dual.py
           # colheita-0416 lane04: orfao da baseline que PASSA direto
           # (5 testes, <1s em d739d3a); plugado aqui e fora da baseline.
           test -s tests/test_defconfig_orphans_lane21.py
@@ -725,6 +736,13 @@ jobs:
           python3 scripts/check-rodin-suspend-resume-policy.py
           test -s tests/test_73_real_suspend_resume_policy.py
           python3 tests/test_73_real_suspend_resume_policy.py
+          # lane1-2143 suspend probe DT-shape: forma inventada
+          # (reg/irq/clocks/wakeup/child/status!=disabled) = -EINVAL,
+          # forma pinada = -EOPNOTSUPP; apagar = FAIL.
+          test -s scripts/check-rodin-suspend-probe-dt-shape.py
+          python3 scripts/check-rodin-suspend-probe-dt-shape.py
+          test -s tests/test_rodin_suspend_probe_dt_shape.py
+          python3 tests/test_rodin_suspend_probe_dt_shape.py
           test -s scripts/check-rodin-ufs-mt6899-driver.py
           python3 scripts/check-rodin-ufs-mt6899-driver.py
           test -s tests/test_rodin_ufs_mt6899_driver.py
@@ -779,6 +797,8 @@ jobs:
           python3 tests/test_charger_reg_pin_caca7.py
           python3 tests/test_rodin_sensores_termica_charger_sem_flip.py
           python3 tests/test_rodin_usb_driver_failclosed.py
+          test -s tests/test_rodin_usb_mtu3_gate.py
+          python3 tests/test_rodin_usb_mtu3_gate.py
           cc -std=c11 -Wall -Wextra -Werror -o /tmp/host_test_nfc_fp tests/host_test_rodin_nfc_fp_gate.c
           python3 tests/test_check_spmi_status_providers.py
           python3 scripts/check-rodin-gpu-provider-guard.py --self-test
@@ -869,6 +889,14 @@ jobs:
           python3 scripts/check-rodin-spi-touch-geometry.py .
           test -s scripts/check-lvts-prop-allowlist.py
           python3 scripts/check-lvts-prop-allowlist.py
+          # lane2 termica-lvts: forma DT inventada/fora do pin
+          # (overlay/fragment/target/path-ref/fragmento incluido)
+          # ligava o LVTS sem tocar dtsi+board conferidos; varre
+          # todos os .dts/.dtsi mediatek, fail-closed, HW=0.
+          test -s scripts/check-lvts-overlay-forma.py
+          python3 scripts/check-lvts-overlay-forma.py
+          test -s tests/test_check_lvts_overlay_forma.py
+          python3 tests/test_check_lvts_overlay_forma.py
           test -s scripts/check-rodin-hall-sensor.py
           python3 scripts/check-rodin-hall-sensor.py .
           test -s scripts/check-rodin-touch-pen-disabled.py

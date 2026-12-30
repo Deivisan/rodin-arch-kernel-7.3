@@ -26,6 +26,26 @@ int main(void){
  ok.storm_guard_armed=1; ok.storm_latched=1; t(ok,-EIO,0,"storm-latched");
  ok.storm_latched=0; ok.protocol_ported=0; t(ok,-ENODEV,0,"protocolo-nao-portado");
  enum rodin_touch_vendor v; n++; if(rodin_touch_decide(0,&v)!=-EINVAL){bad++;printf("FAIL null\n");} else printf("PASS null\n");
+ /* lane5: lista compatible inventada/duplicada e forma SPI */
+ struct {enum rodin_touch_vendor cl; const char *first; int cnt; int want; const char *s;} cc[]={
+  {RODIN_TOUCH_GOODIX_GT9916R,"goodix,gt9916r",1,0,"compat-goodix-exata"},
+  {RODIN_TOUCH_FOCALTECH_FT3683G,"focaltech,ft3683g",1,0,"compat-focal-exata"},
+  {RODIN_TOUCH_FOCALTECH_FT3683G,"focaltech,ft3683g",2,-EINVAL,"compat-extra-inventada"},
+  {RODIN_TOUCH_GOODIX_GT9916R,"goodix,gt9916r",2,-EINVAL,"compat-duplicada"},
+  {RODIN_TOUCH_GOODIX_GT9916R,"xiaomi,touch-spi",1,-EINVAL,"compat-shared-sozinha"},
+  {RODIN_TOUCH_GOODIX_GT9916R,"focaltech,ft3683g",1,-EINVAL,"compat-outro-vendor"},
+  {RODIN_TOUCH_GOODIX_GT9916R,0,0,-EINVAL,"compat-ausente"},
+  {RODIN_TOUCH_NONE,"goodix,gt9916r",1,-EINVAL,"compat-claim-invalido"}};
+ for(unsigned i=0;i<sizeof(cc)/sizeof(cc[0]);i++){n++;
+  if(rodin_touch_compatible_exact(cc[i].cl,cc[i].first,cc[i].cnt)!=cc[i].want)
+   {bad++;printf("FAIL %s\n",cc[i].s);} else printf("PASS %s\n",cc[i].s);}
+ struct {unsigned cs,mode,hz; int want; const char *s;} ss[]={
+  {0,0,15000000,1,"spi-forma-pin"},{1,0,15000000,0,"spi-cs1-inventado"},
+  {0,1,15000000,0,"spi-cpha-inventado"},{0,0,14000000,0,"spi-14mhz-drift"},
+  {0,0,0,0,"spi-sem-frequencia"},{0,0,16000000,0,"spi-acima-pin"}};
+ for(unsigned i=0;i<sizeof(ss)/sizeof(ss[0]);i++){n++;
+  if((int)rodin_touch_spi_shape_exact(ss[i].cs,ss[i].mode,ss[i].hz,15000000)!=ss[i].want)
+   {bad++;printf("FAIL %s\n",ss[i].s);} else printf("PASS %s\n",ss[i].s);}
  printf("C-HARNESS %d/%d\n",n-bad,n); return bad?1:0;}
 '''
 # Arquivos que o checker le; mutante roda numa copia minima deles.
@@ -35,6 +55,8 @@ CHECKER_FILES = (
     "arch/arm64/boot/dts/mediatek/mt6899-touch-focaltech.dtsi",
     "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts",
     "drivers/input/touchscreen/rodin-touch-dual.h",
+    "drivers/input/touchscreen/goodix-gt9916r.c",
+    "drivers/input/touchscreen/focaltech-ft3683g.c",
     "arch/arm64/configs/rodin-73-touch-dual.config",
 )
 class T(unittest.TestCase):
@@ -86,7 +108,7 @@ class T(unittest.TestCase):
             self.assertEqual(r.returncode,0,r.stderr)
             r=subprocess.run([str(p/"h")],capture_output=True,text=True)
             print(r.stdout); self.assertEqual(r.returncode,0)
-            self.assertIn("C-HARNESS 10/10",r.stdout)
+            self.assertIn("C-HARNESS 24/24",r.stdout)
 
 class Negativos(unittest.TestCase):
     """Mutantes noite-0400 lane03: escapavam do checker substring."""
@@ -97,9 +119,23 @@ class Negativos(unittest.TestCase):
         cls.f = (dts/"mt6899-touch-focaltech.dtsi").read_text()
         cls.h = (ROOT/"drivers/input/touchscreen/rodin-touch-dual.h").read_text()
         cls.c = (ROOT/"arch/arm64/configs/rodin-73-touch-dual.config").read_text()
-    def check(self, g=None, f=None, h=None, c=None):
+        cls.drv = ((ROOT/"drivers/input/touchscreen/goodix-gt9916r.c").read_text()
+                   + (ROOT/"drivers/input/touchscreen/focaltech-ft3683g.c").read_text())
+    def check(self, g=None, f=None, h=None, c=None, drv=None):
         return touch_dual.check_texts(g or self.g, f or self.f,
-                                      h or self.h, c or self.c)
+                                      h or self.h, c or self.c,
+                                      self.drv if drv is None else drv)
+    def test_probe_sem_guarda_compatible_fails(self):
+        # Um vendor sem a guarda de lista = forma inventada passa.
+        drv = self.drv.replace("rodin_touch_compatible_exact(",
+                               "rodin_touch_claim_check(", 1)
+        self.assertTrue(self.check(drv=drv))
+    def test_probe_com_api_hw_fails(self):
+        self.assertTrue(self.check(
+            drv=self.drv + "\nint x(void){return spi_write(0,0,0);}\n"))
+    def test_probe_teto_solto_fails(self):
+        self.assertTrue(self.check(
+            drv=self.drv + "\nint y; int z = y > 0 ? spi->max_speed_hz > 1 : 0;\n"))
     def test_pristine_passes(self):
         self.assertEqual(self.check(), [])
     def test_flip_ok_alias_com_padding_fails(self):

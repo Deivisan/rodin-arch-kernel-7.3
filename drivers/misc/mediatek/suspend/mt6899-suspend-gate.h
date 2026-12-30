@@ -72,9 +72,37 @@ static inline int mt6899_suspend_gate_prepare(void)
 	return -EOPNOTSUPP;
 }
 
-/* Probe gate: unconditional. Callers must propagate this. */
-static inline int mt6899_suspend_gate_probe(void)
+/*
+ * Probe DT-shape gate. The pinned binding
+ * (power/mediatek,mt6899-suspend.yaml) allows exactly
+ * compatible + status = "disabled" and nothing else
+ * (unevaluatedProperties: false): no reg/interrupts/clocks/
+ * wakeup-source/power-domains/resets/dmas/iommus/phys window
+ * or routing is measured, so any such property, a child node,
+ * a second compatible or a status other than "disabled" is an
+ * invented description, not a variant to bind to. Invented
+ * shape is -EINVAL (corrupt description); the exact pinned
+ * shape is still -EOPNOTSUPP (known, unimplemented, HW=0).
+ * Unknown flag bits are invented shape too: fail closed.
+ * Callers must propagate this and must not touch hardware,
+ * register ops or arm wakeup on either path.
+ */
+#define MT6899_SUSPEND_DT_STATUS_NOT_DISABLED	(1U << 0)
+#define MT6899_SUSPEND_DT_EXTRA_COMPATIBLE	(1U << 1)
+#define MT6899_SUSPEND_DT_CHILD_NODE		(1U << 2)
+#define MT6899_SUSPEND_DT_FORBIDDEN_PROP	(1U << 3)
+#define MT6899_SUSPEND_DT_KNOWN_MASK			\
+	(MT6899_SUSPEND_DT_STATUS_NOT_DISABLED |\
+	 MT6899_SUSPEND_DT_EXTRA_COMPATIBLE |\
+	 MT6899_SUSPEND_DT_CHILD_NODE |\
+	 MT6899_SUSPEND_DT_FORBIDDEN_PROP)
+
+static inline int mt6899_suspend_gate_probe(unsigned int dt_shape)
 {
+	if (dt_shape & ~MT6899_SUSPEND_DT_KNOWN_MASK)
+		return -EINVAL;
+	if (dt_shape)
+		return -EINVAL;
 	return -EOPNOTSUPP;
 }
 

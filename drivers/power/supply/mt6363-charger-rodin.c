@@ -14,6 +14,12 @@
  *    (binding pina status const disabled), logo hoje o probe
  *    recusa mesmo se algum drvdata aparecer no pai; drvdata de
  *    outro PMIC (ex. MT6375) nao destrava nada;
+ *  - forma DT exata do binding (allowlist, nao denylist): so
+ *    compatible unico "mediatek,mt6363-charger" + status
+ *    "disabled" (+ phandle automatico), sem filho; qualquer
+ *    prop inventada/fora do pin (rodin,charge-enable, gpios,
+ *    pinctrl-0, clocks, charge-current-max-*, flip p/ okay)
+ *    recusa -ENODEV no probe, mesmo sem passar dtbs_check;
  *  - mesmo com provider, limites de carga nao validados em HW
  *    => -EOPNOTSUPP, sem registrar power_supply;
  *  - NENHUMA escrita em registrador, nenhum limite de carga
@@ -26,6 +32,7 @@
 #include <linux/of.h>
 #include <linux/platform_device.h>
 #include <linux/power_supply.h>
+#include <linux/string.h>
 
 #include "mt6363-charger-gate.h"
 
@@ -62,6 +69,62 @@ static const struct power_supply_desc mt6363_charger_desc __maybe_unused = {
 	/* .set_property ausente: fail-closed. */
 };
 
+/*
+ * Forma DT exata do binding mediatek,mt6363-charger.yaml:
+ * properties = {compatible, status}, required os dois,
+ * compatible const unico, status const "disabled",
+ * unevaluatedProperties: false, sem filhos. Allowlist em vez
+ * da antiga denylist: prop inventada com nome fora da lista
+ * (rodin,charge-enable, charge-current-max-microamp, gpios,
+ * pinctrl-0, clocks, power-domains...) passava com
+ * has_unaudited_props=0. phandle/linux,phandle sao automaticos
+ * do dtc e nao atuam nada; todo o resto recusa. Status fora
+ * de "disabled" (flip p/ okay, ausente) tambem recusa: e
+ * forma fora do pin, nao um enable valido nesta lane.
+ */
+static bool mt6363_charger_dt_shape_ok(struct device_node *np)
+{
+	struct property *prop;
+	struct device_node *child;
+	const char *compat = NULL;
+	const char *status = NULL;
+	bool seen_compatible = false;
+	bool seen_status = false;
+
+	if (!np)
+		return false;
+	for_each_child_of_node(np, child) {
+		of_node_put(child);
+		return false;
+	}
+	for_each_property_of_node(np, prop) {
+		if (!strcmp(prop->name, "compatible")) {
+			if (seen_compatible)
+				return false;
+			seen_compatible = true;
+		} else if (!strcmp(prop->name, "status")) {
+			if (seen_status)
+				return false;
+			seen_status = true;
+		} else if (!strcmp(prop->name, "phandle") ||
+			   !strcmp(prop->name, "linux,phandle")) {
+			continue;
+		} else {
+			return false;
+		}
+	}
+	if (!seen_compatible || !seen_status)
+		return false;
+	if (of_property_count_strings(np, "compatible") != 1 ||
+	    of_property_read_string_index(np, "compatible", 0, &compat) ||
+	    strcmp(compat, "mediatek,mt6363-charger"))
+		return false;
+	if (of_property_read_string(np, "status", &status) ||
+	    strcmp(status, "disabled"))
+		return false;
+	return true;
+}
+
 static int mt6363_charger_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -74,52 +137,9 @@ static int mt6363_charger_probe(struct platform_device *pdev)
 						"mediatek,mt6363"),
 		.provider_available = parent && parent->of_node &&
 			of_device_is_available(parent->of_node),
-		/*
-		 * Binding nao define reg/interrupts/supplies/limites:
-		 * qualquer um presente e nao auditado. Cobrir tambem os
-		 * aliases padrao (interrupts-extended, vbat/vsys-supply)
-		 * e TODA a lista canonica de limites/policy de
-		 * FORBIDDEN_CHARGE_PROPS (check-rodin-charger-doc.py:
-		 * monitored-battery, precharge/charge-term/trickle,
-		 * design-*, restart/system-minimum), senao um no com
-		 * esses nomes passava com has_unaudited_props=0 mesmo
-		 * sem passar pelo dtbs_check do binding.
-		 */
-		.has_unaudited_props = dev->of_node &&
-			(of_property_present(dev->of_node, "reg") ||
-			 of_property_present(dev->of_node, "interrupts") ||
-			 of_property_present(dev->of_node,
-					     "interrupts-extended") ||
-			 of_property_present(dev->of_node, "vin-supply") ||
-			 of_property_present(dev->of_node, "vbus-supply") ||
-			 of_property_present(dev->of_node, "vbat-supply") ||
-			 of_property_present(dev->of_node, "vsys-supply") ||
-			 of_property_present(dev->of_node,
-					     "constant-charge-current-max-microamp") ||
-			 of_property_present(dev->of_node,
-					     "constant-charge-voltage-max-microvolt") ||
-			 of_property_present(dev->of_node,
-					     "input-current-limit-microamp") ||
-			 of_property_present(dev->of_node,
-					     "monitored-battery") ||
-			 of_property_present(dev->of_node,
-					     "precharge-current-microamp") ||
-			 of_property_present(dev->of_node,
-					     "charge-term-current-microamp") ||
-			 of_property_present(dev->of_node,
-					     "voltage-min-design-microvolt") ||
-			 of_property_present(dev->of_node,
-					     "voltage-max-design-microvolt") ||
-			 of_property_present(dev->of_node,
-					     "charge-full-design-microamp-hours") ||
-			 of_property_present(dev->of_node,
-					     "energy-full-design-microwatt-hours") ||
-			 of_property_present(dev->of_node,
-					     "trickle-charge-current-microamp") ||
-			 of_property_present(dev->of_node,
-					     "charge-restart-voltage-microvolt") ||
-			 of_property_present(dev->of_node,
-					     "system-minimum-voltage-microvolt")),
+		/* Allowlist exata do binding: ver dt_shape_ok acima. */
+		.has_unaudited_props =
+			!mt6363_charger_dt_shape_ok(dev->of_node),
 		/* So vira 1 com limites provados em HW + OK nomeado. */
 		.limits_validated = 0,
 	};

@@ -32,7 +32,7 @@ struct mt6363_charger_gate_in {
 	int has_provider;	/* parent MFD com drvdata/regmap */
 	int provider_compatible_ok; /* pai compatible mediatek,mt6363 */
 	int provider_available;	/* pai status != "disabled" */
-	int has_unaudited_props; /* reg/interrupts/supply nao provados */
+	int has_unaudited_props; /* forma DT fora da allowlist do binding */
 	int limits_validated;	/* limites de carga provados em HW */
 };
 

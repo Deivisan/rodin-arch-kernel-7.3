@@ -69,7 +69,17 @@ def check_src(text, label):
     for tok in ("NAO-FLASHABLE", "HW=0", "mediatek,mt6899-rodin-usb",
                 "rodin_usb_probe_decide(enabled, false, false)",
                 "#include <rodin/usb_mtu3_gate.h>",
-                "rodin_usb_mtu3_decide(enabled, false, present)",
+                "rodin_usb_mtu3_decide(enabled, foreign, present)",
+                "for_each_property(np, prop)",
+                "rodin_usb_of_match[0].compatible",
+                'of_count_phandle_with_args(np, "clocks", "#clock-cells")',
+                'of_count_phandle_with_args(np, "phys", "#phy-cells")',
+                'of_parse_phandle(np, "power-domains", 0)',
+                'of_parse_phandle(np, "vbus-supply", 0)',
+                'of_parse_phandle(np, "usb-role-switch", 0)',
+                'strcmp(str, "otg")',
+                'strcmp(str, "high-speed")',
+                "foreign = !shape_ok;",
                 "defined(CONFIG_USB_DWC3)",
                 "module_platform_driver(rodin_usb_driver)",
                 'MODULE_LICENSE("GPL")'):
@@ -94,6 +104,12 @@ def check_src(text, label):
         errs.append(f"{label}: compatible DWC (rodin e MTU3)")
     if code.count("CONFIG_USB_DWC3") != 2:
         errs.append(f"{label}: guarda anti-DWC3 != x2 (y+module)")
+    # Forma DT inventada: foreign so nasce de !shape_ok; forjar
+    # foreign=false apos a validacao reabria a cadeia p/ no fora
+    # do pin (lane4 drivers-offline-2143).
+    if len(re.findall(r"\bforeign\s*=", code)) != 2 or \
+            code.count("foreign = !shape_ok;") != 1:
+        errs.append(f"{label}: foreign forjavel (forma DT sem recusa)")
     if code.count("mediatek,mt6899-rodin-usb") != 1:
         errs.append(f"{label}: compatible rodin-usb != x1")
     return errs

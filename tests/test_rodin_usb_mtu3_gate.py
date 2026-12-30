@@ -47,6 +47,21 @@ int main(void) {
             if (s != RODIN_USB_STAGE_WAIT_IMPL || r != -ENODEV || miss) bad++;
         }
     }
+    /* bit fora do pin = forma inventada: DISABLED/-ENODEV,
+       nunca DEFER (lane4 drivers-offline-2143) */
+    {
+        unsigned bad_masks[4] = { 1u << 12, 1u << 31,
+            RODIN_USB_REQ_ALL | (1u << 12),
+            RODIN_USB_REQ_XSPHY | (1u << 20) };
+        int k;
+        for (k = 0; k < 4; k++) {
+            if (rodin_usb_stage_of(1, 0, bad_masks[k])
+                    != RODIN_USB_STAGE_DISABLED) bad++;
+            if (rodin_usb_mtu3_decide(1, 0, bad_masks[k])
+                    != -ENODEV) bad++;
+            if (rodin_usb_missing_of(1, 0, bad_masks[k])) bad++;
+        }
+    }
     /* ordem: mtu3+xhci completos sem xsphy param na etapa 1 */
     if (rodin_usb_stage_of(1, 0, RODIN_USB_REQ_MTU3|RODIN_USB_REQ_XHCI)
             != RODIN_USB_STAGE_WAIT_XSPHY) bad++;
@@ -111,9 +126,12 @@ def main():
             "decide retorna 0 no impl": hdr.replace(
                 "default:\n\t\treturn -ENODEV;\n\t}\n}\n\n#endif",
                 "default:\n\t\treturn 0;\n\t}\n}\n\n#endif"),
+            "bit inventado aceito": hdr.replace(
+                "(present & ~RODIN_USB_REQ_ALL)",
+                "0", 1),
             "foreign aceito": hdr.replace(
-                "if (!enabled || foreign_controller)",
-                "if (!enabled)", 1),
+                "if (!enabled || foreign_controller ||",
+                "if (!enabled || (foreign_controller && 0) ||", 1),
         }
         for name, mut in mutants.items():
             if mut == hdr:
@@ -182,7 +200,7 @@ def main():
     if fails:
         print(f"FAIL: {fails}")
         return 1
-    print("PASS: gate MTU3 host exaustivo + 12 mutantes RED, "
+    print("PASS: gate MTU3 host exaustivo + 13 mutantes RED, "
           "limpo GREEN NAO-FLASHABLE HW=0")
     return 0
 

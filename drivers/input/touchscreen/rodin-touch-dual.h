@@ -125,6 +125,48 @@ static inline bool rodin_touch_u32_exact(int len, unsigned int val,
 	return len == 4 && val == expected;
 }
 
+/*
+ * Exact compatible LIST, not just booleans: claim_check() above
+ * cannot see an invented extra compatible ("focaltech,ft3683g",
+ * "invented,foo"), a duplicated compatible, or a reordered list
+ * -- all three collapse to the same booleans and used to pass.
+ * The pinned node carries exactly one compatible, so probe must
+ * pass the raw string count and first entry here: anything but
+ * count==1 with the claimed vendor string alone is DT drift.
+ * @first may be NULL when @count != 1.
+ */
+static inline int rodin_touch_compatible_exact(enum rodin_touch_vendor claimed,
+					       const char *first, int count)
+{
+	const char *want;
+
+	if (claimed == RODIN_TOUCH_GOODIX_GT9916R)
+		want = "goodix,gt9916r";
+	else if (claimed == RODIN_TOUCH_FOCALTECH_FT3683G)
+		want = "focaltech,ft3683g";
+	else
+		return -EINVAL;
+	if (count != 1 || !first || strcmp(first, want))
+		return -EINVAL;
+	return 0;
+}
+
+/*
+ * Exact SPI shape from the pin: CS0 on spi1, mode 0 (the vendor
+ * node has no spi-cpol/spi-cpha/spi-cs-high/spi-3wire/
+ * spi-lsb-first, so any mode bit is an invented DT form), and
+ * spi-max-frequency exactly 15 MHz -- a lower invented rate is
+ * drift too, not a safe default to normalise.  Pure/offline.
+ */
+static inline bool rodin_touch_spi_shape_exact(unsigned int chip_select,
+					       unsigned int mode,
+					       unsigned int max_speed_hz,
+					       unsigned int expected_hz)
+{
+	return chip_select == 0 && mode == 0 && expected_hz != 0 &&
+	       max_speed_hz == expected_hz;
+}
+
 static inline bool rodin_touch_string_exact(int len, const char *val,
 					    const char *expected)
 {

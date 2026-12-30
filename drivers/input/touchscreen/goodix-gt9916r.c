@@ -89,6 +89,10 @@ static int gt9916r_validate_board(struct device *dev)
 	ret = gt9916r_check_u32(dev, "reg", 0);
 	if (ret)
 		return ret;
+	/* Pin exato 15 MHz: taxa menor inventada tambem e drift. */
+	ret = gt9916r_check_u32(dev, "spi-max-frequency", GT9916R_SPI_MAX_HZ);
+	if (ret)
+		return ret;
 	ret = gt9916r_check_string(dev, "goodix,iovdd-name", "iovdd");
 	if (ret)
 		return ret;
@@ -178,7 +182,24 @@ static int gt9916r_probe(struct spi_device *spi)
 	if (ret)
 		return ret;
 
-	if (!spi->max_speed_hz || spi->max_speed_hz > GT9916R_SPI_MAX_HZ)
+	{
+		/* Booleans nao veem compatible extra/duplicado
+		 * inventado: lista crua tem que ser so a nossa. */
+		const char *compat = NULL;
+		int ncompat = of_property_count_strings(np, "compatible");
+
+		if (ncompat == 1)
+			of_property_read_string_index(np, "compatible",
+						      0, &compat);
+		ret = rodin_touch_compatible_exact(RODIN_TOUCH_GOODIX_GT9916R, compat,
+						   ncompat);
+		if (ret)
+			return ret;
+	}
+
+	/* CS0/mode0/15MHz exatos: forma DT fora do pin recusa. */
+	if (!rodin_touch_spi_shape_exact(spi->chip_select, spi->mode,
+					 spi->max_speed_hz, GT9916R_SPI_MAX_HZ))
 		return -EINVAL;
 
 	ret = gt9916r_validate_board(&spi->dev);

@@ -80,5 +80,20 @@ class UsbDriverFailclosed(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, r.stdout)
 
 
+    def test_mutante_foreign_forjado(self):
+        r = self.run_checker((
+            "drivers/usb/host/rodin-mt6899-usb.c",
+            "foreign = !shape_ok;",
+            "foreign = false;"))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_mutante_sem_allowlist_props(self):
+        r = self.run_checker((
+            "drivers/usb/host/rodin-mt6899-usb.c",
+            "for_each_property(np, prop)",
+            "for_each_child_of_node(np, prop)"))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

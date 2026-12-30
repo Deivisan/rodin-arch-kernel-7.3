@@ -34,6 +34,7 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#include <linux/string.h>
 #include <linux/suspend.h>
 #include <linux/types.h>
 
@@ -115,11 +116,50 @@ static const struct platform_suspend_ops mt6899_suspend_ops __maybe_unused = {
 	.enter = mt6899_suspend_enter,
 };
 
+/*
+ * Properties the pinned binding forbids (unevaluatedProperties:
+ * false). Presence of any of them means an invented SPM window,
+ * wakeup routing or power sequencing description: refuse with
+ * -EINVAL via the gate instead of silently ignoring it and
+ * faking support. Read-only OF inspection only: no iomap, no
+ * clock/irq/regulator acquisition, no wakeup arming.
+ */
+static const char * const mt6899_suspend_forbidden_props[] = {
+	"reg", "interrupts", "clocks", "wakeup-source",
+	"power-domains", "resets", "dmas", "iommus", "phys",
+};
+
+static unsigned int mt6899_suspend_dt_shape(struct device_node *np)
+{
+	const char *status = NULL;
+	unsigned int shape = 0;
+	unsigned int i;
+
+	if (!np)
+		return MT6899_SUSPEND_DT_FORBIDDEN_PROP;
+	if (of_property_read_string(np, "status", &status) ||
+	    strcmp(status, "disabled"))
+		shape |= MT6899_SUSPEND_DT_STATUS_NOT_DISABLED;
+	if (of_property_count_strings(np, "compatible") != 1)
+		shape |= MT6899_SUSPEND_DT_EXTRA_COMPATIBLE;
+	if (of_get_child_count(np))
+		shape |= MT6899_SUSPEND_DT_CHILD_NODE;
+	for (i = 0; i < ARRAY_SIZE(mt6899_suspend_forbidden_props); i++)
+		if (of_property_present(np,
+					mt6899_suspend_forbidden_props[i]))
+			shape |= MT6899_SUSPEND_DT_FORBIDDEN_PROP;
+	return shape;
+}
+
 static int mt6899_suspend_probe(struct platform_device *pdev)
 {
-	dev_err(&pdev->dev, "mt6899 suspend: %zu params, no SPM/SCP/wakeup; refusing to bind\n",
-		ARRAY_SIZE(mt6899_idle_params));
-	return mt6899_suspend_gate_probe();
+	unsigned int shape = mt6899_suspend_dt_shape(pdev->dev.of_node);
+
+	dev_err(&pdev->dev,
+		"mt6899 suspend: %zu params, dt_shape=0x%x, "
+		"no SPM/SCP/wakeup; refusing to bind\n",
+		ARRAY_SIZE(mt6899_idle_params), shape);
+	return mt6899_suspend_gate_probe(shape);
 }
 
 static const struct of_device_id mt6899_suspend_of_match[] = {

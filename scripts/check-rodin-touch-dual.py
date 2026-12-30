@@ -17,7 +17,7 @@ def strip_comments(text):
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"//[^\n]*", "", text)
 
-def check_texts(g, f, h, c):
+def check_texts(g, f, h, c, drv=""):
     """Retorna lista de falhas (vazia = PASS)."""
     fails = []
     def chk(cond, msg):
@@ -82,6 +82,29 @@ def check_texts(g, f, h, c):
         "vendor/I2C off (not set exato)")
     chk("NAO-FLASHABLE" in both and "NAO-FLASHABLE" in h,
         "NAO-FLASHABLE marcado")
+    if drv:
+        # lane5 drivers-offline: probe dos dois vendors tem que
+        # recusar lista compatible inventada/duplicada e forma
+        # SPI fora do pin (CS/mode/15MHz exatos), sem API de HW.
+        # Comentario nao conta (strip) e contagem e exata: um
+        # driver sem a guarda = FAIL mesmo com o outro certo.
+        dcode = strip_comments(drv)
+        for tok in ("rodin_touch_compatible_exact(",
+                    "rodin_touch_spi_shape_exact(",
+                    '"spi-max-frequency"',
+                    "of_property_count_strings"):
+            chk(dcode.count(tok) == 2,
+                f"guarda probe x2 (goodix+focaltech): {tok} "
+                f"x{dcode.count(tok)}")
+        chk("max_speed_hz >" not in dcode,
+            "sem teto solto max_speed_hz> (pin e exato)")
+        for api in ("spi_write", "spi_read", "spi_sync",
+                    "spi_transfer", "spi_async", "request_irq",
+                    "devm_request_irq", "regulator_enable",
+                    "devm_gpiod_get", "gpiod_set_value",
+                    "i2c_transfer", "i2c_master_send"):
+            chk(not re.search(r"\b" + api + r"\s*\(", dcode),
+                f"sem API HW/I2C no probe offline: {api}")
     return fails
 
 ARMING = {"interrupts", "interrupts-extended", "interrupt-parent",
@@ -150,10 +173,12 @@ def main():
         f = (ROOT/"arch/arm64/boot/dts/mediatek/mt6899-touch-focaltech.dtsi").read_text()
         h = (ROOT/"drivers/input/touchscreen/rodin-touch-dual.h").read_text()
         c = (ROOT/"arch/arm64/configs/rodin-73-touch-dual.config").read_text()
+        drv = ((ROOT/"drivers/input/touchscreen/goodix-gt9916r.c").read_text()
+               + (ROOT/"drivers/input/touchscreen/focaltech-ft3683g.c").read_text())
     except OSError as e:
         print(f"FAIL ilegivel (fail-closed): {e}")
         return 1
-    fails = check_texts(g, f, h, c)
+    fails = check_texts(g, f, h, c, drv)
     try:
         r = (ROOT/"arch/arm64/boot/dts/mediatek/mt6899-rodin.dts").read_text()
     except OSError as e:
