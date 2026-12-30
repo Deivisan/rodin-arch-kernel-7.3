@@ -156,8 +156,7 @@ static int mt6899_suspend_probe(struct platform_device *pdev)
 	unsigned int shape = mt6899_suspend_dt_shape(pdev->dev.of_node);
 
 	dev_err(&pdev->dev,
-		"mt6899 suspend: %zu params, dt_shape=0x%x, "
-		"no SPM/SCP/wakeup; refusing to bind\n",
+		"mt6899 suspend: %zu params, dt_shape=0x%x, refusing to bind\n",
 		ARRAY_SIZE(mt6899_idle_params), shape);
 	return mt6899_suspend_gate_probe(shape);
 }
