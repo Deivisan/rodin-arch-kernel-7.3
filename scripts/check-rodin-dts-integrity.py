@@ -432,10 +432,32 @@ def check(dts_dir, verbose=False):
         errors.append(f"pinctrl-0 consumers present (pio unproven): {pinctrl0}")
     for n in nodes:
         for prop, toks in n.props.items():
-            for a, b in zip(toks, toks[1:]):
-                if a == "&pio" and b in ("143", "144"):
+            for i, a in enumerate(toks):
+                if a != "&pio":
+                    continue
+                # Pin cell may be hex (0x8f == 143), parenthesised, a
+                # macro, or a constant expression: a decimal-string
+                # compare lets all of those claim GPIO143/144 unseen.
+                # Parse it numerically and fail closed on anything
+                # that cannot be proven to be another pin.
+                j = i + 1
+                while j < len(toks) and toks[j] == "(":
+                    j += 1
+                if j >= len(toks) or toks[j] in (">", ","):
+                    continue  # bare <&pio>: no pin claimed
+                pin = num(toks[j])
+                k = j + 1
+                while k < len(toks) and toks[k] == ")":
+                    k += 1
+                if pin is None or (k < len(toks) and toks[k] in
+                                   ("+", "-", "*", "/", "|", "^", "~", "<")):
                     errors.append(
-                        f"<&pio {b}> consumer in {n.path()} {prop} "
+                        f"<&pio {toks[j]} ...> consumer in {n.path()} "
+                        f"{prop} has a pin cell that cannot be proven "
+                        "to avoid unresolved GPIO143/144")
+                elif pin in (143, 144):
+                    errors.append(
+                        f"<&pio {pin}> consumer in {n.path()} {prop} "
                         "claims unresolved GPIO143/144")
     for lbl in ("pio", "i2c3", "nfc_nxp", "pcie0"):
         node = labels.get(lbl)
