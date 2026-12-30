@@ -25,8 +25,14 @@ Invariantes fail-closed (comentarios removidos antes de medir):
  3. timer clock-frequency=13M == clk26m/2 exato;
  4. uart0..3: pai do baud e &clk26m direto (26M exatos), nunca
     uart_sel/topckgen (divisor de univpll nao medido); sao os
-    unicos 4 usos de &clk26m no dtsi e &clk13m/&ulposc nao sao
-    pai de ninguem no dtsi (raiz orfa pinada, nao esquecida);
+    unicos 4 usos de &clk26m na closure inteira e &clk13m/
+    &ulposc nao sao pai de ninguem nela (raiz orfa pinada, nao
+    esquecida). Definicao no dtsi nao basta: override &label ou
+    reabertura por caminho (clk26m {, timer {, serial@1100x000 {)
+    em qualquer arquivo da closure -- rodin.dts inclui o dtsi e
+    sobrescreve depois -- nao pode tocar clocks/clock-names/
+    clock-frequency nem reabrir raiz/timer/uart, senao rate/pai
+    efetivo muda sem tocar nos checks 2-4;
  5. console 921600 (bootargs+stdout-path) sobre o pai de 26M:
     razao exata 8125/288, divisor inteiro mais proximo 28 com
     erro <1%, e divisor 16x entre 1 e 2 (sem divisor inteiro
@@ -128,6 +134,41 @@ check(dtsi.count("&clk26m") == 4,
       f"&clk26m so nos 4 baud ({dtsi.count('&clk26m')})")
 check("&clk13m" not in dtsi and "&ulposc" not in dtsi,
       "clk13m/ulposc nao sao pai no dtsi (orfas pinadas)")
+
+# 4b: override/reabertura fora da definicao. &clk26m { clock-
+# frequency }, &uart0 { clocks = <&ulposc> } ou / { timer {
+# clock-frequency } } no rodin.dts (ou fragmento da closure)
+# mudam o DT efetivo sem tocar nos checks 2-4, que so leem a
+# definicao no mt6899.dtsi. Fail-closed em toda a closure:
+# referencias as raizes so os 4 baud, override de raiz/uart sem
+# clocks/clock-names/clock-frequency (status segue livre), e
+# cada no de raiz/timer/uart aberto uma unica vez.
+for label, want in (("clk26m", 4), ("clk13m", 0), ("ulposc", 0)):
+    n = sum(t.count(f"&{label}") for t in texts.values())
+    check(n == want, f"&{label} na closure = {want} ({n})")
+for name in sorted(texts):
+    for m in re.finditer(r"&(clk26m|clk13m|ulposc|uart[0-3])\s*\{",
+                         texts[name]):
+        depth, i = 1, m.end()
+        while i < len(texts[name]) and depth:
+            depth += {"{": 1, "}": -1}.get(texts[name][i], 0)
+            i += 1
+        body = texts[name][m.end():i]
+        check(depth == 0 and not re.search(
+            r"\b(clocks|clock-names|clock-frequency)\b", body),
+            f"{name}: &{m.group(1)} override sem clocks/rate")
+for node in ("clk26m", "clk13m", "ulposc", "timer",
+             "serial@11001000", "serial@11002000",
+             "serial@11003000", "serial@11004000"):
+    n = sum(len(re.findall(rf"\b{re.escape(node)}\s*\{{", t))
+            for t in texts.values())
+    check(n == 1, f"{node} aberto so na definicao ({n})")
+for name in sorted(texts):
+    check(not re.search(
+        r"/delete-(?:node|property)/[^;]*\b(clk26m|clk13m|ulposc|"
+        r"timer|uart[0-3]|serial@1100[1-4]000|clocks|"
+        r"clock-frequency)\b", texts[name]),
+        f"{name}: sem /delete-*/ de raiz/timer/uart/clocks")
 
 # 5: console 921600 sobre 26M -- aritmetica exata do divisor
 check("console=ttyS0,921600n8" in rodin

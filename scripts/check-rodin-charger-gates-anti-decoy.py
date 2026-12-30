@@ -22,7 +22,9 @@ literal. Este checker parseia de verdade:
   MT6363 main-pmic@4 + regulators + auxadc: compatible/reg exatos e
   status disabled; todo status dos 3 fragmentos e "disabled";
 - C: limits_validated=0 unico e real (MT6363), probe_gate terminal
-  -ENODEV (MT6375), sem set_property/registro/write de carga.
+  -ENODEV (MT6375), sem set_property/registro/write de carga;
+  func_body so aceita definicao real unica ancorada (decoy em
+  #if 0/macro antes do corpo real reprova, nao valida o decoy).
 
 Uso: check-rodin-charger-gates-anti-decoy.py [tree-root]
 """
@@ -254,9 +256,18 @@ def check_dts():
 
 
 def func_body(code, name):
-    m = re.search(rf"\b{name}\s*\([^)]*\)\s*\{{", code)
-    if not m:
+    # So definicao real conta: inicio de linha + tipo/qualificador
+    # antes do nome (decoy em macro/chamada nao casa) e definicao
+    # UNICA -- decoy em #if 0 + corpo real sao 2 definicoes e
+    # reprovam (None), em vez de validar a 1a e ignorar a real.
+    pat = re.compile(
+        rf"(?m)^[ \t]*(?:(?:static|inline|const|unsigned|signed|long|"
+        rf"short|int|void|bool|char|struct[ \t]+\w+|enum[ \t]+\w+)"
+        rf"(?:[ \t]+|\n[ \t]*))+{name}[ \t]*\([^;{{}}]*\)[ \t\n]*\{{")
+    hits = list(pat.finditer(code))
+    if len(hits) != 1:
         return None
+    m = hits[0]
     depth, i = 1, m.end()
     while i < len(code) and depth:
         depth += {"{": 1, "}": -1}.get(code[i], 0)

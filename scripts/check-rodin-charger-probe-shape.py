@@ -128,6 +128,23 @@ def check(root):
     compared = set(re.findall(r'strcmp\(prop->name, "([^"]+)"\)', drv))
     if compared != {"compatible", "status", "phandle", "linux,phandle"}:
         bad.append(f"allowlist-divergente:{sorted(compared)}")
+    # Tokens nao bastam: trocar o else da allowlist (prop fora
+    # da lista) de "return false" p/ "continue" mantinha todos
+    # os tokens e qualquer prop inventada passava na forma.
+    # Pinar a sequencia exata de retornos da funcao de forma:
+    # 8 recusas e um unico true, no fim.
+    m = re.search(r"static bool mt6363_charger_dt_shape_ok\b[^{]*\{",
+                  drv)
+    if not m:
+        bad.append("forma-sem-funcao")
+    else:
+        depth, end = 1, m.end()
+        while end < len(drv) and depth:
+            depth += {"{": 1, "}": -1}.get(drv[end], 0)
+            end += 1
+        returns = re.findall(r"return\s+([^;]+);", drv[m.end():end])
+        if returns != ["false"] * 8 + ["true"]:
+            bad.append(f"forma-retornos:{returns}")
     gate = strip_comments(texts[GATE])
     if not re.search(r"if \(in->has_unaudited_props\)\s*\n\s*"
                      r"return -MT6363_ENODEV;", gate):

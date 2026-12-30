@@ -8,7 +8,9 @@ so viram superficie morta built-in (e o mini-build aceita qualquer
 simbolo pedido que sobreviva ao Kconfig). Pin "# CONFIG_X is not set"
 exato, uma vez, em rodin_defconfig E seed-off.config; nenhum
 fragmento em arch/arm64/configs/ pode religar. Linha ancorada:
-comentario citando o pin nao conta. COMMON_CLK_MT6899=y segue exigido.
+comentario citando o pin nao conta. COMMON_CLK_MT6899=y segue exigido
+e atribuicao extra dele (off/=m, pinado ou fragmento) falha: no
+Kconfig a ultima vence e desligaria o provider com o =y presente.
 Uso: check-rodin-clk-estrangeiro.py [--root <repo-root>]
 """
 import argparse
@@ -45,8 +47,11 @@ def main():
         if lines is None:
             fails.append(f"{rel} ausente/vazio")
             continue
-        if lines.count("CONFIG_COMMON_CLK_MT6899=y") != 1:
-            fails.append(f"{rel}: COMMON_CLK_MT6899=y != 1x exato")
+        mt = [ln for ln in lines if re.fullmatch(
+            r"# CONFIG_COMMON_CLK_MT6899 is not set"
+            r"|CONFIG_COMMON_CLK_MT6899=.*", ln)]
+        if mt != ["CONFIG_COMMON_CLK_MT6899=y"]:
+            fails.append(f"{rel}: COMMON_CLK_MT6899 != so =y 1x: {mt}")
         for sym in BANNED:
             if lines.count(f"# CONFIG_{sym} is not set") != 1:
                 fails.append(f"{rel}: pin off de {sym} != 1x exato")
@@ -60,6 +65,11 @@ def main():
                    if re.fullmatch(rf"CONFIG_{sym}=[ym]", ln)]
             if bad:
                 fails.append(f"{frag.name}: {sym} ligado {bad}")
+        bad_mt = [ln for ln in lines if re.fullmatch(
+            r"# CONFIG_COMMON_CLK_MT6899 is not set"
+            r"|CONFIG_COMMON_CLK_MT6899=(?!y$).*", ln)]
+        if bad_mt:
+            fails.append(f"{frag.name}: COMMON_CLK_MT6899 desligado {bad_mt}")
     # defconfig tambem nao pode religar (glob *.config nao o cobre)
     for rel in PINNED:
         lines = lines_of(root / rel) or []
