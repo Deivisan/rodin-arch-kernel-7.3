@@ -162,9 +162,14 @@ def bodies(text, pattern):
 
 def check_dts(root, errs):
     d = root / DTS_DIR
-    files = sorted(d.glob("mt6899*.dts")) + sorted(d.glob("mt6899*.dtsi"))
+    # TODOS os .dts/.dtsi/.dtso sob DTS_DIR (recursivo), nao so
+    # mt6899*: um .dtsi novo com outro nome incluido pelo board
+    # (ex.: rodin-extra.dtsi com pwm-backlight okay) compilava no
+    # DTB sem este gate ver (bypass provado rc=0 @1454bcc).
+    files = sorted(d.rglob("*.dts")) + sorted(d.rglob("*.dtsi")) \
+        + sorted(d.rglob("*.dtso"))
     if not files:
-        errs.append(f"dts: nenhum mt6899*.dts(i) em {DTS_DIR}")
+        errs.append(f"dts: nenhum .dts/.dtsi/.dtso em {DTS_DIR}")
         return
     defs = board = irtx_nodes = irtx_compats = 0
     for f in files:

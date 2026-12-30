@@ -35,12 +35,15 @@ Deivison OK, updating this checker in the same change):
   * Overrides of the known cpufreq labels (&performance, &cpuhvfs,
     &fdvfs) must be exactly the redundant re-disable; a path-phandle
     override carrying status is unresolvable here and FAILs closed.
-  * Overlay fragments are overrides too: fragment@N with
+  * Overlay fragments are overrides too: any node (the fragment
+    name is arbitrary in DT overlays, not only fragment@N) with
     target = <&performance|cpuhvfs|fdvfs> or a target-path naming
     the performance-controller/cpuhvfs/fdvfs/cpufreq/opp node may
     only carry an empty or exactly-re-disabling __overlay__.
-    (Proven bypass: target/target-path + __overlay__ status=okay
-    passed this checker while flipping the disabled node.)
+    (Proven bypasses: target/target-path + __overlay__ status=okay
+    passed this checker while flipping the disabled node, and so
+    did the same overlay under an arbitrary node name -- verified
+    with dtc/fdtoverlay flipping status disabled -> okay.)
   * required-opps / opp-supported-hw / performance-domains armed
     from a non-disabled node FAIL like operating-points: they are
     the other half of an OPP/perf-domain description (a CPU
@@ -179,23 +182,24 @@ def check_file(rel, code):
                  f"{header[:60]!r} (macro could hide cpufreq/OPP; "
                  f"fail-closed)")
         # Overlay fragment targeting a guarded node: __overlay__
-        # must be empty or exactly the redundant re-disable.
-        if node_name(header).startswith("fragment"):
-            tgt = FRAG_TARGET.search(direct)
-            tpath = FRAG_TARGET_PATH.search(direct)
-            guarded = (tgt and tgt.group(1) in GUARDED_LABELS) or \
-                (tpath and GATED_PATH.search(tpath.group(1)))
-            if guarded:
-                for h2, b2, lo2, hi2 in parsed:
-                    if b2 is None or not (lo < lo2 and hi2 <= hi):
-                        continue
-                    if node_name(h2) != "__overlay__":
-                        continue
-                    norm = re.sub(r"\s+", " ", b2).strip()
-                    if norm not in ("", 'status = "disabled";'):
-                        fail(f"{rel}: overlay on guarded cpufreq/OPP "
-                             f"target is not exactly the re-disable "
-                             f"({norm[:60]!r}; flip without gate)")
+        # must be empty or exactly the redundant re-disable. The
+        # fragment node name is arbitrary in DT overlays, so gate
+        # on the guarded target/target-path itself, not the name.
+        tgt = FRAG_TARGET.search(direct)
+        tpath = FRAG_TARGET_PATH.search(direct)
+        guarded = (tgt and tgt.group(1) in GUARDED_LABELS) or \
+            (tpath and GATED_PATH.search(tpath.group(1)))
+        if guarded:
+            for h2, b2, lo2, hi2 in parsed:
+                if b2 is None or not (lo < lo2 and hi2 <= hi):
+                    continue
+                if node_name(h2) != "__overlay__":
+                    continue
+                norm = re.sub(r"\s+", " ", b2).strip()
+                if norm not in ("", 'status = "disabled";'):
+                    fail(f"{rel}: overlay on guarded cpufreq/OPP "
+                         f"target is not exactly the re-disable "
+                         f"({norm[:60]!r}; flip without gate)")
         # OPP reference/entries armed from a non-disabled node.
         ref = OPP_REF.search(direct)
         in_gate = any(a < lo and hi <= b for a, b in gated_disabled)
@@ -261,6 +265,9 @@ def mutante():
          "/dts-v1/; /plugin/; fragment@0 { target-path = "
          '"/soc/performance-controller@c0dd360"; '
          '__overlay__ { status = "okay"; }; };\n', 1),
+        ("overlay-arbitrary-name-okay",
+         "/dts-v1/; /plugin/; / { evil@0 { target = <&performance>; "
+         '__overlay__ { status = "okay"; }; }; };\n', 1),
         ("overlay-redisable",
          "/dts-v1/; /plugin/; fragment@0 { target = <&performance>; "
          '__overlay__ { status = "disabled"; }; };\n', 0),

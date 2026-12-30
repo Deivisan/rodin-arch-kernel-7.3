@@ -133,7 +133,18 @@ def main():
         if re.search(r"\bclocks?\b|\bclock-names\b", node):
             fails.append("mt6899.dtsi: apdma com clocks sem id pericfg "
                          "provado (nao inventar gate)")
-        props = re.findall(r"(?m)^\s*([#\w][\w,-]*)\s*(?:=|;)", node)
+        # Props inline apos ";" escapavam da ancora ^ (provado
+        # por mutante patches-0038: status disabled + inline
+        # power-domains/dma-coherent passava; em linha propria
+        # falhava). DTS permite varias props/linha, entao a
+        # allowlist ancora em inicio de linha OU apos ";".
+        # Filho inline tambem passava (defs [^}]* trunca no
+        # "}" do filho): "{" no corpo = filho/delete, fail.
+        if "{" in node or "/delete-" in node:
+            fails.append("mt6899.dtsi: apdma com no filho ou "
+                         "/delete-* inline (allowlist so props)")
+        props = re.findall(
+            r"(?m)(?:^|;)\s*([#\w][\w,-]*)\s*(?:=|;)", node)
         want_props = ["compatible", "reg", "interrupts",
                       "dma-requests", "#dma-cells", "status"]
         if props != want_props:
