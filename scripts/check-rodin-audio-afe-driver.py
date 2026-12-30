@@ -67,8 +67,10 @@ def strip_comments(text):
     # a string eats the rest of its line).  Line splices are
     # removed first (C phase 2) so writ\<newline>el cannot
     # split a forbidden token, and \uXXXX escapes are decoded
-    # so a UCN-spelled identifier cannot hide either.
-    text = text.replace("\\\r\n", "").replace("\\\n", "")
+    # so a UCN-spelled identifier cannot hide either.  GCC also
+    # splices backslash-whitespace-newline (writ\<space>\nel is
+    # writel to the compiler), so whitespace may intervene.
+    text = re.sub(r"\\[ \t\f\v]*\r?\n", "", text)
     out, i, n = [], 0, len(text)
     while i < n:
         c, nxt = text[i], text[i + 1] if i + 1 < n else ""
@@ -117,8 +119,11 @@ def check(root):
             if tok in low:
                 fails.append(f"{name}: forbidden surface {tok!r} "
                              "(zero dai-link/DL0/FS19xx/MMIO/ASoC)")
+        # "%:" is the digraph spelling of "#": %:include and
+        # %:define are directives the compiler honours, so they
+        # must enter the exact list (and mismatch it) too.
         dirs = [" ".join(ln.split()) for ln in text.splitlines()
-                if ln.lstrip().startswith("#")]
+                if ln.lstrip().startswith(("#", "%:"))]
         if dirs != DIRECTIVES[name]:
             fails.append(f"{name}: preprocessor directives {dirs}, "
                          f"want exactly {DIRECTIVES[name]} (no "
@@ -174,11 +179,15 @@ def check(root):
         fails.append("Kconfig: want 'depends on SND_SOC && OF'")
     # 'def_tristate y'/'def_bool y' force the symbol on without
     # the word 'default'; select/imply from a second config in
-    # this fragment do the same.  None may appear at all.
+    # this fragment do the same, and source/rsource/osource/
+    # orsource pull in an unscanned fragment that can carry
+    # that selector.  None may appear at all.
     if re.search(r"^\s*(default|def_bool|def_tristate|select|"
-                 r"imply)\b", kcfg, re.M):
-        fails.append("Kconfig: default/def_*/select/imply "
-                     "forbidden (symbol must stay default n)")
+                 r"imply|source|rsource|osource|orsource)\b",
+                 kcfg, re.M):
+        fails.append("Kconfig: default/def_*/select/imply/"
+                     "source forbidden (symbol must stay "
+                     "default n, no unscanned fragment)")
     if len(re.findall(r"^(?:menu)?config\s+\S+", kcfg, re.M)) != 1:
         fails.append("Kconfig: want exactly one config symbol "
                      "(no merging redefinition, no selector)")
@@ -227,6 +236,10 @@ def check(root):
             if tok in low:
                 fails.append(f"{f.name}: forbidden token {tok!r} "
                              "(zero dai-link/DL0/FS19xx)")
+        if re.search(r"^\s*%:", text, re.M):
+            fails.append(f"{f.name}: %: digraph directive "
+                         "(# spelled %: still includes/defines; "
+                         "unscanned surface)")
         for inc in re.findall(r'^\s*#include\s+(\S+)', text, re.M):
             if inc == "<dt-bindings/pinctrl/mt6899-pinfunc.h>":
                 continue

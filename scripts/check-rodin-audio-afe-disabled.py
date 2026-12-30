@@ -219,9 +219,11 @@ def check(root):
         # scanned, so an include of anything else (rodin-flip.dtsi,
         # a subdir path, a macro-computed name) would smuggle an
         # unscanned &afe/dai-link past every check below while
-        # cpp/dtc happily merge it.  Angle includes are dt-bindings
-        # headers only; quoted includes must name a scanned file.
-        for m in re.finditer(r"(?:#\s*include|/include/)\s*"
+        # cpp/dtc happily merge it.  cpp also honours #import like
+        # #include, so both spellings get the same rules.  Angle
+        # includes are dt-bindings headers only; quoted includes
+        # must name a scanned file.
+        for m in re.finditer(r"(?:#\s*(?:include|import)|/include/)\s*"
                              r'(?:"([^"]+)"|<([^>]+)>|(\S+))', text):
             quoted, angle, other = m.groups()
             if other or (angle and not (angle.startswith("dt-bindings/")

@@ -14,6 +14,7 @@ path is -EPERM and every DAPM/power/clock/regulator/link path is
 import argparse
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 GATE_H = "sound/soc/mediatek/mt6899/rodin-mt6368-aw882xx.h"
@@ -44,7 +45,51 @@ PINS = ("SOUND", "SND", "SND_SOC", "SND_SOC_MT6899_AFE",
         "SND_SOC_MT6899_MT6363_RODIN")
 
 
+def _c_code_view(text):
+    # Fases 2/3 da traducao C: splice (barra+newline) junta o
+    # token e comentario vira espaco, strings intactas.  Sem
+    # isso "snd_soc_regis\<newline>ter(...)" escapa do forbid()
+    # e "/* rodin_audio_gate( */" satisfaz need() sem chamar o
+    # gate -- ambos provados por mutante contra o checker cru.
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
+    out, i, quote = [], 0, None
+    while i < len(text):
+        ch, nxt = text[i], text[i + 1:i + 2]
+        if quote:
+            out.append(ch)
+            if ch == "\\" and nxt:
+                out.append(nxt)
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "\"'":
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and nxt in "*/":
+            if nxt == "*":
+                end = text.find("*/", i + 2)
+                end = len(text) if end < 0 else end + 2
+            else:
+                end = text.find("\n", i)
+                end = len(text) if end < 0 else end
+            out.append("".join("\n" if c == "\n" else " "
+                               for c in text[i:end]))
+            i = end
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def check_texts(texts):
+    texts = dict(texts)
+    for rel in (GATE_H, MACH_H, CODEC_C, AMP_C, MACH_C):
+        texts[rel] = _c_code_view(texts.get(rel, ""))
     fails = []
 
     def need(rel, needle, why):
@@ -99,32 +144,94 @@ def check_texts(texts):
             fails.append(f"{rel}: return 0 = success path (HW=0)")
         if re.search(r"return\s+true\s*;", texts[rel]):
             fails.append(f"{rel}: return true = may-* aberto")
-    # Allowlist exata de returns (headers + probes): a regex
-    # return 0/true acima e furavel com sucesso disfarcado
-    # (-0, (0), 0x0, !1, 1-1) no case PLAYBACK do gate, com o
-    # -EPERM de outro ponto satisfazendo o need() -- provado
-    # por mutante.  Qualquer return fora da lista conhecida
-    # falha fechado, inclusive return; pelado.
-    allowed_returns = {
-        GATE_H: {"!!child", "&rodin_audio_enum_table[index]",
-                 "(int)RODIN_AUDIO_ENUM_COUNT", "-ENODEV",
-                 "-EOPNOTSUPP", "-EPERM", "NULL", "false",
-                 "rodin_audio_part_decision(facts)",
-                 "rodin_audio_part_decision(facts) == 0"},
-        MACH_H: {"-ENODEV", "-EOPNOTSUPP", "-EPERM",
-                 "rodin_audio_gate(op, &part)",
-                 "rodin_audio_probe_decision(facts) == 0"},
-        CODEC_C: {"ret"}, AMP_C: {"ret"}, MACH_C: {"ret"},
+    # Multiset exato de returns (headers + probes): allowlist
+    # por arquivo e furavel reusando expressao permitida no
+    # tipo errado -- "return rodin_audio_part_decision(facts)
+    # == 0;" e false na funcao bool, mas 0 (sucesso) no case
+    # AMP_ENABLE int do gate, com -EPERM de outro ponto
+    # satisfazendo o need() -- provado por mutante.  Contagem
+    # exata tambem mata sucesso disfarcado (-0, (0), 0x0, !1,
+    # 1-1) e return; pelado: qualquer desvio falha fechado.
+    expected_returns = {
+        GATE_H: {"!!child": 1, "&rodin_audio_enum_table[index]": 1,
+                 "(int)RODIN_AUDIO_ENUM_COUNT": 1, "-ENODEV": 6,
+                 "-EOPNOTSUPP": 2, "-EPERM": 6, "NULL": 1,
+                 "false": 2,
+                 "rodin_audio_part_decision(facts)": 1,
+                 "rodin_audio_part_decision(facts) == 0": 1},
+        MACH_H: {"-ENODEV": 3, "-EOPNOTSUPP": 1, "-EPERM": 1,
+                 "rodin_audio_gate(op, &part)": 1,
+                 "rodin_audio_probe_decision(facts) == 0": 1},
+        CODEC_C: {"ret": 1}, AMP_C: {"ret": 1},
+        MACH_C: {"ret": 1},
     }
-    for rel, allowed in allowed_returns.items():
+    for rel, expected in expected_returns.items():
+        got = Counter(" ".join(expr.split()) for expr in
+                      re.findall(r"\breturn\s+([^;]+);", texts[rel]))
         if re.search(r"\breturn\s*;", texts[rel]):
-            fails.append(f"{rel}: return; pelado fora da "
-                         "allowlist fail-closed (HW=0)")
-        for expr in re.findall(r"\breturn\s+([^;]+);", texts[rel]):
-            norm = " ".join(expr.split())
-            if norm not in allowed:
-                fails.append(f"{rel}: return {norm!r} fora da "
-                             "allowlist fail-closed (HW=0)")
+            got["<pelado>"] += 1
+        if got != Counter(expected):
+            fails.append(f"{rel}: returns {dict(got)} != multiset "
+                         "fail-closed pinado (HW=0)")
+    # Override por pre-processador/atribuicao: "#define
+    # rodin_audio_gate(op, facts) 0" apos o include e "ret = 0;"
+    # antes do "return ret;" devolvem sucesso com todos os
+    # need()/return acima intactos -- provados por mutante.
+    # Pin exato de defines/includes por arquivo (include novo
+    # pode trazer macro que redefine o gate) e da unica
+    # atribuicao a ret, sempre vinda do gate/decisao.
+    expected_pp = {
+        GATE_H: ({"RODIN_MT6368_AW882XX_H", "ARRAY_SIZE",
+                  "RODIN_AUDIO_ENUM_COUNT"},
+                 ["errno.h", "linux/array_size.h", "linux/errno.h",
+                  "linux/of.h", "linux/types.h", "stdbool.h",
+                  "stddef.h"]),
+        MACH_H: ({"RODIN_MT6899_MT6363_H"},
+                 ["errno.h", "linux/errno.h", "linux/types.h",
+                  "rodin-mt6368-aw882xx.h", "stdbool.h",
+                  "stddef.h"]),
+        CODEC_C: (set(),
+                  ["linux/module.h", "linux/of.h",
+                   "linux/platform_device.h", "linux/property.h",
+                   "rodin-mt6368-aw882xx.h"]),
+        AMP_C: (set(),
+                ["linux/i2c.h", "linux/module.h", "linux/of.h",
+                 "linux/property.h", "rodin-mt6368-aw882xx.h"]),
+        MACH_C: (set(),
+                 ["linux/module.h", "linux/of.h",
+                  "linux/platform_device.h", "linux/property.h",
+                  "rodin-mt6899-mt6363.h"]),
+    }
+    for rel, (defines, includes) in expected_pp.items():
+        if re.search(r"^\s*#\s*(?:undef|import)\b", texts[rel],
+                     re.M):
+            fails.append(f"{rel}: #undef/#import = override do "
+                         "gate (HW=0)")
+        got_def = set(re.findall(
+            r"^\s*#\s*define\s+([A-Za-z_]\w*)", texts[rel], re.M))
+        if got_def != defines:
+            fails.append(f"{rel}: defines {sorted(got_def)} != "
+                         "pin fail-closed (macro redefine o gate)")
+        got_inc = sorted(re.findall(
+            r"^\s*#\s*include\s*[<\"]([^>\"]+)[>\"]",
+            texts[rel], re.M))
+        n_inc = len(re.findall(r"^\s*#\s*include\b", texts[rel],
+                               re.M))
+        if got_inc != includes or n_inc != len(got_inc):
+            fails.append(f"{rel}: includes {got_inc} != pin "
+                         "fail-closed (header traz macro do gate)")
+    for rel in (CODEC_C, AMP_C, MACH_C):
+        assigns = [rhs.strip() for rhs in re.findall(
+            r"\bret\s*(?:[-+|&^*/%]?=(?!=)|\+\+|--)\s*([^;]*);",
+            texts[rel])]
+        if (len(assigns) != 1 or not re.match(
+                r"rodin_audio_(?:gate|probe_decision)\(",
+                assigns[0])):
+            fails.append(f"{rel}: atribuicoes a ret {assigns} != "
+                         "unica vinda do gate (ret=0 arma probe)")
+        if "&ret" in texts[rel]:
+            fails.append(f"{rel}: &ret deixa terceiro mutar o "
+                         "resultado do gate")
     need(MACH_H, "rodin_audio_machine_gate(", "machine sem gate")
     need(MACH_H, '#include "rodin-mt6368-aw882xx.h"',
          "machine nao usa o gate compilado via codec/amp")
