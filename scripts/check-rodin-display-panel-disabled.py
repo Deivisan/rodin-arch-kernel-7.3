@@ -56,6 +56,16 @@ FORBIDDEN_BRIGHTNESS_PROPS = (
 # compatible. No renomeado (bl0/panel-backlight) com
 # pwm/gpio-backlight escapava do ban por nome (C08).
 FORBIDDEN_BACKLIGHT_COMPAT = ("backlight", "wled", "lp855")
+# Compatible e quem liga o driver; nome de no e arbitrario e no sem
+# status e okay implicito. Um segundo no panel/DSI fora do fragmento
+# (sem label/status) escapava: contagem de "okay", labels e bloco
+# dsi0 nao viam, mas o driver ligaria. Cada compatible conhecido do
+# fragmento display aparece exatamente 1x no DTS (comentarios fora).
+PINNED_COMPATIBLES = (
+    "mediatek,mt6899-dsi",
+    "o10_42_02_0a_dsc_vdo,lcm",
+    "o10_36_02_0b_dsc_vdo,lcm",
+)
 
 
 def strip_comments(text):
@@ -159,6 +169,12 @@ def check_text(raw):
         if re.search(r"compatible\s*=[^;]*" + name, text):
             errors.append(f"compatible de backlight {name!r} no DTS "
                           "(no renomeado liga driver; fail closed)")
+    for compat in PINNED_COMPATIBLES:
+        n = text.count(f'"{compat}"')
+        if n != 1:
+            errors.append(f"compatible {compat!r}: want exatamente 1 "
+                          f"no DTS, found {n} (no duplicado sem "
+                          "status = okay implicito, fail closed)")
     count, uart0 = find_block(text, r"&uart0")
     if count != 1 or uart0 is None:
         errors.append(f"&uart0 block: want exactly 1, found {count}")

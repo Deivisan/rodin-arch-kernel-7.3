@@ -153,6 +153,22 @@ class TestDisplayPanelDisabled(unittest.TestCase):
             PRISTINE + "\n/* backlight { default-brightness; } */\n"),
             [])
 
+    def test_duplicate_implicit_okay_panel_node_fails(self):
+        # No panel duplicado fora do fragmento, sem label/status:
+        # okay implicito ligaria o driver; escapava de okay/labels.
+        self.assertFails(PRISTINE + '\n/ { panelx@0 {\n'
+                         '\tcompatible = "o10_42_02_0a_dsc_vdo,lcm";\n'
+                         '\treg = <0>;\n\tgate-ic = <4831>;\n}; };\n')
+
+    def test_duplicate_implicit_okay_dsi_node_fails(self):
+        self.assertFails(PRISTINE + '\n/ { dsi@1420b000 {\n'
+                         '\tcompatible = "mediatek,mt6899-dsi";\n'
+                         '\treg = <0 0x1420b000 0 0x1000>;\n}; };\n')
+
+    def test_pinned_compatible_in_comment_passes(self):
+        self.assertEqual(checker.check_text(
+            PRISTINE + '\n/* "mediatek,mt6899-dsi" */\n'), [])
+
     def test_empty_input_fails_closed(self):
         self.assertFails("")
 
