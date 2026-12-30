@@ -38,7 +38,14 @@ PINNED = [("fuel_gauge", "ti,bq28z610"),
           ("mt6375_gauge", "mediatek,mt6375-gauge")]
 IDENT = re.compile(r"fuel|battery|bateria|gauge|bq28z610|mt6363", re.I)
 STRICT = re.compile(r"fuel|battery|bateria|gauge|bq28z610", re.I)
-STATUS = re.compile(r'^\s*status\s*=\s*"([^"]*)"\s*$')
+# status pode vir com label(s) de propriedade (x: status = ...) e como
+# string-list (status = "okay", "disabled";): dtc so avisa
+# (status_is_string) e o kernel le a 1a string (of_get_property), ou
+# seja "okay" habilita -- regex estrito demais nao reconhecia a prop
+# e o override passava como "sem status" (fail-open). Captura a 1a.
+STATUS = re.compile(
+    r'^\s*(?:[A-Za-z_][A-Za-z0-9_]*\s*:\s*)*status\s*=\s*'
+    r'"([^"]*)"(?:\s*,\s*"[^"]*")*\s*$')
 COMPAT = re.compile(r'^\s*compatible\s*=\s*"([^"]*)"')
 # Remover o status="disabled" reabilita o no (default DT = okay):
 # /delete-property/ status; num override/overlay e um flip sem "okay".

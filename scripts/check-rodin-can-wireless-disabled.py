@@ -84,9 +84,16 @@ def main():
             fails.append(msg)
 
     cfgdir = root / "arch/arm64/configs"
-    files = sorted(cfgdir.glob("*.config")) if cfgdir.is_dir() else []
+    # Recursive: a fragment/defconfig in a configs/ subdir is still a
+    # config entry point (merge_config.sh / make *_defconfig), so a
+    # top-level-only glob let configs/fragments/evil.config arm
+    # CAN/BT unseen. Scan every *.config and *_defconfig below
+    # configs/, not just the top level.
+    files = sorted({*cfgdir.rglob("*.config"),
+                    *cfgdir.rglob("*_defconfig")}) \
+        if cfgdir.is_dir() else []
     defconfig = root / DEFCONFIG
-    if defconfig.is_file():
+    if defconfig.is_file() and defconfig not in files:
         files.append(defconfig)
     check(bool(files), f"{len(files)} config files under configs/")
     for path in files:

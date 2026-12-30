@@ -59,6 +59,21 @@ DIRECTIVES = {
 }
 RETURNS = {DRV: ["return mt6899_afe_probe_guard(data, &dt);"],
            HDR: ["return -ENODEV;"] * 4}
+# Exact call/declaration surface: the token denylist cannot
+# enumerate every dangerous API (phys_to_virt + a decimal
+# address + p[0] = 1 is an MMIO write with no hex, cast,
+# volatile or listed token; request_threaded_irq likewise
+# slips past 'request_irq').  A self-declared extern or any
+# new call is therefore a reviewed change, not a pass: the
+# skeleton calls exactly these, in this order, and no more.
+CALLS = {
+    DRV: ["mt6899_afe_probe"] + ["of_property_present"] * 4 +
+         ["of_device_get_match_data", "dev_err",
+          "mt6899_afe_probe_guard", "MODULE_DEVICE_TABLE",
+          "module_platform_driver", "MODULE_DESCRIPTION",
+          "MODULE_AUTHOR", "MODULE_LICENSE"],
+    HDR: ["mt6899_afe_probe_guard"],
+}
 
 
 def strip_comments(text):
@@ -146,6 +161,20 @@ def check(root):
             fails.append(f"{name}: returns {rets}, want exactly "
                          f"{RETURNS[name]} (probe/guard only ever "
                          "refuse; 'return (0);' is a success path)")
+        # String/char literals blanked first so "(clk=%d" in the
+        # log line is not a call; keywords are not calls either.
+        bare = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'',
+                      '""', text)
+        calls = [n for n in re.findall(r"\b([A-Za-z_]\w*)\s*\(",
+                                       bare)
+                 if n not in ("if", "for", "while", "switch",
+                              "sizeof")]
+        if calls != CALLS[name]:
+            fails.append(f"{name}: calls/declarations {calls}, "
+                         f"want exactly {CALLS[name]} (no "
+                         "self-declared extern, no unlisted API: "
+                         "phys_to_virt/MMIO/IRQ need no listed "
+                         "token)")
 
     if drv.count('"mediatek,mt6899-sound"') != 1:
         fails.append("driver: want exactly 1 of_match compatible")
