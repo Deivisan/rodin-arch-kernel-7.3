@@ -25,6 +25,13 @@ Asserts (vendor values pinned; everything else read from the DTS):
    .dts* (board override status="okay", memory-region consumer,
    /delete-node/ all start with &label), no duplicate property
    inside a child (status="disabled" + status="okay" last-wins)
+ - include guard: every #include/#import//include/ in a scanned
+   file must name a plain same-dir .dts/.dtsi basename (hence
+   scanned above) or a <dt-bindings/...> header; a quoted .h,
+   a subdir/../ path, a non-dt-bindings angle include or a macro
+   include pulls unscanned text into the DTB (cpp resolves it
+   relative to the .dts), so &pool { status="okay" } in an
+   included rodin-flip.h passed every guard above unseen
  - LK guard: no LK-owned node name or compatible anywhere
    (scp_share/videolfb/atag/framebuffer/ramoops/pstore/mtdoops/
    bootmonitor/trusty/optee/mitee, atf/tee as a whole component);
@@ -124,6 +131,23 @@ def audit(root):
     dts_dir = root / "arch/arm64/boot/dts/mediatek"
     files = {f.name: strip_comments(f.read_text())
              for f in sorted(dts_dir.glob("*.dts*"))}
+    # Include guard (lote 0230): o glob *.dts* nao varre .h nem
+    # subdir, mas o cpp do build DTS resolve #include "x.h"
+    # relativo ao .dts -- flip em header incluido passava unseen.
+    # So basename .dts/.dtsi do mesmo dir (varrido) ou header
+    # <dt-bindings/...> (defines); resto e fail-closed.
+    for fname, t in files.items():
+        for im in re.finditer(
+                r"(?m)^[ \t]*(?:#[ \t]*(?:include|import)\b"
+                r"|/include/)[ \t]*(\S.*?)[ \t]*$", t):
+            inc = im.group(1)
+            q = re.fullmatch(r'"([\w.-]+\.dtsi?)"', inc)
+            a = re.fullmatch(r"<(dt-bindings/[\w./-]+\.h)>", inc)
+            assert q or a, \
+                f"{fname}: unscanned include {inc!r} (quoted .h, " \
+                "subdir/../ path, non-dt-bindings angle or macro " \
+                "include pulls text no guard here scans; " \
+                "&pool status=okay in it flips unseen)"
     rodin = files["mt6899-rodin.dts"]
     m = re.search(r"reserved-memory\s*\{", rodin)
     assert m, "reserved-memory node missing"

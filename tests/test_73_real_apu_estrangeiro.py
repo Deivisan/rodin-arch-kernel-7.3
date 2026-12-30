@@ -115,7 +115,7 @@ class TestApuEstrangeiro(unittest.TestCase):
             p.write_text(p.read_text().replace(
                 '&mdla {\n\tstatus = "disabled";',
                 '&mdla {\n\tstatus = "okay";', 1))
-        self.assert_mutant_fails(mut, "&mdla: override status='okay'")
+        self.assert_mutant_fails(mut, "&mdla: override in mt6899-rodin.dts status='okay', want disabled")
 
     def test_mutante_override_ausente_falha(self):
         def mut(dts, cfg):
@@ -176,7 +176,7 @@ class TestApuEstrangeiro(unittest.TestCase):
             p.write_text(p.read_text().replace(
                 '&mvpu {\n\tstatus = "disabled";',
                 '&mvpu {\n\tstatus = "disabled";\n\tstatus = "okay";', 1))
-        self.assert_mutant_fails(mut, "&mvpu: override status='okay'")
+        self.assert_mutant_fails(mut, "&mvpu: override in mt6899-rodin.dts status='okay', want disabled")
 
     def test_mutante_filho_okay_no_apusys_rv_falha(self):
         def mut(dts, cfg):
@@ -191,13 +191,13 @@ class TestApuEstrangeiro(unittest.TestCase):
         def mut(dts, cfg):
             p = dts / "mt6899-rodin.dts"
             p.write_text(p.read_text() + '&mdla {\n\tstatus = "okay";\n};\n')
-        self.assert_mutant_fails(mut, "&mdla: override status='okay'")
+        self.assert_mutant_fails(mut, "&mdla: override in mt6899-rodin.dts status='okay', want disabled")
 
     def test_mutante_override_okay_no_dtsi_falha(self):
         def mut(dts, cfg):
             (dts / "mt6899.dtsi").write_text(
                 '&mdla {\n\tstatus = "okay";\n};\n')
-        self.assert_mutant_fails(mut, "&mdla: override status='okay'")
+        self.assert_mutant_fails(mut, "&mdla: override in mt6899.dtsi status='okay', want disabled")
 
     def test_mutante_config_ligado_apos_pin_no_fragmento_falha(self):
         def mut(dts, cfg):

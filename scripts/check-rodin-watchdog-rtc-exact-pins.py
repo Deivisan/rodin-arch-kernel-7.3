@@ -28,6 +28,14 @@ disabled) fundia na arvore efetiva passando aqui e no suspend
 tambem e exatamente { status = "disabled"; }, a definicao
 watchdog@ e unica no .dtsi e nenhum outro .dts/.dtsi a redefine.
 
+Lane overlay-0230: fragment@N { target = <&watchdog>;
+__overlay__ { status = "okay"; }; } (ou target-path p/
+watchdog@1c00b000 e rtc/filhos) fundia na arvore efetiva sem
+casar nenhum padrao &label { / &{path} { acima: o alvo vai
+como phandle/string, nao como override. Agora fragmento com
+alvo watchdog/RTC so pode ter __overlay__ exatamente
+{ status = "disabled"; }, sem filho, igual ao override.
+
 Uso: check-rodin-watchdog-rtc-exact-pins.py [--root DIR | --dtsi FILE|-]
 Exit 0=PASS, 1=FAIL, 2=uso/IO.
 """
@@ -308,6 +316,45 @@ def check_rtc_overrides(text, errors, where):
     check_disabled_overrides(text, errors, where, pats, "RTC")
 
 
+OVERLAY_TARGET_LABELS = ("watchdog",) + RTC_OVERRIDE_LABELS
+
+
+def check_overlay_fragments(text, errors, where):
+    """Fragmento de overlay mirando watchdog/RTC = pin disabled.
+
+    target=<&label> e target-path="/.../rtc/..." nao casam os
+    padroes de override; sem isto o __overlay__ reescreve
+    status/base/bits/reg na arvore efetiva (HW=0)."""
+    for body in node_bodies(
+            text, r"(?<![\w-])fragment(?:@[\w-]+)?\s*\{"):
+        m = re.search(r"\btarget\s*=\s*<\s*&\s*([\w-]+)\s*>",
+                      body)
+        label = m.group(1) if m else None
+        m = re.search(r'\btarget-path\s*=\s*"([^"]*)"', body)
+        path = m.group(1) if m else ""
+        if label not in OVERLAY_TARGET_LABELS and not re.search(
+                r"watchdog@1c00b000(?:/|$)|/rtc(?:/|$)", path):
+            continue
+        alvo = f"&{label}" if label else path
+        overlays = node_bodies(body, r"__overlay__\s*\{")
+        if not overlays:
+            errors.append(f"{where}: fragment p/ {alvo} sem "
+                          "__overlay__ (exact-pin overlay, HW=0)")
+        for overlay in overlays:
+            if "{" in overlay:
+                errors.append(f"{where}: fragment p/ {alvo} "
+                              "__overlay__ com filho aninhado "
+                              "(exact-pin overlay, HW=0)")
+                continue
+            got = parse_props(own_props_text(overlay))
+            if got != {"status": ["disabled"]}:
+                errors.append(f"{where}: fragment p/ {alvo} "
+                              f"__overlay__ {got!r} != pin "
+                              "{'status': ['disabled']} "
+                              "(exact-pin overlay, HW=0)")
+
+
+
 def direct_child_headers(body):
     """Cabecalhos normalizados dos filhos diretos de um no.
 
@@ -389,6 +436,7 @@ def check_text(text):
                       "watchdog@ no .dtsi, esperado 1 "
                       "(exact-pin watchdog, HW=0)")
     check_wdt_overrides(text, errors, DTSI)
+    check_overlay_fragments(text, errors, DTSI)
     return errors
 
 
@@ -424,6 +472,8 @@ def main(argv=None):
                 continue
             check_rtc_overrides(other, errors, path.name)
             check_wdt_overrides(other, errors, path.name)
+            check_overlay_fragments(other, errors,
+                                    path.name)
             if re.search(r"(?<![\w-])watchdog@[\w-]+\s*\{", other):
                 errors.append(f"{path.name}: definicao/redefinicao "
                               "watchdog@ fora do mt6899.dtsi "
