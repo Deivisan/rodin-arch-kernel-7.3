@@ -31,9 +31,13 @@ PINNED_OFF = [
 # drivers, RFKILL*, wireless stack). BT_*/WLAN_* sub-symbols are only
 # reachable with BT/CFG80211 on, but pin them too: a fragment flipping
 # a leaf must fail here, not rely on Kconfig dropping it silently.
-BANNED_PREFIXES = ("CAN_", "RFKILL", "BT_", "WLAN_", "CFG80211",
-                   "MAC80211", "PHY_CAN")
-BANNED_EXACT = {"CAN", "BT", "WIRELESS"}
+# WLAN/WIRELESS take no trailing underscore: the exact menuconfig
+# gates (CONFIG_WLAN=y selects WIRELESS_EXT) and the WEXT/LIB80211
+# leaves must fail too, not just their WLAN_*/WIRELESS_* children.
+BANNED_PREFIXES = ("CAN_", "RFKILL", "BT_", "WLAN", "CFG80211",
+                   "MAC80211", "PHY_CAN", "WIRELESS", "WEXT_",
+                   "LIB80211")
+BANNED_EXACT = {"CAN", "BT"}
 SYM_RE = re.compile(r"^(CONFIG_[A-Z0-9_]+)=(.*)$")
 OFF_RE = re.compile(r"^# (CONFIG_[A-Z0-9_]+) is not set$")
 
