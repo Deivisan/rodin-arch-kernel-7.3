@@ -60,7 +60,10 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
     directory (#include "rodin-cam.h", "sub/cam.dtsi" and
     "../cam.dtsi" merge into the board DTS exactly like a
     *.dts* file, so a glob-only scan let &camisp okay hide in
-    a header/subdir), an unresolved quoted include fails
+    a header/subdir; dtc-native /include/ "rodin-cam.h" and
+    angle #include <mediatek/rodin-cam.h> merge the same way
+    and are followed too, and a macro #include RODIN_CAM_H
+    fails closed as unscannable), an unresolved include fails
     closed (unscanned merged text is not proven disabled),
     and only the exact mt6899-camera.dtsi path is exempt --
     a same-named file elsewhere is scanned like any other;
@@ -511,14 +514,40 @@ def check_board_dts(dts_dir, errors):
     # same-named file elsewhere is not.  A quoted include that
     # does not resolve beside its includer fails closed:
     # unscanned merged text is not proven disabled.
+    # The other include spellings merge just the same and were
+    # not followed: dtc-native /include/ "rodin-cam.h", angle
+    # #include <mediatek/rodin-cam.h> (resolved via the dtc -I
+    # arch/arm64/boot/dts and include/ search paths), and a
+    # macro #include RODIN_CAM_H (CPP expands it before dtc).
+    # Follow the first two; a non-literal include cannot be
+    # resolved offline, so it fails closed instead of passing
+    # unscanned.
+    root = dts_dir.parents[4]
     seen = {f.resolve() for f in files}
     queue = list(files)
     while queue:
         src = queue.pop()
-        for inc in re.findall(r'#include\s*"([^"]+)"',
-                              strip_comments(src.read_text())):
-            target = src.parent / inc
-            if not target.is_file():
+        for m in re.finditer(
+                r"(?m)^[ \t]*(?:#\s*include|/include/)[ \t]*"
+                r"([^\n]*)", strip_comments(src.read_text())):
+            rest = m.group(1).strip()
+            quoted = re.match(r'"([^"]+)"', rest)
+            angle = re.match(r"<([^>]+)>", rest)
+            if quoted:
+                inc = quoted.group(1)
+                candidates = [src.parent / inc]
+            elif angle:
+                inc = angle.group(1)
+                candidates = [src.parent / inc,
+                              dts_dir.parent / inc,
+                              root / "include" / inc]
+            else:
+                errors.append(f"{src.name}: non-literal include "
+                              f"{rest!r} unscanned (fail closed)")
+                continue
+            target = next((c for c in candidates
+                           if c.is_file()), None)
+            if target is None:
                 errors.append(f"{src.name}: #include {inc!r} "
                               "unresolved (fail closed)")
                 continue

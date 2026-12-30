@@ -35,6 +35,13 @@ def mini_root(tmp):
     for f in (ROOT / cfg.relative_to(root)).glob("*.config"):
         shutil.copy(f, cfg / f.name)
     shutil.copy(ROOT / DEFCONFIG, root / DEFCONFIG)
+    # Lote 0358: checker segue includes angle/dtc-native e falha
+    # fechado em unresolved; mt6899-pinmux.dtsi inclui
+    # <dt-bindings/pinctrl/mt6899-pinfunc.h> (que inclui
+    # "mt65xx.h" ao lado), entao a arvore dt-bindings inteira
+    # precisa existir no mini_root p/ resolver como na real.
+    shutil.copytree(ROOT / "include/dt-bindings",
+                    root / "include/dt-bindings")
     skel = ("drivers/media/platform/mediatek/"
             "mt6899-rodin-camera")
     (root / skel).mkdir(parents=True, exist_ok=True)
