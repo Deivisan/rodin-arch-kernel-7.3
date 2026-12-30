@@ -22,7 +22,10 @@
 #   # CONFIG_TEE_DMABUF_HEAPS is not set.
 # Qualquer outro CONFIG_DMABUF_HEAPS_<X> sem pin off exato = FAIL
 # (so o heap system existe; heap novo exige prova propria).
-# Fragmentos: TODO arquivo sob configs/ (recursivo, qualquer nome/
+# Fragmentos: TODO arquivo sob configs/ e sob kernel/configs/
+# (make <nome>.config mergeia kernel/configs/<nome>.config via
+# merge_config.sh: fragmento la com ION/CMA passava invisivel),
+# recursivo, qualquer nome/
 # extensao -- fragmento evil.conf/sem extensao/.CONFIG e mergeavel
 # igual e nao pode passar invisivel; symlink de diretorio idem):
 # mencao a familia so com o mesmo valor exato acima;
@@ -166,16 +169,24 @@ def main():
                     f"(esperado 1x ={want}, achado {vals})")
         scan_family(errors, name, text)
     full = {cfg / name for name in FULL_CONFIGS}
-    for path in sorted(cfg.rglob("*")):
-        if path.is_symlink() and path.is_dir():
-            errors.append(
-                f"{path.relative_to(cfg)}: symlink de diretorio "
-                f"sob configs/ nao varrido (fragmento invisivel)")
-    fragments = sorted(
-        p for p in cfg.rglob("*")
-        if p.is_file() and p not in full)
-    for path in fragments:
-        label = str(path.relative_to(cfg))
+    frag_roots = [(cfg, "")]
+    kcfg = Path(args.root) / "kernel/configs"
+    if kcfg.exists() and not kcfg.is_dir():
+        errors.append("kernel/configs: nao e diretorio "
+                      "(caminho de merge ilegivel)")
+    elif kcfg.is_dir():
+        frag_roots.append((kcfg, "kernel/configs/"))
+    fragments = []
+    for base, prefix in frag_roots:
+        for path in sorted(base.rglob("*")):
+            if path.is_symlink() and path.is_dir():
+                errors.append(
+                    f"{prefix}{path.relative_to(base)}: symlink de "
+                    f"diretorio nao varrido (fragmento invisivel)")
+            elif path.is_file() and path not in full:
+                fragments.append((path, prefix
+                                  + str(path.relative_to(base))))
+    for path, label in sorted(fragments, key=lambda t: t[1]):
         text = path.read_bytes().decode()  # sem traducao de newline: CR cru visivel
         scan_shape(errors, label, text)
         for sym, want in EXACT.items():
@@ -191,7 +202,8 @@ def main():
         return 1
     print("OK dmabuf-ion: UDMABUF=y DMABUF_HEAPS=y "
           "DMABUF_HEAPS_SYSTEM=m, CMA/TEE heaps off, zero ION legado "
-          "(defconfig+seed+fragmentos) NAO-FLASHABLE HW=0")
+          "(defconfig+seed+fragmentos+kernel/configs) "
+          "NAO-FLASHABLE HW=0")
     return 0
 
 

@@ -42,6 +42,12 @@ class TestDmaCmaLane1920(unittest.TestCase):
                 shutil.copy(src, dst / src.name)
             for name in FULL:
                 shutil.copy(CFG / name, dst / name)
+            # Lote 0441: checker exige chamada exata 1x no
+            # mini-build.sh (anti-orfao); fixture copia o real.
+            mini = pathlib.Path(td) / "scripts/ci"
+            mini.mkdir(parents=True)
+            shutil.copy(ROOT / "scripts/ci/mini-build.sh",
+                        mini / "mini-build.sh")
             if mutate:
                 mutate(dst)
             r = subprocess.run(

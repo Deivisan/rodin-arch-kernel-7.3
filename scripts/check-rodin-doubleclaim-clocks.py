@@ -123,6 +123,12 @@ def block_statuses(pat):
             elif d == 0: top.append(ch)
         top = "".join(top)
         vals += re.findall(r'status\s*=\s*"([^"]*)"', top)
+        # status = MACRO (cpp expande p/ "okay") nao casa o regex
+        # de aspas: sem sentinela, o disabled anterior creditava
+        # e o flip por macro passava verde.
+        if len(re.findall(r"\bstatus\s*=", top)) != len(
+                re.findall(r'status\s*=\s*"[^"]*"', top)):
+            vals.append("<status-sem-aspas>")
         dels += len(re.findall(r"/delete-property/\s*status\s*;", top))
     return vals, dels
 for lbl in ("pio", "gpio", "consys", "pericfg_ao_clk", "topckgen_clk",
@@ -145,6 +151,24 @@ for lbl, name in (("pio", "pinctrl@10005000"), ("gpio", "gpio@10005000"),
                   ("hw_ccf", "syscon@10320000"), ("mm_hw_ccf", "syscon@1163a000")):
     vals, dels = block_statuses(re.escape(name) + r"\s*\{")
     chk(f"rodin path {name} (&{lbl}): sem flip por caminho (status={vals} del={dels})",
+        all(v == "disabled" for v in vals) and not dels)
+
+# Override por referencia de caminho &{/soc/.../nome@unit} tambem e
+# ultima palavra no merge DTS, sem passar pelo scan de &label nem
+# pelo de nome@unit { acima (&{...gpio@10005000} { status="okay" }
+# habilitava o no no DTB final com o gate verde).
+protected = {"pinctrl@10005000", "gpio@10005000", "consys@18000000",
+             "clock-controller@11036000", "clock-controller@10000000",
+             "clock-controller@10001000", "clock-controller@1000c000",
+             "syscon@10320000", "syscon@1163a000"}
+for m in re.finditer(r"&\{([^}]*)\}\s*\{", rodin):
+    base = m.group(1).rstrip("/").rsplit("/", 1)[-1]
+    if base not in protected:
+        continue
+    vals, dels = block_statuses(
+        r"&\{" + re.escape(m.group(1)) + r"\}\s*\{")
+    chk(f"rodin &{{{m.group(1)}}}: sem flip por referencia "
+        f"(status={vals} del={dels})",
         all(v == "disabled" for v in vals) and not dels)
 
 # --- parents unregistered -> -EPROBE_DEFER before any ioremap/registration

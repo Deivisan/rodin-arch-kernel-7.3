@@ -235,7 +235,10 @@ def main():
         errors.append("ausente: arch/arm64/configs/rodin_defconfig")
         defconfig_lines = []
     else:
-        defconfig_lines = [ln.strip() for ln in read_text(defconfig).splitlines()]
+        # Sem strip: kconfig ancora em ^CONFIG_ e ignora linha
+        # indentada/com espaco final; strip creditava pin que o
+        # kconfig nao le (doc provava config efetivo inexistente).
+        defconfig_lines = read_text(defconfig).splitlines()
 
     try:
         dt_text = compatible_sources(root)
@@ -269,7 +272,11 @@ def main():
                            ("teste", test_rel)):
             if f"{label}: `{ref}`" not in text:
                 errors.append(f"{name}: doc nao referencia {label}: `{ref}`")
-        if f'"{compatible}"' not in dt_text and f"const: {compatible}" not in dt_text:
+        # const: delimitado: substring aceitava rename -v2 do
+        # binding (const: X-v2 contem "const: X") como prova de X.
+        if f'"{compatible}"' not in dt_text and not re.search(
+                rf"const: {re.escape(compatible)}(?![A-Za-z0-9_,.\-])",
+                dt_text):
             errors.append(f"{name}: compatible {compatible!r} nao existe em DTS/binding")
         if cfg_line not in defconfig_lines:
             errors.append(f"{name}: linha {cfg_line!r} nao existe no rodin_defconfig")
