@@ -58,6 +58,15 @@ escape (backslash) em valor de device_type, target-path ou
 alvo de include reprova fail-closed -- os valores legitimos
 da arvore (memory/cpu/pci, paths, includes locais) nao usam
 escape nenhum.
+Furo fechado (lote 0419, main 368b15e): computed include do
+cpp -- #define X "../evil.dtsi" + #include X -- nao tinha
+literal nenhum no #include, o regex de include nao casava e
+arquivo fora do diretorio escaneado trazia 2o banco verde
+(provado: mutante PASS no checker, cpp expande a macro).
+Mesma familia: "# include" com espaco, #import e
+#include_next (buscam fora do diretorio). Regra extra: so
+#include//include/ com alvo literal; qualquer outra forma
+de diretiva de include reprova fail-closed.
 HW=0/190: nada aqui autoriza flash/probe; flip exige fonte
 primaria do mapa + prova HW + OK do Deivison.
 
@@ -163,10 +172,22 @@ def check(files):
         # no memory nao contado; so vale .dts/.dtsi local
         # escaneado ou <dt-bindings/...h>.
         for m in re.finditer(
-                r'(?:#include|/include/)\s*(?:"([^"]+)"|<([^>]+)>)',
-                t):
-            alvo = m.group(1) or m.group(2)
-            if m.group(2):
+                r'(#[ \t]*include(?:_next)?\b|#[ \t]*import\b'
+                r'|/include/)\s*(?:"([^"]+)"|<([^>]+)>)?', t):
+            alvo = m.group(2) or m.group(3)
+            if alvo is None or "include_next" in m.group(1) \
+                    or "import" in m.group(1):
+                # Computed include (#define X "../x.dtsi" +
+                # #include X): cpp expande a macro e traz
+                # arquivo fora do scan sem literal no
+                # #include; #import/#include_next buscam fora
+                # do diretorio. So alvo literal e escaneavel.
+                erros.append(f"{nome}: include nao literal "
+                             f"{m.group(1)!r} (macro/import/"
+                             "include_next pode trazer no memory "
+                             "fora do scan)")
+                continue
+            if m.group(3):
                 ok = alvo.startswith("dt-bindings/") and \
                     alvo.endswith(".h")
             else:

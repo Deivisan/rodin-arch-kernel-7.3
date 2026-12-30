@@ -13,7 +13,8 @@ Pega o que aqueles nao pegam:
      varrido (registry cross-file, nao so labels com nome conhecido);
   3. status duplicado ou diferente de "disabled" num no gated;
   4. override por caminho (&{/soc/dsi@...} { status = "okay"; }) e
-     fragment/__overlay__ com target/target-path em no gated;
+     fragment/__overlay__ com target/target-path em no gated,
+     inclusive target = <&{/soc/dsi@...}> (referencia por caminho);
   5. /delete-property/ status; em no/override gated (apagar o disabled
      reabilita implicitamente) e status nao-literal (macro) em gated;
   6. compatible duplicado (vale o ultimo no dtc): todas as declaracoes
@@ -66,6 +67,8 @@ def direct_props(block):
     compatible junta TODAS as declaracoes: duplicado vale o ultimo no
     dtc, entao olhar so a primeira deixava esconder o compatible gated.
     """
+    block = re.sub(r"&\{\s*([^}]*?)\s*\}",
+                   lambda m: "&\x01" + m.group(1).strip() + "\x02", block)
     status, depth, buf = [], 0, ""
     for ch in block:
         if ch == "{":
@@ -81,10 +84,18 @@ def direct_props(block):
     compat = " ".join(re.findall(
         r'(?<![\w,-])compatible\s*=\s*([^;]*);', buf))
     delete_status = bool(re.search(r"/delete-property/\s*status\s*;", buf))
-    m = re.search(r'(?<![\w,-])target\s*=\s*<&([A-Za-z_][\w]*)>\s*;', buf)
+    m = re.search(r'(?<![\w,-])target\s*=\s*<\s*&([A-Za-z_][\w]*)\s*>\s*;', buf)
     target = m.group(1) if m else None
     m = re.search(r'(?<![\w,-])target-path\s*=\s*"([^"]*)"', buf)
     target_path = m.group(1) if m else None
+    if target_path is None:
+        # target = <&{/soc/dsi@...}> (mascarado acima) e referencia
+        # por caminho, mesma semantica de target-path; sem isto o
+        # fragment/__overlay__ escapava mesmo habilitando o no gated.
+        m = re.search(
+            r'(?<![\w,-])target\s*=\s*<\s*&\x01([^\x02]*)\x02\s*>\s*;', buf)
+        if m:
+            target_path = m.group(1).strip()
     return status, compat, delete_status, target, target_path
 
 

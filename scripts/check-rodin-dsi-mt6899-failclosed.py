@@ -24,6 +24,12 @@ Lote-0394: a lista de retorno zero era so {"0", "(0)"}, entao
 `if (dsi->dphy) return 0x0;` antes do -ENODEV final bindava o
 esqueleto com sucesso e passava verde. Agora qualquer literal
 inteiro zero (0x0, 00, -0, +0, (0x0), false) no probe reprova.
+Lote-0419: zero nao-literal escapava igual: `ret = 0; return
+ret;` (ou `return !1;`/chamada que retorna 0) antes do -ENODEV
+final bindava e passava, pois so literal zero era barrado.
+Agora return do probe e allowlist (-ENODEV/-ENOMEM/-EINVAL,
+ternario do IRQ, `ret` guardado) e `return ret` so conta com
+guarda `if (ret)` ou `ret = PTR_ERR(...)` + dev_err imediatos.
 
 Exit 0 PASS, 1 violacao, 2 entrada ilegivel (fail-closed).
 Uso: check-rodin-dsi-mt6899-failclosed.py [--root DIR]
@@ -201,6 +207,26 @@ def check_texts(c, h, dts_text=None, cfg_texts=None,
             errs.append("probe com return 0 (literal zero em "
                         "qualquer grafia; bind de esqueleto "
                         "sem pipeline = fail-open)")
+        # Allowlist fail-closed: qualquer outra expressao de
+        # return (variavel zerada, !1, 1-1, chamada que pode
+        # retornar 0) e sucesso potencial do esqueleto.
+        allowed = {"-ENODEV", "-ENOMEM", "-EINVAL",
+                   "dsi->irq?dsi->irq:-ENXIO", "ret"}
+        bad_returns = [r for r in returns if r not in allowed]
+        if bad_returns:
+            errs.append(f"return fora da allowlist do probe: "
+                        f"{bad_returns!r} (sucesso nao provado "
+                        f"negativo = fail-open)")
+        guarded_ret = len(re.findall(
+            r"if\s*\(\s*ret\s*\)\s*return\s+ret\s*;", body))
+        guarded_ret += len(re.findall(
+            r"ret\s*=\s*PTR_ERR\([^;]*;\s*"
+            r"dev_err\([^;]*;\s*return\s+ret\s*;", body))
+        if returns.count("ret") != guarded_ret:
+            errs.append(f"return ret sem guarda: "
+                        f"{returns.count('ret')} returns, "
+                        f"{guarded_ret} guardados (if (ret) ou "
+                        f"PTR_ERR imediato); ret pode ser 0")
         if returns.count("-ENODEV") < 2:
             errs.append("probe sem as 2 recusas -ENODEV "
                         "(driver_data nulo + recusa final)")
