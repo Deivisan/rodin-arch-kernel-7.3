@@ -7,7 +7,9 @@ nenhum tem no/compatible no mt6899-rodin. Ligados =y/=m no defconfig
 so viram superficie morta built-in (e o mini-build aceita qualquer
 simbolo pedido que sobreviva ao Kconfig). Pin "# CONFIG_X is not set"
 exato, uma vez, em rodin_defconfig E seed-off.config; nenhum
-fragmento em arch/arm64/configs/ pode religar. Linha ancorada:
+arquivo em arch/arm64/configs/ (qualquer extensao ou subdir:
+merge_config aceita qualquer nome, *_defconfig e alvo do make)
+pode religar. Linha ancorada:
 comentario citando o pin nao conta. COMMON_CLK_MT6899=y segue exigido
 e atribuicao extra dele (off/=m, pinado ou fragmento) falha: no
 Kconfig a ultima vence e desligaria o provider com o =y presente.
@@ -28,9 +30,12 @@ PINNED = ("arch/arm64/configs/rodin_defconfig",
 
 
 def lines_of(path):
-    if not path.is_file() or path.stat().st_size == 0:
+    try:
+        if not path.is_file() or path.stat().st_size == 0:
+            return None
+        return path.read_text(encoding="utf-8", errors="strict").splitlines()
+    except (OSError, UnicodeDecodeError):
         return None
-    return path.read_text(encoding="utf-8", errors="strict").splitlines()
 
 
 def main():
@@ -39,9 +44,11 @@ def main():
     root = Path(ap.parse_args().root)
     fails = []
     cfgdir = root / "arch/arm64/configs"
-    fragments = sorted(cfgdir.glob("*.config")) if cfgdir.is_dir() else []
+    fragments = (sorted(p for p in cfgdir.rglob("*")
+                         if not p.is_dir() or p.is_symlink())
+                 if cfgdir.is_dir() else [])
     if not fragments:
-        fails.append("arch/arm64/configs/*.config ausente/vazio")
+        fails.append("arch/arm64/configs/ ausente/vazio")
     for rel in PINNED:
         lines = lines_of(root / rel)
         if lines is None:
@@ -58,19 +65,19 @@ def main():
     for frag in fragments:
         lines = lines_of(frag)
         if lines is None:
-            fails.append(f"{frag.name} ausente/vazio")
+            fails.append(f"{frag.relative_to(cfgdir).as_posix()} ausente/vazio")
             continue
         for sym in BANNED:
             bad = [ln for ln in lines
                    if re.fullmatch(rf"CONFIG_{sym}=[ym].*", ln)]
             if bad:
-                fails.append(f"{frag.name}: {sym} ligado {bad}")
+                fails.append(f"{frag.relative_to(cfgdir).as_posix()}: {sym} ligado {bad}")
         bad_mt = [ln for ln in lines if re.fullmatch(
             r"# CONFIG_COMMON_CLK_MT6899 is not set"
             r"|CONFIG_COMMON_CLK_MT6899=(?!y$).*", ln)]
         if bad_mt:
-            fails.append(f"{frag.name}: COMMON_CLK_MT6899 desligado {bad_mt}")
-    # defconfig tambem nao pode religar (glob *.config nao o cobre)
+            fails.append(f"{frag.relative_to(cfgdir).as_posix()}: COMMON_CLK_MT6899 desligado {bad_mt}")
+    # pinados conferidos a parte tambem (defesa em profundidade)
     for rel in PINNED:
         lines = lines_of(root / rel) or []
         for sym in BANNED:

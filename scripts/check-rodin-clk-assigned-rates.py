@@ -60,6 +60,11 @@ def check(cond, msg):
 
 
 def strip_comments(text):
+    # Fase 2 do cpp antes de tudo: backslash-newline cola as
+    # linhas, entao "assigned-\\<newline>clock-rates" vira a
+    # propriedade real no DT sem o literal aparecer no fonte;
+    # sem desfazer o splice aqui o gate passava fail-open.
+    text = re.sub(r"\\[ \t]*\r?\n", "", text)
     # String-aware: // ou /* dentro de "..." nao e comentario;
     # sem isto, note = " // "; assigned-clock-rates = <...>;
     # sumia ate o fim da linha e o gate passava fail-open.

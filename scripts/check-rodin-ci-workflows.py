@@ -70,7 +70,8 @@ def checa(nome, texto, pins, erros):
     def fail(msg):
         erros.append(f"{nome}: {msg}")
 
-    if nome != "kernel-modal.yml" and "${{ secrets." in texto:
+    if nome != "kernel-modal.yml" and re.search(
+            r"\$\{\{\s*secrets\s*(?:\.|\[)", texto):
         fail("referencia a secrets fora do kernel-modal (dispatch-only)")
     top, jobs, job = {}, [], None
     perm_bloco, conc = None, {}
