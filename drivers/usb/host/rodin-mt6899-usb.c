@@ -61,7 +61,7 @@ static void rodin_usb_names_check(struct device_node *np,
 		const char *a = NULL;
 
 		if (of_property_read_string_index(np, names_prop, i,
-							  &a) || !a[0]) {
+						  &a) || !a[0]) {
 			*ok = false;
 			goto out;
 		}
@@ -69,7 +69,7 @@ static void rodin_usb_names_check(struct device_node *np,
 			const char *b = NULL;
 
 			if (!of_property_read_string_index(np, names_prop,
-								   j, &b) &&
+							   j, &b) &&
 				    !strcmp(a, b)) {
 				*ok = false;
 				goto out;

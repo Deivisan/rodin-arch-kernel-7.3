@@ -59,7 +59,7 @@ def check(repo):
                     "(provider assumido ou gate removido)")
     if "#include <rodin/usb_mtu3_gate.h>" not in src:
         errs.append("probe: sem include usb_mtu3_gate.h (ordem)")
-    if src.count("rodin_usb_mtu3_decide(enabled, false, present)") != 1:
+    if src.count("rodin_usb_mtu3_decide(enabled, foreign, present)") != 1:
         errs.append("probe: decide ordenado xsphy->mtu3->xhci != x1")
     if "#include <rodin/usb_role_gate.h>" not in src:
         errs.append("probe: sem include usb_role_gate.h")
