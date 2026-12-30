@@ -14,8 +14,10 @@
 # Missing/empty files, duplicate/missing nodes, any status other
 # than "disabled", any extra property/child/reference, any
 # forbidden token outside comments, any include escaping the
-# scanned mt6899 set, and any plain/relabeled node merge or
-# /delete-*/ are failures, never skips.
+# scanned mt6899 set, any plain/relabeled node merge or
+# /delete-*/, and any preprocessor evasion (line splice forming
+# a hidden token, ## token pasting, non-allowlisted #define)
+# are failures, never skips.
 import argparse
 import re
 import sys
@@ -67,7 +69,24 @@ BAD_FOREIGN = re.compile(
     r"|SIMPLE_CARD|AUDIO_GRAPH_CARD)[A-Z0-9_]*=[ym]$")
 
 
+# The only #defines in the mt6899 DTS set are numeric IRQ
+# constants.  Any other #define can alias a guarded label
+# (#define AFE_LABEL afe, then &AFE_LABEL { status="okay"; };)
+# or a forbidden token, invisible to every textual check below
+# while cpp expands it before dtc.  Allowlist, fail closed.
+ALLOWED_DEFINE = re.compile(
+    r"#[ \t]*define[ \t]+"
+    r"(?:GIC_SPI|GIC_PPI|IRQ_TYPE_LEVEL_HIGH)[ \t]+[0-9]+[ \t]*")
+
+
 def strip_comments(text):
+    # cpp phase 2 runs before comment/token processing: a
+    # backslash-newline splice is deleted everywhere, so
+    # "&a\<newline>fe { status = \"okay\"; };" is an &afe flip
+    # to cpp/dtc but matched no &label regex here.  Normalise
+    # splices first (also makes a spliced // comment continue,
+    # exactly as cpp sees it) so all checks see the real tokens.
+    text = re.sub(r"\\[ \t]*\r?\n", "", text)
     # String-aware: a "/*" inside a string literal is not a comment
     # to cpp/dtc, so a naive regex strip would hide real code after
     # it (e.g. an &afe status flip) from every check below.
@@ -171,6 +190,21 @@ def check(root):
         fails.append("mt6899.dtsi/mt6899-rodin.dts missing or empty")
 
     for name, text in texts.items():
+        # Preprocessor token formation the regexes below cannot
+        # see: ## pasting (CAT(&a,fe) -> &afe) and #define
+        # aliasing (see ALLOWED_DEFINE).  Splices are already
+        # normalised in strip_comments.  ## inside a string
+        # literal is data, not pasting, so strip strings first.
+        if "##" in re.sub(r'"(?:\\.|[^"\\])*"', '""', text,
+                          flags=re.S):
+            fails.append(f"{name}: ## token pasting forbidden "
+                         "(can form &afe/dai-link invisibly)")
+        for m in re.finditer(r"(?m)^[ \t]*(#[ \t]*define\b[^\n]*)",
+                             text):
+            if not ALLOWED_DEFINE.fullmatch(m.group(1)):
+                fails.append(f"{name}: #define not allowlisted: "
+                             f"{m.group(1).strip()!r} (can alias "
+                             "a guarded label/token)")
         # Path references (&{/sound}, &{/soc/...afe...}) merge into
         # the target node without any &label, so the override/ref
         # accounting below cannot see a status flip through them.
