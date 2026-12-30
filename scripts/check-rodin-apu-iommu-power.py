@@ -19,7 +19,12 @@ No consumer/power phandle may appear either: iommus=,
 mediatek,apusys-power, *-supply, power-domains and firmware-name
 all point at providers that do not exist in this tree yet; adding
 one half-probes or defers against a half-powered APU, whether it
-lands in a fragment or in a &label override.  Duplicate/second
+lands in a fragment or in a &label override.  Likewise any
+&label phandle reference to an APU node anywhere in the dir
+(e.g. a consumer node outside the APU fragments pointing
+iommus/power-domains at apu_iommu0/apu_top_3) is rejected: the
+only legitimate &label use is the disabled override header.
+Duplicate/second
 status or override blocks and a config fragment that re-enables a
 pinned symbol after its pin are likewise rejected.  The orphan
 mt6899-apu-iommu-power.dtsi (duplicate apu_iommu0/1) must not come
@@ -168,6 +173,22 @@ def check(root):
     for pat in FORBIDDEN:
         if re.search(pat, scope):
             errs.append(f"forbidden property matching {pat!r} in APU scope")
+
+    # A consumer outside the APU scope above (e.g. a new node in
+    # mt6899-rodin.dts with iommus = <&apu_iommu0> and
+    # power-domains = <&apu_top_3>) references the disabled
+    # providers without touching any APU fragment/override, so
+    # the FORBIDDEN scope never sees it.  The only legitimate
+    # &label use is an override header (&label {, status-checked
+    # above); every other &label occurrence is a phandle
+    # reference to a provider that does not exist yet.
+    for name, t in all_texts.items():
+        bare = re.sub(r'"[^"]*"', '""', t)
+        for label in NODES:
+            if re.search(rf"&{label}(?![\w-])(?!\s*\{{)", bare):
+                errs.append(f"&{label}: phandle reference in {name} "
+                            "to a disabled APU node (only the "
+                            "disabled &label override is allowed)")
 
     # Path-reference overrides bypass the &label scan entirely;
     # none may target an APU node, in any file of the dir.

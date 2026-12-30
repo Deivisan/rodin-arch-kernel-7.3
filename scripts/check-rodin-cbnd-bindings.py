@@ -94,6 +94,30 @@ def walk_objects(node, path=""):
             yield from walk_objects(item, f"{path}[{i}]")
 
 
+def check_allof(name, node, path="", in_allof=False):
+    """allOf subschemas evaluate properties too: an arming prop
+    declared only there satisfies unevaluatedProperties:false yet
+    walk_objects skips conditionals, so scan allOf properties
+    maps for arming props (fail-closed; conditionals in the
+    legit CCCI schema only name compatible/reg)."""
+    fails = []
+    if isinstance(node, dict):
+        if in_allof and isinstance(node.get("properties"), dict):
+            for prop in node["properties"]:
+                if prop in FORBIDDEN_PROPS or \
+                        prop.startswith("pinctrl"):
+                    fails.append(f"{name}{path}: arming prop "
+                                 f"{prop} in allOf")
+        for key, val in node.items():
+            fails += check_allof(name, val, f"{path}/{key}",
+                                 in_allof or key == "allOf")
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            fails += check_allof(name, item, f"{path}[{i}]",
+                                 in_allof)
+    return fails
+
+
 def check_schema(name, text, expected):
     fails = []
     if yaml is None:
@@ -108,6 +132,7 @@ def check_schema(name, text, expected):
     if got != expected:
         fails.append(f"{name}: compatibles {sorted(got)} "
                      f"!= {sorted(expected)}")
+    fails += check_allof(name, doc)
     for path, obj in walk_objects(doc):
         props = obj.get("properties") or {}
         # topo forte (unevaluated, fase A) ou filho additional:

@@ -47,6 +47,12 @@ DELETE_STATUS = re.compile(r"^/delete-property/\s+status$")
 # nao carrega label/compatible proprios -- a identidade vem do alvo.
 TARGET = re.compile(r"^target\s*=\s*<&([A-Za-z0-9_]+)>\s*$")
 TARGET_PATH = re.compile(r'^target-path\s*=\s*"([^"]*)"\s*$')
+ALIAS = re.compile(r"^([A-Za-z0-9_-]+)\s*=\s*&([A-Za-z0-9_]+)$")
+ALIAS_PATH = re.compile(r'^([A-Za-z0-9_-]+)\s*=\s*"([^"]*)"$')
+# Labels/aliases que apontam p/ no fuel/battery/gauge: &alias nao
+# carrega identidade no header, entao sem resolver o alias um
+# &bat { status = "okay"; } (bat = &fuel_gauge) escapa do gate.
+SENSITIVE = {label for label, _ in PINNED}
 
 
 def fail(msg):
@@ -132,6 +138,25 @@ def parse(body):
     return props, nodes
 
 
+def collect_sensitive(header, body):
+    """Labels de nos ident + aliases p/ eles (chamado ate estabilizar,
+    pois alias pode apontar p/ alias definido depois/outro arquivo)."""
+    props, children = parse(body)
+    compats = [s for p in props if COMPAT.match(p)
+               for s in re.findall(r'"([^"]*)"', p)]
+    if IDENT.search(header) or any(IDENT.search(c) for c in compats):
+        SENSITIVE.update(x.strip() for x in header.split(":")[:-1])
+    if header.split(":")[-1].strip() == "aliases":
+        for p in props:
+            if (m := ALIAS.match(p)) and (IDENT.search(m.group(2))
+                                          or m.group(2) in SENSITIVE):
+                SENSITIVE.add(m.group(1))
+            elif (m := ALIAS_PATH.match(p)) and IDENT.search(m.group(2)):
+                SENSITIVE.add(m.group(1))
+    for child_header, child_body in children:
+        collect_sensitive(child_header, child_body)
+
+
 def check_node(header, body, where, pinned, inherited=False):
     props, children = parse(body)
     statuses = [m.group(1) for p in props if (m := STATUS.match(p))]
@@ -139,13 +164,14 @@ def check_node(header, body, where, pinned, inherited=False):
     # nao so a primeira (2a string nao pode esconder fuel-gauge).
     compats = [s for p in props if COMPAT.match(p)
                for s in re.findall(r'"([^"]*)"', p)]
-    ident = inherited or bool(IDENT.search(header)) or any(
-        IDENT.search(c) for c in compats)
+    ref = header[1:].strip() if header.startswith("&") else ""
+    ident = inherited or ref in SENSITIVE or bool(
+        IDENT.search(header)) or any(IDENT.search(c) for c in compats)
     # Alvo de overlay fuel/battery/gauge: filhos (__overlay__) herdam
     # a identidade, senao status="okay" la dentro escapa do parse.
     target_ident = any(
         (m := TARGET.match(p)) and (IDENT.search(m.group(1)) or
-                                    m.group(1) in dict(PINNED))
+                                    m.group(1) in SENSITIVE)
         or (m := TARGET_PATH.match(p)) and IDENT.search(m.group(1))
         for p in props)
     if ident and any(DELETE_STATUS.match(p) for p in props):
@@ -195,11 +221,20 @@ def main():
                    if p.suffix in (".dts", ".dtsi") and p.is_file())
     if not files:
         fail(f"varredura vazia em {DTS_DIR}")
-    pinned = set()
+    trees = []
     for path in files:
         rel = f"{DTS_DIR}/{path.name}"
         text = texts.get(rel) or path.read_text(errors="replace")
         _, nodes = parse(strip_comments(text))
+        trees.append((rel, nodes))
+    size = -1
+    while len(SENSITIVE) != size:
+        size = len(SENSITIVE)
+        for _, nodes in trees:
+            for header, body in nodes:
+                collect_sensitive(header, body)
+    pinned = set()
+    for rel, nodes in trees:
         for header, body in nodes:
             check_node(header, body, rel, pinned)
     missing = {label for label, _ in PINNED} - pinned

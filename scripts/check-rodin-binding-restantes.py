@@ -35,7 +35,10 @@ UPSTREAM_REFS = {
     "/schemas/regulator/regulator.yaml",
     "/schemas/regulator/mediatek,mt6363-regulator.yaml",
 }
-REF_RE = re.compile(r"""\$ref:\s*['"]?([^'"\s]+)['"]?""")
+# Chave YAML pode vir entre aspas ou com espaco antes dos dois-pontos
+# ('$ref': x / $ref : x); exigir "$ref:" literal deixava $ref quebrado
+# escapar da checagem (fail-open, lane 0377).
+REF_RE = re.compile(r"""['"]?\$ref['"]?\s*:\s*['"]?([^'"\s]+)['"]?""")
 COMPAT_RE = r"[a-z0-9][a-z0-9._-]*,[a-z0-9][a-z0-9._-]*"
 
 
@@ -177,13 +180,26 @@ def refs_quebrados(path, texto, upstream):
     return erros
 
 
+def _sem_comentarios(texto):
+    """Remove comentarios de linha inteira antes das varreduras textuais.
+
+    Sem isso, 'const: vendor,modelo' ou 'compatible =' apenas comentados
+    contavam como cobertura/exemplo de binding inexistente (fail-open,
+    lane 0377). Comentario de fim de linha nao e removido: '#' aparece
+    legitimo em DTS de exemplo (#address-cells) e em fragmentos $ref.
+    """
+    return "\n".join(ln for ln in texto.splitlines()
+                     if not ln.lstrip().startswith("#"))
+
+
 def check_bindings(bindings_dir, compatibles, upstream):
     erros, cobertos = [], set()
     yamls = sorted(Path(bindings_dir).rglob("*.yaml"))
     if not yamls:
         return [f"bindings: nenhum *.yaml em {bindings_dir}"]
     for y in yamls:
-        texto = y.read_text(encoding="utf-8", errors="replace")
+        texto = _sem_comentarios(
+            y.read_text(encoding="utf-8", errors="replace"))
         if not tem_exemplo(texto):
             erros.append(f"{y.name}: binding sem exemplo "
                          f"(examples: com compatible ausente)")

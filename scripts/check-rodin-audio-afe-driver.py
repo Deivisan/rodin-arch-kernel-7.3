@@ -34,6 +34,9 @@ FORBIDDEN = (
     "snd_soc_register", "snd_soc_dai", "snd_pcm", "snd_card",
     "of_platform_populate", "platform_get_resource",
     "gpio_request", "gpiod_get",
+    # Direct-MMIO primitives the API denylist missed:
+    "volatile", "iowrite", "ioread", "readq", "writeq",
+    "readb", "writeb", "memremap", "of_iomap", "__iomem",
 )
 # Gate fields must stay exactly as shipped: flipping any one is
 # a new reviewed change, not an edit this checker waves through.
@@ -120,6 +123,18 @@ def check(root):
             fails.append(f"{name}: preprocessor directives {dirs}, "
                          f"want exactly {DIRECTIVES[name]} (no "
                          "unscanned #include, no macro renaming)")
+        # No API needed to touch hardware: a pointer cast to a
+        # literal address dereferences MMIO directly, e.g.
+        # *(volatile unsigned int *)0x11050000U = 1; -- the
+        # skeleton has no hex literal, no cast and no *() deref,
+        # so any of them is a reviewed change, not a pass.
+        if re.search(r"\b0x[0-9a-fA-F]+|\*\s*\(|"
+                     r"\(\s*(?:volatile\s+)?(?:unsigned\s+|"
+                     r"signed\s+)?(?:char|short|int|long|void|"
+                     r"u8|u16|u32|u64)\s*\*\)", text):
+            fails.append(f"{name}: hex literal / pointer cast / "
+                         "deref-cast (direct MMIO needs no API; "
+                         "skeleton must stay a pure refusal)")
         rets = [" ".join(r.split())
                 for r in re.findall(r"\breturn\b[^;]*;", text)]
         if rets != RETURNS[name]:
