@@ -41,9 +41,13 @@ Este checker fecha a camada de fonte, sem depender de dtc:
   D2 bypass de expansao proibido em qualquer DTS/DTSI:
      #include <...> fora de dt-bindings/, /include/,
      /delete-node/, /delete-property/, /plugin/ = FAIL.
-     Backslash-newline (splice do cpp) tambem: sta\<newline>tus
-     = "okay" some do regex D1 mas o dtc ve status = "okay"
-     (censo na main: 0 splices, proibir nao gera falso positivo).
+     Backslash-newline (splice do cpp) tambem, checado no texto
+     CRU: o cpp junta linhas antes de lexar comentarios, logo
+     splice dentro de comentario fecha o bloco p/ ele mas nao p/
+     este checker (decoy com * + backslash-newline + / escondia
+     override tardio &uart0 disabled, lote 0424); checar pos-lex
+     nao ve o splice apagado junto com o comentario. Censo na
+     main: 0 splices crus, proibir nao gera falso positivo.
   D3 anti-decoy de pre-processador (lane10 produtividade-1941):
      o cpp roda antes do dtc, mas este checker lia o texto cru.
      Provado em 5ba6784: "#define S(x) sta##tus = x;" + S("okay")
@@ -57,6 +61,11 @@ Este checker fecha a camada de fonte, sem depender de dtc:
      na allowlist exata medida na arvore (include, os 3 defines
      numericos GIC_SPI/GIC_PPI/IRQ_TYPE_LEVEL_HIGH e o par
      #ifndef/#endif deles); #if/#ifdef/#undef/#define novo = FAIL.
+     A guarda #ifndef so pode conter o #define do proprio nome:
+     envolver o &uart0 okay em #ifndef GIC_SPI (ja definido pelo
+     include anterior) passava com okay=1 mas o cpp excluia o
+     bloco (console morto, lote 0424); outro conteudo na guarda,
+     #endif orfao ou guarda sem fechar = FAIL.
   D4 o okay tem que ser o FINAL: exatamente um override
      &uart0 { ... } em todos os arquivos (o do board, okay) e
      no maximo uma definicao serial@11001000 { (existencia
@@ -159,11 +168,38 @@ def check_directives(code, fname, errors):
     if "##" in code:
         errors.append(f"D3 {fname}: token-paste ## proibido "
                       "(sta##tus esconde o flip do regex D1)")
+    guard = None
     for line in code.splitlines():
         m = re.match(r"\s*#\s*([A-Za-z_]\w*)(.*)$", line)
         # Propriedade DTS (#address-cells, #mediatek,larb-cells)
         # nao e diretiva: nome colado em -/,/. e propriedade.
-        if not m or m.group(2)[:1] in ("-", ",", "."):
+        directive = bool(m) and m.group(2)[:1] not in ("-", ",", ".")
+        if guard is not None:
+            # Guarda pinada so envolve o #define do proprio nome
+            # (forma medida na arvore). Qualquer outro conteudo
+            # pode ser excluido pelo cpp se o nome ja veio definido
+            # de include anterior: o censo contaria status/no que
+            # o DTB nao tem (lote 0424, &uart0 okay decoy).
+            if directive and m.group(1) == "endif" \
+                    and not m.group(2).strip():
+                guard = None
+            elif directive and m.group(1) == "define":
+                dm = re.fullmatch(r"(\w+)\s+(\S+)",
+                                  m.group(2).strip())
+                if not dm or dm.group(1) != guard or \
+                        PINNED_DEFINES.get(dm.group(1)) != dm.group(2):
+                    errors.append(
+                        f"D3 {fname}: #define dentro de #ifndef "
+                        f"{guard} nao e o define pinado do proprio "
+                        "nome (guarda cpp = decoy)")
+            elif line.strip():
+                errors.append(
+                    f"D3 {fname}: conteudo dentro de #ifndef "
+                    f"{guard} alem do #define pinado (cpp pode "
+                    "excluir o bloco; censo contaria o que o DTB "
+                    "nao tem)")
+            continue
+        if not directive:
             continue
         if m.group(1) == "include":
             continue
@@ -179,14 +215,18 @@ def check_directives(code, fname, errors):
             if rest not in PINNED_IFNDEF:
                 errors.append(f"D3 {fname}: #ifndef {rest!r} fora "
                               "da allowlist (guarda cpp = decoy)")
+            guard = rest
         elif name == "endif":
-            if rest:
-                errors.append(f"D3 {fname}: #endif {rest!r} com "
-                              "resto (guarda cpp = decoy)")
+            errors.append(f"D3 {fname}: #endif {rest!r} sem "
+                          "#ifndef correspondente (guarda cpp = "
+                          "decoy)")
         else:
             errors.append(f"D3 {fname}: diretiva #{name} proibida "
                           "(#if 0 esconde o unico okay do DTB; "
                           "cpp decide, censo nao ve)")
+    if guard is not None:
+        errors.append(f"D3 {fname}: #ifndef {guard} sem #endif "
+                      "(cpp reprova; truncado nao passa)")
 
 
 def check_dts(root, min_disabled, errors):
@@ -200,8 +240,15 @@ def check_dts(root, min_disabled, errors):
     board_code, board_strings = "", []
     uart0_overrides = serial0_defs = 0
     for path in files:
-        code, strings = lex(path.read_text(errors="strict"),
-                            path.name, errors)
+        raw = path.read_text(errors="strict")
+        if re.search(r"\\[ \t]*\r?\n", raw):
+            errors.append(
+                f"D2 {path.name}: backslash-newline (splice do "
+                "cpp) no texto cru proibido (cpp junta linhas "
+                "antes de lexar comentario/string; splice dentro "
+                "de comentario fecha o bloco p/ o cpp e esconde "
+                "status/override do censo pos-lex, lote 0424)")
+        code, strings = lex(raw, path.name, errors)
         check_directives(code, path.name, errors)
         uart0_overrides += len(re.findall(
             r"&\s*uart0\s*\{", code))
@@ -240,11 +287,6 @@ def check_dts(root, min_disabled, errors):
                 errors.append(
                     f"D2 {path.name}: {tok} proibido (esconde status "
                     "do merge; redefinir sem status = implicit-okay)")
-        if "\\\n" in code:
-            errors.append(
-                f"D2 {path.name}: backslash-newline (splice do "
-                "cpp) proibido (sta\\<newline>tus = \"okay\" some "
-                "do regex D1 e o dtc habilita o no)")
         assigns = re.findall(r'(?<![\w-])status\s*=\s*([^;]+);', code)
         tokens = len(re.findall(r'(?<![\w-])status\b', code))
         if tokens != len(assigns):
