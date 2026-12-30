@@ -19,7 +19,14 @@
 #     volta do "=" e comentario trailing contando como ligado;
 #   - familia ancorada nao gera falso positivo nos vizinhos reais
 #     do defconfig: USB_RTL8150/8152 (ethernet), MTD_NAND_BRCMNAND,
-#     BTRFS_FS, WWAN;
+#     BTRFS_FS, WWAN, ARM_AIROHA_* (AIRO != AIROHA);
+#   - flip tambem cobre a pilha generica sem pin nos espelhos
+#     (WIRELESS/WIRELESS_EXT/WEXT_*/LIB80211*/NL80211*/WLAN puro) e
+#     drivers estrangeiros fora da lista de pins (WILC/IPW/P54/
+#     RTL8180/8185/AIRO/HERMES/ATMEL/WL3501...), com espaco inicial
+#     e =Y/=M contando como ligado (fail-closed);
+#   - varredura recursiva de configs/: fragmento em subdiretorio ou
+#     com sufixo .cfg/.fragment/*_defconfig tambem e varrido;
 #   - pin duplicado ou espelho ausente = FAIL (nunca skip).
 #
 # Usage: check-rodin-wireless-ext-disabled.py [tree-root]
@@ -64,18 +71,22 @@ PINNED = ["CFG80211", "MAC80211", "MAC80211_LEDS"] + VENDORS + FOREIGN
 # Familia ancorada: cobre filho futuro (ATH13K, RTW90, MT7997E) sem
 # pegar RTL8152/BRCMNAND.  Cauda [A-Za-z0-9_]* cobre MT76x0U.
 FLIP_RE = re.compile(
-    r"^CONFIG_("
+    r"^\s*CONFIG_("
     r"CFG80211(?:_[A-Z0-9]+)*|MAC80211(?:_[A-Z0-9]+)*"
-    r"|WLAN_VENDOR_[A-Z0-9_]+"
+    r"|WIRELESS(?:_EXT)?|WEXT_[A-Z0-9_]+|LIB80211(?:_[A-Z0-9]+)*"
+    r"|NL80211[A-Z0-9_]*|IEEE80211[A-Z0-9_]*"
+    r"|WLAN_VENDOR_[A-Z0-9_]+|WLAN"
     r"|ATH[A-Z0-9_]*|CARL9170|WIL6210|IWL[A-Z0-9_]*"
     r"|B43[A-Z0-9_]*|BRCM(?:FMAC|SMAC|UTIL)[A-Z0-9_]*"
     r"|RTW[0-9][A-Z0-9_]*"
-    r"|RTL8(?:187|192|723|821|XXX)[A-Z0-9_]*"
+    r"|RTL8(?:180|185|187|192|723|821|XXX)[A-Z0-9_]*"
     r"|MT7[69][A-Za-z0-9_]*|MWIFIEX[A-Z0-9_]*|LIBERTAS[A-Z0-9_]*"
     r"|RT(?:2X00|2800|73USB|2500|61PCI|2400)[A-Z0-9_]*"
     r"|WL1[28][A-Z0-9_]*|CW1200|RSI_91X|ZD1211[A-Z0-9_]*"
     r"|ADM8211|AT76C50X[A-Z0-9_]*|HOSTAP[A-Z0-9_]*|ORINOCO[A-Z0-9_]*"
-    r")\s*=\s*[ym](?:\s+#.*)?\s*$")
+    r"|WILC[A-Z0-9_]*|IPW[0-9][A-Z0-9_]*|P54(?:USB|PCI|COMMON)"
+    r"|AIRO(?:_CS)?|HERMES|ATMEL|WL3501|WAVELAN|NETWAVE"
+    r")\s*=\s*[ymYM](?:\s+#.*)?\s*$")
 
 
 def check_texts(texts):
@@ -111,10 +122,12 @@ def check(root):
     if not cfg_dir.is_dir():
         return [f"diretorio ausente: {CONFIGS_DIR}"]
     texts = {}
-    for cfg in sorted(cfg_dir.iterdir()):
-        if cfg.is_file() and (cfg.suffix == ".config"
-                              or cfg.name == "rodin_defconfig"):
-            texts[f"{CONFIGS_DIR}/{cfg.name}"] = cfg.read_text()
+    for cfg in sorted(cfg_dir.rglob("*")):
+        if cfg.is_file() and (cfg.suffix in (".config", ".cfg",
+                                             ".fragment")
+                              or cfg.name.endswith("_defconfig")):
+            rel = cfg.relative_to(root).as_posix()
+            texts[rel] = cfg.read_text()
     return check_texts(texts)
 
 
