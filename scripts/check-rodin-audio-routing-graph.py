@@ -40,8 +40,11 @@ Este checker prova, fail-closed, sobre TODOS os mt6899*.dts/.dtsi:
     e alias string "/sound" passavam em todos os checkers de
     audio (o de status DTB so ve status, nao provider armado).
     Zero uso legitimo na arvore (busca `&{` em arch/ = 0): ban
-    fail-closed de `&{`, target-path/__overlay__, header nu de
-    no de audio (definicao legitima e sempre `label: nome {`) e
+    fail-closed de `&{`, target-path/__overlay__, header de no
+    de audio que nao seja a definicao exata `label: nome {` 1x
+    (header nu ou com label fresco, ex. `evil:
+    audio-amplifier-aw882xx { status = "okay"; }`, funde no dtc
+    no mesmo no e o status posterior vence o disabled) e
     string de path com segmento de no de audio;
   * defconfig e fragmento: pin off exato (1x) dos tres simbolos
     e nenhum simbolo AW882XX/MT6368-codec ligado =y/=m.
@@ -74,14 +77,20 @@ EXPECTED_REFS = {
     "aw882xx_amp": 1,
 }
 BOARD = "mt6899-rodin.dts"
-# Nomes de no dos 8 labels: redefinicao por path usa o nome, nao
-# o label.  Definicao legitima e sempre `label: nome {`.
-AUDIO_NODE_NAMES = (
-    "mt6899-afe-pcm@11050000", "syscon@11050000",
-    "audio-sram@11060000", "mtk-btcvsd-snd@18830000",
-    "sound", "snd-audio-dsp",
-    "audio-codec-mt6368", "audio-amplifier-aw882xx",
-)
+# Label -> nome de no dos 8 labels: redefinicao por path usa o
+# nome, nao o label.  Definicao legitima e sempre `label: nome {`
+# com o label EXATO, exatamente 1x no conjunto inteiro.
+NODE_OF = {
+    "afe": "mt6899-afe-pcm@11050000",
+    "afe_clk": "syscon@11050000",
+    "audio_sram": "audio-sram@11060000",
+    "btcvsd_snd": "mtk-btcvsd-snd@18830000",
+    "sound": "sound",
+    "snd_audio_dsp": "snd-audio-dsp",
+    "rodin_mt6368_codec": "audio-codec-mt6368",
+    "aw882xx_amp": "audio-amplifier-aw882xx",
+}
+AUDIO_NODE_NAMES = tuple(NODE_OF.values())
 FORBIDDEN = ("dai-link", "dailink", "sound-dai", "audio-graph-card",
              "audio-routing", "simple-audio-card", "dl0", "fs19")
 DEFCONFIG_PINS = (
@@ -125,6 +134,7 @@ def check_texts(texts, defconfig, fragment):
     # Referencia/redefinicao por path: mesma fusao no dtc que
     # &label, invisivel a contagem abaixo.  Fail-closed total:
     # nenhum uso legitimo de &{/...} existe na arvore.
+    defs = {label: 0 for label in NODE_OF}
     for name, text in clean.items():
         if re.search(r"&\s*\{", text):
             fails.append(f"{name}: referencia por path &{{/...}} "
@@ -136,23 +146,47 @@ def check_texts(texts, defconfig, fragment):
             if tok in low:
                 fails.append(f"{name}: overlay {tok!r} proibido "
                              "(arma no de audio por path)")
-        for node in AUDIO_NODE_NAMES:
+        for label, node in NODE_OF.items():
             for m in re.finditer(
                     r"(?<![\w@,.+-])" + re.escape(node) + r"\s*\{",
                     text):
-                if not text[:m.start()].rstrip().endswith(
-                        (":", "&")):
+                before = text[:m.start()]
+                if re.search(r"(?:^|[\s;{])" + re.escape(label)
+                             + r":\s*$", before):
+                    defs[label] += 1
+                elif before.endswith("&") and node == label:
+                    pass  # &sound { }: override de board, abaixo
+                else:
+                    # Header nu OU com label fresco funde no dtc
+                    # igual: `/ { evil: audio-amplifier-aw882xx {
+                    # status = "okay"; }; };` reabre o no do amp
+                    # (mesmo pai/nome) sem nenhum &label, e o
+                    # status posterior vence o disabled de board.
+                    # Codec/amp nao estao nos conjuntos dos
+                    # checkers AFE/binding: aqui e a unica trava
+                    # cross-file, entao qualquer header que nao
+                    # seja a definicao exata falha.
                     fails.append(
-                        f"{name}: redefinicao por path de {node!r} "
-                        "(header nu funde no dtc sem &label; so a "
-                        "definicao label: nome e o override "
-                        "disabled de board sao permitidos)")
+                        f"{name}: redefinicao de {node!r} sem o "
+                        f"label exato {label!r} (header nu ou com "
+                        "label fresco funde no dtc sem &label e "
+                        "pode flipar status; so a definicao "
+                        "label: nome e o override disabled de "
+                        "board sao permitidos)")
         for path in re.findall(r'=\s*"(/[^"]*)"', text):
             hit = set(path.split("/")) & set(AUDIO_NODE_NAMES)
             if hit:
                 fails.append(f"{name}: string de path {path!r} "
                              f"aponta p/ no de audio {sorted(hit)} "
                              "(alias/target invisivel ao grafo)")
+
+    for label, node in NODE_OF.items():
+        if defs[label] != 1:
+            fails.append(
+                f"{label}: definicao {label}: {node} aparece "
+                f"{defs[label]}x no conjunto, esperado 1x "
+                "(definicao duplicada/ausente funde ou some "
+                "com o no fora do grafo)")
 
     for label, want in EXPECTED_REFS.items():
         refs = [(fn, m.start()) for fn, t in clean.items()

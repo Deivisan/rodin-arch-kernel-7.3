@@ -47,6 +47,13 @@
 # a forma "function nome {" conta como funcao e linha anterior util
 # terminada em &&/||/|/\ reprova (wiring condicional/argumento).
 #
+# lote0380: heredoc so era detectado com o delimitador no fim da
+# linha, entao "cat <<'EOF' >/dev/null" com o wiring no corpo
+# passava como vivo (o shell consome a linha como texto e o checker
+# nunca executa).  Agora delimitador seguido de redirecionamento/
+# pipe/";" tambem conta, com fila p/ varios heredocs na mesma
+# linha, sem casar here-string <<< nem shift aritmetico.
+#
 # Usage: check-rodin-bt-ext-disabled.py [--root ROOT]
 import argparse
 import pathlib
@@ -128,17 +135,26 @@ def check_wiring(text):
     # nao executa (mutante if false/funcao nunca chamada passava).
     if exact:
         depth = 0
-        heredoc = None
+        heredocs = []
         terminated = False
         for ln in lines[:exact[0]]:
             t = ln.strip()
-            if heredoc:
-                if t == heredoc:
-                    heredoc = None
+            if heredocs:
+                if t == heredocs[0]:
+                    heredocs.pop(0)
                 continue
-            m = re.search(r"<<-?\s*['\"]?(\w+)['\"]?\s*$", t)
-            if m and not t.startswith("#"):
-                heredoc = m.group(1)
+            if not t.startswith("#"):
+                # Delimitador pode vir seguido de redirecionamento,
+                # pipe ou ";" ("cat <<'EOF' >/dev/null"): o corpo
+                # segue sendo texto ate a linha do delimitador.
+                # (?<!<) e delimitador [A-Za-z_] evitam casar o
+                # here-string <<< e o shift aritmetico <<2/<<n.
+                for m in re.finditer(
+                        r"(?<!<)<<-?\s*(?:'([^']+)'|\"([^\"]+)\""
+                        r"|([A-Za-z_][\w.-]*))(?=[\s>|;&)}]|$)", t):
+                    if "((" in t[:m.start()] and "))" not in t[:m.start()]:
+                        continue
+                    heredocs.append(next(g for g in m.groups() if g))
             if not t.startswith("#"):
                 # exit/exec incondicional (profundidade 0, inicio de
                 # comando): o script nunca chega ao wiring.
@@ -164,7 +180,7 @@ def check_wiring(text):
                 if ln.strip() and not ln.strip().startswith("#")]
         continuation = bool(prev) and (
             prev[-1].endswith(("&&", "||", "|", "\\")))
-        if depth or heredoc or terminated or continuation:
+        if depth or heredocs or terminated or continuation:
             errors.append("wiring bt-ext em bloco morto/condicional "
                           "no mini-build (nao executa)")
     fetch = [i for i, ln in enumerate(lines) if FETCH_MARKER in ln]

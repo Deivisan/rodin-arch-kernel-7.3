@@ -29,7 +29,13 @@ ausente/vazio = FAIL, nunca skip):
  3. cada label acima aparece ao menos uma vez (sumiu = FAIL);
  4. nenhuma propriedade GPIO de audio (speaker-*, headset-*,
     mic-bias-*, amp-enable-*, codec-*-gpios) em nenhum dos
-    arquivos esperados, mesmo fora dos blocos do item 2.
+    arquivos esperados, mesmo fora dos blocos do item 2;
+ 5. formas de override que a regex de bloco nao atribui a label
+    sao FAIL: referencia por path &{/soc/...} em qualquer arquivo
+    esperado (usar &label, que e medido no item 2 -- path p/ o no
+    do afe armava status/pinctrl-0 invisivel) e
+    /delete-property/ status; dentro de bloco de label (apagar o
+    disabled habilita o no por omissao, sem status = "okay").
 
 Uso: check-rodin-audio-pinmux-gpio.py [root] | --root <root>
 (default: raiz do repo, dois niveis acima de scripts/).
@@ -58,6 +64,8 @@ AUDIO_GPIO = re.compile(
     r"\b(speaker|headset|mic-bias|micbias|amp-enable|codec-reset|"
     r"audio)[\w-]*-gpios\b", re.I)
 PIN_PROP = re.compile(r"\b(pinctrl-[\w-]+|[\w-]*-gpios|gpios)\s*=", re.I)
+PATH_REF = re.compile(r"&\s*\{")
+DELETE_STATUS = re.compile(r"/delete-property/\s+status\s*;")
 
 
 def strip_comments(text):
@@ -104,6 +112,9 @@ def main(argv):
                          f"{m.group(0)!r}")
     seen = {label: 0 for label in LABELS}
     for rel, text in texts.items():
+        if PATH_REF.search(text):
+            fails.append(f"{rel}: override por path &{{...}} nao "
+                         f"atribuivel a label (usar &label medido)")
         for m in AUDIO_GPIO.finditer(text):
             fails.append(f"{rel}: GPIO de audio fiado: {m.group(0)!r}")
         for label in LABELS:
@@ -117,6 +128,9 @@ def main(argv):
                 for m in PIN_PROP.finditer(own):
                     fails.append(f"{rel}: &{label} com {m.group(1)} "
                                  f"(pin/GPIO armado sem gate)")
+                if DELETE_STATUS.search(own):
+                    fails.append(f"{rel}: &{label} /delete-property/ "
+                                 f"status (habilita por omissao)")
                 for st in re.findall(r'status\s*=\s*"([^"]*)"', own):
                     if st != "disabled":
                         fails.append(f"{rel}: &{label} status={st!r} "

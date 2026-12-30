@@ -202,9 +202,41 @@ def check_binding(root, fails, warns):
                 or set(child.get("required") or [])
                 != {"compatible", "reg", "status"}):
             fails.append("syscon child is not disabled-only/closed")
-    # Conditional requirements per compatible.
+    # Conditional requirements per compatible. Exact allOf
+    # shape, fail-closed: only if/then-required may appear. An
+    # extra key such as then.properties evaluates the properties
+    # it names, so clocks/dmas smuggled there would escape
+    # unevaluatedProperties:false and arm a path while the
+    # top-level allowed set above still looked clean; the same
+    # holds for extra keys under if/properties/compatible/
+    # contains.
     seen = []
     for entry in doc.get("allOf") or []:
+        try:
+            if_props = entry["if"]["properties"]
+            contains = if_props["compatible"]["contains"]
+            shape_ok = (
+                isinstance(entry, dict)
+                and set(entry) == {"if", "then"}
+                and isinstance(entry["if"], dict)
+                and set(entry["if"]) == {"properties"}
+                and isinstance(if_props, dict)
+                and set(if_props) == {"compatible"}
+                and isinstance(if_props["compatible"], dict)
+                and set(if_props["compatible"]) == {"contains"}
+                and isinstance(contains, dict)
+                and set(contains) in ({"enum"}, {"const"})
+                and isinstance(entry["then"], dict)
+                and set(entry["then"]) == {"required"})
+        except (KeyError, TypeError, AttributeError):
+            shape_ok = False
+        if not shape_ok:
+            fails.append(f"allOf entry {entry!r} is not exactly "
+                         "if/then-required (extra key such as "
+                         "then.properties can smuggle an arming "
+                         "property past unevaluatedProperties:"
+                         "false, fail-closed)")
+            continue
         try:
             enum = set(entry["if"]["properties"]["compatible"]
                        ["contains"].get("enum")
