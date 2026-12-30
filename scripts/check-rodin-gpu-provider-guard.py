@@ -91,14 +91,13 @@ def check(src, hdr):
         bad.append("probe: sem recusa de no disabled")
     guard_end = -1
     for prop, field in PROVIDERS:
+        # Chamada 3-arg: (np, "prop", "#*-cells"|NULL), com quebras
+        # de linha antes/depois da string; exige o ");" final para
+        # guard_end cobrir a chamada inteira, nao so o nome.
         resolve = re.search(
             rf"deps\.{field}\s*=\s*rodin_mt6899_gpu_provider_resolves"
-            rf"\(np,\s*\"{re.escape(prop)}\"\)", probe, re.S)
-        if not resolve:
-            # operating-points-v2 quebra linha antes da string.
-            resolve = re.search(
-                rf"deps\.{field}\s*=.*?\"{re.escape(prop)}\"",
-                probe, re.S)
+            rf"\(\s*np,\s*\"{re.escape(prop)}\"\s*(?:,[^;]*?)?\);",
+            probe, re.S)
         if not resolve:
             bad.append(f"guard ausente: {prop} nao resolvido no probe")
             continue
@@ -133,7 +132,9 @@ def self_test(src, hdr):
     results.append(("baseline", not base, base))
     for prop, field in PROVIDERS:
         mutant = re.sub(
-            rf"gpu\.deps\.{field}\s*=.*?\"{re.escape(prop)}\"\);",
+            rf"gpu\.deps\.{field}\s*=\s*"
+            rf"rodin_mt6899_gpu_provider_resolves"
+            rf"\(\s*np,\s*\"{re.escape(prop)}\"\s*(?:,[^;]*?)?\);",
             "", src, count=1, flags=re.S)
         if mutant == src:
             results.append((f"mutante-{prop}", False,
