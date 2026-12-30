@@ -68,6 +68,15 @@
 # profundidade final 0 reprova, o fetch tem que estar no codigo (nao
 # em comentario/string) e errexit tem que estar vivo no wiring.
 #
+# lote0427: grupo nu "{" / subshell "(" nao contavam profundidade,
+# entao wiring dentro de "{ ...; } || true" ou "( ... ) || true"
+# passava como vivo com o rc mascarado (mutantes PASS, bash rc=0
+# com checker falhando).  Agora o saldo de parenteses/chaves do
+# codigo lexado (aritmetica ((...)) removida, padrao de case nao
+# fecha grupo) conta profundidade: wiring dentro de grupo/subshell
+# reprova; exit em grupo de chaves segue terminando o script e
+# "set -e" em subshell nao liga errexit do pai.
+#
 # Usage: check-rodin-bt-ext-disabled.py [--root ROOT]
 import argparse
 import pathlib
@@ -232,6 +241,10 @@ _PYTHON3_SHADOW_RE = re.compile(
     r"|python3\s*\(\))")
 _SET_RE = re.compile(r"(?:^|[;&|]\s*)set\s+([^;&|]+)")
 _FETCH_RE = re.compile(r"(?:^|[;&|]\s*)git\s+-C\s+\S+\s+fetch\b")
+_CASE_OPEN_RE = re.compile(_CMD + r"case(?=[\s(;&|]|$)")
+_ESAC_RE = re.compile(_CMD + r"esac(?=[\s;&|)<>]|$)")
+_CASE_PATTERN_RE = re.compile(r"^\s*[^\s()]+\)")
+_ARITH_RE = re.compile(r"\(\(.*?\)\)")
 
 
 def check_wiring(text):
@@ -255,6 +268,9 @@ def check_wiring(text):
     if exact:
         depth = 0        # if/case/loops
         func_depth = 0   # corpo de funcao { } ou ( )
+        paren_depth = 0  # subshell/grupo ( ) nu
+        brace_depth = 0  # grupo { } nu (funcao conta 2x, ok)
+        case_depth = 0   # p/ padrao de case nao fechar grupo
         heredocs = []
         terminated = False
         shadowed = False
@@ -299,10 +315,22 @@ def check_wiring(text):
                     func_closes += 1
             depth_after = max(0, depth + opens - closes)
             func_after = max(0, func_depth + func_opens - func_closes)
+            code_g = _ARITH_RE.sub("x", code)
+            paren_delta = code_g.count("(") - code_g.count(")")
+            case_opens = len(_CASE_OPEN_RE.findall(code))
+            case_closes = len(_ESAC_RE.findall(code))
+            if paren_delta < 0 and case_depth + case_opens > 0 \
+                    and _CASE_PATTERN_RE.match(code):
+                paren_delta += 1
+            paren_after = max(0, paren_depth + paren_delta)
+            brace_after = max(0, brace_depth + code_g.count("{")
+                              - code_g.count("}"))
+            case_after = max(0, case_depth + case_opens - case_closes)
             # exit/exec sequencial com profundidade final 0 e sem
             # abertura na linha: o script nunca chega ao wiring.
             # (exit apos "||"/"&&"/dentro de bloco e condicional.)
-            if depth_after == 0 and func_after == 0 and not opens \
+            if depth_after == 0 and func_after == 0 \
+                    and paren_after == 0 and not opens \
                     and not func_opens and (
                         _SEQ_EXIT_RE.search(code)
                         or _AFTER_CLOSE_EXIT_RE.search(code)
@@ -323,6 +351,9 @@ def check_wiring(text):
                     elif a == "+o" and args[k + 1:k + 2] == ["errexit"]:
                         errexit = False
                     elif depth_after == 0 and func_after == 0 \
+                            and paren_depth == 0 and paren_after == 0 \
+                            and code_g[:m.start()].count("(") \
+                            <= code_g[:m.start()].count(")") \
                             and not opens and not func_opens \
                             and ((a.startswith("-")
                                   and not a.startswith("-o")
@@ -332,12 +363,15 @@ def check_wiring(text):
                                      == ["errexit"])):
                         errexit = True
             depth, func_depth = depth_after, func_after
+            paren_depth, brace_depth = paren_after, brace_after
+            case_depth = case_after
         # Continuacao: linha util anterior (codigo, sem string/
         # comentario) terminada em &&/||/|/\/$( torna o wiring
         # condicional, argumento ou captura, nao execucao viva.
         continuation = bool(prev_code) and prev_code[-1].endswith(
             ("&&", "||", "|", "\\", "$(", "$(("))
-        if depth or func_depth or heredocs or terminated \
+        if depth or func_depth or paren_depth or brace_depth \
+                or heredocs or terminated \
                 or continuation or state is not None or shadowed \
                 or not errexit:
             errors.append("wiring bt-ext em bloco morto/condicional "

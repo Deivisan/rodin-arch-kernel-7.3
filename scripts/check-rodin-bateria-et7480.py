@@ -22,6 +22,10 @@ splice, fazia gate/escrita retornarem 0 com PASS); campos do
 probe lidos sem strings e com espaco apos o ponto (inicializador
 posicional otimista + designadores falsos em string reprova),
 node_available exato de of_device_is_available().
+Endurecido (lote 0427): corpo do probe exato e definicao
+unica de probe/gate/escritas/SOC (chamar o gate ignorando
+ret e retornando 0, ou corpo exato morto em #if 0 com
+segunda definicao real, passava com PASS).
 """
 import pathlib
 import re
@@ -204,6 +208,29 @@ def main():
             fail(f"probe .{field} != [0]: {vals}")
     if re.search(r"\bin\s*\.\s*\w+\s*=", dblank):
         fail("probe reatribui campo do gate")
+
+    # Corpo do probe exato: chamar o gate nao basta -- ignorar
+    # ret e retornar 0 ligava o driver com PASS. Definicao
+    # unica: corpo exato morto em #if 0 + segunda definicao
+    # real enganava o fn_body (primeira ocorrencia).
+    for name, src in (("rodin_battery_probe", dblank),
+                      ("rodin_battery_gate", gcode),
+                      ("rodin_battery_write_charge_current_ua", gcode),
+                      ("rodin_battery_write_charge_voltage_uv", gcode),
+                      ("rodin_battery_write_charge_enable", gcode),
+                      ("rodin_battery_soc_diag", gcode)):
+        if len(re.findall(rf"\b{name}\s*\([^)]*\)\s*\{{", src)) != 1:
+            fail(f"definicao nao-unica: {name}")
+    _, pbody = fn_body(dblank, "rodin_battery_probe")
+    if norm(pbody) != ("conststructrodin_battery_gate_inin={"
+                       ".node_available=of_device_is_available"
+                       "(pdev->dev.of_node),.et7480_present=0,"
+                       ".fuel_gauge_psy_present=0,"
+                       ".limits_validated=0,};"
+                       "intret=rodin_battery_gate(&in);"
+                       "if(ret){dev_err(&pdev->dev,\"\",ret);"
+                       "returnret;}return-EOPNOTSUPP;"):
+        fail("corpo do probe divergente do fail-closed")
 
     # Gate: corpo exato, sem return 0 antecipado nem condicao morta.
     _, body = fn_body(gcode, "rodin_battery_gate")

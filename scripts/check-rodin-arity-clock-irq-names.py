@@ -34,6 +34,8 @@ compatible casa, e reprova:
   (&{/soc} { no { ... } } / &label { filho { ... } }) e
   reabertura do mesmo caminho (/ { soc { no { ... } } } 2a vez):
   todos mesclam no no base pelo caminho canonico;
+  Override so de status/compatible tambem dispara o recheck do
+  merge (muda consumidor okay/binding sem tocar prop de PAIRS);
 - forma nao suportada (interrupts-extended, clocks/phys sem
   phandle, grupo vazio, binding ilegivel): FAIL, nunca skip;
 - token fora dos grupos <...>/strings (clocks = <&a>, "bogus";
@@ -72,6 +74,9 @@ def strip_comments(text):
 
 
 PAIR_KEYS = frozenset(k for pair in PAIRS for k in pair)
+# Override so de status/compatible muda o veredito do no mesclado
+# (consumidor disabled->okay, binding trocado): tambem recheca.
+MERGE_KEYS = PAIR_KEYS | {"compatible", "status"}
 
 
 def parse_dts(text):
@@ -425,7 +430,7 @@ def check_texts(dts_texts, binding_texts):
                 continue
             if lab in providers:  # override vence status/cells
                 providers[lab].update(props)
-            if any(k in props for k in PAIR_KEYS):
+            if any(k in props for k in MERGE_KEYS):
                 if cp not in merged:
                     merged[cp] = dict(by_path[cp][2])
                 merged[cp].update(props)

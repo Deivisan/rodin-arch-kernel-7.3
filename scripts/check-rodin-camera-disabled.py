@@ -712,6 +712,34 @@ SKELETON_FORBIDDEN = (
 )
 
 
+def _c_string_normalized(txt):
+    """C spelling of a compatible, as the compiler sees it.
+
+    Adjacent string literals concatenate in C, so
+    .compatible = "mediatek," "seninf-core" binds seninf-core
+    while a raw substring scan for the compatible saw nothing
+    and passed a second driver (fail-open).  Line splices
+    (phase 2) and hex/octal/universal escapes inside the
+    literal spell the same string too.  Normalise all three
+    and scan the result beside the raw text; comments between
+    the literals are whitespace to the compiler as well.
+    """
+    txt = re.sub(r"\\\r?\n", "", txt)
+    txt = re.sub(r"\\x([0-9a-fA-F]{1,2})(?![0-9a-fA-F])",
+                 lambda m: chr(int(m.group(1), 16)), txt)
+    txt = re.sub(r"\\u([0-9a-fA-F]{4})",
+                 lambda m: chr(int(m.group(1), 16)), txt)
+    txt = re.sub(r"\\([0-7]{1,3})",
+                 lambda m: chr(int(m.group(1), 8)), txt)
+    prev = None
+    while prev != txt:
+        prev = txt
+        txt = re.sub(
+            r'"(?:\s|/\*.*?\*/|//[^\n]*\n)+"', "", txt,
+            flags=re.S)
+    return txt
+
+
 def check_drivers(root, errors):
     drivers = root / "drivers"
     if not drivers.is_dir():
@@ -724,6 +752,9 @@ def check_drivers(root, errors):
             continue
         rel = str(f.relative_to(root))
         txt = f.read_text(encoding="utf-8", errors="strict")
+        # Raw + C-normalised: concatenation/escapes must not
+        # hide a binder from the census (see helper above).
+        txt = txt + "\n" + _c_string_normalized(txt)
         for compat in CAMERA_DRIVER_COMPATS:
             if compat in txt and rel not in (SKELETON,
                                              SKELETON_CAMSYS):

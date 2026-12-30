@@ -258,6 +258,25 @@ def check(root):
             if tok in low:
                 fails.append(f"{name}: forbidden token {tok!r} "
                              "(zero dai-link/DL0/FS19xx/IPIC/playback)")
+        # Encoded compatible: OF matching reads the raw property
+        # bytes, so a clone spelling a guarded compatible as a
+        # byte array (compatible = [6d 65 ... 00];, i.e.
+        # "mediatek,mt6899-sound"), an escaped string, or a macro
+        # identifier binds the same driver enabled while the
+        # exact-quoted-string count below sees no second copy.
+        # Every compatible in the scanned set must therefore be a
+        # plain quoted string list with no escapes; anything else
+        # (byte/cell array, macro, concatenation) fails closed.
+        for m in re.finditer(r"(?<![\w,-])compatible\s*=\s*([^;]+);",
+                             text):
+            if not re.fullmatch(
+                    r'"[^"\\\n]+"(?:\s*,\s*"[^"\\\n]+")*',
+                    m.group(1).strip()):
+                fails.append(f"{name}: compatible value "
+                             f"{m.group(1).strip()!r} is not a plain "
+                             "quoted string list (byte-array/escaped/"
+                             "macro encoding can clone a guarded "
+                             "audio compatible invisibly)")
 
     # Guarded compatibles are unique: the accounting below is by
     # label and exact node name, so a clone under a fresh label/name
