@@ -25,6 +25,19 @@ chk("interrupt-parent = <&gic>;" in node, "interrupt-parent = <&gic>")
 ppis = [int(x) for x in re.findall(r"GIC_PPI (\d+)", node)]
 chk(ppis == [13, 14, 11, 10],
     f"PPIs sec-phys/phys/virt/hyp-phys == [13,14,11,10] (visto {ppis})")
+# Fail-closed: so os numeros PPI nao bastam -- a 3a celula (flags) era
+# ignorada, entao IRQ_TYPE_EDGE_RISING passava GREEN. O timer arquitetado
+# e level-sensitive; edge/polaridade trocada perde interrupcao de
+# clockevent em silencio. Exige as triplas exatas da propriedade
+# interrupts (celula extra ou flag numerica/expressao tambem reprova).
+ints = re.search(r"\binterrupts\s*=\s*([^;]+);", node)
+triples = [(int(n), f.strip()) for n, f in re.findall(
+    r"<\s*GIC_PPI\s+(\d+)\s+([A-Za-z0-9_| ]+?)\s*>",
+    ints.group(1))] if ints else []
+chk(triples == [(13, "IRQ_TYPE_LEVEL_HIGH"), (14, "IRQ_TYPE_LEVEL_HIGH"),
+                (11, "IRQ_TYPE_LEVEL_HIGH"), (10, "IRQ_TYPE_LEVEL_HIGH")],
+    f"interrupts == GIC_PPI 13/14/11/10 IRQ_TYPE_LEVEL_HIGH "
+    f"(visto {triples or 'AUSENTE'})")
 names = re.search(r'interrupt-names\s*=\s*([^;]+);', node)
 got = re.findall(r'"([^"]+)"', names.group(1)) if names else []
 chk(got == ["sec-phys", "phys", "virt", "hyp-phys"],

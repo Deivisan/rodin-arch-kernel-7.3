@@ -29,7 +29,7 @@ def strip_comments(text):
 def parse(path):
     """Retorna nos: dict(file,line,name,props{name:(line,valor)},children)."""
     lines = strip_comments(path.read_text(errors='replace')).splitlines()
-    root = dict(name='<root>', line=0, props={}, children=[], parent=None)
+    root = dict(name='<root>', line=0, props={}, children=[], parent=None, dup_props=[])
     stack, pending = [root], ''
     for i, raw in enumerate(lines, 1):
         line = (pending + ' ' + raw.strip()) if pending else raw.strip()
@@ -42,17 +42,19 @@ def parse(path):
         m = NODE_RE.match(line)
         if m and '=' not in line:
             node = dict(name=m.group(1), line=i, props={}, children=[],
-                        parent=stack[-1])
+                        parent=stack[-1], dup_props=[])
             stack[-1]['children'].append(node); stack.append(node); continue
         if line.endswith('{'):  # no com rotulo/&ref numa linha so
             node = dict(name=line[:-1].strip(), line=i, props={},
-                        children=[], parent=stack[-1])
+                        children=[], parent=stack[-1], dup_props=[])
             stack[-1]['children'].append(node); stack.append(node); continue
         if '=' in line and not line.endswith(';'):
             pending = line; continue  # propriedade multilinha
         m = PROP_RE.match(line)
         if m:
             val = line.split('=', 1)[1].strip().rstrip(';') if '=' in line else ''
+            if m.group(1) in stack[-1]['props']:
+                stack[-1]['dup_props'].append((m.group(1), i))
             stack[-1]['props'][m.group(1)] = (i, val)
     return root
 
@@ -92,6 +94,11 @@ def audit(dts_dir):
     for path in files:
         for node in walk(parse(path)):
             props, f = node['props'], path.name
+            for name, line in node.get('dup_props', []):
+                add('ERROR', 'prop-duplicada', f, line,
+                    f'{node["name"]}: propriedade "{name}" duplicada '
+                    f'no mesmo no (dtc rejeita; valor anterior '
+                    f'escondido da auditoria)')
             for name, (line, val) in props.items():
                 if ',' in name:
                     vendor_props[name] += 1

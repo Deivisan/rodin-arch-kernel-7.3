@@ -43,6 +43,12 @@ Lote-0386: chaves top-level nao eram pinadas (medido na main
 dtbs_check nao aplicaria o schema a nenhum no real, gate
 vacuoso; idem patternProperties furando unevaluatedProperties).
 Agora o conjunto top-level e exato nos dois bindings.
+Lote-0408: valor dos phandles extras nao era conferido, so a
+presenca (medido na main a8ea0c2c: hardware-voter do topckgen
+trocado &hw_ccf -> &mm_hw_ccf passava -- voter votando pelo
+syscon errado num flip futuro). Agora o alvo e exato por no:
+hardware-voter = <&hw_ccf> (topckgen/apmixedsys) e
+mm-hw-ccf = <&mm_hw_ccf> (mmsys1), 1x cada.
 Nunca afrouxa: schema rejeita => corrige no/schema.
 Usage: $0 [--root <repo-root>]
 """
@@ -90,6 +96,10 @@ ORACLE = {
 }
 EXTRAS = {"mediatek,hardware-voter", "mediatek,mm-hw-ccf",
           "clock-output-names"}
+# Alvo exato do phandle extra: presenca sem valor deixava
+# trocar &hw_ccf por &mm_hw_ccf (voter no syscon errado).
+EXTRA_PHANDLE = {"mediatek,hardware-voter": "hw_ccf",
+                 "mediatek,mm-hw-ccf": "mm_hw_ccf"}
 NODE_NAMES = {
     "topckgen_clk": "clock-controller",
     "infra_infracfg_ao_reg_clk": "clock-controller",
@@ -369,6 +379,13 @@ def _check_dtsi(dtsi, errs):
         if present != extras:
             errs.append(f"DTS {label}: extras {sorted(present)} "
                         f"!= {sorted(extras)}")
+        for extra in sorted(extras & set(EXTRA_PHANDLE)):
+            want = EXTRA_PHANDLE[extra]
+            if len(re.findall(
+                    rf"(?<![\w,-]){re.escape(extra)}\s*=\s*"
+                    rf"<&{want}>\s*;", body)) != 1:
+                errs.append(f"DTS {label}: {extra} != 1x "
+                            f"<&{want}> (alvo do phandle)")
         if "clock-output-names" in extras:
             m = re.search(r"clock-output-names\s*=\s*([^;]+);", body)
             got = re.findall(r'"([^"]+)"', m.group(1)) if m else []

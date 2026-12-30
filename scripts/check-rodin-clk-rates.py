@@ -355,6 +355,14 @@ _factor_list = re.findall(
 check(len(_factor_list) == 21
       and len({f[1] for f in _factor_list}) == 21,
       f"21 FACTOR sem duplicata de nome ({len(_factor_list)})")
+# ID<->nome: as secoes 1-5 conferem nome/pai/div, mas o ID era
+# descartado -- trocar CLK_TOP_MAINPLL_D6<->CLK_TOP_OSC_D4
+# passava e quem pede por ID recebia o divisor/rate do outro
+# (mainpll/6 vs ulposc/4=130 MHz). ID e o nome em maiusculas
+# sem o sufixo _ck (tck_26m_mx9_ck/univpll_192m_ck).
+check(all(f[0] == "CLK_TOP_" + f[1].removesuffix("_ck").upper()
+          for f in _factor_list),
+      "21 FACTOR: ID == CLK_TOP_<nome> sem _ck (sem troca de ID)")
 
 # --- 8: fonte unica das raizes/pais em TODO o DTS, nao so no
 # mt6899.dtsi/clocks.dtsi lidos acima: override &ulposc/&clk26m

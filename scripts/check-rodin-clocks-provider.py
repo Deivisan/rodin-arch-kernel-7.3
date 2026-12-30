@@ -137,6 +137,39 @@ chk("apmixedsys alloc/provider exactly once",
     apm.count("mtk_alloc_clk_data(CLK_APMIXED_NR_CLK)") == 1
     and apm.count("of_clk_add_hw_provider(") == 1)
 
+# Regressao lote-0408: contar so o nome da chamada deixava
+# trocar ARRAY_SIZE(apmixed_plls) por 1 no probe (so apll2
+# registrada, ids 1..5 buracos) passar rc=0, e o mesmo vale
+# p/ as tabelas do topckgen e p/ callback/dados do provider.
+# Pinar a chamada inteira (tabela, tamanho, lock, getter e
+# clk_data) exatamente uma vez em cada probe.
+for _call in (
+        "r = mtk_clk_register_factors(top_divs, "
+        "ARRAY_SIZE(top_divs),\n\t\t\t\t     clk_data);",
+        "r = mtk_clk_register_muxes(dev, top_muxes, "
+        "ARRAY_SIZE(top_muxes),\n\t\t\t\t   dev->of_node, "
+        "&mt6899_top_lock,\n\t\t\t\t   clk_data);",
+        "r = mtk_clk_register_muxes(dev, top_hwv_muxes,\n"
+        "\t\t\t\t\t   ARRAY_SIZE(top_hwv_muxes),\n"
+        "\t\t\t\t\t   dev->of_node,\n"
+        "\t\t\t\t\t   &mt6899_top_lock, clk_data);",
+        "r = of_clk_add_hw_provider(dev->of_node, "
+        "of_clk_hw_onecell_get,\n\t\t\t\t   clk_data);"):
+    chk("topckgen register call exact: %s" % _call.split("(")[0],
+        probe.count(_call) == 1)
+_apm_probe = apm[apm.index("clk_mt6899_apmixed_probe"):]
+for _call in (
+        "r = mtk_clk_register_plls(&pdev->dev, apmixed_plls,\n"
+        "\t\t\t\t  ARRAY_SIZE(apmixed_plls), data->clk_data);",
+        "r = mt6899_register_hwv_plls(pdev, data, hwv_regmap);",
+        "r = of_clk_add_hw_provider(pdev->dev.of_node,\n"
+        "\t\t\t\t   of_clk_hw_onecell_get, data->clk_data);"):
+    chk("apmixedsys register call exact: %s" % _call.split("(")[0],
+        _apm_probe.count(_call) == 1)
+chk("apmixedsys hwv loop registers whole table",
+    apm.count("for (i = 0; i < ARRAY_SIZE(apmixed_hwv_plls); "
+              "i++) {") == 1)
+
 # --- apmixedsys prepare/unprepare/is_prepared exact sequence:
 # rates gate pins only recalc/determine/set_rate in the ops, and
 # the apmixedsys test pins only substring presence, so swapping

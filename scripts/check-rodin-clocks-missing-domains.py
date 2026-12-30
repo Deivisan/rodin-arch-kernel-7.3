@@ -30,7 +30,11 @@ conta), C e lido sem comentarios (defer/provider em
 comentario nao conta nem esconde), registro de provider
 reprova em qualquer grafia (of_clk_add_provider,
 of_clk_add_hw_provider, clk_hw_register, clk_register),
-label/reg/status/extras exatos por no. Dominio so sai do
+label/reg/status/extras exatos por no, e no canonico unico
+e fechado: reabrir por &label ou pelo caminho, duplicar
+label/unit/compatible ou um segundo status= mudaria o
+status efetivo sem tocar o corpo medido, entao reprova.
+Dominio so sai do
 censo com no+binding+driver+objeto+checker juntos, medido,
 com OK do Deivison. Nunca afrouxa p/ passar.
 Usage: $0 [--root <repo-root>]
@@ -153,6 +157,7 @@ def check_texts(t):
     t: dict com chaves dtsi/clock/mmsys/mmsys_c/top_c/apm_c/makefile
     """
     errs = []
+    dtsi_code = _strip_comments(t["dtsi"])
     nodes = _nodes(t["dtsi"])
     enums = {"clock": _enum_of(t["clock"]),
              "mmsys": _enum_of(t["mmsys"])}
@@ -165,6 +170,22 @@ def check_texts(t):
             errs.append(f"{dom}: label {label} ausente do clocks.dtsi")
             continue
         unit, node = nodes[label]
+        # No unico e fechado: &label { status = "okay"; },
+        # reabertura pelo caminho (unit-address repetido),
+        # label/compatible duplicados ou um segundo status=
+        # no corpo mudam o no efetivo sem tocar o corpo
+        # canonico medido abaixo.
+        if len(re.findall(rf"\b{label}\s*:", dtsi_code)) != 1 \
+                or re.search(rf"&{label}\b\s*\{{", dtsi_code) \
+                or len(re.findall(rf"@0*{reg:x}\b", dtsi_code,
+                                  re.IGNORECASE)) != 1 \
+                or dtsi_code.count(f'"{compat}"') != 1:
+            errs.append(f"{dom}: no reaberto/duplicado fora do "
+                        "canonico (label/unit/compatible "
+                        "nao unicos)")
+        if len(re.findall(r"\bstatus\s*=", node)) != 1:
+            errs.append(f"{dom}: status duplicado no no "
+                        "canonico")
         if unit != reg:
             errs.append(f"{dom}: unit-address {unit:#x} != {reg:#x}")
         m = re.findall(r'compatible\s*=\s*([^;]+);', node)

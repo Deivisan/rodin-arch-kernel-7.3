@@ -85,14 +85,20 @@ def strip_comments(text):
 
 
 def dts_lists(root):
-    """[(arquivo, linha, [compatibles])] de todos os mt6899*.dts*."""
+    """[(arquivo, linha, [compatibles])] de todos os *.dts* (recursivo).
+
+    Nao restringir a mt6899*: um .dtsi incluido com outro prefixo
+    (ex.: rodin-*.dtsi de board) escaparia de todas as checagens.
+    """
     dts = root / "arch/arm64/boot/dts/mediatek"
     out = []
-    for f in sorted(dts.glob("mt6899*.dts*")):
+    for f in sorted(dts.rglob("*.dts*")):
+        if not f.is_file():
+            continue
         body = strip_comments(f.read_text(errors="strict"))
         for m in COMPAT_LIST_RE.finditer(body):
             comps = re.findall(r'"([^"]*)"', m.group(1))
-            out.append((f.name, body[:m.start()].count("\n") + 1, comps))
+            out.append((str(f.relative_to(dts)), body[:m.start()].count("\n") + 1, comps))
     return out
 
 

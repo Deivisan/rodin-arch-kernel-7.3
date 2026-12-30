@@ -76,6 +76,37 @@ def block_body(text, open_brace):
     return text[open_brace + 1:i - 1] if depth == 0 else None
 
 
+def direct_body(body):
+    """Corpo sem blocos filhos: prop em no filho nao e do pai.
+
+    status="disabled" dentro de child { ... } passava lendo o
+    corpo inteiro, mas o gce em si ficava sem status (nasce
+    okay) com compatible/reg no topo. So prop direta vale;
+    idem reg/IRQ/#mbox-cells/clocks escondidos em filho.
+    """
+    out, depth, i, n = [], 0, 0, len(body)
+    while i < n:
+        c = body[i]
+        if c == '"':
+            j = i + 1
+            while j < n and body[j] != '"':
+                j += 2 if body[j] == "\\" else 1
+            if depth == 0:
+                out.append(body[i:j + 1])
+            i = j + 1
+        elif c == "{":
+            depth += 1
+            i += 1
+        elif c == "}":
+            depth = max(0, depth - 1)
+            i += 1
+        else:
+            if depth == 0:
+                out.append(c)
+            i += 1
+    return "".join(out)
+
+
 def check_dtsi(text, errors):
     clean = strip_comments(text)
     if clean.count('compatible = "mediatek,mt6899-gce"') != 2:
@@ -86,6 +117,8 @@ def check_dtsi(text, errors):
             errors.append(f"dtsi: no {label}: gce@{addr} ausente")
             continue
         body = block_body(clean, m.end() - 1)
+        if body is not None:
+            body = direct_body(body)
         if body is None:
             errors.append(f"dtsi: {label} bloco nao fecha")
             continue
