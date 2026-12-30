@@ -39,9 +39,14 @@ Segundo eixo, supplies/clocks DTS<->driver (assimetria pinada):
   * O rail e mt6368_vaud18 (mt6899.dtsi, second-pmic@5), unico,
     sem regulator-always-on, sem consumidor: zero &mt6368_vaud18
     e zero vaud*-supply em todo mt6899*.dts/.dtsi, e nenhum
-    mt6363_vaud inventado.  Fiar o supply exige, numa mudanca
-    revisada: constraint de board provada do vendor (hoje so
-    vio28/vibr tem, mt6899-rodin.dts), binding, dai-link e
+    mt6363_vaud inventado.  A definicao do no vaud18 e unica em
+    todos os mt6899*.dts/.dtsi: reabrir sem label
+    (&mt6368 { regulators { vaud18 { regulator-always-on; }; }; })
+    funde no mesmo no no dtc e ligaria o rail sem tocar o label,
+    o bloco pinado nem &mt6368_vaud18 -- reprova.  Fiar o supply
+    exige, numa mudanca revisada: constraint de board provada do
+    vendor (hoje so vio28/vibr tem, mt6899-rodin.dts),
+    binding, dai-link e
     reautorizacao nominal do DL0.  Nunca um flip.
 
 Usage: check-rodin-audio-dapm-supplies.py [--root <repo>] |
@@ -168,6 +173,17 @@ def check_texts(texts, dts):
     main = dclean[DTS_MAIN]
     if len(re.findall(r"\bmt6368_vaud18\s*:\s*vaud18\s*\{", main)) != 1:
         fails.append(f"{DTS_MAIN}: label mt6368_vaud18 != 1x exato")
+    # No vaud18 unico em TODOS os DTS: uma segunda definicao sem
+    # label sob o mesmo pai funde no no rotulado (semantica dtc) e
+    # pode injetar regulator-always-on fora do bloco pinado acima,
+    # sem &mt6368_vaud18 e sem vaud*-supply.  Fail-closed: != 1.
+    vaud_nodes = sum(len(re.findall(r"\bvaud18(?:@[\w-]+)?\s*\{", t))
+                     for t in dclean.values())
+    if vaud_nodes != 1:
+        fails.append(f"vaud18: definicoes do no x{vaud_nodes} != 1 "
+                     "em mt6899*.dts/.dtsi (reabertura sem label "
+                     "funde no rail e pode ligar always-on fora "
+                     "do bloco pinado)")
     m = re.search(r"\bmt6368_vaud18\s*:\s*vaud18\s*\{([^{}]*)\}", main)
     if not m:
         fails.append(f"{DTS_MAIN}: bloco vaud18 nao parseavel")
@@ -285,6 +301,10 @@ def self_test():
         DTS_MAIN, d[DTS_MAIN].replace(
             'regulator-name = "mt6368_vaud18";',
             'regulator-name = "mt6368_vaud18";\n\tregulator-always-on;')))
+    mut("vaud18-reaberto-sem-label", lambda t, d: d.__setitem__(
+        "mt6899-rodin.dts",
+        d["mt6899-rodin.dts"] + "&mt6368 {\n\tregulators {\n\t\t"
+        "vaud18 {\n\t\t\tregulator-always-on;\n\t\t};\n\t};\n};\n"))
     mut("mt6363-vaud-inventado", lambda t, d: d.__setitem__(
         DTS_MT6363, d[DTS_MT6363] + "mt6363_vaud18: vaud18 {};\n"))
     mut("audio-routing-sound", lambda t, d: d.__setitem__(

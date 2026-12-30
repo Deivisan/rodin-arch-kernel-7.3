@@ -42,6 +42,13 @@ macro travada tem de aparecer 1x, com valor exato, antes do
 no timer, sem #undef. Idem /delete-node/ &timer; (com label)
 apagava o no validado sem tocar no corpo lido.
 
+Espaco apos o "#" e splice de linha tambem sao diretiva real
+(lote-0378): "# define GIC_PPI 0" apos o define legitimo e
+"#def\\<newline>ine GIC_PPI 0" redefinem a macro no cpp
+(PPI vira SPI) sem casar "#define" colado -- por isso as
+regexes aceitam #[ \\t]*define/undef e o splice barra-newline
+e desfeito logo apos strip_comments, antes de qualquer regex.
+
 Uso: check-rodin-arch-timer-ppi.py [raiz] | --dtsi <path> | --stdin
 Exit 0 = PASS, 1 = FAIL (fail-closed: arquivo ausente/vazio reprova).
 """
@@ -115,6 +122,10 @@ def check_text(text):
     if not text.strip():
         return ["mt6899.dtsi vazio/ausente (fail-closed)"]
     text = strip_comments(text)
+    # Fase 2 do cpp: barra-newline some e junta as linhas antes
+    # de reconhecer diretiva ("#def\<newline>ine" == "#define").
+    text = (text.replace("\\\r\n", "").replace("\\\n", "")
+                .replace("\\\r", ""))
 
     timers = re.findall(TIMER_NODE, text)
     if len(timers) != 1:
@@ -131,11 +142,11 @@ def check_text(text):
     timer_at = re.search(TIMER_NODE, text)
     for name, want in EXPECTED_DEFINES.items():
         defs = list(re.finditer(
-            rf"(?m)^[ \t]*#define[ \t]+{name}\b[^\n]*", text))
+            rf"(?m)^[ \t]*#[ \t]*define[ \t]+{name}\b[^\n]*", text))
         vals = [re.match(rf"#[ \t]*define[ \t]+{name}[ \t]+(\S+)",
                           d.group(0).strip()) for d in defs]
         if (len(defs) != 1 or not vals[0] or vals[0].group(1) != want
-                or re.search(rf"(?m)^[ \t]*#undef[ \t]+{name}\b", text)
+                or re.search(rf"(?m)^[ \t]*#[ \t]*undef[ \t]+{name}\b", text)
                 or (timer_at and defs and defs[0].start() > timer_at.start())):
             fails.append(f"#define {name} != {want} (1x, antes do timer, "
                          "sem #undef: nome certo com valor errado "

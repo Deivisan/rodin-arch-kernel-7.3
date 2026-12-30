@@ -73,6 +73,17 @@ Rules (all fail-closed; missing/unparseable input is a failure):
       board/SoC/other DTS inlined a file main() never read -- its
       &{/chosen} permissive bootargs or second aliases merged over
       the audited nodes while this checker printed PASS.
+  C7  the audited nodes cannot be removed or reached by another
+      name: /delete-node/ chosen|aliases anywhere (e.g. a root
+      merge at the end of the board deletes the exact bootargs/
+      stdout-path and the serial numbering after they were
+      audited; find_blocks() needs `chosen {`, so the deletion
+      passed unseen -- the uart delete ban in A2b did not cover
+      these nodes), a label on aliases/chosen (a later &label
+      override merges over it last-wins, e.g. permissive bootargs,
+      and &label is neither a path reference nor a second block),
+      and /omit-if-no-ref/ on aliases/chosen (dtc drops the node
+      when nothing references it) all fail.
 
 Usage: check-rodin-aliases-chosen.py [--root DIR]   (default: repo root
 two levels above this script).  Exit 0 pass, 1 violations, 2 IO error.
@@ -208,6 +219,23 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
                        "it over the audited node (last property wins), "
                        "so it is a second, unaudited definition"
                        % (fname, m.group(1)))
+        # C7: deletion / label / omit forms remove or override the
+        # audited node without a second `chosen {` block (see above).
+        for m in re.finditer(r"/delete-node/\s*([^;]+);", text):
+            if re.search(r"(?<![\w-])(chosen|aliases)(?![\w-])",
+                         m.group(1)):
+                bad.append("%s: /delete-node/ %s; the audited node "
+                           "may not be deleted unseen"
+                           % (fname, m.group(1).strip()))
+        for m in re.finditer(
+                r"(?<![\w-])[\w-]+\s*:\s*(?:/omit-if-no-ref/\s*)?"
+                r"(chosen|aliases)\s*\{"
+                r"|/omit-if-no-ref/\s*(?:[\w-]+\s*:\s*)?"
+                r"(chosen|aliases)\s*\{", text):
+            bad.append("%s: label or /omit-if-no-ref/ on %s; a "
+                       "&label override merges over it last-wins and "
+                       "omit drops it when unreferenced, both unseen"
+                       % (fname, m.group(1) or m.group(2)))
 
     # C6: no unscanned include anywhere in the scanned set; an
     # included file main() never read could redefine /chosen or

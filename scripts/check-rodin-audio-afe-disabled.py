@@ -11,7 +11,9 @@
 # status="okay" nodes cannot tell uart0 from a swapped-in afe.
 #
 # Usage: check-rodin-audio-afe-disabled.py [--root <repo-root>]
-# Missing/empty files, duplicate/missing nodes, any status other
+# Missing/empty files, duplicate/missing nodes or guarded
+# compatibles (a clone node under a fresh label/name binds the
+# same driver), any status other
 # than "disabled", any extra property/child/reference, any
 # forbidden token outside comments, any include escaping the
 # scanned mt6899 set, any plain/relabeled node merge or
@@ -254,6 +256,24 @@ def check(root):
             if tok in low:
                 fails.append(f"{name}: forbidden token {tok!r} "
                              "(zero dai-link/DL0/FS19xx/IPIC/playback)")
+
+    # Guarded compatibles are unique: the accounting below is by
+    # label and exact node name, so a clone under a fresh label/name
+    # (afe-clone@11050000 { compatible = "mediatek,mt6899-sound";
+    # status = "okay"; };) binds the same driver while every label,
+    # merge and reference count stays legal.  Each guarded
+    # compatible must occur exactly once in the scanned set (its
+    # disabled definition); a second occurrence anywhere -- clone
+    # node, compatible-list fallback, another property -- fails.
+    for label, (_node, compat, _allowed) in NODES.items():
+        m = re.search(r'"([^"]+)"', compat)
+        primary = m.group(1) if m else compat
+        count = sum(t.count(f'"{primary}"') for t in texts.values())
+        if count != 1:
+            fails.append(f"{label}: compatible {primary!r} occurs "
+                         f"{count}x in scanned DTS, want exactly 1 "
+                         "(clone node under another label/name can "
+                         "bind the audio driver enabled)")
 
     for label, (node, compat, allowed) in NODES.items():
         defs = [(fn, n, b) for fn, t in texts.items()

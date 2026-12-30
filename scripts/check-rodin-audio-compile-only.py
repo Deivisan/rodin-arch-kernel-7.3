@@ -81,9 +81,18 @@ def check_texts(texts):
     mini = "scripts/ci/mini-build.sh"
     inject = "scripts/ci/inject_mt6899_overlay.py"
     # Checker nao pode ser orfao: mini-build chama antes do fetch.
-    need(mini, 'python3 "$ROOT/scripts/'
-               'check-rodin-audio-compile-only.py" --root "$ROOT"',
-         "checker orfao nao gateia")
+    # Count de substring aceitava a chamada comentada ou com
+    # "|| true" (gate morto/falha engolida, verde no HEAD
+    # 0587f31): exige a linha executavel exata, sem prefixo
+    # de comentario nem sufixo shell que neutralize o rc.
+    if len(re.findall(
+            r'(?m)^[ \t]*python3 "\$ROOT/scripts/'
+            r'check-rodin-audio-compile-only\.py"'
+            r' --root "\$ROOT"[ \t]*$',
+            texts[mini])) != 1:
+        fails.append(f"{mini}: chamada executavel exata do "
+                     "checker != 1x (comentada/|| true nao "
+                     "gateia, HW=0)")
     # Overlay copia fonte+header+Makefile dos 3 objetos.
     for rel in SRCS + HDRS + ("sound/soc/mediatek/mt6899/Makefile",):
         need(mini, rel + ("; do" if rel.endswith("Makefile")
