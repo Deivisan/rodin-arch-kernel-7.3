@@ -101,6 +101,35 @@ chk("no assigned-clock-rates/clock-frequency invented in clocks+hwccf+gpio files
     not re.search(r"assigned-clock|clock-frequency", clocks + hwccf + gpio))
 chk("rodin re-disables &pericfg_ao_clk explicitly",
     re.search(r"&pericfg_ao_clk \{\s*status = \"disabled\";", rodin) is not None)
+# rodin.dts e a ultima palavra (merge DTS: ultimo override vence).
+# Checar so o dtsi (+ existencia de &pio/&pericfg) deixava flip de
+# 1 palavra no rodin (&gpio/&topckgen_clk/... = "okay", ou um
+# segundo override no fim do arquivo) passar verde com o no
+# habilitado no DTB final. Todo override &label protegido no
+# rodin: >=1 explicito, nenhum status top-level != "disabled" e
+# nenhum /delete-property/ status (remover o disabled = okay
+# implicito). Status de filho aninhado nao conta.
+def rodin_statuses(label):
+    vals, dels = [], 0
+    for m in re.finditer(r"&" + label + r"\s*\{", rodin):
+        i, depth = m.end(), 1
+        while i < len(rodin) and depth:
+            depth += (rodin[i] == "{") - (rodin[i] == "}")
+            i += 1
+        top, d = [], 0
+        for ch in rodin[m.end():i - 1]:
+            if ch == "{": d += 1
+            elif ch == "}": d -= 1
+            elif d == 0: top.append(ch)
+        top = "".join(top)
+        vals += re.findall(r'status\s*=\s*"([^"]*)"', top)
+        dels += len(re.findall(r"/delete-property/\s*status\s*;", top))
+    return vals, dels
+for lbl in ("pio", "gpio", "consys", "pericfg_ao_clk", "topckgen_clk",
+            "infra_infracfg_ao_reg_clk", "apmixedsys_clk", "hw_ccf", "mm_hw_ccf"):
+    vals, dels = rodin_statuses(lbl)
+    chk(f"rodin &{lbl}: re-disabled, nenhum flip (status={vals} del={dels})",
+        bool(vals) and all(v == "disabled" for v in vals) and not dels)
 
 # --- parents unregistered -> -EPROBE_DEFER before any ioremap/registration
 chk("topckgen parents_registered() hardcoded false", "mt6899_top_parents_registered(void)\n{\n\treturn false;" in top)
@@ -118,9 +147,6 @@ if "carries no mediatek,hardware-voter" in top:
     warns.append("STALE clk-mt6899.c header: says apmixedsys has no hardware-voter phandle; DTS now has <&hw_ccf> (disabled target)")
 if "fail\n\t\t\t * hard" in clocks or "fail-\n\t\t\t * closed" in clocks:
     warns.append("CONTRADICTION: mt6899-clocks.dtsi claims disabled hw_ccf makes apmixed probe 'fail hard'; mt6899-hw-ccf-voter.dtsi + apmixed driver header claim defer. Helper mtk_clk_get_hwv_regmap/clk-mtk.h absent from base -> unverifiable here; upstream syscon regmap lookup does not check status, so a lone apmixed flip may vote blind. Treat as NOT fail-closed until helper is audited.")
-for lbl in ("topckgen_clk", "apmixedsys_clk", "hw_ccf", "gpio"):
-    if f"&{lbl}" not in rodin:
-        warns.append(f"rodin.dts does not explicitly re-disable &{lbl} (relies on dtsi disabled; pio/pericfg pattern not followed)")
 warns.append("triple-claim: connsys reg[2]/[3] overlap pio gpio+iocfg_rt3 windows; enabling connsys+pio together double-claims even if gpio node stays disabled")
 for w in warns: print("WARN " + w)
 print(f"RESULT {'FAIL' if fails else 'PASS'} fails={len(fails)} warns={len(warns)}")

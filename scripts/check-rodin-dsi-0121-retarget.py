@@ -149,8 +149,22 @@ def check_texts(rodin, clocks, dphy, bind):
         for label in ("dispsys1_config_clk", "mipi_tx_config0"):
             if re.search(r"&" + label + r"\s*\{", txt):
                 errs.append(f"{name}: override &{label} {{ }} proibido")
-    if not re.search(r"status:\s*\n\s*const:\s*disabled", bind):
-        errs.append("binding mt6899-dsi sem status const disabled")
+    # O regex generico casava o status dos paineis (indent 6):
+    # trocar o status PRINCIPAL (indent 2) p/ const okay passava
+    # verde mascarado pelos filhos. Ancorar no nivel principal e
+    # exigir exatamente um: duplicado/anyOf tambem falha fechado.
+    if len(re.findall(r"(?m)^  status:[ \t]*$", bind)) != 1 or \
+            not re.search(r"(?m)^  status:[ \t]*\n +const: disabled[ \t]*$",
+                          bind):
+        errs.append("binding mt6899-dsi sem status principal "
+                    "const disabled (exatamente 1, indent 2)")
+    # Idem filhos (panel1/panel2/panel@0, indent 6): o principal
+    # nao pode mascarar flip de filho, nem filho mascarar o dele.
+    if len(re.findall(r"(?m)^      status:[ \t]*$", bind)) != 3 or \
+            len(re.findall(r"(?m)^      status:[ \t]*\n"
+                           r" +const: disabled[ \t]*$", bind)) != 3:
+        errs.append("binding mt6899-dsi: filhos sem status "
+                    "const disabled (exatamente 3, indent 6)")
     return errs
 
 

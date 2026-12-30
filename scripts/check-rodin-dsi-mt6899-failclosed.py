@@ -20,6 +20,10 @@ checagens de codigo rodam sem comentarios, o corpo do probe e
 extraido com brace-match e o ultimo return tem que ser -ENODEV
 (sem nenhum `return 0` no probe), e agulha numerica exige
 fronteira (digito/hex extra = FAIL).
+Lote-0394: a lista de retorno zero era so {"0", "(0)"}, entao
+`if (dsi->dphy) return 0x0;` antes do -ENODEV final bindava o
+esqueleto com sucesso e passava verde. Agora qualquer literal
+inteiro zero (0x0, 00, -0, +0, (0x0), false) no probe reprova.
 
 Exit 0 PASS, 1 violacao, 2 entrada ilegivel (fail-closed).
 Uso: check-rodin-dsi-mt6899-failclosed.py [--root DIR]
@@ -86,6 +90,36 @@ def probe_body(code):
         depth += {"{": 1, "}": -1}.get(code[i], 0)
         i += 1
     return code[m.end():i - 1] if not depth else None
+
+
+def _is_zero_expr(expr):
+    """True p/ literal inteiro zero em qualquer grafia C.
+
+    Cobre 0, 0x0, 00 (octal), 0b0, -0/+0, sufixos u/l, parenteses
+    externos e `false` (stdbool). Expressao nao-literal (ret,
+    -ENODEV, ternario) nao e zero provado aqui: retorna False.
+    """
+    e = expr.strip()
+    while len(e) >= 2 and e[0] == "(" and e[-1] == ")":
+        depth, wraps = 0, True
+        for i, ch in enumerate(e):
+            depth += {"(": 1, ")": -1}.get(ch, 0)
+            if depth == 0 and i < len(e) - 1:
+                wraps = False
+                break
+        if not wraps:
+            break
+        e = e[1:-1].strip()
+    if e == "false":
+        return True
+    m = re.fullmatch(r"[+-]?(0[xX][0-9a-fA-F]+|0[bB][01]+|[0-9]+)"
+                     r"[uUlL]*", e)
+    if not m:
+        return False
+    try:
+        return int(m.group(1), 0) == 0
+    except ValueError:
+        return False
 
 
 def check(root: Path):
@@ -163,8 +197,9 @@ def check_texts(c, h, dts_text=None, cfg_texts=None,
         if not returns or returns[-1] != "-ENODEV":
             errs.append(f"ultimo return do probe {returns[-1:]!r} "
                         f"!= -ENODEV (skeleton nao pode bindar)")
-        if any(r in ("0", "(0)") for r in returns):
-            errs.append("probe com return 0 (bind de esqueleto "
+        if any(_is_zero_expr(r) for r in returns):
+            errs.append("probe com return 0 (literal zero em "
+                        "qualquer grafia; bind de esqueleto "
                         "sem pipeline = fail-open)")
         if returns.count("-ENODEV") < 2:
             errs.append("probe sem as 2 recusas -ENODEV "

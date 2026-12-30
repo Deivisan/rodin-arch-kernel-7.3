@@ -47,6 +47,17 @@ escaneado (../x.dtsi, "x.h" local) trazendo no nao contado.
 Regra extra: referencia por path a componente memory,
 target-path p/ memory e include nao escaneado reprovam;
 strip de comentarios respeita string literal.
+Furo fechado (lote 0394, main a536ddf): escape octal em string
+o dtc decodifica -- device_type = "memor\171"; vira "memory" no
+DTB (provado com dtc 1.7.0) e "memory\0..." casa no strcmp do
+scan FDT, mas a comparacao literal nao contava nenhum dos dois:
+2o banco com outro nome passava verde. Mesmo truque em
+target-path ("/memor\171@40000000") e em /include/ com escape
+decodificando p/ fora do diretorio escaneado. Regra extra:
+escape (backslash) em valor de device_type, target-path ou
+alvo de include reprova fail-closed -- os valores legitimos
+da arvore (memory/cpu/pci, paths, includes locais) nao usam
+escape nenhum.
 HW=0/190: nada aqui autoriza flash/probe; flip exige fonte
 primaria do mapa + prova HW + OK do Deivison.
 
@@ -117,6 +128,13 @@ def check(files):
                 erros.append(f"{nome}: device_type nao e string "
                              f"simples ({valor!r}); byte-array/"
                              "lista pode codificar \"memory\"")
+            elif "\\" in simples.group(1):
+                # dtc decodifica escape octal: "memor\171" vira
+                # "memory" no DTB e "memory\0..." casa no
+                # strcmp do scan FDT; literal nao contaria.
+                erros.append(f"{nome}: device_type com escape "
+                             f"({valor!r}); dtc decodifica p/ "
+                             "\"memory\"/NUL sem a substring")
             elif simples.group(1) == "memory":
                 dt_memory += 1
         if "linux,usable-memory-range" in t:
@@ -134,9 +152,13 @@ def check(files):
                 erros.append(f"{nome}: referencia por path a "
                              f"memory &{{{m.group(1).strip()}}} "
                              "(override/delete/alias sem label)")
-        if re.search(r'target-path\s*=\s*"[^"]*/memory'
-                     r'(?:@[^"/]*)?(?:/|")', t):
-            erros.append(f"{nome}: overlay target-path p/ memory")
+        for m in re.finditer(r'target-path\s*=\s*"([^"]*)"', t):
+            # Escape decodifica no dtc: "/memor\171@40000000"
+            # mira o no canonico sem a substring /memory.
+            if "\\" in m.group(1) or re.search(
+                    r"/memory(?:@[^/]*)?(?:/|$)", m.group(1)):
+                erros.append(f"{nome}: overlay target-path p/ "
+                             f"memory ({m.group(1)!r})")
         # Include fora do scan (outro dir, .h local) pode trazer
         # no memory nao contado; so vale .dts/.dtsi local
         # escaneado ou <dt-bindings/...h>.
@@ -150,6 +172,10 @@ def check(files):
             else:
                 ok = "/" not in alvo and \
                     alvo.endswith((".dts", ".dtsi"))
+            if "\\" in alvo:
+                # /include/ decodifica escape no dtc: alvo sem
+                # "/" literal pode virar "../x.dtsi" fora do scan.
+                ok = False
             if not ok:
                 erros.append(f"{nome}: include nao escaneado "
                              f"{alvo!r} (pode trazer no memory)")
