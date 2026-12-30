@@ -32,6 +32,10 @@ compatible casa, e reprova:
   isolado valido nao esconde aridade quebrada no merge;
 - forma nao suportada (interrupts-extended, clocks/phys sem
   phandle, grupo vazio, binding ilegivel): FAIL, nunca skip;
+- token fora dos grupos <...>/strings (clocks = <&a>, "bogus";
+  clock-names = "a", <1>): FAIL. groups()/strings() so extraem
+  o que casam; sem conferir o residuo, o lixo some da auditoria
+  e a contagem fecha como se a prop fosse bem-formada;
 - dmas/resets/power-domains: phandle &label obrigatorio, nome
   vazio proibido, 2+ entradas sem *-names (anonimo) proibido,
   provider &label tem de existir no corpus DTS, declarar
@@ -266,6 +270,12 @@ def check_node(where, name, props, binding, dups=(), providers=None):
         has_b, has_n = base in props, names in props
         nlist = strings(props[names]) if has_n else []
         blist = groups(props[base]) if has_b else []
+        if has_b and re.sub(r"<[^<>]*>", "", props[base]).strip(" \t\r\n,"):
+            errs.append(f"{where} {name}: {base} com token fora de "
+                        f"<...>: {props[base]!r}")
+        if has_n and re.sub(r'"[^"]*"', "", props[names]).strip(" \t\r\n,"):
+            errs.append(f"{where} {name}: {names} com token fora de "
+                        f"strings: {props[names]!r}")
         if has_b and not blist:
             errs.append(f"{where} {name}: {base} sem grupo <...>")
         if any(not g.strip() for g in blist):
