@@ -352,9 +352,22 @@ def check_overrides(codes):
     in the fragment alone cannot arm anything either.
     """
     for rel, code in codes.items():
-        if re.search(r"&\{[^}]*\}\s*\{[^}]*\bstatus\s*=", code, re.S):
-            fail(f"{rel}: path-phandle override carrying status "
-                 f"(unresolvable here; guarded-node flip?)")
+        # Brace-matched, not [^}]*: a nested child before the
+        # status (`&{/soc/...} { dummy {}; status = "okay"; };`)
+        # or /delete-property/ status (re-enables by removing
+        # "disabled") evaded the flat regex while DT merged the
+        # flip onto the guarded node. Any status touch inside a
+        # path-phandle override body fails closed.
+        for m in re.finditer(r"&\{[^}]*\}\s*\{", code):
+            depth, i = 1, m.end()
+            while i < len(code) and depth:
+                depth += {"{": 1, "}": -1}.get(code[i], 0)
+                i += 1
+            body = code[m.end():i - 1]
+            if re.search(r"\bstatus\s*=", body) or re.search(
+                    r"/delete-property/\s*status\b", body):
+                fail(f"{rel}: path-phandle override carrying status "
+                     f"(unresolvable here; guarded-node flip?)")
         for label, body in override_bodies(code):
             if label not in GUARDED_LABELS:
                 continue
