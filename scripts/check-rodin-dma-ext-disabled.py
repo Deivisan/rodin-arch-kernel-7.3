@@ -7,8 +7,10 @@ nem sumir sem pin: cada simbolo exige exatamente uma linha exata
 '# CONFIG_X is not set' no defconfig E no seed-off (espelho), e
 nenhum fragmento rodin-73-*.config pode liga-lo. Linha exata mata o
 pin falso em comentario/substring. MTK_UART_APDMA e DMADEVICES nao
-sao tocados (frente MTK/APDMA e outra lane). Tambem exige que o
-mini-build.sh chame este checker (checker orfao = FAIL).
+sao tocados (frente MTK/APDMA e outra lane). Motor DMA estrangeiro
+sem "DMA" no nome (MV_XOR/AMBA_PL08X) tambem nao pode ligar em
+defconfig/seed/fragmento. Tambem exige que o mini-build.sh chame
+este checker (checker orfao = FAIL).
 """
 import argparse
 import pathlib
@@ -22,6 +24,14 @@ SYMBOLS = (
 )
 CONFIGS = ("arch/arm64/configs/rodin_defconfig",
            "arch/arm64/configs/seed-off.config")
+# Motores DMA estrangeiros SEM "DMA" no nome escapam do censo *DMA*
+# abaixo: MV_XOR (Marvell, irmao do MV_XOR_V2 ja banido) e
+# AMBA_PL08X (ARM PL08x, irmao do PL330_DMA ja banido) ligados =y
+# em defconfig+seed+fragmento passavam sem reprovar. Sem pin
+# exigido (ausente = off; hoje nao ha pin nos arquivos): qualquer
+# linha CONFIG_X=... nas superficies varridas = FAIL. Pin explicito
+# '# CONFIG_X is not set' segue aceito.
+DMA_SEM_DMA_NO_NOME = ("MV_XOR", "AMBA_PL08X")
 # Censo fechado DMA: simbolo *DMA* fora das listas = FAIL, senao DMA
 # estrangeiro nao listado (ex. TI_EDMA/STM32_DMA/IMX_SDMA) ligava
 # sem reprovar. Allowlist = estado real defconfig/seed/fragmentos;
@@ -48,6 +58,14 @@ def census(name, lines, errors):
             errors.append(f"{name}: pin DMA fora do censo: {ln}")
 
 
+def banned(name, lines, errors):
+    for ln in lines:
+        for sym in DMA_SEM_DMA_NO_NOME:
+            # =.* (nao =.+): valor vazio tambem reprova, nao escapa.
+            if re.fullmatch(rf"CONFIG_{sym}=.*", ln):
+                errors.append(f"{name}: DMA estrangeiro sem DMA no nome: {ln}")
+
+
 def check(root):
     errors = []
     for rel in CONFIGS:
@@ -57,6 +75,7 @@ def check(root):
             continue
         lines = path.read_text(errors="strict").splitlines()
         census(rel, lines, errors)
+        banned(rel, lines, errors)
         for sym in SYMBOLS:
             pin = f"# CONFIG_{sym} is not set"
             if lines.count(pin) != 1:
@@ -75,6 +94,7 @@ def check(root):
     for frag in frags:
         frag_lines = frag.read_text(errors="strict").splitlines()
         census(frag.name, frag_lines, errors)
+        banned(frag.name, frag_lines, errors)
         for ln in frag_lines:
             for sym in SYMBOLS:
                 if re.fullmatch(rf"CONFIG_{sym}=.+", ln):
@@ -95,7 +115,9 @@ def main():
         print(f"FAIL dma-ext: {err}", file=sys.stderr)
     if errors:
         return 1
-    print(f"dma-ext OK: {len(SYMBOLS)} simbolos estrangeiros off (defconfig+seed+fragmentos)")
+    print(f"dma-ext OK: {len(SYMBOLS)} simbolos estrangeiros off + "
+          f"{len(DMA_SEM_DMA_NO_NOME)} sem DMA no nome banidos "
+          f"(defconfig+seed+fragmentos)")
     return 0
 
 

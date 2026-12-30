@@ -297,10 +297,17 @@ def parse_dts(text):
             if not stack or not stmt:
                 continue
             rec = nodes.setdefault(stack[-1], {"props": set()})
+            # dtc allows a label before a property definition
+            # (flip: status = "okay";), and the labelled assignment
+            # still wins in the DTB.  Strip the label, or the whole
+            # statement falls through the property regex below and a
+            # status/regulator/bootargs override is silently dropped.
+            stmt = re.sub(r"^[\w-]+\s*:\s*", "", stmt, count=1)
             m = re.match(r"([#\w,.\-+]+)\s*(?:=(.*))?$", stmt,
                          flags=re.S)
             if not m:
-                continue
+                raise Fail("dts: unparsable property %r at %s"
+                           % (stmt[:80], stack[-1]))
             prop, val = m.group(1), (m.group(2) or "").strip()
             rec["props"].add(prop)
             if prop == "status":
