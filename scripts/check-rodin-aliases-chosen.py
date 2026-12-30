@@ -38,6 +38,13 @@ Rules (all fail-closed; missing/unparseable input is a failure):
       once each with body exactly status="<want>";, the serial@
       node exists exactly once and only in mt6899.dtsi with a
       single top-level status, and path/delete forms are banned.
+  A3  label uartN is bound to serial@1100(N+1)000, defined exactly
+      once across the scanned set: swapping the uart0/uart1 labels
+      in the SoC file kept every count/status check green while
+      serial0 (stdout-path, console=ttyS0) silently moved to the
+      physical uart at 0x11002000, the board enabled that node and
+      disabled 0x11001000, and earlycon still pointed at the
+      disabled 0x11001000 -- label-to-address was never audited.
   C1  chosen exists exactly once across every mediatek DTS/DTSI and
       only in mt6899-rodin.dts; no other file may define aliases or
       chosen.  Path-reference overrides (&{/chosen} { ... };,
@@ -361,6 +368,21 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
                 bad.append("%s: uart%d node has %d top-level status "
                            "properties, want exactly 1 (duplicate "
                            "is dtc last-wins)" % (SOC, i, n_status))
+    # A3: uartN label bound to its serial@ address, defined once
+    # (label swap moves serial0/console to the wrong physical uart
+    # while counts and final statuses stay green; see docstring).
+    for i in range(4):
+        bound = len(re.findall(
+            r"(?<![\w-])uart%d\s*:\s*serial@1100%d000\s*\{" % (i, i + 1),
+            soc))
+        total = sum(len(re.findall(r"(?<![\w-])uart%d\s*:" % i, text))
+                    for text in all_texts.values())
+        if bound != 1 or total != 1:
+            bad.append("uart%d label: %d definition(s), %d bound to "
+                       "serial@1100%d000 in %s, want exactly 1 of "
+                       "each (serial%d must be the uart at "
+                       "0x1100%d000)" % (i, total, bound, i + 1, SOC,
+                                          i, i + 1))
 
     # C1: aliases/chosen placement across the whole mediatek DTS set.
     for fname, raw in sorted(others.items()):
