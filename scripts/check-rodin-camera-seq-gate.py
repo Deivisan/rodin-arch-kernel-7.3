@@ -279,10 +279,15 @@ def main(argv):
     host = strip_literals(host)
     if host is None:
         return fail("host test has an unterminated literal")
+    # Termination calls match as substrings, not \bexit\b: "_"
+    # is a word character, so _exit/quick_exit/__builtin_exit
+    # evade a word-boundary search yet end main (exit 0) before
+    # any assert runs, leaving a dead test that still PASSes.
     if host.count("{") != 6 or host.count("}") != 6 or \
             len(re.findall(r"\breturn\b", host)) != 1 or \
-            re.search(r"\b(if|while|for|goto|switch|exit|"
-                      r"_Exit|abort)\b", host):
+            re.search(r"\b(if|while|for|goto|switch)\b|"
+                      r"exit|abort|raise|longjmp|"
+                      r"__builtin_(trap|unreachable)", host):
         return fail("host test asserts may be dead code "
                     "(early return / conditional / helper?)")
     host_flat = re.sub(r"\s+", "", host)

@@ -195,7 +195,13 @@ def check_schema(name, text, expected):
 def blocks_for(label, text):
     """Node definitions and &label overrides, brace-balanced."""
     out = []
-    for m in re.finditer(rf"(?:^|\n)\s*(?:{label}\s*:\s*\S+|&{label})"
+    # No line anchor: DTS whitespace is insignificant, so an
+    # inline `}; &wifi { status = "okay"; };` override merged
+    # over the disabled node yet escaped a ^/newline anchor.
+    # The lookbehind only stops matching a longer label that
+    # merely ends with this one (xwifi: / &xwifi has no match:
+    # & must sit directly before the label).
+    for m in re.finditer(rf"(?<![\w-])(?:{label}\s*:\s*\S+|&{label})"
                          r"\s*\{", text):
         depth, i = 1, m.end()
         while i < len(text) and depth:
