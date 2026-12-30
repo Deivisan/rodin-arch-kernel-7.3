@@ -82,8 +82,11 @@ def main():
         rel = path.relative_to(root)
         enabled, off, dups = parse(path.read_text(errors="strict"))
         check(not dups, f"{rel}: no duplicate symbols (found={dups})")
+        # Fail-closed on the value's first character: "y ", "m # x" or
+        # "yy" is not exactly "y"/"m", yet Kconfig's tristate parser
+        # keys on that first character, so it must not slip through.
         bad = sorted(s for s, v in enabled.items()
-                     if banned(s) and v in ("y", "m"))
+                     if banned(s) and v.strip()[:1] in ("y", "m"))
         check(not bad, f"{rel}: no CAN/RFKILL/wireless enabled "
                        f"(found={bad})")
         if str(rel) in (DEFCONFIG, SEED):

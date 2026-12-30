@@ -16,6 +16,11 @@ build na maquina de build local e OK do Deivison, e FAIL:
     clocks= inventado no no disabled;
   * consumidor mboxes=<&gce|&gce_m ...> em qualquer mt6899*.dts*
     (display/mmsys so referencia; provider disabled nao serve);
+  * reabertura fora da definicao unica: &gce/&gce_m (incl.
+    fragment target=<&gce_m>), &{/soc/gce@...}, target-path ou
+    merge bare gce@...{ status=okay } em dtsi/mt6899-rodin.dts/
+    qualquer mt6899*.dts* -- o status=disabled da definicao nao
+    vale se outro bloco reabre o no depois (merge DTS);
   * binding sem compatible/#mbox-cells=3/status const disabled
     obrigatorio/unevaluatedProperties false, ou exemplo com okay;
   * MTK_CMDQ/MTK_CMDQ_MBOX =y/=m, ou pin "is not set" ausente, em
@@ -105,16 +110,38 @@ def check_dtsi(text, errors):
             errors.append(
                 f"dtsi: {label} clocks= inventado sem provider "
                 "provado em arvore")
+    check_reopen("dtsi", clean, errors, allow_def=True)
+
+
+def check_reopen(name, clean, errors, allow_def=False):
+    """&label/&{/path}/merge bare reabrem o no apos o disabled."""
+    for label, (addr, _reg, _spi) in NODES.items():
+        msgs = []
+        if re.search(rf"&{label}\b", clean):
+            msgs.append(f"{name}: referencia &{label} fora da "
+                        "definicao (reabre/consome GCE disabled, "
+                        "HW=0)")
+        n = clean.count(f"gce@{addr}")
+        if n != (1 if allow_def else 0):
+            msgs.append(f"{name}: gce@{addr} x{n} fora da "
+                        "definicao unica (merge/overlay/"
+                        "target-path reabre o no, HW=0)")
+        for msg in msgs:
+            if msg not in errors:
+                errors.append(msg)
 
 
 def check_consumers(texts, errors):
     for name, text in texts.items():
         clean = strip_comments(text)
+        check_reopen(name, clean, errors)
         for label in NODES:
             if re.search(rf"mboxes\s*=\s*<&{label}\b", clean):
-                errors.append(
-                    f"{name}: consumidor mboxes=<&{label}> com "
-                    "provider GCE disabled/sem clock (HW=0)")
+                msg = (f"{name}: consumidor mboxes=<&{label}> "
+                       "com provider GCE disabled/sem clock "
+                       "(HW=0)")
+                if msg not in errors:
+                    errors.append(msg)
 
 
 def check_binding(text, errors):
@@ -163,6 +190,9 @@ def check_texts(dtsi, rodin_dts, binding, defconfig, seed,
     """Return list of errors (empty = PASS). Pure, p/ mutacao."""
     errors = []
     check_dtsi(dtsi, errors)
+    # rodin_dts tambem entra via consumers no check() real;
+    # escanear o parametro fecha mutacao/chamada que o isole.
+    check_consumers({"mt6899-rodin.dts": rodin_dts}, errors)
     check_consumers(consumers or {}, errors)
     check_binding(binding, errors)
     check_cfg(defconfig, "rodin_defconfig", errors)

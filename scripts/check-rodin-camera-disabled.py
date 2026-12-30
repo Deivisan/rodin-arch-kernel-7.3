@@ -55,7 +55,15 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
     (&soc { camisp@1a000000 { status = "okay"; }; } merges into
     the node with no &label/&{/path}/compatible for the scans
     above to see), or any *.dts* board file -- not mt6899* only,
-    a rodin-*.dtsi include must not escape the scan;
+    a rodin-*.dtsi include must not escape the scan; quoted
+    #includes are followed recursively whatever the name or
+    directory (#include "rodin-cam.h", "sub/cam.dtsi" and
+    "../cam.dtsi" merge into the board DTS exactly like a
+    *.dts* file, so a glob-only scan let &camisp okay hide in
+    a header/subdir), an unresolved quoted include fails
+    closed (unscanned merged text is not proven disabled),
+    and only the exact mt6899-camera.dtsi path is exempt --
+    a same-named file elsewhere is scanned like any other;
   * media/camera config enabled in rodin_defconfig or in ANY
     arch/arm64/configs/*.config fragment, or the explicit-off
     lines going missing from defconfig/seed-off/camera fragment;
@@ -493,6 +501,31 @@ def check_board_dts(dts_dir, errors):
     if not files:
         errors.append("board: no *.dts* found (fail closed)")
         return
+    # Follow quoted #includes recursively, whatever the name or
+    # directory: CPP merges #include "rodin-cam.h" (or
+    # "sub/cam.dtsi", "../cam.dtsi") into the board DTS exactly
+    # like a *.dts* file, so a glob-only scan let
+    # &camisp { status = "okay"; }; hide in a header/subdir.
+    # Includes of mt6899-camera.dtsi itself are followed too;
+    # only that exact path is exempt from the scan below, a
+    # same-named file elsewhere is not.  A quoted include that
+    # does not resolve beside its includer fails closed:
+    # unscanned merged text is not proven disabled.
+    seen = {f.resolve() for f in files}
+    queue = list(files)
+    while queue:
+        src = queue.pop()
+        for inc in re.findall(r'#include\s*"([^"]+)"',
+                              strip_comments(src.read_text())):
+            target = src.parent / inc
+            if not target.is_file():
+                errors.append(f"{src.name}: #include {inc!r} "
+                              "unresolved (fail closed)")
+                continue
+            if target.resolve() not in seen:
+                seen.add(target.resolve())
+                files.append(target)
+                queue.append(target)
     rodin = dts_dir / "mt6899-rodin.dts"
     if rodin not in files:
         errors.append("board: mt6899-rodin.dts missing")
@@ -500,8 +533,9 @@ def check_board_dts(dts_dir, errors):
             '#include "mt6899-camera.dtsi"') != 1:
         errors.append("board: mt6899-rodin.dts must include "
                       "mt6899-camera.dtsi exactly once")
+    camera = (dts_dir / "mt6899-camera.dtsi").resolve()
     for f in files:
-        if f.name == "mt6899-camera.dtsi":
+        if f.resolve() == camera:
             continue
         text = strip_comments(f.read_text())
         # Node-redefinition merge: &soc { camisp@1a000000 {
