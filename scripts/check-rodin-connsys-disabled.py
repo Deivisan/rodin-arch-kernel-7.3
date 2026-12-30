@@ -316,8 +316,13 @@ PROVIDER_WIRING_RE = re.compile(
     r"(?!\s*(?:0[xX]0+|0+)(?:\s+(?:0[xX]0+|0+))?\s*>)[^>]*>")
 CONFIG_FILES = [DEFCONFIG, SEED_OFF, FRAG_COMBO, FRAG_DRIVER]
 DTS_DIR = "arch/arm64/boot/dts/mediatek"
+# lote0409: cpp aceita espaco/comentario entre '#' e 'include'
+# (strip_comments ja vira '/*x*/' em espaco), entao '# include
+# "evil.dtsi"' com &wifi okay no fragmento passava PASS rc=0 sem
+# entrar no grafo. include_next/import sao o mesmo contrabando.
 INCLUDE_RE = re.compile(
-    r'(?m)^[ \t]*(?:#include|/include/)[ \t]*'
+    r'(?m)^[ \t]*(?:#[ \t]*(?:include_next|include|import)'
+    r'|/include/)[ \t]*'
     r'(?:"([^"]+)"|<([^>]+)>)')
 # Path reference override: &{/soc/consys@18000000} { status = ...; };
 # rebinds the node without its label, so the &label scans miss it.
@@ -541,7 +546,7 @@ def dts_include_graph(root, errors):
             continue
         seen[key] = text
         for line in text.splitlines():
-            if re.match(r"[ \t]*(?:#include|/include/)\b", line) \
+            if re.match(r"[ \t]*(?:#[ \t]*(?:include_next|include|import)|/include/)\b", line) \
                     and not INCLUDE_RE.match(line):
                 errors.append(f"{path}: include nao literal "
                               f"{line.strip()!r} (fail closed)")
