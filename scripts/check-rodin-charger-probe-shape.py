@@ -76,9 +76,15 @@ def binding_props(text):
         if re.match(r"properties:\s*$", ln):
             inside = True; continue
         if inside:
-            m = re.match(r"  ([A-Za-z0-9_,#+-]+):\s*$", ln)
+            # Chave YAML pode vir entre aspas ("rodin,charge-enable":)
+            # ou com valor inline (evil: {type: boolean}): sem tratar
+            # os dois, a prop extra ficava invisivel = fail-open.
+            m = re.match(r"""  ["']?([A-Za-z0-9_,#+-]+)["']?:\s*$""", ln)
             if m:
                 props.append(m.group(1)); continue
+            if re.match(r"  \S", ln) and not ln.lstrip().startswith("#"):
+                props.append(f"?nao-parseado:{ln.strip()}")
+                continue
             if ln.strip() and not ln.startswith(" "):
                 break
     return props
@@ -90,9 +96,12 @@ def required_items(text):
         if re.match(r"required:\s*$", ln):
             inside = True; continue
         if inside:
-            m = re.match(r"\s+-\s+(\S+)\s*$", ln)
+            m = re.match(r"""\s+-\s+["']?([A-Za-z0-9_,#+-]+)["']?\s*$""", ln)
             if m:
                 items.append(m.group(1)); continue
+            if re.match(r"\s+-\s+\S", ln):
+                items.append(f"?nao-parseado:{ln.strip()}")
+                continue
             if ln.strip():
                 break
     return items
