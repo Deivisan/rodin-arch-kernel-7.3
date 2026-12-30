@@ -30,6 +30,11 @@ Fecha furos medidos na arvore staged (main 8072df3 + index):
     comentario HTML nao registra, "NAO comment-only" nao marca,
     bullet duplicado = FAIL); fragmento divergindo do defconfig/
     seed = FAIL neste gate, nao so nos vizinhos.
+ 7. Canonico ausente/vazio: apagar ou truncar defconfig E seed
+    juntos zerava drift/header e passava so com os fragmentos
+    (medido lote 0389); ausente ou sem simbolo = FAIL. Idem
+    quase-not-set com espaco inicial, que escapava do NEAR_PIN
+    (so a forma =... aceitava indentacao).
 
 audit() e puro (dict nome->texto) p/ mutante em memoria, sem
 tempfile. Uso: [--root .] [--self-test]. Exit 0 PASS, 1 FAIL, 2 IO.
@@ -130,7 +135,7 @@ BASELINE_DUP = frozenset(
 
 
 NEAR_PIN = re.compile(
-    r"^\s*#?\s*CONFIG_[A-Za-z0-9_]+\s*=|^#\s*CONFIG_[A-Za-z0-9_]+"
+    r"^\s*#?\s*CONFIG_[A-Za-z0-9_]+\s*=|^\s*#\s*CONFIG_[A-Za-z0-9_]+"
     r"\s+is\s+not\s+set|^CONFIG_[a-z0-9_]+=")
 
 
@@ -167,6 +172,13 @@ def audit(files, registry, baseline_dup=BASELINE_DUP):
     findings = []
     parsed = {name: parse(text, name, findings)
               for name, text in files.items()}
+    for name in ("rodin_defconfig", "seed-off.config"):
+        if name not in files:
+            findings.append(f"canonico-ausente {name} (apagar os "
+                            "dois nao zera o gate)")
+        elif not parsed[name]:
+            findings.append(f"canonico-vazio {name} sem simbolo "
+                            "(truncar os dois nao zera o gate)")
     for name, syms in sorted(parsed.items()):
         for sym, val in sorted(syms.items()):
             if val != "n" and any(t in sym.upper() for t in FOREIGN_TOKENS):
@@ -315,6 +327,15 @@ def self_test():
     f = dict(base_files)
     f["rodin_defconfig"] = f["rodin_defconfig"].rstrip("\n")
     mutant("defconfig-sem-newline-final", f)
+    f = dict(base_files)
+    del f["rodin_defconfig"]; del f["seed-off.config"]
+    mutant("canonicos-ausentes", f)
+    f = dict(base_files)
+    f["rodin_defconfig"] = ""; f["seed-off.config"] = ""
+    mutant("canonicos-vazios", f)
+    f = dict(base_files)
+    f["rodin-73-a.config"] += " # CONFIG_INPUT is not set\n"
+    mutant("quase-not-set-indentado", f)
     bad = [c for c in cases if not c[1]]
     for name, passed, detail in cases:
         print(f"{'OK ' if passed else 'BAD'} {name}: {detail}")

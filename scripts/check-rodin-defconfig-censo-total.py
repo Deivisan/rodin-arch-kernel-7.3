@@ -33,6 +33,11 @@ eram invisiveis ao SET [A-Z0-9_] e tambem entraram). Em .py contam strings de co
 espaco ('true;# CONFIG_X', 'true &&# CONFIG_X', bloco run: do
 YAML): o strip antigo so cortava espaco+# e o comentario forcava
 cobertura de pin novo sem checker nenhum (caca-1035/05).
+Substring tambem nao censa: o TOKEN sem fronteira extraia
+CONFIG_X de "xCONFIG_X"/"_CONFIG_X" e de "CONFIG_Xabc" (caixa
+mista truncada, tipo CONFIG_MT76x0U -> CONFIG_MT76), forcando
+cobertura de pin novo que nenhum checker nomeia; token agora
+exige fronteira fora de [A-Za-z0-9_] dos dois lados.
 Residual conhecido: string
 morta em codigo ainda conta -- nomeado nao prova pinado.
 Sem allowlist generica nem bypass. audit() e puro (dict
@@ -49,7 +54,9 @@ CFG = "arch/arm64/configs"
 SELF = "scripts/check-rodin-defconfig-censo-total.py"
 SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$")  # MT76x0U real tem caixa mista
 UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
-TOKEN = re.compile(r"[A-Z][A-Z0-9_]{2,}")
+# Fronteira de identificador dos dois lados: sem ela, substring de
+# outro simbolo ("xCONFIG_X", "CONFIG_Xabc") censava pin novo.
+TOKEN = re.compile(r"(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]{2,}(?![A-Za-z0-9_])")
 
 # 160 pins orfaos medidos na main (valor exato; "n" = not set).
 # SCSI_UFS_CDNS/DWC_TC_PLATFORM sairam daqui: pinados pelo checker
@@ -321,7 +328,15 @@ def self_test():
              {".github/workflows/x.yml":
               "run: |\n  true;# CONFIG_SIMBOLO_NOVO_XYZ\n"}),
             ("comentario-txt-;#", {"scripts/x.txt":
-                                   "x;# CONFIG_SIMBOLO_NOVO_XYZ\n"})):
+                                   "x;# CONFIG_SIMBOLO_NOVO_XYZ\n"}),
+            ("substring-prefixo-py", {"tests/test_x.py":
+                                      'PIN = "xCONFIG_SIMBOLO_NOVO_XYZ"\n'}),
+            ("substring-underscore-py",
+             {"tests/test_x.py": 'PIN = "_CONFIG_SIMBOLO_NOVO_XYZ"\n'}),
+            ("substring-caixa-mista-py",
+             {"tests/test_x.py": 'PIN = "CONFIG_SIMBOLO_NOVO_XYZabc"\n'}),
+            ("substring-sh", {"scripts/x.sh":
+                              "grep -q xCONFIG_SIMBOLO_NOVO_XYZ cfg\n"})):
         mut3 = dict(mut2); mut3.update(extra)
         assert any("orfao-novo" in f for f in audit(mut3)), label
     mut_eol = dict(base)
@@ -334,6 +349,9 @@ def self_test():
     mut5 = dict(mut2)
     mut5["scripts/x.sh"] = "grep -q CONFIG_SIMBOLO_NOVO_XYZ cfg\n"
     assert audit(mut5) == [], audit(mut5)  # codigo sh conta
+    mut6 = dict(mut2)
+    mut6["tests/test_x.py"] = 'PIN = "CONFIG_SIMBOLO_NOVO_XYZ=y"\n'
+    assert audit(mut6) == [], audit(mut6)  # delimitador = nao quebra
     print("self-test PASS (limpo PASS, flip orfao FAIL, "
           "pin novo sem censo FAIL, mencao em comentario/docstring "
           "nao censa)")

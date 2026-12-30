@@ -131,6 +131,32 @@ NODES = [
 # compatible -> occurrences allowed across the four dtsi files
 COMPAT_COUNT = {"mediatek,seninf-csi": 6}
 
+# Exact node inventory of the four dtsi: the pinned nodes plus
+# their carriers/wrappers (/, soc, odm, i2c3, spi@11013800, spi2).
+# An extra, reopened (&label) or second definition merges silently
+# at dtc time, so any header drift -- and any "{" the header
+# pattern cannot name -- is an error, never a silent pass.
+NODE_HEADERS = {
+    "mt6899-camera.dtsi": [
+        "/", "soc", "seninf_top: seninf-top@1a300000",
+        "camisp: camisp@1a000000", "cam_raw_a: cam-raw-a@1a800000",
+    ] + [f"seninf_csi_{n}: seninf-csi@{0x11C00000 + 0x8000 * n:x}"
+         for n in range(6)],
+    "mt6899-scp-sensorhub.dtsi": [
+        "/", "soc", "scp: scp@1c400000", "sensorhub: sensorhub"],
+    "mt6899-nfc.dtsi": [
+        "i2c3: i2c@11f00000", "nfc_nxp: nxp@28", "spi@11013800",
+        "ese_p61: p61@0"],
+    "mt6899-fingerprint.dtsi": [
+        "/", "odm: odm", "xiaomi_fingerprint: xiaomi-fingerprint@0",
+        "goodix_fp: fingerprint", "soc", "spi2: spi@11012800"],
+}
+# status assignments: pinned nodes + i2c3/spi@11013800/spi2
+# carriers (odm has none).  Every one must stay "disabled", so
+# flipping or deleting a carrier status cannot enable a bus
+# whose pinned children this checker would still call disabled.
+STATUS_COUNT = len(NODES) + 3
+
 
 def strip_comments(t):
     t = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"),
@@ -276,6 +302,21 @@ def check(root=".", read=None):
         if got_n != want_n:
             errs.append(f"compatible {compat}: {got_n} nodes, "
                         f"want {want_n}")
+
+    for name, text in sorted(texts.items()):
+        heads = re.findall(
+            r"(?:^|[;{}])\s*((?:[\w-]+:\s*)?"
+            r"(?:/|&[\w-]+|[\w@.,-]+))\s*\{", text, flags=re.M)
+        if sorted(heads) != sorted(NODE_HEADERS[name]) or \
+                text.count("{") != len(heads):
+            errs.append(f"{name}: node inventory {sorted(heads)} != "
+                        f"pinned {sorted(NODE_HEADERS[name])}")
+    assigns = len(re.findall(r"\bstatus\s*=", joined))
+    statuses = re.findall(r'\bstatus\s*=\s*("[^"]*")\s*;', joined)
+    if assigns != STATUS_COUNT or \
+            statuses != ['"disabled"'] * STATUS_COUNT:
+        errs.append(f"status assignments {statuses} != "
+                    f'{STATUS_COUNT}x "disabled"')
     return errs
 
 

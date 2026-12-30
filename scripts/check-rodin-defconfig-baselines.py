@@ -85,13 +85,15 @@ def audit_texts(texts):
     defc, seed = parse(defc_text), parse(texts[SEED])
     connsys, allow = parse(texts[CONNSYS]), parse(texts[ALLOWLIST])
     hwmon_frag = parse(texts[HWMON_FRAG])
+    hwspin_frag = parse(texts.get(HWSPIN_FRAG, ""))
     mirrors = {DEFCONFIG: defc, SEED: seed, CONNSYS: connsys}
     allow_y = sum(v == ["y"] for v in allow.values())
     allow_m = sum(v == ["m"] for v in allow.values())
 
     # Duplicado dentro de qualquer baseline = divergencia latente.
     for rel, parsed in [(DEFCONFIG, defc), (SEED, seed),
-                        (ALLOWLIST, allow)]:
+                        (CONNSYS, connsys), (HWMON_FRAG, hwmon_frag),
+                        (HWSPIN_FRAG, hwspin_frag), (ALLOWLIST, allow)]:
         for sym, vals in sorted(parsed.items()):
             if len(vals) > 1:
                 f.append(f"{rel}: {sym} duplicado {vals}")
@@ -179,7 +181,7 @@ def audit_texts(texts):
 
     # 4. HWSPINLOCK OFF: defconfig/seed/fragmento pin OFF 1x,
     # allowlist sem o pin (resolvido reprova via DENY).
-    frag = parse(texts.get(HWSPIN_FRAG, ""))
+    frag = hwspin_frag
     vals = {rel: p.get("CONFIG_HWSPINLOCK") for rel, p in
             [(DEFCONFIG, defc), (SEED, seed), (HWSPIN_FRAG, frag)]}
     if any(v != ["n"] for v in vals.values()):
