@@ -13,6 +13,15 @@ mini-build e pin not-set em defconfig/seed/fragmento USB --
 sem isso o driver era orfao do build e so o texto era gateado.
 Uso: check-rodin-usb-phy.py [--root DIR] [--src C]
 Exit 0 PASS, 1 FAIL.
+
+Evasao do scan (lane 0134): o strip de comentarios por regex
+tratava "/*" dentro de string como abertura de comentario, entao
+(void)"/*"; writel(...); (void)"*/"; escondia MMIO real do
+FORBIDDEN; writeq/iowrite32/memcpy_toio e enables bulk nem
+estavam na lista; token-paste (write##l via CAT(write,l)) e
+line-splice (write\\<newline>l) tambem passavam. Strip agora
+respeita string/char, a lista cobre essas grafias e ##/splice/
+trigraph ??/ sao FAIL explicito.
 """
 import argparse
 import re
@@ -20,17 +29,55 @@ import sys
 from pathlib import Path
 
 FORBIDDEN = [
-    "writel", "writew", "writeb", "readl", "ioremap", "regmap_write",
+    "writel", "writew", "writeb", "writeq", "readl", "readq",
+    "iowrite", "ioread", "memcpy_toio", "memcpy_fromio",
+    "memset_io", "ioremap", "iomap", "regmap_write",
+    "regmap_raw_write", "regmap_bulk_write",
     "regmap_update_bits", "clk_prepare_enable", "clk_enable",
-    "regulator_enable", "reset_control_deassert", "phy_create",
+    "clk_bulk_", "regulator_enable", "regulator_bulk_enable",
+    "regulator_get_enable", "reset_control_deassert",
+    "reset_control_bulk_deassert", "phy_create",
     "devm_phy_create", "of_phy_provider_register", "tuning",
 ]
 # 'tuning' so em comentario explicativo; removido com comentarios.
+# Substring cobre variantes: iowrite32, devm_ioremap_resource,
+# writel_relaxed, devm_regulator_get_enable_optional etc.
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    # State machine: /* ou // dentro de string/char NAO abre
+    # comentario (o regex antigo escondia writel entre "/*" e
+    # "*/" em strings). Conteudo de string/char e preservado,
+    # entao FORBIDDEN em string tambem reprova (fail-closed).
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c, nxt = text[i], text[i + 1:i + 2]
+        if c in "\"'":
+            out.append(c)
+            i += 1
+            while i < n:
+                out.append(text[i])
+                if text[i] == "\\" and i + 1 < n:
+                    out.append(text[i + 1])
+                    i += 2
+                    continue
+                i += 1
+                if text[i - 1] == c:
+                    break
+            continue
+        if c == "/" and nxt == "*":
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            out.append(" ")
+            continue
+        if c == "/" and nxt == "/":
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+            out.append(" ")
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def returns_of(code):
@@ -61,6 +108,16 @@ def main():
     else:
         raw = src.read_text()
     code = strip_comments(raw)
+    # Evasao lexica do FORBIDDEN: token-paste monta writel sem a
+    # substring; line-splice (fase 2 do pre-processador, vale ate
+    # em string/comentario, por isso raw) idem; ??/ e trigraph de
+    # barra invertida. Esqueleto nao precisa de nenhum dos tres.
+    if "##" in code:
+        errs.append("token-paste ## (monta identificador proibido "
+                    "sem a substring, ex. CAT(write,l))")
+    if re.search(r"\\\r?\n", raw) or "??/" in raw:
+        errs.append("line-splice/trigraph ??/ (write\\<newline>l "
+                    "escapa do scan textual)")
     for tok in ("NAO-FLASHABLE", "HW=0", "mediatek,xsphy",
                 "mt6899_xsphy_probe_decide", "of_device_is_available",
                 '"clocks"', '"clock-names"', '"power-domains"',

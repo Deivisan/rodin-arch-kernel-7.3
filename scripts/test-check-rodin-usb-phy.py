@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Teste executavel lane25: normal PASS, mutantes FAIL (stdin).
 (a) power_on return 0 (sucesso fake); (b) writel tuning sem
-fonte; (c) ret=0 antes do return ret (allowlist furava).
+fonte; (c) ret=0 antes do return ret (allowlist furava);
+(d) writel escondido entre "/*" e "*/" em strings (strip por
+regex); (e) writeq; (f) token-paste CAT(write,l); (g)
+line-splice write\\<newline>l; (h) iowrite32 -- (d)-(h) lane
+0134, todos passavam antes da correcao.
 Exit 0 se normal=0 e mutantes=1; senao 1. Imprime exit codes.
 """
 import subprocess
@@ -36,6 +40,21 @@ def main():
         "b-writel-tuning": text.replace(
             "\t(void)phy;\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off",
             "\t(void)phy;\n\twritel(0xdead, NULL);\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off"),
+        "d-string-comment-writel": text.replace(
+            "\t(void)phy;\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off",
+            '\t(void)phy;\n\t(void)"/*"; writel(0xdead, NULL); (void)"*/";\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off'),
+        "e-writeq": text.replace(
+            "\t(void)phy;\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off",
+            "\t(void)phy;\n\twriteq(0xdead, NULL);\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off"),
+        "f-token-paste": text.replace(
+            "\t(void)phy;\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off",
+            "\t(void)phy;\n#define CAT(a,b) a##b\n\tCAT(write,l)(0xdead, NULL);\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off"),
+        "g-line-splice": text.replace(
+            "\t(void)phy;\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off",
+            "\t(void)phy;\n\twrite\\\nl(0xdead, NULL);\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off"),
+        "h-iowrite32": text.replace(
+            "\t(void)phy;\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off",
+            "\t(void)phy;\n\tiowrite32(0xdead, NULL);\n\treturn -ENODEV;\n}\n\nstatic int mt6899_xsphy_power_off"),
     }
     codes = {}
     for name, mutated in muts.items():
