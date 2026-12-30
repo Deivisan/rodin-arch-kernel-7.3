@@ -32,6 +32,12 @@
 # arquivo sob configs/ (recursivo, qualquer sufixo) e varrido e o
 # wiring tem que ser a linha viva exata, 1x, antes do fetch.
 #
+# lane0246: fi/esac eram contados em qualquer posicao da linha, entao
+# "echo fi" (ou echo esac / x=fi) dentro de um if/case morto zerava a
+# profundidade e o wiring condicional passava como vivo.  Agora fi/esac
+# so contam como fechamento em inicio de comando (comeco da linha ou
+# apos ";"), igual as aberturas if/case.
+#
 # Usage: check-rodin-bt-ext-disabled.py [--root ROOT]
 import argparse
 import pathlib
@@ -125,7 +131,8 @@ def check_wiring(text):
                 heredoc = m.group(1)
             if not t.startswith("#"):
                 depth += len(re.findall(r"(?:^|;)\s*(?:if|case)\b", t))
-                depth -= len(re.findall(r"\b(?:fi|esac)\b", t))
+                depth -= len(re.findall(
+                    r"(?:^|;)\s*(?:fi|esac)\b", t))
                 if re.match(r"[A-Za-z_]\w*\s*\(\)\s*\{", t):
                     depth += 1
                 elif t == "}":

@@ -32,6 +32,16 @@ sem exigir pin "# ... is not set": o HEAD nao traz esses pins e
 exigi-los seria mudanca de CONFIG, fora desta lane; o pin
 explicito continua sendo o passo seguinte se um dia se quiser
 travar tambem default de Kconfig.
+
+Extensao (furo do glob mt6899*): varrer so mt6899*.dts/.dtsi
+deixava um arquivo extra (rodin-extra.dtsi, ou ../rodin-evil.dtsi
+fora de mediatek/) entrar por #include no mt6899-rodin.dts com no
+mitee/rng sem nunca ser varrido -- o dtc compila o include, o
+checker nao via. Agora varre todo *.dts/.dtsi/.dtso sob
+dts/mediatek e segue, recursivamente, #include//include/ de
+arquivo DTS alcancado (inclusive fora da pasta); include DTS que
+nao resolve e erro, nao silencio. Header .h (<dt-bindings/...>)
+segue fora: nao descreve no e nao existe na arvore minima.
 """
 import argparse
 import pathlib
@@ -86,6 +96,10 @@ DTS_FORBIDDEN = re.compile(
     r'|random\.trust_(?:cpu|bootloader)'
     r'(?:\s*=\s*(?:on|1|y|yes|true)\b|(?=[\s";]|$))',
     re.I)
+# #include "x.dtsi" / #include <x.dtsi> / /include/ "x.dtsi".
+DTS_INCLUDE = re.compile(
+    r'^[ \t]*(?:#include|/include/)[ \t]*(?:"([^"]+)"|<([^>]+)>)', re.M)
+DTS_SUFFIXES = (".dts", ".dtsi", ".dtso")
 CFG_LINE = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 CFG_OFF = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
 
@@ -143,14 +157,48 @@ def main():
             if reason and sym not in OFF:
                 errors.append(f"{frag.name}: religa {sym}={val} ({reason})")
     dtsdir = root / "arch/arm64/boot/dts/mediatek"
-    dts = sorted(dtsdir.glob("mt6899*.dts")) + sorted(dtsdir.glob("mt6899*.dtsi"))
-    if not dts:
+    # Semente: TODO *.dts/.dtsi/.dtso sob mediatek/ (nao so
+    # mt6899*); depois segue include DTS recursivamente, inclusive
+    # para fora da pasta (../), que e onde o glob nao alcancava.
+    seeds = sorted(p for s in DTS_SUFFIXES for p in dtsdir.rglob(f"*{s}"))
+    if not any(p.name.startswith("mt6899") for p in seeds):
         errors.append("nenhum mt6899*.dts/.dtsi (root errado?)")
-    for f in dts:
+    queue, seen_dts = list(seeds), set()
+    while queue:
+        f = queue.pop()
+        try:
+            key = f.resolve()
+        except OSError:
+            key = f.absolute()
+        if key in seen_dts:
+            continue
+        seen_dts.add(key)
         text = re.sub(r"/\*.*?\*/", "", f.read_text(), flags=re.S)
         text = re.sub(r"//[^\n]*", "", text)
         for m in DTS_FORBIDDEN.finditer(text):
             errors.append(f"{f.name}: crypto/rng/tee proibido: {m.group(0)}")
+        for line in text.splitlines():
+            s = line.strip()
+            if not (s.startswith("#include") or s.startswith("/include/")):
+                continue
+            m = DTS_INCLUDE.match(line)
+            if not m:
+                errors.append(f"{f.name}: include nao parseavel: {s!r}")
+                continue
+            inc = m.group(1) or m.group(2)
+            if inc.endswith(".h"):
+                continue  # dt-bindings: nao descreve no
+            if not inc.endswith(DTS_SUFFIXES):
+                errors.append(f"{f.name}: include nao-DTS/.h: {inc!r}")
+                continue
+            cand = f.parent / inc
+            if not cand.is_file():
+                cand = dtsdir / inc
+            if not cand.is_file():
+                errors.append(f"{f.name}: include DTS nao resolve: {inc!r}")
+            else:
+                queue.append(cand)
+    dts = sorted(seen_dts)
     if errors:
         print("FAIL crypto/hwrng fail-closed:", file=sys.stderr)
         for e in errors:
