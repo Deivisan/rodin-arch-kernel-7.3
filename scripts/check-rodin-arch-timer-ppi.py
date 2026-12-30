@@ -34,6 +34,14 @@ desses nos reprova, cada propriedade travada tem de aparecer
 exatamente 1x no corpo, proibidas valem em qualquer posicao
 e /delete-node/ timer e /delete-property/ no corpo reprovam.
 
+Os nomes GIC_PPI/IRQ_TYPE_LEVEL_HIGH sao macros locais do
+dtsi (lote-0374): trocar o valor do #define (PPI 1->0 vira
+SPI, LEVEL_HIGH 4->8 vira LEVEL_LOW) mantinha o texto do no
+intacto e passava, compilando IRQ errada -- por isso cada
+macro travada tem de aparecer 1x, com valor exato, antes do
+no timer, sem #undef. Idem /delete-node/ &timer; (com label)
+apagava o no validado sem tocar no corpo lido.
+
 Uso: check-rodin-arch-timer-ppi.py [raiz] | --dtsi <path> | --stdin
 Exit 0 = PASS, 1 = FAIL (fail-closed: arquivo ausente/vazio reprova).
 """
@@ -43,6 +51,9 @@ from pathlib import Path
 
 EXPECTED_PPI = [13, 14, 11, 10]  # secure, non-secure, virt, hyp
 EXPECTED_HZ = 13000000
+# dt-bindings arm-gic.h/irq.h: valores que os nomes no no assumem
+EXPECTED_DEFINES = {"GIC_SPI": "0", "GIC_PPI": "1",
+                    "IRQ_TYPE_LEVEL_HIGH": "4"}
 
 
 def block(text, pattern):
@@ -114,8 +125,21 @@ def check_text(text):
     if re.search(OVERRIDE_REF, text):
         fails.append("override &{/timer}/&timer/&gic/&clk13m "
                      "(merge substituiria o corpo validado)")
-    if re.search(r"/delete-node/\s*timer\b", text):
-        fails.append("/delete-node/ timer")
+    if re.search(r"/delete-node/\s*(?:timer\b|&(?:timer|gic|clk13m)\b"
+                 r"|&\{[^}]*\b(?:timer|gic|clk13m)\b[^}]*\})", text):
+        fails.append("/delete-node/ timer/gic/clk13m (nome ou label)")
+    timer_at = re.search(TIMER_NODE, text)
+    for name, want in EXPECTED_DEFINES.items():
+        defs = list(re.finditer(
+            rf"(?m)^[ \t]*#define[ \t]+{name}\b[^\n]*", text))
+        vals = [re.match(rf"#[ \t]*define[ \t]+{name}[ \t]+(\S+)",
+                          d.group(0).strip()) for d in defs]
+        if (len(defs) != 1 or not vals[0] or vals[0].group(1) != want
+                or re.search(rf"(?m)^[ \t]*#undef[ \t]+{name}\b", text)
+                or (timer_at and defs and defs[0].start() > timer_at.start())):
+            fails.append(f"#define {name} != {want} (1x, antes do timer, "
+                         "sem #undef: nome certo com valor errado "
+                         "compila IRQ errada)")
     if "/delete-property/" in body:
         fails.append("/delete-property/ no timer")
     for prop in ("compatible", "interrupt-parent", "interrupts",
