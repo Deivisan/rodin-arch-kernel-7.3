@@ -17,6 +17,15 @@ arch/arm64/configs/ (merge_config funde todos) e interconnects=/
 validate() agora censa toda chave extra: config extra com =y/=m e DTS
 com token ICC (fora de comentario) reprovam; main() alimenta todos os
 configs + mt6899*.dts* e glob vazio e FAIL, nunca skip.
+
+Censo (lote0452): o censo anterior ainda escapava por (a) compatible
+com "interconnect" so na 2a string (fallback), (b) token ICC em
+arquivo fora do glob mt6899*.dts* -- rodin-icc.dtsi, evil.inc ou
+sub/evil.dtsi incluidos via #include --, (c) CONFIG_INTERCONNECT=y
+com comentario trailing (regex ancorada no fim da linha) e (d)
+fragmento em subdiretorio de configs/. Agora: compatible casa
+qualquer string da lista, =y/=m casa mesmo com trailing, e o censo
+e recursivo em configs/ e em dts/mediatek/ com qualquer sufixo.
 """
 import argparse
 import pathlib
@@ -33,11 +42,11 @@ FILES = (
     "arch/arm64/configs/seed-off.config",
     "arch/arm64/configs/rodin-73-interconnect.config",
 )
-ON = re.compile(r"^CONFIG_(INTERCONNECT[A-Z0-9_]*)=[ym]$")
+ON = re.compile(r"^CONFIG_(INTERCONNECT[A-Z0-9_]*)=[ym](?:\s|#|$)")
 DTS_ICC = re.compile(
     r"\binterconnects\s*=|\binterconnect-names\s*="
     r"|#interconnect-cells"
-    r'|compatible\s*=\s*"[^"]*interconnect', re.I)
+    r'|compatible\s*=\s*(?:"[^"]*"\s*,\s*)*"[^"]*interconnect', re.I)
 
 
 def strip_comments(text):
@@ -68,7 +77,8 @@ def validate(texts):
             if caminho not in FILES:
                 erros.append(f"{caminho}: ausente")
             continue
-        if caminho.endswith((".dts", ".dtsi", ".dtso")):
+        if "/boot/dts/" in caminho or caminho.endswith(
+                (".dts", ".dtsi", ".dtso")):
             m = DTS_ICC.search(strip_comments(texto))
             if m:
                 erros.append(f"{caminho}: token ICC {m.group(0)!r} "
@@ -89,22 +99,20 @@ def main():
     for caminho in FILES:
         p = root / caminho
         texts[caminho] = p.read_text() if p.is_file() else None
-    extras = sorted(p for p in (root / "arch/arm64/configs").glob("*")
-                    if p.is_file()
-                    and f"arch/arm64/configs/{p.name}" not in FILES)
-    dts = sorted((root / "arch/arm64/boot/dts/mediatek")
-                 .glob("mt6899*.dts*"))
+    cfgdir = root / "arch/arm64/configs"
+    extras = sorted(p for p in cfgdir.rglob("*") if p.is_file()
+                    and p.relative_to(root).as_posix() not in FILES)
+    dtsdir = root / "arch/arm64/boot/dts/mediatek"
+    dts = sorted(p for p in dtsdir.rglob("*") if p.is_file())
     erros = []
     if not extras:
         erros.append("nenhum config extra em arch/arm64/configs "
                      "(censo vazio nao e PASS)")
     if not dts:
-        erros.append("nenhum mt6899*.dts* em dts/mediatek "
+        erros.append("nenhum arquivo em dts/mediatek "
                      "(censo vazio nao e PASS)")
-    for p in extras:
-        texts[f"arch/arm64/configs/{p.name}"] = p.read_text()
-    for p in dts:
-        texts[f"arch/arm64/boot/dts/mediatek/{p.name}"] = p.read_text()
+    for p in extras + dts:
+        texts[p.relative_to(root).as_posix()] = p.read_text()
     erros += validate(texts)
     for e in erros:
         print(f"FAIL interconnect: {e}", file=sys.stderr)

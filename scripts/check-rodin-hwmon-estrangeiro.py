@@ -28,7 +28,12 @@
 #    *HWMON*/SENSORS_*/*_FAN*/I8K/MAX31827 citado em config ou
 #    fragmento vizinho tem de estar na lista como pin off (ou na
 #    allowlist exata abaixo); simbolo novo = FAIL.
-#  - DTS: compatible parseado fora de comentario, nao substring.
+#  - DTS: compatible parseado fora de comentario, nao substring,
+#    e TODAS as strings da lista sao auditadas: compatible =
+#    "mediatek,...", "nxp,pwm-fan" escondia o fan estrangeiro na
+#    2a string, pois a regex antiga so capturava a 1a. Lista
+#    multilinha idem; maiuscula nao escapa (lower). Atribuicao
+#    sem string nenhuma = FAIL (nunca skip).
 # Arquivo ausente/vazio = FAIL, nunca skip (anti-Skipped).
 #
 # Usage: check-rodin-hwmon-estrangeiro.py [--root <repo-root>]
@@ -141,9 +146,18 @@ def check_texts(defconfig, seed, fragmento, fragmentos, mini, dtb_sh, dts):
     for nome, texto in sorted(dts.items()):
         sem_comentario = re.sub(r"/\*.*?\*/", "", texto, flags=re.S)
         sem_comentario = re.sub(r"//[^\n]*", "", sem_comentario)
-        for compat in re.findall(r'compatible\s*=\s*"([^"]*)"', sem_comentario):
-            if "hwmon" in compat or "fan" in compat:
-                erros.append(f"{nome}: compatible hwmon/fan: {compat}")
+        # Audita TODAS as strings de cada compatible (a 1a so nao
+        # basta: "mediatek,x", "nxp,pwm-fan" passava). [^;]+ cobre
+        # lista multilinha; sem string = forma nao auditavel, FAIL.
+        for lista in re.findall(r"(?<![\w,-])compatible\s*=\s*([^;]+);",
+                                sem_comentario):
+            compats = re.findall(r'"([^"]*)"', lista)
+            if not compats:
+                erros.append(f"{nome}: compatible sem string: "
+                             f"{lista.strip()!r}")
+            for compat in compats:
+                if "hwmon" in compat.lower() or "fan" in compat.lower():
+                    erros.append(f"{nome}: compatible hwmon/fan: {compat}")
     return erros
 
 

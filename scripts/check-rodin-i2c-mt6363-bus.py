@@ -10,6 +10,11 @@
 # reg alterado/removido, clock-names invertido (driver resolve
 # "main"/"dma" por nome), resets/dmas e *-supply=<&mt6363_*> num
 # filho I2C passavam rc=0. Este gate pinna a superficie exata.
+# Lote 0452: override fora da definicao tambem reabria sem leitura
+# (`&i2c5 {status="okay"}` no i2c-spi, `&mt6363 {status="okay"}` no
+# mt6363); nos 4 fragmentos, override de bus/MT6363 so vazio
+# (filhos auditados) ou disabled-only, e path-merge/overlay/
+# delete reprova sempre.
 # Uso: check_i2c_mt6363_bus.py [dir-com-fragmentos]  (default: ./src)
 import pathlib, re, sys
 
@@ -96,6 +101,36 @@ def main():
     chg_nodes = parse(frags["mt6899-charger-battery.dtsi"])
     pmic_nodes = parse(frags["mt6899-mt6363.dtsi"])
     board_nodes = parse(frags["mt6899-rodin.dts"])
+
+    # Lote 0452: one() so olha a definicao; override `&i2c5` no
+    # proprio i2c-spi e `&mt6363` no proprio mt6363 reabriam o no
+    # com rc=0. Regra generica nos 4 fragmentos: override de
+    # bus/MT6363 so vazio (filhos auditados, charger) ou
+    # disabled-only (placa); path-merge/overlay/delete, que o
+    # parser de definicao nao enxerga, reprova sempre.
+    protected = set(BUSES) | {"mt6363"}
+    merge_toks = (r"&\{", r"__overlay__", r"target-path\s*=",
+                  r"/delete-(?:node|property)/",
+                  r"target\s*=\s*<&(?:"
+                  + "|".join(sorted(protected)) + r")>")
+    for fname, nodes in (("mt6899-i2c-spi.dtsi", bus_nodes),
+                         ("mt6899-charger-battery.dtsi", chg_nodes),
+                         ("mt6899-mt6363.dtsi", pmic_nodes),
+                         ("mt6899-rodin.dts", board_nodes)):
+        for nd in nodes:
+            if nd["name"].startswith("&") \
+                    and nd["label"] in protected \
+                    and nd["props"] not in ({},
+                                            {"status": '"disabled"'}):
+                fails.append(f"{fname}: override &{nd['label']} com "
+                             f"props {nd['props']} (so vazio/filhos "
+                             "ou disabled-only; reabrir exige flip "
+                             "deliberado)")
+        for tok in merge_toks:
+            if re.search(tok, frags[fname]):
+                fails.append(f"{fname}: forma de merge proibida "
+                             f"{tok!r} (path-merge/overlay reabre "
+                             "bus/MT6363 sem passar pela definicao)")
 
     def one(nodes, label, where):
         got = [n for n in nodes if n["label"] == label

@@ -29,6 +29,21 @@ check therefore requires, all at once:
   a missing/duplicated override, an extra property or a
   /delete-property/ there re-enables blind voting past the dtsi
   checks above, so all of those fail. Missing board text fails;
+* the consumers are pinned by path too, not just by label: DT
+  merges nodes by path, so reopening ``clock-controller@10000000``
+  by name (``/ { soc { clock-controller@10000000 { status =
+  "okay"; }; }; };`` after the board re-disable, or inside an
+  extra dtsi) flips topckgen alone -- voting blind through the
+  disabled hw_ccf -- without touching any label, voter property
+  or clocks reference. Each consumer's compatible, unit-address
+  token and label definition therefore occur exactly once, in
+  mt6899-clocks.dtsi, with exact compatible/reg; no reg tuple
+  anywhere may overlap a consumer window except its own
+  definition, and no overlay fragment may target a consumer
+  (``target = <&topckgen_clk>``) either. A second labelled
+  definition of any guarded label in the three named files
+  (different node name/address) fails as well; standalone shape
+  files may still stub a consumer label, as before;
 * every other *.dts/*.dtsi/*.dtso in arch/arm64/boot/dts/mediatek/
   is scanned too: a voter property, a &voter/&consumer override, a
   clocks reference to a voter, a /delete-*/ touching a guarded
@@ -70,8 +85,17 @@ ALLOWED_VOTES = {
     ("dispsys1_config_clk", "mediatek,mm-hw-ccf", "mm_hw_ccf"),
 }
 VOTER_PROPS = ("mediatek,hardware-voter", "mediatek,mm-hw-ccf")
+# Consumer label -> (compatible, addr, size), as defined in
+# mt6899-clocks.dtsi. Pinned by path as well as by label: a
+# path-merge reopening (clock-controller@10000000 { status =
+# "okay"; }) flips the consumer without touching its label.
+CONSUMERS = {
+    "topckgen_clk": ("mediatek,mt6899-topckgen", 0x10000000, 0x1000),
+    "apmixedsys_clk": ("mediatek,mt6899-apmixedsys", 0x1000C000, 0x1000),
+    "dispsys1_config_clk": ("mediatek,mt6899-mmsys1", 0x14200000, 0x1000),
+}
 # Labels whose board-level &override must stay a lone re-disable.
-GUARDED = tuple(VOTERS) + tuple(sorted({c for c, _p, _v in ALLOWED_VOTES}))
+GUARDED = tuple(VOTERS) + tuple(sorted(CONSUMERS))
 
 
 def strip_comments(text):
@@ -108,6 +132,37 @@ def prop(body, name):
     return m.group(1).strip() if m else None
 
 
+def reg_tuples(text):
+    """Yield (base, length) for every reg tuple in text.
+
+    soc uses 2 address + 2 size cells; a lone 2-cell reg is read
+    as 1+1 and 3-cell entries as 2+1/1+2, so a sub-window on a
+    sub-bus cannot hide from the overlap checks either.
+    """
+    for m in re.finditer(r"(?<![\w,-])reg\s*=\s*<([^>]*)>;", text):
+        cells = [int(c, 0) for c in
+                 re.findall(r"0x[0-9a-fA-F]+|\d+", m.group(1))]
+        tuples = [((cells[i] << 32) | cells[i + 1],
+                   (cells[i + 2] << 32) | cells[i + 3])
+                  for i in range(0, len(cells) - 3, 4)] \
+            if len(cells) % 4 == 0 else []
+        if len(cells) == 2:
+            tuples.append((cells[0], cells[1]))
+        if len(cells) % 3 == 0 and len(cells) % 4:
+            # 3-cell entries yield no 2+2 tuple at all, so a
+            # sub-window syscon on a 2+1/1+2 sub-bus voted
+            # unseen. Read both ways; skip the 1+2 reading
+            # of a pure 2+1 shape (addr high cell 0, low
+            # cell nonzero), whose invented >=4G size would
+            # ban every legit 2+1 reg away from the window.
+            for i in range(0, len(cells), 3):
+                a, b, c = cells[i:i + 3]
+                tuples.append(((a << 32) | b, c))
+                if a or not b:
+                    tuples.append((a, (b << 32) | c))
+        yield from tuples
+
+
 def check(voter_text, clocks_text, board_text=None, extra_texts=None):
     errors = []
     if board_text is None:
@@ -127,6 +182,9 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
     found = {}
     for label, body in nodes(both):
         found.setdefault(label, []).append(body)
+    sites = [("mt6899-hw-ccf-voter.dtsi", voter_text),
+             ("mt6899-clocks.dtsi", clocks_text),
+             ("mt6899-rodin.dts", board_text)] + list(extra.items())
 
     for label, (compat, addr, size) in VOTERS.items():
         bodies = found.get(label, [])
@@ -162,9 +220,6 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
         # A second node with this compatible -- unlabelled, or under
         # another label, in any scanned file -- is a second syscon
         # over the same voter window that label checks cannot see.
-        sites = [("mt6899-hw-ccf-voter.dtsi", voter_text),
-                 ("mt6899-clocks.dtsi", clocks_text),
-                 ("mt6899-rodin.dts", board_text)] + list(extra.items())
         hits = [(name, text.count(f'"{compat}"')) for name, text in sites]
         if hits[0][1] != 1 or any(n for _name, n in hits[1:]):
             errors.append(f"{label}: compatible {compat!r} occurrences "
@@ -184,39 +239,15 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
                     "evades label checks")
         # No other reg tuple may overlap the voter window (a
         # sub-window syscon votes through the same registers).
-        # soc uses 2 address + 2 size cells; a lone 2-cell reg is
-        # read as 1+1 and 3-cell entries as 2+1/1+2 (below), so a
-        # sub-window on a sub-bus cannot hide either.
         for name, text in sites:
-            for m in re.finditer(r"(?<![\w,-])reg\s*=\s*<([^>]*)>;", text):
-                cells = [int(c, 0) for c in
-                         re.findall(r"0x[0-9a-fA-F]+|\d+", m.group(1))]
-                tuples = [((cells[i] << 32) | cells[i + 1],
-                           (cells[i + 2] << 32) | cells[i + 3])
-                          for i in range(0, len(cells) - 3, 4)] \
-                    if len(cells) % 4 == 0 else []
-                if len(cells) == 2:
-                    tuples.append((cells[0], cells[1]))
-                if len(cells) % 3 == 0 and len(cells) % 4:
-                    # 3-cell entries yield no 2+2 tuple at all, so a
-                    # sub-window syscon on a 2+1/1+2 sub-bus voted
-                    # unseen. Read both ways; skip the 1+2 reading
-                    # of a pure 2+1 shape (addr high cell 0, low
-                    # cell nonzero), whose invented >=4G size would
-                    # ban every legit 2+1 reg away from the voter.
-                    for i in range(0, len(cells), 3):
-                        a, b, c = cells[i:i + 3]
-                        tuples.append(((a << 32) | b, c))
-                        if a or not b:
-                            tuples.append((a, (b << 32) | c))
-                for base, length in tuples:
-                    if (base < addr + size and addr < base + length
-                            and not (name == sites[0][0]
-                                     and (base, length) == (addr, size))):
-                        errors.append(
-                            f"{label}: reg <{base:#x} +{length:#x}> in "
-                            f"{name} overlaps voter window "
-                            f"{addr:#x}+{size:#x}")
+            for base, length in reg_tuples(text):
+                if (base < addr + size and addr < base + length
+                        and not (name == sites[0][0]
+                                 and (base, length) == (addr, size))):
+                    errors.append(
+                        f"{label}: reg <{base:#x} +{length:#x}> in "
+                        f"{name} overlaps voter window "
+                        f"{addr:#x}+{size:#x}")
 
     # Every voter property anywhere must be an allowlisted vote.
     seen_votes = set()
@@ -232,21 +263,97 @@ def check(voter_text, clocks_text, board_text=None, extra_texts=None):
     if seen_votes != ALLOWED_VOTES:
         errors.append(f"votes {sorted(seen_votes)} != allowlist {sorted(ALLOWED_VOTES)}")
 
-    for label, _p, _v in sorted(ALLOWED_VOTES):
+    if set(CONSUMERS) != {c for c, _p, _v in ALLOWED_VOTES}:
+        errors.append(f"CONSUMERS {sorted(CONSUMERS)} != allowlist "
+                      f"consumers {sorted({c for c, _p, _v in ALLOWED_VOTES})}; "
+                      "an unpinned consumer could flip by path-merge")
+    for label, (compat, addr, size) in sorted(CONSUMERS.items()):
         bodies = found.get(label, [])
         if len(bodies) != 1:
             errors.append(f"consumer {label}: defined {len(bodies)}x, want exactly 1")
-        elif prop(bodies[0], "status") != '"disabled"':
+        else:
+            body = bodies[0]
+            if prop(body, "status") != '"disabled"':
+                errors.append(
+                    f"consumer {label}: status={prop(body, 'status')!r}; "
+                    "sem voto provado nao habilita clock")
+            # Duplicate pinned props: first read says disabled/exact,
+            # dtc keeps the last -- a lone consumer flip in disguise.
+            for name in ("compatible", "reg", "status"):
+                n = len(re.findall(r"(?<![\w,-])" + name + r"\s*=", body))
+                if n != 1:
+                    errors.append(f"consumer {label}: {name} assigned {n}x, "
+                                  "want exactly 1; sem voto provado nao "
+                                  "habilita clock")
+            compats = re.findall(r'"([^"]*)"', prop(body, "compatible") or "")
+            if compats not in ([compat], [compat, "syscon"]):
+                errors.append(f"consumer {label}: compatible={compats}, "
+                              f"want [{compat!r}] (+ optional syscon)")
+            cells = [int(c, 0) for c in re.findall(r"0x[0-9a-fA-F]+|\d+",
+                                                   prop(body, "reg") or "")]
+            if cells != [0, addr, 0, size]:
+                errors.append(f"consumer {label}: reg cells {cells}, "
+                              f"want [0,{addr:#x},0,{size:#x}]")
+        # Path-merge reopening: DT merges by node path, so a second
+        # clock-controller@10000000 { status = "okay"; } -- in the
+        # board file after the re-disable, in clocks itself, or in
+        # any extra dtsi -- flips this consumer with no label,
+        # voter property or clocks reference for the checks above
+        # to see. Pin compatible + unit address to the single
+        # definition in mt6899-clocks.dtsi (the hex base alone is
+        # not pinned: 0x10000000 is also a legit size elsewhere).
+        for what, pattern in (
+                (f"compatible {compat!r}", re.escape(f'"{compat}"')),
+                (f"unit-address @{addr:x}", re.escape(f"@{addr:x}") + r"\b")):
+            hits = [(name, len(re.findall(pattern, text, flags=re.I)))
+                    for name, text in sites]
+            if hits[1][1] != 1 or any(n for i, (_n, n) in enumerate(hits)
+                                      if i != 1):
+                errors.append(
+                    f"consumer {label}: {what} occurrences "
+                    f"{[(name, n) for name, n in hits if n]}, want "
+                    "exactly 1 in mt6899-clocks.dtsi; reopening or "
+                    "duplicating the consumer by path evades label "
+                    "checks and votes blind")
+        # No other reg tuple may overlap the consumer window (a
+        # second mapping of the clock controller votes the same).
+        for name, text in sites:
+            for base, length in reg_tuples(text):
+                if (base < addr + size and addr < base + length
+                        and not (name == sites[1][0]
+                                 and (base, length) == (addr, size))):
+                    errors.append(
+                        f"consumer {label}: reg <{base:#x} +{length:#x}> "
+                        f"in {name} overlaps consumer window "
+                        f"{addr:#x}+{size:#x}")
+        # Overlay fragment aimed at the consumer: target = <&label>
+        # is neither an &label override nor a clocks reference, so
+        # its __overlay__ status="okay" flipped unseen. (Voters are
+        # already covered by the &reference census below.)
+        for name, text in sites:
+            if re.search(r"(?<![\w,-])target\s*=\s*<&" + label + r"\b", text):
+                errors.append(f"consumer {label}: overlay target in "
+                              f"{name}; board re-disable is the only site")
+
+    # Label-definition census for every guarded label, in the
+    # three named files: a second labelled definition there
+    # (board, different node name or address, status="okay") is
+    # a reopening the dtsi definition count and the path census
+    # above cannot see. Extra files are exempt: standalone shape
+    # .dts stub consumer labels (syscon-mmsys1) by design, and a
+    # duplicate label in an included dtsi is a dtc error anyway.
+    for label, home in ([(label, 0) for label in VOTERS]
+                        + [(label, 1) for label in CONSUMERS]):
+        hits = [(name, len(re.findall(r"(?<![\w-])" + label + r"\s*:",
+                                      text)))
+                for name, text in sites[:3]]
+        if hits[home][1] != 1 or any(n for i, (_n, n) in enumerate(hits)
+                                     if i != home):
             errors.append(
-                f"consumer {label}: status={prop(bodies[0], 'status')!r}; "
-                "sem voto provado nao habilita clock")
-        elif len(re.findall(r"(?<![\w,-])status\s*=", bodies[0])) != 1:
-            # Duplicate status: first read says disabled, dtc
-            # keeps the last -- a lone consumer flip in disguise.
-            errors.append(
-                f"consumer {label}: status assigned "
-                f"{len(re.findall(r'(?<![\\w,-])status\\s*=', bodies[0]))}x, "
-                "want exactly 1; sem voto provado nao habilita clock")
+                f"{label}: label definition occurrences "
+                f"{[(name, n) for name, n in hits if n]}, want exactly "
+                f"1 in {sites[home][0]}; a second definition reopens "
+                "the node past the board re-disable")
 
     for label in VOTERS:
         if re.search(r"(?:^|[^\w-])(?:clocks|assigned-clocks)\s*=[^;]*<&"

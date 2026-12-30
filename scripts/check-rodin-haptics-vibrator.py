@@ -18,6 +18,14 @@ trava a AUSENCIA documentada:
     status disabled, zero prop/filho extra): contagem de strings
     deixava passar gpios puro, fallback extra, prop generica e
     filho sem status (mutantes executados);
+  - nenhuma reabertura de gpio-keys/pwm-vibrator fora da
+    definicao auditada: censo dos tokens dos dois nos em
+    TODOS os DTS/DTSI/DTSO mediatek (so definicao no dtsi e
+    re-disable exato de cada label na placa) -- override
+    &rodin_pwm_vibrator{status="okay";} na placa, path-merge
+    &{/vibrator}, merge aninhado ou fragmento nao lido aqui
+    religavam o no sem tocar no dtsi de forma exata e
+    passavam (mutante executado);
   - nenhum no awinic,aw86927 no DTS (okay sem provider I2C e
     regulator provados reprova; disabled tambem, ate o gate
     ser levantado com fonte vendor + OK do Deivison);
@@ -73,6 +81,20 @@ def strip_comments(text):
     return re.sub(r"//[^\n]*", " ", text)
 
 
+def blocks(text, pattern):
+    """Corpos {..} de cada bloco iniciado por regex (conta chaves)."""
+    bodies = []
+    for m in re.finditer(pattern, text):
+        i = text.index("{", m.start())
+        depth = 0
+        for j in range(i, len(text)):
+            depth += (text[j] == "{") - (text[j] == "}")
+            if depth == 0:
+                bodies.append(text[i + 1:j])
+                break
+    return bodies
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
@@ -123,6 +145,57 @@ def main():
         if "mt6368-vibrator" in body or "mt6368,vibrator" in body:
             return fail(f"vibrator MT6368 inventado em {key} "
                         f"(binding mt6368 nao tem filho vibrator)")
+
+    # Censo de reabertura: a forma exata acima so trava o
+    # dtsi; o dts da placa so era varrido p/ aw869/mt6368, entao
+    # um 2o &rodin_pwm_vibrator{status="okay";} na placa (ou
+    # path-merge &{/vibrator}, merge aninhado /{vibrator{...}},
+    # /delete-node/ ou override em fragmento mediatek nao lido
+    # aqui) religava o vibrator/gpio-keys sem reprovar. Token
+    # dos dois nos so pode existir nos pontos auditados, na
+    # quantidade exata (dtsi: labels x1, gpio-keys x2 = nome +
+    # compatible, pwm-vibrator x1, vibrator x1 = nome do no;
+    # placa: so o re-disable de cada label).
+    tokens = {
+        "rodin_gpio_keys": r"\brodin_gpio_keys\b",
+        "rodin_pwm_vibrator": r"\brodin_pwm_vibrator\b",
+        "gpio-keys": r"\bgpio-keys\b",
+        "pwm-vibrator": r"\bpwm-vibrator\b",
+        "vibrator": r"(?<![\w-])vibrator(?![\w-])",
+    }
+    allowed = {
+        FILES["dtsi"]: {"rodin_gpio_keys": 1,
+                        "rodin_pwm_vibrator": 1, "gpio-keys": 2,
+                        "pwm-vibrator": 1, "vibrator": 1},
+        FILES["dts"]: {"rodin_gpio_keys": 1,
+                       "rodin_pwm_vibrator": 1, "gpio-keys": 0,
+                       "pwm-vibrator": 0, "vibrator": 0},
+    }
+    mediatek = root / "arch/arm64/boot/dts/mediatek"
+    for path in sorted(mediatek.rglob("*")):
+        if path.suffix not in (".dts", ".dtsi", ".dtso") \
+                or not path.is_file():
+            continue
+        rel = path.relative_to(root).as_posix()
+        body = strip_comments(path.read_text(errors="strict"))
+        for token, pattern in tokens.items():
+            n = len(re.findall(pattern, body))
+            expected = allowed.get(rel, {}).get(token, 0)
+            if n != expected:
+                return fail(f"{rel}: token {token} x{n} (esperado "
+                            f"{expected}; reabertura de "
+                            f"gpio-keys/pwm-vibrator fora da "
+                            f"definicao auditada)")
+    # Corpo exato dos re-disables da placa: trocar o disabled
+    # por okay (ou somar filho/prop) mantem a contagem de
+    # tokens, entao a forma tambem e travada.
+    board = strip_comments(text["dts"])
+    for label in ("rodin_gpio_keys", "rodin_pwm_vibrator"):
+        bodies = blocks(board, rf"&{label}\s*\{{")
+        if len(bodies) != 1 or not re.fullmatch(
+                r'\s*status\s*=\s*"disabled";\s*', bodies[0]):
+            return fail(f"placa: re-disable &{label} ausente ou "
+                        f"fora da forma exata disabled")
 
     if (root / BINDING).exists():
         return fail("binding-gate local aw86927 recriado: compatible "

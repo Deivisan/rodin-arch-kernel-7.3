@@ -272,13 +272,21 @@ class HwCcfVoterFailClosed(unittest.TestCase):
         extra["mt6899.dtsi"] += "\n/ { aliases { hwccf = &hw_ccf; }; };\n"
         self.assertRejected(extra=extra)
 
+    def test_mutante_board_path_merge_consumidor(self):
+        # DT merges by path: reopening clock-controller@10000000 by
+        # name flips topckgen alone, no label/voter-prop touched.
+        self.assertRejected(
+            b=BOARD + '\n/ { soc { clock-controller@10000000 { '
+                      'status = "okay"; }; }; };\n')
+
     def test_reg_3celulas_fora_do_voter_passa(self):
-        # Legit 2+1 sub-bus reg away from both voters stays legal.
+        # Legit 2+1 sub-bus reg away from voters/consumers stays
+        # legal (0x10000000 is the topckgen window, now pinned).
         extra = dict(EXTRA)
         extra["mt6899.dtsi"] += (
             '\n&soc { bus { #address-cells = <2>; #size-cells = <1>; '
-            'ranges; sub@10000000 { compatible = "syscon"; '
-            'reg = <0x0 0x10000000 0x1000>; status = "disabled"; }; }; };\n')
+            'ranges; sub@20000000 { compatible = "syscon"; '
+            'reg = <0x0 0x20000000 0x1000>; status = "disabled"; }; }; };\n')
         self.assertEqual(voter.check(VOTER, CLOCKS, BOARD, extra), [])
 
 

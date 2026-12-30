@@ -15,6 +15,14 @@
 # de fonte) e INPUT_MOUSEDEV/JOYDEV/TABLET/GAMEPORT nao casam a
 # regex de familia -- sem pin exato, apagar o pin ou religar =y
 # apos o pin passava neste checker (fail-open).
+# Censo (lote0452): so o rodin_defconfig e o mt6899-rodin.dts eram
+# lidos, entao CONFIG estrangeiro em qualquer fragmento
+# arch/arm64/configs/*.config (merge_config funde todos, inclusive
+# subdiretorio) e token estrangeiro em .dtsi/.inc incluido passavam
+# sem reprovar; idem familia com comentario trailing (regex
+# ancorada no fim da linha). Agora todo arquivo sob configs/ e sob
+# dts/mediatek/ (recursivo, qualquer sufixo) e censado; censo vazio
+# e FAIL, nunca skip. Pin exato segue exigido no rodin_defconfig.
 import argparse
 import re
 import sys
@@ -25,7 +33,8 @@ OFF = ("KEYBOARD_CROS_EC", "MOUSE_ELAN_I2C", "INPUT_JOYSTICK",
        "KEYBOARD_ATKBD", "INPUT_LEDS", "INPUT_MOUSEDEV",
        "INPUT_JOYDEV", "INPUT_TABLET", "GAMEPORT")
 ALLOW = {"CONFIG_KEYBOARD_GPIO=y", "CONFIG_KEYBOARD_GPIO_POLLED=m"}
-FAMILY = re.compile(r"^CONFIG_(KEYBOARD|MOUSE|JOYSTICK)_[A-Z0-9_]+=[ym]$")
+FAMILY = re.compile(
+    r"^CONFIG_(KEYBOARD|MOUSE|JOYSTICK)_[A-Z0-9_]+=[ym](?:\s|#|$)")
 DTS_TOKENS = ("cros-ec", "elan", "xpad", "ambakmi", "joystick")
 
 
@@ -48,24 +57,41 @@ def main():
         pin = f"# CONFIG_{sym} is not set"
         if lines.count(pin) != 1:
             return fail(f"pin exato x{lines.count(pin)} (esperado 1): {pin}")
-        if any(re.match(rf"^CONFIG_{sym}=", ln) for ln in lines):
-            return fail(f"CONFIG_{sym} ligado apesar do pin")
-    for ln in lines:
-        if FAMILY.match(ln) and ln not in ALLOW:
-            return fail(f"familia estrangeira ligada: {ln}")
-        if ln.startswith("CONFIG_SERIO_AMBAKMI="):
-            return fail(f"AMBA KMI ligado: {ln}")
+    # Censo de configs: fragmento fundido depois do defconfig religa
+    # o simbolo mesmo com pin exato presente (last-wins do merge).
+    cfgdir = root / "arch/arm64/configs"
+    configs = sorted(p for p in cfgdir.rglob("*") if p.is_file())
+    if not configs:
+        return fail("censo vazio: nenhum config em arch/arm64/configs")
+    for cfg in configs:
+        rel = cfg.relative_to(root).as_posix()
+        for ln in cfg.read_text(errors="strict").splitlines():
+            for sym in OFF:
+                if re.match(rf"^CONFIG_{sym}=", ln):
+                    return fail(f"CONFIG_{sym} ligado em {rel}: {ln}")
+            if FAMILY.match(ln) and ln not in ALLOW:
+                return fail(f"familia estrangeira ligada em {rel}: {ln}")
+            if ln.startswith("CONFIG_SERIO_AMBAKMI="):
+                return fail(f"AMBA KMI ligado em {rel}: {ln}")
     seen = [ln.split("=")[0] for ln in lines
             if re.match(r"^CONFIG_[A-Z0-9_]+=", ln)]
     dup = {s for s in seen if seen.count(s) > 1}
     if dup:
         return fail(f"simbolo duplicado: {sorted(dup)}")
-    text = re.sub(r"/\*.*?\*/", " ", dts.read_text(errors="strict"),
-                  flags=re.S)
-    text = re.sub(r"//[^\n]*", " ", text).lower()
-    for tok in DTS_TOKENS:
-        if tok in text:
-            return fail(f"token estrangeiro no DTS rodin: {tok}")
+    # Censo DTS: token em qualquer arquivo sob dts/mediatek (dtsi
+    # incluido, .inc, subdiretorio), fora de comentario, reprova.
+    dtsdir = root / "arch/arm64/boot/dts/mediatek"
+    dtsfiles = sorted(p for p in dtsdir.rglob("*") if p.is_file())
+    if not dtsfiles:
+        return fail("censo vazio: nenhum arquivo em dts/mediatek")
+    for dtsfile in dtsfiles:
+        text = re.sub(r"/\*.*?\*/", " ",
+                      dtsfile.read_text(errors="strict"), flags=re.S)
+        text = re.sub(r"//[^\n]*", " ", text).lower()
+        for tok in DTS_TOKENS:
+            if tok in text:
+                rel = dtsfile.relative_to(root).as_posix()
+                return fail(f"token estrangeiro em {rel}: {tok}")
     print("input-ext OK: CROS_EC/ELAN_I2C/JOYSTICK/XPAD/AMBAKMI + "
           "ATKBD/LEDS/MOUSEDEV/JOYDEV/TABLET/GAMEPORT off, "
           "familia fechada (excecao gpio-keys), DTS sem no estrangeiro")

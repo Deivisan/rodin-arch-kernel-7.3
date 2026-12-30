@@ -12,6 +12,14 @@ pai um dia ligar p/ volume/power. Este checker reprova, nas fontes:
     fora de comentario nos fragmentos DTS do tema;
   - gpio-keys sem status="disabled" no fragmento ou sem o
     re-disable redundante na placa, ou gpios= inventado;
+  - qualquer reabertura do no fora da definicao auditada:
+    censo dos tokens rodin_gpio_keys/gpio-keys em TODOS os
+    DTS/DTSI/DTSO mediatek (so definicao x1/x2 no fragmento e
+    re-disable x1 na placa, corpos exatos) -- path-merge
+    &{/gpio-keys}{status="okay";}, merge aninhado
+    /{gpio-keys{...}}, /delete-node/, override de label ou
+    fragmento novo nao lido aqui reabriam o no da raiz sem
+    label nem compatible e passavam (mutante executado);
   - binding local *hall*/*gpio-keys* (upstream ja descreve
     gpio-keys; copia local duplicaria/inventaria hardware);
   - config: KEYBOARD_GPIO=y/POLLED=m/INPUT_MISC=y divergente
@@ -113,6 +121,48 @@ def main():
                              r'|\bgpios\b', corpo):
                     erros.append(f"{rel}: gpio-keys com status okay, "
                                  f"/delete-property/ ou gpios inventado")
+
+    # Censo de reabertura: a contagem def/ref acima so enxerga
+    # label e compatible nos 3 DTS lidos. Um path-merge
+    # &{/gpio-keys}{status="okay";} na placa (ou merge
+    # aninhado, /delete-node/ gpio-keys, override em fragmento
+    # mediatek nao lido aqui) reabre o no da raiz sem nenhum
+    # dos dois e passava. Token do alvo so pode existir nos
+    # pontos auditados, na quantidade exata; qualquer outro
+    # arquivo/ocorrencia reprova, sem precisar enumerar a
+    # forma sintatica da reabertura.
+    permitido = {DTS[0]: {"rodin_gpio_keys": 1, "gpio-keys": 2},
+                 DTS[2]: {"rodin_gpio_keys": 1, "gpio-keys": 0}}
+    base = os.path.join(raiz, "arch/arm64/boot/dts/mediatek")
+    for dirpath, _dirs, nomes in os.walk(base):
+        for nome in sorted(nomes):
+            if not nome.endswith((".dts", ".dtsi", ".dtso")):
+                continue
+            caminho = os.path.join(dirpath, nome)
+            rel = os.path.relpath(caminho, raiz)
+            with open(caminho) as f:
+                texto = sem_comentarios(f.read())
+            for token in ("rodin_gpio_keys", "gpio-keys"):
+                n = len(re.findall(rf"\b{re.escape(token)}\b", texto))
+                esp = permitido.get(rel, {}).get(token, 0)
+                if n != esp:
+                    erros.append(f"{rel}: token {token} x{n} "
+                                 f"(esperado {esp}; reabertura do "
+                                 f"gpio-keys fora da definicao "
+                                 f"auditada)")
+    # Corpos exatos: re-disable com filho/prop extra (sem
+    # gpios/okay) ou definicao com filho avulso tambem e
+    # reabertura, mesmo com a contagem de tokens certa.
+    for rel, padrao, corpo_esperado in (
+            (DTS[0], r"rodin_gpio_keys\s*:\s*gpio-keys\s*\{",
+             r'\s*compatible\s*=\s*"gpio-keys";\s*'
+             r'status\s*=\s*"disabled";\s*'),
+            (DTS[2], r"&rodin_gpio_keys\s*\{",
+             r'\s*status\s*=\s*"disabled";\s*')):
+        for corpo in blocos(sem_comentarios(ler(raiz, rel)), padrao):
+            if not re.fullmatch(corpo_esperado, corpo):
+                erros.append(f"{rel}: bloco gpio-keys fora da "
+                             f"forma exata auditada")
 
     for padrao in ("Documentation/devicetree/bindings/input/*hall*",
                    "Documentation/devicetree/bindings/input/*gpio-keys*",

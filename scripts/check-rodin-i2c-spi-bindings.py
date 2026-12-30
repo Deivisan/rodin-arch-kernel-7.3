@@ -5,6 +5,19 @@ NAO-FLASHABLE, HW=0. Any missing file/node/property, unknown
 property, wrong reg/irq/clock value, claimed fallback, or a
 status other than "disabled" is an error (exit 1). No silent
 pass: unparseable YAML/DTS also fails.
+
+Amendment census (lote0452): '&label { status = "okay"; }' was
+already rejected, but the same flip escaped as a path merge
+('/ { soc { i2c@11d00000 { status = "okay"; }; }; };', dtc
+last-wins), a path reference ('&{/soc/i2c@11d00000} { ... }'),
+an overlay fragment ('target = <&i2c0>; __overlay__ { ... }'),
+'/delete-node/' of the node, or any of those in a file outside
+the old census (non-.dts/.dtsi/.dtso suffix, subdirectory, or
+#included from outside dts/mediatek/). The census now walks
+dts/mediatek/ recursively (any suffix) plus the #include closure
+of every scanned file, and rejects every override form above;
+a merge node may only restate status = "disabled" (children
+allowed), exactly like a '&label' amendment.
 """
 import re
 import sys
@@ -174,46 +187,134 @@ def check_node(root, label, fname, regs, irq, compat, want_props, extra, errs):
     return pr
 
 
-def check_amendments(root, errs):
-    """A '&label { status = "okay"; };' amendment in any DTS file
-    re-enables a node whose definition is disabled; the definition
-    check alone would pass it. Child-only amendments (touch under
-    &spi1) and explicit disabled amendments stay allowed."""
+def _brace_body(text, start):
+    """Body after the '{' ending at start; None if unclosed."""
+    i, depth = start, 1
+    while i < len(text) and depth:
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+    return text[start:i - 1] if depth == 0 else None
+
+
+def _scan_files(root, errs):
+    """Every file under dts/mediatek (recursive, any suffix) plus
+    the #include closure: an amendment in evil.inc, sub/evil.dtsi
+    or ../evil.dtsi is compiled in exactly like one in a .dtsi.
+    Unresolved quoted includes fail closed (dtc would fail too);
+    unresolved <...> headers (dt-bindings) are not DTS and a
+    macro-defined status already fails the exact-value checks."""
     dts = root / DTS
     if not dts.is_dir():
         errs.append(f"{DTS}: missing, cannot scan amendments")
-        return
-    for p in sorted(dts.iterdir()):
-        if p.suffix not in (".dts", ".dtsi", ".dtso") or not p.is_file():
+        return []
+    seen, queue = {}, sorted(p for p in dts.rglob("*") if p.is_file())
+    if not queue:
+        errs.append(f"{DTS}: empty, amendment census is not a PASS")
+        return []
+    while queue:
+        p = queue.pop(0)
+        rp = p.resolve()
+        if rp in seen:
             continue
-        text = strip_comments(p.read_text())
-        for label in list(I2C) + list(SPI):
-            for hit in re.finditer(rf"&{re.escape(label)}\s*{{", text):
-                i, depth = hit.end(), 1
-                while i < len(text) and depth:
-                    depth += {"{": 1, "}": -1}.get(text[i], 0)
-                    i += 1
-                if depth:
-                    errs.append(f"{p.name}: &{label} amendment unclosed")
+        try:
+            text = strip_comments(p.read_text())
+        except (OSError, UnicodeDecodeError) as e:
+            errs.append(f"{p}: unreadable in amendment census: {e}")
+            continue
+        seen[rp] = (p, text)
+        for inc in re.finditer(r'#include\s*(?:"([^"]+)"|<([^>]+)>)', text):
+            rel, quoted = inc.group(1) or inc.group(2), bool(inc.group(1))
+            cands = [p.parent / rel, dts / rel,
+                     root / "arch/arm64/boot/dts" / rel,
+                     root / "include" / rel]
+            hit = next((c for c in cands if c.is_file()), None)
+            if hit is not None:
+                queue.append(hit)
+            elif quoted:
+                errs.append(f'{p.name}: #include "{rel}" unresolved '
+                            "(fail-closed)")
+    return [seen[k] for k in sorted(seen, key=str)]
+
+
+def check_amendments(root, errs):
+    """Any override of a checked node outside its definition
+    re-enables/rewrites it while the definition stays disabled:
+    '&label { ... }', '&{/soc/name@addr} { ... }', a same-name
+    merge node (dtc merges by path, last value wins), an overlay
+    'target = <&label>'/'target-path', or '/delete-node/'.
+    Only a redundant status = "disabled" may appear at override
+    top level; child-only amendments (touch under &spi1, eSE
+    under the spi3 merge node) stay allowed."""
+    nodes = {}
+    for table, prefix in ((I2C, "i2c"), (SPI, "spi")):
+        for label, (fname, regs, *_rest) in table.items():
+            name = f"{prefix}@{regs[0][0]:x}"
+            nodes[label] = (fname, name, f"/soc/{name}")
+    for p, text in _scan_files(root, errs):
+        for label, (fname, name, path) in nodes.items():
+            forms = [(f"&{label}", rf"&{re.escape(label)}\s*{{"),
+                     (f"&{{{path}}}",
+                      rf"&\s*{{\s*{re.escape(path)}\s*}}\s*{{")]
+            for form, pat in forms:
+                for hit in re.finditer(pat, text):
+                    body = _brace_body(text, hit.end())
+                    if body is None:
+                        errs.append(f"{p.name}: {form} amendment unclosed")
+                        continue
+                    pr = props(body)
+                    if "__dup__" in pr:
+                        errs.append(f"{p.name}: {form} duplicate props "
+                                    f"{pr['__dup__']}")
+                    # Only a redundant disabled status may appear at
+                    # amendment top level (children are dropped by
+                    # props()). Anything else fails closed: notably
+                    # '/delete-property/ status;' removes the disabled
+                    # status (absent status means operational), and a
+                    # compatible/reg/clocks override would rewrite the
+                    # checked definition without revalidation.
+                    extra = sorted(set(pr) - {"status", "__dup__"})
+                    if extra:
+                        errs.append(f"{p.name}: {form} amendment top-level "
+                                    f"props {extra} not allowed (fail-closed)")
+                    if "status" in pr and pr["status"] != '"disabled"':
+                        errs.append(f"{p.name}: {form} amendment status "
+                                    f"{pr['status']!r} != disabled (fail-closed)")
+            # Same-name merge node anywhere (labelled or not): dtc
+            # merges it into the definition by path. The labelled
+            # definition in its own file is validated by
+            # check_node; every other occurrence may only restate
+            # status = "disabled" at top level.
+            for hit in re.finditer(rf"(?<![\w@.,/-]){re.escape(name)}\s*{{",
+                                   text):
+                if p.name == fname and re.search(
+                        rf"(?m)^\s*{re.escape(label)}:\s*$",
+                        text[:hit.start()]):
                     continue
-                pr = props(text[hit.end():i - 1])
+                body = _brace_body(text, hit.end())
+                if body is None:
+                    errs.append(f"{p.name}: {name} merge node unclosed")
+                    continue
+                pr = props(body)
                 if "__dup__" in pr:
-                    errs.append(f"{p.name}: &{label} duplicate props "
+                    errs.append(f"{p.name}: {name} merge duplicate props "
                                 f"{pr['__dup__']}")
-                # Only a redundant disabled status may appear at
-                # amendment top level (children are dropped by
-                # props()). Anything else fails closed: notably
-                # '/delete-property/ status;' removes the disabled
-                # status (absent status means operational), and a
-                # compatible/reg/clocks override would rewrite the
-                # checked definition without revalidation.
                 extra = sorted(set(pr) - {"status", "__dup__"})
                 if extra:
-                    errs.append(f"{p.name}: &{label} amendment top-level "
+                    errs.append(f"{p.name}: {name} merge node top-level "
                                 f"props {extra} not allowed (fail-closed)")
                 if "status" in pr and pr["status"] != '"disabled"':
-                    errs.append(f"{p.name}: &{label} amendment status "
+                    errs.append(f"{p.name}: {name} merge node status "
                                 f"{pr['status']!r} != disabled (fail-closed)")
+            if re.search(rf"target\s*=\s*<&{re.escape(label)}>", text) or \
+                    re.search(rf'target-path\s*=\s*"{re.escape(path)}"',
+                              text):
+                errs.append(f"{p.name}: overlay target on {label} "
+                            "not allowed (fail-closed)")
+            if re.search(rf"/delete-node/\s*(?:&{re.escape(label)}\b"
+                         rf"|&\s*{{\s*{re.escape(path)}\s*}}"
+                         rf"|{re.escape(name)}\b)", text):
+                errs.append(f"{p.name}: /delete-node/ of {label} "
+                            "not allowed (fail-closed)")
 
 
 def check(root):

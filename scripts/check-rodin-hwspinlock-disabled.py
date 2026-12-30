@@ -17,6 +17,9 @@
 #     (canon do cabecalho do fragmento): pin OFF explicito unico
 #     de CONFIG_HWSPINLOCK; zero =y/=m dele ou de CONFIG_HWSPINLOCK_*
 #     (provider estrangeiro) em qualquer config de arch/arm64/configs.
+#     Atribuicao com comentario trailing/espacos (`=y # ...`) conta
+#     igual (lote 0452: escapava da regex `=(\S+)$`); forma ambigua
+#     ou comentada com `=` reprova -- so o pin OFF exato passa.
 #  2. DTS mt6899*.dts/.dtsi: zero hwlocks=/#hwlock-cells/hwspinlock
 #     fora de comentario (sem provider/consumidor inventado).
 #  3. resolved-config-allowlist.txt sem CONFIG_HWSPINLOCK e
@@ -65,14 +68,31 @@ def main():
         [cfg_dir / "rodin_defconfig"]
     if not cfgs:
         fails.append("nenhum config em arch/arm64/configs")
+    def scan_assignments(name, text):
+        # Lote 0452: `CONFIG_HWSPINLOCK=y # comentario` escapava da
+        # regex antiga `^...=(\S+)$`. Atribuicao do core/provider
+        # reprova com ou sem comentario trailing/espacos; linha que
+        # menciona o simbolo com `=` fora da gramatica simples
+        # (ambigua ou comentada) tambem reprova. So o pin OFF
+        # exato e aceito.
+        for line in text.splitlines():
+            if line == "# CONFIG_HWSPINLOCK is not set":
+                continue
+            m = re.match(r"\s*(CONFIG_HWSPINLOCK\w*)\s*=\s*(\S+?)"
+                         r"\s*(?:#.*)?$", line)
+            if m:
+                fails.append(f"{name}: {m.group(1)}={m.group(2)} "
+                             "(core/provider hwspinlock sem peca "
+                             "MT6899)")
+            elif re.search(r"CONFIG_HWSPINLOCK\w*\s*=", line):
+                fails.append(f"{name}: forma ambigua/comentada de "
+                             f"CONFIG_HWSPINLOCK*: {line.strip()!r}")
+
     for p in cfgs:
         if not p.is_file():
             fails.append(f"ausente: {p.relative_to(root)}")
             continue
-        for m in re.finditer(r"^(CONFIG_HWSPINLOCK\w*)=(\S+)$",
-                             p.read_text(errors="strict"), flags=re.M):
-            fails.append(f"{p.name}: {m.group(1)}={m.group(2)} "
-                         "(core/provider hwspinlock sem peca MT6899)")
+        scan_assignments(p.name, p.read_text(errors="strict"))
 
     dts_dir = root / "arch/arm64/boot/dts/mediatek"
     dts = sorted(dts_dir.glob("mt6899*.dts")) + \
@@ -87,8 +107,7 @@ def main():
                              "(provider/consumidor sem prova)")
 
     allow = read("scripts/ci/resolved-config-allowlist.txt")
-    if re.search(r"^CONFIG_HWSPINLOCK\w*=", allow, flags=re.M):
-        fails.append("allowlist resolvida ainda lista HWSPINLOCK")
+    scan_assignments("resolved-config-allowlist.txt", allow)
     resolved = read("scripts/ci/check_resolved_config.py")
     deny_keys = None
     try:
