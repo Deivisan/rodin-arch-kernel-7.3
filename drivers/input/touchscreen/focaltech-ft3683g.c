@@ -221,7 +221,7 @@ static int ft3683g_probe(struct spi_device *spi)
 	}
 
 	/* CS0/mode0/15MHz exatos: forma DT fora do pin recusa. */
-	if (!rodin_touch_spi_shape_exact(spi->chip_select, spi->mode,
+	if (!rodin_touch_spi_shape_exact(spi->chip_select[0], spi->mode,
 					 spi->max_speed_hz, FT3683G_SPI_MAX_HZ))
 		return -EINVAL;
 

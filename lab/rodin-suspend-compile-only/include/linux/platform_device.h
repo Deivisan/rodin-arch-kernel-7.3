@@ -6,7 +6,7 @@
 #ifndef _STUB_LINUX_PLATFORM_DEVICE_H
 #define _STUB_LINUX_PLATFORM_DEVICE_H
 #include <linux/of.h>
-struct device { int stub_dummy; };
+struct device { struct device_node *of_node; };
 struct device_driver {
 	const char *name;
 	const struct of_device_id *of_match_table;

@@ -65,7 +65,7 @@ int main(void)
 	 * unimplemented, garbage is a corrupt description. */
 	CHECK(MT6899_SUSPEND_ENABLED == 0);
 	CHECK(mt6899_suspend_gate_prepare() == -EOPNOTSUPP);
-	CHECK(mt6899_suspend_gate_probe() == -EOPNOTSUPP);
+	CHECK(mt6899_suspend_gate_probe(0) == -EOPNOTSUPP);
 	for (i = 0; i < sizeof(known) / sizeof(known[0]); i++) {
 		CHECK(mt6899_suspend_gate_valid(known[i]) == 0);
 		CHECK(mt6899_suspend_gate_begin(known[i]) ==

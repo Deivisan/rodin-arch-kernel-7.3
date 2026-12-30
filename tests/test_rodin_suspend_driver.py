@@ -160,7 +160,7 @@ def main() -> int:
              '\t\t\tcompatible = "mediatek,mt6899-suspend";\n'
              '\t\t\tstatus = "okay";\n\t\t};\n\t\tidle-states {\n'),
             ("probe-binds", SKELETON[0],
-             "return mt6899_suspend_gate_probe();\n}\n\n"
+             "return mt6899_suspend_gate_probe(shape);\n}\n\n"
              "static const struct of_device_id",
              "return 0;\n}\n\nstatic const struct of_device_id"),
             ("valid-accepts", SKELETON[1],

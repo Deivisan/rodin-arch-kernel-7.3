@@ -49,7 +49,13 @@ from pathlib import Path
 C_REL = "drivers/misc/mediatek/suspend/mt6899-suspend-rodin.c"
 INC_REL = "lab/rodin-suspend-compile-only/include"
 ALLOW_EXTERN = {"dev_err", "platform_driver_register",
-                "platform_driver_unregister"}
+                "platform_driver_unregister",
+                # read-only DT-shape inspection (lane1-2143):
+                # no actuation, probe still refuses to bind
+                "of_property_read_string",
+                "of_property_count_strings",
+                "of_get_child_count", "of_property_present",
+                "strcmp"}
 # NB: "psci_" alone would false-positive on the psci_suspend_param
 # data field; actuation entry points are named precisely.
 FORBIDDEN = ["suspend_set_ops", "cpuidle_register",

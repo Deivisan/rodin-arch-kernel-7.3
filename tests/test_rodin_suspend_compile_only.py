@@ -43,18 +43,18 @@ spec.loader.exec_module(checker)
 
 MUTANTS = {
     "probe-binds": lambda t: t.replace(
-        "\t\tARRAY_SIZE(mt6899_idle_params));\n"
-        "\treturn mt6899_suspend_gate_probe();",
+        "\t\tARRAY_SIZE(mt6899_idle_params), shape);\n"
+        "\treturn mt6899_suspend_gate_probe(shape);",
         "\t\tARRAY_SIZE(mt6899_idle_params));\n\treturn 0;"),
     "enter-binds": lambda t: t.replace(
         "mt6899_suspend_enter(suspend_state_t state)\n{\n"
         "\treturn mt6899_suspend_gate_enter(state);",
         "mt6899_suspend_enter(suspend_state_t state)\n{\n\treturn 0;"),
     "ops-registered": lambda t: t.replace(
-        "\treturn mt6899_suspend_gate_probe();\n}\n\n"
+        "\treturn mt6899_suspend_gate_probe(shape);\n}\n\n"
         "static const struct of_device_id",
         "\tsuspend_set_ops(&mt6899_suspend_ops);\n"
-        "\treturn mt6899_suspend_gate_probe();\n}\n\n"
+        "\treturn mt6899_suspend_gate_probe(shape);\n}\n\n"
         "static const struct of_device_id"),
     "cpuidle-reg": lambda t: t.replace(
         "module_platform_driver(mt6899_suspend_driver);",
@@ -70,10 +70,10 @@ MUTANTS = {
         '"mediatek,mt6899-suspend"', '"mediatek,mt6899-suspend-x"'),
     "syntax-break": lambda t: t + "\nthis is not C;\n",
     "extra-undef": lambda t: t.replace(
-        "\treturn mt6899_suspend_gate_probe();\n}\n\n"
+        "\treturn mt6899_suspend_gate_probe(shape);\n}\n\n"
         "static const struct of_device_id",
         "\t(void)rodin_helper();\n"
-        "\treturn mt6899_suspend_gate_probe();\n}\n\n"
+        "\treturn mt6899_suspend_gate_probe(shape);\n}\n\n"
         "static const struct of_device_id").replace(
         "static int mt6899_suspend_probe",
         "extern int rodin_helper(void);\n"
