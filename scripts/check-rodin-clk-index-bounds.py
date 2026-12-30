@@ -71,8 +71,36 @@ CONSUMER_PROPS = ("clocks", "assigned-clocks", "assigned-clock-parents")
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return re.sub(r"//[^\n]*", " ", text)
+    """Remove comentarios fora de strings: "/*" numa string nao
+    abre comentario (senao clocks entre "/*" e "*/" some do
+    checker mas continua real p/ o dtc)."""
+    out, i, in_str = [], 0, False
+    while i < len(text):
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < len(text):
+                out.append(text[i + 1])
+                i += 2
+                continue
+            in_str = c != '"'
+            i += 1
+        elif c == '"':
+            in_str = True
+            out.append(c)
+            i += 1
+        elif text.startswith("/*", i) and "*/" in text[i + 2:]:
+            end = text.index("*/", i + 2) + 2
+            out.append(" " + "\n" * text.count("\n", i, end))
+            i = end
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            out.append(" ")
+            i = len(text) if end < 0 else end
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def parse_defines(text):

@@ -62,7 +62,7 @@ def main():
             continue
         for sym in BANNED:
             bad = [ln for ln in lines
-                   if re.fullmatch(rf"CONFIG_{sym}=[ym]", ln)]
+                   if re.fullmatch(rf"CONFIG_{sym}=[ym].*", ln)]
             if bad:
                 fails.append(f"{frag.name}: {sym} ligado {bad}")
         bad_mt = [ln for ln in lines if re.fullmatch(
@@ -74,7 +74,7 @@ def main():
     for rel in PINNED:
         lines = lines_of(root / rel) or []
         for sym in BANNED:
-            if any(re.fullmatch(rf"CONFIG_{sym}=[ym]", ln) for ln in lines):
+            if any(re.fullmatch(rf"CONFIG_{sym}=[ym].*", ln) for ln in lines):
                 fails.append(f"{rel}: {sym} ligado")
     for f in fails:
         print(f"FAIL clk-estrangeiro: {f}", file=sys.stderr)

@@ -72,9 +72,45 @@ def read(path):
     return path.read_text(errors="replace")
 
 
+def strip_comments(text):
+    """Remove comentarios C/DTS (respeitando strings/chars).
+
+    Sem isto, codigo comentado conta como real nas regexes abaixo:
+    comentar um FACTOR/pai de mux/PLL mantinha o PASS com a tabela
+    real menor (fail-open). Splice \\+newline e removido antes, como
+    na fase 2 do pre-processador: `// ... \\` continua o comentario
+    na linha seguinte e `/\\<newline>*` abre bloco de verdade.
+    """
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c, nxt = text[i], text[i + 1:i + 2]
+        if c in "\"'":  # string/char: copia verbatim ate fechar
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif c == "/" and nxt == "/":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            out.append(" ")
+        elif c == "/" and nxt == "*":
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("".join("\n" if ch == "\n" else " "
+                               for ch in text[i:j]))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
 def audit(top, apm, soc):
     """Audita os 3 textos; devolve lista de erros (vazia = PASS)."""
     errors.clear()
+    top, apm, soc = (strip_comments(t) for t in (top, apm, soc))
 
     # --- raizes fixed-clock do DTS ---
     roots = {}

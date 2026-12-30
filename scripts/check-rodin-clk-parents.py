@@ -155,13 +155,40 @@ for p in (SRC, APM, HDR, DTSI, SOC, BIND):
 if fails:
     sys.exit(1)
 
+
+def _strip_comments(src):
+    # So /* */ nao basta: "//FACTOR(...)" comentava o registro
+    # no compilador mas seguia contando nas regexes (fail-open).
+    # Remove tambem //, sem tocar em // dentro de string/char
+    # (ex.: "http://" -- por isso o YAML nao passa por aqui).
+    src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
+    out, i, quote = [], 0, None
+    while i < len(src):
+        c = src[i]
+        if quote:
+            out.append(c)
+            if c == "\\" and i + 1 < len(src):
+                out.append(src[i + 1]); i += 2; continue
+            if c == quote or c == "\n":
+                quote = None
+            i += 1; continue
+        if c in "\"'":
+            quote = c; out.append(c); i += 1; continue
+        if src.startswith("//", i):
+            j = src.find("\n", i)
+            i = len(src) if j < 0 else j
+            continue
+        out.append(c); i += 1
+    return "".join(out)
+
+
 text = SRC.read_text()
-apm = re.sub(r"/\*.*?\*/", "", APM.read_text(), flags=re.S)
-hdr = HDR.read_text()
-dtsi = DTSI.read_text()
-soc = SOC.read_text()
+apm = _strip_comments(APM.read_text())
+hdr = _strip_comments(HDR.read_text())
+dtsi = _strip_comments(DTSI.read_text())
+soc = _strip_comments(SOC.read_text())
 bind = BIND.read_text()
-code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+code = _strip_comments(text)
 
 # --- fatores: conjunto exato, sem osc/ulposc, sem rate inventado ---
 factors = {(m, n, par, int(a), int(b)) for m, n, par, a, b in re.findall(

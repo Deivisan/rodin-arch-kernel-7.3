@@ -53,6 +53,10 @@ MACROS = {"MUX_CLR_SET_UPD": (6, 7),
 
 
 def strip_comments(text):
+    # Fase 2 do C: splice \<newline> junta linhas antes de
+    # comentarios/tokens; sem isto .num_\<newline>parents
+    # escapa dos regex mas o compilador ve .num_parents.
+    text = re.sub(r"\\\r?\n", "", text)
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"//[^\n]*", "", text)
 
@@ -204,6 +208,11 @@ def self_test():
                                "top_muxes[] = {",
                                "static const struct mtk_mux "
                                "top_muxes[] = {\n\t{ .num_parents = 6 },"),
+        "num-parents-splice": (0, "static const struct mtk_mux "
+                               "top_muxes[] = {",
+                               "static const struct mtk_mux "
+                               "top_muxes[] = {\n\t{ .num_\\\n"
+                               "parents = 6 },"),
         "mux-no-mmsys": (1, "struct mt6899_mmsys_data {",
                          "static const char * const x_parents[] = "
                          '{"a", "b"};\nstruct mt6899_mmsys_data {'),

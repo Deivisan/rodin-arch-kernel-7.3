@@ -81,6 +81,11 @@ PLLS = {"mainpll", "univpll"}
 
 
 def strip_comments(text):
+    # Fase 2 do C: splice (barra+newline) some antes dos
+    # comentarios; sem isto um comentario de linha terminado
+    # em barra comenta a linha seguinte no compilador, mas o
+    # checker ainda a contava (fail-open).
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"//[^\n]*", "", text)
 
