@@ -14,6 +14,10 @@ so passa via DROP_ALLOW versionado, com motivo por simbolo, e
 allowlist que cresce sem uso real (stale) ou sem motivo reprova.
 Sem --resolved e sem --savedefconfig e FAIL (nunca PASS nao provado),
 exceto --self-test (mutantes em memoria, p/ workflow leve).
+Simbolo pode ter minuscula (ex.: MT76x0U no seed real): fora do
+regex ele sumia do seed e o drop passava. Comentario "# CONFIG_..."
+fora da forma exata "is not set" e MALFORMED, nunca comentario
+ignorado: senao o off pretendido some e o resolvido pode ligar.
 
 Uso real (arvore pinada/mini-build, fora deste overlay):
   make ARCH=arm64 O=<out> rodin_defconfig
@@ -34,8 +38,11 @@ DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 # e remover a entrada no mesmo commit.
 DROP_ALLOW = {}
 
-SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.*)$")
-OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
+SET_RE = re.compile(r"^CONFIG_([A-Za-z0-9_]+)=(.*)$")
+OFF_RE = re.compile(r"^# CONFIG_([A-Za-z0-9_]+) is not set$")
+# Comentario que comeca como linha de config mas nao e o off exato
+# acima: intencao ambigua/drop silencioso, nunca ignorar.
+COMMENT_CFG_RE = re.compile(r"^#+\s*CONFIG_")
 
 
 def parse(text, label, findings):
@@ -43,7 +50,7 @@ def parse(text, label, findings):
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or (line.startswith("#") and not OFF_RE.match(line)):
-            if line.startswith("CONFIG_") or line.startswith("#CONFIG_"):
+            if line.startswith("CONFIG_") or COMMENT_CFG_RE.match(line):
                 findings.add(f"MALFORMED:{lineno}@{label}")
             continue
         m = SET_RE.match(line) or OFF_RE.match(line)
@@ -174,6 +181,31 @@ def self_test():
     case("allow-stale-fail", True, "ALLOW-DROP-STALE:INPUT",
          resolved_text=clean,
          allow={"INPUT": "motivo longo o bastante aqui"})
+    # Minuscula real do seed (MT76x0U): off ausente no resolvido e
+    # drop nomeado, igual ao controle maiusculo; presente nos dois
+    # lados passa. Antes sumia do seed e o drop era PASS.
+    off_min = "# CONFIG_MT76x0U is not set\n"
+    findings, _, _ = audit(seed + off_min, resolved_text=clean)
+    ok = "ROUNDTRIP-DROP:MT76x0U:seed=n,other=absent" in findings
+    cases.append(ok)
+    print(f"{'PASS' if ok else 'FAIL'} mutante-minusculo-ausente: "
+          f"{sorted(findings)}")
+    findings, _, _ = audit(seed + off_min,
+                           resolved_text=clean + off_min)
+    ok = not findings
+    cases.append(ok)
+    print(f"{'PASS' if ok else 'FAIL'} minusculo-presente: "
+          f"{sorted(findings)}")
+    # Off malformado nao vira comentario ignorado: com o resolvido
+    # ligando o simbolo, antes era PASS; agora e MALFORMED no seed.
+    findings, _, _ = audit(
+        seed + "# CONFIG_DEBUG_INFO is not set extra\n",
+        resolved_text=clean + "CONFIG_DEBUG_INFO=y\n")
+    ok = any(f.startswith("MALFORMED:") and f.endswith("@rodin_defconfig")
+             for f in findings)
+    cases.append(ok)
+    print(f"{'PASS' if ok else 'FAIL'} mutante-off-malformado: "
+          f"{sorted(findings)}")
     print(f"self-test: {sum(cases)}/{len(cases)} casos ok")
     return all(cases)
 

@@ -15,8 +15,10 @@ prova, fail-closed, e a coerencia do que e local:
      definido em algum Kconfig local. Pin local sem definicao =
      typo/simbolo renomeado descartado em silencio pelo kconfig.
      (Medido: 6 y/m locais, todos definidos.)
-  2. Toda referencia depends/select/imply (e o "if" de
-     default/prompt/tipo) nos Kconfigs locais resolve para simbolo
+  2. Toda referencia depends/select/imply, bloco if/endif,
+     default/def_bool/def_tristate/range (valor e condicao) e o
+     "if" de prompt/tipo/visible nos Kconfigs locais resolve para
+     simbolo
      definido localmente ou para UPSTREAM_REFS, conjunto exato
      medido das 28 referencias upstream atuais (lote B: +
      DRM_PANFROST/PHY_MTK_XSPHY/USB_DWC3 como exclusao !X e
@@ -46,7 +48,10 @@ Adjacente, nao repetido: fonte-unica (duplicata/espelho de
 fragmentos), caca2/censo-total (censo de pins) e os checkers por
 driver (string de depends pinada) nao cruzam definicao local x
 referencia x pin. Texto de help nao e parseado como diretiva;
-constante tristate (depends on m) nao e simbolo.
+constante tristate (depends on m) nao e simbolo. Identificador e
+case-sensitive (simbolo Kconfig e): typo de caixa (Of por OF),
+simbolo de 1 caractere e minuscula sao referencia e reprovam se
+nao resolverem; pin local com caixa trocada idem (item 1).
 
 Uso: check-rodin-defconfig-deps.py [--root DIR] [--self-test]
 Exit: 0 PASS, 1 FAIL, 2 uso/IO. Sem flip de CONFIG: so leitura.
@@ -57,7 +62,7 @@ import re
 import sys
 
 LOCAL_NS = re.compile(r"MT6899|RODIN|MT6363|MT6375|AW21024|"
-                      r"FT3683G|GT9916R")
+                      r"FT3683G|GT9916R", re.IGNORECASE)
 # Referencias upstream exatas medidas em 134af0a (item 2).
 UPSTREAM_REFS = frozenset({
     "ARCH_MEDIATEK", "ARM64", "COMMON_CLK_MEDIATEK",
@@ -84,10 +89,13 @@ MIN_YM = 500
 
 DEF_RE = re.compile(r"^(?:menu)?config\s+([A-Za-z0-9_]+)\s*$")
 REF_RE = re.compile(r"^(depends on|select|imply)\s+(.+)$")
+VALUE_RE = re.compile(
+    r"^(default|def_bool|def_tristate|range)\s+(.+)$")
+IFBLOCK_RE = re.compile(r"^if\s+(.+)$")
 IF_RE = re.compile(
-    r"^(?:default|visible|prompt|bool|tristate|int|hex|string)\b"
+    r"^(?:visible|prompt|bool|tristate|int|hex|string)\b"
     r".*?\bif\s+(.+)$")
-SYM_RE = re.compile(r"\b[A-Z][A-Z0-9_]{1,}\b")
+SYM_RE = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]*")
 SET_RE = re.compile(r"^CONFIG_([A-Za-z0-9_]+)=(.+)$")
 UNSET_RE = re.compile(r"^# CONFIG_([A-Za-z0-9_]+) is not set$")
 
@@ -95,7 +103,8 @@ UNSET_RE = re.compile(r"^# CONFIG_([A-Za-z0-9_]+) is not set$")
 def _expr_syms(expr):
     expr = re.sub(r'"[^"]*"', "", expr)
     expr = re.sub(r"\$\([^)]*\)", "", expr)
-    return [s for s in SYM_RE.findall(expr) if s != "IF"]
+    return [s for s in SYM_RE.findall(expr)
+            if s not in ("y", "m", "n", "if")]
 
 
 def parse_kconfig(text, label):
@@ -121,14 +130,22 @@ def parse_kconfig(text, label):
             owner = m.group(1)
             defined.append(owner)
             continue
-        if re.match(r"(menu|endmenu|choice|endchoice)\b", stripped):
+        if re.match(r"(menu|endmenu|choice|endchoice|comment|"
+                    r"endif)\b", stripped):
             owner = None
             continue
-        m = REF_RE.match(stripped)
+        m = REF_RE.match(stripped) or VALUE_RE.match(stripped)
         if m:
             kind, expr = m.groups()
             for sym in _expr_syms(expr):
                 refs.append((label, lineno, kind, sym, owner, expr))
+            continue
+        m = IFBLOCK_RE.match(stripped)
+        if m:
+            for sym in _expr_syms(m.group(1)):
+                refs.append((label, lineno, "if", sym, None,
+                             m.group(1)))
+            owner = None
             continue
         m = IF_RE.match(stripped)
         if m:
@@ -279,8 +296,10 @@ def self_test():
           "CONFIG_QUX_MT6899=m\nCONFIG_BAR=y\n")
     kc = {"drivers/x/Kconfig.foo":
           "config FOO_MT6899\n\ttristate \"foo\"\n"
-          "\tdepends on BAR && OF\n\tselect BAZ\n\thelp\n"
+          "\tdepends on BAR && OF\n\tselect BAZ\n"
+          "\tdefault y if BAR\n\thelp\n"
           "\t  select FAKE_TYPO dentro do help nao e diretiva\n"
+          "if BAR\nendif\n"
           "config QUX_MT6899\n\ttristate \"qux\"\n"
           "\tdepends on m && SPI\n"}
     up = frozenset({"BAR", "BAZ", "OF", "SPI"})
@@ -305,6 +324,26 @@ def self_test():
           for k, v in kc.items()}, up, frozenset(), False),
         ("baseline-obsoleto", dc, kc, up,
          frozenset({"FOO_MT6899"}), False),
+        ("ref-caixa-typo", dc, {k: v.replace("OF", "Of")
+                                 for k, v in kc.items()},
+         up - {"OF"}, frozenset(), False),
+        ("ref-1char", dc, {k: v.replace("SPI", "X")
+                            for k, v in kc.items()},
+         up - {"SPI"}, frozenset(), False),
+        ("if-block-typo", dc,
+         {k: v + "if TYPO_XYZ\nendif\n" for k, v in kc.items()},
+         up, frozenset(), False),
+        ("default-simbolo-typo", dc,
+         {k: v + "\tdefault TYPO_XYZ\n" for k, v in kc.items()},
+         up, frozenset(), False),
+        ("def-bool-typo", dc,
+         {k: v + "\tdef_bool TYPO_XYZ\n" for k, v in kc.items()},
+         up, frozenset(), False),
+        ("range-if-typo", dc,
+         {k: v + "\trange 1 10 if TYPO_XYZ\n"
+          for k, v in kc.items()}, up, frozenset(), False),
+        ("pin-local-caixa-typo", dc + "CONFIG_rodin_tmp=y\n", kc,
+         up, frozenset(), False),
     ]
     bad = []
     for name, d, k, u, a, want_pass in cases:

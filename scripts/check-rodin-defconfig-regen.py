@@ -12,9 +12,13 @@ Este gate FAIL (exit 1) se:
   2. duplicado/conflito/malformado/CONFIG_X=n literal em defconfig,
      seed-off ou fragmento rodin-73-*.config;
   3. fragmento diverge do defconfig ou de outro fragmento;
-  4. seed-off diverge do defconfig em simbolo comum, ou tem simbolo
-     que o defconfig nao tem (fonte paralela). Simbolo so-no-defconfig
-     e contado, nao falha (medido: CONFIG_MTK_WIFI_BT_MT6899=n).
+  4. seed-off diverge do defconfig em simbolo comum, tem simbolo que
+     o defconfig nao tem (fonte paralela) OU falta simbolo do
+     defconfig (espelho furado: seed e gerado do defconfig, canon
+     medido 2080=2080 e so-no-defconfig=[] em 9ef92e8; a tolerancia
+     antiga p/ CONFIG_MTK_WIFI_BT_MT6899=n ficou obsoleta quando o
+     simbolo entrou no seed, e remover CONFIG_INPUT=y so do seed
+     PASSAVA neste gate -- lote 0390).
   5. idempotencia estrutural parse->serializa->parse->serializa quebra.
   6. simbolo so-no-fragmento fora da allowlist fragment-only = drift
      FAIL; allowlist (FOCALTECH_TOUCH bogus, CCCI skeleton, espelho
@@ -28,11 +32,15 @@ Este gate FAIL (exit 1) se:
      arch/arm64/configs/ = FAIL (antes passavam/invisiveis).
 REGEN real (olddefconfig->savedefconfig) NAO e provado aqui: exige
 Makefile/Kconfig/scripts/kconfig da arvore pinada 7.3.11, ausentes
-neste repo (overlay). O gate reporta REGEN=BLOCKED com a evidencia e
-nunca imprime PASS de regen. Exit: 0 fonte-unica PASS, 1 FAIL, 2 IO.
+neste repo (overlay). O gate reporta REGEN=BLOCKED SEMPRE (este
+gate nunca executa o regen): arquivo-stub vazio de Makefile/Kconfig/
+conf.c nao apaga o BLOCKED nem vira prova de regen (lote 0390).
+Exit: 0 fonte-unica PASS, 1 FAIL, 2 IO.
 Uso: scripts/check-rodin-defconfig-regen.py [--root .] [--self-test]
 """
 import argparse
+import contextlib
+import io
 import pathlib
 import shutil
 import sys
@@ -90,6 +98,10 @@ def audit(root):
     for sym in sorted(set(seed) - set(defc)):
         findings.append(f"seed-off: simbolo sem defconfig {sym}="
                         f"{seed[sym]} (fonte paralela)")
+    for sym in sorted(set(defc) - set(seed)):
+        findings.append(f"seed-off: simbolo do defconfig ausente "
+                        f"{sym}={defc[sym]} (espelho furado; seed e "
+                        f"gerado do defconfig, omissao nao decide)")
 
     frag_owner, only_frag = {}, []
     frags = sorted(cfg.glob("rodin-73-*.config"))
@@ -246,6 +258,29 @@ def self_test(root):
 
     mutant("mutante-quase-not-set", quase_not_set)
     mutant("mutante-fonte-desconhecida", fonte_desconhecida)
+
+    def seed_sem_simbolo(cfg):
+        p = cfg / "seed-off.config"
+        p.write_text(p.read_text().replace(
+            "\nCONFIG_INPUT=y\n", "\n", 1))
+
+    mutant("mutante-seed-sem-simbolo-defconfig", seed_sem_simbolo)
+    # Stub de arvore nao apaga o REGEN=BLOCKED: este gate nunca roda
+    # olddefconfig->savedefconfig, presenca de arquivo nao e prova.
+    with tempfile.TemporaryDirectory() as td:
+        dst = pathlib.Path(td)
+        shutil.copytree(base / CFG, dst / CFG)
+        (dst / "scripts/kconfig").mkdir(parents=True)
+        for rel in ("Makefile", "Kconfig", "arch/arm64/Kconfig",
+                    "scripts/kconfig/conf.c"):
+            (dst / rel).write_text("")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = main(["--root", str(dst)])
+        blocked = "REGEN=BLOCKED" in buf.getvalue()
+        cases.append(("mutante-stub-arvore-regen", rc == 0 and blocked,
+                      "REGEN=BLOCKED mantido com stubs"
+                      if blocked else "BLOCKED sumiu com stubs"))
     ok = True
     for name, failed_as_expected, detail in cases:
         ok &= failed_as_expected
@@ -281,6 +316,10 @@ def main(argv=None):
     if missing:
         print(f"REGEN=BLOCKED olddefconfig->savedefconfig: ausentes "
               f"{missing} (arvore pinada 7.3.11 nao esta neste repo)")
+    else:
+        print("REGEN=BLOCKED olddefconfig->savedefconfig: arquivos "
+              "presentes mas regen NAO executado neste gate "
+              "(presenca/stub nao e prova de regen)")
     print("PASS fonte-unica (defconfig+seed-off+fragmentos, sem DEBT)"
           if not findings else
           f"FAIL fonte-unica: {len(findings)} finding(s)")

@@ -33,7 +33,8 @@ DEVFREQ_GOV_PERFORMANCE DEVFREQ_GOV_POWERSAVE DEVFREQ_GOV_PASSIVE
 PM_DEVFREQ_EVENT
 ARM_EXYNOS_BUS_DEVFREQ ARM_HISI_UNCORE_DEVFREQ ARM_IMX_BUS_DEVFREQ ARM_IMX8M_DDRC_DEVFREQ ARM_TEGRA_DEVFREQ
 ARM_RK3399_DMC_DEVFREQ ARM_SUN8I_A33_MBUS_DEVFREQ DEVFREQ_EVENT_EXYNOS_NOCP DEVFREQ_EVENT_EXYNOS_PPMU DEVFREQ_EVENT_ROCKCHIP_DFI
-PM_WAKELOCKS HIBERNATION POWERCAP IDLE_INJECT DTPM DTPM_CPU
+PM_WAKELOCKS HIBERNATION SUSPEND PM_SLEEP PM_AUTOSLEEP POWERCAP
+IDLE_INJECT DTPM DTPM_CPU
 DTPM_DEVFREQ BATTERY_SBS BATTERY_MAX17042 BATTERY_MAX17040
 BATTERY_BQ27XXX_HDQ BATTERY_CW2015 BATTERY_DS2780 CPUFREQ_DT
 CHARGER_MANAGER BATTERY_MT6899_CHARGER
@@ -273,6 +274,15 @@ def check_cfg(cfg, label, errors, require_explicit_off):
         if val in ("y", "m"):
             errors.append(f"{label}: CONFIG_{sym}={val} actuation "
                           "without provider/proof (HW=0)")
+        elif val is not None and val != "n":
+            # Lane0390: pin HARD_OFF so aceita 'is not set' (ou as
+            # excecoes canon acima); =1/="y"/hex apagava o pin e
+            # passava, pois parse() aceita int/string genericos.
+            # Idem SUSPEND/PM_SLEEP/PM_AUTOSLEEP, ja pinados n no
+            # defconfig e no fragmento failclosed mas fora daqui:
+            # =y no defconfig passava e em fragmento so virava WARN.
+            errors.append(f"{label}: CONFIG_{sym}={val} want "
+                          "explicit 'is not set' (HW=0)")
         elif val is None and require_explicit_off:
             errors.append(f"{label}: CONFIG_{sym} absent, want "
                           "explicit 'is not set'")
