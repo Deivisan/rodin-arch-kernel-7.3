@@ -13,6 +13,8 @@ exato, sem include/define/undef fora da allowlist, DTSI parseado
 por no (sem status = enabled por padrao reprova; sem
 /delete-property/, merge por label/path ou compatible extra),
 Kconfig default n e Makefile so via CONFIG.
+Endurecido (lote 0375): defines do gate em allowlist exata
+(redefinir RODIN_BAT_* p/ 0, inclusive via digrafo %:, reprova).
 """
 import pathlib
 import re
@@ -147,6 +149,23 @@ def main():
         fail("include/undef/define proibido no gate/driver")
     if "##" in code:
         fail("token-pasting ## proibido")
+    # Defines do gate: allowlist exata (multiset). Contar so os
+    # legitimos deixava passar redefinicao posterior p/ 0, que
+    # faz gate/escrita retornarem 0; %: e digrafo de # em C.
+    defines = sorted(re.sub(r"\s+", " ", d.strip()) for d in
+                     re.findall(r"^\s*(?:#|%:)\s*define\s+(.+)$",
+                                gcode, re.M))
+    if defines != sorted([
+            "RODIN_BATTERY_GATE_H",
+            "RODIN_BAT_ENODEV 19", "RODIN_BAT_ENODEV ENODEV",
+            "RODIN_BAT_EPERM 1", "RODIN_BAT_EPERM EPERM",
+            "RODIN_BAT_EOPNOTSUPP 95", "RODIN_BAT_EOPNOTSUPP EOPNOTSUPP",
+            "RODIN_BAT_ERANGE 34", "RODIN_BAT_ERANGE ERANGE",
+            "RODIN_BAT_ENODATA 61", "RODIN_BAT_ENODATA ENODATA",
+            "RODIN_BAT_EINVAL 22", "RODIN_BAT_EINVAL EINVAL",
+            "RODIN_BAT_SOC_MIN_PCT 0", "RODIN_BAT_SOC_MAX_PCT 100",
+            "RODIN_BAT_SOC_MAX_AGE_MS 60000"]):
+        fail(f"defines do gate fora da allowlist exata: {defines}")
     for name, val in (("ENODEV", 19), ("EPERM", 1), ("EOPNOTSUPP", 95),
                       ("ERANGE", 34), ("ENODATA", 61), ("EINVAL", 22)):
         hits = re.findall(rf"#define RODIN_BAT_{name} (?:{val}|{name})\b",
