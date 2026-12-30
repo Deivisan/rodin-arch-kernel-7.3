@@ -56,6 +56,13 @@ trust ligado reprova. (3) comentario era removido por regex cega
 a string: a = "/*"; ... no rng ...; b = "*/"; fazia o strip
 engolir o no entre as duas strings, que o dtc ve intacto -- agora
 o strip respeita string/char e so remove comentario de verdade.
+
+Extensao (furo do "# include"): o DTS do kernel passa pelo cpp,
+que aceita espaco/comentario entre "#" e "include" ("# include
+../evil.dtsi" compila igual); o checker so reconhecia
+"#include" colado e pulava a linha em silencio, sem seguir o
+include nem varrer o arquivo. Agora "# include" e reconhecido
+e seguido como qualquer include (fail-closed se nao resolver).
 """
 import argparse
 import pathlib
@@ -118,7 +125,7 @@ DTS_FORBIDDEN = re.compile(
     re.I)
 # #include "x.dtsi" / #include <x.dtsi> / /include/ "x.dtsi".
 DTS_INCLUDE = re.compile(
-    r'^[ \t]*(?:#include|/include/)[ \t]*(?:"([^"]+)"|<([^>]+)>)', re.M)
+    r'^[ \t]*(?:#[ \t]*include(?:_next)?|/include/)[ \t]*(?:"([^"]+)"|<([^>]+)>)', re.M)
 DTS_SUFFIXES = (".dts", ".dtsi", ".dtso")
 CFG_LINE = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 CFG_OFF = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
@@ -234,7 +241,8 @@ def main():
             errors.append(f"{f.name}: crypto/rng/tee proibido: {m.group(0)}")
         for line in text.splitlines():
             s = line.strip()
-            if not (s.startswith("#include") or s.startswith("/include/")):
+            if not (re.match(r"#[ \t]*include(?:_next)?\b", s)
+                    or s.startswith("/include/")):
                 continue
             m = DTS_INCLUDE.match(line)
             if not m:
