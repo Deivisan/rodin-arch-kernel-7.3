@@ -160,8 +160,25 @@ def status_of(body):
     # Every status in the block must be disabled: a duplicate
     # status = "okay" after the disabled one (dtc keeps the last)
     # or an armed child channel must not hide behind the first.
-    vals = re.findall(r'\bstatus\s*=\s*"([^"]*)"', body or "")
-    if not vals:
+    # And the node itself must carry one: a disabled child does
+    # not disable its parent, so a block whose only status sits
+    # in a nested child leaves the node status-less and enabled
+    # by default in dtc.  Depth is tracked string-aware so a
+    # brace or a quoted status inside a string literal is not
+    # structure.
+    vals, own, depth = [], [], 0
+    for m in re.finditer(r'\bstatus\s*=\s*"([^"]*)"'
+                         r'|"(?:\\.|[^"\\])*"|[{}]', body or ""):
+        tok = m.group(0)
+        if tok == "{":
+            depth += 1
+        elif tok == "}":
+            depth -= 1
+        elif m.group(1) is not None:
+            vals.append(m.group(1))
+            if depth == 0:
+                own.append(m.group(1))
+    if not own:
         return None
     bad = [v for v in vals if v != "disabled"]
     return bad[0] if bad else "disabled"
