@@ -20,13 +20,23 @@
 #   CONFIG_DMABUF_HEAPS_SYSTEM=m,
 #   # CONFIG_DMABUF_HEAPS_CMA is not set,
 #   # CONFIG_TEE_DMABUF_HEAPS is not set.
-# Qualquer outro CONFIG_DMABUF_HEAPS_<X> ligado (=y/=m) = FAIL
+# Qualquer outro CONFIG_DMABUF_HEAPS_<X> sem pin off exato = FAIL
 # (so o heap system existe; heap novo exige prova propria).
-# Fragmentos: TODO *.config/*defconfig sob configs/ (recursivo,
-# nao so rodin-73-*.config -- fragmento com outro nome no mesmo
-# diretorio e mergeavel igual e nao pode passar invisivel):
+# Fragmentos: TODO arquivo sob configs/ (recursivo, qualquer nome/
+# extensao -- fragmento evil.conf/sem extensao/.CONFIG e mergeavel
+# igual e nao pode passar invisivel; symlink de diretorio idem):
 # mencao a familia so com o mesmo valor exato acima;
-# CONFIG_ION* em qualquer lugar = FAIL.
+# CONFIG_ION* em qualquer lugar = FAIL, inclusive token ION fora do
+# prefixo (CONFIG_MTK_ION, CONFIG_VENDOR_ION_HEAP: ressurreicao
+# vendor nao usa necessariamente o prefixo) e sufixo minusculo
+# (simbolo Kconfig aceita [A-Za-z0-9_]). Heap extra
+# (DMABUF_HEAPS_<X>/TEE_DMABUF_HEAPS_<X>) so passa com o pin off
+# exato '# ... is not set': '=y # comentario', '=y#x', '="y"' e
+# '# CONFIG_X=y' nao sao off (merge/kconfig leem o 1o char do
+# valor; comentario com '=' nao credita pin). Fronteira de linha
+# exotica (CR solto/VT/FF/U+2028: splitlines separa, kconfig so
+# le \n), BOM em inicio de linha e ultima linha sem \n (unset
+# exige 'is not set\n') forjavam pin invisivel ao kconfig = FAIL.
 # Arquivo ausente/vazio, pin ausente/duplicado/valor errado = FAIL.
 #
 # Usage: check-rodin-dmabuf-ion.py [--root <repo-root>]
@@ -43,7 +53,16 @@ EXACT = {
     "TEE_DMABUF_HEAPS": "n",
 }
 FULL_CONFIGS = ("rodin_defconfig", "seed-off.config")
-LINE = re.compile(r"^(?:# )?CONFIG_([A-Z0-9_]+)(?:=(.*)| is not set)$")
+LINE = re.compile(r"^(?:# )?CONFIG_([A-Za-z0-9_]+)(?:=(.*)| is not set)$")
+EXOTIC = re.compile(r"[\r\v\f\x1c-\x1e\x85\u2028\u2029]")
+
+
+def value_of(line, m):
+    """'n' so no pin off exato; '# CONFIG_X=v' vira '#v' (nunca
+    credita pin nem off: e comentario, nao a forma canonica)."""
+    if m.group(2) is None:
+        return "n"
+    return "#" + m.group(2) if line.strip().startswith("#") else m.group(2)
 
 
 def occurrences(text, sym):
@@ -52,8 +71,22 @@ def occurrences(text, sym):
     for line in text.splitlines():
         m = LINE.match(line.strip())
         if m and m.group(1) == sym:
-            vals.append("n" if line.strip().startswith("#") else m.group(2))
+            vals.append(value_of(line, m))
     return vals
+
+
+def scan_shape(errors, name, text):
+    """Pin que o splitlines credita mas o kconfig (fgets por \n,
+    unset com strcmp 'is not set\n') nao le = FAIL."""
+    if EXOTIC.search(text):
+        errors.append(f"{name}: fronteira de linha exotica "
+                      f"(so \\n separa linha no kconfig)")
+    if text.startswith("\ufeff") or "\n\ufeff" in text:
+        errors.append(f"{name}: BOM em inicio de linha "
+                      f"(kconfig nao casa o pin apos o BOM)")
+    if text and not text.endswith("\n"):
+        errors.append(f"{name}: sem newline final (ultima linha "
+                      f"invisivel ao kconfig)")
 
 
 def scan_family(errors, name, text):
@@ -62,17 +95,19 @@ def scan_family(errors, name, text):
         m = LINE.match(line.strip())
         if not m:
             continue
-        sym, val = m.group(1), ("n" if line.strip().startswith("#")
-                                else m.group(2))
-        if sym == "ION" or sym.startswith("ION_"):
+        sym, val = m.group(1), value_of(line, m)
+        upper = sym.upper()
+        if (upper == "ION" or upper.startswith("ION_")
+                or upper.endswith("_ION") or "_ION_" in upper):
             errors.append(
                 f"{name}: CONFIG_{sym}={val} (ION legado removido do "
                 f"upstream; heap moderno e DMABUF_HEAPS_SYSTEM)")
-        if (sym.startswith("DMABUF_HEAPS_")
-                and sym not in EXACT and val in ("y", "m")):
+        if ((upper.startswith("DMABUF_HEAPS_")
+                or upper.startswith("TEE_DMABUF_HEAPS_"))
+                and upper not in EXACT and val != "n"):
             errors.append(
                 f"{name}: CONFIG_{sym}={val} (heap extra sem prova; "
-                f"so DMABUF_HEAPS_SYSTEM=m)")
+                f"so DMABUF_HEAPS_SYSTEM=m e pin off exato)")
 
 
 def main():
@@ -90,7 +125,8 @@ def main():
         if not path.is_file() or not path.stat().st_size:
             errors.append(f"{name}: arquivo ausente/vazio")
             continue
-        text = path.read_text()
+        text = path.read_bytes().decode()  # sem traducao de newline: CR cru visivel
+        scan_shape(errors, name, text)
         for sym, want in EXACT.items():
             vals = occurrences(text, sym)
             if vals != [want]:
@@ -99,14 +135,18 @@ def main():
                     f"(esperado 1x ={want}, achado {vals})")
         scan_family(errors, name, text)
     full = {cfg / name for name in FULL_CONFIGS}
+    for path in sorted(cfg.rglob("*")):
+        if path.is_symlink() and path.is_dir():
+            errors.append(
+                f"{path.relative_to(cfg)}: symlink de diretorio "
+                f"sob configs/ nao varrido (fragmento invisivel)")
     fragments = sorted(
         p for p in cfg.rglob("*")
-        if p.is_file() and p not in full
-        and (p.name.endswith(".config")
-             or p.name.endswith("defconfig")))
+        if p.is_file() and p not in full)
     for path in fragments:
         label = str(path.relative_to(cfg))
-        text = path.read_text()
+        text = path.read_bytes().decode()  # sem traducao de newline: CR cru visivel
+        scan_shape(errors, label, text)
         for sym, want in EXACT.items():
             vals = occurrences(text, sym)
             if vals and vals != [want]:

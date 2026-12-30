@@ -8,6 +8,11 @@
 # Regra: cada estrangeiro explicito "# CONFIG_X is not set" exatamente
 # 1x (ausente/duplicado/=y/=m = FAIL), PINCTRL_MT6899=y 1x, e nenhum
 # compatible estrangeiro nos mt6899*.dts* (no novo exige reabrir aqui).
+# Lote0302: mencao ancorada unica por simbolo (duplicata que sobrescreve
+# no kconfig, "=y " com espaco e " =y" escapavam), varredura de TODOS
+# os *.dts* do diretorio (include rodin-*.dtsi escapava do glob mt6899*),
+# variantes de compatible do pca953x/syscon, e invocacao ativa no
+# mini-build (comentada ou "|| true" passava por substring).
 import argparse
 import pathlib
 import re
@@ -27,29 +32,33 @@ COMPAT_ESTRANGEIROS = (
     "altr,pio", "cdns,gpio", "snps,dw-apb-gpio", "generic-platform-gpio",
     "fujitsu,mb86s7x", "arm,pl061", "apm,xgene-gpio", "xlnx,xps-gpio",
     "maxim,max732", "nxp,pca953", "nxp,pca955", "nxp,pcf857",
-    "ti,tpic2810", "gpio-aggregator",
+    "ti,tpic2810", "gpio-aggregator", "syscon-gpio",
+    "ti,tca953", "ti,tca64", "nxp,pca957", "nxp,pca9698",
+    "maxim,max731",
 )
 
 
 def check_defconfig(texto):
+    # Mencao ancorada unica: qualquer linha CONFIG_<sym> alem da canonica
+    # (duplicata =m/not-set que sobrescreve no kconfig, "=y " com espaco
+    # final, " =y") reprova, nao so o "=y"/"=m" exato.
     erros = []
     linhas = texto.splitlines()
-    for sym in ESTRANGEIROS:
-        off = [l for l in linhas if l == f"# CONFIG_{sym} is not set"]
-        on = [l for l in linhas
-              if re.fullmatch(rf"CONFIG_{sym}=[ym]", l)]
-        if on:
-            erros.append(f"{sym} ligado estrangeiro: {on}")
-        if len(off) != 1:
-            erros.append(f"{sym}: esperado 1x not-set, veio {len(off)}")
-    if linhas.count("CONFIG_PINCTRL_MT6899=y") != 1:
-        erros.append("PINCTRL_MT6899=y tem que ser exatamente 1x")
+    for sym in ESTRANGEIROS + ("PINCTRL_MT6899",):
+        esperado = ("CONFIG_PINCTRL_MT6899=y" if sym == "PINCTRL_MT6899"
+                    else f"# CONFIG_{sym} is not set")
+        mencoes = [l for l in linhas
+                   if re.match(rf"#?\s*CONFIG_{sym}(?![A-Z0-9_])", l)]
+        if mencoes != [esperado]:
+            erros.append(f"{sym}: esperado exatamente [{esperado!r}], "
+                         f"veio {mencoes}")
     return erros
 
 
 def check_dts(textos):
     erros = []
-    if not textos:
+    if not textos or not any(pathlib.Path(n).name.startswith("mt6899")
+                             for n in textos):
         return ["nenhum mt6899*.dts* conferido (ran=0)"]
     for nome, texto in textos.items():
         for compat in COMPAT_ESTRANGEIROS:
@@ -65,13 +74,23 @@ def check(root):
         return [f"defconfig ausente: {defconfig}"]
     erros = check_defconfig(defconfig.read_text(errors="strict"))
     dts_dir = root / "arch/arm64/boot/dts/mediatek"
-    textos = {p.name: p.read_text(errors="strict")
-              for p in sorted(dts_dir.glob("mt6899*.dts*"))}
+    # Todos os *.dts* (recursivo): include com outro prefixo
+    # (ex. rodin-expander.dtsi) tambem entra no dtb.
+    textos = {str(p.relative_to(dts_dir)): p.read_text(errors="strict")
+              for p in sorted(dts_dir.rglob("*.dts*")) if p.is_file()}
     erros += check_dts(textos)
     mini = root / "scripts/ci/mini-build.sh"
-    if not mini.is_file() or \
-            "check-rodin-gpio-ext-disabled.py" not in \
-            mini.read_text(errors="strict"):
+    invoc = []
+    if mini.is_file():
+        # Invocacao ativa: linha nao-comentario comecando em python3 e
+        # sem mascarar rc ("|| true"/"|| :"); substring sozinha passava
+        # com a chamada comentada.
+        invoc = [l.strip() for l in
+                 mini.read_text(errors="strict").splitlines()
+                 if re.match(r"python3\s", l.strip())
+                 and "check-rodin-gpio-ext-disabled.py" in l]
+    if not invoc or any(re.search(r"\|\|\s*(true|:)\b", l)
+                        for l in invoc):
         erros.append("mini-build.sh sem chamar este checker (fail-open)")
     return erros
 

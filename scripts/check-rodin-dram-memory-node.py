@@ -33,6 +33,20 @@ verde. Regra extra: exatamente um device_type="memory" em todos
 os arquivos (o do no canonico) e todo device_type tem de ser
 string simples -- byte-array/lista pode codificar "memory" sem
 a substring e reprova fail-closed.
+Furos fechados (lane 0294-retry/lote-0302, main 173d6ac): o no
+canonico nao tinha label, mas override por path nao precisa de
+label -- &{/memory@40000000} { reg = <banco inventado>; },
+/delete-node/ &{/memory@40000000};, alias dram =
+&{/memory@40000000} + &dram { reg = ...; } e overlay
+target-path="/memory@40000000" passavam verdes (NODE exige
+'memory {' e o delete-node so casava &label/nome). Tambem
+passava 2o banco escondido atras de "//" ou "/*" dentro de
+string (strip de comentarios nao era string-aware: apagava
+codigo real que o dtc ve) e #include fora do diretorio
+escaneado (../x.dtsi, "x.h" local) trazendo no nao contado.
+Regra extra: referencia por path a componente memory,
+target-path p/ memory e include nao escaneado reprovam;
+strip de comentarios respeita string literal.
 HW=0/190: nada aqui autoriza flash/probe; flip exige fonte
 primaria do mapa + prova HW + OK do Deivison.
 
@@ -53,8 +67,27 @@ NODE = re.compile(
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    # String-aware: "//" ou "/*" dentro de string literal nao e
+    # comentario -- sem isto, model = "//"; <2o banco na linha>
+    # sumia do scan mas continuava no DTB que o dtc gera.
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def balanced(text, start):
@@ -91,6 +124,35 @@ def check(files):
                          "(recorte de DRAM sem fonte primaria)")
         if re.search(r"/delete-node/\s*&?\w*memory", t):
             erros.append(f"{nome}: /delete-node/ de memory")
+        # Override/delete/alias por path dispensa label:
+        # &{/memory@40000000} { reg = <inventado>; }; reescreve
+        # o no canonico sem casar NODE nem /delete-node/ &label.
+        for m in re.finditer(r"&\s*\{([^}]*)\}", t):
+            partes = [p.split("@")[0].strip()
+                      for p in m.group(1).split("/")]
+            if "memory" in partes:
+                erros.append(f"{nome}: referencia por path a "
+                             f"memory &{{{m.group(1).strip()}}} "
+                             "(override/delete/alias sem label)")
+        if re.search(r'target-path\s*=\s*"[^"]*/memory'
+                     r'(?:@[^"/]*)?(?:/|")', t):
+            erros.append(f"{nome}: overlay target-path p/ memory")
+        # Include fora do scan (outro dir, .h local) pode trazer
+        # no memory nao contado; so vale .dts/.dtsi local
+        # escaneado ou <dt-bindings/...h>.
+        for m in re.finditer(
+                r'(?:#include|/include/)\s*(?:"([^"]+)"|<([^>]+)>)',
+                t):
+            alvo = m.group(1) or m.group(2)
+            if m.group(2):
+                ok = alvo.startswith("dt-bindings/") and \
+                    alvo.endswith(".h")
+            else:
+                ok = "/" not in alvo and \
+                    alvo.endswith((".dts", ".dtsi"))
+            if not ok:
+                erros.append(f"{nome}: include nao escaneado "
+                             f"{alvo!r} (pode trazer no memory)")
         for m in NODE.finditer(t):
             # reserved-memory { e filhos *-memory { nao sao o no:
             # o regex exige 'memory' como nome inteiro do no.
