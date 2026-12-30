@@ -23,6 +23,28 @@ DTS = "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
 FRAG = "arch/arm64/configs/rodin-73-display-touch.config"
 DEFCONFIG = "arch/arm64/configs/rodin_defconfig"
 FILES = [DRV, HDR, KCFG, MK, DTS, FRAG, DEFCONFIG]
+# Lane0439: includes exatos da board, em ordem. Este checker so le
+# o texto da board: um #include novo no fim (sub/flip.dtsi, raso ou
+# <...>) com &disp_dsc_wrap0 { status = "okay"; } era expandido
+# pelo cpp depois do override disabled e passava aqui com o DTB
+# okay (provado cpp+dtc). Include legitimo novo entra nesta lista
+# no mesmo commit, em aberto -- nunca passa despercebido. Os
+# incluidos atuais ficam antes do override, cuja atribuicao
+# disabled e a ultima e vence qualquer status deles.
+DTS_INCLUDES = [
+    "mt6899.dtsi", "mt6899-clocks.dtsi", "mt6899-cmdq-gce.dtsi",
+    "mt6899-opp-cpufreq.dtsi", "mt6899-devfreq-dvfsrc.dtsi",
+    "mt6899-storage.dtsi", "mt6899-camera.dtsi",
+    "mt6899-gpio-eint.dtsi", "mt6899-i2c-spi.dtsi",
+    "mt6899-usb.dtsi", "mt6899-fingerprint.dtsi",
+    "mt6899-touch-goodix.dtsi", "mt6899-sensors.dtsi",
+    "mt6899-charger-battery.dtsi",
+    "mt6899-rodin-charger-onda5.dtsi",
+    "mt6899-input-haptics.dtsi", "mt6899-audio-codec-amp.dtsi",
+    "mt6899-mipi-dphy.dtsi", "mt6899-scp-sensorhub.dtsi",
+    "mt6899-scp-rpmsg.dtsi", "mt6899-pinmux.dtsi",
+    "mt6899-touch-focaltech.dtsi",
+]
 
 FORBIDDEN_DRIVER = [
     "clk_prepare_enable", "clk_enable", "clk_prepare(", "devm_ioremap",
@@ -166,6 +188,22 @@ def validate(texts):
              and body.count("status =") == 1
              and "/delete-property/" not in body,
              "DTS &disp_dsc_wrap0 override must stay disabled")
+    # Lane0439: censo exato de includes (ver DTS_INCLUDES) e nenhum
+    # include depois do override -- include pos-override e a via de
+    # flip que este checker nao le; mover um include conhecido p/
+    # depois do override idem, pois o texto incluido nao e lido.
+    includes = [(m.start(), m.group(1)) for m in re.finditer(
+        r'(?m)^\s*(?:#\s*include|/include/)\s*(.+?)\s*$', dts_code)]
+    need([alvo for _, alvo in includes]
+         == [f'"{name}"' for name in DTS_INCLUDES],
+         "DTS includes must be exactly DTS_INCLUDES, in order "
+         "(unread include can flip disp_dsc_wrap0 after the "
+         "disabled override)")
+    override_at = dts_code.find("&disp_dsc_wrap0")
+    need(override_at >= 0
+         and all(pos < override_at for pos, _ in includes),
+         "DTS must not include anything after the "
+         "&disp_dsc_wrap0 disabled override")
 
     # Driver: refuses, never touches hardware.
     need('.compatible = "mediatek,mt6899-disp-dsc"' in drv,

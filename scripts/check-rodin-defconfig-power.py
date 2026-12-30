@@ -444,6 +444,19 @@ def main(argv):
                             is_cpuidle(sym) or \
                             sym.startswith(FAMILY_PREFIXES):
                         errors.append(msg + " (power actuation)")
+                    elif cfg[sym] == "n" and val in ("y", "m") and \
+                            sym not in KNOWN_WARN:
+                        # Lane0439: pin off no defconfig mas fora de
+                        # HARD_OFF/familia (ex.: PWM_MEDIATEK) era
+                        # ressuscitado por fragmento so com WARN
+                        # [unclassified] e PASS -- o merge fundiria
+                        # o =y igual ao caso WATCHDOG acima. Pin off
+                        # e decisao: religar exige classificar o
+                        # simbolo (HARD_OFF/KNOWN_WARN) no mesmo
+                        # commit, nunca WARN. Downgrade y->n/m segue
+                        # WARN (nao ressuscita atuacao).
+                        errors.append(msg + " (pin off ressuscitado "
+                                      "sem classificacao, lane0439)")
                     else:
                         warnings.append(msg + (" [known non-power]"
                                          if sym in KNOWN_WARN else

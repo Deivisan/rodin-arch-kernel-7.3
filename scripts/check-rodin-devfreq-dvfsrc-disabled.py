@@ -120,8 +120,37 @@ FORBIDDEN_PROPS = (
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    # Lane0439: strip cego a string -- a = "//"; na mesma linha de
+    # &dvfsrc { status = "okay"; }; apagava a reabertura do texto
+    # censado e o checker passava com o DTB okay (provado dtc);
+    # idem "/*" ... "*/" em strings. Comentario so fora de string;
+    # string (com escape) e preservada p/ os pins de compatible/
+    # status. String nao terminada consome o resto: os pins somem
+    # e o checker reprova (fail-closed), como o dtc reprovaria.
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+        elif text[i] == '"':
+            j = i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                j += 1
+                if text[j - 1] == '"':
+                    break
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def node_block(text, label):
