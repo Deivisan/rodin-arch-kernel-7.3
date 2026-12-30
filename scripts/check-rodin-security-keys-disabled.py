@@ -60,11 +60,18 @@ def main():
         if frag.name == "rodin-73-security-keys.config":
             continue
         for ln in frag.read_text(errors="strict").splitlines():
-            m = re.match(r"^CONFIG_([A-Za-z0-9_]+)=[ym]$", ln)
-            if m and (m.group(1) in OFF or
-                      m.group(1).startswith(("TRUSTED_KEYS_",
-                                             "ENCRYPTED_KEYS_"))):
-                errors.append(f"{frag.name}: religa {ln}")
+            # Qualquer atribuicao a simbolo pinado conta, nao so
+            # =[ym] exato: CONFIG_KEYS=n derruba o ON e
+            # CONFIG_TRUSTED_KEYS=y<espaco> religa o OFF (fail-open).
+            m = re.match(r"^CONFIG_([A-Za-z0-9_]+)=(.*)$", ln)
+            if m:
+                sym, val = m.group(1), m.group(2).strip()
+                if sym in ON and val != "y":
+                    errors.append(f"{frag.name}: derruba pin ON {ln}")
+                if (sym in OFF or sym.startswith(
+                        ("TRUSTED_KEYS_", "ENCRYPTED_KEYS_"))) \
+                        and val != "n":
+                    errors.append(f"{frag.name}: religa {ln}")
             m = re.match(r"^# CONFIG_([A-Za-z0-9_]+) is not set$", ln)
             if m and m.group(1) in ON:
                 errors.append(f"{frag.name}: derruba pin ON {ln}")

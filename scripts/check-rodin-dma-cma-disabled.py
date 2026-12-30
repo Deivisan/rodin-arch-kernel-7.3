@@ -36,9 +36,14 @@ def occurrences(text, sym):
     """All values for sym: 'n' for the exact off pin, else raw value."""
     vals = []
     for line in text.splitlines():
-        m = LINE.match(line.strip())
+        stripped = line.strip()
+        m = LINE.match(stripped)
         if m and m.group(1) == sym:
-            vals.append("n" if line.strip().startswith("#") else m.group(2))
+            # So o pin exato conta como "n": "# CONFIG_X=y" e comentario
+            # sem pin (default/select pode ressuscitar), nao pin off.
+            vals.append(
+                "n" if stripped == f"# CONFIG_{sym} is not set"
+                else m.group(2))
     return vals
 
 

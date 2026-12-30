@@ -25,8 +25,12 @@ OFF = [
 ON = ["CONFIG_HW_RANDOM=y", "CONFIG_HW_RANDOM_VIRTIO=y"]
 CFG_LINE = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 CFG_OFF = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
+# compatible e lista de strings: o token proibido pode estar em
+# qualquer posicao (ex.: "mediatek,foo", "infineon,slb9670"), nao
+# so na primeira -- olhar so a 1a string era fail-open.
 DTS_BAD = re.compile(
-    r"compatible\s*=\s*\"[^\"]*(tpm|cr50|infineon)[^\"]*\"", re.I)
+    r"compatible\s*=\s*(?:\"[^\"]*\"\s*,\s*)*"
+    r"\"[^\"]*(?:tpm|cr50|infineon)[^\"]*\"", re.I)
 
 
 def parse_config(path, errors):
