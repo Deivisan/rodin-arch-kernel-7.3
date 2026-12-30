@@ -20,7 +20,9 @@ binding orfao nem match de driver:
   mesmo compatible casaria o driver mt6899 no bloco errado;
 - binding declarado sem no e match de driver sem no sao conjuntos
   exatos (allowlist abaixo): orfao novo = FAIL, orfao resolvido
-  sem apagar a linha = FAIL.
+  sem apagar a linha = FAIL. Match via macro (.compatible = MACRO
+  com #define MACRO "compativel") conta igual ao literal; macro
+  sem define unico de string no overlay = FAIL (fail-closed).
 """
 import argparse
 import pathlib
@@ -52,18 +54,27 @@ BINDING_ORFAO = {"focaltech,ft3683g", "goodix,gt9916r",
                  "xiaomi,rodin-o10-36-02-0b"}
 # Match de driver sem no: skeletons/alternativos fail-closed que
 # nao podem ganhar no sem binding+status revisados no gate G1.
+# Inclui a camera agregadora, cujo match e via macro
+# RODIN_CAMERA_COMPAT (invisivel p/ regex de literal).
 DRIVER_SEM_NO = {"focaltech,ft3683g", "goodix,gt9916r",
                  "mediatek,cpufreq-hw", "mediatek,mt6363-charger",
                  "mediatek,mt6363-codec-rodin",
                  "mediatek,mt6899-camsys", "mediatek,mt6899-gnss",
                  "mediatek,mt6899-mali-gpu-skeleton",
                  "mediatek,mt6899-mt6363-audio-rodin",
+                 "mediatek,mt6899-rodin-camera",
                  "mediatek,mt6899-rodin-sensors",
                  "mediatek,mt6899-rodin-usb",
                  "mediatek,mt8196-cpufreq-hw", "xiaomi,rodin-camera",
                  "xiaomi,rodin-connsys-wifi-bt", "xiaomi,rodin-gnss"}
 COMPAT_LIST_RE = re.compile(r"(?<![\w-])compatible\s*=\s*([^;]*);", re.S)
 DRIVER_RE = re.compile(r'\.compatible\s*=\s*"([^"]+)"')
+# .compatible = MACRO, (entrada de of_device_id via macro): o valor
+# vem do #define de string; sem isso o match some do cruzamento.
+DRIVER_MACRO_RE = re.compile(r"\.compatible\s*=\s*([A-Za-z_]\w*)\s*[,}]")
+DEFINE_STR_RE = re.compile(
+    r'^\s*#\s*define\s+([A-Za-z_]\w*)\s+\(?\s*"([^"]+)"\s*\)?'
+    r'\s*(?:(?://|/\*).*)?$', re.M)
 
 
 def strip_comments(text):
@@ -122,11 +133,27 @@ def binding_declared(root):
 
 
 def driver_compats(root):
-    vals = set()
+    texts = []
     for base in ("drivers", "sound"):
         for f in sorted((root / base).rglob("*")):
             if f.suffix in (".c", ".h"):
-                vals.update(DRIVER_RE.findall(f.read_text(errors="replace")))
+                texts.append(f.read_text(errors="replace"))
+    defines = {}
+    for text in texts:
+        for name, val in DEFINE_STR_RE.findall(text):
+            defines.setdefault(name, set()).add(val)
+    vals = set()
+    for text in texts:
+        vals.update(DRIVER_RE.findall(text))
+        for name in DRIVER_MACRO_RE.findall(text):
+            got = defines.get(name, set())
+            if len(got) == 1:
+                vals.update(got)
+            else:
+                # Fail-closed: macro sem define unico de string no
+                # overlay nao pode sumir do cruzamento; a sentinela
+                # reprova no conjunto exato driver-sem-no.
+                vals.add(f"macro-compativel-nao-resolvida:{name}")
     return vals
 
 

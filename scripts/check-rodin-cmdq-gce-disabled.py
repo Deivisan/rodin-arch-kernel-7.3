@@ -26,7 +26,9 @@ build na maquina de build local e OK do Deivison, e FAIL:
   * MTK_CMDQ/MTK_CMDQ_MBOX =y/=m, ou pin "is not set" ausente, em
     rodin_defconfig, seed-off.config ou rodin-73-cmdq-gce.config;
     MAILBOX != y exato nas tres fontes;
-  * include do dtsi ausente/duplicado em mt6899-rodin.dts;
+  * include do dtsi ausente/duplicado em mt6899-rodin.dts, ou
+    include transitivo (qualquer nome, fora do glob mt6899*)
+    puxado pelo rodin.dts/dtsi incluido reabrindo o no;
   * este checker nao chamado por scripts/ci/mini-build.sh.
 
 Uso: check-rodin-cmdq-gce-disabled.py [--root DIR] | [DIR]
@@ -255,6 +257,46 @@ def check(root):
     consumers = {p.name: p.read_text()
                  for p in sorted(dts_dir.glob("mt6899*.dts*"))
                  if p.name != "mt6899-cmdq-gce.dtsi"}
+    # Include transitivo fora do glob mt6899*: o rodin.dts (ou
+    # um dtsi incluido) puxava ex. "rodin-gce-reopen.dtsi" com
+    # &gce { status = "okay"; } apos a definicao disabled; o
+    # glob nao via o arquivo e o merge DTS reabria o no
+    # (fail-open). Segue #include "..."/<...> e /include/ "..."
+    # a partir do mt6899-rodin.dts e escaneia tudo que entrar
+    # na arvore compilada. Include citado ilegivel = OSError =
+    # FAIL fechado no main(); <...> so segue se resolver local
+    # (dt-bindings pode vir da arvore upstream).
+    seen, stack = set(), [dts_dir / "mt6899-rodin.dts"]
+    while stack:
+        path = stack.pop().resolve()
+        if path in seen:
+            continue
+        seen.add(path)
+        clean = strip_comments(path.read_text())
+        for inc in re.finditer(
+                r'^\s*(?:#\s*include\s*([<"])([^>"]+)[>"]'
+                r'|/include/\s*"([^"]+)")', clean, re.M):
+            quoted = inc.group(1) == '"' or bool(inc.group(3))
+            name = inc.group(2) or inc.group(3)
+            cands = [path.parent / name, dts_dir / name,
+                     dts_dir.parent / name,
+                     root / "include" / name, root / name]
+            target = next((c for c in cands if c.is_file()),
+                          None)
+            if target is None:
+                if quoted:
+                    raise FileNotFoundError(
+                        f"include citado nao resolvido: {name} "
+                        f"(de {path.name})")
+                continue
+            target = target.resolve()
+            if target.name != "mt6899-cmdq-gce.dtsi":
+                text = target.read_text()
+                key = target.name
+                if consumers.get(key, text) != text:
+                    key = str(target)
+                consumers[key] = text
+            stack.append(target)
     return check_texts(
         (dts_dir / "mt6899-cmdq-gce.dtsi").read_text(),
         (dts_dir / "mt6899-rodin.dts").read_text(),

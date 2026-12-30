@@ -126,6 +126,19 @@
 # only MTK_CONNSYS_MT6899 with no select/imply, and the Makefile
 # fragment is exactly its one obj- line (comments aside).
 #
+# lote0387 hardening (demonstrated bypass, PASS rc=0): only
+# rodin.dts/mt6899.dtsi/connsys.dtsi/scpsys.dtsi were read, so an
+# &consys/&wifi { status = "okay"; }; appended to an included
+# fragment (mt6899-pinmux.dtsi is included after the rodin pins,
+# DTS merging keeps the last status) enabled the combo unseen;
+# the same invisibility covered a gps node, a /delete-node/, a
+# bt-uart bluetooth child on &uartN or a path reference
+# &{/soc/consys@18000000} { ... }; in any included file.  Now the
+# #include graph rooted at rodin.dts is followed (quoted and
+# angle, unresolved/macro include = FAIL) and every reached file
+# is scanned: connsys-family overrides only exist in rodin.dts,
+# path references to the combo nodes exist nowhere.
+#
 # Usage: check-rodin-connsys-disabled.py [tree-root]
 #   tree-root defaults to the parent of this script's directory.
 # Exit 0 = PASS (fail-closed state intact), 1 = FAIL with reasons.
@@ -302,6 +315,20 @@ PROVIDER_WIRING_RE = re.compile(
     r"|(?<![\w-])emi-addr\s*=\s*<"
     r"(?!\s*(?:0[xX]0+|0+)(?:\s+(?:0[xX]0+|0+))?\s*>)[^>]*>")
 CONFIG_FILES = [DEFCONFIG, SEED_OFF, FRAG_COMBO, FRAG_DRIVER]
+DTS_DIR = "arch/arm64/boot/dts/mediatek"
+INCLUDE_RE = re.compile(
+    r'(?m)^[ \t]*(?:#include|/include/)[ \t]*'
+    r'(?:"([^"]+)"|<([^>]+)>)')
+# Path reference override: &{/soc/consys@18000000} { status = ...; };
+# rebinds the node without its label, so the &label scans miss it.
+PATH_REF_RE = re.compile(
+    r"&\{[^}]*?(?:consys|connsys|connfem|wifi|bt)"
+    r"(?:@[\w]+)?[^}]*?\}\s*\{"
+    r"|/delete-node/\s*&\{[^}]*?"
+    r"(?:consys|connsys|connfem|wifi|bt)[^}]*?\}")
+UART_BAD_RE = re.compile(
+    r"bluetooth\s*\{|max-speed\s*=|current-speed\s*="
+    r"|wakeup-source\b|[\w-]+-gpios\s*=|dmas\s*=")
 # Prefix patterns: clk_prepare_enable(), writel_relaxed(),
 # request_firmware_nowait(), ioremap_wc() etc. must not slip past a
 # scan for the plain names.  of_platform_populate() would instantiate
@@ -489,6 +516,48 @@ def override_blocks(text, label):
                     out.append(text[m.end():k])
                     break
     return out
+
+
+def dts_include_graph(root, errors):
+    """{path: stripped text} of every file rodin.dts pulls in.
+
+    DTS merging applies an override from any included fragment
+    exactly like one in rodin.dts itself, so scanning only the
+    four named files left every other fragment (pinmux is
+    included after the disabled pins) as a smuggling route.
+    Unresolved or macro includes fail closed: a file this gate
+    cannot read is a file it cannot vouch for.
+    """
+    seen, stack = {}, [root / RODIN]
+    while stack:
+        path = stack.pop()
+        key = path.resolve() if path.exists() else path.absolute()
+        if key in seen:
+            continue
+        try:
+            text = strip_comments(path.read_text())
+        except OSError as e:
+            errors.append(f"dts include ilegivel: {path} ({e})")
+            continue
+        seen[key] = text
+        for line in text.splitlines():
+            if re.match(r"[ \t]*(?:#include|/include/)\b", line) \
+                    and not INCLUDE_RE.match(line):
+                errors.append(f"{path}: include nao literal "
+                              f"{line.strip()!r} (fail closed)")
+        for quoted, angled in INCLUDE_RE.findall(text):
+            inc = quoted or angled
+            hit = next((c for c in (path.parent / inc,
+                                    root / DTS_DIR / inc,
+                                    root / "arch/arm64/boot/dts" / inc,
+                                    root / "include" / inc,
+                                    root / inc) if c.is_file()), None)
+            if hit is None:
+                errors.append(f"{path}: include nao resolvido "
+                              f"{inc!r} (fail closed)")
+            else:
+                stack.append(hit)
+    return seen
 
 
 def regs_of(block):
@@ -843,6 +912,43 @@ def check(root):
     if len({(v, p) for _, v, p in dts_fem}) != len(dts_fem):
         errors.append("connfem FEM vid/pid pairs not unique")
 
+    # lote0387: every file rodin.dts includes is part of the built
+    # DT; a connsys override/gps node/delete/bt-uart child in any
+    # of them merges exactly like one in rodin.dts, so the pins
+    # above are only meaningful if no other fragment reopens the
+    # combo.  Overrides of the family live in rodin.dts only.
+    for path, text in sorted(dts_include_graph(root, errors).items(),
+                             key=lambda kv: str(kv[0])):
+        try:
+            rel = path.relative_to(root.resolve()).as_posix()
+        except ValueError:
+            rel = str(path)
+        if PATH_REF_RE.search(text):
+            errors.append(f"{rel}: referencia por path a no "
+                          f"connsys (override sem label, fora da "
+                          f"auditoria &label)")
+        if rel == RODIN:
+            continue
+        for label in NODES:
+            if override_blocks(text, label):
+                errors.append(f"{rel}: &{label} override fora de "
+                              f"{RODIN} (fragmento incluido "
+                              f"reabre o combo apos o pin)")
+        if GPS_NODE_RE.search(text):
+            errors.append(f"{rel}: invented gps/gnss node or "
+                          f"compatible em fragmento incluido")
+        if DELETE_NODE_RE.search(text):
+            errors.append(f"{rel}: /delete-node/ of a pinned "
+                          f"connsys label em fragmento incluido")
+        if rel != DTSI and FAMILY_NODE_RE.search(text):
+            errors.append(f"{rel}: consys-family node header "
+                          f"em fragmento incluido")
+        for n in range(4):
+            if any(UART_BAD_RE.search(b)
+                   for b in override_blocks(text, f"uart{n}")):
+                errors.append(f"{rel}: bt-uart wiring on uart{n} "
+                              f"em fragmento incluido")
+
     # ---- flip detection -------------------------------------------------
     flips = []
     # Provider armed alone is partial arming: any scpsys/hfrpsys
@@ -928,8 +1034,7 @@ def check(root):
     # combo is fail-closed: no bluetooth child, baud ceiling,
     # wakeup GPIO/source or APDMA consumer in the SoC node or in
     # any rodin override (uart0 stays the plain console).
-    uart_bad = (r"bluetooth\s*\{|max-speed\s*=|current-speed\s*="
-                r"|wakeup-source\b|[\w-]+-gpios\s*=|dmas\s*=")
+    uart_bad = UART_BAD_RE
     for n, addr in enumerate((0x11001000, 0x11002000, 0x11003000,
                               0x11004000)):
         ublock = node_block(soc_dtsi, f"uart{n}: serial@{addr:x} {{")

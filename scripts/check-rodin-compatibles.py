@@ -104,6 +104,14 @@ def audit(dts_dir):
             if 'compatible' in props:
                 line, val = props['compatible']
                 comps = strings(val)
+                if not re.fullmatch(r'"[^"]*"(\s*,\s*"[^"]*")*',
+                                     val.strip()):
+                    # compatible tem de ser lista de strings; celula,
+                    # booleano ou mistura nao casa binding/driver e
+                    # antes passava sem nenhum achado (fail-open).
+                    add('ERROR', 'compatible-nao-string', f, line,
+                        f'{node["name"]}: compatible nao e lista de '
+                        f'strings: {val.strip()!r}')
                 for c in comps:
                     compat_nodes[c].append(f'{f}:{line}')
                     if c in GENERIC:
