@@ -60,6 +60,16 @@ emi-devfreq (com ou sem @unit, fora a trava &label da board):
 exatamente 1x no fragmento, 0x em qualquer outro DTS; idem o
 compatible citado (inclusive como 2a string da lista) e
 target-path de overlay apontando p/ esses nos reprova.
+
+Lane 0391: include p/ fora do censo -- #include "sub/flip.dtsi"
+(ou "../flip.dtsi", absoluto, <...> ou macro) no fim da board
+incluia fragmento que o glob mediatek/*.dts* nunca le, e o
+&dvfsrc { status="okay"; } dele, expandido pelo cpp depois da
+trava disabled, passava aqui (provado rc=0 + expansao cpp).
+Agora todo #include//include/ em DTS mediatek so pode apontar
+p/ arquivo .dts/.dtsi raso do mesmo diretorio (que o censo le)
+ou header <dt-bindings/...h> sem ".."; qualquer outra forma
+reprova.
 """
 import argparse
 import pathlib
@@ -194,6 +204,24 @@ def validate(texts, dts_texts):
         if texto is None:
             continue
         clean = strip_comments(texto)
+        # Lane 0391: include p/ fora do censo (sub/, ../, absoluto,
+        # <...> ou macro) traz fragmento que o glob nao le e que o
+        # cpp expande depois da trava. So .dts/.dtsi raso do mesmo
+        # diretorio (censado) ou <dt-bindings/...h> sem "..".
+        for inc in re.finditer(
+                r"^\s*(?:#\s*include|/include/)\s*(.+?)\s*$",
+                clean, flags=re.M):
+            alvo = inc.group(1)
+            if re.fullmatch(
+                    r'"[A-Za-z0-9_][A-Za-z0-9_.-]*\.dtsi?"', alvo):
+                continue
+            if ".." not in alvo and re.fullmatch(
+                    r"<dt-bindings/[A-Za-z0-9_./-]+\.h>", alvo):
+                continue
+            erros.append(
+                f"{caminho}: include fora do censo {alvo} "
+                "(fragmento nao lido pode flipar dvfsrc/"
+                "emi-devfreq apos a trava)")
         if re.search(r"\binterconnects\s*=", clean):
             erros.append(f"{caminho}: interconnects= sem provider "
                          "ICC MT6899 (path impossivel)")

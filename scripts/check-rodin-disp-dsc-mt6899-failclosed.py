@@ -140,7 +140,32 @@ def validate(texts):
                     'clocks = <&dispsys1_config_clk 21>;',
                     'status = "disabled";']:
             need(pin in body, f"DTS DSC node missing {pin}")
-        need('"okay"' not in body, "DTS DSC node must stay disabled")
+        need('"okay"' not in body and '"ok"' not in body,
+             "DTS DSC node must stay disabled")
+        need(body.count("status =") == 1
+             and "/delete-property/" not in body,
+             "DTS DSC node must have exactly one status assignment")
+    # The board file re-disables the node by label after the last
+    # include (&disp_dsc_wrap0 { status = ...; }); in the expanded
+    # tree that last assignment wins over the definition above, so
+    # an unchecked override is a fail-open flip: status="okay" (or
+    # "ok", or /delete-property/ status, which defaults to enabled)
+    # there enables the DSC while the definition stays disabled.
+    # Pin exactly one override, disabled, single status, and no
+    # second definition of the unit address that could re-enable
+    # it by path.
+    need(dts_code.count("disp1-dsc-wrap0@14206000") == 1,
+         "DTS must define disp1-dsc-wrap0@14206000 exactly once")
+    overrides = re.findall(r"&disp_dsc_wrap0\s*\{(.*?)\};",
+                           dts_code, re.S)
+    need(len(overrides) == 1,
+         "DTS must have exactly one &disp_dsc_wrap0 override")
+    for body in overrides:
+        need('status = "disabled";' in body
+             and '"okay"' not in body and '"ok"' not in body
+             and body.count("status =") == 1
+             and "/delete-property/" not in body,
+             "DTS &disp_dsc_wrap0 override must stay disabled")
 
     # Driver: refuses, never touches hardware.
     need('.compatible = "mediatek,mt6899-disp-dsc"' in drv,

@@ -106,6 +106,76 @@ def strip_comments(text):
     return "".join(out)
 
 
+def implicit_okay_errors(text):
+    """Nos com compatible sem status sao okay implicito (enabled).
+
+    Os bans acima pinam os compatibles conhecidos do fragmento e
+    contam status = "okay", mas um no NOVO fora do dsi0 com
+    compatible generico de painel (ex. "simple-panel", ou vendor
+    sem token panel/dsi) e SEM status escapava de tudo: nao soma
+    okay, nao duplica label/compatible pinado e o driver liga.
+    Fail closed estrutural: todo no com compatible, exceto a raiz
+    "/" (model/compatible da placa), declara exatamente um
+    status = "disabled" neste DTS; habilitar qualquer no exige
+    atualizar este guard junto (ja vale p/ o okay explicito).
+    """
+    errors = []
+    stack = []  # [header, has_compatible, [status values]]
+    buf = []
+
+    def record(stmt):
+        if not stack:
+            return
+        if re.match(r"compatible\s*=", stmt):
+            stack[-1][1] = True
+        m = re.match(r"status\s*=\s*(.+)$", stmt, re.S)
+        if m:
+            stack[-1][2].append(" ".join(m.group(1).split()))
+
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':  # string verbatim: { } ; dentro nao estruturam
+            j = i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == '"':
+                    j += 1
+                    break
+                j += 1
+            buf.append(text[i:j])
+            i = j
+        elif c == "{":
+            stack.append(["".join(buf).strip(), False, []])
+            buf = []
+            i += 1
+        elif c == "}":
+            record("".join(buf).strip())
+            buf = []
+            i += 1
+            if not stack:
+                break  # chaves desbalanceadas ja reportadas
+            header, has_compat, statuses = stack.pop()
+            is_root = header.split()[-1:] == ["/"]
+            if has_compat and not is_root and \
+                    statuses != ['"disabled"']:
+                name = header.split()[-1] if header else "?"
+                errors.append(
+                    f"no {name} com compatible e status "
+                    f"{statuses or 'ausente (okay implicito)'}: "
+                    "want exatamente um \"disabled\" (fail closed)")
+        elif c == ";":
+            record("".join(buf).strip())
+            buf = []
+            i += 1
+        else:
+            buf.append(c)
+            i += 1
+    return errors
+
+
 def find_block(text, header_regex):
     """Return (count, body) for `header { ... }` with brace matching."""
     matches = list(re.finditer(header_regex + r"\s*\{", text))
@@ -155,6 +225,7 @@ def check_text(raw):
         errors.append("status nao-parseavel (fail closed)")
     if "/delete-node/" in text or "/delete-property/" in text:
         errors.append("delete-node/property nao modelado (fail closed)")
+    errors.extend(implicit_okay_errors(text))
     for name in FORBIDDEN_BRIGHTNESS_PROPS:
         # (=|;) tambem pega a forma booleana sem valor.
         if re.search(r"(?<![\w-])" + re.escape(name) + r"\s*(=|;)",

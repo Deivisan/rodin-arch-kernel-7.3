@@ -387,7 +387,7 @@ def audit(root, resolved_path):
     if m and int(m.group(1)) != len(text.splitlines()):
         findings.add(f"HEADER-LINECOUNT:claim={m.group(1)}"
                      f",actual={len(text.splitlines())}@{DEFCONFIG}")
-    defc, _ = parse(text, DEFCONFIG, findings)
+    defc, defc_order = parse(text, DEFCONFIG, findings)
     # Claim (N =y, N =m) do header: contagem velha = FAIL (antes
     # so a de linhas era conferida; 999 =y passava em silencio).
     ym = re.search(r"\((\d+) =y, (\d+) =m\)", text)
@@ -438,10 +438,16 @@ def audit(root, resolved_path):
                              f"@{frag.name}")
     # Lane1916: seed-off.config e o 2o espelho do defconfig, mas o
     # roundtrip nunca o lia: pin SND_SOC apagado/flipado so nele
-    # passava sem espelho. Conjunto SND_SOC tem de ser identico.
+    # passava sem espelho. Lote0391: o espelho so cobria SND_SOC*;
+    # flip n->y so no seed de KEXEC/MAGIC_SYSRQ/DEVMEM/KGDB passava
+    # rc=0 (actuacao/scalars nunca rodam no seed). O header do seed
+    # declara simbolos/valores/ordem identicos ao defconfig, entao
+    # o espelho conferido e o arquivo inteiro, nao um prefixo.
     seed_path = cfg_dir / "seed-off.config"
     if seed_path.is_file():
         seed_text = seed_path.read_text()
+        if "NAO-FLASHABLE" not in seed_text:
+            findings.add("NO-NAO-FLASHABLE@seed-off.config")
         # Caca-1050 lane05: header contraditorio/contagem velha
         # so no espelho seed-off passava (guarda acima so lia o
         # defconfig); seed e gerado, entao claim aqui = drift.
@@ -454,17 +460,18 @@ def audit(root, resolved_path):
             findings.add(f"HEADER-LINECOUNT:claim={m.group(1)}"
                          f",actual={len(seed_text.splitlines())}"
                          "@seed-off.config")
-        seed, _ = parse(seed_text, "seed-off.config", findings)
-        snd_defc = {s: v for s, v in defc.items()
-                    if s.startswith("SND_SOC")}
-        snd_seed = {s: v for s, v in seed.items()
-                    if s.startswith("SND_SOC")}
-        for sym in sorted(set(snd_defc) | set(snd_seed)):
-            if snd_defc.get(sym) != snd_seed.get(sym):
+        seed, seed_order = parse(seed_text, "seed-off.config",
+                                 findings)
+        for sym in sorted(set(defc) | set(seed)):
+            if defc.get(sym) != seed.get(sym):
+                code = ("SND-MIRROR" if sym.startswith("SND_SOC")
+                        else "SEED-MIRROR")
                 findings.add(
-                    f"SND-MIRROR:{sym}:defc="
-                    f"{snd_defc.get(sym, 'absent')},seed="
-                    f"{snd_seed.get(sym, 'absent')}@seed-off.config")
+                    f"{code}:{sym}:defc="
+                    f"{defc.get(sym, 'absent')},seed="
+                    f"{seed.get(sym, 'absent')}@seed-off.config")
+        if seed == defc and seed_order != defc_order:
+            findings.add("SEED-MIRROR-ORDER@seed-off.config")
     stats = {"lines": len(text.splitlines()), "symbols": len(defc),
              "y": sum(v == "y" for v in defc.values()),
              "m": sum(v == "m" for v in defc.values()),
