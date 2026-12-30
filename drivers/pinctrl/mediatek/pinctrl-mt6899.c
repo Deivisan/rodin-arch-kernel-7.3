@@ -25,6 +25,12 @@
  *    this refusal), 2/2 address/size cells, and at most one
  *    compatible child: the disabled mediatek,gpio vendor record
  *    at the gpio base, nothing else claiming a window;
+ *  - exact DT shape, not just first values: each #-cells
+ *    property is the single cell <2> (a trailing cell would
+ *    otherwise be ignored by of_property_read_u32()),
+ *    gpio-/interrupt-controller are empty booleans,
+ *    reg-names carries exactly the 16 vendor names, and the
+ *    disabled gpio record carries exactly one status string;
  *  - every pinmux child group validated against the vendor
  *    pin/function table (pinctrl-mt6899-pinfunc.h existence mask):
  *    pin in range, mux 0..7 with no reserved bits, (pin, mux)
@@ -281,6 +287,8 @@ static int mt6899_pinctrl_check_pinmux_groups(struct platform_device *pdev)
 						      "compatible") != 1 ||
 			    !of_device_is_compatible(child,
 						     "mediatek,gpio") ||
+			    of_property_count_strings(child,
+						      "status") != 1 ||
 			    of_property_read_string(child, "status",
 						    &status) ||
 			    strcmp(status, "disabled") ||
@@ -495,27 +503,49 @@ static int mt6899_pinctrl_probe(struct platform_device *pdev)
 	 * with 2-cell specifiers (vendor/upstream paris shape).  If
 	 * the DTS drifts from that, the description this probe claims
 	 * to have validated is no longer the vendor one: refuse.
+	 * Exact shape, not just first values: of_property_read_u32()
+	 * reads only cell 0, so "#gpio-cells = <2 999>" used to pass
+	 * as validated, a gpio-controller carrying a payload passed
+	 * of_property_present(), and a 17th reg-names string was
+	 * never looked at.  Each #-cells property must be exactly
+	 * the single cell <2>, both controller booleans must be
+	 * empty, and reg-names must carry exactly the vendor names.
 	 */
 	{
+		static const char * const cell_props[] = {
+			"#address-cells", "#size-cells",
+			"#gpio-cells", "#interrupt-cells",
+		};
 		struct device_node *np = pdev->dev.of_node;
+		unsigned int c;
+		int len;
 		u32 cells;
 
 		if (of_property_count_strings(np, "compatible") != 1 ||
 		    !of_device_is_compatible(np,
 					     "mediatek,mt6899-pinctrl") ||
-		    !of_property_present(np, "gpio-controller") ||
-		    !of_property_present(np, "interrupt-controller") ||
-		    of_property_read_u32(np, "#address-cells", &cells) ||
-		    cells != 2 ||
-		    of_property_read_u32(np, "#size-cells", &cells) ||
-		    cells != 2 ||
-		    of_property_read_u32(np, "#gpio-cells", &cells) ||
-		    cells != 2 ||
-		    of_property_read_u32(np, "#interrupt-cells", &cells) ||
-		    cells != 2) {
+		    of_property_count_strings(np, "reg-names") !=
+			    MT6899_NBASES ||
+		    !of_find_property(np, "gpio-controller", &len) ||
+		    len ||
+		    !of_find_property(np, "interrupt-controller",
+				      &len) ||
+		    len) {
 			dev_err(&pdev->dev,
-				"compatible/cells drifted from vendor single-compatible 2-cell shape\n");
+				"compatible/reg-names/controller booleans drifted from vendor shape\n");
 			return -EINVAL;
+		}
+		for (c = 0; c < ARRAY_SIZE(cell_props); c++) {
+			if (of_property_count_u32_elems(np,
+							cell_props[c]) != 1 ||
+			    of_property_read_u32(np, cell_props[c],
+						 &cells) ||
+			    cells != 2) {
+				dev_err(&pdev->dev,
+					"%s is not the single vendor cell <2>, refusing\n",
+					cell_props[c]);
+				return -EINVAL;
+			}
 		}
 	}
 

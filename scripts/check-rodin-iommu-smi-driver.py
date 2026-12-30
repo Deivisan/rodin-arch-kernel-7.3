@@ -6,7 +6,12 @@ NAO-FLASHABLE, HW=0.  The 42 DTS nodes stay disabled and
 MTK_IOMMU/MTK_SMI/IOMMU_SUPPORT stay off (census in
 check-rodin-iommu-smi-disabled.py / -estrangeiro.py); this
 gate proves the new skeleton cannot quietly become a real
-driver: probe delegates to the pure header gate with an
+driver: probe validates the exact DT shape including
+single-cell #iommu-cells/#mediatek,larb-cells declarations
+(a two-cell declaration must not pass on its first cell)
+and refuses any consumer already referencing this provider
+(iommus/mediatek,larb(s)/mediatek,smi-supply, unparseable
+lists included), delegates to the pure header gate with an
 all-zero claim record (gate refuses -ENODEV, exact {0,1}
 domain, never succeeds) and stays the only .probe, no
 MMIO/clock/regulator/IRQ/iommu registration token exists in
@@ -96,13 +101,28 @@ def check(files):
                    '"mediatek,common-id"', '"mediatek,larb-id"',
                    '"#mediatek,larb-cells"', '"#iommu-cells"',
                    "for_each_property_of_node",
+                   "mtk_iommu_smi_mt6899_no_consumer(np)",
+                   "for_each_of_allnodes",
+                   "of_find_node_by_phandle",
+                   '"iommus"', '"mediatek,larb"',
+                   '"mediatek,larbs"', '"mediatek,smi-supply"',
+                   'of_property_count_u32_elems(np, '
+                   '"#iommu-cells") != 1',
+                   '"#mediatek,larb-cells") != 1',
                    "return -EINVAL;"):
         if needle not in src:
             fails.append(f"DT shape guard missing: {needle}")
     for needle, want in (('"mediatek,common-id"', 3),
                          ('"mediatek,larb-id"', 3),
-                         ('"#mediatek,larb-cells"', 2),
-                         ('"#iommu-cells"', 2),
+                         ('"#mediatek,larb-cells"', 5),
+                         ('"#iommu-cells"', 4),
+                         ('"iommus"', 1),
+                         ('"mediatek,larb"', 1),
+                         ('"mediatek,larbs"', 1),
+                         ('"mediatek,smi-supply"', 1),
+                         ("for_each_of_allnodes", 1),
+                         ("mtk_iommu_smi_mt6899_no_consumer(np)",
+                          1),
                          ("device_get_match_data", 1)):
         if src.count(needle) != want:
             fails.append(f"DT shape guard count {needle} "

@@ -928,6 +928,9 @@ jobs:
           python3 scripts/check-rodin-battery-fuelgauge-gate.py .
           test -s scripts/check-rodin-cpufreq-opp-gate.py
           python3 scripts/check-rodin-cpufreq-opp-gate.py .
+          python3 scripts/check-rodin-cpufreq-opp-gate.py --mutante
+          test -s tests/test_cpufreq_hw_mt6899.py
+          python3 tests/test_cpufreq_hw_mt6899.py
           python3 scripts/ci/check-ci-orfaos.py
           test -s tests/test_ci_orfaos_mencao.py
           python3 tests/test_ci_orfaos_mencao.py

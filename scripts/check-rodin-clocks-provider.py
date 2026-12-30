@@ -216,5 +216,90 @@ chk("defconfig: CONFIG_COMMON_CLK_MT6899=y (built-in provider)",
     re.search(r"^CONFIG_COMMON_CLK_MT6899=y$", defconfig, re.M)
     is not None)
 
+# --- provider nodes exact (lane2-2129): count-only checks above
+# let #clock-cells=<2>, a reg drift off the unit-address, a
+# clock-output-names swap (names are indexed by CLK_APMIXED_*
+# id, so apll1/apll2 swapped mislabels every consumer lookup)
+# and a pericfg id renumber all pass rc=0. Pin each of the 7
+# nodes verbatim: label/unit-address/compatible/reg, exactly
+# one #clock-cells=<1> (binding const; consumers pass one id
+# cell), disabled, voter/mm-hw-ccf placement, output-names
+# only on apmixedsys in id order. No node flips here.
+_dts_nc = re.sub(r"/\*.*?\*/", "", dts, flags=re.S)
+_NODES = {
+    "topckgen_clk": ("clock-controller@10000000",
+                     ["mediatek,mt6899-topckgen"], 0x10000000,
+                     ["mediatek,hardware-voter = <&hw_ccf>;"]),
+    "infra_infracfg_ao_reg_clk": (
+        "clock-controller@10001000",
+        ["mediatek,mt6899-infra_infracfg_ao_reg"], 0x10001000, []),
+    "apmixedsys_clk": ("clock-controller@1000c000",
+                       ["mediatek,mt6899-apmixedsys"], 0x1000c000,
+                       ["mediatek,hardware-voter = <&hw_ccf>;"]),
+    "pericfg_ao_clk": ("clock-controller@11036000",
+                       ["mediatek,mt6899-pericfg_ao"], 0x11036000,
+                       []),
+    "dispsys_config_clk": ("syscon@14000000",
+                           ["mediatek,mt6899-mmsys0", "syscon"],
+                           0x14000000, []),
+    "dispsys1_config_clk": ("syscon@14200000",
+                            ["mediatek,mt6899-mmsys1", "syscon"],
+                            0x14200000,
+                            ["mediatek,mm-hw-ccf = <&mm_hw_ccf>;"]),
+    "ovlsys_config_clk": ("syscon@14400000",
+                          ["mediatek,mt6899-ovlsys_config",
+                           "syscon"], 0x14400000, []),
+}
+for _lbl, (_unit, _compat, _base, _extra) in _NODES.items():
+    _m = re.search(rf"\b{_lbl}: {re.escape(_unit)} \{{(.*?)\n\t\t\}};",
+                   _dts_nc, re.S)
+    _body = _m.group(1) if _m else ""
+    _cm = re.search(r'compatible = ([^;]+);', _body)
+    _rm = re.search(r"reg = <0 (0x[0-9a-f]+) 0 (0x[0-9a-f]+)>;",
+                    _body)
+    chk("node %s exact unit/compat/reg/#clock-cells=<1>/disabled"
+        % _lbl,
+        _m is not None
+        and _cm is not None
+        and re.findall(r'"([^"]+)"', _cm.group(1)) == _compat
+        and _rm is not None
+        and int(_rm.group(1), 16) == _base
+        and int(_rm.group(2), 16) == 0x1000
+        and _body.count("#clock-cells") == 1
+        and "#clock-cells = <1>;" in _body
+        and _body.count('status = "disabled";') == 1
+        and all(_body.count(e) == 1 for e in _extra)
+        and _body.count("mediatek,hardware-voter =")
+            == sum("hardware-voter" in e for e in _extra)
+        and _body.count("mediatek,mm-hw-ccf =")
+            == sum("mm-hw-ccf" in e for e in _extra))
+chk("clocks dtsi: exactly 7 #clock-cells, all <1>",
+    _dts_nc.count("#clock-cells") == 7
+    and _dts_nc.count("#clock-cells = <1>;") == 7)
+_apm_node = re.search(r"\bapmixedsys_clk: [^{]+\{(.*?)\n\t\t\};",
+                      _dts_nc, re.S)
+_out = (re.search(r"clock-output-names = ([^;]+);",
+                  _apm_node.group(1)) if _apm_node else None)
+chk("apmixedsys clock-output-names exact, CLK_APMIXED id order",
+    _out is not None
+    and re.findall(r'"([^"]+)"', _out.group(1)) == [
+        "apll2", "apll1", "emipll2", "msdcpll", "emipll",
+        "adsppll", "mainpll", "univpll", "mmpll", "imgpll",
+        "tvdpll"]
+    and _dts_nc.count("clock-output-names") == 1)
+# pericfg has no driver yet: its sole consumed id is DT ABI for
+# the i2c "dma" consumers; renumbering it passed rc=0 before.
+_peri = rd("include/dt-bindings/clock/mt6899-pericfg-clk.h")
+chk("mt6899-pericfg-clk.h ids exact (DT ABI, no renumber)",
+    {k: int(v) for k, v in
+     re.findall(r"#define (CLK_PERAOP_\w+)\s+(\d+)", _peri)}
+    == {"CLK_PERAOP_DMA_B_I2C": 38})
+_mmsys_binding = rd("Documentation/devicetree/bindings/clock/"
+                    "mediatek,mt6899-mmsys-clock.yaml")
+for _compat in ("mediatek,mt6899-mmsys0", "mediatek,mt6899-mmsys1",
+                "mediatek,mt6899-ovlsys_config"):
+    chk("mmsys binding+DTS agree on %s" % _compat,
+        _compat in _mmsys_binding and _compat in dts)
+
 print("RESULT %s fails=%d" % ("FAIL" if fails else "PASS", len(fails)))
 sys.exit(1 if fails else 0)

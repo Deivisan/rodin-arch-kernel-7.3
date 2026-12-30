@@ -31,7 +31,9 @@ Contract: the MT6899 variant initializer is an exact set, each
 field exactly once: reg_offsets (exact 6 offsets), and
 perf_state_is_freq/no_cpu_supply/no_cooling_dev = true,
 suspend_unproven = true (suspend/resume -EOPNOTSUPP, fail-closed
-revisado fix-a78), nr_domains = 3. No .init, no .is_hybrid_dvfs
+revisado fix-a78), nr_domains = 3, no_dt_opp = true (probe recusa
+operating-points/required-opps em DT: vendor nao tem tabela OPP
+de CPU, Hz/uV inventados nao armam DVFS). No .init, no .is_hybrid_dvfs
 (absent = false;
 explicit false is drift until reviewed here). The struct field
 inventory is also pinned: a new variant field defaults to 0 for
@@ -49,12 +51,12 @@ import sys
 STRUCT_FIELDS = {"init", "reg_offsets", "is_hybrid_dvfs",
                  "perf_state_is_freq", "no_cpu_supply",
                  "no_cooling_dev", "suspend_unproven",
-                 "nr_domains"}
+                 "nr_domains", "no_dt_opp"}
 WANT_SCALARS = {"perf_state_is_freq": "true",
                 "no_cpu_supply": "true",
                 "no_cooling_dev": "true",
                 "suspend_unproven": "true",
-                "nr_domains": "3"}
+                "nr_domains": "3", "no_dt_opp": "true"}
 WANT_OFFSETS = {"REG_FREQ_LUT_TABLE": 0x0,
                 "REG_FREQ_ENABLE": 0x84,
                 "REG_FREQ_PERF_STATE": 0x88,

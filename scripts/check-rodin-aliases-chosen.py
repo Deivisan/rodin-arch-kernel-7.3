@@ -36,6 +36,14 @@ Rules (all fail-closed; missing/unparseable input is a failure):
       Insecure tokens (permissive, enforcing=0, selinux=0,
       androidboot.selinux=permissive, init=/bin/sh, rdinit=/bin/sh),
       duplicate keys and any extra/missing token fail.
+  C5  chosen body is exactly bootargs + stdout-path, once each,
+      no child node and no extra property: prop_string() reads the
+      first match, so a duplicated stdout-path (dtc last-wins ->
+      console silently moves to a disabled uart), a fixed
+      kaslr-seed/rng-seed (predictable KASLR/entropy), or
+      linux,initrd-start/end (unmeasured initrd window the kernel
+      would trust) all passed unseen.  Same exact-statement rule
+      for aliases: only the four serialN = &uartN; assignments.
   C4  rodin_defconfig CONFIG_CMDLINE (dead while chosen/bootargs
       exists and no CONFIG_CMDLINE_FORCE/EXTEND is set, but audited
       so it cannot become a second, divergent command line) carries
@@ -107,6 +115,25 @@ def audit_cmdline(tokens, where, bad):
         seen[key] = tok
 
 
+def body_statements(body):
+    """Top-level `;`-terminated statements; a child node is one
+    statement containing `{`, so allowlists below reject it."""
+    out, depth, cur = [], 0, ""
+    for ch in body:
+        cur += ch
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif ch == ";" and depth == 0:
+            if cur.strip(" \t\r\n;"):
+                out.append(cur.strip())
+            cur = ""
+    if cur.strip():
+        out.append(cur.strip())  # unterminated tail: never matches
+    return out
+
+
 def node_status(soc, board, label):
     """Final status: board &label override wins over the SoC node."""
     final = None
@@ -155,6 +182,13 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
         if dict(pairs) != EXPECTED_ALIASES:
             bad.append("%s: aliases %r, want exactly %r"
                        % (SOC, dict(pairs), EXPECTED_ALIASES))
+        stmts = body_statements(alias_blocks[0])
+        if len(stmts) != len(EXPECTED_ALIASES) or any(
+                not re.fullmatch(r"serial[0-3]\s*=\s*&uart[0-3]\s*;",
+                                 s) for s in stmts):
+            bad.append("%s: aliases body %r, want exactly the four "
+                       "serialN = &uartN; assignments, nothing else"
+                       % (SOC, stmts))
         for alias, target in pairs:
             if not re.search(r"(?<![\w-])%s\s*:" % re.escape(target), soc):
                 bad.append("%s: alias %s -> &%s, label not defined"
@@ -173,6 +207,17 @@ def audit(soc_raw, board_raw, others, defconfig_raw):
                    % (BOARD, len(chosen_blocks)))
     else:
         body = chosen_blocks[0]
+        stmts = body_statements(body)
+        names = [s.split("=", 1)[0].strip() if "=" in s else s
+                 for s in stmts]
+        if sorted(names) != ["bootargs", "stdout-path"] or any(
+                "{" in s or not re.fullmatch(
+                    r'(?:bootargs|stdout-path)\s*=\s*"[^"]*"\s*;', s)
+                for s in stmts):
+            bad.append("%s: chosen body %r, want exactly bootargs + "
+                       "stdout-path once each (duplicate is dtc "
+                       "last-wins; kaslr-seed/rng-seed/initrd props "
+                       "are unmeasured boot claims)" % (BOARD, stmts))
         stdout = prop_string(body, "stdout-path")
         if stdout != EXPECTED_STDOUT:
             bad.append("%s: stdout-path %r, want %r"

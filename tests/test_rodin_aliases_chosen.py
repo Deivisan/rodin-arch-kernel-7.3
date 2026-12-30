@@ -106,6 +106,29 @@ class AliasesChosenTest(unittest.TestCase):
         others = {"mt6899-usb.dtsi": '/ { chosen { bootargs = "x"; }; };'}
         self.assertTrue(run(others=others))
 
+    def test_duplicate_stdout_path_rejected(self):
+        # prop_string reads the first; dtc keeps the last (serial1).
+        board = BOARD.replace(
+            'stdout-path = "serial0:921600n8";',
+            'stdout-path = "serial0:921600n8";\n'
+            '\t\tstdout-path = "serial1:921600n8";')
+        self.assertTrue(any("chosen body" in b for b in run(board=board)))
+
+    def test_chosen_extra_props_rejected(self):
+        for extra in ("kaslr-seed = <0xdeadbeef 0x12345678>;",
+                      "rng-seed = [01 02 03 04];",
+                      "linux,initrd-start = <0 0x50000000>;",
+                      "linux,initrd-end = <0 0x51000000>;",
+                      'x { status = "okay"; };'):
+            board = BOARD.replace("stdout-path",
+                                  extra + "\n\t\tstdout-path")
+            self.assertTrue(run(board=board), extra)
+
+    def test_aliases_extra_statement_rejected(self):
+        soc = SOC.replace("serial3 = &uart3;",
+                          "serial3 = &uart3;\n\t\tfoo = <1>;")
+        self.assertTrue(any("aliases body" in b for b in run(soc=soc)))
+
     def test_defconfig_insecure_cmdline_rejected(self):
         self.assertTrue(run(defconfig='CONFIG_CMDLINE="permissive"\n'))
 

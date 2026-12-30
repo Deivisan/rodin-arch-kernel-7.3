@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
 """Mutants for the MT6899 IOMMU/SMI skeleton gate: tree passes;
-probe success/swap, MMIO token, symbol flip, Kconfig
+probe success/swap, MMIO token, consumer-reference scan
+or single-cell declaration guard removed, symbol flip, Kconfig
 select/imply/def_tristate, Makefile obj-y side door, census
 #undef/redefine and removed compile-only object wire each
 fail.  Mutations run on a temp copy of the gated files,
@@ -86,6 +87,27 @@ class IommuSmiDriverGate(unittest.TestCase):
                  "0"),
                 ('"mediatek,larb-id"', '"mediatek,larb-xx"')):
             r = self.mutated(FILES[0], old, new)
+            self.assertNotEqual(r.returncode, 0, old)
+            self.assertIn("DT shape", r.stderr)
+
+    def test_consumer_scan_removed_fails(self):
+        for old, new in (
+                ("return mtk_iommu_smi_mt6899_no_consumer(np);",
+                 "return true;"),
+                ('"iommus"', '"iommu"'),
+                ('"mediatek,smi-supply"', '"mediatek,supply"'),
+                ("for_each_of_allnodes(node)", "if (0)")):
+            r = self.mutated(FILES[0], old, new)
+            self.assertNotEqual(r.returncode, 0, old)
+            self.assertIn("DT shape", r.stderr)
+
+    def test_cells_arity_guard_removed_fails(self):
+        # read_u32 alone would accept #iommu-cells = <1 7>:
+        # dropping the exact-one-cell count must fail the gate.
+        for old in ('of_property_count_u32_elems(np, '
+                    '"#iommu-cells") != 1',
+                    '"#mediatek,larb-cells") != 1'):
+            r = self.mutated(FILES[0], old, "0")
             self.assertNotEqual(r.returncode, 0, old)
             self.assertIn("DT shape", r.stderr)
 

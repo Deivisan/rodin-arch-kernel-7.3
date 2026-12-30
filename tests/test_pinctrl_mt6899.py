@@ -203,6 +203,57 @@ class PinctrlMt6899Test(unittest.TestCase):
             self.assertNotEqual(
                 self._checker_rc(mutated, H.read_text()), 0)
 
+    # drivers-offline-2129 lane3: exact DT shape.  Reading only
+    # cell 0 let "#gpio-cells = <2 999>" pass probe validation,
+    # a payload on gpio-/interrupt-controller passed
+    # of_property_present(), a 17th reg-names string was never
+    # looked at, and a second status string on the disabled
+    # gpio record hid behind the first.  Each mutant below
+    # drops/weakens one conjunct and must die in the checker.
+    def test_checker_rejects_exact_shape_guard_drops(self):
+        src = C.read_text()
+        mutants = (
+            # multi-cell #-cells escape returns
+            src.replace("cell_props[c]) != 1", "cell_props[c]) < 1", 1),
+            # boolean payload escape returns
+            src.replace(
+                '!of_find_property(np, "gpio-controller", &len) ||\n'
+                "\t\t    len ||",
+                '!of_property_present(np, "gpio-controller") ||', 1),
+            # extra reg-names escape returns
+            src.replace(
+                'of_property_count_strings(np, "reg-names") !=',
+                'of_property_count_strings(np, "reg-names") <', 1),
+            # second status string escape returns
+            src.replace('"status") != 1', '"status") < 1', 1),
+        )
+        for mutated in mutants:
+            self.assertNotEqual(mutated, src)
+            self.assertNotEqual(
+                self._checker_rc(mutated, H.read_text()), 0)
+
+    def test_exact_shape_semantics_model(self):
+        # Executable model of the probe rule the C guards pin:
+        # single cell <2>, empty booleans, exactly 16 reg-names,
+        # exactly one status string.  Vendor shape passes; each
+        # drift the old first-value reads accepted is refused.
+        def accepts(cells, bool_len, n_reg_names, n_status):
+            return (all(v == [2] for v in cells.values())
+                    and bool_len == 0 and n_reg_names == 16
+                    and n_status == 1)
+        vendor = {"#address-cells": [2], "#size-cells": [2],
+                  "#gpio-cells": [2], "#interrupt-cells": [2]}
+        self.assertTrue(accepts(vendor, 0, 16, 1))
+        for key in vendor:
+            drifted = dict(vendor, **{key: [2, 999]})
+            self.assertFalse(accepts(drifted, 0, 16, 1), key)
+            drifted = dict(vendor, **{key: [3]})
+            self.assertFalse(accepts(drifted, 0, 16, 1), key)
+        self.assertFalse(accepts(vendor, 4, 16, 1))   # bool payload
+        self.assertFalse(accepts(vendor, 0, 17, 1))   # extra reg-name
+        self.assertFalse(accepts(vendor, 0, 15, 1))   # missing reg-name
+        self.assertFalse(accepts(vendor, 0, 16, 2))   # 2nd status
+
 
 if __name__ == "__main__":
     unittest.main()

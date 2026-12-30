@@ -103,6 +103,18 @@ struct mtk_cpufreq_variant {
 	 * window (e.g. cpuhvfs) as a domain if the DTS grew one.
 	 */
 	const unsigned int nr_domains;
+	/*
+	 * No DT operating-points table exists for this SoC: the
+	 * vendor CPU nodes carry no operating-points(-v2) and no
+	 * opp-hz/opp-microvolt (frequency/voltage belong to the
+	 * cpufreq-hw firmware LUT).  A DT OPP table appearing on a
+	 * CPU or on this node is therefore invented/unproven, and
+	 * PM_OPP/cpufreq-dt could arm scaling from guessed Hz/uV
+	 * pairs while this driver ignores the table.  Refuse probe
+	 * instead of half-arming DVFS, fail-closed per-variant so
+	 * SoCs with a proven DT OPP table keep probing.
+	 */
+	const bool no_dt_opp;
 };
 
 static const struct mtk_cpufreq_variant cpufreq_mtk_base_variant = {
@@ -139,6 +151,7 @@ static const struct mtk_cpufreq_variant cpufreq_mtk_mt6899_variant = {
 	.no_cooling_dev = true,
 	.suspend_unproven = true,
 	.nr_domains = 3,
+	.no_dt_opp = true,
 };
 
 static int mtk_cpufreq_hw_mt8196_init(struct mtk_cpufreq_priv *priv)
@@ -356,6 +369,19 @@ static int mtk_cpu_resources_init(struct platform_device *pdev,
 	if (ret < 0)
 		return ret;
 
+	/*
+	 * args[0] is only a domain index if the phandle actually
+	 * carries exactly one cell (#performance-domain-cells = 1)
+	 * and points at THIS provider: with 0 cells args[0] is
+	 * uninitialised stack, and a performance-domains phandle
+	 * to some other provider would silently map this node's
+	 * reg[index] bank for a domain it does not own.
+	 */
+	if (args.args_count != 1 || args.np != dev->of_node) {
+		of_node_put(args.np);
+		return -EINVAL;
+	}
+
 	index = args.args[0];
 	of_node_put(args.np);
 
@@ -549,6 +575,64 @@ static struct cpufreq_driver cpufreq_mtk_hw_driver = {
 	.name		= "mtk-cpufreq-hw",
 };
 
+/*
+ * DT OPP gate for variants with no proven operating-points table
+ * (see no_dt_opp): any operating-points(-v2)/required-opps/
+ * opp-supported-hw on a CPU node, or operating-points(-v2)/
+ * opp-table/required-opps on the performance node itself, is an
+ * unproven DVFS description.  Refuse before registering the
+ * cpufreq driver; a missing CPU device/node also fails closed
+ * instead of skipping the scan for that CPU.
+ */
+static int mtk_cpufreq_hw_reject_dt_opp(struct platform_device *pdev,
+					const struct mtk_cpufreq_variant *variant)
+{
+	static const char * const cpu_props[] = {
+		"operating-points", "operating-points-v2",
+		"required-opps", "opp-supported-hw",
+	};
+	static const char * const node_props[] = {
+		"operating-points", "operating-points-v2",
+		"opp-table", "required-opps",
+	};
+	struct device *dev = &pdev->dev;
+	unsigned int i;
+	int cpu;
+
+	if (!variant->no_dt_opp)
+		return 0;
+
+	for (i = 0; i < ARRAY_SIZE(node_props); i++) {
+		if (of_property_present(dev->of_node, node_props[i]))
+			return dev_err_probe(dev, -EINVAL,
+					     "unproven DT %s on cpufreq-hw node, no OPP proof\n",
+					     node_props[i]);
+	}
+
+	for_each_present_cpu(cpu) {
+		struct device *cpu_dev = get_cpu_device(cpu);
+		struct device_node *cpu_np;
+
+		if (!cpu_dev)
+			return dev_err_probe(dev, -EPROBE_DEFER,
+					     "Failed to get cpu%d device\n",
+					     cpu);
+		cpu_np = dev_of_node(cpu_dev);
+		if (!cpu_np)
+			return dev_err_probe(dev, -EINVAL,
+					     "cpu%d has no DT node, cannot prove no OPP table\n",
+					     cpu);
+		for (i = 0; i < ARRAY_SIZE(cpu_props); i++) {
+			if (of_property_present(cpu_np, cpu_props[i]))
+				return dev_err_probe(dev, -EINVAL,
+						     "unproven DT %s on cpu%d, no OPP proof\n",
+						     cpu_props[i], cpu);
+		}
+	}
+
+	return 0;
+}
+
 static int mtk_cpufreq_hw_driver_probe(struct platform_device *pdev)
 {
 	struct mtk_cpufreq_priv *priv;
@@ -586,6 +670,10 @@ static int mtk_cpufreq_hw_driver_probe(struct platform_device *pdev)
 
 	priv->variant = data;
 	priv->dev = &pdev->dev;
+
+	ret = mtk_cpufreq_hw_reject_dt_opp(pdev, priv->variant);
+	if (ret)
+		return ret;
 
 	if (priv->variant->init) {
 		ret = priv->variant->init(priv);

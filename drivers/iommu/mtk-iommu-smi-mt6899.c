@@ -28,7 +28,13 @@
  * one aligned 4K reg window, per-class property whitelist, id
  * and cell counts, no child node) and refuses drift with
  * -EINVAL; a shape-exact node still refuses with -ENODEV via
- * the gate.  Validation reads DT properties only.
+ * the gate.  Validation reads DT properties only.  It also
+ * refuses -EINVAL when any other node already arms this
+ * provider as a consumer reference (iommus, mediatek,larb(s)
+ * or mediatek,smi-supply): no stream/port ID is proven, so a
+ * consumer pointing here would claim translation this
+ * skeleton cannot provide, and an unparseable reference list
+ * cannot prove that no consumer does.
  *
  * Removing the -ENODEV refusal needs, together: proven
  * clock/power/smi-supply providers, larb port census, MT6899
@@ -36,6 +42,7 @@
  * port, and Deivison's explicit OK for any hardware step.
  */
 
+#include <asm/byteorder.h>
 #include <linux/array_size.h>
 #include <linux/build_bug.h>
 #include <linux/err.h>
@@ -81,6 +88,93 @@ mtk_iommu_smi_mt6899_prop_allowed(const char *name,
 		if (!strcmp(name, allowed[i]))
 			return true;
 	return false;
+}
+
+/*
+ * One consumer reference list (iommus / mediatek,larb(s) /
+ * mediatek,smi-supply) on one node, checked against this
+ * provider.  Each entry is a phandle plus the provider's
+ * declared argument cells (#iommu-cells /
+ * #mediatek,larb-cells, exactly <1> on every MT6899 node
+ * here; smi-supply takes none).  Returns false when the list
+ * references this provider -- a DMA consumer armed against
+ * unproven translation -- or when it cannot be parsed
+ * exactly (empty, truncated, dangling phandle, provider
+ * without a single-cell declaration, argument cells running
+ * past the list): an unparseable list cannot prove that no
+ * consumer references this provider, so it refuses too
+ * instead of being skipped.  Property reads only.
+ */
+static bool
+mtk_iommu_smi_mt6899_ref_list_ok(struct device_node *np,
+				 struct device_node *consumer,
+				 const char *name,
+				 const char *cells_name)
+{
+	struct property *prop;
+	const __be32 *cells;
+	unsigned int ncells, i = 0;
+
+	prop = of_find_property(consumer, name, NULL);
+	if (!prop)
+		return true;
+	if (!prop->value || prop->length <= 0 ||
+	    prop->length % (int)sizeof(__be32))
+		return false;
+	cells = prop->value;
+	ncells = prop->length / sizeof(__be32);
+
+	while (i < ncells) {
+		struct device_node *provider;
+		u32 arg_cells = 0;
+
+		provider = of_find_node_by_phandle(be32_to_cpup(&cells[i]));
+		if (!provider)
+			return false;
+		if (cells_name &&
+		    (of_property_count_u32_elems(provider,
+						 cells_name) != 1 ||
+		     of_property_read_u32(provider, cells_name,
+					  &arg_cells))) {
+			of_node_put(provider);
+			return false;
+		}
+		/* This provider, or a specifier wider than the list. */
+		if (provider == np || arg_cells > ncells - i - 1) {
+			of_node_put(provider);
+			return false;
+		}
+		of_node_put(provider);
+		i += 1 + arg_cells;
+	}
+	return true;
+}
+
+static bool mtk_iommu_smi_mt6899_no_consumer(struct device_node *np)
+{
+	struct device_node *node;
+	bool ok = true;
+
+	for_each_of_allnodes(node) {
+		if (node == np)
+			continue;
+		if (!mtk_iommu_smi_mt6899_ref_list_ok(np, node, "iommus",
+						      "#iommu-cells") ||
+		    !mtk_iommu_smi_mt6899_ref_list_ok(np, node,
+						      "mediatek,larb",
+						      "#mediatek,larb-cells") ||
+		    !mtk_iommu_smi_mt6899_ref_list_ok(np, node,
+						      "mediatek,larbs",
+						      "#mediatek,larb-cells") ||
+		    !mtk_iommu_smi_mt6899_ref_list_ok(np, node,
+						      "mediatek,smi-supply",
+						      NULL)) {
+			ok = false;
+			break;
+		}
+	}
+	of_node_put(node);
+	return ok;
 }
 
 static bool mtk_iommu_smi_mt6899_dt_shape_ok(struct platform_device *pdev)
@@ -149,6 +243,8 @@ static bool mtk_iommu_smi_mt6899_dt_shape_ok(struct platform_device *pdev)
 		    of_property_read_u32(np, "mediatek,larb-id", &val) ||
 		    val > 38 || val == 6 || val == 10 || val == 24 ||
 		    val == 31 ||
+		    of_property_count_u32_elems(np,
+						"#mediatek,larb-cells") != 1 ||
 		    of_property_read_u32(np, "#mediatek,larb-cells",
 					 &val) ||
 		    val != 1)
@@ -163,6 +259,7 @@ static bool mtk_iommu_smi_mt6899_dt_shape_ok(struct platform_device *pdev)
 		    of_property_read_u32_array(np, "interrupts", irq,
 					       ARRAY_SIZE(irq)) ||
 		    irq[0] || !irq[1] || irq[2] != 4 ||
+		    of_property_count_u32_elems(np, "#iommu-cells") != 1 ||
 		    of_property_read_u32(np, "#iommu-cells", &val) ||
 		    val != 1)
 			return false;
@@ -175,7 +272,7 @@ static bool mtk_iommu_smi_mt6899_dt_shape_ok(struct platform_device *pdev)
 						       nallowed))
 			return false;
 	}
-	return true;
+	return mtk_iommu_smi_mt6899_no_consumer(np);
 }
 
 static int mtk_iommu_smi_mt6899_probe(struct platform_device *pdev)

@@ -186,5 +186,41 @@ class Mt6899Variant(unittest.TestCase):
             self.assertFalse(gate_ok(mutante))
 
 
+    def test_dt_opp_gate_e_args_validados(self):
+        # Sem tabela OPP de CPU no vendor: probe MT6899 recusa
+        # operating-points/required-opps em DT (no_dt_opp), e o
+        # indice de dominio so e lido com args_count==1 e phandle
+        # apontando p/ este provider (0 celulas = args[0] lixo de
+        # pilha; phandle alheio mapeava banco errado).
+        def gate_ok(src):
+            m = re.search(r"cpufreq_mtk_mt6899_variant\s*=\s*"
+                          r"\{(.*?)\n\};", src, re.S)
+            blk = m.group(1) if m else ""
+            return (
+                ".no_dt_opp = true" in blk
+                and "mtk_cpufreq_hw_reject_dt_opp(pdev" in src
+                and '"operating-points-v2"' in src
+                and '"required-opps"' in src
+                and "args.args_count != 1" in src
+                and "args.np != dev->of_node" in src
+                and src.index("args.args_count != 1")
+                < src.index("index = args.args[0];")
+                and src.index("mtk_cpufreq_hw_reject_dt_opp(pdev")
+                < src.index("cpufreq_register_driver"))
+
+        self.assertTrue(gate_ok(DRIVER))
+        mutantes = [
+            DRIVER.replace("\t.no_dt_opp = true,\n", "", 1),
+            DRIVER.replace("args.args_count != 1 || ", "", 1),
+            DRIVER.replace(" || args.np != dev->of_node", "", 1),
+            DRIVER.replace("ret = mtk_cpufreq_hw_reject_dt_opp"
+                           "(pdev, priv->variant);",
+                           "ret = 0;", 1),
+        ]
+        for mutante in mutantes:
+            self.assertNotEqual(mutante, DRIVER)
+            self.assertFalse(gate_ok(mutante))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -60,6 +60,22 @@ for guard in 'of_property_count_strings' '"#address-cells"' \
 	grep -qF "$guard" "$c" || fail "shape guard gone: $guard"
 done
 
+# Exact-shape guards (drivers-offline-2129 lane3): reading only
+# cell 0 let "#gpio-cells = <2 999>" pass as validated, a payload
+# on the controller booleans passed of_property_present(), a 17th
+# reg-names string was never looked at, and a second status
+# string on the gpio record hid behind the first.  Pin the
+# count/emptiness conjuncts so dropping one fails here.
+for guard in 'of_property_count_u32_elems(np,' \
+	    'cell_props[c]) != 1' \
+	    'of_property_count_strings(np, "reg-names") !=' \
+	    'of_find_property(np, "gpio-controller", &len)' \
+	    'of_find_property(np, "interrupt-controller",' \
+	    'of_property_count_strings(child,' \
+	    '"status") != 1'; do
+	grep -qF "$guard" "$c" || fail "exact-shape guard gone: $guard"
+done
+
 # mediatek,gpio exactness: the string being present somewhere is
 # not the guard.  Dropping the '!' refuses only the vendor record
 # and accepts any foreign compatible, weakening the trailing '||'

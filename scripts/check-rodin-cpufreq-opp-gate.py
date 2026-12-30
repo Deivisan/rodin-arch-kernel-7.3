@@ -35,6 +35,25 @@ Deivison OK, updating this checker in the same change):
   * Overrides of the known cpufreq labels (&performance, &cpuhvfs,
     &fdvfs) must be exactly the redundant re-disable; a path-phandle
     override carrying status is unresolvable here and FAILs closed.
+  * Overlay fragments are overrides too: fragment@N with
+    target = <&performance|cpuhvfs|fdvfs> or a target-path naming
+    the performance-controller/cpuhvfs/fdvfs/cpufreq/opp node may
+    only carry an empty or exactly-re-disabling __overlay__.
+    (Proven bypass: target/target-path + __overlay__ status=okay
+    passed this checker while flipping the disabled node.)
+  * required-opps / opp-supported-hw / performance-domains armed
+    from a non-disabled node FAIL like operating-points: they are
+    the other half of an OPP/perf-domain description (a CPU
+    pointing at &performance arms cpufreq-hw domain mapping).
+  * /delete-property/ status with any whitespace (tab/newline)
+    FAILs, including in a by-path re-opened node with no
+    compatible of its own.
+  * A compatible with no quoted string (macro) on a non-disabled
+    node FAILs closed: the macro could expand to a cpufreq
+    compatible this raw scan cannot see.
+
+--mutante runs synthetic trees (baseline PASS + one FAIL per
+bypass above) and exits 0 only if every case behaves.
 
 Usage: check-rodin-cpufreq-opp-gate.py <root>
 Exit: 0 PASS, 1 FAIL, 2 usage/IO.
@@ -53,7 +72,13 @@ GATED_COMPAT = re.compile(
 GATED_NAME = re.compile(r"^(opp-table|operating-points)([-@].*)?$")
 OPP_REF = re.compile(
     r"\b(operating-points(-v2)?|opp-table[\w-]*|opp-hz|"
-    r"opp-microvolt|opp-microamp)\s*=")
+    r"opp-microvolt|opp-microamp|required-opps|"
+    r"opp-supported-hw|performance-domains)\s*=")
+DELETE_STATUS = re.compile(r"/delete-property/\s+status\b")
+FRAG_TARGET = re.compile(r"\btarget\s*=\s*<\s*&([\w-]+)\s*>")
+FRAG_TARGET_PATH = re.compile(r'\btarget-path\s*=\s*"([^"]*)"')
+GATED_PATH = re.compile(r"performance-controller|cpuhvfs|fdvfs|"
+                        r"cpufreq|opp-table|operating-points")
 STATUS = re.compile(r'\bstatus\s*=\s*"([^"]*)"\s*;')
 
 fails = []
@@ -130,7 +155,7 @@ def check_file(rel, code):
         direct = direct_body(body)
         statuses = STATUS.findall(direct)
         disabled = statuses == ["disabled"]
-        if "/delete-property/ status" in direct:
+        if DELETE_STATUS.search(direct):
             fail(f"{rel}: /delete-property/ status in "
                  f"{header[:60]!r} (re-enables by removing disabled)")
         # Known cpufreq label override: exact re-disable only.
@@ -148,6 +173,29 @@ def check_file(rel, code):
             fail(f"{rel}: cpufreq/OPP node {header[:60]!r} not gated "
                  f"disabled (status={statuses or 'absent=enabled'}; "
                  f"no OPP/cooler/HW proof)")
+        # Compatible hidden behind a macro: unresolvable raw scan.
+        if compat and '"' not in compat.group(1) and not disabled:
+            fail(f"{rel}: compatible without quoted string in "
+                 f"{header[:60]!r} (macro could hide cpufreq/OPP; "
+                 f"fail-closed)")
+        # Overlay fragment targeting a guarded node: __overlay__
+        # must be empty or exactly the redundant re-disable.
+        if node_name(header).startswith("fragment"):
+            tgt = FRAG_TARGET.search(direct)
+            tpath = FRAG_TARGET_PATH.search(direct)
+            guarded = (tgt and tgt.group(1) in GUARDED_LABELS) or \
+                (tpath and GATED_PATH.search(tpath.group(1)))
+            if guarded:
+                for h2, b2, lo2, hi2 in parsed:
+                    if b2 is None or not (lo < lo2 and hi2 <= hi):
+                        continue
+                    if node_name(h2) != "__overlay__":
+                        continue
+                    norm = re.sub(r"\s+", " ", b2).strip()
+                    if norm not in ("", 'status = "disabled";'):
+                        fail(f"{rel}: overlay on guarded cpufreq/OPP "
+                             f"target is not exactly the re-disable "
+                             f"({norm[:60]!r}; flip without gate)")
         # OPP reference/entries armed from a non-disabled node.
         ref = OPP_REF.search(direct)
         in_gate = any(a < lo and hi <= b for a, b in gated_disabled)
@@ -157,11 +205,8 @@ def check_file(rel, code):
                  f"(vendor has no CPU OPP table)")
 
 
-def main(argv):
-    if len(argv) != 2:
-        print(__doc__, file=sys.stderr)
-        return 2
-    root = pathlib.Path(argv[1])
+def run(root):
+    fails.clear()
     if not root.is_dir():
         print(f"FAIL: root not a directory: {root}", file=sys.stderr)
         return 1
@@ -190,6 +235,84 @@ def main(argv):
     print(f"PASS: cpufreq-opp-gate ({len(files)} DTS files, "
           f"0 cpufreq/OPP node enabled, expected 3/3 present)")
     return 0
+
+
+def mutante():
+    """Synthetic trees: baseline PASS, each bypass must FAIL."""
+    import contextlib
+    import io
+    import tempfile
+    base = {
+        "mt6899.dtsi": "/ { soc {}; };\n",
+        "mt6899-rodin.dts": "/ { };\n",
+        "mt6899-opp-cpufreq.dtsi":
+            '/ { soc { performance: performance-controller@c0dd360 '
+            '{ compatible = "mediatek,mt6899-cpufreq-hw"; '
+            'status = "disabled"; }; }; };\n',
+    }
+    cases = [
+        ("baseline", None, 0),
+        ("redundant-re-disable",
+         '&performance { status = "disabled"; };\n', 0),
+        ("overlay-target-okay",
+         "/dts-v1/; /plugin/; fragment@0 { target = <&performance>; "
+         '__overlay__ { status = "okay"; }; };\n', 1),
+        ("overlay-target-path-okay",
+         "/dts-v1/; /plugin/; fragment@0 { target-path = "
+         '"/soc/performance-controller@c0dd360"; '
+         '__overlay__ { status = "okay"; }; };\n', 1),
+        ("overlay-redisable",
+         "/dts-v1/; /plugin/; fragment@0 { target = <&performance>; "
+         '__overlay__ { status = "disabled"; }; };\n', 0),
+        ("delete-status-tab-reopen",
+         "/ { soc { performance-controller@c0dd360 {"
+         "/delete-property/\tstatus; }; }; };\n", 1),
+        ("required-opps",
+         "/ { cpu@0 { required-opps = <&opp_table 0>; }; };\n", 1),
+        ("performance-domains",
+         "/ { cpu@0 { performance-domains = <&performance 0>; };"
+         " };\n", 1),
+        ("opp-supported-hw",
+         "/ { cpu@0 { opp-supported-hw = <0x1>; }; };\n", 1),
+        ("compat-macro",
+         '#define CP "mediatek,mt6899-cpufreq-hw"\n'
+         '/ { soc { x: perf@c0 { compatible = CP; '
+         'status = "okay"; }; }; };\n', 1),
+        ("new-cpufreq-okay",
+         '/ { soc { x: perf@c0 { compatible = '
+         '"mediatek,mt6899-cpufreq-hw"; status = "okay"; }; }; };\n',
+         1),
+    ]
+    bad = 0
+    for name, evil, want in cases:
+        with tempfile.TemporaryDirectory() as td:
+            dts = pathlib.Path(td) / DTS_DIR
+            dts.mkdir(parents=True)
+            for fn, text in base.items():
+                (dts / fn).write_text(text)
+            if evil is not None:
+                (dts / "evil.dtso").write_text(evil)
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc = run(pathlib.Path(td))
+        ok = rc == want
+        bad += not ok
+        print(f"{'ok' if ok else 'FAIL'}: mutante {name} "
+              f"rc={rc} want={want}")
+    if bad:
+        print(f"FAIL: cpufreq-opp-gate --mutante {bad} caso(s)")
+        return 1
+    print(f"PASS: cpufreq-opp-gate --mutante {len(cases)} casos")
+    return 0
+
+
+def main(argv):
+    if len(argv) == 2 and argv[1] == "--mutante":
+        return mutante()
+    if len(argv) != 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return run(pathlib.Path(argv[1]))
 
 
 if __name__ == "__main__":
