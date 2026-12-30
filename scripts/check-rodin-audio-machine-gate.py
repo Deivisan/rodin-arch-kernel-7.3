@@ -99,6 +99,32 @@ def check_texts(texts):
             fails.append(f"{rel}: return 0 = success path (HW=0)")
         if re.search(r"return\s+true\s*;", texts[rel]):
             fails.append(f"{rel}: return true = may-* aberto")
+    # Allowlist exata de returns (headers + probes): a regex
+    # return 0/true acima e furavel com sucesso disfarcado
+    # (-0, (0), 0x0, !1, 1-1) no case PLAYBACK do gate, com o
+    # -EPERM de outro ponto satisfazendo o need() -- provado
+    # por mutante.  Qualquer return fora da lista conhecida
+    # falha fechado, inclusive return; pelado.
+    allowed_returns = {
+        GATE_H: {"!!child", "&rodin_audio_enum_table[index]",
+                 "(int)RODIN_AUDIO_ENUM_COUNT", "-ENODEV",
+                 "-EOPNOTSUPP", "-EPERM", "NULL", "false",
+                 "rodin_audio_part_decision(facts)",
+                 "rodin_audio_part_decision(facts) == 0"},
+        MACH_H: {"-ENODEV", "-EOPNOTSUPP", "-EPERM",
+                 "rodin_audio_gate(op, &part)",
+                 "rodin_audio_probe_decision(facts) == 0"},
+        CODEC_C: {"ret"}, AMP_C: {"ret"}, MACH_C: {"ret"},
+    }
+    for rel, allowed in allowed_returns.items():
+        if re.search(r"\breturn\s*;", texts[rel]):
+            fails.append(f"{rel}: return; pelado fora da "
+                         "allowlist fail-closed (HW=0)")
+        for expr in re.findall(r"\breturn\s+([^;]+);", texts[rel]):
+            norm = " ".join(expr.split())
+            if norm not in allowed:
+                fails.append(f"{rel}: return {norm!r} fora da "
+                             "allowlist fail-closed (HW=0)")
     need(MACH_H, "rodin_audio_machine_gate(", "machine sem gate")
     need(MACH_H, '#include "rodin-mt6368-aw882xx.h"',
          "machine nao usa o gate compilado via codec/amp")

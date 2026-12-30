@@ -324,7 +324,11 @@ def check_texts(audio, clocks_dtsi, main):
             fails.append(f"{CLOCKS}: provider {prov} != 1x exato")
             continue
         blk = block_of(clocks_c, prov)
-        if blk is None or 'status = "disabled";' not in blk:
+        # Status tem de ser prop do proprio no: substring no bloco
+        # aceitava provider okay com filho dummy disabled (fail-open).
+        parsed_prov = split_body(blk) if blk is not None else None
+        if parsed_prov is None \
+                or parsed_prov[0].get("status") != '"disabled"':
             fails.append(f"{CLOCKS}: provider {prov} sem status "
                          "disabled (flip do provider de clock do "
                          "codec sem medicao, HW=0)")
@@ -446,6 +450,11 @@ def self_test():
                '\t\tvaud18-supply = <&mt6368_vaud18>;\n'))
     mut("provider-clock-okay", "provider topckgen_clk sem status",
         c=clocks.replace('status = "disabled";', 'status = "okay";', 1))
+    mut("provider-okay-filho-dummy-disabled",
+        "provider topckgen_clk sem status",
+        c=clocks.replace('status = "disabled";',
+                         'status = "okay";\n\t\t dummy { '
+                         'status = "disabled"; };', 1))
     mut("raiz-rate-trocada", "raiz clk26m rate 24000000",
         m=main.replace("<26000000>", "<24000000>", 1))
     mut("vaud-always-on", "vaud18 always/boot-on",

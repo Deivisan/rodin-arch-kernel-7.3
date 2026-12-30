@@ -439,6 +439,17 @@ def main():
     # Presenca de "default n" nao basta: default y extra (antes
     # ou depois) e select/def_bool ligam sem tocar o fragmento.
     kconfig = read(f"{SOC}/Kconfig")
+    # select/imply de OUTRO bloco (ex.: config novo def_bool y
+    # selecionando os dois) forca o simbolo apesar de default n
+    # e do fragmento "is not set": varrer o Kconfig inteiro, nao
+    # so o bloco do proprio simbolo.  Definicao duplicada idem.
+    for sym in SYMBOLS:
+        if re.search(rf"^\s*(?:select|imply)\s+{sym}(?![A-Z0-9_])", kconfig, re.M):
+            return fail(f"Kconfig select/imply {sym} fora do "
+                        "bloco (liga sem prova/HW)")
+        if len(re.findall(rf"^config {sym}$", kconfig,
+                          re.M)) != 1:
+            return fail(f"Kconfig config {sym} duplicado/ausente")
     for sym in SYMBOLS:
         m = re.search(rf"^config {sym}\n(.*?)(?=^config |\Z)",
                       kconfig, re.S | re.M)

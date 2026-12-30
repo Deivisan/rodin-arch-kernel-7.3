@@ -103,6 +103,37 @@ def check(root):
             fails.append(f"{name}: return 0 (sucesso) no probe/"
                          "politica fail-closed")
 
+    # Macros/includes exatos: "#undef EOPNOTSUPP" +
+    # "#define EOPNOTSUPP 0" mantem todos os literais pinados
+    # (return -EOPNOTSUPP;) mas a decisao completa vira 0 e
+    # may_register vira true.  Idem redefinir ENODEV/EPERM,
+    # return ou a decisao, direto ou via header novo.  So o
+    # include guard do header pode ser definido; nenhum
+    # #undef, e a lista de #include e fechada.
+    for name, text, want_inc, want_def in (
+            (DRV, drv,
+             ["<linux/module.h>", "<linux/of.h>",
+              "<linux/platform_device.h>", "<linux/property.h>",
+              '"rodin-mt6899-mt6363.h"'], []),
+            (HDR, hdr,
+             ["<linux/errno.h>", "<linux/types.h>", "<errno.h>",
+              "<stdbool.h>", "<stddef.h>",
+              '"rodin-mt6368-aw882xx.h"'],
+             ["RODIN_MT6899_MT6363_H"])):
+        incs = re.findall(r"^\s*#\s*include\s*(<[^>]+>|\"[^\"]+\")",
+                          text, re.M)
+        if incs != want_inc:
+            fails.append(f"{name}: includes {incs} != {want_inc} "
+                         "(header novo pode redefinir errno)")
+        defs = re.findall(r"^\s*#\s*define\s+([A-Za-z_]\w*)",
+                          text, re.M)
+        if defs != want_def:
+            fails.append(f"{name}: #define {defs} != {want_def} "
+                         "(redefinicao de errno/return?)")
+        if re.search(r"^\s*#\s*undef\b", text, re.M):
+            fails.append(f"{name}: #undef proibido "
+                         "(redefinicao de errno/return?)")
+
     # Compatibles exatos: um extra reivindica no vizinho sem
     # lane propria; um a menos apaga a recusa explicita.
     compats = re.findall(r'\.compatible\s*=\s*"([^"]+)"', drv)
