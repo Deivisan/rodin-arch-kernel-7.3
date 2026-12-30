@@ -38,6 +38,15 @@
 # so contam como fechamento em inicio de comando (comeco da linha ou
 # apos ";"), igual as aberturas if/case.
 #
+# lote0370: so if/case/funcao-nome() eram rastreados, entao wiring
+# morto em "while false; do"/"for x in; do", apos "exit 0" incondicional,
+# em "function nome {" (sem parenteses) ou como continuacao de
+# "false &&" passava como vivo (5 mutantes PASS).  Agora loops
+# while/until/for/select contam profundidade (fecham em done),
+# exit/exec incondicional em profundidade 0 antes do wiring reprova,
+# a forma "function nome {" conta como funcao e linha anterior util
+# terminada em &&/||/|/\ reprova (wiring condicional/argumento).
+#
 # Usage: check-rodin-bt-ext-disabled.py [--root ROOT]
 import argparse
 import pathlib
@@ -120,6 +129,7 @@ def check_wiring(text):
     if exact:
         depth = 0
         heredoc = None
+        terminated = False
         for ln in lines[:exact[0]]:
             t = ln.strip()
             if heredoc:
@@ -130,15 +140,31 @@ def check_wiring(text):
             if m and not t.startswith("#"):
                 heredoc = m.group(1)
             if not t.startswith("#"):
+                # exit/exec incondicional (profundidade 0, inicio de
+                # comando): o script nunca chega ao wiring.
+                if depth == 0 and re.match(
+                        r"(?:exit\b|exec\s+(?![<>0-9])\S)", t):
+                    terminated = True
                 depth += len(re.findall(r"(?:^|;)\s*(?:if|case)\b", t))
+                depth += len(re.findall(
+                    r"(?:^|;)\s*(?:while|until|for|select)(?=[\s(])", t))
                 depth -= len(re.findall(
                     r"(?:^|;)\s*(?:fi|esac)\b", t))
-                if re.match(r"[A-Za-z_]\w*\s*\(\)\s*\{", t):
+                depth -= len(re.findall(
+                    r"(?:^|;)\s*done(?:\s|;|$|[<>])", t))
+                if re.match(r"(?:function\s+[A-Za-z_]\w*(?:\s*\(\))?"
+                            r"|[A-Za-z_]\w*\s*\(\))\s*\{", t):
                     depth += 1
                 elif t == "}":
                     depth -= 1
                 depth = max(0, depth)
-        if depth or heredoc:
+        # Continuacao: linha util anterior terminada em &&/||/|/\
+        # torna o wiring condicional ou argumento, nao execucao.
+        prev = [ln.strip() for ln in lines[:exact[0]]
+                if ln.strip() and not ln.strip().startswith("#")]
+        continuation = bool(prev) and (
+            prev[-1].endswith(("&&", "||", "|", "\\")))
+        if depth or heredoc or terminated or continuation:
             errors.append("wiring bt-ext em bloco morto/condicional "
                           "no mini-build (nao executa)")
     fetch = [i for i, ln in enumerate(lines) if FETCH_MARKER in ln]
