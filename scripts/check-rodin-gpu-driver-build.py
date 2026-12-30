@@ -10,7 +10,10 @@ compile-only, pin not-set exato no .config, zero System.map/.ko,
 checkpatch do .h, e os pins Panthor=m / Panfrost+Lima off /
 skeleton off (Mali-G720 Valhall CSF = Panthor, nunca Panfrost JM).
 Tambem reprova flip do no gpu, default y/m e acesso a HW na fonte
-(MMIO/clk/regulator/firmware): compilar nao e habilitar.
+(MMIO/clk/regulator/firmware): compilar nao e habilitar. O conjunto
+de linhas obj-* de cada Makefile do skeleton e exatamente a linha
+pinada: obj-y/obj-m/obj-$(outro) extra (mesmo via continuacao com
+barra) compilaria o skeleton incondicional com o pin not-set.
 
 Uso: check-rodin-gpu-driver-build.py [--root <repo>]
 Exit: 0 = PASS, 1 = FAIL (violacao), 2 = uso/IO.
@@ -53,6 +56,18 @@ REAL_COMPATIBLES = ("mediatek,mt6899-mali", "arm,mali-valhall-csf",
                     "arm,mali-g720")
 
 
+def _obj_lines(text):
+    """Linhas logicas obj-* do Makefile (continuacao unida).
+
+    Qualquer linha comecando em obj- conta (atribuicao =, :=, +=,
+    ?=, regra): so a pinada pode existir, senao um obj-y extra
+    compila o skeleton mesmo com CONFIG_RODIN_MT6899_GPU not-set.
+    """
+    joined = re.sub(r"\\[ \t]*\r?\n", " ", text)
+    return [ln.strip() for ln in joined.splitlines()
+            if ln.strip().startswith("obj-")]
+
+
 def _values(text, sym):
     return [m or "n" for m in re.findall(
         rf"^(?:{sym}=(.*)|# {sym} is not set)$", text, re.M)]
@@ -77,9 +92,11 @@ def check(texts):
     if dtsi.count('status = "disabled";') != 1 or '"okay"' in dtsi:
         bad.append("mt6899-gpu.dtsi: no gpu nao esta disabled unico")
     frag = texts["drivers/gpu/Makefile.rodin-mt6899-gpu"]
-    if frag.count("obj-$(CONFIG_RODIN_MT6899_GPU) += "
-                  "rodin-mt6899-gpu/") != 1:
-        bad.append("Makefile.rodin-mt6899-gpu: obj- do skeleton != 1")
+    if _obj_lines(frag) != ["obj-$(CONFIG_RODIN_MT6899_GPU) += "
+                             "rodin-mt6899-gpu/"]:
+        bad.append("Makefile.rodin-mt6899-gpu: conjunto obj-* != "
+                   "exatamente a linha pinada (obj-y extra compila "
+                   "o skeleton incondicional)")
     kcfg = texts["drivers/gpu/rodin-mt6899-gpu/Kconfig"]
     if kcfg.count("config RODIN_MT6899_GPU") != 1:
         bad.append("Kconfig skeleton: config != 1")
@@ -91,9 +108,11 @@ def check(texts):
         bad.append("Kconfig skeleton: select/imply liga simbolo "
                    "(ex. DRM_PANFROST JM) sem prova")
     mk = texts["drivers/gpu/rodin-mt6899-gpu/Makefile"]
-    if mk.count("obj-$(CONFIG_RODIN_MT6899_GPU) += "
-                "rodin_mt6899_gpu.o") != 1:
-        bad.append("Makefile skeleton: obj- rodin_mt6899_gpu.o != 1")
+    if _obj_lines(mk) != ["obj-$(CONFIG_RODIN_MT6899_GPU) += "
+                           "rodin_mt6899_gpu.o"]:
+        bad.append("Makefile skeleton: conjunto obj-* != exatamente "
+                   "a linha pinada (obj-y extra compila o skeleton "
+                   "incondicional)")
     src = texts["drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.c"]
     hdr = texts["drivers/gpu/rodin-mt6899-gpu/rodin_mt6899_gpu.h"]
     for tok in HW_TOKENS:

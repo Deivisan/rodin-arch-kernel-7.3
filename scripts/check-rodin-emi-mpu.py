@@ -36,7 +36,9 @@ provados, regiao MPU declarada e claim sem dono de hardware.
 Sobreposta ou sem dono reprova com o motivo especifico. No ou
 label *emi-mpu*/*devapc*/*memory-protection* sem compatible
 tambem reprova: declaracao do no ja e o claim, compatible
-ausente nao o esconde do gate.
+ausente nao o esconde do gate. /delete-node/ e /delete-property/
+em qualquer DTS tambem reprovam: apagam no DT compilado o que o
+texto auditado mostra (pmsg/status escapavam assim).
 
 Exit 0 = pass, 1 = gate violado, 2 = entrada ruim.
 """
@@ -189,6 +191,18 @@ def parse_mpu_regions(dts_text, errors):
                           "(merge DTS com pool fora da tabela de "
                           "donos auditada)")
         reserved_seen += n_res
+        # /delete-node/ nu dentro do pai ("/delete-node/
+        # pmsg@6ec00000;" no reserved-memory) e /delete-property/
+        # dentro do filho ("/delete-property/ status;" apos
+        # status="disabled") apagam no DT compilado o que o texto
+        # auditado mostra: pmsg some (faixa liberada) e pool
+        # disabled volta a okay implicito, com PASS. O checker le
+        # texto, nao o DT mesclado: qualquer delete-* torna o
+        # auditado != compilado. Nenhum existe na arvore real.
+        for dele in re.findall(r"/delete-(?:node|property)/", txt):
+            errors.append(f"{fname}: {dele} (delete DTS apaga no/"
+                          "prop auditado fora da tabela de donos; "
+                          "texto auditado != DT compilado)")
         for label in OWNERS:
             if re.search(rf"&{label}\s*\{{", txt) or re.search(
                     rf"/delete-node/\s*&{label}\b", txt):

@@ -9,8 +9,12 @@ import unicodedata
 
 
 def norm(text):
-    return "".join(c for c in unicodedata.normalize("NFKD", text)
+    # casefold + colapso de whitespace: regra contraditoria em
+    # minuscula ("marco so fecha com 7/7...") ou quebrada em
+    # linhas escapava da lista FORBIDDEN com caixa fixa.
+    flat = "".join(c for c in unicodedata.normalize("NFKD", text)
                    if not unicodedata.combining(c))
+    return " ".join(flat.casefold().split())
 
 FILES = ("AGENTS.md", "docs/CI-E-RELEASE.md", "docs/GATES-E-PLACAR.md")
 REQUIRED = {

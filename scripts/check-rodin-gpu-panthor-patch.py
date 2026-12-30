@@ -24,9 +24,10 @@ Invariante cruzada pinada aqui (DTS <-> serie de patches):
   * 0003: unico diff e panthor_drv.c, unica linha adicionada e
     a entrada dt_match mt6899 com .data=&soc_data_mediatek_mt8196,
     zero remocao, justificativa asn_hash na mensagem;
-  * 0022: binding upstream arm,mali-valhall-csf.yaml ganha
-    `- mediatek,mt6899-mali` exatamente 1x (sem isso o DTS
-    reprova no dt_binding_check ao aplicar a serie);
+  * 0022/0024: pin exato touched/added/removed como o 0003
+    (0022 binding mt6899-mali+mtu3, zero remocao; 0024 guard +
+    mtu3, zero remocao) -- hunk extra trocando asn_hash do
+    soc_data mt8196 no 0024 reprova;
   * 0024: entrada mt6899 e linha de CONTEXTO (nao duplica o
     0003) e o comentario keep-disabled/mtk-mfg/GPUEB entra;
   * nenhuma linha adicionada dos tres traz panfrost (JM, geracao
@@ -60,8 +61,18 @@ GUARD_COMMENT = (
     "\t */",
 )
 PANTHOR_C = "drivers/gpu/drm/panthor/panthor_drv.c"
+MTU3_C = "drivers/usb/mtu3/mtu3_plat.c"
+MTU3_YAML = "Documentation/devicetree/bindings/usb/mediatek,mtu3.yaml"
+# Pin exato (touched/added/removed) de 0022/0024, como o 0003: sem
+# ele um hunk extra no 0024 trocando asn_hash do soc_data mt8196
+# (0x1 -> 0xdead) passava, pois so o comentario guard era exigido.
+P0022_ADDED = [BINDING_LINE, "          - mediatek,mt6899-mtu3"]
+P0024_TOUCHED = [PANTHOR_C, MTU3_C]
+P0024_ADDED = [*GUARD_COMMENT,
+               '\t{.compatible = "mediatek,mt6899-mtu3",},']
 BINDING_YAML = ("Documentation/devicetree/bindings/gpu/"
                 "arm,mali-valhall-csf.yaml")
+P0022_TOUCHED = [BINDING_YAML, MTU3_YAML]
 
 
 def _added(text):
@@ -155,6 +166,14 @@ def check(texts, panthor_touching):
                    "(reuso de soc_data mt8196 sem prova registrada)")
 
     p22 = texts["p0022"]
+    if _touched(p22) != P0022_TOUCHED:
+        bad.append(f"0022: diff esperado {P0022_TOUCHED}, "
+                   f"veio {_touched(p22)}")
+    if _added(p22) != P0022_ADDED:
+        bad.append("0022: linhas adicionadas fora do pin exato "
+                   f"{P0022_ADDED}, veio {_added(p22)}")
+    if _removed(p22):
+        bad.append(f"0022: remocao nao esperada {_removed(p22)}")
     if BINDING_YAML not in _touched(p22):
         bad.append(f"0022: diff nao toca {BINDING_YAML}")
     if _added(p22).count(BINDING_LINE) != 1:
@@ -165,6 +184,15 @@ def check(texts, panthor_touching):
         bad.append("0022: contexto mt8196 do enum sumiu")
 
     p24 = texts["p0024"]
+    if _touched(p24) != P0024_TOUCHED:
+        bad.append(f"0024: diff esperado {P0024_TOUCHED}, "
+                   f"veio {_touched(p24)}")
+    if _added(p24) != P0024_ADDED:
+        bad.append("0024: linhas adicionadas fora do pin exato "
+                   "(guard + mtu3), veio "
+                   f"{_added(p24)}")
+    if _removed(p24):
+        bad.append(f"0024: remocao nao esperada {_removed(p24)}")
     if PANTHOR_C not in _touched(p24):
         bad.append(f"0024: diff nao toca {PANTHOR_C}")
     context = [ln[1:] for ln in p24.splitlines()
@@ -225,6 +253,16 @@ def self_test(texts, touching):
         "+" + BINDING_LINE + "\n", "")
     mut("mutante-0024-duplica-entry", "p0024",
         " " + ENTRY, "+" + ENTRY)
+    # Hunk extra no 0024 trocando asn_hash do soc_data mt8196:
+    # sem o pin exato passava (guard presente, entry contexto).
+    mut("mutante-0024-hunk-asn-hash", "p0024",
+        "diff --git a/drivers/usb/mtu3/mtu3_plat.c",
+        "@@ -1880,7 +1880,7 @@ soc_data_mediatek_mt8196\n"
+        "-\\t.asn_hash = 0x1,\n+\\t.asn_hash = 0xdead,\n"
+        "diff --git a/drivers/usb/mtu3/mtu3_plat.c")
+    mut("mutante-0022-linha-extra", "p0022",
+        "+" + BINDING_LINE + "\n",
+        "+" + BINDING_LINE + "\n+              - mediatek,mt9999-mali\n")
     mut("mutante-0024-sem-guard", "p0024",
         "+" + GUARD_COMMENT[0] + "\n", "")
     mut("mutante-dtsi-compatible", "dtsi",

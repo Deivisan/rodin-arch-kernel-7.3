@@ -60,6 +60,11 @@ REGISTER_TOKENS = (
 )
 REAL_COMPATIBLES = ("mediatek,mt6899-mali", "arm,mali-valhall-csf",
                     "arm,mali-valhall", "arm,mali-bifrost")
+# Errnos do gate pinados exatos 1x: so o 517 era pinado e
+# EOPNOTSUPP 95->0 transformava o return final em sucesso.
+ERRNO_DEFINES = (("RODIN_GPU_ENODEV", 19), ("RODIN_GPU_EINVAL", 22),
+                 ("RODIN_GPU_EOPNOTSUPP", 95),
+                 ("RODIN_GPU_EPROBE_DEFER", 517))
 
 
 def _strip_comments(text):
@@ -104,8 +109,11 @@ def check(src, hdr):
         bad.append("return 0 (probe/gate sucesso)")
     if re.search(r"return\s+(?!-)", gate):
         bad.append("gate: return nao-negativo")
-    if "#define RODIN_GPU_EPROBE_DEFER\t517" not in hdr:
-        bad.append("gate: RODIN_GPU_EPROBE_DEFER != 517")
+    for name, value in ERRNO_DEFINES:
+        if hdr.count(f"#define {name}\t{value}") != 1 or \
+                len(re.findall(rf"(?m)^#define {name}\b", hdr)) != 1:
+            bad.append(f"gate: {name} != {value} exato 1x "
+                       "(errno trocado pode virar sucesso)")
     if "-RODIN_GPU_EOPNOTSUPP" not in gate:
         bad.append("gate: sem -EOPNOTSUPP final (pode ter sucesso)")
     probe_at = code.find("rodin_mt6899_gpu_probe(")
@@ -195,6 +203,16 @@ def self_test(src, hdr):
     else:
         bad = check(ignored, hdr)
         results.append(("mutante-gate-ignorado", bool(bad), bad))
+    for ename, evalue in ERRNO_DEFINES:
+        mutant = hdr.replace(f"#define {ename}\t{evalue}",
+                             f"#define {ename}\t0", 1)
+        if mutant == hdr:
+            results.append((f"mutante-errno-{ename}", False,
+                            ["mutacao nao aplicada"]))
+        else:
+            bad = check(src, mutant)
+            results.append((f"mutante-errno-{ename}-zero",
+                            bool(bad), bad))
     for name, old, new in (
             ("mutante-sem-node-valid",
              "gpu.deps.node_valid = "

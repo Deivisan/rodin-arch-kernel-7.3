@@ -8,7 +8,9 @@ phandles exclui *-gpios do escopo. Descomentar o vendor verbatim
 (goodix,irq-gpio = <&pio 9 0x2008>) ou reset-gpios com 1 cell passava
 nos dois. Este checker valida, em todo .dts/.dtsi/.dtso de mediatek/:
 
-  - *-gpios/*-gpio/gpios: cada entrada <&pio PIN FLAGS> exata
+  - *-gpios/*-gpio/gpios/gpio (singular do regulator-fixed,
+    lote 0451: fora do padrao com hifen escapava inteiro):
+    cada entrada <&pio PIN FLAGS> exata
     (#gpio-cells = <2> do binding mt6899-pinctrl), PIN em 0..234
     (235 GPIOs), FLAGS so bits mainline dt-bindings/gpio/gpio.h
     (mask 0x3f; vendor 0x2008/0x2002 reprova ate traduzir), sem
@@ -24,7 +26,10 @@ nos dois. Este checker valida, em todo .dts/.dtsi/.dtso de mediatek/:
   - pino de consumidor/hog nao repete no mesmo escopo (fragmentos
     nao-shape sao uma TU so; cada *-shape.dts e TU propria) nem
     colide com pinmux de funcao nao-GPIO (consumidor de pino muxado
-    p/ SPI2/I2C/etc. e conflito, nao pareamento);
+    p/ SPI2/I2C/etc. e conflito, nao pareamento). Pinmux e lido de
+    TODOS os arquivos e funcao conflitante p/ o mesmo pino reprova
+    (lote 0451: so mt6899-pinmux.dtsi era lido e o dict sobrescrevia
+    grupo rival anterior, escondendo a colisao);
   - /delete-property/ de prop relevante reprova (ordem nao provavel).
 
 Uso: check-rodin-gpio-consumers.py [--root <tree>]  (default: pai de scripts/)
@@ -181,6 +186,10 @@ def parse_entries(where, value, hog, errors):
     return entries
 
 
+def is_gpio_prop(prop):
+    return prop in ("gpios", "gpio") or prop.endswith(("-gpios", "-gpio"))
+
+
 def strings(value):
     return re.findall(r'"([^"]*)"', value)
 
@@ -208,9 +217,16 @@ def main():
         errors.append("mt6899.dtsi: #gpio-cells = <2> ausente "
                       "(aridade do consumidor nao provavel)")
     pinmux_func = {}
-    for num, func in re.findall(r"PINMUX_GPIO(\d+)__FUNC_([A-Z0-9_]+)",
-                                code.get("mt6899-pinmux.dtsi", "")):
-        pinmux_func[int(num)] = func
+    for name in sorted(code):
+        for num, func in re.findall(
+                r"PINMUX_GPIO(\d+)__FUNC_([A-Z0-9_]+)", code[name]):
+            pin = int(num)
+            prev = pinmux_func.setdefault(pin, func)
+            if prev != func:
+                errors.append(
+                    f"{name}: PINMUX_GPIO{pin} funcoes conflitantes "
+                    f"{prev} x {func} (modelo e 1 funcao/pino, "
+                    "fail-closed)")
     if not pinmux_func:
         errors.append("mt6899-pinmux.dtsi: nenhum PINMUX_GPIO*_FUNC_*")
 
@@ -219,7 +235,7 @@ def main():
     for name in sorted(code):
         scope = name if name.endswith("-shape.dts") else "<fragmentos>"
         for prop in RELEVANT_DELETE.findall(code[name]):
-            if prop == "gpios" or prop.endswith(("-gpios", "-gpio")) \
+            if is_gpio_prop(prop) \
                     or prop in ("gpio-names", "pinctrl-names") \
                     or re.fullmatch(r"pinctrl-\d+", prop):
                 errors.append(f"{name}: /delete-property/ {prop} "
@@ -232,14 +248,14 @@ def main():
             where = f"{name} {header or '<raiz>'}"
             for prop, values in props.items():
                 if len(values) > 1 and (
-                        prop == "gpios" or prop.endswith(("-gpios", "-gpio"))
+                        is_gpio_prop(prop)
                         or prop in ("gpio-names", "pinctrl-names")
                         or re.fullmatch(r"pinctrl-\d+", prop)):
                     errors.append(f"{where}: {prop} duplicado no no")
             hog = "gpio-hog" in props
             node_entries = {}
             for prop, values in props.items():
-                if prop == "gpios" or prop.endswith(("-gpios", "-gpio")):
+                if is_gpio_prop(prop):
                     entries = parse_entries(f"{where} {prop}", values[0],
                                             hog and prop == "gpios", errors)
                     node_entries[prop] = entries

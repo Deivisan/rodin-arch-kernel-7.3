@@ -13,7 +13,8 @@ fragmento rodin-73-*.config e exige a chamada no mini-build.sh
 (checker orfao = FAIL): exatamente uma, em top-level executavel
 (fora de if/for/while/case/funcao/heredoc/grupo, sem continuacao
 ||/&&/|/\\ da linha anterior, sem exit/exec/set +e/trap/hash -p/
-eval/source/redefinicao de python3/ROOT/PATH antes dela -- presenca
+eval/source/redefinicao de python3/ROOT/PATH (inclusive via
+declare/typeset/local/for/read/printf -v) antes dela -- presenca
 morta nao conta; exit
 so como guarda "cmd || exit N!=0" ou em case de uma linha).
 PHYLIB/FIXED_PHY/MDIO_* nao dependem do menu ETHERNET (NETDEVICES=y
@@ -153,11 +154,23 @@ def wiring_errors(text):
                     line) or re.match(r"\s*alias\s+python3=", line):
             errs.append(f"mini-build.sh:{i}: python3 redefinido "
                         "antes da chamada")
+        # declare/typeset/local atribuem igual a export/readonly:
+        # "declare ROOT=/tmp/fake" antes da chamada nao contava
+        # como atribuicao e o checker rodava na arvore falsa com
+        # PASS. Idem for/select/read/printf -v sobre ROOT/PATH.
+        decl = r"(?:(?:export|readonly|declare|typeset|local)\s+" \
+            r"(?:-\S+\s+)*)?"
         root_assigns += len(re.findall(
-            r"(?:^\s*|[;&|]\s*)(?:export\s+|readonly\s+)?ROOT\+?=",
+            r"(?:^\s*|[;&|]\s*)" + decl + r"ROOT\+?=", stripped))
+        root_assigns += len(re.findall(
+            r"(?:^\s*|[;&|]\s*)(?:(?:for|select)\s+ROOT\s+in\b"
+            r"|read\s+(?:-\S+\s+)*ROOT\b|printf\s+-v\s+ROOT\b)",
             stripped))
-        if re.search(r"(?:^\s*|[;&|]\s*)(?:export\s+|readonly\s+)?"
-                     r"PATH\+?=", stripped):
+        if re.search(r"(?:^\s*|[;&|]\s*)" + decl + r"PATH\+?=",
+                     stripped) or re.search(
+                r"(?:^\s*|[;&|]\s*)(?:(?:for|select)\s+PATH\s+in\b"
+                r"|read\s+(?:-\S+\s+)*PATH\b"
+                r"|printf\s+-v\s+PATH\b)", stripped):
             errs.append(f"mini-build.sh:{i}: PATH redefinido antes "
                         "da chamada (python3 pode ser outro)")
         if re.search(r"(?:^\s*|[;&|]\s*)trap\b", stripped):

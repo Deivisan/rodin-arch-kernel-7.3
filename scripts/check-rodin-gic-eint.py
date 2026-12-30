@@ -81,11 +81,10 @@ def main():
                     return txt[j:k + 1]
         return ""
 
-    def label_blocks(txt, label):
-        # So '&label {' abre bloco; '<&label ...>' e phandle de
-        # consumidor e nao pode ser confundido com override.
+    def regex_blocks(txt, pattern):
+        # pattern termina em '\{': bloco a partir dessa chave.
         out = []
-        for m in re.finditer(r"&" + label + r"\s*\{", txt):
+        for m in re.finditer(pattern, txt):
             depth = 0
             for k in range(m.end() - 1, len(txt)):
                 if txt[k] == "{":
@@ -97,8 +96,30 @@ def main():
                         break
         return out
 
+    def label_blocks(txt, label):
+        # So '&label {' abre bloco; '<&label ...>' e phandle de
+        # consumidor e nao pode ser confundido com override.
+        return regex_blocks(txt, r"&" + label + r"\s*\{")
+
     def statuses(blk):
-        return re.findall(r'status\s*=\s*"([^"]*)"\s*;', blk)
+        # Lista de strings inclusive: "okay", "disabled" vale o
+        # primeiro no kernel e nao pode escapar da regex de 1 string.
+        out = []
+        for m in re.finditer(
+                r'(?<![\w-])status\s*=\s*'
+                r'("[^"]*"(?:\s*,\s*"[^"]*")*)\s*;', blk):
+            out += re.findall(r'"([^"]*)"', m.group(1))
+        return out
+
+    def status_bad(blk):
+        # status = MACRO/<...>: statuses() vazio passava vacuo no
+        # all(...) do override. Atribuicao nao provavel = FAIL.
+        assigns = len(re.findall(r"(?<![\w-])status\s*=", blk))
+        parsed = len(re.findall(
+            r'(?<![\w-])status\s*=\s*"[^"]*"'
+            r'(?:\s*,\s*"[^"]*")*\s*;', blk))
+        return assigns != parsed or any(
+            s != "disabled" for s in statuses(blk))
 
     gic = node_block(dtsi, "gic: interrupt-controller@c400000")
     check(bool(gic), "gic: bloco do no nao extraido")
@@ -154,19 +175,38 @@ def main():
         txt = strip_comments(f.read_text(errors="strict"))
         check("mediatek,eint" not in txt,
               f"{f.name}: mediatek,eint presente sem driver EINT")
-        for label in ("pio", "eint", "gpio"):
-            for blk in label_blocks(txt, label):
-                check(all(s == "disabled" for s in statuses(blk)),
-                      f"{f.name}: &{label} status != disabled "
-                      "(flip sem driver EINT/prova)")
-                check(not re.search(r"/delete-property/\s*status\s*;",
-                                    blk),
-                      f"{f.name}: &{label} /delete-property/ status "
-                      "remove o disabled")
-        check(not re.search(r"interrupt-parent\s*=\s*<&(pio|eint)>", txt),
-              f"{f.name}: consumidor interrupt-parent=&pio/&eint orfao")
-        check(not re.search(r"interrupts-extended\s*=[^;]*<&(pio|eint)>", txt),
-              f"{f.name}: consumidor interrupts-extended &pio/&eint orfao")
+        # Lote 0451: referencia por caminho e redefinicao aninhada
+        # mesclam no mesmo no sem usar o label -- &{/soc/
+        # pinctrl@10005000} { status = "okay"; } ou / { soc {
+        # pinctrl@10005000 { ... } } } flipava com o checker verde,
+        # idem consumidor <&{/soc/...}>. Cobra os tres nos por
+        # label, por nome e por caminho.
+        blocks = [(label, blk) for label in ("pio", "eint", "gpio")
+                  for blk in label_blocks(txt, label)]
+        for node in ("pinctrl@10005000", "apirq@11ce0000",
+                     "gpio@10005000"):
+            blocks += [(node, blk) for blk in regex_blocks(
+                txt, r"(?<![\w@-])" + re.escape(node) + r"\s*\{")]
+            blocks += [(node, blk) for blk in regex_blocks(
+                txt, r"&\{\s*/soc/(?:pinctrl@10005000/)?"
+                + re.escape(node) + r"\s*\}\s*\{")]
+        for label, blk in blocks:
+            check(not status_bad(blk),
+                  f"{f.name}: {label} status != disabled ou nao "
+                  "provavel (flip sem driver EINT/prova)")
+            check(not re.search(r"/delete-property/\s*status\s*;",
+                                blk),
+                  f"{f.name}: {label} /delete-property/ status "
+                  "remove o disabled")
+        pio_ref = (r"(?:pio|eint|\{\s*/soc/"
+                   r"(?:pinctrl@10005000|apirq@11ce0000)"
+                   r"(?:/gpio@10005000)?\s*\})")
+        check(not re.search(
+            r"interrupt-parent\s*=\s*<&" + pio_ref + r">", txt),
+            f"{f.name}: consumidor interrupt-parent=&pio/&eint orfao")
+        check(not re.search(
+            r"interrupts-extended\s*=[^;]*<&" + pio_ref + r">", txt),
+            f"{f.name}: consumidor interrupts-extended &pio/&eint orfao")
         # ITS/sysirq/cirq: nenhum no, label ou consumidor sem driver
         # e prova de roteamento (ARM_GIC_V3_ITS=y compilado nao
         # autoriza no ITS; sysirq/cirq nao tem no no MT6899).

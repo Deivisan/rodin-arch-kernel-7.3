@@ -46,7 +46,11 @@ portados). Este checker le os arquivos reais e reprova:
     (varrido como extra) ou o unico angle allowlistado
     <dt-bindings/pinctrl/mt6899-pinfunc.h>; .h local, subdir/../,
     angle novo ou /include/ do dtc reprova (cpp/dtc incluiria o
-    arquivo com &gpu okay sem o checker ver);
+    arquivo com &gpu okay sem o checker ver); continuacao com
+    barra e normalizada (splice do cpp) antes do scan e diretiva
+    de inclusao nao-direta reprova: #include computado (macro),
+    #import/#include_next e digrafo %:/trigrapho ??= no lugar do
+    # escapavam do scan e incluiriam arquivo nao varrido;
   * deriva de defconfig da decisao Panthor/IOMMU (onda5): modelo
     G615 x G720 NAO confirmado (#17); Valhall CSF, driver e Panthor (Panfrost e JM, geracao errada);
     pin CONFIG_DRM_PANTHOR=m (modulo, nunca =y com no disabled),
@@ -128,7 +132,17 @@ IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 STRING_RE = re.compile(r'"([^"]*)"')
 
 
+def _splice(text):
+    # Fase 2 do cpp: barra+newline some antes de qualquer analise
+    # (vale dentro de diretiva, string e comentario de linha).
+    # Sem normalizar, "#inc\\<newline>lude \"evil.h\"" ou
+    # "#include \\<newline> \"evil.h\"" incluia arquivo fora do
+    # scan. Barra+espacos+newline tambem e splice (com warning).
+    return re.sub(r"\\[ \t]*\r?\n", "", text)
+
+
 def strip_comments(text):
+    text = _splice(text)
     # String-aware: "//" ou "/*" dentro de string DTS nao e comentario
     # p/ o dtc; remover via regex escondia o resto da linha/bloco --
     # ex.: note = "a // b"; }; &gpu { status = "okay"; }; passava
@@ -532,9 +546,13 @@ DELETE_RE = re.compile(
     r"/delete-(?:node|property)/\s*(?:&?gpu\b|gpu@13000000|status\b)")
 INVENTED_RE = re.compile(
     r"\bopp-hz\b|\boperating-points(?!-v2)|\bassigned-clock-rates\b")
-INCLUDE_RE = re.compile(
-    r'#\s*include\s*(?:"([^"]*)"|<([^>]*)>)'
-    r'|/include/\s*"([^"]*)"')
+# Diretiva de inclusao no inicio da linha (apos comentarios, que
+# viram espaco): #include/#import/#include_next, tambem via
+# digrafo %: ou trigrapho ??= (tokens alternativos do # no cpp).
+INCLUDE_DIRECTIVE_RE = re.compile(
+    r"[ \t\f\v]*(#|%:|\?\?=)[ \t\f\v]*"
+    r"(include_next|include|import)\b(.*)$")
+DTC_INCLUDE_RE = re.compile(r'/include/\s*"([^"]*)"')
 # Unico angle real da pasta; angle novo = arquivo fora do scan.
 ALLOWED_ANGLE_INCLUDES = {"dt-bindings/pinctrl/mt6899-pinfunc.h"}
 ALLOWED_QUOTED_INCLUDE_RE = re.compile(
@@ -542,20 +560,49 @@ ALLOWED_QUOTED_INCLUDE_RE = re.compile(
 
 
 def check_includes(what, text, errs):
-    """Include fora do scan = flip invisivel (cpp/dtc resolve)."""
-    for m in INCLUDE_RE.finditer(strip_comments(text)):
-        quoted, angle, dtc_inc = m.groups()
-        if dtc_inc is not None:
-            errs.append(f"{what}: /include/ \"{dtc_inc}\" proibido "
-                        "(so #include varrido)")
-        elif angle is not None:
-            if angle not in ALLOWED_ANGLE_INCLUDES:
-                errs.append(f"{what}: #include <{angle}> fora da "
-                            "allowlist (arquivo fora do scan)")
-        elif not ALLOWED_QUOTED_INCLUDE_RE.fullmatch(quoted):
-            errs.append(f"{what}: #include \"{quoted}\" deve ser "
-                        "mt6899-*.dtsi da mesma pasta (varrido); "
-                        ".h/subdir/../ escapa do scan")
+    """Include fora do scan = flip invisivel (cpp/dtc resolve).
+
+    So vale a forma direta allowlistada, ja com continuacao
+    normalizada por strip_comments/_splice: #include "mt6899-*.dtsi"
+    da mesma pasta ou o unico angle allowlistado, sem token extra.
+    Computado (macro), #import/#include_next e digrafo/trigrapho
+    reprovam mesmo apontando p/ arquivo allowlistado.
+    """
+    clean = strip_comments(text)
+    for line in clean.splitlines():
+        m = INCLUDE_DIRECTIVE_RE.match(line)
+        if not m:
+            continue
+        marker, directive, rest = m.groups()
+        rest = rest.strip()
+        if marker != "#":
+            errs.append(f"{what}: {marker}{directive} proibido "
+                        "(digrafo/trigrapho escapa do scan; so "
+                        "#include direto allowlistado)")
+            continue
+        if directive != "include":
+            errs.append(f"{what}: #{directive} proibido (so "
+                        "#include direto allowlistado)")
+            continue
+        quoted = re.fullmatch(r'"([^"]*)"', rest)
+        angle = re.fullmatch(r"<([^>]*)>", rest)
+        if quoted:
+            if not ALLOWED_QUOTED_INCLUDE_RE.fullmatch(quoted.group(1)):
+                errs.append(
+                    f'{what}: #include "{quoted.group(1)}" deve ser '
+                    "mt6899-*.dtsi da mesma pasta (varrido); "
+                    ".h/subdir/../ escapa do scan")
+        elif angle:
+            if angle.group(1) not in ALLOWED_ANGLE_INCLUDES:
+                errs.append(f"{what}: #include <{angle.group(1)}> "
+                            "fora da allowlist (arquivo fora do scan)")
+        else:
+            errs.append(f"{what}: #include nao-direto {rest[:40]!r} "
+                        "proibido (computado/macro/token extra "
+                        "escapa do scan)")
+    for m in DTC_INCLUDE_RE.finditer(clean):
+        errs.append(f'{what}: /include/ "{m.group(1)}" proibido '
+                    "(so #include varrido)")
 
 
 def validate(gpu_text, rodin_text, binding_text=None, soc_text=None,
