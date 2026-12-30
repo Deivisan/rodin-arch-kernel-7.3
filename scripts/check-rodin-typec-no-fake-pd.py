@@ -54,7 +54,9 @@ DT_FORBIDDEN = (
     (r"\bpd-(?:data-objects|capabilities)\b", "capability PD inventada"),
     (r"\busb-role-switch\s*=", "role-switch sem provider"),
     (r"\b(?:vbus|vconn)-supply\s*=", "VBUS/VCONN sem provider"),
-    (r"\bstatus\s*=\s*\"okay\"\s*;", "flip okay proibido"),
+    # "ok" e sinonimo valido de "okay" (of_device_is_available):
+    # sem ele, status = "ok"; ligava o no evadindo o gate.
+    (r"\bstatus\s*=\s*\"(?:okay|ok)\"\s*;", "flip okay/ok proibido"),
 )
 CONFIG_ALLOWED_ON = {"CONFIG_TYPEC"}
 CONFIG_FORBIDDEN_PREFIXES = ("CONFIG_TYPEC_", "CONFIG_EXTCON_USB_GPIO",

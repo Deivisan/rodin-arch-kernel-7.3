@@ -470,6 +470,72 @@ class CameraDisabled(unittest.TestCase):
         self.assert_reject(self.mutate(skel, lambda s: s.replace(
             "\tdepends on VIDEO_DEV\n", "", 1)))
 
+    # --- negative: exact DT shape (lane4; all passed before) ---
+    # Bindings are unevaluatedProperties: false, but offline
+    # nothing ran dt-schema: reg-names order, cam-id, cells,
+    # ranges, extra/duplicate props and shape-merging board
+    # overrides escaped while every node stayed disabled.
+    def test_neg_exact_shape_drift(self):
+        cases = [
+            ("reg-names-swap", DTSI, lambda s: s.replace(
+                '"base", "adlwr", "adlrd"',
+                '"base", "adlrd", "adlwr"', 1)),
+            ("irq-names-swap", DTSI, lambda s: s.replace(
+                '"adlrd_rdone", "adlrd"',
+                '"adlrd", "adlrd_rdone"', 1)),
+            ("cam-id-1", DTSI, lambda s: s.replace(
+                "mediatek,cam-id = <0>;",
+                "mediatek,cam-id = <1>;", 1)),
+            ("addr-cells-1", DTSI, lambda s: s.replace(
+                "#address-cells = <2>;",
+                "#address-cells = <1>;", 1)),
+            ("ranges-drop", DTSI, lambda s: s.replace(
+                "\t\t\tranges;\n", "", 1)),
+            ("interrupt-parent", DTSI, lambda s: s.replace(
+                'compatible = "mediatek,cam-raw";',
+                'compatible = "mediatek,cam-raw";\n'
+                "\t\t\tinterrupt-parent = <&gic>;", 1)),
+            ("extra-prop", DTSI, lambda s: s.replace(
+                'compatible = "mediatek,seninf-csi";',
+                'compatible = "mediatek,seninf-csi";\n'
+                "\t\t\t\tdma-coherent;", 1)),
+            ("dup-reg-names", DTSI, lambda s: s.replace(
+                'status = "disabled";\n\t\t};\n\n\t\tcam_raw_a:',
+                'reg-names = "a", "b", "c", "d";\n'
+                '\t\t\tstatus = "disabled";\n\t\t};\n'
+                "\n\t\tcam_raw_a:", 1)),
+            ("soc-interrupt-parent", DTSI, lambda s: s.replace(
+                "\tsoc {\n",
+                "\tsoc {\n\t\tinterrupt-parent = <&gic>;\n", 1)),
+            ("root-prop", DTSI, lambda s: s.replace(
+                "/ {\n\tsoc {",
+                "/ {\n\tfoo = <1>;\n\tsoc {", 1)),
+            ("override-reg-names", RODIN, lambda s: s +
+                '\n&camisp {\n\tstatus = "disabled";\n'
+                '\treg-names = "x", "y", "z", "w";\n};\n'),
+            ("override-cam-id-irqparent", RODIN, lambda s: s +
+                '\n&cam_raw_a {\n\tstatus = "disabled";\n'
+                "\tinterrupt-parent = <&gic>;\n"
+                "\tmediatek,cam-id = <7>;\n};\n"),
+        ]
+        for name, rel, fn in cases:
+            with self.subTest(mutant=name):
+                self.assert_reject(self.mutate(rel, fn))
+
+    def test_pos_bare_disabled_override_and_prop_reorder(self):
+        # Consumers antigos: a bare disabled override and a
+        # property reorder (order is not semantic) still pass.
+        root = self.mutate(RODIN, lambda s: s +
+                           '\n&camisp {\n\tstatus = "disabled";\n};\n')
+        self.assertEqual(self.run_checker(root).returncode, 0)
+        root = self.mutate(DTSI, lambda s: s.replace(
+            '\t\t\tinterrupt-names = "adlrd_rdone", "adlrd", '
+            '"qoftop";\n\t\t\tstatus = "disabled";',
+            '\t\t\tstatus = "disabled";\n'
+            '\t\t\tinterrupt-names = "adlrd_rdone", "adlrd", '
+            '"qoftop";', 1))
+        self.assertEqual(self.run_checker(root).returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -118,12 +118,18 @@ def check_src(text, label):
 def check_header(text):
     errs = []
     code = strip_c_comments(text)
-    # Sensors + USB: so dois returns, ambos -ENODEV. `return (0);`
-    # com um `if (0) return -ENODEV;` morto mantinha a contagem
-    # antiga (==2) e ligava o decide.
-    if returns_of(code) != ["-ENODEV", "-ENODEV"]:
+    # Forma exata + sensores + USB + scan DT: returns pinados na
+    # ordem. `return (0);` com um `if (0) return -ENODEV;` morto
+    # mantinha a contagem antiga e ligava o decide.
+    if returns_of(code) != [
+            "n_compatible==1&&compatible_exact&&status_disabled"
+            "&&!n_foreign_props&&!n_children",
+            "-EINVAL", "-ENODEV", "-ENODEV",
+            "name_ok&&rodin_dt_shape_exact(n_compatible,"
+            "compatible_exact,status_disabled,n_foreign_props,"
+            "n_children)"]:
         errs.append("failclosed_probe.h: returns "
-                    f"{returns_of(code)} != [-ENODEV, -ENODEV]")
+                    f"{returns_of(code)} != pin forma/sensores/usb")
     m = re.search(r"rodin_usb_probe_decide\([^)]*\)\s*\{(.*?)\n\}",
                   code, flags=re.S)
     if not m or returns_of(m.group(1)) != ["-ENODEV"]:

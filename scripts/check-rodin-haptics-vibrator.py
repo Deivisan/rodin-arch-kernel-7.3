@@ -14,6 +14,10 @@ trava a AUSENCIA documentada:
     espelho e allowlist resolvida): AW86927/PWM_VIBRA/PWM_BEEPER;
   - gpio-keys + pwm-vibrator descritos disabled no dtsi, sem
     reg/pwms/supply/gpios/interrupts/clocks/pinctrl inventados;
+    o dtsi inteiro tem forma exata (dois nos, compatible unico e
+    status disabled, zero prop/filho extra): contagem de strings
+    deixava passar gpios puro, fallback extra, prop generica e
+    filho sem status (mutantes executados);
   - nenhum no awinic,aw86927 no DTS (okay sem provider I2C e
     regulator provados reprova; disabled tambem, ate o gate
     ser levantado com fonte vendor + OK do Deivison);
@@ -45,6 +49,18 @@ ARMING = re.compile(
     r"^\s*(reg|pwms|pwm-names|interrupts|clocks|clock-names|"
     r"pinctrl-\d+|pinctrl-names|[a-z0-9-]+-supply|"
     r"[a-z0-9-]+-gpios?)\s*=", re.M)
+# Forma exata do dtsi (comentarios removidos): qualquer token a
+# mais/menos reprova -- prop extra, filho extra, fallback de
+# compatible ou gpios puro nao passam por contagem de strings.
+EXACT_DTSI = re.compile(
+    r"\A\s*/\s*\{\s*"
+    r"rodin_gpio_keys\s*:\s*gpio-keys\s*\{\s*"
+    r'compatible\s*=\s*"gpio-keys"\s*;\s*'
+    r'status\s*=\s*"disabled"\s*;\s*\}\s*;\s*'
+    r"rodin_pwm_vibrator\s*:\s*vibrator\s*\{\s*"
+    r'compatible\s*=\s*"pwm-vibrator"\s*;\s*'
+    r'status\s*=\s*"disabled"\s*;\s*\}\s*;\s*'
+    r"\}\s*;\s*\Z")
 
 
 def fail(msg):
@@ -82,6 +98,10 @@ def main():
             return fail(f"allowlist resolvida com CONFIG_{sym} ligado")
 
     dtsi = strip_comments(text["dtsi"])
+    if not EXACT_DTSI.match(dtsi):
+        return fail("mt6899-input-haptics.dtsi fora da forma exata "
+                    "(gpio-keys+pwm-vibrator disabled, compatible "
+                    "unico, zero prop/filho extra)")
     if '"okay"' in dtsi:
         return fail("status okay no mt6899-input-haptics.dtsi")
     for comp in ("gpio-keys", "pwm-vibrator"):

@@ -13,7 +13,8 @@
  *
  * This gate therefore has NO success path.  The exact disabled
  * identity (vendor compatible, addr 0x28, I2C transport claim,
- * no described resources, no HW/payment/RF claim) is -ENODEV;
+ * no described resources, no HW/payment/RF claim, and the exact
+ * DT shape below) is -ENODEV;
  * every drift is -EINVAL with a reason bit in the drift mask, so
  * a future wiring/status/transport edit cannot masquerade as the
  * honest unidentified-chip refusal.  Adding a success path needs,
@@ -81,6 +82,7 @@ enum rodin_nfc_drift {
 	RODIN_NFC_DRIFT_FIRMWARE	= 1U << 13,
 	RODIN_NFC_DRIFT_PAYMENT		= 1U << 14,
 	RODIN_NFC_DRIFT_RF		= 1U << 15,
+	RODIN_NFC_DRIFT_DT_SHAPE	= 1U << 16,
 };
 
 struct rodin_nfc_gate_data {
@@ -107,6 +109,12 @@ struct rodin_nfc_gate_data {
 	/* Claims no offline skeleton may make. */
 	bool payment_claimed;
 	bool rf_requested;
+	/* Positive proof of the exact DT shape (see
+	 * rodin_nfc_dt_shape_exact() below): absence of known
+	 * wiring props is not proof, so the zero-initialised
+	 * value is drift, never the exact identity.
+	 */
+	bool dt_shape_exact;
 };
 
 static inline unsigned int
@@ -147,6 +155,8 @@ rodin_nfc_drift_mask(const struct rodin_nfc_gate_data *data)
 		mask |= RODIN_NFC_DRIFT_PAYMENT;
 	if (data->rf_requested)
 		mask |= RODIN_NFC_DRIFT_RF;
+	if (!data->dt_shape_exact)
+		mask |= RODIN_NFC_DRIFT_DT_SHAPE;
 	return mask;
 }
 
@@ -165,6 +175,14 @@ rodin_nfc_drift_mask(const struct rodin_nfc_gate_data *data)
  * Benign identity props (compatible/reg/status) classify as no
  * drift; a NULL/empty name is wiring drift, never benign.
  * Pure and host-testable like the drift mask above.
+ *
+ * Exact-shape inversion (lane2): the binding defines ONLY
+ * compatible/reg/status (unevaluatedProperties: false), so the
+ * family lists above are not the fence -- they only name the
+ * drift.  Any other property name, known family or not (a
+ * vendor "nxp,ven-pin", "label", "phandle", "#address-cells",
+ * a bare "supply"), is wiring drift.  A finite denylist can
+ * never prove the exact disabled identity; the allowlist can.
  */
 static inline bool
 rodin_nfc_name_has_suffix(const char *name, size_t len,
@@ -189,11 +207,15 @@ rodin_nfc_prop_drift_mask(const char *name)
 
 	if (!name || !*name)
 		return RODIN_NFC_DRIFT_WIRING;
+	if (!strcmp(name, "compatible") || !strcmp(name, "reg") ||
+	    !strcmp(name, "status"))
+		return 0U;
 	len = strlen(name);
 	if (rodin_nfc_name_has_suffix(name, len, "-supply"))
 		mask |= RODIN_NFC_DRIFT_SUPPLY;
 	if (rodin_nfc_name_has_suffix(name, len, "-gpios") ||
-	    rodin_nfc_name_has_suffix(name, len, "-gpio"))
+	    rodin_nfc_name_has_suffix(name, len, "-gpio") ||
+	    !strcmp(name, "gpios") || !strcmp(name, "gpio"))
 		mask |= RODIN_NFC_DRIFT_GPIO;
 	if (rodin_nfc_name_has_prefix(name, "pinctrl-"))
 		mask |= RODIN_NFC_DRIFT_PINCTRL;
@@ -236,7 +258,51 @@ rodin_nfc_prop_drift_mask(const char *name)
 	    rodin_nfc_name_has_prefix(name, "wakeup") ||
 	    !strcmp(name, "current-speed"))
 		mask |= RODIN_NFC_DRIFT_WIRING;
+	/* Allowlist fence: not compatible/reg/status (handled
+	 * above) means described state this skeleton never
+	 * audited, whatever family it matched or missed.
+	 */
+	if (!mask)
+		mask = RODIN_NFC_DRIFT_WIRING;
 	return mask;
+}
+
+/*
+ * Exact DT shape, mirroring the binding (compatible/reg/status
+ * only, all required): exactly those three properties, no child
+ * node, exactly one compatible string and it is the vendor one,
+ * reg is exactly one cell holding 0x28, and status is exactly
+ * "disabled" -- not missing, not "fail"/"reserved", which
+ * of_device_is_available() would also report as unavailable and
+ * let masquerade as the disabled identity.  A second compatible
+ * string (a chip-model claim riding behind the vendor one) or a
+ * second reg cell is drift for the same reason.  The .c only
+ * reads property presence/values to fill this in; nothing is
+ * acquired or transacted.  Pure and host-testable.
+ */
+struct rodin_nfc_dt_shape {
+	unsigned int prop_count;
+	unsigned int child_count;
+	unsigned int compatible_count;
+	bool compatible_exact;
+	unsigned int reg_cells;
+	unsigned int reg_value;
+	const char *status;
+};
+
+static inline bool
+rodin_nfc_dt_shape_exact(const struct rodin_nfc_dt_shape *shape)
+{
+	if (!shape)
+		return false;
+	return shape->prop_count == 3U &&
+		shape->child_count == 0U &&
+		shape->compatible_count == 1U &&
+		shape->compatible_exact &&
+		shape->reg_cells == 1U &&
+		shape->reg_value == RODIN_NFC_I2C_ADDR &&
+		shape->status &&
+		!strcmp(shape->status, "disabled");
 }
 
 static inline int

@@ -30,6 +30,23 @@ propriedades/filhos sem duplicadas, valores em forma cheia (sem
 contrabando), canal 0..28, cooling-map completo e alvo com
 #cooling-cells compativel. Qualquer texto nao parseado reprova.
 
+Endurecimento thermal-2310 (fail-open medido em 2abcc0a): o
+override fora da zona so era barrado na forma &label { de
+zona/trip. As formas equivalentes do dtc passavam e reescreviam
+o corpo conferido sem passar por aqui: path-ref
+&{/thermal-zones/<zona>} { status = "okay"; } (flip) ou
+&{/thermal-zones} { zona-nova... } (zona contrabandeada),
+/delete-node/ &trip ou &{/thermal-zones/...} fora da zona,
+overlay fragment target=<&trip>/target-path="/thermal-zones/..."
+e override &cooling-device { #cooling-cells = <0>; } mudando as
+celulas validadas. Pior: strip_comments nao era string-aware,
+entao "/*" ... "*/" (ou "//" ate o fim da linha) dentro de
+strings apagava da vista do checker uma segunda thermal-zones
+inteira que o dtc funde na primeira. Agora: comentarios so fora
+de string (mesma forma do check-lvts-overlay-forma.py) e toda
+forma de override/delete/overlay mirando thermal-zones, zona,
+trip ou cooling-device validado reprova.
+
 Uso: check-lvts-thermal-map.py --dts FILE  (FILE=- le stdin)
 """
 import argparse
@@ -52,8 +69,39 @@ PROP_RE = re.compile(r"([#\w][\w#,-]*)\s*(?:=\s*([^;]*?))?\s*;")
 
 
 def strip_comments(s):
-    s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
-    return re.sub(r"//[^\n]*", "", s)
+    """Remove /* */ e // sem apagar conteudo entre aspas.
+
+    Sem isto, "/*" numa string apagava ate o proximo "*/" (em
+    outra string) um trecho inteiro que o dtc le normalmente:
+    diferencial de parser, contrabando invisivel ao checker.
+    """
+    out, i, n = [], 0, len(s)
+    while i < n:
+        if s.startswith("/*", i):
+            end = s.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            out.append(" ")
+        elif s.startswith("//", i):
+            end = s.find("\n", i)
+            i = n if end < 0 else end
+        elif s[i] in "\"'":
+            q, j = s[i], i + 1
+            while j < n:
+                if s[j] == "\\":
+                    j += 2
+                    continue
+                if s[j] == q:
+                    j += 1
+                    break
+                if s[j] == "\n" and q == "'":
+                    break
+                j += 1
+            out.append(s[i:j])
+            i = j
+        else:
+            out.append(s[i])
+            i += 1
+    return "".join(out)
 
 
 def block(s, start):
@@ -180,6 +228,7 @@ def main():
 
     seen_chan, seen_zone, seen_zlabel = {}, set(), set()
     zone_trip_labels = set()
+    cooling_labels = set()
     n_maps = 0
     for zlabel, zname, zbody, _s, _e in zones:
         if zname in seen_zone:
@@ -322,6 +371,7 @@ def main():
                     errors.append(f"{tag}:COOLING_DEVICE_FORMA:"
                                   f"{mprops['cooling-device']}")
                 elif dev:
+                    cooling_labels.add(dev.group(1))
                     cells = [int(v, 0)
                              for v in dev.group(2).split()]
                     defs = label_defs.get(dev.group(1), [])
@@ -364,10 +414,40 @@ def main():
                                   f" max={hi}")
 
     # Override &label { ... } fora da zona reescreveria zona/trip
-    # sem passar por aqui: contrabando, reprova.
-    for label in sorted(zone_trip_labels):
+    # (ou as #cooling-cells do cooling-device validado) sem
+    # passar por aqui: contrabando, reprova.
+    validated = zone_trip_labels | cooling_labels
+    for label in sorted(validated):
         if re.search(rf"&{re.escape(label)}\s*\{{", dts):
             errors.append(f"OVERRIDE_LABEL:&{label}")
+    # Formas equivalentes que nao usam &label {: path-ref para
+    # /thermal-zones ou descendente (flip de zona, zona nova,
+    # trip reescrito), delete mirando thermal e overlay com
+    # target/target-path termico. Todas reescrevem o corpo
+    # conferido na fusao do dtc.
+    for m in re.finditer(r"&\s*\{\s*([^}]*)\}", dts):
+        path = m.group(1).strip().lstrip("/")
+        if path == "thermal-zones" or \
+                path.startswith("thermal-zones/"):
+            errors.append(f"OVERRIDE_PATH_THERMAL_ZONES:"
+                          f"&{{/{path}}}")
+    for m in re.finditer(r"/delete-(?:node|property)/\s*([^;{]*)",
+                         dts):
+        target = m.group(1).strip()
+        if "thermal-zones" in target or any(
+                re.search(rf"&{re.escape(label)}(?![\w-])", target)
+                for label in validated):
+            errors.append(f"DELETE_THERMAL:{target[:60]}")
+    if "__overlay__" in dts:
+        for m in re.finditer(r"(?<![\w-])target\s*=\s*<&([\w-]+)>",
+                             dts):
+            if m.group(1) in validated:
+                errors.append(f"OVERLAY_TARGET_THERMAL:"
+                              f"&{m.group(1)}")
+        for m in re.finditer(
+                r'target-path\s*=\s*"/?(thermal-zones[^"]*)"', dts):
+            errors.append(f"OVERLAY_TARGET_PATH_THERMAL:"
+                          f"/{m.group(1)}")
 
     ok = not errors
     print(json.dumps({"ok": ok, "zones": len(zones),

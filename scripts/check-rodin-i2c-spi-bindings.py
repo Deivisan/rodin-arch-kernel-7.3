@@ -20,12 +20,16 @@ I2C_YAML = "Documentation/devicetree/bindings/i2c/mediatek,mt6899-i2c.yaml"
 SPI_YAML = "Documentation/devicetree/bindings/spi/mediatek,mt6899-spi.yaml"
 DTS = "arch/arm64/boot/dts/mediatek"
 
-# label -> (file, reg pairs, gic_spi, exact optional props)
+# label -> (file, reg pairs, gic_spi, exact clocks)
 I2C = {
-    "i2c0": ("mt6899-i2c-spi.dtsi", [(0x11D00000, 0x1000), (0x11300200, 0x80)], 564),
-    "i2c5": ("mt6899-i2c-spi.dtsi", [(0x11F01000, 0x1000), (0x11300680, 0x80)], 569),
-    "i2c6": ("mt6899-i2c-spi.dtsi", [(0x11E00000, 0x1000), (0x11300700, 0x80)], 570),
-    "i2c10": ("mt6899-i2c-spi.dtsi", [(0x11280000, 0x1000), (0x11300C00, 0x80)], 574),
+    "i2c0": ("mt6899-i2c-spi.dtsi", [(0x11D00000, 0x1000), (0x11300200, 0x80)], 564,
+             "<&imp_iic_wrap_s_clk 1>, <&pericfg_ao_clk 38>"),
+    "i2c5": ("mt6899-i2c-spi.dtsi", [(0x11F01000, 0x1000), (0x11300680, 0x80)], 569,
+             "<&imp_iic_wrap_n_clk 3>, <&pericfg_ao_clk 38>"),
+    "i2c6": ("mt6899-i2c-spi.dtsi", [(0x11E00000, 0x1000), (0x11300700, 0x80)], 570,
+             "<&imp_iic_wrap_w_clk 1>, <&pericfg_ao_clk 38>"),
+    "i2c10": ("mt6899-i2c-spi.dtsi", [(0x11280000, 0x1000), (0x11300C00, 0x80)], 574,
+              "<&imp_iic_wrap_c_clk 1>, <&pericfg_ao_clk 38>"),
 }
 SPI = {
     "spi1": ("mt6899-i2c-spi.dtsi", [(0x11011800, 0x100), (0x11036000, 0x10)], 753,
@@ -64,7 +68,9 @@ def node_block(text, label):
 
 
 def props(body):
-    """Top-level props only; child node bodies are dropped."""
+    """Top-level props only; child bodies dropped. Duplicates are
+    recorded under '__dup__' instead of silently overwriting: a
+    hidden first 'status = "okay"' must not pass as disabled."""
     out, depth, buf = {}, 0, ""
     for raw in body.splitlines():
         line = raw.strip()
@@ -78,8 +84,13 @@ def props(body):
             stmt, buf = buf[:-1], ""
             if "=" in stmt:
                 k, v = stmt.split("=", 1)
-                out[k.strip()] = re.sub(r"\s+", " ", v.strip())
+                k = k.strip()
+                if k in out:
+                    out.setdefault("__dup__", []).append(k)
+                out[k] = re.sub(r"\s+", " ", v.strip())
             elif stmt:
+                if stmt in out:
+                    out.setdefault("__dup__", []).append(stmt)
                 out[stmt] = ""
         else:
             depth += line.count("{") - line.count("}")
@@ -134,6 +145,9 @@ def check_node(root, label, fname, regs, irq, compat, want_props, extra, errs):
         errs.append(f"{label}: defined {count}x in {fname}, want exactly 1")
         return
     pr = props(body)
+    if "__dup__" in pr:
+        errs.append(f"{label}: duplicate props {pr.pop('__dup__')} "
+                    "(first value must not be hidden)")
     if set(pr) - want_props:
         errs.append(f"{label}: unknown props {sorted(set(pr) - want_props)}")
     if pr.get("compatible") != f'"{compat}"':
@@ -160,19 +174,51 @@ def check_node(root, label, fname, regs, irq, compat, want_props, extra, errs):
     return pr
 
 
+def check_amendments(root, errs):
+    """A '&label { status = "okay"; };' amendment in any DTS file
+    re-enables a node whose definition is disabled; the definition
+    check alone would pass it. Child-only amendments (touch under
+    &spi1) and explicit disabled amendments stay allowed."""
+    dts = root / DTS
+    if not dts.is_dir():
+        errs.append(f"{DTS}: missing, cannot scan amendments")
+        return
+    for p in sorted(dts.iterdir()):
+        if p.suffix not in (".dts", ".dtsi", ".dtso") or not p.is_file():
+            continue
+        text = strip_comments(p.read_text())
+        for label in list(I2C) + list(SPI):
+            for hit in re.finditer(rf"&{re.escape(label)}\s*{{", text):
+                i, depth = hit.end(), 1
+                while i < len(text) and depth:
+                    depth += {"{": 1, "}": -1}.get(text[i], 0)
+                    i += 1
+                if depth:
+                    errs.append(f"{p.name}: &{label} amendment unclosed")
+                    continue
+                pr = props(text[hit.end():i - 1])
+                if "__dup__" in pr:
+                    errs.append(f"{p.name}: &{label} duplicate props "
+                                f"{pr['__dup__']}")
+                if "status" in pr and pr["status"] != '"disabled"':
+                    errs.append(f"{p.name}: &{label} amendment status "
+                                f"{pr['status']!r} != disabled (fail-closed)")
+
+
 def check(root):
     root, errs = Path(root), []
     check_binding(root, I2C_YAML, "mediatek,mt6899-i2c", I2C_PROPS,
                   I2C_PROPS, errs)
     check_binding(root, SPI_YAML, "mediatek,mt6899-spi", SPI_PROPS,
                   SPI_PROPS - SPI_OPTIONAL, errs)
-    for label, (fname, regs, irq) in I2C.items():
-        pr = check_node(root, label, fname, regs, irq,
-                        "mediatek,mt6899-i2c", I2C_PROPS,
-                        {"reg-names": '"main", "dma"', "clock-names": '"main", "dma"',
-                         "clock-div": "<1>"}, errs)
-        if pr is not None and len(re.findall(r"<&", pr.get("clocks", ""))) != 2:
-            errs.append(f"{label}: clocks must have exactly 2 phandles (main, dma)")
+    for label, (fname, regs, irq, clocks) in I2C.items():
+        # Exact clocks, not just 2 phandles: a wrong provider/id
+        # (<&bogus_clk 999>) is not the measured wiring.
+        check_node(root, label, fname, regs, irq,
+                   "mediatek,mt6899-i2c", I2C_PROPS,
+                   {"reg-names": '"main", "dma"', "clock-names": '"main", "dma"',
+                    "clock-div": "<1>", "clocks": clocks}, errs)
+    check_amendments(root, errs)
     for label, (fname, regs, irq, extra) in SPI.items():
         pr = check_node(root, label, fname, regs, irq,
                         "mediatek,mt6899-spi", SPI_PROPS, extra, errs)

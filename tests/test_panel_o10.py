@@ -129,6 +129,67 @@ def test_port_singular_liberado_falha():
                    "  port:\n    type: object") != 0
 
 
+# Drivers-offline-2222 lane1: flip/comentario/grafo/
+# override que passavam com rc=0 (substring solta).
+def _mutado(idx, txt):
+    texts = list(TEXTS)
+    assert txt != texts[idx], "mutante nao aplicou"
+    texts[idx] = txt
+    return mod.check_texts(*texts)[0]
+
+
+def test_flip_status_ok_override_falha():
+    # "ok" e alias DT de enabled; override no fim vence.
+    assert _mutado(1, TEXTS[1] + '\n&{/dsi/panel@0} '
+                   '{ status = "ok"; };\n') != 0
+
+
+def test_flip_delete_property_status_falha():
+    # Sem status = enabled por padrao.
+    assert _mutado(1, TEXTS[1] + "\n&{/dsi/panel@0} "
+                   "{ /delete-property/ status; };\n") != 0
+
+
+def test_exact_so_em_comentario_shape_falha():
+    assert mutated(1, "dvdd-gpios = <&pio 72 0>;",
+                   "/* dvdd-gpios = <&pio 72 0>; */") != 0
+
+
+def test_needle_so_em_comentario_binding_falha():
+    assert mutated(0, "  dvdd-gpios:\n",
+                   "  # dvdd-gpios:\n") != 0
+
+
+def test_grafo_swap_destinos_falha():
+    # Troca preserva o multiset; destino tem que estar
+    # dentro do corpo daquele endpoint.
+    shape = TEXTS[1].replace("remote-endpoint = <&panel_in>;",
+                             "remote-endpoint = <&SWAP>;", 1)
+    shape = shape.replace("remote-endpoint = <&dsi_out>;",
+                          "remote-endpoint = <&panel_in>;", 1)
+    shape = shape.replace("remote-endpoint = <&SWAP>;",
+                          "remote-endpoint = <&dsi_out>;", 1)
+    assert _mutado(1, shape) != 0
+
+
+def test_override_supply_e_backlight_falha():
+    assert mutated(
+        1, '\t\t\tstatus = "disabled";\n\n\t\t\tports {',
+        '\t\t\tstatus = "disabled";\n'
+        '\t\t\tvio18-supply = <&mt6368_vibr>;\n'
+        '\t\t\tbacklight = <&pio>;\n\n\t\t\tports {') != 0
+
+
+def test_binding_propriedade_extra_falha():
+    assert mutated(0, "  port: false",
+                   "  vdd-supply:\n    description: inventado\n\n"
+                   "  port: false") != 0
+
+
+def test_lane50_flip_ok_falha():
+    assert _mutado(5, TEXTS[5] + '\n&dsi0 { status = "ok"; };\n') != 0
+
+
 if __name__ == "__main__":
     # Sem pytest no CI: runner script-style (run-lane-tests.sh).
     # Antes rodar direto era vacuo (rc=0 sem executar nenhum teste).

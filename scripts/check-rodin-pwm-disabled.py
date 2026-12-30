@@ -49,6 +49,14 @@
 # total (qualquer label/posicao na lista) e referencia por
 # caminho ao irtx-pwm e proibida.
 #
+# Endurecimento lane2350 (bypass provado rc=0 @2abcc0a): em
+# fragmento, "CONFIG_PWM_MEDIATEK=y # comentario" (ou =ym/=y<tab>)
+# passava -- val="y # ..." nao esta em ("y","m"), entao a
+# allowlist nao via, mas o Kconfig le o 1o char do valor de
+# bool/tristate e liga o provedor. Agora valor que comeca com
+# y/m e nao e exatamente y/m reprova (fail-closed) em espelho
+# e fragmento.
+#
 # Uso: check-rodin-pwm-disabled.py [--root <repo-root>]
 # Arquivo ausente/vazio e FAIL, nunca skip.
 import argparse
@@ -112,6 +120,10 @@ def check_defconfig(text, errs, label="defconfig", full=True):
         if sym in seen:
             errs.append(f"{label}: {sym} duplicado (last-wins)")
         seen[sym] = val
+        if val[:1] in ("y", "m") and val not in ("y", "m") and (
+                "PWM" in sym or sym.startswith("CONFIG_BACKLIGHT_")):
+            errs.append(f"{label}: {sym}={val!r} valor malformado "
+                        f"(Kconfig le o 1o char; fail-closed)")
         if val in ("y", "m") and sym not in ALLOW_ON and (
                 "PWM" in sym or sym.startswith("CONFIG_BACKLIGHT_")):
             errs.append(f"{label}: {sym}={val} fora da allowlist PWM")

@@ -210,6 +210,23 @@ class IommuSmiGate(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("mt6899-orfao.dtsi: forbidden consumer", r.stderr)
 
+    # Lane3: unlabelled merge node in the fragment merges into
+    # disp_iommu in the DTB, staging clocks while disabled; and
+    # interrupts= belongs only to IOMMU nodes, never to a LARB.
+    def test_fragment_unlabelled_merge_node_fails(self):
+        r = self.appended(
+            FILES[0],
+            "\n\tiommu@1e816000 {\n\t\tclocks = <&clk26m 0>;\n\t};\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("content outside the 42 labelled", r.stderr)
+
+    def test_fragment_interrupts_on_larb_fails(self):
+        r = self.mutated(FILES[0], "mediatek,larb-id = <0>;",
+                         "interrupts = <0 999 4>;\n"
+                         "\t\t\tmediatek,larb-id = <0>;")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("exact DT form drift", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

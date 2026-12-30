@@ -30,8 +30,11 @@ def main():
     if ".cooling_requested = false" not in lvts:
         errs.append("lvts: cooling_requested nao mais false")
     sens = read("drivers/iio/sensors/rodin-mt6899-sensors.c")
-    if "rodin_sensors_probe_decide(enabled, false, false)" not in sens:
+    if "rodin_sensors_probe_decide(enabled, foreign, false, false)" not in sens:
         errs.append("sensores: provider/clk nao mais false,false")
+    if sens.count("foreign = !shape_ok;") != 1 or \
+            "rodin_dt_shape_scan(" not in sens:
+        errs.append("sensores: forma DT exata ausente/forjavel")
     for name, path in [("mt6363", "drivers/power/supply/mt6363-charger-rodin.c"),
                        ("mt6375", "drivers/mfd/mt6375-rodin.c")]:
         src = read(path)

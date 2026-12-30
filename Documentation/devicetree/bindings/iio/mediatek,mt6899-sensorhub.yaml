@@ -14,8 +14,10 @@ description: |
   rodin).  NAO-FLASHABLE, HW=0: the sensors sit behind the
   SCP on the vendor kernel, there is no proven AP-side reg
   for hf_manager, so this is a reg-less reserved node,
-  described disabled in mt6899-scp-sensorhub.dtsi.  No
-  driver binds this compatible; inventing a reg, an I2C
+  described disabled in mt6899-scp-sensorhub.dtsi.  The
+  fail-closed driver binds it only to refuse probe (exact
+  shape or -EINVAL, exact shape still -ENODEV); inventing a
+  reg, an I2C
   sensor node or a channel description would fake a
   topology that does not exist on the AP.  The node only
   gains a real description with the SCP + tinysys-IPI +

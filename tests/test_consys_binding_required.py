@@ -40,6 +40,11 @@ def errors(schema):
         miss = set(sub.get("properties") or {}) - set(sub.get("required") or [])
         if miss:
             errs.append(f"{pat} props nao exigidas: {sorted(miss)}")
+    # wifi e filho exato em properties (sem pattern wifi@<qualquer>).
+    wifi = (schema.get("properties") or {}).get("wifi@18000000") or {}
+    miss = set(wifi.get("properties") or {}) - set(wifi.get("required") or [])
+    if miss:
+        errs.append(f"wifi@18000000 props nao exigidas: {sorted(miss)}")
     return errs
 
 
@@ -59,9 +64,9 @@ class ConsysBindingRequired(unittest.TestCase):
 
     def test_mutante_sem_wifi_emi_falha(self):
         mutant = copy.deepcopy(self.schema)
-        for pat, sub in mutant["patternProperties"].items():
-            if pat.startswith("^wifi@") and "emi-size" in sub["required"]:
-                sub["required"].remove("emi-size")
+        wifi = mutant["properties"]["wifi@18000000"]
+        if "emi-size" in wifi["required"]:
+            wifi["required"].remove("emi-size")
         self.assertTrue(errors(mutant),
                         "remover emi-size do wifi deve falhar")
 

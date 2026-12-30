@@ -68,6 +68,12 @@ Makefile.rodin fails.  String literals are masked (same
 length, status strings preserved) before every census, so a
 phandle/override quoted inside a string neither satisfies the
 disabled charge nor triggers it; comments likewise.
+Exact fragment form: any content outside the 42 labelled
+nodes (unlabelled merge node/directive) fails, and each node
+body is exactly its kind's property set with exact values
+(compatible, reg, id/IRQ/cells, status="disabled").  The old
+union allowlist let interrupts= land on a LARB and an
+unlabelled iommu@1e816000 { clocks = ...; } merge unseen.
 Usage: $0 [--root <repo-root>]
 """
 import argparse
@@ -126,6 +132,10 @@ ALLOWED_PROPS = {"compatible", "reg", "interrupts", "#iommu-cells",
                  "mediatek,common-id", "mediatek,larb-id", "status"}
 FORBIDDEN = [r"\biommus\s*=", r"mediatek,larbs?\s*=",
              r"mediatek,smi-supply\s*="]
+COMMON_ID = {"smi_disp_common": 0, "smi_mdp_common": 1,
+             "smi_sysram_common": 2}
+IOMMU_IRQ = {"disp_iommu": 672, "mdp_iommu": 667,
+             "apu_iommu0": 302, "apu_iommu1": 307}
 # Unreachable staging shape: stub providers + invented specifier
 # IDs, pinned exactly.  Any growth needs a reviewed re-pin; the
 # stubs never count toward the 42-node disabled census.
@@ -228,9 +238,11 @@ def main():
         fails.append("Makefile.rodin: staging shape in build")
 
     seen = {}
+    node_spans = []
     for m in re.finditer(r"(\w+):\s*([\w@.-]+)\s*\{(.*?)\n\t\t\};",
                          frag, re.S):
         label, name, body = m.groups()
+        node_spans.append(m.span())
         if label in seen:
             fails.append(f"duplicate label in fragment: {label}")
         seen[label] = (name, body, frag_raw[m.span(3)[0]:m.span(3)[1]])
@@ -238,6 +250,17 @@ def main():
         fails.append(f"fragment census drift: missing="
                      f"{sorted(set(NODES) - set(seen))} extra="
                      f"{sorted(set(seen) - set(NODES))}")
+    # Nothing may live outside the 42 labelled nodes: an
+    # unlabelled node with a censused name merges into it in
+    # the DTB, staging clocks/power-domains while disabled.
+    residual, pos = [], 0
+    for start, end in node_spans:
+        residual.append(frag[pos:start])
+        pos = end
+    residual.append(frag[pos:])
+    if "".join(residual).strip():
+        fails.append("fragment: content outside the 42 labelled "
+                     "nodes (unlabelled merge/extra node/directive)")
     for label, (name, compat, reg) in NODES.items():
         if label not in seen:
             continue
@@ -272,6 +295,25 @@ def main():
         if not set(props) <= ALLOWED_PROPS:
             fails.append(f"{label}: extra properties "
                          f"{sorted(set(props) - ALLOWED_PROPS)}")
+        # Exact per-kind form, values included.
+        raw_segs = [" ".join(s.split())
+                    for s in raw_body.split(";") if s.strip()]
+        want = {f'compatible = "{compat}"',
+                f"reg = <0x0 {reg:#x} 0x0 0x1000>",
+                'status = "disabled"'}
+        if label in COMMON_ID:
+            want.add(f"mediatek,common-id = <{COMMON_ID[label]}>")
+        elif label in IOMMU_IRQ:
+            want |= {f"interrupts = <0 {IOMMU_IRQ[label]} 4>",
+                     "#iommu-cells = <1>"}
+        else:
+            want |= {"#mediatek,larb-cells = <1>",
+                     "mediatek,larb-id = "
+                     f"<{int(label.removeprefix('smi_larb'))}>"}
+        if len(raw_segs) != len(want) or set(raw_segs) != want:
+            fails.append(f"{label}: exact DT form drift "
+                         f"got={sorted(raw_segs)} "
+                         f"want={sorted(want)}")
         # Redundant board override: fragment flip must not arm board.
         # G2: status-only, exactly.  Any provider wiring staged here
         # (power-domains/clocks/resets/*-supply/compatible/reg)

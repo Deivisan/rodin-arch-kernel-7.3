@@ -53,6 +53,12 @@ RTC_CHILDREN = {
     "ext-32k@2": {"reg": [2, 0x1], "bits": [6, 1],
                   "status": ["disabled"]},
 }
+# Lane RTC 2254: cabecalho exato (rotulo + nome@N, nesta ordem) de
+# TODOS os filhos diretos do rtc. A lista anterior so enumerava
+# filhos com @N: filho extra sem @ (inclusive aninhado dentro de
+# fg-init/fg-soc/ext-32k) e rotulo de filho trocado passavam.
+RTC_CHILD_HEADERS = ["fg_init: fg-init@0", "fg_soc: fg-soc@1",
+                     "ext_32k: ext-32k@2"]
 
 
 def strip_comments(text):
@@ -259,8 +265,13 @@ def check_rtc_overrides(text, errors, where):
     viraria HW errado num flip futuro aprovado (HW=0)."""
     pats = [(label, rf"&\s*{label}\s*\{{")
             for label in RTC_OVERRIDE_LABELS]
+    # Lane 2350: path p/ filho/descendente do rtc
+    # (&{/soc/.../rtc/ext-32k@2} { bits=<7 1>; status="okay"; })
+    # escapava: o pin so casava path terminando em /rtc, e o
+    # override por path reescrevia bits/status do ext-32k na
+    # arvore efetiva sem tocar a definicao nem os labels.
     pats.append(("rtc-path",
-                 r"&\s*\{(?:/[^\s{}]+)*/rtc\s*\}\s*\{"))
+                 r"&\s*\{(?:/[^\s{}]+)*/rtc(?:/[^\s{}]+)*\s*\}\s*\{"))
     for label, pat in pats:
         for body in node_bodies(text, pat):
             if "{" in body:
@@ -274,6 +285,51 @@ def check_rtc_overrides(text, errors, where):
                               f"{got!r} != pin "
                               "{'status': ['disabled']} "
                               "(exact-pin RTC, HW=0)")
+
+
+def direct_child_headers(body):
+    """Cabecalhos normalizados dos filhos diretos de um no.
+
+    Todo '{' no nivel do corpo abre um filho, com ou sem
+    unit-address (@N) e com ou sem rotulo; o cabecalho e o trecho
+    apos o ultimo ';' antes da chave. Filho aninhado (depth > 0)
+    nao entra aqui: quem chama exige zero '{' dentro de cada
+    filho pinado."""
+    headers, seg, depth, in_str, i = [], [], 0, False, 0
+    while i < len(body):
+        c = body[i]
+        if in_str:
+            if depth == 0:
+                seg.append(c)
+            if c == "\\" and i + 1 < len(body):
+                if depth == 0:
+                    seg.append(body[i + 1])
+                i += 2
+                continue
+            if c == '"':
+                in_str = False
+            i += 1
+            continue
+        if c == '"':
+            in_str = True
+            if depth == 0:
+                seg.append(c)
+        elif c == "{":
+            if depth == 0:
+                head = "".join(seg).rsplit(";", 1)[-1]
+                head = re.sub(r"\s+", " ", head).strip()
+                head = re.sub(r"\s*:\s*", ": ", head)
+                headers.append(head)
+                seg = []
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                seg = []
+        elif depth == 0:
+            seg.append(c)
+        i += 1
+    return headers
 
 
 def check_text(text):
@@ -291,10 +347,13 @@ def check_text(text):
             child = node_body(
                 rtc, rf"(?<![\w-]){re.escape(name)}\s*{{")
             check_props(f"mt6685_rtc/{name}", child, want, errors)
-        kids = re.findall(r"(?<![\w-])([\w-]+@\d+)\s*\{", rtc)
-        if kids != list(RTC_CHILDREN):
+            if child is not None and "{" in child:
+                errors.append(f"mt6685_rtc/{name}: filho aninhado "
+                              "inesperado (exact-pin RTC, HW=0)")
+        kids = direct_child_headers(rtc)
+        if kids != RTC_CHILD_HEADERS:
             errors.append(f"mt6685_rtc: filhos {kids} != pin "
-                          f"{list(RTC_CHILDREN)} (HW=0)")
+                          f"{RTC_CHILD_HEADERS} (HW=0)")
     # Lane B7: definicao rtc unica (2o rtc/rtc@ implicito-okay ou
     # redefinicao por path fundia sem tocar o no pinado) e nenhum
     # override RTC reescrevendo o pin neste arquivo.

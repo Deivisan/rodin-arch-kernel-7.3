@@ -49,6 +49,20 @@ def sem_comentarios(txt):
     return re.sub(r"//[^\n]*", "", txt)
 
 
+def blocos(txt, inicio):
+    """Corpos {..} de cada bloco iniciado por regex (conta chaves)."""
+    corpos = []
+    for m in re.finditer(inicio, txt):
+        i = txt.index("{", m.start())
+        prof = 0
+        for j in range(i, len(txt)):
+            prof += (txt[j] == "{") - (txt[j] == "}")
+            if prof == 0:
+                corpos.append(txt[i + 1:j])
+                break
+    return corpos
+
+
 def main():
     raiz = sys.argv[1] if len(sys.argv) > 1 else "."
     erros = []
@@ -69,6 +83,21 @@ def main():
     if not re.search(r'&rodin_gpio_keys\s*\{\s*status\s*=\s*"disabled";',
                      placa):
         erros.append("placa: re-disable &rodin_gpio_keys ausente")
+    # Fail-closed: existir um re-disable nao basta -- um 2o bloco
+    # &rodin_gpio_keys{status="okay";key{gpios=...}} (sem token
+    # proibido) ou /delete-property/ status no bloco unico
+    # rearmaria KEYBOARD_GPIO=y por cima do disabled.
+    for rotulo, corpos in (
+            ("fragmento", blocos(frag, r"rodin_gpio_keys\s*:\s*gpio-keys\s*\{")),
+            ("placa", blocos(placa, r"&rodin_gpio_keys\s*\{"))):
+        if len(corpos) != 1:
+            erros.append(f"{rotulo}: {len(corpos)} blocos gpio-keys "
+                         f"(esperado exatamente 1 disabled)")
+        for corpo in corpos:
+            if re.search(r'status\s*=\s*"okay"|/delete-property/|\bgpios\b',
+                         corpo):
+                erros.append(f"{rotulo}: gpio-keys com status okay, "
+                             f"/delete-property/ ou gpios inventado")
 
     for padrao in ("Documentation/devicetree/bindings/input/*hall*",
                    "Documentation/devicetree/bindings/input/*gpio-keys*",

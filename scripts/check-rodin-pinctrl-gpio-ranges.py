@@ -70,11 +70,15 @@ def check_root(root):
         return ["MT6899_NPINS nao encontrado no header do driver"]
     npins = int(m.group(1))
 
-    frags = sorted(p for p in (root / MEDIATEK).glob("mt6899*.dts*")
+    # Todo .dts/.dtsi sob mediatek/ (recursivo), nao so mt6899*: um
+    # fragmento incluido com outro nome (ex.: rodin-pio-override.dtsi
+    # via #include no board .dts) escapava de todos os gates acima.
+    frags = sorted(p for p in (root / MEDIATEK).rglob("*.dts*")
                    if p.suffix in (".dts", ".dtsi"))
     if not frags:
-        return ["nenhum fragmento mt6899*.dts* em mediatek/"]
-    texts = {p.name: strip_comments(p.read_text()) for p in frags}
+        return ["nenhum fragmento .dts/.dtsi em mediatek/"]
+    texts = {p.relative_to(root / MEDIATEK).as_posix():
+             strip_comments(p.read_text()) for p in frags}
 
     # --- gpio-ranges: exatamente uma, em mt6899.dtsi, tiling exato
     found = []

@@ -69,6 +69,31 @@ DTS_LABELS = {
     "sound": "mediatek,mt6899-mt6368-sound",
     "snd_audio_dsp": "mediatek,snd-audio-dsp",
 }
+# Forma DT exata (fail-closed): definicao de cada label tem nome,
+# compatible (lista exata, sem string extra), conjunto exato de
+# propriedades proprias e filhos exatos; override &label so pode
+# repetir status. Prop/filho extra (ex. clocks=) arma caminho que
+# deve ficar desligado e antes passava: so status era conferido.
+EXACT_NODES = {
+    "afe": ("mt6899-afe-pcm@11050000", ["mediatek,mt6899-sound"],
+            {"compatible", "reg", "interrupts", "#address-cells",
+             "#size-cells", "status"},
+            {"afe_clk": "syscon@11050000"}),
+    "afe_clk": ("syscon@11050000",
+                ["mediatek,mt6899-audiosys", "syscon"],
+                {"compatible", "reg", "#clock-cells", "status"}, {}),
+    "audio_sram": ("audio-sram@11060000", ["mediatek,audio_sram"],
+                   {"compatible", "reg", "prefer-mode", "mode-size",
+                    "block-size", "status"}, {}),
+    "btcvsd_snd": ("mtk-btcvsd-snd@18830000",
+                   ["mediatek,mtk-btcvsd-snd"],
+                   {"compatible", "reg", "interrupts", "status"}, {}),
+    "sound": ("sound", ["mediatek,mt6899-mt6368-sound"],
+              {"compatible", "mediatek,platform", "mediatek,ipm",
+               "status"}, {}),
+    "snd_audio_dsp": ("snd-audio-dsp", ["mediatek,snd-audio-dsp"],
+                      {"compatible", "status"}, {}),
+}
 CONDITIONALS = [
     ({"mediatek,mt6899-sound", "mediatek,mt6899-audiosys",
       "mediatek,audio_sram", "mediatek,mtk-btcvsd-snd"}, "reg"),
@@ -110,7 +135,7 @@ def check_binding(root, fails, warns):
         fails.append("binding is fail-open: unevaluatedProperties "
                      "is not false")
     required = set(doc.get("required") or [])
-    if not {"compatible", "status"} <= required:
+    if required != {"compatible", "status"}:
         fails.append(f"binding required {sorted(required)} lacks "
                      "compatible/status (a node without status "
                      "would born okay by DT semantics)")
@@ -147,9 +172,16 @@ def check_binding(root, fails, warns):
         child = patterns["^syscon@[0-9a-f]+$"]
         cprops = child.get("properties") or {}
         if (cprops.get("status") != {"const": "disabled"}
+                or set(cprops) != {"compatible", "reg",
+                                   "#clock-cells", "status"}
+                or [i.get("const") for i in
+                    (cprops.get("compatible") or {}).get("items")
+                    or []] != ["mediatek,mt6899-audiosys", "syscon"]
+                or cprops.get("reg") != {"maxItems": 1}
+                or cprops.get("#clock-cells") != {"const": 1}
                 or child.get("additionalProperties") is not False
-                or not {"compatible", "reg", "status"}
-                <= set(child.get("required") or [])):
+                or set(child.get("required") or [])
+                != {"compatible", "reg", "status"}):
             fails.append("syscon child is not disabled-only/closed")
     # Conditional requirements per compatible.
     seen = []
@@ -164,14 +196,19 @@ def check_binding(root, fails, warns):
             fails.append(f"unparsable allOf entry {entry!r}")
             continue
         seen.append((enum, req))
+    if len(seen) != len(CONDITIONALS):
+        fails.append(f"allOf has {len(seen)} entries, want exactly "
+                     f"{len(CONDITIONALS)} (extra conditional is a "
+                     "new surface, fail-closed)")
     for want_enum, want_req in CONDITIONALS:
-        if not any(enum == want_enum and want_req in req
+        if not any(enum == want_enum and req == {want_req}
                    for enum, req in seen):
             fails.append(f"missing conditional: {sorted(want_enum)} "
                          f"must require {want_req}")
     examples = doc.get("examples") or []
-    if not examples:
-        fails.append("binding has no example")
+    if len(examples) != 1:
+        fails.append(f"binding has {len(examples)} examples, "
+                     "want exactly 1 disabled example")
     for ex in examples:
         low = str(ex).lower()
         if 'status = "disabled"' not in low:
@@ -185,6 +222,68 @@ def check_binding(root, fails, warns):
         if ref.startswith("/schemas/"):
             warns.append(f"$ref {ref} (resolvido na fase B pelo "
                          "dt-binding-upstream; aqui so inventario)")
+
+
+def _block_body(text, open_idx):
+    """Body of the { at open_idx, string-aware brace matching."""
+    depth, in_str, i = 0, False, open_idx
+    while i < len(text):
+        ch = text[i]
+        if in_str:
+            if ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_idx + 1:i], i
+        i += 1
+    return None, len(text)
+
+
+def _own_shape(body):
+    """(props list, children {label: name}, values) at depth 0 only.
+
+    Statements ending in ';' are properties; 'label: name {..};'
+    (label optional) are children. Anything else is returned as a
+    pseudo-property so the exact-set check rejects it.
+    """
+    props, children, values = [], {}, {}
+    i, n = 0, len(body)
+    while i < n:
+        while i < n and body[i].isspace():
+            i += 1
+        if i >= n:
+            break
+        brace, semi = body.find("{", i), body.find(";", i)
+        if brace != -1 and (semi == -1 or brace < semi):
+            header = body[i:brace].strip()
+            _child_body, end = _block_body(body, brace)
+            m = re.fullmatch(
+                r"(?:([A-Za-z0-9_]+)\s*:\s*)?([A-Za-z0-9_,.@+-]+)",
+                header)
+            if m:
+                children[m.group(1) or ""] = m.group(2)
+            else:
+                props.append(f"<child:{header}>")
+            i = end + 1
+            if i < n and body[i] == ";":
+                i += 1
+        elif semi != -1:
+            stmt = body[i:semi].strip()
+            name, eq, val = stmt.partition("=")
+            name = name.strip()
+            props.append(name)
+            if eq:
+                values[name] = val.strip()
+            i = semi + 1
+        else:
+            props.append(f"<trailing:{body[i:].strip()}>")
+            break
+    return props, children, values
 
 
 def check_dts(root, fails):
@@ -205,20 +304,52 @@ def check_dts(root, fails):
     for label, compat in DTS_LABELS.items():
         if f'"{compat}"' not in joined:
             fails.append(f"DTS lost compatible {compat} ({label})")
-        # Every definition/override of the label must be disabled:
-        # scan each `label: name {` / `&label {` block's own status.
-        blocks = re.findall(
-            r"(?:\b" + label + r"\s*:\s*[A-Za-z0-9_,.@+-]+"
-            r"|&" + label + r")\s*\{([^{}]*)\}", joined)
-        if not blocks:
-            fails.append(f"DTS label {label} not found")
-        for body in blocks:
-            statuses = re.findall(r'status\s*=\s*"([^"]*)"', body)
-            # afe's block also captures its nested syscon child:
-            # every status seen must be disabled, at least one.
-            if not statuses or set(statuses) != {"disabled"}:
-                fails.append(f"DTS {label} block status {statuses} "
-                             "is not all-disabled")
+        name, want_compat, want_props, want_children = \
+            EXACT_NODES[label]
+        defs = list(re.finditer(
+            r"\b" + label + r"\s*:\s*([A-Za-z0-9_,.@+-]+)\s*\{",
+            joined))
+        if len(defs) != 1:
+            fails.append(f"DTS {label} defined {len(defs)} times, "
+                         "want exactly 1")
+        for m in defs:
+            body, _end = _block_body(joined, m.end() - 1)
+            if body is None or m.group(1) != name:
+                fails.append(f"DTS {label} node {m.group(1)!r} "
+                             f"!= exact {name!r}")
+                continue
+            props, children, values = _own_shape(body)
+            if sorted(props) != sorted(want_props):
+                fails.append(f"DTS {label} properties "
+                             f"{sorted(props)} != exact "
+                             f"{sorted(want_props)} (extra/missing/"
+                             "duplicate property is fail-closed)")
+            if children != want_children:
+                fails.append(f"DTS {label} children {children} != "
+                             f"exact {want_children}")
+            got_compat = re.findall(
+                r'"([^"]*)"', values.get("compatible", ""))
+            if got_compat != want_compat:
+                fails.append(f"DTS {label} compatible "
+                             f"{got_compat} != exact {want_compat}")
+            if values.get("status") != '"disabled"':
+                fails.append(f"DTS {label} status "
+                             f"{values.get('status')!r} is not "
+                             'exactly "disabled"')
+        # Overrides may only repeat the exact disabled status:
+        # no extra property, no child, nothing that arms a path.
+        for m in re.finditer(r"&" + label + r"\s*\{", joined):
+            body, _end = _block_body(joined, m.end() - 1)
+            if body is None:
+                fails.append(f"DTS &{label} override unparsable")
+                continue
+            props, children, values = _own_shape(body)
+            if (props != ["status"] or children
+                    or values.get("status") != '"disabled"'):
+                fails.append(f"DTS &{label} override props={props} "
+                             f"children={children} status="
+                             f"{values.get('status')!r} is not "
+                             "exactly status=disabled only")
 
 
 def check(root):

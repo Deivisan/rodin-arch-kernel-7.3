@@ -10,7 +10,10 @@ no/override cujo label, nome ou compatible casa fuel|battery|gauge|
 bq28z610|mt6363 com status="okay"/"ok" direto reprova -- o gate esta
 fechado (et7480/psy/limits=0, sem prova HW nao ha flip). Definicao de
 fuel/battery/gauge sem status explicito tambem reprova (default DT e
-habilitado). Comentarios sao removidos antes do parse (decoy nao
+habilitado). Flip indireto tambem reprova: /delete-property/ status;
+(remove o disabled) e overlay fragment/target(-path) p/ no
+fuel/battery/gauge com status="okay"/delete no __overlay__.
+Comentarios sao removidos antes do parse (decoy nao
 conta). Arquivo esperado ausente, varredura vazia ou gate enfraquecido
 reprovam. Nao toca no charger (driver proprio, lote-2033).
 
@@ -37,6 +40,13 @@ IDENT = re.compile(r"fuel|battery|bateria|gauge|bq28z610|mt6363", re.I)
 STRICT = re.compile(r"fuel|battery|bateria|gauge|bq28z610", re.I)
 STATUS = re.compile(r'^\s*status\s*=\s*"([^"]*)"\s*$')
 COMPAT = re.compile(r'^\s*compatible\s*=\s*"([^"]*)"')
+# Remover o status="disabled" reabilita o no (default DT = okay):
+# /delete-property/ status; num override/overlay e um flip sem "okay".
+DELETE_STATUS = re.compile(r"^/delete-property/\s+status$")
+# Overlay: fragment { target=<&fuel_gauge>; __overlay__ { ... }; }
+# nao carrega label/compatible proprios -- a identidade vem do alvo.
+TARGET = re.compile(r"^target\s*=\s*<&([A-Za-z0-9_]+)>\s*$")
+TARGET_PATH = re.compile(r'^target-path\s*=\s*"([^"]*)"\s*$')
 
 
 def fail(msg):
@@ -105,12 +115,22 @@ def parse(body):
     return props, nodes
 
 
-def check_node(header, body, where, pinned):
+def check_node(header, body, where, pinned, inherited=False):
     props, children = parse(body)
     statuses = [m.group(1) for p in props if (m := STATUS.match(p))]
     compats = [m.group(1) for p in props if (m := COMPAT.match(p))]
-    ident = bool(IDENT.search(header)) or any(
+    ident = inherited or bool(IDENT.search(header)) or any(
         IDENT.search(c) for c in compats)
+    # Alvo de overlay fuel/battery/gauge: filhos (__overlay__) herdam
+    # a identidade, senao status="okay" la dentro escapa do parse.
+    target_ident = any(
+        (m := TARGET.match(p)) and (IDENT.search(m.group(1)) or
+                                    m.group(1) in dict(PINNED))
+        or (m := TARGET_PATH.match(p)) and IDENT.search(m.group(1))
+        for p in props)
+    if ident and any(DELETE_STATUS.match(p) for p in props):
+        fail(f"{where}: {header!r} /delete-property/ status remove o "
+             "disabled (default okay) sem gate (HW=0)")
     if ident:
         if len(statuses) > 1:
             fail(f"{where}: {header!r} status duplicado {statuses}")
@@ -133,7 +153,8 @@ def check_node(header, body, where, pinned):
                     fail(f"{where}: {label} nao e {compat} disabled")
                 pinned.add(label)
     for child_header, child_body in children:
-        check_node(child_header, child_body, where, pinned)
+        check_node(child_header, child_body, where, pinned,
+                   inherited=target_ident or inherited)
 
 
 def main():

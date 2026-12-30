@@ -86,6 +86,37 @@ def check(tree: Path):
                         f" (={node_status(label)})")
     if re.search(r'status\s*=\s*"okay"', dts):
         errs.append('DTS: status = "okay" proibido (flip sem provider)')
+    # lane2-2246: forma DT exata do no wifi, allowlist fechada.
+    # Antes era denylist/golden pontual e node() cortava no 1o
+    # status: clocks/power-domains/resets no wifi, flavor-bin ou
+    # prop generica/booleana apos o status, compatible duplicado
+    # e filho extra passavam neste gate (binding rejeita, o
+    # checker nao). Corpo inteiro brace-matched, sem comentarios:
+    # statements top-level exatamente nesta ordem, nenhum filho.
+    def wifi_shape():
+        code = re.sub(r"//.*", "",
+                      re.sub(r"/\*.*?\*/", "", dts, flags=re.S))
+        i = code.find("wifi: wifi@18000000 {")
+        if i < 0:
+            return None
+        j, depth, body = code.find("{", i), 0, None
+        for k in range(j, len(code)):
+            if code[k] == "{":
+                depth += 1
+            elif code[k] == "}":
+                depth -= 1
+                if depth == 0:
+                    body = code[j + 1:k]
+                    break
+        if body is None or "{" in body or "}" in body:
+            return ["<filho-ou-sem-fecho>"]
+        return [s.strip().split("=", 1)[0].strip()
+                for s in body.split(";") if s.strip()]
+    if wifi_shape() != ["compatible", "reg", "reg-names",
+                        "interrupts", "emi-addr", "emi-size",
+                        "emi-alignment", "emi-max-addr", "status"]:
+        errs.append("DTS: wifi forma exata violada (allowlist "
+                    f"fechada, sem prop/filho extra): {wifi_shape()}")
     # Build gate exato (noite-1035 lane06): substring deixava passar
     # obj-y extra ao lado da linha gated e flip so no defconfig.
     for label, txt in (("config", cfg), ("defconfig", defcfg)):

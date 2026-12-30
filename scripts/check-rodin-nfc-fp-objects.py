@@ -110,10 +110,13 @@ def validate_texts(t):
     fp = t["drivers/input/rodin-fingerprint.c"]
     gate = t["drivers/input/rodin-fingerprint-gate.h"]
     # Recusa no gate, nao no .c: probe delega, gate -ENODEV.
-    _need(errors, nfc, "return rodin_nfc_identity_gate(&data);",
-          "nfc")
-    _need(errors, nfc_gate, "return -ENODEV", "nfc-gate")
-    _need(errors, gate, "return -ENODEV", "gate")
+    # Needles de recusa no codigo, nao no texto cru: comentario
+    # com 'return -ENODEV' nao pode satisfazer o checker
+    # enquanto o gate retorna sucesso (fail-open).
+    _need(errors, _code(nfc),
+          "return rodin_nfc_identity_gate(&data);", "nfc")
+    _need(errors, _code(nfc_gate), "return -ENODEV", "nfc-gate")
+    _need(errors, _code(gate), "return -ENODEV", "gate")
     for name, src in (("nfc", nfc), ("nfc-gate", nfc_gate),
                       ("fingerprint", fp), ("gate", gate)):
         code = _code(src)
@@ -124,14 +127,17 @@ def validate_texts(t):
         if hit:
             errors.append(f"{name}: API proibida {hit.group(0)!r} "
                           f"(gpio) no esqueleto")
-    _need(errors, nfc, '"qcom,nq-nci"', "nfc")
+    _need(errors, _strip_comments(nfc), '"qcom,nq-nci"', "nfc")
     if ("nxp,p61" in _strip_comments(nfc)
             or "nxp,p61" in _strip_comments(nfc_gate)):
         errors.append("nfc: eSE nxp,p61 no codigo (nunca alvo)")
-    _need(errors, fp, "rodin_fingerprint_identity_gate(&data)",
-          "fingerprint")
+    _need(errors, _code(fp),
+          "rodin_fingerprint_identity_gate(&data)", "fingerprint")
     for name, src in (("nfc-gate", nfc_gate), ("gate", gate)):
-        if re.search(r"return\s+0\s*;", _code(src)):
+        # 'return (0);'/'return -0;'/'return 00;' sao sucesso
+        # igual a 'return 0;' e escapavam do regex estreito.
+        if re.search(r"return\s*\(?\s*-?0[xX]?0*[uUlL]*\s*\)?\s*;",
+                     _code(src)):
             errors.append(f"{name}: return 0 (gate nao pode ter sucesso)")
 
     frags = (

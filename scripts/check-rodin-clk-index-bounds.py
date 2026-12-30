@@ -34,7 +34,13 @@ todo mt6899*.dts/dtsi em arch/arm64/boot/dts/mediatek/:
 - provider referenciado sem bound conhecido reprova;
   provider com #clock-cells>=1 sem bound e sem consumidor
   e listado como nota (infra/pericfg/afe hoje);
-- corpus vazio ou zero consumidores reprova (anti skip).
+- corpus vazio ou zero consumidores reprova (anti skip);
+- override por referencia &label { ... } que toque
+  #clock-cells/clock-output-names (ou os apague), e
+  /delete-node/ &label de provider, reprovam: o merge do dtc
+  mudaria o provider efetivo sem o checker ver (a ordem de
+  include entre arquivos nao e modelada aqui). Override que
+  so muda status etc. continua aceito.
 """
 import re
 import sys
@@ -97,6 +103,23 @@ def parse_providers(text):
     return providers
 
 
+def reference_overrides(text):
+    """(label, corpo) de blocos &label { ... } (override dtc).
+
+    Strings sao esvaziadas antes p/ chave dentro de string nao
+    quebrar o casamento de chaves.
+    """
+    text = re.sub(r'"[^"]*"', '""', text)
+    out = []
+    for m in re.finditer(r"&([a-z][a-z0-9_]*)\s*\{", text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        out.append((m.group(1), text[m.end():i - 1]))
+    return out
+
+
 def check(dts_texts, header_texts):
     errors, notes = [], []
     defines = {}
@@ -114,6 +137,19 @@ def check(dts_texts, header_texts):
             providers[label] = spec
     if not providers:
         errors.append("nenhum provider #clock-cells no corpus DTS")
+    for fname, raw in sorted(dts_texts.items()):
+        text = strip_comments(raw)
+        for label, body in reference_overrides(text):
+            if re.search(r"#clock-cells|clock-output-names", body):
+                errors.append(
+                    f"{fname}: override &{label} toca "
+                    "#clock-cells/clock-output-names (provider "
+                    "efetivo diverge do no definidor)")
+        for label in re.findall(
+                r"/delete-node/\s*&([a-z][a-z0-9_]*)\s*;", text):
+            if label in providers:
+                errors.append(f"{fname}: /delete-node/ &{label} "
+                              "apaga provider conferido")
 
     bounds = {}
     for label, prefix in HEADER_BOUNDS.items():

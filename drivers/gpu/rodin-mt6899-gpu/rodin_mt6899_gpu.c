@@ -21,8 +21,10 @@
  * offline, and it is the skeleton -- not Panthor -- that refuses
  * while identity is unconfirmed or a provider is missing.
  *
- * Probe only validates the described node (reg cells and the exact
- * interrupt spec against the binding, without mapping anything) and checks
+ * Probe only validates the described node (exact compatible/status,
+ * l2-hash-values, system-coherency, interrupt-names when present,
+ * reg cells and the exact interrupt spec against the binding,
+ * without mapping anything) and checks
  * whether the provider phandles required by the binding
  * (power-domains, clocks, operating-points-v2, iommus, mali-supply)
  * resolve, naming every problem with dev_err before the gate
@@ -38,6 +40,7 @@
 #include <linux/of.h>
 #include <linux/of_irq.h>
 #include <linux/platform_device.h>
+#include <linux/string.h>
 #include <linux/types.h>
 
 #include "rodin_mt6899_gpu.h"
@@ -109,7 +112,14 @@ static bool rodin_mt6899_gpu_provider_resolves(struct device_node *np,
 		 * present.  The reference from the parse is put
 		 * on every path before returning.
 		 */
-		present = of_device_is_available(args.np);
+		/*
+		 * A phandle back to this very node (e.g. an OPP
+		 * table or supply pointing at the GPU itself) is
+		 * a self-reference, not a provider: it proves no
+		 * external clock/power/IOMMU exists.
+		 */
+		present = args.np != np &&
+			of_device_is_available(args.np);
 		of_node_put(args.np);
 		if (!present)
 			return false;
@@ -177,6 +187,64 @@ static bool rodin_mt6899_gpu_irq_valid(struct device_node *np)
 	return true;
 }
 
+/*
+ * Validate the node identity itself, exactly, not by any-match.
+ *
+ * of_device_is_compatible() is an any-match test: a node listing
+ * the skeleton compatible next to a real Panthor or JM-generation
+ * fallback would still match here, and of_device_is_available()
+ * accepts a missing status or "ok".  Either smuggle would let a
+ * foreign or hand-edited DTB describe a different device than
+ * the binding pins offline, so require: the compatible list is
+ * exactly the one skeleton string, status is exactly the string
+ * the binding allows for an enabled node, and the vendor consts
+ * l2-hash-values/system-coherency match the binding.  The
+ * interrupt-names, when present at all, must be the binding
+ * order; a swapped name set would mislabel JOB/MMU/GPU/EVENT/
+ * PWR/GPUEB_MBOX1 for any future consumer.  Description only:
+ * nothing is mapped, enabled or claimed by checking this.
+ */
+static bool rodin_mt6899_gpu_node_valid(struct device_node *np)
+{
+	static const char * const irq_names[RODIN_GPU_IRQ_COUNT] = {
+		"job", "mmu", "gpu", "event", "pwr", "gpueb-mbox1",
+	};
+	const char *str;
+	u32 cells[3];
+	int len;
+	int i;
+
+	if (of_property_count_strings(np, "compatible") != 1 ||
+	    of_property_read_string_index(np, "compatible", 0, &str) ||
+	    strcmp(str, "mediatek,mt6899-mali-gpu-skeleton"))
+		return false;
+	if (of_property_read_string(np, "status", &str) ||
+	    strcmp(str, "okay"))
+		return false;
+	if (!of_get_property(np, "l2-hash-values", &len) ||
+	    len != (int)sizeof(cells) ||
+	    of_property_read_u32_array(np, "l2-hash-values", cells, 3) ||
+	    cells[0] != 0xb || cells[1] != 0xe || cells[2])
+		return false;
+	if (!of_get_property(np, "system-coherency", &len) ||
+	    len != (int)sizeof(cells[0]) ||
+	    of_property_read_u32(np, "system-coherency", &cells[0]) ||
+	    cells[0])
+		return false;
+	if (!of_get_property(np, "interrupt-names", NULL))
+		return true;
+	if (of_property_count_strings(np, "interrupt-names") !=
+	    RODIN_GPU_IRQ_COUNT)
+		return false;
+	for (i = 0; i < RODIN_GPU_IRQ_COUNT; i++) {
+		if (of_property_read_string_index(np, "interrupt-names",
+						  i, &str) ||
+		    strcmp(str, irq_names[i]))
+			return false;
+	}
+	return true;
+}
+
 static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 {
 	struct device_node *np = pdev->dev.of_node;
@@ -204,6 +272,7 @@ static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 	 * provider below were present.
 	 */
 	gpu.deps.identity_confirmed = 0;
+	gpu.deps.node_valid = rodin_mt6899_gpu_node_valid(np);
 	gpu.deps.reg_valid = rodin_mt6899_gpu_reg_valid(np);
 	gpu.deps.irq_valid = rodin_mt6899_gpu_irq_valid(np);
 	gpu.deps.power_domain_present =
@@ -226,6 +295,9 @@ static int rodin_mt6899_gpu_probe(struct platform_device *pdev)
 	if (!gpu.deps.identity_confirmed)
 		dev_err(&pdev->dev,
 			"identity unconfirmed (G615 x G720, #17), refusing\n");
+	if (!gpu.deps.node_valid)
+		dev_err(&pdev->dev,
+			"node does not match binding identity, refusing\n");
 	if (!gpu.deps.reg_valid)
 		dev_err(&pdev->dev,
 			"reg does not match binding range, refusing\n");

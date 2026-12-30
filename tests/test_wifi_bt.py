@@ -145,6 +145,26 @@ MUTATIONS = [
      "GIC_SPI 437 IRQ_TYPE_EDGE_RISING"),
     ("probe-renomeado", C_REL,
      "mtk_wifi_bt_mt6899_probe", "mtk_wifi_bt_mt6899_probe_x"),
+    # lane2-2246: forma exata wifi (allowlist fechada); passavam
+    ("wifi-clocks-power-resets", DTS_REL,
+     '\t\temi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";',
+     '\t\temi-max-addr = <0xc0000000>;\n\t\tclocks = <&topckgen 1>;\n'
+     '\t\tpower-domains = <&scpsys 1>;\n\t\tresets = <&topckgen 2>;\n'
+     '\t\tstatus = "disabled";'),
+    ("wifi-flavor-bin-apos-status", DTS_REL,
+     '\t\temi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";',
+     '\t\temi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";\n'
+     '\t\tmediatek,flavor-bin = "dx3";'),
+    ("wifi-filho-extra", DTS_REL,
+     '\t\temi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";',
+     '\t\temi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";\n'
+     '\t\textra {\n\t\t\tcompatible = "mediatek,wifi";\n'
+     '\t\t\tstatus = "disabled";\n\t\t};'),
+    ("wifi-prop-generica-bool-dup-compat", DTS_REL,
+     '\t\temi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";',
+     '\t\temi-max-addr = <0xc0000000>;\n\t\tstatus = "disabled";\n'
+     '\t\tfoo = <1>;\n\t\tmediatek,wifi-enabled;\n'
+     '\t\tcompatible = "mediatek,evil";'),
     ("includes-fora-whitelist", C_REL, "#include <linux/err.h>",
      "#include <linux/err.h>\n#include <linux/interrupt.h>\n"
      "#include <linux/of_address.h>\n#include <net/cfg80211.h>"),

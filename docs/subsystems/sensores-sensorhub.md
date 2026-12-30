@@ -33,9 +33,15 @@ camada abaixo e o integrador deve ajusta-la no commit de integracao
 - `drivers/iio/sensors/rodin-sensorhub-gate.h` — gate de canais/tipos
   + parser de amostras, logica pura testavel em host.
 - `drivers/iio/sensors/rodin-sensorhub.c` — platform driver no
-  compatible existente; o probe chama
-  `rodin_sensorhub_gate_probe(enabled, has_scp=false, has_ipi=false,
-  mask)` e retorna o veredito.
+  compatible existente; o probe confere a forma DT exata do
+  binding (no `sensorhub`, compatible unico, `status =
+  "disabled"` unico, so compatible+status alem de
+  phandle/linux,phandle do DTC, zero filho; desvio e
+  estrangeiro) e chama `rodin_sensorhub_gate_probe(enabled,
+  foreign, has_scp=false, has_ipi=false, mask)`, retornando o
+  veredito. O esqueleto orfao usa o mesmo scan
+  (`rodin_dt_shape_scan`, sem nome canonico) e
+  `rodin_sensors_probe_decide(enabled, foreign, false, false)`.
 - `drivers/iio/sensors/Kconfig.sensorhub` /
   `Makefile.sensorhub` — `CONFIG_RODIN_MT6899_SENSORHUB`, `default n`,
   sem flip em defconfig/fragmento (IIO inteiro segue pinado off).
@@ -48,7 +54,7 @@ Semantica do gate (tudo recusa, por desenho):
 
 | Operacao | Tipo/canal invalido | Pedido valido hoje |
 |---|---|---|
-| probe (mascara de canais) | `-EINVAL` (vazia ou bit fora de accel/gyro/mag/ALS) | `-ENODEV` mesmo com enabled/scp/ipi verdadeiros |
+| probe (forma DT exata + mascara) | `-EINVAL` (forma fora do pin, ou mascara vazia/bit fora de accel/gyro/mag/ALS) | `-ENODEV` mesmo com enabled/scp/ipi verdadeiros |
 | `rodin_sensorhub_activate(type, rate_hz)` | `-EINVAL` (tipo desconhecido, rate 0 ou > 1000 Hz) | `-EPERM` |
 | `rodin_sensorhub_read(type, out)` | `-EINVAL` (tipo desconhecido ou `out` nulo) | `-EOPNOTSUPP` |
 

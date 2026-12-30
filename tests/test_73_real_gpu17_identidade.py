@@ -97,7 +97,8 @@ def check(t):
         bad.append("c: probe nao fixa identidade nao-confirmada")
     # 3. Validacao DT reg/IRQ + 5 providers nomeados, gate por ultimo,
     #    nenhum sucesso, nenhum token de HW.
-    for needle in ("rodin_mt6899_gpu_reg_valid(np)",
+    for needle in ("rodin_mt6899_gpu_node_valid(np)",
+                   "rodin_mt6899_gpu_reg_valid(np)",
                    "rodin_mt6899_gpu_irq_valid(np)",
                    "of_irq_count(np) != RODIN_GPU_IRQ_COUNT",
                    "of_node_put(args.np)"):
@@ -193,12 +194,14 @@ static void expect(const char *name, struct rodin_mt6899_gpu_deps d,
 int main(void)
 {
 	struct rodin_mt6899_gpu_deps none = { 0 };
-	struct rodin_mt6899_gpu_deps all = { 1, 1, 1, 1, 1, 1, 1, 1 };
+	struct rodin_mt6899_gpu_deps all = { 1, 1, 1, 1, 1, 1, 1, 1, 1 };
 	struct rodin_mt6899_gpu_deps d;
 	if (rodin_mt6899_gpu_probe_gate(0) != -19) fails++;
 	expect("nada-presente-identidade-primeiro", none, -95);
 	d = all; d.identity_confirmed = 0;
 	expect("providers-ok-identidade-nao", d, -95);
+	d = all; d.node_valid = 0;
+	expect("no-invalido", d, -22);
 	d = all; d.reg_valid = 0;
 	expect("reg-invalido", d, -22);
 	d = all; d.irq_valid = 0;
@@ -264,6 +267,9 @@ class Gpu17Identidade(unittest.TestCase):
                 'rodin_mt6899_gpu_provider_resolves(np, "mali-supply",\n'
                 '\t\t\t\t\t\t   NULL)',
                 "true"),
+            "sem-validacao-no": ("c",
+                "gpu.deps.node_valid = "
+                "rodin_mt6899_gpu_node_valid(np);", ""),
             "sem-validacao-reg": ("c",
                 "rodin_mt6899_gpu_reg_valid(np)", "true"),
             "flip-okay": ("dtsi", 'status = "disabled";',

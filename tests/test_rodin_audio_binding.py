@@ -174,6 +174,47 @@ class AudioBindingTest(unittest.TestCase):
         self.dts.write_text(DTS + '\namp { compatible = "fs19xx"; };\n')
         self.assertTrue(self.fails())
 
+    def test_dts_extra_clocks_property_fails(self):
+        # Antes: PASS (so status era conferido). clocks= arma caminho.
+        self.dtsi.write_text(DTSI.replace(
+            '\t\t\tstatus = "disabled";\n\t\t\tafe_clk',
+            '\t\t\tclocks = <&afe_clk>;\n'
+            '\t\t\tstatus = "disabled";\n\t\t\tafe_clk', 1))
+        self.assertTrue(self.fails())
+
+    def test_dts_extra_child_fails(self):
+        self.dtsi.write_text(DTSI.replace(
+            'mediatek,ipm = <1>;\n\t\tstatus = "disabled";',
+            'mediatek,ipm = <1>;\n\t\tstatus = "disabled";\n'
+            '\t\textra { status = "okay"; };', 1))
+        self.assertTrue(self.fails())
+
+    def test_dts_extra_compatible_string_fails(self):
+        self.dtsi.write_text(DTSI.replace(
+            '"mediatek,mt6899-sound"',
+            '"mediatek,mt6899-sound", "evil,extra"', 1))
+        self.assertTrue(self.fails())
+
+    def test_dts_override_extra_property_fails(self):
+        self.dts.write_text(DTS.replace(
+            '&sound { status = "disabled"; };',
+            '&sound { clocks = <&afe_clk>; '
+            'status = "disabled"; };'))
+        self.assertTrue(self.fails())
+
+    def test_dts_duplicate_property_fails(self):
+        self.dts.write_text(DTS.replace(
+            '&afe { status = "disabled"; };',
+            '&afe { status = "disabled"; status = "disabled"; };'))
+        self.assertTrue(self.fails())
+
+    def test_binding_syscon_child_extra_prop_fails(self):
+        self.mutate_binding(
+            '      "#clock-cells":\n        const: 1',
+            '      "#clock-cells":\n        const: 1\n'
+            '      clocks:\n        maxItems: 1')
+        self.assertTrue(self.fails())
+
     def test_dts_node_dropped_fails(self):
         self.dtsi.write_text(DTSI.replace(
             '"mediatek,snd-audio-dsp"', '"mediatek,other-dsp"'))

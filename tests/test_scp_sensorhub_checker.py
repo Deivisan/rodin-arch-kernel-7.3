@@ -280,9 +280,9 @@ class ScpSensorhubChecker(unittest.TestCase):
         # invisivel p/ o checker (so SCP/decide tinham guarda).
         self.mutate(
             IIO_C,
-            "\tint ret = rodin_sensors_probe_decide(enabled, false, false);",
+            "\tint ret = rodin_sensors_probe_decide(enabled, foreign, false, false);",
             "\tif (enabled)\n\t\treturn 0;\n"
-            "\tint ret = rodin_sensors_probe_decide(enabled, false, false);")
+            "\tint ret = rodin_sensors_probe_decide(enabled, foreign, false, false);")
         self.assert_rejected("iio: probe returns")
 
     def test_iio_kconfig_without_iio_dep_rejected(self):
@@ -447,9 +447,9 @@ class ScpSensorhubChecker(unittest.TestCase):
     def test_iio_decide_call_string_decoy_rejected(self):
         self.mutate(IIO_C,
                     "\tint ret = rodin_sensors_probe_decide"
-                    "(enabled, false, false);",
+                    "(enabled, foreign, false, false);",
                     '\t(void)"rodin_sensors_probe_decide'
-                    '(enabled, false, false)";\n\tint ret = 0;')
+                    '(enabled, foreign, false, false)";\n\tint ret = 0;')
         self.assert_rejected("iio: probe returns")
 
 

@@ -33,8 +33,11 @@
  *                         also even if identity and every provider
  *                         were present, because the real Panthor
  *                         bring-up is not implemented here yet;
- *   -EINVAL       (-22)  if reg or the interrupt set does not match
- *                         the binding (wrong node described), or
+ *   -EINVAL       (-22)  if the node itself (exact compatible,
+ *                         status, l2-hash-values, system-coherency
+ *                         and interrupt-names when present), reg or
+ *                         the interrupt set does not match the
+ *                         binding (wrong node described), or
  *                         if any flag is outside the exact {0,1}
  *                         domain (corrupted record: an errno or
  *                         counter stored in a flag field is
@@ -53,6 +56,7 @@
 
 struct rodin_mt6899_gpu_deps {
 	int identity_confirmed;
+	int node_valid;
 	int reg_valid;
 	int irq_valid;
 	int power_domain_present;
@@ -74,6 +78,7 @@ rodin_mt6899_gpu_probe_gate(const struct rodin_mt6899_gpu_deps *deps)
 	 * a provider deferral by counting as present.
 	 */
 	if ((deps->identity_confirmed & ~1) ||
+	    (deps->node_valid & ~1) ||
 	    (deps->reg_valid & ~1) ||
 	    (deps->irq_valid & ~1) ||
 	    (deps->power_domain_present & ~1) ||
@@ -85,6 +90,8 @@ rodin_mt6899_gpu_probe_gate(const struct rodin_mt6899_gpu_deps *deps)
 	/* Identity first: deferring cannot fix an unproven model. */
 	if (!deps->identity_confirmed)
 		return -RODIN_GPU_EOPNOTSUPP;
+	if (!deps->node_valid)
+		return -RODIN_GPU_EINVAL;
 	if (!deps->reg_valid)
 		return -RODIN_GPU_EINVAL;
 	if (!deps->irq_valid)

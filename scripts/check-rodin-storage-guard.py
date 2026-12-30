@@ -67,8 +67,35 @@ class Fail(Exception):
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"(?m)//.*$", "", text)
+    # String-aware: "/*" ou "//" dentro de string literal NAO abre
+    # comentario (lexer do dtc idem). Sem isso, x="/*"; ... &mmc1
+    # {status="okay";} ... y="*/" escondia o override do checker
+    # enquanto o dtc o aplicava (fail-open). String/comentario nao
+    # terminados = Fail, nunca chute.
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            if j >= n:
+                raise Fail("string nao terminada")
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            if j < 0:
+                raise Fail("comentario /* nao terminado")
+            out.append(" ")
+            i = j + 2
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def parse_dts(text, src):

@@ -117,16 +117,24 @@ static inline int rodin_sensorhub_gate_channels(u32 mask)
 }
 
 /*
- * Decisao de probe: valida canais e recusa sempre. enabled,
- * has_scp e has_ipi sao reportados p/ log, mas nenhum deles (nem
- * todos juntos) autoriza probe enquanto HW_PROVEN for 0: nao ha
- * transporte tinysys-IPI nem contrato hf nesta arvore.
+ * Decisao de probe: forma DT fora do pin exato do binding
+ * (compatible unico mediatek,mt6899-sensorhub, status disabled,
+ * so compatible+status, zero filho; rodin_dt_shape_exact) e
+ * estrangeira e recusa -EINVAL antes de qualquer canal/provider
+ * ser creditado. Na forma exata, valida canais e recusa sempre:
+ * enabled, has_scp e has_ipi sao reportados p/ log, mas nenhum
+ * deles (nem todos juntos) autoriza probe enquanto HW_PROVEN
+ * for 0: nao ha transporte tinysys-IPI nem contrato hf aqui.
  */
-static inline int rodin_sensorhub_gate_probe(bool enabled, bool has_scp,
-					     bool has_ipi, u32 mask)
+static inline int rodin_sensorhub_gate_probe(bool enabled, bool foreign,
+					     bool has_scp, bool has_ipi,
+					     u32 mask)
 {
-	int ret = rodin_sensorhub_gate_channels(mask);
+	int ret;
 
+	if (foreign)
+		return -EINVAL;
+	ret = rodin_sensorhub_gate_channels(mask);
 	if (ret)
 		return ret;
 	(void)enabled;

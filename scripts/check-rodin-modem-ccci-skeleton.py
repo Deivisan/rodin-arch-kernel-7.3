@@ -204,6 +204,72 @@ def overlaps(a, b):
         and b[0] < a[0] + a[1]
 
 
+# Forma DT exata (lane4 2246): allowlist ordenada (prop, valor
+# normalizado) de cada no/pool/override. Lista de banidos nao
+# basta: prop nova fora dela (mediatek,md-*), filho sem status,
+# compatible com fallback, IRQ trocada e no-map no pool errado
+# passavam com PASS nos dois checkers (mutantes medidos).
+# Qualquer prop/filho/valor fora da forma = FAIL fail-closed.
+EXACT_NODES = {
+    "mddriver": (("compatible", '"mediatek,mddriver"'),
+                 ("reg", "<0 0x0d180000 0 0x2000>"),
+                 ("status", '"disabled"')),
+    "ccifdriver": (("compatible", '"mediatek,ccci_ccif"'),
+                   ("reg", "<0 0x10209000 0 0x1000>, "
+                           "<0 0x1020a000 0 0x1000>"),
+                   ("reg-names", '"ap", "md"'),
+                   ("interrupts",
+                    "<GIC_SPI 878 IRQ_TYPE_LEVEL_HIGH>, "
+                    "<GIC_SPI 879 IRQ_TYPE_LEVEL_HIGH>"),
+                   ("interrupt-names", '"ap", "md"'),
+                   ("mediatek,sram-size", "<512>"),
+                   ("status", '"disabled"')),
+    "dpmaif": (("compatible", '"mediatek,dpmaif"'),
+               ("reg", "<0 0x10014000 0 0>"),
+               ("status", '"disabled"')),
+}
+EXACT_POOLS = {
+    "dpmaif_resv_cache_mem": (
+        ("compatible", '"mediatek,dpmaif-resv-cache-mem"'),
+        ("size", "<0x0 0x00190000>"),
+        ("alignment", "<0x0 0x10000>"),
+        ("alloc-ranges", "<0x0 0x40000000 0x0 0xf0000000>"),
+        ("status", '"disabled"')),
+    "dpmaif_resv_nocache_mem": (
+        ("compatible", '"mediatek,dpmaif-resv-nocache-mem"'),
+        ("no-map", None),
+        ("size", "<0x0 0x0050000>"),
+        ("alignment", "<0x0 0x10000>"),
+        ("alloc-ranges", "<0x0 0x40000000 0x0 0xf0000000>"),
+        ("status", '"disabled"')),
+}
+EXACT_OVERRIDE = (("status", '"disabled"'),)
+
+
+def _exact_form(errs, where, body, want):
+    """Body == allowlist exata: sem filho, sem prop extra,
+    compatible unico exato, status exato, valores pinados."""
+    if "{" in body or "}" in body:
+        errs.append(f"{where}: filho extra na forma DT exata")
+        return
+    got = []
+    for stmt in body.split(";"):
+        stmt = stmt.strip()
+        if not stmt:
+            continue
+        m = re.fullmatch(r"([#\w,.-]+)(?:\s*=\s*(.+))?",
+                         stmt, flags=re.S)
+        if not m:
+            errs.append(f"{where}: statement fora da forma: "
+                        f"{stmt!r}")
+            return
+        val = " ".join(m.group(2).split()) if m.group(2) else None
+        got.append((m.group(1), val))
+    if got != list(want):
+        errs.append(f"{where}: forma DT exata divergente: "
+                    f"{got} != {list(want)}")
+
+
 def statuses(body):
     return re.findall(r'status\s*=\s*"([^"]*)"', body)
 
@@ -228,6 +294,8 @@ def audit_texts(texts, extra_configs=None):
             err.append(f"modem: {label} status={statuses(body)} != [disabled]")
         if f'compatible = "{compat}"' not in body:
             err.append(f"modem: {label} compatible != {compat}")
+        _exact_form(err, f"modem: {label}", body,
+                    EXACT_NODES[label])
         got = u64pairs(cells(body, "reg") or [])
         if got != regs:
             err.append(f"modem: {label} reg={got} != {regs}")
@@ -250,6 +318,17 @@ def audit_texts(texts, extra_configs=None):
         for lb, rb in windows[i + 1:]:
             if overlaps(ra, rb):
                 err.append(f"modem: reg overlap {la}{ra} x {lb}{rb}")
+
+    # Overrides &label no rodin.dts: forma exata so
+    # status="disabled" (prop/filho extra arma o bloco sem
+    # tocar o dtsi; este checker nao lia overrides).
+    for label in MODEM_NODES:
+        overs = re.findall(rf"&{label}\s*\{{([^}}]*)\}}", rodin)
+        if not overs:
+            err.append(f"modem: &{label} override ausente rodin")
+        for over in overs:
+            _exact_form(err, f"modem: &{label} override", over,
+                        EXACT_OVERRIDE)
 
     # --- reserved-memory children: parse generically ---
     m = re.search(r"reserved-memory\s*\{(.*?)\n\t\};", rodin, flags=re.S)
@@ -283,6 +362,9 @@ def audit_texts(texts, extra_configs=None):
             err.append(f"reserved: {name} status={statuses(body)}")
         if f'compatible = "{compat}"' not in body:
             err.append(f"reserved: {name} compatible != {compat}")
+        if lab in EXACT_POOLS:
+            _exact_form(err, f"reserved: {name}", body,
+                        EXACT_POOLS[lab])
         sz = cells(body, "size") or []
         if len(sz) != 2 or ((sz[0] << 32) | sz[1]) != size:
             err.append(f"reserved: {name} size != {size:#x}")

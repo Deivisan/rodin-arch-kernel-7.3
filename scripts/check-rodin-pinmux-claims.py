@@ -47,6 +47,22 @@ Passes only if, in arch/arm64/boot/dts/mediatek/ (comments stripped):
   - comment markers inside string literals do not strip code:
     &pio { a = "/*"; status = "okay"; b = "*/"; } (or a = "//"
     on the status line) is a real flip, not a comment (lane B5);
+  - no overlay flip: a fragment targeting &pio (target =
+    <&pio> or target-path "...pinctrl@10005000") or any
+    __overlay__ block carrying status = "okay"/"ok" or
+    /delete-property/ status merges into the target node
+    without ever spelling &pio { ... }, so the brace-matched
+    pio scan above saw nothing (lane pinmux-2302; zero
+    overlays exist under mediatek/ today); fragments are
+    scanned recursively, .dtso included -- a flip in
+    mediatek/sub/x.dtsi or evil.dtso was outside the old
+    non-recursive *.dts/*.dtsi glob;
+  - no #define whose body spells a claim/flip (status =,
+    pinctrl-N, pinmux =, gpio-hog, pinconf): the C
+    preprocessor expands it inside &pio { FLIP }; while
+    every regex here scans the unexpanded source (the only
+    defines in the tree today are GIC_SPI/GIC_PPI/
+    IRQ_TYPE_LEVEL_HIGH numerics);
   - &pio / pio node is status = "disabled" in mt6899.dtsi,
     mt6899-pinmux.dtsi and mt6899-rodin.dts, and never "okay".
 Unresolved textual claims found in comments are printed as WARN and
@@ -204,7 +220,8 @@ def main():
             errors.append(f"expected GPIO{num}/{fn} in {group}, absent")
 
     # pinctrl-0 zero + pio disabled, across every fragment.
-    fragments = sorted(dts_dir.glob("*.dts")) + sorted(dts_dir.glob("*.dtsi"))
+    fragments = sorted({p for pat in ("*.dts", "*.dtsi", "*.dtso")
+                        for p in dts_dir.rglob(pat)})
     if not fragments:
         errors.append(f"no .dts/.dtsi under {MEDIATEK}")
     for path in fragments:
@@ -250,7 +267,7 @@ def main():
         # A group hidden in another fragment is still a claim:
         # pinmux groups live only in mt6899-pinmux.dtsi, and
         # pinconf lives nowhere until a vendor value is recorded.
-        if path.name != "mt6899-pinmux.dtsi" \
+        if path != dts_dir / "mt6899-pinmux.dtsi" \
                 and re.search(r"\bpinmux\s*=", code):
             errors.append(
                 f"{path.name}: pinmux property outside "
@@ -259,6 +276,39 @@ def main():
             errors.append(
                 f"{path.name}: pinconf {m.group(1)!r} with no "
                 "vendor bias/drive record (fail-closed)")
+        # Overlay flip: fragment/__overlay__ merges into the
+        # target without spelling &pio { ... }.
+        if re.search(r"target\s*=\s*<&pio\s*>", code) or re.search(
+                r'target-path\s*=\s*"[^"]*pinctrl@10005000[^"]*"',
+                code):
+            errors.append(
+                f"{path.name}: overlay fragment targets pio "
+                "(zero overlays fail-closed; flip would merge "
+                "past the &pio scan)")
+        for m in re.finditer(r"__overlay__\s*\{", blanked):
+            depth, i = 1, m.end()
+            while i < len(blanked) and depth:
+                depth += (blanked[i] == "{") - (blanked[i] == "}")
+                i += 1
+            block = code[m.end():i]
+            if re.search(r'status\s*=\s*"(?:okay|ok)"', block) \
+                    or re.search(r"/delete-property/\s*status\b",
+                                 block):
+                errors.append(
+                    f"{path.name}: __overlay__ flips/deletes "
+                    "status (absence of status is okay in DT; "
+                    "overlay merge escapes the &node scans)")
+        # Preprocessor flip/claim: #define body is expanded by
+        # cpp inside &pio { ... } but scanned unexpanded here.
+        joined = code.replace("\\\n", " ")
+        for line in joined.splitlines():
+            if re.match(r"\s*#\s*define\b", line) and (
+                    re.search(r"\b(status\s*=|pinctrl-\d+\s*=|"
+                              r"pinmux\s*=|gpio-hog\b)", line)
+                    or PINCONF_RE.search(line)):
+                errors.append(
+                    f"{path.name}: #define spells a pinmux "
+                    f"claim/flip: {line.strip()!r}")
     for name, pat in (
             ("mt6899.dtsi",
              r"pio:\s*pinctrl@10005000\s*\{.*?status\s*=\s*\"disabled\""),

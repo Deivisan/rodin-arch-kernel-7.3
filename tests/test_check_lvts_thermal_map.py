@@ -154,6 +154,41 @@ MUTANTS = {
     # override &label reescrevendo trip fora da zona
     "override_trip": BASE.replace(
         "\n};\n", "\n    &cpu_trip { temperature = <1>; };\n};\n"),
+    # --- thermal-2310: override fora da zona em forma equivalente
+    # (todos passavam em 2abcc0a; so &label { era barrado) ---
+    # path-ref flipando zona disabled -> okay na fusao do dtc
+    "path_ref_flip": BASE +
+        '\n&{/thermal-zones/cpu-little} { status = "okay"; };\n',
+    # path-ref contrabandeando zona nova dentro de thermal-zones
+    "path_ref_new_zone": BASE +
+        '\n&{/thermal-zones} { evil { status = "okay"; }; };\n',
+    # delete fora da zona apagando trip/zona conferidos
+    "delete_node_trip": BASE + "\n/delete-node/ &cpu_trip;\n",
+    "delete_node_path": BASE +
+        "\n/delete-node/ &{/thermal-zones/cpu-little};\n",
+    # overlay mirando trip por target e zona por target-path
+    "overlay_target_trip": BASE +
+        "\n/ { fragment@0 { target = <&cpu_trip>; "
+        "__overlay__ { temperature = <1>; }; }; };\n",
+    "overlay_target_path": BASE +
+        '\n/ { fragment@0 { '
+        'target-path = "/thermal-zones/cpu-little"; '
+        '__overlay__ { status = "okay"; }; }; };\n',
+    # override do cooling-device mudando #cooling-cells validado
+    "cooling_override_cells": BASE +
+        "\n&cpu0 { #cooling-cells = <0>; };\n",
+    # comentario-fake em string escondendo 2a thermal-zones do
+    # checker (strip nao string-aware); dtc funde as duas
+    "fake_block_comment_str":
+        '/ { a = "/*"; };\n'
+        'thermal-zones { evil { status = "okay"; '
+        'thermal-sensors = <&lvts 2>; trips { e_trip: e-trip { '
+        'temperature = <50000>; hysteresis = <1000>; '
+        'type = "passive"; }; }; }; };\n'
+        '/ { b = "*/"; };\n' + BASE,
+    "fake_line_comment_str":
+        '/ { a = "//"; }; '
+        'thermal-zones { evil { status = "okay"; }; };\n' + BASE,
 }
 
 

@@ -165,6 +165,28 @@ class NfcDriverSkeleton(unittest.TestCase):
                     "checkpatch_esperado=76",
                     "checkpatch_esperado=75")
 
+    def test_dt_shape_feed_removed_fails(self):
+        self.mutate(checker.DRIVER,
+                    ".dt_shape_exact = mt6899_nfc_shape_exact(node,",
+                    ".dt_shape_exact = true, (void)(node,")
+
+    def test_dt_shape_prop_count_fails(self):
+        self.mutate(checker.GATE, "shape->prop_count == 3U",
+                    "shape->prop_count == 4U")
+
+    def test_dt_shape_status_okay_fails(self):
+        self.mutate(checker.GATE,
+                    'strcmp(shape->status, "disabled")',
+                    'strcmp(shape->status, "okay")')
+
+    def test_dt_shape_allowlist_fallback_fails(self):
+        self.mutate(checker.GATE, "mask = RODIN_NFC_DRIFT_WIRING;",
+                    "mask = 0U;")
+
+    def test_dt_shape_compatible_count_fails(self):
+        self.mutate(checker.DRIVER, "of_property_count_strings",
+                    "of_property_count_stringz")
+
     def test_makefile_extra_obj_fails(self):
         self.mutate(checker.MAKEFILE, "nfc-mt6899-rodin.o",
                     "nfc-mt6899-rodin.o nfc-extra.o")

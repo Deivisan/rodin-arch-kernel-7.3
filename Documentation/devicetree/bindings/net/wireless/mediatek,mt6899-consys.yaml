@@ -116,6 +116,47 @@ properties:
   status:
     const: disabled
 
+  # lane2-2246: exact child name, not a wifi@<any> pattern: the
+  # pattern admitted an extra wifi@dead sibling beside the
+  # required wifi@18000000, and uint32 EMI props admitted any
+  # layout.  EMI values are the vendor golden the DTS carries;
+  # reg/IRQ values stay pinned by the offline checkers.
+  "wifi@18000000":
+    type: object
+    properties:
+      compatible:
+        const: mediatek,wifi
+      reg:
+        minItems: 1
+        maxItems: 1
+      reg-names:
+        items:
+          - const: wifi
+      interrupts:
+        minItems: 2
+        maxItems: 2
+      emi-addr:
+        const: 0
+      emi-size:
+        const: 0x1400000
+      emi-alignment:
+        const: 0x1000000
+      emi-max-addr:
+        const: 0xc0000000
+      status:
+        const: disabled
+    required:
+      - compatible
+      - reg
+      - reg-names
+      - interrupts
+      - emi-addr
+      - emi-size
+      - emi-alignment
+      - emi-max-addr
+      - status
+    additionalProperties: false
+
 patternProperties:
   "^connfem(@.*)?$":
     type: object
@@ -141,40 +182,6 @@ patternProperties:
         additionalProperties: false
     required:
       - compatible
-      - status
-    additionalProperties: false
-  "^wifi@[0-9a-f]+$":
-    type: object
-    properties:
-      compatible:
-        const: mediatek,wifi
-      reg:
-        maxItems: 1
-      reg-names:
-        items:
-          - const: wifi
-      interrupts:
-        minItems: 2
-        maxItems: 2
-      emi-addr:
-        $ref: /schemas/types.yaml#/definitions/uint32
-      emi-size:
-        $ref: /schemas/types.yaml#/definitions/uint32
-      emi-alignment:
-        $ref: /schemas/types.yaml#/definitions/uint32
-      emi-max-addr:
-        $ref: /schemas/types.yaml#/definitions/uint32
-      status:
-        const: disabled
-    required:
-      - compatible
-      - reg
-      - reg-names
-      - interrupts
-      - emi-addr
-      - emi-size
-      - emi-alignment
-      - emi-max-addr
       - status
     additionalProperties: false
 

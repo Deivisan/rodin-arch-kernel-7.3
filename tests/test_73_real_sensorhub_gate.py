@@ -51,6 +51,7 @@ class SensorhubGate(unittest.TestCase):
             r = subprocess.run(
                 [cc, "-std=c11", "-Wall", "-Wextra", "-Werror",
                  "-I", str(ROOT / "drivers/iio/sensors"),
+                 "-I", str(ROOT / "include"),
                  "-o", str(exe),
                  str(ROOT / "tests/host_test_rodin_sensorhub_gate.c")],
                 capture_output=True, text=True, timeout=120)
@@ -89,8 +90,8 @@ class SensorhubGate(unittest.TestCase):
             (gate, "RODIN_SENSORHUB_VALUE_ABS_MAX\t((int)BIT(20))",
              "RODIN_SENSORHUB_VALUE_ABS_MAX\t((int)BIT(30))"),
             # 5 probe sem chamar o gate
-            (driver, "rodin_sensorhub_gate_probe(enabled, false, false, mask)",
-             "0"),
+            (driver, "rodin_sensorhub_gate_probe(enabled, foreign, false,",
+             "0 /*"),
             # 6 compatible inventado
             (driver, '.compatible = "mediatek,mt6899-sensorhub"',
              '.compatible = "mediatek,mt6899-sensorhub-inventado"'),
@@ -110,6 +111,27 @@ class SensorhubGate(unittest.TestCase):
             (driver, "module_platform_driver(rodin_sensorhub_driver);",
              "module_platform_driver(rodin_sensorhub_driver);\n"
              "/* ioremap */"),
+            # 11 prop inventada no node (reg/clocks passavam no
+            # regex antigo disabled/reg-less do checker)
+            ("arch/arm64/boot/dts/mediatek/mt6899-scp-sensorhub.dtsi",
+             'status = "disabled";\n\t};',
+             'status = "disabled";\n\t\tclocks = <&scp>;\n\t};'),
+            # 12 filho inventado no node reservado
+            ("arch/arm64/boot/dts/mediatek/mt6899-scp-sensorhub.dtsi",
+             'status = "disabled";\n\t};',
+             'status = "disabled";\n\t\taccel { };\n\t};'),
+            # 13 foreign forjado no driver
+            (driver, "bool foreign = !shape_ok;",
+             "bool foreign = false;"),
+            # 14 gate ignorando foreign
+            (gate, "if (foreign)\n\t\treturn -EINVAL;",
+             "if (0)\n\t\treturn -EINVAL;"),
+            # 15 binding aberto com prop nova
+            ("Documentation/devicetree/bindings/iio/"
+             "mediatek,mt6899-sensorhub.yaml",
+             "  status:\n    const: disabled",
+             "  clocks:\n    maxItems: 1\n\n"
+             "  status:\n    const: disabled"),
         ]
         self.assertGreaterEqual(len(mutants), 6)
         for i, (rel, old, new) in enumerate(mutants, 1):

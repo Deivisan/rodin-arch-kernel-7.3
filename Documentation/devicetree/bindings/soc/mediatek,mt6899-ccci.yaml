@@ -26,8 +26,18 @@ description: |
   proven driver, firmware path and HW validation, never a status
   flip. HW=0, NAO-FLASHABLE, zero UFS/flash involvement.
 
+  Compatible is single and exact (no fallback), pool
+  size/alignment/alloc-ranges are pinned consts and no-map is
+  required on the nocache pool only. Exact reg/interrupts and
+  the no-extra-property/no-child-node form of every node, pool
+  and &label override are pinned by
+  scripts/check-rodin-modem-ccci-{disabled,skeleton}.py.
+
 properties:
   compatible:
+    # Unico e exato: fallback (2o compatible, mesmo da lista)
+    # casaria outro driver/skeleton sem revisao do binding.
+    maxItems: 1
     enum:
       - mediatek,mddriver
       - mediatek,ccci_ccif
@@ -127,8 +137,31 @@ allOf:
           contains:
             const: mediatek,dpmaif-resv-cache-mem
     then:
+      required:
+        - size
       properties:
         no-map: false
+        size:
+          const: 0x00190000
+        alignment:
+          const: 0x10000
+        alloc-ranges:
+          const: [0, 0x40000000, 0, 0xf0000000]
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: mediatek,dpmaif-resv-nocache-mem
+    then:
+      required:
+        - no-map
+      properties:
+        size:
+          const: 0x0050000
+        alignment:
+          const: 0x10000
+        alloc-ranges:
+          const: [0, 0x40000000, 0, 0xf0000000]
   - if:
       properties:
         compatible:

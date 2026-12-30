@@ -345,6 +345,41 @@ class CheckerTest(unittest.TestCase):
         self.skeleton.unlink()
         self.assert_rejected("skeleton missing")
 
+    def test_alias_label_odm_and_override_exact_rejected(self):
+        # Extra alias label: &evil override wiring/filho escapava
+        # dos checks &xiaomi_fingerprint (provado antes do patch).
+        self.mutate(self.fprint,
+                    "xiaomi_fingerprint: xiaomi-fingerprint@0",
+                    "evil: xiaomi_fingerprint: xiaomi-fingerprint@0")
+        self.append_rodin(
+            '\n&evil {\n\tvfp-supply = <&spi2>;\n'
+            '\tthing@0 {\n\t\tcompatible = "vendor,thing";\n'
+            '\t\treg = <0>;\n\t\tstatus = "disabled";\n'
+            '\t};\n};\n')
+        self.assert_rejected("alias label + &evil wiring/child")
+        for old, new, why in (
+                ('compatible = "simple-bus";',
+                 'compatible = "vendor,evil-bus";\n\t\tranges;',
+                 "odm compatible/ranges drift"),
+                ("odm: odm {", "evil: odm: odm {",
+                 "odm alias label")):
+            self.setUp()
+            self.mutate(self.fprint, old, new)
+            self.assert_rejected(why)
+        self.setUp()
+        self.append_rodin('\n&odm {\n\tranges;\n};\n')
+        self.assert_rejected("&odm override")
+        self.setUp()
+        self.append_rodin(
+            '\n&spi2 {\n\tstatus = "disabled";\n};\n')
+        self.assert_rejected("second board override, even disabled")
+        self.setUp()
+        self.mutate(self.rodin,
+                    '&spi2 {\n\tstatus = "disabled";\n};',
+                    '&spi2 {\n\tstatus = "disabled";\n'
+                    '\tstatus = "disabled";\n};')
+        self.assert_rejected("duplicate status in board override")
+
     def test_empty_and_missing_input_rejected(self):
         empty = self.tmp / "empty.dts"
         empty.write_text("")

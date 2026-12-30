@@ -47,7 +47,7 @@ static int gpu_old(const struct rodin_mt6899_gpu_deps *d)
 {
 	if (!d->identity_confirmed)
 		return -95;
-	if (!d->reg_valid || !d->irq_valid)
+	if (!d->node_valid || !d->reg_valid || !d->irq_valid)
 		return -22;
 	if (!d->power_domain_present || !d->clk_present ||
 	    !d->opp_table_present || !d->iommu_present ||
@@ -62,18 +62,18 @@ int main(void)
 	unsigned int i, f;
 	int bits;
 
-	/* GPU: lixo em qualquer dos 8 campos fecha -EINVAL. */
-	for (f = 0; f < 8; f++)
+	/* GPU: lixo em qualquer dos 9 campos fecha -EINVAL. */
+	for (f = 0; f < 9; f++)
 		for (i = 0; i < sizeof(lixo) / sizeof(lixo[0]); i++) {
 			struct rodin_mt6899_gpu_deps d =
-				{ 1, 1, 1, 1, 1, 1, 1, 1 };
+				{ 1, 1, 1, 1, 1, 1, 1, 1, 1 };
 			((int *)&d)[f] = lixo[i];
 			CHECK(rodin_mt6899_gpu_probe_gate(&d) == -22);
 		}
-	/* GPU: tabela {0,1} completa (256) identica e nunca 0. */
-	for (bits = 0; bits < 256; bits++) {
+	/* GPU: tabela {0,1} completa (512) identica e nunca 0. */
+	for (bits = 0; bits < 512; bits++) {
 		struct rodin_mt6899_gpu_deps d;
-		for (f = 0; f < 8; f++)
+		for (f = 0; f < 9; f++)
 			((int *)&d)[f] = (bits >> f) & 1;
 		CHECK(rodin_mt6899_gpu_probe_gate(&d) == gpu_old(&d));
 		CHECK(rodin_mt6899_gpu_probe_gate(&d) != 0);

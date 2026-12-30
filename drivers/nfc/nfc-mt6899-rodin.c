@@ -39,6 +39,8 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_device.h>
+#include <linux/string.h>
+#include <linux/types.h>
 
 /* Sole compatible literal in drivers/: the eSE fence
  * (check-rodin-nfc-ese.py) allows it only in this file.
@@ -141,19 +143,70 @@ static bool mt6899_nfc_any_prop(struct device_node *node,
  * trip drift via the gate classifier.  A child node is a
  * described sub-device (eSE-shaped or not) and is wiring drift
  * too.  Presence only; nothing is acquired or transacted.
+ *
+ * Lane2 exact shape: the classifier is an allowlist (only
+ * compatible/reg/status are drift-free, mirroring the binding),
+ * and the sweep also counts properties so the shape proof
+ * below can require exactly those three.  Counting is part of
+ * the same read-only sweep.
  */
-static unsigned int mt6899_nfc_prop_drift(struct device_node *node)
+static unsigned int mt6899_nfc_prop_drift(struct device_node *node,
+					  unsigned int *count)
 {
 	struct property *prop;
 	unsigned int mask = 0U;
 
+	*count = 0U;
 	if (!node)
 		return mask;
-	for_each_property_of_node(node, prop)
+	for_each_property_of_node(node, prop) {
+		(*count)++;
 		mask |= rodin_nfc_prop_drift_mask(prop->name);
+	}
 	if (of_get_child_count(node))
 		mask |= RODIN_NFC_DRIFT_WIRING;
 	return mask;
+}
+
+/*
+ * Read the exact DT shape into the gate proof: one compatible
+ * string and it is the vendor one (a second string is a chip
+ * claim, never identity), reg exactly one cell of 0x28, status
+ * exactly "disabled" (missing/"fail" is not the disabled
+ * identity), three properties total, no child.  Values are
+ * read only; a failed read leaves the proof false (drift),
+ * never assumed exact.
+ */
+static bool mt6899_nfc_shape_exact(struct device_node *node,
+				   unsigned int prop_count)
+{
+	struct rodin_nfc_dt_shape shape = {
+		.prop_count = prop_count,
+	};
+	const char *compatible = NULL;
+	const char *status = NULL;
+	int compatible_count;
+	int reg_cells;
+	u32 reg_value = 0U;
+
+	if (!node)
+		return false;
+	shape.child_count = of_get_child_count(node);
+	compatible_count = of_property_count_strings(node,
+						     "compatible");
+	shape.compatible_count =
+		compatible_count > 0 ? (unsigned int)compatible_count : 0U;
+	shape.compatible_exact =
+		!of_property_read_string(node, "compatible",
+					 &compatible) &&
+		compatible && !strcmp(compatible, RODIN_NFC_COMPAT);
+	reg_cells = of_property_count_u32_elems(node, "reg");
+	shape.reg_cells = reg_cells > 0 ? (unsigned int)reg_cells : 0U;
+	if (!of_property_read_u32(node, "reg", &reg_value))
+		shape.reg_value = reg_value;
+	if (!of_property_read_string(node, "status", &status))
+		shape.status = status;
+	return rodin_nfc_dt_shape_exact(&shape);
 }
 
 static const struct of_device_id mt6899_nfc_of_match[] = {
@@ -167,7 +220,9 @@ static int mt6899_nfc_probe(struct i2c_client *client)
 	struct device_node *node = client->dev.of_node;
 	const struct of_device_id *match =
 		of_match_device(mt6899_nfc_of_match, &client->dev);
-	unsigned int prop_mask = mt6899_nfc_prop_drift(node);
+	unsigned int prop_count = 0U;
+	unsigned int prop_mask = mt6899_nfc_prop_drift(node,
+						       &prop_count);
 	struct rodin_nfc_gate_data data = {
 		.compatible = match ? match->compatible : NULL,
 		.i2c_addr = client->addr,
@@ -209,6 +264,8 @@ static int mt6899_nfc_probe(struct i2c_client *client)
 			mt6899_nfc_any_prop(node, mt6899_nfc_firmware_props,
 					    ARRAY_SIZE(mt6899_nfc_firmware_props)) ||
 			(prop_mask & RODIN_NFC_DRIFT_FIRMWARE),
+		.dt_shape_exact = mt6899_nfc_shape_exact(node,
+							prop_count),
 	};
 
 	/*

@@ -41,10 +41,13 @@ HARD_OFF = ("MEDIA_SUPPORT", "VIDEO_MEDIATEK_VCODEC",
 EXPLICIT_OFF = HARD_OFF[1:]
 SET_RE = re.compile(r"^CONFIG_([A-Z0-9_]+)=(.+)$")
 OFF_RE = re.compile(r"^# CONFIG_([A-Z0-9_]+) is not set$")
+# compatible e lista: examinar todas as strings, nao so a primeira
+# (2a entrada "mediatek,mt6899-vdec" escapava = fail-open).
 NODE_RE = re.compile(r"(?<![\w-])(?:vdec|venc|vpu|vcodec|"
                      r"video[-_]codec)[\w-]*\s*"
                      r"(?:@[\da-fA-Fx]+)?\s*\{|"
-                     r"compatible\s*=\s*\"[^\"]*(?<![a-z0-9])"
+                     r"compatible\s*=\s*(?:\"[^\"]*\"\s*,\s*)*"
+                     r"\"[^\"]*(?<![a-z0-9])"
                      r"(?:vdec|venc|vpu|vcodec|video[-_]codec)[^\"]*\"|"
                      r"(?<![\w-])(?:vdec|venc|vpu|vcodec|"
                      r"video[-_]codec)\w*\s*:\s*"

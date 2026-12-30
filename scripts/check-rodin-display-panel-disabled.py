@@ -59,11 +59,41 @@ FORBIDDEN_BACKLIGHT_COMPAT = ("backlight", "wled", "lp855")
 
 
 def strip_comments(text):
-    """Remove /* */ and // comments, preserving line structure."""
-    text = re.sub(r"/\*.*?\*/",
-                  lambda m: "\n" * m.group(0).count("\n"),
-                  text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove /* */ and // comments, preserving line structure.
+
+    Ciente de string: "//" ou "/*" dentro de "..." e conteudo, nao
+    comentario. Sem isso, compatible = "rodin//", "pwm-backlight";
+    escondia o compatible (e o resto da linha) de todos os bans
+    abaixo e um no backlight vivo (sem status = enabled) passava.
+    """
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':  # string literal: copia verbatim (com escapes)
+            j = i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == '"':
+                    j += 1
+                    break
+                j += 1
+            out.append(text[i:j])
+            i = j
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j  # mantem o \n
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("\n" * text[i:j].count("\n"))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def find_block(text, header_regex):

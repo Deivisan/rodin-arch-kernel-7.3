@@ -40,7 +40,7 @@ DRIFT_FIELDS = (
     "status_okay", "hw_validated", "secure_element_described",
     "wiring_described", "irq_described", "gpios_described",
     "clock_described", "supply_described", "pinctrl_described",
-    "firmware_described", "payment_claimed", "rf_requested",
+    "firmware_described", "payment_claimed", "rf_requested", "dt_shape_exact",
 )
 
 
@@ -200,7 +200,8 @@ class Nfc40Gate(unittest.TestCase):
             "struct rodin_nfc_gate_data d={"
             ".compatible=RODIN_NFC_COMPAT,"
             ".i2c_addr=RODIN_NFC_I2C_ADDR,"
-            ".transport=RODIN_NFC_TRANSPORT_I2C};"
+            ".transport=RODIN_NFC_TRANSPORT_I2C,"
+            ".dt_shape_exact=true};"
             "assert(rodin_nfc_identity_gate(&d)==-ENODEV);"
             "assert(rodin_nfc_drift_mask(&d)==0);"
             "d.transport=RODIN_NFC_TRANSPORT_SPI;"

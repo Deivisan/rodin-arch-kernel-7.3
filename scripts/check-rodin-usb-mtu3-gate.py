@@ -44,7 +44,12 @@ def gate_sets(doc):
         elif status == "disabled":
             for sub in ((rule.get("then") or {}).get("not") or {}
                         ).get("anyOf") or []:
-                forbidden |= set(sub.get("required") or [])
+                # So singleton proibe a prop sozinha: agrupar
+                # required:[a,b] em not/anyOf so veda a+b juntos
+                # e deixava no disabled meio-ligado passar.
+                req = sub.get("required") or []
+                if len(req) == 1:
+                    forbidden |= set(req)
     return okay, forbidden
 
 

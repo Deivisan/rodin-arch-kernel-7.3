@@ -21,6 +21,12 @@ checker reprova se qualquer guard sumir do caminho de probe:
   * gate no .h testa os 5 campos e retorna -EPROBE_DEFER (517) em
     cada um, nunca sucesso (sem return 0, sem return nao-negativo);
   * no disabled (of_device_is_available) recusa antes dos guards;
+  * identidade do no exata (node_valid): compatible unico skeleton
+    (any-match aceitaria co-compatible Panthor/JM contrabandeado),
+    status exatamente o string permitido (ausente/"ok" nao vale),
+    l2-hash/system-coherency consts do binding e interrupt-names
+    na ordem quando presentes; provider auto-referente
+    (phandle p/ o proprio no) nao conta como provider;
   * guards antes de qualquer registro DRM/MMIO/clock-enable: token
     de registro antes do ultimo guard reprova (ordem no fonte);
   * sem compatible real no of_match (so o -skeleton), sem Panfrost,
@@ -66,8 +72,25 @@ def check(src, hdr):
     gate = _strip_comments(hdr)
     if "panfrost" in code.lower() or "panfrost" in gate.lower():
         bad.append("Panfrost na fonte (Valhall CSF = Panthor)")
-    if '"okay"' in code:
-        bad.append('flip status="okay" na fonte')
+    # O unico "okay" legitimo e a comparacao exata de status no
+    # node_valid; qualquer outro (flip/atribuicao) reprova.
+    if code.count('"okay"') != 1 or \
+            'strcmp(str, "okay")' not in code:
+        bad.append('flip status="okay" na fonte (fora do strcmp exato)')
+    for needle, why in (
+            ('of_property_count_strings(np, "compatible") != 1',
+             "compatible nao-exato (co-compatible passa)"),
+            ('"l2-hash-values"', "sem const l2-hash do binding"),
+            ('"system-coherency"', "sem const system-coherency"),
+            ('"interrupt-names"', "sem ordem interrupt-names"),
+            ("args.np != np", "provider auto-referente conta"),
+            ("gpu.deps.node_valid = rodin_mt6899_gpu_node_valid(np);",
+             "probe nao valida identidade do no")):
+        if needle not in code:
+            bad.append(f"node-guard ausente: {why}")
+    if not re.search(r"if \(!deps->node_valid\)\s*return "
+                     r"-RODIN_GPU_EINVAL;", gate):
+        bad.append("gate: node_valid sem -EINVAL")
     for compat in REAL_COMPATIBLES:
         if f'"{compat}"' in code:
             bad.append(f"bind no compatible real {compat}")
@@ -150,6 +173,22 @@ def self_test(src, hdr):
     # e registro no topo do probe reprova pela ordem.
     bad = check(early, hdr)
     results.append(("mutante-registro-antes-do-gate", bool(bad), bad))
+    for name, old, new in (
+            ("mutante-sem-node-valid",
+             "gpu.deps.node_valid = "
+             "rodin_mt6899_gpu_node_valid(np);", ""),
+            ("mutante-co-compatible",
+             'of_property_count_strings(np, "compatible") != 1',
+             "false"),
+            ("mutante-provider-auto-ref", "args.np != np &&", ""),
+            ("mutante-okay-extra", 'strcmp(str, "okay")',
+             'strcmp(str, "okay") || !strcmp(str, "okay")')):
+        mutant = src.replace(old, new, 1)
+        if mutant == src:
+            results.append((name, False, ["mutacao nao aplicada"]))
+            continue
+        bad = check(mutant, hdr)
+        results.append((name, bool(bad), bad))
     return results
 
 

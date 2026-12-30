@@ -46,6 +46,15 @@ Invariants:
      select/imply/source/default, the Makefile fragment holds
      exactly its one obj- line (no obj-y contraband), and the
      defconfig enables no chip NFC symbol and repeats none.
+  8. Exact DT shape (lane2): the gate classifier is an
+     allowlist (only compatible/reg/status drift-free, any
+     other name wiring drift), dt_shape_exact is a positive
+     proof the probe must feed from counted properties /
+     compatible strings / reg cells, and the shape helper
+     pins prop_count==3, one compatible, one reg cell and
+     status exactly "disabled".  Removing any piece reopens
+     the unknown-property / second-compatible / missing-
+     status hole and must fail here, not just in host tests.
 """
 import re
 import sys
@@ -150,6 +159,26 @@ def check_texts(texts):
     check(ident_returns == ["return -EINVAL;", "return -ENODEV;"],
           "gate: identity gate returns exactly -EINVAL then "
           f"-ENODEV (found={ident_returns})")
+    # Exact DT shape (lane2): allowlist + positive proof.
+    for token in ('"compatible"', '"reg"', '"status"',
+                  "RODIN_NFC_DRIFT_DT_SHAPE", "bool dt_shape_exact;",
+                  "rodin_nfc_dt_shape_exact",
+                  "shape->prop_count == 3U",
+                  "shape->child_count == 0U",
+                  "shape->compatible_count == 1U",
+                  "shape->reg_cells == 1U",
+                  'strcmp(shape->status, "disabled")',
+                  "mask = RODIN_NFC_DRIFT_WIRING;"):
+        check(token in gate, f"gate: exact-shape pin {token}")
+    check("if (!data->dt_shape_exact)" in gate,
+          "gate: missing shape proof is drift, never exact")
+    for token in ("of_property_count_strings",
+                  "of_property_count_u32_elems",
+                  "of_property_read_string",
+                  "of_property_read_u32",
+                  ".dt_shape_exact = mt6899_nfc_shape_exact(node,",
+                  "rodin_nfc_dt_shape_exact(&shape)"):
+        check(token in code, f"driver: exact-shape feed {token}")
     probe = re.search(r"mt6899_nfc_probe\(.*?\n\{(.*?)\n\}", code, re.S)
     check(bool(probe), "driver: probe function present")
     if probe:

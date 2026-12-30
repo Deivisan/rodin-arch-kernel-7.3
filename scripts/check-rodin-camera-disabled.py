@@ -17,7 +17,18 @@ build proof + explicit OK from Deivison, ALL of these are FAIL:
     fails even with clocks/power/iommu added: no driver to bind;
     a child status must not pose as the parent's, a second status
     or /delete-property/ status is a flip: DTS merge, last wins);
-  * reg/interrupts drift from the vendor values pinned below;
+  * reg/interrupts drift from the vendor values pinned below,
+    or any drift from the exact own-property shape of a node
+    (reg-names/interrupt-names order, mediatek,cam-id,
+    #address-cells/#size-cells/ranges, a duplicated property,
+    or an extra property such as interrupt-parent/dma-coherent:
+    the bindings are unevaluatedProperties: false, but this
+    offline checker is what runs without dt-schema, and a board
+    override merging reg-names/cam-id/interrupt-parent into a
+    disabled node rewrites that shape just the same; the only
+    legitimate override is a bare status = "disabled", and
+    / plus soc carry no property of their own either, so an
+    inherited interrupt-parent cannot sneak in above the nodes);
   * any extra node/compatible/status in mt6899-camera.dtsi beside
     the expected 9 (no 7th seninf-csi, no second compatible);
   * provider references (clocks/assigned-clocks/power-domains/
@@ -275,6 +286,84 @@ def prop_values(own, prop):
                       own)
 
 
+def norm_stmt(stmt):
+    """Whitespace outside string literals is not shape; inside
+    quotes it is (a reg-name "seninf top" is not "seninf-top")."""
+    out, in_str = [], False
+    for ch in stmt:
+        if ch == '"':
+            in_str = not in_str
+            out.append(ch)
+        elif in_str or not ch.isspace():
+            out.append(ch)
+    return "".join(out)
+
+
+def own_statements(body):
+    """Own statements of a node body: properties plus child
+    headers (own_props blanks child blocks, keeps headers).
+    Sorted by the caller: property order is not semantic, but
+    the multiset is exact, so duplicates/extras fail."""
+    return [norm_stmt(s) for s in own_props(body).split(";")
+            if s.strip()]
+
+
+# Exact own-property shape per node, mirroring the bindings
+# (unevaluatedProperties: false) and the vendor DTSI values.
+# reg/interrupts reuse EXPECTED_NODES so the pin cannot drift
+# from the drift check above; everything else the old checker
+# never read (reg-names order maps reg windows, cam-id is a
+# binding const, cells/ranges define child reg parsing).
+def _expected_own():
+    def reg(label):
+        return f"reg={EXPECTED_NODES[label][2]}"
+
+    def irqs(label):
+        return f"interrupts={EXPECTED_NODES[label][3]}"
+
+    own = {
+        "seninf_top": [
+            'compatible="mediatek,seninf-core"',
+            "#address-cells=<2>", "#size-cells=<2>", "ranges",
+            reg("seninf_top"),
+            'reg-names="seninf-top","seninf-async-top",'
+            '"seninf-tm","csi-top-0","csi-top-1"',
+            irqs("seninf_top"),
+            'interrupt-names="seninf-top-irq",'
+            '"seninf-dev0-irq","seninf-dev1-irq",'
+            '"seninf-dev2-irq","seninf-dev3-irq"',
+            'status="disabled"',
+        ] + [f"seninf_csi_{n}:{EXPECTED_NODES[f'seninf_csi_{n}'][0]}"
+             for n in range(6)],
+        "camisp": [
+            'compatible="mediatek,mt6899-camisp"',
+            reg("camisp"),
+            'reg-names="base","adlwr","adlrd","qof_base"',
+            irqs("camisp"),
+            'interrupt-names="adlrd_rdone","adlrd","qoftop"',
+            'status="disabled"',
+        ],
+        "cam_raw_a": [
+            'compatible="mediatek,cam-raw"',
+            reg("cam_raw_a"),
+            'reg-names="base","inner_base","dmatop_base",'
+            '"inner_dmatop_base","qof_base"',
+            "mediatek,cam-id=<0>",
+            irqs("cam_raw_a"),
+            'status="disabled"',
+        ],
+    }
+    for n in range(6):
+        label = f"seninf_csi_{n}"
+        own[label] = ['compatible="mediatek,seninf-csi"',
+                      reg(label), 'status="disabled"']
+    return {label: sorted(norm_stmt(s) for s in stmts)
+            for label, stmts in own.items()}
+
+
+EXPECTED_OWN = _expected_own()
+
+
 def check_node(label, spec, body_all, errors):
     name, compat, reg, irqs = spec
     defs = list(re.finditer(
@@ -311,6 +400,17 @@ def check_node(label, spec, body_all, errors):
         if got != want_list:
             errors.append(f"camera: {label} {prop} drift: {got}, "
                           f"want vendor {want_list}")
+    got_own = sorted(own_statements(body))
+    if got_own != EXPECTED_OWN[label]:
+        extra = sorted((collections.Counter(got_own) -
+                        collections.Counter(
+                            EXPECTED_OWN[label])).elements())
+        missing = sorted((collections.Counter(
+            EXPECTED_OWN[label]) -
+            collections.Counter(got_own)).elements())
+        errors.append(f"camera: {label} own-property shape "
+                      f"drift: extra={extra} missing={missing}, "
+                      "want exact binding shape (fail closed)")
 
 
 def check_camera_dtsi(text, errors):
@@ -320,6 +420,21 @@ def check_camera_dtsi(text, errors):
                       "missing")
     for label, spec in EXPECTED_NODES.items():
         check_node(label, spec, body_all, errors)
+    # / and soc carry no property of their own: an inherited
+    # interrupt-parent/#address-cells above the camera nodes
+    # rewrites their shape without touching any node body.
+    for what, pat, want in (
+            ("/", r"/\s*\{", ["soc"]),
+            ("soc", r"\bsoc\s*\{",
+             sorted(norm_stmt(f"{label}:{EXPECTED_NODES[label][0]}")
+                    for label in ("seninf_top", "camisp",
+                                  "cam_raw_a")))):
+        m = re.search(pat, body_all)
+        body = block_body(body_all, m.end() - 1) if m else None
+        got = sorted(own_statements(body)) if body else None
+        if got != want:
+            errors.append(f"camera: {what} own statements {got}, "
+                          f"want exactly {want} (fail closed)")
     # Exact set: no extra labelled node, compatible or status may
     # sneak in beside the expected 9 (e.g. a 7th seninf-csi okay).
     labels = re.findall(r"(?m)^\s*(\w+)\s*:\s*[\w@.-]+\s*\{",
@@ -431,10 +546,15 @@ def check_board_dts(dts_dir, errors):
             # to a board endpoint, or foo { clocks = ...; })
             # is blanked out of own-props, so scanning own only
             # let the graph/provider hide one level down.  The
-            # only legitimate override is a bare disabled.
+            # only legitimate override is a bare disabled: any
+            # other own statement (reg-names, mediatek,cam-id,
+            # interrupt-parent, ...) merges into the node and
+            # rewrites its exact shape while staying disabled.
             if status != ["disabled"] or \
                     "/delete-property/" in own or \
                     body is None or "{" in body or \
+                    sorted(own_statements(body)) != \
+                    ['status="disabled"'] or \
                     PROVIDER_RE.search(body) or \
                     GRAPH_RE.search(body):
                 errors.append(

@@ -78,10 +78,13 @@ def forbidden_on(sym):
 # KASLR inventada = fail-open) e trust via bootargs.
 DTS_FORBIDDEN = re.compile(
     r'"[^"]*(hisi|ccree|linaro,optee|arm,ffa)[^"]*"'
-    r'|"mediatek,[^"]*(rng|trng|crypto)[^"]*"'
+    r'|"mediatek,[^"]*(rng|trng|crypto|tee|trustzone|optee)[^"]*"'
     r'|\b(kaslr-seed|rng-seed)\b'
     r'|\bmitee\b'
-    r'|random\.trust_(?:cpu|bootloader)\s*=\s*(?:on|1|y|yes|true)\b',
+    # bool de kernel sem "=valor" tambem liga (random.trust_cpu
+    # pelado em bootargs = true); "=off" segue legitimo.
+    r'|random\.trust_(?:cpu|bootloader)'
+    r'(?:\s*=\s*(?:on|1|y|yes|true)\b|(?=[\s";]|$))',
     re.I)
 CFG_LINE = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
 CFG_OFF = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")

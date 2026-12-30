@@ -38,7 +38,8 @@ CONFIG_OFF = {
 PEN_WORD = re.compile(r"(?i)\b(pen|stylus|pencil|rubber|eraser)\b|[-_,](pen|stylus)\b")
 PEN_PROP = re.compile(r"(?im)^\s*[a-z0-9_,-]*?(pen|stylus)[a-z0-9_,-]*\s*[:=]")
 DRIVER_PEN = re.compile(
-    r"BTN_TOOL_(PEN|PENCIL|RUBBER|BRUSH|AIRBRUSH)|ABS_(TILT_[XY]|DISTANCE)"
+    r"BTN_TOOL_(PEN|PENCIL|RUBBER|BRUSH|AIRBRUSH)|BTN_STYLUS2?"
+    r"|ABS_(TILT_[XY]|DISTANCE)"
     r"|MT_TOOL_PEN|ABS_MT_TOOL_TYPE"
     r"|input_set_abs_params\([^)]*ABS_PRESSURE|(?i:\bstylus\b)")
 

@@ -36,11 +36,16 @@ def main():
     for lbl, body in rails:
         if "{" in body:
             fails.append(f"{lbl}: subno aninhado no rail")
-        m = re.findall(r"regulator-enable-ramp-delay = <(\d+)>;", body)
+        # Qualquer grafia DTS conta: duplicado sem espacos/hex nao
+        # pode esconder-se atras do first-match de espacamento exacto.
+        occ = len(re.findall(r"regulator-enable-ramp-delay\b", body))
+        m = re.findall(r"regulator-enable-ramp-delay\s*=\s*"
+                       r"<(0[xX][0-9a-fA-F]+|\d+)>\s*;", body)
         if lbl == "mt6363_isink_load":
-            if m: fails.append("isink_load com ramp inventado")
-        elif len(m) != 1 or int(m[0]) == 0:
-            fails.append(f"{lbl}: enable-ramp-delay ausente/zero/duplicado {m}")
+            if occ: fails.append("isink_load com ramp inventado")
+        elif occ != 1 or len(m) != 1 or int(m[0], 0) == 0:
+            fails.append(f"{lbl}: enable-ramp-delay ausente/zero/duplicado "
+                         f"occ={occ} {m}")
         else:
             ramp += 1
     print(f"rails={len(rails)}/36 ramp={ramp}/35 seq-forbidden-hit="

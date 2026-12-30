@@ -102,6 +102,17 @@
 # nos FLIP_SYMBOLS, sem falso positivo em comentario (# CONFIG_..),
 # BTRFS_FS/BLK_WBT/GNSSX/WLANX (simbolo diferente).
 #
+# drivers-offline-2246 lane3 (bluetooth): o no bt era denylist, nao
+# allowlist -- resets/vdd-supply/mediatek,bt-flavor="dx3" no bt,
+# reg-names drift/duplicado, prop extra ou filho hci@0 status="okay"
+# dentro do override &bt passavam PASS rc=0 na base 2abcc0a (5/5
+# mutantes), embora o binding mediatek,mt6899-bt.yaml ja rejeite via
+# unevaluatedProperties:false.  Agora a forma exata do bt e pinada:
+# props top-level exatamente [compatible, reg, reg-names,
+# interrupts, status] nessa ordem, reg-names exatos, override &bt
+# exatamente [status] sem filho; qualquer extra/duplicado/reordenado
+# ou /delete-*/ reprova incondicionalmente (nao e flip negociavel).
+#
 # Usage: check-rodin-connsys-disabled.py [tree-root]
 #   tree-root defaults to the parent of this script's directory.
 # Exit 0 = PASS (fail-closed state intact), 1 = FAIL with reasons.
@@ -237,6 +248,15 @@ DELETE_NODE_RE = re.compile(
 COMPATIBLES = {"consys": "mediatek,mt6899-consys",
                "wifi": "mediatek,wifi", "bt": "mediatek,bt",
                "connfem": "mediatek,connfem"}
+# Exact bt shape (lane3): allowlist, not denylist.  Mirrors the
+# disabled-only binding mediatek,mt6899-bt.yaml (compatible const,
+# 7 reg/reg-names, 2 interrupts, status const disabled,
+# unevaluatedProperties: false) and the reg-names golden already
+# pinned by check-rodin-wifi-bt.py.
+BT_PROPS = ["compatible", "reg", "reg-names", "interrupts", "status"]
+BT_REG_NAMES = ["bgfsys", "conn_infra_rgu", "conn_infra_cfg",
+                "sys_ram", "conn_host_csr_top", "bgfsys_hw_info",
+                "coninfra_cfg_ao"]
 # Antenna/coex/SAR properties (lane wifi-antenna): ANTSEL pin set is
 # unresolved, epa-elna is #if 0 on rodin and no SAR/TX-power table was
 # measured (HW=0), so any such property on consys/wifi/bt/connfem, a
@@ -347,6 +367,28 @@ def top_level(block):
         elif depth == 0:
             out.append(ch)
     return "".join(out)
+
+
+def top_props(block):
+    """Ordered top-level property names of a node body.
+
+    Boolean props (no "="), /delete-property/ and /delete-node/
+    statements and child-node headers all count as entries, so an
+    exact-list comparison against an allowlist rejects extras,
+    duplicates and reorderings alike.  A ";" inside a string value
+    would split into a bogus entry and fail closed; no pinned bt
+    value contains one.
+    """
+    props = []
+    for stmt in top_level(block).split(";"):
+        stmt = stmt.strip()
+        if not stmt:
+            continue
+        name = stmt.split("=", 1)[0].strip()
+        if name.startswith("/delete"):
+            name = " ".join(name.split()[:2])
+        props.append(name)
+    return props
 
 
 def direct_children(block):
@@ -520,6 +562,25 @@ def check(root):
             errors.append(f"{label}: compatible {comps!r} "
                           f"(expected [{COMPATIBLES[label]!r}] "
                           f"exactly once)")
+    # lane2-2246: exact wifi DT shape, closed allowlist,
+    # unconditional (not flip-gated).  The wiring denylist below
+    # only named clocks/power-domains/resets on consys and
+    # firmware/antenna/pinctrl on wifi, so clocks/power-domains/
+    # resets or mediatek,flavor-bin on the wifi node itself
+    # passed this gate while the binding rejects them.  Every
+    # top-level statement of the brace-matched wifi body, in
+    # order, and no child node: anything else is invented
+    # wiring/data, providers or not.
+    wifi_props = [s.strip().split("=", 1)[0].strip()
+                  for s in top_level(wifi).split(";") if s.strip()]
+    if wifi_props != ["compatible", "reg", "reg-names",
+                      "interrupts", "emi-addr", "emi-size",
+                      "emi-alignment", "emi-max-addr", "status"] \
+            or direct_children(wifi):
+        errors.append("wifi forma exata violada (allowlist "
+                      "fechada, sem prop/filho extra): "
+                      f"{wifi_props} filhos="
+                      f"{[n for n, _ in direct_children(wifi)]}")
     # Duplicated EMI property: u32() reads the first, DTS merging
     # keeps the last -- the checked layout would not be the built
     # one.  Each EMI prop exactly once at consys/wifi top level.
@@ -619,6 +680,31 @@ def check(root):
     if regs_of(bt.split("interrupts")[0]) != bt_regs:
         errors.append("bt: reg windows drift from vendor "
                       f"{regs_of(bt.split('interrupts')[0])}")
+    # Exact bt shape, unconditional: the denylist below only names
+    # known arming props, so resets/*-supply/vendor knobs, a drifted
+    # or duplicated reg-names, or a child smuggled into the &bt
+    # override (DTS merging applies it while status stays disabled)
+    # passed this gate.  Allowlist the whole node and its override.
+    bt_props = top_props(bt)
+    if bt_props != BT_PROPS:
+        errors.append(f"bt: top-level properties {bt_props!r} "
+                      f"(expected exactly {BT_PROPS!r}; extra, "
+                      f"duplicate or reordered prop is unaudited "
+                      f"wiring)")
+    bt_reg_names = [re.findall(r'"([^"]+)"', m) for m in re.findall(
+        r"reg-names\s*=\s*([^;]+);", top_level(bt))]
+    if bt_reg_names != [BT_REG_NAMES]:
+        errors.append(f"bt reg-names {bt_reg_names!r} (expected "
+                      f"exactly [{BT_REG_NAMES!r}] once)")
+    for body in override_blocks(rodin, "bt"):
+        over_props = top_props(body)
+        over_kids = [n for n, _ in direct_children(body)]
+        if over_props != ["status"] or over_kids:
+            errors.append(f"&bt override properties {over_props!r} "
+                          f"children {over_kids!r} in {RODIN} "
+                          f"(expected exactly ['status'], no "
+                          f"child; merging would apply the rest "
+                          f"unaudited)")
 
     # Every direct connfem child, whatever its property order: an
     # extra child (epa-elna, a 7th FEM with pid before vid, ...) is

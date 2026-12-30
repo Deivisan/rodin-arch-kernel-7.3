@@ -644,9 +644,14 @@ def main():
     for m in BANNED.finditer(iio_c):
         errors.append(f"{IIO_C}: banned call {m.group(0)} "
                       "in fail-closed skeleton")
-    if "rodin_sensors_probe_decide(enabled, false, false)" \
+    if "rodin_sensors_probe_decide(enabled, foreign, false, false)" \
             not in strip_strings(iio_c):
         errors.append("iio: probe must decide with gates closed")
+    # Forma DT exata tambem no orfao: scan + foreign so de
+    # !shape_ok; forjar foreign=false aceitaria prop inventada.
+    if "rodin_dt_shape_scan(" not in iio_c or \
+            iio_c.count("foreign = !shape_ok;") != 1:
+        errors.append("iio: forma DT exata ausente/forjavel")
     # Probe IIO: inventario de retorno (furo reposicao-1126/03:
     # "if (enabled) return 0;" antes do decide passava invisivel,
     # pois so o probe SCP e o decide() tinham guarda de return 0).
@@ -665,7 +670,7 @@ def main():
             strip_strings(iio_probe[0]))]
         if returns != ["return ret;"] or assigns != [
                 "int ret = rodin_sensors_probe_decide(enabled, "
-                "false, false);"]:
+                "foreign, false, false);"]:
             errors.append(
                 f"iio: probe returns {returns} assigns={assigns}, "
                 "want only 'return ret;' from decide() "
@@ -673,10 +678,10 @@ def main():
     decide = blocks(failclosed_h,
                     r"rodin_sensors_probe_decide\s*\([^)]*\)\s*\{")
     if len(decide) != 1 or returns_of(decide[0]) != \
-            ["return -ENODEV;"]:
+            ["return -EINVAL;", "return -ENODEV;"]:
         errors.append("failclosed.h: sensors decide must refuse "
-                      "with -ENODEV only (decoy em string nao "
-                      "conta)")
+                      "foreign -EINVAL / forma exata -ENODEV "
+                      "(decoy em string nao conta)")
     if not re.search(r"^config RODIN_MT6899_SENSORS$",
                      iio_kconfig, re.M):
         errors.append("iio kconfig: RODIN_MT6899_SENSORS missing")

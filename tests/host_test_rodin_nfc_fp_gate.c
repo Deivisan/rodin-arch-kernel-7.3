@@ -18,6 +18,7 @@ int main(void)
 		.compatible = RODIN_NFC_COMPAT,
 		.i2c_addr = RODIN_NFC_I2C_ADDR,
 		.transport = RODIN_NFC_TRANSPORT_I2C,
+		.dt_shape_exact = true,
 	};
 	struct rodin_fingerprint_gate_data fp = {
 		.compatible = RODIN_FP_COMPAT_XIAOMI,

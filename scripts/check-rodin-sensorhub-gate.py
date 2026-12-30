@@ -74,8 +74,18 @@ def main():
 
     # driver: compatible existente (nunca inventado), gate no probe
     need(driver, '.compatible = "mediatek,mt6899-sensorhub"', DRIVER)
-    need(driver, "rodin_sensorhub_gate_probe(enabled, false, false, mask)",
+    need(driver, "rodin_sensorhub_gate_probe(enabled, foreign, false,",
          DRIVER)
+    # Forma DT exata no probe: scan do no + foreign so de !shape_ok
+    # (forjar foreign=false reabria reg/clocks/filho inventados).
+    need(driver, 'rodin_dt_shape_scan(np,\n'
+                 '\t\t\t\t    rodin_sensorhub_of_match[0].compatible,\n'
+                 '\t\t\t\t    "sensorhub")',
+         DRIVER)
+    need(gate, "if (foreign)\n\t\treturn -EINVAL;", GATE)
+    if len(re.findall(r"\bforeign\s*=", driver)) != 1 or \
+            driver.count("foreign = !shape_ok;") != 1:
+        errs.append(f"{DRIVER}: foreign forjavel (forma DT sem recusa)")
     need(driver, "rodin_sensorhub_gate_activate", DRIVER)
     need(driver, "rodin_sensorhub_gate_read", DRIVER)
     need(driver, "module_platform_driver", DRIVER)
@@ -109,21 +119,39 @@ def main():
     need(frag, "# CONFIG_RODIN_MT6899_SENSORS is not set",
          "rodin-73-scp-sensorhub.config")
 
-    # DTS/binding: no disabled, binding fechado, sem reg inventado
-    m = re.search(r"sensorhub:\s*sensorhub\s*\{(.*?)\};", dts, re.S)
-    if not m or 'compatible = "mediatek,mt6899-sensorhub"' not in m.group(1) \
-            or 'status = "disabled"' not in m.group(1) \
-            or "reg" in m.group(1):
-        errs.append(f"{DTS}: no sensorhub nao e disabled/reg-less")
+    # DTS/binding: forma exata, nao so disabled/reg-less. O regex
+    # antigo deixava passar clocks/mboxes/filho/duplicado: props
+    # de topo tem que ser exatamente [compatible, status], nesta
+    # ordem, sem filho (contagem de chaves, nao non-greedy).
+    node = ""
+    m = re.search(r"sensorhub:\s*sensorhub\s*\{", dts)
+    if m:
+        depth = 0
+        for i in range(m.end() - 1, len(dts)):
+            depth += (dts[i] == "{") - (dts[i] == "}")
+            if depth == 0:
+                node = dts[m.end():i]
+                break
+    props = re.findall(r"(?m)^\s*([\w#,.-]+)\s*(?:=|;)", node)
+    if props != ["compatible", "status"] or "{" in node or \
+            node.count('compatible = "mediatek,mt6899-sensorhub";') != 1 or \
+            node.count('status = "disabled";') != 1:
+        errs.append(f"{DTS}: no sensorhub fora da forma exata "
+                    f"(props={props}, filho={'{' in node})")
     if 'status = "okay"' in dts:
         errs.append(f"{DTS}: status okay sem provider/prova")
     need(binding, "const: mediatek,mt6899-sensorhub", BINDING)
     need(binding, "const: disabled", BINDING)
     need(binding, "unevaluatedProperties: false", BINDING)
+    bprops = re.findall(r"(?m)^  ([\w#,.-]+):$", binding)
+    if bprops != ["compatible", "status"]:
+        errs.append(f"{BINDING}: properties {bprops} != "
+                    "[compatible, status] (binding aberto)")
 
     # doc especifico: topologia, semantica, limites, travas
     for tok in ["NAO-FLASHABLE", "HW=0", "LSM6DSVQ", "QMC6308", "TSL2522",
                 "-ENODEV", "-EPERM", "-EOPNOTSUPP", "tinysys",
+                "forma DT exata",
                 "nao credita celula"]:
         need(doc, tok, DOC)
     if re.search(r"TODO|placeholder|Lorem", doc, re.I):

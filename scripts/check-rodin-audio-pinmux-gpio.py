@@ -20,7 +20,8 @@ Regras (comentarios removidos antes de medir; arquivo esperado
 ausente/vazio = FAIL, nunca skip):
  1. mt6899-pinmux.dtsi existe, cita &pio e nao contem token de
     funcao de audio (i2s/etdm/tdm/dmic/audio/audiosys/headset/
-    speaker/micbias/mic-bias/snd) fora de comentario;
+    speaker/micbias/mic-bias/snd/aud_, substring, sem word-boundary -- token
+    real e __FUNC_I2SIN0_BCK/__FUNC_DMIC_CLK) fora de comentario;
  2. todo bloco (definicao ou override &label) de afe, afe_clk,
     audio_sram, sound, snd_audio_dsp, rodin_mt6368_codec e
     aw882xx_amp nos DTS esperados: sem pinctrl-*, sem *-gpios/gpios
@@ -45,9 +46,14 @@ FILES = [PINMUX, f"{DTS}/mt6899.dtsi", f"{DTS}/mt6899-rodin.dts",
          f"{DTS}/mt6899-audio-codec-amp.dtsi"]
 LABELS = ["afe", "afe_clk", "audio_sram", "sound", "snd_audio_dsp",
           "rodin_mt6368_codec", "aw882xx_amp"]
+# Sem \b: os tokens reais do pinfunc sao PINMUX_GPIO159__FUNC_I2SIN0_BCK,
+# __FUNC_DMIC_CLK, __FUNC_FMI2S_BCK e __FUNC_AUD_CLK_MOSI -- o "_" antes
+# e o sufixo depois faziam \b(i2s|dmic)\b nunca casar (fail-open: grupo
+# de pinmux de audio armado passava PASS).  Substring fail-closed;
+# aud_ exige nao-letra antes p/ nao casar "baud_".
 AUDIO_FN = re.compile(
-    r"\b(i2s|etdm|tdm|dmic|audio|audiosys|headset|speaker|"
-    r"micbias|mic-bias|snd)\b", re.I)
+    r"(i2s|etdm|tdm|dmic|audio|audiosys|headset|speaker|"
+    r"micbias|mic-bias|snd|(?<![A-Za-z])aud_)", re.I)
 AUDIO_GPIO = re.compile(
     r"\b(speaker|headset|mic-bias|micbias|amp-enable|codec-reset|"
     r"audio)[\w-]*-gpios\b", re.I)

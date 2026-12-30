@@ -274,6 +274,26 @@ class ConnsysDisabledChecker(unittest.TestCase):
                     "\t\tvc536411: vc536411 {")
         self.assert_rejected("FEM")
 
+    # lane2-2246: exact wifi shape; wiring on wifi itself and
+    # flavor-bin after status passed the denylist before.
+    def test_wifi_clocks_power_resets_rejected(self):
+        self.mutate(DTSI, '\t\temi-max-addr = <0xc0000000>;\n'
+                    '\t\tstatus = "disabled";',
+                    '\t\temi-max-addr = <0xc0000000>;\n'
+                    '\t\tclocks = <&topckgen 1>;\n'
+                    '\t\tpower-domains = <&scpsys 1>;\n'
+                    '\t\tresets = <&topckgen 2>;\n'
+                    '\t\tstatus = "disabled";')
+        self.assert_rejected("wifi forma exata")
+
+    def test_wifi_flavor_bin_after_status_rejected(self):
+        self.mutate(DTSI, '\t\temi-max-addr = <0xc0000000>;\n'
+                    '\t\tstatus = "disabled";',
+                    '\t\temi-max-addr = <0xc0000000>;\n'
+                    '\t\tstatus = "disabled";\n'
+                    '\t\tmediatek,flavor-bin = "dx3";')
+        self.assert_rejected("wifi forma exata")
+
     def test_nonzero_wifi_emi_addr_rejected(self):
         self.mutate(DTSI, "\t\temi-addr = <0>;\n"
                     "\t\temi-size = <0x1400000>;",
@@ -487,6 +507,45 @@ class ConnsysDisabledChecker(unittest.TestCase):
                     "CONFIG_GNSSX=y\nCONFIG_WLANX=y\n")
         r = self.run_checker()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    # -- bt exact shape (drivers-offline-2246 lane3) ---------------------
+    # Base 2abcc0a: all five mutants below passed PASS rc=0 (bt was a
+    # denylist; reg-names unpinned; &bt override child invisible).
+    def test_bt_extra_props_rejected(self):
+        text = (self.tmp / DTSI).read_text()
+        anchor = '\tstatus = "disabled";\n};\n'
+        i = text.rfind(anchor)
+        self.assertGreaterEqual(i, 0)
+        (self.tmp / DTSI).write_text(
+            text[:i] + '\tresets = <&scpsys 1>;\n'
+            '\tvdd-supply = <&mt6368_vbuck1>;\n'
+            '\tmediatek,bt-flavor = "dx3";\n' + text[i:])
+        self.assert_rejected("bt: top-level properties")
+
+    def test_bt_reg_names_drift_rejected(self):
+        self.mutate(DTSI, '"conn_host_csr_top", "bgfsys_hw_info"',
+                    '"conn_host_csr_top", "bgfsys_hw_info_x"')
+        self.assert_rejected("bt reg-names")
+
+    def test_bt_duplicate_reg_names_rejected(self):
+        self.mutate(DTSI, "\tinterrupts = <GIC_SPI 431",
+                    '\treg-names = "bgfsys";\n'
+                    "\tinterrupts = <GIC_SPI 431")
+        self.assert_rejected("bt: top-level properties")
+
+    def test_bt_override_child_okay_rejected(self):
+        self.mutate(RODIN, '&bt {\n\tstatus = "disabled";\n};',
+                    '&bt {\n\tstatus = "disabled";\n'
+                    '\thci@0 {\n'
+                    '\t\tcompatible = "mediatek,bt-hci";\n'
+                    '\t\tstatus = "okay";\n\t};\n};')
+        self.assert_rejected("&bt override properties")
+
+    def test_bt_override_extra_prop_rejected(self):
+        self.mutate(RODIN, '&bt {\n\tstatus = "disabled";\n};',
+                    '&bt {\n\tstatus = "disabled";\n'
+                    '\tmediatek,bt-flavor = "dx3";\n};')
+        self.assert_rejected("&bt override properties")
 
     # -- probe hardening pinned in source --------------------------------
     def test_probe_validates_full_emi_and_extra_reg(self):

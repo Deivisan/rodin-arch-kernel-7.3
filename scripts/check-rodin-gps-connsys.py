@@ -131,9 +131,43 @@ def check_texts(txt):
     consys = dtsi.split("consys: consys@18000000 {", 1)[-1]
     if 'status = "disabled";' not in consys.split("wifi:", 1)[0]:
         errs.append("consys nao disabled no dtsi")
-    m = re.search(r"&consys \{([^}]*)\}", rodin)
-    if not m or 'status = "disabled";' not in m.group(1):
-        errs.append("&consys override disabled ausente em rodin.dts")
+    # Override duplicado/tardio: re.search so via o 1o &consys e
+    # &wifi/&bt/&connfem nem eram olhados -- um 2o bloco no fim do
+    # rodin.dts (dtc: ultimo vence) ou no dtsi ligava o combo com
+    # PASS. Agora: TODOS os corpos &label (chaves balanceadas,
+    # comentarios fora) dos 4 nos do combo sao varridos; &consys
+    # tem que existir e todo corpo dele ser disabled, e nenhum
+    # corpo pode ter status okay/ok ("ok" e sinonimo DT).
+    def strip_comments(t):
+        return re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", t,
+                                           flags=re.S))
+    def label_bodies(code, label):
+        bodies = []
+        for m in re.finditer(rf"&{label}\b\s*\{{", code):
+            depth, i = 1, m.end()
+            while i < len(code) and depth:
+                if code[i] == "{":
+                    depth += 1
+                elif code[i] == "}":
+                    depth -= 1
+                i += 1
+            bodies.append(code[m.end():i - 1] if depth == 0
+                          else code[m.end():])
+        return bodies
+    status_on = re.compile(r'status\s*=\s*"(?:okay|ok)"')
+    if status_on.search(strip_comments(dtsi)):
+        errs.append('status okay/ok no dtsi connsys (flip do combo)')
+    rodin_code = strip_comments(rodin)
+    consys_bodies = label_bodies(rodin_code, "consys")
+    if not consys_bodies or any(
+            'status = "disabled";' not in b for b in consys_bodies):
+        errs.append("&consys override disabled ausente/nao-unico "
+                    "em rodin.dts")
+    for label in ("consys", "wifi", "bt", "connfem"):
+        for b in label_bodies(rodin_code, label):
+            if status_on.search(b):
+                errs.append(f"&{label} status okay/ok em rodin.dts "
+                            "(override tardio liga o combo)")
     for sym in ("MTK_COMBO", "MTK_COMBO_CHIP_CONSYS_6899"):
         if f"# CONFIG_{sym} is not set" not in frag:
             errs.append(f"CONFIG_{sym} nao pinado off")

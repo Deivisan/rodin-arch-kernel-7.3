@@ -11,7 +11,8 @@ an unlisted "avdd-supply" or singular "ven-gpio" described
 real wiring while the gate still reported the exact disabled
 identity.  The generic suffix/prefix classifier in the gate
 header plus the probe sweep over every property (and child
-nodes) close it.  Benign identity props stay drift-free.
+nodes) close it.  Lane2: only compatible/reg/status are
+drift-free; every other name (near-miss included) drifts.
 """
 import shutil
 import subprocess
@@ -86,9 +87,21 @@ int main(void)
 	assert(rodin_nfc_prop_drift_mask("compatible") == 0);
 	assert(rodin_nfc_prop_drift_mask("reg") == 0);
 	assert(rodin_nfc_prop_drift_mask("status") == 0);
-	/* Near-miss names must not false-positive. */
-	assert(rodin_nfc_prop_drift_mask("supply") == 0);
-	assert(rodin_nfc_prop_drift_mask("gpios") == 0);
+	/* Lane2 exact shape: no near-miss is benign any more.
+	 * Only compatible/reg/status are drift-free (the binding
+	 * defines nothing else); a bare "supply"/"gpios" or any
+	 * vendor/unknown name is described state, hence drift.
+	 */
+	assert(rodin_nfc_prop_drift_mask("supply") ==
+	       RODIN_NFC_DRIFT_WIRING);
+	assert(rodin_nfc_prop_drift_mask("gpios") ==
+	       RODIN_NFC_DRIFT_GPIO);
+	assert(rodin_nfc_prop_drift_mask("nxp,ven-pin") ==
+	       RODIN_NFC_DRIFT_WIRING);
+	assert(rodin_nfc_prop_drift_mask("label") ==
+	       RODIN_NFC_DRIFT_WIRING);
+	assert(rodin_nfc_prop_drift_mask("phandle") ==
+	       RODIN_NFC_DRIFT_WIRING);
 	/* NULL/empty is drift, never benign. */
 	assert(rodin_nfc_prop_drift_mask(NULL) ==
 	       RODIN_NFC_DRIFT_WIRING);

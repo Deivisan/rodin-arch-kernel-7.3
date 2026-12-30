@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
  * Host test do gate/parser do sensorhub rodin (lane 04-sensores
- * rodada2). Compila sem kernel: cc -std=c11 -Wall -Wextra -Werror
- * -I drivers/iio/sensors tests/host_test_rodin_sensorhub_gate.c
+ * rodada2). Compila sem kernel: cc -std=c11 -Wall -Wextra
+ * -Werror -I drivers/iio/sensors -I include (este arquivo).
  * HW=0: nenhum acesso a hardware, so a logica pura do header.
  */
 #include <assert.h>
@@ -10,6 +10,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+
+#include <rodin/failclosed_probe.h>
 
 #include "rodin-sensorhub-gate.h"
 
@@ -54,14 +56,38 @@ int main(void)
 	assert(rodin_sensorhub_gate_channels(
 		       RODIN_SENSORHUB_CHAN_VALID | (1U << 31)) == -EINVAL);
 
+	/* forma DT exata: so o pin inteiro passa; cada desvio cai */
+	assert(rodin_dt_shape_exact(1, true, true, 0, 0));
+	assert(!rodin_dt_shape_exact(0, true, true, 0, 0));
+	assert(!rodin_dt_shape_exact(2, true, true, 0, 0));
+	assert(!rodin_dt_shape_exact(1, false, true, 0, 0));
+	assert(!rodin_dt_shape_exact(1, true, false, 0, 0));
+	assert(!rodin_dt_shape_exact(1, true, true, 1, 0));
+	assert(!rodin_dt_shape_exact(1, true, true, 0, 1));
+
 	/* probe recusa sempre, mesmo tudo presente */
-	assert(rodin_sensorhub_gate_probe(false, false, false,
+	assert(rodin_sensorhub_gate_probe(false, false, false, false,
 					  RODIN_SENSORHUB_CHAN_VALID) ==
 	       -ENODEV);
-	assert(rodin_sensorhub_gate_probe(true, true, true,
+	assert(rodin_sensorhub_gate_probe(true, false, true, true,
 					  RODIN_SENSORHUB_CHAN_VALID) ==
 	       -ENODEV);
-	assert(rodin_sensorhub_gate_probe(true, true, true, 0) == -EINVAL);
+	assert(rodin_sensorhub_gate_probe(true, false, true, true, 0) ==
+	       -EINVAL);
+	/* estrangeiro: -EINVAL antes de canal/provider, sem DEFER */
+	assert(rodin_sensorhub_gate_probe(true, true, true, true,
+					  RODIN_SENSORHUB_CHAN_VALID) ==
+	       -EINVAL);
+	assert(rodin_sensorhub_gate_probe(false, true, false, false, 0) ==
+	       -EINVAL);
+
+	/* esqueleto orfao: mesma forma, decide com foreign */
+	assert(rodin_sensors_probe_decide(false, false, false, false) ==
+	       -ENODEV);
+	assert(rodin_sensors_probe_decide(true, false, true, true) ==
+	       -ENODEV);
+	assert(rodin_sensors_probe_decide(true, true, true, true) ==
+	       -EINVAL);
 
 	/* ativacao: valido -EPERM, invalido -EINVAL */
 	assert(rodin_sensorhub_gate_activate(RODIN_SENSORHUB_ACCEL, 100) ==

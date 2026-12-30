@@ -562,6 +562,17 @@ def validate(gpu_text, rodin_text, binding_text=None, soc_text=None,
                         "assigned-clock-rates inventado proibido")
     if re.search(r"&gpu\s*\{", strip_comments(gpu_text)):
         errs.append("gpu-dtsi: override &gpu dentro da definicao proibido")
+    # Redefinicao sem label (gpu@13000000 irmao, que o dtc funde com a
+    # definicao rotulada) e override por path-ref (&{/soc/gpu@...} ou
+    # &{/soc} { gpu@... }) escapavam: so &gpu e o rodin eram varridos,
+    # entao um segundo status="okay" no proprio dtsi passava sem
+    # providers. A definicao rotulada e a unica mencao permitida.
+    clean_gpu = strip_comments(gpu_text)
+    if clean_gpu.count("gpu@13000000") != 1:
+        errs.append("gpu-dtsi: gpu@13000000 deve aparecer so na "
+                    "definicao rotulada (redefinicao/path-ref proibido)")
+    if re.search(r"&\s*\{", clean_gpu):
+        errs.append("gpu-dtsi: override por path-ref &{...} proibido")
     if "gpu@13000000" in strip_comments(rodin_text):
         errs.append("rodin-dts: redefinicao gpu@13000000 proibida "
                     "(so override &gpu)")

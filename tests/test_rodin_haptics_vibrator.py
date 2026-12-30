@@ -3,7 +3,9 @@
 NAO-FLASHABLE. O checker tem que estar chamado no mini-build
 (antes do fetch) e reprovar mutacao: flip okay, status removido,
 no AW86927 okay sem provider I2C/regulator, no AW86927 disabled
-(gate de ausencia), pwms inventado, driver religado, pin apagado,
+(gate de ausencia), pwms inventado, gpios puro, fallback extra,
+filho extra sem status, prop generica, filho hall, driver
+religado, pin apagado,
 fragmento divergente, allowlist religada, binding-gate
 duplicado recriado e warning mascarado na allowlist.
 """
@@ -99,6 +101,34 @@ class TestHapticsVibrator(unittest.TestCase):
                 'compatible = "pwm-vibrator";',
                 'compatible = "pwm-vibrator";\n'
                 '\t\tvcc-supply = <&mt6368_vibrator>;'),
+            # gpios puro (sem prefixo): regex ARMING nao pegava
+            lambda t: t.replace(
+                'compatible = "pwm-vibrator";',
+                'compatible = "pwm-vibrator";\n'
+                '\t\tgpios = <&pio 1 0>;'),
+            # fallback extra no compatible
+            lambda t: t.replace(
+                'compatible = "pwm-vibrator";',
+                'compatible = "pwm-vibrator", "foo,bar";'),
+            # filho extra sem status dentro do vibrator
+            lambda t: t.replace(
+                '\t\tstatus = "disabled";\n\t};\n};',
+                '\t\tstatus = "disabled";\n\t\textra {\n'
+                '\t\t\tlinux,code = <1>;\n\t\t};\n\t};\n};'),
+            # prop generica extra no gpio-keys
+            lambda t: t.replace(
+                'compatible = "gpio-keys";',
+                'compatible = "gpio-keys";\n'
+                '\t\tdebounce-interval = <10>;\n'
+                '\t\twakeup-source;'),
+            # filho tipo hall no gpio-keys, sem gpios
+            lambda t: t.replace(
+                'compatible = "gpio-keys";\n'
+                '\t\tstatus = "disabled";',
+                'compatible = "gpio-keys";\n'
+                '\t\tstatus = "disabled";\n'
+                '\t\tkey {\n\t\t\tlinux,input-type = <5>;\n'
+                '\t\t\tlinux,code = <0>;\n\t\t};'),
         ]
         for i, mut in enumerate(cases):
             self.assertNotEqual(

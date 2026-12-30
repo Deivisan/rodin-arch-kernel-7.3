@@ -200,6 +200,48 @@ class PinmuxClaimsTest(unittest.TestCase):
                 finally:
                     touch.write_text(orig)
 
+    def append_rodin(self, extra):
+        rodin = self.tmp / MEDIATEK / "mt6899-rodin.dts"
+        rodin.write_text(rodin.read_text() + extra)
+
+    def test_overlay_target_pio_okay_fails(self):
+        # fragment/__overlay__ merges into &pio without spelling
+        # &pio { ... }: passed rc=0 before lane pinmux-2302.
+        self.append_rodin(
+            "\n/plugin/;\n/ { fragment@0 { target = <&pio>; "
+            '__overlay__ { status = "okay"; }; }; };\n')
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_overlay_target_path_okay_fails(self):
+        self.append_rodin(
+            "\n/plugin/;\n/ { fragment@0 { "
+            'target-path = "/soc/pinctrl@10005000"; '
+            '__overlay__ { status = "okay"; }; }; };\n')
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_overlay_delete_status_fails(self):
+        self.append_rodin(
+            "\n/plugin/;\n/ { fragment@0 { target = <&pio>; "
+            "__overlay__ { /delete-property/ status; }; }; };\n")
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_dtso_and_subdir_flip_fail(self):
+        # Old glob was non-recursive *.dts/*.dtsi only.
+        (self.tmp / MEDIATEK / "evil.dtso").write_text(
+            '/dts-v1/; /plugin/;\n&pio { status = "okay"; };\n')
+        self.assertNotEqual(self.run_checker().returncode, 0)
+        (self.tmp / MEDIATEK / "evil.dtso").unlink()
+        sub = self.tmp / MEDIATEK / "sub"
+        sub.mkdir()
+        (sub / "evil.dtsi").write_text('&pio { status = "okay"; };\n')
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_define_flip_fails(self):
+        rodin = self.tmp / MEDIATEK / "mt6899-rodin.dts"
+        rodin.write_text('#define FLIP_PIO status = "okay";\n'
+                         + rodin.read_text() + "\n&pio { FLIP_PIO };\n")
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
     def test_missing_fragment_fails_closed(self):
         (self.tmp / MEDIATEK / "mt6899-pcie.dtsi").unlink()
         self.assertNotEqual(self.run_checker().returncode, 0)

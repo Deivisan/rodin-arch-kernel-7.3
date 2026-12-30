@@ -46,8 +46,13 @@ Rules, all must hold or exit 1:
      goodix compatible only), sits under its vendor parent
      (odm / root / soc), has no children, and every &label board
      override carries status only -- no compatible fallback, reg
-     move or extra child smuggled through an override.  &odm has
-     exactly the one sensor child.  No fingerprint driver source
+     move or extra child smuggled through an override.  Labels
+     are exact singletons (an extra alias label would let an
+     &alias override smuggle wiring/children past the &label
+     checks), each node has exactly one board override carrying
+     exactly status = "disabled", and odm itself is exact
+     (sole label, root parent, simple-bus props, no &odm
+     override) with exactly the one sensor child.  No fingerprint driver source
      (xiaomi-fp/goodix-fp compatible, enrol*/mitee token under
      drivers/ or include/) except the exact fail-closed skeleton
      allowlisted in SKELETON_FILES, which must be present, carry
@@ -129,6 +134,10 @@ EXPECTED = {
         "status": 'status = "disabled"',
     }),
 }
+# odm bus itself: exact form, no &odm override at all.
+ODM_EXPECTED = [("compatible", 'compatible = "simple-bus"'),
+                ("#address-cells", "#address-cells = <1>"),
+                ("#size-cells", "#size-cells = <0>")]
 DRIVER_RE = re.compile(
     r"(?i)xiaomi-fp|goodix-fp|enrol|\bmitee\b|egistec|silead"
     r"|xiaomi[_-]spi[_-]tee|fp_(?:driver|netlink|platform)\b|xiaomi_fp\b"
@@ -186,8 +195,9 @@ SKELETON_FORBIDDEN_RE = re.compile(
 # Legit ternaries ("return p ? -EINVAL : 0;") do not match: the
 # zero must be the whole returned expression.
 SKELETON_SUCCESS_RE = re.compile(
-    r"\breturn\s*\(?\s*(?:-?0[xX][0-9a-fA-F]+|-?0+|!\s*[1-9]\d*)"
-    r"\s*\)?\s*;")
+    r"\breturn\s*(?:\(\s*(?:unsigned\s+)?(?:int|long|short|char)"
+    r"\s*\)\s*)?\(*\s*[-+]?\s*(?:0[xX]0+|0[bB]0+|0+"
+    r"|!\s*[1-9]\d*)\s*[uUlL]*\s*\)*\s*;")
 CONFIG_RE = re.compile(
     r"^CONFIG_([A-Z0-9_]*(FINGERPRINT|BIOMETRIC)[A-Z0-9_]*|"
     # Short/foreign names arm the same path: *_FP, MITEE, TEE_*,
@@ -505,10 +515,19 @@ def check(lines):
                 f"at {[n.where for n in by_label + by_name]}")
             continue
         node = by_label[0]
+        if node.labels != [label]:
+            errors.append(f"{label}: labels {node.labels} != "
+                          f"[{label!r}] exact singleton (alias "
+                          "label smuggles &alias wiring/children, "
+                          "fail closed)")
         if node.compatibles != [compat]:
             errors.append(f"{label}: compatible {node.compatibles} != "
                           f"[{compat!r}] at {node.where}")
         blocks = [node] + [n for n in nodes if n.ref_label == label]
+        if len(blocks) != 2:
+            errors.append(f"{label} ({name}): {len(blocks) - 1} "
+                          "board override(s), want exactly 1 "
+                          "(fail closed)")
         sts = [s for b in blocks for s in b.statuses]
         if len(sts) < 2:
             errors.append(f"{label} ({name}): only {len(sts)} status "
@@ -539,12 +558,14 @@ def check(lines):
             errors.append(f"{label}: props {got} != exact vendor "
                           f"allowlist {expected} (drift/wiring, "
                           "fail closed)")
-        for b in blocks[1:]:  # &label override: status only
-            for prop, stmt, where in b.props:
-                if prop != "status":
-                    errors.append(f"{where}: &{label} override prop "
-                                  f"{prop!r} not allowed, status only "
-                                  "(no compatible/reg smuggling)")
+        for b in blocks[1:]:  # &label override: exact status only
+            got_ov = [(prop, stmt) for prop, stmt, _ in b.props]
+            if got_ov != [("status", 'status = "disabled"')]:
+                errors.append(f"{b.where}: &{label} override props "
+                              f"{got_ov} != exact "
+                              "[('status', 'status = \"disabled\"')] "
+                              "(no compatible/reg/duplicate "
+                              "smuggling, fail closed)")
         for b in blocks:
             for child in defs:
                 if child.parent is b:
@@ -577,6 +598,18 @@ def check(lines):
         errors.append(f"odm: want exactly 1 definition, "
                       f"found {len(odm_defs)}")
     else:
+        odm = odm_defs[0]
+        if odm.labels != ["odm"] or odm.name != "odm" or \
+                odm.parent is None or odm.parent.name != "/":
+            errors.append(f"odm: labels/name/parent "
+                          f"{odm.labels}/{odm.name}/"
+                          f"{odm.parent.name if odm.parent else None} "
+                          "!= exact ['odm']/odm/root (fail closed)")
+        got_odm = [(prop, stmt) for prop, stmt, _ in odm.props]
+        if got_odm != ODM_EXPECTED:
+            errors.append(f"odm: props {got_odm} != exact "
+                          f"{ODM_EXPECTED} (bus drift/ranges, "
+                          "fail closed)")
         odm_children = [n.name for n in defs
                         if n.parent is odm_defs[0]]
         if odm_children != ["xiaomi-fingerprint@0"]:
@@ -585,11 +618,9 @@ def check(lines):
                           "under &odm, fail closed)")
         for n in nodes:
             if n.ref_label == "odm":
-                for child in defs:
-                    if child.parent is n:
-                        errors.append(f"{child.where}: child "
-                                      f"{child.name} under &odm "
-                                      "override, fail closed")
+                errors.append(f"{n.where}: &odm override not "
+                              "allowed at all (exact odm form, "
+                              "fail closed)")
 
     okay = []
     for node in nodes:

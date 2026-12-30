@@ -114,6 +114,34 @@ class WatchdogRtcExactPins(unittest.TestCase):
             "\t\t};\n\t\tstatus = \"okay\";\n\t};\n}; };"),
             "status")
 
+    def test_filho_extra_sem_unit_address_falha(self):
+        # Lane RTC 2254: kids so enumerava filhos com @N; filho
+        # extra sem @ (com/sem rotulo) escapava do exact-pin.
+        self.assertFails(self.mutate(
+            "\t\t};\n\t};\n}; };",
+            '\t\t};\n\t\textra { status = "okay"; };\n\t};\n}; };'),
+            "filhos")
+        self.assertFails(self.mutate(
+            "\t\t};\n\t};\n}; };",
+            '\t\t};\n\t\textra_lbl: extra { status = "okay"; };'
+            "\n\t};\n}; };"), "filhos")
+
+    def test_filho_aninhado_sem_unit_address_falha(self):
+        # own_props_text ignora o interior dos filhos pinados.
+        self.assertFails(self.mutate(
+            "\t\t\tbits = <6 1>;",
+            '\t\t\tbits = <6 1>;\n\t\t\tfilho { status = "okay"; };'),
+            "filho aninhado")
+        self.assertFails(self.mutate(
+            "\t\t\treg = <0 0x1>;",
+            '\t\t\treg = <0 0x1>;\n\t\t\tfilho { status = "okay"; };'),
+            "filho aninhado")
+
+    def test_rotulo_de_filho_trocado_falha(self):
+        # So nome@N era pinado; o rotulo (alvo de override) nao.
+        self.assertFails(self.mutate(
+            "fg_init: fg-init@0", "outro: fg-init@0"), "filhos")
+
     def test_reg_expressao_falha_sem_traceback(self):
         self.assertFails(self.mutate(
             "reg = <0 0x1c00b000 0 0x100>;",

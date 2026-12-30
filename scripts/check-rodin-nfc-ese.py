@@ -86,7 +86,32 @@ def read(p):
 
 
 def strip_comments(t):
-    return re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", t, flags=re.S))
+    """Remove /* */ and // comments, string-literal aware.
+
+    A naive regex strip is fail-open: note = "/*"; ... note2 = "*/";
+    hides everything between the two strings from the checker while
+    dtc still compiles it (e.g. an &nfc_nxp status="okay" override).
+    Scan once, tracking "..." literals (with \\ escapes), and only
+    treat comment markers outside strings as comments."""
+    out, i, n = [], 0, len(t)
+    while i < n:
+        if t[i] == '"':
+            j = i + 1
+            while j < n and t[j] != '"':
+                j += 2 if t[j] == "\\" else 1
+            out.append(t[i:j + 1])
+            i = j + 1
+        elif t.startswith("/*", i):
+            j = t.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif t.startswith("//", i):
+            j = t.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(t[i])
+            i += 1
+    return "".join(out)
 
 
 def override_bodies(txt, label):
@@ -128,10 +153,14 @@ i2cspi_raw = raw.get("mt6899-i2c-spi.dtsi", "")
 i2cspi = code.get("mt6899-i2c-spi.dtsi", "")
 defconfig = read(DEFCONFIG)
 
-# 1. identity: exactly one of each, chip unidentified, no model claim
-check(allcode.count('compatible = "qcom,nq-nci"') == 1,
+# 1. identity: exactly one of each, chip unidentified, no model claim.
+# Count the quoted literal itself, any spacing / list position:
+# counting 'compatible = "qcom,nq-nci"' (exact spacing) let a second
+# enabled node through as compatible="qcom,nq-nci" (tight) or as a
+# list tail compatible = "vendor,nfc", "qcom,nq-nci".
+check(allcode.count('"qcom,nq-nci"') == 1,
       "exactly one qcom,nq-nci NFCC node tree-wide")
-check(allcode.count('compatible = "nxp,p61"') == 1,
+check(allcode.count('"nxp,p61"') == 1,
       "exactly one nxp,p61 eSE node tree-wide")
 check("chip\n * model NOT identified" in nfc_raw
       or "chip model NOT identified" in nfc_raw.replace("\n * ", " "),
@@ -284,6 +313,9 @@ if drivers.is_dir():
         if f.is_file() and (f.suffix in (".c", ".h")
                             or f.name in ("Kconfig", "Makefile")):
             txt = f.read_text(encoding="utf-8", errors="strict")
+            # C string-literal concatenation binds identically:
+            # "qcom," "nq-nci" must not evade the literal scan.
+            txt = re.sub(r'"\s+"', "", txt)
             rel = str(f.relative_to(ROOT))
             if rel == ALLOWED_GATE:
                 found = [c for c in BIND_CONSTRUCTS if c in txt]

@@ -50,9 +50,12 @@ LANES = {"pciephy0": 1, "pciephy1": 2}
 # providers nao portados: prop presente = phandle pendurado/probe
 # meio-alimentado. Adicionar exige driver+provider medidos.
 FORBIDDEN = ["clocks", "clock-names", "resets", "reset-names",
-             "power-domains", "pinctrl-0", "pinctrl-names",
+             "power-domains", "power-domain-names", "pinctrl-names",
              "nvmem", "nvmem-cells", "interrupt-parent",
-             "assigned-clocks", "assigned-clock-rates"]
+             "assigned-clocks", "assigned-clock-rates",
+             "assigned-clock-parents", "wakeup-source"]
+# pinctrl-<n> qualquer estado (0..N), nao so pinctrl-0
+PINCTRL_RE = r"(?<![\w#-])pinctrl-\d+\s*="
 
 
 def strip_comments(text):
@@ -124,9 +127,29 @@ def check_text(pcie, rodin=None, soc=None):
                     "(pcie2/pciephy2 nao sao fiados no rodin)")
     if re.search(r'status\s*=\s*"okay"', body):
         errs.append('status="okay" no fragmento pcie (flip proibido)')
+    # Sem ancora de inicio de linha: "status=...; clocks=...;" na
+    # mesma linha e prop valida p/ o dtc e escapava do gate.
     for prop in FORBIDDEN:
-        if re.search(rf"(?m)^\s*{re.escape(prop)}\s*[=;]", body):
+        if re.search(rf"(?<![\w#-]){re.escape(prop)}\s*[=;]", body):
             errs.append(f"prop de provider nao portado presente: {prop}")
+    if re.search(PINCTRL_RE, body):
+        errs.append("prop de provider nao portado presente: pinctrl-<n>")
+    # /delete-property/ status; apaga o disabled no dtc (sem status
+    # o no nasce okay) sem tocar no texto que este gate le. O
+    # fragmento e so pcie: nenhuma diretiva delete e legitima nele.
+    if re.search(r"/delete-(?:node|property)/", body):
+        errs.append("/delete-node|property/ no fragmento pcie "
+                    "(apaga status/no fora do texto checado)")
+    # Nos sem label escapam da checagem de labels: pcie@ extra sem
+    # status nasce okay. Contagem exata de nos por nome.
+    for pat, want, nome in ((r"(?<![\w-])pcie@[0-9a-f]+\s*\{", 2, "pcie@"),
+                            (r"(?<![\w-])phy@169[0-9a-f]+\s*\{", 2, "phy@169"),
+                            (r"(?<![\w-])pcie-eint\s*\{", 1, "pcie-eint"),
+                            (r"(?<![\w-])interrupt-controller\s*\{", 2,
+                             "interrupt-controller")):
+        got = len(re.findall(pat, body))
+        if got != want:
+            errs.append(f"nos {nome} no fragmento: {got} != {want}")
     blocks = {}
     for label in LABELS:
         blocks[label] = node_block(body, label)
@@ -159,19 +182,26 @@ def check_text(pcie, rodin=None, soc=None):
         rng = re.search(r"ranges\s*=\s*<([^>]*)>\s*;", blk, flags=re.S)
         vals = ([int(t, 0) for t in rng.group(1).split()]
                 if rng else [])
-        # <0x82000000 0 cpu_base 0 cpu_base 0 tamanho>
+        # <0x82000000 0 cpu_base 0 cpu_base 0 tamanho>; celulas
+        # altas (1/3/5) tem que ser 0, senao a janela muda de lugar
         if (len(vals) != 7 or vals[0] != 0x82000000
+                or vals[1] or vals[3] or vals[5]
                 or (vals[2], vals[6]) != RANGES[label]
                 or vals[4] != vals[2]):
             errs.append(f"{label}: ranges != cpu {RANGES[label]}")
         flags = {f for f in FLAGS["pcie0"] | FLAGS["pcie1"]
-                 if re.search(rf"(?m)^\s*{re.escape(f)}\s*;", blk)}
+                 if re.search(rf"(?<![\w#-]){re.escape(f)}\s*;", blk)}
         if flags != FLAGS[label]:
             errs.append(f"{label}: flags mediatek,* {sorted(flags)} "
                         f"!= {sorted(FLAGS[label])}")
         intc = f"pcie_intc{DOMAIN[label]}"
         pins = re.findall(rf"<0 0 0 (\d+) &{intc} (\d+)>", blk)
-        if pins != [("1", "0"), ("2", "1"), ("3", "2"), ("4", "3")]:
+        # Entrada extra fora do formato de pino nao aparece em pins:
+        # contar todas as entradas <...> da prop, nao so as casadas.
+        imap = re.search(r"(?<![\w#-])interrupt-map\s*=\s*([^;]*);", blk)
+        entries = re.findall(r"<[^>]*>", imap.group(1)) if imap else []
+        if len(entries) != 4 or \
+                pins != [("1", "0"), ("2", "1"), ("3", "2"), ("4", "3")]:
             errs.append(f"{label}: interrupt-map != pinos 1-4 -> &{intc} 0-3")
         if cells(blk, "#address-cells") != [3] or \
                 cells(blk, "#size-cells") != [2] or \
@@ -186,7 +216,7 @@ def check_text(pcie, rodin=None, soc=None):
                         "(INTx pinos 1-4 nao roteiam)")
     for label in ("pcie_intc0", "pcie_intc1"):
         blk = blocks.get(label) or ""
-        if not re.search(r"(?m)^\s*interrupt-controller\s*;", blk):
+        if not re.search(r"(?<![\w#-])interrupt-controller\s*;", blk):
             errs.append(f"{label}: sem bare interrupt-controller; "
                         "(no nao e interrupt-controller)")
         if cells(blk, "#address-cells") != [0] or \
@@ -208,10 +238,21 @@ def check_text(pcie, rodin=None, soc=None):
     base0, size0 = RANGES["pcie0"]
     if base0 + size0 != RANGES["pcie1"][0]:
         errs.append("ranges pcie0/pcie1 nao contiguas (overlap/gap)")
-    if rodin is not None:
-        over = re.findall(r"&(pcie\w*)\s*\{", strip_comments(rodin))
+    # Override fora do fragmento, board E soc: &label, &{/path} e
+    # reabertura por path (soc { pcie@16910000 { ... } }) fundem no
+    # mesmo no p/ o dtc; so o &pcie* no board era checado.
+    for nome, texto in (("board DTS", rodin), ("mt6899.dtsi", soc)):
+        if texto is None:
+            continue
+        limpo = strip_comments(texto)
+        over = re.findall(r"&(pcie\w*)\s*\{", limpo)
+        over += re.findall(r"&\{[^}]*?(pcie[^}]*)\}", limpo)
+        over += re.findall(r"(?<![\w-])((?:pcie|phy)@169[0-9a-f]*|"
+                           r"pcie-eint)\s*\{", limpo)
+        over += re.findall(r"/delete-(?:node|property)/\s*[^;]*?(pcie\w*)",
+                           limpo)
         if over:
-            errs.append(f"override &pcie* no board DTS: {over} "
+            errs.append(f"override pcie no {nome}: {over} "
                         "(flip so com driver + OK do Deivison)")
     if soc is not None:
         inc = strip_comments(soc).count('#include "mt6899-pcie.dtsi"')

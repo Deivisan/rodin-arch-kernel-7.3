@@ -75,6 +75,72 @@ BANNED_PROPS = ("clocks", "power-domains", "-supply", "resets",
                 "iommus", "firmware-name", "memory-region")
 BANNED_NODES = ("ccci-scp@", "slbc@", "mediatek,slbc")
 
+# Forma DT exata (lane4 2246): allowlist ordenada (prop, valor
+# normalizado) de cada no/pool/override. Lista de banidos nao
+# basta: prop nova fora dela (mediatek,md-*), filho sem status,
+# compatible com fallback, IRQ trocada e no-map no pool errado
+# passavam com PASS nos dois checkers (mutantes medidos).
+# Qualquer prop/filho/valor fora da forma = FAIL fail-closed.
+EXACT_NODES = {
+    "mddriver": (("compatible", '"mediatek,mddriver"'),
+                 ("reg", "<0 0x0d180000 0 0x2000>"),
+                 ("status", '"disabled"')),
+    "ccifdriver": (("compatible", '"mediatek,ccci_ccif"'),
+                   ("reg", "<0 0x10209000 0 0x1000>, "
+                           "<0 0x1020a000 0 0x1000>"),
+                   ("reg-names", '"ap", "md"'),
+                   ("interrupts",
+                    "<GIC_SPI 878 IRQ_TYPE_LEVEL_HIGH>, "
+                    "<GIC_SPI 879 IRQ_TYPE_LEVEL_HIGH>"),
+                   ("interrupt-names", '"ap", "md"'),
+                   ("mediatek,sram-size", "<512>"),
+                   ("status", '"disabled"')),
+    "dpmaif": (("compatible", '"mediatek,dpmaif"'),
+               ("reg", "<0 0x10014000 0 0>"),
+               ("status", '"disabled"')),
+}
+EXACT_POOLS = {
+    "dpmaif_resv_cache_mem": (
+        ("compatible", '"mediatek,dpmaif-resv-cache-mem"'),
+        ("size", "<0x0 0x00190000>"),
+        ("alignment", "<0x0 0x10000>"),
+        ("alloc-ranges", "<0x0 0x40000000 0x0 0xf0000000>"),
+        ("status", '"disabled"')),
+    "dpmaif_resv_nocache_mem": (
+        ("compatible", '"mediatek,dpmaif-resv-nocache-mem"'),
+        ("no-map", None),
+        ("size", "<0x0 0x0050000>"),
+        ("alignment", "<0x0 0x10000>"),
+        ("alloc-ranges", "<0x0 0x40000000 0x0 0xf0000000>"),
+        ("status", '"disabled"')),
+}
+EXACT_OVERRIDE = (("status", '"disabled"'),)
+
+
+def _exact_form(errs, where, body, want):
+    """Body == allowlist exata: sem filho, sem prop extra,
+    compatible unico exato, status exato, valores pinados."""
+    if "{" in body or "}" in body:
+        errs.append(f"{where}: filho extra na forma DT exata")
+        return
+    got = []
+    for stmt in body.split(";"):
+        stmt = stmt.strip()
+        if not stmt:
+            continue
+        m = re.fullmatch(r"([#\w,.-]+)(?:\s*=\s*(.+))?",
+                         stmt, flags=re.S)
+        if not m:
+            errs.append(f"{where}: statement fora da forma: "
+                        f"{stmt!r}")
+            return
+        val = " ".join(m.group(2).split()) if m.group(2) else None
+        got.append((m.group(1), val))
+    if got != list(want):
+        errs.append(f"{where}: forma DT exata divergente: "
+                    f"{got} != {list(want)}")
+
+
 
 def _status_exact(errs, where, body):
     # Exatamente 1 status e ==disabled: duplicado ("ok" depois de
@@ -118,6 +184,8 @@ def check_texts(txt):
         if 'status = "okay"' in body:
             errs.append(f"{label}: status okay no dtsi")
         _status_exact(errs, f"{label} dtsi", body)
+        _exact_form(errs, f"{label} dtsi", body,
+                    EXACT_NODES[label])
         for prop in BANNED_PROPS:
             if re.search(rf"\b{re.escape(prop)}\s*=", body):
                 errs.append(f"{label}: prop pendurada {prop}=")
@@ -132,6 +200,8 @@ def check_texts(txt):
             if 'status = "okay"' in over:
                 errs.append(f"&{label} override okay em rodin.dts")
             _status_exact(errs, f"&{label} override", over)
+            _exact_form(errs, f"&{label} override", over,
+                        EXACT_OVERRIDE)
             for prop in BANNED_PROPS:
                 if re.search(rf"\b{re.escape(prop)}\s*=", over):
                     errs.append(f"&{label}: prop pendurada {prop}=")
@@ -152,6 +222,8 @@ def check_texts(txt):
         if 'status = "okay"' in body:
             errs.append(f"{label}: pool okay aloca memoria do modem")
         _status_exact(errs, f"pool {label}", body)
+        _exact_form(errs, f"pool {label}", body,
+                    EXACT_POOLS[label])
         if re.search(rf"memory-region\s*=\s*<[^>]*&{label}\b",
                      rodin_code + dtsi_code):
             errs.append(f"{label}: consumidor memory-region sem driver")
@@ -160,6 +232,8 @@ def check_texts(txt):
             if 'status = "okay"' in over:
                 errs.append(f"&{label} override okay em rodin.dts")
             _status_exact(errs, f"&{label} override", over)
+            _exact_form(errs, f"&{label} override", over,
+                        EXACT_OVERRIDE)
     for needle in ("/delete-property/", "/delete-node/"):
         if needle in dtsi_code or needle in rodin_code:
             errs.append(f"{needle} apaga status/no disabled (fail-open)")

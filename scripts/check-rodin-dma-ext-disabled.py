@@ -22,6 +22,30 @@ SYMBOLS = (
 )
 CONFIGS = ("arch/arm64/configs/rodin_defconfig",
            "arch/arm64/configs/seed-off.config")
+# Censo fechado DMA: simbolo *DMA* fora das listas = FAIL, senao DMA
+# estrangeiro nao listado (ex. TI_EDMA/STM32_DMA/IMX_SDMA) ligava
+# sem reprovar. Allowlist = estado real defconfig/seed/fragmentos;
+# simbolo novo exige decisao explicita aqui, nunca passa calado.
+DMA_ON_OK = frozenset(("DMADEVICES", "UDMABUF", "DMABUF_HEAPS",
+                       "DMABUF_HEAPS_SYSTEM", "DMA_RESTRICTED_POOL"))
+DMA_PIN_OK = frozenset((
+    "VIDEOBUF2_DMA_SG", "VIDEOBUF2_DMA_CONTIG", "DMA_CMA", "ZONE_DMA",
+    "SPI_DW_DMA", "MTK_UART_APDMA", "MTK_CQDMA", "MTK_HSDMA",
+    "DMABUF_HEAPS_CMA", "IOMMU_DMA", "IOMMU_DEFAULT_DMA_STRICT",
+    "IOMMU_DEFAULT_DMA_LAZY", "TEE_DMABUF_HEAPS")) | set(SYMBOLS)
+RE_DMA_ON = re.compile(r"^CONFIG_([A-Z0-9_]*DMA[A-Z0-9_]*)=")
+RE_DMA_PIN = re.compile(r"^# CONFIG_([A-Z0-9_]*DMA[A-Z0-9_]*) is not set$")
+
+
+def census(name, lines, errors):
+    for ln in lines:
+        m = RE_DMA_ON.match(ln)
+        if m and m.group(1) not in DMA_ON_OK:
+            errors.append(f"{name}: DMA fora do censo ligado: {ln}")
+            continue
+        m = RE_DMA_PIN.match(ln)
+        if m and m.group(1) not in DMA_PIN_OK:
+            errors.append(f"{name}: pin DMA fora do censo: {ln}")
 
 
 def check(root):
@@ -32,6 +56,7 @@ def check(root):
             errors.append(f"{rel}: ausente")
             continue
         lines = path.read_text(errors="strict").splitlines()
+        census(rel, lines, errors)
         for sym in SYMBOLS:
             pin = f"# CONFIG_{sym} is not set"
             if lines.count(pin) != 1:
@@ -41,11 +66,16 @@ def check(root):
             if enabled:
                 errors.append(f"{rel}: DMA estrangeiro ligado: {enabled}")
     frag_dir = root / "arch/arm64/configs"
-    frags = sorted(frag_dir.glob("rodin-73-*.config")) if frag_dir.is_dir() else []
+    # *.config (nao so rodin-73-*): fragmento renomeado nao escapa.
+    frags = (sorted(p for p in frag_dir.glob("*.config")
+                    if p.name != "seed-off.config")
+             if frag_dir.is_dir() else [])
     if not frags:
-        errors.append("nenhum fragmento rodin-73-*.config (scan vazio)")
+        errors.append("nenhum fragmento *.config (scan vazio)")
     for frag in frags:
-        for ln in frag.read_text(errors="strict").splitlines():
+        frag_lines = frag.read_text(errors="strict").splitlines()
+        census(frag.name, frag_lines, errors)
+        for ln in frag_lines:
             for sym in SYMBOLS:
                 if re.fullmatch(rf"CONFIG_{sym}=.+", ln):
                     errors.append(f"{frag.name}: liga DMA estrangeiro: {ln}")
