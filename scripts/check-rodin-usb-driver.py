@@ -70,7 +70,7 @@ def check_src(text, label):
                 "rodin_usb_probe_decide(enabled, false, false)",
                 "#include <rodin/usb_mtu3_gate.h>",
                 "rodin_usb_mtu3_decide(enabled, foreign, present)",
-                "for_each_property(np, prop)",
+                "for_each_property_of_node(np, prop)",
                 "rodin_usb_of_match[0].compatible",
                 'of_count_phandle_with_args(np, "clocks", "#clock-cells")',
                 'of_count_phandle_with_args(np, "phys", "#phy-cells")',

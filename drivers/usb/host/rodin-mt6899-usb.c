@@ -78,7 +78,7 @@ static int rodin_usb_probe(struct platform_device *pdev)
 		shape_ok = false;
 
 	/* Nenhuma prop inventada fora do pin do binding. */
-	for_each_property(np, prop) {
+	for_each_property_of_node(np, prop) {
 		bool known = false;
 
 		for (i = 0; i < (int)ARRAY_SIZE(rodin_usb_props); i++)
