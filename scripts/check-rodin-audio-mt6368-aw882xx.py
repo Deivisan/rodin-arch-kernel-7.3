@@ -46,6 +46,44 @@ EXPECTED_PROVIDER = {
     DRIVERS[0]: "mediatek,afe-provider",
     DRIVERS[1]: "mediatek,codec-provider",
 }
+# Registro exato por driver: sem pinar .probe, trocar o callback
+# por cast de predicado bool do header (rodin_audio_may_playback
+# retorna false=0) vira probe com sucesso sem tocar no corpo do
+# probe conferido.  Pin de .probe/.of_match_table/.name/struct/
+# module_*_driver + sequencia exata de campos atribuidos (sem
+# .remove/.shutdown/callback extra) + proibicao de referenciar
+# os predicados/enumeracao do header nos drivers.
+EXPECTED_REGISTRATION = {
+    DRIVERS[0]: {
+        "probe_sig": "static int rodin_mt6368_codec_probe"
+                     "(struct platform_device *pdev)",
+        "probe": "rodin_mt6368_codec_probe",
+        "match": "rodin_mt6368_codec_of_match",
+        "struct": "static struct platform_driver "
+                  "rodin_mt6368_codec_driver = {",
+        "name": "rodin-mt6368-codec",
+        "register": "module_platform_driver"
+                    "(rodin_mt6368_codec_driver);",
+    },
+    DRIVERS[1]: {
+        "probe_sig": "static int rodin_aw882xx_amp_probe"
+                     "(struct i2c_client *client)",
+        "probe": "rodin_aw882xx_amp_probe",
+        "match": "rodin_aw882xx_amp_of_match",
+        "struct": "static struct i2c_driver "
+                  "rodin_aw882xx_amp_driver = {",
+        "name": "rodin-aw882xx-amp",
+        "register": "module_i2c_driver(rodin_aw882xx_amp_driver);",
+    },
+}
+EXPECTED_FIELDS = ["part", "node_enabled", "has_provider",
+                   "has_reg", "has_supply", "has_dai_link",
+                   "has_audio_routing", "compatible", "probe",
+                   "driver", "name", "of_match_table"]
+FORBIDDEN_POLICY_REFS = ["may_playback", "may_register",
+                         "rodin_audio_enum",
+                         "platform_driver_register",
+                         "i2c_add_driver", "driver_register"]
 RETURN_ZERO = re.compile(
     r"return\s*\(?\s*-?\s*(?:0[xX][0-9a-fA-F]+|0[0-9]*|!1)"
     r"\s*\)?\s*;")
@@ -405,6 +443,32 @@ def main():
                 compats != [EXPECTED_COMPAT[rel]]:
             return fail(f"{rel}: compatibles {compats} != "
                         f"[{EXPECTED_COMPAT[rel]!r}] (claim exato)")
+        reg = EXPECTED_REGISTRATION[rel]
+        for bad in FORBIDDEN_POLICY_REFS:
+            if bad in code:
+                return fail(f"{rel}: referencia proibida {bad} "
+                            "(predicado bool como probe = sucesso)")
+        for token in (reg["probe_sig"], reg["struct"],
+                      reg["register"],
+                      f".probe = {reg['probe']},",
+                      f".of_match_table = {reg['match']},",
+                      f'.name = "{reg["name"]}",',
+                      f"static const struct of_device_id "
+                      f"{reg['match']}[] = {{",
+                      f"MODULE_DEVICE_TABLE(of, {reg['match']});"):
+            if code.count(token) != 1:
+                return fail(f"{rel}: registro {token!r} "
+                            f"x{code.count(token)}, want 1 exato")
+        if len(re.findall(r"\.probe\s*=", code)) != 1 or \
+                len(re.findall(r"\.of_match_table\s*=", code)) != 1 or \
+                len(re.findall(r"\bmodule_\w+_driver\s*\(",
+                               code)) != 1:
+            return fail(f"{rel}: .probe/.of_match_table/registro "
+                        "duplicado ou trocado (callback sequestrado?)")
+        fields = re.findall(r"\.(\w+)\s*=(?!=)", code)
+        if fields != EXPECTED_FIELDS:
+            return fail(f"{rel}: campos atribuidos {fields} != "
+                        f"{EXPECTED_FIELDS} (callback extra?)")
         if code.count("of_device_is_available(dev->of_node)") != 1:
             return fail(f"{rel}: guarda node_enabled != 1x")
         if code.count(f'"{EXPECTED_PROVIDER[rel]}"') != 1:

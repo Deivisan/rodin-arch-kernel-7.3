@@ -37,11 +37,16 @@ Regras (comentarios removidos antes de medir; arquivo ausente = FAIL):
       ausente (armamento parcial); supply que nao seja exatamente
       vaud18-supply = <&mt6368_vaud18> = supply trocada;
     - dai-link/sound-dai sem clocks = clock faltando com dai-link;
- 3. providers em mt6899-clocks.dtsi: conjunto exato de labels, todos
-    status="disabled" (flip do provider do clock reprova aqui);
+ 3. providers em mt6899-clocks.dtsi: estrutura exata /{soc{...}}
+    com so os labels definidos (no sem label/fragmento reprova),
+    todos status="disabled", sem filhos (flip do provider reprova);
  4. raizes fixed-clock exatas clk26m=26M, clk13m=13M, ulposc=520M e
-    rail mt6368_vaud18 unico, sem always/boot-on, sem consumidor
-    (&mt6368_vaud18) no dtsi de audio; zero mt6363 no dtsi de audio.
+    rail mt6368_vaud18 unico, props exatas, sem always/boot-on, sem
+    consumidor (&mt6368_vaud18) no dtsi de audio; zero mt6363 audio.
+    Reabertura por referencia (&label { ... };) ou overlay
+    (target = <&label>) de provider/raiz/vaud18 reprova: o dtc funde
+    a reabertura na definicao original, entao status/rate/always-on
+    mudavam sem tocar o bloco medido (fail-open provado lote 0403).
 
 Uso: check-rodin-audio-mt6368-clocks.py [--root <repo>] | --self-test
 """
@@ -319,6 +324,47 @@ def check_texts(audio, clocks_dtsi, main):
             fails.append(f"{AUDIO}: nos {sorted(seen)} != "
                          f"{sorted(NODES)} (codec MT6368/amp sumiu)")
 
+    # Reabertura por referencia/overlay funde no no original (dtc):
+    # medir so a definicao aceitava &topckgen_clk{status="okay"},
+    # &clk26m{clock-frequency=<999M>} e &mt6368_vaud18{always-on}.
+    for label, text, fname in (
+            [(p, clocks_c, CLOCKS) for p in PROVIDERS]
+            + [(r, main_c, MAIN) for r in (*ROOTS, "mt6368_vaud18")]):
+        if re.search(rf"&{label}\s*\{{", text):
+            fails.append(f"{fname}: {label} reaberto por referencia "
+                         f"&{label} {{...}} (dtc funde: flip/rate/"
+                         "always-on fora do bloco medido, HW=0)")
+        if re.search(rf"target\s*=\s*<\s*&{label}\s*>", text):
+            fails.append(f"{fname}: overlay target=<&{label}> "
+                         "(flip/rate/always-on via fragmento, HW=0)")
+
+    # Estrutura exata do clocks: no extra sem label (provider okay
+    # novo) passava porque so os labels eram conferidos.
+    parsed_clocks = split_body(clocks_c)
+    soc = None
+    if parsed_clocks and not parsed_clocks[0] \
+            and len(parsed_clocks[1]) == 1 \
+            and parsed_clocks[1][0][0] == "/":
+        root_body = split_body(parsed_clocks[1][0][1])
+        if root_body and not root_body[0] \
+                and len(root_body[1]) == 1 \
+                and root_body[1][0][0] == "soc":
+            soc = split_body(root_body[1][0][1])
+    if soc is None or soc[0]:
+        fails.append(f"{CLOCKS}: estrutura nao parseavel/sem "
+                     "raiz/soc limpa (fail-closed)")
+    else:
+        seen = []
+        for header, _body in soc[1]:
+            m = re.fullmatch(r"([A-Za-z0-9_]+)\s*:\s*"
+                             r"[A-Za-z0-9_,.@+-]+", header)
+            seen.append(m.group(1) if m else header)
+        if sorted(seen) != sorted(PROVIDERS) \
+                or len(seen) != len(set(seen)):
+            fails.append(f"{CLOCKS}: estrutura soc nos {seen} != "
+                         f"providers exatos {sorted(PROVIDERS)} "
+                         "(provider novo/sem label/trocado)")
+
     for prov in PROVIDERS:
         if len(re.findall(rf"\b{prov}\s*:", clocks_c)) != 1:
             fails.append(f"{CLOCKS}: provider {prov} != 1x exato")
@@ -328,7 +374,9 @@ def check_texts(audio, clocks_dtsi, main):
         # aceitava provider okay com filho dummy disabled (fail-open).
         parsed_prov = split_body(blk) if blk is not None else None
         if parsed_prov is None \
-                or parsed_prov[0].get("status") != '"disabled"':
+                or parsed_prov[0].get("status") != '"disabled"' \
+                or parsed_prov[1] \
+                or any(k.startswith("/") for k in parsed_prov[0]):
             fails.append(f"{CLOCKS}: provider {prov} sem status "
                          "disabled (flip do provider de clock do "
                          "codec sem medicao, HW=0)")
@@ -344,6 +392,14 @@ def check_texts(audio, clocks_dtsi, main):
         if not freq or int(freq.group(1)) != rate:
             fails.append(f"{MAIN}: raiz {root} rate "
                          f"{freq.group(1) if freq else None} != {rate}")
+        parsed_root = split_body(blk) if blk is not None else None
+        if parsed_root is None or parsed_root[1] or parsed_root[0] != {
+                "compatible": '"fixed-clock"',
+                "#clock-cells": "<0>",
+                "clock-frequency": f"<{rate}>"}:
+            fails.append(f"{MAIN}: raiz {root} props exatas != "
+                         "fixed-clock/#clock-cells/clock-frequency "
+                         "(status/delete/prop extra na raiz, HW=0)")
     if len(re.findall(r"\bmt6368_vaud18\s*:\s*vaud18\s*\{",
                       main_c)) != 1:
         fails.append(f"{MAIN}: rail mt6368_vaud18 != 1x exato")
@@ -353,6 +409,16 @@ def check_texts(audio, clocks_dtsi, main):
     if "regulator-always-on" in blk or "regulator-boot-on" in blk:
         fails.append(f"{MAIN}: vaud18 always/boot-on (rail do codec "
                      "ligado sem consumidor revisado)")
+    parsed_vaud = split_body(blk) if blk else None
+    if parsed_vaud is None or parsed_vaud[1] or parsed_vaud[0] != {
+            "regulator-compatible": '"VAUD18"',
+            "regulator-name": '"mt6368_vaud18"',
+            "regulator-min-microvolt": "<600000>",
+            "regulator-max-microvolt": "<2100000>",
+            "regulator-enable-ramp-delay": "<680>",
+            "regulator-allowed-modes": "<0 2>"}:
+        fails.append(f"{MAIN}: vaud18 props exatas divergem "
+                     "(prop extra/delete/filho no rail, HW=0)")
     return fails
 
 
@@ -373,16 +439,22 @@ def _fixtures():
              '\taw882xx_amp: audio-amplifier-aw882xx {\n'
              '\t\tcompatible = "awinic,aw882xx-rodin";\n'
              '\t\tstatus = "disabled";\n\t};\n};\n')
-    clocks = "".join(
-        f"\t{p}: clock-controller@0 {{\n\t\t#clock-cells = <1>;\n"
-        f'\t\tstatus = "disabled";\n\t}};\n' for p in PROVIDERS)
+    clocks = "/ {\n\tsoc {\n" + "".join(
+        f"\t\t{p}: clock-controller@0 {{\n\t\t\t#clock-cells = <1>;\n"
+        f'\t\t\tstatus = "disabled";\n\t\t}};\n' for p in PROVIDERS) \
+        + "\t};\n};\n"
     main = "".join(
         f"\t{r}: {r} {{\n\t\tcompatible = \"fixed-clock\";\n"
+        f"\t\t#clock-cells = <0>;\n"
         f"\t\tclock-frequency = <{v}>;\n\t}};\n"
         for r, v in ROOTS.items())
     main += ('\tmt6368_vaud18: vaud18 {\n'
              '\t\tregulator-compatible = "VAUD18";\n'
-             '\t\tregulator-name = "mt6368_vaud18";\n\t};\n')
+             '\t\tregulator-name = "mt6368_vaud18";\n'
+             '\t\tregulator-min-microvolt = <600000>;\n'
+             '\t\tregulator-max-microvolt = <2100000>;\n'
+             '\t\tregulator-enable-ramp-delay = <680>;\n'
+             '\t\tregulator-allowed-modes = <0 2>;\n\t};\n')
     return audio, clocks, main
 
 
@@ -461,6 +533,25 @@ def self_test():
         m=main.replace('regulator-name = "mt6368_vaud18";',
                        'regulator-name = "mt6368_vaud18";\n'
                        '\t\tregulator-always-on;', 1))
+    mut("reopen-provider-okay", "topckgen_clk reaberto por referencia",
+        c=clocks + '&topckgen_clk { status = "okay"; };\n')
+    mut("reopen-vaud-always-on",
+        "mt6368_vaud18 reaberto por referencia",
+        m=main + "&mt6368_vaud18 { regulator-always-on; };\n")
+    mut("reopen-clk26m-rate", "clk26m reaberto por referencia",
+        m=main + "&clk26m { clock-frequency = <999000000>; };\n")
+    mut("overlay-vaud", "overlay target=<&mt6368_vaud18>",
+        m=main + "fragment@0 { target = <&mt6368_vaud18>; "
+                 "__overlay__ { regulator-always-on; }; };\n")
+    mut("provider-sem-label-extra", "estrutura nao parseavel",
+        c=clocks + '/ { soc { clock-controller@dead0000 {\n'
+                   '\tcompatible = "mediatek,mt6899-topckgen";\n'
+                   '\t#clock-cells = <1>;\n'
+                   '\tstatus = "okay";\n}; }; };\n')
+    mut("raiz-status-extra", "raiz clk26m props exatas",
+        m=main.replace("clock-frequency = <26000000>;",
+                       'clock-frequency = <26000000>;\n'
+                       '\t\tstatus = "disabled";', 1))
     mut("arquivo-ausente", "ausente ou vazio", a="")
 
     bad = 0

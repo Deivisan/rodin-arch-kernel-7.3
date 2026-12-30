@@ -152,6 +152,36 @@ def check(root):
         if drv.count(want) != 1:
             fails.append(f"{DRV}: want exatamente 1x {want!r}")
 
+    # Registro exato: apagar ".probe = rodin_audio_probe" (e o
+    # static da funcao, p/ nao virar unused) mantinha todos os
+    # pinos acima, mas platform core assume sucesso de driver
+    # sem probe -- bind verde sem passar pela decisao.  Idem
+    # entrada posicional {NULL, NULL, "vizinho"} na tabela ou
+    # .id_table/.of_match_table trocado, que nao aparecem na
+    # contagem de .compatible.  Blocos exatos (espaco colapsado)
+    # + contagens fecham tabela/driver paralelos.
+    flat = re.sub(r"\s+", " ", drv)
+    for want in (
+            "static const struct of_device_id "
+            "rodin_audio_of_match[] = { { .compatible = "
+            '"mediatek,mt6899-mt6363-audio-rodin" }, '
+            '{ .compatible = "mediatek,mt6363-codec-rodin" }, '
+            "{ } };",
+            "static struct platform_driver rodin_audio_driver "
+            "= { .probe = rodin_audio_probe, .driver = { "
+            '.name = "rodin-mt6899-mt6363-audio", '
+            ".of_match_table = rodin_audio_of_match, }, };"):
+        if flat.count(want) != 1:
+            fails.append(f"{DRV}: registro/tabela != exato "
+                         f"({want[:48]}...; probe desligado, "
+                         "claim posicional ou id_table?)")
+    if drv.count("platform_driver") != 2 or \
+            drv.count("of_device_id") != 1 or \
+            len(re.findall(r"\brodin_audio_probe\b", drv)) != 2:
+        fails.append(f"{DRV}: driver/tabela/probe paralelos "
+                     "(platform_driver/of_device_id/probe "
+                     "fora do registro exato)")
+
     # Fatos exatos: estado do no, provider, reg, clocks.  Sem o
     # guarda de no habilitado, no disabled/sem OF vira fato
     # completo; prop extra e superficie nova sem revisao.
